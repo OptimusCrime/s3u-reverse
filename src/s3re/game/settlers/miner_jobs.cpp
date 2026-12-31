@@ -103,13 +103,9 @@ namespace {
 // Per-player tallies in S3.EXE's data (0x44 bytes per player from
 // 0x7acfd4; more fields follow, used elsewhere): probably the statistics
 // shown after a game (re/globals.csv g_playerTallies).
-PlayerStatistics& Tally(std::uint32_t player) {
-    return g_playerInfo[player].stats;
-}
+PlayerStatistics& Tally(std::uint32_t player) { return g_playerInfo[player].stats; }
 
-std::int32_t CampaignMission() {
-    return g_campaignMission;
-}
+std::int32_t CampaignMission() { return g_campaignMission; }
 
 // The building's pile word for an input slot 1..3 (any other value: the third).
 std::uint16_t SlotPile(const layout::Building& b, std::uint32_t slot) {
@@ -119,9 +115,7 @@ std::uint16_t SlotPile(const layout::Building& b, std::uint32_t slot) {
 using B = BuildingType;
 using Job = SettlerJob;
 
-bool IsSulfurMine(BuildingType type) {
-    return type == B::SulfurMine || type == B::AmazonSulfurMine;
-}
+bool IsSulfurMine(BuildingType type) { return type == B::SulfurMine || type == B::AmazonSulfurMine; }
 
 // MinerJobFood: what a miner eats and how much it fills him.
 constexpr std::uint8_t kFirstChoiceFood = 10;   // the mine's preferred food (first slot tried)
@@ -135,13 +129,13 @@ constexpr std::uint16_t kDigCounter = 100;
 constexpr std::uint16_t kWaitCounter = 10;
 
 // MinerJobDig.
-constexpr std::uint32_t kDigOffsets = 0x3f;            // Random() & 63: offset table entries 0..63
-constexpr std::uint32_t kDigChanceMask = 3;            // found if (Random() & 3) < amount
+constexpr std::uint32_t kDigOffsets = 0x3f;                  // Random() & 63: offset table entries 0..63
+constexpr std::uint32_t kDigChanceMask = 3;                  // found if (Random() & 3) < amount
 constexpr std::uint32_t kCampaignComputerFailAbove = 22000;  // 0x55f0
 constexpr std::uint8_t kMaxDigsCounted = 32;
 constexpr std::uint8_t kDigsBeforeExhaustedNotice = 16;
 constexpr std::uint16_t kHistoryTopBit = 0x8000;
-constexpr std::uint32_t kNoticeMineExhausted = 17;     // NotifyLocalPlayer type 0x11
+constexpr std::uint32_t kNoticeMineExhausted = 17;  // NotifyLocalPlayer type 0x11
 constexpr std::int32_t kGemPointsForEgyptians = 4;
 
 // MinerJobEnter.
@@ -158,12 +152,37 @@ void CGameData::MinerJobFood(std::uint32_t settler) {
     std::uint8_t slots[3] = {0, 0, 0};
     Job digJob = Job::New;
     switch (buildings[miner.building].art) {
-    case B::CoalMine: slots[0] = 3; slots[1] = 2; slots[2] = 1; digJob = Job::MinerDigCoalMine; break;
-    case B::GoldMine: slots[0] = 1; slots[1] = 3; slots[2] = 2; digJob = Job::MinerDigGoldMine; break;
-    case B::IronMine: slots[0] = 2; slots[1] = 1; slots[2] = 3; digJob = Job::MinerDigIronMine; break;
-    case B::GemMine: slots[0] = 1; slots[1] = 3; slots[2] = 2; digJob = Job::MinerDigGemMine; break;
+    case B::CoalMine:
+        slots[0] = 3;
+        slots[1] = 2;
+        slots[2] = 1;
+        digJob = Job::MinerDigCoalMine;
+        break;
+    case B::GoldMine:
+        slots[0] = 1;
+        slots[1] = 3;
+        slots[2] = 2;
+        digJob = Job::MinerDigGoldMine;
+        break;
+    case B::IronMine:
+        slots[0] = 2;
+        slots[1] = 1;
+        slots[2] = 3;
+        digJob = Job::MinerDigIronMine;
+        break;
+    case B::GemMine:
+        slots[0] = 1;
+        slots[1] = 3;
+        slots[2] = 2;
+        digJob = Job::MinerDigGemMine;
+        break;
     case B::SulfurMine:
-    case B::AmazonSulfurMine: slots[0] = 1; slots[1] = 2; slots[2] = 2; digJob = Job::MinerDigSulfurMine; break;
+    case B::AmazonSulfurMine:
+        slots[0] = 1;
+        slots[1] = 2;
+        slots[2] = 2;
+        digJob = Job::MinerDigSulfurMine;
+        break;
     default: break;
     }
     // The original keeps the first try's building number in a register and
@@ -260,8 +279,7 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
                     resources = 0;
                 }
                 if (CampaignMission() != 0 && (g_config->GetByte189() & 0xff) != 0 &&
-                    players[miner.owner].active == kComputerPlayer &&
-                    this->Random() > kCampaignComputerFailAbove) {
+                    players[miner.owner].active == kComputerPlayer && this->Random() > kCampaignComputerFailAbove) {
                     found = false;  // in campaigns computer players sometimes find nothing
                 }
             }

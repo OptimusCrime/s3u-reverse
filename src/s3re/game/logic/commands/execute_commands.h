@@ -40,7 +40,7 @@ struct FrameLocals {
         struct {
             std::uint8_t header[12];
             char16_t text[(kMessageDwords * 4 - 12) / 2];  // +0x0c the wide text
-        } chat;  // the chat line message (network message 6)
+        } chat;                                            // the chat line message (network message 6)
     } message;
     // The 0x20 step message pushed at the end ([ebp-0x98]): {0x20, 0, 8, 0, step}.
     std::uint8_t step_message[8];
@@ -80,7 +80,7 @@ struct Run {
 // ---------------------------------------------------------------- callees
 // The S3.EXE addresses of the callees the tests stub.
 namespace callee {
-inline constexpr std::uintptr_t kWaitTime = 0x0040d0e0;     // the wait time of a kind (ECX = 5 here), ms
+inline constexpr std::uintptr_t kWaitTime = 0x0040d0e0;  // the wait time of a kind (ECX = 5 here), ms
 }  // namespace callee
 
 // Pushes `dwordCount` dwords of `message` on the logic -> network queue
@@ -99,58 +99,58 @@ void RefreshIfMenuShows(Run& run, std::uint32_t player, std::int32_t menu, std::
 
 // ---------------------------------------------------------------- handlers
 // execute_commands.cpp
-void PlaceBuilding(Run& run);          // 0x01
-void ScrollCamera(Run& run);           // 0x02
-void SetSettlerGroup(Run& run);        // 0x03
-void SetBuildingWorking(Run& run);     // 0x04
-void SetWorkArea(Run& run);            // 0x05
-void ChangeGoodsPriority(Run& run);    // 0x07
-void SetGoodsSetting(Run& run);        // 0x08
-void SetAreaCondition(Run& run);       // 0x11
-void SetShipyardDock(Run& run);        // 0x14
-void CastSpell(Run& run);              // 0x15
-void UnloadShip(Run& run);             // 0x16
-void SetHarbourDock(Run& run);         // 0x17
-void PromoteSoldiers(Run& run);        // 0x18
-void LoadAmmunition(Run& run);         // 0x19
-void HoldPosition(Run& run);           // 0x1b
-void SetStorehouseGoods(Run& run);     // 0x1c
-void RevealMap(Run& run);              // 0xf1
-void PrioritizeSite(Run& run);         // 0xf5
-void UnprioritizeSite(Run& run);       // 0xf6
+void PlaceBuilding(Run& run);        // 0x01
+void ScrollCamera(Run& run);         // 0x02
+void SetSettlerGroup(Run& run);      // 0x03
+void SetBuildingWorking(Run& run);   // 0x04
+void SetWorkArea(Run& run);          // 0x05
+void ChangeGoodsPriority(Run& run);  // 0x07
+void SetGoodsSetting(Run& run);      // 0x08
+void SetAreaCondition(Run& run);     // 0x11
+void SetShipyardDock(Run& run);      // 0x14
+void CastSpell(Run& run);            // 0x15
+void UnloadShip(Run& run);           // 0x16
+void SetHarbourDock(Run& run);       // 0x17
+void PromoteSoldiers(Run& run);      // 0x18
+void LoadAmmunition(Run& run);       // 0x19
+void HoldPosition(Run& run);         // 0x1b
+void SetStorehouseGoods(Run& run);   // 0x1c
+void RevealMap(Run& run);            // 0xf1
+void PrioritizeSite(Run& run);       // 0xf5
+void UnprioritizeSite(Run& run);     // 0xf6
 
 // execute_commands_units.cpp
-void MoveUnits(Run& run);              // 0x09, 0x0d, 0x0e, 0x0f
+void MoveUnits(Run& run);  // 0x09, 0x0d, 0x0e, 0x0f
 
 // execute_commands_trade.cpp
 void SetTradeRoute(Run& run);          // 0x12
 void SetWorkshopProduction(Run& run);  // 0x13
 
 // execute_commands_areas.cpp
-void ChangeTransportOrder(Run& run);   // 0x0a
-void ChangeToolSettings(Run& run);     // 0x0b
-void ChangeGarrison(Run& run);         // 0x0c
-void ConvertCarriers(Run& run);        // 0x10
+void ChangeTransportOrder(Run& run);  // 0x0a
+void ChangeToolSettings(Run& run);    // 0x0b
+void ChangeGarrison(Run& run);        // 0x0c
+void ConvertCarriers(Run& run);       // 0x10
 
 // execute_commands_net.cpp
-void DestroyBuilding(Run& run);        // 0x06
-void ClearPlayerFlag(Run& run);        // 0xf2
-void SyncCheck(Run& run);              // 0xf4
-void SaveRequest(Run& run);            // 0xf7
-void SaveDone(Run& run);               // 0xf8
-void SaveFailed(Run& run);             // 0xf9
-void SaveAllowed(Run& run);            // 0xfa
-void SyncRandomCheck(Run& run);           // 0xfb
-void PlayerLost(Run& run);             // 0xfc
-void PlayerWon(Run& run);              // 0xfd
-void DropPlayer(Run& run);             // 0xfe
-void PlayerLeft(Run& run);             // 0xff
+void DestroyBuilding(Run& run);  // 0x06
+void ClearPlayerFlag(Run& run);  // 0xf2
+void SyncCheck(Run& run);        // 0xf4
+void SaveRequest(Run& run);      // 0xf7
+void SaveDone(Run& run);         // 0xf8
+void SaveFailed(Run& run);       // 0xf9
+void SaveAllowed(Run& run);      // 0xfa
+void SyncRandomCheck(Run& run);  // 0xfb
+void PlayerLost(Run& run);       // 0xfc
+void PlayerWon(Run& run);        // 0xfd
+void DropPlayer(Run& run);       // 0xfe
+void PlayerLeft(Run& run);       // 0xff
 // The network messages other than Command and StepGrant.
-void NetPlayerLost(Run& run);          // 3
-void NetFilmEnd(Run& run);             // 4
-void NetKillPlayer(Run& run);          // 5
-void NetInGameChat(Run& run);          // 6
-void NetChecksumFailure(Run& run);     // 8
-void NetLagReport(Run& run);           // 0x22
+void NetPlayerLost(Run& run);       // 3
+void NetFilmEnd(Run& run);          // 4
+void NetKillPlayer(Run& run);       // 5
+void NetInGameChat(Run& run);       // 6
+void NetChecksumFailure(Run& run);  // 8
+void NetLagReport(Run& run);        // 0x22
 
 }  // namespace s3re::game::commands

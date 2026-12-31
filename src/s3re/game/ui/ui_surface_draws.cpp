@@ -57,7 +57,7 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 
-constexpr std::uint32_t kOpaque = 0xff;        // DrawGuiImage's alpha
+constexpr std::uint32_t kOpaque = 0xff;  // DrawGuiImage's alpha
 
 constexpr std::uint32_t kThumbTop = 0x20002;
 constexpr std::uint32_t kThumbMiddle = 0x20003;
@@ -75,8 +75,12 @@ std::int32_t Ftol(double value) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(static_cast<std::int64_t>(value)));
 }
 
-std::int32_t Plus(std::int32_t a, std::int32_t b) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
-std::int32_t Minus(std::int32_t a, std::int32_t b) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
+std::int32_t Plus(std::int32_t a, std::int32_t b) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
+}
+std::int32_t Minus(std::int32_t a, std::int32_t b) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
+}
 
 void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
     std::memset(desc, 0, sizeof(*desc));
@@ -94,7 +98,8 @@ gfx::ClipRect AsClip(const PixelRect& rect) { return {rect.left, rect.top, rect.
 void DrawPart(SurfaceDesc* desc, const PixelRect* clip, const PixelRect& part, std::uint32_t image) {
     PixelRect clipped;
     Intersect(&clipped, *clip, part);
-    const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
+    const gfx::Point16 point =
+        gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
     gfx::GfxDword found{};  // GuiImagePointer's out value (unused here)
     gfx::GfxDword* const picture = Dialog_GraphicsData()->GuiImagePointer(&found, image);
     picture->DrawGuiImage(desc, point, AsClip(clipped), kOpaque);
@@ -117,8 +122,8 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
     const std::int32_t height = static_cast<std::int32_t>(Minus(track.bottom, top));
     const double thumbHeight = static_cast<double>(visible) / static_cast<double>(range) * height + 0.5;
     const std::int32_t thumbSize = Ftol(thumbHeight);
-    const double thumbTop = static_cast<double>(position) / static_cast<double>(range) * height +
-                            static_cast<double>(top) + 0.5;
+    const double thumbTop =
+        static_cast<double>(position) / static_cast<double>(range) * height + static_cast<double>(top) + 0.5;
     const std::int32_t thumbStart = Ftol(thumbTop);
     const PixelRect thumb{track.left, thumbStart, track.right, Plus(thumbSize, thumbStart)};
     PixelRect clipped;
@@ -131,8 +136,7 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
 // Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
 // middle and bottom images) sized and placed by the visible part of the
 // range.
-std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* clip,
-                              const PixelRect* rect) {
+std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* rect) {
     const PixelRect thumb = ThumbRect(*this);
     CScreenGroup::Draw(surface, clip, rect);
     SurfaceDesc desc;
@@ -141,11 +145,13 @@ std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* c
         const PixelRect top{thumb.left, thumb.top, thumb.right,
                             Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom};
         DrawPart(&desc, clip, top, kThumbTop);
-        const std::int32_t middleTop = Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom;
+        const std::int32_t middleTop =
+            Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom;
         const std::int32_t middleBottom =
             Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
         DrawPart(&desc, clip, PixelRect{thumb.left, middleTop, thumb.right, middleBottom}, kThumbMiddle);
-        const std::int32_t bottomTop = Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
+        const std::int32_t bottomTop =
+            Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
         DrawPart(&desc, clip, PixelRect{thumb.left, bottomTop, thumb.right, thumb.bottom}, kThumbBottom);
     } catch (...) {
         Unlock(surface, desc);
@@ -156,14 +162,12 @@ std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* c
 
 // Purpose: Fills a dialog's background: its background image at the
 // dialog's top-left when it has one, else the group's plain fill.
-std::uint32_t ui::CDialog::FillBackground(framework::CSurface* surface,
-                                          const PixelRect* clip) {
+std::uint32_t ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect* clip) {
     const std::int32_t top = Element()->Rect()->top;
     const std::int32_t left = Element()->Rect()->left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
     gfx::GfxDword* const image = &background;
-    if (static_cast<std::uint8_t>(
-            image->IsValid()) == 0) {
+    if (static_cast<std::uint8_t>(image->IsValid()) == 0) {
         return CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;

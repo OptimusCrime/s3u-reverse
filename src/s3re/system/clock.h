@@ -12,7 +12,7 @@ using TimerProcedure = std::uint32_t (*)(std::uint32_t id, std::uint32_t message
 // A date and time of day in fields.
 struct CalendarTime {
     std::uint16_t year;
-    std::uint16_t month;  // 1..12
+    std::uint16_t month;    // 1..12
     std::uint16_t weekday;  // 0 = Sunday
     std::uint16_t day;
     std::uint16_t hour;

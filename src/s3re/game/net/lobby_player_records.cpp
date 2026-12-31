@@ -89,8 +89,7 @@ String* LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, S
 
 String* lobby::CLobbyClientError::Describe(String* result) {
     char buffer[kDescribeBytes];
-    msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code,
-                                                          msvc6::detail::CStr(&message));
+    msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code, msvc6::detail::CStr(&message));
     return ::new (result) String(buffer);
 }
 

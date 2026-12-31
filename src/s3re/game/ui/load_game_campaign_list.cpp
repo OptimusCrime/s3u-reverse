@@ -36,9 +36,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -63,7 +61,7 @@ struct Campaign {
     std::int32_t first;
 };
 constexpr Campaign kCampaigns[] = {
-    {8, 0x900d7, 0},  {16, 0x900d8, 8},  {24, 0x900d9, 16},  // I. Roman / Egyptian / Asian
+    {8, 0x900d7, 0},   {16, 0x900d8, 8},  {24, 0x900d9, 16},  // I. Roman / Egyptian / Asian
     {32, 0x9011f, 24}, {40, 0x90120, 32}, {48, 0x90121, 40},  // II.
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };

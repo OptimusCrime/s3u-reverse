@@ -35,7 +35,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::watcom {
 // Types of the declarations below.
 }  // namespace s3re::watcom
@@ -49,12 +48,12 @@ namespace s3re::game::framework {
 struct CTimer;
 }  // namespace s3re::game::framework
 
-
 namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
-std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);  // framework/win32_synchronize.cpp
+// framework/win32_synchronize.cpp
+std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);
 void DirectX_CGameThread_OnExit(framework::CGameThread* self);  // framework/win32_synchronize.cpp
 
 namespace {

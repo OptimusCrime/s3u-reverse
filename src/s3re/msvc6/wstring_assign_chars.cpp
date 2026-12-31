@@ -21,7 +21,7 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-void Std_Xlen();                                                      // msvc6/std_xthrow.cpp
+void Std_Xlen();  // msvc6/std_xthrow.cpp
 
 namespace {
 

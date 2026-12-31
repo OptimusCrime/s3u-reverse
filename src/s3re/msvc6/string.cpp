@@ -37,44 +37,26 @@ constexpr std::uint32_t kMaxSize = 0xFFFFFFFDu;
 constexpr std::uint32_t kMinSize = 31;
 constexpr std::uint8_t kFrozen = 0xFF;
 
-void* GameNew(std::int32_t size) {
-    return Crt_OperatorNew(static_cast<std::uint32_t>(size));
-}
+void* GameNew(std::int32_t size) { return Crt_OperatorNew(static_cast<std::uint32_t>(size)); }
 
-void GameDelete(char* block) {
-    msvc6::GameOperatorDelete(block);
-}
+void GameDelete(char* block) { msvc6::GameOperatorDelete(block); }
 
-void GameMemmove(char* to, char* from, std::uint32_t count) {
-    Crt_memmove(to, from, count);
-}
+void GameMemmove(char* to, char* from, std::uint32_t count) { Crt_memmove(to, from, count); }
 
 // Throw the game's length_error / out_of_range (they don't return in the
 // game; the code after them is what the original does as well).
-void GameXlen() {
-    Std_Xlen();
-}
+void GameXlen() { Std_Xlen(); }
 
-void GameXran() {
-    Std_Xran();
-}
+void GameXran() { Std_Xran(); }
 
-std::uint32_t Npos() {
-    return game::g_stringNpos;
-}
+std::uint32_t Npos() { return game::g_stringNpos; }
 
-char* NullString() {
-    return game::g_stringNullBuffer;
-}
+char* NullString() { return game::g_stringNullBuffer; }
 
-std::uint8_t& RefCount(char* ptr) {
-    return StringBlockOf(ptr).references;
-}
+std::uint8_t& RefCount(char* ptr) { return StringBlockOf(ptr).references; }
 
 // c_str()
-char* TextOrEmpty(const String* s) {
-    return s->ptr != nullptr ? s->ptr : NullString();
-}
+char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : NullString(); }
 
 // The inlined "drop one reference": free an unshared or frozen buffer,
 // otherwise decrement its count.
@@ -197,7 +179,6 @@ void String::TidyFree() {
     }
     Clear(this);
 }
-
 
 // ---------------------------------------------------------------------------
 // _Copy (0x00402270; continues at 0x004022f0, which is not a function of its
@@ -355,8 +336,7 @@ S3RE_METHOD(0x00401d60, String::AssignSubstr);
 
 // Purpose: Standard string: sets a string to (part of) another string; a full
 // copy shares the other string's buffer instead of copying it.
-String* String::AssignSubstr(const String* x, std::uint32_t pos,
-                             std::uint32_t n) {
+String* String::AssignSubstr(const String* x, std::uint32_t pos, std::uint32_t n) {
     if (x->len < pos) {
         GameXran();
     }
@@ -489,9 +469,7 @@ namespace {
 
 // The text the game assigns instead of a null C string (a zero byte in
 // S3.EXE's data, texts::kEmpty); read at run time, like the original.
-const char* EmptyText() {
-    return game::texts::kEmpty;
-}
+const char* EmptyText() { return game::texts::kEmpty; }
 
 // self = a copy of the temporary, which is then dropped (the pattern every
 // operator+ and helper below ends with).
@@ -525,8 +503,7 @@ S3RE_METHOD(0x004078a0, String::FromSubstr);
 
 // Purpose: Standard string constructor from part of another string
 // (string(x, pos, n)).
-String* String::FromSubstr(const String* x, std::uint32_t pos,
-                           std::uint32_t n) {
+String* String::FromSubstr(const String* x, std::uint32_t pos, std::uint32_t n) {
     Clear(this);
     return this->String::AssignSubstr(x, pos, n);
 }
@@ -536,8 +513,7 @@ S3RE_METHOD(0x00408cc0, String::FromSubstrDefault);
 // Purpose: Standard string constructor from a part of another string, with
 // the default allocator (used to return strings by value, e.g. the text of
 // an assertion message).
-String* String::FromSubstrDefault(const String* x, std::uint32_t pos,
-                                  std::uint32_t n) {
+String* String::FromSubstrDefault(const String* x, std::uint32_t pos, std::uint32_t n) {
     return this->FromSubstr(x, pos, n);
 }
 
@@ -565,7 +541,6 @@ String* String::AssignRepeat(std::uint32_t n, std::uint32_t c) {
     }
     return this;
 }
-
 
 S3RE_METHOD(0x00407b10, String::Erase);
 
@@ -635,8 +610,7 @@ S3RE_METHOD(0x0042f920, String::AppendSubstr);
 // Purpose: Standard string: append part of another string
 // (append(x, pos, n)), e.g. when the console and the menus build texts.
 // The original has _Grow inlined; it behaves as String::Grow(total, false).
-String* String::AppendSubstr(const String* x, std::uint32_t pos,
-                             std::uint32_t n) {
+String* String::AppendSubstr(const String* x, std::uint32_t pos, std::uint32_t n) {
     if (x->len < pos) {
         GameXran();
     }
@@ -763,8 +737,7 @@ S3RE_METHOD(0x0040a140, String::CompareChars);
 // characters from pos) with `count` characters: -1, 0 or 1, comparing bytes
 // unsigned, a shorter equal prefix first. Used e.g. to test for an empty
 // tooltip text.
-std::int32_t String::CompareChars(std::uint32_t pos, std::uint32_t n0,
-                                  const char* s, std::uint32_t count) const {
+std::int32_t String::CompareChars(std::uint32_t pos, std::uint32_t n0, const char* s, std::uint32_t count) const {
     if (len < pos) {
         GameXran();
     }
@@ -793,8 +766,6 @@ S3RE_METHOD(0x0040a0e0, String::CompareText);
 
 // Purpose: Standard string comparison with C text (-1, 0 or 1); the menus
 // and the console use it to look up names.
-std::int32_t String::CompareText(const char* s) const {
-    return CompareChars(0, 0xFFFFFFFFu, s, Length(s));
-}
+std::int32_t String::CompareText(const char* s) const { return CompareChars(0, 0xFFFFFFFFu, s, Length(s)); }
 
 }  // namespace s3re::msvc6

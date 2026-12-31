@@ -137,9 +137,12 @@ const std::vector<FontFile>& Fonts() {
 }
 
 // The names Windows keeps for other fonts, and what to take where Windows' own are missing.
-constexpr std::pair<std::string_view, std::string_view> kSubstitutes[] = {
-    {"ms shell dlg", "microsoft sans serif"}, {"ms shell dlg 2", "tahoma"}, {"helv", "ms sans serif"},
-    {"helvetica", "arial"},                   {"tms rmn", "ms serif"},      {"times", "times new roman"}};
+constexpr std::pair<std::string_view, std::string_view> kSubstitutes[] = {{"ms shell dlg", "microsoft sans serif"},
+                                                                          {"ms shell dlg 2", "tahoma"},
+                                                                          {"helv", "ms sans serif"},
+                                                                          {"helvetica", "arial"},
+                                                                          {"tms rmn", "ms serif"},
+                                                                          {"times", "times new roman"}};
 constexpr std::string_view kNextPictures[] = {"ms sans serif", "small fonts"};
 // The free ones on Linux; the first two of each list have letters as wide as Microsoft's.
 constexpr std::string_view kNextWithSerifs[] = {"liberation serif", "tinos",     "times",
@@ -330,7 +333,8 @@ std::vector<FT_Byte> WidthsOfSize(FT_Face face, int size) {
             break;
         }
         if (table[at] == size) {
-            return {table.begin() + static_cast<std::ptrdiff_t>(at + 2), table.begin() + static_cast<std::ptrdiff_t>(at + each)};
+            return {table.begin() + static_cast<std::ptrdiff_t>(at + 2),
+                    table.begin() + static_cast<std::ptrdiff_t>(at + each)};
         }
     }
     return {};
@@ -439,12 +443,12 @@ private:
         if (size_ <= 0) {
             const int height = wish.height == 0 ? 16 : wish.height;
             size_ = 1;
-            const bool inTable = std::any_of(rows.begin(), rows.end(), [&](const Rows& row) {
-                return row.above + row.below <= height;
-            });
+            const bool inTable =
+                std::any_of(rows.begin(), rows.end(), [&](const Rows& row) { return row.above + row.below <= height; });
             if (!inTable) {  // no table, or lines lower than its sizes have: exactly as high as asked for
-                size_ = rows.empty() ? (std::max)(1, Scaled(units, height, above + below))
-                                     : std::clamp(static_cast<int>(height * units / (above + below)), 1, rows.front().size - 1);
+                size_ = rows.empty()
+                            ? (std::max)(1, Scaled(units, height, above + below))
+                            : std::clamp(static_cast<int>(height * units / (above + below)), 1, rows.front().size - 1);
                 low = {size_, Scaled(above, height, above + below), Scaled(below, height, above + below)};
             }
             for (int size = 2; inTable && size <= 2 * height; ++size) {
@@ -462,9 +466,10 @@ private:
         widths_ = WidthsOfSize(sharp_, size_);
         plainFrom_ = TableOf(sharp_, FT_MAKE_TAG('L', 'T', 'S', 'H'));
         const Rows row = rowsAt(size_);
-        const long gap = across == nullptr
-                             ? 0
-                             : (std::max)(0L, across->Line_Gap - (above + below - (across->Ascender - across->Descender)));
+        const long gap =
+            across == nullptr
+                ? 0
+                : (std::max)(0L, across->Line_Gap - (above + below - (across->Ascender - across->Descender)));
         metrics_ = {row.above + row.below,
                     row.above,
                     row.below,
@@ -626,8 +631,8 @@ private:
     FT_Face smooth_ = nullptr;
     std::vector<FT_Byte> widths_;     // by the glyph's number
     std::vector<FT_Byte> plainFrom_;  // "LTSH": 4 bytes, then a size for each glyph
-    int size_ = 0;   // pixels an em; 0: fixed pictures
-    int times_ = 1;  // how often each pixel of a fixed picture is drawn
+    int size_ = 0;                    // pixels an em; 0: fixed pictures
+    int times_ = 1;                   // how often each pixel of a fixed picture is drawn
     bool madeBold_ = false;
     bool madeItalic_ = false;
     FontMetrics metrics_{};

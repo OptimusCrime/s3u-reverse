@@ -43,7 +43,8 @@ std::string SmallNames(std::string text) {
         for (std::size_t at = small.find(ending); at != std::string::npos; at = small.find(ending, at + 1)) {
             const std::size_t before = small.find_last_of("\"'=<> \t\r\n(,", at);
             const std::size_t start = before == std::string::npos ? 0 : before + 1;
-            const std::size_t end = at + ending.size() + (ending == ".htm" && small.compare(at, 5, ".html") == 0 ? 1 : 0);
+            const std::size_t end =
+                at + ending.size() + (ending == ".htm" && small.compare(at, 5, ".html") == 0 ? 1 : 0);
             if (small.find(':', start) >= at) {
                 text.replace(start, end - start, small, start, end - start);
             }

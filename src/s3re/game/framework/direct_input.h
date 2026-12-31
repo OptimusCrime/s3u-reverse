@@ -76,18 +76,18 @@ __forceinline PropertyId BufferSizeProperty() { return *NumberInPlaceOf<const Gu
 
 // IDirectInputDeviceA.
 struct DirectInputDevice : IUnknownVirtuals {
-    virtual std::int32_t GetCapabilities() = 0;                                                       // +0x0c
-    virtual std::int32_t EnumObjects() = 0;                                                           // +0x10
-    virtual std::int32_t GetProperty() = 0;                                                           // +0x14
+    virtual std::int32_t GetCapabilities() = 0;                                                         // +0x0c
+    virtual std::int32_t EnumObjects() = 0;                                                             // +0x10
+    virtual std::int32_t GetProperty() = 0;                                                             // +0x14
     virtual std::int32_t SetProperty(PropertyId property, const DirectInputPropertyHeader* value) = 0;  // +0x18
-    virtual std::int32_t Acquire() = 0;                                                               // +0x1c
-    virtual std::int32_t Unacquire() = 0;                                                             // +0x20
-    virtual std::int32_t GetDeviceState() = 0;                                                        // +0x24
+    virtual std::int32_t Acquire() = 0;                                                                 // +0x1c
+    virtual std::int32_t Unacquire() = 0;                                                               // +0x20
+    virtual std::int32_t GetDeviceState() = 0;                                                          // +0x24
     virtual std::int32_t GetDeviceData(std::uint32_t eventBytes, DirectInputEvent* events, std::uint32_t* count,
-                                       std::uint32_t flags) = 0;                                      // +0x28
-    virtual std::int32_t SetDataFormat(const DirectInputDataFormat* format) = 0;                      // +0x2c
-    virtual std::int32_t SetEventNotification(void* event) = 0;                                       // +0x30
-    virtual std::int32_t SetCooperativeLevel(SystemWindow* window, std::uint32_t flags) = 0;          // +0x34
+                                       std::uint32_t flags) = 0;                              // +0x28
+    virtual std::int32_t SetDataFormat(const DirectInputDataFormat* format) = 0;              // +0x2c
+    virtual std::int32_t SetEventNotification(void* event) = 0;                               // +0x30
+    virtual std::int32_t SetCooperativeLevel(SystemWindow* window, std::uint32_t flags) = 0;  // +0x34
 };
 
 // IDirectInputA.

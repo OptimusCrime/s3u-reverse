@@ -198,8 +198,8 @@ void OnKey(void* window, const platform::Event& event) {
     if (!event.down) {
         bits |= 1u << 31;
     }
-    const std::uint32_t message = withAlt ? (event.down ? kKeyPressedWithAlt : kKeyReleasedWithAlt)
-                                          : (event.down ? kKeyPressed : kKeyReleased);
+    const std::uint32_t message =
+        withAlt ? (event.down ? kKeyPressedWithAlt : kKeyReleasedWithAlt) : (event.down ? kKeyPressed : kKeyReleased);
     Post(ThisThreadNumber(), MessageAt(window, message, event.code, static_cast<std::int32_t>(bits)));
 }
 
@@ -217,31 +217,30 @@ void OnEvent(const platform::Event& event) {
         return;
     }
     switch (event.kind) {
-        case platform::EventKind::MouseMove:
-        case platform::EventKind::MouseButton:
-            g_mouseX = event.x;
-            g_mouseY = event.y;
-            if (event.kind == platform::EventKind::MouseButton) {
-                OnButton(window, event);
-            } else {
-                Post(ThisThreadNumber(),
-                     MessageAt(window, kMouseMoved, g_buttons.held, PointParameter(event.x, event.y)));
-            }
-            break;
-        case platform::EventKind::MouseDelta:
-            if (g_moved) {
-                g_moved(event.x, event.y);
-            }
-            break;
-        case platform::EventKind::Key: OnKey(window, event); break;
-        case platform::EventKind::Character: OnCharacter(window, event); break;
-        case platform::EventKind::Active:
-            g_buttons = {};
-            Call(window, kProgramActive, event.down ? 1 : 0, 0);
-            break;
-        case platform::EventKind::Close:
-            Post(ThisThreadNumber(), MessageAt(window, kWindowMenuCommand, kMenuClose, 0));
-            break;
+    case platform::EventKind::MouseMove:
+    case platform::EventKind::MouseButton:
+        g_mouseX = event.x;
+        g_mouseY = event.y;
+        if (event.kind == platform::EventKind::MouseButton) {
+            OnButton(window, event);
+        } else {
+            Post(ThisThreadNumber(), MessageAt(window, kMouseMoved, g_buttons.held, PointParameter(event.x, event.y)));
+        }
+        break;
+    case platform::EventKind::MouseDelta:
+        if (g_moved) {
+            g_moved(event.x, event.y);
+        }
+        break;
+    case platform::EventKind::Key: OnKey(window, event); break;
+    case platform::EventKind::Character: OnCharacter(window, event); break;
+    case platform::EventKind::Active:
+        g_buttons = {};
+        Call(window, kProgramActive, event.down ? 1 : 0, 0);
+        break;
+    case platform::EventKind::Close:
+        Post(ThisThreadNumber(), MessageAt(window, kWindowMenuCommand, kMenuClose, 0));
+        break;
     }
 }
 

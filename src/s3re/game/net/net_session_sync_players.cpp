@@ -66,7 +66,8 @@ struct SkipListIterBase;
 namespace s3re::game {
 void GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                 std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
-const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self);        // game/net/net_small.cpp
+// game/net/net_small.cpp
+const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self);
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
@@ -88,8 +89,7 @@ constexpr std::size_t kRecordBytes = 24;
 
 using IdVector = watcom::WCValSortedVector<watcom::UnsignedLong>;
 
-using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c);
+using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 // find (mode 3) on a non-empty vector, then insertAt.
 void InsertSorted(IdVector* vector, watcom::UnsignedLong value) {
@@ -145,9 +145,7 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
     }
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
-    for (std::int32_t n = 0;
-         n < static_cast<std::int32_t>(g_gameSettings->PlayerCount());
-         ++n) {
+    for (std::int32_t n = 0; n < static_cast<std::int32_t>(g_gameSettings->PlayerCount()); ++n) {
         const std::uint8_t* const entry = records + static_cast<std::uint32_t>(n) * kRecordBytes + 4;
         std::memcpy(&id, entry, sizeof(id));
         framework::CPlayer* player = nullptr;
@@ -159,8 +157,7 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
                 const watcom::UnsignedLong left = id;
                 IdVector* const ids = &gone;
                 if (ids->length != 0 && ids->Find(&left, kModeExact, &goneAt) != 0) {
-                    Lobby_DwordVector_RemoveAt_60b1e0(gone.Plain(),
-                                                      static_cast<std::uint32_t>(goneAt));
+                    Lobby_DwordVector_RemoveAt_60b1e0(gone.Plain(), static_cast<std::uint32_t>(goneAt));
                 }
                 player = GetPlayer(id);
             } else if (!SyncHas(this, id)) {
@@ -170,8 +167,7 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
         }
         SlotInfo record;
         std::memcpy(&record, entry, sizeof(record));
-        GameSettings_ApplySlotInfo(
-            &g_gameSettings.get(), record, player, player == local_player ? 1 : 0);
+        GameSettings_ApplySlotInfo(&g_gameSettings.get(), record, player, player == local_player ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.length; ++i) {
         if (SyncHas(this, id)) {

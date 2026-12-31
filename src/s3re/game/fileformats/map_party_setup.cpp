@@ -43,17 +43,15 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 using fileformats::CMapFile;
 using watcom::VectorBase;
 
-
 namespace {
 
-constexpr std::uint32_t kHeaderChunk = 1;       // the map header: +0xc the number of player slots
-constexpr std::uint32_t kPartySetupChunk = 3;   // the team setups (one per subIndex)
+constexpr std::uint32_t kHeaderChunk = 1;      // the map header: +0xc the number of player slots
+constexpr std::uint32_t kPartySetupChunk = 3;  // the team setups (one per subIndex)
 constexpr std::uint8_t kNoParty = 0xff;
 constexpr std::uint8_t kComputerSlot = 2;
 
@@ -69,8 +67,8 @@ std::int32_t& CheckedEntry(VectorBase* vector, std::int32_t index) {
 
 // 0x4a6931..0x4a6a0d: the inlined resize(n) with the length clamp.
 void ResizeInline(VectorBase* vector, std::uint32_t n) {
-    const std::int32_t keep = vector->filled < static_cast<std::int32_t>(n) ? vector->filled
-                                                                          : static_cast<std::int32_t>(n);
+    const std::int32_t keep =
+        vector->filled < static_cast<std::int32_t>(n) ? vector->filled : static_cast<std::int32_t>(n);
     std::int32_t* block = nullptr;
     if (n != 0) {
         block = static_cast<std::int32_t*>(msvc6::GameOperatorNew(n * 4));
@@ -100,8 +98,7 @@ S3RE_METHOD(0x004a67c0, fileformats::CMapFile::ReadPartySetup);
 // Purpose: Reads a map's team setup: how many player slots each party has
 // and how many of them are computer players, so the game setup can show
 // and fill the teams.
-std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex,
-                                                    VectorBase* parties, VectorBase* computers,
+std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, VectorBase* parties, VectorBase* computers,
                                                     std::uint8_t* hasComputer) {
     const auto* const header = static_cast<const fileformats::MapInfoChunk*>(this->GetChunk(kHeaderChunk, 0));
     const auto slotCount = static_cast<std::int32_t>(header->slot_count);

@@ -40,9 +40,9 @@
 namespace s3re::game {
 
 using layout::Building;
+using layout::kTileHasBuilding;
 using layout::Pile;
 using layout::Tile;
-using layout::kTileHasBuilding;
 
 namespace {
 
@@ -61,8 +61,7 @@ constexpr std::uint8_t kLastCountedPileKind = 8;
 
 // Purpose: Whether one of a building's goods piles (its input or output stock) has anything on it. Checked
 // constantly by settlers deciding what to do next.
-std::uint32_t CGameData::BuildingPileHasGoods(std::uint32_t building,
-                                              std::uint32_t slot) {
+std::uint32_t CGameData::BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot) {
     slot &= 0xff;  // the original compares only the low byte
     if (slot < 1 || slot > kPileSlots) {
         return 0;
@@ -103,9 +102,7 @@ std::uint32_t RecountPlayerGoodsBody(CGameData* world, std::uint8_t lastCountedK
 
 // Purpose: Recounts from scratch how much of each kind of goods every player has, by adding up all goods
 // piles on their land. Done once at game start.
-void CGameData::RecountPlayerGoods() {
-    RecountPlayerGoodsBody(this, kLastCountedPileKind);
-}
+void CGameData::RecountPlayerGoods() { RecountPlayerGoodsBody(this, kLastCountedPileKind); }
 
 // Purpose: Finds the building next to a goods pile and returns the low byte of its word +0xe: for a
 // storehouse, the goods type its piles hold (TakeGoodFromPile gives an emptied storehouse pile that type
@@ -116,8 +113,8 @@ std::uint32_t CGameData::PileNeighbourBuildingByteE(std::uint32_t pile) {
     for (std::uint32_t i = 0; i < kNeighbourCount && building == 0; ++i) {
         const layout::MapOffset& offset = offsets[i];
         // 32-bit coordinates (the neighbour can lie off the map): tile offset as in the original.
-        const Tile& tile = TileAtOffset(this, TileOffset(p.x + static_cast<std::uint32_t>(offset.dx),
-                                                          p.y + static_cast<std::uint32_t>(offset.dy)));
+        const Tile& tile = TileAtOffset(
+            this, TileOffset(p.x + static_cast<std::uint32_t>(offset.dx), p.y + static_cast<std::uint32_t>(offset.dy)));
         const std::uint16_t found = tile.object_number;
         if (found != 0 && (tile.flags & kTileHasBuilding) != 0) {
             building = found;

@@ -26,7 +26,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using msvc6::String;

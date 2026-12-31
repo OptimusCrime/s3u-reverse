@@ -98,8 +98,10 @@ using layout::kPlayers;
 
 // Our replacements called here.
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::int32_t AI_MilitaryBuildingNearestStart(void*, std::uint32_t player);  // below
-std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+std::int32_t AI_MilitaryBuildingNearestStart(void*, std::uint32_t player);   // below
+// ai/ai_enemy_search.cpp
+std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                       std::uint32_t player);
 
 namespace {
 
@@ -111,12 +113,12 @@ constexpr std::int32_t kComputerControlled = 2;
 constexpr std::uint32_t kOrderBits = 32000;
 constexpr std::uint32_t kGarrisonBits = 4000;
 constexpr std::uint32_t kEventRing = 1000;
-constexpr std::uint32_t kThreatDistance = 30;     // event 4: enemies counted around the building
-constexpr std::uint32_t kDigInDelay = 2800;       // - up to 699
+constexpr std::uint32_t kThreatDistance = 30;  // event 4: enemies counted around the building
+constexpr std::uint32_t kDigInDelay = 2800;    // - up to 699
 constexpr std::uint32_t kDigInDelaySpread = 700;
-constexpr std::uint32_t kDefendDelay = 100;       // - up to 24
+constexpr std::uint32_t kDefendDelay = 100;  // - up to 24
 constexpr std::uint32_t kDefendDelaySpread = 25;
-constexpr std::int32_t kDefendRounds = 20;        // the group picking runs at most 21 times
+constexpr std::int32_t kDefendRounds = 20;  // the group picking runs at most 21 times
 constexpr std::size_t kTextBytes = 256;
 
 enum EventType : std::int32_t {
@@ -128,17 +130,13 @@ enum EventType : std::int32_t {
     kAreasChanged = 6,
 };
 
-std::uint32_t Random() {
-    return g_aiMapWorld->Random();
-}
+std::uint32_t Random() { return g_aiMapWorld->Random(); }
 
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
     return TileDistance(x0, y0, x1, y1);
 }
 
-void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
-    AI_ResetUnitGroup(player, group);
-}
+void ResetUnitGroup(std::uint32_t player, std::uint32_t group) { AI_ResetUnitGroup(player, group); }
 
 void QueueChangeGarrison(std::uint32_t player, std::uint32_t building) {
     g_aiCommandSender->QueueChangeGarrison(player, building, 1);
@@ -395,8 +393,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
 // 0x59167d..0x591806: event 4, every group with members retreats into the
 // castle (or tower) nearest to the start.
 void DigIn(std::uint32_t player) {
-    const std::int32_t castle =
-        AI_MilitaryBuildingNearestStart(&g_aiEnemySearch.get(), player);
+    const std::int32_t castle = AI_MilitaryBuildingNearestStart(&g_aiEnemySearch.get(), player);
     if (castle <= 0) {
         return;
     }
@@ -478,17 +475,16 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
         return;
     }
     const layout::Building& record = BuildingAt(building);
-    const std::int32_t enemies = AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(),
-                                                                                record.x, record.y, kThreatDistance,
-                                                                                defender);
+    const std::int32_t enemies =
+        AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), record.x, record.y, kThreatDistance, defender);
     g_aiGroupOrders->CountSpareSoldiers(defender);  // (unused)
     const std::int32_t attackers = CensusSoldiers(attacker);
     const std::int32_t own = CensusSoldiers(defender);
     const std::int32_t highest = g_aiGroupOrders.get().highest_group[defender];
     const std::uint32_t* buildings = g_aiCensus.get().buildings[defender];
-    const auto towers = static_cast<std::int32_t>(buildings[Value(BuildingType::Castle)] +
-                                                  buildings[Value(BuildingType::LargeTower)] +
-                                                  buildings[Value(BuildingType::SmallTower)]);
+    const auto towers =
+        static_cast<std::int32_t>(buildings[Value(BuildingType::Castle)] + buildings[Value(BuildingType::LargeTower)] +
+                                  buildings[Value(BuildingType::SmallTower)]);
     const bool outnumbered = static_cast<std::int32_t>(static_cast<std::uint32_t>(highest) * 2) < towers &&
                              attackers > static_cast<std::int32_t>(static_cast<std::uint32_t>(own) * 3);
     if (outnumbered || enemies > static_cast<std::int32_t>(static_cast<std::uint32_t>(own) * 2)) {
@@ -538,9 +534,7 @@ void AI_ProcessWorldEvents(void* /*ecx*/) {
         case kSettlerRemoved:
             SettlerGone(static_cast<std::uint32_t>(event.a), event.b, static_cast<std::uint32_t>(event.c));
             break;
-        case kBuildingGone:
-            BuildingGone(static_cast<std::uint32_t>(event.a));
-            break;
+        case kBuildingGone: BuildingGone(static_cast<std::uint32_t>(event.a)); break;
         case kBuildingTaken:
             BuildingTaken(static_cast<std::uint32_t>(event.a), static_cast<std::uint32_t>(event.b),
                           static_cast<std::uint32_t>(event.c));
@@ -549,9 +543,7 @@ void AI_ProcessWorldEvents(void* /*ecx*/) {
             BuildingAttacked(static_cast<std::uint32_t>(event.a), static_cast<std::uint32_t>(event.b),
                              static_cast<std::uint32_t>(event.c));
             break;
-        case kAreasChanged:
-            areasChanged = true;
-            break;
+        case kAreasChanged: areasChanged = true; break;
         default: {
             const std::uint32_t read = world->event_index.read;
             LogDebugLog(texts::kAiWrongEvent, read, world->events[read].type, world->events[read].a,

@@ -53,13 +53,13 @@ constexpr std::uint8_t kNoPlayerByte = 0xff;
 constexpr std::uint32_t kSendFlags = 0;
 
 struct AliveMessage {
-    std::uint8_t type;    // +0
-    std::uint8_t unk1;    // never written
-    std::uint8_t size;    // +2
-    std::uint8_t unk3;    // never written
-    std::uint8_t player;  // +4 the local player id's low byte
+    std::uint8_t type;     // +0
+    std::uint8_t unk1;     // never written
+    std::uint8_t size;     // +2
+    std::uint8_t unk3;     // never written
+    std::uint8_t player;   // +4 the local player id's low byte
     std::uint8_t unk5[3];  // never written
-    std::uint32_t time;   // +8 timeGetTime()
+    std::uint32_t time;    // +8 timeGetTime()
 };
 static_assert(sizeof(AliveMessage) == kMessageBytes);
 
@@ -74,13 +74,11 @@ void net::NetSession::SendAliveToPlayers() {
     AliveMessage message{};
     message.type = kMessageAlive;
     message.size = static_cast<std::uint8_t>(kMessageBytes);
-    message.player = static_cast<std::uint8_t>(
-        g_gameSettings->LocalPlayerId());
+    message.player = static_cast<std::uint8_t>(g_gameSettings->LocalPlayerId());
     if (message.player != kNoPlayerByte) {
         ids = g_gameSettings->SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t local =
-                g_gameSettings->LocalPlayerId();
+            const std::uint32_t local = g_gameSettings->LocalPlayerId();
             if (static_cast<std::uint32_t>(ids[i]) == local) {
                 continue;
             }

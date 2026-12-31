@@ -56,7 +56,7 @@ using layout::kPlayers;
 
 // Our replacements called here.
 std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
-std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);    // ai/ai_map_queries.cpp
 std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
@@ -76,9 +76,7 @@ std::uint32_t AmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kin
     return AI_ResourceAmountOfKindAt(x, y, kind);
 }
 
-void Step(WrappedPos* position, std::uint32_t direction) {
-    position->Step(direction);
-}
+void Step(WrappedPos* position, std::uint32_t direction) { position->Step(direction); }
 
 }  // namespace
 
@@ -146,8 +144,7 @@ std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, 
 // Purpose: The next map offset of a search around a point that takes
 // fewer offsets the farther it gets, for the computer players' choice of
 // a random point near a settler.
-void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx,
-                                                std::int32_t* dy) {
+void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t* dy) {
     if (*index >= kSparseOffsets) {
         *dx = 0;
         *dy = 0;

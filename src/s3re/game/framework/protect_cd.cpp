@@ -67,10 +67,10 @@ constexpr std::uint8_t kFolderFill = 1;              // the temp folder buffer's
 constexpr std::uint32_t kKeyMask = 0xa42198fau;      // the key is passed xor this
 constexpr std::uint32_t kCheckPassed = 0xffcc8c89u;  // the export's answer for a genuine CD
 constexpr std::int32_t kCookieFactor = 253;
-constexpr std::uint32_t kPlatformNt = 2;             // VER_PLATFORM_WIN32_NT
-constexpr std::uint32_t kReadWrite = 0xc0000000u;    // GENERIC_READ | GENERIC_WRITE
-constexpr std::uint32_t kCreateAlways = 2;           // CREATE_ALWAYS
-constexpr std::uint32_t kTemporaryFile = 0x180;      // FILE_ATTRIBUTE_TEMPORARY | FILE_ATTRIBUTE_NORMAL
+constexpr std::uint32_t kPlatformNt = 2;           // VER_PLATFORM_WIN32_NT
+constexpr std::uint32_t kReadWrite = 0xc0000000u;  // GENERIC_READ | GENERIC_WRITE
+constexpr std::uint32_t kCreateAlways = 2;         // CREATE_ALWAYS
+constexpr std::uint32_t kTemporaryFile = 0x180;    // FILE_ATTRIBUTE_TEMPORARY | FILE_ATTRIBUTE_NORMAL
 
 using ExportFn = std::uint32_t (*)(const char* marker, std::uint32_t key);
 
@@ -121,8 +121,7 @@ std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
         g_protectCdCookie.get() = (static_cast<std::int32_t>(now.weekday) + 1) * kCookieFactor;
     }
     TemporaryFileName(folder, texts::kProtectCdTempPrefix.c_str(), 0, name);
-    void* const file =
-        OpenFileHandle(name, kReadWrite, 0, nullptr, kCreateAlways, kTemporaryFile, nullptr);
+    void* const file = OpenFileHandle(name, kReadWrite, 0, nullptr, kCreateAlways, kTemporaryFile, nullptr);
     Filler(13);
     if (file == nullptr) {
         Filler(11);
@@ -131,8 +130,7 @@ std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
 
     Filler(13);
     std::uint32_t written = 0;
-    WriteToFile(file, g_protectCdImage.get(),
-                            g_protectCdImageSize.get(), &written, nullptr);
+    WriteToFile(file, g_protectCdImage.get(), g_protectCdImageSize.get(), &written, nullptr);
     Filler(11);
     CloseObject(file);
     void* const module = OpenLibrary(name);

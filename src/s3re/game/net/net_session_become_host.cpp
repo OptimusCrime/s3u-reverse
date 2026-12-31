@@ -40,7 +40,7 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uint32_t kSetIsHostArgument = 1;  // ignored by the setter
-constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType(3)
+constexpr std::uint32_t kMarkGone = 1;           // DestroyPlayer's flag: SetType(3)
 
 }  // namespace
 
@@ -60,8 +60,7 @@ void CNetSession_BecomeHost(net::NetSession* self, const std::uint32_t* /*messag
         GameSettings_SetIsHost(&g_gameSettings.get(), kSetIsHostArgument);
         ids = g_gameSettings->SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t local =
-                g_gameSettings->LocalPlayerId();
+            const std::uint32_t local = g_gameSettings->LocalPlayerId();
             const auto id = static_cast<std::uint32_t>(ids[i]);
             if (id == local) {
                 continue;

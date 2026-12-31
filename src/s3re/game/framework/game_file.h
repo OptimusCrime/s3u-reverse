@@ -15,9 +15,9 @@ namespace s3re::game::framework {
 class GameFile {
 public:
     enum class Mode {
-        kRead,     // must exist
-        kWrite,    // made or emptied
-        kAppend,   // made if it isn't there
+        kRead,    // must exist
+        kWrite,   // made or emptied
+        kAppend,  // made if it isn't there
     };
 
     GameFile() = default;

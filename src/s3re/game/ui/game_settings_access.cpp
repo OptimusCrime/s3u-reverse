@@ -64,37 +64,24 @@
 
 namespace s3re::game {
 
-
 // Purpose: The random seed of the game being started (CLogicThread::OnStart
 // seeds the simulation's random generator with it).
-std::uint16_t GameSettings::GetRandomSeed() const {
-    return seed;
-}
+std::uint16_t GameSettings::GetRandomSeed() const { return seed; }
 
 // Purpose: Whether the game being set up is a savegame being loaded.
-std::uint8_t GameSettings::IsSavegame() const {
-    return is_savegame;
-}
+std::uint8_t GameSettings::IsSavegame() const { return is_savegame; }
 
 // Purpose: The second option of the new game (NewGame's argument 2).
-std::uint8_t GameSettings::Option2A() const {
-    return option2a;
-}
+std::uint8_t GameSettings::Option2A() const { return option2a; }
 
 // Purpose: Whether the local player's team is chosen by clan.
-std::uint8_t GameSettings::ByClan() const {
-    return by_clan;
-}
+std::uint8_t GameSettings::ByClan() const { return by_clan; }
 
 // Purpose: Whether random races of this game include the Amazons.
-std::uint8_t GameSettings::RandomRaceAmazons() const {
-    return randomRaceAmazons;
-}
+std::uint8_t GameSettings::RandomRaceAmazons() const { return randomRaceAmazons; }
 
 // Purpose: Whether the goods objective of the "new game objectives" is on.
-std::uint8_t GameSettings::GoodsObjective() const {
-    return goods_objective;
-}
+std::uint8_t GameSettings::GoodsObjective() const { return goods_objective; }
 
 // Purpose: Hands the network threads a text of the settings (probably the
 // session or player name).
@@ -131,20 +118,16 @@ void GameSettings::RequestSlotInfos() {
 // CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED,
 // game/call.h; the method GameSettings::AreSlotInfosRequested):
 // Purpose: Whether the slot infos were asked for again (+0x8c).
-std::uint8_t GameSettings_AreSlotInfosRequested(const GameSettings* self) {
-    return self->slot_infos_requested;
-}
+std::uint8_t GameSettings_AreSlotInfosRequested(const GameSettings* self) { return self->slot_infos_requested; }
 
 // Random-map chunk 5 (the same layout as in game_settings.cpp).
 constexpr std::uint32_t kRandomMapChunkType = 5;
 
 // Purpose: Gives the network session the random map's parameters (size,
 // symmetry, seed) and the game's seed.
-void GameSettings::RandomMapParams(std::uint32_t* mapSize,
-                                   std::uint32_t* field0c, std::uint32_t* symmetry,
+void GameSettings::RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry,
                                    std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const {
-    const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(
-        map_file->GetChunk(kRandomMapChunkType, 0));
+    const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(map_file->GetChunk(kRandomMapChunkType, 0));
     if (chunk != nullptr) {
         *mapSize = chunk->map_size;
         *field0c = chunk->field0c;
@@ -166,9 +149,7 @@ void GameSettings::DeleteMapFile() {
 }
 
 // Purpose: A value of the settings the network code reads (unknown).
-std::uint32_t GameSettings::ValueC8() {
-    return valueC8;
-}
+std::uint32_t GameSettings::ValueC8() { return valueC8; }
 
 // Purpose: Whether the first player of the setup has been given a party
 // (probably: whether the setup has been filled in).

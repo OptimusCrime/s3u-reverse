@@ -96,12 +96,16 @@ using framework::CRunningSession;
 std::uint32_t DirectX_CDisplayMode_IsEqual(const ddraw::SurfaceDesc* self,
                                            const ddraw::SurfaceDesc* other);  // framework/directx_drawer.cpp
 std::uint32_t Lobby_CGamePlayerStatus_Equal(const game::lobby::GamePlayerStatus* self,
-                                            const game::lobby::GamePlayerStatus* other);  // net/lobby_socket_address.cpp
+                                            // net/lobby_socket_address.cpp
+                                            const game::lobby::GamePlayerStatus* other);
 std::uint32_t Lobby_CGamePlayerStatus_Less(const game::lobby::GamePlayerStatus* self,
-                                           const game::lobby::GamePlayerStatus* other);  // net/lobby_socket_address.cpp
+                                           // net/lobby_socket_address.cpp
+                                           const game::lobby::GamePlayerStatus* other);
 std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self,
-                                            const lobby::ImageDescription* other);              // net/lobby_socket_address.cpp
-std::uint32_t CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self, s3re::game::net::CAcknowledgeType* other);  // net/net_help_types.cpp
+                                            // net/lobby_socket_address.cpp
+                                            const lobby::ImageDescription* other);
+// net/net_help_types.cpp
+std::uint32_t CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self, s3re::game::net::CAcknowledgeType* other);
 // (framework/forwarding_thunks.cpp, a naked thunk)
 }  // namespace s3re::game
 
@@ -128,37 +132,46 @@ std::uint32_t VectorCallback_44cb00(s3re::game::lobby::PrivateChat* a, const s3r
 std::uint32_t VectorCallback_44cbc0(s3re::game::lobby::ChatMessage* a, const s3re::game::lobby::ChatMessage* b) {
     return LowByte(a->Equal(b));
 }
-std::uint32_t VectorCallback_462960(s3re::game::framework::CRunningSession* a, const s3re::game::framework::CRunningSession* b) {
+std::uint32_t VectorCallback_462960(s3re::game::framework::CRunningSession* a,
+                                    const s3re::game::framework::CRunningSession* b) {
     return LowByte(a->Equals(b));
 }
-std::uint32_t VectorCallback_462980(s3re::game::framework::CRunningSession* a, const s3re::game::framework::CRunningSession* b) {
+std::uint32_t VectorCallback_462980(s3re::game::framework::CRunningSession* a,
+                                    const s3re::game::framework::CRunningSession* b) {
     return LowByte(a->Less(b));
 }
-std::uint32_t VectorCallback_4682f0(s3re::game::framework::CConnectionShortcut* a, const s3re::game::framework::CConnectionShortcut* b) {
+std::uint32_t VectorCallback_4682f0(s3re::game::framework::CConnectionShortcut* a,
+                                    const s3re::game::framework::CConnectionShortcut* b) {
     return LowByte(a->SameConnection(*b));
 }
-std::uint32_t VectorCallback_541650(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b) {
+std::uint32_t VectorCallback_541650(const s3re::game::lobby::GamePlayerStatus* a,
+                                    const s3re::game::lobby::GamePlayerStatus* b) {
     return LowByte(game::Lobby_CGamePlayerStatus_Equal(a, b));
 }
-std::uint32_t VectorCallback_541670(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b) {
+std::uint32_t VectorCallback_541670(const s3re::game::lobby::GamePlayerStatus* a,
+                                    const s3re::game::lobby::GamePlayerStatus* b) {
     return LowByte(game::Lobby_CGamePlayerStatus_Less(a, b));
 }
-std::uint32_t VectorCallback_5b7aa0(const game::framework::DirectDrawDevice* a, const game::framework::DirectDrawDevice* b) {
+std::uint32_t VectorCallback_5b7aa0(const game::framework::DirectDrawDevice* a,
+                                    const game::framework::DirectDrawDevice* b) {
     return LowByte(a->IsEqual(b));
 }
 std::uint32_t VectorCallback_5b7bf0(const game::ddraw::SurfaceDesc* a, const game::ddraw::SurfaceDesc* b) {
     return LowByte(game::DirectX_CDisplayMode_IsEqual(a, b));
 }
-std::uint32_t VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a, const s3re::game::framework::SessionPlayerIndex* b) {
+std::uint32_t VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a,
+                                    const s3re::game::framework::SessionPlayerIndex* b) {
     return a->id < b->id ? 1 : 0;
 }
-std::uint32_t VectorCallback_5dd740(const s3re::game::lobby::ImageDescription* a, const s3re::game::lobby::ImageDescription* b) {
+std::uint32_t VectorCallback_5dd740(const s3re::game::lobby::ImageDescription* a,
+                                    const s3re::game::lobby::ImageDescription* b) {
     return LowByte(game::Lobby_CImageDescription_Equal(a, b));
 }
 std::uint32_t VectorCallback_5dd880(s3re::game::lobby::SocketAddress* a, const s3re::game::lobby::SocketAddress* b) {
     return LowByte(a->Equal(b));
 }
-std::uint32_t VectorCallback_5ddb80(s3re::game::framework::CLobbyServer* a, const s3re::game::framework::CLobbyServer* b) {
+std::uint32_t VectorCallback_5ddb80(s3re::game::framework::CLobbyServer* a,
+                                    const s3re::game::framework::CLobbyServer* b) {
     return LowByte(a->Less(b));
 }
 std::uint32_t VectorCallback_609920(s3re::game::framework::CLMGeneric* a, const s3re::game::framework::CLMGeneric* b) {
@@ -176,25 +189,32 @@ std::uint32_t VectorCallback_4721a0(s3re::game::net::CExecuteType* const* a, s3r
 std::uint32_t VectorCallback_472220(s3re::game::net::CRequestType* const* a, s3re::game::net::CRequestType* const* b) {
     return (*a)->Equal(*b);
 }
-std::uint32_t VectorCallback_4722a0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b) {
+std::uint32_t VectorCallback_4722a0(s3re::game::net::CAnnounceType* const* a,
+                                    s3re::game::net::CAnnounceType* const* b) {
     return (*a)->Equal(*b);
 }
-std::uint32_t VectorCallback_4722c0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b) {
+std::uint32_t VectorCallback_4722c0(s3re::game::net::CAnnounceType* const* a,
+                                    s3re::game::net::CAnnounceType* const* b) {
     return (*a)->Less(*b);
 }
-std::uint32_t VectorCallback_472340(s3re::game::net::CAcknowledgeType* const* a, s3re::game::net::CAcknowledgeType* const* b) {
+std::uint32_t VectorCallback_472340(s3re::game::net::CAcknowledgeType* const* a,
+                                    s3re::game::net::CAcknowledgeType* const* b) {
     return game::CAcknowledgeType_Equal(*a, *b);
 }
-std::uint32_t VectorCallback_462ac0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b) {
+std::uint32_t VectorCallback_462ac0(s3re::game::framework::CPlayer* const* a,
+                                    s3re::game::framework::CPlayer* const* b) {
     return LowByte((*a)->Equals(*b));
 }
-std::uint32_t VectorCallback_462ae0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b) {
+std::uint32_t VectorCallback_462ae0(s3re::game::framework::CPlayer* const* a,
+                                    s3re::game::framework::CPlayer* const* b) {
     return LowByte((*a)->Less(*b));
 }
-std::uint32_t VectorCallback_5f3da0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b) {
+std::uint32_t VectorCallback_5f3da0(s3re::game::lobby::SocketAddress* const* a,
+                                    s3re::game::lobby::SocketAddress* const* b) {
     return LowByte((*a)->Equal(*b));
 }
-std::uint32_t VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b) {
+std::uint32_t VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a,
+                                    s3re::game::lobby::SocketAddress* const* b) {
     return LowByte((*a)->Less(*b));
 }
 

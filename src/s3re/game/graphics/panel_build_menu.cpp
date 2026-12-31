@@ -24,8 +24,8 @@ namespace {
 constexpr std::int32_t kMenuBuild = 1;
 constexpr std::int32_t kPages = 4;
 constexpr std::int32_t kRaces = 4;
-constexpr std::uint32_t kRowCells = 12;     // the rows of pictures are 12 cells apart, from row 22
-constexpr std::uint32_t kRightColumn = 20;  // the right column's x (cells)
+constexpr std::uint32_t kRowCells = 12;       // the rows of pictures are 12 cells apart, from row 22
+constexpr std::uint32_t kRightColumn = 20;    // the right column's x (cells)
 constexpr std::int32_t kDimmingMission = 55;  // g_campaignMission that greys out one picture
 
 struct BuildPage {
@@ -35,25 +35,29 @@ struct BuildPage {
 
 // [race][page - 1]: the image indices in the race's GUI file.
 constexpr BuildPage kBuildPages[kRaces][kPages] = {
-    {  // race 0
+    {
+        // race 0
         {11, {0, 6, 42, 3, 45, 24, 48, 21, 51, 30, 81}},
         {9, {18, 69, 66, 15, 12, 39, 36, 87, 90}},
         {9, {54, 60, 63, 9, 27, 96, 57, 108, 93}},
         {8, {72, 75, 78, 33, 99, 84, 102, 105}},
     },
-    {  // race 1
+    {
+        // race 1
         {11, {0, 6, 42, 3, 45, 24, 48, 21, 51, 30, 96}},
         {9, {18, 69, 66, 15, 12, 39, 36, 81, 90}},
         {9, {54, 60, 63, 9, 27, 99, 57, 84, 87}},
         {8, {72, 75, 78, 33, 93, 108, 105, 102}},
     },
-    {  // race 2
+    {
+        // race 2
         {12, {0, 6, 45, 3, 48, 27, 108, 24, 54, 33, 51, 105}},
         {10, {21, 72, 69, 18, 12, 42, 39, 90, 96, 102}},
         {9, {57, 63, 66, 9, 30, 111, 60, 114, 93}},
         {8, {75, 78, 81, 36, 99, 15, 84, 87}},
     },
-    {  // race 3
+    {
+        // race 3
         {12, {0, 6, 48, 3, 51, 27, 54, 24, 57, 33, 45, 15}},
         {10, {21, 75, 72, 18, 12, 42, 39, 93, 117, 96}},
         {9, {60, 66, 69, 9, 30, 102, 63, 114, 99}},
@@ -132,7 +136,8 @@ void PanelDrawer::DrawBuildMenu() {
         rect.left = static_cast<std::int32_t>(X(left ? 12 : 32));
         rect.right = static_cast<std::int32_t>(X(left ? 20 : 40) - 1);
         ClearTextRect(static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                      static_cast<std::uint32_t>(rect.right - rect.left), static_cast<std::uint32_t>(rect.bottom - rect.top));
+                      static_cast<std::uint32_t>(rect.right - rect.left),
+                      static_cast<std::uint32_t>(rect.bottom - rect.top));
         TextInRect(rect, texts::kFormatPlusUnsigned, extra);
     }
 }

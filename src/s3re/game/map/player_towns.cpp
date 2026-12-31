@@ -75,7 +75,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using layout::Building;
@@ -130,12 +129,12 @@ struct GoodsDrop {
 
 // 0x506f68..0x507055: low start goods.
 constexpr SettlerGroup kLowSettlers[] = {
-    {1, S::Smith, -8, -16},   {2, S::Miner, -8, -16},   {16, S::Carrier, -8, -16},
+    {1, S::Smith, -8, -16},    {2, S::Miner, -8, -16},  {16, S::Carrier, -8, -16},
     {6, S::Swordsman1, 8, 16}, {1, S::Bowman1, 14, 10}, {1, S::Pikeman1, -4, 10},
 };
 constexpr GoodsDrop kLowGoods[] = {
-    {G::Board, 8}, {G::Board, 4}, {G::Stone, 8}, {G::Stone, 4}, {G::Shovel, 5},
-    {G::Hammer, 6}, {G::Axe, 3}, {G::Pickaxe, 2}, {G::Saw, 1},
+    {G::Board, 8},  {G::Board, 4}, {G::Stone, 8},   {G::Stone, 4}, {G::Shovel, 5},
+    {G::Hammer, 6}, {G::Axe, 3},   {G::Pickaxe, 2}, {G::Saw, 1},
 };
 
 // 0x5072af..0x507461: medium start goods (also the map's own setting).
@@ -144,10 +143,10 @@ constexpr SettlerGroup kMediumSettlers[] = {
     {10, S::Swordsman1, 8, 16}, {2, S::Bowman1, 14, 10}, {2, S::Pikeman1, -4, 10},
 };
 constexpr GoodsDrop kMediumGoods[] = {
-    {G::Board, 8},  {G::Board, 7},  {G::Board, 5},      {G::Board, 5},  {G::Stone, 8},   {G::Stone, 5},
-    {G::Stone, 7},  {G::Stone, 5},  {G::Shovel, 6},     {G::Shovel, 4}, {G::Hammer, 8},  {G::Hammer, 7},
-    {G::Axe, 6},    {G::Pickaxe, 4}, {G::Saw, 2},       {G::FishingRod, 1}, {G::Scythe, 1}, {G::Fish, 3},
-    {G::Bread, 7},  {G::Meat, 5},   {G::Coal, 8},       {G::Coal, 7},   {G::IronOre, 5},
+    {G::Board, 8}, {G::Board, 7},   {G::Board, 5},  {G::Board, 5},      {G::Stone, 8},   {G::Stone, 5},
+    {G::Stone, 7}, {G::Stone, 5},   {G::Shovel, 6}, {G::Shovel, 4},     {G::Hammer, 8},  {G::Hammer, 7},
+    {G::Axe, 6},   {G::Pickaxe, 4}, {G::Saw, 2},    {G::FishingRod, 1}, {G::Scythe, 1},  {G::Fish, 3},
+    {G::Bread, 7}, {G::Meat, 5},    {G::Coal, 8},   {G::Coal, 7},       {G::IronOre, 5},
 };
 constexpr SettlerGroup kMediumDonkeys = {4, S::Donkey, 3, 6};
 
@@ -157,12 +156,12 @@ constexpr SettlerGroup kHighSettlers[] = {
     {12, S::Swordsman1, 8, 16}, {4, S::Bowman1, 14, 10}, {4, S::Pikeman1, -4, 10},
 };
 constexpr GoodsDrop kHighGoods[] = {
-    {G::Board, 8},   {G::Board, 7},    {G::Board, 5},   {G::Board, 6},      {G::Board, 4},   {G::Stone, 8},
-    {G::Stone, 5},   {G::Stone, 7},    {G::Stone, 6},   {G::Stone, 5},      {G::Shovel, 8},  {G::Shovel, 5},
-    {G::Shovel, 2},  {G::Hammer, 8},   {G::Hammer, 7},  {G::Hammer, 6},     {G::Hammer, 4},  {G::Axe, 8},
-    {G::Pickaxe, 5}, {G::Saw, 3},      {G::FishingRod, 2}, {G::Scythe, 3},  {G::Coal, 8},    {G::Coal, 7},
-    {G::Coal, 6},    {G::Coal, 5},     {G::IronOre, 7}, {G::IronOre, 5},    {G::Fish, 3},    {G::Bread, 7},
-    {G::Meat, 5},    {G::Fish, 4},     {G::Bread, 8},   {G::Meat, 3},
+    {G::Board, 8},   {G::Board, 7},  {G::Board, 5},      {G::Board, 6},   {G::Board, 4},  {G::Stone, 8},
+    {G::Stone, 5},   {G::Stone, 7},  {G::Stone, 6},      {G::Stone, 5},   {G::Shovel, 8}, {G::Shovel, 5},
+    {G::Shovel, 2},  {G::Hammer, 8}, {G::Hammer, 7},     {G::Hammer, 6},  {G::Hammer, 4}, {G::Axe, 8},
+    {G::Pickaxe, 5}, {G::Saw, 3},    {G::FishingRod, 2}, {G::Scythe, 3},  {G::Coal, 8},   {G::Coal, 7},
+    {G::Coal, 6},    {G::Coal, 5},   {G::IronOre, 7},    {G::IronOre, 5}, {G::Fish, 3},   {G::Bread, 7},
+    {G::Meat, 5},    {G::Fish, 4},   {G::Bread, 8},      {G::Meat, 3},
 };
 constexpr SettlerGroup kHighDonkeys = {6, S::Donkey, 3, 6};
 
@@ -245,8 +244,7 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 
 // Purpose: Builds a player's start town at a start position: the first tower with its soldier, the start
 // settlers and the start goods (by the game's start-goods setting).
-void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x,
-                                             std::uint32_t y) {
+void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     DebugLog(texts::kPlacingTown, player, x, y);
     const std::uint32_t building = AddBuildingSite(x, y, player, Value(kStartBuilding));
     Player& record = players[player];
@@ -303,9 +301,7 @@ struct Position {
     std::uint32_t x, y;
 };
 
-std::uint32_t FindMirrorPlayer(CGameData* world, std::uint32_t team) {
-    return world->FindPlayerByField0C(team);
-}
+std::uint32_t FindMirrorPlayer(CGameData* world, std::uint32_t team) { return world->FindPlayerByField0C(team); }
 
 bool IsGoodStart(CGameData* world, std::uint32_t player, Position at, std::uint32_t attempt) {
     return world->IsGoodStartPosition(player, at.x, at.y, attempt) != 0;
@@ -315,9 +311,7 @@ bool IsFreeSite(CGameData* world, std::uint32_t player, Position at) {
     return world->IsFreeSmallTowerSite(player, at.x, at.y) != 0;
 }
 
-void PlaceTownAt(CGameData* world, std::uint32_t player, Position at) {
-    world->PlaceTown(player, at.x, at.y);
-}
+void PlaceTownAt(CGameData* world, std::uint32_t player, Position at) { world->PlaceTown(player, at.x, at.y); }
 
 // 0x50753c..0x507565: one random coordinate (signed arithmetic as the
 // original's imul / cdq / sar).
@@ -334,18 +328,14 @@ Position RandomPosition(CGameData* world, std::int32_t margin) {
     return {x, y};
 }
 
-Position Swapped(Position at) {
-    return {at.y, at.x};
-}
+Position Swapped(Position at) { return {at.y, at.x}; }
 
 // (size - y - 1, size - x - 1).
 Position AntiDiagonal(CGameData* world, Position at) {
     return {world->map_size - at.y - 1, world->map_size - at.x - 1};
 }
 
-bool FarFromMirror(Position at, Position mirror) {
-    return Distance(at.x, at.y, mirror.x, mirror.y) > kMirrorDistance;
-}
+bool FarFromMirror(Position at, Position mirror) { return Distance(at.x, at.y, mirror.x, mirror.y) > kMirrorDistance; }
 
 // Places the players with their positions, each after a second
 // IsGoodStartPosition on its position (that leaves the levelling plan

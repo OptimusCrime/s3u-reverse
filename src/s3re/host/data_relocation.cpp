@@ -29,17 +29,13 @@ namespace s3re::host {
 namespace {
 
 constexpr std::uintptr_t kCodeBegin = 0x00401000;
-constexpr std::uintptr_t kCodeEnd = 0x00655000;  // raw-ok: end of .text
-constexpr std::uintptr_t kDataEnd = 0x007eaac8;  // raw-ok: end of .data
+constexpr std::uintptr_t kCodeEnd = 0x00655000;        // raw-ok: end of .text
+constexpr std::uintptr_t kDataEnd = 0x007eaac8;        // raw-ok: end of .data
 constexpr std::uintptr_t kPreferredBase = 0x00400000;  // raw-ok: S3.EXE's image base
 
-bool InCode(std::uintptr_t address) {
-    return address >= kCodeBegin && address < kCodeEnd;
-}
+bool InCode(std::uintptr_t address) { return address >= kCodeBegin && address < kCodeEnd; }
 
-bool InImageData(std::uintptr_t address) {
-    return address >= game::kRdataBegin && address < kDataEnd;
-}
+bool InImageData(std::uintptr_t address) { return address >= game::kRdataBegin && address < kDataEnd; }
 
 // The string at `address` in the image block, or null for anything else
 // (the longest the tables point to has 60 characters).
@@ -96,9 +92,10 @@ bool RelocateOurData() {
             ok = false;
         }
     }
-    S3RE_LOG("host: pointers in our data relocated: %u to data, %u to our functions (%u to functions we do not "
-             "provide kept), %u strings added",
-             g_counts.toData, g_counts.toCode, g_counts.kept, g_counts.toStrings);
+    S3RE_LOG(
+        "host: pointers in our data relocated: %u to data, %u to our functions (%u to functions we do not "
+        "provide kept), %u strings added",
+        g_counts.toData, g_counts.toCode, g_counts.kept, g_counts.toStrings);
     return ok;
 }
 

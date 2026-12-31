@@ -19,9 +19,9 @@ using OutlineContour = std::vector<OutlinePoint>;
 // What happens where the shape is so thin that it passes between two pixels' centres
 // (a font chooses it for each size).
 struct ThinParts {
-    bool filled = true;  // by a pixel nevertheless
+    bool filled = true;   // by a pixel nevertheless
     bool nearer = false;  // the nearer of the two; else the left or lower one
-    bool ends = false;   // also at the end of a stroke
+    bool ends = false;    // also at the end of a stroke
 };
 
 struct PixelShape {

@@ -45,10 +45,10 @@ namespace s3re::thirdparty {
 
 namespace {
 
-constexpr std::uint32_t kZbufSize = 8192;        // PNG_ZBUF_SIZE
+constexpr std::uint32_t kZbufSize = 8192;               // PNG_ZBUF_SIZE
 constexpr std::int32_t kZStreamSize = sizeof(ZStream);  // 0x38; inflateInit_'s check
 constexpr char kOldMajorVersion = '0';
-constexpr char kLowestOldMinor = '9';             // "0.9" and later 0.x versions are compatible
+constexpr char kLowestOldMinor = '9';  // "0.9" and later 0.x versions are compatible
 
 // zlib's return codes (zlib.h 1.1.3).
 constexpr std::int32_t kZOk = 0;
@@ -71,18 +71,11 @@ PngStruct* SetUpReadStruct(PngStruct* png, const char* version, void* errorPtr, 
     png->zstream.zfree = &png_zfree;
     png->zstream.opaque = png;
     switch (zlib_inflateInit_(&png->zstream, game::texts::kZlibVersion, kZStreamSize)) {
-        case kZOk:
-            break;
-        case kZMemError:
-        case kZStreamError:
-            png_error(png, game::texts::kZlibMemoryError);
-            break;
-        case kZVersionError:
-            png_error(png, game::texts::kZlibVersionError);
-            break;
-        default:
-            png_error(png, game::texts::kZlibUnknownError);
-            break;
+    case kZOk: break;
+    case kZMemError:
+    case kZStreamError: png_error(png, game::texts::kZlibMemoryError); break;
+    case kZVersionError: png_error(png, game::texts::kZlibVersionError); break;
+    default: png_error(png, game::texts::kZlibUnknownError); break;
     }
     png->zstream.next_out = png->zbuf;
     png->zstream.avail_out = png->zbuf_size;
@@ -105,8 +98,7 @@ S3RE_FUNCTION(0x005a5030, png_create_read_struct);
 // Purpose: Creates libpng's read state for one PNG decode (PaintLib's PNG
 // decoder, the lobby's banner), with the recovery point png_error jumps
 // back to.
-PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
-                                  PngMessageFn warnFn) {
+PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn, PngMessageFn warnFn) {
     auto* const png = static_cast<PngStruct*>(png_create_struct(kPngStructPng));
     if (png == nullptr) {
         return nullptr;

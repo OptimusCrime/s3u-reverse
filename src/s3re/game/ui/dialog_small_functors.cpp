@@ -78,7 +78,6 @@
 #include <cstring>
 #include <iterator>
 
-
 namespace s3re::game {
 
 // framework/win32_errors.cpp
@@ -88,20 +87,19 @@ void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close);
 
 namespace {
 
-constexpr std::uint32_t kResultBack = 1;  // PostCommand: the dialog's Cancel result
-constexpr std::uint32_t kResultOk = 2;    // PostCommand: the dialog's OK result
+constexpr std::uint32_t kResultBack = 1;           // PostCommand: the dialog's Cancel result
+constexpr std::uint32_t kResultOk = 2;             // PostCommand: the dialog's OK result
 constexpr std::uint32_t kExpandedImage = 0x2001b;  // the create-group dialog's background after the third button
 constexpr std::uint32_t kNoSelection = 0xFFFFFFFFu;
 constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;
 constexpr std::uint32_t kNoPartner = 0xFFFFFFFFu;  // a private chat slot without a partner
-constexpr std::int32_t kInvalidSenderLine = 1645;   // LobbyDialogs.cpp
-constexpr std::int32_t kSharedStateHosting = 4;  // CMenuSharedData +8 states that allow the ready toggle (probably
-constexpr std::int32_t kSharedStateInGame = 5;   // the session's open / joined states)
+constexpr std::int32_t kInvalidSenderLine = 1645;  // LobbyDialogs.cpp
+constexpr std::int32_t kSharedStateHosting = 4;    // CMenuSharedData +8 states that allow the ready toggle (probably
+constexpr std::int32_t kSharedStateInGame = 5;     // the session's open / joined states)
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-using Member3 = std::uint32_t (*)(CGameLaunchDialog*, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c);
+using Member3 = std::uint32_t (*)(CGameLaunchDialog*, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t PostResult(const ui::CDialog* self, std::uint32_t result) {
     return self->Element()->PostCommand(result, 0);
@@ -121,14 +119,10 @@ bool DiffersFrom(const char* text, std::uint32_t length, const char* other) {
 
 // Purpose: The logon dialog's Cancel button: closes it without logging on
 // (and probably forgets the half-entered login).
-void CLogonDialog::OnCancel(ui::CScreenElement*) {
-    Lobby_ForgetLogin(this, 1);
-}
+void CLogonDialog::OnCancel(ui::CScreenElement*) { Lobby_ForgetLogin(this, 1); }
 
 // Purpose: The Cancel button of the "logging on" status dialog.
-void CLogonStatusDialog::OnCancel(ui::CScreenElement*) {
-    Close(1);
-}
+void CLogonStatusDialog::OnCancel(ui::CScreenElement*) { Close(1); }
 
 // Purpose: The create-group dialog's third button: shows the extra fields,
 // hides the button and switches to the larger background (probably the
@@ -184,8 +178,7 @@ void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
         }
     }
     if (!found) {
-        Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kLobbyDialogsFile,
-                                    kInvalidSenderLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kLobbyDialogsFile, kInvalidSenderLine);
         return;  // not reached: the assert throws
     }
     if (partner == kNoPartner) {
@@ -217,9 +210,7 @@ void CMapSelectDialog::OnOk(ui::CScreenElement*) {
 }
 
 // Purpose: The free-game setup's Cancel button.
-void CGameSetupDialog::OnCancel(ui::CScreenElement*) {
-    PostResult(this, kResultBack);
-}
+void CGameSetupDialog::OnCancel(ui::CScreenElement*) { PostResult(this, kResultBack); }
 
 // Purpose: The launch screen notes that the mouse is over one of its
 // buttons (probably for the idle handler).
@@ -236,8 +227,7 @@ s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOff(ui::CScreenElement*
 
 // Purpose: A click into the launch screen's Ready column: the host toggles
 // its own ready flag while the session is open.
-void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row,
-                                                       std::uint32_t) {
+void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
     auto* settings = &g_gameSettings;
     const std::uint32_t hosts = settings->FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
@@ -255,18 +245,13 @@ void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row,
     if (player == kNoPlayer) {
         return;
     }
-    const std::uint32_t owner =
-        settings->PlayerSetup(player)->PlayerId();
+    const std::uint32_t owner = settings->PlayerSetup(player)->PlayerId();
     const std::uint32_t local = settings->LocalPlayerId();
     if (owner != local) {
         return;
     }
-    const bool ready =
-        static_cast<std::uint8_t>(
-            settings->PlayerSetup(player)
-                ->Flag54()) != 0;
-    settings->PlayerSetup(player)
-        ->SetFlag54(ready ? 0u : 1u);
+    const bool ready = static_cast<std::uint8_t>(settings->PlayerSetup(player)->Flag54()) != 0;
+    settings->PlayerSetup(player)->SetFlag54(ready ? 0u : 1u);
 }
 
 S3RE_METHOD(0x00439f30, CLogonDialog::OnCancel);

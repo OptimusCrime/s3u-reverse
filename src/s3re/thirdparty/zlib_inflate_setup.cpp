@@ -61,13 +61,9 @@ constexpr std::int32_t kMinWindowBits = 8;
 constexpr std::int32_t kMaxWindowBits = 15;
 constexpr std::uint32_t kStreamSize = sizeof(ZStream);
 
-void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) {
-    return z->zalloc(z->opaque, items, size);
-}
+void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) { return z->zalloc(z->opaque, items, size); }
 
-void Release(ZStream* z, void* block) {
-    z->zfree(z->opaque, block);
-}
+void Release(ZStream* z, void* block) { z->zfree(z->opaque, block); }
 
 // The end of inflate_blocks_reset (also inlined into blocks_new and
 // blocks_free): no bits, empty window, a fresh check value.
@@ -130,8 +126,7 @@ InflateBlocks* zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32
 std::int32_t zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z);
 std::int32_t zlib_inflateReset(ZStream* z);
 std::int32_t zlib_inflateEnd(ZStream* z);
-std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
-                                std::int32_t streamSize);
+std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version, std::int32_t streamSize);
 std::int32_t zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize);
 
 S3RE_FUNCTION(0x005b2a70, zlib_inflate_trees_fixed);
@@ -170,9 +165,7 @@ InflateCodes* zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const I
 }
 
 // Purpose: Frees a block's decoder state.
-void zlib_inflate_codes_free(void* codes, ZStream* z) {
-    Release(z, codes);
-}
+void zlib_inflate_codes_free(void* codes, ZStream* z) { Release(z, codes); }
 
 // Purpose: Resets the block decoder (between streams or on errors).
 void zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check) {
@@ -218,18 +211,13 @@ std::int32_t zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z) {
 }
 
 // Purpose: Restarts an inflate stream.
-std::int32_t zlib_inflateReset(ZStream* z) {
-    return ResetStream(z);
-}
+std::int32_t zlib_inflateReset(ZStream* z) { return ResetStream(z); }
 
 // Purpose: Frees an inflate stream's state.
-std::int32_t zlib_inflateEnd(ZStream* z) {
-    return EndStream(z);
-}
+std::int32_t zlib_inflateEnd(ZStream* z) { return EndStream(z); }
 
 // Purpose: Sets up an inflate stream (libpng: one per PNG's image data).
-std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
-                                std::int32_t streamSize) {
+std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version, std::int32_t streamSize) {
     if (version == nullptr || version[0] != game::texts::kZlibVersion.c_str()[0] ||
         streamSize != static_cast<std::int32_t>(kStreamSize)) {
         return kZVersionError;

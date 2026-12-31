@@ -30,9 +30,7 @@ public:
     Reader(framework::CLMGeneric* message, std::uint32_t offset) : message_(message), offset_(offset) {}
 
     // Signed, as the original compares.
-    bool AtEnd() const {
-        return static_cast<std::int32_t>(offset_) >= static_cast<std::int32_t>(message_->GetSize());
-    }
+    bool AtEnd() const { return static_cast<std::int32_t>(offset_) >= static_cast<std::int32_t>(message_->GetSize()); }
     msvc6::String Text() {
         msvc6::String text(MessageAs<char>(At()));
         offset_ += text.len + 1;

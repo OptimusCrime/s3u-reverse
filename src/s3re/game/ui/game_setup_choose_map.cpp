@@ -57,7 +57,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // ui/ui_static_text.cpp
@@ -78,9 +77,7 @@ constexpr std::uint32_t kCommandCancel = 1;
 // The team setup dictionary's pair: the index and the name.
 
 // The inlined compare of the folder with "Save\Multi".
-bool IsSavedMultiFolder(const CGameSetupDialog* self) {
-    return self->map_folder == g_mapDirSavedMulti.get();
-}
+bool IsSavedMultiFolder(const CGameSetupDialog* self) { return self->map_folder == g_mapDirSavedMulti.get(); }
 
 void ReadPlayers(CGameSetupDialog* self) {
     self->max_players =
@@ -143,11 +140,8 @@ S3RE_METHOD(0x004878b0, CGameSetupDialog::OnChooseMap);
 std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     ReadControls();
     CMapSelectDialog* const dialog = NewMapSelectDialog(this);
-    dialog->SetCurrentMap(
-        &map_folder, &map_name,
-        map_file);
-    const std::uint32_t result =
-        draw_thread->RunModalDialog(dialog);
+    dialog->SetCurrentMap(&map_folder, &map_name, map_file);
+    const std::uint32_t result = draw_thread->RunModalDialog(dialog);
     dialog->GetSelectedMap(&map_folder, &map_name, &teams_locked, &map_file);
     if (result == kResultOk) {
         if (IsSavedMultiFolder(this)) {

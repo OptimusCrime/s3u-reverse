@@ -57,8 +57,8 @@ struct WCValListBase : WCIsvSListBase<T> {
         this->deallocator = deallocate;
     }
     ~WCValListBase() noexcept(false) override = 0;
-    std::uint32_t DestroyLink(SLink* link) override;                   // slot 1: 0x5b7ff0, 0x429000, 0x5dfe40
-    virtual std::uint32_t Equivalent(const T* a, const T* b) = 0;      // slot 2
+    std::uint32_t DestroyLink(SLink* link) override;               // slot 1: 0x5b7ff0, 0x429000, 0x5dfe40
+    virtual std::uint32_t Equivalent(const T* a, const T* b) = 0;  // slot 2
 
     // The value in a link of this list.
     static T& ValueOf(SLink* link) {
@@ -70,8 +70,7 @@ struct WCValListBase : WCIsvSListBase<T> {
 template <typename T>
 struct WCValSList : WCValListBase<T> {
     explicit WCValSList(IsvSList::Allocator allocate = nullptr, IsvSList::Deallocator deallocate = nullptr)
-        : WCValListBase<T>(allocate, deallocate) {
-    }
+        : WCValListBase<T>(allocate, deallocate) {}
     ~WCValSList() noexcept(false) override {}
     // slot 2: 0x427f80, 0x427fa0, 0x44ca80 (4-byte values), 0x44cc80 (CStatusMessage:
     // 0x5dc840 compares its three dwords)
@@ -82,21 +81,17 @@ struct WCValSList : WCValListBase<T> {
 template <typename T>
 struct WCPtrListBase : WCValSList<T*> {
     explicit WCPtrListBase(IsvSList::Allocator allocate, IsvSList::Deallocator deallocate)
-        : WCValSList<T*>(allocate, deallocate) {
-    }
+        : WCValSList<T*>(allocate, deallocate) {}
     ~WCPtrListBase() noexcept(false) override = 0;
 };
 
 template <typename T>
 struct WCPtrSList : WCPtrListBase<T> {
     explicit WCPtrSList(IsvSList::Allocator allocate = nullptr, IsvSList::Deallocator deallocate = nullptr)
-        : WCPtrListBase<T>(allocate, deallocate) {
-    }
+        : WCPtrListBase<T>(allocate, deallocate) {}
     ~WCPtrSList() noexcept(false) override {}
     // slot 2: 0x4628d0, 0x5b7930 (CGameThread: CThread::operator== 0x60ec00)
-    std::uint32_t Equivalent(T* const* a, T* const* b) override {
-        return ListedObject<T>::Same(*a, *b) ? 1 : 0;
-    }
+    std::uint32_t Equivalent(T* const* a, T* const* b) override { return ListedObject<T>::Same(*a, *b) ? 1 : 0; }
 };
 
 // A stack (the last pushed comes first) and a queue on a value list.
@@ -158,10 +153,8 @@ std::uint32_t WCValSList<T>::Equivalent(const T* a, const T* b) {
 }
 
 template <typename T>
-WCPtrListBase<T>::~WCPtrListBase() noexcept(false) {
-}
+WCPtrListBase<T>::~WCPtrListBase() noexcept(false) {}
 
 static_assert(sizeof(void*) != 4 || sizeof(ValueLink<bool>) == 8);
 
 }  // namespace s3re::watcom
-

@@ -35,11 +35,9 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game::ui {
 
 namespace {
-
 
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 
@@ -48,9 +46,7 @@ msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
     return result;
 }
 
-std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
-    return self->Compare(other);
-}
+std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) { return self->Compare(other); }
 
 std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {
     using Fn = std::uint32_t (*)(const msvc6::String*, const char*, std::uint32_t, std::uint32_t);
@@ -107,8 +103,8 @@ bool MatchesPrefix(const msvc6::String* mapName, const KnownMapEntry& entry, std
 // Purpose: Checks whether a map may be used in a network game: its name
 // matches one of the known folder patterns (kind 0) or a known map with the
 // expected checksum (kind 1).
-std::uint32_t CheckMapChecksum(void* /*self*/, const msvc6::String* mapName,
-                               std::uint32_t checksum, std::uint32_t kind) {
+std::uint32_t CheckMapChecksum(void* /*self*/, const msvc6::String* mapName, std::uint32_t checksum,
+                               std::uint32_t kind) {
     bool found = false;
     for (std::size_t i = 0; !found && i < kKnownMapCount; ++i) {
         const KnownMapEntry& entry = g_knownMaps.get()[i];
@@ -118,8 +114,7 @@ std::uint32_t CheckMapChecksum(void* /*self*/, const msvc6::String* mapName,
         msvc6::String pattern;
         CopyPattern(&pattern, entry.name);
         const char* wildcard = texts::kMapWildcard.c_str();
-        const std::uint32_t at =
-            FindChars(&pattern, wildcard, 0, static_cast<std::uint32_t>(std::strlen(wildcard)));
+        const std::uint32_t at = FindChars(&pattern, wildcard, 0, static_cast<std::uint32_t>(std::strlen(wildcard)));
         found = at == kNotFound ? MatchesExactly(mapName, entry, checksum) : MatchesPrefix(mapName, entry, at);
     }
     return found ? 1 : 0;

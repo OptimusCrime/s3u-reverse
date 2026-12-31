@@ -31,9 +31,8 @@
 
 namespace s3re::thirdparty {
 
-void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
-                       const PngColor16* background, const PngColor16* background1,
-                       const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
+void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues, const PngColor16* background,
+                       const PngColor16* background1, const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
                        const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
                        std::uint16_t** gamma16To1, std::int32_t gammaShift);
 
@@ -56,9 +55,7 @@ std::uint16_t Composite16(std::uint32_t fg, std::uint32_t alpha, std::uint32_t b
     return static_cast<std::uint16_t>((temp + (temp >> 16)) >> 16);
 }
 
-std::uint16_t Read16(const std::uint8_t* p) {
-    return static_cast<std::uint16_t>((p[0] << 8) + p[1]);
-}
+std::uint16_t Read16(const std::uint8_t* p) { return static_cast<std::uint16_t>((p[0] << 8) + p[1]); }
 
 void Write16(std::uint8_t* p, std::uint16_t v) {
     p[0] = static_cast<std::uint8_t>(v >> 8);
@@ -116,9 +113,8 @@ void GreyPacked(std::uint8_t* row, std::uint32_t width, std::uint32_t bits, cons
 // background colour, compositing partly transparent ones, and drops the
 // alpha channel. The game never asks for a background, so this is not
 // reached in play.
-void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
-                       const PngColor16* background, const PngColor16* background1,
-                       const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
+void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues, const PngColor16* background,
+                       const PngColor16* background1, const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
                        const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
                        std::uint16_t** gamma16To1, std::int32_t gammaShift) {
     const std::uint32_t width = info->width;
@@ -131,164 +127,163 @@ void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* tr
     }
 
     switch (info->color_type) {
-        case kPngColorTypeGray:
-            switch (info->bit_depth) {
-                case 1: GreyPacked(row, width, 1, transValues, background, nullptr); break;
-                case 2: GreyPacked(row, width, 2, transValues, background, gammaTable); break;
-                case 4: GreyPacked(row, width, 4, transValues, background, gammaTable); break;
-                case 8: {
-                    std::uint8_t* sp = row;
-                    for (std::uint32_t i = 0; i < width; ++i, ++sp) {
-                        if (*sp == transValues->gray) {
-                            *sp = static_cast<std::uint8_t>(background->gray);
-                        } else if (gammaTable != nullptr) {
-                            *sp = gammaTable[*sp];
-                        }
-                    }
-                    break;
-                }
-                case 16: {
-                    std::uint8_t* sp = row;
-                    for (std::uint32_t i = 0; i < width; ++i, sp += 2) {
-                        if (Read16(sp) == transValues->gray) {
-                            Write16(sp, background->gray);
-                        } else if (gamma16 != nullptr) {
-                            Write16(sp, Lookup16(gamma16, sp, gammaShift));
-                        }
-                    }
-                    break;
-                }
-                default: break;
-            }
-            break;
-
-        case kPngColorTypeRgb:
-            if (info->bit_depth == 8) {
-                std::uint8_t* sp = row;
-                for (std::uint32_t i = 0; i < width; ++i, sp += 3) {
-                    if (sp[0] == transValues->red && sp[1] == transValues->green && sp[2] == transValues->blue) {
-                        sp[0] = static_cast<std::uint8_t>(background->red);
-                        sp[1] = static_cast<std::uint8_t>(background->green);
-                        sp[2] = static_cast<std::uint8_t>(background->blue);
-                    } else if (gammaTable != nullptr) {
-                        sp[0] = gammaTable[sp[0]];
-                        sp[1] = gammaTable[sp[1]];
-                        sp[2] = gammaTable[sp[2]];
-                    }
-                }
-            } else {
-                std::uint8_t* sp = row;
-                for (std::uint32_t i = 0; i < width; ++i, sp += 6) {
-                    if (Read16(sp) == transValues->red && Read16(sp + 2) == transValues->green &&
-                        Read16(sp + 4) == transValues->blue) {
-                        Write16(sp, background->red);
-                        Write16(sp + 2, background->green);
-                        Write16(sp + 4, background->blue);
-                    } else if (gamma16 != nullptr) {
-                        Write16(sp, Lookup16(gamma16, sp, gammaShift));
-                        Write16(sp + 2, Lookup16(gamma16, sp + 2, gammaShift));
-                        Write16(sp + 4, Lookup16(gamma16, sp + 4, gammaShift));
-                    }
+    case kPngColorTypeGray:
+        switch (info->bit_depth) {
+        case 1: GreyPacked(row, width, 1, transValues, background, nullptr); break;
+        case 2: GreyPacked(row, width, 2, transValues, background, gammaTable); break;
+        case 4: GreyPacked(row, width, 4, transValues, background, gammaTable); break;
+        case 8: {
+            std::uint8_t* sp = row;
+            for (std::uint32_t i = 0; i < width; ++i, ++sp) {
+                if (*sp == transValues->gray) {
+                    *sp = static_cast<std::uint8_t>(background->gray);
+                } else if (gammaTable != nullptr) {
+                    *sp = gammaTable[*sp];
                 }
             }
             break;
-
-        case kPngColorTypeGrayAlpha:
-            if (info->bit_depth == 8) {
-                const bool gamma = gammaTo1 != nullptr && gammaFrom1 != nullptr && gammaTable != nullptr;
-                const std::uint8_t* sp = row;
-                std::uint8_t* dp = row;
-                for (std::uint32_t i = 0; i < width; ++i, sp += 2, ++dp) {
-                    const std::uint8_t a = sp[1];
-                    if (a == kOpaque8) {
-                        *dp = gamma ? gammaTable[*sp] : *sp;
-                    } else if (a == 0) {
-                        *dp = static_cast<std::uint8_t>(background->gray);
-                    } else if (gamma) {
-                        *dp = gammaFrom1[Composite(gammaTo1[*sp], a, background1->gray)];
-                    } else {
-                        *dp = Composite(*sp, a, background1->gray);
-                    }
-                }
-            } else {
-                const bool gamma = gamma16 != nullptr && gamma16From1 != nullptr && gamma16To1 != nullptr;
-                const std::uint8_t* sp = row;
-                std::uint8_t* dp = row;
-                for (std::uint32_t i = 0; i < width; ++i, sp += 4, dp += 2) {
-                    const std::uint16_t a = Read16(sp + 2);
-                    if (a == kOpaque16) {
-                        Write16(dp, gamma ? Lookup16(gamma16, sp, gammaShift) : Read16(sp));
-                    } else if (a == 0) {
-                        Write16(dp, background->gray);
-                    } else if (gamma) {
-                        const std::uint16_t v = Composite16(Lookup16(gamma16To1, sp, gammaShift), a, background1->gray);
-                        Write16(dp, FromLinear16(gamma16From1, v, gammaShift));
-                    } else {
-                        Write16(dp, Composite16(Read16(sp), a, background1->gray));
-                    }
+        }
+        case 16: {
+            std::uint8_t* sp = row;
+            for (std::uint32_t i = 0; i < width; ++i, sp += 2) {
+                if (Read16(sp) == transValues->gray) {
+                    Write16(sp, background->gray);
+                } else if (gamma16 != nullptr) {
+                    Write16(sp, Lookup16(gamma16, sp, gammaShift));
                 }
             }
             break;
-
-        case kPngColorTypeRgbAlpha:
-            if (info->bit_depth == 8) {
-                const bool gamma = gammaTo1 != nullptr && gammaFrom1 != nullptr && gammaTable != nullptr;
-                const std::uint8_t* sp = row;
-                std::uint8_t* dp = row;
-                for (std::uint32_t i = 0; i < width; ++i, sp += 4, dp += 3) {
-                    const std::uint8_t a = sp[3];
-                    if (a == kOpaque8) {
-                        for (int c = 0; c < 3; ++c) {
-                            dp[c] = gamma ? gammaTable[sp[c]] : sp[c];
-                        }
-                    } else if (a == 0) {
-                        dp[0] = static_cast<std::uint8_t>(background->red);
-                        dp[1] = static_cast<std::uint8_t>(background->green);
-                        dp[2] = static_cast<std::uint8_t>(background->blue);
-                    } else if (gamma) {
-                        dp[0] = gammaFrom1[Composite(gammaTo1[sp[0]], a, background1->red)];
-                        dp[1] = gammaFrom1[Composite(gammaTo1[sp[1]], a, background1->green)];
-                        dp[2] = gammaFrom1[Composite(gammaTo1[sp[2]], a, background1->blue)];
-                    } else {
-                        dp[0] = Composite(sp[0], a, background->red);
-                        dp[1] = Composite(sp[1], a, background->green);
-                        dp[2] = Composite(sp[2], a, background->blue);
-                    }
-                }
-            } else {
-                const bool gamma = gamma16 != nullptr && gamma16From1 != nullptr && gamma16To1 != nullptr;
-                const std::uint8_t* sp = row;
-                std::uint8_t* dp = row;
-                for (std::uint32_t i = 0; i < width; ++i, sp += 8, dp += 6) {
-                    const std::uint16_t a = Read16(sp + 6);
-                    if (a == kOpaque16) {
-                        for (int c = 0; c < 6; c += 2) {
-                            Write16(dp + c, gamma ? Lookup16(gamma16, sp + c, gammaShift) : Read16(sp + c));
-                        }
-                    } else if (a == 0) {
-                        Write16(dp, background->red);
-                        Write16(dp + 2, background->green);
-                        Write16(dp + 4, background->blue);
-                    } else if (gamma) {
-                        const std::uint16_t bg[3] = {background->red, background->green, background->blue};
-                        for (int c = 0; c < 3; ++c) {
-                            const std::uint16_t v =
-                                Composite16(Lookup16(gamma16To1, sp + 2 * c, gammaShift), a, bg[c]);
-                            Write16(dp + 2 * c, FromLinear16(gamma16From1, v, gammaShift));
-                        }
-                    } else {
-                        const std::uint16_t r = Read16(sp);
-                        const std::uint16_t g = Read16(sp + 2);
-                        const std::uint16_t b = Read16(sp + 4);
-                        Write16(dp, Composite16(r, a, background->red));
-                        Write16(dp + 2, Composite16(g, a, background->green));
-                        Write16(dp + 4, Composite16(b, a, background->blue));
-                    }
-                }
-            }
-            break;
-
+        }
         default: break;
+        }
+        break;
+
+    case kPngColorTypeRgb:
+        if (info->bit_depth == 8) {
+            std::uint8_t* sp = row;
+            for (std::uint32_t i = 0; i < width; ++i, sp += 3) {
+                if (sp[0] == transValues->red && sp[1] == transValues->green && sp[2] == transValues->blue) {
+                    sp[0] = static_cast<std::uint8_t>(background->red);
+                    sp[1] = static_cast<std::uint8_t>(background->green);
+                    sp[2] = static_cast<std::uint8_t>(background->blue);
+                } else if (gammaTable != nullptr) {
+                    sp[0] = gammaTable[sp[0]];
+                    sp[1] = gammaTable[sp[1]];
+                    sp[2] = gammaTable[sp[2]];
+                }
+            }
+        } else {
+            std::uint8_t* sp = row;
+            for (std::uint32_t i = 0; i < width; ++i, sp += 6) {
+                if (Read16(sp) == transValues->red && Read16(sp + 2) == transValues->green &&
+                    Read16(sp + 4) == transValues->blue) {
+                    Write16(sp, background->red);
+                    Write16(sp + 2, background->green);
+                    Write16(sp + 4, background->blue);
+                } else if (gamma16 != nullptr) {
+                    Write16(sp, Lookup16(gamma16, sp, gammaShift));
+                    Write16(sp + 2, Lookup16(gamma16, sp + 2, gammaShift));
+                    Write16(sp + 4, Lookup16(gamma16, sp + 4, gammaShift));
+                }
+            }
+        }
+        break;
+
+    case kPngColorTypeGrayAlpha:
+        if (info->bit_depth == 8) {
+            const bool gamma = gammaTo1 != nullptr && gammaFrom1 != nullptr && gammaTable != nullptr;
+            const std::uint8_t* sp = row;
+            std::uint8_t* dp = row;
+            for (std::uint32_t i = 0; i < width; ++i, sp += 2, ++dp) {
+                const std::uint8_t a = sp[1];
+                if (a == kOpaque8) {
+                    *dp = gamma ? gammaTable[*sp] : *sp;
+                } else if (a == 0) {
+                    *dp = static_cast<std::uint8_t>(background->gray);
+                } else if (gamma) {
+                    *dp = gammaFrom1[Composite(gammaTo1[*sp], a, background1->gray)];
+                } else {
+                    *dp = Composite(*sp, a, background1->gray);
+                }
+            }
+        } else {
+            const bool gamma = gamma16 != nullptr && gamma16From1 != nullptr && gamma16To1 != nullptr;
+            const std::uint8_t* sp = row;
+            std::uint8_t* dp = row;
+            for (std::uint32_t i = 0; i < width; ++i, sp += 4, dp += 2) {
+                const std::uint16_t a = Read16(sp + 2);
+                if (a == kOpaque16) {
+                    Write16(dp, gamma ? Lookup16(gamma16, sp, gammaShift) : Read16(sp));
+                } else if (a == 0) {
+                    Write16(dp, background->gray);
+                } else if (gamma) {
+                    const std::uint16_t v = Composite16(Lookup16(gamma16To1, sp, gammaShift), a, background1->gray);
+                    Write16(dp, FromLinear16(gamma16From1, v, gammaShift));
+                } else {
+                    Write16(dp, Composite16(Read16(sp), a, background1->gray));
+                }
+            }
+        }
+        break;
+
+    case kPngColorTypeRgbAlpha:
+        if (info->bit_depth == 8) {
+            const bool gamma = gammaTo1 != nullptr && gammaFrom1 != nullptr && gammaTable != nullptr;
+            const std::uint8_t* sp = row;
+            std::uint8_t* dp = row;
+            for (std::uint32_t i = 0; i < width; ++i, sp += 4, dp += 3) {
+                const std::uint8_t a = sp[3];
+                if (a == kOpaque8) {
+                    for (int c = 0; c < 3; ++c) {
+                        dp[c] = gamma ? gammaTable[sp[c]] : sp[c];
+                    }
+                } else if (a == 0) {
+                    dp[0] = static_cast<std::uint8_t>(background->red);
+                    dp[1] = static_cast<std::uint8_t>(background->green);
+                    dp[2] = static_cast<std::uint8_t>(background->blue);
+                } else if (gamma) {
+                    dp[0] = gammaFrom1[Composite(gammaTo1[sp[0]], a, background1->red)];
+                    dp[1] = gammaFrom1[Composite(gammaTo1[sp[1]], a, background1->green)];
+                    dp[2] = gammaFrom1[Composite(gammaTo1[sp[2]], a, background1->blue)];
+                } else {
+                    dp[0] = Composite(sp[0], a, background->red);
+                    dp[1] = Composite(sp[1], a, background->green);
+                    dp[2] = Composite(sp[2], a, background->blue);
+                }
+            }
+        } else {
+            const bool gamma = gamma16 != nullptr && gamma16From1 != nullptr && gamma16To1 != nullptr;
+            const std::uint8_t* sp = row;
+            std::uint8_t* dp = row;
+            for (std::uint32_t i = 0; i < width; ++i, sp += 8, dp += 6) {
+                const std::uint16_t a = Read16(sp + 6);
+                if (a == kOpaque16) {
+                    for (int c = 0; c < 6; c += 2) {
+                        Write16(dp + c, gamma ? Lookup16(gamma16, sp + c, gammaShift) : Read16(sp + c));
+                    }
+                } else if (a == 0) {
+                    Write16(dp, background->red);
+                    Write16(dp + 2, background->green);
+                    Write16(dp + 4, background->blue);
+                } else if (gamma) {
+                    const std::uint16_t bg[3] = {background->red, background->green, background->blue};
+                    for (int c = 0; c < 3; ++c) {
+                        const std::uint16_t v = Composite16(Lookup16(gamma16To1, sp + 2 * c, gammaShift), a, bg[c]);
+                        Write16(dp + 2 * c, FromLinear16(gamma16From1, v, gammaShift));
+                    }
+                } else {
+                    const std::uint16_t r = Read16(sp);
+                    const std::uint16_t g = Read16(sp + 2);
+                    const std::uint16_t b = Read16(sp + 4);
+                    Write16(dp, Composite16(r, a, background->red));
+                    Write16(dp + 2, Composite16(g, a, background->green));
+                    Write16(dp + 4, Composite16(b, a, background->blue));
+                }
+            }
+        }
+        break;
+
+    default: break;
     }
 
     if ((info->color_type & kPngColorMaskAlpha) != 0) {

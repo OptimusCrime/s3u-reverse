@@ -76,8 +76,8 @@ void CGameData::MakeFieldTile(std::uint32_t x, std::uint32_t y) {
     if (centre.terrain != kTerrainGrass && !IsGrassVariant(centre.terrain)) {
         return;
     }
-    static constexpr std::uint32_t kNeighbours[] = {kStepX, 0u - kStepX, kStepY, 0u - kStepY,
-                                                    kStepX + kStepY, 0u - kStepX - kStepY};
+    static constexpr std::uint32_t kNeighbours[] = {kStepX,      0u - kStepX,     kStepY,
+                                                    0u - kStepY, kStepX + kStepY, 0u - kStepX - kStepY};
     std::uint32_t accepted = 0;
     for (std::uint32_t k = 1; k <= std::size(kNeighbours); ++k) {
         Tile& neighbour = TileAtOffset(this, tile + kNeighbours[k - 1]);

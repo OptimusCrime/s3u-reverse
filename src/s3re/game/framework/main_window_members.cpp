@@ -47,7 +47,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -66,7 +65,7 @@ constexpr std::uint32_t kDefaultCursorId = 0x73;
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
 constexpr std::uint32_t kLineWindowClassCursor = 118;
 constexpr std::uint32_t kIconId = 142;
-constexpr std::int32_t kNullBrush = 5;     // NULL_BRUSH
+constexpr std::int32_t kNullBrush = 5;           // NULL_BRUSH
 constexpr std::uint32_t kStyleDoubleClicks = 8;  // CS_DBLCLKS
 constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 
@@ -95,9 +94,7 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
 
 // Purpose: Gives the window the DirectInput mouse, which it acquires while
 // the game is active.
-void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, framework::CDIMouse* mouse) {
-    self->mouse = mouse;
-}
+void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, framework::CDIMouse* mouse) { self->mouse = mouse; }
 
 CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
     watcom::DestroyDictionaryOf<int, SystemIcon*>(&cursor_cache);
@@ -130,13 +127,11 @@ WindowClass* CSiedlerMainWindow::GetWindowClass(WindowClass* result) {
     if (cursor == nullptr) {
         String location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
-        Win32_ThrowWin32Error(
-            texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(), kLineWindowClassCursor, error,
-            &location);
+        Win32_ThrowWin32Error(texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(),
+                              kLineWindowClassCursor, error, &location);
     }
     WindowClass windowClass;
-    const auto* base =
-        CWindow::GetWindowClass(&windowClass);
+    const auto* base = CWindow::GetWindowClass(&windowClass);
     std::memcpy(&windowClass, base, sizeof(windowClass));
     windowClass.name = texts::kWindowClassName.c_str();
     windowClass.style |= kStyleDoubleClicks;

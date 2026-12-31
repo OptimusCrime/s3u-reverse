@@ -59,7 +59,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kFirstMissionCDMission = 24;  // missions 0..23: CD 3
+constexpr std::int32_t kFirstMissionCDMission = 24;   // missions 0..23: CD 3
 constexpr std::int32_t kSecondMissionCDMission = 48;  // 24..47: CD 4, then 5
 
 // PathIndexForFileKind's two tables (0x4140f4 and 0x414134 dispatch to
@@ -72,19 +72,14 @@ constexpr std::int32_t kAssertLineGroup61 = 0x67a;
 }  // namespace
 
 // Purpose: Reads a configuration value the lobby dialogs use.
-std::uint32_t GameConfig::LobbyValue68() const {
-    return game_zone_selection;
-}
+std::uint32_t GameConfig::LobbyValue68() const { return game_zone_selection; }
 
 // Purpose: Stores a configuration value the lobby dialogs use.
-void GameConfig::SetLobbyValue68(std::uint32_t value) {
-    game_zone_selection = value;
-}
+void GameConfig::SetLobbyValue68(std::uint32_t value) { game_zone_selection = value; }
 
 // Purpose: Gives two configuration values the lobby dialog shows (probably
 // remembered between sessions).
-std::uint32_t GameConfig::GetLobbyPair148(std::uint32_t* a,
-                                          std::uint32_t* b) const {
+std::uint32_t GameConfig::GetLobbyPair148(std::uint32_t* a, std::uint32_t* b) const {
     *a = banner_ids[0];
     const std::uint32_t second = banner_ids[1];
     *b = second;
@@ -99,21 +94,15 @@ void GameConfig::SetLobbyPair148(std::uint32_t a, std::uint32_t b) {
 
 // Purpose: Reads a configuration flag the main menu and the load dialog
 // check. The original only loads AL (see the header).
-std::uint32_t GameConfig::HasMissionCD() const {
-    return has_mission_cd;
-}
+std::uint32_t GameConfig::HasMissionCD() const { return has_mission_cd; }
 
 // Purpose: Reads a configuration flag (the game settings copy it as their
 // "random race may be Amazons" flag; the menus check it too).
-std::uint32_t GameConfig::HasAmazons() const {
-    return has_amazons;
-}
+std::uint32_t GameConfig::HasAmazons() const { return has_amazons; }
 
 // Purpose: Reads the configuration flag that makes the graphics loader load
 // GFX group 61 and picks the second path table.
-std::uint32_t GameConfig::GfxGroup61() const {
-    return gfx_group61;
-}
+std::uint32_t GameConfig::GfxGroup61() const { return gfx_group61; }
 
 // Purpose: The CD the game asks for before a campaign mission (probably).
 std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
@@ -135,21 +124,18 @@ msvc6::String* GameConfig::StartMap(msvc6::String* out) const {
 }
 
 // Purpose: Forgets the start map name once the menu has used it.
-void GameConfig::ClearStartMap() {
-    start_map.AssignTextOrEmpty(texts::kEmpty);
-}
+void GameConfig::ClearStartMap() { start_map.AssignTextOrEmpty(texts::kEmpty); }
 
 // Purpose: Which of the configured data paths holds the files of a kind
 // (maps, savegames, ...); negative values are special slots.
 std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
-    const bool group61 = static_cast<std::uint8_t>(
-                             g_config->GfxGroup61()) != 0;
+    const bool group61 = static_cast<std::uint8_t>(g_config->GfxGroup61()) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
     if (index < 16) {
         return group61 ? kPathSlotGroup61[index] : kPathSlotDefault[index];
     }
-    Win32_ThrowAssertmentFailed(
-        texts::kUnknownFunction, texts::kDGlobalsFile, group61 ? kAssertLineGroup61 : kAssertLineDefault);
+    Win32_ThrowAssertmentFailed(texts::kUnknownFunction, texts::kDGlobalsFile,
+                                group61 ? kAssertLineGroup61 : kAssertLineDefault);
     return 0;  // (not reached: the assert throws)
 }
 
@@ -176,9 +162,7 @@ namespace {
 
 // A dword of one of the serial tables at `index` (any index: the original
 // reads past the tables).
-std::int32_t SerialTable(const std::int32_t& table, std::int32_t index) {
-    return (&table)[index];
-}
+std::int32_t SerialTable(const std::int32_t& table, std::int32_t index) { return (&table)[index]; }
 
 constexpr std::int32_t kSerialPositions = 12;
 constexpr std::int32_t kSerialRow = 10;
@@ -211,10 +195,11 @@ std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
         separator = i;
         second = 0;
     }
-    const std::int32_t combined = SerialTable(g_serialInverse.get(), first) * kSerialRow +
-                                  SerialTable(g_serialInverse.get(), second);
+    const std::int32_t combined =
+        SerialTable(g_serialInverse.get(), first) * kSerialRow + SerialTable(g_serialInverse.get(), second);
     const std::int32_t value = SerialTable(g_serialMultiply.get(), combined);
-    return static_cast<std::uint32_t>(SerialTable(g_serialFinal.get(), (separator % kSerialPositions) * kSerialRow + value) + '0');
+    return static_cast<std::uint32_t>(
+        SerialTable(g_serialFinal.get(), (separator % kSerialPositions) * kSerialRow + value) + '0');
 }
 
 S3RE_METHOD(0x00413b60, GameConfig::LobbyValue68);

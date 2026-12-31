@@ -6,7 +6,9 @@
 #include "game/framework/framework_layout.h"
 #include <cstdint>
 
-namespace s3re::game::framework { struct WaveFormat; }
+namespace s3re::game::framework {
+struct WaveFormat;
+}
 
 namespace s3re::game {
 

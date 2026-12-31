@@ -53,18 +53,16 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uint32_t kTextBusy = 0x900b3;        // raw-ok: a text id
+constexpr std::uint32_t kTextBusy = 0x900b3;          // raw-ok: a text id
 constexpr std::uint32_t kTextNoConnection = 0x90018;  // raw-ok: a text id
-constexpr std::uint32_t kTextNoName = 0x90070;      // raw-ok: a text id
+constexpr std::uint32_t kTextNoName = 0x90070;        // raw-ok: a text id
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
 
@@ -74,9 +72,7 @@ void ShowText(CConnectionDialog* self, std::uint32_t textId) {
 
 bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
 
-std::uint32_t Selection(CConnectionDialog* self) {
-    return self->provider_list->GetSelection();
-}
+std::uint32_t Selection(CConnectionDialog* self) { return self->provider_list->GetSelection(); }
 
 void OpenConnection(CConnectionDialog* self, const String* address) {
     self->shared->RequestOpenConnection(Selection(self), address);

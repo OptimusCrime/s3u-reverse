@@ -41,16 +41,14 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
 using namespace ui::dialog;
-using watcom::PtrVector;
 using ui::setup::Grow;
 using ui::setup::InlineAt;
+using watcom::PtrVector;
 
 std::int32_t AsInt(std::uint32_t value) { return static_cast<std::int32_t>(value); }
 
@@ -118,9 +116,7 @@ void UpdateSecondRow(CGameSetupDialog* self, std::int32_t row) {
     InlineAt(b, row, Grow::kResize) = self->computers_default;
 }
 
-std::int32_t LineCount(CGameSetupDialog* self) {
-    return AsInt(self->team_list.GetLineCount());
-}
+std::int32_t LineCount(CGameSetupDialog* self) { return AsInt(self->team_list.GetLineCount()); }
 
 }  // namespace
 

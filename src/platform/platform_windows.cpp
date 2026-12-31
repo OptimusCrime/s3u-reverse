@@ -125,71 +125,71 @@ LONG WINAPI ReportCrash(EXCEPTION_POINTERS* exception) {
 
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     switch (message) {
-        case WM_MOUSEMOVE: AddMouse(EventKind::MouseMove, lParam, 0, false); return 0;
-        case WM_LBUTTONDOWN: AddMouse(EventKind::MouseButton, lParam, 0, true); return 0;
-        case WM_LBUTTONUP: AddMouse(EventKind::MouseButton, lParam, 0, false); return 0;
-        case WM_RBUTTONDOWN: AddMouse(EventKind::MouseButton, lParam, 1, true); return 0;
-        case WM_RBUTTONUP: AddMouse(EventKind::MouseButton, lParam, 1, false); return 0;
-        case WM_MBUTTONDOWN: AddMouse(EventKind::MouseButton, lParam, 2, true); return 0;
-        case WM_MBUTTONUP: AddMouse(EventKind::MouseButton, lParam, 2, false); return 0;
-        case WM_INPUT: {
-            RAWINPUT input{};
-            UINT size = sizeof(input);
-            if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, &input, &size,
-                                sizeof(RAWINPUTHEADER)) != static_cast<UINT>(-1) &&
-                input.header.dwType == RIM_TYPEMOUSE && (input.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE) == 0 &&
-                (input.data.mouse.lLastX != 0 || input.data.mouse.lLastY != 0)) {
-                Event event{EventKind::MouseDelta};
-                event.x = input.data.mouse.lLastX;
-                event.y = input.data.mouse.lLastY;
-                g_events.push_back(event);
-            }
-            break;
-        }
-        case WM_KEYDOWN:
-        case WM_KEYUP:
-        case WM_SYSKEYDOWN:
-        case WM_SYSKEYUP: {
-            Event event{EventKind::Key};
-            event.code = static_cast<std::uint32_t>(wParam);
-            event.down = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
-            event.repeated = event.down && (lParam & (1 << 30)) != 0;
-            event.scanCode = static_cast<std::uint32_t>(lParam >> 16) & 0x1ff;
+    case WM_MOUSEMOVE: AddMouse(EventKind::MouseMove, lParam, 0, false); return 0;
+    case WM_LBUTTONDOWN: AddMouse(EventKind::MouseButton, lParam, 0, true); return 0;
+    case WM_LBUTTONUP: AddMouse(EventKind::MouseButton, lParam, 0, false); return 0;
+    case WM_RBUTTONDOWN: AddMouse(EventKind::MouseButton, lParam, 1, true); return 0;
+    case WM_RBUTTONUP: AddMouse(EventKind::MouseButton, lParam, 1, false); return 0;
+    case WM_MBUTTONDOWN: AddMouse(EventKind::MouseButton, lParam, 2, true); return 0;
+    case WM_MBUTTONUP: AddMouse(EventKind::MouseButton, lParam, 2, false); return 0;
+    case WM_INPUT: {
+        RAWINPUT input{};
+        UINT size = sizeof(input);
+        if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, &input, &size, sizeof(RAWINPUTHEADER)) !=
+                static_cast<UINT>(-1) &&
+            input.header.dwType == RIM_TYPEMOUSE && (input.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE) == 0 &&
+            (input.data.mouse.lLastX != 0 || input.data.mouse.lLastY != 0)) {
+            Event event{EventKind::MouseDelta};
+            event.x = input.data.mouse.lLastX;
+            event.y = input.data.mouse.lLastY;
             g_events.push_back(event);
-            if (message == WM_SYSKEYDOWN && wParam == VK_F4) {
-                break;  // (closes the window)
-            }
-            return 0;
         }
-        case WM_CHAR: {
-            Event event{EventKind::Character};
-            event.code = static_cast<std::uint32_t>(wParam);
-            g_events.push_back(event);
-            return 0;
+        break;
+    }
+    case WM_KEYDOWN:
+    case WM_KEYUP:
+    case WM_SYSKEYDOWN:
+    case WM_SYSKEYUP: {
+        Event event{EventKind::Key};
+        event.code = static_cast<std::uint32_t>(wParam);
+        event.down = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
+        event.repeated = event.down && (lParam & (1 << 30)) != 0;
+        event.scanCode = static_cast<std::uint32_t>(lParam >> 16) & 0x1ff;
+        g_events.push_back(event);
+        if (message == WM_SYSKEYDOWN && wParam == VK_F4) {
+            break;  // (closes the window)
         }
-        case WM_ACTIVATEAPP: {
-            g_active = wParam != 0;
-            Event event{EventKind::Active};
-            event.down = wParam != 0;
-            g_events.push_back(event);
-            return 0;
+        return 0;
+    }
+    case WM_CHAR: {
+        Event event{EventKind::Character};
+        event.code = static_cast<std::uint32_t>(wParam);
+        g_events.push_back(event);
+        return 0;
+    }
+    case WM_ACTIVATEAPP: {
+        g_active = wParam != 0;
+        Event event{EventKind::Active};
+        event.down = wParam != 0;
+        g_events.push_back(event);
+        return 0;
+    }
+    case WM_CLOSE: g_events.push_back(Event{EventKind::Close}); return 0;
+    case WM_SETCURSOR:
+        if (LOWORD(lParam) == HTCLIENT) {
+            SetCursor(g_pointer);
+            return TRUE;
         }
-        case WM_CLOSE: g_events.push_back(Event{EventKind::Close}); return 0;
-        case WM_SETCURSOR:
-            if (LOWORD(lParam) == HTCLIENT) {
-                SetCursor(g_pointer);
-                return TRUE;
-            }
-            break;
-        case WM_PAINT: {
-            PAINTSTRUCT paint;
-            const HDC dc = BeginPaint(window, &paint);
-            const std::lock_guard guard(g_pictureLock);
-            Paint(dc);
-            EndPaint(window, &paint);
-            return 0;
-        }
-        default: break;
+        break;
+    case WM_PAINT: {
+        PAINTSTRUCT paint;
+        const HDC dc = BeginPaint(window, &paint);
+        const std::lock_guard guard(g_pictureLock);
+        Paint(dc);
+        EndPaint(window, &paint);
+        return 0;
+    }
+    default: break;
     }
     return DefWindowProcW(window, message, wParam, lParam);
 }
@@ -462,8 +462,8 @@ bool LocalTime(std::int64_t seconds, std::tm* fields) {
 
 bool OpenDocument(const std::string& path) {
     constexpr INT_PTR kLastError = 32;  // (ShellExecuteW's answer above it: it worked)
-    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", Wide(path).c_str(), nullptr, nullptr,
-                                                   SW_SHOWDEFAULT)) > kLastError;
+    return reinterpret_cast<INT_PTR>(
+               ShellExecuteW(nullptr, L"open", Wide(path).c_str(), nullptr, nullptr, SW_SHOWDEFAULT)) > kLastError;
 }
 
 bool Message(const std::string& title, const std::string& text, bool question) {

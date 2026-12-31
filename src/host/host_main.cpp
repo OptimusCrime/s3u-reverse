@@ -44,9 +44,7 @@ std::uint32_t ExpectedContents() { return s3re::host::ContentsStamp(); }
 std::uint8_t* g_image = nullptr;
 
 // The place of S3.EXE's address `address` in the image.
-std::uint8_t* InImage(std::uintptr_t address) {
-    return g_image + (address - kImageBase);
-}
+std::uint8_t* InImage(std::uintptr_t address) { return g_image + (address - kImageBase); }
 
 bool PrepareImageRange() {
     g_image = static_cast<std::uint8_t*>(
@@ -92,8 +90,7 @@ std::vector<std::uint8_t> ReadFileBytes(const std::wstring& path) {
     if (GetFileSizeEx(file, &size) && size.QuadPart < 64 * 1024 * 1024) {
         bytes.resize(static_cast<std::size_t>(size.QuadPart));
         DWORD read = 0;
-        if (!ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr) ||
-            read != bytes.size()) {
+        if (!ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr) || read != bytes.size()) {
             bytes.clear();
         }
     }
@@ -173,8 +170,7 @@ int StartFromGameFolder(const std::wstring& selfPath) {
     }
     const std::wstring imagePath = gameDir + L"\\S3.EXE";
     if (GetFileAttributesW(imagePath.c_str()) == INVALID_FILE_ATTRIBUTES) {
-        std::fwprintf(stderr, L"s3re_host: no S3.EXE in %ls (set S3RE_GAME_DIR to the game folder)\n",
-                      gameDir.c_str());
+        std::fwprintf(stderr, L"s3re_host: no S3.EXE in %ls (set S3RE_GAME_DIR to the game folder)\n", gameDir.c_str());
         return 1;
     }
     SetEnvironmentVariableW(L"S3RE_HOST_IMAGE", imagePath.c_str());
@@ -185,8 +181,7 @@ int StartFromGameFolder(const std::wstring& selfPath) {
     PROCESS_INFORMATION process = {};
     if (!CreateProcessW(selfPath.c_str(), commandLine.data(), nullptr, nullptr, FALSE,
                         CREATE_DEFAULT_ERROR_MODE | CREATE_SUSPENDED, nullptr, gameDir.c_str(), &startup, &process)) {
-        std::fwprintf(stderr, L"s3re_host: cannot start itself in %ls (error %lu)\n", gameDir.c_str(),
-                      GetLastError());
+        std::fwprintf(stderr, L"s3re_host: cannot start itself in %ls (error %lu)\n", gameDir.c_str(), GetLastError());
         return 1;
     }
     s3re::host::ReserveGuardRange(process.hProcess);  // the new process logs whether it worked
@@ -240,8 +235,7 @@ bool LoadImageData(const std::wstring& path, const std::string& expectedSha256) 
         ImageDataRange range;
         std::memcpy(&range, file.data() + at, sizeof(range));
         at += sizeof(range);
-        std::memcpy(InImage(range.address), file.data() + at,
-                    range.bytes);
+        std::memcpy(InImage(range.address), file.data() + at, range.bytes);
         at += range.bytes;
     }
     wchar_t checksum[64];

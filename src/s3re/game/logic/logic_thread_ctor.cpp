@@ -65,14 +65,9 @@ namespace s3re::watcom {
 // Types of the declarations below.
 }  // namespace s3re::watcom
 
-
 namespace s3re::game {
 
-
-namespace {
-
-
-}  // namespace
+namespace {}  // namespace
 
 S3RE_METHOD(0x0053c5e0, CLogicThread::CLogicThread);
 

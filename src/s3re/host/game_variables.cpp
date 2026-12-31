@@ -147,7 +147,7 @@ constinit const GameVariable<std::uint8_t> g_optionNoPatch{0x7a8019};  // raw-ok
 constinit const GameVariable<std::uint32_t[8]> g_dialogPixelFormat{0x7a8020};  // raw-ok
 constinit const GameVariable<watcom::WCValOrderedVector<void*>> g_dialogFontHandles{0x7a8048};  // raw-ok
 constinit const GameVariable<std::uint32_t[14]> g_dialogColors{0x7a8064};  // raw-ok
-constinit const GameVariable<void*[14]> g_dialogFonts{0x7a809c};  // raw-ok
+constinit const GameVariable<void* [14]> g_dialogFonts{0x7a809c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_dialogGraphicsData{0x7a8238};  // raw-ok
 constinit const GameVariable<framework::CSurface*> g_dialogSurface{0x7a823c};  // raw-ok
 constinit const GameVariable<void*> g_dialogPen{0x7a8240};  // raw-ok
@@ -276,7 +276,7 @@ constinit const GameVariable<std::uint32_t> g_cpuIsPentiumII{0x7e8c1c};  // raw-
 constinit const GameVariable<std::uint32_t> g_cpuHasMmx{0x7e8c20};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_winsockLoadTried{0x7e8c28};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_winsockLoadFailed{0x7e8c29};  // raw-ok
-constinit const GameVariable<void*[17]> g_winsockEntryPoints{0x7e8c2c};  // raw-ok
+constinit const GameVariable<void* [17]> g_winsockEntryPoints{0x7e8c2c};  // raw-ok
 constinit const GameVariable<MaskedSpanFn> g_maskedSpan{0x7e8c70};  // raw-ok
 constinit const GameVariable<ShadeSpanFn> g_shadeSpan{0x7e8c74};  // raw-ok
 constinit const GameVariable<ShadeMasks> g_shadeMasks{0x7e8dd8};  // raw-ok

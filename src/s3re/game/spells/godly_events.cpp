@@ -66,8 +66,7 @@ std::uint32_t HasManaFor(CGameData* world, std::uint32_t player, std::uint32_t s
 
 // Purpose: Whether a player has enough mana (collected through their temples) to cast a given spell ('god
 // event'). Used by the computer players before they cast.
-std::uint32_t CGameData::HasManaForSpell(std::uint32_t player,
-                                         std::uint32_t spell) {
+std::uint32_t CGameData::HasManaForSpell(std::uint32_t player, std::uint32_t spell) {
     return HasManaFor<false>(this, player, spell);
 }
 

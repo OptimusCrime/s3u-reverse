@@ -75,17 +75,11 @@ namespace {
 
 using msvc6::String;
 
-void* GameNew(std::uint32_t size) {
-    return msvc6::GameOperatorNew(size);
-}
+void* GameNew(std::uint32_t size) { return msvc6::GameOperatorNew(size); }
 
-void GameDelete(void* block) {
-    msvc6::GameOperatorDelete(block);
-}
+void GameDelete(void* block) { msvc6::GameOperatorDelete(block); }
 
-String* Entries(PtrVector* self) {
-    return static_cast<String*>(self->data);
-}
+String* Entries(PtrVector* self) { return static_cast<String*>(self->data); }
 
 }  // namespace
 
@@ -195,8 +189,7 @@ std::uint32_t StringVector_RemoveAt(PtrVector* self, std::int32_t index) {
 
 // Purpose: Copy constructor of a vector of strings (the console's command
 // list, the lobby's chat lines).
-namespace {
-}  // namespace
+namespace {}  // namespace
 
 // Purpose: Copies the contents of a vector of strings into another one's
 // base (the derived classes' copy constructors and assignments call it).

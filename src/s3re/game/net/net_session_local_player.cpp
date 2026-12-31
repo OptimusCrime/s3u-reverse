@@ -35,9 +35,9 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void DirectX_CLocalPlayer_CreateWithDefaultFlags(
-    framework::CLocalPlayer* self, const s3re::game::framework::DirectPlayName* name, const void* data,
-    std::uint32_t size);  // game/framework/directx_play_players.cpp
+void DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPlayer* self,
+                                                 const s3re::game::framework::DirectPlayName* name, const void* data,
+                                                 std::uint32_t size);  // game/framework/directx_play_players.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -50,12 +50,8 @@ constexpr std::uint32_t kNoParty = 0xffffffffu;
 static_assert(sizeof(void*) != 4 || sizeof(framework::DirectPlayName) == kDpNameBytes);
 
 // c_str(): the buffer, or the static empty string.
-const char* TextOf(const msvc6::String* s) {
-    return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get();
-}
-void CopyText(char* to, const char* from) {
-    std::memcpy(to, from, std::strlen(from) + 1);
-}
+const char* TextOf(const msvc6::String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
+void CopyText(char* to, const char* from) { std::memcpy(to, from, std::strlen(from) + 1); }
 
 }  // namespace
 
@@ -64,8 +60,8 @@ S3RE_METHOD(0x00470250, net::NetSession::CreateLocalPlayer);
 // Purpose: creates the local player in the DirectPlay session under the
 // player's name (or the lobby's names), with the player data the others
 // receive; the host also sets up its own player slot.
-framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::String* name,
-                                                            std::uint32_t clan, msvc6::String* text) {
+framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan,
+                                                            msvc6::String* text) {
     lobby::CLMPlayerdata playerdata(0, 0, kNoParty, kNoParty, 0, 0, clan, text);
     framework::DirectPlayName dpname{};
     dpname.size = kDpNameBytes;
@@ -83,14 +79,10 @@ framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::S
     dpname.longName = long_text;
     DebugLog(texts::kNetNames, short_text, long_text);
     local_player = new framework::CGameLocalPlayer();
-    local_player->SetDirectPlay(
-        this);
+    local_player->SetDirectPlay(this);
     const std::uint32_t size = playerdata.GetSize();
     const std::uint8_t* const bytes = playerdata.GetData()->GetData();
-    DirectX_CLocalPlayer_CreateWithDefaultFlags(
-        local_player,
-        &dpname, bytes,
-        size);
+    DirectX_CLocalPlayer_CreateWithDefaultFlags(local_player, &dpname, bytes, size);
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
         g_gameSettings->SetupLocalPlayer(local_player, clan);
     }

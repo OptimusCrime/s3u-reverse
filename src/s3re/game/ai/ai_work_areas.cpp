@@ -53,7 +53,9 @@ using B = BuildingType;
 
 // Our replacements called here.
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
+// ai/ai_cell_resources.cpp
+std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+                                       std::uint32_t goods);
 
 namespace {
 
@@ -72,11 +74,9 @@ constexpr unsigned kCellShift = 3;
 
 }  // namespace
 
-std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
-                                         const std::uint8_t* player, const std::uint16_t* x,
-                                         const std::uint16_t* y);
-std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
-                                        std::uint16_t* y);
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
+                                         const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
 
 S3RE_FUNCTION(0x0058e390, AI_HasSameTypeWorkAreaNear);
 S3RE_FUNCTION(0x0059ba90, AI_FindWaterworksWorkArea);
@@ -84,9 +84,8 @@ S3RE_FUNCTION(0x0059ba90, AI_FindWaterworksWorkArea);
 // Purpose: Whether another finished building of the same type and player
 // already works near a place (its work area within twice the type's work
 // radius), so a new work area there would overlap.
-std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
-                                         const std::uint8_t* player, const std::uint16_t* x,
-                                         const std::uint16_t* y) {
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
+                                         const std::uint16_t* x, const std::uint16_t* y) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(*x, *y));
     if (area == kNoArea) {
         return 0;
@@ -100,8 +99,8 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
     do {
         ++id;
         const layout::Building* building = ai::BuildingOf(id, &error);
-        if (building == nullptr || (skip & 0xffff) == id || *player != building->owner || *type != Value(building->art) ||
-            building->buildup != 0) {
+        if (building == nullptr || (skip & 0xffff) == id || *player != building->owner ||
+            *type != Value(building->art) || building->buildup != 0) {
             continue;
         }
         const std::uint32_t number = id;
@@ -116,8 +115,7 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
         case B::RiceFarm: radius = world->offsets[kRiceFarmOffset].distance / kRiceRadiusDivisor; break;
         default: break;  // the radius stays
         }
-        const std::uint32_t distance =
-            TileDistance(building->work_x, building->work_y, *x, *y);
+        const std::uint32_t distance = TileDistance(building->work_x, building->work_y, *x, *y);
         if (distance < static_cast<std::uint32_t>(radius + radius)) {
             return 1;
         }
@@ -127,8 +125,7 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
 
 // Purpose: Looks for owned land with water in the grid cells near a
 // computer player's waterworks, as its work area.
-std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
-                                        std::uint16_t* y) {
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     const std::uint16_t owner = building->owner;
     auto cellX = static_cast<std::uint16_t>(building->x >> kCellShift);
     auto cellY = static_cast<std::uint16_t>(building->y >> kCellShift);
@@ -142,15 +139,12 @@ std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::u
             for (std::int32_t step = 0; step < 2 * ring; ++step) {
                 const auto cx = static_cast<std::int32_t>(static_cast<std::int16_t>(cellX));
                 const auto cy = static_cast<std::int32_t>(static_cast<std::int16_t>(cellY));
-                if (ai::CellCentreOwner(land, cx, cy) ==
-                    owner) {
+                if (ai::CellCentreOwner(land, cx, cy) == owner) {
                     const AiGridCell* cell = g_aiLandEvaluation->GridCell(cx, cy);
                     if (cell->stream_tiles != 0 &&
-                        AI_OwnersLandHasResource(cellX, cellY, owner,
-                                                                        Value(Good::Water)) != 0) {
+                        AI_OwnersLandHasResource(cellX, cellY, owner, Value(Good::Water)) != 0) {
                         std::uint16_t centreX = 0, centreY = 0;
-                        ai::CellCentre(g_aiLandEvaluation, cx, cy, &centreX,
-                                                                &centreY);
+                        ai::CellCentre(g_aiLandEvaluation, cx, cy, &centreX, &centreY);
                         *x = centreX;
                         *y = centreY;
                         return 1;

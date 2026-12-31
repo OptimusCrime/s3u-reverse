@@ -12,9 +12,7 @@
 
 namespace s3re::tooling {
 
-bool InjectChar(unsigned ch) {
-    return InjectMessage(kCharacterMessage, ch, 1);
-}
+bool InjectChar(unsigned ch) { return InjectMessage(kCharacterMessage, ch, 1); }
 
 void InjectClick(int x, int y, bool right) {
     InjectMouse(kMouseMoveMessage, 0, x, y);
@@ -34,16 +32,15 @@ const game::ui::CScreenElement* ElementOf(std::uintptr_t object) {
 #else
     const std::uintptr_t place = object;
     constexpr int kFirstVirtualBase = -3;
-    const std::ptrdiff_t distance = (*reinterpret_cast<const std::ptrdiff_t* const*>(place))[kFirstVirtualBase];  // raw-ok: the vptr
+    // raw-ok: the vptr
+    const std::ptrdiff_t distance = (*reinterpret_cast<const std::ptrdiff_t* const*>(place))[kFirstVirtualBase];
 #endif
     return reinterpret_cast<const game::ui::CScreenElement*>(place + distance);
 }
 
 }  // namespace
 
-PixelRect ControlRect(std::uintptr_t object) {
-    return ElementOf(object)->rect;
-}
+PixelRect ControlRect(std::uintptr_t object) { return ElementOf(object)->rect; }
 
 bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t column, int* x, int* y) {
     const auto& list = *reinterpret_cast<const game::ui::CListView*>(view);

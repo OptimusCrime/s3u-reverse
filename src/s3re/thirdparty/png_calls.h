@@ -41,7 +41,8 @@ struct ZStream;
 struct InflateBlocks;
 struct InflateCodes;
 struct InflateHuft;
-using ZCheckFunc = std::uint32_t (*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);  // as png_struct.h
+// as png_struct.h
+using ZCheckFunc = std::uint32_t (*)(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length);
 
 // Our libpng / zlib functions (thirdparty/png_*.cpp and zlib_*.cpp).
 void png_build_gamma_table(PngStruct* png);
@@ -55,9 +56,8 @@ PngInfo* png_create_info_struct(PngStruct* png);
 void* png_create_struct(std::int32_t type);
 void png_destroy_read_struct(PngStruct** pngPtr, PngInfo** infoPtr, PngInfo** endInfoPtr);
 void png_destroy_struct(void* block);
-void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
-                       const PngColor16* background, const PngColor16* background1,
-                       const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
+void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues, const PngColor16* background,
+                       const PngColor16* background1, const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
                        const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
                        std::uint16_t** gamma16To1, std::int32_t gammaShift);
 void png_do_bgr(PngRowInfo* info, std::uint8_t* row);
@@ -72,8 +72,7 @@ void png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row);
 void png_do_invert(PngRowInfo* info, std::uint8_t* row);
 void png_do_packswap(PngRowInfo* info, std::uint8_t* row);
 void png_do_read_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags);
-void png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass,
-                           std::uint32_t transformations);
+void png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass, std::uint32_t transformations);
 void png_do_read_invert_alpha(PngRowInfo* info, std::uint8_t* row);
 void png_do_read_swap_alpha(PngRowInfo* info, std::uint8_t* row);
 void png_do_read_transformations(PngStruct* png);
@@ -122,14 +121,13 @@ void png_read_info(PngStruct* png, PngInfo* info);
 void png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRow);
 void png_read_start_row(PngStruct* png);
 void png_reset_crc(PngStruct* png);
-void png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height,
-                  std::int32_t bitDepth, std::int32_t colorType, std::int32_t interlace,
-                  std::int32_t compression, std::int32_t filter);
+void png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height, std::int32_t bitDepth,
+                  std::int32_t colorType, std::int32_t interlace, std::int32_t compression, std::int32_t filter);
 void png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count);
 void png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour);
 void png_set_bgr(PngStruct* png);
-void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
-                  double greenX, double greenY, double blueX, double blueY);
+void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY, double greenX,
+                  double greenY, double blueX, double blueY);
 void png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn);
 void png_set_expand(PngStruct* png);
 void png_set_filler(PngStruct* png, std::uint32_t filler, std::int32_t location);
@@ -138,8 +136,8 @@ void png_set_gray_to_rgb(PngStruct* png);
 void png_set_hIST(PngStruct* png, PngInfo* info, void* hist);
 std::int32_t png_set_interlace_handling(PngStruct* png);
 void png_set_oFFs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
-void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
-                  std::int32_t type, std::int32_t nparams, char* units, char** params);
+void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1, std::int32_t type,
+                  std::int32_t nparams, char* units, char** params);
 void png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
 void png_set_packing(PngStruct* png);
 void png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn);
@@ -147,8 +145,7 @@ void png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits);
 void png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent);
 void png_set_strip_16(PngStruct* png);
 void png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time);
-void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
-                  const PngColor16* values);
+void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count, const PngColor16* values);
 void png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
 std::int32_t png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count);
 void png_warning(PngStruct* png, const char* message);
@@ -160,8 +157,7 @@ std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint3
                              std::uint32_t* hn, std::uint32_t* v);
 std::int32_t zlib_inflate(ZStream* z, std::int32_t flush);
 std::int32_t zlib_inflateEnd(ZStream* z);
-std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
-                                std::int32_t streamSize);
+std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version, std::int32_t streamSize);
 std::int32_t zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize);
 std::int32_t zlib_inflateReset(ZStream* z);
 std::int32_t zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r);
@@ -180,8 +176,7 @@ std::int32_t zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, Inflat
 std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c, std::uint32_t* bl,
                                         std::uint32_t* bd, InflateHuft** tl, InflateHuft** td, InflateHuft* hp,
                                         ZStream* z);
-std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
-                                      ZStream*);
+std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td, ZStream*);
 
 namespace calls {
 

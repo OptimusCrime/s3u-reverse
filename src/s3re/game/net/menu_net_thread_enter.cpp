@@ -54,7 +54,6 @@ struct SLink;
 s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
-
 namespace s3re::game {
 
 namespace {
@@ -79,8 +78,7 @@ void menus::CNetThread::EnterSession() {
 
     // 0x4610a6: the local player into the list.
     void* link = framework::CLocalPlayer::WaitableOf(local_player);
-    framework::AppendLink(&waits,
-                          watcom::WCPtrListBase_NewLink(&waits, &link));
+    framework::AppendLink(&waits, watcom::WCPtrListBase_NewLink(&waits, &link));
     poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.

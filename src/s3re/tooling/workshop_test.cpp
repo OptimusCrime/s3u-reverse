@@ -103,7 +103,7 @@ struct Workshop {
     U homeX = 0, homeY = 0;
     U nextOffset = 0;
     U attempts = 0;
-    U since = 0;        // the tick of the last command or stage
+    U since = 0;            // the tick of the last command or stage
     bool ordered = false;   // the stage's product is ordered
     bool stopping = false;  // the stop is sent
 };

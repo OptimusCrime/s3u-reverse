@@ -84,9 +84,7 @@
 #include <cstdint>
 #include <vector>
 
-
 namespace s3re::game {
-
 
 // net/net_help_types.cpp
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
@@ -94,12 +92,12 @@ std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
 namespace {
 
 constexpr std::uint32_t kTypeHuman = 0;
-constexpr std::uint32_t kTypeLeft = 3;                  // (the type 3 of re/structs.md: probably a left player)
+constexpr std::uint32_t kTypeLeft = 3;  // (the type 3 of re/structs.md: probably a left player)
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 constexpr std::uint32_t kNoNetId = 0xffffffff;
 constexpr std::uint32_t kPlayerDataBytes = 0x400;
-constexpr std::uint32_t kTypeOpen = 0;                  // an open (human) slot
+constexpr std::uint32_t kTypeOpen = 0;  // an open (human) slot
 
 }  // namespace
 

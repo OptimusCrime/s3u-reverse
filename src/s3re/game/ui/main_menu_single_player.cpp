@@ -19,16 +19,15 @@
 
 namespace s3re::game {
 
-
 namespace {
 
-constexpr std::uint32_t kCommandSinglePlayer = 6;          // probably the dialog result "single player"
+constexpr std::uint32_t kCommandSinglePlayer = 6;  // probably the dialog result "single player"
 
 }  // namespace
 
 // Purpose: Opens the single player menu from the main menu once the serial
 // number has been checked.
-std::uint32_t CMainMenu::OnSinglePlayerButton(ui::CScreenElement*/*sender*/) {
+std::uint32_t CMainMenu::OnSinglePlayerButton(ui::CScreenElement* /*sender*/) {
     const std::uint32_t serial = CheckSerialNumber();
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;

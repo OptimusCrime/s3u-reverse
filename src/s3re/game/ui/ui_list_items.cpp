@@ -67,9 +67,8 @@ namespace s3re::watcom {
 struct PtrVector;
 struct VectorBase;
 void StringVector_BaseCopy(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* from);  // 0x40a380
-std::uint32_t StringVector_RemoveAt(s3re::watcom::PtrVector* self, std::int32_t index);  // 0x429750
+std::uint32_t StringVector_RemoveAt(s3re::watcom::PtrVector* self, std::int32_t index);            // 0x429750
 }  // namespace s3re::watcom
-
 
 namespace s3re::watcom {
 // watcom/string_vector.cpp
@@ -161,8 +160,7 @@ void ui::CListBox::SetItems(const s3re::watcom::VectorBase* items) {
     if (max_items != kNoMaximum) {
         while (own.length > max_items) {
             if (own.length != 0) {
-                watcom::StringVector_RemoveAt(
-                    &own, static_cast<std::int32_t>(FirstIndex(own.length)));
+                watcom::StringVector_RemoveAt(&own, static_cast<std::int32_t>(FirstIndex(own.length)));
             }
         }
     }
@@ -174,8 +172,7 @@ void ui::CListBox::SetItems(const s3re::watcom::VectorBase* items) {
 // the oldest beyond its maximum, and optionally scrolls it into view.
 void ui::CListBox::AddItem(const s3re::msvc6::String* item, std::uint32_t scrollTo) {
     auto index = static_cast<std::int32_t>(items.length);
-    watcom::StringVector_InsertAt(
-        items.Plain(), static_cast<std::uint32_t>(index), item);
+    watcom::StringVector_InsertAt(items.Plain(), static_cast<std::uint32_t>(index), item);
     const std::uint32_t maximum = max_items;
     if (maximum != kNoMaximum && items.length > maximum) {
         RemoveFirstItem(*this->items.Plain());
@@ -185,13 +182,13 @@ void ui::CListBox::AddItem(const s3re::msvc6::String* item, std::uint32_t scroll
     if (static_cast<std::uint8_t>(scrollTo) != 0) {
         const std::int32_t position = first_visible;
         const std::int32_t page = visible;
-        const auto end = static_cast<std::int32_t>(static_cast<std::uint32_t>(position) + static_cast<std::uint32_t>(page));
+        const auto end =
+            static_cast<std::int32_t>(static_cast<std::uint32_t>(position) + static_cast<std::uint32_t>(page));
         if (index < position || index >= end) {
             const std::int32_t margin = page > kScrollMargin ? kScrollMargin : page;
             const auto target =
                 static_cast<std::int32_t>(static_cast<std::uint32_t>(index) - static_cast<std::uint32_t>(margin));
-            CListBox_ScrollTo(this,
-                              target < 0 ? 0u : static_cast<std::uint32_t>(target));
+            CListBox_ScrollTo(this, target < 0 ? 0u : static_cast<std::uint32_t>(target));
         }
     }
     UpdateLayout();
@@ -203,8 +200,8 @@ void CDropdown::SetSelection(std::uint32_t index) {
     list.SetSelection(index, 1);
     const std::uint32_t selection = list.GetSelection();
     auto& items = *this->list.GetItems();
-    const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection),
-                                        &watcom::StringVector_Resize, Resize::kBare);
+    const std::uint32_t i =
+        InlineIndex(items, static_cast<std::int32_t>(selection), &watcom::StringVector_Resize, Resize::kBare);
     edit.SetText(ItemAt(items, i));
 }
 
@@ -216,8 +213,7 @@ void CDropdown::SetItems(watcom::VectorBase* items) {
     watcom::VectorBase& entries = *items;
     const std::uint32_t count = entries.length;
     if (count != 0) {
-        const std::uint32_t height =
-            Element()->GetLineHeight(kLineHeightFont);
+        const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
         list_height = static_cast<std::int32_t>(height * count);
         const std::uint32_t first = InlineIndex(entries, 0, &watcom::StringVector_Resize, Resize::kBare);
         edit.SetText(ItemAt(entries, first));
@@ -227,15 +223,13 @@ void CDropdown::SetItems(watcom::VectorBase* items) {
     String empty;
     BuildString(&empty, texts::kEmpty.c_str());
     edit.SetText(&empty);
-    const std::uint32_t height =
-        Element()->GetLineHeight(kLineHeightFont);
+    const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
     list_height = static_cast<std::int32_t>(height * kEmptyListLines);
 }
 
 // Purpose: Shows a progress bar's value (and its number); the bar fills
 // value / maximum.
-void ui::CProgressBar::SetProgress(std::uint32_t maximum,
-                                                  std::uint32_t value) {
+void ui::CProgressBar::SetProgress(std::uint32_t maximum, std::uint32_t value) {
     this->value = value;
     this->maximum = maximum;
     char buffer[kTextBufferSize];

@@ -86,7 +86,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using layout::Building;
@@ -101,9 +100,7 @@ constexpr std::uint32_t kMediumResidenceRoom = 30;
 constexpr std::uint32_t kLargeResidenceRoom = 100;
 
 // The player record of an owner byte (no bound check, like the original).
-Player& PlayerOf(CGameData* world, std::uint8_t owner) {
-    return *(world->players + owner);
-}
+Player& PlayerOf(CGameData* world, std::uint8_t owner) { return *(world->players + owner); }
 
 // Civilians (class 0) and the special units of classes 10..29 (thieves,
 // geologists, pioneers, mages) count towards the population; soldiers,
@@ -276,9 +273,7 @@ void UnlinkSettler(CGameData* world, std::uint16_t& head, std::uint32_t n) {
 }
 
 // The list head of settler type `type` in an area (no bound check).
-std::uint16_t& TypeList(Area& area, std::uint32_t type) {
-    return *(area.settlers_by_type + type);
-}
+std::uint16_t& TypeList(Area& area, std::uint32_t type) { return *(area.settlers_by_type + type); }
 
 bool IsDiggerOrBuilder(std::uint32_t type) {
     return type == Value(SettlerType::Digger) || type == Value(SettlerType::Builder);
@@ -376,8 +371,7 @@ std::uint32_t NearestToolPile(CGameData* world, const Area& area, const Building
 // (directly, or after fetching the tool the job needs), if enough carriers
 // are left. Notifies the player when carriers or a tool are missing.
 // Returns the settler, or 0.
-std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number,
-                                                   std::uint32_t type) {
+std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::uint32_t type) {
     Building& b = buildings[number];
     const std::uint32_t areaNumber = TileAt(this, b.door_x, b.door_y).area;
     Area& area = areas[areaNumber];
@@ -399,8 +393,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number,
 
     // 2) A carrier becomes one, if the area can spare him.
     const std::uint32_t civilians = CountAreaSettlersOfClass0(areaNumber);
-    const std::uint32_t carriers =
-        CountAreaSettlersOfType(areaNumber, Value(SettlerType::Carrier));
+    const std::uint32_t carriers = CountAreaSettlersOfType(areaNumber, Value(SettlerType::Carrier));
     if (area.settings_extra[0] * civilians / kPercent >= carriers) {
         if (!IsDiggerOrBuilder(type)) {
             Notify(this, b.owner, kNoticeNoCarriers, b.x, b.y);
@@ -453,9 +446,9 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number,
         return 0;
     }
     const Pile& pile = piles[source];
-    const std::uint32_t carrier =
-        NearestInList(this, carrierList, true, [&] { return static_cast<std::uint32_t>(pile.x); },
-                      [&] { return static_cast<std::uint32_t>(pile.y); });
+    const std::uint32_t carrier = NearestInList(
+        this, carrierList, true, [&] { return static_cast<std::uint32_t>(pile.x); },
+        [&] { return static_cast<std::uint32_t>(pile.y); });
     if (carrier == 0) {
         return 0;
     }
@@ -537,8 +530,9 @@ void CGameData::DispatchPileCarrier(std::uint32_t number) {
     if (target == 0) {
         return;
     }
-    const std::uint32_t carrier = NearestInList(this, carrierList, false, [&] { return static_cast<std::uint32_t>(pile.x); },
-                                                [&] { return static_cast<std::uint32_t>(pile.y); });
+    const std::uint32_t carrier = NearestInList(
+        this, carrierList, false, [&] { return static_cast<std::uint32_t>(pile.x); },
+        [&] { return static_cast<std::uint32_t>(pile.y); });
     if (carrier == 0) {
         return;
     }

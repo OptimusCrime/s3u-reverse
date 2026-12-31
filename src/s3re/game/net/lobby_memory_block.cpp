@@ -56,7 +56,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // framework_helpers.cpp
@@ -70,30 +69,20 @@ namespace {
 using framework::CLMGeneric;
 using framework::CMemoryBlock;
 
-CMemoryBlock* Block(framework::CMemoryBlock* self) {
-    return self;
-}
+CMemoryBlock* Block(framework::CMemoryBlock* self) { return self; }
 
-void* GameNew(std::uint32_t size) {
-    return msvc6::Crt_OperatorNew(size);
-}
+void* GameNew(std::uint32_t size) { return msvc6::Crt_OperatorNew(size); }
 
-void GameDelete(void* block) {
-    msvc6::GameOperatorDelete(block);
-}
+void GameDelete(void* block) { msvc6::GameOperatorDelete(block); }
 
-void LogAndPass(const GameText& text) {
-    DebugLog(text);
-}
+void LogAndPass(const GameText& text) { DebugLog(text); }
 
 }  // namespace
 
 S3RE_METHOD(0x00601270, framework::CMemoryBlock::Size);
 
 // Purpose: The number of bytes in a protocol buffer.
-std::uint32_t framework::CMemoryBlock::Size() {
-    return used;
-}
+std::uint32_t framework::CMemoryBlock::Size() { return used; }
 
 namespace {
 
@@ -210,10 +199,7 @@ framework::CMemoryBlock::CMemoryBlock(const CMemoryBlock& other) {
     this->Append(&other);
 }
 
-
-framework::CMemoryBlock::~CMemoryBlock() noexcept(false) {
-    Lobby_FreeBlock_601250(this);
-}
+framework::CMemoryBlock::~CMemoryBlock() noexcept(false) { Lobby_FreeBlock_601250(this); }
 
 S3RE_METHOD(0x00603270, framework::CLMGeneric::SetHeader);
 
@@ -250,11 +236,8 @@ std::uint32_t framework::CLMGeneric::Equal(const s3re::game::framework::CLMGener
 S3RE_METHOD(0x00602190, framework::CLMGeneric::Destroy);
 
 // Purpose: Destructor of a protocol message.
-void framework::CLMGeneric::Destroy() {
-    this->CLMGeneric::~CLMGeneric();
-}
+void framework::CLMGeneric::Destroy() { this->CLMGeneric::~CLMGeneric(); }
 
-framework::CLMGeneric::~CLMGeneric() noexcept(false) {
-}
+framework::CLMGeneric::~CLMGeneric() noexcept(false) {}
 
 }  // namespace s3re::game

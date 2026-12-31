@@ -53,8 +53,8 @@ namespace s3re::game::commands {
 namespace {
 
 using layout::Building;
-using layout::Trade;
 using layout::Tile;
+using layout::Trade;
 
 constexpr std::uint16_t kNoPoint = 0xffff;
 constexpr std::uint16_t kNoDirection = 0xffff;
@@ -90,15 +90,9 @@ constexpr std::uint8_t kShipKindA = 0x30;
 constexpr std::uint8_t kShipKindB = 0x40;
 constexpr std::uint8_t kExtraTilesNotTaken = 0xff;
 
-Building& BuildingAt(CGameData* world, std::uint32_t n) {
-    return *(world->buildings + n);
-}
-Trade& TradeAt(CGameData* world, std::uint32_t n) {
-    return *(world->trades + n);
-}
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
+Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 bool IsWarMachineWorkshop(BuildingType type) {
     return type == BuildingType::CatapultWorkshop || type == BuildingType::BallistaWorkshop ||
@@ -186,8 +180,7 @@ void SetEndPoint(Run& run, BuildingType type, std::uint32_t number, std::uint32_
         SetPoint(run.world(), trade, kEndPoint, x, y);
         return;
     }
-    if (BuildingAt(run.world(), number).dock_direction == kNoDirection ||
-        TileAt(run.world(), x, y).walk_region == 0) {
+    if (BuildingAt(run.world(), number).dock_direction == kNoDirection || TileAt(run.world(), x, y).walk_region == 0) {
         return;
     }
     std::uint32_t waterX = 0;
@@ -223,12 +216,8 @@ void ChangeOrder(Run& run, std::uint32_t kind, std::uint32_t trade) {
     std::uint8_t& ordered = *(TradeAt(run.world(), trade).ordered + good);
     const std::uint8_t amount = run.Byte(5);
     switch (kind) {
-    case kOrderFull:
-        ordered = kFullOrder;
-        return;
-    case kOrderNone:
-        ordered = 0;
-        return;
+    case kOrderFull: ordered = kFullOrder; return;
+    case kOrderNone: ordered = 0; return;
     case kOrderMore:
         ordered = amount + ordered < kFullOrder ? static_cast<std::uint8_t>(amount + ordered) : kFullOrder;
         return;

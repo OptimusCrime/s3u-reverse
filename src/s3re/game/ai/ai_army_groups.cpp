@@ -141,34 +141,34 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);  // ai/ai_army.cpp
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);  // ai/ai_site_queries.cpp
+ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);                               // ai/ai_army.cpp
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);                  // ai/ai_site_queries.cpp
 std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
-std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
-std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);          // ai/ai_building_queries.cpp
+// ai/ai_enemy_search.cpp
+std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                                std::uint32_t player);
 
 namespace {
 
-constexpr std::uint32_t kGroupSlots = 100;          // settlers per unit group list
-constexpr std::uint32_t kOrderBits = 32000;         // the settler bitset's size
-constexpr std::uint32_t kFirstGroup = 1;            // group 0 is the senders' scratch group
+constexpr std::uint32_t kGroupSlots = 100;   // settlers per unit group list
+constexpr std::uint32_t kOrderBits = 32000;  // the settler bitset's size
+constexpr std::uint32_t kFirstGroup = 1;     // group 0 is the senders' scratch group
 constexpr std::uint32_t kLastGroup = 9;
-constexpr std::int32_t kGroupSizeStep = 5;          // AssignSoldier grows, MoveLastGroupInto shrinks by this
-constexpr std::int32_t kSmallestGroupSize = 7;      // MoveLastGroupInto doesn't shrink below this
+constexpr std::int32_t kGroupSizeStep = 5;      // AssignSoldier grows, MoveLastGroupInto shrinks by this
+constexpr std::int32_t kSmallestGroupSize = 7;  // MoveLastGroupInto doesn't shrink below this
 constexpr std::int32_t kLargestGroupSize = 100;
-constexpr std::int32_t kMageLimit = 100;            // AssignMage: groups with fewer mages than this
-constexpr std::uint32_t kMageGroupLength = 98;      // AssignMage: groups below this many members
-constexpr std::int32_t kComputerControlled = 2;     // Player::active of a computer player
-constexpr std::uint32_t kBowmenDistance = 30;       // ReturnGroupHome: enemy bowmen this close keep the group
+constexpr std::int32_t kMageLimit = 100;         // AssignMage: groups with fewer mages than this
+constexpr std::uint32_t kMageGroupLength = 98;   // AssignMage: groups below this many members
+constexpr std::int32_t kComputerControlled = 2;  // Player::active of a computer player
+constexpr std::uint32_t kBowmenDistance = 30;    // ReturnGroupHome: enemy bowmen this close keep the group
 constexpr std::int32_t kNoArea = -1;
 constexpr std::int32_t kFarthest = 0x7fffffff;
-constexpr std::size_t kCenterTextBytes = 256;       // the original's stack buffer
+constexpr std::size_t kCenterTextBytes = 256;  // the original's stack buffer
 
 // A unit group's list length and members in the world (flat index player *
 // 10 + group, not range-checked).
-std::int32_t& ListLength(CGameData* world, std::uint32_t index) {
-    return (&world->active_settler_counts[0][0])[index];
-}
+std::int32_t& ListLength(CGameData* world, std::uint32_t index) { return (&world->active_settler_counts[0][0])[index]; }
 
 std::uint16_t* ListMembers(CGameData* world, std::uint32_t index) {
     return &world->active_settlers[0][0][0] + index * kGroupSlots;
@@ -227,9 +227,7 @@ void FindSpareGroups(const AiGroupOrders* self, CGameData* world, std::uint32_t 
     } while (changed);
 }
 
-std::uint16_t& TargetBuilding(std::uint32_t index) {
-    return (&g_aiCensus.get().group_target_buildings[0][0])[index];
-}
+std::uint16_t& TargetBuilding(std::uint32_t index) { return (&g_aiCensus.get().group_target_buildings[0][0])[index]; }
 
 // 0x592c7c..0x592ce3 (twice): clears the members' bits in g_aiGroupOrders,
 // empties the list and moves the highest group into the slot.
@@ -255,10 +253,8 @@ bool IsMeleeSoldier(SettlerType type) {
     case SettlerType::Swordsman3:
     case SettlerType::Pikeman1:
     case SettlerType::Pikeman2:
-    case SettlerType::Pikeman3:
-        return true;
-    default:
-        return false;
+    case SettlerType::Pikeman3: return true;
+    default: return false;
     }
 }
 
@@ -334,10 +330,9 @@ std::uint32_t ai::AiGroupOrders::CountSpareSoldiers(std::uint32_t player) {
 // Purpose: Fills the slot of a dissolved unit group with the computer
 // player's highest group, so that the groups in use stay numbered 1..n,
 // and lets new groups be a little smaller.
-void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player,
-                                                   std::uint32_t group) {
-    const std::int32_t smaller = static_cast<std::int32_t>(static_cast<std::uint32_t>(group_size[player]) -
-                                                           kGroupSizeStep);
+void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t group) {
+    const std::int32_t smaller =
+        static_cast<std::int32_t>(static_cast<std::uint32_t>(group_size[player]) - kGroupSizeStep);
     if (smaller >= kSmallestGroupSize) {
         group_size[player] = smaller;
     }
@@ -378,8 +373,7 @@ void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player,
 
 // Purpose: Puts a computer player's new mage into the unit group with the
 // fewest mages, so that every group gets magic support.
-std::uint32_t ai::AiGroupOrders::AssignMage(std::uint32_t player,
-                                            std::uint32_t mage) {
+std::uint32_t ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t mage) {
     std::uint32_t* bits = settlers_with_orders;
     const std::uint32_t mask = OrderMask(mage);
     if (OrderWord(bits, mage) & mask) {
@@ -412,8 +406,7 @@ std::uint32_t ai::AiGroupOrders::AssignMage(std::uint32_t player,
 // Purpose: Puts a computer player's new soldier into the first unit group
 // with room (growing the groups when all are full); a new group's gather
 // point is set next to the player's nearest building.
-std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player,
-                                               std::uint32_t soldier) {
+std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldier) {
     std::uint32_t* bits = settlers_with_orders;
     const std::uint32_t mask = OrderMask(soldier);
     const std::uint32_t wordOffset = (soldier >> 5) * 4;
@@ -463,8 +456,7 @@ std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player,
             }
             const layout::Building& record = world->buildings[building];
             const layout::Settler& settler = (&world->settlers[0])[soldier];
-            const std::int32_t distance =
-                TileDistance(settler.x, settler.y, record.x, record.y);
+            const std::int32_t distance = TileDistance(settler.x, settler.y, record.x, record.y);
             world = g_aiMapWorld;
             if (distance < nearest) {
                 nearest = distance;
@@ -527,8 +519,7 @@ void ai::AiGroupOrders::DisbandWeakGroups() {
 
 // Purpose: Sends a computer player's unit group back to its gather point
 // (unless enemy bowmen are close to it).
-void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player,
-                                                 std::uint32_t group) {
+void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t group) {
     CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
     if (static_cast<std::uint32_t>(ListLength(world, index)) <= 1) {
@@ -536,8 +527,7 @@ void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player,
     }
     const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
     const std::int32_t bowmen =
-        AI_CountEnemyBowmenOnTerritoryNear(&g_aiEnemySearch.get(), first.x, first.y,
-                                                     kBowmenDistance, player);
+        AI_CountEnemyBowmenOnTerritoryNear(&g_aiEnemySearch.get(), first.x, first.y, kBowmenDistance, player);
     if (bowmen != 0) {
         return;
     }
@@ -551,8 +541,7 @@ void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player,
 // Purpose: Picks a computer player's spare unit group for an attack: the
 // one nearest to the target building, or (without a building) the first
 // one ready to go.
-std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player,
-                                               std::uint32_t building, std::uint8_t anyDelay) {
+std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay) {
     bool spare[kUnitGroups];
     FindSpareGroups(this, g_aiMapWorld, player, spare);
     const std::uint32_t* delays = &g_aiArmyState.get().attack_delays[0][0];

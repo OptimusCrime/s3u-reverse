@@ -52,4 +52,3 @@ ObjectBytes<T> BytesOf(const T& object) {
 }
 
 }  // namespace s3re::msvc6
-

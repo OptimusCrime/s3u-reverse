@@ -31,9 +31,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -47,9 +45,7 @@ constexpr std::uint32_t kTextUnreadable = 0x9009c;  // raw-ok: a text id
 constexpr std::uint32_t kTextRefused = 0x90156;     // raw-ok: a text id
 
 // The name = "" through a temporary;
-void ClearName(CMapSelectDialog* self) {
-    self->map_name = texts::kEmpty.c_str();
-}
+void ClearName(CMapSelectDialog* self) { self->map_name = texts::kEmpty.c_str(); }
 
 void Refuse(CMapSelectDialog* self, std::uint32_t textId) {
     ui::message::ShowTextMessage(self->graphics, self->owner, textId);

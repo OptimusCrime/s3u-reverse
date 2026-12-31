@@ -41,13 +41,9 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
-
-namespace {
-
-}  // namespace
+namespace {}  // namespace
 
 S3RE_METHOD(0x005b6d70, framework::CGameDrawer::~CGameDrawer);
 

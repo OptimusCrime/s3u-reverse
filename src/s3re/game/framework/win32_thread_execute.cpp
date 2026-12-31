@@ -78,15 +78,15 @@ using framework::CThread;
 // 0x24). The catch-object slots are written by the runtime before a catch
 // block runs (the funcinfo's offsets).
 struct ThreadExecuteFrame {
-    framework::StdExceptionVirtuals* caughtStdException;                // [ebp-0x24] catch (exception&): the object
-    CStructuredException* caughtStructured;  // [ebp-0x20] catch (CStructuredException&): the object
-    void* caughtException;                   // [ebp-0x1c] catch (CException*): the pointer
-    CThread* self;                           // [ebp-0x18]
-    std::uint8_t unused14[3];                // [ebp-0x14]
-    std::uint32_t savedEsp;                  // [ebp-0x10] the EH registration: ESP for the continuation
-    std::uint32_t next;                      // [ebp-0x0c]   the previous fs:[0]
-    std::uint32_t handler;                   // [ebp-0x08]   the frame handler
-    std::int32_t ehState;                    // [ebp-0x04]   EH state
+    framework::StdExceptionVirtuals* caughtStdException;  // [ebp-0x24] catch (exception&): the object
+    CStructuredException* caughtStructured;               // [ebp-0x20] catch (CStructuredException&): the object
+    void* caughtException;                                // [ebp-0x1c] catch (CException*): the pointer
+    CThread* self;                                        // [ebp-0x18]
+    std::uint8_t unused14[3];                             // [ebp-0x14]
+    std::uint32_t savedEsp;                               // [ebp-0x10] the EH registration: ESP for the continuation
+    std::uint32_t next;                                   // [ebp-0x0c]   the previous fs:[0]
+    std::uint32_t handler;                                // [ebp-0x08]   the frame handler
+    std::int32_t ehState;                                 // [ebp-0x04]   EH state
 };
 static_assert(sizeof(void*) != 4 || sizeof(ThreadExecuteFrame) == 0x24);
 static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, self) == 0x24 - 0x18);
@@ -104,10 +104,10 @@ constexpr std::uint32_t kExitCodeAfterException = 0xFFFFFFFFu;  // -1
 
 // HandleUnhandledException's kinds (win32_unhandled.cpp).
 enum ExceptionKind : std::uint32_t {
-    kKindException = 0,   // a Win32::CException*
-    kKindStructured = 1,  // a Win32::CStructuredException (the static copy)
+    kKindException = 0,    // a Win32::CException*
+    kKindStructured = 1,   // a Win32::CStructuredException (the static copy)
     kKindUnsignedInt = 2,  // a thrown unsigned int (reported as "Not enough memory ...")
-    kKindUnknown = 3,     // an STL exception or anything else
+    kKindUnknown = 3,      // an STL exception or anything else
 };
 
 void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
@@ -149,9 +149,7 @@ void ThreadExecute_CatchUnsignedInt(ThreadExecuteFrame* frame) {
     ReportUnhandled(frame->self, kKindUnsignedInt, nullptr);
 }
 
-void ThreadExecute_CatchAll(ThreadExecuteFrame* frame) {
-    ReportUnhandled(frame->self, kKindUnknown, nullptr);
-}
+void ThreadExecute_CatchAll(ThreadExecuteFrame* frame) { ReportUnhandled(frame->self, kKindUnknown, nullptr); }
 
 // After a catch block (0x60e459): the thread has ended, exit code -1.
 std::uint32_t ThreadExecute_AfterCatch(CThread* self) {

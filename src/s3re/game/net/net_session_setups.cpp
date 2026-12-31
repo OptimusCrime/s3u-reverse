@@ -42,31 +42,30 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uint8_t kMessageClosed = 0x14;   // sent by CloseJoining
+constexpr std::uint8_t kMessageClosed = 0x14;  // sent by CloseJoining
 constexpr std::uint8_t kMessageSetups = 0x1a;
 constexpr std::uint8_t kHeaderByte2 = 0xff;
 constexpr framework::CPlayer* kSendToAll = nullptr;
 constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint32_t kHeaderBytes = 4;
 constexpr std::uint32_t kEntryBytes = 24;
-constexpr std::uint32_t kSizeExtra = 5;         // the size sent: 5 + 24 * count
-constexpr std::uint32_t kPacketBytes = 0x14110; // the original's frame room behind the setup
+constexpr std::uint32_t kSizeExtra = 5;          // the size sent: 5 + 24 * count
+constexpr std::uint32_t kPacketBytes = 0x14110;  // the original's frame room behind the setup
 
 struct SetupEntry {
-    std::uint32_t member4;  // +0x00
-    std::uint8_t member10;  // +0x04
-    std::uint8_t index;     // +0x05
-    std::uint8_t member14;  // +0x06
-    std::uint8_t member5c;  // +0x07
-    std::uint8_t member64;  // +0x08
-    std::uint8_t member68;  // +0x09
-    std::uint8_t colour;    // +0x0a
-    std::uint8_t unused0b;  // +0x0b never written
+    std::uint32_t member4;   // +0x00
+    std::uint8_t member10;   // +0x04
+    std::uint8_t index;      // +0x05
+    std::uint8_t member14;   // +0x06
+    std::uint8_t member5c;   // +0x07
+    std::uint8_t member64;   // +0x08
+    std::uint8_t member68;   // +0x09
+    std::uint8_t colour;     // +0x0a
+    std::uint8_t unused0b;   // +0x0b never written
     std::uint32_t saved[3];  // +0x0c SavedValues
 };
 static_assert(sizeof(SetupEntry) == kEntryBytes);
@@ -78,9 +77,7 @@ struct SetupsPacket {
 };
 static_assert(sizeof(SetupsPacket) == kPacketBytes);
 
-std::int32_t PlayerCount() {
-    return static_cast<std::int32_t>(g_gameSettings->PlayerCount());
-}
+std::int32_t PlayerCount() { return static_cast<std::int32_t>(g_gameSettings->PlayerCount()); }
 
 // One player's entry.
 void FillEntry(SetupEntry* entry, std::int32_t index) {

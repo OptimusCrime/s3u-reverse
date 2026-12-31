@@ -70,9 +70,7 @@ struct Point {
 };
 static_assert(sizeof(Point) == 8);
 
-const std::int32_t* Coordinates(const Point* points) {
-    return &points[0].x;
-}
+const std::int32_t* Coordinates(const Point* points) { return &points[0].x; }
 
 // One mission check: the logic thread and the counts of CountMilitaryBuildings.
 struct Check {
@@ -86,8 +84,7 @@ struct Check {
     std::uint32_t TilesOwnedBy(std::uint32_t player, const Point* points, std::int32_t count) {
         return self->CountTilesOwnedBy(player, Coordinates(points), count);
     }
-    bool BuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, BuildingType type,
-                      std::int32_t player) {
+    bool BuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, BuildingType type, std::int32_t player) {
         return self->IsBuildingNear(x, y, radius, Value(type), player);
     }
     bool LocalBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, BuildingType type) {
@@ -95,12 +92,8 @@ struct Check {
     }
 };
 
-void Win() {
-    g_gameOutcome = kWon;
-}
-void Lose() {
-    g_gameOutcome = kLost;
-}
+void Win() { g_gameOutcome = kWon; }
+void Lose() { g_gameOutcome = kLost; }
 // The common ending of most missions: lost when the player has no military building left.
 void LoseWithoutMilitary(std::int32_t count) {
     if (count == 0) {
@@ -118,10 +111,8 @@ bool IsSoldier(SettlerType type) {
     case SettlerType::Bowman3:
     case SettlerType::Pikeman1:
     case SettlerType::Pikeman2:
-    case SettlerType::Pikeman3:
-        return true;
-    default:
-        return false;
+    case SettlerType::Pikeman3: return true;
+    default: return false;
     }
 }
 
@@ -194,8 +185,8 @@ std::uint32_t SumLocalAreaGoods(CGameData* world, Good good) {
 // trading with the local player: route ends at (endX, endY), 100 of `good`
 // ordered. The original re-reads the building's trade number before every
 // store.
-void OpenAlliedMarketplace(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint16_t endX,
-                           std::uint16_t endY, Good good) {
+void OpenAlliedMarketplace(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint16_t endX, std::uint16_t endY,
+                           Good good) {
     const Tile& tile = world->tiles[x][y];
     if ((tile.flags & layout::kTileHasBuilding) == 0) {
         return;
@@ -249,16 +240,15 @@ void HoldTowers(Check& m, const Point* points, std::uint32_t count) {
 }
 
 // --- the places of the missions (x, y), from the original's stack tables
-constexpr Point kMission2Places[] = {{115, 175}, {65, 150},  {95, 120},  {65, 100},  {130, 80}, {40, 60},
-                                     {70, 35},   {190, 95},  {210, 40},  {260, 40},  {300, 40}, {330, 90},
-                                     {270, 90},  {210, 90},  {80, 210},  {80, 260},  {115, 310}, {60, 295}};
+constexpr Point kMission2Places[] = {{115, 175}, {65, 150}, {95, 120}, {65, 100}, {130, 80},  {40, 60},
+                                     {70, 35},   {190, 95}, {210, 40}, {260, 40}, {300, 40},  {330, 90},
+                                     {270, 90},  {210, 90}, {80, 210}, {80, 260}, {115, 310}, {60, 295}};
 constexpr Point kMission3Places[] = {{260, 290}, {320, 290}, {380, 290}, {440, 290},
                                      {280, 340}, {340, 340}, {400, 340}, {460, 340}};
 constexpr Point kMission7Places[] = {{160, 250}, {220, 250}, {280, 250}, {320, 250},
                                      {180, 210}, {240, 210}, {300, 210}};
 constexpr Point kMission12Places[] = {{230, 160}, {290, 160}, {220, 210}, {280, 210}, {380, 250}};
-constexpr Point kMission13Places[] = {{50, 50},  {110, 50},  {60, 110}, {120, 110},
-                                      {60, 170}, {120, 170}, {190, 190}};
+constexpr Point kMission13Places[] = {{50, 50}, {110, 50}, {60, 110}, {120, 110}, {60, 170}, {120, 170}, {190, 190}};
 constexpr Point kMission15Goals[] = {{310, 220}, {300, 180}, {360, 180}, {360, 140},
                                      {350, 100}, {400, 100}, {270, 20},  {380, 20}};
 constexpr Point kMission15Threatened[] = {{310, 220}, {300, 180}, {360, 180}, {360, 140}, {350, 100}, {400, 100}};
@@ -516,8 +506,7 @@ void Mission33(Check& m) {
     const std::int32_t player1 = m.military[1];
     const std::int32_t player2 = m.military[2];
     if (ally(world->tiles[295][194].owner) && ally(world->tiles[314][208].owner) &&
-        ally(world->tiles[300][222].owner) && ally(world->tiles[319][249].owner) && player1 != 0 &&
-        player2 != 0) {
+        ally(world->tiles[300][222].owner) && ally(world->tiles[319][249].owner) && player1 != 0 && player2 != 0) {
         Lose();
     }
     if (player1 == 0 || player2 == 0) {
@@ -542,17 +531,10 @@ void Mission34(Check& m) {
             continue;
         }
         switch (building.art) {
-        case BuildingType::Pyramid:
-            pyramid = true;
-            break;
-        case BuildingType::Sphinx:
-            sphinx = true;
-            break;
-        case BuildingType::LargeResidence:
-            residence = true;
-            break;
-        default:
-            break;
+        case BuildingType::Pyramid: pyramid = true; break;
+        case BuildingType::Sphinx: sphinx = true; break;
+        case BuildingType::LargeResidence: residence = true; break;
+        default: break;
         }
     }
     m.CountMilitary();
@@ -613,7 +595,8 @@ void Mission36(Check& m) {
 // 37: 10 level-3 soldiers near (476, 37), soldier strength 230, players 1 and 2 defeated.
 void Mission37(Check& m) {
     CGameData* world = m.World();
-    const std::uint32_t soldiersNear = CountSoldiersAround(world, 476, 37, 10, 10, world->local_player, IsLevel3Soldier);
+    const std::uint32_t soldiersNear =
+        CountSoldiersAround(world, 476, 37, 10, 10, world->local_player, IsLevel3Soldier);
     m.CountMilitary();
     world = m.World();
     if (world->players[world->local_player].soldier_strength >= 230 && soldiersNear >= 10 && m.military[1] == 0 &&
@@ -774,7 +757,8 @@ void Mission46(Check& m) {
 // 47: soldier strength 230 and 10 level-3 soldiers near (344, 430).
 void Mission47(Check& m) {
     CGameData* world = m.World();
-    const std::uint32_t soldiersNear = CountSoldiersAround(world, 344, 430, 25, 50, world->local_player, IsLevel3Soldier);
+    const std::uint32_t soldiersNear =
+        CountSoldiersAround(world, 344, 430, 25, 50, world->local_player, IsLevel3Soldier);
     m.CountMilitary();
     world = m.World();
     if (world->players[world->local_player].soldier_strength >= 230 && soldiersNear >= 10) {
@@ -871,8 +855,7 @@ void Mission51(Check& m) {
             break;
         }
     }
-    if (static_cast<std::uint16_t>(soldiersNear) >= 5 &&
-        world->players[world->local_player].soldier_strength >= 197) {
+    if (static_cast<std::uint16_t>(soldiersNear) >= 5 && world->players[world->local_player].soldier_strength >= 197) {
         Win();
     }
 }
@@ -1162,121 +1145,87 @@ void Mission72(Check& m) {
     }
 }
 
-void UseVictoryConditions(Check& m) {
-    g_gameOutcome = m.self->CheckVictoryConditions();
-}
+void UseVictoryConditions(Check& m) { g_gameOutcome = m.self->CheckVictoryConditions(); }
 
 void CheckMission(Check& m, std::uint32_t mission) {
     switch (mission) {
-    case 0:  case 26: case 28: case 29: case 31: case 44: case 49:
-    case 50: case 53: case 57: case 60: case 63: case 65: case 71:
-        UseVictoryConditions(m);
-        return;
-    case 1:  case 8:  case 9:  case 11: case 18: case 19: case 20: case 21: case 99:
-        DefeatPlayer1(m);
-        return;
-    case 4:  case 17: case 24:
-        DefeatPlayers1And2(m);
-        return;
-    case 14:
-        DefeatPlayer2(m);
-        return;
-    case 2:  Mission2(m);
-    return;
-    case 3:  Mission3(m);
-    return;
-    case 5:  Mission5(m);
-    return;
-    case 6:  Mission6(m);
-    return;
-    case 7:  Mission7(m);
-    return;
-    case 10: Mission10(m);
-    return;
-    case 12: Mission12(m);
-    return;
-    case 13: Mission13(m);
-    return;
-    case 15: Mission15(m);
-    return;
-    case 16: Mission16(m);
-    return;
-    case 22: Mission22(m);
-    return;
-    case 23: Mission23(m);
-    return;
-    case 25: Mission25(m);
-    return;
-    case 27: Mission27(m);
-    return;
-    case 30: Mission30(m);
-    return;
-    case 32: Mission32(m);
-    return;
-    case 33: Mission33(m);
-    return;
-    case 34: Mission34(m);
-    return;
-    case 35: Mission35(m);
-    return;
-    case 36: Mission36(m);
-    return;
-    case 37: Mission37(m);
-    return;
-    case 38: Mission38(m);
-    return;
-    case 39: Mission39(m);
-    return;
-    case 40: Mission40(m);
-    return;
-    case 41: Mission41(m);
-    return;
-    case 42: Mission42(m);
-    return;
-    case 43: Mission43(m);
-    return;
-    case 45: Mission45(m);
-    return;
-    case 46: Mission46(m);
-    return;
-    case 47: Mission47(m);
-    return;
-    case 48: Mission48(m);
-    return;
-    case 51: Mission51(m);
-    return;
-    case 52: Mission52(m);
-    return;
-    case 54: Mission54(m);
-    return;
-    case 55: Mission55(m);
-    return;
-    case 56: Mission56(m);
-    return;
-    case 58: Mission58(m);
-    return;
-    case 59: Mission59(m);
-    return;
+    case 0:
+    case 26:
+    case 28:
+    case 29:
+    case 31:
+    case 44:
+    case 49:
+    case 50:
+    case 53:
+    case 57:
+    case 60:
+    case 63:
+    case 65:
+    case 71: UseVictoryConditions(m); return;
+    case 1:
+    case 8:
+    case 9:
+    case 11:
+    case 18:
+    case 19:
+    case 20:
+    case 21:
+    case 99: DefeatPlayer1(m); return;
+    case 4:
+    case 17:
+    case 24: DefeatPlayers1And2(m); return;
+    case 14: DefeatPlayer2(m); return;
+    case 2: Mission2(m); return;
+    case 3: Mission3(m); return;
+    case 5: Mission5(m); return;
+    case 6: Mission6(m); return;
+    case 7: Mission7(m); return;
+    case 10: Mission10(m); return;
+    case 12: Mission12(m); return;
+    case 13: Mission13(m); return;
+    case 15: Mission15(m); return;
+    case 16: Mission16(m); return;
+    case 22: Mission22(m); return;
+    case 23: Mission23(m); return;
+    case 25: Mission25(m); return;
+    case 27: Mission27(m); return;
+    case 30: Mission30(m); return;
+    case 32: Mission32(m); return;
+    case 33: Mission33(m); return;
+    case 34: Mission34(m); return;
+    case 35: Mission35(m); return;
+    case 36: Mission36(m); return;
+    case 37: Mission37(m); return;
+    case 38: Mission38(m); return;
+    case 39: Mission39(m); return;
+    case 40: Mission40(m); return;
+    case 41: Mission41(m); return;
+    case 42: Mission42(m); return;
+    case 43: Mission43(m); return;
+    case 45: Mission45(m); return;
+    case 46: Mission46(m); return;
+    case 47: Mission47(m); return;
+    case 48: Mission48(m); return;
+    case 51: Mission51(m); return;
+    case 52: Mission52(m); return;
+    case 54: Mission54(m); return;
+    case 55: Mission55(m); return;
+    case 56: Mission56(m); return;
+    case 58: Mission58(m); return;
+    case 59: Mission59(m); return;
     case 61:
         UseVictoryConditions(m);
         Mission62(m);
         return;
-    case 62: Mission62(m);
-    return;
-    case 64: Mission64(m);
-    return;
-    case 66: Mission66(m);
-    return;
-    case 67: Mission67(m);
-    return;
-    case 68: Mission68(m);
-    return;
-    case 69: Mission69(m);
-    return;
-    case 70: Mission70(m);
-    return;
-    case 72: Mission72(m);
-    return;
+    case 62: Mission62(m); return;
+    case 64: Mission64(m); return;
+    case 66: Mission66(m); return;
+    case 67: Mission67(m); return;
+    case 68: Mission68(m); return;
+    case 69: Mission69(m); return;
+    case 70: Mission70(m); return;
+    case 72: Mission72(m); return;
     default:  // 73..98 and above 99 (the jump table's last entry, 99, is mission 1's check)
         return;
     }

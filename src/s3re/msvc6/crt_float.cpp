@@ -51,25 +51,22 @@ std::int32_t HostAtoflt(void* result, const char* text);
 
 namespace {
 
-const auto CrtCftoe = &HostCftoe;                       // _cftoe
-const auto CrtCftof = &HostCftof;                       // _cftof
-const auto CrtCftog = &HostCftog;                       // _cftog
-const auto CrtAtodbl = &HostAtodbl;                     // _atodbl
-const auto CrtAtoflt = &HostAtoflt;                     // _atoflt
-
+const auto CrtCftoe = &HostCftoe;    // _cftoe
+const auto CrtCftof = &HostCftof;    // _cftof
+const auto CrtCftog = &HostCftog;    // _cftog
+const auto CrtAtodbl = &HostAtodbl;  // _atodbl
+const auto CrtAtoflt = &HostAtoflt;  // _atoflt
 
 }  // namespace
 
-char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
-                  std::int32_t capitals);
+char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision, std::int32_t capitals);
 void* Crt_fassign(std::int32_t isDouble, void* target, char* text);
 
 S3RE_FUNCTION(0x0062498c, Crt_cfltcvt);
 S3RE_FUNCTION(0x0062469c, Crt_fassign);
 
 // Purpose: Formats a floating point value for printf's %e / %f / %g.
-char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
-                  std::int32_t capitals) {
+char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision, std::int32_t capitals) {
     if (format == 'e' || format == 'E') {
         return CrtCftoe(value, buffer, precision, capitals);
     }

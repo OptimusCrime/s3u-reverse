@@ -38,7 +38,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using framework::AssignThroughConstructors;
@@ -46,7 +45,6 @@ using framework::CallEraseAndFree;
 using framework::EraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
-
 
 // The GUID's text from UuidToStringA (null when it gave none); the caller
 // frees it with RpcStringFreeA.

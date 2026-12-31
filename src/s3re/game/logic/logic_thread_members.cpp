@@ -57,18 +57,19 @@ namespace {
 constexpr std::size_t kMessageLines = sizeof(CLogicThread::messages) / sizeof(CLogicThread::messages[0]);
 static_assert(kMessageLines == 20);
 
-constexpr std::uint32_t kAreaLimit = 0x1000;     // area numbers below this are checked
-constexpr std::uint8_t kFreeArea = 0xff;         // Area::player of an unused area
-constexpr std::int32_t kNoGroup = -1;            // g_currentSettlerGroup: no group shown
+constexpr std::uint32_t kAreaLimit = 0x1000;  // area numbers below this are checked
+constexpr std::uint8_t kFreeArea = 0xff;      // Area::player of an unused area
+constexpr std::int32_t kNoGroup = -1;         // g_currentSettlerGroup: no group shown
 
 }  // namespace
 
 // Purpose: Hands the logic thread its connections before it starts: the
 // queues to and from the network thread, the draw-data exchange with the
 // draw thread and the lobby objects.
-void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
-                                            s3re::game::MessageQueue* a3, std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6,
-                                            s3re::game::framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9, CLobbyManager* a10) {
+void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3,
+                         std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6,
+                         s3re::game::framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
+                         CLobbyManager* a10) {
     CLogicThread* thread = this;
     thread->ui_events = a1;
     thread->toNet = a2;
@@ -142,8 +143,7 @@ CGameData* CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
 
 // Purpose: Where a good stands in an area's transport order (probably shown
 // by the transport priority menu).
-std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area,
-                                                  std::uint32_t good) {
+std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area, std::uint32_t good) {
     if (area >= kAreaLimit) {
         return 0;
     }
@@ -161,10 +161,9 @@ std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area,
 
 // Purpose: Fills a map-effect draw record (graphic, position, frame and
 // brightness of one visible effect) for the draw thread.
-DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1,
-                                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                       std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
-                                                       std::uint32_t a8, std::uint32_t a9) {
+DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1, std::uint32_t a2,
+                                                std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
+                                                std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
     self->x = static_cast<std::int32_t>(a1);
     self->y = static_cast<std::int32_t>(a2);
     self->column = static_cast<std::int32_t>(a3);
@@ -253,8 +252,7 @@ void CLogicThread::SelectSettlerGroup(std::uint32_t group) {
 // Purpose: Selects the local player's settlers of one type around the
 // screen centre (probably a double click on a settler: the nearest one, or
 // up to 100 nearby, or on a larger area) as settler group 0.
-void CLogicThread::SelectSettlersOfType(std::uint32_t type,
-                                                           std::uint32_t mode) {
+void CLogicThread::SelectSettlersOfType(std::uint32_t type, std::uint32_t mode) {
     if (mode != 1 && mode != 2 && mode != 3) {
         return;
     }
@@ -310,8 +308,6 @@ void CLogicThread::SelectSettlersOfType(std::uint32_t type,
 S3RE_METHOD(0x00542660, CLogicThread::SelectSettlerGroup);
 S3RE_METHOD(0x00542b60, CLogicThread::SelectSettlersOfType);
 
-namespace {
-
-}  // namespace
+namespace {}  // namespace
 
 }  // namespace s3re::game

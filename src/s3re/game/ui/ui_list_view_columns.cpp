@@ -43,14 +43,12 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index,
-                                                  ListColumn* value);
+std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index, ListColumn* value);
 // ui/ui_list_parts.cpp
 ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
                                       std::uint32_t type, std::uint32_t width, std::uint32_t image);
@@ -67,19 +65,15 @@ String EmptyString() {
     return s;
 }
 
-void AssignText(String* s, const char* text) {
-    *s = text;
-}
+void AssignText(String* s, const char* text) { *s = text; }
 
 // From the temporary column to the column's listener.
 std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.length;
     ListColumn temporary;  // built by CColumn's constructor
-    ListColumn* const column = CListView_CColumn_CColumn(&temporary, index, caption,
-                                                         type, width, a);
-    WCValOrderedVector_CColumn_insertAt(&self->columns, self->columns.length,
-                                        column);
+    ListColumn* const column = CListView_CColumn_CColumn(&temporary, index, caption, type, width, a);
+    WCValOrderedVector_CColumn_insertAt(&self->columns, self->columns.length, column);
     temporary.Destroy();
     return index;
 }
@@ -102,8 +96,8 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 
 // Purpose: Appends a column without a caption to a list view (a cell in
 // every line, its header if headers are shown).
-void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width,
-                              std::uint32_t a, s3re::game::ui::CellCallback* listener) {
+void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a,
+                              s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString();
     String empty = EmptyString();
     AssignText(&empty, texts::kEmpty.c_str());
@@ -113,8 +107,8 @@ void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width,
 }
 
 // Purpose: Appends a column with a caption (a text id) to a list view.
-void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type,
-                                        std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
+void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a,
+                                        s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString();
     auto* graphics = Dialog_GraphicsData();
     const auto* text = (graphics)->TextAddress(textId, kAnyLanguage);

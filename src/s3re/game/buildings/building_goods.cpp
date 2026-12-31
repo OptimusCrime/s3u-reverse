@@ -117,27 +117,23 @@ void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std:
 // Purpose: Every building takes in up to three kinds of goods (a construction site takes building
 // materials). For one kind of goods, this reads the link to the next building in the area's 'wants
 // these goods' list.
-std::uint32_t CGameData::BuildingInputWord2A(std::uint32_t building,
-                                             std::uint32_t goods) {
+std::uint32_t CGameData::BuildingInputWord2A(std::uint32_t building, std::uint32_t goods) {
     return GetWord(this, building, goods, kWord2A, texts::kIllegalGoodCheck1);
 }
 
 // Purpose: For one kind of goods a building takes in, reads how many it has asked for.
-std::uint32_t CGameData::BuildingInputWord24(std::uint32_t building,
-                                             std::uint32_t goods) {
+std::uint32_t CGameData::BuildingInputWord24(std::uint32_t building, std::uint32_t goods) {
     return GetWord(this, building, goods, kWord24, texts::kIllegalGoodCheck2);
 }
 
 // Purpose: Sets the 'next building wanting these goods' link of one of a building's inputs (see
 // BuildingInputWord2A).
-void CGameData::SetBuildingInputWord2A(std::uint32_t building,
-                                                          std::uint32_t goods, std::uint32_t value) {
+void CGameData::SetBuildingInputWord2A(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
     SetWord(this, building, goods, value, kWord2A, texts::kIllegalGoodCheck3);
 }
 
 // Purpose: Sets how many of one kind of goods a building has asked for.
-void CGameData::SetBuildingInputWord24(std::uint32_t building,
-                                       std::uint32_t goods, std::uint32_t value) {
+void CGameData::SetBuildingInputWord24(std::uint32_t building, std::uint32_t goods, std::uint32_t value) {
     SetWord(this, building, goods, value, kWord24, texts::kIllegalGoodCheck4);
 }
 
@@ -168,8 +164,8 @@ std::uint16_t& RequestHead(CGameData* world, std::uint32_t area, std::uint32_t g
 
 // Purpose: A building asks for goods: it is added to its area's list of buildings that want that kind of
 // goods, together with the amount. Carriers serve these lists.
-void CGameData::AddBuildingGoodsRequest(std::uint32_t building,
-                                        std::uint32_t goods, std::uint32_t amount, std::uint32_t condition) {
+void CGameData::AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount,
+                                        std::uint32_t condition) {
     const std::uint32_t area = BuildingArea(this, building);
     if (condition != 0 && areas[area].condition_enabled[condition] == 0) {
         return;
@@ -209,8 +205,7 @@ void CGameData::RemoveBuildingFromAreaRequests(std::uint32_t building) {
         } else if (other != 0) {
             do {
                 if (BuildingInputWord2A(other, goods) == building) {
-                    SetBuildingInputWord2A(other, goods,
-                                                  BuildingInputWord2A(building, goods));
+                    SetBuildingInputWord2A(other, goods, BuildingInputWord2A(building, goods));
                 }
                 other = BuildingInputWord2A(other, goods);
             } while (other != 0);

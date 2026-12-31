@@ -80,8 +80,6 @@ void* zlib_zcalloc(void* /*opaque*/, std::uint32_t items, std::uint32_t size) {
 }
 
 // Purpose: zlib's default deallocator.
-void zlib_zcfree(void* /*opaque*/, void* block) {
-    msvc6::HostCrt_Free(block);
-}
+void zlib_zcfree(void* /*opaque*/, void* block) { msvc6::HostCrt_Free(block); }
 
 }  // namespace s3re::thirdparty

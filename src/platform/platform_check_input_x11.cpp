@@ -129,36 +129,36 @@ private:
             XEvent event;
             XNextEvent(display_, &event);
             switch (event.type) {
-                case MapRequest: {
-                    const Window window = event.xmaprequest.window;
-                    XMapWindow(display_, window);
-                    shown_.push_back(window);
-                    Focus(window);
-                    break;
-                }
-                case UnmapNotify:
-                case DestroyNotify: {
-                    const Window window = event.type == UnmapNotify ? event.xunmap.window : event.xdestroywindow.window;
-                    const auto gone = std::find(shown_.begin(), shown_.end(), window);
-                    if (gone != shown_.end()) {
-                        shown_.erase(gone);
-                        if (!shown_.empty()) {
-                            Focus(shown_.back());
-                        }
+            case MapRequest: {
+                const Window window = event.xmaprequest.window;
+                XMapWindow(display_, window);
+                shown_.push_back(window);
+                Focus(window);
+                break;
+            }
+            case UnmapNotify:
+            case DestroyNotify: {
+                const Window window = event.type == UnmapNotify ? event.xunmap.window : event.xdestroywindow.window;
+                const auto gone = std::find(shown_.begin(), shown_.end(), window);
+                if (gone != shown_.end()) {
+                    shown_.erase(gone);
+                    if (!shown_.empty()) {
+                        Focus(shown_.back());
                     }
-                    break;
                 }
-                case ConfigureRequest: {
-                    const XConfigureRequestEvent& wish = event.xconfigurerequest;
-                    XWindowChanges changes{wish.x, wish.y, wish.width, wish.height, wish.border_width, wish.above,
-                                           wish.detail};
-                    if (before_.count(wish.window) == 0) {
-                        XConfigureWindow(display_, wish.window, static_cast<unsigned>(wish.value_mask), &changes);
-                    }
-                    break;
+                break;
+            }
+            case ConfigureRequest: {
+                const XConfigureRequestEvent& wish = event.xconfigurerequest;
+                XWindowChanges changes{wish.x,     wish.y,     wish.width, wish.height, wish.border_width,
+                                       wish.above, wish.detail};
+                if (before_.count(wish.window) == 0) {
+                    XConfigureWindow(display_, wish.window, static_cast<unsigned>(wish.value_mask), &changes);
                 }
-                case ClientMessage: OnMessage(event.xclient); break;
-                default: break;
+                break;
+            }
+            case ClientMessage: OnMessage(event.xclient); break;
+            default: break;
             }
         }
     }
@@ -272,8 +272,8 @@ std::string DescribePointer() {
         sum = sum * 31 + onGrey;
     }
     char text[120];
-    std::snprintf(text, sizeof(text), "%dx%d hot %d,%d pixels %08x", image->width, image->height, image->xhot, image->yhot,
-                  sum);
+    std::snprintf(text, sizeof(text), "%dx%d hot %d,%d pixels %08x", image->width, image->height, image->xhot,
+                  image->yhot, sum);
     XFree(image);
     return seen ? text : "hidden";
 }

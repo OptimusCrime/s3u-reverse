@@ -64,9 +64,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -77,7 +75,7 @@ using ui::MakeCaption;
 
 // dialog.cpp lines of the out-of-memory checks.
 
-constexpr std::uint32_t kNone = 0xffffffffu;      // the constructors' "no image / colour" arguments
+constexpr std::uint32_t kNone = 0xffffffffu;  // the constructors' "no image / colour" arguments
 constexpr std::uint32_t kTextButtonStyle = 0x20001;
 
 // The tail of the edit field and the image button (shared in the original):
@@ -100,8 +98,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         rect.left = client.left;
     } else {
         const ListColumn& previous = ColumnChecked(this, column - 1);
-        rect.left = ColumnChecked(this, column - 1).width +
-                    previous.x;
+        rect.left = ColumnChecked(this, column - 1).width + previous.x;
     }
     rect.right = ColumnChecked(this, column).width + rect.left;
     if (line == 0) {
@@ -139,8 +136,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     case kTextImageButtonColumn: {
         String caption;
         MakeCaption(&caption);
-        auto* const button =
-            new ui::CTextButton(&rect, &caption, ColumnOrdered(this, column).image, kTextButtonStyle);
+        auto* const button = new ui::CTextButton(&rect, &caption, ColumnOrdered(this, column).image, kTextButtonStyle);
         cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
@@ -164,8 +160,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         cell = new ui::CStaticColorIndexedFrame(&rect, kNone, kNone, 0u);
         cell->SetFlag1F(1);
         break;
-    default:
-        break;  // (no such type)
+    default: break;  // (no such type)
     }
 
     *static_cast<ui::CScreenElement* volatile*>(CellSlot(this, CellKey(line, column))) = cell;

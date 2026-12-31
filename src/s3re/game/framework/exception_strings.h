@@ -15,16 +15,13 @@
 #include <cstdint>
 
 // Our replacements called here.
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
+namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
 namespace s3re::game::framework {
 
 using msvc6::String;
 
-inline void MakeEmpty(String* s) {
-    s->Tidy(0);
-}
+inline void MakeEmpty(String* s) { s->Tidy(0); }
 
 // `target` = string(text) through two constructed temporaries:
 // string(text, al) (0x407a50), string(that, 0, -1, al) (0x4078a0),
@@ -39,9 +36,7 @@ inline void AssignThroughConstructors(String* target, const char* text) {
 
 // The same with the temporaries built by _Tidy + assign: assign(text, n)
 // (0x4021c0) and assign(that, 0, -1) (0x401d60).
-inline void AssignThroughAssigns(String* target, const char* text) {
-    *target = text;
-}
+inline void AssignThroughAssigns(String* target, const char* text) { *target = text; }
 
 // A string constructed empty (0x407880), then given `text` as above (the
 // `string s = "..."` of the exception code).
@@ -65,9 +60,7 @@ inline void CallEraseAndFree(String* s) {
 
 // The destructor of a string member: erased and freed; when that throws, only
 // freed (the original's EH state for the member).
-inline void DestroyMember(String* s) {
-    EraseAndFree(s);
-}
+inline void DestroyMember(String* s) { EraseAndFree(s); }
 
 // string(text) for one expression: the message an exception's constructor
 // builds for its base class.
@@ -89,7 +82,7 @@ private:
 // The end of most of the exceptions' constructors: the description made by
 // the class's own Describe and thrown away (what is left of a log call).
 template <class Exception>
-void DropDescription(Exception* exception, String*(* describe)(Exception* self, String* result)) {
+void DropDescription(Exception* exception, String* (*describe)(Exception* self, String* result)) {
     String description;  // built by Describe
     describe(exception, &description);
 }

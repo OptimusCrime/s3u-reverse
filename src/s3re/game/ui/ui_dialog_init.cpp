@@ -49,9 +49,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -59,11 +57,11 @@ using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, Th
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr int kLogPixelsY = 90;                      // GetDeviceCaps(LOGPIXELSY)
-constexpr std::int32_t kPenSolid = 0;                // CreatePen(PS_SOLID)
-constexpr int kDefaultGuiFont = 17;                  // GetStockObject(DEFAULT_GUI_FONT)
+constexpr int kLogPixelsY = 90;        // GetDeviceCaps(LOGPIXELSY)
+constexpr std::int32_t kPenSolid = 0;  // CreatePen(PS_SOLID)
+constexpr int kDefaultGuiFont = 17;    // GetStockObject(DEFAULT_GUI_FONT)
 constexpr std::uint32_t kLineDefaultFont = 0x1e0;
-constexpr std::uint32_t kJapanese = 7;               // GameConfig::Dword28 for SHIFTJIS_CHARSET
+constexpr std::uint32_t kJapanese = 7;  // GameConfig::Dword28 for SHIFTJIS_CHARSET
 constexpr std::uint8_t kShiftJisCharset = 0x80;
 constexpr std::uint8_t kDefaultCharset = 1;
 constexpr std::int32_t kBold = 700;
@@ -71,7 +69,7 @@ constexpr std::int32_t kLargeScale = 18;    // the third font: FontSize * 18 / 1
 constexpr std::int32_t kLargestScale = 24;  // the fourth: FontSize * 24 / 15
 constexpr std::int32_t kScaleBase = 15;
 constexpr std::size_t kFontSlots = 14;
-constexpr std::size_t kBoldSlots[2] = {6, 3};     // stored in this order
+constexpr std::size_t kBoldSlots[2] = {6, 3};  // stored in this order
 constexpr std::size_t kLargeSlots[2] = {7, 11};
 constexpr std::size_t kLargestSlot = 9;
 constexpr std::uint32_t kDefaultColour = 0x00dcff;  // raw-ok: a colour (0x00bbggrr)
@@ -134,17 +132,12 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
     } logFont{};
     FontDescription& font = logFont.font;
     String name;
-    String* copy =
-        Config()->FontName(&name);
+    String* copy = Config()->FontName(&name);
     const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
     std::memcpy(font.face, text, msvc6::detail::Length(text) + 1);
 
-    font.height = static_cast<std::int32_t>(
-        Config()->FontSize());
-    font.char_set =
-        Config()->Dword28() == kJapanese
-            ? kShiftJisCharset
-            : kDefaultCharset;
+    font.height = static_cast<std::int32_t>(Config()->FontSize());
+    font.char_set = Config()->Dword28() == kJapanese ? kShiftJisCharset : kDefaultCharset;
     void* const normal = CreateFont(&font, defaultFont, &AppendFont);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;
@@ -158,8 +151,7 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
     font.height = Scaled(Config()->FontSize(), kLargestScale);
-    void* const largest =
-        CreateFont(&font, defaultFont, AppendFont);
+    void* const largest = CreateFont(&font, defaultFont, AppendFont);
     g_dialogFonts[kLargestSlot] = largest;
 
     for (std::size_t i = 0; i < kColourSlots; ++i) {

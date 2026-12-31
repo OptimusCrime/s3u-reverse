@@ -147,7 +147,8 @@ std::uint32_t WaitForObjectsOr(std::uint32_t count, void* const* handles, int al
         for (std::uint32_t k = 0; k < count; ++k) {
             if (auto* const signal = dynamic_cast<Signal*>(objects[k])) {
                 signal->waiting += change;
-                signal->pulsed = std::min(signal->pulsed, signal->waiting);  // (one let go may have left for another reason)
+                // (one let go may have left for another reason)
+                signal->pulsed = std::min(signal->pulsed, signal->waiting);
             }
         }
     };
@@ -173,9 +174,7 @@ std::uint32_t WaitForObjectsOr(std::uint32_t count, void* const* handles, int al
 
 using namespace portable;
 
-void PauseThread(std::uint32_t milliseconds) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds));
-}
+void PauseThread(std::uint32_t milliseconds) { std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds)); }
 
 std::uint32_t ThisThreadNumber() {
     if (t_threadId == 0) {

@@ -58,11 +58,11 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
+// framework/directx_com_start.cpp
+std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
 
 namespace {
 
@@ -74,15 +74,12 @@ constexpr std::size_t kEventSlots = 16;              // the original's buffer
 constexpr std::uint32_t kWaitForever = 0xffffffffu;
 constexpr std::uint32_t kWaitArgument = 0xff;
 
-
 // One buffered mouse event (16 bytes in DirectInput 3, direct_input.h).
 using MouseEvent = framework::DirectInputEvent;
 
 // The virtual base Win32::CMessageQueue: the vbptr at the thread's +4,
 // its entry [2] the displacement from there.
-framework::CMessageQueue* QueueOf(CConsoleThread* thread) {
-    return thread;
-}
+framework::CMessageQueue* QueueOf(CConsoleThread* thread) { return thread; }
 
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
@@ -114,8 +111,7 @@ void HandleInputError(CConsoleThread* thread, framework::CDirectInputException* 
 // 0x4048b6..0x404907: the buffered mouse events to the window.
 void FeedMouseEvents(CConsoleThread* thread, MouseEvent* events) {
     while (AlOf(thread->mouse->HasBufferedData())) {
-        const std::int32_t count =
-            static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
+        const std::int32_t count = static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
         for (std::int32_t i = 0; i < count; ++i) {
             thread->main_window->OnMouseData(&events[i]);
         }
@@ -144,9 +140,7 @@ void GuardedMouseEvents(CConsoleThread* thread, MouseEvent* events, bool feed) {
 }
 
 // 0x40489c..0x4048ac: until the mouse has new data or the thread a message.
-void WaitForMouse(CConsoleThread* thread) {
-    thread->mouse->MsgWaitFor(kWaitForever, kWaitArgument);
-}
+void WaitForMouse(CConsoleThread* thread) { thread->mouse->MsgWaitFor(kWaitForever, kWaitArgument); }
 
 }  // namespace
 
@@ -174,8 +168,7 @@ std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>*
         if (AlOf(DirectX_CApplication_IsActive(thread))) {
             GuardedMouseEvents(thread, events, false);
         }
-        if (QueueOf(thread)->ProcessMessage(&code) ==
-            kQuitMessage) {
+        if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
             return code;
         }
     }
@@ -183,8 +176,6 @@ std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>*
 
 S3RE_FUNCTION(0x00404860, CConsoleThread_Main);
 
-std::uint32_t CConsoleThread::Main() {
-    return CConsoleThread_Main(framework::ThreadOverridePlace(this));
-}
+std::uint32_t CConsoleThread::Main() { return CConsoleThread_Main(framework::ThreadOverridePlace(this)); }
 
 }  // namespace s3re::game

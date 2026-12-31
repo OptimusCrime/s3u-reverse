@@ -193,10 +193,10 @@ void InverseTransform(std::array<int, 64>& block) {
 // --- the parts of a frame ------------------------------------------------------------------------
 
 struct Macroblock {
-    bool own = false;       // stands for itself (no earlier picture)
+    bool own = false;         // stands for itself (no earlier picture)
     std::uint32_t coded = 0;  // one bit per block that has coefficients
-    int step = 0;           // added to the band's quantiser step
-    int x = 0;              // the vector, in half or whole samples
+    int step = 0;             // added to the band's quantiser step
+    int x = 0;                // the vector, in half or whole samples
     int y = 0;
 };
 
@@ -276,7 +276,8 @@ struct Indeo5Decoder::State {
     bool ReadPlane(BitReader& reader, std::size_t plane);
     void ReadMacroblocks(BitReader& reader, const Band& band, std::size_t plane, std::vector<Macroblock>& all);
     bool ReadBlocks(BitReader& reader, const Band& band, std::size_t plane, const std::vector<Macroblock>& all);
-    void Predict(std::size_t plane, int x, int y, int size, const Macroblock& macroblock, std::array<int, 64>& to) const;
+    void Predict(std::size_t plane, int x, int y, int size, const Macroblock& macroblock,
+                 std::array<int, 64>& to) const;
     int FromLuma(std::size_t plane, int step) const;
     int Columns(std::size_t plane) const;
     int Rows(std::size_t plane) const;

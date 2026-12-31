@@ -82,7 +82,8 @@ namespace s3re::game {
 
 // Our replacements called here.
 void SetStringMember10_4181f0(ui::CControl* self, const msvc6::String* x);  // framework/string_members.cpp
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // framework/framework_helpers.cpp
+// framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
 
 namespace {
 
@@ -152,9 +153,9 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       server_list(Place{Scaled(125, 110, 195, 135)}, 0, 0x10),
       menu_image(Place{Scaled(0, 0, 25, 150)}, 0x20014),
       zone_buttons{{Place{Scaled(0, 0, 25, 12)}, 0x90097, 0, kMenuStyle},
-        {Place{Scaled(0, 12, 25, 24)}, 0x90098, 0, kMenuStyle},
-        {Place{Scaled(0, 24, 25, 36)}, 0x90099, 0, kMenuStyle},
-        {Place{Scaled(0, 36, 25, 48)}, 0x9009a, 0, kMenuStyle}},
+                   {Place{Scaled(0, 12, 25, 24)}, 0x90098, 0, kMenuStyle},
+                   {Place{Scaled(0, 24, 25, 36)}, 0x90099, 0, kMenuStyle},
+                   {Place{Scaled(0, 36, 25, 48)}, 0x9009a, 0, kMenuStyle}},
       exit_button(Place{Scaled(0, 138, 25, 150)}, 0x9009b, 0, 0x2002c),
       room_image(Place{Scaled(25, 0, 200, 150)}, 0x20016),
       zone_list(Place{Scaled(30, 11, 195, 37)}, 0, kAll),
@@ -183,26 +184,26 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       private_view1(Place{Scaled(87, 80, 137, 134)}, 0),
       private_view2(Place{Scaled(145, 80, 195, 134)}, 0),
       private_edits{{Scaled(30, 134, 74, 140), &kNoCaption},
-        {Scaled(87, 134, 131, 140), &kNoCaption},
-        {Scaled(145, 134, 189, 140), &kNoCaption}},
+                    {Scaled(87, 134, 131, 140), &kNoCaption},
+                    {Scaled(145, 134, 189, 140), &kNoCaption}},
       private_send_buttons{{Place{Scaled(74, 134, 80, 140)}, 0, kSendGfx, 0, 1, kAll},
-        {Place{Scaled(131, 134, 137, 140)}, 0, kSendGfx, 0, 1, kAll},
-        {Place{Scaled(189, 134, 195, 140)}, 0, kSendGfx, 0, 1, kAll}},
+                           {Place{Scaled(131, 134, 137, 140)}, 0, kSendGfx, 0, 1, kAll},
+                           {Place{Scaled(189, 134, 195, 140)}, 0, kSendGfx, 0, 1, kAll}},
       private_close_buttons{{Place{Scaled(25, 75, 31, 81)}, 0, kCloseGfx, 0, 1, kAll},
-        {Place{Scaled(25, 75, 31, 81)}, 0, kCloseGfx, 0, 1, kAll},
-        {Place{Scaled(25, 75, 31, 81)}, 0, kCloseGfx, 0, 1, kAll}},
+                            {Place{Scaled(25, 75, 31, 81)}, 0, kCloseGfx, 0, 1, kAll},
+                            {Place{Scaled(25, 75, 31, 81)}, 0, kCloseGfx, 0, 1, kAll}},
       game_image(Place{Scaled(25, 0, 200, 150)}, 0x20018),
       game_list(Place{Scaled(30, 22, 195, 135)}, 4, kAll),
       game_message_button(Place{Scaled(165, 139, 195, 145)}, 0x90056, 0, kStyle),
       filter_buttons{{Place{Scaled(30, 5, 42, 17)}, 1, 0x20020, 0, 1, kAll},
-        {Place{Scaled(42, 5, 54, 17)}, 1, 0x20021, 0, 1, kAll},
-        {Place{Scaled(54, 5, 66, 17)}, 1, 0x20022, 0, 1, kAll},
-        {Place{Scaled(66, 5, 78, 17)}, 1, 0x20023, 0, 1, kAll},
-        {Place{Scaled(78, 5, 90, 17)}, 1, 0x20024, 0, 1, kAll},
-        {Place{Scaled(90, 5, 102, 17)}, 1, 0x20025, 0, 1, kAll},
-        {Place{Scaled(102, 5, 114, 17)}, 1, 0x20026, 0, 1, kAll},
-        {Place{Scaled(114, 5, 126, 17)}, 1, 0x20027, 0, 1, kAll},
-        {Place{Scaled(126, 5, 138, 17)}, 1, 0x20028, 0, 1, kAll}},
+                     {Place{Scaled(42, 5, 54, 17)}, 1, 0x20021, 0, 1, kAll},
+                     {Place{Scaled(54, 5, 66, 17)}, 1, 0x20022, 0, 1, kAll},
+                     {Place{Scaled(66, 5, 78, 17)}, 1, 0x20023, 0, 1, kAll},
+                     {Place{Scaled(78, 5, 90, 17)}, 1, 0x20024, 0, 1, kAll},
+                     {Place{Scaled(90, 5, 102, 17)}, 1, 0x20025, 0, 1, kAll},
+                     {Place{Scaled(102, 5, 114, 17)}, 1, 0x20026, 0, 1, kAll},
+                     {Place{Scaled(114, 5, 126, 17)}, 1, 0x20027, 0, 1, kAll},
+                     {Place{Scaled(126, 5, 138, 17)}, 1, 0x20028, 0, 1, kAll}},
       none_button(Place{Scaled(183, 5, 195, 17)}, 0, 0x2002a, 0, 1, kAll),
       all_button(Place{Scaled(171, 5, 183, 17)}, 0, 0x20029, 0, 1, kAll),
       private_image(Place{Scaled(25, 0, 200, 150)}, 0x20019),

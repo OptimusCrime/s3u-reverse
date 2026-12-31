@@ -64,16 +64,14 @@ using lobby_protocol::PlayerProtocol;
 
 constexpr std::uint32_t kFirstBlockKey = 1;
 constexpr std::int32_t kStateOpening = 1;
-constexpr std::int32_t kStateAnswered = 2;   // an incoming open answered (protocol_player_state.cpp lists the states)
-constexpr std::int32_t kStateClosed = 6;     // closed on both sides
+constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
+constexpr std::int32_t kStateClosed = 6;    // closed on both sides
 constexpr std::int32_t kStateTimedOut = 7;
 constexpr std::int32_t kStateNone = 0;
-constexpr std::int32_t kResendSteps = 3;          // resends only on the first three idle steps
+constexpr std::int32_t kResendSteps = 3;  // resends only on the first three idle steps
 constexpr std::int32_t kIdleAcknowledgeDelay = 5000;
 
-void CountResend(PlayerProtocol* p, framework::CLMMessageBlock& block) {
-    ++*p->sends.ValueOf(block.FirstMessageId());
-}
+void CountResend(PlayerProtocol* p, framework::CLMMessageBlock& block) { ++*p->sends.ValueOf(block.FirstMessageId()); }
 
 }  // namespace
 
@@ -166,7 +164,6 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     if (stamp) {
         sinceStamp.ms = now;
     }
-
 }
 
 }  // namespace s3re::game

@@ -21,11 +21,11 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kScrollByDrag = 0;   // g_scrollMode
+constexpr std::int32_t kScrollByDrag = 0;  // g_scrollMode
 constexpr std::int32_t kScrollAtEdges = 1;
 constexpr std::uint32_t kSelectionScrolling = 2;  // CLogicThread::group_selection_changed while dragging
 constexpr std::int32_t kEdgeScrollDivisor = 20;
-constexpr std::uint8_t kScrollCommandSize = 12;   // bytes
+constexpr std::uint8_t kScrollCommandSize = 12;  // bytes
 
 void StoreBigEndian(std::uint8_t* out, std::int32_t value) {
     const auto v = static_cast<std::uint32_t>(value);
@@ -140,8 +140,8 @@ void RestrictedEvent(Run& run) {
         constexpr std::int32_t kMissionNoEscape1 = 0x44;  // campaign missions 68, 69 can't be left
         constexpr std::int32_t kMissionNoEscape2 = 0x45;
         constexpr std::uint32_t kMessageLeaveGame = 0x801;
-        if (run.event().key == kKeyEscape && world->objectives_enabled == 0 &&
-            g_campaignMission != kMissionNoEscape1 && g_campaignMission != kMissionNoEscape2) {
+        if (run.event().key == kKeyEscape && world->objectives_enabled == 0 && g_campaignMission != kMissionNoEscape1 &&
+            g_campaignMission != kMissionNoEscape2) {
             framework::AppMessagedThread()->Post(kMessageLeaveGame, 2, 0);
         }
     } else {

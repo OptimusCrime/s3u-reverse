@@ -111,9 +111,7 @@ std::uint32_t ui::CAnimatedButton::OnTimer() {
     auto sequenceOf = [&](std::int32_t s) {  // the original indexes without a bounds check
         return static_cast<std::int32_t>(static_cast<const std::uint32_t*>(sequences)[s]);
     };
-    auto pressedOrChecked = [&] {
-        return static_cast<std::uint8_t>(IsPressed()) != 0 || IsChecked() != 0;
-    };
+    auto pressedOrChecked = [&] { return static_cast<std::uint8_t>(IsPressed()) != 0 || IsChecked() != 0; };
 
     bool restart = false;
     countdown = static_cast<std::int32_t>(static_cast<std::uint32_t>(countdown) - 1);

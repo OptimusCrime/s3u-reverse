@@ -68,8 +68,8 @@ inline constexpr std::uint16_t kDialectDirectX9 = 14;  // (question 8: which one
 // An Internet address as Windows keeps it in memory (sockaddr_in, CS 2.2.1), 16 bytes.
 struct SocketAddress {
     std::uint16_t family = 2;
-    std::uint16_t port = 0;              // sent with its high byte first
-    std::array<std::uint8_t, 4> ip{};    // 1.2.3.4 is {1, 2, 3, 4}; zeros: the address the packet came from
+    std::uint16_t port = 0;            // sent with its high byte first
+    std::array<std::uint8_t, 4> ip{};  // 1.2.3.4 is {1, 2, 3, 4}; zeros: the address the packet came from
     std::array<std::uint8_t, 8> ignored_padding{};
     bool operator==(const SocketAddress&) const = default;
 };
@@ -101,9 +101,9 @@ struct Session {
     Id16 application{};
     std::uint32_t max_players = 0;
     std::uint32_t current_players = 0;
-    std::uint32_t undefined_name = 0;      // pointers, which Windows doesn't clear (CS notes 7 and 8; question 7)
+    std::uint32_t undefined_name = 0;  // pointers, which Windows doesn't clear (CS notes 7 and 8; question 7)
     std::uint32_t undefined_password = 0;
-    std::uint32_t id_key = 0;              // Reserved1: player ids are combined with it (CS 3.2.5.4)
+    std::uint32_t id_key = 0;  // Reserved1: player ids are combined with it (CS 3.2.5.4)
     std::uint32_t reserved = 0;
     std::array<std::uint32_t, 4> user{};
     bool operator==(const Session&) const = default;
@@ -115,7 +115,7 @@ struct PackedPlayer {
     std::uint32_t id = 0;
     std::uint32_t system_player = 0;  // its computer's
     std::uint32_t version = kDialectDirectX9;
-    std::uint32_t parent = 0;         // groups only
+    std::uint32_t parent = 0;  // groups only
     Text short_name;
     Text long_name;
     Bytes provider_data;
@@ -309,15 +309,15 @@ struct GameData {
 
 enum class Refusal : std::uint8_t {
     None,
-    TooShort,        // the packet ends inside a field
-    WrongToken,      // no provider header
-    WrongSize,       // the size in the header isn't the packet's, or can't be
-    NotDirectPlay,   // no 'play' where it belongs
-    UnknownCommand,  // a message we don't need: to be ignored
+    TooShort,         // the packet ends inside a field
+    WrongToken,       // no provider header
+    WrongSize,        // the size in the header isn't the packet's, or can't be
+    NotDirectPlay,    // no 'play' where it belongs
+    UnknownCommand,   // a message we don't need: to be ignored
     WrongRecordSize,  // a session's or player's own size isn't what the specification demands
-    WrongOffset,     // points outside of the packet or into its fixed part
-    WrongLength,     // a block or count larger than what is left
-    WrongText,       // no closing zero, or not at the end of its length
+    WrongOffset,      // points outside of the packet or into its fixed part
+    WrongLength,      // a block or count larger than what is left
+    WrongText,        // no closing zero, or not at the end of its length
 };
 const char* Describe(Refusal refusal);
 
@@ -327,7 +327,7 @@ template <class Record>
 struct Reading {
     std::optional<Record> record;
     Refusal refusal = Refusal::None;
-    std::size_t place = 0;  // the byte of the packet where reading stopped, when refused
+    std::size_t place = 0;      // the byte of the packet where reading stopped, when refused
     std::uint16_t command = 0;  // the message's number, also of one we don't know
     // Writing the record gives this packet again. If not, the packet has its parts in another order or
     // bytes no field covers (behind the end, in gaps): the specification allows it, so the record
@@ -337,7 +337,7 @@ struct Reading {
 
 // How long the packet at the start of a TCP stream is.
 struct PacketLength {
-    std::size_t size = 0;  // 0: not known yet, when nothing is refused
+    std::size_t size = 0;             // 0: not known yet, when nothing is refused
     Refusal refusal = Refusal::None;  // the stream is no longer in step: close it
 };
 PacketLength LengthOfPacket(std::span<const std::uint8_t> stream);

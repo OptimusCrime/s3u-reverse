@@ -89,14 +89,10 @@ constexpr std::uint8_t kStream = 0x60;
 constexpr std::int32_t kDx[7] = {0, 1, 1, 0, -1, -1, 0};
 constexpr std::int32_t kDy[7] = {0, 0, 1, 1, 0, -1, -1};
 
-std::int32_t MapSize(CGameData* world) {
-    return static_cast<std::int32_t>(world->map_size);
-}
+std::int32_t MapSize(CGameData* world) { return static_cast<std::int32_t>(world->map_size); }
 
 // The symmetry argument of GenerateRandomMap (world+0x2d274).
-std::uint32_t Symmetry(CGameData* world) {
-    return static_cast<std::uint32_t>(world->random_map_symmetry);
-}
+std::uint32_t Symmetry(CGameData* world) { return static_cast<std::uint32_t>(world->random_map_symmetry); }
 
 // Tile (x, y) with the original's 32-bit arithmetic (some passes read and
 // write tiles just outside the map).
@@ -104,22 +100,12 @@ Tile& TileAt(CGameData* world, std::int32_t x, std::int32_t y) {
     return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
 }
 
-std::uint8_t& Height(CGameData* world, std::int32_t x, std::int32_t y) {
-    return TileAt(world, x, y).height;
-}
-std::uint8_t& Scratch(CGameData* world, std::int32_t x, std::int32_t y) {
-    return TileAt(world, x, y).shade;
-}
-std::uint8_t& Terrain(CGameData* world, std::int32_t x, std::int32_t y) {
-    return TileAt(world, x, y).terrain;
-}
-std::uint8_t& Object(CGameData* world, std::int32_t x, std::int32_t y) {
-    return TileAt(world, x, y).object;
-}
+std::uint8_t& Height(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).height; }
+std::uint8_t& Scratch(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).shade; }
+std::uint8_t& Terrain(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).terrain; }
+std::uint8_t& Object(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).object; }
 
-std::uint32_t Random16(CGameData* world) {
-    return world->Random();
-}
+std::uint32_t Random16(CGameData* world) { return world->Random(); }
 
 // lo + ((Random & 0xffff) * span) / 65536, signed 32-bit, truncated toward
 // zero; the caller stores the low byte.
@@ -142,25 +128,27 @@ void ForEachTile(std::int32_t first, Last last, Visit visit) {
 // --- 1, 2: start ---------------------------------------------------------
 
 void ResetTiles(CGameData* world) {
-    ForEachTile(0, [&] { return MapSize(world); }, [&](std::int32_t x, std::int32_t y) {
-        Tile& tile = TileAt(world, x, y);
-        tile.height = 0;
-        tile.terrain = 0;
-        tile.shade = 0x1f;
-        tile.draw_flags = 0;
-        tile.flags = 0;
-        tile.settler = 0;
-        tile.object_number = 0;
-        tile.search_mark = 0;
-        tile.walk_region = 0;
-        tile.area = 0;
-        tile.wide_region = 0;
-        tile.owner = 0xff;
-        tile.seen_object = 0;
-        tile.object = 0;
-        tile.resources = 0;
-        tile.traffic = 0;
-    });
+    ForEachTile(
+        0, [&] { return MapSize(world); },
+        [&](std::int32_t x, std::int32_t y) {
+            Tile& tile = TileAt(world, x, y);
+            tile.height = 0;
+            tile.terrain = 0;
+            tile.shade = 0x1f;
+            tile.draw_flags = 0;
+            tile.flags = 0;
+            tile.settler = 0;
+            tile.object_number = 0;
+            tile.search_mark = 0;
+            tile.walk_region = 0;
+            tile.area = 0;
+            tile.wide_region = 0;
+            tile.owner = 0xff;
+            tile.seen_object = 0;
+            tile.object = 0;
+            tile.resources = 0;
+            tile.traffic = 0;
+        });
 }
 
 // --- 3..6: heights ---------------------------------------------------------
@@ -224,8 +212,7 @@ void RefineStep(CGameData* world, std::int32_t step) {
                     corner = Height(world, x2c, y2c);
                     tx = xm;
                     ty = ym;
-                    zero = small && (x0 == 0 || x2c == MapSize(world) - 1 || y0 == 0 ||
-                                     y2c == MapSize(world) - 1);
+                    zero = small && (x0 == 0 || x2c == MapSize(world) - 1 || y0 == 0 || y2c == MapSize(world) - 1);
                 }
                 std::int32_t lo = 0;
                 std::int32_t hi = 0;
@@ -254,10 +241,12 @@ void RefineHeights(CGameData* world) {
 }
 
 void LowerHeights(CGameData* world) {
-    ForEachTile(0, [&] { return MapSize(world); }, [&](std::int32_t x, std::int32_t y) {
-        std::uint8_t& height = Height(world, x, y);
-        height = height < 31 ? 0 : static_cast<std::uint8_t>(height - 30);
-    });
+    ForEachTile(
+        0, [&] { return MapSize(world); },
+        [&](std::int32_t x, std::int32_t y) {
+            std::uint8_t& height = Height(world, x, y);
+            height = height < 31 ? 0 : static_cast<std::uint8_t>(height - 30);
+        });
 }
 
 // The map border must be at height 0; the original only logs violations.
@@ -341,80 +330,74 @@ struct RidgeWalker {
     // First walk: towards -x / +y.
     Next StepFirst() {
         switch (state) {
-            case 4:
-                if (H(-1, -1) - H(-1, 0) > 5 && Room(-1, -1)) {
-                    T(-1, -1) = kRidge;
-                    --x;
-                    --y;
-                    state = 3;
-                    return Next::kChain;
-                }
+        case 4:
+            if (H(-1, -1) - H(-1, 0) > 5 && Room(-1, -1)) {
+                T(-1, -1) = kRidge;
+                --x;
+                --y;
+                state = 3;
+                return Next::kChain;
+            }
+            return Stop();
+        case 3: {
+            if (!Room(-1, 0)) {
                 return Stop();
-            case 3: {
-                if (!Room(-1, 0)) {
-                    return Stop();
-                }
-                const std::int32_t side = H(-1, 0);
-                return Fork(H(0, 0) - side, side - H(0, 1), T(-1, 0), 4, Next::kEnd, 2, Next::kChain,
-                            [&] { --x; });
             }
-            case 2: {
-                if (!Room(0, 1)) {
-                    return Stop();
-                }
-                const std::int32_t side = H(0, 1);
-                return Fork(H(0, 0) - side, side - H(1, 1), T(0, 1), 3, Next::kEnd, 1, Next::kChain,
-                            [&] { ++y; });
+            const std::int32_t side = H(-1, 0);
+            return Fork(H(0, 0) - side, side - H(0, 1), T(-1, 0), 4, Next::kEnd, 2, Next::kChain, [&] { --x; });
+        }
+        case 2: {
+            if (!Room(0, 1)) {
+                return Stop();
             }
-            case 1:
-                if (H(0, 0) - H(1, 1) <= 5 || !Room(1, 1)) {
-                    return Stop();
-                }
-                T(1, 1) = kRidgeLow;
-                state = 2;
-                return Next::kEnd;
-            default:
-                return Next::kEnd;
+            const std::int32_t side = H(0, 1);
+            return Fork(H(0, 0) - side, side - H(1, 1), T(0, 1), 3, Next::kEnd, 1, Next::kChain, [&] { ++y; });
+        }
+        case 1:
+            if (H(0, 0) - H(1, 1) <= 5 || !Room(1, 1)) {
+                return Stop();
+            }
+            T(1, 1) = kRidgeLow;
+            state = 2;
+            return Next::kEnd;
+        default: return Next::kEnd;
         }
     }
 
     // Second walk: towards +x / -y.
     Next StepSecond() {
         switch (state) {
-            case 4:
-                if (H(0, 0) - H(0, 1) <= 5 || !Room(0, 1)) {
-                    return Stop();
-                }
-                T(0, 1) = kRidgeLow;
-                state = 3;
-                return Next::kChain;
-            case 3: {
-                if (!Room(1, 1)) {
-                    return Stop();
-                }
-                const std::int32_t side = H(1, 1);
-                // Marks (x+1, y) but moves diagonally to (x+1, y+1).
-                return Fork(H(0, 0) - side, side - H(0, 1), T(1, 1), 2, Next::kChain, 4, Next::kEnd,
-                            [&] { ++x, ++y; });
+        case 4:
+            if (H(0, 0) - H(0, 1) <= 5 || !Room(0, 1)) {
+                return Stop();
             }
-            case 2: {
-                if (!Room(1, 0)) {
-                    return Stop();
-                }
-                const std::int32_t side = H(1, 0);
-                return Fork(H(0, 0) - side, side - H(1, 1), T(1, 0), 1, Next::kChain, 3, Next::kEnd,
-                            [&] { ++x; });
+            T(0, 1) = kRidgeLow;
+            state = 3;
+            return Next::kChain;
+        case 3: {
+            if (!Room(1, 1)) {
+                return Stop();
             }
-            case 1:
-                if (H(0, -1) - H(1, 0) <= 5 || !Room(0, -1)) {
-                    return Stop();
-                }
-                T(0, -1) = kRidge;
-                --y;
-                state = 2;
-                return Next::kEnd;
-            default:
-                return Next::kEnd;
+            const std::int32_t side = H(1, 1);
+            // Marks (x+1, y) but moves diagonally to (x+1, y+1).
+            return Fork(H(0, 0) - side, side - H(0, 1), T(1, 1), 2, Next::kChain, 4, Next::kEnd, [&] { ++x, ++y; });
+        }
+        case 2: {
+            if (!Room(1, 0)) {
+                return Stop();
+            }
+            const std::int32_t side = H(1, 0);
+            return Fork(H(0, 0) - side, side - H(1, 1), T(1, 0), 1, Next::kChain, 3, Next::kEnd, [&] { ++x; });
+        }
+        case 1:
+            if (H(0, -1) - H(1, 0) <= 5 || !Room(0, -1)) {
+                return Stop();
+            }
+            T(0, -1) = kRidge;
+            --y;
+            state = 2;
+            return Next::kEnd;
+        default: return Next::kEnd;
         }
     }
 };
@@ -433,9 +416,7 @@ void WalkRidge(CGameData* world, std::int32_t x0, std::int32_t y0) {
     }
 }
 
-std::int32_t RidgeStarts(CGameData* world) {
-    return MapSize(world) * MapSize(world) / 16;
-}
+std::int32_t RidgeStarts(CGameData* world) { return MapSize(world) * MapSize(world) / 16; }
 
 // mapSize^2/16 random tiles; a tile at height 31..99 that is more than 10
 // above its neighbour (x, y+1) and has no ridge near it becomes a peak: it
@@ -448,8 +429,7 @@ void RaiseRidges(CGameData* world) {
             static_cast<std::int32_t>(Random16(world) * static_cast<std::uint32_t>(MapSize(world) - 3)) / 65536 + 1;
         const std::uint8_t height = Height(world, x, y);
         if (height - 10 <= Height(world, x, y + 1) || height <= 30 || height >= 100 ||
-            world->IsClearOfType70Nearby(static_cast<std::uint32_t>(x),
-                                         static_cast<std::uint32_t>(y)) == 0) {
+            world->IsClearOfType70Nearby(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)) == 0) {
             continue;
         }
         Terrain(world, x, y) = kRidge;
@@ -461,22 +441,22 @@ void RaiseRidges(CGameData* world) {
 // Ridge tiles are raised by 8, low ridge tiles become ridge tiles 8 lower
 // (x, y in [1, mapSize-1)).
 void MarkRidgeHeights(CGameData* world) {
-    ForEachTile(1, [&] { return MapSize(world) - 1; }, [&](std::int32_t x, std::int32_t y) {
-        std::uint8_t& terrain = Terrain(world, x, y);
-        std::uint8_t& height = Height(world, x, y);
-        if (terrain == kRidge) {
-            height = static_cast<std::uint8_t>(height + 8);
-        }
-        if (terrain == kRidgeLow) {
-            terrain = kRidge;
-            height = static_cast<std::uint8_t>(height - 8);
-        }
-    });
+    ForEachTile(
+        1, [&] { return MapSize(world) - 1; },
+        [&](std::int32_t x, std::int32_t y) {
+            std::uint8_t& terrain = Terrain(world, x, y);
+            std::uint8_t& height = Height(world, x, y);
+            if (terrain == kRidge) {
+                height = static_cast<std::uint8_t>(height + 8);
+            }
+            if (terrain == kRidgeLow) {
+                terrain = kRidge;
+                height = static_cast<std::uint8_t>(height - 8);
+            }
+        });
 }
 
-bool IsRidge(CGameData* world, std::int32_t x, std::int32_t y) {
-    return Terrain(world, x, y) == kRidge;
-}
+bool IsRidge(CGameData* world, std::int32_t x, std::int32_t y) { return Terrain(world, x, y) == kRidge; }
 
 // Repeats until nothing changes: limits the rise from (x, y) to (x, y+1) and
 // to (x+1, y+1) to 5, and lets (x, y) drop to at most 7 (23 where the four
@@ -486,27 +466,29 @@ void SmoothRidgeSlopes(CGameData* world) {
     bool changed;
     do {
         changed = false;
-        ForEachTile(1, [&] { return MapSize(world) - 1; }, [&](std::int32_t x, std::int32_t y) {
-            const std::int32_t base = Height(world, x, y);
-            const auto limit = [&](std::int32_t nx, std::int32_t ny, bool ridge) {
-                std::uint8_t& height = Height(world, nx, ny);
-                if (height > base + 5) {
-                    height = static_cast<std::uint8_t>(base + 5);
-                    changed = true;
-                }
-                const std::int32_t fall = ridge ? 0x17 : 7;
-                if (height < base - fall) {
-                    Height(world, x, y) = static_cast<std::uint8_t>(height + fall);
-                    changed = true;
-                }
-            };
-            limit(x, y + 1,
-                  IsRidge(world, x, y) && IsRidge(world, x, y + 1) && IsRidge(world, x - 1, y) &&
-                      IsRidge(world, x + 1, y + 1));
-            limit(x + 1, y + 1,
-                  IsRidge(world, x, y) && IsRidge(world, x + 1, y + 1) && IsRidge(world, x, y + 1) &&
-                      IsRidge(world, x + 1, y));
-        });
+        ForEachTile(
+            1, [&] { return MapSize(world) - 1; },
+            [&](std::int32_t x, std::int32_t y) {
+                const std::int32_t base = Height(world, x, y);
+                const auto limit = [&](std::int32_t nx, std::int32_t ny, bool ridge) {
+                    std::uint8_t& height = Height(world, nx, ny);
+                    if (height > base + 5) {
+                        height = static_cast<std::uint8_t>(base + 5);
+                        changed = true;
+                    }
+                    const std::int32_t fall = ridge ? 0x17 : 7;
+                    if (height < base - fall) {
+                        Height(world, x, y) = static_cast<std::uint8_t>(height + fall);
+                        changed = true;
+                    }
+                };
+                limit(x, y + 1,
+                      IsRidge(world, x, y) && IsRidge(world, x, y + 1) && IsRidge(world, x - 1, y) &&
+                          IsRidge(world, x + 1, y + 1));
+                limit(x + 1, y + 1,
+                      IsRidge(world, x, y) && IsRidge(world, x + 1, y + 1) && IsRidge(world, x, y + 1) &&
+                          IsRidge(world, x + 1, y));
+            });
     } while (changed);
 }
 
@@ -518,23 +500,25 @@ void SmoothSlopes(CGameData* world) {
     bool changed;
     do {
         changed = false;
-        ForEachTile(1, [&] { return MapSize(world) - 1; }, [&](std::int32_t x, std::int32_t y) {
-            const std::int32_t base = Height(world, x, y);
-            const auto limit = [&](std::int32_t nx, std::int32_t ny, std::uint8_t& lifted) {
-                std::uint8_t& height = Height(world, nx, ny);
-                if (height > base + 5) {
-                    height = static_cast<std::uint8_t>(base + 5);
-                    changed = true;
-                }
-                if (height < base - 5) {
-                    lifted = static_cast<std::uint8_t>(height + 5);
-                    changed = true;
-                }
-            };
-            limit(x, y + 1, Height(world, x, y));
-            limit(x + 1, y + 1, Height(world, x, y));
-            limit(x + 1, y, Height(world, x + 1, y));
-        });
+        ForEachTile(
+            1, [&] { return MapSize(world) - 1; },
+            [&](std::int32_t x, std::int32_t y) {
+                const std::int32_t base = Height(world, x, y);
+                const auto limit = [&](std::int32_t nx, std::int32_t ny, std::uint8_t& lifted) {
+                    std::uint8_t& height = Height(world, nx, ny);
+                    if (height > base + 5) {
+                        height = static_cast<std::uint8_t>(base + 5);
+                        changed = true;
+                    }
+                    if (height < base - 5) {
+                        lifted = static_cast<std::uint8_t>(height + 5);
+                        changed = true;
+                    }
+                };
+                limit(x, y + 1, Height(world, x, y));
+                limit(x + 1, y + 1, Height(world, x, y));
+                limit(x + 1, y, Height(world, x + 1, y));
+            });
     } while (changed);
 }
 
@@ -542,20 +526,22 @@ void SmoothSlopes(CGameData* world) {
 
 // x, y in [1, mapSize-1).
 void ClassifyTerrain(CGameData* world) {
-    ForEachTile(1, [&] { return MapSize(world) - 1; }, [&](std::int32_t x, std::int32_t y) {
-        std::uint8_t& terrain = Terrain(world, x, y);
-        if (terrain == kRidge) {
-            return;
-        }
-        const std::uint8_t height = Height(world, x, y);
-        if (height == 0) {
-            terrain = 0;
-        } else if (height < 140) {
-            terrain = 0x10;
-        } else {
-            terrain = height < 0xbe ? 0x20 : 0x80;  // noqa-style: terrain values
-        }
-    });
+    ForEachTile(
+        1, [&] { return MapSize(world) - 1; },
+        [&](std::int32_t x, std::int32_t y) {
+            std::uint8_t& terrain = Terrain(world, x, y);
+            if (terrain == kRidge) {
+                return;
+            }
+            const std::uint8_t height = Height(world, x, y);
+            if (height == 0) {
+                terrain = 0;
+            } else if (height < 140) {
+                terrain = 0x10;
+            } else {
+                terrain = height < 0xbe ? 0x20 : 0x80;  // noqa-style: terrain values
+            }
+        });
 }
 
 void ClearObjectsAndScratch(CGameData* world) {
@@ -567,13 +553,10 @@ void ClearObjectsAndScratch(CGameData* world) {
 
 bool StreamCanEnter(CGameData* world, std::int32_t x, std::int32_t y) {
     return Terrain(world, x, y) == 0x10 &&  // noqa-style: terrain values
-           world->IsNeighbourhoodByte9Clear(static_cast<std::uint32_t>(x),
-                                            static_cast<std::uint32_t>(y)) != 0;
+           world->IsNeighbourhoodByte9Clear(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)) != 0;
 }
 
-std::int32_t NextHexDirection(std::int32_t direction) {
-    return direction + 1 > 6 ? direction - 5 : direction + 1;
-}
+std::int32_t NextHexDirection(std::int32_t direction) { return direction + 1 > 6 ? direction - 5 : direction + 1; }
 
 // Counts the tiles of the 9x9 square around (x, y) for which `test` holds.
 template <typename Test>
@@ -617,8 +600,10 @@ void CarveStream(CGameData* world, std::int32_t x, std::int32_t y) {
         minimumLength = 7;
     } else {
         minimumLength = 16;
-        tooDry = CountAround(x, y, [&](std::int32_t ax, std::int32_t ay) { return Terrain(world, ax, ay) < 0x10; }) <=  // noqa-style: terrain values
-                 25;
+        // noqa-style: terrain values
+        tooDry =
+            // noqa-style: terrain values
+            CountAround(x, y, [&](std::int32_t ax, std::int32_t ay) { return Terrain(world, ax, ay) < 0x10; }) <= 25;
     }
 
     std::int32_t best = 0;
@@ -792,29 +777,32 @@ void CarveStreams(CGameData* world) {
 // A stream tile next to anything but stream, grass (0x10), 0x30 or water
 // (0) on the map (offset table entries 1..6) turns back into grass.
 void RemoveStrayStreamTiles(CGameData* world) {
-    ForEachTile(0, [&] { return MapSize(world); }, [&](std::int32_t x, std::int32_t y) {
-        std::uint8_t& terrain = Terrain(world, x, y);
-        if ((terrain & 0xf0) != kStream) {
-            return;
-        }
-        bool foreign = false;
-        for (std::uint32_t entry = 1; entry <= 6; ++entry) {
-            const std::int32_t nx = x + world->offsets[entry].dx;
-            const std::int32_t ny = y + world->offsets[entry].dy;
-            if (world->IsOnMap(static_cast<std::uint32_t>(nx), static_cast<std::uint32_t>(ny)) ==
-                0) {
-                continue;
+    ForEachTile(
+        0, [&] { return MapSize(world); },
+        [&](std::int32_t x, std::int32_t y) {
+            std::uint8_t& terrain = Terrain(world, x, y);
+            if ((terrain & 0xf0) != kStream) {
+                return;
             }
-            const std::uint8_t other = Terrain(world, nx, ny);
-            if (other != 0x60 && other != 0x61 && other != 0x62 && other != 0x63 && other != 0x10 && other != 0x30 &&  // noqa-style: terrain values
-                other != 0) {
-                foreign = true;
+            bool foreign = false;
+            for (std::uint32_t entry = 1; entry <= 6; ++entry) {
+                const std::int32_t nx = x + world->offsets[entry].dx;
+                const std::int32_t ny = y + world->offsets[entry].dy;
+                if (world->IsOnMap(static_cast<std::uint32_t>(nx), static_cast<std::uint32_t>(ny)) == 0) {
+                    continue;
+                }
+                const std::uint8_t other = Terrain(world, nx, ny);
+                // noqa-style: terrain values
+                if (other != 0x60 && other != 0x61 && other != 0x62 && other != 0x63 && other != 0x10 &&
+                    // noqa-style: terrain values
+                    other != 0x30 && other != 0) {
+                    foreign = true;
+                }
             }
-        }
-        if (foreign) {
-            terrain = 0x10;
-        }
-    });
+            if (foreign) {
+                terrain = 0x10;
+            }
+        });
 }
 
 // --- 11, 12: fixed terrain passes and objects --------------------------------
@@ -822,9 +810,7 @@ void RemoveStrayStreamTiles(CGameData* world) {
 void ReplaceNextTo(CGameData* world, std::uint32_t terrain, std::uint32_t neighbour, std::uint32_t replacement) {
     world->ReplaceTerrainNextTo(terrain, neighbour, replacement);
 }
-void Replace(CGameData* world, std::uint32_t from, std::uint32_t to) {
-    world->ReplaceTerrainType(from, to);
-}
+void Replace(CGameData* world, std::uint32_t from, std::uint32_t to) { world->ReplaceTerrainType(from, to); }
 void Expand(CGameData* world, std::uint32_t terrain, std::uint32_t into, int times) {
     for (int i = 0; i < times; ++i) {
         world->ExpandTerrain(terrain, into);
@@ -1011,29 +997,24 @@ constexpr GroupRule kGroups[] = {
 };
 
 constexpr ObjectRule kObjectsAfterGroups[] = {
-    {0x10, 0x44, 1, 1, 2}, {0x10, 0x45, 1, 1, 2}, {0x10, 0x46, 1, 1, 2}, {0x10, 0x47, 1, 1, 2},
-    {0x10, 0x48, 1, 1, 2}, {0x10, 0x49, 1, 1, 2}, {0x10, 0x4a, 1, 1, 2}, {0x10, 0x4b, 1, 1, 2},
-    {0x10, 0x4c, 1, 1, 2}, {0x10, 0x4d, 1, 1, 2}, {0x40, 0x4e, 1, 1, 2}, {0x40, 0x4f, 1, 1, 2},
-    {0x10, 0x50, 9, 1, 2}, {0x10, 0x51, 9, 1, 2}, {0x10, 0x73, 1, 2, 1}, {0x10, 0x74, 1, 2, 1},
-    {0x10, 0x75, 1, 2, 1}, {0x10, 0x76, 1, 2, 1}, {0x10, 0x77, 1, 2, 1}, {0x10, 0x78, 1, 2, 1},
-    {0x10, 0x79, 1, 2, 1}, {0x10, 0x7a, 1, 2, 1}, {0x10, 0x7b, 1, 2, 1}, {0x10, 0x7c, 1, 2, 1},
-    {0x10, 0x7d, 1, 2, 1}, {0x10, 0x7e, 1, 2, 1}, {0x10, 0x7f, 1, 0, 0},
+    {0x10, 0x44, 1, 1, 2}, {0x10, 0x45, 1, 1, 2}, {0x10, 0x46, 1, 1, 2}, {0x10, 0x47, 1, 1, 2}, {0x10, 0x48, 1, 1, 2},
+    {0x10, 0x49, 1, 1, 2}, {0x10, 0x4a, 1, 1, 2}, {0x10, 0x4b, 1, 1, 2}, {0x10, 0x4c, 1, 1, 2}, {0x10, 0x4d, 1, 1, 2},
+    {0x40, 0x4e, 1, 1, 2}, {0x40, 0x4f, 1, 1, 2}, {0x10, 0x50, 9, 1, 2}, {0x10, 0x51, 9, 1, 2}, {0x10, 0x73, 1, 2, 1},
+    {0x10, 0x74, 1, 2, 1}, {0x10, 0x75, 1, 2, 1}, {0x10, 0x76, 1, 2, 1}, {0x10, 0x77, 1, 2, 1}, {0x10, 0x78, 1, 2, 1},
+    {0x10, 0x79, 1, 2, 1}, {0x10, 0x7a, 1, 2, 1}, {0x10, 0x7b, 1, 2, 1}, {0x10, 0x7c, 1, 2, 1}, {0x10, 0x7d, 1, 2, 1},
+    {0x10, 0x7e, 1, 2, 1}, {0x10, 0x7f, 1, 0, 0},
 };
 
 // ScatterTileByte11 calls (resource kind, density).
-constexpr std::uint16_t kResources[][2] = {{kResourceSulfur, 30},
-                                           {kResourceGems, 20},
-                                           {kResourceGold, 60},
-                                           {kResourceIron, 100},
-                                           {kResourceCoal, 300}};
+constexpr std::uint16_t kResources[][2] = {
+    {kResourceSulfur, 30}, {kResourceGems, 20}, {kResourceGold, 60}, {kResourceIron, 100}, {kResourceCoal, 300}};
 
 void PlaceObjects(CGameData* world) {
     for (const ObjectRule& rule : kObjectsBeforeGroups) {
         world->ScatterObjects(rule.required, rule.object, rule.density, rule.blockMode, rule.extra);
     }
     for (const GroupRule& rule : kGroups) {
-        world->ScatterObjectGroups(rule.required, rule.low, rule.high, rule.density,
-                                   rule.blockMode, rule.extra);
+        world->ScatterObjectGroups(rule.required, rule.low, rule.high, rule.density, rule.blockMode, rule.extra);
     }
     for (const ObjectRule& rule : kObjectsAfterGroups) {
         world->ScatterObjects(rule.required, rule.object, rule.density, rule.blockMode, rule.extra);
@@ -1048,12 +1029,14 @@ void PlaceObjects(CGameData* world) {
 // Water tiles (terrain class 0) of [0, mapSize-1)^2: with probability
 // (Random > 40000) a random amount 0..15 (probably fish).
 void ScatterFish(CGameData* world) {
-    ForEachTile(0, [&] { return MapSize(world) - 1; }, [&](std::int32_t x, std::int32_t y) {
-        if ((Terrain(world, x, y) & 0xf0) != 0 || Random16(world) <= 40000) {
-            return;
-        }
-        TileAt(world, x, y).resources = static_cast<std::uint8_t>(Random16(world) & 0xf);
-    });
+    ForEachTile(
+        0, [&] { return MapSize(world) - 1; },
+        [&](std::int32_t x, std::int32_t y) {
+            if ((Terrain(world, x, y) & 0xf0) != 0 || Random16(world) <= 40000) {
+                return;
+            }
+            TileAt(world, x, y).resources = static_cast<std::uint8_t>(Random16(world) & 0xf);
+        });
 }
 
 // The fields a symmetric copy carries: height, terrain, object, flags and
@@ -1089,27 +1072,26 @@ void ApplySymmetry(CGameData* world) {
 }
 
 void FinishTiles(CGameData* world) {
-    ForEachTile(0, [&] { return MapSize(world); }, [&](std::int32_t x, std::int32_t y) {
-        Tile& tile = TileAt(world, x, y);
-        tile.seen_object = tile.object;
-        const std::uint8_t kind = tile.terrain & 0xf0;
-        if (kind == 0x00 || kind == 0x50 || kind == 0x70 || kind == 0x80) {  // noqa-style: terrain values
-            tile.flags |= layout::kTileBlocked;
-        }
-    });
+    ForEachTile(
+        0, [&] { return MapSize(world); },
+        [&](std::int32_t x, std::int32_t y) {
+            Tile& tile = TileAt(world, x, y);
+            tile.seen_object = tile.object;
+            const std::uint8_t kind = tile.terrain & 0xf0;
+            if (kind == 0x00 || kind == 0x50 || kind == 0x70 || kind == 0x80) {  // noqa-style: terrain values
+                tile.flags |= layout::kTileBlocked;
+            }
+        });
 }
 
-void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) {
-    CGameData_SeedRandom(world, seed);
-}
+void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) { CGameData_SeedRandom(world, seed); }
 
 }  // namespace
 
 // Purpose: Generates a random map ("random world" in the game setup): heights, mountains, water, rivers,
 // landscapes, trees, stones and resources, optionally mirrored for fair multiplayer starts, then the
 // regions and areas.
-void CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize,
-                                          std::uint32_t symmetry) {
+void CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry) {
     DebugLog(texts::kCreatingWorld);
     SeedRandomThroughGame(this, seed);
     random_map_symmetry = static_cast<std::int32_t>(symmetry);

@@ -51,7 +51,7 @@ namespace s3re::game {
 namespace {
 
 struct StepMessage : net::ExecuteToMessage {  // header {0x11, 0, 8, 1}
-    std::uint32_t flag;      // low byte only (see the known difference)
+    std::uint32_t flag;                       // low byte only (see the known difference)
 };
 
 // The first pending entry's dword +6, through IndexCheck.
@@ -85,13 +85,10 @@ void net::NetThread::SendStepMessages() {
     } else {
         // 0x46b2db: the step the others may run to.
         const std::uint32_t limit = last_step;
-        if (limit > MinActivePlayerStep() +
-                        ping_steps228) {
+        if (limit > MinActivePlayerStep() + ping_steps228) {
             message.step = limit;
         } else {
-            message.step =
-                MinActivePlayerStep() +
-                ping_steps228;
+            message.step = MinActivePlayerStep() + ping_steps228;
         }
         if (pending.length != 0 && message.step >= FirstPendingValue(this) - 1) {
             message.step = FirstPendingValue(this) - 1;

@@ -42,29 +42,29 @@ struct Exception {
 
 // std::logic_error
 struct LogicError : Exception {
-    explicit LogicError(const String& text);       // 0x61e554
-    LogicError(const LogicError& source);          // 0x559640
-    virtual ~LogicError() noexcept(false);         // 0x5597e0; slot 0: 0x5597c0
-    const char* What() const override;             // slot 1: 0x559630
-    [[noreturn]] virtual void Doraise() const;     // slot 2: 0x5597a0
+    explicit LogicError(const String& text);    // 0x61e554
+    LogicError(const LogicError& source);       // 0x559640
+    virtual ~LogicError() noexcept(false);      // 0x5597e0; slot 0: 0x5597c0
+    const char* What() const override;          // slot 1: 0x559630
+    [[noreturn]] virtual void Doraise() const;  // slot 2: 0x5597a0
 
     String message;  // +0x0c (What() returns its text)
 };
 
 // std::length_error
 struct LengthError : LogicError {
-    explicit LengthError(const String& text);          // inlined in std::_Xlen 0x61e4fa
-    LengthError(const LengthError& source);            // 0x61e62e
-    virtual ~LengthError() noexcept(false);            // 0x61e5b8; slot 0: 0x61e612
-    [[noreturn]] void Doraise() const override;        // slot 2: 0x61e5f5
+    explicit LengthError(const String& text);    // inlined in std::_Xlen 0x61e4fa
+    LengthError(const LengthError& source);      // 0x61e62e
+    virtual ~LengthError() noexcept(false);      // 0x61e5b8; slot 0: 0x61e612
+    [[noreturn]] void Doraise() const override;  // slot 2: 0x61e5f5
 };
 
 // std::out_of_range
 struct OutOfRange : LogicError {
-    explicit OutOfRange(const String& text);           // inlined in std::_Xran 0x61e646 and bitset::_Xran 0x559550
-    OutOfRange(const OutOfRange& source);              // 0x559850
-    virtual ~OutOfRange() noexcept(false);             // 0x5597e0; slot 0: 0x5597c0
-    [[noreturn]] void Doraise() const override;        // slot 2: 0x559830
+    explicit OutOfRange(const String& text);     // inlined in std::_Xran 0x61e646 and bitset::_Xran 0x559550
+    OutOfRange(const OutOfRange& source);        // 0x559850
+    virtual ~OutOfRange() noexcept(false);       // 0x5597e0; slot 0: 0x5597c0
+    [[noreturn]] void Doraise() const override;  // slot 2: 0x559830
 };
 
 }  // namespace s3re::msvc6

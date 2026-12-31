@@ -7,7 +7,8 @@
 namespace s3re::msvc6 {
 
 __forceinline std::uint32_t AddressNumber(const void* address) noexcept {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address)) & 0x7fffffffu;  // x64-ok: only its low bits
+    // x64-ok: only its low bits
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address)) & 0x7fffffffu;
 }
 
 }  // namespace s3re::msvc6

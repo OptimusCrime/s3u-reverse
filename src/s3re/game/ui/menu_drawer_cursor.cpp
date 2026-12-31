@@ -45,17 +45,16 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using menus::CDrawer;
 
-constexpr std::uint32_t kCursorAnimation = 0x20014;   // GFX group 2, animation list 0x14: the cursor images
-constexpr std::int32_t kCursorSize = 32;              // the clip rectangle of the cursor image
+constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
+constexpr std::int32_t kCursorSize = 32;             // the clip rectangle of the cursor image
 constexpr std::uint32_t kFullBrightness = 255;
-constexpr std::uint32_t kWholeSprite = 0x10000;       // DrawSprite's visible fraction (16.16)
+constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 constexpr std::int32_t kNoCursor = -1;
-constexpr std::uint32_t kMessageSetCursor = 0x802;    // to the window: wParam = cursor resource
+constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the window: wParam = cursor resource
 
 // 0x49877c..0x4987c3, the try block: the image drawn at its negated offset.
 void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
@@ -107,9 +106,7 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
 }  // namespace
 
 // Purpose: The surface the menus are drawn into.
-framework::CSurface* MenuDrawer_BackSurface(const menus::CDrawer* self) {
-    return self->back;
-}
+framework::CSurface* MenuDrawer_BackSurface(const menus::CDrawer* self) { return self->back; }
 
 // Purpose: changes the mouse cursor in the menus (hidden while a video
 // plays, the pointer, the wait cursor): drawn into the software cursor's

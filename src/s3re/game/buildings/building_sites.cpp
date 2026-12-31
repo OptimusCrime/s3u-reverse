@@ -177,9 +177,7 @@ constexpr std::uint32_t kEarthClasses = 10;
 enum class SiteGroup { kPlain, kEgyptian, kAsian, kMine };
 
 // Tile (x, y); the index wraps in 32 bits like the original's.
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 std::uint32_t PlayerRace(CGameData* world, std::uint32_t player) {
     return static_cast<std::uint32_t>(world->players[player].race);
@@ -199,7 +197,8 @@ bool IsType(std::uint32_t type, std::initializer_list<B> types) {
 bool ClearsObjectsAfterDoor(std::uint32_t type) {
     // 41..50: the Egyptian, Roman and Asian temples, the ballista and cannon workshops, the donkey farm and
     // the large gong.
-    if (type >= static_cast<std::uint32_t>(Value(B::Pyramid)) && type <= static_cast<std::uint32_t>(Value(B::LargeGong))) {
+    if (type >= static_cast<std::uint32_t>(Value(B::Pyramid)) &&
+        type <= static_cast<std::uint32_t>(Value(B::LargeGong))) {
         return true;
     }
     return IsType(type, {B::Storehouse, B::Forester, B::LookoutTower, B::SmallTower, B::LargeTower, B::Castle,
@@ -225,18 +224,10 @@ bool IsMine(std::uint32_t type) {
 // The levelling window: cell [i][j] (index i * 31 + j) is tile
 // (x - 15 + i, y - 15 + j). The index may lie outside 0..960 for odd
 // layouts; the original's address arithmetic is the same.
-std::uint8_t& HeightCell(CGameData* world, std::int32_t cell) {
-    return world->digger_footprints[0][cell];
-}
-std::uint8_t& StateCell(CGameData* world, std::int32_t cell) {
-    return world->digger_footprints[1][cell];
-}
-std::uint8_t& HeightCell(CGameData* world, std::int32_t i, std::int32_t j) {
-    return HeightCell(world, i * kGrid + j);
-}
-std::uint8_t& StateCell(CGameData* world, std::int32_t i, std::int32_t j) {
-    return StateCell(world, i * kGrid + j);
-}
+std::uint8_t& HeightCell(CGameData* world, std::int32_t cell) { return world->digger_footprints[0][cell]; }
+std::uint8_t& StateCell(CGameData* world, std::int32_t cell) { return world->digger_footprints[1][cell]; }
+std::uint8_t& HeightCell(CGameData* world, std::int32_t i, std::int32_t j) { return HeightCell(world, i * kGrid + j); }
+std::uint8_t& StateCell(CGameData* world, std::int32_t i, std::int32_t j) { return StateCell(world, i * kGrid + j); }
 
 constexpr std::uint8_t kCellFree = 0;
 constexpr std::uint8_t kCellPending = 1;
@@ -282,8 +273,7 @@ S3RE_METHOD(0x004dd280, CGameData::AddBuildingSite);
 // are evened out; returns how much earth that moves (0 if impossible).
 // Used for the placement preview and when a building site is placed.
 // CGameData::PlanSiteLevelling (0x4da440).
-std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x,
-                                           std::uint32_t y, std::uint32_t type, std::uint32_t player,
+std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                            std::uint32_t height) {
     std::memset(&StateCell(this, 0, 0), kCellFree, kGrid * kGrid);
     const std::uint32_t mapSize = map_size;
@@ -373,8 +363,7 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x,
 // buildup 1) at (x, y) for a player, with its two empty material piles
 // next to the door. Returns the building number, 0 if all are in use.
 // CGameData::AddBuildingSite (0x4dd280).
-std::uint32_t CGameData::AddBuildingSite(std::uint32_t x,
-                                         std::uint32_t y, std::uint32_t player, std::uint32_t type) {
+std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type) {
     std::uint32_t building = 1;
     while (buildings[building].owner != kNobody && building != kBuildingLimit) {
         ++building;
@@ -455,10 +444,10 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x,
     }
 
     // Empty construction piles left and right of the door.
-    b.piles[0] = static_cast<std::uint16_t>(
-        CreatePile(doorX - 1u, doorY, Value(Good::Board), 0, Value(PileKind::Order)));
-    b.piles[1] = static_cast<std::uint16_t>(
-        CreatePile(doorX + 1u, doorY, Value(Good::Stone), 0, Value(PileKind::Order)));
+    b.piles[0] =
+        static_cast<std::uint16_t>(CreatePile(doorX - 1u, doorY, Value(Good::Board), 0, Value(PileKind::Order)));
+    b.piles[1] =
+        static_cast<std::uint16_t>(CreatePile(doorX + 1u, doorY, Value(Good::Stone), 0, Value(PileKind::Order)));
 
     // Work centre: words +0x0e (x) and +0x14 (y) of a construction site.
     if (IsType(type, {B::Storehouse})) {
@@ -509,27 +498,27 @@ bool TileSuitsSite(const Tile& tile, std::uint32_t owner, std::uint32_t area, Si
     }
     const std::uint8_t ground = tile.terrain & kTerrainClassMask;
     switch (group) {
-        case SiteGroup::kPlain:
-            if (ground != kTerrainClassGrass) {
-                return false;
-            }
-            break;
-        case SiteGroup::kEgyptian:
-            if (ground != kTerrainClassGrass && ground != kTerrainClassDesert) {
-                return false;
-            }
-            break;
-        case SiteGroup::kAsian:
-            if (ground != kTerrainClassGrass && ground != kTerrainClassMud) {
-                return false;
-            }
-            break;
-        case SiteGroup::kMine:
-            // Only the building's own tile must be mountain.
-            if (checkGround && mineCentre && ground != kTerrainClassMountain) {
-                return false;
-            }
-            break;
+    case SiteGroup::kPlain:
+        if (ground != kTerrainClassGrass) {
+            return false;
+        }
+        break;
+    case SiteGroup::kEgyptian:
+        if (ground != kTerrainClassGrass && ground != kTerrainClassDesert) {
+            return false;
+        }
+        break;
+    case SiteGroup::kAsian:
+        if (ground != kTerrainClassGrass && ground != kTerrainClassMud) {
+            return false;
+        }
+        break;
+    case SiteGroup::kMine:
+        // Only the building's own tile must be mountain.
+        if (checkGround && mineCentre && ground != kTerrainClassMountain) {
+            return false;
+        }
+        break;
     }
     return (tile.flags & (kFlagBlocked | kFlagLevelling | kFlagFootprint)) == 0 && tile.area == area &&
            tile.object_number == 0;
@@ -562,8 +551,7 @@ struct Stake {
 // marks); with mode 1 it also places the construction site. Used by the
 // placement preview, the build command and the computer players.
 // CGameData::CheckBuildingSite (0x4d99e0).
-std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x,
-                                           std::uint32_t y, std::uint32_t type, std::uint32_t player,
+std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                            std::uint32_t mode) {
     std::uint32_t owner = player;
     if (mode >= kModeUnowned) {
@@ -759,11 +747,8 @@ S3RE_METHOD(0x005081a0, CGameData::IsGoodStartPosition);
 // Purpose: Whether a player's castle could stand at (x, y) on land nobody
 // owns yet; used when the start positions are chosen (0x5074b0). It checks the small tower's footprint
 // (type 0xf), not the castle's. CGameData::IsFreeSmallTowerSite (0x508420).
-std::uint32_t CGameData::IsFreeSmallTowerSite(std::uint32_t player,
-                                                    std::uint32_t x, std::uint32_t y) {
-    return this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0
-               ? 1
-               : 0;
+std::uint32_t CGameData::IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+    return this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0 ? 1 : 0;
 }
 
 // Purpose: Whether (x, y) is a good random start position for a player
@@ -771,8 +756,8 @@ std::uint32_t CGameData::IsFreeSmallTowerSite(std::uint32_t player,
 // surroundings must offer enough free land, grass, trees, stone and
 // resources; the demands drop as the number of attempts grows.
 // CGameData::IsGoodStartPosition (0x5081a0).
-std::uint32_t CGameData::IsGoodStartPosition(std::uint32_t player,
-                                             std::uint32_t x, std::uint32_t y, std::uint32_t attempts) {
+std::uint32_t CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y,
+                                             std::uint32_t attempts) {
     if (this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) == 0) {
         return 0;
     }
@@ -815,12 +800,12 @@ std::uint32_t CGameData::IsGoodStartPosition(std::uint32_t player,
             }
         }
         switch (tile.resources & kResourceKindMask) {
-            case kResourceCoal: ++coal; break;
-            case kResourceIron: ++iron; break;
-            case kResourceGold: ++gold; break;
-            case kResourceSulfur: ++sulfur; break;
-            case kResourceGems: ++gems; break;
-            default: break;
+        case kResourceCoal: ++coal; break;
+        case kResourceIron: ++iron; break;
+        case kResourceGold: ++gold; break;
+        case kResourceSulfur: ++sulfur; break;
+        case kResourceGems: ++gems; break;
+        default: break;
         }
     }
     if (attempts < 30000) {

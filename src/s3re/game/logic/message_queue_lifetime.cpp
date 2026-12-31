@@ -36,7 +36,6 @@
 
 namespace s3re::game {
 
-
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
 MessageQueue::MessageQueue(std::uint32_t capacity_)

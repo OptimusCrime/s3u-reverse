@@ -93,16 +93,16 @@ using menus::CDrawer;
 using msvc6::String;
 
 constexpr std::uint32_t kLineGetCursorPos = 6471;
-constexpr std::uint32_t kColorFill = 0x400;      // DDBLT_COLORFILL
+constexpr std::uint32_t kColorFill = 0x400;  // DDBLT_COLORFILL
 constexpr std::uint32_t kNoLanguage = 0xffffffffu;
 constexpr std::uint32_t kMessageSurfacesChanged = 0x803;
-constexpr std::uint32_t kLockTimeout = 5000;     // ms
+constexpr std::uint32_t kLockTimeout = 5000;  // ms
 constexpr std::int32_t kCursorWait = 6;
 constexpr std::uint32_t kMouseSurfaceSize = 32;
 constexpr std::uint32_t kMouseHotspot = 10;
 constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
 constexpr std::uint32_t kFullBrightness = 255;
-constexpr std::uint32_t kWholeSprite = 0x10000;      // DrawSprite's visible fraction (16.16)
+constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 
 GameConfig* Config() { return &g_config.get(); }
 // 0x497f36..0x4980c7: the primary surface (cleared, its description read)
@@ -130,15 +130,14 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
 
 // 0x4980c7..0x49815e: the graphics and sound data, the language.
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
-    self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
-                         g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
+    self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(), g_config.get().GetDetachFlags(),
+                         g_gfxGroupSet.get());
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
     self->sound->Open(static_cast<WindowHandle>(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
                       soundFormat);
     std::uint32_t language = self->sound->GetSetNumber();
     if (language == kNoLanguage ||
-        static_cast<std::int32_t>(language) >=
-            static_cast<std::int32_t>(self->graphics->LanguageCount())) {
+        static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(self->graphics->LanguageCount())) {
         language = 0;
     }
     Config()->SetDword28(language);
@@ -149,7 +148,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 // 0x498223..0x49828b, the inner try: frame 0 of the cursor images at (10, 10).
 void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, static_cast<std::int32_t>(kMouseSurfaceSize),
-                        static_cast<std::int32_t>(kMouseSurfaceSize)};
+                             static_cast<std::int32_t>(kMouseSurfaceSize)};
     try {
         const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
         gfx::GfxDword image{cursors.image + gfx::RecordOf<gfx::ImageList>(cursors)->offsets[0]};
@@ -165,9 +164,8 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 [[noreturn]] void ThrowGetCursorPosFailed() {
     String location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(texts::kVerifyGetCursorPosCursor.c_str(),
-                          texts::kNetdialogsFile.c_str(), kLineGetCursorPos, error,
-                          &location);
+    Win32_ThrowWin32Error(texts::kVerifyGetCursorPosCursor.c_str(), texts::kNetdialogsFile.c_str(), kLineGetCursorPos,
+                          error, &location);
     S3RE_UNREACHABLE();
 }
 
@@ -219,9 +217,7 @@ bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     return TryMouseSurface(self, desc);
 }
 
-void WaitForMouseType() {
-    g_mouseTypeChanged.get()->Wait(kLockTimeout, 1);
-}
+void WaitForMouseType() { g_mouseTypeChanged.get()->Wait(kLockTimeout, 1); }
 
 }  // namespace
 
@@ -238,7 +234,7 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
         // 0x4985e9..: the mouse surface announced to the window.
         AddSurface(mouse_surface);
         PostToWindow(window, kMessageSurfacesChanged, 0,
-                                   static_cast<std::uintptr_t>(framework::MessageParameterOf(mouse_surface)));
+                     static_cast<std::uintptr_t>(framework::MessageParameterOf(mouse_surface)));
     } else {
         // 0x4985a7..: no software cursor.
         PostToWindow(window, kMessageSurfacesChanged, 0, 0);

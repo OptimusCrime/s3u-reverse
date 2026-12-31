@@ -68,7 +68,8 @@ public:
 
     // One packet; -1: none there.
     void AllowBroadcast() const;
-    bool SendTo(const NetAddress& to, const void* bytes, std::size_t size) const;  // false: it can't leave this computer
+    // false: it can't leave this computer
+    bool SendTo(const NetAddress& to, const void* bytes, std::size_t size) const;
     int ReceiveFrom(NetAddress* from, void* bytes, std::size_t size) const;
     // Waits until there is something to receive (milliseconds < 0: for ever). False: nothing came.
     bool HasSomething(int milliseconds) const;

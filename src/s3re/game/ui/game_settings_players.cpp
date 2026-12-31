@@ -113,9 +113,7 @@
 #include <cstring>
 #include <iterator>
 
-
 namespace s3re::game {
-
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
@@ -259,8 +257,7 @@ std::uint32_t GameSettings::HasPlayerId(std::uint32_t id) {
 
 // Purpose: Writes the game setup (the players, the local player, the game's
 // id, the start goods and the other options) into a savegame.
-void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick,
-                             std::uint32_t seed) {
+void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick, std::uint32_t seed) {
     // Chunk 0x14: the count, then one record per player setup.
     fileformats::SaveSetupPlayersChunk players;
     std::memset(&players, 0, sizeof(players));

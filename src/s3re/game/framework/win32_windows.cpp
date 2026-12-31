@@ -85,7 +85,8 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CApplication* DirectX_GetApplication();                             // framework/directx_gamebase.cpp
+// framework/directx_gamebase.cpp
+s3re::game::framework::CApplication* DirectX_GetApplication();
 
 namespace {
 
@@ -102,28 +103,24 @@ constexpr std::uint32_t kWmSysCommand = 0x112;
 
 // Window creation values.
 constexpr std::int32_t kUseDefault = static_cast<std::int32_t>(0x80000000);  // CW_USEDEFAULT
-constexpr std::uint32_t kOverlappedWindow = 0xcf0000;  // WS_OVERLAPPEDWINDOW (raw-ok: a style, not an offset)
-constexpr std::uint32_t kFullScreenPopup = 0x90080000;  // WS_POPUP | WS_VISIBLE | WS_SYSMENU
-constexpr std::uint32_t kExTopmost = 8;                 // WS_EX_TOPMOST
-constexpr std::int32_t kScreenWidth = 0;                // SM_CXSCREEN
-constexpr std::int32_t kScreenHeight = 1;               // SM_CYSCREEN
-constexpr std::uintptr_t kStandardResource = 0x7f00;    // IDI_APPLICATION / IDC_ARROW
-constexpr std::uintptr_t kWindowBackground = 6;         // COLOR_WINDOW + 1
-constexpr std::int32_t kObjectPointerBytes = sizeof(void*);         // the extra bytes CreateEx adds for the object
+constexpr std::uint32_t kOverlappedWindow = 0xcf0000;        // WS_OVERLAPPEDWINDOW (raw-ok: a style, not an offset)
+constexpr std::uint32_t kFullScreenPopup = 0x90080000;       // WS_POPUP | WS_VISIBLE | WS_SYSMENU
+constexpr std::uint32_t kExTopmost = 8;                      // WS_EX_TOPMOST
+constexpr std::int32_t kScreenWidth = 0;                     // SM_CXSCREEN
+constexpr std::int32_t kScreenHeight = 1;                    // SM_CYSCREEN
+constexpr std::uintptr_t kStandardResource = 0x7f00;         // IDI_APPLICATION / IDC_ARROW
+constexpr std::uintptr_t kWindowBackground = 6;              // COLOR_WINDOW + 1
+constexpr std::int32_t kObjectPointerBytes = sizeof(void*);  // the extra bytes CreateEx adds for the object
 
 // The title's text, or the static empty string's (0x6553a0): c_str().
-const char* TitleText(const msvc6::String* title) {
-    return msvc6::detail::CStr(title);
-}
+const char* TitleText(const msvc6::String* title) { return msvc6::detail::CStr(title); }
 
-void CallCreateEx(framework::CWindow* self, const WindowCreation* cs) {
-    self->CreateEx(cs);
-}
+void CallCreateEx(framework::CWindow* self, const WindowCreation* cs) { self->CreateEx(cs); }
 
 }  // namespace
 
 std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
-                                                      std::intptr_t lParam);
+                                             std::intptr_t lParam);
 
 S3RE_METHOD(0x0060fea0, framework::CWindow::Create);
 S3RE_METHOD(0x0060ff00, framework::CWindow::CreateEx);
@@ -163,9 +160,9 @@ SystemWindow* framework::CWindow::CreateEx(const void* createStruct) {
     AddWindowClass(&windowClass);
     g_windowBeingCreated = this;
     const framework::CApplication* app = g_app.get();
-    return static_cast<SystemWindow*>(NewWindow(cs->extended_style, windowClass.name, cs->title, cs->style,
-                                                                    cs->x, cs->y, cs->width, cs->height, cs->parent, cs->menu,
-                                                                    app->instance, cs->parameter));
+    return static_cast<SystemWindow*>(NewWindow(cs->extended_style, windowClass.name, cs->title, cs->style, cs->x,
+                                                cs->y, cs->width, cs->height, cs->parent, cs->menu, app->instance,
+                                                cs->parameter));
 }
 
 // Purpose: the window class of a plain framework window ("CWindow": the
@@ -183,8 +180,8 @@ WindowClass* framework::CWindow::GetWindowClass(WindowClass* out) {
 }
 
 // Purpose: a plain window's message handling: Windows' default.
-std::uintptr_t framework::CWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message,
-                                                  std::uintptr_t wParam, std::uintptr_t lParam) {
+std::uintptr_t framework::CWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                              std::uintptr_t lParam) {
     return AnswerAsUsual(hwnd, message, wParam, lParam);
 }
 
@@ -192,9 +189,8 @@ std::uintptr_t framework::CWindow::WindowProc(SystemWindow* hwnd, std::uint32_t 
 // object of the window (attaching the one being created on the first
 // message) and passes the message to its WindowProc.
 std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
-                                                      std::intptr_t lParam) {
-    auto* object = framework::WindowLongObject<framework::CWindow>(
-        WindowValue(hwnd, g_windowObjectOffset));
+                                             std::intptr_t lParam) {
+    auto* object = framework::WindowLongObject<framework::CWindow>(WindowValue(hwnd, g_windowObjectOffset));
     if (object == nullptr) {
         object = g_windowBeingCreated.get();
         SetWindowValue(hwnd, g_windowObjectOffset, framework::WindowLongOf(object));
@@ -212,8 +208,8 @@ std::uint32_t framework::CMainWindow::OnDestroy(SystemWindow* /*hwnd*/) {
 
 // Purpose: the main window's message handling: WM_DESTROY goes to
 // OnDestroy, the rest to Windows' default.
-std::uintptr_t framework::CMainWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message,
-                                                      std::uintptr_t wParam, std::uintptr_t lParam) {
+std::uintptr_t framework::CMainWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                  std::uintptr_t lParam) {
     if (message == kWmDestroy) {
         OnDestroy(hwnd);
         return 0;
@@ -223,8 +219,8 @@ std::uintptr_t framework::CMainWindow::WindowProc(SystemWindow* hwnd, std::uint3
 
 // Purpose: WM_ACTIVATEAPP: tells the application whether the game is now in
 // the foreground.
-std::uint32_t framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*/,
-                                                           std::uint32_t active, std::uint32_t /*threadId*/) {
+std::uint32_t framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*/, std::uint32_t active,
+                                                           std::uint32_t /*threadId*/) {
     auto* const app = static_cast<framework::CGameAppDraw*>(DirectX_GetApplication());
     // (the pushed dword: `active`'s upper bytes, the bool in the low byte)
     const std::uint32_t flag = (active & 0xFFFFFF00u) | (active != 0 ? 1u : 0u);
@@ -233,11 +229,11 @@ std::uint32_t framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*
 
 // Purpose: the DirectX main window's message handling: WM_ACTIVATEAPP goes
 // to OnActivateApp, the rest to the main window's handling.
-std::uintptr_t framework::CDirectXMainWindow::WindowProc(SystemWindow* hwnd,
-                                                               std::uint32_t message, std::uintptr_t wParam,
-                                                               std::uintptr_t lParam) {
+std::uintptr_t framework::CDirectXMainWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message,
+                                                         std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message == kWmActivateApp) {
-        OnActivateApp(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));  // x64-ok: a number, no address
+        // x64-ok: a number, no address
+        OnActivateApp(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));
         return 0;
     }
     return CMainWindow::WindowProc(hwnd, message, wParam, lParam);
@@ -257,29 +253,26 @@ void framework::CGameMainWindow::Create(const msvc6::String* title) {
 // Purpose: the game window's message handling: paint, close, erase
 // background, cursor and system commands go to the window's handlers, the
 // rest to the DirectX main window's handling.
-std::uintptr_t framework::CGameMainWindow::WindowProc(SystemWindow* hwnd,
-                                                            std::uint32_t message, std::uintptr_t wParam,
-                                                            std::uintptr_t lParam) {
+std::uintptr_t framework::CGameMainWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                      std::uintptr_t lParam) {
     switch (message) {
-        case kWmPaint:
-            OnPaint(hwnd);
-            return 0;
-        case kWmClose:
-            OnClose(hwnd);
-            return 0;
-        case kWmEraseBackground:
-            return OnEraseBackground(hwnd, static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
-        case kWmSetCursor:
-            return OnSetCursor(hwnd, static_cast<std::uint32_t>(wParam), lParam & 0xFFFF,  // x64-ok: a number, no address
-                               static_cast<std::uint32_t>(lParam) >> 16);  // x64-ok: a number, no address
-        case kWmSysCommand: {
-            const auto x = static_cast<std::int16_t>(lParam & 0xFFFF);
-            const auto y = static_cast<std::int16_t>(lParam >> 16);
-            OnSysCommand(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));  // x64-ok: a number, no address
-            return 0;
-        }
-        default:
-            return CDirectXMainWindow::WindowProc(hwnd, message, wParam, lParam);
+    case kWmPaint: OnPaint(hwnd); return 0;
+    case kWmClose: OnClose(hwnd); return 0;
+    case kWmEraseBackground:
+        return OnEraseBackground(hwnd, static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
+    case kWmSetCursor:
+        // x64-ok: a number, no address
+        return OnSetCursor(hwnd, static_cast<std::uint32_t>(wParam), lParam & 0xFFFF,
+                           static_cast<std::uint32_t>(lParam) >> 16);  // x64-ok: a number, no address
+    case kWmSysCommand: {
+        const auto x = static_cast<std::int16_t>(lParam & 0xFFFF);
+        const auto y = static_cast<std::int16_t>(lParam >> 16);
+        // x64-ok: a number, no address
+        OnSysCommand(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(x),
+                     static_cast<std::uint32_t>(y));
+        return 0;
+    }
+    default: return CDirectXMainWindow::WindowProc(hwnd, message, wParam, lParam);
     }
 }
 
@@ -290,8 +283,6 @@ framework::CWindowBase::~CWindowBase() noexcept(false) {}
 framework::CWindow::~CWindow() noexcept(false) {}
 
 // Purpose: destructor of the game's window (forgets the main window).
-framework::CGameMainWindow::~CGameMainWindow() noexcept(false) {
-    g_gameMainWindow = nullptr;
-}
+framework::CGameMainWindow::~CGameMainWindow() noexcept(false) { g_gameMainWindow = nullptr; }
 
 }  // namespace s3re::game

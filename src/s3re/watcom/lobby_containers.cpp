@@ -61,8 +61,10 @@ namespace s3re::watcom {
 using game::lobby::StatusMessage;
 using game::lobby::StatusMessageLink;
 
-SLink* StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, const s3re::game::lobby::StatusMessage* value);
-std::uint32_t StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, game::lobby::StatusMessage* value);
+SLink* StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self,
+                          const s3re::game::lobby::StatusMessage* value);
+std::uint32_t StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self,
+                                game::lobby::StatusMessage* value);
 void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, const s3re::watcom::VectorBase* other);
 
 // Our replacements called here: the vectors' own
@@ -73,7 +75,6 @@ std::uint32_t SocketAddressVector_BareResize(VectorBase* self,
 std::uint32_t SocketAddressVector_CopyPart(VectorBase* self,
                                            const s3re::watcom::VectorBase* other);  // lobby_vector_members.cpp
 }  // namespace s3re::watcom
-
 
 namespace s3re::watcom {
 
@@ -118,19 +119,18 @@ S3RE_FUNCTION(0x005c5040, LobbyClient_CLobbySession_SetVector60);
 // Purpose: replaces the session's vector at +0x60 (0x24-byte elements),
 // unless the connection is lost.
 void LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession* self, const s3re::watcom::VectorBase* other) {
-    if (static_cast<std::uint8_t>(
-            self->IsConnectionLost()) != 0) {
+    if (static_cast<std::uint8_t>(self->IsConnectionLost()) != 0) {
         return;
     }
     auto* const vector = self->indexServerAddresses.Plain();
-    AssignFull(&SocketAddressVector_BareResize,
-               &SocketAddressVector_CopyPart, vector, other);
+    AssignFull(&SocketAddressVector_BareResize, &SocketAddressVector_CopyPart, vector, other);
 }
 
 S3RE_FUNCTION(0x005e0c80, StatusList_NewLink);
 
 // Purpose: makes a link of the lobby's status message queue.
-SLink* StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, const s3re::game::lobby::StatusMessage* value) {
+SLink* StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self,
+                          const s3re::game::lobby::StatusMessage* value) {
     void* block;
     if (self->allocator != nullptr) {
         block = self->allocator(kStatusLinkBytes);
@@ -146,7 +146,8 @@ SLink* StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMess
 S3RE_FUNCTION(0x005dfef0, StatusList_Append);
 
 // Purpose: queues a status message at the end of the list.
-std::uint32_t StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, game::lobby::StatusMessage* value) {
+std::uint32_t StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self,
+                                game::lobby::StatusMessage* value) {
     SLink* const link = StatusList_NewLink(self, value);
     if (link == nullptr) {
         watcom::ErrorHook(self);

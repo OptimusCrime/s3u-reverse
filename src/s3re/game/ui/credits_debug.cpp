@@ -56,7 +56,6 @@
 #include <string>
 #include <vector>
 
-
 namespace s3re::game {
 
 // ui/credits_debug.cpp
@@ -70,9 +69,7 @@ namespace {
 constexpr std::size_t kFileLineBuffer = 128;
 
 void Print(const char* text) { Credits_DebugPrint(text); }
-void PrintFileLine(const char* file, std::uint32_t line) {
-    Credits_DebugPrintFileLine(file, line);
-}
+void PrintFileLine(const char* file, std::uint32_t line) { Credits_DebugPrintFileLine(file, line); }
 
 }  // namespace
 
@@ -81,8 +78,7 @@ void Credits_DebugPrintLine(const char* text);
 void Credits_DebugPrint2(const char* a, const char* b);
 void Credits_DebugPrintFileLine(const char* file, std::uint32_t line);
 void Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line);
-void Credits_ReportCaughtException(void* exception, const char* message, const char* file,
-                                   std::uint32_t line);
+void Credits_ReportCaughtException(void* exception, const char* message, const char* file, std::uint32_t line);
 void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 cmy::Timer* cmy_impuls_Timer_Construct(cmy::Timer* self, credits::Taktbar* owner);
 std::uint32_t cmy_impuls_Timer_Fire(cmy::Timer* self, std::int32_t now);
@@ -119,8 +115,7 @@ void Credits_DebugPrint2(const char* a, const char* b) {
 // Purpose: The credits code's debug output of a source file and line.
 void Credits_DebugPrintFileLine(const char* file, std::uint32_t line) {
     char text[kFileLineBuffer];
-    msvc6::Sprintf(
-        text, texts::kFileLineFormat.c_str(), file, line);
+    msvc6::Sprintf(text, texts::kFileLineFormat.c_str(), file, line);
     Credits_DebugPrintLine(text);
 }
 
@@ -136,8 +131,7 @@ void Credits_ReportCaughtUnknown(const char* message, const char* file, std::uin
 void Credits_DescribeException(const void* /*exception*/) {}
 
 // Purpose: The credits code's report of one of its own exceptions it caught.
-void Credits_ReportCaughtException(void* exception, const char* message, const char* file,
-                                   std::uint32_t line) {
+void Credits_ReportCaughtException(void* exception, const char* message, const char* file, std::uint32_t line) {
     Print(texts::kCaughtCmy.c_str());
     Print(message);
     Print(texts::kColonSpace.c_str());
@@ -187,8 +181,6 @@ void cmy_impuls_Timer_Update(cmy::Timer* self, std::int32_t now) {
 }
 
 // Purpose: Restarts the credits' timer: the next tick one interval from now.
-void cmy_impuls_Timer_Restart(cmy::Timer* self, std::int32_t now) {
-    self->next = self->interval + now;
-}
+void cmy_impuls_Timer_Restart(cmy::Timer* self, std::int32_t now) { self->next = self->interval + now; }
 
 }  // namespace s3re::game

@@ -35,14 +35,14 @@ namespace s3re::films {
 namespace {
 
 constexpr std::uint32_t kMciNotify = 0x3b9;  // MM_MCINOTIFY
-constexpr std::uint32_t kSuccessful = 1;   // MCI_NOTIFY_SUCCESSFUL
-constexpr std::uint32_t kAborted = 4;      // MCI_NOTIFY_ABORTED
+constexpr std::uint32_t kSuccessful = 1;     // MCI_NOTIFY_SUCCESSFUL
+constexpr std::uint32_t kAborted = 4;        // MCI_NOTIFY_ABORTED
 constexpr std::int32_t kDevice = 1;
-constexpr std::uint32_t kUnknownDevice = 263;     // MCIERR_INVALID_DEVICE_NAME
-constexpr std::uint32_t kUnknownCommand = 261;    // MCIERR_UNRECOGNIZED_COMMAND
-constexpr std::uint32_t kFileNotFound = 275;      // MCIERR_FILE_NOT_FOUND
-constexpr std::uint32_t kFileNotUsable = 296;     // MCIERR_INVALID_FILE
-constexpr std::uint32_t kNoSuchValue = 274;       // MCIERR_UNSUPPORTED_FUNCTION
+constexpr std::uint32_t kUnknownDevice = 263;   // MCIERR_INVALID_DEVICE_NAME
+constexpr std::uint32_t kUnknownCommand = 261;  // MCIERR_UNRECOGNIZED_COMMAND
+constexpr std::uint32_t kFileNotFound = 275;    // MCIERR_FILE_NOT_FOUND
+constexpr std::uint32_t kFileNotUsable = 296;   // MCIERR_INVALID_FILE
+constexpr std::uint32_t kNoSuchValue = 274;     // MCIERR_UNSUPPORTED_FUNCTION
 
 // Sound at the output's rate, between the file's samples in a straight line.
 class SoundPlayer {
@@ -62,8 +62,8 @@ private:
             for (std::size_t side = 0; side < 2; ++side) {
                 const std::int32_t first = At(frame, side);
                 const std::int32_t step = At(frame + 1, side) - first;
-                to[2 * k + side] = static_cast<std::int16_t>(
-                    first + static_cast<std::int64_t>(step) * part / static_cast<std::int32_t>(host::kMixRate));
+                to[2 * k + side] = static_cast<std::int16_t>(first + static_cast<std::int64_t>(step) * part /
+                                                                         static_cast<std::int32_t>(host::kMixRate));
             }
         }
         ended_ = position_ / host::kMixRate >= frames_;
@@ -148,7 +148,7 @@ private:
         }
         if (!film_.frames.empty()) {
             S3RE_LOG("film: %u of %u pictures shown, %u damaged", shown, static_cast<unsigned>(film_.frames.size()),
-                    damaged);
+                     damaged);
             return WaitUntil(start + each * film_.frames.size());
         }
         while (!sound.Ended()) {
@@ -193,7 +193,7 @@ std::uint32_t Open(std::string_view rest) {
         std::optional<Film> film = ReadFilm(std::move(file));
         if (film) {
             S3RE_LOG("film: %s, %u pictures, %u Hz", path.c_str(), static_cast<unsigned>(film->frames.size()),
-                    film->sound.rate);
+                     film->sound.rate);
             media = std::make_unique<Media>(std::move(*film));
         }
     } else if (std::optional<Sound> sound = ReadWave(file)) {

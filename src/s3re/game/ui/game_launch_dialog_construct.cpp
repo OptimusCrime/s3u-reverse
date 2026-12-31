@@ -154,9 +154,9 @@ void SetUpButtons(CGameLaunchDialog* dialog) {
     dialog->cancel_button.click_functor = &dialog->cancel_functor;
     dialog->start_button.click_functor = &dialog->start_functor;
     dialog->warp_button.click_functor = &dialog->warp_functor;
-    for (CButton* const button : std::initializer_list<CButton*>{
-             races[0], races[1], races[2], races[3], races[4], &dialog->cancel_button, &dialog->start_button,
-             &dialog->warp_button}) {
+    for (CButton* const button :
+         std::initializer_list<CButton*>{races[0], races[1], races[2], races[3], races[4], &dialog->cancel_button,
+                                         &dialog->start_button, &dialog->warp_button}) {
         button->press_functor = &dialog->hover_on_functor;
         button->state_functor = &dialog->hover_off_functor;
     }

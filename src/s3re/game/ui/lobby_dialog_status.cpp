@@ -48,14 +48,17 @@
 
 // The functions called here.
 namespace s3re::game {
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // 0x5dc810
+// 0x5dc810
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct StatusMessage;
 }  // namespace s3re::game::lobby
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, std::uint32_t indexArg, const s3re::game::lobby::StatusMessage* value);  // 0x44e080
+// 0x44e080
+std::uint32_t LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, std::uint32_t indexArg,
+                                                const s3re::game::lobby::StatusMessage* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -68,7 +71,6 @@ using namespace ui::lobby;
 namespace dlg {
 constexpr int kSlots = 3;
 }  // namespace dlg
-
 
 // Status message kinds.
 constexpr Dword kKindGroupRequest = 2;
@@ -85,8 +87,7 @@ constexpr Dword kCommandLeave = 1;  // PostCommand(1, 0)
 void ShowMessage(CLobbyDialog* self, const char* text, TextTemp temp) {
     String message;
     BuildText(&message, text, EmptyStart::kTidy, temp);
-    self->menu_thread
-        ->ShowMessageBox(&message, kMessageBoxOk);
+    self->menu_thread->ShowMessageBox(&message, kMessageBoxOk);
 }
 
 bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
@@ -118,8 +119,7 @@ std::uint32_t CLobbyDialog::ProcessStatusMessages() {
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
-                watcom::LobbyStatusMessageVector_InsertAt(messages.Plain(),
-                                                          messages.length, &message);
+                watcom::LobbyStatusMessageVector_InsertAt(messages.Plain(), messages.length, &message);
             }
         } else if (kind == kKindPrivateChat) {
             const Dword value = message.GetValue();
@@ -137,8 +137,7 @@ std::uint32_t CLobbyDialog::ProcessStatusMessages() {
             }
         } else if (kind == kKindDisconnected) {
             if (message.GetValue() != 0) {
-                const char* const text = graphics
-                                       ->TextAddress(kConnectionLostText, kAnyLanguage);
+                const char* const text = graphics->TextAddress(kConnectionLostText, kAnyLanguage);
                 ShowMessage(this, text, TextTemp::kAssign);
                 leaving = 1;
                 result = 0;

@@ -53,13 +53,13 @@ constexpr std::size_t kLargestDatagram = 60000;  // a larger message goes over T
 
 constexpr milliseconds kSearchInterval{1000};
 constexpr milliseconds kConnectTime{4000};
-constexpr milliseconds kAnswerTime{5000};       // [MC-DPL4CS] 3.1.2.2
+constexpr milliseconds kAnswerTime{5000};        // [MC-DPL4CS] 3.1.2.2
 constexpr milliseconds kNewComputerTime{15000};  // until everybody knows a new computer (3.2.6.1)
-constexpr milliseconds kPingInterval{10000};    // to a computer that says nothing (Windows: 35 s)
+constexpr milliseconds kPingInterval{10000};     // to a computer that says nothing (Windows: 35 s)
 constexpr milliseconds kFastPingInterval{1000};  // to one whose connection ended without a word
-constexpr int kMostPings = 8;                   // without an answer: the computer is gone (3.1.6.2)
-constexpr milliseconds kIdleLink{30000};        // a connection to a computer that isn't in the session
-constexpr milliseconds kCloseTime{1000};        // for the last messages to go out
+constexpr int kMostPings = 8;                    // without an answer: the computer is gone (3.1.6.2)
+constexpr milliseconds kIdleLink{30000};         // a connection to a computer that isn't in the session
+constexpr milliseconds kCloseTime{1000};         // for the last messages to go out
 
 std::string FromWide(const dp::Text& text) {
     if (!text || text->empty()) return {};
@@ -128,7 +128,7 @@ struct Member {
     bool complete = true;  // false: the host told the others of it, and hasn't answered it yet
     Clock::time_point last_heard = Clock::now();
     Clock::time_point last_ping = Clock::now();
-    int pings = 0;  // without an answer
+    int pings = 0;         // without an answer
     bool suspect = false;  // its connection to us ended without a word
 };
 
@@ -226,7 +226,9 @@ private:
 
     // Records of the messages.
     dp::Session SessionRecord() const;
-    dp::Bytes OwnAddresses() const { return dp::ProviderDataOf({Wire({0, listener_.Port()}), Wire({0, datagram_.Port()})}); }
+    dp::Bytes OwnAddresses() const {
+        return dp::ProviderDataOf({Wire({0, listener_.Port()}), Wire({0, datagram_.Port()})});
+    }
     dp::PackedPlayer OwnSystemPlayer() const;
     dp::SessionPlayers AllPlayers() const;
     void SetSession(const dp::Session& record, const dp::Text& name, const dp::Text& password);
@@ -285,7 +287,7 @@ private:
     Clock::time_point last_search_{};
     std::vector<Address> search_targets_;
     const int lose_percent_;
-    std::mt19937 bad_luck_;                               // (the same luck in every run)
+    std::mt19937 bad_luck_;  // (the same luck in every run)
     std::vector<std::pair<Address, dp::Bytes>> late_;
     int sent_ = 0;
     int spoilt_ = 0;
@@ -303,9 +305,9 @@ private:
     std::uint32_t own_id_ = 0;  // our system player
     std::uint32_t host_id_ = 0;
     std::map<std::uint32_t, Member> members_;
-    std::map<std::uint32_t, std::uint32_t> owners_;  // player: its computer
+    std::map<std::uint32_t, std::uint32_t> owners_;     // player: its computer
     std::map<std::uint32_t, Clock::time_point> given_;  // ids of players that don't exist yet
-    std::map<std::uint16_t, std::uint16_t> places_;    // how often each place of the id table was used
+    std::map<std::uint16_t, std::uint16_t> places_;     // how often each place of the id table was used
     std::vector<Newcomer> newcomers_;
 };
 
@@ -815,7 +817,8 @@ void DirectPlayTransport::SessionChanged() {
     SendToAll(changed);
 }
 
-void DirectPlayTransport::Send(std::uint32_t from, std::uint32_t to, bool guaranteed, const void* data, std::uint32_t size) {
+void DirectPlayTransport::Send(std::uint32_t from, std::uint32_t to, bool guaranteed, const void* data,
+                               std::uint32_t size) {
     dp::GameData message;
     message.header.sender = Wire({0, listener_.Port()});
     message.from = from;
@@ -1012,8 +1015,8 @@ void DirectPlayTransport::WatchMembers() {
         }
         ++member.pings;
         member.last_ping = now;
-        const auto ticks = static_cast<std::uint32_t>(
-            std::chrono::duration_cast<milliseconds>(now.time_since_epoch()).count());
+        const auto ticks =
+            static_cast<std::uint32_t>(std::chrono::duration_cast<milliseconds>(now.time_since_epoch()).count());
         SendDatagram(member.datagram, Packet(dp::Ping{own_id_, ticks}));
     }
     for (const std::uint32_t id : gone) {

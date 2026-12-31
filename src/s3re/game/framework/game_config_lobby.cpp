@@ -34,9 +34,7 @@ namespace s3re::game {
 
 namespace {
 
-void AssignWhole(msvc6::String* target, const msvc6::String* source) {
-    *target = *source;
-}
+void AssignWhole(msvc6::String* target, const msvc6::String* source) { *target = *source; }
 
 }  // namespace
 
@@ -50,8 +48,7 @@ void GameConfig::SetSerial(const msvc6::String* serial) {
 
 // Purpose: Remembers the online lobby's login (probably the account name and
 // password and two flags) for the next time.
-void GameConfig::SetLobbyLogin(std::uint32_t flag, const msvc6::String* a,
-                               const msvc6::String* b, std::uint32_t c) {
+void GameConfig::SetLobbyLogin(std::uint32_t flag, const msvc6::String* a, const msvc6::String* b, std::uint32_t c) {
     byte98 = static_cast<std::uint8_t>(flag);
     AssignWhole(&string9c, a);
     AssignWhole(&stringAC, b);
@@ -62,8 +59,7 @@ void GameConfig::SetLobbyLogin(std::uint32_t flag, const msvc6::String* a,
 }
 
 // Purpose: Gives the online lobby's stored login to the startup code.
-std::uint32_t GameConfig::GetLobbyLogin(msvc6::String* a,
-                                        msvc6::String* b, std::uint8_t* c) const {
+std::uint32_t GameConfig::GetLobbyLogin(msvc6::String* a, msvc6::String* b, std::uint8_t* c) const {
     AssignWhole(a, &string9c);
     AssignWhole(b, &stringAC);
     *c = byteBC;

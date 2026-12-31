@@ -42,13 +42,11 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game::sound {
 struct CSoundData;
 }  // namespace s3re::game::sound
 
 namespace s3re::game {
-
 
 namespace {
 

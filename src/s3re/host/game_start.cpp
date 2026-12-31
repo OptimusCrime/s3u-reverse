@@ -95,9 +95,7 @@ char* CommandLineAfterProgram() {
 
 namespace s3re::msvc6::host_crt {
 
-void QuickExit(std::int32_t code) {
-    HostQuickExit(code);
-}
+void QuickExit(std::int32_t code) { HostQuickExit(code); }
 
 }  // namespace s3re::msvc6::host_crt
 
@@ -117,8 +115,7 @@ extern "C" int HostRun() {
         return s3re::tooling::RunSimulation(s3re::LoadedLibrary(nullptr), commandLine);
     }
     S3RE_LOG("host: WinMain('%s', %d)", commandLine, show);
-    const int code = s3re::game::Hooked_WinMain(
-        s3re::LoadedLibrary(nullptr), nullptr, commandLine, show);
+    const int code = s3re::game::Hooked_WinMain(s3re::LoadedLibrary(nullptr), nullptr, commandLine, show);
     s3re::host::HostExit(code);
     return code;
 }

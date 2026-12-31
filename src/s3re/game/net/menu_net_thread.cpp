@@ -94,7 +94,6 @@ namespace s3re::game {
 void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
 }  // namespace s3re::game
 
-
 namespace s3re::game {
 
 namespace {
@@ -102,7 +101,7 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kTimerPeriodMs = 500;
-constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)
+constexpr std::uint32_t kStateJoin = 4;  // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
@@ -110,11 +109,8 @@ static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> +
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c);
-std::uint32_t Now() {
-    return Milliseconds();
-}
+using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+std::uint32_t Now() { return Milliseconds(); }
 
 }  // namespace
 
@@ -130,14 +126,11 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
     poll_time = Now();
-    framework::CTimer* const timer =
-        new framework::CTimer(0);
+    framework::CTimer* const timer = new framework::CTimer(0);
     this->timer = timer;
 }
 
-menus::CNetThread::~CNetThread() noexcept(false) {
-    delete timer;
-}
+menus::CNetThread::~CNetThread() noexcept(false) { delete timer; }
 
 void menus::CNetThread::OnStart() {
     DirectX_CGameThread_OnStart(this);
@@ -173,8 +166,7 @@ void menus::CNetThread::PollSession() {
 }
 
 // The FTP thread's destructor (its members' and the messaged thread's).
-menus::CFTPThread::~CFTPThread() noexcept(false) {
-}
+menus::CFTPThread::~CFTPThread() noexcept(false) {}
 
 // The destructor under its second name: it gets the
 // CThread, the hooked function its CWin32Handle part.

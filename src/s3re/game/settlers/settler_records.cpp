@@ -89,8 +89,7 @@ std::uint32_t CGameData::SettlerStartHealth(std::uint32_t settler) {
 
 // Purpose: Creates a new settler (or ship) of a type for a player on a tile: takes a free settler record,
 // fills in its starting values and puts it on the map.
-std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y,
-                                       std::uint32_t type, std::uint32_t player) {
+std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player) {
     std::uint32_t settler = 1;
     while (settlers[settler].owner != kFreeSettler) {
         if (settler == kLastSettler) {

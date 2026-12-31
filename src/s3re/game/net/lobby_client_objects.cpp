@@ -71,9 +71,7 @@ constexpr std::uint32_t kGetLobbyServerListId = 5;
 constexpr std::uint32_t kNewSessionLine = 2730;
 
 // new CLobbySession, freed when its constructor throws.
-lobby::LobbySession* AllocateSession() {
-    return new lobby::LobbySession();
-}
+lobby::LobbySession* AllocateSession() { return new lobby::LobbySession(); }
 
 }  // namespace
 
@@ -81,8 +79,7 @@ S3RE_METHOD(0x005e16f0, lobby::CLMGetLobbyServerList::CLMGetLobbyServerList);
 
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
-lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServerListId) {
-}
+lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServerListId) {}
 
 S3RE_METHOD(0x005cba60, lobby::LobbySession::AdjustConnectionTimeout);
 
@@ -91,10 +88,8 @@ S3RE_METHOD(0x005cba60, lobby::LobbySession::AdjustConnectionTimeout);
 void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     LobbySession* const session = this;
     const GameLock locked(session->lock);
-    if (static_cast<std::uint8_t>(
-            IsConnectionLost()) == 0) {
-        session->connection->AdjustPlayerTimeout(session->server,
-            timeout);
+    if (static_cast<std::uint8_t>(IsConnectionLost()) == 0) {
+        session->connection->AdjustPlayerTimeout(session->server, timeout);
     }
 }
 
@@ -130,8 +125,7 @@ void lobby::LobbyClient::NewSession() {
     client->loggedIn = 0;
     client->session = AllocateSession();
     if (client->session == 0) {
-        Win32_ThrowOutOfMemory(
-            texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
+        Win32_ThrowOutOfMemory(texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
     client->session->SetVector60(client->indexServerAddresses.Plain());
 }

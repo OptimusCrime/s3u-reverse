@@ -36,8 +36,7 @@ std::string& GameFile() {
 }
 
 // DirectDrawEnumerateA: the primary display and no other.
-std::int32_t EnumerateDisplays(std::int32_t(* callback)(const void*, char*, char*, void*),
-                               void* context) {
+std::int32_t EnumerateDisplays(std::int32_t (*callback)(const void*, char*, char*, void*), void* context) {
     char description[] = "Primary Display Driver";
     char name[] = "display";
     callback(nullptr, description, name, context);
@@ -47,7 +46,9 @@ std::int32_t EnumerateDisplays(std::int32_t(* callback)(const void*, char*, char
 class PlatformSound final : public host::SoundOutput {
 public:
     explicit PlatformSound(host::FillSound fill)
-        : fill_(std::move(fill)), dump_(DumpPath()), output_(platform::OpenSound([this](std::int16_t* samples, std::size_t frames) {
+        : fill_(std::move(fill)),
+          dump_(DumpPath()),
+          output_(platform::OpenSound([this](std::int16_t* samples, std::size_t frames) {
               LookForGap();
               fill_(samples, frames);
               dump_.Add(samples, frames);
@@ -61,8 +62,9 @@ private:
         constexpr auto kLate = std::chrono::milliseconds(100);
         const Clock::time_point now = Clock::now();
         if (last_asked_ != Clock::time_point{} && now - last_asked_ > kLate) {
-            S3RE_LOG("sound: nothing asked for during %d ms",
-                     static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(now - last_asked_).count()));
+            S3RE_LOG(
+                "sound: nothing asked for during %d ms",
+                static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(now - last_asked_).count()));
         }
         last_asked_ = now;
     }

@@ -12,7 +12,7 @@
 #else
 #define S3RE_DETAIL_CODE_NAME(address)
 #endif
-#define S3RE_EXPORT_CODE(address, pointer) \
+#define S3RE_EXPORT_CODE(address, pointer)                                               \
     extern "C" const std::uintptr_t s3re_code_##address S3RE_DETAIL_CODE_NAME(address) = \
         reinterpret_cast<std::uintptr_t>(pointer)
 

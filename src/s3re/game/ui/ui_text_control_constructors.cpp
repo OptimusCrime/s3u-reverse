@@ -119,7 +119,6 @@ namespace s3re::game::ui {
 struct CScreenElement;
 }  // namespace s3re::game::ui
 
-
 namespace s3re::game {
 
 // framework/wide_strings.cpp
@@ -132,12 +131,16 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 using msvc6::String;
 
-constexpr std::int32_t kSideButtonWidth = 12;             // the scroll bars' and the arrow's width
+constexpr std::int32_t kSideButtonWidth = 12;  // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 // 32-bit wrapping arithmetic on coordinates (as the original's registers).
-std::int32_t Plus(std::int32_t a, std::int32_t b) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
-std::int32_t Minus(std::int32_t a, std::int32_t b) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
+std::int32_t Plus(std::int32_t a, std::int32_t b) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
+}
+std::int32_t Minus(std::int32_t a, std::int32_t b) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
+}
 
 // Where a text view or list box has its scroll bar and a dropdown its arrow.
 Place ScrollBarPlace(const PixelRect& rect) {
@@ -146,18 +149,12 @@ Place ScrollBarPlace(const PixelRect& rect) {
 
 // The dialog surface's DirectDraw object (its owner at +0x0c, read through
 // the folded getter 0x601270 the original calls).
-framework::CDirectDraw* CSimpleSurface_GetOwner(const framework::CSimpleSurface* self) {
-    return self->owner;
-}
+framework::CDirectDraw* CSimpleSurface_GetOwner(const framework::CSimpleSurface* self) { return self->owner; }
 
-framework::CDirectDraw* DialogDirectDraw() {
-    return CSimpleSurface_GetOwner(Dialog_Surface());
-}
+framework::CDirectDraw* DialogDirectDraw() { return CSimpleSurface_GetOwner(Dialog_Surface()); }
 
 // The control surface's DirectDraw object as the game drawer (dynamic_cast).
-framework::CGameDrawer* GameDrawer() {
-    return dynamic_cast<framework::CGameDrawer*>(DialogDirectDraw());
-}
+framework::CGameDrawer* GameDrawer() { return dynamic_cast<framework::CGameDrawer*>(DialogDirectDraw()); }
 
 // CStaticSurface's.
 constexpr std::uint32_t kBltFxBytes = sizeof(ddraw::BltFx);  // 100
@@ -166,9 +163,9 @@ constexpr std::uint32_t kBltFxBytes = sizeof(ddraw::BltFx);  // 100
 constexpr std::uint32_t kNone = 0xffffffffu;
 
 // CTextView's.
-constexpr std::uint32_t kWrappedFormat = 0x2810;   // DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL
+constexpr std::uint32_t kWrappedFormat = 0x2810;    // DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL
 constexpr std::uint32_t kSingleLineFormat = 0x810;  // DT_NOPREFIX | DT_EDITCONTROL
-constexpr std::uint32_t kTextViewLineFont = 5;     // GetLineHeight's argument
+constexpr std::uint32_t kTextViewLineFont = 5;      // GetLineHeight's argument
 constexpr std::int32_t kTextInset = 4;
 
 // CListBox's.
@@ -176,7 +173,7 @@ constexpr std::int32_t kNoSelection = -1;
 constexpr std::uint32_t kFixedRangeFlag = 1;
 constexpr std::uint32_t kNoScrollBarFlag = 2;
 constexpr std::uint32_t kDisabledFlag = 4;
-constexpr std::uint32_t kListBoxFont = 2;          // Dialog::Font(2), iFontTypeListBox
+constexpr std::uint32_t kListBoxFont = 2;  // Dialog::Font(2), iFontTypeListBox
 constexpr std::uint32_t kLineSelectFont = 0x933;
 constexpr std::uint32_t kLineTextMetrics = 0x934;
 
@@ -194,7 +191,8 @@ constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 // Purpose: Builds a static control that shows an off-screen surface of its
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
-ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(place), surface(new framework::COffscreenSurface()) {
+ui::CStaticSurface::CStaticSurface(const PixelRect* place)
+    : CStaticControl(place), surface(new framework::COffscreenSurface()) {
     framework::CDirectDraw* const directDraw = DialogDirectDraw();
     surface->SetDirectDraw(directDraw);
     surface->Create(static_cast<std::uint32_t>(Minus(place->right, place->left)),
@@ -219,8 +217,7 @@ ui::CStaticSurface::~CStaticSurface() noexcept(false) {
 }
 
 // The cursor stands behind the start text; no length limit.
-ui::CEditControl::CEditControl(PixelRect place, const String* startText)
-    : CScreenElement(&place), CControl(place) {
+ui::CEditControl::CEditControl(PixelRect place, const String* startText) : CScreenElement(&place), CControl(place) {
     change_functor = nullptr;
     reject_functor = nullptr;
     unk40 = kNone;

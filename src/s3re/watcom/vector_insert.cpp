@@ -55,9 +55,7 @@ namespace {
 constexpr std::uint32_t kChunkDescriptionSize = 0x120;
 constexpr std::uint32_t kGamePlayerStatusSize = 0x18;
 
-void CopyElement(void* to, const void* from, std::uint32_t size) {
-    std::memmove(to, from, size);
-}
+void CopyElement(void* to, const void* from, std::uint32_t size) { std::memmove(to, from, size); }
 
 // The resize part (also the growth step of insertAt). False when operator
 // new returned null.
@@ -165,8 +163,7 @@ std::uint32_t GamePlayerStatusResize(VectorBase* self, std::uint32_t n) {
 // outside it becomes the nearest valid one, and an empty vector first gets
 // one entry.
 std::uint32_t GamePlayerStatusIndex(VectorBase* self, std::int32_t index) {
-    return CheckedIndex(self, index,
-                        [&] { return Reallocate(self, 1, kGamePlayerStatusSize, false) ? 1u : 0u; });
+    return CheckedIndex(self, index, [&] { return Reallocate(self, 1, kGamePlayerStatusSize, false) ? 1u : 0u; });
 }
 
 S3RE_FUNCTION(0x005f4830, GamePlayerStatusBareResize);

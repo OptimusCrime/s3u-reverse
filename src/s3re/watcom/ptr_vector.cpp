@@ -13,13 +13,9 @@ namespace s3re::watcom {
 
 namespace {
 
-void* GameNew(std::uint32_t size) {
-    return msvc6::GameOperatorNew(size);
-}
+void* GameNew(std::uint32_t size) { return msvc6::GameOperatorNew(size); }
 
-void GameDelete(void* block) {
-    msvc6::GameOperatorDelete(block);
-}
+void GameDelete(void* block) { msvc6::GameOperatorDelete(block); }
 
 // The common part of both resize instantiations.
 bool Reallocate(PtrVector* self, std::uint32_t n) {
@@ -52,9 +48,7 @@ S3RE_METHOD(0x00429a00, PtrVector::Resize);
 // Purpose: Changes the number of entries a pointer vector has room for
 // (keeping the ones that fit); the screen groups use it to grow their child
 // lists.
-std::uint32_t PtrVector::Resize(std::uint32_t n) {
-    return Reallocate(this, n) ? 1 : 0;
-}
+std::uint32_t PtrVector::Resize(std::uint32_t n) { return Reallocate(this, n) ? 1 : 0; }
 
 S3RE_METHOD(0x00437fe0, PtrVector::ResizeClampLength);
 

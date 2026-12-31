@@ -67,8 +67,13 @@ using gfx::ClipRect;
 using gfx::SurfaceDesc;
 
 // Our replacements called here.
-void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);  // below
-void Rle16SkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle, std::uint16_t** dst);  // below
+// below
+void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t,
+                       std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter,
+                       std::int32_t* masked, std::int32_t* maskStart);
+// below
+void Rle16SkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
+                   std::uint16_t** dst);
 
 namespace {
 
@@ -80,12 +85,8 @@ constexpr std::uint32_t kDitherRowBytes = 16;
 // Dissolving rows at the top of a partly built sprite.
 constexpr std::int32_t kMaxMaskedRows = 8;
 
-std::int16_t PointX(std::uint32_t point) {
-    return static_cast<std::int16_t>(point & 0xffff);
-}
-std::int16_t PointY(std::uint32_t point) {
-    return static_cast<std::int16_t>(point >> 16);
-}
+std::int16_t PointX(std::uint32_t point) { return static_cast<std::int16_t>(point & 0xffff); }
+std::int16_t PointY(std::uint32_t point) { return static_cast<std::int16_t>(point >> 16); }
 // A 16-bit pixel and two neighbouring ones of the RLE byte stream.
 std::uint16_t PixelAt(const std::uint8_t* rle) {
     std::uint16_t pixel;
@@ -101,9 +102,7 @@ std::uint16_t* SpriteRowStart(const SurfaceDesc& desc, std::uint32_t pos) {
 }
 
 // Pixels from one row to the next.
-std::uint32_t RowStep(const SurfaceDesc& desc) {
-    return static_cast<std::uint32_t>(desc.pitch) >> 1;
-}
+std::uint32_t RowStep(const SurfaceDesc& desc) { return static_cast<std::uint32_t>(desc.pitch) >> 1; }
 
 const std::uint8_t* DitherMaskRow(std::int32_t row) {
     return &g_ditherMasks[0][0] + static_cast<std::uint32_t>(row) * kDitherRowBytes;
@@ -132,9 +131,8 @@ Rows StartSprite(std::int32_t visible, std::int32_t hidden, const SurfaceDesc& d
                  std::uint32_t size, const ClipRect& clip, const std::uint8_t** rle, std::uint16_t** dstRow) {
     *dstRow = SpriteRowStart(desc, pos);
     Rows rows{};
-    Rle16VerticalClip(visible, &rows.skipTop, pos, size, clip.left, clip.top,
-                           clip.right, clip.bottom, &rows.rowsAfter, &rows.masked,
-                           &rows.maskStart);
+    Rle16VerticalClip(visible, &rows.skipTop, pos, size, clip.left, clip.top, clip.right, clip.bottom, &rows.rowsAfter,
+                      &rows.masked, &rows.maskStart);
     Rle16SkipRows(&desc, rows.skipTop, hidden, rle, dstRow);
     return rows;
 }
@@ -255,7 +253,8 @@ namespace {
 // Masked rows of the clipping blitters: per run, the part between the
 // edges (left / right = 0 means that edge isn't clipped).
 void MaskedClippedRun(const Run& run, std::uint16_t** dst, const std::uint8_t** rle, std::uint32_t* phase,
-                      const std::uint8_t* mask, bool clipLeft, const std::uint16_t* left, bool clipRight, const std::uint16_t* right) {
+                      const std::uint8_t* mask, bool clipLeft, const std::uint16_t* left, bool clipRight,
+                      const std::uint16_t* right) {
     std::uint16_t* const end = *dst + run.count;
     const bool beforeLeft = clipLeft && end <= left;
     const bool pastRight = clipRight && *dst >= right;
@@ -325,8 +324,8 @@ void MaskedClippedRun(const Run& run, std::uint16_t** dst, const std::uint8_t** 
 }
 
 // Normal rows of the clipping blitters (shade spans, no phase).
-void ShadeClippedRun(const Run& run, std::uint16_t** dst, const std::uint8_t** rle, bool clipLeft, const std::uint16_t* left,
-                     bool clipRight, const std::uint16_t* right) {
+void ShadeClippedRun(const Run& run, std::uint16_t** dst, const std::uint8_t** rle, bool clipLeft,
+                     const std::uint16_t* left, bool clipRight, const std::uint16_t* right) {
     std::uint16_t* const end = *dst + run.count;
     if (clipLeft && clipRight) {
         // ClipBoth 0x5fbbff..
@@ -453,13 +452,11 @@ void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_
 void Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
                    std::uint16_t** dst);
 
-void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos,
-                              std::uint32_t size, std::int32_t left, std::int32_t top, std::int32_t right,
-                              std::int32_t bottom);
+void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
+                              std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
 void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
                         std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle,
-                          std::uint16_t** dst);
+void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle, std::uint16_t** dst);
 void ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
                     std::uint16_t** dst);
 
@@ -469,15 +466,14 @@ S3RE_FUNCTION(0x005fb050, Rle16VerticalClip);
 // clip rectangle's top and bottom, and the dissolving rows at the top of a
 // building that is still being built.
 void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size,
-                       std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/,
-                       std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked,
-                       std::int32_t* maskStart) {
+                       std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/, std::int32_t bottom,
+                       std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart) {
     const std::int32_t height = PointY(size);
     const std::int32_t y = PointY(pos);
     *skipTop = 0;
     if (visible == height) {
-        *masked = static_cast<std::uint32_t>(visible) < static_cast<std::uint32_t>(kMaxMaskedRows) ? visible
-                                                                                                    : kMaxMaskedRows;
+        *masked =
+            static_cast<std::uint32_t>(visible) < static_cast<std::uint32_t>(kMaxMaskedRows) ? visible : kMaxMaskedRows;
         *maskStart = 0;
     } else {
         const std::int32_t dissolving = height - visible + kMaxMaskedRows;
@@ -532,9 +528,8 @@ void Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t row
 S3RE_FUNCTION(0x005fc7d0, ColorIndexedVerticalClip);
 
 // Purpose: the rows of a player-colour sprite inside the clip rectangle.
-void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos,
-                              std::uint32_t size, std::int32_t /*left*/, std::int32_t top,
-                              std::int32_t /*right*/, std::int32_t bottom) {
+void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
+                              std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/, std::int32_t bottom) {
     const std::int32_t y = PointY(pos);
     const std::int32_t height = PointY(size);
     *skipTop = 0;
@@ -553,8 +548,7 @@ S3RE_FUNCTION(0x005fcff0, ShadowVerticalClip);
 
 // Purpose: the rows of a shadow inside the clip rectangle.
 void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
-                        std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/,
-                        std::int32_t bottom) {
+                        std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/, std::int32_t bottom) {
     const std::int32_t y = PointY(pos);
     const std::int32_t height = PointY(size);
     *skipTop = 0;
@@ -572,8 +566,7 @@ void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t
 S3RE_FUNCTION(0x005fc810, ColorIndexedSkipRows);
 
 // Purpose: steps over the RLE rows of a player-colour sprite that aren't drawn.
-void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle,
-                          std::uint16_t** dst) {
+void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle, std::uint16_t** dst) {
     const std::uint8_t* p = *rle;
     for (std::int32_t left = rows; left > 0; --left) {
         std::uint8_t flags;

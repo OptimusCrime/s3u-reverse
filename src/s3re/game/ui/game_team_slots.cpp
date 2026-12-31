@@ -21,13 +21,9 @@ enum SetupType : std::uint32_t {
     kComputer = 2,
 };
 
-DirkPlayer* SetupOf(std::int32_t id) {
-    return g_gameSettings.get().PlayerSetup(id);
-}
+DirkPlayer* SetupOf(std::int32_t id) { return g_gameSettings.get().PlayerSetup(id); }
 
-std::uint32_t TypeOf(std::int32_t id) {
-    return SetupOf(id)->Type();
-}
+std::uint32_t TypeOf(std::int32_t id) { return SetupOf(id)->Type(); }
 
 bool InRange(std::int32_t count, std::int32_t least, std::int32_t most) {
     return count >= least && (most == kNoMaximum || count <= most);
@@ -65,9 +61,7 @@ bool CTeam::FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std
 }
 
 // Purpose: Lets a player who asked for this team wait for a slot.
-void CTeam::AddWaitingPlayer(const DirkPlayer* player) {
-    players.Append(*player);
-}
+void CTeam::AddWaitingPlayer(const DirkPlayer* player) { players.Append(*player); }
 
 // Purpose: Puts the waiting players into the team's open slots.
 void CTeam::PlaceWaitingPlayers() {

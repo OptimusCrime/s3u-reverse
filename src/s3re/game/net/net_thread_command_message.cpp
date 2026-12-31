@@ -44,8 +44,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::tooling {
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
-                                      const std::uint8_t* message,
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
 
@@ -119,12 +118,11 @@ std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t
 std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message) {
     if (self->debug_log != 0) {
         DebugLog(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
-                        static_cast<std::uint32_t>(message[2]));
+                 static_cast<std::uint32_t>(message[2]));
     }
     auto* const copy = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + 4u));
     if (copy == nullptr) {
-        Win32_ThrowOutOfMemory(
-            texts::kLpNew.c_str(), texts::kNetCppFile.c_str(), kOutOfMemoryLine);
+        Win32_ThrowOutOfMemory(texts::kLpNew.c_str(), texts::kNetCppFile.c_str(), kOutOfMemoryLine);
     }
     std::memcpy(copy, message, 4);
     copy[2] = static_cast<std::uint8_t>(copy[2] + 4);
@@ -143,9 +141,7 @@ std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t
         Append(self->requests_sorted, NewPacket(self, copy));
         return 0;
     }
-    tooling::OnNetRequestWithTooling(
-        self,
-        copy, self->local_index);
+    tooling::OnNetRequestWithTooling(self, copy, self->local_index);
     return msvc6::GameOperatorDelete(copy);
 }
 

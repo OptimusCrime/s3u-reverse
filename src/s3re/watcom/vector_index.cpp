@@ -27,7 +27,6 @@
 
 namespace s3re::watcom {
 
-
 namespace {
 
 constexpr std::uint32_t kChatMessageBytes = 0x20;

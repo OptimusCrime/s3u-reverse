@@ -77,10 +77,11 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
-                        std::uint32_t code);  // framework/win32_throwers.cpp
+                        std::uint32_t code);               // framework/win32_throwers.cpp
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
 std::uint32_t Win32_CTimer_TimeProc(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
-                                    std::uintptr_t reserved1, std::uintptr_t reserved2);  // framework/win32_timer_proc.cpp
+                                    // framework/win32_timer_proc.cpp
+                                    std::uintptr_t reserved1, std::uintptr_t reserved2);
 
 namespace {
 
@@ -108,18 +109,15 @@ constexpr std::uint32_t kLineGetMessage = 567;
 void ThrowLastError(const GameText& expression, std::uint32_t line) {
     String location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(
-        expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
+    Win32_ThrowWin32Error(expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
 }
 
 void ThrowMMError(const GameText& expression, std::uint32_t line, std::uint32_t code) {
-    Win32_ThrowMMError(expression.c_str(), texts::kSynchronizeFile.c_str(),
-                                       line, code);
+    Win32_ThrowMMError(expression.c_str(), texts::kSynchronizeFile.c_str(), line, code);
 }
 
 void Assert(const GameText& expression, std::uint32_t line) {
-    Win32_ThrowAssertmentFailed(
-        expression.c_str(), texts::kSynchronizeFile.c_str(), line);
+    Win32_ThrowAssertmentFailed(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
 }
 
 // A Kernel32 function by name, as its type (null when Windows has none).
@@ -130,8 +128,7 @@ Fn Proc(void* module, const GameText& name) {
 
 }  // namespace
 
-std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period,
-                                 std::uint32_t resume);
+std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume);
 std::uint32_t Win32_CTimer_Stop(CTimer* self);
 
 S3RE_METHOD(0x0060cc70, framework::CTimer::CTimer);
@@ -189,11 +186,9 @@ framework::CTimer::~CTimer() noexcept(false) {
 
 // Purpose: starts the timer: first after `due` (100 ns units), then every
 // `period` milliseconds (0: once).
-std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period,
-                                 std::uint32_t resume) {
+std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume) {
     if (self->create_waitable_timer != nullptr) {
-        const std::uint32_t result =
-            self->set_waitable_timer(self->handle, due, period, nullptr, nullptr, resume);
+        const std::uint32_t result = self->set_waitable_timer(self->handle, due, period, nullptr, nullptr, resume);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineSetTimer);
         }
@@ -213,9 +208,7 @@ std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uin
             Assert(texts::kAssertDueTimePeriod, kLinePeriod);
         }
     }
-    self->timer_id =
-        StartTimer(delay, 0, &Win32_CTimer_TimeProc, framework::TimerUserValueOf(self),
-                                     flags);
+    self->timer_id = StartTimer(delay, 0, &Win32_CTimer_TimeProc, framework::TimerUserValueOf(self), flags);
     DebugLog(texts::kTimeSetEventLog, self->timer_id, delay, flags);
     if (self->timer_id == 0) {
         ThrowMMError(texts::kVerifyTimerId, kLineTimerId, 0);
@@ -226,8 +219,7 @@ std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uin
 // Purpose: stops the timer.
 std::uint32_t Win32_CTimer_Stop(CTimer* self) {
     if (self->create_waitable_timer != nullptr) {
-        const std::uint32_t result =
-            self->cancel_waitable_timer(self->handle);
+        const std::uint32_t result = self->cancel_waitable_timer(self->handle);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineCancelTimer);
         }

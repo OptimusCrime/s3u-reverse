@@ -26,21 +26,13 @@ int Open(const char* name, int flags, int share) {
     return number;
 }
 
-int Close(int number) {
-    return _close(number);
-}
+int Close(int number) { return _close(number); }
 
-int Read(int number, void* buffer, unsigned size) {
-    return _read(number, buffer, size);
-}
+int Read(int number, void* buffer, unsigned size) { return _read(number, buffer, size); }
 
-int Write(int number, const void* buffer, unsigned size) {
-    return _write(number, buffer, size);
-}
+int Write(int number, const void* buffer, unsigned size) { return _write(number, buffer, size); }
 
-std::int32_t Seek(int number, std::int32_t offset, int origin) {
-    return _lseek(number, offset, origin);
-}
+std::int32_t Seek(int number, std::int32_t offset, int origin) { return _lseek(number, offset, origin); }
 
 bool IsText(int number) {
     const int previous = _setmode(number, _O_BINARY);
@@ -79,9 +71,7 @@ int CloseStream(Stream* stream) {
     return result;
 }
 
-int NumberOf(Stream* stream) {
-    return _fileno(stream->file);
-}
+int NumberOf(Stream* stream) { return _fileno(stream->file); }
 
 std::size_t ReadItems(void* buffer, std::size_t size, std::size_t count, Stream* stream) {
     return std::fread(buffer, size, count, stream->file);
@@ -103,34 +93,22 @@ std::int32_t PlaceOf(Stream* stream, int* error) {
     return place;
 }
 
-int ReadCharacter(Stream* stream) {
-    return std::fgetc(stream->file);
-}
+int ReadCharacter(Stream* stream) { return std::fgetc(stream->file); }
 
-int WriteCharacter(int character, Stream* stream) {
-    return std::fputc(character, stream->file);
-}
+int WriteCharacter(int character, Stream* stream) { return std::fputc(character, stream->file); }
 
-int PutBack(int character, Stream* stream) {
-    return std::ungetc(character, stream->file);
-}
+int PutBack(int character, Stream* stream) { return std::ungetc(character, stream->file); }
 
-bool AtEnd(Stream* stream) {
-    return std::feof(stream->file) != 0;
-}
+bool AtEnd(Stream* stream) { return std::feof(stream->file) != 0; }
 
-bool Failed(Stream* stream) {
-    return std::ferror(stream->file) != 0;
-}
+bool Failed(Stream* stream) { return std::ferror(stream->file) != 0; }
 
 std::FILE* OpenFile(const char* path, const char* mode) {
     std::FILE* file = nullptr;
     return fopen_s(&file, path, mode) == 0 ? file : nullptr;
 }
 
-int CompareIgnoringCase(const char* a, const char* b) {
-    return _stricmp(a, b);
-}
+int CompareIgnoringCase(const char* a, const char* b) { return _stricmp(a, b); }
 
 const Zone& LocalZone() {
     static const Zone zone = [] {

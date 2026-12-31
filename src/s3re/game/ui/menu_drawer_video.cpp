@@ -69,15 +69,15 @@ using menus::CDrawer;
 using msvc6::String;
 
 constexpr std::uint32_t kKeepGraphics = 1;
-constexpr std::uint32_t kMessageVideoStarts = 0x804;    // to the window thread
+constexpr std::uint32_t kMessageVideoStarts = 0x804;  // to the window thread
 constexpr std::int32_t kHiddenCursor = -1;
-constexpr std::uint32_t kCommandBytes = 0x400;          // each formatted MCI command
+constexpr std::uint32_t kCommandBytes = 0x400;  // each formatted MCI command
 constexpr std::uint32_t kAnswerBytes = 0x80;
-constexpr std::uint32_t kMciErrorMask = 0xffff;         // the low word: the MCI error code
+constexpr std::uint32_t kMciErrorMask = 0xffff;  // the low word: the MCI error code
 constexpr std::int32_t kVideoWidth = 640;
 constexpr std::int32_t kVideoHeight = 480;
 constexpr std::int32_t kRepaint = 1;
-constexpr std::uint32_t kLineClientToScreen = 6626;     // netdialogs.cpp, the VERIFY
+constexpr std::uint32_t kLineClientToScreen = 6626;  // netdialogs.cpp, the VERIFY
 
 void* WindowOf(const CDrawer* self) { return self->window; }
 
@@ -86,7 +86,7 @@ void* WindowOf(const CDrawer* self) { return self->window; }
 struct AliasString {
     String text;
     AliasString() { framework::MakeEmpty(&text); }
-    ~AliasString() { }
+    ~AliasString() {}
     AliasString(const AliasString&) = delete;
     AliasString& operator=(const AliasString&) = delete;
 };
@@ -109,16 +109,14 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
         location = fromText;
     }
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(texts::kVerifyClientToScreenMain.c_str(),
-                          texts::kNetdialogsFile.c_str(), kLineClientToScreen, error,
-                          &location);
+    Win32_ThrowWin32Error(texts::kVerifyClientToScreenMain.c_str(), texts::kNetdialogsFile.c_str(), kLineClientToScreen,
+                          error, &location);
     S3RE_UNREACHABLE();
 }
 
 // 0x498aa9..0x498c1c: the video window placed over the menu window.
 void PlaceVideoWindow(CDrawer* self, const char* answer) {
-    void* const videoWindow =
-        framework::WindowOfMciAnswer(msvc6::Crt_atoi(answer));
+    void* const videoWindow = framework::WindowOfMciAnswer(msvc6::Crt_atoi(answer));
     PixelRect client;
     InsideOfWindow(WindowOf(self), &client);
     PixelPoint point{0, 0};
@@ -146,8 +144,7 @@ std::uint32_t menus::CDrawer::PlayVideo(const String* file) {
     char statusCommand[kCommandBytes];
     char playCommand[kCommandBytes];
     const char* const aliasText = msvc6::detail::CStr(&alias.text);
-    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), msvc6::detail::CStr(file), aliasText,
-                            window);
+    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), msvc6::detail::CStr(file), aliasText, window);
     FormatShortText(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, window);
     FormatShortText(statusCommand, texts::kMciStatusWindowHandle.c_str(), aliasText);
     FormatShortText(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);

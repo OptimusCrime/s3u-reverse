@@ -22,7 +22,6 @@ namespace s3re::game {
 
 using namespace ai;
 
-
 namespace {
 
 // One case of the factory: the agent, or the out-of-memory error with the

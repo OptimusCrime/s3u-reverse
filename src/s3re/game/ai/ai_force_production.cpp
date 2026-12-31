@@ -98,21 +98,22 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here.
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);         // ai/ai_helpers.cpp
 std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
-std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+// ai/ai_map_queries.cpp
+std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
+// ai/ai_commands.cpp
+void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
 void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
-std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
+std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);            // ai/ai_player_nodes.cpp
 void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // below
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);                                   // ai/ai_helpers.cpp
 void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 void AI_SendPrioritizeSite(const std::uint32_t*, const std::uint8_t*);  // ai/ai_prioritize_site.cpp
 
@@ -138,9 +139,7 @@ AiAreaNode* AreaNode(std::uint16_t player, std::uint16_t area) {
     return nullptr;
 }
 
-std::uint32_t GoodsInArea(std::uint8_t goods, const std::uint16_t* area) {
-    return AI_AreaGoodsAmount(&goods, area);
-}
+std::uint32_t GoodsInArea(std::uint8_t goods, const std::uint16_t* area) { return AI_AreaGoodsAmount(&goods, area); }
 
 bool HasToolsmith(std::uint8_t player, std::uint16_t area) {
     return static_cast<std::uint16_t>(AI_CountBuildings(player, Value(B::Toolsmith), area)) != 0;
@@ -162,9 +161,7 @@ void RaiseGoodsPriority(const std::uint8_t* goods, const std::uint8_t* player, c
     AI_SendRaiseGoodsPriority(goods, player, area);
 }
 
-bool IsForceProduction(std::uint16_t player, std::uint16_t area) {
-    return AI_IsForceProduction(player, area) != 0;
-}
+bool IsForceProduction(std::uint16_t player, std::uint16_t area) { return AI_IsForceProduction(player, area) != 0; }
 
 void ForceProduction(const std::uint16_t* player, const std::uint16_t* area, bool on) {
     const std::uint8_t flag = on ? 1 : 0;
@@ -182,12 +179,9 @@ struct AreaCondition {
 }  // namespace
 
 void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
-                                 const std::uint8_t* on);
-void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
-                                  const std::uint8_t* on);
-std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player,
-                                   const std::uint16_t* area);
+void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
+void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
+std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);
 void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, RequestNote* note);
 
@@ -239,12 +233,10 @@ void ForceOn(const std::uint16_t* player, const std::uint16_t* area) {
 
 // 0x57330b..0x573530: the commands when it is switched off.
 void ForceOff(std::uint8_t player, const std::uint16_t* area, std::uint16_t race) {
-    const auto set = [&](AreaCondition condition) {
-        SetAreaCondition(player, area, condition.kind, condition.value);
-    };
-    for (AreaCondition condition : {AreaCondition{4, 16}, AreaCondition{8, 16}, AreaCondition{1, 16},
-                                    AreaCondition{2, 12}, AreaCondition{3, 4}, AreaCondition{7, 4},
-                                    AreaCondition{9, 4}}) {
+    const auto set = [&](AreaCondition condition) { SetAreaCondition(player, area, condition.kind, condition.value); };
+    for (AreaCondition condition :
+         {AreaCondition{4, 16}, AreaCondition{8, 16}, AreaCondition{1, 16}, AreaCondition{2, 12}, AreaCondition{3, 4},
+          AreaCondition{7, 4}, AreaCondition{9, 4}}) {
         set(condition);
     }
     switch (race) {  // jump table 0x573544
@@ -266,13 +258,11 @@ void ForceOff(std::uint8_t player, const std::uint16_t* area, std::uint16_t race
 // on or off: records it in the area's node and sets the area's production
 // conditions (which ones depend on the coal and iron in stock and on the
 // race).
-void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area,
-                          const std::uint8_t* on) {
+void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
     char text[kTextBytes];
     // (the original logs "AUS" (off) when switching on and "AN" when off)
     const GameText& format = *on != 0 ? texts::kForceProductionOff : texts::kForceProductionOn;
-    msvc6::Sprintf(text, format.c_str(), static_cast<std::uint32_t>(*player),
-                                            static_cast<std::uint32_t>(*area));
+    msvc6::Sprintf(text, format.c_str(), static_cast<std::uint32_t>(*player), static_cast<std::uint32_t>(*area));
     LogDebugString(text);
     AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
@@ -294,8 +284,8 @@ namespace {
 // The sites that keep their boards in a wood emergency: the wood industry
 // itself and the small tower.
 bool KeepsWorking(BuildingType art) {
-    return art == B::Stonecutter || art == B::Woodcutter || art == B::Sawmill ||
-           art == B::Forester || art == B::SmallTower;
+    return art == B::Stonecutter || art == B::Woodcutter || art == B::Sawmill || art == B::Forester ||
+           art == B::SmallTower;
 }
 
 }  // namespace
@@ -303,8 +293,7 @@ bool KeepsWorking(BuildingType art) {
 // Purpose: In a wood emergency of a computer player's economy area, stops
 // (or, when it is over, restarts) the construction sites still waiting for
 // boards, except those of the wood industry and small towers.
-void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
-                                 const std::uint8_t* on) {
+void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
     AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kEmergencyWoodNotOwner.c_str());
@@ -338,8 +327,7 @@ namespace {
 // The sites the stone emergency leaves alone (besides the stonecutters,
 // which get priority): the wood industry and the small tower.
 bool KeepsStones(BuildingType art) {
-    return art == B::Woodcutter || art == B::Sawmill || art == B::Forester ||
-           art == B::SmallTower;
+    return art == B::Woodcutter || art == B::Sawmill || art == B::Forester || art == B::SmallTower;
 }
 
 }  // namespace
@@ -348,8 +336,7 @@ bool KeepsStones(BuildingType art) {
 // the stonecutter sites priority and stops (or, when it is over, restarts)
 // the other construction sites still waiting for stones, except those of the
 // wood industry and small towers.
-void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
-                                  const std::uint8_t* on) {
+void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
     AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kEmergencyStoneNotOwner.c_str());
@@ -385,8 +372,7 @@ void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16
 // Purpose: Makes sure an economy area of a computer player gets a goods
 // type (a tool): fine if it is in stock; impossible without a toolsmith;
 // otherwise forces production and raises the goods' priority.
-std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player,
-                                   const std::uint16_t* area) {
+std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area) {
     if (static_cast<std::uint16_t>(GoodsInArea(*goods, area)) != 0) {
         return 1;
     }
@@ -421,7 +407,8 @@ void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area
         if (*area != AreaAlongRow(building->x, building->y) || building->buildup != 0 || building->worker != 0) {
             continue;
         }
-        const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[Value(building->art)];  // (art up to 255: past the table)
+        // (art up to 255: past the table)
+        const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[Value(building->art)];
         const std::uint16_t tool = entry.tool;
         if (tool == 0 || IdleWorkersInArea(entry.worker, area) != 0 ||
             static_cast<std::uint16_t>(GoodsInArea(static_cast<std::uint8_t>(tool), area)) != 0 ||
@@ -446,8 +433,7 @@ void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area
 // Purpose: Checks whether the worker of a building a computer player wants
 // can start: no tool needed, a worker already waiting in the area, or the
 // tool can be had (EnsureGoodsSupply); logs "no suitable tool" otherwise.
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/,
-                                                                     RequestNote* note) {
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, RequestNote* note) {
     const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[note->building_type];  // (not range-checked)
     const std::uint16_t tool = entry.tool;
     if (tool == 0) {

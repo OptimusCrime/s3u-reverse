@@ -70,7 +70,8 @@
 namespace s3re::msvc6 {
 struct Msvc6Tm;
 s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
+// 0x62082c
+std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -84,9 +85,7 @@ std::uint32_t ChunkDescriptionBareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -118,7 +117,7 @@ struct Campaign {
     std::int32_t first;
 };
 constexpr Campaign kCampaigns[] = {
-    {8, 0x900d7, 0},  {16, 0x900d8, 8},  {24, 0x900d9, 16},  // I. Roman / Egyptian / Asian
+    {8, 0x900d7, 0},   {16, 0x900d8, 8},  {24, 0x900d9, 16},  // I. Roman / Egyptian / Asian
     {32, 0x9011f, 24}, {40, 0x90120, 32}, {48, 0x90121, 40},  // II.
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };
@@ -146,8 +145,7 @@ void WithInlineString(const char* text, Use use) {
 using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
-    const std::uint32_t index =
-        watcom::GameChunkVector_FixIndex(self->chunks.Plain(), i);
+    const std::uint32_t index = watcom::GameChunkVector_FixIndex(self->chunks.Plain(), i);
     return self->chunks[index];
 }
 
@@ -168,19 +166,15 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
     String path;
     msvc6::Join(&path, folder, fileName);
     mapFile->Open(&path, kOpenMode);
-    const auto* const chunk = static_cast<const SaveHeaderChunk*>(
-        mapFile->GetChunk(kHeaderChunk, 0u));
+    const auto* const chunk = static_cast<const SaveHeaderChunk*>(mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             auto* headers = self->chunks.Plain();
-            watcom::ChunkDescriptionInsertAt(
-                headers,
-                static_cast<std::int32_t>(headers->length), chunk);
+            watcom::ChunkDescriptionInsertAt(headers, static_cast<std::int32_t>(headers->length), chunk);
             auto* names = self->names.Plain();
             WithInlineString(fileName, [&](String* name) {
-                watcom::StringVector_InsertAt(names,
-                                              static_cast<std::int32_t>(names->length), name);
+                watcom::StringVector_InsertAt(names, static_cast<std::int32_t>(names->length), name);
             });
         }
     }
@@ -188,9 +182,7 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
 }
 
 void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
-    WithInlineString(text, [&](String* cell) {
-        self->list.SetCellText(row, column, cell);
-    });
+    WithInlineString(text, [&](String* cell) { self->list.SetCellText(row, column, cell); });
 }
 
 // Cell 1's mission label into `buffer` (unchanged from mission 72 on).
@@ -203,13 +195,15 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
             }
             const SaveHeaderChunk& header = HeaderInlined(self, row);
             const char* const name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
-            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1, name);
+            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1,
+                           name);
             return;
         }
         if (Header(self, row).mission_minus_one < campaign.end) {
             const SaveHeaderChunk& header = Header(self, row);
             const char* const name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
-            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1, name);
+            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1,
+                           name);
             return;
         }
     }
@@ -226,8 +220,7 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
         return;
     }
     if (Header(self, row).mission_minus_one == kMission98) {
-        const char* text =
-            self->graphics->TextAddress(kTextMission98, msg::kAnyRace);
+        const char* text = self->graphics->TextAddress(kTextMission98, msg::kAnyRace);
         SetCell(self, row, 1, text);
         return;
     }

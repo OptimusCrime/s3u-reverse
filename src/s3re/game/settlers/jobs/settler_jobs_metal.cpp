@@ -38,9 +38,9 @@ namespace {
 
 using G = Good;
 
-constexpr std::uint16_t kWaitTicks = 10;           // the shared "wait" 0x4f8b7c
-constexpr std::uint8_t kOutputPileFull = 7;        // more than 7 units: no room
-constexpr std::uint8_t kRequestWork = 0x01;        // Building::request_flags bit 0
+constexpr std::uint16_t kWaitTicks = 10;     // the shared "wait" 0x4f8b7c
+constexpr std::uint8_t kOutputPileFull = 7;  // more than 7 units: no room
+constexpr std::uint8_t kRequestWork = 0x01;  // Building::request_flags bit 0
 constexpr std::uint8_t kDeadOwner = 0xff;
 
 // ----------------------------------------------------------------- helpers
@@ -189,8 +189,8 @@ JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation
     const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
     const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
     const std::uint32_t tick = g_gameTick;
-    ctx.world->map_effects.Spawn_544630(tick, Value(BuildingAt(ctx.world, building).race), variant, building, screenX, screenY,
-                                        x, y);
+    ctx.world->map_effects.Spawn_544630(tick, Value(BuildingAt(ctx.world, building).race), variant, building, screenX,
+                                        screenY, x, y);
     return JobResult::Next;
 }
 
@@ -270,7 +270,8 @@ JobResult GarrisonSoldierDies(SettlerContext& ctx) {
     RemoveSettler(ctx);
     std::uint32_t best = 0;
     std::uint32_t bestRank = 0;
-    for (std::uint32_t s = BuildingAt(ctx.world, ctx.settler.building).worker; s != 0; s = SettlerAt(ctx.world, s).next) {
+    for (std::uint32_t s = BuildingAt(ctx.world, ctx.settler.building).worker; s != 0;
+         s = SettlerAt(ctx.world, s).next) {
         const std::uint32_t type = Value(SettlerAt(ctx.world, s).art);
         const std::int32_t typeClass = (&g_settlerTypeClass[0])[type];
         std::uint32_t rank = 0;
@@ -310,8 +311,8 @@ struct ToolSlot {
     std::int32_t dx;
     std::int32_t dy;
 };
-constexpr ToolSlot kTools[7] = {{G::Hammer, 0, 0},  {G::Shovel, -1, 0},     {G::Axe, 1, 0},     {G::Pickaxe, -1, -1},
-                                {G::Saw, 1, 1},     {G::FishingRod, 0, -1}, {G::Scythe, 0, 1}};
+constexpr ToolSlot kTools[7] = {{G::Hammer, 0, 0}, {G::Shovel, -1, 0},     {G::Axe, 1, 0},   {G::Pickaxe, -1, -1},
+                                {G::Saw, 1, 1},    {G::FishingRod, 0, -1}, {G::Scythe, 0, 1}};
 
 std::uint32_t DoorOffset(SettlerContext& ctx) {
     const Building& building = WorkBuilding(ctx);
@@ -383,8 +384,8 @@ JobResult ToolsmithTakeIron(SettlerContext& ctx) {
     const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
     const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
     const std::uint32_t tick = g_gameTick;
-    ctx.world->map_effects.Spawn_5449f0(tick, Value(BuildingAt(ctx.world, building).race), 0, building, screenX, screenY, x,
-                                        y);
+    ctx.world->map_effects.Spawn_5449f0(tick, Value(BuildingAt(ctx.world, building).race), 0, building, screenX,
+                                        screenY, x, y);
     return JobResult::Next;
 }
 
@@ -460,15 +461,15 @@ JobResult ToolsmithToolDone(SettlerContext& ctx) {
 // and the jobs.
 struct Workshop {
     Good third;
-    Job work;    // 0x129 / 0x12b / 0x12d: waits for inputs
-    Job check;   // 0x137 / 0x138 / 0x139: after putting a unit in
+    Job work;              // 0x129 / 0x12b / 0x12d: waits for inputs
+    Job check;             // 0x137 / 0x138 / 0x139: after putting a unit in
     std::uint32_t notify;  // NotifyLocalPlayer kind when a unit is done
 };
 constexpr Workshop kWorkshops[3] = {{G::Stone, Job::CatapultWorkshopPutInput, Job::CatapultProduction, 13},
                                     {G::Log, Job::BallistaWorkshopPutInput, Job::BallistaProduction, 14},
                                     {G::Gunpowder, Job::CannonWorkshopPutInput, Job::CannonProduction, 15}};
 constexpr std::uint8_t kUnitsLeftMax = 0xfa;
-constexpr std::uint8_t kStateUnitDone = 0x10;   // + k
+constexpr std::uint8_t kStateUnitDone = 0x10;    // + k
 constexpr std::uint8_t kStateAmmunition = 0x20;  // + k
 constexpr std::uint32_t kNotifyAmmunitionDone = 23;
 constexpr std::uint8_t kAmmunitionPerOrder = 6;  // shots
@@ -621,9 +622,7 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
     case Job::Job396:
     case Job::Job397:
     case Job::Job398:
-    case Job::Job399:
-        CGameData_EmptyJob(ctx.world, ctx.number);
-        return JobResult::Next;
+    case Job::Job399: CGameData_EmptyJob(ctx.world, ctx.number); return JobResult::Next;
     case Job::LeaveHouse: return LeaveHouse(ctx);
     case Job::SettlerDies: return SettlerDies(ctx);
     case Job::GarrisonSoldierDies: return GarrisonSoldierDies(ctx);

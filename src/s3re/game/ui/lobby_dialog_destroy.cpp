@@ -57,7 +57,6 @@
 #include <cstddef>
 #include <cstdint>
 
-
 namespace s3re::game {
 
 namespace {
@@ -92,8 +91,7 @@ BannerImage::~BannerImage() noexcept(false) { name.Destroy(); }
 
 CLobbyDialog::~CLobbyDialog() noexcept(false) {
     EmptyLists(this);
-    for (ui::CScreenGroup* const page :
-         {&status_page, &menu_page, &room_page, &chat_page, &game_page, &private_page}) {
+    for (ui::CScreenGroup* const page : {&status_page, &menu_page, &room_page, &chat_page, &game_page, &private_page}) {
         ShowChild(0, page->Element());
     }
     if (leaving != 0) {  // step 4
@@ -106,6 +104,5 @@ CLobbyDialog::~CLobbyDialog() noexcept(false) {
     }
     CloseTransfer(this);
 }
-
 
 }  // namespace s3re::game

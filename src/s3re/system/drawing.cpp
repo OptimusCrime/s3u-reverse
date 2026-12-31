@@ -24,9 +24,8 @@ void* NewFont(std::int32_t height, std::int32_t width, std::int32_t escapement, 
               std::int32_t weight, std::uint32_t italic, std::uint32_t underline, std::uint32_t strikeOut,
               std::uint32_t charSet, std::uint32_t outPrecision, std::uint32_t clipPrecision, std::uint32_t quality,
               std::uint32_t pitchAndFamily, const char* face) {
-    return game::g_importCreateFontA.get()(height, width, escapement, orientation, weight, italic, underline,
-                                           strikeOut, charSet, outPrecision, clipPrecision, quality, pitchAndFamily,
-        face);
+    return game::g_importCreateFontA.get()(height, width, escapement, orientation, weight, italic, underline, strikeOut,
+                                           charSet, outPrecision, clipPrecision, quality, pitchAndFamily, face);
 }
 void* NewFontLike(const void* logFont) { return game::g_importCreateFontIndirectA.get()(logFont); }
 int MeasureFont(void* dc, void* metrics) { return game::g_importGetTextMetricsA.get()(dc, metrics); }

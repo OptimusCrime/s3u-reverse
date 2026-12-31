@@ -56,8 +56,7 @@ Tile& TileRecord(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Whether a settler may step onto a tile: it must not be blocked or occupied, and ordinary
 // settlers must stay on their own player's land (soldiers and some others may leave it).
-std::uint32_t CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y,
-                                             std::uint32_t player,
+std::uint32_t CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player,
                                              std::uint32_t settlerType) {
     const Tile& tile = TileRecord(this, x, y);
     if ((tile.flags & layout::kTileBlocked) != 0 || tile.settler != 0) {

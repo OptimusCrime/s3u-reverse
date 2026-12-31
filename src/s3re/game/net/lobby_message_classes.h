@@ -80,8 +80,8 @@ struct CLMCheckFileVersion : framework::CLMGeneric {
 };
 // Lobby::CLMAddPlayerToGroup: adds a player to a group.
 struct CLMAddPlayerToGroup : framework::CLMGeneric {
-    CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b, const msvc6::String* text1,
-                        const SocketAddress* address, const msvc6::String* text2);  // 0x5e4e10
+    CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const SocketAddress* address,
+                        const msvc6::String* text2);  // 0x5e4e10
 };
 // Lobby::CLMUpdateGroup: updates a group.
 struct CLMUpdateGroup : framework::CLMGeneric {
@@ -124,13 +124,13 @@ struct CLMAddGroupToGroup2 : framework::CLMGeneric {
 // Menus::priv::CLMGameDescription: a game on offer (its name, three values).
 struct CLMGameDescription : framework::CLMGeneric {
     CLMGameDescription(const msvc6::String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
-    CLMGameDescription(const void* data, std::uint32_t size);  // 0x450560
+    CLMGameDescription(const void* data, std::uint32_t size);                                          // 0x450560
 };
 // Dirk::priv::CLMPlayerdata: a player's data (seven values and a text).
 struct CLMPlayerdata : framework::CLMGeneric {
     CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                   std::uint32_t v5, std::uint32_t clanPack, const msvc6::String* text);  // 0x49ca80
-    CLMPlayerdata(const void* data, std::uint32_t size);  // 0x49cb70
+    CLMPlayerdata(const void* data, std::uint32_t size);                                 // 0x49cb70
 };
 
 static_assert(sizeof(CLMLogon) == sizeof(framework::CLMGeneric));

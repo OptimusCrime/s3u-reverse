@@ -41,15 +41,13 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using msvc6::String;
 
 using framework::CCDAudio;
 
-constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuation (EAX after the catch)
-
+constexpr std::uint32_t kAfterSecondCatch = 0x00615716;  // the continuation (EAX after the catch)
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
 void BuildMessage(framework::CException* caught, String* described, String* message) {

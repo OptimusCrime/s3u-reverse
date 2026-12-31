@@ -47,24 +47,21 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNetThreadPriority = 2;            // THREAD_PRIORITY_HIGHEST
-constexpr std::uint32_t kMessageThreadStarted = 0x800;     // to the application's message thread
+constexpr std::uint32_t kNetThreadPriority = 2;         // THREAD_PRIORITY_HIGHEST
+constexpr std::uint32_t kMessageThreadStarted = 0x800;  // to the application's message thread
 
 using net::NetThreadBase;
 
 }  // namespace
 
-net::NetThreadBase::NetThreadBase() {
-}
+net::NetThreadBase::NetThreadBase() {}
 
-net::NetThreadBase::~NetThreadBase() noexcept(false) {
-}
+net::NetThreadBase::~NetThreadBase() noexcept(false) {}
 
 // Purpose: Hands a network thread the session and the message queues it
 // connects (set when a game starts).
-void CNetThreadBase_SetConnections(NetThreadBase* self, net::NetSession* session,
-                                   s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
-                                   std::uint32_t gameCounter) {
+void CNetThreadBase_SetConnections(NetThreadBase* self, net::NetSession* session, s3re::game::MessageQueue* toNetQueue,
+                                   s3re::game::MessageQueue* fromNetQueue, std::uint32_t gameCounter) {
     self->session = session;
     self->to_net_queue = toNetQueue;
     self->from_net_queue = fromNetQueue;
@@ -73,9 +70,7 @@ void CNetThreadBase_SetConnections(NetThreadBase* self, net::NetSession* session
 
 // Purpose: The network thread's start-up: raises its priority and tells the
 // application's message thread that it runs.
-void CNetThreadBase_OnStart(NetThreadBase* self) {
-    self->NetThreadBase::OnStart();
-}
+void CNetThreadBase_OnStart(NetThreadBase* self) { self->NetThreadBase::OnStart(); }
 
 void net::NetThreadBase::OnStart() {
     DirectX_CGameThread_OnStart(this);

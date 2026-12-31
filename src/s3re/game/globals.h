@@ -94,10 +94,10 @@ static_assert(sizeof(PlayerStatistics) == 11 * 4);
 // bytes. Savegames store it in chunk 1 (SavedPlayerInfo, the name as 0x100
 // characters).
 struct PlayerInfo {
-    std::int32_t unk00;          // +0x00
-    std::int32_t rank;           // +0x04 the final rank 1..20, 0 = not ranked yet (FinishGame)
-    msvc6::String name;          // +0x08 the player's name
-    PlayerStatistics stats;      // +0x18..+0x44
+    std::int32_t unk00;      // +0x00
+    std::int32_t rank;       // +0x04 the final rank 1..20, 0 = not ranked yet (FinishGame)
+    msvc6::String name;      // +0x08 the player's name
+    PlayerStatistics stats;  // +0x18..+0x44
 };
 static_assert(offsetof(PlayerInfo, name) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) == 0x18);
@@ -111,73 +111,75 @@ static_assert(sizeof(void*) != 4 || sizeof(PlayerInfo) == 0x44);
 struct GameConfig {
     GameConfig();  // 0x40d170 (the destructor: 0x40d470)
 
-    std::uint8_t serial_unencoded = 0;     // +0x00 the serial was read without its seed (GameConfig::ReadSerial
-                                       //       0x40fb40); GameConfig::WriteSerial 0x40ff70 then stores it
-                                       //       encoded under a new seed and clears this
-    msvc6::String serial;              // +0x04 the serial number (ReadSerial / WriteSerial; copied out by
-                                       //       GameConfig::SerialNumber 0x411a90)
-    msvc6::String player_name;         // +0x14 registry "Playername" (set by 0x412130, its address from 0x412120)
-    std::uint8_t clan_flag = 0;            // +0x24 registry "ClanFlag" (0x412270 / 0x412280)
-    std::uint32_t dword28 = 0;             // +0x28 (0x4120a0 / 0x4120b0; 14 readers)
-    std::uint32_t dword2c = 3;             // +0x2c (set by 0x4120c0)
-    std::uint8_t has_direct_draw = 0;      // +0x30 DirectDraw works (GameConfig::DetectDirectX; getter 0x4120d0, checked
-                                       //       by CConsoleThread::OnStart)
-    std::uint8_t has_direct_sound = 0;     // +0x31 DirectSound works (DetectDirectX)
-    std::uint32_t directplay = 0;          // +0x34 non-zero when DirectPlay 6 is installed (0x4120e0; DetectDirectX
-                                       //       stores the dword the DirectPlay object's +4 getter returns)
-    std::uint8_t has_direct_input = 0;     // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
-                                       //       by CConsoleThread::OnStart)
-    std::uint8_t winsock_works = 0;        // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
-    watcom::WCValOrderedVector<msvc6::String> index_servers;  // +0x3c a WCValOrderedVector<string>: registry "IndexServer0"..: the lobby's
-                                       //       index servers (ReadIndexServers; address from 0x412110; was object3c)
-    std::uint8_t bytes58[8] = {0, 1, 1, 1, 1, 1, 1, 0};           // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
-                                       //       +0x59 registry "GDIMouse", +0x5c "WaitVBlank"
+    std::uint8_t serial_unencoded = 0;  // +0x00 the serial was read without its seed (GameConfig::ReadSerial
+                                        //       0x40fb40); GameConfig::WriteSerial 0x40ff70 then stores it
+                                        //       encoded under a new seed and clears this
+    msvc6::String serial;               // +0x04 the serial number (ReadSerial / WriteSerial; copied out by
+                                        //       GameConfig::SerialNumber 0x411a90)
+    msvc6::String player_name;          // +0x14 registry "Playername" (set by 0x412130, its address from 0x412120)
+    std::uint8_t clan_flag = 0;         // +0x24 registry "ClanFlag" (0x412270 / 0x412280)
+    std::uint32_t dword28 = 0;          // +0x28 (0x4120a0 / 0x4120b0; 14 readers)
+    std::uint32_t dword2c = 3;          // +0x2c (set by 0x4120c0)
+    std::uint8_t has_direct_draw = 0;   // +0x30 DirectDraw works (GameConfig::DetectDirectX; getter 0x4120d0, checked
+                                        //       by CConsoleThread::OnStart)
+    std::uint8_t has_direct_sound = 0;  // +0x31 DirectSound works (DetectDirectX)
+    std::uint32_t directplay = 0;       // +0x34 non-zero when DirectPlay 6 is installed (0x4120e0; DetectDirectX
+                                        //       stores the dword the DirectPlay object's +4 getter returns)
+    std::uint8_t has_direct_input = 0;  // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
+                                        //       by CConsoleThread::OnStart)
+    std::uint8_t winsock_works = 0;     // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
+    watcom::WCValOrderedVector<msvc6::String>
+        index_servers;  // +0x3c a WCValOrderedVector<string>: registry "IndexServer0"..: the lobby's
+                        //       index servers (ReadIndexServers; address from 0x412110; was object3c)
+    std::uint8_t bytes58[8] = {0, 1, 1, 1,
+                               1, 1, 1, 0};  // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
+                                             //       +0x59 registry "GDIMouse", +0x5c "WaitVBlank"
     std::uint8_t unk060[4] = {1};            // +0x60 registry "Intro" (a byte)
-    std::uint32_t notification_level = 9;  // +0x64 notifications shown if their level >= 9 - this (GetMemberDword64)
-    std::uint32_t game_zone_selection = 0x1ff; // +0x68 registry "GameZoneSelection"; read and set by the lobby dialogs
-                                       //       (0x413b60 / 0x413b70)
-    std::uint8_t first_logon = 1;          // +0x6c registry "FirstLogon" (0x412800)
-    std::uint32_t screen_layout = 0;       // +0x70 0/1/2 = 640x480/800x600/1024x768 (CDrawer::ApplyScreenLayout 0x4c6d40)
+    std::uint32_t notification_level = 9;    // +0x64 notifications shown if their level >= 9 - this (GetMemberDword64)
+    std::uint32_t game_zone_selection = 0x1ff;  // +0x68 registry "GameZoneSelection"; read and set by the lobby dialogs
+                                                //       (0x413b60 / 0x413b70)
+    std::uint8_t first_logon = 1;               // +0x6c registry "FirstLogon" (0x412800)
+    std::uint32_t screen_layout = 0;  // +0x70 0/1/2 = 640x480/800x600/1024x768 (CDrawer::ApplyScreenLayout 0x4c6d40)
     // The player's settings (SETUPS3.EXE; values: docs/game_folder.md). Getters 0x412300 .. 0x412370, none for +0x88.
-    std::uint32_t fog_speed = 3;           // +0x74 mask: in which phases of a fading tile it is drawn again (1, 3, 7, 15)
-    std::uint32_t scroll_mode = 0;         // +0x78 0: with the right button, 1: at the screen's edges
-    std::uint32_t scroll_speed = 5;        // +0x7c 1 to 10
-    std::uint32_t build_help = 1;          // +0x80 1: the best building sites are marked, 0: dots only
-    std::uint32_t sound_format = 1;        // +0x84 1, 2 or 4
-    std::uint32_t video_format = 0;        // +0x88
-    std::uint32_t window_width = 800;        // +0x8c the menus' size
-    std::uint32_t window_height = 600;       // +0x90
-    std::uint32_t color_bits = 16;          // +0x94
-    std::uint8_t byte98 = 0;               // +0x98 set by 0x412380, returned by 0x4125c0
-    msvc6::String string9c;            // +0x9c set by 0x412380 / read by 0x4125c0
-    msvc6::String stringAC;            // +0xac the same
-    std::uint8_t byteBC = 0;               // +0xbc the same
-    msvc6::String paths[6];            // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
+    std::uint32_t fog_speed = 3;        // +0x74 mask: in which phases of a fading tile it is drawn again (1, 3, 7, 15)
+    std::uint32_t scroll_mode = 0;      // +0x78 0: with the right button, 1: at the screen's edges
+    std::uint32_t scroll_speed = 5;     // +0x7c 1 to 10
+    std::uint32_t build_help = 1;       // +0x80 1: the best building sites are marked, 0: dots only
+    std::uint32_t sound_format = 1;     // +0x84 1, 2 or 4
+    std::uint32_t video_format = 0;     // +0x88
+    std::uint32_t window_width = 800;   // +0x8c the menus' size
+    std::uint32_t window_height = 600;  // +0x90
+    std::uint32_t color_bits = 16;      // +0x94
+    std::uint8_t byte98 = 0;            // +0x98 set by 0x412380, returned by 0x4125c0
+    msvc6::String string9c;             // +0x9c set by 0x412380 / read by 0x4125c0
+    msvc6::String stringAC;             // +0xac the same
+    std::uint8_t byteBC = 0;            // +0xbc the same
+    msvc6::String paths[6];             // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
     // +0x120..+0x130: the CD found, five times. PromptForCD 0x497040 stores the same number in all five, the
     // menu thread sets all to -1 (0x493ae6: any CD), and every use combines two or three copies with & and |,
     // which gives that number back. The constructor's 0, 5, -2, 0x1c, 16 don't: probably so that a start that
     // skips PromptForCD never finds its CD. (Was cd_found, dwords120.)
     std::uint32_t cd_copies[5] = {0, 5, 0xfffffffeu, 0x1c, 16};
     msvc6::String font_name;           // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
-    std::uint32_t font_size = 15;           // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
+    std::uint32_t font_size = 15;      // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
                                        //       scales them by it; getter GameConfig::FontSize 0x4131a0)
-    std::uint32_t banner_ids[2] = {};       // +0x148 registry "BannerId" / "BannerSubId"; the lobby dialog reads and
+    std::uint32_t banner_ids[2] = {};  // +0x148 registry "BannerId" / "BannerSubId"; the lobby dialog reads and
                                        //       stores them (0x413b80 / 0x413ba0)
-    std::uint8_t has_mission_cd = 0;       // +0x150 registry "Mission": the mission CD is installed (getter
+    std::uint8_t has_mission_cd = 0;   // +0x150 registry "Mission": the mission CD is installed (getter
                                        //       GameConfig::HasMissionCD 0x413bc0; was byte150)
-    std::uint32_t dword154 = 0xffffffffu;            // +0x154 -1 from the constructor
+    std::uint32_t dword154 = 0xffffffffu;  // +0x154 -1 from the constructor
     std::uint8_t has_amazons = 0;          // +0x158 registry "Plus": the Amazons add-on is installed (getter
-                                       //       GameConfig::HasAmazons 0x413bd0; copied to GameSettings +0xcc
-                                       //       by 0x431ab0; was random_race_amazons)
-    std::uint8_t gfx_group61 = 0;          // +0x159 CGraphicsData::Open loads GFX group 61 only when set (getter 0x413be0)
-    std::uint8_t byte15a = 0;              // +0x15a (0x414020)
+                                           //       GameConfig::HasAmazons 0x413bd0; copied to GameSettings +0xcc
+                                           //       by 0x431ab0; was random_race_amazons)
+    std::uint8_t gfx_group61 = 0;  // +0x159 CGraphicsData::Open loads GFX group 61 only when set (getter 0x413be0)
+    std::uint8_t byte15a = 0;      // +0x15a (0x414020)
     std::uint8_t unk15b;
-    msvc6::String start_map;           // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
-    watcom::WCValSortedVector<int> campaign_ids;   // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
-                                       //       SetCampaignId 0x413f20; probably the campaign missions done)
-    std::uint8_t campaign_ids_changed = 0; // +0x188 set by SetCampaignId
-    std::uint8_t unk189 = 0;               // +0x189 registry "Newbie"; weakens computer players in campaigns
-                                       //       (GameConfig::GetByte189; set by 0x414040)
+    msvc6::String start_map;  // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
+    watcom::WCValSortedVector<int> campaign_ids;  // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
+                                                  //       SetCampaignId 0x413f20; probably the campaign missions done)
+    std::uint8_t campaign_ids_changed = 0;        // +0x188 set by SetCampaignId
+    std::uint8_t unk189 = 0;                      // +0x189 registry "Newbie"; weakens computer players in campaigns
+                                                  //       (GameConfig::GetByte189; set by 0x414040)
 
     std::uint32_t BuildHelp() const;
     std::uint32_t Byte15A() const;
@@ -283,9 +285,9 @@ static_assert(sizeof(PixelMasks) == 12);
 // colour channel. RGB565: 0x7bef, 0x39e7, 0x18e3, 0x861, 0x20; RGB555:
 // 0x3def, 0x1ce7, 0xc63, 0x421, 0.
 struct ShadeMasks {
-    std::uint32_t pixel[5];  // +0x00 one 16-bit pixel, for x >> 1 .. x >> 5
-    std::uint32_t pair[5];   // +0x14 the same for two pixels in a dword (0x7bef7bef, ...)
-    std::uint32_t shadow[2]; // +0x28 pair[0] again; CGraphicsData::SetShadowMethod passes them on
+    std::uint32_t pixel[5];   // +0x00 one 16-bit pixel, for x >> 1 .. x >> 5
+    std::uint32_t pair[5];    // +0x14 the same for two pixels in a dword (0x7bef7bef, ...)
+    std::uint32_t shadow[2];  // +0x28 pair[0] again; CGraphicsData::SetShadowMethod passes them on
 };
 static_assert(sizeof(ShadeMasks) == 0x30);
 
@@ -345,7 +347,8 @@ S3RE_GLOBAL(g_simulationPaused, 0x7ace62, std::uint16_t);
 // Lockstep checks (ExecuteCommands 0xf4): per player seven checksum words
 // (world, economy, trade, -, pile, settler, buildings) and, at [7], the
 // step stamp they belong to.
-S3RE_GLOBAL(g_syncChecksums, 0x7deb58, std::uint32_t[128][8]);  // 20 rows used; CGameData's constructor clears all 0x1000 bytes
+S3RE_GLOBAL(g_syncChecksums, 0x7deb58,
+            std::uint32_t[128][8]);  // 20 rows used; CGameData's constructor clears all 0x1000 bytes
 // RNG a-words of past ticks (CLogicThread::Step stores one every 256
 // ticks); ExecuteCommands 0xfb compares another player's word with it.
 S3RE_GLOBAL(g_syncRandomHistory, 0x7dfb58, std::uint16_t[32]);
@@ -383,10 +386,10 @@ struct RuleNumbers {
     std::uint32_t damage_divisor;     // +0x00 of soldier damage (256 in the image), UpdateSoldier
     std::uint32_t smelter_good;       // +0x04 the output good of building type 0xb (11)
     std::uint32_t mana_per_offering;  // +0x08 (1)
-    std::uint32_t field0c;            // +0x0c its low byte is added to a pile (UpdateSettlers, carrier job 0x4f); to be named
-    std::uint32_t object_age_start;   // +0x10 the first landscape object that ages (0xd8), UpdateEnvironment
-    std::uint32_t residence_unit;     // +0x14 the residence capacity unit (10)
-    std::uint32_t smith_input_full;   // +0x18 the smith's full input amount (8)
+    std::uint32_t field0c;  // +0x0c its low byte is added to a pile (UpdateSettlers, carrier job 0x4f); to be named
+    std::uint32_t object_age_start;  // +0x10 the first landscape object that ages (0xd8), UpdateEnvironment
+    std::uint32_t residence_unit;    // +0x14 the residence capacity unit (10)
+    std::uint32_t smith_input_full;  // +0x18 the smith's full input amount (8)
 };
 static_assert(sizeof(RuleNumbers) == 0x1c);
 S3RE_GLOBAL(g_ruleNumbers, 0x730eec, RuleNumbers);
@@ -423,9 +426,9 @@ S3RE_GLOBAL(g_currentSettlerGroup, 0x7dfd68, std::int32_t);
 // g_hitAreaReadHalf while the UI reads half g_hitAreaReadHalf (0x4b3f4b
 // swaps them after a frame).
 S3RE_GLOBAL(g_hitAreas, 0x7ade08, HitArea[20000]);
-S3RE_GLOBAL(g_hitAreaReadCount, 0x7dfd5c, std::int32_t);   // entries in the half the UI reads
-S3RE_GLOBAL(g_hitAreaDrawCount, 0x7dfd60, std::int32_t);   // entries drawn so far (at most 10000)
-S3RE_GLOBAL(g_hitAreaReadHalf, 0x7dfd64, std::int32_t);    // 0 or 1
+S3RE_GLOBAL(g_hitAreaReadCount, 0x7dfd5c, std::int32_t);  // entries in the half the UI reads
+S3RE_GLOBAL(g_hitAreaDrawCount, 0x7dfd60, std::int32_t);  // entries drawn so far (at most 10000)
+S3RE_GLOBAL(g_hitAreaReadHalf, 0x7dfd64, std::int32_t);   // 0 or 1
 // Cleared by CGameData::FinishInitialising (0x4fce90), meaning unknown
 // (0x7dfd34..0x7dfd3c are also set by 0x4b26c0 and ProcessEvents).
 S3RE_GLOBAL(g_dragSelecting, 0x7dfd34, std::int32_t);
@@ -516,17 +519,17 @@ S3RE_GLOBAL(g_minimapSliceDirty, 0x7ad4f8, std::int32_t[64]);
 // The screen layout of the display mode, set by Render::SetScreenLayout
 // (0x4c6d70) for mode 0/1/2 (640x480, 800x600, 1024x768); the values per
 // mode are in screen_layout.cpp. Names from that function and a few uses.
-S3RE_GLOBAL(g_displayMode, 0x730f08, std::int32_t);       // 1, 2, 3 (451 uses)
-S3RE_GLOBAL(g_displayWidth, 0x730f0c, std::int32_t);      // 640, 800, 1024
-S3RE_GLOBAL(g_displayHeight, 0x730f10, std::int32_t);     // 480, 600, 768
+S3RE_GLOBAL(g_displayMode, 0x730f08, std::int32_t);          // 1, 2, 3 (451 uses)
+S3RE_GLOBAL(g_displayWidth, 0x730f0c, std::int32_t);         // 640, 800, 1024
+S3RE_GLOBAL(g_displayHeight, 0x730f10, std::int32_t);        // 480, 600, 768
 S3RE_GLOBAL(g_displayBitsPerPixel, 0x730f14, std::int32_t);  // 16 (SetConfiguredDisplayMode)
-S3RE_GLOBAL(g_layout730f20, 0x730f20, std::int32_t);      // 437, 540, 697
-S3RE_GLOBAL(g_sidebarWidth, 0x730f24, std::int32_t);      // 136, 176, 216 (display - view width)
-S3RE_GLOBAL(g_minimapLeft, 0x730f2c, std::int32_t);       // 5, 8, 6: x of the minimap's origin
-S3RE_GLOBAL(g_minimapTop, 0x730f30, std::int32_t);        // 10, 5, 8: y of the minimap's origin
-S3RE_GLOBAL(g_minimapBottom, 0x730f34, std::int32_t);     // 142, 170, 224: the minimap's bottom edge
-S3RE_GLOBAL(g_uiCellSize, 0x730f38, std::int32_t);        // 3, 4, 5 (CDrawer::DrawStatisticsBar)
-S3RE_GLOBAL(g_layout7dfd58, 0x7dfd58, std::int32_t);      // 0 in every mode
+S3RE_GLOBAL(g_layout730f20, 0x730f20, std::int32_t);         // 437, 540, 697
+S3RE_GLOBAL(g_sidebarWidth, 0x730f24, std::int32_t);         // 136, 176, 216 (display - view width)
+S3RE_GLOBAL(g_minimapLeft, 0x730f2c, std::int32_t);          // 5, 8, 6: x of the minimap's origin
+S3RE_GLOBAL(g_minimapTop, 0x730f30, std::int32_t);           // 10, 5, 8: y of the minimap's origin
+S3RE_GLOBAL(g_minimapBottom, 0x730f34, std::int32_t);        // 142, 170, 224: the minimap's bottom edge
+S3RE_GLOBAL(g_uiCellSize, 0x730f38, std::int32_t);           // 3, 4, 5 (CDrawer::DrawStatisticsBar)
+S3RE_GLOBAL(g_layout7dfd58, 0x7dfd58, std::int32_t);         // 0 in every mode
 // Per player the index of its colour in g_playerColours (20 players; room
 // for 22 up to the next variable).
 S3RE_GLOBAL(g_playerColourIndex, 0x7ace64, std::uint16_t[22]);
@@ -537,12 +540,12 @@ S3RE_GLOBAL(g_playerColours, 0x7ace90, ColourChannels[20]);
 // The dialog system's drawing resources, filled by Dialog::Init (0x416190),
 // freed by Dialog::Shutdown (0x416760); read through the Dialog_* getters in
 // screen_element.cpp.
-S3RE_GLOBAL(g_dialogPixelFormat, 0x7a8020, std::uint32_t[8]);  // the GDI surface's DDPIXELFORMAT
-S3RE_GLOBAL(g_dialogColors, 0x7a8064, std::uint32_t[14]);      // colour table
-S3RE_GLOBAL(g_dialogFonts, 0x7a809c, void*[14]);                 // font table (HFONTs)
+S3RE_GLOBAL(g_dialogPixelFormat, 0x7a8020, std::uint32_t[8]);      // the GDI surface's DDPIXELFORMAT
+S3RE_GLOBAL(g_dialogColors, 0x7a8064, std::uint32_t[14]);          // colour table
+S3RE_GLOBAL(g_dialogFonts, 0x7a809c, void* [14]);                  // font table (HFONTs)
 S3RE_GLOBAL(g_dialogGraphicsData, 0x7a8238, gfx::CGraphicsData*);  // texts, GUI images
-S3RE_GLOBAL(g_dialogSurface, 0x7a823c, framework::CSurface*);         // the DirectDraw surface used for GDI
-S3RE_GLOBAL(g_dialogPen, 0x7a8240, void*);                     // HPEN (cursor and frames)
+S3RE_GLOBAL(g_dialogSurface, 0x7a823c, framework::CSurface*);      // the DirectDraw surface used for GDI
+S3RE_GLOBAL(g_dialogPen, 0x7a8240, void*);                         // HPEN (cursor and frames)
 // wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
 // pointer vector that Dialog::Shutdown deletes.
 S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, watcom::WCValOrderedVector<void*>);
@@ -696,10 +699,9 @@ S3RE_IMPORT(g_importCoCreateGuid, 0x655378, CoCreateGuidImport);  // ole32.dll
 // heap's threshold with it (tooling: --fault heap-alloc).
 using HeapAllocImport = void* (*)(void* heap, std::uint32_t flags, std::uintptr_t bytes);
 S3RE_IMPORT(g_importHeapAlloc, 0x655254, HeapAllocImport);  // KERNEL32.dll
-using MciSendCommandAImport = std::uint32_t (*)(std::uint32_t device, std::uint32_t message,
-                                                         std::uintptr_t flags, void* parameters);
-using PostMessageAImport = int (*)(void* window, std::uint32_t message, std::uintptr_t wParam,
-                                   std::uintptr_t lParam);
+using MciSendCommandAImport = std::uint32_t (*)(std::uint32_t device, std::uint32_t message, std::uintptr_t flags,
+                                                void* parameters);
+using PostMessageAImport = int (*)(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 S3RE_IMPORT(g_importMciSendCommandA, 0x65536c, MciSendCommandAImport);  // from _INMM.dll
 S3RE_IMPORT(g_importPostMessageA, 0x6552f0, PostMessageAImport);        // USER32.dll
 using InterlockedExchangeImport = std::int32_t (*)(volatile std::int32_t* target, std::int32_t value);
@@ -709,8 +711,8 @@ S3RE_IMPORT(g_importDeleteCriticalSection, 0x6550f8, DeleteCriticalSectionImport
 // session 58 (wip/framework-errors): the exception descriptions
 // (CHResult::Describe 0x6134d0, CMCIException::Describe 0x614250).
 using FormatMessageAImport = std::uint32_t (*)(std::uint32_t flags, const void* source, std::uint32_t id,
-                                                        std::uint32_t language, char* buffer, std::uint32_t size,
-                                                        void* arguments);
+                                               std::uint32_t language, char* buffer, std::uint32_t size,
+                                               void* arguments);
 using LocalFreeImport = void* (*)(void* memory);
 using MciGetErrorStringAImport = int (*)(std::uint32_t error, char* text, std::uint32_t size);
 S3RE_IMPORT(g_importFormatMessageA, 0x6551ec, FormatMessageAImport);
@@ -725,8 +727,7 @@ using HandleCallImport = int (*)(void* handle);  // SetEvent, ResetEvent, PulseE
 using ReleaseSemaphoreImport = int (*)(void* semaphore, std::int32_t count, std::int32_t* previous);
 using CreateEventAImport = void* (*)(void* security, std::uint32_t manualReset, std::uint32_t initialState,
                                      const char* name);
-using CreateSemaphoreAImport = void* (*)(void* security, std::int32_t initial, std::int32_t maximum,
-                                         const char* name);
+using CreateSemaphoreAImport = void* (*)(void* security, std::int32_t initial, std::int32_t maximum, const char* name);
 using CreateMutexAImport = void* (*)(void* security, std::uint32_t initialOwner, const char* name);
 using SetThreadPriorityImport = int (*)(void* thread, std::int32_t priority);
 using PostThreadMessageAImport = int (*)(std::uint32_t thread, std::uint32_t message, std::uintptr_t wParam,
@@ -750,8 +751,8 @@ using PeekMessageAImport = int (*)(void* msg, void* window, std::uint32_t first,
 using CoUninitializeImport = void (*)();
 using ResumeThreadImport = std::uint32_t (*)(void* thread);
 S3RE_IMPORT(g_importInitializeCriticalSection, 0x6551d0, InitializeCriticalSectionImport);
-S3RE_IMPORT(g_importShowWindow, 0x655344, ShowWindowImport);    // USER32.dll
-S3RE_IMPORT(g_importPeekMessageA, 0x655334, PeekMessageAImport);  // USER32.dll
+S3RE_IMPORT(g_importShowWindow, 0x655344, ShowWindowImport);          // USER32.dll
+S3RE_IMPORT(g_importPeekMessageA, 0x655334, PeekMessageAImport);      // USER32.dll
 S3RE_IMPORT(g_importCoUninitialize, 0x655380, CoUninitializeImport);  // ole32.dll
 S3RE_IMPORT(g_importResumeThread, 0x65512c, ResumeThreadImport);
 S3RE_IMPORT(g_importWaitForSingleObject, 0x6551c0, WaitForSingleObjectImport);
@@ -768,17 +769,16 @@ using RegCloseKeyImport = std::int32_t (*)(SystemRegistryKey* key);
 using RegDeleteKeyAImport = std::int32_t (*)(SystemRegistryKey* key, const char* subKey);
 using RegQueryInfoKeyAImport = std::int32_t (*)(SystemRegistryKey* key, char* keyClass, std::uint32_t* classLength,
                                                 std::uint32_t* reserved, std::uint32_t* subKeys,
-                                                std::uint32_t* maxSubKeyLength,
-                                                std::uint32_t* maxClassLength, std::uint32_t* values,
-                                                std::uint32_t* maxValueNameLength,
-                                                std::uint32_t* maxValueLength,
-                                                std::uint32_t* securityDescriptorSize, void* lastWrite);
+                                                std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength,
+                                                std::uint32_t* values, std::uint32_t* maxValueNameLength,
+                                                std::uint32_t* maxValueLength, std::uint32_t* securityDescriptorSize,
+                                                void* lastWrite);
 using RegEnumKeyExAImport = std::int32_t (*)(SystemRegistryKey* key, std::uint32_t index, char* name,
-                                             std::uint32_t* nameLength, std::uint32_t* reserved,
-                                             char* keyClass, std::uint32_t* classLength, void* lastWrite);
+                                             std::uint32_t* nameLength, std::uint32_t* reserved, char* keyClass,
+                                             std::uint32_t* classLength, void* lastWrite);
 using RegEnumValueAImport = std::int32_t (*)(SystemRegistryKey* key, std::uint32_t index, char* name,
-                                             std::uint32_t* nameLength, std::uint32_t* reserved,
-                                             std::uint32_t* type, void* data, std::uint32_t* dataSize);
+                                             std::uint32_t* nameLength, std::uint32_t* reserved, std::uint32_t* type,
+                                             void* data, std::uint32_t* dataSize);
 using RegQueryValueExAImport = std::int32_t (*)(SystemRegistryKey* key, const char* name, std::uint32_t* reserved,
                                                 std::uint32_t* type, void* data, std::uint32_t* dataSize);
 using RegSetValueExAImport = std::int32_t (*)(SystemRegistryKey* key, const char* name, std::uint32_t reserved,
@@ -794,26 +794,22 @@ S3RE_IMPORT(g_importRegEnumValueA, 0x655020, RegEnumValueAImport);
 S3RE_IMPORT(g_importRegQueryValueExA, 0x655024, RegQueryValueExAImport);
 
 // Win32\Mapping.cpp, Win32\Detach.cpp and the graphics loader.
-using CreateFileAImport = void* (*)(const char* name, std::uint32_t access, std::uint32_t share,
-                                    void* security, std::uint32_t disposition, std::uint32_t flags,
-                                    void* templateFile);
-using ReadFileImport = int (*)(void* file, void* buffer, std::uint32_t size, std::uint32_t* done,
-                               void* overlapped);
+using CreateFileAImport = void* (*)(const char* name, std::uint32_t access, std::uint32_t share, void* security,
+                                    std::uint32_t disposition, std::uint32_t flags, void* templateFile);
+using ReadFileImport = int (*)(void* file, void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
 using WriteFileImport = int (*)(void* file, const void* buffer, std::uint32_t size, std::uint32_t* done,
                                 void* overlapped);
-using SetFilePointerImport = std::uint32_t (*)(void* file, std::int32_t low, std::int32_t* high,
-                                               std::uint32_t method);
+using SetFilePointerImport = std::uint32_t (*)(void* file, std::int32_t low, std::int32_t* high, std::uint32_t method);
 using GetFileSizeImport = std::uint32_t (*)(void* file, std::uint32_t* high);
-using CreateFileMappingAImport = void* (*)(void* file, void* security, std::uint32_t protect,
-                                           std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
+using CreateFileMappingAImport = void* (*)(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
+                                           std::uint32_t sizeLow, const char* name);
 using MapViewOfFileImport = void* (*)(void* mapping, std::uint32_t access, std::uint32_t offsetHigh,
                                       std::uint32_t offsetLow, std::uintptr_t size);
 using UnmapViewOfFileImport = int (*)(const void* view);
 using GetLastErrorImport = std::uint32_t (*)();
 using GetSystemInfoImport = void (*)(void* info);
 using VirtualQueryImport = std::uint32_t (*)(const void* address, void* info, std::uintptr_t size);
-using VirtualProtectImport = int (*)(void* address, std::uintptr_t size, std::uint32_t protect,
-                                     std::uint32_t* old);
+using VirtualProtectImport = int (*)(void* address, std::uintptr_t size, std::uint32_t protect, std::uint32_t* old);
 using GetCurrentDirectoryAImport = std::uint32_t (*)(std::uint32_t size, char* buffer);
 using SetCurrentDirectoryAImport = int (*)(const char* path);
 using FindFirstFileAImport = void* (*)(const char* name, void* data);
@@ -871,7 +867,7 @@ S3RE_IMPORT(g_importSetLastError, 0x6551f0, SetLastErrorImport);
 // shutdown, sendto, recvfrom, select), that the lobby's wrappers call.
 S3RE_GLOBAL(g_winsockLoadTried, 0x7e8c28, std::uint8_t);
 S3RE_GLOBAL(g_winsockLoadFailed, 0x7e8c29, std::uint8_t);
-S3RE_GLOBAL(g_winsockEntryPoints, 0x7e8c2c, void*[17]);
+S3RE_GLOBAL(g_winsockEntryPoints, 0x7e8c2c, void* [17]);
 // DirectX::CSoundEffect::Play (0x5c2fc0): the next key of a duplicate buffer.
 S3RE_GLOBAL(g_soundDuplicateCounter, 0x7a0c00, std::uint32_t);
 
@@ -880,12 +876,11 @@ S3RE_GLOBAL(g_soundDuplicateCounter, 0x7a0c00, std::uint32_t);
 S3RE_GLOBAL(g_detachPageSize, 0x7e9220, std::uint32_t);
 
 // ---- wip/ddraw-render: the DirectDraw wrappers (game/framework/directx_draw*.cpp)
-using SetRectImport = int (*)(void* rect, std::int32_t left, std::int32_t top, std::int32_t right,
-                              std::int32_t bottom);
+using SetRectImport = int (*)(void* rect, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
 using SendMessageAImport = std::int32_t (*)(void* window, std::uint32_t message, std::uintptr_t wParam,
                                             std::uintptr_t lParam);
-using CoCreateInstanceImport = std::int32_t (*)(const void* clsid, void* outer, std::uint32_t context,
-                                                const void* iid, void** out);
+using CoCreateInstanceImport = std::int32_t (*)(const void* clsid, void* outer, std::uint32_t context, const void* iid,
+                                                void** out);
 S3RE_IMPORT(g_importSetRect, 0x655330, SetRectImport);                    // USER32.dll
 S3RE_IMPORT(g_importSendMessageA, 0x6552f4, SendMessageAImport);          // USER32.dll
 S3RE_IMPORT(g_importCoCreateInstance, 0x655384, CoCreateInstanceImport);  // ole32.dll
@@ -928,8 +923,8 @@ S3RE_IMPORT(g_importGetStockObject, 0x65503c, GetStockObjectImport);
 S3RE_IMPORT(g_importCreateFontIndirectA, 0x655040, CreateFontIndirectAImport);
 using GetDCImport = void* (*)(void* window);
 using ReleaseDCImport = int (*)(void* window, void* dc);
-using CreateDIBSectionImport = void* (*)(void* dc, const void* info, std::uint32_t usage, void** bits,
-                                         void* section, std::uint32_t offset);
+using CreateDIBSectionImport = void* (*)(void* dc, const void* info, std::uint32_t usage, void** bits, void* section,
+                                         std::uint32_t offset);
 S3RE_IMPORT(g_importGetDC, 0x6552b4, GetDCImport);          // USER32.dll
 S3RE_IMPORT(g_importReleaseDC, 0x6552d8, ReleaseDCImport);  // USER32.dll
 S3RE_IMPORT(g_importCreateDIBSection, 0x655060, CreateDIBSectionImport);
@@ -944,13 +939,11 @@ S3RE_IMPORT(g_importPtInRect, 0x655304, PtInRectImport);        // USER32.dll
 // (DeleteObject: g_importDeleteObject above.)
 // wip/dialog-r10: the GDI text code of Dirk\dialog.cpp (ui_text_draws.cpp,
 // ui_dialog_fonts.cpp, ui_edit_text.cpp; test/fake_gdi.h fakes them).
-using CreateRectRgnImport = void* (*)(std::int32_t left, std::int32_t top, std::int32_t right,
-                                      std::int32_t bottom);
+using CreateRectRgnImport = void* (*)(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
 using SelectClipRgnImport = std::int32_t (*)(void* dc, void* region);
 using GetTextMetricsAImport = int (*)(void* dc, void* metrics);
-using GetTextExtentExPointAImport = int (*)(void* dc, const char* text, std::int32_t length,
-                                            std::int32_t maxExtent, std::int32_t* fit, std::int32_t* dx,
-                                            void* size);
+using GetTextExtentExPointAImport = int (*)(void* dc, const char* text, std::int32_t length, std::int32_t maxExtent,
+                                            std::int32_t* fit, std::int32_t* dx, void* size);
 using MoveToExImport = int (*)(void* dc, std::int32_t x, std::int32_t y, void* point);
 using LineToImport = int (*)(void* dc, std::int32_t x, std::int32_t y);
 using CreatePenImport = void* (*)(std::int32_t style, std::int32_t width, std::uint32_t colour);
@@ -963,8 +956,8 @@ using GetCurrentObjectImport = void* (*)(void* dc, std::uint32_t type);
 using CreateFontAImport = void* (*)(std::int32_t height, std::int32_t width, std::int32_t escapement,
                                     std::int32_t orientation, std::int32_t weight, std::uint32_t italic,
                                     std::uint32_t underline, std::uint32_t strikeOut, std::uint32_t charSet,
-                                    std::uint32_t outPrecision, std::uint32_t clipPrecision,
-                                    std::uint32_t quality, std::uint32_t pitchAndFamily, const char* face);
+                                    std::uint32_t outPrecision, std::uint32_t clipPrecision, std::uint32_t quality,
+                                    std::uint32_t pitchAndFamily, const char* face);
 S3RE_IMPORT(g_importGetCurrentObject, 0x655084, GetCurrentObjectImport);
 S3RE_IMPORT(g_importCreateFontA, 0x65507c, CreateFontAImport);
 S3RE_IMPORT(g_importGetTextExtentExPointA, 0x655074, GetTextExtentExPointAImport);
@@ -974,7 +967,7 @@ S3RE_IMPORT(g_importCreatePen, 0x655050, CreatePenImport);
 S3RE_IMPORT(g_importGetDeviceCaps, 0x655044, GetDeviceCapsImport);
 // DirectX::CGameMainWindow's handlers (Gamebase.cpp 0x5b5dc0..0x5b5e50; USER32).
 using DefWindowProcAImport = std::uintptr_t (*)(void* window, std::uint32_t message, std::uintptr_t wParam,
-                                                       std::uintptr_t lParam);
+                                                std::uintptr_t lParam);
 using BeginPaintImport = void* (*)(void* window, void* paint);
 using PaintImport = std::uint32_t (*)(void* window, void* paint);
 S3RE_IMPORT(g_importDefWindowProcA, 0x655324, DefWindowProcAImport);  // USER32.dll
@@ -1061,14 +1054,19 @@ using MoveFileAImport = int (*)(const char* existing, const char* target);
 S3RE_IMPORT(g_importDeleteFileA, 0x6550a0, DeleteFileAImport);  // KERNEL32.dll
 S3RE_IMPORT(g_importMoveFileA, 0x6550c0, MoveFileAImport);      // KERNEL32.dll
 // CLogicThread::OnStart (0x53c9e0).
-S3RE_GLOBAL(g_buildHelp, 0x7acf80, std::int32_t);  // GameConfig::BuildHelp at game start (read by PrepareDrawData 0x52233d)
-S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);     // 1 at game start (no other use found)
-S3RE_GLOBAL(g_soundData, 0x7a8014, sound::CSoundData*);             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
+S3RE_GLOBAL(g_buildHelp, 0x7acf80,
+            std::int32_t);  // GameConfig::BuildHelp at game start (read by PrepareDrawData 0x52233d)
+S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);       // 1 at game start (no other use found)
+S3RE_GLOBAL(g_soundData, 0x7a8014, sound::CSoundData*);  // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
 // CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
-S3RE_GLOBAL_MEMBER(g_installedCdCopy0, 0x7a7c10, g_config, offsetof(GameConfig, cd_copies[0]), std::int32_t);  // OnStart waits up to 5 s for this CD
-S3RE_GLOBAL_MEMBER(g_installedCdCopy1, 0x7a7c14, g_config, offsetof(GameConfig, cd_copies[1]), std::int32_t);  // a loaded game: (copy 1 & copy 3) | copy 4
-S3RE_GLOBAL_MEMBER(g_installedCdCopy3, 0x7a7c1c, g_config, offsetof(GameConfig, cd_copies[3]), std::int32_t);  // copy 3 | copy 0: 1 "insert CD 2", 2 "the Mission CD"
-S3RE_GLOBAL_MEMBER(g_installedCdCopy4, 0x7a7c20, g_config, offsetof(GameConfig, cd_copies[4]), std::int32_t);  // copy 4 & g_installedCd (copy 2): 0 "insert CD 1"
+S3RE_GLOBAL_MEMBER(g_installedCdCopy0, 0x7a7c10, g_config, offsetof(GameConfig, cd_copies[0]),
+                   std::int32_t);  // OnStart waits up to 5 s for this CD
+S3RE_GLOBAL_MEMBER(g_installedCdCopy1, 0x7a7c14, g_config, offsetof(GameConfig, cd_copies[1]),
+                   std::int32_t);  // a loaded game: (copy 1 & copy 3) | copy 4
+S3RE_GLOBAL_MEMBER(g_installedCdCopy3, 0x7a7c1c, g_config, offsetof(GameConfig, cd_copies[3]),
+                   std::int32_t);  // copy 3 | copy 0: 1 "insert CD 2", 2 "the Mission CD"
+S3RE_GLOBAL_MEMBER(g_installedCdCopy4, 0x7a7c20, g_config, offsetof(GameConfig, cd_copies[4]),
+                   std::int32_t);  // copy 4 & g_installedCd (copy 2): 0 "insert CD 1"
 // (end of logic-r9)
 
 // --- libs-r10 ---
@@ -1085,17 +1083,17 @@ using FileTimeToDosDateTimeImport = int (*)(const void* time, std::uint16_t* dat
 using GetSystemTimeAsFileTimeImport = void (*)(void* time);
 using GetUserNameAImport = int (*)(char* buffer, std::uint32_t* size);
 using GlobalMemoryStatusImport = void (*)(void* status);
-S3RE_IMPORT(g_importGetModuleFileNameA, 0x6550ac, GetModuleFileNameAImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importWvsprintfA, 0x655310, WvsprintfAImport);  // USER32.dll
-S3RE_IMPORT(g_importWsprintfA, 0x6552d0, WsprintfAImport);  // USER32.dll
-S3RE_IMPORT(g_importLstrlenA, 0x655208, LstrlenAImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importLstrcpyA, 0x655204, LstrcpyAImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importGetFileTime, 0x65520c, GetFileTimeImport);  // KERNEL32.dll
+S3RE_IMPORT(g_importGetModuleFileNameA, 0x6550ac, GetModuleFileNameAImport);            // KERNEL32.dll
+S3RE_IMPORT(g_importWvsprintfA, 0x655310, WvsprintfAImport);                            // USER32.dll
+S3RE_IMPORT(g_importWsprintfA, 0x6552d0, WsprintfAImport);                              // USER32.dll
+S3RE_IMPORT(g_importLstrlenA, 0x655208, LstrlenAImport);                                // KERNEL32.dll
+S3RE_IMPORT(g_importLstrcpyA, 0x655204, LstrcpyAImport);                                // KERNEL32.dll
+S3RE_IMPORT(g_importGetFileTime, 0x65520c, GetFileTimeImport);                          // KERNEL32.dll
 S3RE_IMPORT(g_importFileTimeToLocalFileTime, 0x655214, FileTimeToLocalFileTimeImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importFileTimeToDosDateTime, 0x655210, FileTimeToDosDateTimeImport);  // KERNEL32.dll
+S3RE_IMPORT(g_importFileTimeToDosDateTime, 0x655210, FileTimeToDosDateTimeImport);      // KERNEL32.dll
 S3RE_IMPORT(g_importGetSystemTimeAsFileTime, 0x65521c, GetSystemTimeAsFileTimeImport);  // KERNEL32.dll
-S3RE_IMPORT(g_importGetUserNameA, 0x65500c, GetUserNameAImport);  // ADVAPI32.dll
-S3RE_IMPORT(g_importGlobalMemoryStatus, 0x655218, GlobalMemoryStatusImport);  // KERNEL32.dll
+S3RE_IMPORT(g_importGetUserNameA, 0x65500c, GetUserNameAImport);                        // ADVAPI32.dll
+S3RE_IMPORT(g_importGlobalMemoryStatus, 0x655218, GlobalMemoryStatusImport);            // KERNEL32.dll
 // Set by RecordExceptionInfo 0x61b990: the report is written only once.
 S3RE_GLOBAL(g_crashReportWritten, 0x7e9224, std::uint32_t);
 // (end of libs-r10)
@@ -1117,17 +1115,18 @@ using GetCurrentThreadIdImport = std::uint32_t (*)();
 S3RE_IMPORT(g_importGetCurrentThreadId, 0x65526c, GetCurrentThreadIdImport);  // KERNEL32.dll
 // Cpu_Detect / Cpu_HasMmx (0x5c3810 / 0x5c3970): what was found about the
 // CPU (written only; SurfaceCopy_SelectFastest reads g_cpuHasMmx).
-S3RE_GLOBAL(g_cpuSignature, 0x7e8c10, std::uint32_t);    // cpuid(1) EAX & 0x3fff, 0 without cpuid
-S3RE_GLOBAL(g_cpuIsPentium, 0x7e8c14, std::uint32_t);    // 1: family 5
-S3RE_GLOBAL(g_cpuIsPentiumPro, 0x7e8c18, std::uint32_t); // 1: family 6 model 1
-S3RE_GLOBAL(g_cpuIsPentiumII, 0x7e8c1c, std::uint32_t);  // 1: family 6 model 3
-S3RE_GLOBAL(g_cpuHasMmx, 0x7e8c20, std::uint32_t);       // Cpu_HasMmx's result
-S3RE_GLOBAL(g_cpuidUsable, 0x7a12ac, std::uint32_t);     // 1 at start; 0 when cpuid faulted (see Cpu_HasMmx)
-S3RE_GLOBAL(g_cpuName, 0x7a12b0, const char*);           // "Unknown CPU" (0x7a12b4) or a name Cpu_Detect set
+S3RE_GLOBAL(g_cpuSignature, 0x7e8c10, std::uint32_t);     // cpuid(1) EAX & 0x3fff, 0 without cpuid
+S3RE_GLOBAL(g_cpuIsPentium, 0x7e8c14, std::uint32_t);     // 1: family 5
+S3RE_GLOBAL(g_cpuIsPentiumPro, 0x7e8c18, std::uint32_t);  // 1: family 6 model 1
+S3RE_GLOBAL(g_cpuIsPentiumII, 0x7e8c1c, std::uint32_t);   // 1: family 6 model 3
+S3RE_GLOBAL(g_cpuHasMmx, 0x7e8c20, std::uint32_t);        // Cpu_HasMmx's result
+S3RE_GLOBAL(g_cpuidUsable, 0x7a12ac, std::uint32_t);      // 1 at start; 0 when cpuid faulted (see Cpu_HasMmx)
+S3RE_GLOBAL(g_cpuName, 0x7a12b0, const char*);            // "Unknown CPU" (0x7a12b4) or a name Cpu_Detect set
 // CDrawer::InitSurfaces (0x42e430).
-S3RE_GLOBAL(g_landscapeExtraWidth, 0x730f44, std::int32_t);   // 32: the landscape surface is this much wider than the view
+S3RE_GLOBAL(g_landscapeExtraWidth, 0x730f44,
+            std::int32_t);  // 32: the landscape surface is this much wider than the view
 S3RE_GLOBAL(g_landscapeExtraHeight, 0x730f48, std::int32_t);  // 102: and this much higher
-S3RE_GLOBAL(g_gfxGroupSet, 0x7a7ff8, std::uint32_t);          // CGraphicsData::Open's groupSet (set by 0x40ee3b / 0x40ef2e)
+S3RE_GLOBAL(g_gfxGroupSet, 0x7a7ff8, std::uint32_t);  // CGraphicsData::Open's groupSet (set by 0x40ee3b / 0x40ef2e)
 // (end of drawer-r10)
 // --- console-r10 ---
 // Win32::CTimer (win32_timer.cpp), CMessageQueue::ProcessMessage, CCDAudio::
@@ -1143,43 +1142,42 @@ using GetMessageAImport = int (*)(void* message, void* window, std::uint32_t fir
 using MessageCallImport = std::int32_t (*)(const void* message);  // TranslateMessage / DispatchMessageA (MSG*)
 using RegisterClassExAImport = std::uint16_t (*)(const void* windowClass);  // WNDCLASSEXA*
 using CreateWindowExAImport = void* (*)(std::uint32_t exStyle, const char* className, const char* title,
-                                        std::uint32_t style, std::int32_t x, std::int32_t y,
-                                        std::int32_t width, std::int32_t height, void* parent, void* menu,
-                                        void* instance, void* param);
-S3RE_IMPORT(g_importTimeBeginPeriod, 0x65535c, TimePeriodImport);            // _INMM.dll
-S3RE_IMPORT(g_importTimeEndPeriod, 0x655360, TimePeriodImport);              // _INMM.dll
-S3RE_IMPORT(g_importTimeSetEvent, 0x655364, TimeSetEventImport);             // _INMM.dll
-S3RE_IMPORT(g_importTimeKillEvent, 0x655368, TimeKillEventImport);           // _INMM.dll
-S3RE_IMPORT(g_importGetMessageA, 0x65533c, GetMessageAImport);               // USER32.dll
-S3RE_IMPORT(g_importTranslateMessage, 0x6552e8, MessageCallImport);          // USER32.dll
-S3RE_IMPORT(g_importDispatchMessageA, 0x6552e4, MessageCallImport);          // USER32.dll
-S3RE_IMPORT(g_importRegisterClassExA, 0x655314, RegisterClassExAImport);     // USER32.dll
-S3RE_IMPORT(g_importCreateWindowExA, 0x655340, CreateWindowExAImport);       // USER32.dll
+                                        std::uint32_t style, std::int32_t x, std::int32_t y, std::int32_t width,
+                                        std::int32_t height, void* parent, void* menu, void* instance, void* param);
+S3RE_IMPORT(g_importTimeBeginPeriod, 0x65535c, TimePeriodImport);         // _INMM.dll
+S3RE_IMPORT(g_importTimeEndPeriod, 0x655360, TimePeriodImport);           // _INMM.dll
+S3RE_IMPORT(g_importTimeSetEvent, 0x655364, TimeSetEventImport);          // _INMM.dll
+S3RE_IMPORT(g_importTimeKillEvent, 0x655368, TimeKillEventImport);        // _INMM.dll
+S3RE_IMPORT(g_importGetMessageA, 0x65533c, GetMessageAImport);            // USER32.dll
+S3RE_IMPORT(g_importTranslateMessage, 0x6552e8, MessageCallImport);       // USER32.dll
+S3RE_IMPORT(g_importDispatchMessageA, 0x6552e4, MessageCallImport);       // USER32.dll
+S3RE_IMPORT(g_importRegisterClassExA, 0x655314, RegisterClassExAImport);  // USER32.dll
+S3RE_IMPORT(g_importCreateWindowExA, 0x655340, CreateWindowExAImport);    // USER32.dll
 // CSiedlerMainWindow's input members (main_window_input.cpp).
 using GetMessagePosImport = std::uint32_t (*)();
 using ShowCursorImport = std::int32_t (*)(std::int32_t show);
 using SetCursorImport = void* (*)(void* cursor);
 using ClientToScreenImport = std::int32_t (*)(void* window, void* point);  // POINT*
-S3RE_IMPORT(g_importGetMessagePos, 0x6552b0, GetMessagePosImport);    // USER32.dll
-S3RE_IMPORT(g_importShowCursor, 0x6552f8, ShowCursorImport);          // USER32.dll
-S3RE_IMPORT(g_importSetCursor, 0x6552ac, SetCursorImport);            // USER32.dll
-S3RE_IMPORT(g_importClientToScreen, 0x6552bc, ClientToScreenImport);  // USER32.dll
+S3RE_IMPORT(g_importGetMessagePos, 0x6552b0, GetMessagePosImport);         // USER32.dll
+S3RE_IMPORT(g_importShowCursor, 0x6552f8, ShowCursorImport);               // USER32.dll
+S3RE_IMPORT(g_importSetCursor, 0x6552ac, SetCursorImport);                 // USER32.dll
+S3RE_IMPORT(g_importClientToScreen, 0x6552bc, ClientToScreenImport);       // USER32.dll
 // Menus::priv::CDrawer::PlayVideo (menu_drawer_video.cpp, b3-part6).
 using GetClientRectImport = std::int32_t (*)(void* window, void* rect);  // RECT*
 using MoveWindowImport = std::int32_t (*)(void* window, std::int32_t x, std::int32_t y, std::int32_t width,
                                           std::int32_t height, std::int32_t repaint);
-S3RE_IMPORT(g_importGetClientRect, 0x6552cc, GetClientRectImport);    // USER32.dll
-S3RE_IMPORT(g_importMoveWindow, 0x6552c8, MoveWindowImport);          // USER32.dll
+S3RE_IMPORT(g_importGetClientRect, 0x6552cc, GetClientRectImport);  // USER32.dll
+S3RE_IMPORT(g_importMoveWindow, 0x6552c8, MoveWindowImport);        // USER32.dll
 // CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp, console-r11).
 using LoadCursorAImport = void* (*)(void* instance, const char* name);
-S3RE_IMPORT(g_importLoadCursorA, 0x6552b8, LoadCursorAImport);        // USER32.dll
+S3RE_IMPORT(g_importLoadCursorA, 0x6552b8, LoadCursorAImport);  // USER32.dll
 // The CRT's __mb_cur_max (1 for single-byte code pages; CSiedlerMainWindow::OnChar).
 S3RE_GLOBAL(g_mbCurMax, 0x7a5808, std::int32_t);
 // The CRT's _pctype: the character-class table (C locale: 0x7a5f8a, so that
 // index -1, EOF, works), read by isdigit / isspace / atol (libs-r11).
 S3RE_GLOBAL(g_pctype, 0x7a5f80, const std::uint16_t*);
-using GetCursorPosImport = std::int32_t (*)(void* point);     // POINT*
-using ClipCursorImport = std::int32_t (*)(const void* rect);  // const RECT* or null
+using GetCursorPosImport = std::int32_t (*)(void* point);         // POINT*
+using ClipCursorImport = std::int32_t (*)(const void* rect);      // const RECT* or null
 S3RE_IMPORT(g_importGetCursorPos, 0x6552c4, GetCursorPosImport);  // USER32.dll
 S3RE_IMPORT(g_importClipCursor, 0x6552c0, ClipCursorImport);      // USER32.dll
 // (end of console-r10)
@@ -1189,14 +1187,14 @@ S3RE_IMPORT(g_importClipCursor, 0x6552c0, ClipCursorImport);      // USER32.dll
 // (end of dialog-r10)
 
 // framework-r11: the Win32 window classes (framework/win32_windows.cpp).
-using RegisterClassAImport = std::uint16_t (*)(const void* windowClass);  // const WNDCLASSA*
+using RegisterClassAImport = std::uint16_t (*)(const void* windowClass);      // const WNDCLASSA*
 using LoadResourceIdImport = void* (*)(void* instance, std::uintptr_t name);  // LoadIconA / LoadCursorA
 using GetSystemMetricsImport = std::int32_t (*)(std::int32_t index);
 using PostQuitMessageImport = void (*)(std::int32_t exitCode);
 using GetWindowLongAImport = std::intptr_t (*)(void* window, std::int32_t index);
 using SetWindowLongAImport = std::intptr_t (*)(void* window, std::int32_t index, std::intptr_t value);
-S3RE_IMPORT(g_importRegisterClassA, 0x65534c, RegisterClassAImport);      // USER32.dll
-S3RE_IMPORT(g_importLoadIconA, 0x65530c, LoadResourceIdImport);          // USER32.dll
+S3RE_IMPORT(g_importRegisterClassA, 0x65534c, RegisterClassAImport);  // USER32.dll
+S3RE_IMPORT(g_importLoadIconA, 0x65530c, LoadResourceIdImport);       // USER32.dll
 // g_importLoadCursorA (0x6552b8) is declared above (console-r11, a const char* name).
 S3RE_IMPORT(g_importGetSystemMetrics, 0x655308, GetSystemMetricsImport);  // USER32.dll
 S3RE_IMPORT(g_importPostQuitMessage, 0x65531c, PostQuitMessageImport);    // USER32.dll
@@ -1204,11 +1202,11 @@ using MsgWaitForMultipleObjectsImport = std::uint32_t (*)(std::uint32_t count, c
                                                           std::int32_t waitAll, std::uint32_t timeout,
                                                           std::uint32_t wakeMask);
 S3RE_IMPORT(g_importMsgWaitForMultipleObjects, 0x6552dc, MsgWaitForMultipleObjectsImport);  // USER32
-using WaitForMultipleObjectsImport = std::uint32_t (*)(std::uint32_t count, const void* handles,
-                                                       std::int32_t waitAll, std::uint32_t timeout);
+using WaitForMultipleObjectsImport = std::uint32_t (*)(std::uint32_t count, const void* handles, std::int32_t waitAll,
+                                                       std::uint32_t timeout);
 S3RE_IMPORT(g_importWaitForMultipleObjects, 0x6550c4, WaitForMultipleObjectsImport);  // KERNEL32 (s5)
-S3RE_IMPORT(g_importGetWindowLongA, 0x655318, GetWindowLongAImport);      // USER32.dll
-S3RE_IMPORT(g_importSetWindowLongA, 0x655338, SetWindowLongAImport);      // USER32.dll
+S3RE_IMPORT(g_importGetWindowLongA, 0x655318, GetWindowLongAImport);                  // USER32.dll
+S3RE_IMPORT(g_importSetWindowLongA, 0x655338, SetWindowLongAImport);                  // USER32.dll
 // Where a Win32::CWindow keeps its object pointer in the window's extra
 // bytes (the class's own cbWndExtra, set by CWindow::CreateEx), and the
 // window being created (attached by the window procedure on its first
@@ -1251,38 +1249,38 @@ S3RE_GLOBAL(g_amazonsCdMarker, 0x7a9808, msvc6::String);
 S3RE_GLOBAL(g_randomMapFolder, 0x7a96a8, msvc6::String);
 // The registry value names of the settings (GameConfig::ReadCampaigns
 // 0x410370, GameConfig::WriteSettings 0x40f4a0).
-S3RE_GLOBAL(g_campaignsValueName, 0x7a7ce8, msvc6::String);        // "Campaigns"
-S3RE_GLOBAL(g_campaignsPlusValueName, 0x7a7cd8, msvc6::String);    // "CampaignsPlus"
-S3RE_GLOBAL(g_playerNameValueName, 0x7a7f78, msvc6::String);       // "Playername"
-S3RE_GLOBAL(g_clanFlagValueName, 0x7a7cb8, msvc6::String);         // "ClanFlag"
-S3RE_GLOBAL(g_waitVBlankValueName, 0x7a7f48, msvc6::String);       // "WaitVBlank"
-S3RE_GLOBAL(g_resolutionValueName, 0x7a7e48, msvc6::String);       // "Resolution"
-S3RE_GLOBAL(g_introValueName, 0x7a7dc8, msvc6::String);            // "Intro"
-S3RE_GLOBAL(g_gdiMouseValueName, 0x7a7e58, msvc6::String);         // "GDIMouse"
+S3RE_GLOBAL(g_campaignsValueName, 0x7a7ce8, msvc6::String);          // "Campaigns"
+S3RE_GLOBAL(g_campaignsPlusValueName, 0x7a7cd8, msvc6::String);      // "CampaignsPlus"
+S3RE_GLOBAL(g_playerNameValueName, 0x7a7f78, msvc6::String);         // "Playername"
+S3RE_GLOBAL(g_clanFlagValueName, 0x7a7cb8, msvc6::String);           // "ClanFlag"
+S3RE_GLOBAL(g_waitVBlankValueName, 0x7a7f48, msvc6::String);         // "WaitVBlank"
+S3RE_GLOBAL(g_resolutionValueName, 0x7a7e48, msvc6::String);         // "Resolution"
+S3RE_GLOBAL(g_introValueName, 0x7a7dc8, msvc6::String);              // "Intro"
+S3RE_GLOBAL(g_gdiMouseValueName, 0x7a7e58, msvc6::String);           // "GDIMouse"
 S3RE_GLOBAL(g_gameZoneSelectionValueName, 0x7a7da8, msvc6::String);  // "GameZoneSelection"
-S3RE_GLOBAL(g_firstLogonValueName, 0x7a7d98, msvc6::String);       // "FirstLogon"
-S3RE_GLOBAL(g_fontValueName, 0x7a7d88, msvc6::String);             // "Font"
-S3RE_GLOBAL(g_fontSizeValueName, 0x7a7d78, msvc6::String);         // "FontSize"
-S3RE_GLOBAL(g_bannerIdValueName, 0x7a7d48, msvc6::String);         // "BannerId"
-S3RE_GLOBAL(g_bannerSubIdValueName, 0x7a7d38, msvc6::String);      // "BannerSubId"
-S3RE_GLOBAL(g_newbieValueName, 0x7a7ca8, msvc6::String);           // "Newbie"
+S3RE_GLOBAL(g_firstLogonValueName, 0x7a7d98, msvc6::String);         // "FirstLogon"
+S3RE_GLOBAL(g_fontValueName, 0x7a7d88, msvc6::String);               // "Font"
+S3RE_GLOBAL(g_fontSizeValueName, 0x7a7d78, msvc6::String);           // "FontSize"
+S3RE_GLOBAL(g_bannerIdValueName, 0x7a7d48, msvc6::String);           // "BannerId"
+S3RE_GLOBAL(g_bannerSubIdValueName, 0x7a7d38, msvc6::String);        // "BannerSubId"
+S3RE_GLOBAL(g_newbieValueName, 0x7a7ca8, msvc6::String);             // "Newbie"
 // r20-part1: the other value names GameConfig::ReadSettings 0x40d700 reads.
-S3RE_GLOBAL(g_noAlphaValueName, 0x7a7f58, msvc6::String);          // "NoAlpha"
-S3RE_GLOBAL(g_noFlipValueName, 0x7a7f68, msvc6::String);           // "NoFlip"
-S3RE_GLOBAL(g_systemBackBufferValueName, 0x7a7e68, msvc6::String); // "SystemBackBuffer"
-S3RE_GLOBAL(g_fogSpeedValueName, 0x7a7e38, msvc6::String);         // "FogSpeed"
-S3RE_GLOBAL(g_scrollModeValueName, 0x7a7e28, msvc6::String);       // "ScrollMode"
-S3RE_GLOBAL(g_scrollSpeedValueName, 0x7a7e18, msvc6::String);      // "ScrollSpeed"
-S3RE_GLOBAL(g_buildHelpValueName, 0x7a7e08, msvc6::String);        // "BuildHelp"
-S3RE_GLOBAL(g_soundFormatValueName, 0x7a7df8, msvc6::String);      // "SoundFormat"
-S3RE_GLOBAL(g_cdAudioValueName, 0x7a7de8, msvc6::String);          // "CDAudio"
-S3RE_GLOBAL(g_videoFormatValueName, 0x7a7dd8, msvc6::String);      // "VideoFormat"
-S3RE_GLOBAL(g_messageLevelValueName, 0x7a7db8, msvc6::String);     // "MessageLevel"
-S3RE_GLOBAL(g_missionValueName, 0x7a7d28, msvc6::String);          // "Mission"
-S3RE_GLOBAL(g_plusValueName, 0x7a7d18, msvc6::String);             // "Plus"
-S3RE_GLOBAL(g_goldValueName, 0x7a7d08, msvc6::String);             // "Gold"
-S3RE_GLOBAL(g_tipsAndTricksValueName, 0x7a7cc8, msvc6::String);    // "Tips&Tricks"
-S3RE_GLOBAL(g_languageValueName, 0x7a7cf8, msvc6::String);         // "Language"
+S3RE_GLOBAL(g_noAlphaValueName, 0x7a7f58, msvc6::String);           // "NoAlpha"
+S3RE_GLOBAL(g_noFlipValueName, 0x7a7f68, msvc6::String);            // "NoFlip"
+S3RE_GLOBAL(g_systemBackBufferValueName, 0x7a7e68, msvc6::String);  // "SystemBackBuffer"
+S3RE_GLOBAL(g_fogSpeedValueName, 0x7a7e38, msvc6::String);          // "FogSpeed"
+S3RE_GLOBAL(g_scrollModeValueName, 0x7a7e28, msvc6::String);        // "ScrollMode"
+S3RE_GLOBAL(g_scrollSpeedValueName, 0x7a7e18, msvc6::String);       // "ScrollSpeed"
+S3RE_GLOBAL(g_buildHelpValueName, 0x7a7e08, msvc6::String);         // "BuildHelp"
+S3RE_GLOBAL(g_soundFormatValueName, 0x7a7df8, msvc6::String);       // "SoundFormat"
+S3RE_GLOBAL(g_cdAudioValueName, 0x7a7de8, msvc6::String);           // "CDAudio"
+S3RE_GLOBAL(g_videoFormatValueName, 0x7a7dd8, msvc6::String);       // "VideoFormat"
+S3RE_GLOBAL(g_messageLevelValueName, 0x7a7db8, msvc6::String);      // "MessageLevel"
+S3RE_GLOBAL(g_missionValueName, 0x7a7d28, msvc6::String);           // "Mission"
+S3RE_GLOBAL(g_plusValueName, 0x7a7d18, msvc6::String);              // "Plus"
+S3RE_GLOBAL(g_goldValueName, 0x7a7d08, msvc6::String);              // "Gold"
+S3RE_GLOBAL(g_tipsAndTricksValueName, 0x7a7cc8, msvc6::String);     // "Tips&Tricks"
+S3RE_GLOBAL(g_languageValueName, 0x7a7cf8, msvc6::String);          // "Language"
 // The lobby's index server list key: the base key 0x7a7fc8 + "\Index Server"
 // (initializer 0x40bca0); its values' names are "host:port" entries.
 S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, msvc6::String);
@@ -1298,8 +1296,8 @@ S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, msvc6::ObjectBytes<watcom::SkipNonTempBa
 // framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
 // hex; the inlined "<< hex" of CStructuredException::Describe).
 using MessageBoxAImport = int (*)(void* window, const char* text, const char* caption, std::uint32_t type);
-S3RE_IMPORT(g_importMessageBoxA, 0x655320, MessageBoxAImport);  // USER32.dll (the error boxes)
-using GetSystemTimeImport = void (*)(void* systemTime);  // SYSTEMTIME*
+S3RE_IMPORT(g_importMessageBoxA, 0x655320, MessageBoxAImport);      // USER32.dll (the error boxes)
+using GetSystemTimeImport = void (*)(void* systemTime);             // SYSTEMTIME*
 S3RE_IMPORT(g_importGetSystemTime, 0x6550d8, GetSystemTimeImport);  // KERNEL32 (WinMain's year check, s5)
 // s5: ProtectCD_RunEmbeddedCheck 0x5b2f70 (framework/protect_cd.cpp).
 using GetVersionExAImport = int (*)(void* info);  // OSVERSIONINFOA*
@@ -1336,12 +1334,12 @@ S3RE_GLOBAL(g_appMutexName, 0x7a7870, msvc6::String);
 // point conversion pointers (set at start-up to _cfltcvt 0x62498c,
 // _cropzeros 0x624636, _forcdecpt 0x6245dc) and its "(null)" texts.
 using CrtFloatConvertFn = char* (*)(double* value, char* buffer, std::int32_t format, std::int32_t precision,
-                                         std::int32_t capitalExponent);
+                                    std::int32_t capitalExponent);
 using CrtTextFixFn = void (*)(char* buffer);
 S3RE_GLOBAL(g_crtFloatConvert, 0x7a5d24, CrtFloatConvertFn);
 S3RE_GLOBAL(g_crtCropZeros, 0x7a5d28, CrtTextFixFn);
 S3RE_GLOBAL(g_crtForceDecimalPoint, 0x7a5d30, CrtTextFixFn);
-S3RE_GLOBAL(g_crtNullString, 0x7a5e00, const char*);                // "(null)" 0x65df84
+S3RE_GLOBAL(g_crtNullString, 0x7a5e00, const char*);          // "(null)" 0x65df84
 S3RE_GLOBAL(g_crtWideNullString, 0x7a5e04, const char16_t*);  // L"(null)" 0x65df74
 // libs-r13: the scanf engine's (msvc6/crt_input.cpp). The CRT's floating
 // point assignment pointer (_cfltcvt_tab[2], set at start-up to _fassign
@@ -1355,13 +1353,13 @@ S3RE_GLOBAL(g_crtMbCodePage, 0x7e9744, std::uint32_t);
 S3RE_GLOBAL(g_crtMbLocaleId, 0x7e9964, std::uint32_t);
 // --- netdialogs-r17 ---
 // Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
-using MciSendStringAImport = std::uint32_t (*)(const char* command, char* returnString,
-                                               std::uint32_t returnLength, void* callbackWindow);
+using MciSendStringAImport = std::uint32_t (*)(const char* command, char* returnString, std::uint32_t returnLength,
+                                               void* callbackWindow);
 S3RE_IMPORT(g_importMciSendStringA, 0x655370, MciSendStringAImport);  // from _INMM.dll
 // Menus::priv::CDrawer::StopVideo's wait for the window thread.
 using SendMessageTimeoutAImport = std::uint32_t (*)(void* window, std::uint32_t message, std::uintptr_t wParam,
-                                                    std::uintptr_t lParam, std::uint32_t flags,
-                                                    std::uint32_t timeout, std::uintptr_t* result);
+                                                    std::uintptr_t lParam, std::uint32_t flags, std::uint32_t timeout,
+                                                    std::uintptr_t* result);
 S3RE_IMPORT(g_importSendMessageTimeoutA, 0x6552d4, SendMessageTimeoutAImport);  // USER32.dll
 // CMainMenu::OnHelpButton's viewer start.
 using ShellExecuteExAImport = int (*)(void* info);
@@ -1379,9 +1377,9 @@ S3RE_GLOBAL(g_mapDirSavedMulti, 0x7a9658, msvc6::String);  // "Save\Multi" (4)
 S3RE_GLOBAL(g_tutorialMapName, 0x7a9648, msvc6::String);
 // r19-part1: the value names of the patch entries (std::string globals built
 // at startup; CConsoleThread::DeleteDonePatchKeys 0x408f10).
-S3RE_GLOBAL(g_patchDoneValueName, 0x7a7788, msvc6::String);   // a dword: 0 until handled
-S3RE_GLOBAL(g_patchFileValueName, 0x7a7798, msvc6::String);   // a string: the patch's file
-S3RE_GLOBAL(g_patchValue7a7758Name, 0x7a7758, msvc6::String); // a dword (read and dropped)
+S3RE_GLOBAL(g_patchDoneValueName, 0x7a7788, msvc6::String);    // a dword: 0 until handled
+S3RE_GLOBAL(g_patchFileValueName, 0x7a7798, msvc6::String);    // a string: the patch's file
+S3RE_GLOBAL(g_patchValue7a7758Name, 0x7a7758, msvc6::String);  // a dword (read and dropped)
 
 // r20-part1: GameSettings::RemoteSetup 0x4322e0 compares the map name with "\\" + it.
 S3RE_GLOBAL(g_randomMapName, 0x7a8680, msvc6::String);  // "Random" (StaticInit_7a8680 0x4316f0)
@@ -1390,14 +1388,14 @@ S3RE_GLOBAL(g_randomMapName, 0x7a8680, msvc6::String);  // "Random" (StaticInit_
 // (console_patch_runner.cpp, console_mission_cd.cpp). More std::string
 // globals built at startup next to the patch value names (StaticInit stubs
 // 0x4040c0..0x4042f0), and KERNEL32 imports.
-S3RE_GLOBAL(g_convertGfxArgument, 0x7a7708, msvc6::String);  // "gfx" (FileConvert's mode argument)
-S3RE_GLOBAL(g_fileConvertExeName, 0x7a7718, msvc6::String);  // "fileconvert.exe"
-S3RE_GLOBAL(g_s3ExeName, 0x7a7728, msvc6::String);           // "s3.exe"
-S3RE_GLOBAL(g_updateExeName, 0x7a7738, msvc6::String);       // "update.exe"
+S3RE_GLOBAL(g_convertGfxArgument, 0x7a7708, msvc6::String);     // "gfx" (FileConvert's mode argument)
+S3RE_GLOBAL(g_fileConvertExeName, 0x7a7718, msvc6::String);     // "fileconvert.exe"
+S3RE_GLOBAL(g_s3ExeName, 0x7a7728, msvc6::String);              // "s3.exe"
+S3RE_GLOBAL(g_updateExeName, 0x7a7738, msvc6::String);          // "update.exe"
 S3RE_GLOBAL(g_patchConvertValueName, 0x7a7748, msvc6::String);  // "Convert" (a string value of the patch key)
 S3RE_GLOBAL(g_patchKeyNameValueName, 0x7a7768, msvc6::String);  // "KeyName" (a string value)
 S3RE_GLOBAL(g_patchInPatchValueName, 0x7a7778, msvc6::String);  // "InPatch" (a dword value)
-S3RE_GLOBAL(g_patchesKeyPath, 0x7a7808, msvc6::String);  // the registry path of the patch key (+ "\Patches")
+S3RE_GLOBAL(g_patchesKeyPath, 0x7a7808, msvc6::String);         // the registry path of the patch key (+ "\Patches")
 // r21-part1: Dirk\MenuNetThread.cpp's own copies (CFTPThread::Main 0x465520
 // records a downloaded patch in the registry).
 S3RE_GLOBAL(g_ftpPatchesKeyPath, 0x7a91b8, msvc6::String);      // the registry path + "\Patches"
@@ -1418,7 +1416,7 @@ S3RE_IMPORT(g_importDuplicateHandle, 0x65509c, DuplicateHandleImport);
 struct CrtCriticalSection {
     std::uint8_t opaque[sizeof(void*) == 4 ? 0x18 : 40];  // a CRITICAL_SECTION
 };
-S3RE_GLOBAL(g_crtStdout, 0x7a5a70, CrtFile);                 // &_iob[1]
+S3RE_GLOBAL(g_crtStdout, 0x7a5a70, CrtFile);  // &_iob[1]
 
 // host-crt (msvc6/host_crt_float.cpp, host_crt_eh.cpp): the C runtime data
 // the host versions of its floating point and exception code read or set.
@@ -1465,7 +1463,7 @@ S3RE_GLOBAL(g_crtNewHandler, 0x7e95d0, CrtNewHandler);  // _pnhHeap (never set b
 // LC_NUMERIC, LC_TIME) the locale's language id, 0 in the C locale.
 S3RE_GLOBAL(g_crtLcHandle, 0x7e955c, std::uint32_t[6]);
 S3RE_GLOBAL(g_crtLcCollateCodePage, 0x7e9578, std::uint32_t);  // __lc_collate_cp
-struct CrtLocaleId {  // LC_ID
+struct CrtLocaleId {                                           // LC_ID
     std::uint16_t language;
     std::uint16_t country;
     std::uint16_t codePage;
@@ -1474,14 +1472,14 @@ static_assert(sizeof(CrtLocaleId) == 6);
 S3RE_GLOBAL(g_crtLcId, 0x7e957c, CrtLocaleId[6]);              // __lc_id
 S3RE_GLOBAL(g_crtPwctype, 0x7a5f84, const std::uint16_t*);     // _pwctype
 S3RE_GLOBAL(g_crtDecimalPointLength, 0x7a5810, std::int32_t);  // __decimal_point_length
-S3RE_GLOBAL(g_crtLcTimeCurrent, 0x7a5978, void*);  // __lc_time_curr (initially the C names 0x7a5980)
-S3RE_GLOBAL(g_crtLcTimeC, 0x7a5980, const char* [43]);  // __lc_time_c: the C locale's names
-S3RE_GLOBAL(g_crtMbCtype, 0x7e9860, std::uint8_t[257]);     // _mbctype (entry 0 for EOF)
-S3RE_GLOBAL(g_crtMbCaseMap, 0x7e9760, std::uint8_t[256]);   // _mbcasemap
-S3RE_GLOBAL(g_crtIsMbCodePage, 0x7e975c, std::int32_t);     // __ismbcodepage
-S3RE_GLOBAL(g_crtMbUlInfo, 0x7e9750, std::uint32_t[3]);     // __mbulinfo
-S3RE_GLOBAL(g_crtAppType, 0x7e93dc, std::int32_t);          // __app_type (0: unknown)
-S3RE_GLOBAL(g_crtErrorMode, 0x7a5a34, std::int32_t);        // __error_mode (2: message box)
+S3RE_GLOBAL(g_crtLcTimeCurrent, 0x7a5978, void*);              // __lc_time_curr (initially the C names 0x7a5980)
+S3RE_GLOBAL(g_crtLcTimeC, 0x7a5980, const char* [43]);         // __lc_time_c: the C locale's names
+S3RE_GLOBAL(g_crtMbCtype, 0x7e9860, std::uint8_t[257]);        // _mbctype (entry 0 for EOF)
+S3RE_GLOBAL(g_crtMbCaseMap, 0x7e9760, std::uint8_t[256]);      // _mbcasemap
+S3RE_GLOBAL(g_crtIsMbCodePage, 0x7e975c, std::int32_t);        // __ismbcodepage
+S3RE_GLOBAL(g_crtMbUlInfo, 0x7e9750, std::uint32_t[3]);        // __mbulinfo
+S3RE_GLOBAL(g_crtAppType, 0x7e93dc, std::int32_t);             // __app_type (0: unknown)
+S3RE_GLOBAL(g_crtErrorMode, 0x7a5a34, std::int32_t);           // __error_mode (2: message box)
 // __lc_category: per category its name ("LC_ALL", "LC_COLLATE", ...), the
 // current locale name and its init function (0x61d9b2, __init_ctype
 // 0x627065, __init_monetary 0x626e2a, __init_numeric 0x626c1e,

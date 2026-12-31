@@ -142,8 +142,8 @@ Result Run(const Case& c, bool ours) {
         result.value = pick(kDrawTextAt)(dc, c.rect.left, c.rect.top, c.text.c_str(), length);
     } else {
         result.widths.resize(c.text.size() + 1);
-        pick(kMeasureTextThatFits)(dc, c.text.c_str(), length, c.rect.right, &result.value,
-                                          result.widths.data(), &result.size);
+        pick(kMeasureTextThatFits)(dc, c.text.c_str(), length, c.rect.right, &result.value, result.widths.data(),
+                                   &result.size);
         result.widths.resize(static_cast<std::size_t>(result.value));  // (the rest is left alone)
     }
     pick(kMeasureFont)(dc, &result.metrics);
@@ -165,8 +165,10 @@ int main(int count, char** arguments) {
     std::mt19937 random(20261225);
     const auto below = [&](int n) { return static_cast<int>(random() % static_cast<unsigned>(n)); };
     static constexpr const char* kFaces[] = {"MS Sans Serif", "Arial", "Times New Roman", "", "No Such Font"};
-    static constexpr const char* kWords[] = {"Settlers", "a", "of", "Load Game", "Fischerh\xfctte", "&File", "A && B",
-                                             "1999", "WWW", "ill", "-", "(x)", "\r\n", "\n", "\n\n", "  ", " ", " "};
+    static constexpr const char* kWords[] = {"Settlers", "a",      "of",   "Load Game", "Fischerh\xfctte",
+                                             "&File",    "A && B", "1999", "WWW",       "ill",
+                                             "-",        "(x)",    "\r\n", "\n",        "\n\n",
+                                             "  ",       " ",      " "};
     int failures = 0;
     int failed[3] = {};
     std::vector<std::pair<std::size_t, std::string>> shown;
@@ -212,10 +214,14 @@ int main(int count, char** arguments) {
         const Result theirs = Run(c, false);
         const auto same = [](const auto& a, const auto& b) { return std::memcmp(&a, &b, sizeof(a)) == 0; };
         std::string what;
-        if (ours.value != theirs.value) what += " result " + std::to_string(ours.value) + "/" + std::to_string(theirs.value);
-        if (!same(ours.rect, theirs.rect)) what += " rectangle " + std::to_string(ours.rect.right) + "," + std::to_string(ours.rect.bottom) + "/" + std::to_string(theirs.rect.right) + "," + std::to_string(theirs.rect.bottom);
+        if (ours.value != theirs.value)
+            what += " result " + std::to_string(ours.value) + "/" + std::to_string(theirs.value);
+        if (!same(ours.rect, theirs.rect))
+            what += " rectangle " + std::to_string(ours.rect.right) + "," + std::to_string(ours.rect.bottom) + "/" +
+                    std::to_string(theirs.rect.right) + "," + std::to_string(theirs.rect.bottom);
         if (!same(ours.size, theirs.size) || ours.widths != theirs.widths) what += " widths";
-        if (ours.metrics.height != theirs.metrics.height || ours.metrics.average_width != theirs.metrics.average_width) what += " metrics";
+        if (ours.metrics.height != theirs.metrics.height || ours.metrics.average_width != theirs.metrics.average_width)
+            what += " metrics";
         int pixels = 0;
         for (std::size_t b = 0; b < ours.pixels.size(); ++b) {
             pixels += ours.pixels[b] != theirs.pixels[b];
@@ -232,12 +238,13 @@ int main(int count, char** arguments) {
                 text += ch == '\n' ? std::string("\\n") : ch == '\r' ? std::string("\\r") : std::string(1, ch);
             }
             char line[1000];
-            std::snprintf(line, sizeof(line), "case %d kind %d %d-bit '%s' %ld%s%s%s format %x mode %d rect %ld,%ld,%ld,%ld%s: '%s':%s\n", k, c.kind,
-                        c.bits, c.font.face, static_cast<long>(c.font.height), c.font.weight != 0 ? " bold" : "",
-                        c.font.italic != 0 ? " italic" : "", c.font.underline != 0 ? " underlined" : "", c.format,
-                        c.mode, static_cast<long>(c.rect.left), static_cast<long>(c.rect.top),
-                        static_cast<long>(c.rect.right), static_cast<long>(c.rect.bottom), c.clipped ? " clipped" : "",
-                        text.c_str(), what.c_str());
+            std::snprintf(line, sizeof(line),
+                          "case %d kind %d %d-bit '%s' %ld%s%s%s format %x mode %d rect %ld,%ld,%ld,%ld%s: '%s':%s\n",
+                          k, c.kind, c.bits, c.font.face, static_cast<long>(c.font.height),
+                          c.font.weight != 0 ? " bold" : "", c.font.italic != 0 ? " italic" : "",
+                          c.font.underline != 0 ? " underlined" : "", c.format, c.mode, static_cast<long>(c.rect.left),
+                          static_cast<long>(c.rect.top), static_cast<long>(c.rect.right),
+                          static_cast<long>(c.rect.bottom), c.clipped ? " clipped" : "", text.c_str(), what.c_str());
             shown.emplace_back(c.text.size(), line);
         }
     }

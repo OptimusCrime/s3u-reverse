@@ -97,7 +97,7 @@ using net::NetThread;
 constexpr std::uint8_t kMessageMaxExecuteTo = 0x17;
 constexpr std::uint32_t kMaxExecuteToBytes = 12;
 constexpr std::uint32_t kMaxExecuteToDwords = 3;
-constexpr std::uint32_t kPacketBytes = 16;           // CRC + the message
+constexpr std::uint32_t kPacketBytes = 16;  // CRC + the message
 constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint32_t kSessionDescBytes = 0x190;
 constexpr std::uint32_t kConnectionBytes = 0x400;
@@ -109,9 +109,9 @@ constexpr std::uint32_t kLineRemotePlayer = 2722;
 static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
 // DPLCONNECTION (the part used).
 struct ConnectionSettings {
-    std::uint32_t size;          // +0x00
-    std::uint32_t flags;         // +0x04
-    framework::SessionDescription* session_desc;  // +0x08 a framework::SessionDescription
+    std::uint32_t size;                            // +0x00
+    std::uint32_t flags;                           // +0x04
+    framework::SessionDescription* session_desc;   // +0x08 a framework::SessionDescription
     const framework::DirectPlayName* player_name;  // +0x0c
 };
 
@@ -127,7 +127,8 @@ union ConnectionBuffer {
 
 // A node of a skip list of unsigned ints: the pair's 8 bytes, then the links.
 using UIntNode = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>;
-static_assert(sizeof(void*) != 4 || (sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12));
+static_assert(sizeof(void*) != 4 ||
+              (sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12));
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
@@ -136,8 +137,7 @@ using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 // Purpose: Takes a player's "max execute to" message: up to which step the
 // player may run, and its current step (lockstep pacing in multiplayer).
-void net::NetThread::OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message,
-                                                   std::uint32_t player) {
+void net::NetThread::OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player) {
     const std::uint32_t executeTo = message->execute_to;
     const std::uint32_t step = message->step;
     if (debug_log != 0) {
@@ -173,9 +173,7 @@ void net::NetThread::OnNetNewHost(const net::NewHostMessage*, std::uint32_t play
     local_player->Send(host_player, kSendGuaranteed, packet, kPacketBytes);
 }
 
-net::BounceThread::~BounceThread() noexcept(false) {
-    delete event_file;
-}
+net::BounceThread::~BounceThread() noexcept(false) { delete event_file; }
 
 // Purpose: Sets the session's player limit (never below its minimum).
 void net::NetSession::SetMaxPlayers(std::uint32_t count) {
@@ -200,14 +198,9 @@ std::uint32_t net::NetSession::ReadConnectionSettings() {
     DPLGetConnectionSettings(0, buffer.bytes, &size);
     const auto* const settings = &buffer.settings;
     net::NetSession* const session = this;
-    (&session->short_name)
-        ->AssignTextOrEmpty(
-            settings->player_name->shortName);
-    (&session->long_name)
-        ->AssignTextOrEmpty(
-            settings->player_name->longName);
-    auto* const desc =
-        settings->session_desc;
+    (&session->short_name)->AssignTextOrEmpty(settings->player_name->shortName);
+    (&session->long_name)->AssignTextOrEmpty(settings->player_name->longName);
+    auto* const desc = settings->session_desc;
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
     return DPLSetConnectionSettings(0, 0, buffer.bytes);
@@ -267,11 +260,9 @@ framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const 
 framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, std::uint32_t id,
                                                    const framework::DirectPlayName* data) {
     DebugLog(texts::kNetCreateRemotePlayer, id);
-    framework::CPlayer* const player =
-        new framework::CGameRemotePlayer(id, data);
+    framework::CPlayer* const player = new framework::CGameRemotePlayer(id, data);
     if (player == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile,
-                               kLineRemotePlayer);
+        Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile, kLineRemotePlayer);
     }
     player->SetDirectPlay(self);
     return player;

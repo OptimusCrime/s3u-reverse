@@ -61,9 +61,7 @@ namespace s3re::game {
 
 namespace {
 
-std::uint16_t Ror16(std::uint16_t value) {
-    return static_cast<std::uint16_t>((value >> 1) | (value << 15));
-}
+std::uint16_t Ror16(std::uint16_t value) { return static_cast<std::uint16_t>((value >> 1) | (value << 15)); }
 
 }  // namespace
 
@@ -92,9 +90,7 @@ S3RE_METHOD(0x004feb70, CGameData::Random);
 // passed on to Random. Plain ret.
 // Purpose: A random number from 0 to 5, i.e. a random direction on the six-sided tile grid. Used when
 // settlers pick a direction to face or wander, and by the landscape update.
-std::uint32_t CGameData::RandomBelow6() {
-    return (this->Random() & 0xffu) % 6u;
-}
+std::uint32_t CGameData::RandomBelow6() { return (this->Random() & 0xffu) % 6u; }
 
 S3RE_METHOD(0x00503880, CGameData::RandomBelow6);
 
@@ -119,8 +115,7 @@ std::int32_t SeedOverride() {
         }
         char* end = nullptr;
         const unsigned long parsed = std::strtoul(text, &end, 0);
-        return (end != text && *end == '\0' && parsed <= 0xFFFF) ? static_cast<std::int32_t>(parsed)
-                                                                 : -1;
+        return (end != text && *end == '\0' && parsed <= 0xFFFF) ? static_cast<std::int32_t>(parsed) : -1;
     }();
     return value;
 }
@@ -131,20 +126,18 @@ namespace {
 std::atomic<std::int32_t> g_lastSeed{-1};
 }  // namespace
 
-std::int32_t LastSeed() {
-    return g_lastSeed.load();
-}
+std::int32_t LastSeed() { return g_lastSeed.load(); }
 
 // With the tooling: logs the seed, applies the override, then seeds.
 void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
     const std::int32_t forced = SeedOverride();
     if (forced >= 0) {
-        S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p; forced to %d",
-                 static_cast<void*>(world), seed & 0xFFFF, S3RE_RETURN_ADDRESS(), forced);
+        S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p; forced to %d", static_cast<void*>(world),
+                 seed & 0xFFFF, S3RE_RETURN_ADDRESS(), forced);
         seed = static_cast<std::uint32_t>(forced);
     } else {
-        S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p",
-                 static_cast<void*>(world), seed & 0xFFFF, S3RE_RETURN_ADDRESS());
+        S3RE_LOG("CGameData::SeedRandom(world=%p, seed=%u) called from %p", static_cast<void*>(world), seed & 0xFFFF,
+                 S3RE_RETURN_ADDRESS());
     }
     // Settings that change the start of a game besides the seed. Byte +0xCC
     // of g_gameSettings (0x7a7a18) chooses how CLogicThread::OnStart draws a
@@ -153,8 +146,7 @@ void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
     // object at 0x7a7af0, which is read from the registry at startup
     // (0x40eeef).
     S3RE_LOG("game settings: random race includes Amazons=%u (config byte %u)",
-             static_cast<unsigned>(g_gameSettings->randomRaceAmazons),
-             static_cast<unsigned>(g_config->has_amazons));
+             static_cast<unsigned>(g_gameSettings->randomRaceAmazons), static_cast<unsigned>(g_config->has_amazons));
     g_lastSeed = static_cast<std::int32_t>(seed & 0xFFFF);
     CGameData_SeedRandom_Impl(world, seed);
 }

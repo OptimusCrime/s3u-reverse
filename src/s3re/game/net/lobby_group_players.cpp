@@ -22,7 +22,7 @@ struct PlayerHandler {
     ReadMessageDwordFn readPlayerId;
     ReadMessageAddressFn readAddress;
     ReadMessageTextFn readName;
-    ReadMessageTextFn readText;   // the others: not in every message
+    ReadMessageTextFn readText;  // the others: not in every message
     ReadMessageDwordFn readClan;
     ReadMessageDwordFn readLast;
 };

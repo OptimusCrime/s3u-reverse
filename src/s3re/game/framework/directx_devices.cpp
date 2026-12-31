@@ -55,29 +55,28 @@
 
 namespace s3re::game {
 
-
 namespace {
 
-using framework::DirectDrawDevice;
 using framework::CGameDrawer;
 using framework::DeviceVector;
+using framework::DirectDrawDevice;
 using framework::ModeVector;
 using msvc6::String;
 
-constexpr std::uint32_t kEnumOk = 1;        // DDENUMRET_OK
+constexpr std::uint32_t kEnumOk = 1;  // DDENUMRET_OK
 
 }  // namespace
 
-std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
-                                                      const char* name, void* drawer);
+std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
+                                                      void* drawer);
 std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
 
 S3RE_FUNCTION(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
 
 // Purpose: DirectDrawEnumerate's callback: adds one DirectDraw driver (GUID,
 // description, name) to the drawer's device list.
-std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
-                                                      const char* name, void* drawer) {
+std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
+                                                      void* drawer) {
     static_cast<CGameDrawer*>(drawer)->devices.Append(DirectDrawDevice(guid, description, name));
     return kEnumOk;
 }

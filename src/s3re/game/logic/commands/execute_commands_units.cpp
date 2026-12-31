@@ -56,55 +56,41 @@ enum class MoveMode : std::uint32_t {
     Waypoint = 1,
     Patrol = 2,
     AttackMove = 3,
-    AttackMoveFound = 4,   // mode 0 of a group, no attack target, no enemy near
-    AttackTarget = 5,      // catapults attacking a building or unit
+    AttackMoveFound = 4,  // mode 0 of a group, no attack target, no enemy near
+    AttackTarget = 5,     // catapults attacking a building or unit
 };
 
 // walk_state given to the units (Settler +0x1a).
 constexpr std::uint8_t kWalkNormal = 0;
-constexpr std::uint8_t kWalkToWater = 1;     // the target tile is water: board a ship
-constexpr std::uint8_t kWalkAttack = 2;      // attack (shoot at) the target
+constexpr std::uint8_t kWalkToWater = 1;      // the target tile is water: board a ship
+constexpr std::uint8_t kWalkAttack = 2;       // attack (shoot at) the target
 constexpr std::uint8_t kWalkThiefPatrol = 3;  // a thief's patrol
 
 constexpr std::int32_t kAttackSearchDistance = 5;
 constexpr std::int32_t kEnemySearchDistance = 6;
-constexpr std::uint32_t kMaxOffsets = 5000;   // offsets tried for the whole group
-constexpr std::uint32_t kOffsetClamp = 9900;  // 0x536faa, never reached (the loop stops at 5000)
-constexpr std::uint32_t kShipSpacing = 9;     // ferries keep this distance from the other ships' tiles
+constexpr std::uint32_t kMaxOffsets = 5000;    // offsets tried for the whole group
+constexpr std::uint32_t kOffsetClamp = 9900;   // 0x536faa, never reached (the loop stops at 5000)
+constexpr std::uint32_t kShipSpacing = 9;      // ferries keep this distance from the other ships' tiles
 constexpr std::uint32_t kMaxShipTiles = 1024;  // our array; the original's grows on its stack
 constexpr std::uint16_t kNoWaypoint = 0xffff;
 constexpr std::uint16_t kPatrolMarker = 0xfffe;
 constexpr std::uint16_t kAttackMarker = 0xfffd;
-constexpr std::uint32_t kNoWorkTile = 0xffff;  // geologist / pioneer: no work tile (saved_animation)
-constexpr std::uint8_t kTileReserved = 0x02;   // Tile::flags: a geologist's / pioneer's work tile
-constexpr std::uint8_t kAttackMoveCountdown = 40;  // Settler +0x3c of a unit sent by mode 4
+constexpr std::uint32_t kNoWorkTile = 0xffff;        // geologist / pioneer: no work tile (saved_animation)
+constexpr std::uint8_t kTileReserved = 0x02;         // Tile::flags: a geologist's / pioneer's work tile
+constexpr std::uint8_t kAttackMoveCountdown = 40;    // Settler +0x3c of a unit sent by mode 4
 constexpr std::int32_t kPlayerComputerTakeover = 2;  // Player::active of a dropped player (ExecuteCommands 0xfe)
 
-Settler& SettlerAt(CGameData* world, std::uint32_t n) {
-    return *(world->settlers + n);
-}
-Building& BuildingAt(CGameData* world, std::uint32_t n) {
-    return *(world->buildings + n);
-}
-const Player& PlayerAt(CGameData* world, std::uint32_t n) {
-    return *(world->players + n);
-}
-const MapOffset& OffsetAt(CGameData* world, std::uint32_t k) {
-    return *(world->offsets + k);
-}
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
+Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
+const Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
+const MapOffset& OffsetAt(CGameData* world, std::uint32_t k) { return *(world->offsets + k); }
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 bool SameTeam(CGameData* world, std::uint32_t ownerA, std::uint32_t ownerB) {
     return PlayerAt(world, ownerA).team == PlayerAt(world, ownerB).team;
 }
 
-bool IsShip(Type type) {
-    return type == Type::TradeShip || type == Type::Ferry;
-}
-bool IsWorkTileUnit(Type type) {
-    return type == Type::Pioneer || type == Type::Geologist;
-}
+bool IsShip(Type type) { return type == Type::TradeShip || type == Type::Ferry; }
+bool IsWorkTileUnit(Type type) { return type == Type::Pioneer || type == Type::Geologist; }
 
 // The units the group command moves (0x53654c), without the ships the enemy search (0x536458) looks for.
 bool IsFightingUnit(Type type) {
@@ -122,15 +108,11 @@ bool IsFightingUnit(Type type) {
     case Type::Thief:
     case Type::Mage:
     case Type::Pioneer:
-    case Type::Catapult:
-        return true;
-    default:
-        return false;
+    case Type::Catapult: return true;
+    default: return false;
     }
 }
-bool IsMovableUnit(Type type) {
-    return IsFightingUnit(type) || IsShip(type);
-}
+bool IsMovableUnit(Type type) { return IsFightingUnit(type) || IsShip(type); }
 
 // Jobs in which a unit takes orders (0x536597).
 bool IsMovableJob(Job job) {
@@ -143,26 +125,24 @@ bool IsMovableJob(Job job) {
     case Job::UnitWalk:
     case Job::UnitFighting:
     case Job::UnitWalkCountdown: return true;
-    default:
-        return false;
+    default: return false;
     }
 }
 
 bool IsMilitaryBuilding(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower ||
-           type == BuildingType::Castle;
+    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
 }
 
 struct MoveOrder {
     MoveMode mode;
     std::uint32_t player;
     std::uint32_t group;
-    std::int32_t count;     // group length when the command came ([ebp-0x58])
-    std::uint32_t targetX;  // [ebp-0x48]
-    std::uint32_t targetY;  // [ebp-0x40]
-    bool targetOnLand;      // [ebp-0x50]: terrain class of the commanded tile != water
+    std::int32_t count;      // group length when the command came ([ebp-0x58])
+    std::uint32_t targetX;   // [ebp-0x48]
+    std::uint32_t targetY;   // [ebp-0x40]
+    bool targetOnLand;       // [ebp-0x50]: terrain class of the commanded tile != water
     std::uint8_t walkState;  // [ebp-0x38]
-    bool gongs;             // [ebp-0x15]: the group is Amazon catapults (gongs)
+    bool gongs;              // [ebp-0x15]: the group is Amazon catapults (gongs)
 };
 
 std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
@@ -399,9 +379,9 @@ void GiveMove(Run& run, const MoveOrder& order, std::uint32_t number, std::uint3
         unit.saved_animation = kNoWorkTile;
         unit.saved_counter = static_cast<std::uint16_t>(kNoWorkTile);
     }
-    const bool attackMove = order.mode == MoveMode::AttackMove ||
-                            (order.mode == MoveMode::AttackMoveFound &&
-                             PlayerAt(run.world(), unit.owner).active != kPlayerComputerTakeover);
+    const bool attackMove =
+        order.mode == MoveMode::AttackMove || (order.mode == MoveMode::AttackMoveFound &&
+                                               PlayerAt(run.world(), unit.owner).active != kPlayerComputerTakeover);
     if (attackMove) {
         if (IsShip(unit.art)) {
             unit.job = Job::UnitWalk;

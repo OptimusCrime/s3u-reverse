@@ -41,12 +41,10 @@ std::mt19937 g_random;
 std::ofstream g_results;
 int g_different = 0;
 std::string g_calls;  // this case's
-int g_shown = -1;  // the case whose calls are printed (third argument)
+int g_shown = -1;     // the case whose calls are printed (third argument)
 
 // (Not the library's distributions: every C++ library has other numbers there.)
-int Upto(int last) {
-    return static_cast<int>(g_random() % static_cast<unsigned>(last + 1));
-}
+int Upto(int last) { return static_cast<int>(g_random() % static_cast<unsigned>(last + 1)); }
 
 // Bytes in which line ends are frequent, whole, broken and at block edges; `ends`: Ctrl-Z too.
 std::string Text(int length, bool ends) {
@@ -205,7 +203,8 @@ void Streams(int number) {
             const std::int32_t end = theirs::PlaceOf(b, &errorB);
             theirs::SeekStream(b, place, SEEK_SET, &errorB);
             if (place > end) {
-                Same("fseek back", ours::SeekStream(a, 0, SEEK_END, &errorA), theirs::SeekStream(b, 0, SEEK_END, &errorB), number);
+                Same("fseek back", ours::SeekStream(a, 0, SEEK_END, &errorA),
+                     theirs::SeekStream(b, 0, SEEK_END, &errorB), number);
             }
         } else if (action == 0) {
             const int origin = Upto(1) != 0 ? SEEK_SET : SEEK_END;
@@ -249,8 +248,9 @@ void Times(int number) {
     std::tm a{}, b{};
     Same("the time", seconds, seconds, number);
     Same("local time", ours::LocalTime(seconds, &a), theirs::LocalTime(seconds, &b), number);
-    for (const auto field : {&std::tm::tm_year, &std::tm::tm_mon, &std::tm::tm_mday, &std::tm::tm_hour, &std::tm::tm_min,
-                             &std::tm::tm_sec, &std::tm::tm_wday, &std::tm::tm_yday, &std::tm::tm_isdst}) {
+    for (const auto field :
+         {&std::tm::tm_year, &std::tm::tm_mon, &std::tm::tm_mday, &std::tm::tm_hour, &std::tm::tm_min, &std::tm::tm_sec,
+          &std::tm::tm_wday, &std::tm::tm_yday, &std::tm::tm_isdst}) {
         Same("local time's field", a.*field, b.*field, number);
     }
     Same("seconds of a date", ours::SecondsOf(a), theirs::SecondsOf(a), number);

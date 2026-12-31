@@ -27,9 +27,9 @@ struct CTrace {
 
 // Win32::CException.
 struct CException : CObject, virtual CTrace {
-    explicit CException(const msvc6::String* message);  // 0x611a20
-    CException(const CException& other);                // 0x610690
-    virtual ~CException() noexcept(false);              // 0x610830; slot 0: 0x610810
+    explicit CException(const msvc6::String* message);       // 0x611a20
+    CException(const CException& other);                     // 0x610690
+    virtual ~CException() noexcept(false);                   // 0x610830; slot 0: 0x610810
     virtual msvc6::String* Describe(msvc6::String* result);  // slot 1: 0x611b90
 
     msvc6::String message;  // +0x08 (the virtual-base pointer is at +0x04)
@@ -42,8 +42,8 @@ static_assert(sizeof(void*) != 4 || sizeof(CException) == 0x18);
 
 // Win32::CRunTimeError: the base of nearly all the others.
 struct CRunTimeError : CException {
-    explicit CRunTimeError(const msvc6::String* message);  // 0x614c60
-    CRunTimeError(const CRunTimeError& other);             // 0x610510
+    explicit CRunTimeError(const msvc6::String* message);     // 0x614c60
+    CRunTimeError(const CRunTimeError& other);                // 0x610510
     msvc6::String* Describe(msvc6::String* result) override;  // 0x614c90
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRunTimeError) == 0x18);

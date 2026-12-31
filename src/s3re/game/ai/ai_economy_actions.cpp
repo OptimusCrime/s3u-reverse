@@ -42,12 +42,12 @@ using namespace ai;
 
 // Our replacements called here.
 void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-void AI_SendPromoteSoldiers(const void* player, const void* kind);  // ai/ai_commands.cpp
+void AI_SendPromoteSoldiers(const void* player, const void* kind);      // ai/ai_commands.cpp
 
 namespace {
 
-constexpr std::int32_t kSpareBeds = 10;        // more free beds than this: a residence goes
-constexpr std::int32_t kManySpareBeds = 30;    // more: a medium one
+constexpr std::int32_t kSpareBeds = 10;           // more free beds than this: a residence goes
+constexpr std::int32_t kManySpareBeds = 30;       // more: a medium one
 constexpr std::int32_t kVeryManySpareBeds = 100;  // more: a large one
 constexpr std::uint32_t kStepsPerInterval = 14;
 constexpr std::uint8_t kMostPromotions = 3;
@@ -55,9 +55,7 @@ constexpr std::uint8_t kPromotionKinds[] = {0x81, 0x82, 0x83};
 
 enum class ResidenceSize { Small = 1, Medium = 2, Large = 3 };
 
-void DestroyBuilding(std::uint32_t building) {
-    AI_SendDestroyBuilding(&building, &g_aiPlayerNumber.get());
-}
+void DestroyBuilding(std::uint32_t building) { AI_SendDestroyBuilding(&building, &g_aiPlayerNumber.get()); }
 
 }  // namespace
 
@@ -103,8 +101,7 @@ void ai::EconomyAgent::DemolishSurplusResidence() {
                 return;
             }
             break;
-        default:
-            break;
+        default: break;
         }
     }
     const std::uint32_t chosen = medium != 0 ? medium : small;

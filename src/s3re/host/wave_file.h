@@ -43,8 +43,9 @@ private:
         if (file_ == nullptr) {
             return;
         }
-        const std::uint32_t header[11] = {0x46464952, 36 + bytes_, 0x45564157, 0x20746d66, 16, 0x00020001, kMixRate,
-                                          kMixRate * kFrameBytes, 0x00100004, 0x61746164, bytes_};
+        const std::uint32_t header[11] = {0x46464952, 36 + bytes_, 0x45564157, 0x20746d66,
+                                          16,         0x00020001,  kMixRate,   kMixRate * kFrameBytes,
+                                          0x00100004, 0x61746164,  bytes_};
         std::fwrite(header, sizeof(header), 1, file_);
     }
 

@@ -34,9 +34,7 @@ namespace {
 // The new handler is called when the heap is full (operator new's mode).
 constexpr std::int32_t kCallNewHandler = 1;
 
-void* NhMalloc(std::uint32_t size, std::int32_t newMode) {
-    return HostCrt_NhMalloc(size, newMode);
-}
+void* NhMalloc(std::uint32_t size, std::int32_t newMode) { return HostCrt_NhMalloc(size, newMode); }
 
 }  // namespace
 
@@ -50,15 +48,11 @@ S3RE_FUNCTION(0x0061e4ef, Crt_OperatorDelete);
 
 // Purpose: The game's operator new: a heap block (null only when the new
 // handler gives up).
-void* Crt_OperatorNew(std::uint32_t size) {
-    return NhMalloc(size, kCallNewHandler);
-}
+void* Crt_OperatorNew(std::uint32_t size) { return NhMalloc(size, kCallNewHandler); }
 
 // Purpose: malloc: a heap block, with the new-handler mode the C runtime
 // was set to.
-void* Crt_Malloc(std::uint32_t size) {
-    return NhMalloc(size, game::g_crtNewMode);
-}
+void* Crt_Malloc(std::uint32_t size) { return NhMalloc(size, game::g_crtNewMode); }
 
 // Purpose: The game's operator delete: gives the block back to the heap
 // (free), EAX as free leaves it.

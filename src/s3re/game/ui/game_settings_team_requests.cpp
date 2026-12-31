@@ -74,7 +74,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::uint32_t kNoRequest = 0xffffffff;

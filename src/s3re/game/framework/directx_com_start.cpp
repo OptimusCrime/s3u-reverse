@@ -43,13 +43,13 @@
 #include <initializer_list>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const msvc6::String* location);            // framework/win32_throwers.cpp
-void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self);  // framework/win32_app_start.cpp
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+// framework/win32_app_start.cpp
+void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self);
 
 namespace {
 
@@ -66,8 +66,7 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
     if (ole32 == nullptr) {
         String location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
-        Win32_ThrowWin32Error(
-            texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
+        Win32_ThrowWin32Error(texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
     }
     const auto coInitializeEx =
         framework::ProcedureAs<CoInitializeExFn>(FunctionInLibrary(ole32, texts::kCoInitializeEx.c_str()));
@@ -90,9 +89,7 @@ S3RE_FUNCTION(0x005b6160, DirectX_CGameThread_OnStart);
 // Purpose: start-up of every game thread (logic, draw, network): the base
 // thread's start-up, then COM for this thread (counted, so that the
 // destructor can check it was undone).
-void DirectX_CGameThread_OnStart(framework::CGameThread* self) {
-    self->CGameThread::OnStart();
-}
+void DirectX_CGameThread_OnStart(framework::CGameThread* self) { self->CGameThread::OnStart(); }
 
 void framework::CGameThread::OnStart() {
     Win32_CThread_OnStart(this);

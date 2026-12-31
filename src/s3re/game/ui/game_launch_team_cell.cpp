@@ -42,9 +42,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -69,8 +67,7 @@ void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
     if (text != nullptr) {
         message = text;
     }
-    self->draw_thread->ShowMessageBox(
-        &message, kMessageBoxOk);
+    self->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
 }
 
 // The local player joins the row's player's team (leaving "ready" when the
@@ -94,8 +91,7 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 // local player asks to join that player's team, unless the game's settings
 // don't allow team changes (host, savegame, fixed teams: then a message
 // says so).
-void CGameLaunchDialog::OnTeamCell(ui::CScreenElement*/*column*/,
-                                                      std::uint32_t row, std::uint32_t /*c*/) {
+void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t row, std::uint32_t /*c*/) {
     const std::uint32_t party = Settings().FirstSetupHasParty();
     if ((party & 0xff) == 0) {
         return;

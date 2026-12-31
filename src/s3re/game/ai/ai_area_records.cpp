@@ -85,7 +85,7 @@ namespace {
 
 constexpr std::uint32_t kTilesPerCell = 64;
 constexpr std::int32_t kCellSide = 8;
-constexpr std::uint32_t kAcquireLine = 70;    // the line numbers of the out-of-memory texts
+constexpr std::uint32_t kAcquireLine = 70;  // the line numbers of the out-of-memory texts
 constexpr std::uint32_t kGridLine = 141;
 
 void ThrowOutOfMemory(const GameText& text, std::uint32_t line) {
@@ -114,8 +114,7 @@ void CopyAreaFields(AiArea& to, const AiArea& from) {
 AiArea* AI_CEvaLand_Area_Copy(AiArea* self, const AiArea* other);
 void AI_CEvaLand_Area_Destruct(AiArea* self);
 void AI_AreaList_Construct(AiArea* place, const AiArea* value);
-AiAreaNode** AI_AreaList_insert(AiList* self, AiAreaNode** out, AiAreaNode* where,
-                                const AiArea* value);
+AiAreaNode** AI_AreaList_insert(AiList* self, AiAreaNode** out, AiAreaNode* where, const AiArea* value);
 AiLandEvaluation* AI_CEvaLand_Acquire();
 
 S3RE_FUNCTION(0x0055a440, AI_CEvaLand_Area_Copy);
@@ -205,8 +204,7 @@ void AI_AreaList_Construct(AiArea* place, const AiArea* value) {
 
 // Purpose: Inserts a copy of an area record into a player's area list
 // before `where` (AddArea appends).
-AiAreaNode** AI_AreaList_insert(AiList* self, AiAreaNode** out, AiAreaNode* where,
-                                const AiArea* value) {
+AiAreaNode** AI_AreaList_insert(AiList* self, AiAreaNode** out, AiAreaNode* where, const AiArea* value) {
     AiAreaNode* const prev = where->prev;
     auto* node = static_cast<AiAreaNode*>(msvc6::GameOperatorNew(sizeof(AiAreaNode)));
     node->next = where != nullptr ? where : node;
@@ -221,8 +219,7 @@ AiAreaNode** AI_AreaList_insert(AiList* self, AiAreaNode** out, AiAreaNode* wher
 
 // Purpose: Removes the record of an economy area from a computer player's
 // list when the player loses the area; marks the list as changed.
-void ai::AiLandEvaluation::RemoveArea(std::uint32_t area,
-                                                std::uint32_t player) {
+void ai::AiLandEvaluation::RemoveArea(std::uint32_t area, std::uint32_t player) {
     const std::uint32_t index = player & 0xffff;
     AiList& list = lists[index];
     auto* const head = list.head;
@@ -282,7 +279,8 @@ void ai::AiLandEvaluation::Init() {
     height = static_cast<std::uint32_t>(side);
     const std::int32_t count = side * side;
     cell_count = static_cast<std::uint32_t>(count);
-    auto* cells = static_cast<AiGridCell*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(count) * sizeof(AiGridCell)));
+    auto* cells =
+        static_cast<AiGridCell*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(count) * sizeof(AiGridCell)));
     if (cells != nullptr) {
         for (std::int32_t k = 0; k < count; ++k) {
             AiGridCell& cell = cells[k];

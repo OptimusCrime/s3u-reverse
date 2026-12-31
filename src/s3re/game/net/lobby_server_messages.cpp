@@ -39,8 +39,8 @@ constexpr std::int32_t kServerNumbersLine = 2123;
 constexpr std::int32_t kNotVisibleLine = 2470;
 constexpr std::int32_t kVisibleLine = 2477;
 
-constexpr std::uint32_t kShowsServerNumbers = 0x80;   // a group's flag
-constexpr std::uint32_t kPatchInfosAnswered = 102;    // LobbySession::answerCode: success
+constexpr std::uint32_t kShowsServerNumbers = 0x80;  // a group's flag
+constexpr std::uint32_t kPatchInfosAnswered = 102;   // LobbySession::answerCode: success
 
 // The group inside another one that has an id, or null.
 lobby::Group* FindInside(lobby::Group& parent, std::uint32_t id) {

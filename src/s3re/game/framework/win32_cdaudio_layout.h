@@ -11,7 +11,7 @@
 namespace s3re::game::framework {
 
 struct CCDAudio {
-    CCDAudio();                           // 0x6154c0
+    CCDAudio();  // 0x6154c0
     CCDAudio(const CCDAudio&) = delete;
     CCDAudio& operator=(const CCDAudio&) = delete;
     virtual ~CCDAudio() noexcept(false);  // slot 0 (0x6154e0); 0x615500

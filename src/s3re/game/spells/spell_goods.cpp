@@ -72,9 +72,9 @@ namespace s3re::game {
 
 // environment/map_effects.cpp
 layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                       std::uint32_t a2);  // environment/map_effects.cpp
+                                         std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file,
                                  std::int32_t line);  // framework/win32_errors.cpp
@@ -93,34 +93,26 @@ constexpr U kEffectKindSettler = 9;
 constexpr U kEffectKindChange = 12;
 constexpr U kEffectSettlerGraphics = 0xd0031;  // raw-ok: graphics (group << 16 | index), not an offset
 constexpr U kEffectChangeGraphics = 0xd0030;   // raw-ok: graphics, not an offset
-constexpr U kConvertSparkle = 0x5f;  // Make_543f70 graphics of ConvertGoods
-constexpr U kGodlySparkle = 0x62;    // Make_543f70 graphics of GodlyGoods
-constexpr int kEffectDelays = 8;     // rand() % 8 ticks
-constexpr int kScatter = 4;          // GodlyGoods effects at x + rand() % 4 - 2
+constexpr U kConvertSparkle = 0x5f;            // Make_543f70 graphics of ConvertGoods
+constexpr U kGodlySparkle = 0x62;              // Make_543f70 graphics of GodlyGoods
+constexpr int kEffectDelays = 8;               // rand() % 8 ticks
+constexpr int kScatter = 4;                    // GodlyGoods effects at x + rand() % 4 - 2
 constexpr int kScatterShift = 2;
 
-constexpr U kUnitsPerPile = 9;       // a pile gives at most 9 units (k <= 8)
+constexpr U kUnitsPerPile = 9;  // a pile gives at most 9 units (k <= 8)
 constexpr U kGodlyDrops = 4;
 constexpr std::int32_t kGodlyKinds = 8;
 constexpr std::int32_t kGodlyMaxAmount = 8;
 constexpr std::int32_t kConvertAssertLine = 0x456;  // 1110
 constexpr std::int32_t kGodlyAssertLine = 0x411;    // 1041
 
-bool HasMana(CGameData* world, U player, U spell) {
-    return (world->HasManaForSpell(player, spell) & 0xff) != 0;
-}
+bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
 
-void Pay(CGameData* world, U player, U spell) {
-    world->PayForSpell(player, spell);
-}
+void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
 
-int CrtRand() {
-    return static_cast<int>(msvc6::Crt_rand());
-}
+int CrtRand() { return static_cast<int>(msvc6::Crt_rand()); }
 
-void AddEffect(CGameData* world, const MapEffect& effect) {
-    world->map_effects.Add(&effect);
-}
+void AddEffect(CGameData* world, const MapEffect& effect) { world->map_effects.Add(&effect); }
 
 // A moving map effect (Make_543930) at the screen position of (x, y);
 // TileScreenY is called first, as in the original.
@@ -144,8 +136,7 @@ void SpawnStationaryEffect(CGameData* world, U x, U y, U graphics, U tick) {
 // (Win32::ThrowAssertmentFailed throws a C++ exception; it never returns).
 bool SpellOfRace(std::int32_t race, const U (&spells)[4], std::int32_t assertLine, U& spell) {
     if (race < 0 || race > 3) {  // the original compares unsigned (ja)
-        Win32_ThrowAssertmentFailed(texts::kGodlyEventsAssert.c_str(),
-                                    texts::kGodlyEventsFile.c_str(), assertLine);
+        Win32_ThrowAssertmentFailed(texts::kGodlyEventsAssert.c_str(), texts::kGodlyEventsFile.c_str(), assertLine);
         return false;
     }
     spell = spells[race];
@@ -210,12 +201,11 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
         }
         const U pile = PileOn(this, tx, ty);
         const U kind = pile != 0 ? Value(piles[pile].good) : 0;
-        const bool convertible =
-            pile != 0 && (kind == static_cast<U>(g_convertGoodsFrom[race]) ||
-                          (static_cast<Race>(race) == Race::Amazon && kind == Value(Good::Gems)));
+        const bool convertible = pile != 0 && (kind == static_cast<U>(g_convertGoodsFrom[race]) ||
+                                               (static_cast<Race>(race) == Race::Amazon && kind == Value(Good::Gems)));
         if (convertible) {
             done = true;
-            for (U k = 0; count < static_cast<U>(g_spellMaxObjects[spell]); ) {
+            for (U k = 0; count < static_cast<U>(g_spellMaxObjects[spell]);) {
                 if (piles[pile].amount == 0 || k >= kUnitsPerPile) {
                     break;
                 }

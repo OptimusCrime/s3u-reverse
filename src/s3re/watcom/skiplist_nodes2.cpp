@@ -66,7 +66,6 @@
 
 namespace s3re::watcom {
 
-
 // The values of the dictionaries of strings and of string lists
 // (watcom/dictionary_values.h).
 using StringList = WCValOrderedVector<msvc6::String>;

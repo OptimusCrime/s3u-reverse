@@ -42,20 +42,18 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uint32_t kCdGame = 10;           // the Settlers III CD
+constexpr std::uint32_t kCdGame = 10;  // the Settlers III CD
 constexpr std::uint32_t kCdMultiplayer = 11;
-constexpr std::uint32_t kCdAmazons = 13;        // the Amazons add-on's CD
+constexpr std::uint32_t kCdAmazons = 13;  // the Amazons add-on's CD
 constexpr std::uint32_t kRandomRace = 0xff;
-constexpr std::uint32_t kPromptRetry = 1;       // PromptForCD's third argument
+constexpr std::uint32_t kPromptRetry = 1;  // PromptForCD's third argument
 constexpr std::uint32_t kCommandStartGame = 10;
 constexpr std::int32_t kNetStateStartGame = 6;
 
@@ -65,8 +63,7 @@ std::uint32_t RequiredCd() {
         return kCdMultiplayer;
     }
     bool amazons = false;
-    for (std::int32_t i = 0;
-         i < static_cast<std::int32_t>(g_gameSettings.get().PlayerCount()); ++i) {
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(g_gameSettings.get().PlayerCount()); ++i) {
         if (g_gameSettings.get().PlayerSetup(i)->Race() == static_cast<std::uint32_t>(Race::Amazon)) {
             amazons = true;
         } else if (g_gameSettings.get().PlayerSetup(i)->Race() == kRandomRace &&

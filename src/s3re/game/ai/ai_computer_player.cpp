@@ -117,7 +117,7 @@ std::uint32_t AI_CEvaLand_Release();
 
 // Our replacements called here.
 std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-void AI_TakeBestCandidate(std::uint32_t typeArg);  // ai/ai_map_queries.cpp
+void AI_TakeBestCandidate(std::uint32_t typeArg);                                          // ai/ai_map_queries.cpp
 
 namespace {
 
@@ -238,9 +238,7 @@ void ai::ComputerPlayer::DeactivateNote(std::uint32_t id) {
 S3RE_METHOD(0x00551610, ai::ComputerPlayer::DeactivateNoteOf);
 
 // Purpose: DeactivateNote for an note given by pointer.
-void ai::ComputerPlayer::DeactivateNoteOf(s3re::game::ai::BlackBoardNote* note) {
-    DeactivateNote(note->id);
-}
+void ai::ComputerPlayer::DeactivateNoteOf(s3re::game::ai::BlackBoardNote* note) { DeactivateNote(note->id); }
 
 // ---------------------------------------------------------------- build priorities
 
@@ -297,9 +295,7 @@ void ai::BlackBoardNote::Init(std::uint32_t type) {
 S3RE_METHOD(0x00582430, ai::BlackBoardNote::MarkDispatched);
 
 // Purpose: Marks a note as handed to its handler (0x551510).
-void ai::BlackBoardNote::MarkDispatched() {
-    SetFlags(kNoteDispatched);
-}
+void ai::BlackBoardNote::MarkDispatched() { SetFlags(kNoteDispatched); }
 
 S3RE_METHOD(0x00582440, ai::BlackBoardNote::SetFlags);
 
@@ -397,8 +393,8 @@ S3RE_METHOD(0x00551270, ai::ComputerPlayer::AddNote);
 // blackboard: gives it the first free id, hangs it below its parent note
 // (as the first child) or makes it a root note, remembers which agent asked
 // for it and queues it for its handler (DispatchPendingNotes, next step).
-std::uint32_t ai::ComputerPlayer::AddNote(s3re::game::ai::BlackBoardNote* noteAddress,
-                                          std::uint32_t parent, const s3re::game::ai::BlackBoardAgent* requesterAddress) {
+std::uint32_t ai::ComputerPlayer::AddNote(s3re::game::ai::BlackBoardNote* noteAddress, std::uint32_t parent,
+                                          const s3re::game::ai::BlackBoardAgent* requesterAddress) {
     ComputerPlayer* player = this;
     AI_SetCurrentPlayer(this);
     std::uint16_t id = 0;
@@ -434,7 +430,8 @@ S3RE_METHOD(0x00551230, ai::ComputerPlayer::AddNoteUnder);
 // Purpose: AddNote with the parent given as a note (or none): how the
 // agents put their sub-requests on the blackboard (0x5654d0, 0x5787c0).
 std::uint32_t ai::ComputerPlayer::AddNoteUnder(s3re::game::ai::BlackBoardNote* note,
-                                               const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester) {
+                                               const s3re::game::ai::BlackBoardNote* parentAddress,
+                                               const s3re::game::ai::BlackBoardAgent* requester) {
     const auto* parent = parentAddress;
     const std::uint32_t parentId = parent != nullptr ? parent->id : kNoNote;
     return AddNote(note, parentId, requester);
@@ -500,7 +497,7 @@ void ai::ComputerPlayer::DeleteAgent(s3re::game::ai::BlackBoardAgent* agentAddre
     AI_SetCurrentPlayer(this);
     auto* agent = agentAddress;
     player->agents[agent->kind] = nullptr;  // read before the null check, as in the original (0x5514a0)
-    delete agent;  // (nothing for null)
+    delete agent;                           // (nothing for null)
 }
 
 S3RE_METHOD(0x00551510, ai::ComputerPlayer::DispatchNote);
@@ -698,8 +695,7 @@ S3RE_METHOD(0x00582480, ai::BlackBoardNote::ReportToRequester);
 // Purpose: A note reports back to the agent that asked for it (its slot 9,
 // with the parent note, the note, a result (0 or 100 at the callers) and a
 // value), e.g. when a house request's sub-request is done.
-void ai::BlackBoardNote::ReportToRequester(std::uint32_t result,
-                                           std::uint32_t value) {
+void ai::BlackBoardNote::ReportToRequester(std::uint32_t result, std::uint32_t value) {
     BlackBoardNote* note = this;
     if (note->requester == kNoAgent) {
         return;

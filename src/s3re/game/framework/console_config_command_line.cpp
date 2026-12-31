@@ -39,14 +39,12 @@
 #include <string>
 #include <type_traits>
 
-
 // Our replacements called here.
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
-
 
 namespace {
 
@@ -62,9 +60,7 @@ std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from)
     const char* s = text.c_str();
     return line->Find(s, from, msvc6::detail::Length(s));
 }
-char CharAt(const String* line, std::uint32_t pos) {
-    return *line->IndexConst(pos);
-}
+char CharAt(const String* line, std::uint32_t pos) { return *line->IndexConst(pos); }
 
 // 0x410f4b..0x41109e (-map) and 0x4110fb..0x41124b (-version): the switch's
 // argument into `target`; false if there is none.
@@ -124,7 +120,7 @@ void WriteVersionFile(const String* fileName) {
 void GameConfig::ParseCommandLine(const String* line) {
     String fileName;
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
-        window_width = kMesseWidth;   // +0x8c
+        window_width = kMesseWidth;    // +0x8c
         window_height = kMesseHeight;  // +0x90
         bytes58[0] = 1;
     }

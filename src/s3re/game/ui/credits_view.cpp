@@ -59,8 +59,7 @@ namespace s3re::game {
 // ui/credits_debug.cpp
 void cmy_impuls_Timer_Restart(cmy::Timer* self, std::int32_t now);
 void cmy_impuls_Timer_Update(cmy::Timer* self, std::int32_t now);
-void Credits_ReportCaughtException(void* exception, const char* message, const char* file,
-                                   std::uint32_t line);
+void Credits_ReportCaughtException(void* exception, const char* message, const char* file, std::uint32_t line);
 void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 }  // namespace s3re::game
 
@@ -73,8 +72,8 @@ std::uint32_t Credits_Scanner_NextToken(Scanner* self);
 void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length, void* dc,
                                  std::int32_t width, std::int32_t);
 // ui/credits_view.cpp
-std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
-                                       std::int32_t width, std::int32_t height);
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc, std::int32_t width,
+                                       std::int32_t height);
 s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name);
 }  // namespace s3re::game::credits
 
@@ -106,8 +105,8 @@ std::int32_t Now() { return static_cast<std::int32_t>(MillisecondsSinceStart());
 
 void Credits_CreditsView_Draw(CreditsView* self);
 s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name);
-std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
-                                       std::int32_t width, std::int32_t height);
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc, std::int32_t width,
+                                       std::int32_t height);
 
 S3RE_FUNCTION(0x005a4160, Credits_CreditsView_Draw);
 S3RE_FUNCTION(0x0059fcd0, Credits_FileData_Construct);
@@ -124,8 +123,7 @@ void Credits_CreditsView_Draw(CreditsView* self) {
     const std::int32_t now = Now();
     cmy_impuls_Timer_Update(&self->text.scroller->timer, now);
     const std::int32_t rect[4] = {0, 0, self->width, self->height};
-    Credits_Scroller_Draw(self->text.scroller,
-                          dc, rect);
+    Credits_Scroller_Draw(self->text.scroller, dc, rect);
     surface = self->surface;
     ddraw::ReleaseDCChecked(surface, dc);
 }
@@ -158,8 +156,8 @@ void ReadFileData(FileData* self, Msvc6File* file) {
     if (self->bytes == nullptr) {
         ThrowCmyException(texts::kOutOfMemoryText.c_str(), texts::kCreditsOwnersSource.c_str(), kLineOutOfMemory);
     }
-    self->size = static_cast<std::int32_t>(
-        msvc6::HostCrt_Fread(self->bytes, 1, static_cast<std::uint32_t>(size), file));
+    self->size =
+        static_cast<std::int32_t>(msvc6::HostCrt_Fread(self->bytes, 1, static_cast<std::uint32_t>(size), file));
     if ((file->flag & kStreamError) != 0) {
         ThrowCmyException(texts::kFileStuckReadError.c_str(), texts::kCreditsScanningSource.c_str(), kLineReadError);
     }
@@ -175,24 +173,19 @@ struct LoadState {
 
 void TokenizeFile(CreditsText* self, FileData** owner, const char* file, void* dc, std::int32_t width,
                   std::int32_t height, LoadState& state) {
-    Credits_FileData_Construct(*owner,
-                               file);
-    Credits_Scanner_Construct(&state.scanner,
-                              owner);
+    Credits_FileData_Construct(*owner, file);
+    Credits_Scanner_Construct(&state.scanner, owner);
     state.scannerBuilt = true;
     state.previousFont = UsedForDrawing(dc, kObjFont);
     state.fontSaved = true;
-    while ((Credits_Scanner_NextToken(&state.scanner) &
-            0xFF) != 0) {
+    while ((Credits_Scanner_NextToken(&state.scanner) & 0xFF) != 0) {
         if (state.scanner.blankLength > 0) {
-            Credits_TextLayout_AddToken(
-                &self->layout, state.scanner.blank,
-                static_cast<std::uint32_t>(state.scanner.blankLength), dc, width, height);
+            Credits_TextLayout_AddToken(&self->layout, state.scanner.blank,
+                                        static_cast<std::uint32_t>(state.scanner.blankLength), dc, width, height);
         }
         if (state.scanner.tokenLength > 0) {
-            Credits_TextLayout_AddToken(
-                &self->layout, state.scanner.token,
-                static_cast<std::uint32_t>(state.scanner.tokenLength), dc, width, height);
+            Credits_TextLayout_AddToken(&self->layout, state.scanner.token,
+                                        static_cast<std::uint32_t>(state.scanner.tokenLength), dc, width, height);
         }
     }
 }
@@ -225,8 +218,7 @@ void FreeOwner(FileData* owner) {
 s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name) {
     Msvc6File* const file = msvc6::HostCrt_Fopen(name, texts::kReadMode.c_str());
     if (file == nullptr) {
-        ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(),
-                          kLineFileMissing);
+        ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(), kLineFileMissing);
     }
     try {
         ReadFileData(self, file);
@@ -240,8 +232,8 @@ s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const 
 
 // Purpose: Reads the credits text file once and lays it out into pieces,
 // then sets up the scroller that moves it.
-std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
-                                       std::int32_t width, std::int32_t height) {
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc, std::int32_t width,
+                                       std::int32_t height) {
     if (self->notLoaded == 0) {
         return 0;
     }
@@ -258,7 +250,8 @@ std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void
             FreeScanner(state);
         }
         FreeOwner(owner);
-        Credits_ReportCaughtException(&error, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(), kLineTokenize);
+        Credits_ReportCaughtException(&error, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(),
+                                      kLineTokenize);
         throw;
     }
     RestoreFont(dc, state);

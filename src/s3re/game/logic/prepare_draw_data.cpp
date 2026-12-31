@@ -88,16 +88,13 @@ using layout::MapEffectTable;
 std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
 
 MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x);  // logic/message_lines.cpp
-std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,
-                                       std::int32_t left, std::int32_t top, std::int32_t right,
-                                       std::int32_t bottom, DrawExtraSprite* out,
+std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick, std::int32_t left,
+                                       std::int32_t top, std::int32_t right, std::int32_t bottom, DrawExtraSprite* out,
                                        std::int32_t max);  // environment/map_effect_queries.cpp
 
 // Purpose: The game options' value at +0x74, a player's setting the panel
 // drawing needs (the code of GameSettings::StartGoods 0x412300).
-std::uint32_t GameConfig_FogSpeed(const GameConfig* self) {
-    return self->fog_speed;
-}
+std::uint32_t GameConfig_FogSpeed(const GameConfig* self) { return self->fog_speed; }
 
 namespace prepare_draw_data {
 
@@ -108,14 +105,14 @@ using layout::Tile;
 using B = BuildingType;
 using S = SettlerType;
 
-constexpr std::int32_t kEffectsInView = 100;        // CollectVisible's limit
-constexpr std::uint32_t kPanelGoods = 36;            // entries of g_panelGoods the menus use
-constexpr std::uint32_t kMapOffsetsNearSite = 90;    // offsets 1..90 checked around a site marker
-constexpr std::uint32_t kSiteGrid = 31;              // the site cache's 31 x 31 heights around a site
+constexpr std::int32_t kEffectsInView = 100;       // CollectVisible's limit
+constexpr std::uint32_t kPanelGoods = 36;          // entries of g_panelGoods the menus use
+constexpr std::uint32_t kMapOffsetsNearSite = 90;  // offsets 1..90 checked around a site marker
+constexpr std::uint32_t kSiteGrid = 31;            // the site cache's 31 x 31 heights around a site
 constexpr std::int32_t kSiteGridHalf = 15;
-constexpr std::uint16_t kAreaWater = 0x8000;         // tile areas from 0x8000 are water bodies
+constexpr std::uint16_t kAreaWater = 0x8000;  // tile areas from 0x8000 are water bodies
 constexpr std::uint8_t kNoPlayer = 0xff;
-constexpr std::uint32_t kSelectionBuildSite = 1;     // world ui_selection_mode 1: a building is being placed
+constexpr std::uint32_t kSelectionBuildSite = 1;  // world ui_selection_mode 1: a building is being placed
 
 // The side panel's menus (draw +0x60 = world ui_selection_mode).
 constexpr std::int32_t kMenuBuild = 1;
@@ -126,11 +123,11 @@ constexpr std::int32_t kMenuGroup = 5;
 constexpr std::int32_t kMenuPlayers = 6;
 constexpr std::int32_t kMenuOptions = 7;
 constexpr std::int32_t kMenuObjectives = 11;
-constexpr std::int32_t kSaveMenuPage = 2;            // menu 7, special 2: the save slots
+constexpr std::int32_t kSaveMenuPage = 2;  // menu 7, special 2: the save slots
 
-constexpr std::uint32_t kHalfRedrawTicks = 0x1f;     // the panel is redrawn when the tick passes a multiple of 32
-constexpr std::uint32_t kLightSteps = 56;            // the fog-of-war fade cycles over 56 steps (world fog_cycle)
-constexpr std::uint8_t kCellRedraw = 0x80;           // DrawCell::direction bit 7 (and Tile::draw_flags bit 7)
+constexpr std::uint32_t kHalfRedrawTicks = 0x1f;  // the panel is redrawn when the tick passes a multiple of 32
+constexpr std::uint32_t kLightSteps = 56;         // the fog-of-war fade cycles over 56 steps (world fog_cycle)
+constexpr std::uint8_t kCellRedraw = 0x80;        // DrawCell::direction bit 7 (and Tile::draw_flags bit 7)
 
 // Cells outside the map (0x522f60).
 constexpr std::uint8_t kOutsideTerrain = 7;
@@ -155,18 +152,12 @@ inline Tile& TileAt(CGameData* world, std::int32_t x, std::int32_t y) {
     return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
 }
 
-inline Player& LocalPlayer(CGameData* world) {
-    return world->players[world->local_player];
-}
+inline Player& LocalPlayer(CGameData* world) { return world->players[world->local_player]; }
 
-inline std::uint8_t PileAmount(CGameData* world, std::uint16_t pile) {
-    return world->piles[pile].amount;
-}
+inline std::uint8_t PileAmount(CGameData* world, std::uint16_t pile) { return world->piles[pile].amount; }
 
 // g_panelGoods[i] as the original reads it (a signed byte).
-inline std::int32_t PanelGood(std::int32_t i) {
-    return g_panelGoods[i];
-}
+inline std::int32_t PanelGood(std::int32_t i) { return g_panelGoods[i]; }
 
 // GoodAllowedForRace for the local player's race (its low byte) and
 // panel good i: 1 or 0 (`neg al; sbb; neg`).
@@ -177,15 +168,9 @@ inline std::int32_t AllowedForLocalRace(CGameData* world, std::int32_t i) {
     return (allowed & 0xff) != 0 ? 1 : 0;
 }
 
-inline bool IsSwordsman(S type) {
-    return type == S::Swordsman1 || type == S::Swordsman2 || type == S::Swordsman3;
-}
-inline bool IsBowman(S type) {
-    return type == S::Bowman1 || type == S::Bowman2 || type == S::Bowman3;
-}
-inline bool IsPikeman(S type) {
-    return type == S::Pikeman1 || type == S::Pikeman2 || type == S::Pikeman3;
-}
+inline bool IsSwordsman(S type) { return type == S::Swordsman1 || type == S::Swordsman2 || type == S::Swordsman3; }
+inline bool IsBowman(S type) { return type == S::Bowman1 || type == S::Bowman2 || type == S::Bowman3; }
+inline bool IsPikeman(S type) { return type == S::Pikeman1 || type == S::Pikeman2 || type == S::Pikeman3; }
 
 // What one call works with: the objects, GameConfig +0x74 and the view.
 struct Frame {
@@ -193,7 +178,7 @@ struct Frame {
     CGameData* world;
     DrawDataView* draw;
     std::uint32_t fogSpeed;
-    std::int32_t view_x;          // the world's camera (read at 0x51f1c0)
+    std::int32_t view_x;  // the world's camera (read at 0x51f1c0)
     std::int32_t view_y;
     std::int32_t visible_columns;
     std::int32_t visible_rows;
@@ -314,9 +299,9 @@ void CollectEffects(const Frame& f) {
     CGameData* world = f.world;
     const std::int32_t bottom = Add(f.view_y, static_cast<std::int32_t>(g_screenHeight.get()));
     const std::int32_t right = Add(f.view_x, static_cast<std::int32_t>(g_screenWidth.get()));
-    f.draw->extra_count = static_cast<std::uint32_t>(MapEffects_CollectVisible(
-        &world->map_effects, world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x, f.view_y, right,
-        bottom, f.draw->extras, kEffectsInView));
+    f.draw->extra_count = static_cast<std::uint32_t>(
+        MapEffects_CollectVisible(&world->map_effects, world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x,
+                                  f.view_y, right, bottom, f.draw->extras, kEffectsInView));
 }
 
 // 0x51f990..0x51fad2: the part of the map in view. Rows are 9 pixels
@@ -521,8 +506,7 @@ void BuildMenuValues(const Frame& f) {
         }
         break;
     case 2:
-        set({B::Fishery, B::Farm, B::PigFarm, B::Mill, B::Slaughterhouse, B::Bakery, B::Waterworks,
-             B::DonkeyFarm});
+        set({B::Fishery, B::Farm, B::PigFarm, B::Mill, B::Slaughterhouse, B::Bakery, B::Waterworks, B::DonkeyFarm});
         if (race == 0) {
             types[8] = Value(B::Vineyard);
         } else if (race == 1) {
@@ -551,8 +535,7 @@ void BuildMenuValues(const Frame& f) {
         }
         break;
     case 4:
-        set({B::SmallResidence, B::MediumResidence, B::LargeResidence, B::Storehouse, B::Marketplace,
-             B::Harbour});
+        set({B::SmallResidence, B::MediumResidence, B::LargeResidence, B::Storehouse, B::Marketplace, B::Harbour});
         if (race == 0) {
             types[6] = Value(B::SmallTemple);
             types[7] = Value(B::LargeTemple);
@@ -699,8 +682,7 @@ void SiteValues(const Frame& f, std::int32_t selected) {
     if (f.draw->redraw_panel == 0) {
         return;
     }
-    const layout::PlayerSiteCache* cache =
-        &world->site_cache[0][0] + (b.levelling_slot + Mul(world->local_player, 30));
+    const layout::PlayerSiteCache* cache = &world->site_cache[0][0] + (b.levelling_slot + Mul(world->local_player, 30));
     const bool valid = cache->valid != 0;
     std::uint16_t difference = 0;
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(kSiteGrid); ++i) {
@@ -709,8 +691,7 @@ void SiteValues(const Frame& f, std::int32_t selected) {
                 continue;
             }
             const std::uint16_t target = cache->grid[i * kSiteGrid + j];
-            const std::uint16_t height =
-                TileAt(world, b.x + i - kSiteGridHalf, b.y + j - kSiteGridHalf).height;
+            const std::uint16_t height = TileAt(world, b.x + i - kSiteGridHalf, b.y + j - kSiteGridHalf).height;
             if (target == 0) {
                 continue;
             }
@@ -878,7 +859,8 @@ std::uint32_t AreaInView(const Frame& f) {
         const std::int32_t x = Add(world->offsets[k].dx, centreX);
         const std::int32_t y = Add(centreY, world->offsets[k].dy);
         const std::uint16_t area = TileAt(world, x, y).area;
-        if (area != 0 && area < kAreaWater && world->areas[area].player == static_cast<std::uint32_t>(world->local_player)) {
+        if (area != 0 && area < kAreaWater &&
+            world->areas[area].player == static_cast<std::uint32_t>(world->local_player)) {
             done = true;
             found = area;
             self->area_in_view = 1;
@@ -984,13 +966,32 @@ void SettlerCensus(const Frame& f) {
                 ++bows;
             } else {
                 switch (type) {
-                case S::Woodcutter: case S::Stonecutter: case S::Sawmiller: case S::Forester: case S::Smelter:
-                case S::Miner: case S::Smith: case S::Miller: case S::Baker: case S::Butcher: case S::Farmer:
-                case S::Fisher: case S::Waterworker: case S::ShipyardWorker: case S::Type20: case S::Healer:
-                case S::CharcoalBurner: case S::Distiller: case S::Brewer: case S::PowderMaker: case S::PigFarmer:
-                case S::Winegrower: case S::RiceFarmer: case S::Beekeeper: case S::MeadMaker: case S::Alchemist:
-                    ++workers;
-                    break;
+                case S::Woodcutter:
+                case S::Stonecutter:
+                case S::Sawmiller:
+                case S::Forester:
+                case S::Smelter:
+                case S::Miner:
+                case S::Smith:
+                case S::Miller:
+                case S::Baker:
+                case S::Butcher:
+                case S::Farmer:
+                case S::Fisher:
+                case S::Waterworker:
+                case S::ShipyardWorker:
+                case S::Type20:
+                case S::Healer:
+                case S::CharcoalBurner:
+                case S::Distiller:
+                case S::Brewer:
+                case S::PowderMaker:
+                case S::PigFarmer:
+                case S::Winegrower:
+                case S::RiceFarmer:
+                case S::Beekeeper:
+                case S::MeadMaker:
+                case S::Alchemist: ++workers; break;
                 default: break;
                 }
             }
@@ -1442,8 +1443,8 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
                 bowmen > static_cast<std::uint32_t>(kBowmanSlotsEnd)) {
                 const layout::BuildingMilitaryBytes& m = building.military;
                 DebugLog(texts::kWishOrderedLog, std::uint32_t{m.class1_coming}, std::uint32_t{m.class1_wanted},
-                             std::uint32_t{m.class2_coming}, std::uint32_t{m.class2_wanted},
-                             std::uint32_t{m.class3_coming}, std::uint32_t{m.class3_wanted});
+                         std::uint32_t{m.class2_coming}, std::uint32_t{m.class2_wanted}, std::uint32_t{m.class3_coming},
+                         std::uint32_t{m.class3_wanted});
             }
         } while (s != 0);
     }
@@ -1478,7 +1479,7 @@ void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
     }
     if (b.buildup == 0) {
         if (type == B::SmallTower || type == B::LargeTower || type == B::Castle) {
-            const std::int32_t full = type == B::SmallTower ? g_militaryHitPoints[0]
+            const std::int32_t full = type == B::SmallTower   ? g_militaryHitPoints[0]
                                       : type == B::LargeTower ? g_militaryHitPoints[1]
                                                               : g_militaryHitPoints[2];
             cell.health_level = static_cast<std::uint8_t>(static_cast<std::int32_t>(b.hit_points) * 255 / full);
@@ -1520,8 +1521,8 @@ void DescribePile(CGameData* world, DrawCell& cell, const Tile& tile, std::uint1
 }
 
 // 0x522219..0x523020: one cell on the map.
-void FillMapCell(const Frame& f, DrawCell& cell, std::int32_t column, std::int32_t row, std::int32_t x,
-                 std::int32_t y, std::uint32_t phase, std::uint32_t blend) {
+void FillMapCell(const Frame& f, DrawCell& cell, std::int32_t column, std::int32_t row, std::int32_t x, std::int32_t y,
+                 std::uint32_t phase, std::uint32_t blend) {
     CGameData* world = f.world;
     MarkBuildingSite(f, x, y);
     if (x == world->last_search_x && y == world->last_search_y) {
@@ -1553,8 +1554,8 @@ void FillCells(const Frame& f) {
     for (std::int32_t row = 0; row <= f.visible_rows; ++row, y = Add(y, 1)) {
         // The fog fade's phase of this row (the fade runs over the map from
         // top to bottom).
-        std::uint32_t phase = world->fog_cycle -
-                              static_cast<std::uint32_t>(Mul(y, 16) / static_cast<std::int32_t>(world->map_size)) + 16;
+        std::uint32_t phase =
+            world->fog_cycle - static_cast<std::uint32_t>(Mul(y, 16) / static_cast<std::int32_t>(world->map_size)) + 16;
         if (phase > kLightSteps) {
             phase -= kLightSteps;
         }

@@ -29,16 +29,16 @@ namespace {
 using net::NetThread;
 
 // The float constants as stored in S3.EXE.
-constexpr float kLongFactor = 2.5f;        // 0x657504
-constexpr float kShortFactor = 2.4f;       // 0x657514
-constexpr float kIntervalFactor = 0.7f;    // 0x65750c
-constexpr float kStepsPerMs = 1.0f / 68;   // 0x6576b4
-constexpr float kMinLead = 500;            // 0x6576bc
-constexpr float kMaxLongLead = 7000;       // 0x6576b8
-constexpr float kMaxShortLead = 6500;      // 0x6576b0
-constexpr float kMinInterval = 150;        // 0x6576ac
-constexpr float kMaxInterval = 1000;       // 0x6576a8
-constexpr float kZero = 0;                 // 0x657508 / 0x657518 / 0x657510
+constexpr float kLongFactor = 2.5f;       // 0x657504
+constexpr float kShortFactor = 2.4f;      // 0x657514
+constexpr float kIntervalFactor = 0.7f;   // 0x65750c
+constexpr float kStepsPerMs = 1.0f / 68;  // 0x6576b4
+constexpr float kMinLead = 500;           // 0x6576bc
+constexpr float kMaxLongLead = 7000;      // 0x6576b8
+constexpr float kMaxShortLead = 6500;     // 0x6576b0
+constexpr float kMinInterval = 150;       // 0x6576ac
+constexpr float kMaxInterval = 1000;      // 0x6576a8
+constexpr float kZero = 0;                // 0x657508 / 0x657518 / 0x657510
 constexpr std::uint32_t kMaxTransferMin = 100;
 static_assert(std::bit_cast<std::uint32_t>(kShortFactor) == 0x4019999a);
 static_assert(std::bit_cast<std::uint32_t>(kIntervalFactor) == 0x3f333333);
@@ -55,9 +55,7 @@ double Clamp(double value, float low, float high) {
 }
 
 // _ftol 0x61fe98: truncation toward zero.
-std::int32_t Truncate(double value) {
-    return static_cast<std::int32_t>(value);
-}
+std::int32_t Truncate(double value) { return static_cast<std::int32_t>(value); }
 
 }  // namespace
 

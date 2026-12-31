@@ -21,10 +21,12 @@ struct CLMMessageHandler {
     virtual std::uint32_t Send(const framework::CLMMessageBlock* block) = 0;  // +0x00
     // The filters of a received block (AL: accepted; CLobbyProtocol::FilterReceivedBlock).
     virtual std::uint32_t FilterMessageBegin(framework::CLMMessageBlock* block);  // +0x04: 0x5eec30
-    virtual std::uint32_t FilterMessage(framework::CLMMessageBlock* block, framework::CLMGeneric* message);  // +0x08: 0x5eec40
-    virtual std::uint32_t FilterMessageEnd(framework::CLMMessageBlock* block);  // +0x0c: 0x5eec30
+    // +0x08: 0x5eec40
+    virtual std::uint32_t FilterMessage(framework::CLMMessageBlock* block, framework::CLMGeneric* message);
+    virtual std::uint32_t FilterMessageEnd(framework::CLMMessageBlock* block);                 // +0x0c: 0x5eec30
     virtual void Dispatch(framework::CLMMessageBlock* block, framework::CLMGeneric* message);  // +0x10: 0x5eec50
-    virtual void OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind);  // +0x14: 0x5eef60
+    // +0x14: 0x5eef60
+    virtual void OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind);
     // The connection timeout a player asks for (CLMAdjustTimeout's value).
     virtual void AdjustTimeout(SocketAddress* player, std::uint32_t value);  // +0x18: 0x45c380 (does nothing)
     // The handlers of the server's messages, named by message id (Dispatch's

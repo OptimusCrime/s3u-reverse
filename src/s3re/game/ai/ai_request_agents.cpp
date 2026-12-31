@@ -54,11 +54,12 @@ using namespace ai;
 
 // Our replacements called here.
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
+// ai/ai_helpers.cpp
+std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
-constexpr std::uint16_t kSucceeded = 100;   // the result of a successful request
+constexpr std::uint16_t kSucceeded = 100;  // the result of a successful request
 constexpr std::uint16_t kNoteFlagReported = 8;
 // T_DO_BUILD_HOUSE_NOTE states (TrackedRequestNote::state).
 constexpr std::uint16_t kBuildPlaced = 2;
@@ -74,24 +75,19 @@ constexpr std::int32_t kRunsPerInterval = 14;
 constexpr std::uint32_t kSmallTowerPriority = 20000;
 constexpr std::uint32_t kAnyPlace = 0xffffffff;
 
-void ActivateNote(BlackBoardNote* note) {
-    g_aiPlayer->ActivateNoteOf(note);
-}
+void ActivateNote(BlackBoardNote* note) { g_aiPlayer->ActivateNoteOf(note); }
 
-void SetFlags(BlackBoardNote* note, std::uint32_t bits) {
-    note->SetFlags(bits);
-}
+void SetFlags(BlackBoardNote* note, std::uint32_t bits) { note->SetFlags(bits); }
 
-void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
-    note->ReportToRequester(result, value);
-}
+void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) { note->ReportToRequester(result, value); }
 
 }  // namespace
 
 S3RE_METHOD(0x00576530, HouseGroundRequestAgent::WorkOnNote);
 S3RE_METHOD(0x005846a0, ComputerPlayerAgent::Run);
 
-void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* /*child*/, std::uint32_t result, std::uint32_t value) {
+void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* /*child*/, std::uint32_t result,
+                                     std::uint32_t value) {
     auto* const parent = static_cast<DoBuildHouseNote*>(parentNote);
     ActivateNote(parent);
     if (static_cast<std::uint16_t>(result) == kSucceeded) {
@@ -101,7 +97,8 @@ void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
     parent->state = (value & 1) != 0 ? kBuildSiteFound : kBuildNoSite;
 }
 
-void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* child, std::uint32_t result, std::uint32_t value) {
+void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* child, std::uint32_t result,
+                                     std::uint32_t value) {
     auto* const parent = static_cast<HouseRequestNote*>(parentNote);
     switch (child->type) {
     case Value(NoteType::LocalWareRequest):
@@ -144,8 +141,9 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
                 note->found = 1;
                 g_aiPlayer->DeactivateNoteOf(note);
                 SetFlags(note, kNoteFlagReported);
-                const std::uint32_t site = (static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.y)) << 16) +
-                                           static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.x));
+                const std::uint32_t site =
+                    (static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.y)) << 16) +
+                    static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.x));
                 Report(note, kSucceeded, site);
                 return kSucceeded;
             }
@@ -171,8 +169,7 @@ void ComputerPlayerAgent::Run() {
         return;
     }
     runs = 0;
-    AI_RecordBestCandidate(Value(BuildingType::SmallTower), kSmallTowerPriority, kAnyPlace,
-                           kAnyPlace);
+    AI_RecordBestCandidate(Value(BuildingType::SmallTower), kSmallTowerPriority, kAnyPlace, kAnyPlace);
 }
 
 // ---------------------------------------------------------------------------
@@ -204,7 +201,7 @@ S3RE_METHOD(0x005787c0, HouseRequestAgent::TakeNote);
 
 namespace {
 
-constexpr std::uint32_t kNoteFlagTaken = 2;                   // kNoteTaken
+constexpr std::uint32_t kNoteFlagTaken = 2;  // kNoteTaken
 // The source lines of the out-of-memory checks (Rainer\CompDoBuildHouseReq.cpp, CompHouseReq.cpp).
 
 std::uint32_t AddNoteUnder(BlackBoardNote* child, RequestNote* parent, const BlackBoardAgent* agent) {
@@ -268,7 +265,8 @@ S3RE_METHOD(0x005655c0, DoBuildHouseAgent::WorkOnNote);
 
 namespace {
 
-constexpr std::uint16_t kMaxTries = 5;                // TrackedRequestNote::reports: takes of the note before giving up
+// TrackedRequestNote::reports: takes of the note before giving up
+constexpr std::uint16_t kMaxTries = 5;
 
 // 0x565617: the order's building type may be tried again in the area.
 void UnblockTypeInArea(const RequestNote* note) {
@@ -292,8 +290,7 @@ std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
     g_aiPlayer->DeactivateNoteOf(note);
     bool success = false;
-    if ((note->state & kBuildPlaced) != 0 &&
-        static_cast<std::uint16_t>(Execute(note)) != 0) {
+    if ((note->state & kBuildPlaced) != 0 && static_cast<std::uint16_t>(Execute(note)) != 0) {
         success = true;
     } else {
         if ((note->state & kBuildNoSite) == 0) {

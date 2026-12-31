@@ -40,16 +40,17 @@ namespace s3re::game {
 
 // Our replacements called here.
 DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1, std::uint32_t a2,
-                                                     std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                                     std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);  // logic/logic_thread_members.cpp
+                                                std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
+                                                // logic/logic_thread_members.cpp
+                                                std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
 
 using layout::MapEffect;
 using layout::MapEffectTable;
 
 namespace {
 
-constexpr std::int16_t kForever = -1;           // duration of an effect that doesn't expire
-constexpr std::int32_t kVisibleMargin = 30;     // pixels around the view an effect may stick out
+constexpr std::int16_t kForever = -1;        // duration of an effect that doesn't expire
+constexpr std::int32_t kVisibleMargin = 30;  // pixels around the view an effect may stick out
 
 // 32-bit wrapping sum, as the original's add/lea.
 std::int32_t Plus(std::int32_t a, std::int32_t b) {
@@ -77,8 +78,7 @@ MapEffectTable* MapEffects_Construct(MapEffectTable* self) {
 // Purpose: Which tile a moving map effect (probably a flying stone or a
 // spell) is over at a given tick, e.g. to check whether it is in view or
 // under fog.
-std::int32_t layout::MapEffect::TileAt(std::uint32_t tick, std::int32_t* x,
-                                       std::int32_t* y) {
+std::int32_t layout::MapEffect::TileAt(std::uint32_t tick, std::int32_t* x, std::int32_t* y) {
     // The ticks left (start + duration - tick) are computed once; start and
     // duration are read again after the store to *x (which may alias them),
     // as in the original. 32-bit products, signed divisions.
@@ -95,8 +95,8 @@ std::int32_t layout::MapEffect::TileAt(std::uint32_t tick, std::int32_t* x,
 
 // Purpose: Whether a map effect exists at a tick and is (nearly) inside the
 // visible part of the map, so the draw data must include it.
-bool layout::MapEffect::IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top,
-                                    std::int32_t right, std::int32_t bottom) {
+bool layout::MapEffect::IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right,
+                                    std::int32_t bottom) {
     const auto start = static_cast<std::int32_t>(start_tick);
     if (tick < start) {
         return false;
@@ -132,8 +132,7 @@ using DrawRecord = DrawExtraSprite;  // game/graphics/draw_data_layout.h
 
 // Purpose: Describes a visible map effect for the draw thread (where to draw
 // which frame of its graphic, how bright).
-DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, DrawRecord* out, std::int32_t tick,
-                                     std::uint32_t brightness) {
+DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, DrawRecord* out, std::int32_t tick, std::uint32_t brightness) {
     std::int32_t pixelX = 0, pixelY = 0, tileX = 0, tileY = 0;
     self->PositionAt(tick, &pixelX, &pixelY);
     self->TileAt(static_cast<std::uint32_t>(tick), &tileX, &tileY);
@@ -142,8 +141,9 @@ DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, DrawRecord* out, std::int3
     if (graphic != kNoGraphic) {
         const auto period = static_cast<std::int32_t>(static_cast<std::int16_t>(self->anim_period));
         const auto elapsed = static_cast<std::int32_t>(static_cast<std::uint32_t>(tick) - self->start_tick);
-        const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(elapsed % period) *
-                                                      static_cast<std::uint32_t>(static_cast<std::int16_t>(self->frame_count)));
+        const auto scaled =
+            static_cast<std::int32_t>(static_cast<std::uint32_t>(elapsed % period) *
+                                      static_cast<std::uint32_t>(static_cast<std::int16_t>(self->frame_count)));
         frame = static_cast<std::int32_t>(static_cast<std::uint32_t>(scaled / period) +
                                           static_cast<std::uint32_t>(static_cast<std::int16_t>(self->first_frame)));
     }
@@ -152,10 +152,10 @@ DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, DrawRecord* out, std::int3
     }
     const std::uint32_t shade = self->brightness != 0 ? self->brightness : brightness;
     DrawRecord record;
-    const DrawRecord* built = DrawExtraSprite_Construct_args(
-        &record, static_cast<std::uint32_t>(pixelX), static_cast<std::uint32_t>(pixelY),
-        static_cast<std::uint32_t>(tileX), static_cast<std::uint32_t>(tileY), graphic, static_cast<std::uint32_t>(frame),
-        self->colour, shade, self->sound);
+    const DrawRecord* built =
+        DrawExtraSprite_Construct_args(&record, static_cast<std::uint32_t>(pixelX), static_cast<std::uint32_t>(pixelY),
+                                       static_cast<std::uint32_t>(tileX), static_cast<std::uint32_t>(tileY), graphic,
+                                       static_cast<std::uint32_t>(frame), self->colour, shade, self->sound);
     *out = *built;
     return out;
 }
@@ -182,23 +182,21 @@ constexpr std::uint32_t kOffMapBrightness = 0xff;
 constexpr std::uint32_t kBrightnessPerFogLevel = 36;
 constexpr std::uint8_t kFogLevelMask = 0x07;
 
-std::int32_t CellOf(MapEffectTable* table, std::int32_t x, std::int32_t y) {
-    return table->CellOfPosition(x, y);
-}
+std::int32_t CellOf(MapEffectTable* table, std::int32_t x, std::int32_t y) { return table->CellOfPosition(x, y); }
 
 }  // namespace
 
-std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,
-                                       std::int32_t left, std::int32_t top, std::int32_t right,
-                                       std::int32_t bottom, DrawRecord* out, std::int32_t max);
+std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick, std::int32_t left,
+                                       std::int32_t top, std::int32_t right, std::int32_t bottom, DrawRecord* out,
+                                       std::int32_t max);
 S3RE_FUNCTION(0x00544390, MapEffects_CollectVisible);
 
 // Purpose: Collects the draw records of the map effects (flying stones,
 // spell effects...) in and near the visible part of the map for the draw
 // thread.
-std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,
-                                       std::int32_t left, std::int32_t top, std::int32_t right,
-                                       std::int32_t bottom, DrawRecord* out, std::int32_t max) {
+std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick, std::int32_t left,
+                                       std::int32_t top, std::int32_t right, std::int32_t bottom, DrawRecord* out,
+                                       std::int32_t max) {
     left = left > 0 ? left : 0;
     top = top > 0 ? top : 0;
     std::int32_t count = 0;
@@ -218,8 +216,7 @@ std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, s
             }
             for (std::uint32_t slot = self->cell_heads[cell]; slot != 0;) {
                 MapEffect& effect = self->records[slot];
-                if (effect.IsVisibleIn(tick, left, top, right, bottom) &&
-                    count < max) {
+                if (effect.IsVisibleIn(tick, left, top, right, bottom) && count < max) {
                     std::int32_t tileX = 0, tileY = 0;
                     effect.TileAt(tick, &tileX, &tileY);
                     const std::int32_t size = world->map_size;
@@ -228,8 +225,7 @@ std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, s
                         brightness = (world->tiles[tileX][tileY].draw_flags & kFogLevelMask) * kBrightnessPerFogLevel;
                     }
                     DrawRecord record;
-                    const DrawRecord* made = MapEffect_MakeDrawRecord(
-                        &effect, &record, tick, brightness);
+                    const DrawRecord* made = MapEffect_MakeDrawRecord(&effect, &record, tick, brightness);
                     out[count] = *made;
                     ++count;
                 }

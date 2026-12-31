@@ -172,14 +172,10 @@ struct SelectButton {
     std::uint32_t tooltip, amazonTooltip;
 };
 constexpr SelectButton kSelectButtons[] = {
-    {{1, 3, 62, 65}, SettlerType::Geologist, 3, 0xb2, 0x185},
-    {{1, 3, 66, 69}, SettlerType::Geologist, 2, 0xb2, 0x185},
-    {{1, 3, 70, 73}, SettlerType::Geologist, 1, 0xb2, 0x185},
-    {{1, 3, 76, 79}, SettlerType::Thief, 3, 0xb3, 0x186},
-    {{1, 3, 80, 83}, SettlerType::Thief, 2, 0xb3, 0x186},
-    {{1, 3, 84, 87}, SettlerType::Thief, 1, 0xb3, 0x186},
-    {{21, 23, 62, 65}, SettlerType::Pioneer, 3, 0xb4, 0x187},
-    {{21, 23, 66, 69}, SettlerType::Pioneer, 2, 0xb4, 0x187},
+    {{1, 3, 62, 65}, SettlerType::Geologist, 3, 0xb2, 0x185}, {{1, 3, 66, 69}, SettlerType::Geologist, 2, 0xb2, 0x185},
+    {{1, 3, 70, 73}, SettlerType::Geologist, 1, 0xb2, 0x185}, {{1, 3, 76, 79}, SettlerType::Thief, 3, 0xb3, 0x186},
+    {{1, 3, 80, 83}, SettlerType::Thief, 2, 0xb3, 0x186},     {{1, 3, 84, 87}, SettlerType::Thief, 1, 0xb3, 0x186},
+    {{21, 23, 62, 65}, SettlerType::Pioneer, 3, 0xb4, 0x187}, {{21, 23, 66, 69}, SettlerType::Pioneer, 2, 0xb4, 0x187},
     {{21, 23, 70, 73}, SettlerType::Pioneer, 1, 0xb4, 0x187},
 };
 
@@ -208,8 +204,8 @@ TilePoint ScreenCentreTile(const CGameData* world) {
     const auto rowOfCamera =
         static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_y) + 1600) / 18);
     const std::uint32_t top = 2 * rowOfCamera - 200;
-    const auto left = static_cast<std::uint32_t>(
-        static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_x) - 208) / 16);
+    const auto left =
+        static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::uint32_t>(world->camera_x) - 208) / 16);
     const std::uint32_t column = left - ((world->map_size - top) >> 1);
     const auto rows = static_cast<std::uint32_t>(static_cast<std::int32_t>(g_screenHeight + 255) / 9 + 11);
     const auto columns = static_cast<std::uint32_t>(static_cast<std::int32_t>(g_screenWidth + 23) / 16 + 10);
@@ -226,14 +222,9 @@ struct ConvertButton {
     std::uint32_t tooltip, amazonTooltip;
 };
 constexpr ConvertButton kConvertButtons[] = {
-    {{13, 17, 62, 67}, 1, 5, 0x79, 0x177},
-    {{13, 17, 68, 73}, 1, 1, 0x7a, 0x178},
-    {{13, 17, 76, 81}, 2, 5, 0x7b, 0x179},
-    {{13, 17, 82, 87}, 2, 1, 0x7c, 0x17a},
-    {{33, 37, 62, 67}, 3, 5, 0x7d, 0x17b},
-    {{33, 37, 68, 73}, 3, 1, 0x7e, 0x17c},
-    {{33, 37, 76, 81}, 4, 5, 0x7f, 0x17d},
-    {{33, 37, 82, 87}, 4, 1, 0x80, 0x17e},
+    {{13, 17, 62, 67}, 1, 5, 0x79, 0x177}, {{13, 17, 68, 73}, 1, 1, 0x7a, 0x178}, {{13, 17, 76, 81}, 2, 5, 0x7b, 0x179},
+    {{13, 17, 82, 87}, 2, 1, 0x7c, 0x17a}, {{33, 37, 62, 67}, 3, 5, 0x7d, 0x17b}, {{33, 37, 68, 73}, 3, 1, 0x7e, 0x17c},
+    {{33, 37, 76, 81}, 4, 5, 0x7f, 0x17d}, {{33, 37, 82, 87}, 4, 1, 0x80, 0x17e},
 };
 
 void ConvertCarriers(Run& run) {
@@ -331,8 +322,8 @@ constexpr Rect kSwitchRect = {16, 37, 86, 91};
 constexpr std::uint8_t kSwitchKind = 10;
 
 std::uint8_t SwitchOfArea(const Run& run) {
-    const std::uint32_t area = (static_cast<std::uint32_t>(run.thread->area_high) << 8) +
-                               static_cast<std::uint32_t>(run.thread->area_low);
+    const std::uint32_t area =
+        (static_cast<std::uint32_t>(run.thread->area_high) << 8) + static_cast<std::uint32_t>(run.thread->area_low);
     return run.world()->areas[area].setting_241;
 }
 
@@ -371,8 +362,8 @@ void GoodsChart(Run& run) {
     // The race argument: the race's low byte; the original leaves 5 *
     // local_player in the upper bytes (only the low byte is read).
     const auto player = static_cast<std::uint32_t>(world->local_player);
-    const std::uint32_t race = ((5 * player) & 0xffffff00u) |
-                               (static_cast<std::uint32_t>(world->players[world->local_player].race) & 0xffu);
+    const std::uint32_t race =
+        ((5 * player) & 0xffffff00u) | (static_cast<std::uint32_t>(world->players[world->local_player].race) & 0xffu);
     const auto allowed = static_cast<std::uint8_t>(GoodAllowedForRace(race, static_cast<std::uint32_t>(good)));
     if (allowed == 0) {
         run.world()->chart_selection = 0;

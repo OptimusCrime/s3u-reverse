@@ -44,13 +44,13 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kAllExceptions = 127;
-constexpr std::int32_t kScreenWidth = 800;   // a screen's rect: the menu resolution
+constexpr std::int32_t kScreenWidth = 800;  // a screen's rect: the menu resolution
 constexpr std::int32_t kScreenHeight = 600;
 constexpr std::uint32_t kLinkBytes = sizeof(ui::MessageLink);
 
 }  // namespace
 
-using ui::Message;      // by value: five words (game/ui/ui_message.h)
+using ui::Message;  // by value: five words (game/ui/ui_message.h)
 using ui::MessageLink;
 
 namespace {
@@ -60,16 +60,12 @@ constexpr PixelRect kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 }  // namespace
 
 // Builds a screen: an 800 x 600 group with an empty message queue.
-ui::CScreen::CScreen()
-    : CScreenGroup(&kWholeScreen) {
-    messages.exceptions = kAllExceptions;
-}
+ui::CScreen::CScreen() : CScreenGroup(&kWholeScreen) { messages.exceptions = kAllExceptions; }
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of
 // the message.
 watcom::SLink* MsgConsoleList_NewLink(watcom::IsvSList* self, const Message* message) {
-    void* const block =
-        self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::GameOperatorNew(kLinkBytes);
+    void* const block = self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::GameOperatorNew(kLinkBytes);
     if (block != nullptr) {
         auto* const link = static_cast<MessageLink*>(block);
         link->next = nullptr;

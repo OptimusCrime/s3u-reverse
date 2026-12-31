@@ -44,7 +44,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using layout::Pile;
@@ -52,19 +51,15 @@ using layout::Settler;
 using layout::Tile;
 using Job = SettlerJob;
 
-constexpr std::uint8_t kFree = 0xff;         // Tile::owner / Settler::owner of nobody
+constexpr std::uint8_t kFree = 0xff;  // Tile::owner / Settler::owner of nobody
 
 // Callees reached through their S3.EXE addresses (so that the tests can
 // replace them by recording stubs): ResetSettlerToIdle belongs to another
 // work package; SplitAreaAtTile (verified, area_split.cpp) floods regions.
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
-bool IsLandArea(std::uint16_t area) {
-    return area != 0 && area < layout::kTileAreaWater;
-}
+bool IsLandArea(std::uint16_t area) { return area != 0 && area < layout::kTileAreaWater; }
 
 // The jobs of settlers on their way to take goods from a pile (carriers and
 // workers; the pile is their target position).
@@ -132,7 +127,7 @@ void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
         }
     } else {
         DebugLog(texts::kIllegalPileInChangingLand, number, static_cast<std::uint32_t>(pile.amount),
-                     static_cast<std::uint32_t>(pile.art), static_cast<std::uint32_t>(pile.good));
+                 static_cast<std::uint32_t>(pile.art), static_cast<std::uint32_t>(pile.good));
         DebugLog(texts::kPositionXY, static_cast<std::uint32_t>(pile.x), static_cast<std::uint32_t>(pile.y));
     }
     this->SubtractPlayerCounter(tile.owner, Value(pile.good), pile.amount);
@@ -197,7 +192,8 @@ std::uint32_t InfluenceEntries(const layout::Building& building) {
 // 101 x 101 window (players are not bound-checked, as in the original).
 std::uint8_t& ScratchCell(CGameData* world, std::int32_t i, std::int32_t j, std::uint32_t player) {
     std::uint8_t* base = world->territory_scratch[0][0].player;
-    return base[static_cast<std::uint32_t>((i * kScratchSide + j) * static_cast<std::int32_t>(layout::kPlayers)) + player];
+    return base[static_cast<std::uint32_t>((i * kScratchSide + j) * static_cast<std::int32_t>(layout::kPlayers)) +
+                player];
 }
 
 // The player with the strongest claim on a cell (first of equals), or 0xff
@@ -310,8 +306,7 @@ void CGameData::RecalculateTerritory(std::uint32_t x, std::uint32_t y) {
     // 3. Border marks.
     for (std::int32_t i = -kBorderRadius; i <= kBorderRadius; ++i) {
         for (std::int32_t j = -kBorderRadius; j <= kBorderRadius; ++j) {
-            UpdateBorderFlagsAround(x + static_cast<std::uint32_t>(i),
-                                                       y + static_cast<std::uint32_t>(j));
+            UpdateBorderFlagsAround(x + static_cast<std::uint32_t>(i), y + static_cast<std::uint32_t>(j));
         }
     }
 }

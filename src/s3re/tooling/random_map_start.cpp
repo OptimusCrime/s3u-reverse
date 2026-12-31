@@ -98,8 +98,8 @@ using game::fileformats::CMapFile;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kMapFileSize = sizeof(game::fileformats::CMapFile);  // 0x134
-constexpr std::uint32_t kHumanType = 0;     // DirkPlayer type of a human player
-constexpr std::uint32_t kComputerType = 2;  // DirkPlayer type of a computer player
+constexpr std::uint32_t kHumanType = 0;                                      // DirkPlayer type of a human player
+constexpr std::uint32_t kComputerType = 2;                                   // DirkPlayer type of a computer player
 
 // A number from the environment variable `name`, or `fallback` if unset.
 std::uint32_t EnvironmentNumber(const char* name, std::uint32_t fallback) {
@@ -142,8 +142,7 @@ recording::GameSetup ReadParams() {
     if (length == 0 || length >= sizeof(text)) {
         return params;
     }
-    std::uint32_t values[8] = {0, 0, 0, 0, 0, recording::kRandomRace, 0,
-                               recording::kSetupRandomMap};
+    std::uint32_t values[8] = {0, 0, 0, 0, 0, recording::kRandomRace, 0, recording::kSetupRandomMap};
     const char* cursor = text;
     for (std::uint32_t& value : values) {
         char* end = nullptr;
@@ -153,8 +152,7 @@ recording::GameSetup ReadParams() {
         }
         cursor = end + 1;
     }
-    params.flags = values[7] == recording::kSetupMapOptions ? recording::kSetupMapOptions
-                                                            : recording::kSetupRandomMap;
+    params.flags = values[7] == recording::kSetupMapOptions ? recording::kSetupMapOptions : recording::kSetupRandomMap;
     params.size = values[0];
     params.symmetry = values[1];
     params.field0c = values[2];
@@ -190,9 +188,7 @@ CMapFile* MakeRandomMapFile(const recording::GameSetup& params) {
 }
 
 // The numbers of a party vector (WCValVector<int>).
-std::int32_t* PlayersOf(VectorBase* vector) {
-    return static_cast<std::int32_t*>(vector->data);
-}
+std::int32_t* PlayersOf(VectorBase* vector) { return static_cast<std::int32_t*>(vector->data); }
 
 // Makes room for `count` entries: the vectors come from 0x4a67c0 sized
 // for the -map file's parties. The buffer belongs to the vector, whose
@@ -208,8 +204,7 @@ bool Reserve(VectorBase* vector, std::uint32_t count) {
     }
     std::memset(data, 0, count * sizeof(std::int32_t));
     if (vector->data != nullptr) {
-        std::memcpy(data, vector->data,
-                    (vector->length < count ? vector->length : count) * sizeof(std::int32_t));
+        std::memcpy(data, vector->data, (vector->length < count ? vector->length : count) * sizeof(std::int32_t));
         msvc6::GameOperatorDelete(vector->data);
     }
     vector->data = data;
@@ -220,12 +215,12 @@ bool Reserve(VectorBase* vector, std::uint32_t count) {
 // Rewrites the two party vectors of the -map start to `computers` + 1
 // parties of one player each: the human alone in party 0, a computer
 // player in every other one. False if out of memory.
-bool SetOnePlayerParties(VectorBase* players, VectorBase* computers,
-                         std::uint32_t computerCount) {
+bool SetOnePlayerParties(VectorBase* players, VectorBase* computers, std::uint32_t computerCount) {
     const std::uint32_t parties = computerCount + 1;
-    S3RE_LOG("random-map: party vectors from the -map file: %u parties (capacity %u), "
-             "%u (capacity %u)",
-             players->length, players->capacity, computers->length, computers->capacity);
+    S3RE_LOG(
+        "random-map: party vectors from the -map file: %u parties (capacity %u), "
+        "%u (capacity %u)",
+        players->length, players->capacity, computers->length, computers->capacity);
     if (!Reserve(players, parties) || !Reserve(computers, parties)) {
         return false;
     }
@@ -256,14 +251,13 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
                                      std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
     bool applied = false;
     recording::GameSetup params;
-    if (!g_handled &&
-        game::IsStartupMapNewGameCall()) {
+    if (!g_handled && game::IsStartupMapNewGameCall()) {
         g_handled = true;
         params = ReadParams();
         const std::uint32_t ngoMinutes = EnvironmentNumber("S3RE_NGO", 0);
         if (ngoMinutes != 0) {
-            S3RE_LOG("ngo: new game objectives on, %u minutes (NewGame arguments 12, 13 were %u, %u)",
-                     ngoMinutes, a12, a13);
+            S3RE_LOG("ngo: new game objectives on, %u minutes (NewGame arguments 12, 13 were %u, %u)", ngoMinutes, a12,
+                     a13);
             a12 = 1;
             a13 = ngoMinutes;
         }
@@ -276,8 +270,8 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
                     KillProgram(4);
                     return;
                 }
-                S3RE_LOG("random-map: size %u, symmetry %u, field0c %u, seed %u", params.size,
-                         params.symmetry, params.field0c, params.mapSeed);
+                S3RE_LOG("random-map: size %u, symmetry %u, field0c %u, seed %u", params.size, params.symmetry,
+                         params.field0c, params.mapSeed);
                 // The -map file stays allocated (the menu thread still reads its
                 // chunk 0x40 after this call); it is not freed, a small leak.
                 mapFile = random;
@@ -296,25 +290,25 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t a1,
                 startGoods = params.goods;
             }
             if (params.computers != 0) {
-                if (!SetOnePlayerParties(playersPerParty, computersPerParty,
-                                         params.computers)) {
-                    S3RE_LOG("random-map: can't set up %u computer players (out of "
-                             "memory); ending the game",
-                             params.computers);
+                if (!SetOnePlayerParties(playersPerParty, computersPerParty, params.computers)) {
+                    S3RE_LOG(
+                        "random-map: can't set up %u computer players (out of "
+                        "memory); ending the game",
+                        params.computers);
                     KillProgram(4);
                     return;
                 }
             }
             g_humanRaceDuringNewGame = params.race;
-            S3RE_LOG("random-map: start goods %u (0 = the map's, 1 low, 2 medium, 3 high), "
-                     "human race %u (255 = random), %u computer players (0 = players from "
-                     "the -map file)",
-                     startGoods, params.race, params.computers);
+            S3RE_LOG(
+                "random-map: start goods %u (0 = the map's, 1 low, 2 medium, 3 high), "
+                "human race %u (255 = random), %u computer players (0 = players from "
+                "the -map file)",
+                startGoods, params.race, params.computers);
             applied = true;
         }
     }
-    self->NewGame(a1, a2, a3, playersPerParty, computersPerParty, mapFile, a7, a8, startGoods, a10, a11,
-                  a12, a13);
+    self->NewGame(a1, a2, a3, playersPerParty, computersPerParty, mapFile, a7, a8, startGoods, a10, a11, a12, a13);
     g_humanRaceDuringNewGame = recording::kRandomRace;
     g_computerRaceDuringNewGame = recording::kRandomRace;
     if (applied) {
@@ -329,11 +323,10 @@ std::uint32_t StartPositions(std::uint32_t size) {
     return positions < kMaxStartPositions ? positions : kMaxStartPositions;
 }
 
-void ApplyHumanRaceOverride(std::uint32_t type, std::uint32_t party, std::uint32_t& race,
-                            std::uint32_t& raceGiven) {
+void ApplyHumanRaceOverride(std::uint32_t type, std::uint32_t party, std::uint32_t& race, std::uint32_t& raceGiven) {
     if (g_humanRaceDuringNewGame != recording::kRandomRace && type == kHumanType) {
-        S3RE_LOG("random-map: human player (party %u) gets race %u instead of %u", party,
-                 g_humanRaceDuringNewGame, race);
+        S3RE_LOG("random-map: human player (party %u) gets race %u instead of %u", party, g_humanRaceDuringNewGame,
+                 race);
         race = g_humanRaceDuringNewGame;
         raceGiven = 1;  // as NewGame passes (race != 0xff) for a chunk 2 race
     }

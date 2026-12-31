@@ -71,18 +71,17 @@
 #include <cstdint>
 #include <initializer_list>
 
-
 namespace s3re::game::config_registry {
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kKeyAllAccess = 0xF003F;         // KEY_ALL_ACCESS (an access mask, raw-ok)
+constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kUserNameBytes = 0x400;
 
 // The game's settings.
-constexpr std::int32_t kMaxResolution = 2;     // screen layouts 0..2
+constexpr std::int32_t kMaxResolution = 2;  // screen layouts 0..2
 constexpr std::uint32_t kDefaultFogSpeed = 7;
 constexpr std::uint32_t kDefaultScrollSpeed = 5;
 constexpr std::int32_t kMinScrollSpeed = 1;
@@ -217,7 +216,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
         self->bytes58[7] = value > 1 ? 1 : 0;
     }
     ReadFlag(key, g_introValueName.get(), &self->unk060[0]);  // +0x60
-    std::uint32_t& videoFormat = self->video_format;  // +0x88
+    std::uint32_t& videoFormat = self->video_format;          // +0x88
     ReadNumber(key, g_videoFormatValueName.get(), &videoFormat);
     if (!IsOneOf(videoFormat, {0, 1})) {
         videoFormat = 0;

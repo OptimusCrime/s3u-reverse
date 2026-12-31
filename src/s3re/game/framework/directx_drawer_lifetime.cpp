@@ -44,18 +44,16 @@ struct SLink;
 
 namespace s3re::game {
 
-
 namespace {
 
 using framework::CGameDrawer;
 
-constexpr std::uint32_t kAllExceptions = 0x7f;   // the Watcom containers' exception flags (+4)
+constexpr std::uint32_t kAllExceptions = 0x7f;  // the Watcom containers' exception flags (+4)
 
 // A WCPtrSList link: next, then the element.
 using Link = watcom::SLink;
 
 }  // namespace
-
 
 S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::IsEqual);
 S3RE_METHOD(0x005b6c80, framework::CGameDrawer::CGameDrawer);

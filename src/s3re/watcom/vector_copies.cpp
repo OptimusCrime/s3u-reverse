@@ -44,15 +44,11 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::watcom {
-
 
 namespace {
 
-void CopyRaw(void* to, const void* from, std::uint32_t size) {
-    std::memcpy(to, from, size);
-}
+void CopyRaw(void* to, const void* from, std::uint32_t size) { std::memcpy(to, from, size); }
 
 template <typename CopyElement>
 std::uint32_t CopyPart(VectorBase* self, const VectorBase* from, std::uint32_t size, CopyElement copyElement) {
@@ -87,17 +83,11 @@ std::uint32_t AssignAll(VectorBase* self, const VectorBase* from, std::uint32_t 
 
 }  // namespace
 
-std::uint32_t AssignPointers(VectorBase* self, const VectorBase* from) {
-    return AssignAll(self, from, sizeof(void*));
-}
-void CopyPointers(VectorBase* self, const VectorBase* from) {
-    CopyPart(self, from, sizeof(void*), CopyRaw);
-}
+std::uint32_t AssignPointers(VectorBase* self, const VectorBase* from) { return AssignAll(self, from, sizeof(void*)); }
+void CopyPointers(VectorBase* self, const VectorBase* from) { CopyPart(self, from, sizeof(void*), CopyRaw); }
 
 // Purpose: Assignment of a vector of dwords (menu and lobby code).
-std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from) {
-    return AssignAll(self, from, 4);
-}
+std::uint32_t DwordVector_Assign(VectorBase* self, const VectorBase* from) { return AssignAll(self, from, 4); }
 
 S3RE_FUNCTION(0x00463ab0, DwordVector_Assign);
 

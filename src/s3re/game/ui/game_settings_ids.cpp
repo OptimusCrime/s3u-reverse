@@ -33,7 +33,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)

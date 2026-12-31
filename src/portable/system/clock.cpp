@@ -19,7 +19,7 @@ namespace s3re {
 namespace portable {
 namespace {
 
-constexpr std::int64_t kUnitsPerSecond = 10'000'000;  // a FileTime counts 100 ns
+constexpr std::int64_t kUnitsPerSecond = 10'000'000;     // a FileTime counts 100 ns
 constexpr std::int64_t kSecondsTo1970 = 11'644'473'600;  // from 1601
 
 std::int64_t UnitsOf(const FileTime& time) {

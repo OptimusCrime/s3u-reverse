@@ -58,7 +58,6 @@
 #include <initializer_list>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // framework/game_config_cd.cpp
@@ -81,40 +80,31 @@ constexpr std::uint32_t kEmbeddedCheckFailedText = 0x9015f;  // raw-ok: a text i
 
 // The CD indices of GameConfig::PathIndexForFileKind (negative: any of a
 // set).
-constexpr std::int32_t kAnyMainCD = -1;     // CD 1, 2 or the mission CD
+constexpr std::int32_t kAnyMainCD = -1;  // CD 1, 2 or the mission CD
 constexpr std::int32_t kAnyCDOrAmazons = -2;
-constexpr std::int32_t kAnyGoldCD = -3;     // Gold Edition CD 1 or 2
+constexpr std::int32_t kAnyGoldCD = -3;  // Gold Edition CD 1 or 2
 
 // The original's local strings (frame offsets after the prologue).
 std::uint32_t InsertCDText(std::int32_t which) {
     switch (which) {
-        case 0:
-        case 4:
-            return 0x900b9;
-        case 1:
-        case 5:
-            return 0x900ba;
-        case 2:
-            return 0x9011e;
-        case 3:
-            return 0x9015e;
-        case kAnyMainCD:
-        case kAnyGoldCD:
-            return 0x900f2;
-        case kAnyCDOrAmazons:
-            return 0x9015a;
-        default: {
-            Win32_ThrowAssertmentFailed(texts::kNetdialogsInvalidSwitch.c_str(),
-                                        texts::kNetdialogsFile.c_str(), kAssertLine);
-            return 0;
-        }
+    case 0:
+    case 4: return 0x900b9;
+    case 1:
+    case 5: return 0x900ba;
+    case 2: return 0x9011e;
+    case 3: return 0x9015e;
+    case kAnyMainCD:
+    case kAnyGoldCD: return 0x900f2;
+    case kAnyCDOrAmazons: return 0x9015a;
+    default: {
+        Win32_ThrowAssertmentFailed(texts::kNetdialogsInvalidSwitch.c_str(), texts::kNetdialogsFile.c_str(),
+                                    kAssertLine);
+        return 0;
+    }
     }
 }
 
-bool FindCD(std::int32_t index) {
-    return static_cast<std::uint8_t>(
-               g_config.get().FindCDByValue(index)) != 0;
-}
+bool FindCD(std::int32_t index) { return static_cast<std::uint8_t>(g_config.get().FindCDByValue(index)) != 0; }
 
 // A message with OK and Cancel; true: cancelled.
 bool Cancelled(menus::CDrawThread* self, std::uint32_t textId) {
@@ -140,12 +130,9 @@ bool LookForCD(std::int32_t& which) {
     case kAnyMainCD:
         return FindAnyCD({0, 1}, which) || (config.has_mission_cd != 0 && FindAnyCD({2}, which)) ||
                (config.has_amazons != 0 && FindAnyCD({kAmazonsCD}, which));
-    case kAnyCDOrAmazons:
-        return FindAnyCD({0}, which) || (config.has_amazons != 0 && FindAnyCD({kAmazonsCD}, which));
-    case kAnyGoldCD:
-        return FindAnyCD({4, 5}, which);
-    default:
-        break;
+    case kAnyCDOrAmazons: return FindAnyCD({0}, which) || (config.has_amazons != 0 && FindAnyCD({kAmazonsCD}, which));
+    case kAnyGoldCD: return FindAnyCD({4, 5}, which);
+    default: break;
     }
 
     // A single CD: the file that marks it (the Amazons' CD has two names).

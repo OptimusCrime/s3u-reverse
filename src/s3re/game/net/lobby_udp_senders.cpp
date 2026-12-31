@@ -35,7 +35,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 S3RE_METHOD(0x005ee8a0, lobby::CUDPSession::AddSender);

@@ -77,8 +77,7 @@ std::uint16_t DoorArea(const CGameData* world, const Building& building) {
 }
 
 bool IsMilitary(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower ||
-           type == BuildingType::Castle;
+    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
 }
 
 // 0x58b410 / 0x58b380: the first finished building of the player in the
@@ -110,8 +109,7 @@ std::uint32_t CountBits(std::uint16_t bits) {
 
 }  // namespace
 
-std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type,
-                                  const std::uint16_t* area);
+std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);
 std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);
 std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);
 std::uint32_t AI_MineSuccessPercent(const std::uint16_t* building);
@@ -124,8 +122,7 @@ S3RE_FUNCTION(0x00573810, AI_MineSuccessPercent);
 // Purpose: How many construction sites of a building type a player has
 // (in economy area 0 when asked for area 0, else anywhere: an original
 // quirk), for the economy agent's residence condition.
-std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type,
-                                  const std::uint16_t* area) {
+std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area) {
     std::uint32_t error = 0;
     std::uint32_t count = 0;
     std::uint32_t id = 0;

@@ -85,16 +85,16 @@
 #include <string>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // framework/framework_helpers.cpp
+std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);      // framework/framework_helpers.cpp
 std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, std::uint32_t timeout,
                                         std::uint32_t throwOnTimeout);  // framework/win32_synchronize.cpp
-std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);        // framework/directx_play_players.cpp
-std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);                     // framework/framework_helpers.cpp
+// framework/directx_play_players.cpp
+std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);
+std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
 
 namespace framework {
 
@@ -110,7 +110,7 @@ using framework::CPlayer;
 using framework::DirectPlayName;
 
 constexpr std::int32_t kNoMessages = static_cast<std::int32_t>(0x887700BEu);  // DPERR_NOMESSAGES
-constexpr std::uint32_t kReceiveToPlayer = 1;                                  // DPRECEIVE_TOPLAYER
+constexpr std::uint32_t kReceiveToPlayer = 1;                                 // DPRECEIVE_TOPLAYER
 
 framework::DirectPlay4* Play(const CPlayer* player) { return player->directPlay->play; }
 
@@ -120,9 +120,7 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
 
 // The message event's handle (LobbyIdObject::GetId on its CWin32Handle part).
 // (LobbyIdObject::GetId 0x618250, shared by many classes, returns a number.)
-void* EventHandle(const CLocalPlayer* local) {
-    return local->messageEvent->GetHandle();
-}
+void* EventHandle(const CLocalPlayer* local) { return local->messageEvent->GetHandle(); }
 
 // The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").
 msvc6::String* AssignNames(CPlayer* player, const DirectPlayName* name) {
@@ -163,24 +161,24 @@ framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEve
 }
 
 // Purpose: removes the local player from the session and frees its event.
-framework::CLocalPlayer::~CLocalPlayer() noexcept(false) {
-    ClearAndDeleteEvent(this);
-}
+framework::CLocalPlayer::~CLocalPlayer() noexcept(false) { ClearAndDeleteEvent(this); }
 
 // Purpose: creates the local player in the session with no flags.
-void DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPlayer* self, const s3re::game::framework::DirectPlayName* name,
-                                                                    const void* data, std::uint32_t size) {
+void DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPlayer* self,
+                                                 const s3re::game::framework::DirectPlayName* name, const void* data,
+                                                 std::uint32_t size) {
     self->Create(name, data, size, 0);
 }
 
 // Purpose: creates the local player in the DirectPlay session; DirectPlay
 // then signals the message event when a message for it arrives.
-void DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, const DirectPlayName* name, const void* data,
-                                                     std::uint32_t size, std::uint32_t flags) {
+void DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, const DirectPlayName* name,
+                                 const void* data, std::uint32_t size, std::uint32_t flags) {
     self->CLocalPlayer::Create(name, data, size, flags);
 }
 
-void framework::CLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags) {
+void framework::CLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size,
+                                     std::uint32_t flags) {
     const std::int32_t hr = Play(this)->CreatePlayer(&id, name, EventHandle(this), data, size, flags);
     ThrowIfFailed(hr, texts::kDPCreatePlayer);
     AssignNames(this, name);
@@ -222,7 +220,8 @@ std::uint32_t DirectX_CLocalPlayer_Send(s3re::game::framework::CPlayer* self, co
     return static_cast<CLocalPlayer*>(self)->CLocalPlayer::Send(to, flags, data, size);
 }
 
-std::uint32_t framework::CLocalPlayer::Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) {
+std::uint32_t framework::CLocalPlayer::Send(const CPlayer* to, std::uint32_t flags, const void* data,
+                                            std::uint32_t size) {
     const std::uint32_t toId = to != nullptr ? to->id : 0;
     const std::int32_t hr = Play(this)->Send(id, toId, flags, data, size);
     return ThrowIfFailed(hr, texts::kDPSend);
@@ -269,7 +268,8 @@ S3RE_METHOD(0x005c1480, framework::CLocalPlayer::Wait);
 // ---------------------------------------------------------------------------
 
 // Purpose: sets a remote player's id and names (from DirectPlay's DPNAME).
-msvc6::String* DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, std::uint32_t id, const DirectPlayName* name) {
+msvc6::String* DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, std::uint32_t id,
+                                         const DirectPlayName* name) {
     CPlayer* const player = self;
     player->id = id;
     return AssignNames(player, name);

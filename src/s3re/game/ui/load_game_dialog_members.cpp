@@ -26,9 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 
-
 namespace s3re::game {
-
 
 namespace {
 

@@ -71,8 +71,10 @@ using layout::kMapRowTiles;
 
 // Our replacements called here.
 std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);  // ai/ai_land_queries.cpp
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);                 // ai/ai_small_helpers.cpp
+// ai/ai_site_queries.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                 std::uint32_t player);
 
 namespace {
 
@@ -84,16 +86,16 @@ constexpr std::uint8_t kSiteKindField = 5;
 constexpr std::size_t kVineyardRadiusOffset = 150;
 constexpr std::size_t kFarmRadiusOffset = 300;
 constexpr std::size_t kRiceFarmRadiusOffset = 400;
-constexpr std::uint32_t kFarmCentreMargin = 5;      // CheckSite: from the request's place
+constexpr std::uint32_t kFarmCentreMargin = 5;  // CheckSite: from the request's place
 constexpr std::uint32_t kRiceFarmCentreMargin = 3;
-constexpr std::uint32_t kFieldMargin = 4;           // from another field building's work point
+constexpr std::uint32_t kFieldMargin = 4;  // from another field building's work point
 
-constexpr std::uint32_t kMineCandidates = 100;   // CheckAndImproveSite: offsets tried for a mine
-constexpr std::uint32_t kMineArea = 64;          // offsets summed around each
-constexpr std::uint32_t kSiteCandidates = 150;   // offsets tried for other buildings
-constexpr std::uint8_t kGoodEnoughSite = 3;      // CheckSite values below this are taken at once
+constexpr std::uint32_t kMineCandidates = 100;  // CheckAndImproveSite: offsets tried for a mine
+constexpr std::uint32_t kMineArea = 64;         // offsets summed around each
+constexpr std::uint32_t kSiteCandidates = 150;  // offsets tried for other buildings
+constexpr std::uint8_t kGoodEnoughSite = 3;     // CheckSite values below this are taken at once
 
-constexpr std::uint16_t kRingDirection = 4;      // WrappedPos::Step: to the next ring (x-1, y-1)
+constexpr std::uint16_t kRingDirection = 4;  // WrappedPos::Step: to the next ring (x-1, y-1)
 constexpr std::uint16_t kSpiralSides = 6;
 
 std::uint32_t OffsetDistance(std::size_t offset) {
@@ -173,8 +175,7 @@ S3RE_METHOD(0x005763a0, ai::HouseGroundRequestNote::NextSpiralPosition);
 // resources for a mine, too close to its fields or to a building of the
 // same type), else how much earth would have to be moved (lower is
 // better).
-std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg,
-                                                    const void* yArg) {
+std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg, const void* yArg) {
     const auto& note = *this;
     const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
     const auto* yPointer = static_cast<const std::uint16_t*>(yArg);
@@ -187,14 +188,13 @@ std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg,
         return 0;
     }
     const std::uint16_t type = note.building_type;
-    const auto value = static_cast<std::uint8_t>(
-        g_aiPlayer.get()->world->CheckBuildingSite(x, y, type, g_aiPlayerNumber, 0));
+    const auto value =
+        static_cast<std::uint8_t>(g_aiPlayer.get()->world->CheckBuildingSite(x, y, type, g_aiPlayerNumber, 0));
     if (value == 0) {
         return 0;
     }
     const std::uint16_t distance = g_aiSameTypeDistance[note.building_type];  // the type read again
-    if (distance != 0 &&
-        AI_HasBuildingNear(type, x, y, distance, g_aiPlayerNumber) != 0) {
+    if (distance != 0 && AI_HasBuildingNear(type, x, y, distance, g_aiPlayerNumber) != 0) {
         return 0;
     }
     if (ai::SiteKindOf(type) == kSiteKindMine) {
@@ -217,8 +217,7 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
         if (placeX >= world->map_size || placeY >= world->map_size) {
             continue;
         }
-        if (g_aiPlayer.get()->world
-                ->CheckBuildingSite(placeX, placeY, note.building_type, g_aiPlayerNumber, 0) == 0) {
+        if (g_aiPlayer.get()->world->CheckBuildingSite(placeX, placeY, note.building_type, g_aiPlayerNumber, 0) == 0) {
             continue;
         }
         world = g_aiWorld;  // read again after the call
@@ -245,8 +244,8 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
 
 // 0x575fd0..0x576068: a better place among the first 150 offsets around
 // (x, y): the first rated 1 or 2, else the lowest rating below `value`.
-void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uint16_t y, std::uint8_t value, std::uint32_t& bestX,
-                     std::uint32_t& bestY) {
+void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uint16_t y, std::uint8_t value,
+                     std::uint32_t& bestX, std::uint32_t& bestY) {
     std::uint8_t best = value;
     for (std::size_t k = 0; k < kSiteCandidates; ++k) {
         const CGameData* world = g_aiWorld;
@@ -257,8 +256,7 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
         }
         // CheckSite reads the words of these dwords
         const std::uint32_t copyX = placeX, copyY = placeY;
-        const auto rating = static_cast<std::uint8_t>(
-            self->CheckSite(&copyX, &copyY));
+        const auto rating = static_cast<std::uint8_t>(self->CheckSite(&copyX, &copyY));
         if (rating == 0) {
             continue;
         }
@@ -286,8 +284,7 @@ std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
     // CheckSite reads the words of these dwords
     const std::uint32_t spiralX = static_cast<std::uint16_t>(note.spiral.x);
     const std::uint32_t spiralY = static_cast<std::uint16_t>(note.spiral.y);
-    const auto value =
-        static_cast<std::uint8_t>(CheckSite(&spiralX, &spiralY));
+    const auto value = static_cast<std::uint8_t>(CheckSite(&spiralX, &spiralY));
     if (value == 0) {
         return 0;
     }
@@ -316,9 +313,7 @@ std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
 // maximum radius.
 std::uint32_t ai::HouseGroundRequestNote::NextSpiralPosition() {
     auto& note = *this;
-    const auto step = [&note](std::uint16_t direction) {
-        note.spiral.Step(direction);
-    };
+    const auto step = [&note](std::uint16_t direction) { note.spiral.Step(direction); };
     if (note.spiral_ring == 0) {
         note.spiral_ring = 1;
         step(kRingDirection);

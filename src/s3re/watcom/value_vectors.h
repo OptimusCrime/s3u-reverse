@@ -34,13 +34,11 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 struct StringVector : VectorBase {
     // operator[]: an index out of range gives the first or last string.
     const msvc6::String* At(std::uint32_t index) {
-        const std::uint32_t at = game::WCValOrderedVector_String_IndexCheck(
-            this, static_cast<std::int32_t>(index));
+        const std::uint32_t at = game::WCValOrderedVector_String_IndexCheck(this, static_cast<std::int32_t>(index));
         return Strings() + at;
     }
     std::uint32_t InsertAt(std::uint32_t index, const msvc6::String* value) {
-        return StringVector_InsertAt(AsPointers(), static_cast<std::int32_t>(index),
-                                     value);
+        return StringVector_InsertAt(AsPointers(), static_cast<std::int32_t>(index), value);
     }
     void Append(const msvc6::String* value) { InsertAt(length, value); }
     void Clear() {
@@ -68,9 +66,7 @@ struct IntVector : VectorBase {
     std::uint32_t InsertAt(std::uint32_t index, const void* value) {
         return WordVectorInsertAt(this, static_cast<std::int32_t>(index), value);
     }
-    std::uint32_t Assign(const VectorBase* from) {
-        return DwordVector_Assign(this, from);
-    }
+    std::uint32_t Assign(const VectorBase* from) { return DwordVector_Assign(this, from); }
 };
 static_assert(sizeof(IntVector) == sizeof(VectorBase));
 
@@ -105,7 +101,8 @@ void AssignDwords(WCVectorBase<T>* to, const WCVectorBase<T>* from) {  // resize
     IntVectorOf(to)->Assign(from->Plain());
 }
 template <typename T>
-void AssignDwordsClamped(WCVectorBase<T>* to, const WCVectorBase<T>* from) {  // resize 0x437fe0, which sets the length
+// resize 0x437fe0, which sets the length
+void AssignDwordsClamped(WCVectorBase<T>* to, const WCVectorBase<T>* from) {
     if (to != from) {
         to->Plain()->ResizeClampLength(0);
         IntVectorOf(to)->Assign(from->Plain());

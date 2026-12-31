@@ -95,9 +95,7 @@
 
 #include <cstdint>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -109,7 +107,7 @@ using framework::CSoundEffectBuffer;
 
 constexpr std::int32_t kNotImplemented = static_cast<std::int32_t>(0x80004001);  // E_NOTIMPL
 constexpr std::int32_t kBufferLost = static_cast<std::int32_t>(0x88780096);      // DSERR_BUFFERLOST
-constexpr std::uint32_t kStatusPlaying = 1;                                     // DSBSTATUS_PLAYING
+constexpr std::uint32_t kStatusPlaying = 1;                                      // DSBSTATUS_PLAYING
 
 constexpr std::uint32_t kPrimaryFlags = 0x81;    // DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRLVOLUME
 constexpr std::uint32_t kSecondaryFlags = 0xe0;  // DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME
@@ -148,9 +146,7 @@ S3RE_METHOD(0x005c1cc0, framework::CDirectSound::CDirectSound);
 
 // Purpose: constructor of the DirectSound object (not connected yet); it
 // becomes the one the sound buffers use.
-framework::CDirectSound::CDirectSound() : sound(nullptr) {
-    g_directSound = this;
-}
+framework::CDirectSound::CDirectSound() : sound(nullptr) { g_directSound = this; }
 
 void framework::CDirectSound::ReleaseBuffers() {}
 
@@ -167,7 +163,6 @@ void framework::CDirectSound::Disconnect() {
     sound->Release();
     sound = nullptr;
 }
-
 
 framework::CDirectSound::~CDirectSound() noexcept(false) {
     if (sound != nullptr) {
@@ -202,7 +197,7 @@ S3RE_METHOD(0x005c1f40, framework::CDirectSound::DSDuplicateSoundBuffer);
 // Purpose: makes a second DirectSound buffer that shares an existing one's
 // sound data (to play the same effect several times at once).
 std::uint32_t framework::CDirectSound::DSDuplicateSoundBuffer(framework::DirectSoundBuffer* original,
-                                                                    framework::DirectSoundBuffer** copy) {
+                                                              framework::DirectSoundBuffer** copy) {
     const std::int32_t hr = sound->DuplicateSoundBuffer(original, copy);
     return DirectX_CheckDSResult(&sound, hr, texts::kDSDuplicateSoundBuffer);
 }
@@ -231,9 +226,7 @@ std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self) {
 S3RE_METHOD(0x005c1fe0, framework::CDirectSoundBuffer::Destroy);
 
 // Purpose: destructor of a sound buffer wrapper: releases the buffer.
-void framework::CDirectSoundBuffer::Destroy() {
-    this->CDirectSoundBuffer::~CDirectSoundBuffer();
-}
+void framework::CDirectSoundBuffer::Destroy() { this->CDirectSoundBuffer::~CDirectSoundBuffer(); }
 
 framework::CDirectSoundBuffer::~CDirectSoundBuffer() noexcept(false) {
     if (buffer != nullptr) {
@@ -267,8 +260,7 @@ S3RE_METHOD(0x005c2000, framework::CDirectSoundBuffer::CheckResult);
 
 // Purpose: checks the result of a call on a sound buffer: a lost buffer
 // restores all sound buffers, other failures become the game's exception.
-std::int32_t framework::CDirectSoundBuffer::CheckResult(std::int32_t hr,
-                                                        const char* where) {
+std::int32_t framework::CDirectSoundBuffer::CheckResult(std::int32_t hr, const char* where) {
     if (hr == kBufferLost) {
         RestoreAll();
         return hr;
@@ -279,15 +271,14 @@ std::int32_t framework::CDirectSoundBuffer::CheckResult(std::int32_t hr,
 S3RE_METHOD(0x005c2050, framework::CDirectSoundBuffer::SetCreateFlags);
 
 // Purpose: sets extra DSBCAPS flags for when the buffer is created.
-void framework::CDirectSoundBuffer::SetCreateFlags(std::uint32_t flags) {
-    createFlags = flags;
-}
+void framework::CDirectSoundBuffer::SetCreateFlags(std::uint32_t flags) { createFlags = flags; }
 
 S3RE_FUNCTION(0x005c2060, DirectX_CDirectSoundBuffer_DSCreateSoundBuffer);
 
 // Purpose: creates the DirectSound buffer from a buffer description
 // through the game's DirectSound object.
-framework::DirectSoundBuffer* DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(framework::CDirectSoundBuffer* self, framework::SoundBufferDescription* description) {
+framework::DirectSoundBuffer* DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(
+    framework::CDirectSoundBuffer* self, framework::SoundBufferDescription* description) {
     description->flags |= self->createFlags;
     CDirectSound* const owner = g_directSound.get();
     // The original's local is the argument's stack slot (deliberate).
@@ -312,9 +303,7 @@ S3RE_METHOD(0x005c20f0, framework::CDirectSoundBuffer::RestoreAll);
 
 // Purpose: a lost buffer restores every sound buffer through the
 // DirectSound object (if the game is the active application).
-std::uint32_t framework::CDirectSoundBuffer::RestoreAll() {
-    return g_directSound.get()->RestoreIfActive();
-}
+std::uint32_t framework::CDirectSoundBuffer::RestoreAll() { return g_directSound.get()->RestoreIfActive(); }
 
 S3RE_METHOD(0x005c2100, framework::CDirectSoundBuffer::DSRestore);
 
@@ -341,8 +330,7 @@ S3RE_METHOD(0x005c2180, framework::CPrimaryBuffer::CPrimaryBuffer);
 
 // Purpose: constructor of the primary buffer wrapper (the sound card's
 // mixing buffer: its format and the master volume).
-framework::CPrimaryBuffer::CPrimaryBuffer() {
-}
+framework::CPrimaryBuffer::CPrimaryBuffer() {}
 
 S3RE_METHOD(0x005c21c0, framework::CPrimaryBuffer::Create);
 
@@ -355,18 +343,17 @@ framework::DirectSoundBuffer* framework::CPrimaryBuffer::Create() {
 S3RE_METHOD(0x005c2200, framework::CSecondaryBuffer::CSecondaryBuffer);
 
 // Purpose: constructor of a secondary buffer wrapper (one sound's samples).
-framework::CSecondaryBuffer::CSecondaryBuffer() {
-}
+framework::CSecondaryBuffer::CSecondaryBuffer() {}
 
-framework::CSecondaryBuffer::CSecondaryBuffer(const CSecondaryBuffer& other) : CDirectSoundBuffer(other) {
-}
+framework::CSecondaryBuffer::CSecondaryBuffer(const CSecondaryBuffer& other) : CDirectSoundBuffer(other) {}
 
 S3RE_METHOD(0x005c2220, framework::CSecondaryBuffer::Create);
 
 // Purpose: creates a secondary DirectSound buffer for samples of the given
 // format and size, with volume, pan and frequency control.
 framework::DirectSoundBuffer* framework::CSecondaryBuffer::Create(framework::WaveFormat* format, std::uint32_t bytes) {
-    framework::SoundBufferDescription desc{sizeof(framework::SoundBufferDescription), kSecondaryFlags, bytes, 0, format};
+    framework::SoundBufferDescription desc{sizeof(framework::SoundBufferDescription), kSecondaryFlags, bytes, 0,
+                                           format};
     return DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(this, &desc);
 }
 
@@ -374,12 +361,10 @@ S3RE_METHOD(0x005c28b0, framework::CSoundEffectBuffer::CSoundEffectBuffer);
 
 // Purpose: constructor of the buffer of one playing sound effect (it
 // remembers its effect for restoring).
-framework::CSoundEffectBuffer::CSoundEffectBuffer(CSoundEffect* owner) : effect(owner) {
-}
+framework::CSoundEffectBuffer::CSoundEffectBuffer(CSoundEffect* owner) : effect(owner) {}
 
 // (The compiler's in the original, inlined where a duplicate is copied.)
 framework::CSoundEffectBuffer::CSoundEffectBuffer(const CSoundEffectBuffer& other)
-    : CSecondaryBuffer(other), effect(other.effect) {
-}
+    : CSecondaryBuffer(other), effect(other.effect) {}
 
 }  // namespace s3re::game

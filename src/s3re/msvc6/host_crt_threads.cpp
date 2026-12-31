@@ -73,9 +73,7 @@ void FreeThreadData(ThreadData* data) {
 // _threadstartex 0x622805's guarded call: _XcptFilter with the default
 // signal actions leaves the decision to the system (UnhandledExceptionFilter); a fault
 // ends the process with its code.
-void EndByFault(std::uint32_t code) {
-    host_crt::QuickExit(static_cast<std::int32_t>(code));
-}
+void EndByFault(std::uint32_t code) { host_crt::QuickExit(static_cast<std::int32_t>(code)); }
 
 // _threadstartex 0x622805 and _endthreadex 0x6228a1.
 std::uint32_t ThreadStart(void* parameter) {
@@ -148,9 +146,7 @@ GameLockit* HostCrt_LockitEnter(GameLockit* self) {
 }
 
 // Purpose: std::_Lockit's destructor: gives the library lock back.
-void HostCrt_LockitLeave(void* /*self*/) {
-    Lockit().unlock();
-}
+void HostCrt_LockitLeave(void* /*self*/) { Lockit().unlock(); }
 
 S3RE_HOST_CRT(0x0062293a, _getptd, HostCrt_GetPtd);
 S3RE_HOST_CRT(0x0062279a, _beginthreadex, HostCrt_BeginThreadEx);
@@ -159,21 +155,17 @@ S3RE_HOST_CRT(0x0061e77f, Lockit_destructor, HostCrt_LockitLeave);
 
 namespace host_crt {
 
-ThreadData* CurrentThreadData() {
-    return HostCrt_GetPtd();
-}
+ThreadData* CurrentThreadData() { return HostCrt_GetPtd(); }
 
-void SetErrno(std::int32_t value) {
-    CurrentThreadData()->errnoValue = value;
-}
+void SetErrno(std::int32_t value) { CurrentThreadData()->errnoValue = value; }
 
 // _dosmaperr 0x6254ba.
 void MapOsError(std::uint32_t osError) {
-    constexpr std::uint32_t kFirstAccessError = 19;     // ERROR_WRITE_PROTECT
-    constexpr std::uint32_t kLastAccessError = 36;      // ERROR_SHARING_BUFFER_EXCEEDED
-    constexpr std::uint32_t kFirstExecError = 188;      // ERROR_INVALID_STARTING_CODESEG
-    constexpr std::uint32_t kLastExecError = 202;       // ERROR_INFLOOP_IN_RELOC_CHAIN
-    constexpr std::int32_t kErrnoExecFormat = 8;        // ENOEXEC
+    constexpr std::uint32_t kFirstAccessError = 19;  // ERROR_WRITE_PROTECT
+    constexpr std::uint32_t kLastAccessError = 36;   // ERROR_SHARING_BUFFER_EXCEEDED
+    constexpr std::uint32_t kFirstExecError = 188;   // ERROR_INVALID_STARTING_CODESEG
+    constexpr std::uint32_t kLastExecError = 202;    // ERROR_INFLOOP_IN_RELOC_CHAIN
+    constexpr std::int32_t kErrnoExecFormat = 8;     // ENOEXEC
     ThreadData* data = CurrentThreadData();
     data->osErrno = osError;
     for (const game::CrtOsErrorEntry& entry : game::g_crtOsErrors.get()) {

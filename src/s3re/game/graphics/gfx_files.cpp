@@ -37,7 +37,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using gfx::CGraphicsData;
@@ -47,8 +46,7 @@ constexpr std::uint32_t kDriveCdrom = 5;      // DRIVE_CDROM
 
 }  // namespace
 
-std::uint32_t IsPathOnRemovableDrive(void* self, const msvc6::String* path,
-                                     std::uint32_t otherwise);
+std::uint32_t IsPathOnRemovableDrive(void* self, const msvc6::String* path, std::uint32_t otherwise);
 
 S3RE_METHOD(0x005fa690, gfx::CGraphicsData::Close);
 
@@ -83,8 +81,7 @@ S3RE_FUNCTION(0x005fa750, IsPathOnRemovableDrive);
 // Purpose: whether the graphics folder is on a removable drive or CD (the
 // "detach" option then copies the mapped files into memory, so the CD can
 // be taken out).
-std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const msvc6::String* path,
-                                     std::uint32_t otherwise) {
+std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const msvc6::String* path, std::uint32_t otherwise) {
     const char* const text = path->ptr;
     const char* const empty = &g_stringNullBuffer[0];
     char root[4];

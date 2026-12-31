@@ -99,7 +99,7 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
+char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // ../msvc6/crt_convert.cpp
 char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
 
@@ -123,21 +123,19 @@ static_assert(sizeof(framework::CMCIException) == kCodeExceptionBytes);
 
 // HRESULTs
 constexpr std::uint32_t kFacilityMask = 0x1FFF0000;
-constexpr std::uint32_t kFacilityWin32 = 7u << 16;          // FACILITY_WIN32 (7) in the facility bits
-constexpr std::uint32_t kWin32ErrorBase = 0x80070000;      // HRESULT_FROM_WIN32's high word
+constexpr std::uint32_t kFacilityWin32 = 7u << 16;     // FACILITY_WIN32 (7) in the facility bits
+constexpr std::uint32_t kWin32ErrorBase = 0x80070000;  // HRESULT_FROM_WIN32's high word
 constexpr std::uint32_t kWin32CodeMask = 0xFFFF;
 // FormatMessageA
-constexpr std::uint32_t kFormatFlags = 0x1100;  // FORMAT_MESSAGE_ALLOCATE_BUFFER | FROM_SYSTEM
+constexpr std::uint32_t kFormatFlags = 0x1100;         // FORMAT_MESSAGE_ALLOCATE_BUFFER | FROM_SYSTEM
 constexpr std::uint32_t kUserDefaultLanguage = 0x400;  // LANG_USER_DEFAULT
 constexpr std::uint32_t kLineEndLength = 2;            // the CR LF FormatMessageA ends its text with
 
 constexpr std::uint32_t kDescribeBufferBytes = 0x1000;  // CHResult::Describe's sprintf buffer
-constexpr std::uint32_t kMciTextBytes = 0x400;           // CMCIException::Describe's text buffer
+constexpr std::uint32_t kMciTextBytes = 0x400;          // CMCIException::Describe's text buffer
 
 // _ultoa(value, digits, 10).
-char* Number(std::uint32_t value, char* digits) {
-    return msvc6::Crt_ultoa(value, digits, kDecimal);
-}
+char* Number(std::uint32_t value, char* digits) { return msvc6::Crt_ultoa(value, digits, kDecimal); }
 
 }  // namespace
 
@@ -188,8 +186,8 @@ void TrimmedByAssign(String* described, const char* text, std::uint32_t trimmed)
 }
 
 std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
-    return ErrorText(kFormatFlags, nullptr, id, kUserDefaultLanguage, framework::AllocatedBufferArgument(text),
-                                        0, nullptr);
+    return ErrorText(kFormatFlags, nullptr, id, kUserDefaultLanguage, framework::AllocatedBufferArgument(text), 0,
+                     nullptr);
 }
 
 }  // namespace
@@ -198,9 +196,7 @@ S3RE_FUNCTION(0x006134d0, Win32_CHResult_Describe);
 
 // Purpose: the text of a Windows error for the error report: "Windows error
 // #<code> (<the system's message>) occured at <where>".
-String* Win32_CHResult_Describe(framework::CHResult* self, String* result) {
-    return self->CHResult::Describe(result);
-}
+String* Win32_CHResult_Describe(framework::CHResult* self, String* result) { return self->CHResult::Describe(result); }
 
 String* framework::CHResult::Describe(String* result) {
     char buffer[kDescribeBufferBytes];
@@ -232,8 +228,7 @@ String* framework::CHResult::Describe(String* result) {
     return result;
 }
 
-framework::CHResult::~CHResult() noexcept(false) {
-}
+framework::CHResult::~CHResult() noexcept(false) {}
 
 namespace {
 
@@ -273,9 +268,7 @@ S3RE_METHOD(0x00615120, framework::CTimeout::CTimeout);
 
 // Purpose: constructor of the exception thrown when a wait for a thread or
 // event takes too long.
-framework::CTimeout::CTimeout(const String* text)
-    : CRunTimeError(text) {
-}
+framework::CTimeout::CTimeout(const String* text) : CRunTimeError(text) {}
 
 S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
 
@@ -295,8 +288,7 @@ S3RE_METHOD(0x00613a40, framework::CMMException::CMMException);
 
 // Purpose: constructor of the exception for a failed multimedia (winmm)
 // timer call.
-framework::CMMException::CMMException(const String* text, std::uint32_t code_)
-    : CRunTimeError(text), code(code_) {
+framework::CMMException::CMMException(const String* text, std::uint32_t code_) : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Win32_CMMException_Describe);
 }
 
@@ -334,8 +326,7 @@ S3RE_METHOD(0x00613fc0, framework::CMCIException::CMCIException);
 
 // Purpose: constructor of the exception for a failed MCI command (the CD
 // music).
-framework::CMCIException::CMCIException(const String* text, std::uint32_t code_)
-    : CRunTimeError(text), code(code_) {
+framework::CMCIException::CMCIException(const String* text, std::uint32_t code_) : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Win32_CMCIException_Describe);
 }
 
@@ -378,7 +369,7 @@ S3RE_FUNCTION(0x006114f0, Win32_ThrowMCIError);
 
 // Purpose: throws CMCIException for a failed MCI command of the CD music.
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
-    String message;                    // destroyed while the exception unwinds
+    String message;  // destroyed while the exception unwinds
     if (text != nullptr) {
         message = text;
     }
@@ -401,7 +392,7 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     msvc6::String_ConcatString(&withLineText, &withFile, &lineText);
     msvc6::String_ConcatString(&whole, &withLineText, &lineNumber);
     message = whole;
-    String* const destroyed[] = {&whole,     &withLineText, &withFile,   &withFileText,
+    String* const destroyed[] = {&whole,    &withLineText, &withFile, &withFileText,
                                  &fileText, &fileName,     &lineText, &lineNumber};
     for (String* s : destroyed) {
         s->Destroy();
@@ -415,8 +406,7 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
 // frees the message
 // ---------------------------------------------------------------------------
 
-framework::CException::~CException() noexcept(false) {
-}
+framework::CException::~CException() noexcept(false) {}
 
 S3RE_METHOD(0x0060e490, CStructuredException::~CStructuredException);
 

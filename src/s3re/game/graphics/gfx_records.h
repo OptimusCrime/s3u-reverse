@@ -23,8 +23,8 @@ struct GfxDword {
     void DrawGuiImage(const ddraw::SurfaceDesc* desc, Point16 pos, ClipRect clip, std::uint32_t brightness);
     void DrawShadow(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, std::int32_t shift,
                     std::uint32_t fraction);
-    void DrawSprite(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip,
-                    std::uint32_t brightness, std::uint32_t fraction);
+    void DrawSprite(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip, std::uint32_t brightness,
+                    std::uint32_t fraction);
     const std::uint8_t* GuiExtraBytes();
     std::uint32_t GuiExtraCount();
     const std::uint8_t* GuiRleData();
@@ -75,11 +75,11 @@ static_assert(sizeof(SequenceRecord) == 24);
 
 // A resolved sequence frame.
 struct SequenceFrame {
-    Point16 offset;                 // +0x00
-    GfxDword body;                  // +0x04
-    GfxDword colorIndexed;          // +0x08
-    GfxDword shadow;                // +0x0c
-    std::uint32_t sound;            // +0x10
+    Point16 offset;         // +0x00
+    GfxDword body;          // +0x04
+    GfxDword colorIndexed;  // +0x08
+    GfxDword shadow;        // +0x0c
+    std::uint32_t sound;    // +0x10
 
     GfxDword* BodyImage(GfxDword* out);
     GfxDword* ColorIndexedImage(GfxDword* out);

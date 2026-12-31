@@ -64,8 +64,8 @@ S3RE_METHOD(0x004d5a50, CDrawer::QueueCellObject);
 
 // Purpose: Queues the shadow and the sprite of an animated object of a map
 // cell (from the draw data) for drawing in the frame.
-void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column,
-                              std::uint32_t row, std::uint32_t x, std::uint32_t y) {
+void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
+                              std::uint32_t y) {
     // The draw data's cell (32-bit index, as the original).
     const DrawCell& cell = (&data->cells[0][0])[column * kDrawCellRows + row];
     const std::uint32_t frames = cell.pile_or_building & kFrameMask;
@@ -89,8 +89,7 @@ void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column,
 
     // The sprite (the frame's image inlined).
     const std::uint32_t k2 = Render_Entry204(this, owner);
-    const gfx::GfxDword sprites =
-        gfx::Animation(graphics, AnimationId(typeBase + kSpriteAnimations + k2));
+    const gfx::GfxDword sprites = gfx::Animation(graphics, AnimationId(typeBase + kSpriteAnimations + k2));
     QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame), param);
 }
 

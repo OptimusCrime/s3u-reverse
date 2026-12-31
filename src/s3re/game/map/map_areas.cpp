@@ -42,8 +42,7 @@ using layout::Area;
 // The tile area word is Tile::area, at world + TileOffset(x, y) + 0x14. The
 // original computes its address as (x * 0x300 + y + 0x44d9) * 24 in 32 bits;
 // the index in 24-byte units is also SetTileAreaMarked's return value.
-constexpr std::uint32_t kTileAreaIndexBias =
-    (offsetof(CGameData, tiles) + offsetof(layout::Tile, area)) / kTileBytes;
+constexpr std::uint32_t kTileAreaIndexBias = (offsetof(CGameData, tiles) + offsetof(layout::Tile, area)) / kTileBytes;
 static_assert(sizeof(void*) != 4 || (offsetof(CGameData, tiles) + offsetof(layout::Tile, area)) % kTileBytes == 0);
 static_assert(kTileAreaIndexBias == 0x44d9);
 
@@ -52,15 +51,12 @@ std::uint16_t& TileArea(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y)).area;
 }
 
-std::uint32_t& AreaTileCount(CGameData* world, std::uint32_t area) {
-    return world->areas[area].tile_count;
-}
+std::uint32_t& AreaTileCount(CGameData* world, std::uint32_t area) { return world->areas[area].tile_count; }
 
 // Area::buildings_a or Area::buildings_b.
 using AreaBuildingList = std::uint16_t (Area::*)[layout::kGoodsTypes];
 
-std::uint32_t SetAreaBuildingSlot(CGameData* world, std::uint32_t building, std::uint32_t slot,
-                                  AreaBuildingList list) {
+std::uint32_t SetAreaBuildingSlot(CGameData* world, std::uint32_t building, std::uint32_t slot, AreaBuildingList list) {
     const layout::Building& record = world->buildings[building];
     const std::uint32_t area = TileArea(world, record.door_x, record.door_y);
     // The original computes ((area * 0x170 + slot) * 2) from the list's start;
@@ -73,8 +69,7 @@ std::uint32_t SetAreaBuildingSlot(CGameData* world, std::uint32_t building, std:
 
 // Purpose: Makes a tile part of an area. The map is divided into areas (probably the regions of connected
 // land that make up a player's economy) and each area counts its tiles.
-std::uint32_t CGameData::AssignTileToArea(std::uint32_t x,
-                                          std::uint32_t y, std::uint32_t area) {
+std::uint32_t CGameData::AssignTileToArea(std::uint32_t x, std::uint32_t y, std::uint32_t area) {
     std::uint32_t& count = AreaTileCount(this, area);
     count = count + 1;
     TileArea(this, x, y) = static_cast<std::uint16_t>(area);
@@ -82,8 +77,7 @@ std::uint32_t CGameData::AssignTileToArea(std::uint32_t x,
 }
 
 // Purpose: Takes a tile out of its area (the opposite of AssignTileToArea).
-void CGameData::RemoveTileFromArea(std::uint32_t x,
-                                                      std::uint32_t y) {
+void CGameData::RemoveTileFromArea(std::uint32_t x, std::uint32_t y) {
     std::uint16_t& tileArea = TileArea(this, x, y);
     std::uint32_t& count = AreaTileCount(this, tileArea);
     count = count - 1;
@@ -91,21 +85,18 @@ void CGameData::RemoveTileFromArea(std::uint32_t x,
 }
 
 // Purpose: Writes a temporary marked area number into a tile, used while the game recomputes areas.
-void CGameData::SetTileAreaMarked(std::uint32_t x,
-                                                     std::uint32_t y, std::uint32_t value) {
+void CGameData::SetTileAreaMarked(std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     TileArea(this, x, y) = static_cast<std::uint16_t>(value + layout::kTileAreaWater);
 }
 
 // Purpose: Registers a building in one of its area's building lists (list A). Areas keep track of their
 // buildings, probably so carriers and builders can find work nearby.
-void CGameData::SetAreaBuildingSlotA(std::uint32_t building,
-                                                        std::uint32_t slot) {
+void CGameData::SetAreaBuildingSlotA(std::uint32_t building, std::uint32_t slot) {
     SetAreaBuildingSlot(this, building, slot, &Area::buildings_a);
 }
 
 // Purpose: Like SetAreaBuildingSlotA, for the area's second building list.
-void CGameData::SetAreaBuildingSlotB(std::uint32_t building,
-                                                        std::uint32_t slot) {
+void CGameData::SetAreaBuildingSlotB(std::uint32_t building, std::uint32_t slot) {
     SetAreaBuildingSlot(this, building, slot, &Area::buildings_b);
 }
 

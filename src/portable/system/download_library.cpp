@@ -32,13 +32,13 @@ namespace {
 using platform::NetAddress;
 using platform::Socket;
 
-constexpr std::uint32_t kTimeIsOver = 12002;       // ERROR_INTERNET_TIMEOUT
-constexpr std::uint32_t kServerAnswered = 12003;   // ERROR_INTERNET_EXTENDED_ERROR: the text says why
-constexpr std::uint32_t kNameNotFound = 12007;     // ERROR_INTERNET_NAME_NOT_RESOLVED
-constexpr std::uint32_t kLogonRefused = 12014;     // ERROR_INTERNET_INCORRECT_PASSWORD
-constexpr std::uint32_t kCannotConnect = 12029;    // ERROR_INTERNET_CANNOT_CONNECT
+constexpr std::uint32_t kTimeIsOver = 12002;        // ERROR_INTERNET_TIMEOUT
+constexpr std::uint32_t kServerAnswered = 12003;    // ERROR_INTERNET_EXTENDED_ERROR: the text says why
+constexpr std::uint32_t kNameNotFound = 12007;      // ERROR_INTERNET_NAME_NOT_RESOLVED
+constexpr std::uint32_t kLogonRefused = 12014;      // ERROR_INTERNET_INCORRECT_PASSWORD
+constexpr std::uint32_t kCannotConnect = 12029;     // ERROR_INTERNET_CANNOT_CONNECT
 constexpr std::uint32_t kConnectionBroken = 12031;  // ERROR_INTERNET_CONNECTION_RESET
-constexpr std::uint32_t kReceived = 41;            // INTERNET_STATUS_RESPONSE_RECEIVED
+constexpr std::uint32_t kReceived = 41;             // INTERNET_STATUS_RESPONSE_RECEIVED
 
 constexpr int kConnectWait = 20'000;  // milliseconds
 constexpr int kAnswerWait = 60'000;
@@ -141,12 +141,14 @@ public:
         }
         unsigned part[6];
         const std::size_t open = text_.find('(');
-        if (open == std::string::npos || std::sscanf(text_.c_str() + open, "(%3u,%3u,%3u,%3u,%3u,%3u", &part[0], &part[1],
-                                                     &part[2], &part[3], &part[4], &part[5]) != 6 ||
+        if (open == std::string::npos ||
+            std::sscanf(text_.c_str() + open, "(%3u,%3u,%3u,%3u,%3u,%3u", &part[0], &part[1], &part[2], &part[3],
+                        &part[4], &part[5]) != 6 ||
             part[4] > 255 || part[5] > 255) {
             Refused();
         }
-        Socket data = platform::ConnectTo({server_.ip, static_cast<std::uint16_t>(part[4] << 8 | part[5])}, kConnectWait);
+        Socket data =
+            platform::ConnectTo({server_.ip, static_cast<std::uint16_t>(part[4] << 8 | part[5])}, kConnectWait);
         if (!data.valid()) {
             throw Failure{kCannotConnect};
         }
@@ -259,7 +261,8 @@ class NewFile {
 public:
     NewFile(const char* path, bool mustBeNew, std::uint32_t attributes) : path_(path) {
         constexpr std::uint32_t kMakeNew = 1;
-        file_ = OpenFileHandle(path, kFileWriteAccess, 0, nullptr, mustBeNew ? kMakeNew : kFileCreateAlways, attributes, nullptr);
+        file_ = OpenFileHandle(path, kFileWriteAccess, 0, nullptr, mustBeNew ? kMakeNew : kFileCreateAlways, attributes,
+                               nullptr);
         if (file_ == NoFile()) {
             throw Failure{LastSystemError()};
         }

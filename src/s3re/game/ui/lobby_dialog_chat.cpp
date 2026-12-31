@@ -17,8 +17,8 @@ using msvc6::String;
 
 namespace {
 
-constexpr std::uint32_t kTextChatRoom = 0x900f4;  // raw-ok: a text id
-constexpr std::uint32_t kGreen = 0xff00;          // raw-ok: colours
+constexpr std::uint32_t kTextChatRoom = 0x900f4;   // raw-ok: a text id
+constexpr std::uint32_t kGreen = 0xff00;           // raw-ok: colours
 constexpr std::uint32_t kBlueByteBlue = 0xff3300;  // raw-ok
 
 // The chat commands that a player's name follows.
@@ -126,8 +126,8 @@ std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint3
     if (index == kNone) {
         return index;
     }
-    const String text = String(texts::kChatWhisper) + players.Nearest(static_cast<std::int32_t>(index)).name +
-                        String(texts::kColon);
+    const String text =
+        String(texts::kChatWhisper) + players.Nearest(static_cast<std::int32_t>(index)).name + String(texts::kColon);
     chat_edit.SetText(&text);
     player_list.SelectLine(kNone, 1);
     return chat_edit.Element()->SetFocus(nullptr);

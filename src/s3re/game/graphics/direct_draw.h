@@ -9,7 +9,9 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game::framework { struct CGameDrawer; }
+namespace s3re::game::framework {
+struct CGameDrawer;
+}
 
 namespace s3re::game::ddraw {
 
@@ -64,25 +66,25 @@ constexpr std::uint32_t kBltColorFill = 0x400;  // DDBLT_COLORFILL
 
 // DDBLTFX
 struct BltFx {
-    std::uint32_t size;                      // +0x00
-    std::uint32_t ddfx;                      // +0x04
-    std::uint32_t rop;                       // +0x08
-    std::uint32_t dd_rop;                    // +0x0c
-    std::uint32_t rotation_angle;            // +0x10
-    std::uint32_t z_buffer[5];               // +0x14 operation, range, base and depth
-    ValueOrSurface z_dest;                   // +0x28
-    std::uint32_t z_src_depth;               // +0x2c
-    ValueOrSurface z_src;                    // +0x30
-    std::uint32_t alpha[4];                  // +0x34 edge blending, reserved, the destination's depth
-    ValueOrSurface alpha_dest;               // +0x44
-    std::uint32_t alpha_src_depth;           // +0x48
-    ValueOrSurface alpha_src;                // +0x4c
-    union {                                  // +0x50
+    std::uint32_t size;             // +0x00
+    std::uint32_t ddfx;             // +0x04
+    std::uint32_t rop;              // +0x08
+    std::uint32_t dd_rop;           // +0x0c
+    std::uint32_t rotation_angle;   // +0x10
+    std::uint32_t z_buffer[5];      // +0x14 operation, range, base and depth
+    ValueOrSurface z_dest;          // +0x28
+    std::uint32_t z_src_depth;      // +0x2c
+    ValueOrSurface z_src;           // +0x30
+    std::uint32_t alpha[4];         // +0x34 edge blending, reserved, the destination's depth
+    ValueOrSurface alpha_dest;      // +0x44
+    std::uint32_t alpha_src_depth;  // +0x48
+    ValueOrSurface alpha_src;       // +0x4c
+    union {                         // +0x50
         std::uint32_t fill_colour;
-        void* pattern;                       // a surface
+        void* pattern;  // a surface
     };
-    ColorKey dest_key;                       // +0x54
-    ColorKey src_key;                        // +0x5c
+    ColorKey dest_key;  // +0x54
+    ColorKey src_key;   // +0x5c
 };
 
 // DDOVERLAYFX
@@ -162,11 +164,9 @@ struct Palette {
     virtual std::uint32_t AddRef() = 0;
     virtual std::uint32_t Release() = 0;
     virtual std::int32_t GetCaps(std::uint32_t* caps) = 0;
-    virtual std::int32_t GetEntries(std::uint32_t flags, std::uint32_t base, std::uint32_t count,
-                                    void* entries) = 0;
+    virtual std::int32_t GetEntries(std::uint32_t flags, std::uint32_t base, std::uint32_t count, void* entries) = 0;
     virtual std::int32_t Initialize(void* directDraw, std::uint32_t flags, void* colours) = 0;
-    virtual std::int32_t SetEntries(std::uint32_t flags, std::uint32_t start, std::uint32_t count,
-                                    void* entries) = 0;
+    virtual std::int32_t SetEntries(std::uint32_t flags, std::uint32_t start, std::uint32_t count, void* entries) = 0;
 };
 
 // IDirectDraw2: the methods in the order of its vtable.
@@ -180,9 +180,8 @@ struct DirectDraw {
     virtual std::int32_t CreateSurface(SurfaceDesc* desc, Surface** surface, void* outer) = 0;
     virtual std::int32_t DuplicateSurface(Surface* surface, Surface** copy) = 0;
     virtual std::int32_t EnumDisplayModes(std::uint32_t flags, SurfaceDesc* desc, framework::CGameDrawer* context,
-                                          std::uint32_t(* callback)(const void* desc, void* drawer)) = 0;
-    virtual std::int32_t EnumSurfaces(std::uint32_t flags, SurfaceDesc* desc, void* context,
-                                      void* callback) = 0;
+                                          std::uint32_t (*callback)(const void* desc, void* drawer)) = 0;
+    virtual std::int32_t EnumSurfaces(std::uint32_t flags, SurfaceDesc* desc, void* context, void* callback) = 0;
     virtual std::int32_t FlipToGDISurface() = 0;
     virtual std::int32_t GetCaps(void* driver, void* emulation) = 0;
     virtual std::int32_t GetDisplayMode(SurfaceDesc* desc) = 0;
@@ -197,8 +196,7 @@ struct DirectDraw {
     virtual std::int32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bits,
                                         std::uint32_t refreshRate, std::uint32_t flags) = 0;
     virtual std::int32_t WaitForVerticalBlank(std::uint32_t flags, void* event) = 0;
-    virtual std::int32_t GetAvailableVidMem(std::uint32_t* caps, std::uint32_t* total,
-                                            std::uint32_t* free) = 0;
+    virtual std::int32_t GetAvailableVidMem(std::uint32_t* caps, std::uint32_t* total, std::uint32_t* free) = 0;
 };
 
 }  // namespace s3re::game::ddraw

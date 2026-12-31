@@ -54,24 +54,21 @@ using framework::CMessageQueue;
 using framework::CObject;
 using framework::CSimpleSurface;
 using framework::CSurface;
-using framework::CWin32Waitable;
 using framework::CWin32Handle;
+using framework::CWin32Waitable;
 using framework::CWindowBase;
 
 }  // namespace
 
 // Purpose: Constructor of the root class of the game's Win32 framework
 // (threads, handles, windows, exceptions and the world object derive from it).
-framework::CObject::CObject() {
-}
+framework::CObject::CObject() {}
 
-framework::CObject::CObject(const CObject& /*other*/) {
-}
+framework::CObject::CObject(const CObject& /*other*/) {}
 
 // Purpose: Destructor of the framework root class; the last step of every
 // framework object's destruction.
-framework::CObject::~CObject() noexcept(false) {
-}
+framework::CObject::~CObject() noexcept(false) {}
 
 S3RE_METHOD(0x00610320, framework::CObject::CObject);
 
@@ -79,16 +76,14 @@ S3RE_METHOD(0x00610330, framework::CObject::~CObject);
 
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).
-framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {
-}
+framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {}
 
-framework::CWaitable::CWaitable() {
-}
+framework::CWaitable::CWaitable() {}
 
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).
-framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_), bag(nullptr) {
-}
+framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_)
+    : CWin32Handle(handle_, owned_), bag(nullptr) {}
 
 S3RE_METHOD(0x0060be60, framework::CWin32Handle::CWin32Handle);
 
@@ -103,8 +98,7 @@ framework::CWindowBase::CWindowBase() : window(nullptr) {}
 S3RE_METHOD(0x0060d690, framework::CMessageQueue::CMessageQueue);
 
 // Purpose: Constructor of a thread's Windows message queue wrapper.
-framework::CMessageQueue::CMessageQueue(SystemWindow* ownerWindow) : window(ownerWindow) {
-}
+framework::CMessageQueue::CMessageQueue(SystemWindow* ownerWindow) : window(ownerWindow) {}
 
 S3RE_METHOD(0x005befb0, framework::CSimpleSurface::CSimpleSurface);
 
@@ -122,14 +116,12 @@ S3RE_METHOD(0x005befe0, framework::CSimpleSurface::CSimpleSurface);
 
 framework::CSimpleSurface::CSimpleSurface(CDirectDraw* directDraw, ddraw::Surface* created, ddraw::Surface* drawing,
                                           std::uint32_t interfaceVersion)
-    : createdInterface(created), surface(drawing), owner(directDraw), version(interfaceVersion) {
-}
+    : createdInterface(created), surface(drawing), owner(directDraw), version(interfaceVersion) {}
 
 S3RE_METHOD(0x005c1f70, framework::CDirectSoundBuffer::CDirectSoundBuffer);
 
 // Purpose: Constructor of a DirectSound buffer wrapper (no buffer yet).
-framework::CDirectSoundBuffer::CDirectSoundBuffer() : buffer(nullptr), createFlags(0) {
-}
+framework::CDirectSoundBuffer::CDirectSoundBuffer() : buffer(nullptr), createFlags(0) {}
 
 S3RE_METHOD(0x005bf200, framework::CSurface::CSurface);
 

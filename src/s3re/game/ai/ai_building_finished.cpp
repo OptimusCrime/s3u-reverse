@@ -43,18 +43,25 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
-std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
-void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-void AI_ClearToolGoodsSettings(const std::uint16_t* building);  // ai/ai_building_orders.cpp
+// ai/ai_commands.cpp
+void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);
+// ai/ai_force_production.cpp
+std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);
+void AI_SendDestroyBuilding(const void* building, const void* player);                      // ai/ai_commands.cpp
+s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);                   // ai/ai_small_helpers.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);                               // ai/ai_helpers.cpp
+void AI_ClearToolGoodsSettings(const std::uint16_t* building);                              // ai/ai_building_orders.cpp
 void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);  // ai/ai_commands.cpp
-std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
-std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+// ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+// ai/ai_work_areas.cpp
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+// ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+// ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+// ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
 
 namespace {
 
@@ -66,9 +73,7 @@ constexpr std::uint8_t kGoods12 = 12;
 // 0x57390d..0x57394c: the owner's nodes of the building's area.
 void UnblockType(std::uint8_t owner, std::uint16_t area, std::uint8_t type) {
     // (the list head is read from g_aiLandEvaluation again for each step)
-    const auto head = [owner] {
-        return g_aiLandEvaluation->lists[owner].head;
-    };
+    const auto head = [owner] { return g_aiLandEvaluation->lists[owner].head; };
     for (AiAreaNode* node = head()->next; node != head(); node = node->next) {
         if (node->value.area != area) {
             continue;

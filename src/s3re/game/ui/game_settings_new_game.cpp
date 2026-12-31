@@ -93,9 +93,7 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_rand();
 }  // namespace s3re::msvc6
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -128,8 +126,7 @@ std::int32_t VectorEntry(VectorBase* vector, std::int32_t index) {
 
 // players[index] through the out-of-line index check.
 std::int32_t CheckedEntry(VectorBase* vector, std::int32_t index) {
-    return VectorEntry(vector,
-                       static_cast<std::int32_t>(vector->Index(index)));
+    return VectorEntry(vector, static_cast<std::int32_t>(vector->Index(index)));
 }
 
 // The start-position values a player setup gets.
@@ -152,11 +149,11 @@ struct NewGameState {
     std::uint32_t multiplayer;
     VectorBase* players;
     VectorBase* computers;
-    std::int32_t total;                // the sum of the players per party
-    std::uint32_t startPositions;      // chunk 1 +0xc, or 20
+    std::int32_t total;                            // the sum of the players per party
+    std::uint32_t startPositions;                  // chunk 1 +0xc, or 20
     const fileformats::MapSlotsChunk* positions;   // chunk 2
     const fileformats::MapTeamSetupChunk* setups;  // chunk 3 entry setupIndex (or null)
-    watcom::WCValSortedVector<int> taken{10, 5};  // the start positions taken so far (sorted)
+    watcom::WCValSortedVector<int> taken{10, 5};   // the start positions taken so far (sorted)
 };
 
 // The type of party p's player i from the two vectors (0x431e27..0x431f1a).
@@ -210,7 +207,8 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
         const std::uint32_t position = TakeRandomStartPosition(s);
         values = FromStartPosition(s.positions, position, position);
     }
-    setup.Set(type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
+    setup.Set(type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot,
+              values.valueC, values.value10, values.colour);
     self->player_setups.Append(setup);
     team.AddPlayerId(static_cast<std::int32_t>(self->player_setups.length - 1));
 }
@@ -241,11 +239,11 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 // the options, and one player setup per player of each party (human or
 // computer, start position from the map or a random free one), grouped into
 // teams.
-void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a,
-                           std::uint32_t byClan, VectorBase* playersPerParty, VectorBase* computersPerParty,
-                           CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
-                           std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
-                           std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
+void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
+                           VectorBase* playersPerParty, VectorBase* computersPerParty, CMapFile* mapFile,
+                           const msvc6::String* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
+                           std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
+                           std::uint32_t ngoTimeout) {
     GameLock lock(&this->lock);
     NewGameState s{this, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
     DebugLog(texts::kGameParamGameSetup);
@@ -255,8 +253,7 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a,
     for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {
         s.total += CheckedEntry(playersPerParty, static_cast<std::int32_t>(p));
     }
-    if (const auto* const info = GetChunk<fileformats::MapInfoChunk>(map_file, kChunkMapInfo, 0);
-        info != nullptr) {
+    if (const auto* const info = GetChunk<fileformats::MapInfoChunk>(map_file, kChunkMapInfo, 0); info != nullptr) {
         s.startPositions = info->slot_count;
         if (start_goods == 0) {
             start_goods = info->start_goods;
@@ -265,8 +262,8 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a,
     }
     s.positions = GetChunk<fileformats::MapSlotsChunk>(map_file, kChunkStartPositions, 0);
     if (setupIndex != kNoSetup) {
-        s.setups = GetChunk<fileformats::MapTeamSetupChunk>(map_file, kChunkSetups,
-                                                            static_cast<std::uint32_t>(setupIndex));
+        s.setups =
+            GetChunk<fileformats::MapTeamSetupChunk>(map_file, kChunkSetups, static_cast<std::uint32_t>(setupIndex));
     }
 
     for (std::uint32_t p = 0; p < playersPerParty->length; ++p) {

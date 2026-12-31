@@ -38,7 +38,6 @@
 #include <cstdio>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // framework/win32_errors.cpp
@@ -75,15 +74,14 @@ S3RE_METHOD(0x00481ae0, CMapSelectDialog::SetCurrentMap);
 // Purpose: Opens the map selection screen on a given map: picks the tab of
 // the map's directory, shows the map's stored settings (from its chunk 5)
 // in the controls, fills the map list and selects the map in it.
-void CMapSelectDialog::SetCurrentMap(const String* directory,
-                                                        const String* name, s3re::game::fileformats::CMapFile* map) {
+void CMapSelectDialog::SetCurrentMap(const String* directory, const String* name,
+                                     s3re::game::fileformats::CMapFile* map) {
     unk263c = 1;
     map_type = MapType(*directory);
     this->directory = *directory;
     map_name = *name;
     map2654 = map;
-    const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(
-        map->GetChunk(kChunkId, 0));
+    const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(map->GetChunk(kChunkId, 0));
     if (chunk != nullptr) {
         random_chunk = *chunk;
     }

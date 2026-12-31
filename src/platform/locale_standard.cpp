@@ -65,8 +65,10 @@ std::string PatternOf(const std::string& text, const std::array<Part, N>& parts)
 // How far the local time is ahead of UTC then.
 long SecondsAhead(std::time_t when, const std::tm& local) {
     const std::tm utc = *std::gmtime(&when);
-    const int days = local.tm_year != utc.tm_year ? (local.tm_year > utc.tm_year ? 1 : -1) : local.tm_yday - utc.tm_yday;
-    return ((days * 24L + local.tm_hour - utc.tm_hour) * 60 + local.tm_min - utc.tm_min) * 60 + local.tm_sec - utc.tm_sec;
+    const int days =
+        local.tm_year != utc.tm_year ? (local.tm_year > utc.tm_year ? 1 : -1) : local.tm_yday - utc.tm_yday;
+    return ((days * 24L + local.tm_hour - utc.tm_hour) * 60 + local.tm_min - utc.tm_min) * 60 + local.tm_sec -
+           utc.tm_sec;
 }
 
 std::mutex g_timeLock;  // (std::localtime has one result for all threads)
@@ -81,12 +83,9 @@ std::string DatePattern() {
     date.tm_mday = 3;
     date.tm_wday = 6;
     date.tm_yday = 33;
-    return PatternOf(Written(date, 'x'), std::array<Part, 6>{{{"2001", "yyyy"},
-                                                             {"01", "yy"},
-                                                             {"02", "MM"},
-                                                             {"03", "dd"},
-                                                             {"2", "M"},
-                                                             {"3", "d"}}});
+    return PatternOf(
+        Written(date, 'x'),
+        std::array<Part, 6>{{{"2001", "yyyy"}, {"01", "yy"}, {"02", "MM"}, {"03", "dd"}, {"2", "M"}, {"3", "d"}}});
 }
 
 std::string TimePattern() {
@@ -101,14 +100,15 @@ std::string TimePattern() {
     time.tm_hour = 13;
     const std::string afternoon = Written(time, 'X');
     const std::string sign = Written(time, 'p');
-    return PatternOf(afternoon, std::array<Part, 8>{{{"13", zero ? "HH" : "H"},
-                                                    {"01", "hh"},
-                                                    {"04", "mm"},
-                                                    {"05", "ss"},
-                                                    {sign.empty() ? std::string_view("PM") : std::string_view(sign), "tt"},
-                                                    {"1", "h"},
-                                                    {"4", "m"},
-                                                    {"5", "s"}}});
+    return PatternOf(afternoon,
+                     std::array<Part, 8>{{{"13", zero ? "HH" : "H"},
+                                          {"01", "hh"},
+                                          {"04", "mm"},
+                                          {"05", "ss"},
+                                          {sign.empty() ? std::string_view("PM") : std::string_view(sign), "tt"},
+                                          {"1", "h"},
+                                          {"4", "m"},
+                                          {"5", "s"}}});
 }
 
 std::string DecimalSign() { return {std::use_facet<std::numpunct<char>>(UserLocale()).decimal_point()}; }

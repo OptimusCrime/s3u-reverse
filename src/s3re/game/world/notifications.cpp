@@ -31,7 +31,6 @@
 
 namespace s3re::game {
 
-
 std::uint32_t GameConfig_NotificationLevel(const GameConfig* self);
 
 namespace {
@@ -46,8 +45,7 @@ constexpr std::uint32_t kTimersPerType = 10;
 
 // Purpose: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless
 // the notification level hides it or the same message came from nearby a short while ago.
-std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player,
-                                           std::uint32_t type, std::uint32_t x, std::uint32_t y) {
+std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y) {
     if (static_cast<std::int32_t>(player) != local_player) {
         return 0;
     }
@@ -80,17 +78,13 @@ std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player,
         list[k].y = static_cast<std::int32_t>(y);
         switch (type) {
         case 3:
-        case 20:
-            PushUiFeedback(0x50);
-            break;
+        case 20: PushUiFeedback(0x50); break;
         case 4:
         case 10:
             PushUiFeedback(0x50);
             PushUiFeedback(0x5a);
             break;
-        default:
-            PushUiFeedback(0x6e);
-            break;
+        default: PushUiFeedback(0x6e); break;
         }
         break;
     }
@@ -148,7 +142,7 @@ std::uint32_t CGameData::GoToNotification(std::uint32_t list) {
     const std::uint32_t screenY = TileScreenY(x, y);
     const std::uint32_t screenX = TileScreenX(x, y);
     map_effects.Spawn_5450d0(g_gameTick, screenX, screenY, static_cast<std::uint32_t>(x + kMarkerOffsetX),
-                                    static_cast<std::uint32_t>(y + kMarkerOffsetY));
+                             static_cast<std::uint32_t>(y + kMarkerOffsetY));
     for (std::uint32_t k = 0; k + 1 < kListEntries && entries[k].type != 0; ++k) {
         entries[k] = entries[k + 1];
     }

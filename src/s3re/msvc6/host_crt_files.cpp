@@ -57,9 +57,7 @@ namespace {
 constexpr std::int32_t kFailed = -1;
 constexpr std::uint32_t kAccessWrite = 2;  // _access mode bit: write permission
 
-void FailWithOsError() {
-    host_crt::MapOsError(LastSystemError());
-}
+void FailWithOsError() { host_crt::MapOsError(LastSystemError()); }
 
 }  // namespace
 
@@ -205,8 +203,8 @@ constexpr std::int32_t kDetach = 4;   // _P_DETACH
 
 // The spawn behind _spawnl and _execl.
 std::intptr_t Spawn(std::int32_t mode, const char* path, const char* const* arguments) {
-    if (path == nullptr || *path == '\0' || arguments == nullptr || arguments[0] == nullptr ||
-        *arguments[0] == '\0' || mode < kWait || mode > kDetach) {
+    if (path == nullptr || *path == '\0' || arguments == nullptr || arguments[0] == nullptr || *arguments[0] == '\0' ||
+        mode < kWait || mode > kDetach) {
         host_crt::SetErrno(host_crt::kErrnoInvalid);
         return kFailed;
     }
@@ -257,9 +255,7 @@ std::intptr_t HostCrt_Execl(const char* path, const char* arg0, ...) {
 // Purpose: fflush of the old iostreams' stdout and stderr, only called for
 // a stream with ios::stdio set, which the game never sets. The host has no
 // MSVC 6.0 stdio, so there is nothing to write out.
-std::int32_t HostCrt_Fflush(void* /*file*/) {
-    return 0;
-}
+std::int32_t HostCrt_Fflush(void* /*file*/) { return 0; }
 
 S3RE_HOST_CRT(0x00622ac7, fflush, HostCrt_Fflush);
 S3RE_HOST_CRT(0x0061f2d0, rename, HostCrt_Rename);

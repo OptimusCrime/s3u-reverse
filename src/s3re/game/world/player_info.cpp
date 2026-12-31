@@ -44,9 +44,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -54,19 +52,15 @@ using msvc6::String;
 
 constexpr std::uint32_t kTypeLocalPlayer = 1;  // Dirk::CPlayer::type
 constexpr std::uint32_t kTypeComputer = 2;
-constexpr std::uint32_t kType3 = 3;            // shown as "(name)"
+constexpr std::uint32_t kType3 = 3;                  // shown as "(name)"
 constexpr std::uint32_t kTextLocalPlayer = 0x900c1;  // the single player's name (a text id, raw-ok)
 constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name (a text id, raw-ok)
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
 
-std::uint32_t Npos() {
-    return g_stringNpos;
-}
+std::uint32_t Npos() { return g_stringNpos; }
 
-void AssignString(String* name, const String* from) {
-    *name = *from;
-}
+void AssignString(String* name, const String* from) { *name = *from; }
 
 // std::string::operator=(const char*) as inlined here: a null text assigns
 // "" directly, any other through a local copy.
@@ -85,18 +79,12 @@ void DestroyString(String* s) {
     s->Tidy(1);
 }
 
-const DirkPlayer* SetupOf(std::uint32_t player) {
-    return g_gameSettings->PlayerSetup(player);
-}
+const DirkPlayer* SetupOf(std::uint32_t player) { return g_gameSettings->PlayerSetup(player); }
 
-const char* Text(std::uint32_t id) {
-    return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
-}
+const char* Text(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
 // The lobby's name of setup `player` into `out`; the returned string.
-String* LobbyName(std::uint32_t player, String* out) {
-    return SetupOf(player)->Name(out);
-}
+String* LobbyName(std::uint32_t player, String* out) { return SetupOf(player)->Name(out); }
 
 void SetName(String* name, std::uint32_t player) {
     const std::uint32_t type = SetupOf(player)->type;  // (the getter 0x49f350)

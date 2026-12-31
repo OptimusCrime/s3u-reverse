@@ -8,9 +8,7 @@
 namespace s3re {
 
 std::uint16_t AddWindowClass(const void* windowClass) { return game::g_importRegisterClassA.get()(windowClass); }
-std::uint16_t AddSizedWindowClass(const void* windowClass) {
-    return game::g_importRegisterClassExA.get()(windowClass);
-}
+std::uint16_t AddSizedWindowClass(const void* windowClass) { return game::g_importRegisterClassExA.get()(windowClass); }
 void* NewWindow(std::uint32_t exStyle, const char* className, const char* title, std::uint32_t style, std::int32_t x,
                 std::int32_t y, std::int32_t width, std::int32_t height, void* parent, void* menu, void* instance,
                 void* param) {

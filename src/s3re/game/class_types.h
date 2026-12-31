@@ -98,7 +98,8 @@ struct TextStyle;
 }  // namespace credits
 namespace ddraw {
 struct Surface;
-struct SurfaceDesc; struct PixelFormat;
+struct SurfaceDesc;
+struct PixelFormat;
 using s3re::DeviceContext;
 }  // namespace ddraw
 namespace fileformats {
@@ -281,8 +282,8 @@ template <typename Sender, typename Value>
 struct CFunctor2Base;
 template <typename Sender, typename Line, typename Column>
 struct CFunctor3Base;
-using SenderCallback = CFunctor1Base<CScreenElement*>;                           // (sender): a click, a timer tick
-using IndexCallback = CFunctor2Base<CScreenElement*, std::int32_t>;              // (sender, index or position)
+using SenderCallback = CFunctor1Base<CScreenElement*>;                            // (sender): a click, a timer tick
+using IndexCallback = CFunctor2Base<CScreenElement*, std::int32_t>;               // (sender, index or position)
 using CellCallback = CFunctor3Base<CScreenElement*, std::int32_t, std::int32_t>;  // (list view, line, column)
 }  // namespace ui
 }  // namespace s3re::game

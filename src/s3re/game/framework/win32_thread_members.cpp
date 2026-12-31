@@ -48,7 +48,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_GetTimeout(std::uint32_t kind);                  // framework/win32_app_members.cpp
+std::uint32_t Win32_GetTimeout(std::uint32_t kind);                   // framework/win32_app_members.cpp
 std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const msvc6::String* location);  // framework/win32_throwers.cpp
@@ -57,9 +57,9 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kLineDetach = 290;        // Classes.cpp
-constexpr std::uint32_t kTimeoutStart = 0;        // GetTimeout's kind for the thread start
-constexpr std::uint32_t kDetachAll = 0x1f1f;      // DetachModule's flags
+constexpr std::uint32_t kLineDetach = 290;    // Classes.cpp
+constexpr std::uint32_t kTimeoutStart = 0;    // GetTimeout's kind for the thread start
+constexpr std::uint32_t kDetachAll = 0x1f1f;  // DetachModule's flags
 constexpr std::uint32_t kDetachSome = 0x1f09;
 
 }  // namespace
@@ -89,13 +89,7 @@ struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
 // network): not active, no requests, the event it waits on while inactive
 // and the critical section that guards the requests.
 framework::CGameThread::CGameThread()
-    : CThread(0, 0),
-      active(0),
-      wait_inactive(0),
-      requests(0),
-      section(nullptr),
-      stop_result(0),
-      com_count(0) {
+    : CThread(0, 0), active(0), wait_inactive(0), requests(0), section(nullptr), stop_result(0), com_count(0) {
     event = new framework::CEvent();
     try {
         CreateEventAndSection(this);
@@ -111,8 +105,7 @@ std::uint32_t framework::CMessagedThread::Start(void* parent) {
     auto* const thread = this;
     thread->startedEvent = new framework::CEvent();
     thread->startedEvent->Create(0, 0, 0, 0);
-    framework::CThread* const threadPart =
-        thread;
+    framework::CThread* const threadPart = thread;
     threadPart->Start(static_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = Win32_GetTimeout(kTimeoutStart);
     thread->startedEvent->Wait(timeout, 1);
@@ -122,12 +115,11 @@ std::uint32_t framework::CMessagedThread::Start(void* parent) {
 // Purpose: copies the game's executable into memory (all of it, or only
 // some sections) so that the CD can be taken out while the game runs.
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all) {
-    const auto result = static_cast<std::int32_t>(Win32_DetachModule(
-        self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
+    const auto result = static_cast<std::int32_t>(
+        Win32_DetachModule(self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
         String message = texts::kEmpty.c_str();
-        Win32_ThrowHResult(
-            texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
+        Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
     }
 }
 

@@ -67,9 +67,7 @@ constexpr std::size_t kCounter10 = 4;  // +0x28
 // exactly the marker resets it to 0.
 constexpr std::uint16_t kCounterFirstTimeMarker = 0x80;
 
-Player& PlayerOf(CGameData* world, const Building& building) {
-    return world->players[building.owner];
-}
+Player& PlayerOf(CGameData* world, const Building& building) { return world->players[building.owner]; }
 
 void ClearRequest(CGameData* world, std::uint32_t buildingId, std::uint8_t bit, std::size_t counter) {
     Building& building = world->buildings[buildingId];
@@ -114,8 +112,7 @@ void SetRequest(CGameData* world, std::uint32_t buildingId, std::uint8_t bit, st
             return;
         }
         break;
-    case Condition::None:
-        break;
+    case Condition::None: break;
     }
     Player& player = PlayerOf(world, building);
     const std::uint16_t requests = player.settler_lists[kRequestCount];

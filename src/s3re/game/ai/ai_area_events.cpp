@@ -107,21 +107,27 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+// ai/ai_commands.cpp
+void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);    // ai/ai_helpers.cpp
 std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-ai::AiAreaNode** AI_AreaList_insert(ai::AiList* self, ai::AiAreaNode** out, ai::AiAreaNode* where, const ai::AiArea* value);  // ai/ai_area_records.cpp
+// ai/ai_area_records.cpp
+ai::AiAreaNode** AI_AreaList_insert(ai::AiList* self, ai::AiAreaNode** out, ai::AiAreaNode* where,
+                                    const ai::AiArea* value);
 void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
-void AI_CEvaLand_Area_Destruct(ai::AiArea* self);  // ai/ai_area_records.cpp
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);     // ai/ai_site_queries.cpp
+void AI_CEvaLand_Area_Destruct(ai::AiArea* self);                                          // ai/ai_area_records.cpp
+s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);                  // ai/ai_small_helpers.cpp
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);                              // ai/ai_helpers.cpp
+// ai/ai_commands.cpp
+void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);
 void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-std::uint32_t AI_AreaPopulation(const std::uint16_t* area);  // ai/ai_economy_snapshot.cpp
-void AI_OnBuildingFinished(std::uint32_t id);  // ai/ai_building_finished.cpp
-std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t AI_AreaPopulation(const std::uint16_t* area);             // ai/ai_economy_snapshot.cpp
+void AI_OnBuildingFinished(std::uint32_t id);                           // ai/ai_building_finished.cpp
+// ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+// ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
 
 namespace {
 
@@ -147,9 +153,7 @@ void LogDebugString(const GameText& format, Args... args) {
     TellDebugger(text);
 }
 
-void LogDebugString(const GameText& text) {
-    TellDebugger(text.c_str());
-}
+void LogDebugString(const GameText& text) { TellDebugger(text.c_str()); }
 
 void SetAreaCondition(std::uint8_t player, const std::uint16_t* area, std::uint8_t kind, std::uint8_t value) {
     AI_SendSetAreaCondition(&player, area, &kind, &value);
@@ -257,8 +261,8 @@ constexpr FoodKinds kIronFood = {35, 31, 41};
 constexpr FoodKinds kGoldFood = {37, 32, 39};
 constexpr FoodKinds kGemFood = {38, 33, 42};
 constexpr std::int32_t kPercent = 100;
-constexpr std::int32_t kOptimumSpread = 25;    // all shares within this of each other: the optimum
-constexpr std::int32_t kConditionScale = 16;   // a share of 100 % = condition value 16 (kConditionOn)
+constexpr std::int32_t kOptimumSpread = 25;   // all shares within this of each other: the optimum
+constexpr std::int32_t kConditionScale = 16;  // a share of 100 % = condition value 16 (kConditionOn)
 
 // 0x5726e7..0x572750: 100 minus the ore's share of the stock, for a mine
 // type the area has (else 0). The original's idiv; total is not 0.
@@ -269,9 +273,7 @@ std::int32_t ShareFor(std::uint16_t count, std::uint32_t ore, std::uint32_t tota
     return kPercent - static_cast<std::int32_t>(ore * kPercent) / static_cast<std::int32_t>(total);
 }
 
-bool Within(std::int32_t a, std::int32_t b) {
-    return a <= b + kOptimumSpread && a >= b - kOptimumSpread;
-}
+bool Within(std::int32_t a, std::int32_t b) { return a <= b + kOptimumSpread && a >= b - kOptimumSpread; }
 
 }  // namespace
 
@@ -459,9 +461,7 @@ bool IsComputerPlayer(std::uint32_t player) {
     return g_aiWorld.get()->players[player].active == kComputerControlled;
 }
 
-AiLandEvaluation* CurrentLand() {
-    return g_aiLandEvaluation.get();
-}
+AiLandEvaluation* CurrentLand() { return g_aiLandEvaluation.get(); }
 
 AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_t y) {
     using Fn = AiGridCell* (*)(AiLandEvaluation*, std::uint32_t x, std::uint32_t y);
@@ -493,9 +493,7 @@ AiAreaNode* FindAreaNode(AiList& list, std::uint16_t area) {
     return nullptr;
 }
 
-void Reevaluate(std::uint32_t x, std::uint32_t y) {
-    CurrentLand()->ReevaluateAroundTile(x, y);
-}
+void Reevaluate(std::uint32_t x, std::uint32_t y) { CurrentLand()->ReevaluateAroundTile(x, y); }
 
 using WorkAreaFinder = decltype(&AI_FindWoodcutterWorkArea);
 
@@ -508,22 +506,16 @@ void SetWorkAreaWith(WorkAreaFinder finder, const layout::Building* building, st
     AI_SendSetWorkArea(&number, &owner, &x, &y);
 }
 
-void DestroyBuilding(std::uint32_t id, std::uint8_t owner) {
-    AI_SendDestroyBuilding(&id, &owner);
-}
+void DestroyBuilding(std::uint32_t id, std::uint8_t owner) { AI_SendDestroyBuilding(&id, &owner); }
 
 std::uint32_t AreaPopulation(const std::uint32_t* area) {
     using Fn = std::uint32_t (*)(const void* area);
     return AI_AreaPopulation(ai::LowWord(*area));
 }
 
-void RemoveArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) {
-    land->RemoveArea(area, player);
-}
+void RemoveArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) { land->RemoveArea(area, player); }
 
-void AddArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) {
-    land->AddArea(area, player);
-}
+void AddArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) { land->AddArea(area, player); }
 
 void Refill(AiLandEvaluation* land, std::uint32_t player, std::uint32_t area, B type) {
     land->RefillAreaSiteList(player, area, Value(type));
@@ -568,14 +560,14 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
         // (a full node block), as the original does.
         (node != nullptr ? node : list.head)->value.steps_since_expansion = 0;
         break;
-    case Value(B::Mill): case Value(B::Waterworks): Refill(self, player, area, B::Bakery); break;
+    case Value(B::Mill):
+    case Value(B::Waterworks): Refill(self, player, area, B::Bakery); break;
     case Value(B::Bakery): Refill(self, player, area, B::Mill); break;
     case Value(B::Farm):
         Refill(self, player, area, B::Mill);
         Refill(self, player, area, B::Bakery);
         break;
-    default:
-        break;
+    default: break;
     }
 }
 
@@ -700,12 +692,12 @@ void OnWorkerIdle(std::uint32_t id) {
     // The farm finder for a stonecutter (quirk kept; FindStonecutterWorkArea
     // is 0x59a8d0).
     case B::Stonecutter: SetWorkAreaWith(&AI_FindFarmWorkArea, building, id, owner, x, y); break;
-    case B::CoalMine: case B::GoldMine: case B::IronMine: case B::SulfurMine:
-    case B::GemMine:
-        DestroyBuilding(id & 0xffff, owner);
-        break;
-    default:
-        break;
+    case B::CoalMine:
+    case B::GoldMine:
+    case B::IronMine:
+    case B::SulfurMine:
+    case B::GemMine: DestroyBuilding(id & 0xffff, owner); break;
+    default: break;
     }
 }
 
@@ -733,9 +725,7 @@ std::uint32_t ai::AiLandEvaluation::ProcessPendingEvents() {
             ring.read = 0;
         }
         switch (static_cast<AiEvent>(type)) {
-        case AiEvent::BuildingFinished:
-            AI_OnBuildingFinished(a);
-            break;
+        case AiEvent::BuildingFinished: AI_OnBuildingFinished(a); break;
         case AiEvent::SitePlaced: {
             const auto* site = BuildingIfUsed(a);
             if (site == nullptr) {

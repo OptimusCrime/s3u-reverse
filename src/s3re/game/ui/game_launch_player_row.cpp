@@ -37,7 +37,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::int32_t kNoPlayer = -1;

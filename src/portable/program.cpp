@@ -171,7 +171,8 @@ void StartExitTimer() {
     }
     std::thread([after = std::chrono::seconds(std::atoi(seconds))] {
         std::this_thread::sleep_for(after);
-        S3RE_LOG("exit-after-seconds: %d seconds passed; ending the game (exit code 0)", static_cast<int>(after.count()));
+        S3RE_LOG("exit-after-seconds: %d seconds passed; ending the game (exit code 0)",
+                 static_cast<int>(after.count()));
         AtEnd();
         std::_Exit(0);
     }).detach();
@@ -191,8 +192,10 @@ void CheckFonts() {
     const std::unique_ptr<s3re::platform::Font> font(s3re::platform::OpenFont({}));
     if (font->Name().empty()) {
         S3RE_LOG("no font found on this computer");
-        s3re::platform::Message("Settlers 3", "No fonts were found on this computer, so the game can't show any texts. Please "
-                                        "install some, for example the package \"fonts-liberation\".", false);
+        s3re::platform::Message("Settlers 3",
+                                "No fonts were found on this computer, so the game can't show any texts. Please "
+                                "install some, for example the package \"fonts-liberation\".",
+                                false);
     }
 }
 

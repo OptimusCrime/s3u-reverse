@@ -32,9 +32,7 @@ S3RE_FUNCTION(0x0061f7f5, Crt_srand);
 S3RE_FUNCTION(0x0061f802, Crt_rand);
 
 // Purpose: Seeds the calling thread's rand() (C runtime srand).
-void Crt_srand(std::uint32_t seed) {
-    CrtGetPtd()->holdrand = seed;
-}
+void Crt_srand(std::uint32_t seed) { CrtGetPtd()->holdrand = seed; }
 
 // Purpose: The next pseudo-random number 0..32767 of the calling thread
 // (C runtime rand).

@@ -40,7 +40,7 @@ namespace s3re::tooling {
 
 namespace {
 
-constexpr std::uint8_t kNoOwner = 0xff;       // Building::owner of a free record
+constexpr std::uint8_t kNoOwner = 0xff;  // Building::owner of a free record
 constexpr std::uint8_t kCommandBytes = 8;
 constexpr std::uint32_t kSignal = 1;
 

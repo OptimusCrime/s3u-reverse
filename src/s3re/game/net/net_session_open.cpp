@@ -35,7 +35,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 namespace {
@@ -61,9 +60,7 @@ static_assert(sizeof(DpCaps) == kCapsBytes);
 static_assert(sizeof(void*) != 4 || sizeof(framework::SessionDescription) == kDescBytes);
 
 // c_str() of a std::string: its buffer, or the static empty string.
-const char* TextOf(const msvc6::String* text) {
-    return text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
-}
+const char* TextOf(const msvc6::String* text) { return text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get(); }
 
 }  // namespace
 
@@ -71,9 +68,8 @@ S3RE_METHOD(0x0046ff80, net::NetSession::OpenGame);
 
 // Purpose: Creates the game's DirectPlay session (as the host) or joins a
 // listed one, with the game's application GUID, name, password and version.
-std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* session,
-                                        const msvc6::String* name, const msvc6::String* password,
-                                        std::uint32_t isPrivate) {
+std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* session, const msvc6::String* name,
+                                        const msvc6::String* password, std::uint32_t isPrivate) {
     DpCaps caps{};
     caps.size = kCapsBytes;
     DPGetCaps(&caps, kGetCapsFlags);
@@ -81,8 +77,7 @@ std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* 
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
     desc.application = g_applicationGuid.get();
-    desc.max_players =
-        g_gameSettings->HumanPlayerCount();
+    desc.max_players = g_gameSettings->HumanPlayerCount();
     desc.name = TextOf(name);
     desc.password = TextOf(password);
     desc.build[0] = g_buildInfo.get()[0];
@@ -90,7 +85,8 @@ std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* 
     desc.version = static_cast<std::uint32_t>(g_versionNumber.get());
     desc.options = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
     const auto* const netSession = this;
-    if (static_cast<std::int32_t>(netSession->version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
+    if (static_cast<std::int32_t>(netSession->version) >= kProtocolVersion &&
+        (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
     }
     if ((isPrivate & 0xff) != 0) {

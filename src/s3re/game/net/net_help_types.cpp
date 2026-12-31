@@ -101,16 +101,15 @@
 #include <cstring>
 #include <new>
 
-
 namespace s3re::game {
 
 namespace {
 
-using net::CRequestType;
-using net::CExecuteType;
+using msvc6::String;
 using net::CAnnounceType;
 using net::CEventFile;
-using msvc6::String;
+using net::CExecuteType;
+using net::CRequestType;
 
 constexpr std::uint32_t kPlayerdataMessageId = 0;
 constexpr std::int32_t kOffsetFlag = 0;
@@ -119,7 +118,7 @@ constexpr std::int32_t kOffsetValue5 = 0x14;
 constexpr std::int32_t kOffsetClanPack = 0x18;
 constexpr std::int32_t kOffsetText = 0x1c;
 
-constexpr int kPlayers = 20;                    // CAnnounceType's flag and counter arrays
+constexpr int kPlayers = 20;  // CAnnounceType's flag and counter arrays
 constexpr std::uint32_t kEventFileMagic = 0x47832443u;
 
 // The fields of the announce and acknowledge packets that their keys
@@ -136,15 +135,11 @@ std::uint32_t PacketStep(const std::uint8_t* packet) {
 
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c);
-using Member8 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
-                                  std::uint32_t g, std::uint32_t h);
+using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+using Member8 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
+                                  std::uint32_t e, std::uint32_t f, std::uint32_t g, std::uint32_t h);
 
-std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) {
-    return (message)->ReadDword(&offset);
-}
+std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) { return (message)->ReadDword(&offset); }
 
 }  // namespace
 
@@ -166,8 +161,7 @@ lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::u
     DebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
 }
 
-lobby::CLMPlayerdata::CLMPlayerdata(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
-}
+lobby::CLMPlayerdata::CLMPlayerdata(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {}
 
 // Purpose: Reads the player-data message's flag (its first value).
 std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self) {
@@ -175,12 +169,8 @@ std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self) {
 }
 
 // Purpose: Read the player-data message's fifth and sixth values.
-std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self) {
-    return ReadDwordAt(self, kOffsetValue4);
-}
-std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self) {
-    return ReadDwordAt(self, kOffsetValue5);
-}
+std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self) { return ReadDwordAt(self, kOffsetValue4); }
+std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self) { return ReadDwordAt(self, kOffsetValue5); }
 
 // Purpose: Reads the player-data message's clan pack value.
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self) {
@@ -278,7 +268,8 @@ std::uint32_t net::CExecuteType::Less(s3re::game::net::CExecuteType* other) {
 }
 
 // Purpose: Equality of the acknowledgement list's entries (two bytes).
-std::uint32_t CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self, s3re::game::net::CAcknowledgeType* other) {
+std::uint32_t CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self,
+                                     s3re::game::net::CAcknowledgeType* other) {
     const std::uint8_t* const a = self->block;
     const std::uint8_t* const b = other->block;
     return a[kPacketSender] == b[kPacketSender] && a[kPacketSequence] == b[kPacketSequence] ? 1 : 0;
@@ -297,8 +288,7 @@ std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self) {
 
 // Purpose: Starts tracking a sent packet: players not in the game count as
 // having acknowledged it.
-net::CAnnounceType::CAnnounceType(std::uint8_t* data,
-                                                    std::uint32_t time, const std::uint8_t* present) {
+net::CAnnounceType::CAnnounceType(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present) {
     CAnnounceType* const packet = this;
     packet->data = data;
     packet->sent_time = time;
@@ -333,26 +323,18 @@ std::uint32_t net::CAnnounceType::IsAcknowledged(std::uint32_t player) {
 }
 
 // Purpose: Counts one more resend of the packet to a player.
-void net::CAnnounceType::CountResend(std::uint32_t player) {
-    ++resends[player];
-}
+void net::CAnnounceType::CountResend(std::uint32_t player) { ++resends[player]; }
 
 // Purpose: How often the packet was resent to a player (AL).
-std::uint32_t net::CAnnounceType::Resends(std::uint32_t player) {
-    return (player & 0xffffff00u) | resends[player];
-}
+std::uint32_t net::CAnnounceType::Resends(std::uint32_t player) { return (player & 0xffffff00u) | resends[player]; }
 
 // Purpose: The folded getter of the dword at +0x2c: a pending packet's sent
 // time.
-std::uint32_t net::CAnnounceType::GetSentTime() const {
-    return sent_time;
-}
+std::uint32_t net::CAnnounceType::GetSentTime() const { return sent_time; }
 
 // The same function under its other callers' types:
 // Purpose: The configuration's detach flags.
-std::uint32_t GameConfig_DetachFlags(const GameConfig* self) {
-    return self->dword2c;
-}
+std::uint32_t GameConfig_DetachFlags(const GameConfig* self) { return self->dword2c; }
 
 // ---------------------------------------------------------------------------
 // CEventFile
@@ -366,8 +348,7 @@ net::CEventFile::CEventFile() {
 }
 
 // Purpose: Destructor of the event file (closes the stream).
-net::CEventFile::~CEventFile() noexcept(false) {
-}
+net::CEventFile::~CEventFile() noexcept(false) {}
 
 S3RE_METHOD(0x0049ca80, lobby::CLMPlayerdata::CLMPlayerdata);
 S3RE_METHOD(0x0049cb70, lobby::CLMPlayerdata::CLMPlayerdata);

@@ -44,9 +44,8 @@
 
 // Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_CopyPart(
-    ::s3re::watcom::VectorBase* self,
-    const ::s3re::watcom::VectorBase* from);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyMessageVector_CopyPart(::s3re::watcom::VectorBase* self,
+                                          const ::s3re::watcom::VectorBase* from);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 // The values of the message block dictionaries (watcom/dictionary_values.h).
@@ -75,9 +74,7 @@ using lobby_protocol::PlayerIndex;
 
 // The length after a removal, as the signed count the original's loops
 // compare with.
-std::int32_t SignedLength(const watcom::VectorBase* vector) {
-    return static_cast<std::int32_t>(vector->length);
-}
+std::int32_t SignedLength(const watcom::VectorBase* vector) { return static_cast<std::int32_t>(vector->length); }
 
 // 0x60a350's body (also the end of 0x60a2f0).
 void* CopyMessages(watcom::VectorBase* self, const watcom::VectorBase* other) {
@@ -93,7 +90,6 @@ void* Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, co
 int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, const std::uint32_t* key);
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, std::uint32_t index);
 std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(s3re::watcom::VectorBase* self, std::uint32_t index);
-
 
 S3RE_FUNCTION(0x0060a350, Lobby_MessageVector_CopyContents_60a350);
 

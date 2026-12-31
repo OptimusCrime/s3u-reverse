@@ -60,15 +60,14 @@
 
 namespace s3re::game {
 
-
 namespace {
 
-using framework::CPlayer;
-using lobby_protocol::PlayerIndex;
 using framework::CMemoryBlock;
+using framework::CPlayer;
+using framework::CRunningSession;
 using framework::CThread;
 using framework::CWin32Handle;
-using framework::CRunningSession;
+using lobby_protocol::PlayerIndex;
 
 }  // namespace
 
@@ -85,7 +84,8 @@ S3RE_FUNCTION(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
 
 // Purpose: Constructor of an empty lobby status message
 // (LobbyClient::CStatusMessage).
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self) {
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(
+    ::s3re::game::lobby::StatusMessage* self) {
     self->kind = 0;
     self->value = 0;
     self->id = 0;
@@ -143,8 +143,7 @@ S3RE_METHOD(0x006195c0, framework::CFile::CFile);
 
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
-framework::CFile::CFile() : CWin32Handle(nullptr, 0) {
-}
+framework::CFile::CFile() : CWin32Handle(nullptr, 0) {}
 
 S3RE_FUNCTION(0x005ebfb0, Lobby_CImageDescription_Construct);
 
@@ -181,17 +180,13 @@ std::uint32_t framework::CPlayer::Clear() {
 
 // Purpose: Resets a network player record: two ids to 0 and both names
 // (probably player and computer name) to the empty string.
-std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self) {
-    return self->CPlayer::Clear();
-}
+std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self) { return self->CPlayer::Clear(); }
 
 S3RE_FUNCTION(0x0060bf20, Win32_CWin32Handle_Close);
 
 // Purpose: Closes the Windows handle a framework object owns (events,
 // threads, files) and forgets it.
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self) {
-    return self->CWin32Handle::Close();
-}
+std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self) { return self->CWin32Handle::Close(); }
 
 std::uint32_t framework::CWin32Handle::Close() {
     // Whether there was a handle; for one closed here CloseHandle's result.
@@ -210,8 +205,7 @@ S3RE_METHOD(0x0060df70, framework::CThread::CThread);
 // game's logic, draw and network threads); the thread itself is started
 // later.
 framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
-    : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
-}
+    : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {}
 
 // ---------------------------------------------------------------------------
 // DirkPlayer::Destruct (0x0049ec80)
@@ -229,6 +223,5 @@ framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
 //     (text - 2) is freed when the count is 0 or 0xff; +0x2c..+0x34 = 0;
 //   - ~string of +0x18 (inlined the same way).
 // EAX is not used by callers.
-
 
 }  // namespace s3re::game

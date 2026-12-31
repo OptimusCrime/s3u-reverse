@@ -133,30 +133,21 @@ void CLobbyManager::Update() {
 
     RefreshGroupFromVector(groups, lobby_group);
     switch (state) {
-    case LobbyState::kLobby:
-        UpdateLobbyTexts();
-        break;
+    case LobbyState::kLobby: UpdateLobbyTexts(); break;
     case LobbyState::kZones:
         RefreshGroupFromVector(groups, group13c);
         RefreshGroupFromVector(groups, group258);
         break;
-    case LobbyState::kChat:
-        RefreshGroupFromVector(groups, chat_group);
-        break;
+    case LobbyState::kChat: RefreshGroupFromVector(groups, chat_group); break;
     case LobbyState::kGameList:
         RefreshGroupFromVector(groups, group5ac);
         for (lobby::Group& option : zone_groups) {
             RefreshGroupFromVector(groups, option);
         }
         break;
-    case LobbyState::kGame:
-        RefreshGroupFromVector(groups, game_group);
-        break;
-    case LobbyState::kInfo:
-        UpdateMessageThemes(groups);
-        break;
-    default:
-        break;
+    case LobbyState::kGame: RefreshGroupFromVector(groups, game_group); break;
+    case LobbyState::kInfo: UpdateMessageThemes(groups); break;
+    default: break;
     }
 
     for (const lobby::ChatMessage& message : messages) {

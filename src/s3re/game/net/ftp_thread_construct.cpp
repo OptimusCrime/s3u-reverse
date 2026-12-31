@@ -136,11 +136,9 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
     String unused;  // an unused local string
     SplitUrl(this, url);
     for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
-        const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
-            const_cast<VectorBase*>(filesToLoad), i);
-        watcom::StringVector_InsertAt(
-            files.Plain(), files.length,
-            static_cast<const String*>(filesToLoad->data) + index);
+        const std::uint32_t index = WCValOrderedVector_String_IndexCheck(const_cast<VectorBase*>(filesToLoad), i);
+        watcom::StringVector_InsertAt(files.Plain(), files.length,
+                                      static_cast<const String*>(filesToLoad->data) + index);
     }
 }
 
@@ -165,21 +163,17 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
     SplitUrl(this, url);
     // The file: what follows the path's last slash.
     file = path;
-    while (file.Find(texts::kSlash.c_str(), 0,
-                      static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
-        const std::uint32_t slash = file.Find(texts::kSlash.c_str(), 0,
-                                               static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
+    while (file.Find(texts::kSlash.c_str(), 0, static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) !=
+           kNpos) {
+        const std::uint32_t slash =
+            file.Find(texts::kSlash.c_str(), 0, static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
         AssignPiece(&file, &file, slash + 1, kNpos);
     }
     // The path keeps the directory.
     AssignPiece(&path, &path, 0, path.len - file.len);
     DebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
-    watcom::StringVector_InsertAt(
-        files.Plain(), files.length,
-        &file);
-    const auto* const first =
-        files.data +
-        WCValOrderedVector_String_IndexCheck(files.Plain(), 0);
+    watcom::StringVector_InsertAt(files.Plain(), files.length, &file);
+    const auto* const first = files.data + WCValOrderedVector_String_IndexCheck(files.Plain(), 0);
     DebugLog(texts::kFtpThreeStrings, CStrOrNull(host), CStrOrNull(path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
 }

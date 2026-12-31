@@ -82,18 +82,18 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void CNetThread_SendToPlayerMask(
-    net::NetThread* self, const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
-void CNetThread_OnLogicCurrentStep(
-    net::NetThread* self, const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
-std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);  // game/framework/directx_play_players.cpp
-std::uint32_t App_WaitTime(std::uint32_t kind);         // game/framework/wait_times.cpp
+void CNetThread_SendToPlayerMask(net::NetThread* self,
+                                 const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
+void CNetThread_OnLogicCurrentStep(net::NetThread* self,
+                                   const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
+// game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);
+std::uint32_t App_WaitTime(std::uint32_t kind);  // game/framework/wait_times.cpp
 }  // namespace s3re::game
 namespace s3re::tooling {
 std::uint32_t OnLogicRequestWithTooling(game::net::NetThread* self,
                                         const std::uint8_t* message);  // tooling/net_schedule.cpp
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
-                                      const std::uint8_t* message,
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
 
@@ -104,11 +104,11 @@ namespace {
 using net::kNetPlayers;
 using net::NetThread;
 
-constexpr std::uint32_t kWaitKindNet = 1;            // App::WaitTime's kind for this wait
+constexpr std::uint32_t kWaitKindNet = 1;             // App::WaitTime's kind for this wait
 constexpr std::uint32_t kPacketBufferBytes = 0x9c40;  // 40,000
-constexpr std::uint32_t kPacketHeaderBytes = 4;      // the CRC
-constexpr std::uint32_t kLogicMessageDwords = 100;   // ProcessLogicMessages' buffer
-constexpr std::uint32_t kAssertLine = 499;           // Net.cpp line of the invalid-message assertion
+constexpr std::uint32_t kPacketHeaderBytes = 4;       // the CRC
+constexpr std::uint32_t kLogicMessageDwords = 100;    // ProcessLogicMessages' buffer
+constexpr std::uint32_t kAssertLine = 499;            // Net.cpp line of the invalid-message assertion
 constexpr std::int32_t kBadPacketIntervalMs = 30000;
 constexpr std::uint32_t kPingInfoBytes = 0x58;
 
@@ -135,18 +135,17 @@ enum class NetMessage : std::uint8_t {
     Status = 0x22,
 };
 
-constexpr std::uint8_t kMessageBadPacket = 8;   // ReportBadPacket's message to the logic
+constexpr std::uint8_t kMessageBadPacket = 8;    // ReportBadPacket's message to the logic
 constexpr std::uint8_t kMessagePingInfo = 0x22;  // FillPingInfo's message
 
 // Purpose: The ignored net message's handler (NoOp_ret8 0x45c380 in the
 // table) under this type. Does nothing.
-void NetThread_IgnoreMessage(const net::NetThread* /*self*/,
-                             const std::uint8_t* /*message*/, std::uint32_t /*sender*/) {}
+void NetThread_IgnoreMessage(const net::NetThread* /*self*/, const std::uint8_t* /*message*/,
+                             std::uint32_t /*sender*/) {}
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(net::NetThread*, std::uint32_t a);
 using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c);
+using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 // CWin32WaitableBag<CWin32Waitable>::WaitFor(ms, throw on a timeout): the
 // object that was signalled.
@@ -159,18 +158,14 @@ union LogicMessageBuffer {
     net::TickMessage step;
 };
 
-std::uint32_t LocalStep(const NetThread* thread) {
-    return thread->player_steps[thread->local_index];
-}
+std::uint32_t LocalStep(const NetThread* thread) { return thread->player_steps[thread->local_index]; }
 
 // 0x46ab75..0x46aba6: waits for work when there is none.
 void WaitForWork(NetThread* thread) {
     if (thread->to_net_queue->count == 0 &&
-        static_cast<std::uint8_t>(
-            DirectX_CLocalPlayer_HasMessages(thread->local_player)) != 1) {
+        static_cast<std::uint8_t>(DirectX_CLocalPlayer_HasMessages(thread->local_player)) != 1) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindNet);
-        Win32_CWin32WaitableBag_WaitFor(&thread->waits,
-                                                                                     timeout, 0);
+        Win32_CWin32WaitableBag_WaitFor(&thread->waits, timeout, 0);
     }
 }
 
@@ -219,32 +214,18 @@ void StepBody(NetThread* thread) {
 void net::NetThread::ProcessLogicMessages() {
     LogicMessageBuffer message;
     while (to_net_queue->count != 0) {
-        message.dwords[0] = *MessageQueue_Pop(
-            to_net_queue);
+        message.dwords[0] = *MessageQueue_Pop(to_net_queue);
         const std::uint32_t dwords = message.bytes[2] >> 2;
         for (std::uint32_t i = 1; i < dwords; ++i) {
-            message.dwords[i] = *MessageQueue_Pop(
-                to_net_queue);
+            message.dwords[i] = *MessageQueue_Pop(to_net_queue);
         }
         const std::uint8_t type = message.bytes[0];
         switch (static_cast<LogicMessage>(type)) {
-            case LogicMessage::MarkPlayer:
-                MarkPlayerAndUpdate(message.bytes);
-                break;
-            case LogicMessage::Type6:
-                CNetThread_SendToPlayerMask(this, &message.toPlayers);
-                break;
-            case LogicMessage::Type32:
-                CNetThread_OnLogicCurrentStep(this, &message.step);
-                break;
-            case LogicMessage::Type33:
-                tooling::OnLogicRequestWithTooling(
-                    this, message.bytes);
-                break;
-            default:
-                Win32_ThrowAssertmentFailed(texts::kNetInvalidLogicMessage,
-                                            texts::kNetCppFile, kAssertLine);
-                break;
+        case LogicMessage::MarkPlayer: MarkPlayerAndUpdate(message.bytes); break;
+        case LogicMessage::Type6: CNetThread_SendToPlayerMask(this, &message.toPlayers); break;
+        case LogicMessage::Type32: CNetThread_OnLogicCurrentStep(this, &message.step); break;
+        case LogicMessage::Type33: tooling::OnLogicRequestWithTooling(this, message.bytes); break;
+        default: Win32_ThrowAssertmentFailed(texts::kNetInvalidLogicMessage, texts::kNetCppFile, kAssertLine); break;
         }
     }
 }
@@ -258,47 +239,22 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
         const std::uint8_t* const message = packet + (offset & ~3u);
         const std::uint8_t type = message[0];
         switch (static_cast<NetMessage>(type)) {
-            case NetMessage::ToLogic:
-                self->PassToLogic(message, sender);
-                break;
-            case NetMessage::Ignored:
-                NetThread_IgnoreMessage(self, message, sender);
-                break;
-            case NetMessage::Type17:
-                self->OnNetExecuteTo(MessageAs<net::ExecuteToMessage>(message));
-                break;
-            case NetMessage::Announce:
-                Hooked_CNetThread_OnNetAnnounce(
-                    self,
-                    message);
-                break;
-            case NetMessage::Type19:
-                self
-                    ->OnNetAcknowledge(message, sender);
-                break;
-            case NetMessage::Type22:
-                self->OnNetNewHost(MessageAs<net::NewHostMessage>(message), sender);
-                break;
-            case NetMessage::Type23:
-                self->OnMaxExecuteTo(MessageAs<net::MaxExecuteToMessage>(message), sender);
-                break;
-            case NetMessage::CorrectExecuteTo:
-                self->CorrectExecuteTo(MessageAs<net::ExecuteToMessage>(message));
-                break;
-            case NetMessage::CurrentStep:
-                self->OnNetCurrentStep(MessageAs<net::CurrentStepMessage>(message), sender);
-                break;
-            case NetMessage::Type33:
-                tooling::OnNetRequestWithTooling(
-                    self,
-                    message, sender);
-                break;
-            case NetMessage::Status:
-                self->PostStatus(MessageAs<net::PingInfoMessage>(message));
-                break;
-            default:
-                DebugLog(texts::kNetInvalidNetMessage, static_cast<std::uint32_t>(message[0]));
-                return;  // (the original jumps past the end: size + 0x10000)
+        case NetMessage::ToLogic: self->PassToLogic(message, sender); break;
+        case NetMessage::Ignored: NetThread_IgnoreMessage(self, message, sender); break;
+        case NetMessage::Type17: self->OnNetExecuteTo(MessageAs<net::ExecuteToMessage>(message)); break;
+        case NetMessage::Announce: Hooked_CNetThread_OnNetAnnounce(self, message); break;
+        case NetMessage::Type19: self->OnNetAcknowledge(message, sender); break;
+        case NetMessage::Type22: self->OnNetNewHost(MessageAs<net::NewHostMessage>(message), sender); break;
+        case NetMessage::Type23: self->OnMaxExecuteTo(MessageAs<net::MaxExecuteToMessage>(message), sender); break;
+        case NetMessage::CorrectExecuteTo: self->CorrectExecuteTo(MessageAs<net::ExecuteToMessage>(message)); break;
+        case NetMessage::CurrentStep:
+            self->OnNetCurrentStep(MessageAs<net::CurrentStepMessage>(message), sender);
+            break;
+        case NetMessage::Type33: tooling::OnNetRequestWithTooling(self, message, sender); break;
+        case NetMessage::Status: self->PostStatus(MessageAs<net::PingInfoMessage>(message)); break;
+        default:
+            DebugLog(texts::kNetInvalidNetMessage, static_cast<std::uint32_t>(message[0]));
+            return;  // (the original jumps past the end: size + 0x10000)
         }
         offset += message[2];
     }
@@ -319,8 +275,7 @@ void net::NetThread::ReceivePackets() {
             UpdatePlayerPresence();
             continue;
         }
-        const std::uint32_t index =
-            g_gameSettings->NetIdOfPlayer(sender->id);
+        const std::uint32_t index = g_gameSettings->NetIdOfPlayer(sender->id);
         if (debug_log != 0) {
             DebugLog(texts::kNetReceivedPacket, LocalStep(this), index, size);
         }
@@ -352,8 +307,7 @@ void net::NetThread::ReportBadPacket(std::uint32_t index) {
         return;
     }
     bad_packet_times[index] = now;
-    replay::Hooked_MessageQueue_Push(
-        from_net_queue, message, sizeof(message) / 4, 0);
+    replay::Hooked_MessageQueue_Push(from_net_queue, message, sizeof(message) / 4, 0);
 }
 
 // Purpose: Fills the ping-information message (each player's step and the
@@ -379,8 +333,7 @@ void net::NetThread::FillPingInfo(net::PingInfoMessage* message) {
     } else {
         const std::uint32_t player = host_index;
         if (debug_log != 0) {
-            DebugLog(texts::kNetFillPingInfo, now, player_times[player],
-                         now - player_times[player]);
+            DebugLog(texts::kNetFillPingInfo, now, player_times[player], now - player_times[player]);
         }
         put(&message->host, average_ping[player], now - player_times[player]);
     }

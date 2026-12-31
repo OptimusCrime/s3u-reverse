@@ -33,7 +33,7 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);         // ../msvc6/crt_convert.cpp
+char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -51,9 +51,7 @@ using lobby::SocketAddress;
 
 constexpr std::uint32_t kRadix = 10;
 
-void MakeEmpty(String* s) {
-    s->Tidy(0);
-}
+void MakeEmpty(String* s) { s->Tidy(0); }
 
 // Erase and free, the string freed with _Tidy_free if the erase throws
 // (states 8, 9, 10).
@@ -87,8 +85,7 @@ void AppendPort(SocketAddress* a, String* text) {
     }
 
     char digits[20];
-    const char* const port =
-        msvc6::Crt_ltoa(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
+    const char* const port = msvc6::Crt_ltoa(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
     String joined;
     msvc6::String_ConcatChars(&joined, &colon, port);
     text->AppendSubstr(&joined, 0, msvc6::detail::Npos());

@@ -54,9 +54,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -75,14 +73,10 @@ GameConfig* Config() { return &g_config.get(); }
 
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
-void Empty(String* s) {
-    Tidy(s, 0);
-}
+void Empty(String* s) { Tidy(s, 0); }
 
 // `text` copied into `out` through two constructed temporaries.
-void CopyTextInto(String* out, const char* text) {
-    *out = text;
-}
+void CopyTextInto(String* out, const char* text) { *out = text; }
 
 // The text `id` in a local emptied first (no text: empty).
 void LoadText(const CLogonDialog* owner, std::uint32_t id, String* out) {
@@ -132,8 +126,7 @@ String* Lobby_AskSerial(CLogonDialog* self, String* result) {
         String* text = Config()->SerialNumber(&stored);
         serial = *text;
     }
-    if (serial.CompareText(texts::kEmpty.c_str()) ==
-        0) {
+    if (serial.CompareText(texts::kEmpty.c_str()) == 0) {
         PromptForSerial(self, &serial);
     }
     result->FromSubstrDefault(static_cast<const String*>(&serial), 0u, kAll);
@@ -142,7 +135,7 @@ String* Lobby_AskSerial(CLogonDialog* self, String* result) {
 
 namespace {
 
-constexpr std::uint32_t kCloseCommand = 1;            // PostCommand(1, 0)
+constexpr std::uint32_t kCloseCommand = 1;  // PostCommand(1, 0)
 
 // A copy of "" in `out` (emptied first) through two temporaries.
 void CopyEmptyText(String* out) {

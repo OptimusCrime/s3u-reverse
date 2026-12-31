@@ -31,7 +31,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 namespace {
@@ -43,8 +42,7 @@ constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
-using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c);
+using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
 void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
@@ -70,8 +68,7 @@ S3RE_METHOD(0x0046d190, net::NetThread::OnNetAcknowledge);
 // Purpose: A player acknowledged one of our guaranteed packets: records its
 // ping and, once every player has acknowledged it, drops the packet from
 // the resend list.
-void net::NetThread::OnNetAcknowledge(const std::uint8_t* message,
-                                                     std::uint32_t player) {
+void net::NetThread::OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player) {
     net::NetThread* const view = this;
     if (ttp_refused != 0) {
         if (debug_log != 0) {
@@ -81,7 +78,7 @@ void net::NetThread::OnNetAcknowledge(const std::uint8_t* message,
     }
     if (debug_log != 0) {
         DebugLog(texts::kNetOnNetAcknowledge, player, static_cast<std::uint32_t>(message[4]),
-                     static_cast<std::uint32_t>(message[5]));
+                 static_cast<std::uint32_t>(message[5]));
     }
     ++view->acknowledges;
     net::CAnnounceType* packet = nullptr;

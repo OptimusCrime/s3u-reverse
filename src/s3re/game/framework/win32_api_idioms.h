@@ -22,9 +22,7 @@ __forceinline Fn ProcedureAs(void* procedure) noexcept {
 // FORMAT_MESSAGE_ALLOCATE_BUFFER: the API declares it as the text (`char*`)
 // but, with that flag, takes the address of a `char*` that receives the
 // text it allocates (LocalAlloc).
-__forceinline char* AllocatedBufferArgument(char** text) noexcept {
-    return reinterpret_cast<char*>(text);
-}
+__forceinline char* AllocatedBufferArgument(char** text) noexcept { return reinterpret_cast<char*>(text); }
 
 // Purpose: an object pointer stored in a window's extra bytes
 // (SetWindowLongPtrA takes a LONG_PTR; the original keeps the window's C++

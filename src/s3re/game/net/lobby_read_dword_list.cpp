@@ -42,7 +42,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kHeaderBytes = 4;   // sizeof (MsgHeader)
+constexpr std::uint32_t kHeaderBytes = 4;  // sizeof (MsgHeader)
 constexpr std::int32_t kLineSizeIsDwords = 693;
 
 }  // namespace

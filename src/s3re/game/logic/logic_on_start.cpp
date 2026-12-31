@@ -99,18 +99,19 @@
 // The functions called here.
 namespace s3re::game {
 void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
-void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttributes* security, std::uint32_t manualReset, char* name);  // 0x60d040
+// 0x60d040
+void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttributes* security, std::uint32_t manualReset,
+                          char* name);
 std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, std::uint32_t ms);  // 0x60d3a0
 }  // namespace s3re::game
-
 
 namespace s3re::game {
 
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-std::uint32_t AI_LoadGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
-void CGameData_SeedRandom(CGameData* world, std::uint32_t seed);  // world/random.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);                                             // framework/wait_times.cpp
+std::uint32_t AI_LoadGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);        // ai/ai_state.cpp
+void CGameData_SeedRandom(CGameData* world, std::uint32_t seed);                            // world/random.cpp
 
 namespace {
 
@@ -125,7 +126,7 @@ using msvc6::WString;
 // --- values -----------------------------------------------------------------
 constexpr std::uint32_t kSavedComputerCheckLine = 192;
 constexpr std::uint32_t kComputerCheckLine = 354;
-constexpr std::uint32_t kWaitGraphicsLock = 7;           // App::WaitTime kinds
+constexpr std::uint32_t kWaitGraphicsLock = 7;  // App::WaitTime kinds
 constexpr std::uint32_t kThrowOnTimeout = 1;
 constexpr std::int32_t kFirstMessageCount = 5;
 constexpr std::int32_t kFirstMessageIndex = 4;
@@ -157,13 +158,9 @@ constexpr std::int32_t kActiveHuman = 1;
 constexpr std::int32_t kActiveComputer = 2;
 
 // --- call helpers -----------------------------------------------------------
-GameSettings* Settings() {
-    return &g_gameSettings.get();
-}
+GameSettings* Settings() { return &g_gameSettings.get(); }
 
-Player& PlayerOf(CGameData* world, std::uint32_t i) {
-    return world->players[i];
-}
+Player& PlayerOf(CGameData* world, std::uint32_t i) { return world->players[i]; }
 
 // ShowMessage(wstring(text), 0): the wide string is built in the argument
 // slot and destroyed by ShowMessage.
@@ -242,9 +239,7 @@ void ResetGameState(CLogicThread* self) {
 }
 
 // 2. 0x53cb31..0x53cb7f.
-void CreateWorld(CLogicThread* self) {
-    self->world = new CGameData();
-}
+void CreateWorld(CLogicThread* self) { self->world = new CGameData(); }
 
 // 3a. 0x53cba1..0x53cdf4: a savegame.
 void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
@@ -371,9 +366,8 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* 
         self->world->GenerateRandomMap(random->seed, random->map_size, random->symmetry);
         mapFile->ReleaseChunk(kRandomMapChunk, 0);
     }
-    CGameData_SeedRandom(
-        self->world,
-        Settings()->GetRandomSeed());  // (only 16 bits are used)
+    CGameData_SeedRandom(self->world,
+                         Settings()->GetRandomSeed());  // (only 16 bits are used)
     DebugLog(texts::kGameLogicSeed, static_cast<std::uint32_t>(Settings()->GetRandomSeed()));
     ReadMapPlayers(self, setup, slotToPlayer);
     self->world->LoadMap(mapFile, slotToPlayer);
@@ -381,8 +375,7 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* 
     SetUpMapPlayerSlots(self);
     Settings()->DeleteMapFile();
     self->world->RecountPlayerGoods();
-    self->world->objectives_enabled =
-        static_cast<std::uint8_t>(Settings()->GoodsObjective());
+    self->world->objectives_enabled = static_cast<std::uint8_t>(Settings()->GoodsObjective());
     self->world->ChooseNewGameObjectives();
 }
 
@@ -422,8 +415,7 @@ void LogGameSetup(CLogicThread* self) {
 
 // 5. 0x53d72e..0x53d836.
 void StartTimers(CLogicThread* self) {
-    self->volume = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
+    self->volume = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
     self->SetPriority(1);
     Win32_CTimer_Create(self->timer, 0, 0, 0);
     Win32_CTimer_StartPeriodic(self->timer, kTimerPeriodMs);
@@ -464,8 +456,7 @@ void CheckCd(CLogicThread* self) {
             }
         }
     }
-    if (static_cast<std::uint8_t>(Settings()->IsMultiplayer()) != 0 &&
-        g_campaignMission == kNoCampaignMission) {
+    if (static_cast<std::uint8_t>(Settings()->IsMultiplayer()) != 0 && g_campaignMission == kNoCampaignMission) {
         g_campaignMission = 0;
         g_gameOutcome = 0;
         ShowWideText(self, texts::kWideInvalidCd);

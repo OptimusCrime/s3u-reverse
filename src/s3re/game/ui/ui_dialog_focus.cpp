@@ -64,8 +64,8 @@ constexpr std::uint8_t kKeyEscape = 0x1b;
 // The child at `index`, the index checked in the "called resize" and the
 // "inlined resize" variant (see the header).
 ui::CScreenElement* ChildCalled(ui::ChildVector& children, std::uint32_t index) {
-    const std::uint32_t at = InlineIndex(*children.Plain(), static_cast<std::int32_t>(index),
-                                         watcom::PointerVectorResize(), Resize::kBare);
+    const std::uint32_t at =
+        InlineIndex(*children.Plain(), static_cast<std::int32_t>(index), watcom::PointerVectorResize(), Resize::kBare);
     return children[at];
 }
 ui::CScreenElement* ChildInlined(ui::ChildVector& children, std::uint32_t index) {
@@ -73,9 +73,7 @@ ui::CScreenElement* ChildInlined(ui::ChildVector& children, std::uint32_t index)
     return children[at];
 }
 
-ui::CControl* AsControl(ui::CScreenElement* element) {
-    return dynamic_cast<ui::CControl*>(element);
-}
+ui::CControl* AsControl(ui::CScreenElement* element) { return dynamic_cast<ui::CControl*>(element); }
 
 }  // namespace
 
@@ -142,17 +140,10 @@ void ClickIfSet(CButton* button) {
 // button.
 std::uint32_t ui::CDialog::OnKeyDown(ui::Message message) {
     switch (message.key) {
-    case kKeyTab:
-        MoveFocus(this, (message.flags & 1) != 0);
-        return 1;
-    case kKeyEnter:
-        ClickIfSet(default_button);
-        return 1;
-    case kKeyEscape:
-        ClickIfSet(cancel_button);
-        return 1;
-    default:
-        return 0;
+    case kKeyTab: MoveFocus(this, (message.flags & 1) != 0); return 1;
+    case kKeyEnter: ClickIfSet(default_button); return 1;
+    case kKeyEscape: ClickIfSet(cancel_button); return 1;
+    default: return 0;
     }
 }
 

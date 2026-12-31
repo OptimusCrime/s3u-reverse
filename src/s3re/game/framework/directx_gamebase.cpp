@@ -46,7 +46,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t DirectX_GetTimeout(std::uint32_t kind);                   // framework/win32_app_members.cpp
+std::uint32_t DirectX_GetTimeout(std::uint32_t kind);  // framework/win32_app_members.cpp
 
 namespace {
 
@@ -63,16 +63,10 @@ constexpr std::uint32_t kScMask = 0xfff0;
 constexpr std::uint32_t kScKeyMenu = 0xf100;
 constexpr std::uint32_t kPaintStructBytes = sizeof(WindowPainting);  // 0x40
 
-std::uint32_t Enter(CGameThread* thread) {
-    return thread->section->Enter();
-}
-std::uint32_t Leave(CGameThread* thread) {
-    return thread->section->Leave();
-}
+std::uint32_t Enter(CGameThread* thread) { return thread->section->Enter(); }
+std::uint32_t Leave(CGameThread* thread) { return thread->section->Leave(); }
 
-std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) {
-    return ((high & 0xffff) << 16) | (low & 0xffff);
-}
+std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) { return ((high & 0xffff) << 16) | (low & 0xffff); }
 
 }  // namespace
 
@@ -162,19 +156,16 @@ std::uint32_t framework::CGameMainWindow::OnPaint(SystemWindow* hwnd) {
 S3RE_METHOD(0x005b5e20, framework::CGameMainWindow::OnSetCursor);
 
 // Purpose: WM_SETCURSOR of the game window: Windows' default handling.
-std::uint32_t framework::CGameMainWindow::OnSetCursor(SystemWindow* hwnd,
-                                                      std::uint32_t cursorWindow, std::uint32_t hitTest,
-                                                      std::uint32_t message) {
-    return static_cast<std::uint32_t>(
-        AnswerAsUsual(hwnd, kWmSetCursor, cursorWindow, MakeLong(hitTest, message)));
+std::uint32_t framework::CGameMainWindow::OnSetCursor(SystemWindow* hwnd, std::uint32_t cursorWindow,
+                                                      std::uint32_t hitTest, std::uint32_t message) {
+    return static_cast<std::uint32_t>(AnswerAsUsual(hwnd, kWmSetCursor, cursorWindow, MakeLong(hitTest, message)));
 }
 
 S3RE_METHOD(0x005b5e50, framework::CGameMainWindow::OnSysCommand);
 
 // Purpose: WM_SYSCOMMAND of the game window: the Alt key's menu (SC_KEYMENU)
 // is swallowed, the rest goes to Windows.
-std::uint32_t framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd,
-                                                       std::uint32_t command, std::uint32_t x,
+std::uint32_t framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x,
                                                        std::uint32_t y) {
     if ((command & kScMask) == kScKeyMenu) {
         return command;
@@ -185,8 +176,6 @@ std::uint32_t framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd,
 S3RE_FUNCTION(0x005b8c00, DirectX_GetApplication);
 
 // Purpose: the application object (g_app).
-s3re::game::framework::CApplication* DirectX_GetApplication() {
-    return g_app.get();
-}
+s3re::game::framework::CApplication* DirectX_GetApplication() { return g_app.get(); }
 
 }  // namespace s3re::game

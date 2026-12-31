@@ -48,7 +48,7 @@ namespace s3re::game {
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t index);  // game/net/protocol_lists.cpp
 int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self,
-                                                       const std::uint32_t* key);  // game/net/protocol_lists.cpp
+                                   const std::uint32_t* key);  // game/net/protocol_lists.cpp
 void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self,
                             const std::uint32_t* key);  // game/net/protocol_players.cpp
 void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self,
@@ -83,9 +83,7 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
             if ((*ids)[first] != p->acknowledgedInOrder + 1) {
                 break;
             }
-            Lobby_DwordVector_RemoveAt_60b1e0(
-                ids->Plain(),
-                ids->Plain()->Index(0));
+            Lobby_DwordVector_RemoveAt_60b1e0(ids->Plain(), ids->Plain()->Index(0));
             p->acknowledgedInOrder += 1;
         }
         return true;
@@ -123,8 +121,7 @@ void lobby_protocol::PlayerProtocol::ReceivedAcknowledge(std::uint32_t msgid) {
     }
     const int* const sends = p->sends.ValueOf(msgid);
     framework::CLMMessageBlock* const block = p->sentBlocks.ValueOf(msgid);
-    p->ackedBytes +=
-        block->GetSize() * static_cast<std::uint32_t>(*sends);
+    p->ackedBytes += block->GetSize() * static_cast<std::uint32_t>(*sends);
     p->ackedSends += static_cast<std::uint32_t>(*p->sends.ValueOf(msgid));
     p->ackedBlocks += 1;
     const int* const most = Lobby_DictFindOrInsert_60a7a0(&p->sends, &msgid);

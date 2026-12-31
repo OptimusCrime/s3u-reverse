@@ -47,9 +47,9 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kInvalidArg = 0x80070057;  // E_INVALIDARG
-constexpr std::uint32_t kLineNullModule = 475;     // Win32\Detach.cpp
-constexpr std::uint32_t kDetachExecutable = 0x100;  // GetSectionDetachFlag: a code section
+constexpr std::uint32_t kInvalidArg = 0x80070057;    // E_INVALIDARG
+constexpr std::uint32_t kLineNullModule = 475;       // Win32\Detach.cpp
+constexpr std::uint32_t kDetachExecutable = 0x100;   // GetSectionDetachFlag: a code section
 constexpr std::uint32_t kMinimumCodeSize = 2000000;  // smaller code sections are left out
 
 // The parts of the PE headers read.
@@ -73,15 +73,15 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
                                   std::uint32_t seedSum);
 
-std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
-                                                            std::uint32_t seedXor, std::uint32_t seedSum);
+std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
+                                                std::uint32_t seedSum);
 
 S3RE_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
 
 // The stored checksum of S3.EXE's code section, or the sum of any other block. The size argument
 // counts bytes; ChecksumBlock reads one dword more than it holds.
-std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
-                                                            std::uint32_t seedXor, std::uint32_t seedSum) {
+std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
+                                                std::uint32_t seedSum) {
     std::uint64_t stored = 0;
     if (pristine::StoredChecksum(data, size, seedXor, seedSum, &stored)) {
         return stored;
@@ -118,16 +118,15 @@ std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
     if (module == nullptr) {
         String location = texts::kEmpty.c_str();
-        Win32_ThrowHResult(
-            texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), kLineNullModule, kInvalidArg, &location);
+        Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), kLineNullModule, kInvalidArg,
+                           &location);
         return checksum;
     }
     const auto* base = static_cast<const std::uint8_t*>(module);
     const std::uint8_t* nt = base + Read<std::int32_t>(base, kLfanew);
     for (std::uint32_t i = 0; i < Read<std::uint16_t>(nt, kSectionCount); ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
-        if ((Win32_GetSectionDetachFlag(section, nt) &
-             kDetachExecutable) == 0) {
+        if ((Win32_GetSectionDetachFlag(section, nt) & kDetachExecutable) == 0) {
             continue;
         }
         const std::uint32_t size = Read<std::uint32_t>(section, kSectionVirtualSize);
@@ -135,8 +134,9 @@ std::uint64_t Win32_ChecksumModuleCode(const void* module) {
             continue;
         }
         const auto* code = &RawAt<std::uint32_t>(module, Read<std::uint32_t>(section, kSectionAddress));
-        checksum = Win32_ChecksumBlockOfPristineCode(code, static_cast<std::uint32_t>(size), static_cast<std::uint32_t>(checksum),
-                                                       static_cast<std::uint32_t>(checksum >> 32));
+        checksum = Win32_ChecksumBlockOfPristineCode(code, static_cast<std::uint32_t>(size),
+                                                     static_cast<std::uint32_t>(checksum),
+                                                     static_cast<std::uint32_t>(checksum >> 32));
     }
     return checksum;
 }

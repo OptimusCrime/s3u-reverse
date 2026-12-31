@@ -42,7 +42,7 @@
 // Our replacements called here.
 namespace s3re::game {
 void Net_PtrVectorRemoveAt(watcom::PtrVector* self,
-                                    std::int32_t index);    // game/net/net_small.cpp
+                           std::int32_t index);             // game/net/net_small.cpp
 std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 

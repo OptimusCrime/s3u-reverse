@@ -77,8 +77,7 @@ S3RE_METHOD(0x00461c00, menus::CNetThread::LeaveSession);
 // Purpose: Probably leaves the multiplayer session from the menus: takes
 // the local player out of the list, resets the shared state to `state`,
 // tells the lobby when a lobby game was running and closes the session.
-void menus::CNetThread::LeaveSession(std::uint32_t state,
-                                                     std::uint32_t setRequest) {
+void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setRequest) {
     this->shared->BeginNetOperation(setRequest);
     watcom::WCPtrSList<framework::CWin32Waitable>* const list = &waits;
     if (FindPlayer(list, PlayerLink(this)) != 0xffffffffu) {
@@ -108,16 +107,14 @@ void menus::CNetThread::LeaveSession(std::uint32_t state,
     {
         const GameLock locked(this->shared->GetLock());
         auto* const shared = this->shared;
-        if (shared->online != 0 &&
-            shared->lobby_manager->GetState() == kManagerInGame) {
+        if (shared->online != 0 && shared->lobby_manager->GetState() == kManagerInGame) {
             msvc6::String text(texts::kEmpty.c_str());
             const lobby::Group none;
             shared->lobby_manager->ChangeState(kNoState, &none, &text);
         }
     }
     session->CloseSession();
-    (this->shared)
-        ->EndNetOperation(setRequest);
+    (this->shared)->EndNetOperation(setRequest);
 }
 
 }  // namespace s3re::game

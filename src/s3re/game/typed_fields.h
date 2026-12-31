@@ -10,11 +10,7 @@
 namespace s3re::game {
 
 // The class of a settler type (S3.EXE table 0x658f64).
-inline SettlerClass ClassOf(SettlerType type) {
-    return static_cast<SettlerClass>(g_settlerTypeClass[Value(type)]);
-}
-inline SettlerClass ClassOf(const layout::Settler& settler) {
-    return ClassOf(settler.art);
-}
+inline SettlerClass ClassOf(SettlerType type) { return static_cast<SettlerClass>(g_settlerTypeClass[Value(type)]); }
+inline SettlerClass ClassOf(const layout::Settler& settler) { return ClassOf(settler.art); }
 
 }  // namespace s3re::game

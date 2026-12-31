@@ -111,24 +111,24 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here.
-std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);     // ai/ai_map_queries.cpp
+std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);          // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);    // ai/ai_map_queries.cpp
 std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
 
 using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
 constexpr std::uint32_t kCellTiles = 8;
-constexpr unsigned kCellShift = 3;           // tile -> cell: / 8
-constexpr std::uint32_t kSteepSlope = 7;     // TileSlope from here on: wine land, below: grain land
+constexpr unsigned kCellShift = 3;        // tile -> cell: / 8
+constexpr std::uint32_t kSteepSlope = 7;  // TileSlope from here on: wine land, below: grain land
 constexpr std::uint32_t kStoredMaximum = 250;
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
 constexpr std::uint16_t kCellFlagsStart = kGridCellNoWater | kGridCellNoLand;
 constexpr std::uint32_t kMaxCellsVisited = 64;  // UpdateNextCells
 constexpr std::uint32_t kMaxCellsUpdated = 4;
 constexpr std::uint16_t kNoOwner8 = 0xff;
-constexpr std::uint16_t kNoOwner16 = 0xffff;    // CellCentreOwner off the map
+constexpr std::uint16_t kNoOwner16 = 0xffff;  // CellCentreOwner off the map
 
 // The callees read words through these pointers; the original passes
 // pointers to dword copies on its stack.
@@ -149,9 +149,7 @@ struct CellTally {
     std::uint32_t grass = 0;
 };
 
-bool IsSteep(std::uint32_t x, std::uint32_t y) {
-    return g_aiWorld->TileSlope(x, y) >= kSteepSlope;
-}
+bool IsSteep(std::uint32_t x, std::uint32_t y) { return g_aiWorld->TileSlope(x, y) >= kSteepSlope; }
 
 void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
     if (IsSteep(x, y)) {
@@ -221,8 +219,7 @@ S3RE_METHOD(0x005548b0, ai::AiLandEvaluation::ReevaluateAroundTile);
 // Purpose: Summarises an 8 x 8 tile block of the map for the computer
 // players: whether it has land and water, how much stone, trees, ore and
 // fish it holds, and how much of it suits farms, vineyards and rice fields.
-void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX,
-                                                  std::uint32_t cellY) {
+void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX, std::uint32_t cellY) {
     const auto* evaluation = this;
     auto* cell = GridCell(cellX, cellY);
     CellTally tally;
@@ -329,15 +326,12 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 // Purpose: Re-evaluates the land around a tile (after a building there was
 // finished or removed, or its work area changed), so the computer players
 // see the changed resources.
-void ai::AiLandEvaluation::ReevaluateAroundTile(std::uint32_t x,
-                                                          std::uint32_t y) {
+void ai::AiLandEvaluation::ReevaluateAroundTile(std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = this;
-    ForCellsAroundTile(evaluation, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) {
-        EvaluateCell(cellX, cellY);
-    });
-    ForCellsAroundTile(evaluation, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) {
-        GridSumAround(cellX, cellY);
-    });
+    ForCellsAroundTile(evaluation, x, y,
+                       [this](std::uint32_t cellX, std::uint32_t cellY) { EvaluateCell(cellX, cellY); });
+    ForCellsAroundTile(evaluation, x, y,
+                       [this](std::uint32_t cellX, std::uint32_t cellY) { GridSumAround(cellX, cellY); });
 }
 
 namespace {
@@ -391,15 +385,15 @@ void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) 
 }
 
 AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
-    return *g_aiLandEvaluation
-            ->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
+    return *g_aiLandEvaluation->GridCell(static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
 }
 
 // 0x59bd4c..0x59beb0: the square rings 1..4 of cells around (cellX, cellY),
 // each walked from its top-right corner: left, down, right, up (jump table
 // 0x59bf18). The player's cells (owner of the centre tile) get their sum
 // shifted by 3 - ring.
-void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t player, const layout::Building& building) {
+void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t player,
+                         const layout::Building& building) {
     constexpr std::int32_t kSideX[4] = {-1, 0, 1, 0};
     constexpr std::int32_t kSideY[4] = {0, 1, 0, -1};
     std::int32_t x = cellX, y = cellY;
@@ -410,7 +404,7 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
         for (int side = 0; side < 4; ++side) {
             for (std::int32_t step = 0; step < side_length; ++step) {
                 const auto owner = ai::CellCentreOwner(g_aiLandEvaluation.get(), static_cast<std::uint32_t>(x),
-                    static_cast<std::uint32_t>(y));
+                                                       static_cast<std::uint32_t>(y));
                 if (owner == player) {
                     // the type is read again from the record for every cell
                     ShiftResourceSum(CellAt(x, y), building.art, kExploitedShift - ring);
@@ -539,8 +533,7 @@ std::uint32_t AI_MarkBuildingTypesInLandGrid() {
             continue;
         }
         const std::uint32_t type = Value(building->art);
-        auto* cell = g_aiLandEvaluation
-                                                       ->GridCellOfTile(building->x, building->y);
+        auto* cell = g_aiLandEvaluation->GridCellOfTile(building->x, building->y);
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = (&cell->building_types[0])[building->owner].words;
         if (type >= kBuildingTypeBits) {

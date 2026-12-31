@@ -25,8 +25,8 @@ std::int32_t OpenSettingsKey(RegistryKeyHandle key, const char* subKey, std::uin
                              RegistryKeyHandle* result);
 // Opens it, or makes it.
 std::int32_t MakeSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved, const char* keyClass,
-                             std::uint32_t options, std::uint32_t sam, const void* security,
-                             RegistryKeyHandle* result, std::uint32_t* disposition);
+                             std::uint32_t options, std::uint32_t sam, const void* security, RegistryKeyHandle* result,
+                             std::uint32_t* disposition);
 // Gives it back.
 std::int32_t CloseSettingsKey(RegistryKeyHandle key);
 // Deletes it.

@@ -32,20 +32,20 @@ using std::chrono::milliseconds;
 // DirectPlay's numbers (dplay.h).
 constexpr std::int32_t DirectPlayError(std::uint32_t code) { return static_cast<std::int32_t>(0x88770000u | code); }
 
-constexpr std::int32_t kOk = 0;                                      // DP_OK
-constexpr std::int32_t kAlreadyInitialized = DirectPlayError(5);     // DPERR_ALREADYINITIALIZED
-constexpr std::int32_t kAccessDenied = DirectPlayError(10);          // DPERR_ACCESSDENIED
-constexpr std::int32_t kBufferTooSmall = DirectPlayError(30);        // DPERR_BUFFERTOOSMALL
-constexpr std::int32_t kCantCreatePlayer = DirectPlayError(60);      // DPERR_CANTCREATEPLAYER
-constexpr std::int32_t kInvalidPlayer = DirectPlayError(150);        // DPERR_INVALIDPLAYER
-constexpr std::int32_t kNoConnection = DirectPlayError(170);         // DPERR_NOCONNECTION
-constexpr std::int32_t kNoMessages = DirectPlayError(190);           // DPERR_NOMESSAGES
-constexpr std::int32_t kNoSessions = DirectPlayError(220);           // DPERR_NOSESSIONS
-constexpr std::int32_t kUnavailable = DirectPlayError(250);          // DPERR_UNAVAILABLE
-constexpr std::int32_t kUninitialized = DirectPlayError(320);        // DPERR_UNINITIALIZED
-constexpr std::int32_t kNoNewPlayers = DirectPlayError(330);         // DPERR_NONEWPLAYERS
-constexpr std::int32_t kInvalidPassword = DirectPlayError(340);      // DPERR_INVALIDPASSWORD
-constexpr std::int32_t kNotLobbied = DirectPlayError(1070);          // DPERR_NOTLOBBIED
+constexpr std::int32_t kOk = 0;                                                 // DP_OK
+constexpr std::int32_t kAlreadyInitialized = DirectPlayError(5);                // DPERR_ALREADYINITIALIZED
+constexpr std::int32_t kAccessDenied = DirectPlayError(10);                     // DPERR_ACCESSDENIED
+constexpr std::int32_t kBufferTooSmall = DirectPlayError(30);                   // DPERR_BUFFERTOOSMALL
+constexpr std::int32_t kCantCreatePlayer = DirectPlayError(60);                 // DPERR_CANTCREATEPLAYER
+constexpr std::int32_t kInvalidPlayer = DirectPlayError(150);                   // DPERR_INVALIDPLAYER
+constexpr std::int32_t kNoConnection = DirectPlayError(170);                    // DPERR_NOCONNECTION
+constexpr std::int32_t kNoMessages = DirectPlayError(190);                      // DPERR_NOMESSAGES
+constexpr std::int32_t kNoSessions = DirectPlayError(220);                      // DPERR_NOSESSIONS
+constexpr std::int32_t kUnavailable = DirectPlayError(250);                     // DPERR_UNAVAILABLE
+constexpr std::int32_t kUninitialized = DirectPlayError(320);                   // DPERR_UNINITIALIZED
+constexpr std::int32_t kNoNewPlayers = DirectPlayError(330);                    // DPERR_NONEWPLAYERS
+constexpr std::int32_t kInvalidPassword = DirectPlayError(340);                 // DPERR_INVALIDPASSWORD
+constexpr std::int32_t kNotLobbied = DirectPlayError(1070);                     // DPERR_NOTLOBBIED
 constexpr std::int32_t kGeneric = static_cast<std::int32_t>(0x80004005);        // DPERR_GENERIC
 constexpr std::int32_t kInvalidParams = static_cast<std::int32_t>(0x80070057);  // DPERR_INVALIDPARAMS
 constexpr std::int32_t kUnsupported = static_cast<std::int32_t>(0x80004001);    // DPERR_UNSUPPORTED
@@ -104,9 +104,7 @@ struct Player {
     std::string long_name;
     std::vector<std::uint8_t> data;
 
-    DirectPlayName Name() const {
-        return {sizeof(DirectPlayName), 0, short_name.c_str(), long_name.c_str()};
-    }
+    DirectPlayName Name() const { return {sizeof(DirectPlayName), 0, short_name.c_str(), long_name.c_str()}; }
 };
 
 // A message in a local player's queue: a player's (from != 0) or DirectPlay's.

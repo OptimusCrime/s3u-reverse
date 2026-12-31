@@ -55,12 +55,14 @@ using namespace ai;
 
 // Our replacements called here.
 void AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
-void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
-void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-void AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
+// ai/ai_commands.cpp
+void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);
+// ai/ai_commands.cpp
+void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
+void AI_SetCurrentPlayer(ai::ComputerPlayer* player);     // ai/ai_helpers.cpp
 ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
-ai::AiLandEvaluation* AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
-std::uint32_t AI_MarkBuildingTypesInLandGrid();  // ai/ai_evaland_cells.cpp
+ai::AiLandEvaluation* AI_CEvaLand_Acquire();              // ai/ai_area_records.cpp
+std::uint32_t AI_MarkBuildingTypesInLandGrid();           // ai/ai_evaland_cells.cpp
 
 namespace {
 
@@ -106,8 +108,7 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
         SendAreaCondition(player, &area, 5, 8);
         SendAreaCondition(player, &area, 6, 8);
         break;
-    default:
-        break;
+    default: break;
     }
     SendAreaCondition(player, &area, 2, 8);
 }
@@ -175,9 +176,8 @@ void ai::ComputerPlayer::Init() {
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).
-    for (std::uint32_t area = 0; g_aiWorld.get()->area_high_water != kNoArea &&
-                                 area < g_aiWorld.get()->area_high_water + 1;
-         ++area) {
+    for (std::uint32_t area = 0;
+         g_aiWorld.get()->area_high_water != kNoArea && area < g_aiWorld.get()->area_high_water + 1; ++area) {
         if (g_aiWorld.get()->areas[area].player == player) {
             StartArea(*this, area);
         }

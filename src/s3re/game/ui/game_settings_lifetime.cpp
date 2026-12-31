@@ -66,7 +66,6 @@ std::int32_t HostCrt_Time(std::int32_t* timer);
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;

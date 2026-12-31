@@ -55,16 +55,14 @@ constexpr int kNames = 2 * kMapPairs;
 
 // The (old, new) names in the original's order.
 constexpr const GameText* kMapNames[kNames] = {
-    &texts::kMapRename00, &texts::kMapRename01, &texts::kMapRename02, &texts::kMapRename03,
-    &texts::kMapRename04, &texts::kMapRename05, &texts::kMapRename06, &texts::kMapRename07,
-    &texts::kMapRename08, &texts::kMapRename09, &texts::kMapRename10, &texts::kMapRename11,
-    &texts::kMapRename12, &texts::kMapRename13, &texts::kMapRename14, &texts::kMapRename15,
-    &texts::kMapRename16, &texts::kMapRename17, &texts::kMapRename18, &texts::kMapRename19,
-    &texts::kMapRename20, &texts::kMapRename21, &texts::kMapRename22, &texts::kMapRename23,
-    &texts::kMapRename24, &texts::kMapRename25, &texts::kMapRename26, &texts::kMapRename27,
-    &texts::kMapRename28, &texts::kMapRename29, &texts::kMapRename30, &texts::kMapRename31,
-    &texts::kMapRename32, &texts::kMapRename33, &texts::kMapRename34, &texts::kMapRename35,
-    &texts::kMapRename36, &texts::kMapRename37,
+    &texts::kMapRename00, &texts::kMapRename01, &texts::kMapRename02, &texts::kMapRename03, &texts::kMapRename04,
+    &texts::kMapRename05, &texts::kMapRename06, &texts::kMapRename07, &texts::kMapRename08, &texts::kMapRename09,
+    &texts::kMapRename10, &texts::kMapRename11, &texts::kMapRename12, &texts::kMapRename13, &texts::kMapRename14,
+    &texts::kMapRename15, &texts::kMapRename16, &texts::kMapRename17, &texts::kMapRename18, &texts::kMapRename19,
+    &texts::kMapRename20, &texts::kMapRename21, &texts::kMapRename22, &texts::kMapRename23, &texts::kMapRename24,
+    &texts::kMapRename25, &texts::kMapRename26, &texts::kMapRename27, &texts::kMapRename28, &texts::kMapRename29,
+    &texts::kMapRename30, &texts::kMapRename31, &texts::kMapRename32, &texts::kMapRename33, &texts::kMapRename34,
+    &texts::kMapRename35, &texts::kMapRename36, &texts::kMapRename37,
 };
 
 // 0x407366..0x4074af: one pair.

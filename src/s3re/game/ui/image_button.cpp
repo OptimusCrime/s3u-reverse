@@ -33,7 +33,6 @@ ui::CImageButton::CImageButton(const PixelRect* place, std::uint32_t isToggle, s
     hover = hoverFrame;
 }
 
-
 S3RE_METHOD(0x0041abe0, ui::CImageButton::CImageButton);
 
 }  // namespace s3re::game

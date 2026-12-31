@@ -45,7 +45,9 @@ bool TrackExists(int track) {
     return std::filesystem::exists(TrackPath(track), error);
 }
 
-std::uint32_t OtherDevice(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t) { return cd_audio::kUnsupportedFunction; }
+std::uint32_t OtherDevice(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t) {
+    return cd_audio::kUnsupportedFunction;
+}
 
 void TellWindow(void* window, std::uint32_t message, std::uintptr_t how, std::uintptr_t device) {
     PostToWindow(window, message, how, device);
@@ -69,8 +71,9 @@ bool PlayTrack(int track, const std::atomic<bool>& stop) {
     std::atomic<bool> ended{false};
     const std::unique_ptr<platform::SoundOutput> output(
         platform::OpenSound([&](std::int16_t* samples, std::size_t frames) {
-            const int read = ended ? 0 : stb_vorbis_get_samples_short_interleaved(vorbis.get(), 2, samples,
-                                                                                  static_cast<int>(frames * 2));
+            const int read = ended ? 0
+                                   : stb_vorbis_get_samples_short_interleaved(vorbis.get(), 2, samples,
+                                                                              static_cast<int>(frames * 2));
             std::fill(samples + read * 2, samples + frames * 2, std::int16_t{0});
             if (read == 0) {
                 ended = true;

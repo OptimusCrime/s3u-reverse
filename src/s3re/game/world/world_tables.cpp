@@ -73,17 +73,17 @@
 
 namespace s3re::game {
 
-using layout::Timer;
 using layout::Event;
 using layout::NotificationTimer;
 using layout::PendingEvent;
 using layout::Tile;
+using layout::Timer;
 using layout::Trade;
 
 namespace {
 
 constexpr std::uint32_t kBuildingExtraLimit = layout::kMaxTrade + 1;  // 999: never used
-constexpr std::uint32_t kTimerLimit = layout::kMaxTimer + 1;    // 9999: never used
+constexpr std::uint32_t kTimerLimit = layout::kMaxTimer + 1;          // 9999: never used
 
 constexpr std::uint32_t kRingEntries = 1000;
 constexpr std::uint32_t kDedupedType = 6;
@@ -96,15 +96,11 @@ constexpr std::uint32_t kTimersPerList = 10;
 
 constexpr std::uint32_t kPileClaimCount = 0x80;
 
-std::uint16_t PileClaimsCursor() {
-    return g_pileClaimsCursor;
-}
+std::uint16_t PileClaimsCursor() { return g_pileClaimsCursor; }
 
 // The tile (x, y) for 32-bit coordinates: the offset is computed in 32 bits,
 // as in the original (no range check).
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 }  // namespace
 
@@ -141,12 +137,8 @@ std::uint32_t CGameData::AllocBuildingExtra(std::uint32_t value) {
 
 // Purpose: Finds a free record in a table of small 20-byte records (purpose unknown) and stores ten values
 // in it.
-void CGameData::AddTimer(std::uint32_t a0,
-                                                         std::uint32_t a1, std::uint32_t a2,
-                                                         std::uint32_t a3, std::uint32_t a4,
-                                                         std::uint32_t a5, std::uint32_t a6,
-                                                         std::uint32_t a7, std::uint32_t a8,
-                                                         std::uint32_t a9) {
+void CGameData::AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                         std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
     std::uint32_t record = 1;
     while (timers[record].type != 0 && record != kTimerLimit) {
         ++record;
@@ -170,8 +162,7 @@ void CGameData::AddTimer(std::uint32_t a0,
 // Purpose: Adds an event to the world's event queue (e.g. 'settler changed', 'building finished'), from
 // which other parts of the game (probably the UI, sound and messages) learn what happened. Some
 // duplicate events are skipped.
-void CGameData::QueueEvent(std::uint32_t type,
-                                              std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+void CGameData::QueueEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     if (type == kDedupedType) {
         std::uint32_t read = pending_event_index.read;
         const std::uint32_t write = pending_event_index.write;
@@ -179,8 +170,8 @@ void CGameData::QueueEvent(std::uint32_t type,
             bool found = false;
             do {
                 const PendingEvent& entry = pending_events[read];
-                found = static_cast<std::uint32_t>(entry.type) == kDedupedType &&
-                        static_cast<std::uint32_t>(entry.a) == a;
+                found =
+                    static_cast<std::uint32_t>(entry.type) == kDedupedType && static_cast<std::uint32_t>(entry.a) == a;
                 if (++read == kRingEntries) {
                     read = 0;
                 }
@@ -214,8 +205,7 @@ void PushMarkedTile(CGameData* world, Tile& tile, std::uint32_t x, std::uint32_t
 
 // Purpose: One step of a flood fill over a player's marked tiles: queues a neighbour if it is marked and
 // belongs to that player, and unmarks it so it is visited only once.
-void CGameData::QueueMarkedTile(std::uint32_t x,
-                                                   std::uint32_t y, std::uint32_t player) {
+void CGameData::QueueMarkedTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
     Tile& tile = TileAt(this, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & 0x10) == 0 || (flags & 0x01) != 0 || tile.owner != player) {
@@ -237,8 +227,7 @@ void CGameData::QueueMarkedTileTerrain5To7(std::uint32_t x, std::uint32_t y) {
 }
 
 // Purpose: Like QueueMarkedTile, without the owner check.
-void CGameData::QueueMarkedTileNoOwner(std::uint32_t x,
-                                                          std::uint32_t y) {
+void CGameData::QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAt(this, x, y);
     const std::uint8_t flags = tile.flags;
     if ((flags & 0x10) == 0 || (flags & 0x01) != 0) {
@@ -308,9 +297,8 @@ void PushTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: One step of a flood fill: if a tile still has the old region number, give it the new one and
 // remember it so its neighbours get checked next.
-void CGameData::ReplaceTileWord16AndQueue(std::uint32_t x,
-                                                             std::uint32_t y, std::uint32_t expected,
-                                                             std::uint32_t value) {
+void CGameData::ReplaceTileWord16AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected,
+                                          std::uint32_t value) {
     std::uint16_t& field = TileAt(this, x, y).wide_region;
     if (field == expected) {
         field = static_cast<std::uint16_t>(value);
@@ -319,9 +307,8 @@ void CGameData::ReplaceTileWord16AndQueue(std::uint32_t x,
 }
 
 // Purpose: Like ReplaceTileWord16AndQueue, for the other kind of region number stored in each tile.
-void CGameData::ReplaceTileByte10AndQueue(std::uint32_t x,
-                                                             std::uint32_t y, std::uint32_t expected,
-                                                             std::uint32_t value) {
+void CGameData::ReplaceTileByte10AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected,
+                                          std::uint32_t value) {
     std::uint8_t& field = TileAt(this, x, y).walk_region;
     if (field == expected) {
         field = static_cast<std::uint8_t>(value);
@@ -332,8 +319,7 @@ void CGameData::ReplaceTileByte10AndQueue(std::uint32_t x,
 // Purpose: Adds an entry to the world's second, smaller event queue (the one QueueEvent checks for
 // duplicates; probably events still to be handled, e.g. for areas); an entry of type 4 for the same
 // thing that is already queued is not added again.
-void CGameData::QueuePendingEvent(std::uint32_t type,
-                                                     std::uint32_t a, std::uint32_t b) {
+void CGameData::QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b) {
     if (type == kDedupedPendingType) {
         std::uint32_t read = pending_event_index.read;
         const std::uint32_t write = pending_event_index.write;

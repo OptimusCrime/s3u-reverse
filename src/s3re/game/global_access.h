@@ -309,18 +309,18 @@ public:
 };
 
 #define S3RE_GLOBAL(name, address, ...) extern const GameVariable<__VA_ARGS__> name
-#define S3RE_CONSTANT(name, address, ...)  \
+#define S3RE_CONSTANT(name, address, ...) \
     extern std::uint8_t name##_storage[]; \
-    inline constexpr GameConstant<__VA_ARGS__, name##_storage, address> name{}
+    inline constexpr GameConstant<__VA_ARGS__, name##_storage, address> name {}
 // A Windows function the game calls through S3.EXE's import table, named
 // g_import + its name: here a variable with the address of the function our
 // own program imports (host/game_imports.cpp, generated), so that the host
 // and the tooling can still put another function there.
 #define S3RE_IMPORT(name, address, ...) extern const GameVariable<__VA_ARGS__> name
 #define S3RE_GLOBAL_PART(name, address, whole, ...) \
-    inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name{}
+    inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name {}
 #define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) \
-    inline constexpr GameVariablePart<__VA_ARGS__, whole, address, offset> name{}
+    inline constexpr GameVariablePart<__VA_ARGS__, whole, address, offset> name {}
 
 // The strings of S3.EXE's data (DebugLog formats, texts, file names),
 // declared in game/texts.h:
@@ -352,11 +352,13 @@ private:
 using GameText = BasicGameText<char>;
 using GameWideText = BasicGameText<char16_t>;
 
-#define S3RE_TEXT(name, address, text) inline constexpr GameText name{address, text}
-#define S3RE_WIDE_TEXT(name, address, text) inline constexpr GameWideText name{address, text}
+#define S3RE_TEXT(name, address, text) \
+    inline constexpr GameText name { address, text }
+#define S3RE_WIDE_TEXT(name, address, text) \
+    inline constexpr GameWideText name { address, text }
 #define S3RE_TEXT_FROM_GAME(name, address, bytes) \
     extern char name##_bytes[bytes];              \
-    inline constexpr GameText name{address, name##_bytes}
+    inline constexpr GameText name { address, name##_bytes }
 
 // One row per text (host/game_texts.cpp, generated), sorted by address.
 struct GameTextRow {

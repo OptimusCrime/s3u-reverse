@@ -100,9 +100,9 @@ constexpr std::int32_t kBlocked = 0x10000;
 
 // What the helpers return to their callers inside the pathfinder (the
 // directions 0..5 in the low bits, as FindPath's own result, pathing.h).
-constexpr std::uint32_t kNoStep = kPathNoWay;   // 0xff: no direction this round
-constexpr std::uint32_t kStepBlocked = 0x20;    // every way is blocked for good
-constexpr std::uint32_t kStepRandom = 0x40;     // ResolveBlocker: a random free direction instead
+constexpr std::uint32_t kNoStep = kPathNoWay;  // 0xff: no direction this round
+constexpr std::uint32_t kStepBlocked = 0x20;   // every way is blocked for good
+constexpr std::uint32_t kStepRandom = 0x40;    // ResolveBlocker: a random free direction instead
 // ChooseSextant: the target is within kNearSteps; the sextant is in the low
 // five bits.
 constexpr std::uint32_t kTargetNear = 0x20;
@@ -163,21 +163,21 @@ constexpr std::uint32_t kPhaseChooseStepByCost = 4;
 constexpr std::uint32_t kPhaseTryStep = 5;
 constexpr std::uint32_t kPhaseStartEdgeWalk = 6;
 constexpr std::uint32_t kPhaseFollowEdge = 8;
-constexpr std::uint32_t kPhasePlanLine = 10;           // also when SetupLineStep, TraceLine and FollowRightWall end
-constexpr std::uint32_t kPhaseSetupLineStep = 100;     // 0x64
-constexpr std::uint32_t kPhaseTraceLine = 101;         // 0x65
-constexpr std::uint32_t kPhaseTraceBehind = 102;       // 0x66: past the obstacle
-constexpr std::uint32_t kPhaseWallFirstRound = 103;    // 0x67
-constexpr std::uint32_t kPhaseWallWalk = 104;          // 0x68
+constexpr std::uint32_t kPhasePlanLine = 10;         // also when SetupLineStep, TraceLine and FollowRightWall end
+constexpr std::uint32_t kPhaseSetupLineStep = 100;   // 0x64
+constexpr std::uint32_t kPhaseTraceLine = 101;       // 0x65
+constexpr std::uint32_t kPhaseTraceBehind = 102;     // 0x66: past the obstacle
+constexpr std::uint32_t kPhaseWallFirstRound = 103;  // 0x67
+constexpr std::uint32_t kPhaseWallWalk = 104;        // 0x68
 
 // The assertions' line numbers in Pathing.cpp.
-constexpr std::uint32_t kLineTileCost = 1033;         // 0x409
-constexpr std::uint32_t kLineSectorTileCost = 1062;   // 0x426
-constexpr std::uint32_t kLineFreeTileCost = 1097;     // 0x449
-constexpr std::uint32_t kLineDirectionOfDelta = 1171; // 0x493
-constexpr std::uint32_t kLineDistanceAlong = 1814;    // 0x716
-constexpr std::uint32_t kLineAngle = 1900;            // 0x76c
-constexpr std::uint32_t kLineChooseSextant = 320;     // 0x140
+constexpr std::uint32_t kLineTileCost = 1033;          // 0x409
+constexpr std::uint32_t kLineSectorTileCost = 1062;    // 0x426
+constexpr std::uint32_t kLineFreeTileCost = 1097;      // 0x449
+constexpr std::uint32_t kLineDirectionOfDelta = 1171;  // 0x493
+constexpr std::uint32_t kLineDistanceAlong = 1814;     // 0x716
+constexpr std::uint32_t kLineAngle = 1900;             // 0x76c
+constexpr std::uint32_t kLineChooseSextant = 320;      // 0x140
 
 // Pathing::Angle's units: 0x20000 per quarter turn.
 constexpr std::int32_t kQuarterTurn = 0x20000;
@@ -206,9 +206,7 @@ Tile& TileAt(CGameData* world, std::int32_t x, std::int32_t y) {
 
 // The settler record `number` (a 16-bit tile field, so it may lie past the
 // 32000 records like in the original).
-Settler& SettlerAt(CGameData* world, std::uint32_t number) {
-    return *(world->settlers + number);
-}
+Settler& SettlerAt(CGameData* world, std::uint32_t number) { return *(world->settlers + number); }
 
 bool IsValidSectorType(const PathState& state) {
     return state.sector_type == 1 || state.sector_type == 2 || state.sector_type == 3;
@@ -217,31 +215,20 @@ bool IsValidSectorType(const PathState& state) {
 // The region test; the sector type must be valid.
 bool InSector(const PathState& state, const Tile& tile) {
     switch (state.sector_type) {
-        case 2:
-            return tile.walk_region == state.walk_region;
-        case 1:
-            return tile.area == state.area;
-        default:
-            return tile.wide_region == state.wide_region;
+    case 2: return tile.walk_region == state.walk_region;
+    case 1: return tile.area == state.area;
+    default: return tile.wide_region == state.wide_region;
     }
 }
 
-std::int32_t TerrainCost(const Tile& tile) {
-    return g_terrainCost[tile.terrain];
-}
+std::int32_t TerrainCost(const Tile& tile) { return g_terrainCost[tile.terrain]; }
 
-std::int32_t Negate(std::int32_t value) {
-    return static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(value));
-}
+std::int32_t Negate(std::int32_t value) { return static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(value)); }
 
-std::int32_t Abs(std::int32_t value) {
-    return value < 0 ? Negate(value) : value;
-}
+std::int32_t Abs(std::int32_t value) { return value < 0 ? Negate(value) : value; }
 
 // The index comes from |dx|, |dy| and is not checked, as in the original.
-std::int32_t Reciprocal(const CGameData* world, std::int32_t index) {
-    return world->reciprocal[index];
-}
+std::int32_t Reciprocal(const CGameData* world, std::int32_t index) { return world->reciprocal[index]; }
 
 std::int32_t Mul(std::int32_t a, std::int32_t b) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) * static_cast<std::uint32_t>(b));
@@ -249,9 +236,7 @@ std::int32_t Mul(std::int32_t a, std::int32_t b) {
 
 // n quarter turns (Angle's units) as an unsigned value, for 32-bit
 // wrapping sums.
-constexpr std::uint32_t QuarterTurns(std::uint32_t n) {
-    return n * static_cast<std::uint32_t>(kQuarterTurn);
-}
+constexpr std::uint32_t QuarterTurns(std::uint32_t n) { return n * static_cast<std::uint32_t>(kQuarterTurn); }
 
 }  // namespace
 
@@ -271,8 +256,7 @@ std::int32_t Pathing_TileCost(CGameData* world, PathState* state, std::int32_t x
         return kBlocked;
     }
     if (static_cast<std::uint8_t>(blockBusy) != 0 && tile.settler != 0 &&
-        static_cast<std::uint8_t>(
-            world->IsStationaryJob(Value(SettlerAt(world, tile.settler).job))) != 0) {
+        static_cast<std::uint8_t>(world->IsStationaryJob(Value(SettlerAt(world, tile.settler).job))) != 0) {
         return kBlocked;
     }
     if (static_cast<std::uint8_t>(withCost) == 0) {
@@ -283,8 +267,7 @@ std::int32_t Pathing_TileCost(CGameData* world, PathState* state, std::int32_t x
 
 // Purpose: The terrain cost of a tile for the pathfinder, or "blocked" when the tile lies outside the
 // region the settler must stay in.
-std::int32_t Pathing_SectorTileCost(CGameData* world, PathState* state, std::int32_t x,
-                                    std::int32_t y) {
+std::int32_t Pathing_SectorTileCost(CGameData* world, PathState* state, std::int32_t x, std::int32_t y) {
     if (!IsValidSectorType(*state)) {
         Win32_ThrowAssertmentFailed(texts::kUnsupportedSectorType, texts::kPathingFile, kLineSectorTileCost);
         return kBlocked;
@@ -294,8 +277,7 @@ std::int32_t Pathing_SectorTileCost(CGameData* world, PathState* state, std::int
 }
 
 // Purpose: Like SectorTileCost, but a tile with a settler on it also counts as blocked.
-std::int32_t Pathing_FreeTileCost(CGameData* world, PathState* state, std::int32_t x,
-                                  std::int32_t y) {
+std::int32_t Pathing_FreeTileCost(CGameData* world, PathState* state, std::int32_t x, std::int32_t y) {
     if (!IsValidSectorType(*state)) {
         Win32_ThrowAssertmentFailed(texts::kUnsupportedSectorType, texts::kPathingFile, kLineFreeTileCost);
         return kBlocked;
@@ -345,22 +327,17 @@ std::int32_t Pathing_DirectionOfStep(CGameData*, std::int32_t dx, std::int32_t d
 // distance measure along the current sextant).
 std::int32_t Pathing_DistanceAlong(CGameData*, PathState* state, std::int32_t a, std::int32_t b) {
     switch (static_cast<std::uint32_t>(state->sextant)) {
-        case 0:
-        case 1:
-            return a > b ? a : b;
-        case 2:
-            return static_cast<std::int32_t>(static_cast<std::uint32_t>(b) - static_cast<std::uint32_t>(a));
-        case 3:
-        case 4: {
-            const std::int32_t na = Negate(a);
-            const std::int32_t nb = Negate(b);
-            return na > nb ? na : nb;
-        }
-        case 5:
-            return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
-        default:
-            Win32_ThrowAssertmentFailed(texts::kInvalidArea, texts::kPathingFile, kLineDistanceAlong);
-            return a;
+    case 0:
+    case 1: return a > b ? a : b;
+    case 2: return static_cast<std::int32_t>(static_cast<std::uint32_t>(b) - static_cast<std::uint32_t>(a));
+    case 3:
+    case 4: {
+        const std::int32_t na = Negate(a);
+        const std::int32_t nb = Negate(b);
+        return na > nb ? na : nb;
+    }
+    case 5: return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
+    default: Win32_ThrowAssertmentFailed(texts::kInvalidArea, texts::kPathingFile, kLineDistanceAlong); return a;
     }
 }
 
@@ -376,24 +353,29 @@ std::int32_t Pathing_Angle(CGameData* world, std::int32_t dx, std::int32_t dy) {
             if (ay > ax) {
                 return Mul(Reciprocal(world, ay), ax);
             }
-            return static_cast<std::int32_t>(QuarterTurns(1) - static_cast<std::uint32_t>(Mul(Reciprocal(world, ax), ay)));
+            return static_cast<std::int32_t>(QuarterTurns(1) -
+                                             static_cast<std::uint32_t>(Mul(Reciprocal(world, ax), ay)));
         }
         if (dx > 0) {
             if (ax > ay) {
-                return static_cast<std::int32_t>(static_cast<std::uint32_t>(Mul(Reciprocal(world, ax), ay)) + QuarterTurns(1));
+                return static_cast<std::int32_t>(static_cast<std::uint32_t>(Mul(Reciprocal(world, ax), ay)) +
+                                                 QuarterTurns(1));
             }
-            return static_cast<std::int32_t>(QuarterTurns(2) - static_cast<std::uint32_t>(Mul(Reciprocal(world, ay), ax)));
+            return static_cast<std::int32_t>(QuarterTurns(2) -
+                                             static_cast<std::uint32_t>(Mul(Reciprocal(world, ay), ax)));
         }
     }
     if (dy > 0) {
         if (ay > ax) {
-            return static_cast<std::int32_t>(static_cast<std::uint32_t>(Mul(Reciprocal(world, ay), ax)) + QuarterTurns(2));
+            return static_cast<std::int32_t>(static_cast<std::uint32_t>(Mul(Reciprocal(world, ay), ax)) +
+                                             QuarterTurns(2));
         }
         return static_cast<std::int32_t>(QuarterTurns(3) - static_cast<std::uint32_t>(Mul(Reciprocal(world, ax), ay)));
     }
     if (dx < 0 && dy <= 0) {
         if (ax > ay) {
-            return static_cast<std::int32_t>(static_cast<std::uint32_t>(Mul(Reciprocal(world, ax), ay)) + QuarterTurns(3));
+            return static_cast<std::int32_t>(static_cast<std::uint32_t>(Mul(Reciprocal(world, ax), ay)) +
+                                             QuarterTurns(3));
         }
         return static_cast<std::int32_t>(QuarterTurns(4) - static_cast<std::uint32_t>(Mul(Reciprocal(world, ay), ax)));
     }
@@ -403,8 +385,8 @@ std::int32_t Pathing_Angle(CGameData* world, std::int32_t dx, std::int32_t dy) {
 
 // Purpose: Follows the angle to a point while walking around an obstacle, counting whole turns, so
 // that the pathfinder notices when it has circled the obstacle.
-std::int32_t Pathing_TrackAngle(CGameData* world, PathState* state, std::int32_t dx,
-                                std::int32_t dy, std::int32_t* last, std::int32_t* turns) {
+std::int32_t Pathing_TrackAngle(CGameData* world, PathState* state, std::int32_t dx, std::int32_t dy,
+                                std::int32_t* last, std::int32_t* turns) {
     std::int32_t angle = static_cast<std::int32_t>(static_cast<std::uint32_t>(Pathing_Angle(world, dx, dy)) -
                                                    static_cast<std::uint32_t>(state->angle_base));
     if (angle < 0) {
@@ -559,9 +541,7 @@ std::int32_t Add(std::int32_t a, std::int32_t b) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
 }
 
-std::int32_t Min(std::int32_t a, std::int32_t b) {
-    return a < b ? a : b;
-}
+std::int32_t Min(std::int32_t a, std::int32_t b) { return a < b ? a : b; }
 
 constexpr auto kDirections = static_cast<std::int32_t>(kDirectionCount);
 
@@ -572,18 +552,12 @@ std::int32_t NextDirection(std::int32_t direction) {
 }
 
 // direction - 1, 0 becomes 5.
-std::int32_t PreviousDirection(std::int32_t direction) {
-    return direction == 0 ? kDirections - 1 : direction - 1;
-}
+std::int32_t PreviousDirection(std::int32_t direction) { return direction == 0 ? kDirections - 1 : direction - 1; }
 
 // The neighbour of (x, y) in `direction` (any value; the tables are read
 // like the original reads them).
-std::int32_t StepX(std::int32_t x, std::int32_t direction) {
-    return Add(x, g_directionDx[direction]);
-}
-std::int32_t StepY(std::int32_t y, std::int32_t direction) {
-    return Add(y, g_directionDy[direction]);
-}
+std::int32_t StepX(std::int32_t x, std::int32_t direction) { return Add(x, g_directionDx[direction]); }
+std::int32_t StepY(std::int32_t y, std::int32_t direction) { return Add(y, g_directionDy[direction]); }
 
 // TileCost(state, neighbour in `direction` of (x, y), ...).
 std::int32_t NeighbourCost(CGameData* world, PathState* state, std::int32_t x, std::int32_t y, std::int32_t direction,
@@ -727,8 +701,7 @@ std::uint32_t Pathing_ResolveBlocker(CGameData* world, PathState* state, std::ui
     // An idle settler in the same area swaps places.
     const Tile& next = TileAt(world, StepX(s.x, first), StepY(s.y, first));
     if (next.settler != 0 &&
-        static_cast<std::uint8_t>(
-            world->IsSettlerJob01Or37(Value(SettlerAt(world, next.settler).job))) != 0 &&
+        static_cast<std::uint8_t>(world->IsSettlerJob01Or37(Value(SettlerAt(world, next.settler).job))) != 0 &&
         next.area == ownArea) {
         return direction | kPathSwap;
     }
@@ -808,7 +781,7 @@ std::uint32_t Pathing_TryStep(CGameData* world, PathState* state) {
         result = uFirst;
     } else if (s.along_a == 0) {
         result = NeighbourCost(world, state, s.x, s.y, first, 0, 1) < kTryStepLimit ? (uFirst | kPathWait)
-                                                                                     : (uFirst | kStepBlocked);
+                                                                                    : (uFirst | kStepBlocked);
     } else if (NeighbourCost(world, state, s.x, s.y, second, 1, 1) < kTryStepLimit) {
         result = uSecond;
     } else if (NeighbourCost(world, state, s.x, s.y, first, 0, 1) < kTryStepLimit) {
@@ -1044,9 +1017,7 @@ std::uint32_t Pathing_WalkLine(CGameData* world, Settler* settler, PathState* st
 namespace {
 
 // A 16.16 coordinate's tile.
-std::int32_t TileOf(std::int32_t fixed) {
-    return fixed >> 16;
-}
+std::int32_t TileOf(std::int32_t fixed) { return fixed >> 16; }
 
 // Whether two 16.16 coordinates lie in the same tile.
 bool SameTile(std::int32_t a, std::int32_t b) {
@@ -1088,8 +1059,7 @@ std::uint32_t Pathing_TraceLine(CGameData* world, PathState* state) {
         if (Pathing_TileCost(world, state, TileOf(px), TileOf(py), 0, 0, s.target_free) < kBlocked) {
             continue;
         }
-        s.hit_direction =
-            Pathing_DirectionOfStep(world, TileOf(px) - TileOf(ox), TileOf(py) - TileOf(oy));
+        s.hit_direction = Pathing_DirectionOfStep(world, TileOf(px) - TileOf(ox), TileOf(py) - TileOf(oy));
         hit = true;
         s.hit_x = ox;
         s.hit_y = oy;
@@ -1121,8 +1091,8 @@ namespace {
 std::int32_t FirstFreeDirection(CGameData* world, PathState* state, std::int32_t x, std::int32_t y,
                                 std::int32_t direction, bool down) {
     for (int tries = 0; tries < kDirections; ++tries) {
-        if (Pathing_TileCost(world, state, StepX(x, direction), StepY(y, direction), 0, 0,
-                             state->target_free) < kBlocked) {
+        if (Pathing_TileCost(world, state, StepX(x, direction), StepY(y, direction), 0, 0, state->target_free) <
+            kBlocked) {
             return direction;
         }
         direction = down ? PreviousDirection(direction) : NextDirection(direction);
@@ -1147,8 +1117,8 @@ std::uint32_t Pathing_FollowRightWall(CGameData* world, Settler* settler, PathSt
     // No detours while the settler has retries left, or when the obstacle
     // lies beyond the trace point.
     if ((settler->path_mode & kPathRetries) != 0 ||
-        Pathing_DistanceAlong(world, state, TileOf(s.hit_x) - TileOf(s.trace_x),
-                              TileOf(s.hit_y) - TileOf(s.trace_y)) >= 0) {
+        Pathing_DistanceAlong(world, state, TileOf(s.hit_x) - TileOf(s.trace_x), TileOf(s.hit_y) - TileOf(s.trace_y)) >=
+            0) {
         result = kWallDetour;
     }
     SetPathPhase(s, kPhaseWallFirstRound);
@@ -1254,8 +1224,8 @@ std::uint32_t Pathing_FollowRightWall(CGameData* world, Settler* settler, PathSt
                         result = kWallDetour;
                         doB = false;
                     } else {
-                        const std::int32_t angle = Pathing_TrackAngle(world, state, s.x - ax, s.y - ay,
-                                                                      &lastA, &turnsA);
+                        const std::int32_t angle =
+                            Pathing_TrackAngle(world, state, s.x - ax, s.y - ay, &lastA, &turnsA);
                         if (angle >= bestA) {
                             bestA = angle;
                             bestAx = ax;
@@ -1302,8 +1272,8 @@ std::uint32_t Pathing_FollowRightWall(CGameData* world, Settler* settler, PathSt
                         s.target_y = bestBy;
                         result = kWallDetour;
                     } else {
-                        const std::int32_t angle = Pathing_TrackAngle(world, state, s.x - bx, s.y - by,
-                                                                      &lastB, &turnsB);
+                        const std::int32_t angle =
+                            Pathing_TrackAngle(world, state, s.x - bx, s.y - by, &lastB, &turnsB);
                         if (angle <= bestB) {
                             bestB = angle;
                             bestBx = bx;
@@ -1408,14 +1378,10 @@ namespace {
 
 bool SameRegion(std::uint32_t sectorType, const Tile& a, const Tile& b) {
     switch (sectorType) {
-        case 1:
-            return a.area == b.area;
-        case 2:
-            return a.walk_region == b.walk_region;
-        case 3:
-            return a.wide_region == b.wide_region;
-        default:
-            return false;
+    case 1: return a.area == b.area;
+    case 2: return a.walk_region == b.walk_region;
+    case 3: return a.wide_region == b.wide_region;
+    default: return false;
     }
 }
 

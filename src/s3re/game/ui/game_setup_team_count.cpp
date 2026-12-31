@@ -46,9 +46,7 @@ namespace s3re::msvc6 {
 void* Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
-
 namespace s3re::game {
-
 
 namespace {
 

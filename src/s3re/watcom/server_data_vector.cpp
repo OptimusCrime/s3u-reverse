@@ -41,9 +41,8 @@
 
 namespace s3re::watcom {
 
-
-using msvc6::String;
 using game::lobby::ServerData;
+using msvc6::String;
 
 namespace {
 

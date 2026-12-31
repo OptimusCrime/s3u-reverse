@@ -1,0 +1,16 @@
+# The formatting of our C++ (docs/coding_style.md, section 5). Applied and checked by tools/format.py.
+BasedOnStyle: Google
+IndentWidth: 4
+AccessModifierOffset: -4
+ColumnLimit: 120
+DerivePointerAlignment: false
+# The order of includes can matter (packing, system headers), and comments hold tables and addresses.
+SortIncludes: Never
+ReflowComments: Never
+AlignTrailingComments:
+  Kind: Always
+IndentCaseLabels: false
+AllowShortCaseLabelsOnASingleLine: true
+SpacesInContainerLiterals: false
+InsertNewlineAtEOF: true
+BreakStringLiterals: false

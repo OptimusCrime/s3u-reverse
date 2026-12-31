@@ -55,16 +55,16 @@ namespace s3re::msvc6 {
 
 namespace {
 
-constexpr std::int32_t kRead = 0x0001;         // _IOREAD
-constexpr std::int32_t kWrite = 0x0002;        // _IOWRT
-constexpr std::int32_t kOwnBuffer = 0x0008;    // _IOMYBUF
-constexpr std::int32_t kEof = 0x0010;          // _IOEOF
-constexpr std::int32_t kError = 0x0020;        // _IOERR
-constexpr std::int32_t kString = 0x0040;       // _IOSTRG
-constexpr std::int32_t kReadWrite = 0x0080;    // _IORW
-constexpr std::int32_t kCommit = 0x4000;       // _IOCOMMIT
-constexpr std::int32_t kEndOfFile = -1;        // EOF
-constexpr std::int32_t kBufferSize = 0x1000;   // _INTERNAL_BUFSIZ
+constexpr std::int32_t kRead = 0x0001;        // _IOREAD
+constexpr std::int32_t kWrite = 0x0002;       // _IOWRT
+constexpr std::int32_t kOwnBuffer = 0x0008;   // _IOMYBUF
+constexpr std::int32_t kEof = 0x0010;         // _IOEOF
+constexpr std::int32_t kError = 0x0020;       // _IOERR
+constexpr std::int32_t kString = 0x0040;      // _IOSTRG
+constexpr std::int32_t kReadWrite = 0x0080;   // _IORW
+constexpr std::int32_t kCommit = 0x4000;      // _IOCOMMIT
+constexpr std::int32_t kEndOfFile = -1;       // EOF
+constexpr std::int32_t kBufferSize = 0x1000;  // _INTERNAL_BUFSIZ
 
 struct HostFile : Msvc6File {
     system_c::Stream* stream;

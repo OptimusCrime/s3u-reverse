@@ -64,15 +64,17 @@ using B = BuildingType;
 
 // Our replacements called here.
 std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
-std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);             // ai/ai_small_helpers.cpp
+// ai/ai_building_orders.cpp
+std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);
+// ai/ai_building_orders.cpp
+std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
 
 namespace {
 
-constexpr std::uint8_t kMilitarySite = 3;      // AI::SiteKindOf
+constexpr std::uint8_t kMilitarySite = 3;  // AI::SiteKindOf
 constexpr std::uint16_t kMaxEarlySmallTowers = 4;
-constexpr std::uint32_t kPlaced = 100;          // HOUSE_REQUEST_AGENT::Execute's result
+constexpr std::uint32_t kPlaced = 100;  // HOUSE_REQUEST_AGENT::Execute's result
 
 }  // namespace
 
@@ -136,18 +138,14 @@ std::uint32_t ai::HouseGroundRequestNote::PlaceBuilding() {
 }
 
 std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {
-    return static_cast<HouseGroundRequestNote *>(note)->PlaceBuilding();
+    return static_cast<HouseGroundRequestNote*>(note)->PlaceBuilding();
 }
 
 namespace {
 
-BlackBoardNote* ChildOfType(BlackBoardNote* note, std::uint32_t type) {
-    return note->FindChildOfType(type);
-}
+BlackBoardNote* ChildOfType(BlackBoardNote* note, std::uint32_t type) { return note->FindChildOfType(type); }
 
-std::uint32_t ExecuteAtHandler(BlackBoardNote* note) {
-    return note->ExecuteAtHandler();
-}
+std::uint32_t ExecuteAtHandler(BlackBoardNote* note) { return note->ExecuteAtHandler(); }
 
 constexpr std::uint32_t kGroundRequestNote = 1;  // the child types the agents pass the request on to
 constexpr std::uint32_t kHouseRequestType = 2;

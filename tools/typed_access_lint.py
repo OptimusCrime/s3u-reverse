@@ -34,6 +34,9 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import style_lint  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "src" / "s3re"
 ALLOWED = {"game/layout.h", "game/raw.h"}
@@ -72,8 +75,9 @@ def findings() -> list[str]:
         declares_globals = relative in GLOBAL_HEADERS
         text = path.read_text(encoding="utf-8", errors="replace")
         result += part_findings(relative, text)
-        for number, line in enumerate(text.splitlines(), 1):
-            if "raw-ok" in line:
+        lines = text.splitlines()
+        for number, line in enumerate(lines, 1):
+            if style_lint.marked("raw-ok", lines, number - 1):
                 continue
             code = line.split("//", 1)[0]
             where = f"src/s3re/{relative}:{number}"

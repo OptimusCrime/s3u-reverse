@@ -82,7 +82,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // framework/directx_input.cpp
@@ -109,7 +108,7 @@ constexpr std::uint32_t kInvalidGoodsLine = 4508;
 // DirectPlay results (0x88770000 | code) and the game's own net errors.
 constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL: no message
 constexpr std::uint32_t kErrorHostLeft = 0x88770136u;
-constexpr std::uint32_t kErrorTimeout = 0x887700f0u;   // DPERR_TIMEOUT
+constexpr std::uint32_t kErrorTimeout = 0x887700f0u;  // DPERR_TIMEOUT
 constexpr std::uint32_t kErrorConnectionLost = 0x8877014au;
 constexpr std::uint32_t kErrorGameFull = 0x8877003cu;
 constexpr std::uint32_t kNetError3 = 3;
@@ -141,17 +140,13 @@ constexpr std::size_t kNumberBufferSize = 112;
 
 GameSettings* Settings() { return &g_gameSettings.get(); }
 
-const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) {
-    return self->graphics->TextAddress(id, kAnyVariant);
-}
+const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) { return self->graphics->TextAddress(id, kAnyVariant); }
 
 String TextOrNone(const char* text) { return text != nullptr ? String(text) : String(); }
 
 // CStaticText::SetText on the embedded text control; the callee owns (and
 // destroys) the by-value argument.
-void SetLabel(ui::CStaticText& label, const String& argument) {
-    CStaticText_SetText(&label, argument);
-}
+void SetLabel(ui::CStaticText& label, const String& argument) { CStaticText_SetText(&label, argument); }
 
 // --- 0x48e212: the net status under the lock ----------------------------
 
@@ -185,22 +180,20 @@ NetStatus ShowNetStatus(CGameLaunchDialog* self) {
 // The message text of an error code; 0 for the DirectPlay description.
 std::uint32_t ErrorTextId(std::uint32_t code) {
     switch (code) {
-        case kErrorHostLeft: return kTextHostLeft;
-        case kNetError3: return kTextConnectionLost;
-        case kNetErrorKicked: return kTextKicked;
-        case kNetError6: return kTextError6;
-        case kNetError4: return kTextError4;
-        case kNetError8: return kTextError8;
-        case kErrorTimeout: return kTextTimeout;
-        case kErrorConnectionLost: return kTextConnectionLost;
-        case kErrorGameFull: return kTextGameFull;
-        default: return 0;
+    case kErrorHostLeft: return kTextHostLeft;
+    case kNetError3: return kTextConnectionLost;
+    case kNetErrorKicked: return kTextKicked;
+    case kNetError6: return kTextError6;
+    case kNetError4: return kTextError4;
+    case kNetError8: return kTextError8;
+    case kErrorTimeout: return kTextTimeout;
+    case kErrorConnectionLost: return kTextConnectionLost;
+    case kErrorGameFull: return kTextGameFull;
+    default: return 0;
     }
 }
 
-void ShowBox(CGameLaunchDialog* self, const String& text) {
-    self->draw_thread->ShowMessageBox(&text, kButtonsOk);
-}
+void ShowBox(CGameLaunchDialog* self, const String& text) { self->draw_thread->ShowMessageBox(&text, kButtonsOk); }
 
 void ReportError(CGameLaunchDialog* self, std::uint32_t code) {
     if (code == kUserCancelled) {
@@ -258,8 +251,7 @@ void ShowNamedMapLabel(CGameLaunchDialog* self) {
 void ShowMapLabel(CGameLaunchDialog* self) {
     String map;
     const String* const name = Settings()->MapName(&map);
-    const bool random =
-        name->CompareText(texts::kRandomMapPath.c_str()) == 0;
+    const bool random = name->CompareText(texts::kRandomMapPath.c_str()) == 0;
     if (random) {
         ShowRandomMapLabel(self);
     } else {
@@ -276,8 +268,8 @@ void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint3
 void ShowGoodsLabel(CGameLaunchDialog* self) {
     const std::uint32_t goods = Settings()->StartGoods();
     if (goods >= sizeof(kGoodsTexts) / sizeof(kGoodsTexts[0])) {
-        Win32_ThrowAssertmentFailed(
-            texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(), kInvalidGoodsLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(),
+                                    kInvalidGoodsLine);
         return;
     }
     ShowTitledLabel(self, self->goods_text, kTextGoods, kGoodsTexts[goods]);
@@ -334,7 +326,6 @@ void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
         ShowObjectiveLabel(this);
         UpdatePlayerList();
     }
-
 }
 
 }  // namespace s3re::game

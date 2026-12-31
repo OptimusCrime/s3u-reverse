@@ -105,16 +105,16 @@ namespace s3re::game {
 // Our replacements called here; the lobby records'
 // members in net/lobby_player_records.cpp, lobby_group.cpp,
 // lobby_private_chat.cpp and lobby_client_records.cpp.
-std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
+std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self,
+                                               const s3re::game::lobby::StatusMessage* other);
 }  // namespace s3re::game
-
 
 namespace s3re::watcom {
 
 // Our replacements called here. They take their
 // own types; the helpers below call them with dword types.
 struct PtrVector;
-std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);   // string_vector.cpp
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);  // string_vector.cpp
 std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n);
 
 namespace {
@@ -278,9 +278,7 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
 // --- bare resizes -----------------------------------------------------------
 
 // Purpose: Resizes the block of a vector of lobby groups (chat rooms).
-std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize<Group>(self, n);
-}
+std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n) { return BareResize<Group>(self, n); }
 // --- resizes ----------------------------------------------------------------
 
 // Purpose: Resizes a vector of strings (the lobby screens' text lists).
@@ -305,7 +303,8 @@ std::uint32_t GameChunkVector_FixIndex(VectorBase* self, std::uint32_t index) {
 
 // Purpose: Inserts a 12-byte record into a vector at an index (the lobby
 // dialog's list of entries).
-std::uint32_t LobbyStatusMessageVector_InsertAt(VectorBase* self, std::uint32_t indexArg, const s3re::game::lobby::StatusMessage* value) {
+std::uint32_t LobbyStatusMessageVector_InsertAt(VectorBase* self, std::uint32_t indexArg,
+                                                const s3re::game::lobby::StatusMessage* value) {
     return InsertAt(self, static_cast<std::int32_t>(indexArg), value);
 }
 
@@ -315,11 +314,10 @@ std::uint32_t LobbyStatusMessageVector_InsertAt(VectorBase* self, std::uint32_t 
 
 // Purpose: Orders two lobby groups or players by their id (the sorted
 // vectors' less-than function).
-std::uint32_t LobbyGroupLess(s3re::game::lobby::Group* a, s3re::game::lobby::Group* b) {
-    return a->Less(b) & 0xff;
-}
+std::uint32_t LobbyGroupLess(s3re::game::lobby::Group* a, s3re::game::lobby::Group* b) { return a->Less(b) & 0xff; }
 // Purpose: Compares two status messages (a vector's equivalence function).
-std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a, const s3re::game::lobby::StatusMessage* b) {
+std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a,
+                                           const s3re::game::lobby::StatusMessage* b) {
     return game::LobbyClient_CStatusMessage_Equal(a, b) & 0xff;
 }
 

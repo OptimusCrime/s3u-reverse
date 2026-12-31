@@ -61,9 +61,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -71,7 +69,7 @@ using namespace ui::dialog;
 using msvc6::String;
 
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
-constexpr std::int32_t kRequestedState = 1;     // probably "close / pick a connection"
+constexpr std::int32_t kRequestedState = 1;   // probably "close / pick a connection"
 
 bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
     return std::memcmp(shortcut.GetServiceProvider(), g_dpspGuidTcpip.get(), 16) == 0;
@@ -103,7 +101,7 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // connection type is picked, shows the IP address field only for TCP/IP and
 // tells the menu's net thread to drop the current connection (refused while
 // a network task runs).
-void CConnectionDialog::OnProviderSelected(ui::CScreenElement*/*sender*/, std::int32_t index) {
+void CConnectionDialog::OnProviderSelected(ui::CScreenElement* /*sender*/, std::int32_t index) {
     if (shared->busy != 0) {
         ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy);
         return;

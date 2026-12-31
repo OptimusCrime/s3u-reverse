@@ -78,7 +78,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 // framework/wait_times.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);
@@ -87,7 +86,6 @@ std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 }  // namespace s3re::game
-
 
 namespace s3re::game {
 using namespace ui;
@@ -103,38 +101,37 @@ namespace poll {
 // CLogonStatusDialog::state.
 enum State : std::int32_t { kLoggingOn = 1, kListingServers = 2, kConnecting = 3, kConnected = 4 };
 
-constexpr std::uint32_t kWaitKind = 8;           // App::WaitTime(8): the log-on timeout
-constexpr std::uint32_t kBoxOk = 1;              // ShowMessageBox kinds
+constexpr std::uint32_t kWaitKind = 8;  // App::WaitTime(8): the log-on timeout
+constexpr std::uint32_t kBoxOk = 1;     // ShowMessageBox kinds
 constexpr std::uint32_t kBoxYesNo = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 constexpr std::uint32_t kCloseCommand = 1;
 constexpr std::uint32_t kConnectedCommand = 2;
 constexpr std::uint32_t kAllChars = 0xffffffffu;
 // Text ids (CGraphicsData::TextAddress).
-constexpr std::uint32_t kTextTimeout = 0x90062;  // raw-ok: a text id
-constexpr std::uint32_t kTextLoggedOn = 0x90061;  // raw-ok: a text id
-constexpr std::uint32_t kTextDownload = 0x90064;  // raw-ok: a text id
-constexpr std::uint32_t kTextError10 = 0x90065;  // raw-ok: a text id
-constexpr std::uint32_t kTextError6 = 0x90066;  // raw-ok: a text id
-constexpr std::uint32_t kTextError7 = 0x900b2;  // raw-ok: a text id
+constexpr std::uint32_t kTextTimeout = 0x90062;        // raw-ok: a text id
+constexpr std::uint32_t kTextLoggedOn = 0x90061;       // raw-ok: a text id
+constexpr std::uint32_t kTextDownload = 0x90064;       // raw-ok: a text id
+constexpr std::uint32_t kTextError10 = 0x90065;        // raw-ok: a text id
+constexpr std::uint32_t kTextError6 = 0x90066;         // raw-ok: a text id
+constexpr std::uint32_t kTextError7 = 0x900b2;         // raw-ok: a text id
 constexpr std::uint32_t kTextServersListed = 0x90063;  // raw-ok: a text id
-constexpr std::uint32_t kTextConnected = 0x90068;  // raw-ok: a text id
-constexpr std::uint32_t kTextRefusedNew = 0x9009f;  // raw-ok: a text id
-constexpr std::uint32_t kTextRefused = 0x90069;  // raw-ok: a text id
-constexpr std::uint32_t kTextResult8 = 0x90017;  // raw-ok: a text id
-constexpr std::uint32_t kTextResult7 = 0x9009d;  // raw-ok: a text id
-constexpr std::uint32_t kTextResult9 = 0x9009e;  // raw-ok: a text id
-constexpr std::uint32_t kTextResult10 = 0x900ee;  // raw-ok: a text id
-constexpr std::uint32_t kTextResult11 = 0x900f3;  // raw-ok: a text id
-constexpr std::uint32_t kTextResult12 = 0x90139;  // raw-ok: a text id
-constexpr std::uint32_t kTextOtherResult = 0x9006a;  // raw-ok: a text id
+constexpr std::uint32_t kTextConnected = 0x90068;      // raw-ok: a text id
+constexpr std::uint32_t kTextRefusedNew = 0x9009f;     // raw-ok: a text id
+constexpr std::uint32_t kTextRefused = 0x90069;        // raw-ok: a text id
+constexpr std::uint32_t kTextResult8 = 0x90017;        // raw-ok: a text id
+constexpr std::uint32_t kTextResult7 = 0x9009d;        // raw-ok: a text id
+constexpr std::uint32_t kTextResult9 = 0x9009e;        // raw-ok: a text id
+constexpr std::uint32_t kTextResult10 = 0x900ee;       // raw-ok: a text id
+constexpr std::uint32_t kTextResult11 = 0x900f3;       // raw-ok: a text id
+constexpr std::uint32_t kTextResult12 = 0x90139;       // raw-ok: a text id
+constexpr std::uint32_t kTextOtherResult = 0x9006a;    // raw-ok: a text id
 // CLobbyClientError codes the catch blocks handle.
 constexpr std::uint32_t kErrorCode10 = 10;
 constexpr std::uint32_t kErrorCode6 = 6;
 constexpr std::uint32_t kErrorCode7 = 7;
 constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 }  // namespace poll
-
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 
@@ -154,8 +151,7 @@ void AssignTextViaTemporaries(String* out, const char* text) {
 // Shows `message` in a message box of `kind`, then destroys it. Returns
 // the answer.
 std::uint32_t ShowAndDestroy(CLogonStatusDialog* self, String* message, std::uint32_t kind) {
-    const std::uint32_t answer = self->draw_thread
-                                     ->ShowMessageBox(message, kind);
+    const std::uint32_t answer = self->draw_thread->ShowMessageBox(message, kind);
     message->Erase(0, g_stringNpos.get());
     message->Tidy(1);
     return answer;
@@ -174,8 +170,7 @@ void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) {
     const char* text = Text(self, id);
     String argument;
     AssignTextViaTemporaries(&argument, text);
-    CStaticText_SetText(&self->status_text,
-                        argument);
+    CStaticText_SetText(&self->status_text, argument);
 }
 
 std::int32_t State(const CLogonStatusDialog* self) { return static_cast<std::int32_t>(self->state); }
@@ -184,9 +179,7 @@ void Close(CLogonStatusDialog* self) { self->Close(poll::kCloseCommand); }
 
 // --- the catch blocks ---
 
-std::uint32_t ErrorCode(framework::CException* error) {
-    return error->GetCode();
-}
+std::uint32_t ErrorCode(framework::CException* error) { return error->GetCode(); }
 
 // The codes state 1 handles; an error with another one goes on.
 bool IsLogonCode(std::uint32_t code) {
@@ -295,8 +288,7 @@ void TryListServers(CLogonStatusDialog* self) {
 
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
-    const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
-        self->servers.Plain(), 0);
+    const std::uint32_t index = WCValOrderedVector_String_IndexCheck(self->servers.Plain(), 0);
     const String* const server = static_cast<const String*>(self->servers.Plain()->data) + index;
     const std::uint8_t newPlayer = self->new_player;
     const std::uint32_t result = Client(self)->LogonToServer(server, newPlayer, self->remember);
@@ -308,12 +300,9 @@ void Connect(CLogonStatusDialog* self) {
         SetStatusText(self, poll::kTextConnected);
         return;
     }
-    case 3:
-        return;
+    case 3: return;
     case 4:
-    case 5:
-        id = newPlayer != 0 ? poll::kTextRefusedNew : poll::kTextRefused;
-        break;
+    case 5: id = newPlayer != 0 ? poll::kTextRefusedNew : poll::kTextRefused; break;
     case 8:
         ShowMessage(self, poll::kTextResult8, poll::kBoxOk);
         Lobby_ClearSerial(self);
@@ -355,7 +344,7 @@ void PollStates(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
 // when the lobby has one), fetches the server list, connects to the first
 // server, and shows a message and closes the dialog on errors or when it
 // takes too long.
-std::uint32_t CLogonStatusDialog::OnPoll(ui::CScreenElement*/*unused*/) {
+std::uint32_t CLogonStatusDialog::OnPoll(ui::CScreenElement* /*unused*/) {
     lobby::PatchInfos infos;
     const GameLock locked(shared->GetLock());
     PollStates(this, infos);

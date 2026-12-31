@@ -18,8 +18,8 @@ namespace s3re::game::panel {
 namespace {
 
 constexpr std::int32_t kMenuSoldiers = 5;
-constexpr std::uint32_t kRankWithout = 64;  // 0x40: the brightness of a missing rank's sprite
-constexpr std::int32_t kDimmingMission = 67;  // g_campaignMission that greys out the Roman pictures
+constexpr std::uint32_t kRankWithout = 64;          // 0x40: the brightness of a missing rank's sprite
+constexpr std::int32_t kDimmingMission = 67;        // g_campaignMission that greys out the Roman pictures
 constexpr std::uint32_t kMissionUnlocked = 0x1000;  // +0x9c bit: not greyed out in that mission
 
 // One kind of soldier: its picture (g_raceSettlerImages kind) and number.

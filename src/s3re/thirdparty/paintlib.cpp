@@ -74,8 +74,8 @@ constexpr std::uint32_t kPaletteBytes = 0x400;      // 256 RGBA entries (x64-ok)
 constexpr std::uint32_t kDefaultBitsBytes = 0x100;  // CAnyBmp's constructor (x64-ok)
 constexpr std::int32_t kDefaultSize = 16;
 constexpr std::uint16_t kDefaultBpp = 8;
-constexpr std::uint16_t kPalettedLimit = 16;        // a palette below 16 bits per pixel
-constexpr std::uint32_t kHeaderBytes = 0x20;        // GetMemUsed's two fixed parts
+constexpr std::uint16_t kPalettedLimit = 16;  // a palette below 16 bits per pixel
+constexpr std::uint32_t kHeaderBytes = 0x20;  // GetMemUsed's two fixed parts
 
 // The copy of a C string on the game's heap (strlen + 1 bytes; the
 // allocation is not checked, as in the original).
@@ -113,9 +113,7 @@ S3RE_FUNCTION(0x005b0500, CDataSource_Close);
 
 // Purpose: Constructs the decoder base class (CPNGDecoder's constructor
 // runs it).
-CPicDecoder::CPicDecoder() {
-    busy = 0;
-}
+CPicDecoder::CPicDecoder() { busy = 0; }
 
 // Purpose: The decoder's destructor: frees PaintLib's trace file name.
 CPicDecoder::~CPicDecoder() noexcept(false) {
@@ -147,16 +145,15 @@ std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, std::i
 // ---------------------------------------------------------------------------
 
 // Purpose: Constructs the bitmap base class (CAnyBmp's constructor runs it).
-CBmp::CBmp() {
-}
+CBmp::CBmp() {}
 
 // Purpose: The bitmap base class's destructor (nothing to free).
-CBmp::~CBmp() noexcept(false) {
-}
+CBmp::~CBmp() noexcept(false) {}
 
 // Purpose: (Re)creates the bitmap with a new size and depth: frees the old
 // pixels, allocates new ones.
-std::uint32_t CBmp::Create(std::int32_t newWidth, std::int32_t newHeight, std::uint32_t newBpp, std::uint32_t newAlpha) {
+std::uint32_t CBmp::Create(std::int32_t newWidth, std::int32_t newHeight, std::uint32_t newBpp,
+                           std::uint32_t newAlpha) {
     FreeMembers();
     return InternalCreate(newWidth, newHeight, newBpp, newAlpha);
 }
@@ -221,9 +218,7 @@ CAnyBmp::~CAnyBmp() noexcept(false) {
 }
 
 // The hooked destructor.
-void CAnyBmp_Destroy(CAnyBmp* self) {
-    self->CAnyBmp::~CAnyBmp();
-}
+void CAnyBmp_Destroy(CAnyBmp* self) { self->CAnyBmp::~CAnyBmp(); }
 
 // Purpose: How many bytes the bitmap uses (pixels, palette, headers).
 std::uint32_t CAnyBmp::GetMemUsed() {
@@ -231,8 +226,8 @@ std::uint32_t CAnyBmp::GetMemUsed() {
     if (bpp < kPalettedLimit) {
         extra = (1u << (bpp & 31)) * 4 + kHeaderBytes;
     }
-    const std::uint32_t pixels = (static_cast<std::uint32_t>(bpp) >> 3) * static_cast<std::uint32_t>(width) *
-                                 static_cast<std::uint32_t>(height);
+    const std::uint32_t pixels =
+        (static_cast<std::uint32_t>(bpp) >> 3) * static_cast<std::uint32_t>(width) * static_cast<std::uint32_t>(height);
     return pixels + extra + kHeaderBytes;
 }
 
@@ -247,8 +242,9 @@ std::uint32_t CAnyBmp::GetBytesPerLine() {
 std::uint32_t CAnyBmp::InternalCreate(std::int32_t newWidth, std::int32_t newHeight, std::uint32_t newBpp,
                                       std::uint32_t newAlpha) {
     const std::uint16_t depth = static_cast<std::uint16_t>(newBpp);
-    bits = static_cast<std::uint8_t*>(GameOperatorNew(
-        (static_cast<std::uint32_t>(depth) >> 3) * static_cast<std::uint32_t>(newWidth) * static_cast<std::uint32_t>(newHeight)));
+    bits = static_cast<std::uint8_t*>(
+        GameOperatorNew((static_cast<std::uint32_t>(depth) >> 3) * static_cast<std::uint32_t>(newWidth) *
+                        static_cast<std::uint32_t>(newHeight)));
     palette = depth == 8 ? static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes)) : nullptr;
     CBmp_initLocals(this, newWidth, newHeight, newBpp, newAlpha);
     return 0;
@@ -271,14 +267,10 @@ std::uint32_t CAnyBmp::InitLineArray() {
 // ---------------------------------------------------------------------------
 
 // Purpose: The PaintLib exception's destructor: frees its text.
-CTextException::~CTextException() noexcept(false) {
-    GameOperatorDelete(text);
-}
+CTextException::~CTextException() noexcept(false) { GameOperatorDelete(text); }
 
 // The hooked destructor (the thrown object's, through the throw info).
-void CTextException_Destroy(CTextException* exception) {
-    exception->CTextException::~CTextException();
-}
+void CTextException_Destroy(CTextException* exception) { exception->CTextException::~CTextException(); }
 
 // ---------------------------------------------------------------------------
 // CDataSource
@@ -325,8 +317,6 @@ std::uint32_t CDataSource::Close() {
     return 0;
 }
 
-std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self) {
-    return self->CDataSource::Close();
-}
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self) { return self->CDataSource::Close(); }
 
 }  // namespace s3re::thirdparty

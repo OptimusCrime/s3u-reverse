@@ -133,9 +133,7 @@ bool InWalkingList(std::uint32_t job) {
 }
 
 // The upper 24 bits of EAX are the argument's (the original sets only AL).
-std::uint32_t WithFlagInAl(std::uint32_t job, bool flag) {
-    return (job & 0xffffff00u) | (flag ? 1u : 0u);
-}
+std::uint32_t WithFlagInAl(std::uint32_t job, bool flag) { return (job & 0xffffff00u) | (flag ? 1u : 0u); }
 
 constexpr std::uint8_t kTrafficSaturated = 255;
 constexpr std::uint8_t kTrafficMakesPath = 12;
@@ -156,9 +154,7 @@ void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
 }
 
 // Purpose: Whether a job is one of the walking jobs (the settler is on its way somewhere).
-std::uint32_t CGameData::IsWalkingJob(std::uint32_t job) {
-    return WithFlagInAl(job, InWalkingList(job));
-}
+std::uint32_t CGameData::IsWalkingJob(std::uint32_t job) { return WithFlagInAl(job, InWalkingList(job)); }
 
 // Purpose: Whether a settler with this job stays where it is (it is neither walking nor idle), so
 // the pathfinder treats its tile as blocked.
@@ -179,26 +175,22 @@ namespace {
 
 using layout::Settler;
 
-std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) {
-    return NeighbourX(x, direction);
-}
-std::uint32_t NeighbourYOf(std::uint32_t y, std::uint32_t direction) {
-    return NeighbourY(y, direction);
-}
+std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) { return NeighbourX(x, direction); }
+std::uint32_t NeighbourYOf(std::uint32_t y, std::uint32_t direction) { return NeighbourY(y, direction); }
 
 // Settler::path_cache: up to three waypoints (x, y); [4] can instead mark
 // how the walk ends.
 constexpr std::uint16_t kNoWaypoint = 0xffff;
-constexpr std::uint16_t kPatrolMark = 0xfffe;   // path_cache[4]: swap the two waypoints
-constexpr std::uint16_t kNearMark = 0xfffd;     // path_cache[4]: (pc[2], pc[3]) within pc[5] steps is enough
+constexpr std::uint16_t kPatrolMark = 0xfffe;  // path_cache[4]: swap the two waypoints
+constexpr std::uint16_t kNearMark = 0xfffd;    // path_cache[4]: (pc[2], pc[3]) within pc[5] steps is enough
 
 constexpr std::uint8_t kShipWalksLikeSettler = 0xff;  // Settler::ship_walk of a trade ship on a route
 constexpr std::uint8_t kShipWalkDirection = 0x07;     // its low three bits: the last direction
 constexpr std::uint8_t kShipWalkCountStep = 0x08;     // the rest: disagreeing path searches
 constexpr std::uint8_t kShipWalkGiveUp = 0xf8;        // 31 disagreements
 
-constexpr std::uint32_t kWalkFrames = 12;           // Settler::frame cycles through 12 frames ...
-constexpr std::uint32_t kCatapultWalkFrames = 36;   // ... the catapult's through 36
+constexpr std::uint32_t kWalkFrames = 12;          // Settler::frame cycles through 12 frames ...
+constexpr std::uint32_t kCatapultWalkFrames = 36;  // ... the catapult's through 36
 constexpr std::uint16_t kShipWaitTicks = 7;
 
 // Settler::walk_state (+0x1a) of the jobs UnitWalk / UnitWalkCountdown at their target.
@@ -227,19 +219,15 @@ constexpr std::uint32_t kShotAtShip = 7;
 constexpr std::uint32_t kPioneerWorkAnimation = 271;    // 0x10f
 constexpr std::uint32_t kGeologistWorkAnimation = 212;  // 0xd4
 
-bool IsShip(SettlerType type) {
-    return type == SettlerType::Ferry || type == SettlerType::TradeShip;
-}
+bool IsShip(SettlerType type) { return type == SettlerType::Ferry || type == SettlerType::TradeShip; }
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 // The tile (dx, dy) away from the tile at `offset` (the original's
 // +-0x4800 / +-0x18 steps).
 Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
-    return TileAtOffset(world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes +
-                                   static_cast<std::uint32_t>(dy) * kTileBytes);
+    return TileAtOffset(
+        world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes + static_cast<std::uint32_t>(dy) * kTileBytes);
 }
 
 // The six neighbours in direction order 0..5.
@@ -259,7 +247,8 @@ void SetStepTime(Settler& settler, const Tile& tile) {
         settler.step_time = static_cast<std::uint8_t>(
             terrainTime + static_cast<std::uint8_t>(g_settlerTypeSpeed[Value(SettlerType::Thief)]) + 1);
     } else {
-        settler.step_time = static_cast<std::uint8_t>(terrainTime + static_cast<std::uint8_t>(g_settlerTypeSpeed[Value(settler.art)]));
+        settler.step_time =
+            static_cast<std::uint8_t>(terrainTime + static_cast<std::uint8_t>(g_settlerTypeSpeed[Value(settler.art)]));
     }
     settler.counter = static_cast<std::uint16_t>(settler.step_time - 1u);
 }
@@ -302,8 +291,7 @@ struct Walk {
 // Swaps the walker with the settler `other` on tile (nx, ny) (step
 // direction d): the other gets the walker's tile, the opposite direction
 // and the step time of the walker's new tile.
-Settler& SwapPlaces(Walk& w, std::uint32_t d, std::uint32_t nx, std::uint32_t ny, Tile& next,
-                    std::uint32_t other) {
+Settler& SwapPlaces(Walk& w, std::uint32_t d, std::uint32_t nx, std::uint32_t ny, Tile& next, std::uint32_t other) {
     Settler& s = w.s;
     TileAt(w.world, s.x, s.y).settler = static_cast<std::uint16_t>(other);
     next.settler = static_cast<std::uint16_t>(w.n);
@@ -365,9 +353,9 @@ std::uint32_t WalkSevenTileUnit(Walk& w) {
     struct Outer {
         std::int32_t dx[3], dy[3];
     };
-    static constexpr Outer kOuter[kDirectionCount] = {
-        {{2, 2, 1}, {0, 1, -1}},    {{2, 2, 1}, {2, 1, 2}},     {{0, -1, 1}, {2, 1, 2}},
-        {{-2, -2, -1}, {0, -1, 1}}, {{-2, -2, -1}, {-2, -1, -2}}, {{0, -1, 1}, {-2, -2, -1}}};
+    static constexpr Outer kOuter[kDirectionCount] = {{{2, 2, 1}, {0, 1, -1}},      {{2, 2, 1}, {2, 1, 2}},
+                                                      {{0, -1, 1}, {2, 1, 2}},      {{-2, -2, -1}, {0, -1, 1}},
+                                                      {{-2, -2, -1}, {-2, -1, -2}}, {{0, -1, 1}, {-2, -2, -1}}};
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         if (isFree(kOuter[d].dx[0], kOuter[d].dy[0]) && isFree(kOuter[d].dx[1], kOuter[d].dy[1]) &&
             isFree(kOuter[d].dx[2], kOuter[d].dy[2])) {
@@ -442,7 +430,9 @@ bool CrowdedAhead(CGameData* world, const Settler& s, std::uint32_t d) {
 std::uint32_t ShipDecision(Walk& w, std::uint32_t first, std::uint32_t path) {
     Settler& s = w.s;
     const bool legJob = s.art != SettlerType::Ferry && IsShipLegJob(s.job);
-    auto back = [&]() { return static_cast<std::uint32_t>(((s.ship_walk & kShipWalkDirection) + 3) % kDirectionCount); };
+    auto back = [&]() {
+        return static_cast<std::uint32_t>(((s.ship_walk & kShipWalkDirection) + 3) % kDirectionCount);
+    };
     auto disagree = [&]() { s.ship_walk = static_cast<std::uint8_t>(s.ship_walk + kShipWalkCountStep); };
     auto agree = [&]() {
         if (legJob) {
@@ -559,7 +549,7 @@ std::uint32_t WalkOne(Walk& w) {
     Settler& s = w.s;
     if (TileAt(world, s.x, s.y).settler != w.n) {
         DebugLog(texts::kNotThere, w.n, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(s.art),
-                     static_cast<std::uint32_t>(s.job));
+                 static_cast<std::uint32_t>(s.job));
         TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(w.n);
     }
     const std::uint32_t path = Pathing_FindPath(world, w.n);
@@ -610,8 +600,8 @@ std::uint32_t WalkOne(Walk& w) {
         const Tile& here = TileAt(world, s.x, s.y);
         if (here.owner != blocker.owner) {
             DebugLog(texts::kIllegalSwap, static_cast<std::uint32_t>(here.owner),
-                         static_cast<std::uint32_t>(blocker.owner), static_cast<std::uint32_t>(here.area),
-                         static_cast<std::uint32_t>(next.area));
+                     static_cast<std::uint32_t>(blocker.owner), static_cast<std::uint32_t>(here.area),
+                     static_cast<std::uint32_t>(next.area));
             s.counter = 0;
             world->ResetSettlerToIdle(other);
             return w.again;
@@ -635,13 +625,12 @@ std::uint32_t WalkStep(Walk& w) {
     if (static_cast<std::int32_t>(s.target_x) >= size || static_cast<std::int32_t>(s.target_y) >= size) {
         DebugLog(texts::kSpotOutOfMap);
         DebugLog(texts::kFiveNumbers, static_cast<std::uint32_t>(s.target_x), static_cast<std::uint32_t>(s.target_y),
-                     static_cast<std::uint32_t>(s.art), static_cast<std::uint32_t>(s.job), w.n);
+                 static_cast<std::uint32_t>(s.art), static_cast<std::uint32_t>(s.job), w.n);
     }
     if (s.art == SettlerType::Catapult) {
         return WalkSevenTileUnit(w);
     }
-    if (s.art == SettlerType::Ferry ||
-        (s.art == SettlerType::TradeShip && s.ship_walk != kShipWalksLikeSettler)) {
+    if (s.art == SettlerType::Ferry || (s.art == SettlerType::TradeShip && s.ship_walk != kShipWalksLikeSettler)) {
         return WalkShip(w);
     }
     return WalkOne(w);
@@ -670,9 +659,7 @@ bool Guarded(CGameData* world, std::uint32_t x, std::uint32_t y) {
 }
 
 // A random value below `limit` from a 16-bit roll.
-std::uint32_t Scale(std::uint32_t roll, std::uint32_t limit) {
-    return (roll * limit) >> 16;
-}
+std::uint32_t Scale(std::uint32_t roll, std::uint32_t limit) { return (roll * limit) >> 16; }
 
 // A soldier (state kWalkStateShoot) at its post looks for something to shoot
 // at around (path_cache[2], [3]). Returns whether it shot.
@@ -740,8 +727,7 @@ bool SoldierShoot(Walk& w) {
     }
     // Shoot only at targets out of reach on foot.
     const std::uint32_t minimumRange = amazon ? 3 : 10;
-    if (TileDistance(s.x, s.y, tx, ty) <
-        minimumRange) {
+    if (TileDistance(s.x, s.y, tx, ty) < minimumRange) {
         return false;
     }
     if (!amazon) {
@@ -750,9 +736,7 @@ bool SoldierShoot(Walk& w) {
     // The delay before the shot lands, a random share of shots per race
     // (rolls are 0..65535; the order of the Random calls matters).
     std::uint32_t delay = 0;
-    auto roll = [&]() {
-        return static_cast<std::uint32_t>(world->Random() & 0xffff);
-    };
+    auto roll = [&]() { return static_cast<std::uint32_t>(world->Random() & 0xffff); };
     switch (me.race) {
     case Race::Roman: delay = roll() > 32000 ? Scale(roll(), 60) + 60 : 0; break;
     case Race::Egyptian: delay = roll() > 20000 ? Scale(roll(), 80) + 80 : 0; break;
@@ -1048,9 +1032,7 @@ std::uint32_t Arrive(Walk& w) {
     auto sameRegion = [](const Tile& a, const Tile& b) { return a.walk_region == b.walk_region; };
     auto sameArea = [](const Tile& a, const Tile& b) { return a.area == b.area; };
     switch (s.job) {
-    case Job::StepAside:
-        SetJobNow(s, Job::Nothing);
-        return 1;
+    case Job::StepAside: SetJobNow(s, Job::Nothing); return 1;
     case Job::WalkToWork: return next(Job::ArriveAtWork);
     case Job::DiggerWalkToSpot: return next(Job::DiggerLevel);
     case Job::CarrierWalkToPile: return next(Job::CarrierAtPile);
@@ -1089,9 +1071,7 @@ std::uint32_t Arrive(Walk& w) {
     case Job::DonkeyWalkToMarket: return ArriveShipLeg(w, Job::DonkeyUnload, sameRegion);
     case Job::ShipyardWalkToSlipway: return next(Job::ShipyardBuild);
     case Job::ShipyardWalkHome: return MoveIntoBuilding(w, Job::ShipyardBackIn, 276);
-    case Job::OnBoard:
-        s.counter = 0;
-        return w.again;
+    case Job::OnBoard: s.counter = 0; return w.again;
     case Job::ShipWalkToHarbour: return next(Job::ShipLoad);
     case Job::ShipSailWithCargo: return ArriveShipLeg(w, Job::ShipUnload, sameArea);
     case Job::ShipSailHome: return ArriveShipLeg(w, Job::New, sameArea);

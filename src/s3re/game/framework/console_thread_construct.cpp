@@ -41,7 +41,6 @@ namespace s3re::game {
 
 namespace {
 
-
 constexpr std::uint32_t kStateB4 = 1;
 constexpr std::uint32_t kValueBc = 13;
 

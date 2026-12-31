@@ -37,7 +37,7 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
-                                                    std::intptr_t lParam);  // framework/win32_cdaudio_proc.cpp
+                                                std::intptr_t lParam);  // framework/win32_cdaudio_proc.cpp
 
 namespace {
 
@@ -52,8 +52,7 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
-    Win32_ThrowWin32Error(
-        expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
+    Win32_ThrowWin32Error(expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
 }
 
 // The second VERIFY's location: string(text) through _Tidy + assign(text,
@@ -87,9 +86,8 @@ void framework::CCDAudio::CreateCallbackWindow() {
         String location = texts::kEmpty.c_str();
         Throw(texts::kVerifyRegisterClassEx, kLineRegisterClass, &location);
     }
-    window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(),
-                                                 0, kAnyPlace, kAnyPlace, kAnyPlace, kAnyPlace,
-                                                 nullptr, nullptr, instance, this);
+    window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(), 0, kAnyPlace, kAnyPlace,
+                       kAnyPlace, kAnyPlace, nullptr, nullptr, instance, this);
     if (window == nullptr) {
         String location;
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());

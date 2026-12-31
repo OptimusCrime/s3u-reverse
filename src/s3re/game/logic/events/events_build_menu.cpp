@@ -43,13 +43,13 @@ constexpr std::int32_t kTabFirstRow = 11, kTabLastRow = 18;
 constexpr std::int32_t kItemFirstRow = 22, kItemRowStep = 12, kItemRows = 10;
 
 struct Button {
-    std::int32_t page;          // the page it is on (kTab: a tab)
-    std::int32_t race;          // only for this race of the local player (kAnyRace: all)
-    bool notInMission55;        // not offered in kNoForesterMission
+    std::int32_t page;    // the page it is on (kTab: a tab)
+    std::int32_t race;    // only for this race of the local player (kAnyRace: all)
+    bool notInMission55;  // not offered in kNoForesterMission
     std::int32_t firstColumn, lastColumn, firstRow, lastRow;
-    std::int32_t value;         // a tab: the page it opens; an item: its number 1..12
-    BuildingType building;      // an item: the building it chooses (ui_cursor_mode)
-    std::uint32_t tooltip;      // the text index (group 8) of the hover event
+    std::int32_t value;     // a tab: the page it opens; an item: its number 1..12
+    BuildingType building;  // an item: the building it chooses (ui_cursor_mode)
+    std::uint32_t tooltip;  // the text index (group 8) of the hover event
 };
 
 constexpr std::int32_t kAll = kAnyRace;
@@ -59,21 +59,21 @@ constexpr std::int32_t kAsian = static_cast<std::int32_t>(Race::Asian);
 constexpr std::int32_t kAmazon = static_cast<std::int32_t>(Race::Amazon);
 
 constexpr Button Tab(std::int32_t firstColumn, std::int32_t lastColumn, std::int32_t page, std::uint32_t tooltip) {
-    return {kTab, kAnyRace, false, firstColumn, lastColumn, kTabFirstRow, kTabLastRow, page, BuildingType::None,
-            tooltip};
+    return {kTab,         kAnyRace,    false, firstColumn,        lastColumn,
+            kTabFirstRow, kTabLastRow, page,  BuildingType::None, tooltip};
 }
 // An item in the left / right column of picture row `row` (0..5).
 constexpr Button Left(std::int32_t page, std::int32_t race, std::int32_t row, std::int32_t item, BuildingType building,
                       std::uint32_t tooltip, bool notInMission55 = false) {
     const std::int32_t first = kItemFirstRow + kItemRowStep * row;
-    return {page, race, notInMission55, kLeftColumn, kLeftColumnEnd, first, first + kItemRows - 1, item, building,
-            tooltip};
+    return {page, race,     notInMission55, kLeftColumn, kLeftColumnEnd, first, first + kItemRows - 1,
+            item, building, tooltip};
 }
-constexpr Button Right(std::int32_t page, std::int32_t race, std::int32_t row, std::int32_t item,
-                       BuildingType building, std::uint32_t tooltip, bool notInMission55 = false) {
+constexpr Button Right(std::int32_t page, std::int32_t race, std::int32_t row, std::int32_t item, BuildingType building,
+                       std::uint32_t tooltip, bool notInMission55 = false) {
     const std::int32_t first = kItemFirstRow + kItemRowStep * row;
-    return {page, race, notInMission55, kRightColumn, kLastColumn, first, first + kItemRows - 1, item, building,
-            tooltip};
+    return {page, race,     notInMission55, kRightColumn, kLastColumn, first, first + kItemRows - 1,
+            item, building, tooltip};
 }
 
 using B = BuildingType;

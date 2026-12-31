@@ -61,7 +61,7 @@ namespace {
 
 constexpr std::uint32_t kSignatureBytes = 8;
 constexpr std::uint32_t kCrcBytes = 4;
-constexpr std::uint32_t kFillerAfter = 1;      // PNG_FILLER_AFTER
+constexpr std::uint32_t kFillerAfter = 1;  // PNG_FILLER_AFTER
 constexpr std::uint32_t kAdam7Passes = 7;
 constexpr std::uint8_t kPackedDepth = 8;
 constexpr std::uint32_t kMaxRowBytes = 0x7fffffff;  // PNG_MAX_UINT
@@ -159,9 +159,7 @@ std::int32_t png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint
 }
 
 // Purpose: Starts the CRC of a new chunk.
-void png_reset_crc(PngStruct* png) {
-    png->crc = zlib_crc32(0, nullptr, 0);
-}
+void png_reset_crc(PngStruct* png) { png->crc = zlib_crc32(0, nullptr, 0); }
 
 // Purpose: Adds chunk bytes to the running CRC (unless CRCs are ignored for
 // this kind of chunk).
@@ -172,9 +170,7 @@ void png_calculate_crc(PngStruct* png, std::uint8_t* data, std::uint32_t length)
 }
 
 // Purpose: The user pointer of the read callback (PaintLib's CDataSource).
-void* png_get_io_ptr(PngStruct* png) {
-    return png->io_ptr;
-}
+void* png_get_io_ptr(PngStruct* png) { return png->io_ptr; }
 
 // Purpose: Reads bytes of the PNG file through the installed read callback.
 void png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
@@ -200,22 +196,17 @@ void png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn) {
 
 // Purpose: libpng's default read callback, reading from a C FILE.
 void png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
-    const std::size_t read =
-        msvc6::HostCrt_Fread(data, 1, length, static_cast<s3re::msvc6::Msvc6File*>(png->io_ptr));
+    const std::size_t read = msvc6::HostCrt_Fread(data, 1, length, static_cast<s3re::msvc6::Msvc6File*>(png->io_ptr));
     if (read != length) {
         png_error(png, game::texts::kPngReadError);
     }
 }
 
 // Purpose: Reads a big-endian dword of the PNG format.
-std::uint32_t png_get_uint_32(const std::uint8_t* bytes) {
-    return BigEndian32(bytes);
-}
+std::uint32_t png_get_uint_32(const std::uint8_t* bytes) { return BigEndian32(bytes); }
 
 // Purpose: Reads chunk data and adds it to the chunk's CRC.
-void png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
-    ReadAndChecksum(png, data, length);
-}
+void png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length) { ReadAndChecksum(png, data, length); }
 
 // Purpose: Skips the rest of a chunk (still checksummed) and checks its CRC.
 std::int32_t png_crc_finish(PngStruct* png, std::uint32_t skip) {
@@ -241,24 +232,16 @@ std::int32_t png_crc_finish(PngStruct* png, std::uint32_t skip) {
 }
 
 // Purpose: Asks for BGR instead of RGB output.
-void png_set_bgr(PngStruct* png) {
-    png->transformations |= kPngBgr;
-}
+void png_set_bgr(PngStruct* png) { png->transformations |= kPngBgr; }
 
 // Purpose: Asks for 16-bit samples to be cut to 8 bits.
-void png_set_strip_16(PngStruct* png) {
-    png->transformations |= kPngStrip16;
-}
+void png_set_strip_16(PngStruct* png) { png->transformations |= kPngStrip16; }
 
 // Purpose: Asks for palette and low-depth images to be expanded.
-void png_set_expand(PngStruct* png) {
-    png->transformations |= kPngExpand;
-}
+void png_set_expand(PngStruct* png) { png->transformations |= kPngExpand; }
 
 // Purpose: Asks for grey images to be turned into RGB.
-void png_set_gray_to_rgb(PngStruct* png) {
-    png->transformations |= kPngGrayToRgb;
-}
+void png_set_gray_to_rgb(PngStruct* png) { png->transformations |= kPngGrayToRgb; }
 
 // Purpose: Asks for samples below 8 bits to be unpacked to a byte each.
 void png_set_packing(PngStruct* png) {

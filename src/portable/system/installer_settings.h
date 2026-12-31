@@ -10,7 +10,7 @@
 namespace s3re::portable {
 
 struct InstallerSetting {
-    std::string key;    // "HKEY_LOCAL_MACHINE\SOFTWARE\..."
+    std::string key;  // "HKEY_LOCAL_MACHINE\SOFTWARE\..."
     std::string name;
     std::uint32_t type = 0;  // Windows' number
     std::vector<std::uint8_t> data;

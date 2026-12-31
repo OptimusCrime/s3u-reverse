@@ -40,18 +40,16 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
-void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
+void DirectX_CGameThread_OnStart(framework::CGameThread* self);          // framework/directx_com_start.cpp
 void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 
 namespace {
 
-constexpr std::uint32_t kMessageThreadStarted = 0x800;   // to the application's message thread
+constexpr std::uint32_t kMessageThreadStarted = 0x800;  // to the application's message thread
 constexpr std::uint32_t kDDErrNoExclusiveMode = 0x887600e1u;
-
 
 using gfx::CDrawThread;
 

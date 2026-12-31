@@ -67,7 +67,6 @@ namespace s3re::game {
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 }  // namespace s3re::game
 
-
 namespace s3re::game {
 using namespace ui;
 
@@ -81,7 +80,6 @@ constexpr std::uint32_t kModalResult2 = 2;
 constexpr std::uint32_t kCommandAfterResult2 = 11;
 constexpr std::uint32_t kCommandOtherwise = 1;
 }  // namespace logon_status
-
 
 // result = the edit control's text (a local copy, assigned, destroyed).
 void CopyEditText(ui::CEditControl& edit, String* result) {
@@ -98,15 +96,12 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
     shared->DisconnectFromLobby();
     DebugLog(texts::kSurvived);
     Element()->PostCommand(command, 0u);
-    const auto text =
-        graphics
-                                          ->TextAddress(logon_status::kClosedTextId, 0xffffffffu);
+    const auto text = graphics->TextAddress(logon_status::kClosedTextId, 0xffffffffu);
     String argument;
     if (text != nullptr) {
         argument = text;
     }
-    CStaticText_SetText(&status_text,
-                        argument);
+    CStaticText_SetText(&status_text, argument);
     return 0;  // EAX unused
 }
 
@@ -114,10 +109,8 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
 // lobby) modally, then ends the status dialog with its outcome.
 void CLogonStatusDialog::RunDownloadDialog() {
     auto* const dialog = new CDownloadDialog(graphics, draw_thread, shared);
-    const std::uint32_t result =
-        draw_thread->RunModalDialog(dialog);
-    Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2
-                                                      : logon_status::kCommandOtherwise);
+    const std::uint32_t result = draw_thread->RunModalDialog(dialog);
+    Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2 : logon_status::kCommandOtherwise);
     if (dialog != nullptr) {
         delete dialog->Element();
     }
@@ -152,9 +145,7 @@ S3RE_METHOD(0x0043c460, CCreatePlayerDialog::GetTexts);
 S3RE_METHOD(0x0043c440, CCreatePlayerDialog::SetNameText);
 
 // Purpose: Puts a text into the "create player" dialog's name field.
-void CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) {
-    name_edit.SetText(text);
-}
+void CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) { name_edit.SetText(text); }
 
 S3RE_METHOD(0x0043e2c0, CCreateGroupDialog::GetTexts);
 S3RE_METHOD(0x0043aa30, CLogonStatusDialog::Close);

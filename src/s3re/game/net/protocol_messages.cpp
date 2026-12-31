@@ -127,8 +127,9 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* block);  // 0x600e00
-void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* block);  // 0x601250
+// 0x600e00
+s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* block);
+void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* block);                             // 0x601250
 void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);  // 0x5ffcc0
 void Lobby_ThrowDataErrorFormatted(const msvc6::String* text, const msvc6::String* file, std::int32_t line,
                                    const char* format, ...);  // 0x5fff00
@@ -156,7 +157,7 @@ enum class MessageId : std::uint8_t {
     OpenConnection = 255,
 };
 
-constexpr std::uint32_t kHeaderBytes = 4;          // sizeof (MsgHeader)
+constexpr std::uint32_t kHeaderBytes = 4;  // sizeof (MsgHeader)
 
 // The source lines the original's checks report.
 constexpr std::int32_t kLineCheckedAt = 127;
@@ -189,9 +190,7 @@ void CheckFailedThrowing(DataErrorThrower thrower, const GameText& text, std::in
     S3RE_UNREACHABLE();  // the thrower never returns
 }
 
-void CheckFailed(const GameText& text, std::int32_t line) {
-    CheckFailedThrowing(&Lobby_ThrowDataError, text, line);
-}
+void CheckFailed(const GameText& text, std::int32_t line) { CheckFailedThrowing(&Lobby_ThrowDataError, text, line); }
 
 void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a) {
     const String file(texts::kProtocolFile.c_str());
@@ -215,26 +214,18 @@ lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::Protoco
 
 namespace {
 
-std::uint32_t BlockSize(framework::CMemoryBlock* block) {
-    return block->Size();
-}
+std::uint32_t BlockSize(framework::CMemoryBlock* block) { return block->Size(); }
 
-std::uint8_t* CheckedAt(framework::CMemoryBlock* block, std::uint32_t index) {
-    return block->CheckedAt(index);
-}
+std::uint8_t* CheckedAt(framework::CMemoryBlock* block, std::uint32_t index) { return block->CheckedAt(index); }
 
 std::uint32_t Header(framework::CLMGeneric* message) {
     std::uint32_t header = 0;
     return *message->GetHeader(&header);
 }
 
-std::uint32_t MessageSize(framework::CLMGeneric* message) {
-    return message->GetSize();
-}
+std::uint32_t MessageSize(framework::CLMGeneric* message) { return message->GetSize(); }
 
-CMemoryBlock* Data(framework::CLMGeneric* message) {
-    return message->GetData();
-}
+CMemoryBlock* Data(framework::CLMGeneric* message) { return message->GetData(); }
 
 std::uint32_t ReadPos(const std::int32_t* offset) {
     return offset != nullptr ? static_cast<std::uint32_t>(*offset) + kHeaderBytes : kHeaderBytes;
@@ -335,8 +326,7 @@ S3RE_METHOD(0x00602850, framework::CLMGeneric::Read);
 
 // Purpose: Reads n bytes of a protocol message's payload at *offset (0
 // without one) and advances the offset (parsing a received message).
-std::uint32_t framework::CLMGeneric::Read(void* out, std::uint32_t n,
-                                          std::int32_t* offset) {
+std::uint32_t framework::CLMGeneric::Read(void* out, std::uint32_t n, std::int32_t* offset) {
     const std::uint32_t pos = ReadPos(offset);
     if (static_cast<std::int32_t>(MessageSize(this)) < static_cast<std::int32_t>(pos + n)) {
         protocol::CheckFailed(texts::kSizeCoversRead, kLineRead);
@@ -391,8 +381,7 @@ framework::CLMGeneric::CLMGeneric(const void* data, std::uint32_t size, std::int
             size = headerSize;
             if (static_cast<std::int32_t>(size) > maxSize) {
                 protocol::CheckFailedFormatted(texts::kDatasizeWithinMax, kLineCtorMaxSize,
-                                               texts::kInvalidMessageLength, size,
-                                               static_cast<std::uint32_t>(maxSize));
+                                               texts::kInvalidMessageLength, size, static_cast<std::uint32_t>(maxSize));
             }
         }
         if (size != 0) {
@@ -403,9 +392,7 @@ framework::CLMGeneric::CLMGeneric(const void* data, std::uint32_t size, std::int
 
 S3RE_METHOD(0x00601e40, framework::CLMGeneric::CLMGeneric);
 
-framework::CLMGeneric::CLMGeneric() {
-    Lobby_CMemoryBlock_Construct(&block);
-}
+framework::CLMGeneric::CLMGeneric() { Lobby_CMemoryBlock_Construct(&block); }
 
 // --- the message classes ----------------------------------------------------
 
@@ -442,8 +429,7 @@ S3RE_METHOD(0x00603560, lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages);
 
 // Purpose: Constructor of the protocol message that acknowledges received
 // messages (id 0; the numbers are written by the caller).
-lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages() : CLMGeneric(IdNumber(MessageId::AcknowledgeMessages)) {
-}
+lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages() : CLMGeneric(IdNumber(MessageId::AcknowledgeMessages)) {}
 
 S3RE_METHOD(0x00603880, lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge);
 
@@ -459,9 +445,7 @@ lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge(std::uint32_t value)
 S3RE_METHOD(0x006038e0, framework::CLMGeneric::WriteDword);
 
 // Purpose: Appends a dword to a protocol message's payload.
-std::uint32_t framework::CLMGeneric::WriteDword(std::uint32_t value) {
-    return Write(&value, sizeof(value));
-}
+std::uint32_t framework::CLMGeneric::WriteDword(std::uint32_t value) { return Write(&value, sizeof(value)); }
 
 S3RE_METHOD(0x006038f0, framework::CLMGeneric::GetDwordPayload);
 
@@ -475,8 +459,7 @@ S3RE_METHOD(0x00603b40, lobby::CLMCloseConnection::CLMCloseConnection);
 
 // Purpose: Constructor of the protocol message that closes a connection
 // (id 3).
-lobby::CLMCloseConnection::CLMCloseConnection() : CLMGeneric(IdNumber(MessageId::CloseConnection)) {
-}
+lobby::CLMCloseConnection::CLMCloseConnection() : CLMGeneric(IdNumber(MessageId::CloseConnection)) {}
 
 S3RE_METHOD(0x00603b60, lobby::CLMOpenConnection::CLMOpenConnection);
 
@@ -528,19 +511,16 @@ framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, const vo
 S3RE_METHOD(0x006014b0, framework::CLMMessageBlock::Destroy);
 
 // Purpose: Destructor of a block of protocol messages.
-void framework::CLMMessageBlock::Destroy() {
-    this->CLMMessageBlock::~CLMMessageBlock();
-}
+void framework::CLMMessageBlock::Destroy() { this->CLMMessageBlock::~CLMMessageBlock(); }
 
-framework::CLMMessageBlock::~CLMMessageBlock() noexcept(false) {
-    Clear();
-}
+framework::CLMMessageBlock::~CLMMessageBlock() noexcept(false) { Clear(); }
 
 S3RE_METHOD(0x00601510, framework::CLMMessageBlock::Assign);
 
 // Purpose: Assignment of a block of protocol messages (bytes and resend
 // state).
-s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Assign(const s3re::game::framework::CLMMessageBlock* other) {
+s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Assign(
+    const s3re::game::framework::CLMMessageBlock* other) {
     if (this != other) {
         CLMMessageBlock* const to = this;
         const CLMMessageBlock* const from = other;

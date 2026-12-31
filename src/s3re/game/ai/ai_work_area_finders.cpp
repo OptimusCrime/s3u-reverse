@@ -80,17 +80,30 @@ using namespace ai;
 using msvc6::GameLockit;
 
 // Our replacements called here.
-std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
-std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
-void AI_FieldMap_Init(ai::SiteTree* self);  // ai/ai_field_map.cpp
+// ai/ai_cell_resources.cpp
+std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+                                           std::uint32_t goods);
+// ai/ai_cell_resources.cpp
+std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
+                                             const std::uint16_t* player, const std::uint16_t* goods);
+void AI_FieldMap_Init(ai::SiteTree* self);                                    // ai/ai_field_map.cpp
 std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
-ai::SiteTreeInsertResult* AI_FieldMap_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_field_map.cpp
-ai::SiteTreeNode** AI_FieldMap_erase_range(ai::SiteTree* self, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_field_map.cpp
-std::uint32_t AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
+// ai/ai_work_areas.cpp
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
+                                         const std::uint16_t* x, const std::uint16_t* y);
+// ai/ai_field_map.cpp
+ai::SiteTreeInsertResult* AI_FieldMap_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out,
+                                             const ai::SiteValue* value);
+// ai/ai_field_map.cpp
+ai::SiteTreeNode** AI_FieldMap_erase_range(ai::SiteTree* self, ai::SiteTreeNode** out, ai::SiteTreeNode* first,
+                                           ai::SiteTreeNode* last);
+std::uint32_t AI_BuildingRecordArea(const layout::Building* building);                   // ai/ai_map_queries.cpp
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
+// ai/ai_site_tree.cpp
+ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out,
+                                             const ai::SiteValue* value);
+// ai/ai_field_map.cpp
+ai::SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree*, ai::SiteTreeNode* parent, std::uint32_t color);
 
 namespace {
 
@@ -116,8 +129,7 @@ std::uint32_t CountResourceInOwnersLand(std::int32_t cellX, std::int32_t cellY, 
 }
 
 void TileCentre(std::int32_t cellX, std::int32_t cellY, std::uint16_t* x, std::uint16_t* y) {
-    using Fn = std::uint32_t (*)(std::uint32_t, std::int32_t, std::int32_t, std::uint16_t*,
-                                 std::uint16_t*);
+    using Fn = std::uint32_t (*)(std::uint32_t, std::int32_t, std::int32_t, std::uint16_t*, std::uint16_t*);
     ai::CellCentre(g_aiLandEvaluation, cellX, cellY, x, y);
 }
 
@@ -155,7 +167,7 @@ struct FieldScore {
 };
 
 struct FieldCell {
-    std::int32_t x, y;         // the cell
+    std::int32_t x, y;              // the cell
     std::int32_t centreX, centreY;  // the building's cell
     int ring;
     std::uint32_t owner;
@@ -170,8 +182,7 @@ FieldScore FarmScore(const FieldCell& cell) {
         penalty = cell.centreX == cell.x ? kFarmStraightBelowPenalty : kFarmBelowPenalty;
     }
     const std::int32_t distance = std::abs(cell.centreX - cell.x) + penalty + std::abs(cell.centreY - cell.y);
-    const std::int32_t score =
-        static_cast<std::int32_t>(grain) + kFarmDistanceWeight * (1 - distance - cell.ring);
+    const std::int32_t score = static_cast<std::int32_t>(grain) + kFarmDistanceWeight * (1 - distance - cell.ring);
     return {score > 0, static_cast<std::uint8_t>(score)};
 }
 
@@ -182,9 +193,10 @@ FieldScore RiceFarmScore(const FieldCell& cell) {
     std::uint32_t y = static_cast<std::uint32_t>(cell.y);
     std::uint32_t player = cell.owner;
     std::uint32_t goods = Value(Good::Rice);
-    using Fn = std::uint32_t (*)(const std::uint32_t*, const std::uint32_t*, const std::uint32_t*,
-                                 const std::uint32_t*);
-    const std::uint32_t rice = AI_CountPlayersResourcesAround(ai::LowWord(x), ai::LowWord(y), ai::LowWord(player), ai::LowWord(goods));
+    using Fn =
+        std::uint32_t (*)(const std::uint32_t*, const std::uint32_t*, const std::uint32_t*, const std::uint32_t*);
+    const std::uint32_t rice =
+        AI_CountPlayersResourcesAround(ai::LowWord(x), ai::LowWord(y), ai::LowWord(player), ai::LowWord(goods));
     return {(rice & 0xffff) != 0, static_cast<std::uint8_t>(rice)};
 }
 
@@ -220,8 +232,7 @@ std::uint32_t FindFieldWorkArea(const layout::Building* building, std::uint16_t*
         }
         const auto player = static_cast<std::uint8_t>(cell.owner);
         const auto kind = static_cast<std::uint8_t>(Value(type));
-        if ((AI_HasSameTypeWorkAreaNear(skip, &kind, &player, &centreX, &centreY) &
-             0xff) != 0) {
+        if ((AI_HasSameTypeWorkAreaNear(skip, &kind, &player, &centreX, &centreY) & 0xff) != 0) {
             return false;
         }
         const SiteValue value{scored.key, 0, centreX, centreY};
@@ -315,16 +326,11 @@ std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t
 }  // namespace
 
 std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x,
-                                      std::uint16_t* y);
-std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x,
-                                      std::uint16_t* y);
-std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x,
-                                        std::uint16_t* y);
-std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x,
-                                         std::uint16_t* y);
-std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x,
-                                     std::uint16_t* y);
+std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
 
 S3RE_FUNCTION(0x0059ac50, AI_FindFarmWorkArea);
 S3RE_FUNCTION(0x0059b0a0, AI_FindRiceFarmWorkArea);
@@ -341,34 +347,29 @@ std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_
 }
 
 // Purpose: The same for a rice farm (the most rice land around the cell).
-std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x,
-                                      std::uint16_t* y) {
+std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindFieldWorkArea(building, x, y, &RiceFarmScore, BuildingType::RiceFarm);
 }
 
 // Purpose: The same for a vineyard (the most wine land).
-std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x,
-                                      std::uint16_t* y) {
+std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindFieldWorkArea(building, x, y, &VineyardScore, BuildingType::Vineyard);
 }
 
 // Purpose: Picks a computer player's woodcutter's work area: a nearby cell
 // with trees on the player's land.
-std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x,
-                                        std::uint16_t* y) {
+std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindCutterWorkArea(building, x, y, Good::Log);
 }
 
 // Purpose: The same for a stonecutter (a nearby cell with stones).
-std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x,
-                                         std::uint16_t* y) {
+std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindCutterWorkArea(building, x, y, Good::Stone);
 }
 
 // Purpose: Picks a computer player's fishery's work area: the nearest cell
 // of the player's with fish around.
-std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x,
-                                     std::uint16_t* y) {
+std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     const std::uint16_t owner = building->owner;
     // An unused AI::SiteTree, constructed inline (0x59b7c9..0x59b856).
     SiteTree tree{};
@@ -398,8 +399,7 @@ std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint
     const bool found = WalkRings(0, 0, kFisheryRings, [&](std::int32_t dx, std::int32_t dy, int /*ring*/) {
         const auto cx = static_cast<std::int16_t>(cellX + dx);
         const auto cy = static_cast<std::int16_t>(cellY + dy);
-        if (ai::CellCentreOwner(g_aiLandEvaluation, cx,
-                                                                                   cy) != owner) {
+        if (ai::CellCentreOwner(g_aiLandEvaluation, cx, cy) != owner) {
             return false;
         }
         const AiGridCell* grid = g_aiLandEvaluation->GridCell(cx, cy);

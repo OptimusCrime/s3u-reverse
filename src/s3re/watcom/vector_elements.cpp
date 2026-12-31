@@ -27,41 +27,88 @@
 
 // The comparisons the original compiled per element type.
 namespace s3re::game {
-std::uint32_t WCValOrderedVector_String_Equals(const s3re::msvc6::String* a, const s3re::msvc6::String* b);  // game/framework/console_thread_small.cpp
-std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b);  // game/ui/ui_control_members.cpp
-std::uint32_t Lobby_CallCompare_5ddb60(const lobby::ServerData* a, const lobby::ServerData* b);  // game/net/lobby_client.cpp
+// game/framework/console_thread_small.cpp
+std::uint32_t WCValOrderedVector_String_Equals(const s3re::msvc6::String* a, const s3re::msvc6::String* b);
+// game/ui/ui_control_members.cpp
+std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b);
+// game/net/lobby_client.cpp
+std::uint32_t Lobby_CallCompare_5ddb60(const lobby::ServerData* a, const lobby::ServerData* b);
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::msvc6::String* right);  // watcom/vector_callbacks.cpp
-std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a, const s3re::game::lobby::StatusMessage* b);  // watcom/lobby_record_vectors.cpp
-std::uint32_t VectorCallback_44cb00(s3re::game::lobby::PrivateChat* a, const s3re::game::lobby::PrivateChat* b);  // watcom/vector_callbacks.cpp
-std::uint32_t LobbyGroupLess(s3re::game::lobby::Group* a, s3re::game::lobby::Group* b);  // watcom/lobby_record_vectors.cpp
-std::uint32_t VectorCallback_44cbc0(s3re::game::lobby::ChatMessage* a, const s3re::game::lobby::ChatMessage* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_462960(s3re::game::framework::CRunningSession* a, const s3re::game::framework::CRunningSession* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_462980(s3re::game::framework::CRunningSession* a, const s3re::game::framework::CRunningSession* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_462ac0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_462ae0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_4682f0(s3re::game::framework::CConnectionShortcut* a, const s3re::game::framework::CConnectionShortcut* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_472340(s3re::game::net::CAcknowledgeType* const* a, s3re::game::net::CAcknowledgeType* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_4722a0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_4722c0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_472220(s3re::game::net::CRequestType* const* a, s3re::game::net::CRequestType* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_472180(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_4721a0(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t ChunkDescriptionEquivalent(const s3re::game::fileformats::SaveHeaderChunk* left, const s3re::game::fileformats::SaveHeaderChunk* right);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_541650(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_541670(const s3re::game::lobby::GamePlayerStatus* a, const s3re::game::lobby::GamePlayerStatus* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_5b7bf0(const s3re::game::ddraw::SurfaceDesc* a, const s3re::game::ddraw::SurfaceDesc* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_5b7aa0(const s3re::game::framework::DirectDrawDevice* a, const s3re::game::framework::DirectDrawDevice* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a, const s3re::game::framework::SessionPlayerIndex* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_5dd880(s3re::game::lobby::SocketAddress* a, const s3re::game::lobby::SocketAddress* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_5ddb80(s3re::game::framework::CLobbyServer* a, const s3re::game::framework::CLobbyServer* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_5dd740(const s3re::game::lobby::ImageDescription* a, const s3re::game::lobby::ImageDescription* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_5f3da0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b);  // watcom/vector_callbacks.cpp
-std::uint32_t VectorCallback_609920(s3re::game::framework::CLMGeneric* a, const s3re::game::framework::CLMGeneric* b);  // watcom/vector_callbacks.cpp
-std::uint32_t MessageBlockVectorEquivalent(s3re::game::framework::CLMMessageBlock* a, s3re::game::framework::CLMMessageBlock* b);  // watcom/vector_callbacks.cpp
+// watcom/vector_callbacks.cpp
+std::uint32_t StringVectorLessThan(const s3re::msvc6::String* left, const s3re::msvc6::String* right);
+// watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a,
+                                           const s3re::game::lobby::StatusMessage* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_44cb00(s3re::game::lobby::PrivateChat* a, const s3re::game::lobby::PrivateChat* b);
+// watcom/lobby_record_vectors.cpp
+std::uint32_t LobbyGroupLess(s3re::game::lobby::Group* a, s3re::game::lobby::Group* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_44cbc0(s3re::game::lobby::ChatMessage* a, const s3re::game::lobby::ChatMessage* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_462960(s3re::game::framework::CRunningSession* a,
+                                    const s3re::game::framework::CRunningSession* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_462980(s3re::game::framework::CRunningSession* a,
+                                    const s3re::game::framework::CRunningSession* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_462ac0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_462ae0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_4682f0(s3re::game::framework::CConnectionShortcut* a,
+                                    const s3re::game::framework::CConnectionShortcut* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_472340(s3re::game::net::CAcknowledgeType* const* a,
+                                    s3re::game::net::CAcknowledgeType* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_4722a0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_4722c0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_472220(s3re::game::net::CRequestType* const* a, s3re::game::net::CRequestType* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_472180(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_4721a0(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t ChunkDescriptionEquivalent(const s3re::game::fileformats::SaveHeaderChunk* left,
+                                         const s3re::game::fileformats::SaveHeaderChunk* right);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_541650(const s3re::game::lobby::GamePlayerStatus* a,
+                                    const s3re::game::lobby::GamePlayerStatus* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_541670(const s3re::game::lobby::GamePlayerStatus* a,
+                                    const s3re::game::lobby::GamePlayerStatus* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5b7bf0(const s3re::game::ddraw::SurfaceDesc* a, const s3re::game::ddraw::SurfaceDesc* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5b7aa0(const s3re::game::framework::DirectDrawDevice* a,
+                                    const s3re::game::framework::DirectDrawDevice* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a,
+                                    const s3re::game::framework::SessionPlayerIndex* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5dd880(s3re::game::lobby::SocketAddress* a, const s3re::game::lobby::SocketAddress* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5ddb80(s3re::game::framework::CLobbyServer* a,
+                                    const s3re::game::framework::CLobbyServer* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5dd740(const s3re::game::lobby::ImageDescription* a,
+                                    const s3re::game::lobby::ImageDescription* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5f3da0(s3re::game::lobby::SocketAddress* const* a,
+                                    s3re::game::lobby::SocketAddress* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a,
+                                    s3re::game::lobby::SocketAddress* const* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t VectorCallback_609920(s3re::game::framework::CLMGeneric* a, const s3re::game::framework::CLMGeneric* b);
+// watcom/vector_callbacks.cpp
+std::uint32_t MessageBlockVectorEquivalent(s3re::game::framework::CLMMessageBlock* a,
+                                           s3re::game::framework::CLMMessageBlock* b);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -71,11 +118,12 @@ namespace s3re::game {
 // framework/directx_drawer.cpp
 ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
 // net/protocol_messages.cpp
-::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);             // framework/framework_helpers.cpp
-std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);    // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // framework/framework_helpers.cpp
+// framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
+std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);  // framework/framework_helpers.cpp
+// framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 }  // namespace s3re::game
-
 
 namespace s3re::watcom {
 
@@ -87,7 +135,7 @@ namespace {
 // vtable pointer), the comparison is written out: in 64-bit that field is
 // somewhere else, or 8 bytes long.
 template <typename A, typename B, typename Element>
-std::uint32_t Compare(std::uint32_t(* slot)(A, B), const Element* a, const Element* b) {
+std::uint32_t Compare(std::uint32_t (*slot)(A, B), const Element* a, const Element* b) {
     return slot(const_cast<Element*>(a), const_cast<Element*>(b));
 }
 
@@ -271,8 +319,8 @@ void ClassElement<game::framework::CConnectionShortcut>::Destroy(game::framework
     DestroyThroughVtable(element);
 }
 template <>
-std::uint32_t ClassElement<game::framework::CConnectionShortcut>::Equal(
-    const game::framework::CConnectionShortcut* a, const game::framework::CConnectionShortcut* b) {
+std::uint32_t ClassElement<game::framework::CConnectionShortcut>::Equal(const game::framework::CConnectionShortcut* a,
+                                                                        const game::framework::CConnectionShortcut* b) {
     return Compare(&VectorCallback_4682f0, a, b);
 }
 
@@ -291,12 +339,12 @@ void ClassElement<game::framework::SessionPlayerIndex>::Copy(game::framework::Se
 }
 template <>
 std::uint32_t ClassElement<game::framework::SessionPlayerIndex>::Equal(const game::framework::SessionPlayerIndex* a,
-    const game::framework::SessionPlayerIndex* b) {
+                                                                       const game::framework::SessionPlayerIndex* b) {
     return a->id == b->id ? 1 : 0;
 }
 template <>
 std::uint32_t ClassElement<game::framework::SessionPlayerIndex>::Less(const game::framework::SessionPlayerIndex* a,
-    const game::framework::SessionPlayerIndex* b) {
+                                                                      const game::framework::SessionPlayerIndex* b) {
     return Compare(&VectorCallback_5bdbb0, a, b);
 }
 
@@ -609,15 +657,18 @@ void ClassElement<game::lobby::PrivateChat>::Copy(game::lobby::PrivateChat* to, 
     ::new (to) game::lobby::PrivateChat(from);
 }
 template <>
-void ClassElement<game::lobby::SocketAddress>::Copy(game::lobby::SocketAddress* to, const game::lobby::SocketAddress& from) {
+void ClassElement<game::lobby::SocketAddress>::Copy(game::lobby::SocketAddress* to,
+                                                    const game::lobby::SocketAddress& from) {
     ::new (to) game::lobby::SocketAddress(from);
 }
 template <>
-void ClassElement<game::lobby::ImageDescription>::Copy(game::lobby::ImageDescription* to, const game::lobby::ImageDescription& from) {
+void ClassElement<game::lobby::ImageDescription>::Copy(game::lobby::ImageDescription* to,
+                                                       const game::lobby::ImageDescription& from) {
     ::new (to) game::lobby::ImageDescription(from);
 }
 template <>
-void ClassElement<game::framework::CLobbyServer>::Copy(game::framework::CLobbyServer* to, const game::framework::CLobbyServer& from) {
+void ClassElement<game::framework::CLobbyServer>::Copy(game::framework::CLobbyServer* to,
+                                                       const game::framework::CLobbyServer& from) {
     ::new (to) game::framework::CLobbyServer(from);
 }
 template <>
@@ -630,7 +681,8 @@ void ClassElement<game::framework::CLMMessageBlock>::Copy(game::framework::CLMMe
     ::new (to) game::framework::CLMMessageBlock(from);
 }
 template <>
-void ClassElement<game::framework::CLMGeneric>::Copy(game::framework::CLMGeneric* to, const game::framework::CLMGeneric& from) {
+void ClassElement<game::framework::CLMGeneric>::Copy(game::framework::CLMGeneric* to,
+                                                     const game::framework::CLMGeneric& from) {
     ::new (to) game::framework::CLMGeneric(from);
 }
 

@@ -49,8 +49,8 @@ bool ReadStoredChecksum() {
 
 bool StoredChecksum(const void* data, std::uint32_t size, std::uint32_t seedXor, std::uint32_t seedSum,
                     std::uint64_t* checksum) {
-    if (!g_stored || reinterpret_cast<std::uintptr_t>(data) != g_storedStart || size != g_storedSize ||
-        seedXor != 0 || seedSum != 0) {
+    if (!g_stored || reinterpret_cast<std::uintptr_t>(data) != g_storedStart || size != g_storedSize || seedXor != 0 ||
+        seedSum != 0) {
         return false;
     }
     *checksum = g_storedChecksum;
@@ -60,8 +60,8 @@ bool StoredChecksum(const void* data, std::uint32_t size, std::uint32_t seedXor,
 void SnapshotGameCode() {
     if (ReadStoredChecksum()) {
         g_stored = true;
-        S3RE_LOG("pristine code: from the image data file (checksum of .text %p..+%x)", reinterpret_cast<const void*>(g_storedStart),
-                 g_storedSize);
+        S3RE_LOG("pristine code: from the image data file (checksum of .text %p..+%x)",
+                 reinterpret_cast<const void*>(g_storedStart), g_storedSize);
         return;
     }
     // S3.EXE itself was read (its image goes away when the start is done).
@@ -75,8 +75,7 @@ void SnapshotGameCode() {
         }
         const std::size_t alignment = nt->OptionalHeader.SectionAlignment;
         const std::size_t bytes = (section->Misc.VirtualSize + alignment - 1) / alignment * alignment;
-        auto* copy = static_cast<std::uint8_t*>(VirtualAlloc(nullptr, bytes, MEM_COMMIT | MEM_RESERVE,
-                                                             PAGE_READWRITE));
+        auto* copy = static_cast<std::uint8_t*>(VirtualAlloc(nullptr, bytes, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
         if (copy == nullptr) {
             S3RE_LOG("pristine code: no memory for the copy of .text");
             return;

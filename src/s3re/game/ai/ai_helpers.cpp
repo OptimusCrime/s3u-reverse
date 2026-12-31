@@ -93,7 +93,8 @@ constexpr std::uint16_t kFreeSlot = 0xffff;
 // The original keeps (tile index + this) * 3 in a register, so the upper
 // half of its EAX shows it.
 constexpr std::uint32_t kTileAreaIndex = 0x44d9;
-static_assert(sizeof(void*) != 4 || kTileAreaIndex * kTileBytes == offsetof(CGameData, tiles) + offsetof(layout::Tile, area),
+static_assert(sizeof(void*) != 4 ||
+                  kTileAreaIndex * kTileBytes == offsetof(CGameData, tiles) + offsetof(layout::Tile, area),
               "tile area word");
 // AI_AreaAlongRow looks at most this many tiles further in +x.
 constexpr int kAreaSearchSteps = 16;
@@ -116,8 +117,7 @@ bool AI_IsOnMap(std::int32_t v);
 std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y);
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);
 s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a,
-                                     std::uint32_t b);
+std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
 void AI_CopySixBytes(void* dst, const void* src);
 void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);
 
@@ -174,9 +174,7 @@ std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::u
 S3RE_FUNCTION(0x00572090, AI_IsOnMap);
 
 // Purpose: Whether a coordinate lies on the map, for the computer players.
-bool AI_IsOnMap(std::int32_t v) {
-    return v >= 0 && v < static_cast<std::int32_t>(g_aiWorld.get()->map_size);
-}
+bool AI_IsOnMap(std::int32_t v) { return v >= 0 && v < static_cast<std::int32_t>(g_aiWorld.get()->map_size); }
 
 S3RE_FUNCTION(0x00572050, AI_ClampToMap);
 
@@ -238,8 +236,7 @@ S3RE_FUNCTION(0x0058ec50, AI_RecordBestCandidate);
 // Purpose: Probably remembers, per building type, the best place a computer
 // player has found so far (score and position), after resetting a per-type
 // value to its default.
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a,
-                                     std::uint32_t b) {
+std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b) {
     const std::uint32_t i = index & 0xffff;
     AiAreaNode* data = g_aiPlayerData;
     // (The index is not range-checked: the arrays are indexed past their
@@ -498,8 +495,8 @@ void ai::AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
         for (std::uint32_t j = 0; j < 3; ++j) {
             const auto cx = static_cast<std::int16_t>(i + x - 1);
             const auto cy = static_cast<std::int16_t>(j + y - 1);
-            if (cx < 0 || static_cast<std::uint32_t>(static_cast<std::int32_t>(cx)) >= evaluation->width ||
-                cy < 0 || static_cast<std::uint32_t>(static_cast<std::int32_t>(cy)) >= evaluation->height) {
+            if (cx < 0 || static_cast<std::uint32_t>(static_cast<std::int32_t>(cx)) >= evaluation->width || cy < 0 ||
+                static_cast<std::uint32_t>(static_cast<std::int32_t>(cy)) >= evaluation->height) {
                 continue;
             }
             const auto* other = static_cast<const AiGridCell*>(
@@ -536,7 +533,8 @@ std::uint32_t AI_ResetAgentData(AiAgentData* data) {
     std::memset(data->buildings, 0, sizeof(data->buildings));
     data->buildings_counted = 0;
     std::memset(data->soldiers, 0, sizeof(data->soldiers));
-    for (std::int32_t* array : {data->other_settlers, data->pioneers, data->geologists, data->thieves, data->all_settlers}) {
+    for (std::int32_t* array :
+         {data->other_settlers, data->pioneers, data->geologists, data->thieves, data->all_settlers}) {
         std::memset(array, 0, sizeof(data->other_settlers));
     }
     AiCatapultVector* vectors = g_aiCatapultVectors;

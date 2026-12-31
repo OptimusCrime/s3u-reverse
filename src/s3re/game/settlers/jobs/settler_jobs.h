@@ -83,9 +83,9 @@ namespace s3re::game {
 // environment/map_effects.cpp
 // environment/map_effects.cpp
 std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number);  // pathing/pathing.cpp
-std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);              // map/map_directions.cpp
-std::uint32_t NextDirection(std::uint32_t direction);                            // map/map_directions.cpp
-std::uint32_t PreviousDirection(std::uint32_t direction);                        // map/map_directions.cpp
+std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);      // map/map_directions.cpp
+std::uint32_t NextDirection(std::uint32_t direction);                    // map/map_directions.cpp
+std::uint32_t PreviousDirection(std::uint32_t direction);                // map/map_directions.cpp
 // NoOp_ret4 (game/ai/ai_constant_slots.cpp) is a naked function: called
 // through a typed alias.
 
@@ -148,11 +148,11 @@ JobResult RunSpecialJobs(SettlerContext& ctx);   // settler_jobs_special.cpp
 // Callees' S3.EXE addresses: of the job handlers. All are
 // thiscall on the world unless noted.
 // ---------------------------------------------------------------------------
-constexpr std::uintptr_t kBuildingDone = 0x004dbc50;                 // (building)
-constexpr std::uintptr_t kPileIncAmountLeaving = 0x005058c0;         // (pile)
-constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;                // 4 args -> settler
-constexpr std::uintptr_t kCreateSevenTileUnit = 0x0050dd20;          // 4 args
-constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;         // 2 args
+constexpr std::uintptr_t kBuildingDone = 0x004dbc50;          // (building)
+constexpr std::uintptr_t kPileIncAmountLeaving = 0x005058c0;  // (pile)
+constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;         // 4 args -> settler
+constexpr std::uintptr_t kCreateSevenTileUnit = 0x0050dd20;   // 4 args
+constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;  // 2 args
 // MapEffects members, thiscall on world->map_effects.
 
 // Record access by number (not range-checked, as in the original).

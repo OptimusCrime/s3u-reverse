@@ -31,20 +31,15 @@
 
 namespace s3re::game {
 
-
 namespace {
 
-constexpr std::uint32_t kMessageGameFinished = 0x801;      // probably "show the end-of-game screen"
+constexpr std::uint32_t kMessageGameFinished = 0x801;  // probably "show the end-of-game screen"
 constexpr std::int32_t kRanks = 20;
 
 // The statistics as the original adds and compares them (32-bit, unsigned).
-std::uint32_t Unsigned(std::int32_t value) {
-    return static_cast<std::uint32_t>(value);
-}
+std::uint32_t Unsigned(std::int32_t value) { return static_cast<std::uint32_t>(value); }
 
-std::uint32_t ScoreOf(const PlayerInfo& info) {
-    return Unsigned(info.stats.score);
-}
+std::uint32_t ScoreOf(const PlayerInfo& info) { return Unsigned(info.stats.score); }
 
 void ComputeScores() {
     for (PlayerInfo& info : g_playerInfo.get()) {
@@ -75,9 +70,7 @@ void RankPlayers(const CGameData* world) {
     }
 }
 
-void PostToApp(std::uint32_t message) {
-    framework::AppMessagedThread()->Post(message, 0, 0);
-}
+void PostToApp(std::uint32_t message) { framework::AppMessagedThread()->Post(message, 0, 0); }
 
 }  // namespace
 

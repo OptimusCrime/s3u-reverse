@@ -8,9 +8,7 @@ namespace s3re {
 
 namespace computed {
 
-static bool IsEmpty(const PixelRect& rect) {
-    return rect.left >= rect.right || rect.top >= rect.bottom;
-}
+static bool IsEmpty(const PixelRect& rect) { return rect.left >= rect.right || rect.top >= rect.bottom; }
 
 static bool PointInside(const PixelRect& rect, PixelPoint point) {
     return point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom;

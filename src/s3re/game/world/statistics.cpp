@@ -88,8 +88,7 @@ S3RE_METHOD(0x004ff470, CGameData::ShiftStatistics);
 
 // Purpose: Adds to the current statistics sample of a player (e.g. goods produced), capped at 100. Feeds
 // the statistics screen.
-void CGameData::AddStatistic(std::uint32_t player,
-                             std::uint32_t category, std::uint32_t amount) {
+void CGameData::AddStatistic(std::uint32_t player, std::uint32_t category, std::uint32_t amount) {
     std::uint8_t& sample = *History(this, player, category);
     if (sample + amount > 100u) {
         sample = 100;
@@ -122,8 +121,7 @@ std::int32_t AxisLimit(std::int32_t top) {
 
 // Purpose: Prepares the curve and the axis of the statistics window for one
 // player and category (smoothed history of the last 256 samples).
-std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player,
-                                              std::uint32_t category) {
+std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_t category) {
     std::memset(chart, 0, sizeof(chart));
     const std::uint8_t* samples = History(this, player, category);
     for (std::uint32_t i = 0; i < kStatisticsSamples; ++i) {

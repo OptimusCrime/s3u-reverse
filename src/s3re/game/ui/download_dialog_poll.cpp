@@ -70,33 +70,29 @@ constexpr std::uint32_t kFailedCommand = 1;  // PostCommand(1, 0): after the err
 constexpr std::size_t kLineBytes = 0x400;
 
 // Text ids (CGraphicsData::TextAddress).
-constexpr std::uint32_t kTextProgress = 0x90075;  // raw-ok: text ids
-constexpr std::uint32_t kTextOf = 0x90076;        // raw-ok
-constexpr std::uint32_t kTextUnit = 0x90077;      // raw-ok
-constexpr std::uint32_t kTextCannotConnect = 0x900bb;  // raw-ok
-constexpr std::uint32_t kTextResponse = 0x900bc;       // raw-ok
-constexpr std::uint32_t kTextTimeout = 0x900bd;        // raw-ok
-constexpr std::uint32_t kTextConnectionLost = 0x900be; // raw-ok
+constexpr std::uint32_t kTextProgress = 0x90075;         // raw-ok: text ids
+constexpr std::uint32_t kTextOf = 0x90076;               // raw-ok
+constexpr std::uint32_t kTextUnit = 0x90077;             // raw-ok
+constexpr std::uint32_t kTextCannotConnect = 0x900bb;    // raw-ok
+constexpr std::uint32_t kTextResponse = 0x900bc;         // raw-ok
+constexpr std::uint32_t kTextTimeout = 0x900bd;          // raw-ok
+constexpr std::uint32_t kTextConnectionLost = 0x900be;   // raw-ok
 constexpr std::uint32_t kTextNameNotResolved = 0x900bf;  // raw-ok
 constexpr std::uint32_t kTextModuleNotFound = 0x900f1;   // raw-ok
 
 // WinINet / Win32 error codes (HRESULTs as the FTP thread stores them).
-constexpr std::uint32_t kErrorCannotConnect = 0x80072efd;     // ERROR_INTERNET_CANNOT_CONNECT
-constexpr std::uint32_t kErrorConnectionReset = 0x80072eff;   // ERROR_INTERNET_CONNECTION_RESET
-constexpr std::uint32_t kErrorTimeout2 = 0x80072ee2;          // ERROR_INTERNET_TIMEOUT
-constexpr std::uint32_t kErrorLoginFailure = 0x80072eef;      // ERROR_INTERNET_LOGIN_FAILURE
-constexpr std::uint32_t kErrorIncorrectPassword = 0x80072eee; // ERROR_INTERNET_INCORRECT_PASSWORD
-constexpr std::uint32_t kErrorIncorrectUser = 0x80072eed;     // ERROR_INTERNET_INCORRECT_USER_NAME
-constexpr std::uint32_t kErrorExtended = 0x80072ee3;          // ERROR_INTERNET_EXTENDED_ERROR
-constexpr std::uint32_t kErrorFtpDropped = 0x80072f4f;        // ERROR_FTP_DROPPED
-constexpr std::uint32_t kErrorModNotFound = 0x8007007e;       // ERROR_MOD_NOT_FOUND
+constexpr std::uint32_t kErrorCannotConnect = 0x80072efd;      // ERROR_INTERNET_CANNOT_CONNECT
+constexpr std::uint32_t kErrorConnectionReset = 0x80072eff;    // ERROR_INTERNET_CONNECTION_RESET
+constexpr std::uint32_t kErrorTimeout2 = 0x80072ee2;           // ERROR_INTERNET_TIMEOUT
+constexpr std::uint32_t kErrorLoginFailure = 0x80072eef;       // ERROR_INTERNET_LOGIN_FAILURE
+constexpr std::uint32_t kErrorIncorrectPassword = 0x80072eee;  // ERROR_INTERNET_INCORRECT_PASSWORD
+constexpr std::uint32_t kErrorIncorrectUser = 0x80072eed;      // ERROR_INTERNET_INCORRECT_USER_NAME
+constexpr std::uint32_t kErrorExtended = 0x80072ee3;           // ERROR_INTERNET_EXTENDED_ERROR
+constexpr std::uint32_t kErrorFtpDropped = 0x80072f4f;         // ERROR_FTP_DROPPED
+constexpr std::uint32_t kErrorModNotFound = 0x8007007e;        // ERROR_MOD_NOT_FOUND
 
-const char* Text(CDownloadDialog* dialog, std::uint32_t id) {
-    return dialog->graphics->TextAddress(id, kAllVariants);
-}
-std::uint32_t Error(CDownloadDialog* dialog) {
-    return dialog->thread->GetError();
-}
+const char* Text(CDownloadDialog* dialog, std::uint32_t id) { return dialog->graphics->TextAddress(id, kAllVariants); }
+std::uint32_t Error(CDownloadDialog* dialog) { return dialog->thread->GetError(); }
 
 void SetProgressLine(CDownloadDialog* dialog) {
     const char* unit = Text(dialog, kTextUnit);
@@ -105,21 +101,16 @@ void SetProgressLine(CDownloadDialog* dialog) {
     const std::uint32_t position = dialog->thread->Position();
     const char* progress = Text(dialog, kTextProgress);
     char line[kLineBytes];
-    msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress,
-                                                          position, of, total, unit);
+    msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress, position, of, total, unit);
     String argument = static_cast<const char*>(line);
     CStaticText_SetText(dialog->text, argument);
 }
 
 // The text `id` into `message` through a local made with assign(s, n).
-void AssignThroughChars(String* message, const char* text) {
-    *message = text;
-}
+void AssignThroughChars(String* message, const char* text) { *message = text; }
 
 // The text `id` into `message` through a constructed local.
-void AssignThroughConstruct(String* message, const char* text) {
-    *message = text;
-}
+void AssignThroughConstruct(String* message, const char* text) { *message = text; }
 
 void AssignEmpty(String* message) {
     const char* empty = texts::kEmpty.c_str();
@@ -191,8 +182,7 @@ std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
             Element()->PostCommand(kDoneCommand, 0u);
         } else {
             BuildErrorMessage(this, &message);
-            draw_thread
-                ->ShowMessageBox(&message, kShowFlag);
+            draw_thread->ShowMessageBox(&message, kShowFlag);
             Element()->PostCommand(kFailedCommand, 0u);
         }
     }
@@ -211,6 +201,5 @@ std::uint32_t CDownloadDialog::Cancel(ui::CScreenElement*) {
     }
     return Element()->PostCommand(1u /* cancel */, 0u);
 }
-
 
 }  // namespace s3re::game

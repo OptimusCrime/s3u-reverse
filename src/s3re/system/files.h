@@ -20,8 +20,8 @@ constexpr std::uint32_t kFileShareRead = 1;
 constexpr std::uint32_t kFileCreateAlways = 2;
 constexpr std::uint32_t kFileOpenExisting = 3;
 
-constexpr std::uint32_t kFileNormal = 0x80;                  // no special attribute
-constexpr std::uint32_t kFileSequentialRead = 0x08000000;    // a hint: read from start to end
+constexpr std::uint32_t kFileNormal = 0x80;                // no special attribute
+constexpr std::uint32_t kFileSequentialRead = 0x08000000;  // a hint: read from start to end
 
 // Where a file position is counted from.
 constexpr std::int32_t kSeekFromStart = 0;

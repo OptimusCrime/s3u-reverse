@@ -75,19 +75,19 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-Msvc6File* HostCrt_Fopen(const char* name, const char* mode);       // msvc6/host_crt_stdio.cpp
-std::int32_t HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
+Msvc6File* HostCrt_Fopen(const char* name, const char* mode);  // msvc6/host_crt_stdio.cpp
+std::int32_t HostCrt_Fclose(Msvc6File* file);                  // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
-
 
 namespace s3re::thirdparty {
 
 // Our replacements called here.
-std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, std::int32_t srcBpp);            // paintlib.cpp
+// paintlib.cpp
+std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, std::int32_t srcBpp);
 PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
-                                  PngMessageFn warnFn);  // png_create_read.cpp
+                                  PngMessageFn warnFn);                                // png_create_read.cpp
 void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);  // paintlib2.cpp
-void CPNGDecoder_PngError(PngStruct* png, const char* message);  // paintlib_errors.cpp
+void CPNGDecoder_PngError(PngStruct* png, const char* message);                        // paintlib_errors.cpp
 
 namespace {
 
@@ -111,7 +111,7 @@ constexpr std::int32_t kPaletteBpp = 8;
 constexpr std::int32_t kSixteenBitDepth = 16;
 constexpr std::int32_t kByteDepth = 8;
 constexpr std::uint32_t kFillerOpaque = 0xff;
-constexpr std::int32_t kFillerAfter = 1;   // PNG_FILLER_AFTER
+constexpr std::int32_t kFillerAfter = 1;  // PNG_FILLER_AFTER
 constexpr std::uint8_t kOpaque = 0xff;
 constexpr std::uint32_t kPaletteEntryMask = 0xff;
 constexpr std::int32_t kMaxGrey = 255;
@@ -130,17 +130,14 @@ void PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
 
 // --- DoDecode ------------------------------------------------------------------
 
-void CalcDestBpp(CPicDecoder* self, std::int32_t srcBpp) {
-    CPicDecoder_CalcDestBPP(self, srcBpp);
-}
+void CalcDestBpp(CPicDecoder* self, std::int32_t srcBpp) { CPicDecoder_CalcDestBPP(self, srcBpp); }
 
 // The grey ramp of an 8-bit grey image (0x5a4811..0x5a484d).
 void FillGreyPalette(CPicDecoder* self, std::int32_t bitDepth) {
     const std::int32_t entries = static_cast<std::int32_t>(1u << (bitDepth & 31));
     for (std::int32_t i = 0; i < entries; ++i) {
         const std::int32_t grey = static_cast<std::int32_t>(static_cast<std::uint32_t>(i) * kMaxGrey) / (entries - 1);
-        std::uint8_t* const entry =
-            self->bitmap->palette + (static_cast<std::uint32_t>(i) & kPaletteEntryMask) * 4;
+        std::uint8_t* const entry = self->bitmap->palette + (static_cast<std::uint32_t>(i) & kPaletteEntryMask) * 4;
         entry[3] = kOpaque;
         entry[2] = static_cast<std::uint8_t>(grey);
         entry[1] = static_cast<std::uint8_t>(grey);
@@ -155,8 +152,7 @@ void CopyPalette(CPicDecoder* self, PngStruct* png, PngInfo* info) {
     png_get_PLTE(png, info, &palette, &count);
     for (std::int32_t i = 0; i < count; ++i) {
         const PngColor color = palette[i];
-        std::uint8_t* const entry =
-            self->bitmap->palette + (static_cast<std::uint32_t>(i) & kPaletteEntryMask) * 4;
+        std::uint8_t* const entry = self->bitmap->palette + (static_cast<std::uint32_t>(i) & kPaletteEntryMask) * 4;
         entry[2] = color.red;
         entry[1] = color.green;
         entry[0] = color.blue;
@@ -167,9 +163,8 @@ void CopyPalette(CPicDecoder* self, PngStruct* png, PngInfo* info) {
 // The try block of DoDecode (0x5a46a3..0x5a4919); png and info are the
 // function's locals, which the catch block reads.
 void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
-    *png = png_create_read_struct(game::texts::kPaintlibPngVersion, nullptr,
-                                  &CPNGDecoder_PngError,
-                                  &PaintlibPngWarning);
+    *png =
+        png_create_read_struct(game::texts::kPaintlibPngVersion, nullptr, &CPNGDecoder_PngError, &PaintlibPngWarning);
     *info = png_create_info_struct(*png);
     png_set_read_fn(*png, self->source, &PaintlibPngRead);
     png_read_info(*png, *info);
@@ -178,44 +173,41 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
     std::int32_t bitDepth;
     std::int32_t colorType;
     std::int32_t interlace;
-    png_get_IHDR(*png, *info, &width, &height, &bitDepth, &colorType, &interlace, nullptr,
-                 nullptr);
+    png_get_IHDR(*png, *info, &width, &height, &bitDepth, &colorType, &interlace, nullptr, nullptr);
 
     bool alpha = false;
     switch (colorType) {
-        case kColorRgba:
-            CalcDestBpp(self, kTrueColorBpp);
-            alpha = true;
-            break;
-        case kColorGray:
-            if (self->dest_bpp != kTrueColorBpp) {
-                CalcDestBpp(self, kPaletteBpp);
-            } else {
-                CalcDestBpp(self, kTrueColorBpp);
-                png_set_gray_to_rgb(*png);
-                png_set_expand(*png);
-            }
-            break;
-        case kColorGrayAlpha:
+    case kColorRgba:
+        CalcDestBpp(self, kTrueColorBpp);
+        alpha = true;
+        break;
+    case kColorGray:
+        if (self->dest_bpp != kTrueColorBpp) {
+            CalcDestBpp(self, kPaletteBpp);
+        } else {
             CalcDestBpp(self, kTrueColorBpp);
             png_set_gray_to_rgb(*png);
             png_set_expand(*png);
-            alpha = true;
-            break;
-        case kColorPalette:
-            if (bitDepth != kSixteenBitDepth && self->dest_bpp != kTrueColorBpp) {
-                CalcDestBpp(self, kPaletteBpp);
-            } else {
-                png_set_expand(*png);
-                CalcDestBpp(self, kTrueColorBpp);
-            }
-            break;
-        case kColorRgb:
+        }
+        break;
+    case kColorGrayAlpha:
+        CalcDestBpp(self, kTrueColorBpp);
+        png_set_gray_to_rgb(*png);
+        png_set_expand(*png);
+        alpha = true;
+        break;
+    case kColorPalette:
+        if (bitDepth != kSixteenBitDepth && self->dest_bpp != kTrueColorBpp) {
+            CalcDestBpp(self, kPaletteBpp);
+        } else {
+            png_set_expand(*png);
             CalcDestBpp(self, kTrueColorBpp);
-            break;
-        default:
-            alpha = interlace != 0;  // the original's register held the interlace type here
-            break;
+        }
+        break;
+    case kColorRgb: CalcDestBpp(self, kTrueColorBpp); break;
+    default:
+        alpha = interlace != 0;  // the original's register held the interlace type here
+        break;
     }
 
     if (self->dest_bpp == kTrueColorBpp) {
@@ -225,8 +217,8 @@ void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
         }
     }
     CBmp* const bitmap = self->bitmap;
-    bitmap->Create(
-        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), static_cast<std::uint16_t>(self->dest_bpp), alpha ? 1 : 0);
+    bitmap->Create(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height),
+                   static_cast<std::uint16_t>(self->dest_bpp), alpha ? 1 : 0);
 
     if (colorType == kColorGray && self->dest_bpp != kTrueColorBpp) {
         FillGreyPalette(self, bitDepth);
@@ -252,8 +244,7 @@ void Trace(const char* text, std::int32_t minimum) {
     if (g_paintlibTraceLevel < minimum || g_paintlibTraceFile == nullptr) {
         return;
     }
-    msvc6::Msvc6File* const file =
-        msvc6::HostCrt_Fopen(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+    msvc6::Msvc6File* const file = msvc6::HostCrt_Fopen(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
@@ -264,9 +255,7 @@ void Trace(const char* text, std::int32_t minimum) {
 
 // new CFileSource (0x5a4a81..0x5a4aa4): the block is deleted when the
 // constructor throws (the original's EH state 1); null without memory.
-CFileSource* NewFileSource() {
-    return new CFileSource();
-}
+CFileSource* NewFileSource() { return new CFileSource(); }
 
 // "Opening %s failed" (0x5a4abe..0x5a4b43): traced, then thrown.
 [[noreturn]] void ThrowOpeningFailed(std::int32_t code, const char* fileName) {
@@ -297,8 +286,7 @@ void DeleteSource(CFileSource* source) {
 
 }  // namespace
 
-void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap,
-                                 std::int32_t bppWanted);
+void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int32_t bppWanted);
 
 S3RE_METHOD(0x005a4680, CPNGDecoder::DoDecode);
 S3RE_FUNCTION(0x005a4a00, CPicDecoder_MakeBmpFromFile);
@@ -332,8 +320,7 @@ void CPicDecoder::MakeBmpFromFile(const char* fileName, CBmp* target, std::int32
     DeleteSource(source);
 }
 
-void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap,
-                                 std::int32_t bppWanted) {
+void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap, std::int32_t bppWanted) {
     self->CPicDecoder::MakeBmpFromFile(fileName, bitmap, bppWanted);
 }
 

@@ -35,7 +35,7 @@ using namespace ai;
 
 // Our replacements called here.
 void T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent);  // ai/ai_economy_conditions.cpp
-void T_ECONOMY_AGENT_ConsiderResidences(ai::EconomyAgent* agent);  // ai/ai_economy_conditions.cpp
+void T_ECONOMY_AGENT_ConsiderResidences(ai::EconomyAgent* agent);   // ai/ai_economy_conditions.cpp
 void T_ECONOMY_AGENT_ConsiderWoodcutter(ai::EconomyAgent* agent);
 void T_ECONOMY_AGENT_ConsiderStonecutter(ai::EconomyAgent* agent);
 void T_ECONOMY_AGENT_ConsiderSawmill(ai::EconomyAgent* agent);

@@ -89,9 +89,7 @@ constexpr std::uint8_t kTileFlagsNoNewPile = 0x0f;
 constexpr std::uint8_t kTradeRingLeavingMask = 0x0f;
 
 // The tile a pile lies on (32-bit arithmetic of the original).
-Tile& PileTile(CGameData* world, const Pile& pile) {
-    return TileAtOffset(world, TileOffset(pile.x, pile.y));
-}
+Tile& PileTile(CGameData* world, const Pile& pile) { return TileAtOffset(world, TileOffset(pile.x, pile.y)); }
 
 // Puts `pile` at the head of the list whose head word is `head` (next, the
 // old head's previous, previous, head: the original's order).
@@ -181,8 +179,9 @@ bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
         tile.object_number != 0) {
         return false;
     }
-    static constexpr std::uint32_t kNeighbours[] = {kTileRowBytes, 0u - kTileRowBytes, kTileBytes, 0u - kTileBytes,
-                                                    kTileRowBytes + kTileBytes, 0u - kTileRowBytes - kTileBytes};
+    static constexpr std::uint32_t kNeighbours[] = {
+        kTileRowBytes,   0u - kTileRowBytes,         kTileBytes,
+        0u - kTileBytes, kTileRowBytes + kTileBytes, 0u - kTileRowBytes - kTileBytes};
     for (const std::uint32_t step : kNeighbours) {
         if (TileAtOffset(world, at + step).object_number != 0) {
             return false;
@@ -196,8 +195,7 @@ bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
 // Purpose: Puts goods on the ground near a place (e.g. what a settler carried when it lost its job, or
 // what is left of a destroyed building): first onto nearby dropped piles of the same goods, then as new
 // piles on free tiles further out.
-void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount,
-                                                std::uint32_t x, std::uint32_t y) {
+void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
     std::uint32_t remaining = amount;
     for (std::uint32_t i = 0; remaining != 0 && i < kOffsetEntries; ++i) {
         const MapOffset& offset = offsets[i];
@@ -217,8 +215,7 @@ void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount,
         if (!CanPlaceNewPile(this, nx, ny)) {
             continue;
         }
-        const std::uint32_t created =
-            CreatePile(nx, ny, good, remaining, Value(PileKind::Dropped));
+        const std::uint32_t created = CreatePile(nx, ny, good, remaining, Value(PileKind::Dropped));
         AddPlayerCounter(PileTile(this, piles[created]).owner, good, remaining);
         remaining = 0;
     }
@@ -256,8 +253,8 @@ namespace {
 // The jobs of a settler on its way to fetch from a pile (or at it).
 bool IsFetchJob(Job job) {
     return job == Job::CarrierWalkToPile || job == Job::CarrierAtPile || job == Job::CarrierPickUp ||
-           job == Job::CarrierWalkToSourcePile || job == Job::CarrierAtSourcePile ||
-           job == Job::CarrierWalkToTool || job == Job::CarrierTakeTool;
+           job == Job::CarrierWalkToSourcePile || job == Job::CarrierAtSourcePile || job == Job::CarrierWalkToTool ||
+           job == Job::CarrierTakeTool;
 }
 
 bool TargetsPile(const Settler& settler, const Pile& pile) {

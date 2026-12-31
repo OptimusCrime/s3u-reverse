@@ -40,7 +40,7 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::size_t kStages = 4;                // the AI's population stages with a slope
+constexpr std::size_t kStages = 4;               // the AI's population stages with a slope
 constexpr std::int32_t kFirstEnemySearch = 500;  // (AI::RunMilitary sets it again)
 
 // A global text: a registry key or value, a file name, a folder.

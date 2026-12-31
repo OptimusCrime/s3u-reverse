@@ -43,7 +43,6 @@ struct SLink;
 
 namespace s3re::game {
 
-
 namespace {
 
 using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
@@ -51,13 +50,9 @@ using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
-watcom::SLink* TakeFirst(watcom::IsvSList& list) {
-    return list.Get(0);
-}
+watcom::SLink* TakeFirst(watcom::IsvSList& list) { return list.Get(0); }
 
-std::uint32_t DeleteLink(watcom::IsvSList& list, watcom::SLink* link) {
-    return list.DestroyLink(link);
-}
+std::uint32_t DeleteLink(watcom::IsvSList& list, watcom::SLink* link) { return list.DestroyLink(link); }
 
 std::uint8_t HasQueued(const ui::CScreen* screen) {
     return static_cast<std::uint8_t>(  // the callers read AL only
@@ -85,8 +80,7 @@ std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
 void ui::CScreen::ProcessQueuedMessage() {
-    const std::uint32_t queued =
-        HasQueuedMessages();
+    const std::uint32_t queued = HasQueuedMessages();
     if (static_cast<std::uint8_t>(queued) == 0) {
         return;
     }

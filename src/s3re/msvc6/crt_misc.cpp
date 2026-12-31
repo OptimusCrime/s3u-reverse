@@ -70,14 +70,10 @@ std::int32_t CharIs(std::int32_t c, std::int32_t mask) {
 }  // namespace
 
 // Purpose: Whether a character is a decimal digit (C runtime isdigit).
-std::int32_t Crt_isdigit(std::int32_t c) {
-    return CharIs(c, kDigit);
-}
+std::int32_t Crt_isdigit(std::int32_t c) { return CharIs(c, kDigit); }
 
 // Purpose: Whether a character is white space (C runtime isspace).
-std::int32_t Crt_isspace(std::int32_t c) {
-    return CharIs(c, kSpace);
-}
+std::int32_t Crt_isspace(std::int32_t c) { return CharIs(c, kSpace); }
 
 // Purpose: Reads a decimal number from a text (C runtime atol), e.g. values
 // of the game's configuration and serial texts.
@@ -100,9 +96,7 @@ std::int32_t Crt_atol(const char* text) {
 }
 
 // Purpose: Reads a decimal number from a text (C runtime atoi).
-std::int32_t Crt_atoi(const char* text) {
-    return Crt_atol(text);
-}
+std::int32_t Crt_atoi(const char* text) { return Crt_atol(text); }
 
 // Purpose: The length of a wide text (C runtime wcslen).
 std::size_t Crt_wcslen(const char16_t* text) {

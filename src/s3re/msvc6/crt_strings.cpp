@@ -37,9 +37,7 @@ namespace {
 
 using Byte = unsigned char;
 
-int CompareBytes(Byte a, Byte b) {
-    return a == b ? 0 : (a < b ? -1 : 1);
-}
+int CompareBytes(Byte a, Byte b) { return a == b ? 0 : (a < b ? -1 : 1); }
 
 }  // namespace
 

@@ -43,9 +43,11 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
-void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
-std::uint32_t AI_HasBasicEconomy();  // ai/ai_has_basic_economy.cpp
+// ai/ai_force_production.cpp
+void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
+// ai/ai_force_production.cpp
+void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
+std::uint32_t AI_HasBasicEconomy();                                       // ai/ai_has_basic_economy.cpp
 std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent);  // ai/ai_economy_snapshot.cpp
 
 namespace {
@@ -61,9 +63,7 @@ using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 // Player::race of a player of g_aiWorld (the number is not range-checked).
 Race PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[number].race; }
 
-bool HasBasicEconomy() {
-    return AI_HasBasicEconomy() != 0;
-}
+bool HasBasicEconomy() { return AI_HasBasicEconomy() != 0; }
 
 // The stage-1 entry of a per-race stock table (not range-checked: the
 // original's address arithmetic, wrapping).
@@ -72,11 +72,9 @@ std::uint8_t StockEntry(const std::uint8_t (&table)[4][5], Race race) {
 }
 
 // 0x56aa60..0x56ab06 (boards) and 0x56ab06..0x56abb2 (stones).
-void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry, std::uint32_t AiArea::*isShort,
+void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry, std::uint32_t AiArea::* isShort,
                     EmergencyFn emergency) {
-    const auto shortFlag = [isShort] {
-        return g_aiPlayerData.get()->value.*isShort;
-    };
+    const auto shortFlag = [isShort] { return g_aiPlayerData.get()->value.*isShort; };
     std::uint8_t on = 0;
     if (stock < static_cast<std::uint8_t>(entry / kShortBelow) && shortFlag() == 0 && !HasBasicEconomy()) {
         on = 1;
@@ -110,10 +108,10 @@ void EconomyAgent::Run() {
 // Purpose: Starts or ends a computer player's wood and stone emergencies in
 // the current economy area, from its boards and stones in stock.
 void ai::EconomyAgent::UpdateMaterialShortages() {
-    UpdateShortage(this, boards, StockEntry(g_aiWantedWoodStock.get(), race),
-                   &AiArea::short_of_wood, &COMP_EmergencyPowersActWood);
-    UpdateShortage(this, stones, StockEntry(g_aiWantedStoneStock.get(), race),
-                   &AiArea::short_of_stone, &COMP_EmergencyPowersActStone);
+    UpdateShortage(this, boards, StockEntry(g_aiWantedWoodStock.get(), race), &AiArea::short_of_wood,
+                   &COMP_EmergencyPowersActWood);
+    UpdateShortage(this, stones, StockEntry(g_aiWantedStoneStock.get(), race), &AiArea::short_of_stone,
+                   &COMP_EmergencyPowersActStone);
 }
 
 }  // namespace s3re::game

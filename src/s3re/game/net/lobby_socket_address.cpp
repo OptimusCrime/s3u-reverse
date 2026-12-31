@@ -95,8 +95,7 @@ void EmptyHost(String* host) {
 
 }  // namespace
 
-lobby::CAddress::CAddress() {
-}
+lobby::CAddress::CAddress() {}
 
 // Purpose: Makes a lobby socket address from a WinSock sockaddr (e.g. the
 // sender of a received packet).
@@ -144,9 +143,7 @@ void* lobby::SocketAddress::CopySockAddr(void* result) {
 
 // Purpose: The socket address's virtual slot 0: tells whether two
 // addresses are the same (Equal, 0x5ed220).
-std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) {
-    return Equal(a);
-}
+std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) { return Equal(a); }
 
 // Purpose: Constructor of a lobby group description (an empty address,
 // a null GUID).
@@ -170,7 +167,8 @@ s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::G
 
 // Purpose: Copy constructor of a lobby group entry (the two extra values
 // are cleared, not copied).
-s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, const s3re::game::lobby::GroupRecord* other) {
+s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self,
+                                                       const s3re::game::lobby::GroupRecord* other) {
     self->address.Copy(&other->address);
     std::memcpy(self->guid, other->guid, sizeof(self->guid));
     self->version = other->version;
@@ -183,16 +181,14 @@ s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupR
 
 namespace {
 
-constexpr std::int32_t kFirstField = 4;   // after the message header
+constexpr std::int32_t kFirstField = 4;  // after the message header
 constexpr std::int32_t kSecondField = 8;
 constexpr std::int32_t kThirdField = 12;
 
 }  // namespace
 
 // Purpose (the four readers): a dword field of a received lobby message.
-std::uint32_t framework::CLMGeneric::FirstDword() {
-    return ReadDword(nullptr);
-}
+std::uint32_t framework::CLMGeneric::FirstDword() { return ReadDword(nullptr); }
 std::uint32_t framework::CLMGeneric::DwordAt4() {
     std::int32_t cursor = kFirstField;
     return ReadDword(&cursor);
@@ -230,8 +226,7 @@ std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self,
 }
 
 // Purpose: Compares two lobby game-player status records (all six values).
-std::uint32_t Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerStatus* self,
-                                            const lobby::GamePlayerStatus* other) {
+std::uint32_t Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerStatus* self, const lobby::GamePlayerStatus* other) {
     return self->player == other->player && self->lobbyId == other->lobbyId && self->team == other->team &&
                    self->race == other->race && self->unk10 == other->unk10 && self->flags == other->flags
                ? 1
@@ -240,8 +235,7 @@ std::uint32_t Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerStatus* self,
 
 // Purpose: Orders lobby game-player status records (by the first value,
 // then the second; the sorted vector of statuses).
-std::uint32_t Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self,
-                                           const lobby::GamePlayerStatus* other) {
+std::uint32_t Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self, const lobby::GamePlayerStatus* other) {
     if (self->player != other->player) {
         const std::uint32_t upper = self->player & 0xFFFFFF00u;  // EAX held this->+0
         return upper | (static_cast<std::int32_t>(self->player) < static_cast<std::int32_t>(other->player) ? 1u : 0u);

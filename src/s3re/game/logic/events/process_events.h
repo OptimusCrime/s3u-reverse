@@ -47,17 +47,17 @@ namespace s3re::game::events {
 // Byte 0 of an event (the draw thread's input, 5 dwords per event on the
 // queue CLogicThread+0x3c0).
 enum class UiEventType : std::uint8_t {
-    None = 0x00,         // the synthesized hover event (idle mouse), or nothing
-    KeyDown = 0x01,      // key: virtual key code at +4 (signed byte), modifiers at +1
-    Char = 0x03,         // a typed character (dword at +6) for the chat input
-    LeftDown = 0x10,     // left button pressed at the mouse position (+0x44/+0x48)
-    LeftDouble = 0x11,   // probably the double click; handled like 0x10
-    LeftUp = 0x12,       // left button released: the drag selection (0x7dfd38.. to 0x7dfb9c..)
-    RightDown = 0x13,    // right button pressed (remembers the time, 0x7dfd70)
-    RightUp = 0x15,      // right button released: a short click sends the selection somewhere
-    MouseMove = 0x16,    // new mouse position (x, y at +8/+10)
-    RightDrag = 0x17,    // mouse moved with the right button: scrolls by (dx, dy) at +8/+10
-    Music = 0x20,        // the music thread: byte 2 == 1 = track ended
+    None = 0x00,        // the synthesized hover event (idle mouse), or nothing
+    KeyDown = 0x01,     // key: virtual key code at +4 (signed byte), modifiers at +1
+    Char = 0x03,        // a typed character (dword at +6) for the chat input
+    LeftDown = 0x10,    // left button pressed at the mouse position (+0x44/+0x48)
+    LeftDouble = 0x11,  // probably the double click; handled like 0x10
+    LeftUp = 0x12,      // left button released: the drag selection (0x7dfd38.. to 0x7dfb9c..)
+    RightDown = 0x13,   // right button pressed (remembers the time, 0x7dfd70)
+    RightUp = 0x15,     // right button released: a short click sends the selection somewhere
+    MouseMove = 0x16,   // new mouse position (x, y at +8/+10)
+    RightDrag = 0x17,   // mouse moved with the right button: scrolls by (dx, dy) at +8/+10
+    Music = 0x20,       // the music thread: byte 2 == 1 = track ended
 };
 
 // Modifier bits of event byte 1, as CSiedlerMainWindow::OnKey (0x45b370) sets them.
@@ -69,16 +69,16 @@ constexpr std::uint8_t kModCtrl = 4;
 #pragma pack(push, 1)
 union UiEvent {
     struct {
-        UiEventType type;        // +0x00
-        std::uint8_t modifiers;  // +0x01 kMod* bits (keys and clicks)
-        std::uint8_t arg2;       // +0x02 (Music: 1 = track ended)
-        std::uint8_t arg3;       // +0x03
-        std::int8_t key;         // +0x04 KeyDown: the virtual key code
-        std::uint8_t arg5;       // +0x05
-        std::uint8_t char_lo[2]; // +0x06 (Char: the low half of `character`)
-        std::uint16_t x;         // +0x08 MouseMove: position; RightDrag: signed delta
-        std::uint16_t y;         // +0x0a
-        std::uint8_t rest[8];    // +0x0c
+        UiEventType type;         // +0x00
+        std::uint8_t modifiers;   // +0x01 kMod* bits (keys and clicks)
+        std::uint8_t arg2;        // +0x02 (Music: 1 = track ended)
+        std::uint8_t arg3;        // +0x03
+        std::int8_t key;          // +0x04 KeyDown: the virtual key code
+        std::uint8_t arg5;        // +0x05
+        std::uint8_t char_lo[2];  // +0x06 (Char: the low half of `character`)
+        std::uint16_t x;          // +0x08 MouseMove: position; RightDrag: signed delta
+        std::uint16_t y;          // +0x0a
+        std::uint8_t rest[8];     // +0x0c
     };
     struct {
         std::uint8_t unk00[6];
@@ -93,15 +93,15 @@ static_assert(offsetof(UiEvent, character) == 6);
 
 // The chat line message to the network (type 6); 0x400 bytes on the frame.
 struct ChatLine {
-    std::uint8_t type;            // +0x00 6
-    std::uint8_t unk01;           // +0x01 0
-    std::uint8_t size;            // +0x02 in bytes, a multiple of 4
-    std::uint8_t unk03;           // +0x03 0
-    std::uint8_t sender;          // +0x04 the player's network id
-    std::uint8_t length;          // +0x05 characters
-    std::uint8_t unk06[2];        // never written
-    std::uint32_t recipients;     // +0x08 a bit per network id
-    char16_t text[0x1fa];         // +0x0c
+    std::uint8_t type;         // +0x00 6
+    std::uint8_t unk01;        // +0x01 0
+    std::uint8_t size;         // +0x02 in bytes, a multiple of 4
+    std::uint8_t unk03;        // +0x03 0
+    std::uint8_t sender;       // +0x04 the player's network id
+    std::uint8_t length;       // +0x05 characters
+    std::uint8_t unk06[2];     // never written
+    std::uint32_t recipients;  // +0x08 a bit per network id
+    char16_t text[0x1fa];      // +0x0c
 };
 static_assert(sizeof(ChatLine) == 0x400);
 static_assert(offsetof(ChatLine, recipients) == 8);
@@ -119,9 +119,7 @@ constexpr std::uint32_t kFeedbackClick = 0x3d;  // a panel button was pressed
 
 // A tooltip: game text id (group 8) shown for the hovered button
 // (CLogicThread+0x54).
-constexpr std::uint32_t Tooltip(std::uint32_t index) {
-    return 8u << 16 | index;
-}
+constexpr std::uint32_t Tooltip(std::uint32_t index) { return 8u << 16 | index; }
 
 // ---------------------------------------------------------------- frame locals
 // Locals of the original's frame that keep their value from one event to
@@ -215,20 +213,20 @@ void LeftClick(Run& run);
 // The menus' parts of LeftClick, each checks its menu (world
 // ui_selection_mode) itself; called in the original's order (1, 2, 3, 8,
 // 7, 6, 5, 4, 11) with the panel cell in run.column / run.row.
-void BuildMenuClick(Run& run);       // events_build_menu.cpp: menu 1, 0x526e14..0x528a38
-void StatisticsClick(Run& run);      // events_statistics.cpp: menu 2, 0x528a38..0x52c237
-void SettlerMenusClick(Run& run);    // events_settler_menus.cpp: menu 3, 0x52c237..0x52e1b0
-void MessageMenusClick(Run& run);    // events_message_menus.cpp: menus 8 and 7, 0x52e1b0..0x52ea09
-void PlayersClick(Run& run);         // events_players.cpp: menu 6, 0x52ea09..0x52ec5a
-void SoldiersClick(Run& run);        // events_soldiers.cpp: menu 5, 0x52ec5a..0x52fe70
-void BuildingInfoClick(Run& run);    // events_building_info.cpp: menu 4, 0x52fe70..0x532f4f
+void BuildMenuClick(Run& run);     // events_build_menu.cpp: menu 1, 0x526e14..0x528a38
+void StatisticsClick(Run& run);    // events_statistics.cpp: menu 2, 0x528a38..0x52c237
+void SettlerMenusClick(Run& run);  // events_settler_menus.cpp: menu 3, 0x52c237..0x52e1b0
+void MessageMenusClick(Run& run);  // events_message_menus.cpp: menus 8 and 7, 0x52e1b0..0x52ea09
+void PlayersClick(Run& run);       // events_players.cpp: menu 6, 0x52ea09..0x52ec5a
+void SoldiersClick(Run& run);      // events_soldiers.cpp: menu 5, 0x52ec5a..0x52fe70
+void BuildingInfoClick(Run& run);  // events_building_info.cpp: menu 4, 0x52fe70..0x532f4f
 // events_map.cpp
-void MapClick(Run& run);             // a left click on the map (0x532fe4..0x53398b)
-void LeftUp(Run& run);               // LeftUp: the drag selection (0x5339a1..0x534301)
-void RightUp(Run& run);              // RightUp: the command for the selection (0x534317..0x5348fa)
+void MapClick(Run& run);  // a left click on the map (0x532fe4..0x53398b)
+void LeftUp(Run& run);    // LeftUp: the drag selection (0x5339a1..0x534301)
+void RightUp(Run& run);   // RightUp: the command for the selection (0x534317..0x5348fa)
 // events_mouse.cpp
-void MouseMove(Run& run);            // MouseMove (0x5348fa..)
+void MouseMove(Run& run);                   // MouseMove (0x5348fa..)
 void RightDrag(Run& run, bool restricted);  // RightDrag (restricted: the copy of the restricted mode)
-void EdgeScroll(CLogicThread* thread);  // after the loop: scrolling at the screen edges (0x534abe)
+void EdgeScroll(CLogicThread* thread);      // after the loop: scrolling at the screen edges (0x534abe)
 
 }  // namespace s3re::game::events

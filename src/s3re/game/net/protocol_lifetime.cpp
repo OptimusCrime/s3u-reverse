@@ -130,8 +130,10 @@ std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                             std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);          // game/net/protocol_messages.cpp
-void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);  // game/framework/win32_exceptions.cpp
+// game/net/protocol_messages.cpp
+lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);
+// game/framework/win32_exceptions.cpp
+void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -146,22 +148,20 @@ using lobby_protocol::LobbyProtocol;
 
 constexpr std::int32_t kPlayerContainedLine = 2135;
 constexpr std::int32_t kIdleCheckLine = 1536;
-constexpr std::uint32_t kMaxBlockSize = 0xFFFF;                  // USHRT_MAX
+constexpr std::uint32_t kMaxBlockSize = 0xFFFF;  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
 
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 constexpr std::uint32_t kDictProbability = 3;
 constexpr std::uint32_t kDictLevels = 8;
-constexpr std::uint32_t kMemberMark = 0x6f;        // written into the +4 field of the first five members
-constexpr std::uint32_t kDefaultTimeout = 60000;   // ms
-constexpr std::uint32_t kIndexMark = 0x7f;         // CLobbyProtocol's +0x24
-constexpr std::int32_t kOpenCheckLine = 1589;      // protocol.cpp
+constexpr std::uint32_t kMemberMark = 0x6f;       // written into the +4 field of the first five members
+constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
+constexpr std::uint32_t kIndexMark = 0x7f;        // CLobbyProtocol's +0x24
+constexpr std::int32_t kOpenCheckLine = 1589;     // protocol.cpp
 constexpr std::int32_t kAnswerCheckLine = 1602;
 
-std::uint32_t Now() {
-    return Milliseconds();
-}
+std::uint32_t Now() { return Milliseconds(); }
 
 // The two timeGetTime calls of the constructor's timestamps (the first
 // result is unused).
@@ -182,12 +182,11 @@ void EnsureProtocol(PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::Socke
 
 }  // namespace
 
-lobby_protocol::ProtocolRecord::ProtocolRecord() {
-    Lobby_ResetRecord_603ef0(this);
-}
+lobby_protocol::ProtocolRecord::ProtocolRecord() { Lobby_ResetRecord_603ef0(this); }
 
-lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connection_, lobby::SocketAddress* localAddress_,
-                                               lobby::SocketAddress* key_, std::uint32_t arg250)
+lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connection_,
+                                               lobby::SocketAddress* localAddress_, lobby::SocketAddress* key_,
+                                               std::uint32_t arg250)
     : sendQueue(kListCapacity, kListGrow),
       sentBlocks(kDictProbability, kDictLevels),
       sends(kDictProbability, kDictLevels),
@@ -244,19 +243,17 @@ lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
 // Purpose: opens the connection to a lobby player, creating the player's
 // protocol state on first use.
 void Lobby_CPlayerIndex_Open(PlayerIndex* entry, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
-                                                 std::uint32_t c) {
+                             std::uint32_t c) {
     EnsureProtocol(entry, a, b, c, kOpenCheckLine);
-    entry->protocol
-        ->Open();
+    entry->protocol->Open();
 }
 
 // Purpose: answers a lobby player's connection request (accept or refuse),
 // creating the player's protocol state on first use.
 void Lobby_CPlayerIndex_Answer(PlayerIndex* entry, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
-                                                   std::uint32_t c, std::uint32_t accept, std::uint32_t value) {
+                               std::uint32_t c, std::uint32_t accept, std::uint32_t value) {
     EnsureProtocol(entry, a, b, c, kAnswerCheckLine);
-    entry->protocol
-        ->Answer(accept, value);
+    entry->protocol->Answer(accept, value);
 }
 
 lobby_protocol::LobbyProtocol::LobbyProtocol(lobby::CLMMessageHandler* handler, lobby::SocketAddress* local,
@@ -296,8 +293,7 @@ std::uint32_t framework::CLMMessageBlock::GetSize() {
 
 // Purpose: changes the connection timeout of a lobby player (probably),
 // checking that the player is known.
-void lobby_protocol::LobbyProtocol::AdjustPlayerTimeout(s3re::game::lobby::SocketAddress* key,
-                                                                  std::uint32_t timeout) {
+void lobby_protocol::LobbyProtocol::AdjustPlayerTimeout(s3re::game::lobby::SocketAddress* key, std::uint32_t timeout) {
     if ((HasPlayer(key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
@@ -308,7 +304,7 @@ void lobby_protocol::LobbyProtocol::AdjustPlayerTimeout(s3re::game::lobby::Socke
 // Purpose: applies the message ids of a lobby message to a player's
 // protocol state (probably the acknowledgements it carries).
 void lobby_protocol::LobbyProtocol::AcknowledgeMessageIds(s3re::game::lobby::SocketAddress* key,
-                                                                    s3re::game::framework::CLMGeneric* message) {
+                                                          s3re::game::framework::CLMGeneric* message) {
     const lobby_protocol::IdVector ids = message->ReadDwordList();
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         GetPlayer(key)->ReceivedAcknowledge(ids[i]);

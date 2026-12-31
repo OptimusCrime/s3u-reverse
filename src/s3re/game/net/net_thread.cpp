@@ -64,8 +64,7 @@ bool LogCommands() {
 
 }  // namespace
 
-std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self,
-                                              const std::uint8_t* packet) {
+std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet) {
     if (LogCommands()) {
         AnnounceHeader header;
         std::memcpy(&header, packet, sizeof(header));
@@ -76,9 +75,8 @@ std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self,
         }
         const std::uint32_t step = header.executeStep;
         S3RE_LOG("announce tick=%u from=%p cmd=%02x size=%u b3=%u player=%u seq=%u step=%u payload=%s",
-                 static_cast<std::uint32_t>(game::g_gameTick),
-                 S3RE_RETURN_ADDRESS(), header.command, size, header.unk03, header.player,
-                 header.sequence, step, payload);
+                 static_cast<std::uint32_t>(game::g_gameTick), S3RE_RETURN_ADDRESS(), header.command, size,
+                 header.unk03, header.player, header.sequence, step, payload);
     }
     return CNetThread_OnNetAnnounce(self, packet);
 }

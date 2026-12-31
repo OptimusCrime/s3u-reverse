@@ -74,7 +74,7 @@ Places& OurPlaces() {
 }
 
 // The place whose range, starting at `Start`, contains `address`, or null.
-template <std::uintptr_t Place::*Start>
+template <std::uintptr_t Place::* Start>
 const Place* FindPlace(const std::vector<Place>& places, std::uintptr_t address) {
     const auto next = std::upper_bound(places.begin(), places.end(), address,
                                        [](std::uintptr_t a, const Place& place) { return a < place.*Start; });
@@ -109,9 +109,7 @@ std::vector<host::OriginalRange> g_tableStrings;
 
 }  // namespace
 
-std::vector<host::OriginalRange> TableStrings() {
-    return g_tableStrings;
-}
+std::vector<host::OriginalRange> TableStrings() { return g_tableStrings; }
 
 std::uintptr_t AddTableString(std::uintptr_t address, const char* text) {
     static std::deque<std::string> strings;  // (a deque: they stay where they are)
@@ -119,14 +117,12 @@ std::uintptr_t AddTableString(std::uintptr_t address, const char* text) {
     const Place place{address, reinterpret_cast<std::uintptr_t>(ours.c_str()), ours.size() + 1, false};
     g_tableStrings.push_back({address, place.bytes});
     Places& places = OurPlaces();
-    places.by_address.insert(
-        std::upper_bound(places.by_address.begin(), places.by_address.end(), address,
-                         [](std::uintptr_t a, const Place& other) { return a < other.address; }),
-        place);
-    places.by_storage.insert(
-        std::upper_bound(places.by_storage.begin(), places.by_storage.end(), place.storage,
-                         [](std::uintptr_t a, const Place& other) { return a < other.storage; }),
-        place);
+    places.by_address.insert(std::upper_bound(places.by_address.begin(), places.by_address.end(), address,
+                                              [](std::uintptr_t a, const Place& other) { return a < other.address; }),
+                             place);
+    places.by_storage.insert(std::upper_bound(places.by_storage.begin(), places.by_storage.end(), place.storage,
+                                              [](std::uintptr_t a, const Place& other) { return a < other.storage; }),
+                             place);
     return place.storage;
 }
 

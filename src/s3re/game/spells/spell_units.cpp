@@ -76,7 +76,7 @@ namespace s3re::game {
 
 // environment/map_effects.cpp
 layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 
 namespace {
 
@@ -94,7 +94,7 @@ constexpr U kEffectKindSettler = 9;
 constexpr U kEffectKindChange = 12;
 constexpr U kEffectSettlerGraphics = 0xd0031;  // raw-ok: graphics (group << 16 | index), not an offset
 constexpr U kEffectChangeGraphics = 0xd0030;   // raw-ok: graphics, not an offset
-constexpr U kArrivalDelay = 5;  // the effect at the new place starts 5 ticks later
+constexpr U kArrivalDelay = 5;                 // the effect at the new place starts 5 ticks later
 
 constexpr std::int32_t kCampaignConvertMission = 67;  // counts converted Amazons
 constexpr U kConvertCountMask = 0xfff;
@@ -107,21 +107,13 @@ constexpr std::uint32_t kNoWorkTarget = 0xffff;
 constexpr std::int32_t kSoldierClassFirst = 1;
 constexpr std::int32_t kSoldierClassLast = 9;
 
-bool HasMana(CGameData* world, U player, U spell) {
-    return (world->HasManaForSpell(player, spell) & 0xff) != 0;
-}
+bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
 
-void Pay(CGameData* world, U player, U spell) {
-    world->PayForSpell(player, spell);
-}
+void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
 
-Tile& TileAt(CGameData* world, U x, U y) {
-    return world->tiles[x][y];
-}
+Tile& TileAt(CGameData* world, U x, U y) { return world->tiles[x][y]; }
 
-std::int32_t TeamOf(CGameData* world, U player) {
-    return world->players[player].team;
-}
+std::int32_t TeamOf(CGameData* world, U player) { return world->players[player].team; }
 
 // One map effect (Make_543930 + Add) at the screen position of (x, y);
 // TileScreenY is called first, as in the original.
@@ -136,31 +128,33 @@ void SpawnEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
 bool IsSpellTargetType(SettlerType type) {
     using T = SettlerType;
     switch (type) {
-    case T::Swordsman1: case T::Bowman1: case T::Pikeman1: case T::Swordsman3: case T::Bowman2:
-    case T::Pikeman2: case T::Pikeman3: case T::Bowman3: case T::Swordsman2: case T::Geologist:
-    case T::Pioneer: case T::Thief: case T::Mage:
-        return true;
-    default:
-        return false;
+    case T::Swordsman1:
+    case T::Bowman1:
+    case T::Pikeman1:
+    case T::Swordsman3:
+    case T::Bowman2:
+    case T::Pikeman2:
+    case T::Pikeman3:
+    case T::Bowman3:
+    case T::Swordsman2:
+    case T::Geologist:
+    case T::Pioneer:
+    case T::Thief:
+    case T::Mage: return true;
+    default: return false;
     }
 }
 
-bool HasWorkTarget(SettlerType type) {
-    return type == SettlerType::Pioneer || type == SettlerType::Geologist;
-}
+bool HasWorkTarget(SettlerType type) { return type == SettlerType::Pioneer || type == SettlerType::Geologist; }
 
-bool IsGeologistWork(SettlerJob job) {
-    return job == SettlerJob::GeologistWork || job == SettlerJob::GeologistDone;
-}
+bool IsGeologistWork(SettlerJob job) { return job == SettlerJob::GeologistWork || job == SettlerJob::GeologistDone; }
 
-bool IsPioneerWork(SettlerJob job) {
-    return job == SettlerJob::PioneerWork || job == SettlerJob::PioneerDone;
-}
+bool IsPioneerWork(SettlerJob job) { return job == SettlerJob::PioneerWork || job == SettlerJob::PioneerDone; }
 
 // The jobs of units standing or walking around (not inside a building).
 bool IsIdleUnitJob(SettlerJob job) {
-    return job == SettlerJob::UnitIdle || job == SettlerJob::UnitWalk ||
-           job == SettlerJob::UnitWalkCountdown || job == SettlerJob::UnitFighting;
+    return job == SettlerJob::UnitIdle || job == SettlerJob::UnitWalk || job == SettlerJob::UnitWalkCountdown ||
+           job == SettlerJob::UnitFighting;
 }
 
 }  // namespace
@@ -173,10 +167,10 @@ U CGameData::IsSpellTarget(U settler) {
         return 0;
     }
     const SettlerJob job = s.job;
-    return job == SettlerJob::GeologistWork || job == SettlerJob::GeologistDone ||
-                   job == SettlerJob::PioneerWork || job == SettlerJob::PioneerDone ||
-                   job == SettlerJob::New || job == SettlerJob::UnitIdle || job == SettlerJob::UnitWalk ||
-                   job == SettlerJob::UnitFighting || job == SettlerJob::UnitWalkCountdown
+    return job == SettlerJob::GeologistWork || job == SettlerJob::GeologistDone || job == SettlerJob::PioneerWork ||
+                   job == SettlerJob::PioneerDone || job == SettlerJob::New || job == SettlerJob::UnitIdle ||
+                   job == SettlerJob::UnitWalk || job == SettlerJob::UnitFighting ||
+                   job == SettlerJob::UnitWalkCountdown
                ? 1
                : 0;
 }
@@ -222,8 +216,7 @@ void CGameData::ReleaseSpellTarget(U settler) {
 
 // Purpose: Spells 10, 12, 16, 17, 24 and 25: for a while, strengthens the caster's soldiers or weakens
 // the enemy's around a spot (a settler flag that the fight code reads).
-void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y,
-                                         U spell) {
+void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U spell) {
     DebugLog(texts::kChangeSettler, player, x, y, spell);
     struct Mark {
         std::uint8_t bit;

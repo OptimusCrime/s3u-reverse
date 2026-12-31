@@ -47,8 +47,8 @@ void ClassValue<game::net::ExecuteTypes>::Construct(game::net::ExecuteTypes* val
     ::new (static_cast<void*>(value)) game::net::ExecuteTypes(10, 5);
 }
 template <>
-void ClassValue<game::net::ExecuteTypes>::CopyIntoNode(game::net::ExecuteTypes* to,
-                                                       const game::net::ExecuteTypes& from, const void* /*node*/) {
+void ClassValue<game::net::ExecuteTypes>::CopyIntoNode(game::net::ExecuteTypes* to, const game::net::ExecuteTypes& from,
+                                                       const void* /*node*/) {
     ::new (static_cast<void*>(to)) game::net::ExecuteTypes(from);
 }
 template <>
@@ -66,16 +66,13 @@ constexpr std::size_t kBlockSize = 2;  // a command block's size byte (bytes)
 using net::TickMessage;
 
 void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, std::uint32_t flag) {
-    replay::Hooked_MessageQueue_Push(
-        queue, data, static_cast<int>(dwords), static_cast<int>(flag));
+    replay::Hooked_MessageQueue_Push(queue, data, static_cast<int>(dwords), static_cast<int>(flag));
 }
 
 using net::ExecuteTypes;
 
 // The map entry of `key` (find, else insert); null when both fail.
-ExecuteTypes* Entry(net::NetThread* thread, std::uint32_t key) {
-    return thread->execute_types.ValueOf(key);
-}
+ExecuteTypes* Entry(net::NetThread* thread, std::uint32_t key) { return thread->execute_types.ValueOf(key); }
 
 // vector[index] through the bounds check.
 net::CExecuteType* Element(ExecuteTypes* v, std::uint32_t index) {

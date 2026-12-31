@@ -149,8 +149,8 @@ int RedirectSetCurrentDirectory(const char* path) {
     return result;
 }
 
-BOOL RedirectFtpGetFile(void* connection, const char* remote, const char* local, BOOL failIfExists,
-                        DWORD attributes, DWORD flags, DWORD_PTR context) {
+BOOL RedirectFtpGetFile(void* connection, const char* remote, const char* local, BOOL failIfExists, DWORD attributes,
+                        DWORD flags, DWORD_PTR context) {
     std::string relative;
     const std::string target = Redirected(local, &relative);
     if (target.empty()) {
@@ -183,17 +183,17 @@ void* RedirectGetProcAddress(void* module, const char* name) {
 }
 
 std::int32_t RedirectRegCreateKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
-                                  const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                  const void* security, RegistryKeyHandle* result,
-                                  std::uint32_t* disposition) {
+                                  const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security,
+                                  RegistryKeyHandle* result, std::uint32_t* disposition) {
     const LONG patchThread = g_patchThread;
     if (patchThread != 0 && static_cast<DWORD>(patchThread) == GetCurrentThreadId() && subKey != nullptr) {
         const msvc6::String& patches = game::g_ftpPatchesKeyPath.get();
         const std::string patchKey = patches.ptr != nullptr ? std::string(patches.ptr, patches.len) : std::string();
         if (!patchKey.empty() && _stricmp(subKey, patchKey.c_str()) == 0) {
-            S3RE_LOG("ftp-redirect: RegCreateKeyExA of the patch key %s refused (the download is never "
-                     "registered, so the game never runs it)",
-                     subKey);
+            S3RE_LOG(
+                "ftp-redirect: RegCreateKeyExA of the patch key %s refused (the download is never "
+                "registered, so the game never runs it)",
+                subKey);
             return ERROR_ACCESS_DENIED;
         }
     }
@@ -232,8 +232,9 @@ void InstallFtpRedirect() {
         SwapImport<SetCurrentDirectoryAImport>(game::g_importSetCurrentDirectoryA, &RedirectSetCurrentDirectory);
     g_realGetProcAddress = SwapImport<GetProcAddressImport>(game::g_importGetProcAddress, &RedirectGetProcAddress);
     g_realRegCreateKey = SwapImport<RegCreateKeyExAImport>(game::g_importRegCreateKeyExA, &RedirectRegCreateKey);
-    S3RE_LOG("ftp-redirect: the game folder's Banner and Patches folders are redirected (S3RE_FTP_DIR); "
-             "patch registration is refused");
+    S3RE_LOG(
+        "ftp-redirect: the game folder's Banner and Patches folders are redirected (S3RE_FTP_DIR); "
+        "patch registration is refused");
 }
 
 }  // namespace s3re::tooling

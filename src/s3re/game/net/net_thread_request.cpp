@@ -53,15 +53,14 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kLineNew = 1155;
 constexpr std::uint8_t kMessageAnnounce = 0x12;
-constexpr std::uint32_t kAnnounceExtra = 4;     // the announce is 4 bytes longer (the step)
-constexpr std::uint32_t kAnnounceHeader = 12;   // bytes before the copied payload
-constexpr std::uint32_t kRequestPayload = 8;    // the request's payload offset
+constexpr std::uint32_t kAnnounceExtra = 4;    // the announce is 4 bytes longer (the step)
+constexpr std::uint32_t kAnnounceHeader = 12;  // bytes before the copied payload
+constexpr std::uint32_t kRequestPayload = 8;   // the request's payload offset
 constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
-using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c);
+using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t AheadStep(NetThread* self) {
     return self->MinActivePlayerStep() + static_cast<std::uint32_t>(self->ping_steps22c);
@@ -71,8 +70,7 @@ std::uint32_t AheadStep(NetThread* self) {
 void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message) {
     std::uint8_t* const bytes = framework::AllocateObject<std::uint8_t>(message[2] + kAnnounceExtra);
     if (bytes == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpNew.c_str(), texts::kNetCppFile.c_str(),
-                               kLineNew);
+        Win32_ThrowOutOfMemory(texts::kLpNew.c_str(), texts::kNetCppFile.c_str(), kLineNew);
     }
     std::memcpy(bytes, message, 4);
     const std::uint8_t size = static_cast<std::uint8_t>(bytes[2] + kAnnounceExtra);
@@ -97,15 +95,13 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
         announces->Find(&value, kModeInsert, &pos);
     }
     watcom::IntVectorOf(announces->Plain())->InsertAt(static_cast<std::uint32_t>(pos), &value);
-    Hooked_CNetThread_OnNetAnnounce(
-        self, bytes);
+    Hooked_CNetThread_OnNetAnnounce(self, bytes);
     self->step_changed = 1;
 }
 
 }  // namespace
 
-std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message,
-                                      std::uint32_t player);
+std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message, std::uint32_t player);
 
 // (With --net-fixed-delay the tooling goes around it: tooling/net_schedule.cpp.)
 
@@ -113,12 +109,11 @@ std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* messa
 // already pending, the request is stamped with the step it may execute
 // at, queued for resending until everyone acknowledges it, and handled
 // like an announce.
-std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message,
-                                      std::uint32_t player) {
+std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* message, std::uint32_t player) {
     net::NetThread* const view = self;
     if (self->debug_log != 0) {
         DebugLog(texts::kNetOnNetRequest, player, static_cast<std::uint32_t>(message[1]),
-                     static_cast<std::uint32_t>(message[2]));
+                 static_cast<std::uint32_t>(message[2]));
     }
     if (self->ttp_refused != 0) {
         if (self->debug_log != 0) {

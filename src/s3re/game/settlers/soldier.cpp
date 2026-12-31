@@ -81,7 +81,6 @@
 
 namespace s3re::game {
 
-
 std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
 std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 
@@ -111,8 +110,8 @@ constexpr std::uint8_t kFlagNoFight = layout::kSettlerNoFight;
 // Tile flag 0x02: probably "a settler is on its way to work here" (as in settler_idle.cpp).
 constexpr std::uint8_t kTileClaimed = layout::kTileFlag02;
 
-constexpr std::uint8_t kNoOwner = 0xff;  // tile owner, and a free settler record's owner
-constexpr std::int32_t kHumanPlayer = 1;     // Player::active
+constexpr std::uint8_t kNoOwner = 0xff;   // tile owner, and a free settler record's owner
+constexpr std::int32_t kHumanPlayer = 1;  // Player::active
 constexpr std::int32_t kComputerPlayer = 2;
 
 // Reach in offset-table distance: attack range and minimum distance by class.
@@ -147,22 +146,14 @@ constexpr std::uint32_t kEventTowerCaptured = 3;
 constexpr std::uint32_t kEventTowerAttacked = 4;
 constexpr std::uint32_t kPendingEventTowerCaptured = 5;
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
-std::int32_t Team(CGameData* world, std::uint32_t player) {
-    return world->players[player].team;
-}
+std::int32_t Team(CGameData* world, std::uint32_t player) { return world->players[player].team; }
 
 // The class number of a settler's type (int32, as the original compares ranges of it).
-std::int32_t ClassNumber(const Settler& s) {
-    return Value(ClassOf(s));
-}
+std::int32_t ClassNumber(const Settler& s) { return Value(ClassOf(s)); }
 
-bool In(std::int32_t v, std::int32_t low, std::int32_t high) {
-    return v >= low && v <= high;
-}
+bool In(std::int32_t v, std::int32_t low, std::int32_t high) { return v >= low && v <= high; }
 
 constexpr std::int32_t kSwordsman = Value(SettlerClass::Swordsman);
 constexpr std::int32_t kBowman = Value(SettlerClass::Bowman);
@@ -186,8 +177,7 @@ bool AttackableJob(Job job, std::int32_t attackerClass, std::int32_t distance, b
         return attackerClass == kSwordsman || (attackerClass == kPikeman && (farTower || distance == 1));
     case Job::SevenTileUnitPart:
     case Job::DonkeyWalkToMarket: return attackerClass == kSwordsman || attackerClass == kPikeman;
-    default:
-        return false;
+    default: return false;
     }
 }
 
@@ -243,8 +233,8 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         const std::uint32_t slot = s.slot;
         const std::uint32_t place = slot & 7;
         const std::uint32_t index = place + 12 * (3 * (slot >> 5) + ((slot >> 3) & 3));
-        const std::uint32_t offsetX = static_cast<std::uint32_t>(g_towerSlotOffsets[index].x) -
-                                      kTowerPlaceWidth * (place + 1);
+        const std::uint32_t offsetX =
+            static_cast<std::uint32_t>(g_towerSlotOffsets[index].x) - kTowerPlaceWidth * (place + 1);
         const std::uint32_t offsetY = static_cast<std::uint32_t>(g_towerSlotOffsets[index].y);
         const std::uint32_t ex = e.x, ey = e.y, sx = s.x, sy = s.y;
         const std::uint32_t toY = world->TileScreenY(ex, ey) - kArrowHeight;
@@ -260,8 +250,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         const std::uint32_t fromY = world->TileScreenY(sx, sy) - kArrowHeight;
         const std::uint32_t fromX = world->TileScreenX(sx, sy);
         // Bowmen 2 and 3 pass the target's tile as the arrow's start tile (the original's pushes).
-        effects->SpawnArrow(tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX,
-                            toY, ex, ey);
+        effects->SpawnArrow(tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX, toY, ex, ey);
     };
     switch (s.art) {
     case S::Swordsman1: melee(34, 10, 15); break;
@@ -288,9 +277,18 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         }
         break;
     }
-    case S::Pikeman1: damage = 4; world->SetSettlerAnimation(settler, direction + 137); break;
-    case S::Pikeman2: damage = 5; world->SetSettlerAnimation(settler, direction + 143); break;
-    case S::Pikeman3: damage = 6; world->SetSettlerAnimation(settler, direction + 149); break;
+    case S::Pikeman1:
+        damage = 4;
+        world->SetSettlerAnimation(settler, direction + 137);
+        break;
+    case S::Pikeman2:
+        damage = 5;
+        world->SetSettlerAnimation(settler, direction + 143);
+        break;
+    case S::Pikeman3:
+        damage = 6;
+        world->SetSettlerAnimation(settler, direction + 149);
+        break;
     default: break;
     }
 
@@ -315,8 +313,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         damage = (damage * 3) >> 2;
     }
     if (world->settlers[t].job == Job::GuardHeal) {
-        world->QueueEvent(kEventTowerAttacked, world->settlers[t].building, world->settlers[t].owner,
-                          s.owner);
+        world->QueueEvent(kEventTowerAttacked, world->settlers[t].building, world->settlers[t].owner, s.owner);
     }
     if (damage == 0) {
         damage = 1;
@@ -374,16 +371,15 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     case Job::PioneerDone:
     case Job::GeologistWork:
     case Job::GeologistDone: UnlinkIdle(world, victim); break;
-    default:
-        break;
+    default: break;
     }
     if (victim.art == S::Pioneer || victim.art == S::Geologist) {
         // Free the tile it walked to or worked on.
         if (victim.job == Job::UnitWalk || victim.job == Job::UnitWalkCountdown) {
             TileAt(world, victim.target_x, victim.target_y).flags &= static_cast<std::uint8_t>(~kTileClaimed);
         }
-        if (victim.job == Job::GeologistWork || victim.job == Job::GeologistDone ||
-            victim.job == Job::PioneerWork || victim.job == Job::PioneerDone) {
+        if (victim.job == Job::GeologistWork || victim.job == Job::GeologistDone || victim.job == Job::PioneerWork ||
+            victim.job == Job::PioneerDone) {
             TileAt(world, victim.x, victim.y).flags &= static_cast<std::uint8_t>(~kTileClaimed);
         }
     }
@@ -474,7 +470,8 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     b.guard = static_cast<std::uint16_t>(guard);
 
     // Re-own the building's land: the layout's second and third lists.
-    const std::uint32_t* item = g_buildingLayouts[kBuildingTypeCount * static_cast<std::uint32_t>(Value(b.race)) + Value(b.art)] + 1;
+    const std::uint32_t* item =
+        g_buildingLayouts[kBuildingTypeCount * static_cast<std::uint32_t>(Value(b.race)) + Value(b.art)] + 1;
     if (item[-1] != kLayoutEnd1) {
         while (*item++ != kLayoutEnd1) {
         }
@@ -483,8 +480,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
         // The original reads the building's position again for each call.
         const std::uint32_t x = world->buildings[tower].x + pair[0], y = world->buildings[tower].y + pair[1];
         world->ClearTileOwner(x, y);
-        world->SetOwnerOfFreeTile(world->buildings[tower].x + pair[0],
-                                  world->buildings[tower].y + pair[1], s.owner);
+        world->SetOwnerOfFreeTile(world->buildings[tower].x + pair[0], world->buildings[tower].y + pair[1], s.owner);
     };
     while (item[0] != kLayoutEnd2) {
         reown(item);
@@ -640,8 +636,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
     const std::int32_t cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
     const auto mapSize = static_cast<std::int32_t>(world->map_size);
-    if (world->IsOtherPlayerNear(x, y, kApproachRadius, s.owner) == 0 ||
-        world->offsets[1].distance > kApproachRadius) {
+    if (world->IsOtherPlayerNear(x, y, kApproachRadius, s.owner) == 0 || world->offsets[1].distance > kApproachRadius) {
         return;
     }
     for (std::uint32_t k = 1; world->offsets[k].distance <= kApproachRadius; ++k) {

@@ -43,9 +43,7 @@ std::string Hex(const void* data, std::size_t size) {
 }
 
 // (Not the library's distributions: every C++ library has other numbers there.)
-int Upto(std::mt19937& random, int last) {
-    return static_cast<int>(random() % static_cast<unsigned>(last + 1));
-}
+int Upto(std::mt19937& random, int last) { return static_cast<int>(random() % static_cast<unsigned>(last + 1)); }
 
 }  // namespace
 
@@ -87,13 +85,17 @@ Lines RUN_TEXTS(unsigned seed) {
         BytesToWide(kPage, false, a.c_str(), -1, wideA, 16);
         BytesToWide(kPage, false, b.c_str(), -1, wideB, 16);
         lines.push_back("compare " + Hex(a.data(), a.size()) + " " + Hex(b.data(), b.size()) + " " +
-                        std::to_string(flags) + ": " + std::to_string(CompareTexts(locale, flags, wideA, -1, wideB, -1)));
+                        std::to_string(flags) + ": " +
+                        std::to_string(CompareTexts(locale, flags, wideA, -1, wideB, -1)));
         char16_t wide[16] = {};
         const int room = upto(8);
         const int whole = upto(1) != 0 ? -1 : static_cast<int>(a.size());
         const int count = BytesToWide(kPage, false, a.c_str(), whole, wide, room);
-        lines.push_back("widen " + Hex(a.data(), a.size()) + " " + std::to_string(whole) + " room " + std::to_string(room) +
-                        ": " + std::to_string(count) + (count != 0 ? " " + Hex(wide, sizeof(wide)) : LastTextWasTooLong() ? " too long" : " no"));
+        lines.push_back("widen " + Hex(a.data(), a.size()) + " " + std::to_string(whole) + " room " +
+                        std::to_string(room) + ": " + std::to_string(count) +
+                        (count != 0             ? " " + Hex(wide, sizeof(wide))
+                         : LastTextWasTooLong() ? " too long"
+                                                : " no"));
     }
     return lines;
 }
@@ -104,7 +106,8 @@ Lines RUN_SETTINGS(unsigned seed, void* rootKey) {
     std::mt19937 random(seed);
     const auto upto = [&](int last) { return Upto(random, last); };
     const auto name = [&] {
-        static const char* const kNames[] = {"General", "GENERAL", "Plus", "plus", "Playername", "a", "B", "c d", "", "Volume"};
+        static const char* const kNames[] = {"General", "GENERAL", "Plus", "plus", "Playername",
+                                             "a",       "B",       "c d",  "",     "Volume"};
         return std::string(kNames[upto(9)]);
     };
     const auto path = [&] {
@@ -129,7 +132,8 @@ Lines RUN_SETTINGS(unsigned seed, void* rootKey) {
         case 1: {
             RegistryKeyHandle made = nullptr;
             std::uint32_t disposition = 0;
-            result = MakeSettingsKey(key, text.c_str(), 0, nullptr, 0, kRegistryAllAccess, nullptr, &made, &disposition);
+            result =
+                MakeSettingsKey(key, text.c_str(), 0, nullptr, 0, kRegistryAllAccess, nullptr, &made, &disposition);
             line += "create " + text + ": " + std::to_string(disposition);
             if (result == 0) {
                 open.push_back(made);
@@ -193,10 +197,11 @@ Lines RUN_SETTINGS(unsigned seed, void* rootKey) {
             std::uint32_t values = 0;
             std::uint32_t longestName = 0;
             std::uint32_t longestValue = 0;
-            result = DescribeSettingsKey(key, nullptr, nullptr, nullptr, &keys, &longestKey, nullptr, &values, &longestName,
-                                      &longestValue, nullptr, nullptr);
+            result = DescribeSettingsKey(key, nullptr, nullptr, nullptr, &keys, &longestKey, nullptr, &values,
+                                         &longestName, &longestValue, nullptr, nullptr);
             line += "about: " + std::to_string(keys) + " keys, " + std::to_string(longestKey) + "; " +
-                    std::to_string(values) + " values, " + std::to_string(longestName) + ", " + std::to_string(longestValue);
+                    std::to_string(values) + " values, " + std::to_string(longestName) + ", " +
+                    std::to_string(longestValue);
             break;
         }
         default:
@@ -234,15 +239,30 @@ Lines RUN_FILES(unsigned seed) {
     const auto anyCase = [&](std::string text) {
         for (char& c : text) {
             const auto letter = static_cast<unsigned char>(c);
-            const bool isSmall = (letter >= 'a' && letter <= 'z') || (letter >= 0xe0 && letter != 0xf7 && letter != 0xff);
+            const bool isSmall =
+                (letter >= 'a' && letter <= 'z') || (letter >= 0xe0 && letter != 0xf7 && letter != 0xff);
             c = isSmall && upto(3) == 0 ? static_cast<char>(letter - 0x20) : c;
         }
         return text;
     };
     const auto name = [&] {
-        static const char* const kNames[] = {"slot 1.sav", "slot 10.sav", "slot 2.sav", "\xe4lg.sav", "\xe5r.map", "\xf6l",
-                                             "_first.map", "zebra.sav", "[1].map", "a-b.sav", "ab.sav", "~x.map",
-                                             "\x9cuvre.sav", "stra\xdf" "e.map", "\x80uro.sav", "\xe9t\xe9.map"};
+        static const char* const kNames[] = {"slot 1.sav",
+                                             "slot 10.sav",
+                                             "slot 2.sav",
+                                             "\xe4lg.sav",
+                                             "\xe5r.map",
+                                             "\xf6l",
+                                             "_first.map",
+                                             "zebra.sav",
+                                             "[1].map",
+                                             "a-b.sav",
+                                             "ab.sav",
+                                             "~x.map",
+                                             "\x9cuvre.sav",
+                                             "stra\xdf"
+                                             "e.map",
+                                             "\x80uro.sav",
+                                             "\xe9t\xe9.map"};
         return anyCase(kNames[upto(15)]);
     };
     const auto folder = [&] { return anyCase(upto(1) != 0 ? "save" : "map\\multi"); };
@@ -259,14 +279,16 @@ Lines RUN_FILES(unsigned seed) {
         return text;
     };
     // The answer of a call: its error only where the game's C library asks for it.
-    const auto answer = [&](bool good) { return good ? std::string("yes") : "no " + std::to_string(LastSystemError()); };
+    const auto answer = [&](bool good) {
+        return good ? std::string("yes") : "no " + std::to_string(LastSystemError());
+    };
     std::vector<std::pair<std::string, void*>> open;
     const auto isOpen = [&](const std::string& text) {  // (Windows keeps others from an open file)
         const std::string file = text.substr(text.find_last_of("\\/") + 1);
         return std::any_of(open.begin(), open.end(), [&](const auto& entry) {
-            return entry.first.size() == file.size() && std::equal(file.begin(), file.end(), entry.first.begin(), [](char a, char b) {
-                return ((a ^ b) & ~0x20) == 0;
-            });
+            return entry.first.size() == file.size() &&
+                   std::equal(file.begin(), file.end(), entry.first.begin(),
+                              [](char a, char b) { return ((a ^ b) & ~0x20) == 0; });
         });
     };
     for (const char* const made : {"Save", "map", "Map\\Multi", "MAP"}) {
@@ -285,7 +307,8 @@ Lines RUN_FILES(unsigned seed) {
                 break;
             }
             void* const handle = OpenFileHandle(file.c_str(), access, 0, nullptr, disposition, kFileNormal, nullptr);
-            line += ": " + answer(handle != NoFile()) + " " + std::to_string(handle != NoFile() ? LastSystemError() : 0);
+            line +=
+                ": " + answer(handle != NoFile()) + " " + std::to_string(handle != NoFile() ? LastSystemError() : 0);
             if (handle != NoFile()) {
                 open.emplace_back(file.substr(file.find_last_of("\\/") + 1), handle);
             }
@@ -333,7 +356,8 @@ Lines RUN_FILES(unsigned seed) {
             const int kind = upto(2);
             line += (kind == 0 ? "move " : "copy ") + from + " to " + to;
             if (!isOpen(from) && !isOpen(to)) {
-                line += ": " + answer((kind == 0 ? MoveFileTo(from.c_str(), to.c_str()) : CopyFileTo(from.c_str(), to.c_str(), kind - 1)) != 0);
+                line += ": " + answer((kind == 0 ? MoveFileTo(from.c_str(), to.c_str())
+                                                 : CopyFileTo(from.c_str(), to.c_str(), kind - 1)) != 0);
             }
             break;
         }
@@ -353,13 +377,18 @@ Lines RUN_FILES(unsigned seed) {
             }
             const std::uint32_t flags = FileAttributes(file.c_str());
             constexpr std::uint32_t kFolderOrReadOnly = 0x11;  // (Windows also marks files to be archived)
-            line += " flags of " + file + ": " + (flags == kNoAttributes ? answer(false) : std::to_string(flags & kFolderOrReadOnly));
+            line += " flags of " + file + ": " +
+                    (flags == kNoAttributes ? answer(false) : std::to_string(flags & kFolderOrReadOnly));
             break;
         }
         default: {
-            static const char* const kPatterns[] = {"*.sav", "*.*", "*", "*.map", "slot*", "SLOT ?.sav", "*a*", "zebra.sav", "none*.sav"};
+            static const char* const kPatterns[] = {"*.sav",      "*.*", "*",         "*.map",    "slot*",
+                                                    "SLOT ?.sav", "*a*", "zebra.sav", "none*.sav"};
             std::string pattern = anyCase(kPatterns[upto(8)]);
-            pattern = (upto(3) != 0 ? folder() + "\\" : upto(9) == 0 ? std::string("missing\\") : std::string()) + pattern;
+            pattern = (upto(3) != 0   ? folder() + "\\"
+                       : upto(9) == 0 ? std::string("missing\\")
+                                      : std::string()) +
+                      pattern;
             FoundFile found{};
             line += "find " + pattern + ":";
             void* const search = FindFirst(pattern.c_str(), &found);
@@ -370,7 +399,8 @@ Lines RUN_FILES(unsigned seed) {
             do {
                 constexpr std::uint32_t kFolder = 0x10;
                 const std::string file = found.name;
-                line += " " + file + ((found.attributes & kFolder) != 0 ? "/" : "") + ((found.attributes & kFileReadOnly) != 0 ? "!" : "");
+                line += " " + file + ((found.attributes & kFolder) != 0 ? "/" : "") +
+                        ((found.attributes & kFileReadOnly) != 0 ? "!" : "");
                 if (!isOpen(file)) {  // (Windows tells an open file's size later)
                     line += "," + std::to_string(found.size_low);
                 }

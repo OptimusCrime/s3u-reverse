@@ -63,7 +63,6 @@
 #include <new>
 #include <vector>
 
-
 namespace s3re::game {
 
 namespace {
@@ -90,16 +89,14 @@ namespace framework {
 
 // Purpose: constructor of a thread with a message queue.
 CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b)
-    : CThread(a, b), CMessageQueue(nullptr), startedEvent(nullptr) {
-}
+    : CThread(a, b), CMessageQueue(nullptr), startedEvent(nullptr) {}
 
 // Purpose: constructor of the (one) application object: remembers it in
 // the application pointer and makes the current thread its thread.
-CApplication::CApplication(void* programInstance)
-    : CThread(0, 0), instance(programInstance) {
+CApplication::CApplication(void* programInstance) : CThread(0, 0), instance(programInstance) {
     if (g_app.get() != nullptr) {
-        Win32_ThrowAssertmentFailed(
-            texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(), kLineSecondApplication);
+        Win32_ThrowAssertmentFailed(texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(),
+                                    kLineSecondApplication);
         return;  // (not reached: the assertion throws)
     }
     g_app = this;
@@ -116,37 +113,23 @@ CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine
       CApplication(programInstance),
       CMessagedThread(0, 0),
       commandLine(programCommandLine),
-      showCommand(show) {
-}
+      showCommand(show) {}
 
 CDirectXApplication::CDirectXApplication(void* programInstance, const char* programCommandLine, std::uint32_t show)
-    : CThread(0, 0),
-      CMessageQueue(nullptr),
-      CWindowedApp(programInstance, programCommandLine, show),
-      active(0) {
-}
+    : CThread(0, 0), CMessageQueue(nullptr), CWindowedApp(programInstance, programCommandLine, show), active(0) {}
 
 CGameApp::CGameApp(void* programInstance, const char* programCommandLine, std::uint32_t show)
-    : CThread(0, 0),
-      CMessageQueue(nullptr),
-      CDirectXApplication(programInstance, programCommandLine, show) {
-}
+    : CThread(0, 0), CMessageQueue(nullptr), CDirectXApplication(programInstance, programCommandLine, show) {}
 
 CGameAppDraw::CGameAppDraw(void* programInstance, const char* programCommandLine, std::uint32_t show)
-    : CGameApp(programInstance, programCommandLine, show),
-      mainWindow(nullptr),
-      ownsWindow(1) {
-}
+    : CGameApp(programInstance, programCommandLine, show), mainWindow(nullptr), ownsWindow(1) {}
 
 // A complete CGameAppDraw. C++ has no such object, the class is abstract, and
 // its compiled constructor ignores the hidden "most derived" argument; the
 // original's also constructs the virtual bases (nobody in the game asks for it).
 struct CGameAppDrawAlone final : CGameAppDraw {
     CGameAppDrawAlone(void* programInstance, const char* programCommandLine, std::uint32_t show)
-        : CThread(0, 0),
-          CMessageQueue(nullptr),
-          CGameAppDraw(programInstance, programCommandLine, show) {
-    }
+        : CThread(0, 0), CMessageQueue(nullptr), CGameAppDraw(programInstance, programCommandLine, show) {}
     CWindow* CreateMainWindow(std::uint8_t*) override { return nullptr; }  // (pure in CGameAppDraw)
     CGameDrawThread* GetDrawThread() override { return nullptr; }          // (pure in CGameAppDraw)
 };

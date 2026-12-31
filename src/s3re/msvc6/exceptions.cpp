@@ -63,41 +63,29 @@ struct TemporaryText {
 // ---------------------------------------------------------------------------
 // The classes' members.
 
-LogicError::LogicError(const LogicError& source) : Exception(source) {
-    CopyMessage(&message, &source.message);
-}
+LogicError::LogicError(const LogicError& source) : Exception(source) { CopyMessage(&message, &source.message); }
 
 // Purpose: Destructor of std::logic_error (and the errors derived from it):
 // releases the message, then runs exception's destructor.
-LogicError::~LogicError() noexcept(false) {
-    message.TidyFree();
-}
+LogicError::~LogicError() noexcept(false) { message.TidyFree(); }
 
 // Purpose: The error message of a standard library error (what()), shown
 // when the game reports one.
-const char* LogicError::What() const {
-    return detail::CStr(&message);
-}
+const char* LogicError::What() const { return detail::CStr(&message); }
 
 // Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
 // copy of the error (throw *this).
-void LogicError::Doraise() const {
-    throw *this;
-}
+void LogicError::Doraise() const { throw *this; }
 
-OutOfRange::OutOfRange(const String& text) : LogicError(text) {
-}
+OutOfRange::OutOfRange(const String& text) : LogicError(text) {}
 
-OutOfRange::OutOfRange(const OutOfRange& source) : LogicError(source) {
-}
+OutOfRange::OutOfRange(const OutOfRange& source) : LogicError(source) {}
 
 // (logic_error's destructor 0x5597e0 in the original.)
 OutOfRange::~OutOfRange() noexcept(false) {}
 
 // Purpose: out_of_range's _Doraise virtual: throws a copy of the error.
-void OutOfRange::Doraise() const {
-    throw *this;
-}
+void OutOfRange::Doraise() const { throw *this; }
 
 void Bitset_Xran(const void* self);
 void Bitset_Xran_58b520(const void* self);
@@ -110,19 +98,13 @@ S3RE_FUNCTION(0x00596570, Bitset_Xran_596570);
 // Purpose: The error of a std::bitset when a bit position is out of range
 // (the computer players' per-building-type and per-settler bit sets):
 // throws std::out_of_range("invalid bitset<N> position").
-void Bitset_Xran(const void* /*self*/) {
-    ThrowInvalidBitsetPosition();
-}
+void Bitset_Xran(const void* /*self*/) { ThrowInvalidBitsetPosition(); }
 
 // Purpose: The same bitset error, compiled into another object file.
-void Bitset_Xran_58b520(const void* /*self*/) {
-    ThrowInvalidBitsetPosition();
-}
+void Bitset_Xran_58b520(const void* /*self*/) { ThrowInvalidBitsetPosition(); }
 
 // Purpose: The same bitset error, compiled into a third object file.
-void Bitset_Xran_596570(const void* /*self*/) {
-    ThrowInvalidBitsetPosition();
-}
+void Bitset_Xran_596570(const void* /*self*/) { ThrowInvalidBitsetPosition(); }
 
 S3RE_METHOD(0x005597a0, LogicError::Doraise);
 S3RE_METHOD(0x00559830, OutOfRange::Doraise);

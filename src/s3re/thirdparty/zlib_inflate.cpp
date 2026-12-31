@@ -43,17 +43,17 @@ namespace s3re::thirdparty {
 std::int32_t zlib_inflate(ZStream* z, std::int32_t flush);
 std::int32_t zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r);
 std::int32_t zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r);
-std::int32_t zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
-                               const InflateHuft* td, InflateBlocks* s, ZStream* z);
+std::int32_t zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
+                               InflateBlocks* s, ZStream* z);
 std::int32_t zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r);
-std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
-                             const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
-                             std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v);
+std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s, const std::uint32_t* d,
+                             const std::uint32_t* e, InflateHuft** t, std::uint32_t* m, InflateHuft* hp,
+                             std::uint32_t* hn, std::uint32_t* v);
 std::int32_t zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
                                      ZStream* z);
-std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
-                                        std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
-                                        InflateHuft** td, InflateHuft* hp, ZStream* z);
+std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c, std::uint32_t* bl,
+                                        std::uint32_t* bd, InflateHuft** tl, InflateHuft** td, InflateHuft* hp,
+                                        ZStream* z);
 
 S3RE_FUNCTION(0x005aa4a0, zlib_inflate);
 S3RE_FUNCTION(0x005b0660, zlib_inflate_blocks);
@@ -66,26 +66,16 @@ S3RE_FUNCTION(0x005b28e0, zlib_inflate_trees_dynamic);
 
 namespace {
 
-void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) {
-    return z->zalloc(z->opaque, items, size);
-}
+void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) { return z->zalloc(z->opaque, items, size); }
 
-void Release(ZStream* z, void* block) {
-    z->zfree(z->opaque, block);
-}
+void Release(ZStream* z, void* block) { z->zfree(z->opaque, block); }
 
-std::int32_t Flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
-    return zlib_inflate_flush(s, z, r);
-}
+std::int32_t Flush(InflateBlocks* s, ZStream* z, std::int32_t r) { return zlib_inflate_flush(s, z, r); }
 
 // x86 shifts use the count mod 32 (only reachable with malformed tables).
-std::uint32_t Shr(std::uint32_t value, std::uint32_t count) {
-    return value >> (count & 31);
-}
+std::uint32_t Shr(std::uint32_t value, std::uint32_t count) { return value >> (count & 31); }
 
-std::uint32_t Shl(std::uint32_t value, std::uint32_t count) {
-    return value << (count & 31);
-}
+std::uint32_t Shl(std::uint32_t value, std::uint32_t count) { return value << (count & 31); }
 
 // inflate_mask[n]; read from the game's table like the original (an entry's
 // extra-bit count of a malformed table can index past its 17 entries).
@@ -192,25 +182,25 @@ struct Window {
     }
 };
 
-constexpr std::uint32_t kMaxBits = 15;           // BMAX
+constexpr std::uint32_t kMaxBits = 15;  // BMAX
 constexpr std::uint32_t kBitLengthCodes = 19;
-constexpr std::uint32_t kLiteralCodes = 257;     // 0..255 and end of block
+constexpr std::uint32_t kLiteralCodes = 257;  // 0..255 and end of block
 constexpr std::uint32_t kEndOfBlock = 256;
 constexpr std::uint32_t kMaxLengthCodes = 288;
 constexpr std::uint8_t kExopInvalid = 128 + 64;
 constexpr std::uint8_t kExopEndOfBlock = 32 + 64;
-constexpr std::uint8_t kExopBase = 16 + 64;      // + extra bits
-constexpr std::uint32_t kExopLength = 16;        // exop bits
+constexpr std::uint8_t kExopBase = 16 + 64;  // + extra bits
+constexpr std::uint32_t kExopLength = 16;    // exop bits
 constexpr std::uint32_t kExopEnd = 32;
 constexpr std::uint32_t kExopError = 64;
-constexpr std::uint32_t kMinFastWindow = 258;    // inflate_codes calls inflate_fast with this much room...
-constexpr std::uint32_t kMinFastInput = 10;      // ...and input
-constexpr std::uint32_t kLiteralLookupBits = 20; // GRABBITS before a literal/length code
+constexpr std::uint32_t kMinFastWindow = 258;     // inflate_codes calls inflate_fast with this much room...
+constexpr std::uint32_t kMinFastInput = 10;       // ...and input
+constexpr std::uint32_t kLiteralLookupBits = 20;  // GRABBITS before a literal/length code
 constexpr std::uint32_t kDistanceLookupBits = 15;
-constexpr std::uint32_t kDeflated = 8;           // Z_DEFLATED
+constexpr std::uint32_t kDeflated = 8;  // Z_DEFLATED
 constexpr std::uint32_t kPresetDict = 0x20;
 constexpr std::uint32_t kHeaderCheck = 31;
-constexpr std::uint32_t kNoSyncMarker = 5;       // sub.marker: can't try inflateSync
+constexpr std::uint32_t kNoSyncMarker = 5;  // sub.marker: can't try inflateSync
 
 }  // namespace
 
@@ -253,9 +243,9 @@ std::int32_t zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
 // Purpose: Builds the lookup tables of a canonical Huffman code from its code
 // lengths (the bit length code, or a dynamic block's literal/length and
 // distance codes).
-std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
-                             const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
-                             std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v) {
+std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s, const std::uint32_t* d,
+                             const std::uint32_t* e, InflateHuft** t, std::uint32_t* m, InflateHuft* hp,
+                             std::uint32_t* hn, std::uint32_t* v) {
     std::uint32_t c[kMaxBits + 1] = {};  // bit length count table
     std::uint32_t x[kMaxBits + 1];       // bit offsets, then code stack
     InflateHuft* u[kMaxBits];            // table stack
@@ -325,9 +315,9 @@ std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint3
     std::int32_t h = -1;         // table level: no tables yet
     std::int32_t w = -l;         // bits decoded == l * h
     u[0] = nullptr;
-    InflateHuft* q = nullptr;    // the current table
-    std::uint32_t z = 0;         // entries in the current table
-    InflateHuft r{};             // the entry being made (padding: see the file header)
+    InflateHuft* q = nullptr;  // the current table
+    std::uint32_t z = 0;       // entries in the current table
+    InflateHuft r{};           // the entry being made (padding: see the file header)
 
     for (; k <= g; ++k) {
         std::uint32_t a = c[k];  // codes of length k
@@ -425,8 +415,7 @@ std::int32_t zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, Inflat
     if (v == nullptr) {
         return kZMemError;
     }
-    std::int32_t r = zlib_huft_build(c, kBitLengthCodes, kBitLengthCodes, nullptr,
-                                     nullptr, tb, bb, hp, &hn, v);
+    std::int32_t r = zlib_huft_build(c, kBitLengthCodes, kBitLengthCodes, nullptr, nullptr, tb, bb, hp, &hn, v);
     if (r == kZDataError) {
         z->msg = game::texts::kZlibOversubscribedBits;
     } else if (r == kZBufError || *bb == 0) {
@@ -439,9 +428,9 @@ std::int32_t zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, Inflat
 
 // Purpose: The literal/length and distance decoding tables of a dynamic
 // block.
-std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
-                                        std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
-                                        InflateHuft** td, InflateHuft* hp, ZStream* z) {
+std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c, std::uint32_t* bl,
+                                        std::uint32_t* bd, InflateHuft** tl, InflateHuft** td, InflateHuft* hp,
+                                        ZStream* z) {
     std::uint32_t hn = 0;  // hufts used
     auto* const v = static_cast<std::uint32_t*>(Allocate(z, kMaxLengthCodes, sizeof(std::uint32_t)));
     if (v == nullptr) {
@@ -449,7 +438,8 @@ std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std:
     }
     const auto build = &zlib_huft_build;
 
-    std::int32_t r = build(c, nl, kLiteralCodes, game::g_zlibCplens.get(), game::g_zlibCplext.get(), tl, bl, hp, &hn, v);
+    std::int32_t r =
+        build(c, nl, kLiteralCodes, game::g_zlibCplens.get(), game::g_zlibCplext.get(), tl, bl, hp, &hn, v);
     if (r != kZOk || *bl == 0) {
         if (r == kZDataError) {
             z->msg = game::texts::kZlibOversubscribedLiterals;
@@ -482,8 +472,8 @@ std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std:
 // Purpose: Decodes literals and length/distance pairs as fast as possible
 // while the window has room for the longest match and the input holds the
 // longest code.
-std::int32_t zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
-                               const InflateHuft* td, InflateBlocks* s, ZStream* z) {
+std::int32_t zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
+                               InflateBlocks* s, ZStream* z) {
     Window io(s, z);
     const std::uint32_t ml = Mask(bl);  // mask for the literal/length tree
     const std::uint32_t md = Mask(bd);  // mask for the distance tree
@@ -602,141 +592,136 @@ std::int32_t zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r) {
 
     for (;;) {
         switch (c->mode) {
-            case kCodesStart:
-                if (io.m >= kMinFastWindow && io.n >= kMinFastInput) {
-                    io.Update();
-                    r = zlib_inflate_fast(c->lbits, c->dbits, c->ltree, c->dtree, s,
-                                          z);
-                    io.Load();
-                    if (r != kZOk) {
-                        c->mode = r == kZStreamEnd ? kCodesWash : kCodesBadCode;
-                        break;
-                    }
-                }
-                c->need = c->lbits;
-                c->tree = c->ltree;
-                c->mode = kCodesLen;
-                [[fallthrough]];
-            case kCodesLen: {  // a literal/length code
-                const std::uint32_t j = c->need;
-                if (!io.NeedBits(j, r)) {
-                    return io.Leave(r);
-                }
-                const InflateHuft* t = c->tree + (io.b & Mask(j));
-                io.DumpBits(t->bits);
-                const std::uint32_t e = t->exop;
-                if (e == 0) {  // a literal
-                    c->lit = t->base;
-                    c->mode = kCodesLit;
+        case kCodesStart:
+            if (io.m >= kMinFastWindow && io.n >= kMinFastInput) {
+                io.Update();
+                r = zlib_inflate_fast(c->lbits, c->dbits, c->ltree, c->dtree, s, z);
+                io.Load();
+                if (r != kZOk) {
+                    c->mode = r == kZStreamEnd ? kCodesWash : kCodesBadCode;
                     break;
                 }
-                if ((e & kExopLength) != 0) {  // a length
-                    c->get = e & 15;  // extra bits to get
-                    c->len = t->base;
-                    c->mode = kCodesLenExt;
-                    break;
-                }
-                if ((e & kExopError) == 0) {  // the next table
-                    c->need = e;
-                    c->tree = t + t->base;
-                    break;
-                }
-                if ((e & kExopEnd) != 0) {  // end of the block
-                    c->mode = kCodesWash;
-                    break;
-                }
-                c->mode = kCodesBadCode;
-                z->msg = game::texts::kZlibInvalidLiteralCode;
-                return io.Leave(kZDataError);
             }
-            case kCodesLenExt: {  // the length's extra bits
-                const std::uint32_t j = c->get;
-                if (!io.NeedBits(j, r)) {
-                    return io.Leave(r);
-                }
-                c->len += io.b & Mask(j);
-                io.DumpBits(j);
-                c->need = c->dbits;
-                c->tree = c->dtree;
-                c->mode = kCodesDist;
-                [[fallthrough]];
+            c->need = c->lbits;
+            c->tree = c->ltree;
+            c->mode = kCodesLen;
+            [[fallthrough]];
+        case kCodesLen: {  // a literal/length code
+            const std::uint32_t j = c->need;
+            if (!io.NeedBits(j, r)) {
+                return io.Leave(r);
             }
-            case kCodesDist: {  // a distance code
-                const std::uint32_t j = c->need;
-                if (!io.NeedBits(j, r)) {
-                    return io.Leave(r);
-                }
-                const InflateHuft* t = c->tree + (io.b & Mask(j));
-                io.DumpBits(t->bits);
-                const std::uint32_t e = t->exop;
-                if ((e & kExopLength) != 0) {  // a distance
-                    c->get = e & 15;
-                    c->dist = t->base;
-                    c->mode = kCodesDistExt;
-                    break;
-                }
-                if ((e & kExopError) == 0) {  // the next table
-                    c->need = e;
-                    c->tree = t + t->base;
-                    break;
-                }
-                c->mode = kCodesBadCode;
-                z->msg = game::texts::kZlibInvalidDistanceCode;
-                return io.Leave(kZDataError);
-            }
-            case kCodesDistExt: {  // the distance's extra bits
-                const std::uint32_t j = c->get;
-                if (!io.NeedBits(j, r)) {
-                    return io.Leave(r);
-                }
-                c->dist += io.b & Mask(j);
-                io.DumpBits(j);
-                c->mode = kCodesCopy;
-                [[fallthrough]];
-            }
-            case kCodesCopy: {  // copy the string, waiting for room in the window
-                const std::uint32_t dist = c->dist;
-                const std::uint8_t* f = Distance(s->window, io.q) < dist
-                                            ? s->end - (dist - Distance(s->window, io.q))
-                                            : io.q - dist;
-                while (c->len != 0) {
-                    if (!io.NeedOut(r)) {
-                        return io.Leave(r);
-                    }
-                    io.Output(*f++);
-                    if (f == s->end) {
-                        f = s->window;
-                    }
-                    --c->len;
-                }
-                c->mode = kCodesStart;
+            const InflateHuft* t = c->tree + (io.b & Mask(j));
+            io.DumpBits(t->bits);
+            const std::uint32_t e = t->exop;
+            if (e == 0) {  // a literal
+                c->lit = t->base;
+                c->mode = kCodesLit;
                 break;
             }
-            case kCodesLit:  // a literal, waiting for room in the window
+            if ((e & kExopLength) != 0) {  // a length
+                c->get = e & 15;           // extra bits to get
+                c->len = t->base;
+                c->mode = kCodesLenExt;
+                break;
+            }
+            if ((e & kExopError) == 0) {  // the next table
+                c->need = e;
+                c->tree = t + t->base;
+                break;
+            }
+            if ((e & kExopEnd) != 0) {  // end of the block
+                c->mode = kCodesWash;
+                break;
+            }
+            c->mode = kCodesBadCode;
+            z->msg = game::texts::kZlibInvalidLiteralCode;
+            return io.Leave(kZDataError);
+        }
+        case kCodesLenExt: {  // the length's extra bits
+            const std::uint32_t j = c->get;
+            if (!io.NeedBits(j, r)) {
+                return io.Leave(r);
+            }
+            c->len += io.b & Mask(j);
+            io.DumpBits(j);
+            c->need = c->dbits;
+            c->tree = c->dtree;
+            c->mode = kCodesDist;
+            [[fallthrough]];
+        }
+        case kCodesDist: {  // a distance code
+            const std::uint32_t j = c->need;
+            if (!io.NeedBits(j, r)) {
+                return io.Leave(r);
+            }
+            const InflateHuft* t = c->tree + (io.b & Mask(j));
+            io.DumpBits(t->bits);
+            const std::uint32_t e = t->exop;
+            if ((e & kExopLength) != 0) {  // a distance
+                c->get = e & 15;
+                c->dist = t->base;
+                c->mode = kCodesDistExt;
+                break;
+            }
+            if ((e & kExopError) == 0) {  // the next table
+                c->need = e;
+                c->tree = t + t->base;
+                break;
+            }
+            c->mode = kCodesBadCode;
+            z->msg = game::texts::kZlibInvalidDistanceCode;
+            return io.Leave(kZDataError);
+        }
+        case kCodesDistExt: {  // the distance's extra bits
+            const std::uint32_t j = c->get;
+            if (!io.NeedBits(j, r)) {
+                return io.Leave(r);
+            }
+            c->dist += io.b & Mask(j);
+            io.DumpBits(j);
+            c->mode = kCodesCopy;
+            [[fallthrough]];
+        }
+        case kCodesCopy: {  // copy the string, waiting for room in the window
+            const std::uint32_t dist = c->dist;
+            const std::uint8_t* f =
+                Distance(s->window, io.q) < dist ? s->end - (dist - Distance(s->window, io.q)) : io.q - dist;
+            while (c->len != 0) {
                 if (!io.NeedOut(r)) {
                     return io.Leave(r);
                 }
-                io.Output(static_cast<std::uint8_t>(c->lit));
-                c->mode = kCodesStart;
-                break;
-            case kCodesWash:  // end of block: flush the window
-                if (io.k > 7) {  // give back the unused byte
-                    io.k -= 8;
-                    ++io.n;
-                    --io.p;
+                io.Output(*f++);
+                if (f == s->end) {
+                    f = s->window;
                 }
-                io.FlushWindow(r);
-                if (s->read != s->write) {
-                    return io.Leave(r);
-                }
-                c->mode = kCodesEnd;
-                [[fallthrough]];
-            case kCodesEnd:
-                return io.Leave(kZStreamEnd);
-            case kCodesBadCode:
-                return io.Leave(kZDataError);
-            default:
-                return io.Leave(kZStreamError);
+                --c->len;
+            }
+            c->mode = kCodesStart;
+            break;
+        }
+        case kCodesLit:  // a literal, waiting for room in the window
+            if (!io.NeedOut(r)) {
+                return io.Leave(r);
+            }
+            io.Output(static_cast<std::uint8_t>(c->lit));
+            c->mode = kCodesStart;
+            break;
+        case kCodesWash:     // end of block: flush the window
+            if (io.k > 7) {  // give back the unused byte
+                io.k -= 8;
+                ++io.n;
+                --io.p;
+            }
+            io.FlushWindow(r);
+            if (s->read != s->write) {
+                return io.Leave(r);
+            }
+            c->mode = kCodesEnd;
+            [[fallthrough]];
+        case kCodesEnd: return io.Leave(kZStreamEnd);
+        case kCodesBadCode: return io.Leave(kZDataError);
+        default: return io.Leave(kZStreamError);
         }
     }
 }
@@ -754,216 +739,210 @@ std::int32_t zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r) {
 
     for (;;) {
         switch (s->mode) {
-            case kBlocksType: {
+        case kBlocksType: {
+            if (!io.NeedBits(3, r)) {
+                return io.Leave(r);
+            }
+            const std::uint32_t t = io.b & 7;
+            s->last = t & 1;
+            switch (t >> 1) {
+            case 0:  // stored: skip to a byte boundary
+                io.DumpBits(3);
+                io.DumpBits(io.k & 7);
+                s->mode = kBlocksLens;
+                break;
+            case 1: {  // fixed Huffman codes
+                std::uint32_t bl, bd;
+                const void *tl, *td;
+                zlib_inflate_trees_fixed(&bl, &bd, &tl, &td, z);
+                s->codes = zlib_inflate_codes_new(bl, bd, static_cast<const InflateHuft*>(tl),
+                                                  static_cast<const InflateHuft*>(td), z);
+                if (s->codes == nullptr) {
+                    return io.Leave(kZMemError);
+                }
+                io.DumpBits(3);
+                s->mode = kBlocksCodes;
+                break;
+            }
+            case 2:  // dynamic Huffman codes
+                io.DumpBits(3);
+                s->mode = kBlocksTable;
+                break;
+            case 3:
+                io.DumpBits(3);
+                s->mode = kBlocksBad;
+                z->msg = game::texts::kZlibInvalidBlockType;
+                return io.Leave(kZDataError);
+            }
+            break;
+        }
+        case kBlocksLens:  // a stored block's length and its complement
+            if (!io.NeedBits(32, r)) {
+                return io.Leave(r);
+            }
+            if (((~io.b >> 16) & 0xffff) != (io.b & 0xffff)) {
+                s->mode = kBlocksBad;
+                z->msg = game::texts::kZlibInvalidStoredLengths;
+                return io.Leave(kZDataError);
+            }
+            s->left = io.b & 0xffff;
+            io.b = io.k = 0;
+            s->mode = s->left != 0 ? kBlocksStored : (s->last != 0 ? kBlocksDry : kBlocksType);
+            break;
+        case kBlocksStored: {  // copy a stored block
+            if (io.n == 0) {
+                return io.Leave(r);
+            }
+            if (!io.NeedOut(r)) {
+                return io.Leave(r);
+            }
+            std::uint32_t t = s->left;
+            if (t > io.n) {
+                t = io.n;
+            }
+            if (t > io.m) {
+                t = io.m;
+            }
+            CopyBytes(io.q, io.p, t);
+            io.p += t;
+            io.n -= t;
+            io.q += t;
+            io.m -= t;
+            s->left -= t;
+            if (s->left != 0) {
+                break;
+            }
+            s->mode = s->last != 0 ? kBlocksDry : kBlocksType;
+            break;
+        }
+        case kBlocksTable: {  // the numbers of codes of a dynamic block
+            if (!io.NeedBits(14, r)) {
+                return io.Leave(r);
+            }
+            const std::uint32_t t = io.b & 0x3fff;
+            s->table = t;
+            if ((t & 0x1f) > 29 || ((t >> 5) & 0x1f) > 29) {
+                s->mode = kBlocksBad;
+                z->msg = game::texts::kZlibTooManySymbols;
+                return io.Leave(kZDataError);
+            }
+            blens = static_cast<std::uint32_t*>(Allocate(z, lengthCount(), sizeof(std::uint32_t)));
+            if (blens == nullptr) {
+                return io.Leave(kZMemError);
+            }
+            io.DumpBits(14);
+            index = 0;
+            s->mode = kBlocksBtree;
+            [[fallthrough]];
+        }
+        case kBlocksBtree: {  // the code length code's lengths
+            while (index < 4 + (s->table >> 10)) {
                 if (!io.NeedBits(3, r)) {
                     return io.Leave(r);
                 }
-                const std::uint32_t t = io.b & 7;
-                s->last = t & 1;
-                switch (t >> 1) {
-                    case 0:  // stored: skip to a byte boundary
-                        io.DumpBits(3);
-                        io.DumpBits(io.k & 7);
-                        s->mode = kBlocksLens;
-                        break;
-                    case 1: {  // fixed Huffman codes
-                        std::uint32_t bl, bd;
-                        const void *tl, *td;
-                        zlib_inflate_trees_fixed(
-                            &bl, &bd, &tl, &td, z);
-                        s->codes = zlib_inflate_codes_new(
-                            bl, bd, static_cast<const InflateHuft*>(tl), static_cast<const InflateHuft*>(td), z);
-                        if (s->codes == nullptr) {
-                            return io.Leave(kZMemError);
-                        }
-                        io.DumpBits(3);
-                        s->mode = kBlocksCodes;
-                        break;
-                    }
-                    case 2:  // dynamic Huffman codes
-                        io.DumpBits(3);
-                        s->mode = kBlocksTable;
-                        break;
-                    case 3:
-                        io.DumpBits(3);
-                        s->mode = kBlocksBad;
-                        z->msg = game::texts::kZlibInvalidBlockType;
-                        return io.Leave(kZDataError);
-                }
-                break;
+                blens[game::g_zlibBorder[index++]] = io.b & 7;
+                io.DumpBits(3);
             }
-            case kBlocksLens:  // a stored block's length and its complement
-                if (!io.NeedBits(32, r)) {
-                    return io.Leave(r);
-                }
-                if (((~io.b >> 16) & 0xffff) != (io.b & 0xffff)) {
-                    s->mode = kBlocksBad;
-                    z->msg = game::texts::kZlibInvalidStoredLengths;
-                    return io.Leave(kZDataError);
-                }
-                s->left = io.b & 0xffff;
-                io.b = io.k = 0;
-                s->mode = s->left != 0 ? kBlocksStored : (s->last != 0 ? kBlocksDry : kBlocksType);
-                break;
-            case kBlocksStored: {  // copy a stored block
-                if (io.n == 0) {
-                    return io.Leave(r);
-                }
-                if (!io.NeedOut(r)) {
-                    return io.Leave(r);
-                }
-                std::uint32_t t = s->left;
-                if (t > io.n) {
-                    t = io.n;
-                }
-                if (t > io.m) {
-                    t = io.m;
-                }
-                CopyBytes(io.q, io.p, t);
-                io.p += t;
-                io.n -= t;
-                io.q += t;
-                io.m -= t;
-                s->left -= t;
-                if (s->left != 0) {
-                    break;
-                }
-                s->mode = s->last != 0 ? kBlocksDry : kBlocksType;
-                break;
+            while (index < kBitLengthCodes) {
+                blens[game::g_zlibBorder[index++]] = 0;
             }
-            case kBlocksTable: {  // the numbers of codes of a dynamic block
-                if (!io.NeedBits(14, r)) {
-                    return io.Leave(r);
-                }
-                const std::uint32_t t = io.b & 0x3fff;
-                s->table = t;
-                if ((t & 0x1f) > 29 || ((t >> 5) & 0x1f) > 29) {
-                    s->mode = kBlocksBad;
-                    z->msg = game::texts::kZlibTooManySymbols;
-                    return io.Leave(kZDataError);
-                }
-                blens = static_cast<std::uint32_t*>(Allocate(z, lengthCount(), sizeof(std::uint32_t)));
-                if (blens == nullptr) {
-                    return io.Leave(kZMemError);
-                }
-                io.DumpBits(14);
-                index = 0;
-                s->mode = kBlocksBtree;
-                [[fallthrough]];
-            }
-            case kBlocksBtree: {  // the code length code's lengths
-                while (index < 4 + (s->table >> 10)) {
-                    if (!io.NeedBits(3, r)) {
-                        return io.Leave(r);
-                    }
-                    blens[game::g_zlibBorder[index++]] = io.b & 7;
-                    io.DumpBits(3);
-                }
-                while (index < kBitLengthCodes) {
-                    blens[game::g_zlibBorder[index++]] = 0;
-                }
-                bb = 7;
-                const std::int32_t t = zlib_inflate_trees_bits(
-                    blens, &bb, &tb, s->hufts, z);
-                if (t != kZOk) {
-                    Release(z, blens);
-                    if (t == kZDataError) {
-                        s->mode = kBlocksBad;
-                    }
-                    return io.Leave(t);
-                }
-                index = 0;
-                s->mode = kBlocksDtree;
-                [[fallthrough]];
-            }
-            case kBlocksDtree: {  // the literal/length and distance code lengths
-                while (index < lengthCount()) {
-                    std::uint32_t t = bb;
-                    if (!io.NeedBits(t, r)) {
-                        return io.Leave(r);
-                    }
-                    const InflateHuft* const h = tb + (io.b & Mask(t));
-                    t = h->bits;
-                    std::uint32_t c = h->base;
-                    if (c < 16) {  // a length
-                        io.DumpBits(t);
-                        blens[index++] = c;
-                        continue;
-                    }
-                    // 16: repeat the previous length 3..6 times, 17 / 18:
-                    // zeros 3..10 / 11..138 times.
-                    std::uint32_t i = c == 18 ? 7 : c - 14;
-                    std::uint32_t j = c == 18 ? 11 : 3;
-                    if (!io.NeedBits(t + i, r)) {
-                        return io.Leave(r);
-                    }
-                    io.DumpBits(t);
-                    j += io.b & Mask(i);
-                    io.DumpBits(i);
-                    i = index;
-                    if (i + j > lengthCount() || (c == 16 && i < 1)) {
-                        Release(z, blens);
-                        s->mode = kBlocksBad;
-                        z->msg = game::texts::kZlibInvalidRepeat;
-                        return io.Leave(kZDataError);
-                    }
-                    c = c == 16 ? blens[i - 1] : 0;
-                    do {
-                        blens[i++] = c;
-                    } while (--j != 0);
-                    index = i;
-                }
-                tb = nullptr;
-                std::uint32_t bl = 9;  // at most 9 for inflate_fast's lookahead
-                std::uint32_t bd = 6;
-                InflateHuft *tl, *td;
-                const std::uint32_t t = s->table;
-                const std::int32_t result = zlib_inflate_trees_dynamic(
-                    257 + (t & 0x1f), 1 + ((t >> 5) & 0x1f), blens, &bl, &bd, &tl, &td,
-                    s->hufts, z);
+            bb = 7;
+            const std::int32_t t = zlib_inflate_trees_bits(blens, &bb, &tb, s->hufts, z);
+            if (t != kZOk) {
                 Release(z, blens);
-                if (result != kZOk) {
-                    if (result == kZDataError) {
-                        s->mode = kBlocksBad;
-                    }
-                    return io.Leave(result);
+                if (t == kZDataError) {
+                    s->mode = kBlocksBad;
                 }
-                auto* const codes = zlib_inflate_codes_new(bl, bd, tl, td, z);
-                if (codes == nullptr) {
-                    return io.Leave(kZMemError);
-                }
-                s->codes = codes;
-                s->mode = kBlocksCodes;
-                [[fallthrough]];
+                return io.Leave(t);
             }
-            case kBlocksCodes:
-                io.Update();
-                r = zlib_inflate_codes(s, z, r);
-                if (r != kZStreamEnd) {
-                    return Flush(s, z, r);
-                }
-                r = kZOk;
-                zlib_inflate_codes_free(s->codes, z);
-                io.Load();
-                if (s->last == 0) {
-                    s->mode = kBlocksType;
-                    break;
-                }
-                s->mode = kBlocksDry;
-                [[fallthrough]];
-            case kBlocksDry:  // the last block: flush the window
-                io.FlushWindow(r);
-                if (s->read != s->write) {
+            index = 0;
+            s->mode = kBlocksDtree;
+            [[fallthrough]];
+        }
+        case kBlocksDtree: {  // the literal/length and distance code lengths
+            while (index < lengthCount()) {
+                std::uint32_t t = bb;
+                if (!io.NeedBits(t, r)) {
                     return io.Leave(r);
                 }
-                s->mode = kBlocksDone;
-                [[fallthrough]];
-            case kBlocksDone:
-                return io.Leave(kZStreamEnd);
-            case kBlocksBad:
-                return io.Leave(kZDataError);
-            default:
-                return io.Leave(kZStreamError);
+                const InflateHuft* const h = tb + (io.b & Mask(t));
+                t = h->bits;
+                std::uint32_t c = h->base;
+                if (c < 16) {  // a length
+                    io.DumpBits(t);
+                    blens[index++] = c;
+                    continue;
+                }
+                // 16: repeat the previous length 3..6 times, 17 / 18:
+                // zeros 3..10 / 11..138 times.
+                std::uint32_t i = c == 18 ? 7 : c - 14;
+                std::uint32_t j = c == 18 ? 11 : 3;
+                if (!io.NeedBits(t + i, r)) {
+                    return io.Leave(r);
+                }
+                io.DumpBits(t);
+                j += io.b & Mask(i);
+                io.DumpBits(i);
+                i = index;
+                if (i + j > lengthCount() || (c == 16 && i < 1)) {
+                    Release(z, blens);
+                    s->mode = kBlocksBad;
+                    z->msg = game::texts::kZlibInvalidRepeat;
+                    return io.Leave(kZDataError);
+                }
+                c = c == 16 ? blens[i - 1] : 0;
+                do {
+                    blens[i++] = c;
+                } while (--j != 0);
+                index = i;
+            }
+            tb = nullptr;
+            std::uint32_t bl = 9;  // at most 9 for inflate_fast's lookahead
+            std::uint32_t bd = 6;
+            InflateHuft *tl, *td;
+            const std::uint32_t t = s->table;
+            const std::int32_t result = zlib_inflate_trees_dynamic(257 + (t & 0x1f), 1 + ((t >> 5) & 0x1f), blens, &bl,
+                                                                   &bd, &tl, &td, s->hufts, z);
+            Release(z, blens);
+            if (result != kZOk) {
+                if (result == kZDataError) {
+                    s->mode = kBlocksBad;
+                }
+                return io.Leave(result);
+            }
+            auto* const codes = zlib_inflate_codes_new(bl, bd, tl, td, z);
+            if (codes == nullptr) {
+                return io.Leave(kZMemError);
+            }
+            s->codes = codes;
+            s->mode = kBlocksCodes;
+            [[fallthrough]];
+        }
+        case kBlocksCodes:
+            io.Update();
+            r = zlib_inflate_codes(s, z, r);
+            if (r != kZStreamEnd) {
+                return Flush(s, z, r);
+            }
+            r = kZOk;
+            zlib_inflate_codes_free(s->codes, z);
+            io.Load();
+            if (s->last == 0) {
+                s->mode = kBlocksType;
+                break;
+            }
+            s->mode = kBlocksDry;
+            [[fallthrough]];
+        case kBlocksDry:  // the last block: flush the window
+            io.FlushWindow(r);
+            if (s->read != s->write) {
+                return io.Leave(r);
+            }
+            s->mode = kBlocksDone;
+            [[fallthrough]];
+        case kBlocksDone: return io.Leave(kZStreamEnd);
+        case kBlocksBad: return io.Leave(kZDataError);
+        default: return io.Leave(kZStreamError);
         }
     }
 }
@@ -1001,132 +980,127 @@ std::int32_t zlib_inflate(ZStream* z, std::int32_t flush) {
 
     for (;;) {
         switch (state->mode) {
-            case kInflateMethod:
-                if (!haveByte()) {
-                    return r;
-                }
-                method = nextByte();
-                if ((method & 0xf) != kDeflated) {
-                    bad(game::texts::kZlibUnknownMethod);
-                    break;
-                }
-                if ((method >> 4) + 8 > state->wbits) {
-                    bad(game::texts::kZlibInvalidWindowSize);
-                    break;
-                }
-                state->mode = kInflateFlag;
-                [[fallthrough]];
-            case kInflateFlag: {
-                if (!haveByte()) {
-                    return r;
-                }
-                const std::uint32_t b = nextByte();
-                if (((method << 8) + b) % kHeaderCheck != 0) {
-                    bad(game::texts::kZlibIncorrectHeader);
-                    break;
-                }
-                if ((b & kPresetDict) == 0) {
-                    state->mode = kInflateBlocks;
-                    break;
-                }
-                state->mode = kInflateDict4;
-                [[fallthrough]];
+        case kInflateMethod:
+            if (!haveByte()) {
+                return r;
             }
-            case kInflateDict4:
-                if (!haveByte()) {
-                    return r;
-                }
-                need = nextByte() << 24;
-                state->mode = kInflateDict3;
-                [[fallthrough]];
-            case kInflateDict3:
-                if (!haveByte()) {
-                    return r;
-                }
-                need += nextByte() << 16;
-                state->mode = kInflateDict2;
-                [[fallthrough]];
-            case kInflateDict2:
-                if (!haveByte()) {
-                    return r;
-                }
-                need += nextByte() << 8;
-                state->mode = kInflateDict1;
-                [[fallthrough]];
-            case kInflateDict1:
-                if (!haveByte()) {
-                    return r;
-                }
-                need += nextByte();
-                z->adler = need;
-                state->mode = kInflateDict0;
-                return kZNeedDict;
-            case kInflateDict0:
+            method = nextByte();
+            if ((method & 0xf) != kDeflated) {
+                bad(game::texts::kZlibUnknownMethod);
+                break;
+            }
+            if ((method >> 4) + 8 > state->wbits) {
+                bad(game::texts::kZlibInvalidWindowSize);
+                break;
+            }
+            state->mode = kInflateFlag;
+            [[fallthrough]];
+        case kInflateFlag: {
+            if (!haveByte()) {
+                return r;
+            }
+            const std::uint32_t b = nextByte();
+            if (((method << 8) + b) % kHeaderCheck != 0) {
+                bad(game::texts::kZlibIncorrectHeader);
+                break;
+            }
+            if ((b & kPresetDict) == 0) {
+                state->mode = kInflateBlocks;
+                break;
+            }
+            state->mode = kInflateDict4;
+            [[fallthrough]];
+        }
+        case kInflateDict4:
+            if (!haveByte()) {
+                return r;
+            }
+            need = nextByte() << 24;
+            state->mode = kInflateDict3;
+            [[fallthrough]];
+        case kInflateDict3:
+            if (!haveByte()) {
+                return r;
+            }
+            need += nextByte() << 16;
+            state->mode = kInflateDict2;
+            [[fallthrough]];
+        case kInflateDict2:
+            if (!haveByte()) {
+                return r;
+            }
+            need += nextByte() << 8;
+            state->mode = kInflateDict1;
+            [[fallthrough]];
+        case kInflateDict1:
+            if (!haveByte()) {
+                return r;
+            }
+            need += nextByte();
+            z->adler = need;
+            state->mode = kInflateDict0;
+            return kZNeedDict;
+        case kInflateDict0:
+            state->mode = kInflateBad;
+            z->msg = game::texts::kZlibNeedDictionary;
+            marker = 0;  // can try inflateSync
+            return kZStreamError;
+        case kInflateBlocks:
+            r = zlib_inflate_blocks(state->blocks, z, r);
+            if (r == kZDataError) {
                 state->mode = kInflateBad;
-                z->msg = game::texts::kZlibNeedDictionary;
-                marker = 0;  // can try inflateSync
-                return kZStreamError;
-            case kInflateBlocks:
-                r = zlib_inflate_blocks(state->blocks,
-                                        z, r);
-                if (r == kZDataError) {
-                    state->mode = kInflateBad;
-                    marker = 0;
-                    break;
-                }
-                if (r == kZOk) {
-                    r = f;
-                }
-                if (r != kZStreamEnd) {
-                    return r;
-                }
+                marker = 0;
+                break;
+            }
+            if (r == kZOk) {
                 r = f;
-                zlib_inflate_blocks_reset(
-                    state->blocks, z, &was);
-                if (state->nowrap != 0) {
-                    state->mode = kInflateDone;
-                    break;
-                }
-                state->mode = kInflateCheck4;
-                [[fallthrough]];
-            case kInflateCheck4:
-                if (!haveByte()) {
-                    return r;
-                }
-                need = nextByte() << 24;
-                state->mode = kInflateCheck3;
-                [[fallthrough]];
-            case kInflateCheck3:
-                if (!haveByte()) {
-                    return r;
-                }
-                need += nextByte() << 16;
-                state->mode = kInflateCheck2;
-                [[fallthrough]];
-            case kInflateCheck2:
-                if (!haveByte()) {
-                    return r;
-                }
-                need += nextByte() << 8;
-                state->mode = kInflateCheck1;
-                [[fallthrough]];
-            case kInflateCheck1:
-                if (!haveByte()) {
-                    return r;
-                }
-                need += nextByte();
-                if (was != need) {
-                    bad(game::texts::kZlibIncorrectCheck);
-                    break;
-                }
+            }
+            if (r != kZStreamEnd) {
+                return r;
+            }
+            r = f;
+            zlib_inflate_blocks_reset(state->blocks, z, &was);
+            if (state->nowrap != 0) {
                 state->mode = kInflateDone;
-                [[fallthrough]];
-            case kInflateDone:
-                return kZStreamEnd;
-            case kInflateBad:
-                return kZDataError;
-            default:
-                return kZStreamError;
+                break;
+            }
+            state->mode = kInflateCheck4;
+            [[fallthrough]];
+        case kInflateCheck4:
+            if (!haveByte()) {
+                return r;
+            }
+            need = nextByte() << 24;
+            state->mode = kInflateCheck3;
+            [[fallthrough]];
+        case kInflateCheck3:
+            if (!haveByte()) {
+                return r;
+            }
+            need += nextByte() << 16;
+            state->mode = kInflateCheck2;
+            [[fallthrough]];
+        case kInflateCheck2:
+            if (!haveByte()) {
+                return r;
+            }
+            need += nextByte() << 8;
+            state->mode = kInflateCheck1;
+            [[fallthrough]];
+        case kInflateCheck1:
+            if (!haveByte()) {
+                return r;
+            }
+            need += nextByte();
+            if (was != need) {
+                bad(game::texts::kZlibIncorrectCheck);
+                break;
+            }
+            state->mode = kInflateDone;
+            [[fallthrough]];
+        case kInflateDone: return kZStreamEnd;
+        case kInflateBad: return kZDataError;
+        default: return kZStreamError;
         }
     }
 }

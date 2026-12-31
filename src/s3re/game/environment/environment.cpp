@@ -65,7 +65,6 @@
 
 namespace s3re::game {
 
-
 using layout::Tile;
 
 namespace {
@@ -108,10 +107,10 @@ namespace {
 
 using layout::Area;
 using layout::Building;
-using layout::Timer;
 using layout::Pile;
 using layout::Player;
 using layout::Settler;
+using layout::Timer;
 using U = std::uint32_t;
 
 using S = SettlerType;
@@ -136,23 +135,19 @@ constexpr U kNoticeShipHit = 10;
 constexpr U kNoticeShipSunk = 11;
 
 // UpdateEnvironment's cycles.
-constexpr U kPileStride = 64;              // every 64th pile per step
-constexpr U kFogClearSteps = 8;            // ClearSightSlice 0..7
-constexpr U kFogMarkSteps = 16;            // MarkBuildingSight / MarkSettlerSight 0..15 each
+constexpr U kPileStride = 64;    // every 64th pile per step
+constexpr U kFogClearSteps = 8;  // ClearSightSlice 0..7
+constexpr U kFogMarkSteps = 16;  // MarkBuildingSight / MarkSettlerSight 0..15 each
 constexpr U kFogBuildingStep = kFogClearSteps;
-constexpr U kFogSettlerStep = kFogBuildingStep + kFogMarkSteps;    // 24
-constexpr U kFogUpdateStep = kFogSettlerStep + kFogMarkSteps;      // 40
-constexpr U kFogCycle = kFogUpdateStep + 16;                       // 56 (0x38)
+constexpr U kFogSettlerStep = kFogBuildingStep + kFogMarkSteps;  // 24
+constexpr U kFogUpdateStep = kFogSettlerStep + kFogMarkSteps;    // 40
+constexpr U kFogCycle = kFogUpdateStep + 16;                     // 56 (0x38)
 constexpr U kMinimapCycle = 64;
 constexpr std::int32_t kTilesPerLandscapeStep = 2000;  // map tiles / 2000 per step
 constexpr U kStatisticsInterval = 220;                 // 0xdc ticks
-U Tick() {
-    return g_gameTick;
-}
+U Tick() { return g_gameTick; }
 
-Tile& TileAt(CGameData* world, U x, U y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, U x, U y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 // Removes a settler from its owner's list of its type (prev/next links;
 // the head is players[owner].settler_lists[type]).
@@ -167,13 +162,9 @@ void UnlinkSettler(CGameData* world, Settler& s, U type) {
     }
 }
 
-U ScreenX(CGameData* world, U x, U y) {
-    return world->TileScreenX(x, y);
-}
+U ScreenX(CGameData* world, U x, U y) { return world->TileScreenX(x, y); }
 
-U ScreenY(CGameData* world, U x, U y) {
-    return world->TileScreenY(x, y);
-}
+U ScreenY(CGameData* world, U x, U y) { return world->TileScreenY(x, y); }
 
 // Event type 5: a building hit (by a catapult stone, probably).
 void BuildingHit(CGameData* world, const Timer& e) {
@@ -254,13 +245,15 @@ void ShipHit(CGameData* world, const Timer& e) {
                     world->SubtractPlayerCounter(s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0fu);
                 }
                 if ((s.cargo_amounts01 & 0xf0) != 0) {
-                    world->SubtractPlayerCounter(s.owner, (s.saved_animation >> 8) & 0xff, static_cast<U>(s.cargo_amounts01) >> 4);
+                    world->SubtractPlayerCounter(s.owner, (s.saved_animation >> 8) & 0xff,
+                                                 static_cast<U>(s.cargo_amounts01) >> 4);
                 }
                 if ((s.cargo_amounts23 & 0x0f) != 0) {
                     world->SubtractPlayerCounter(s.owner, s.saved_counter & 0xffu, s.cargo_amounts23 & 0x0fu);
                 }
                 if ((s.cargo_amounts23 & 0xf0) != 0) {
-                    world->SubtractPlayerCounter(s.owner, static_cast<U>(s.saved_counter) >> 8, static_cast<U>(s.cargo_amounts23) >> 4);
+                    world->SubtractPlayerCounter(s.owner, static_cast<U>(s.saved_counter) >> 8,
+                                                 static_cast<U>(s.cargo_amounts23) >> 4);
                 }
             }
             world->NotifyLocalPlayer(s.owner, kNoticeShipSunk, s.x, s.y);
@@ -296,25 +289,16 @@ void RunTimedEvents(CGameData* world) {
             world->ExecuteSpell(e.params[0], e.params[1], e.params[2], e.params[3], e.params[4]);
             world->QueuePendingEvent(kPendingTileChanged, e.params[1], e.params[2]);
             break;
-        case kEventSettlerFlags:
-            world->settlers[e.params[0]].flags &= static_cast<std::uint8_t>(e.params[1]);
-            break;
+        case kEventSettlerFlags: world->settlers[e.params[0]].flags &= static_cast<std::uint8_t>(e.params[1]); break;
         case kEventBuildingRequestFlags: {
             std::uint8_t& flags = world->buildings[e.params[0]].request_flags;
             flags = static_cast<std::uint8_t>((e.params[2] & flags) | e.params[1]);
             break;
         }
-        case kEventBuildingHit:
-            BuildingHit(world, e);
-            break;
-        case kEventCatapultHit:
-            CatapultHit(world, e);
-            break;
-        case kEventShipHit:
-            ShipHit(world, e);
-            break;
-        default:
-            break;
+        case kEventBuildingHit: BuildingHit(world, e); break;
+        case kEventCatapultHit: CatapultHit(world, e); break;
+        case kEventShipHit: ShipHit(world, e); break;
+        default: break;
         }
         e.type = 0;
     }
@@ -367,9 +351,7 @@ void UpdateSoldierStrength(CGameData* world) {
 }
 
 // The three crops, planted to done (0x55..0x6f).
-bool IsCrop(std::uint8_t object) {
-    return object >= kObjectGrainSown && object <= kObjectRiceDone;
-}
+bool IsCrop(std::uint8_t object) { return object >= kObjectGrainSown && object <= kObjectRiceDone; }
 
 // One tile of the landscape pass (the cursor was just advanced).
 void UpdateLandscapeTile(CGameData* world) {
@@ -378,8 +360,7 @@ void UpdateLandscapeTile(CGameData* world) {
     auto object = [&]() -> std::uint8_t& { return TileAt(world, x(), y()).object; };
 
     // A field (terrain 0x16) without crops (0x55..0x6f) around turns back into grass.
-    if (TileAt(world, x(), y()).terrain == kTerrainField &&
-        world->IsOnMap(x(), y()) != 0) {
+    if (TileAt(world, x(), y()).terrain == kTerrainField && world->IsOnMap(x(), y()) != 0) {
         const U cx = x();
         const U cy = y();
         static constexpr std::int32_t kAround[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
@@ -506,8 +487,7 @@ void UpdateLandscapeTile(CGameData* world) {
         const U ny = NeighbourY(y(), direction);
         if (nx < world->map_size && ny < world->map_size) {
             Tile& to = TileAt(world, nx, ny);
-            if ((to.terrain & kTerrainClassMask) == kTerrainClassWater &&
-                to.resources != kResourceMaxAmount) {
+            if ((to.terrain & kTerrainClassMask) == kTerrainClassWater && to.resources != kResourceMaxAmount) {
                 ++to.resources;
                 --TileAt(world, x(), y()).resources;
             }

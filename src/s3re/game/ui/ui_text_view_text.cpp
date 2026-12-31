@@ -31,15 +31,14 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, CallAt, Thiscall0..3
 using msvc6::String;
 
 constexpr char kLineSeparator = '\n';
-constexpr std::int32_t kEndMargin = 3;      // the last lines that count as "at the end"
-constexpr std::int32_t kScrollExtra = 4;    // lines past the end scrolled to
+constexpr std::int32_t kEndMargin = 3;    // the last lines that count as "at the end"
+constexpr std::int32_t kScrollExtra = 4;  // lines past the end scrolled to
 
 std::int32_t Wrapped(std::int32_t a, std::int32_t b) {  // a + b as the original's 32-bit add
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
@@ -56,14 +55,11 @@ void ReflowAndRange(ui::CTextView* self) {
 
 // ScrollTo(max(0, count - shown + 4)).
 void ScrollToEnd(ui::CTextView* self) {
-    const std::int32_t target =
-        Wrapped(WrappedSub(self->line_count, self->visible_lines), kScrollExtra);
+    const std::int32_t target = Wrapped(WrappedSub(self->line_count, self->visible_lines), kScrollExtra);
     self->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
-bool PastShownLines(ui::CTextView* self) {
-    return self->line_count >= Wrapped(self->first_line, self->visible_lines);
-}
+bool PastShownLines(ui::CTextView* self) { return self->line_count >= Wrapped(self->first_line, self->visible_lines); }
 
 }  // namespace
 
@@ -81,8 +77,7 @@ std::uint32_t ui::CTextView::SetText(const String* text) {
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
 // following the end when it was shown.
 void ui::CTextView::AppendLine(const String* line, std::uint32_t scroll) {
-    const bool endShown = WrappedSub(line_count, first_line) <
-                          visible_lines;
+    const bool endShown = WrappedSub(line_count, first_line) < visible_lines;
     String& text = this->text;
     String joined;
     msvc6::String_ConcatString(&joined, &text, line);

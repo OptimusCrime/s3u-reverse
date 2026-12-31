@@ -85,12 +85,12 @@ constexpr std::uint32_t kUserNameSize = 200;
 constexpr std::uint32_t kAccessViolationTextSize = 1000;
 constexpr std::uint32_t kMemoryInfoSize = sizeof(MEMORY_BASIC_INFORMATION);  // 28
 constexpr std::uint32_t kMemoryStatusSize = sizeof(MEMORYSTATUS);            // 32
-constexpr std::uint32_t kAddressSpacePages = 0x40000000;  // times 4 pages of 1 byte: the whole 4 GB
-constexpr std::uint32_t kSkipWhenUnknown = 0x10000;  // bytes skipped where VirtualQuery fails
+constexpr std::uint32_t kAddressSpacePages = 0x40000000;                     // times 4 pages of 1 byte: the whole 4 GB
+constexpr std::uint32_t kSkipWhenUnknown = 0x10000;                          // bytes skipped where VirtualQuery fails
 constexpr std::uint16_t kMzSignature = 0x5A4D;
 constexpr std::uint32_t kPeSignature = 0x4550;
-constexpr std::uint32_t kPeHeaderOffset = 0x3c;      // IMAGE_DOS_HEADER::e_lfanew
-constexpr std::uint32_t kPeTimeStampOffset = 8;      // IMAGE_NT_HEADERS: FileHeader.TimeDateStamp
+constexpr std::uint32_t kPeHeaderOffset = 0x3c;  // IMAGE_DOS_HEADER::e_lfanew
+constexpr std::uint32_t kPeTimeStampOffset = 8;  // IMAGE_NT_HEADERS: FileHeader.TimeDateStamp
 constexpr std::uint32_t kAccessViolation = 0xC0000005;
 constexpr int kCodeBytes = 16;
 constexpr std::uint32_t kMaxStackDump = 0x800;  // dwords
@@ -118,9 +118,7 @@ std::uint32_t DosSecond(std::uint32_t time) { return (time & 31) * 2; }
 
 std::uintptr_t CodeAddress(const ProcessorState* context) { return context->rip; }
 std::uintptr_t StackAddress(const ProcessorState* context) { return context->rsp; }
-std::uintptr_t StackBase() {
-    return __readgsqword(FIELD_OFFSET(NT_TIB, StackBase));
-}
+std::uintptr_t StackBase() { return __readgsqword(FIELD_OFFSET(NT_TIB, StackBase)); }
 
 // The module file names of the exception line: "Unknown" unless EIP lies in
 // a region whose allocation base has a file name.
@@ -180,8 +178,8 @@ void PrintStackDump(void* file, std::uintptr_t esp) {
             if (count % kStackColumns == 0 || stack + 8 > top) {
                 suffix = t::kCrashNewLine.c_str();
             }
-            output += g_importWsprintfA.get()(output, t::kCrashStackValue.c_str(),
-                                              ReadDword(dump + (stack - esp)), suffix);
+            output +=
+                g_importWsprintfA.get()(output, t::kCrashStackValue.c_str(), ReadDword(dump + (stack - esp)), suffix);
             stack += 4;
             if (output > nearEnd) {
                 break;
@@ -220,8 +218,8 @@ void ShowModule(void* file, const std::uint8_t* module) {
     if (ReadDword(headers) != kPeSignature) {
         return;
     }
-    void* const image = OpenFileHandle(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                                                  FILE_ATTRIBUTE_NORMAL, nullptr);
+    void* const image =
+        OpenFileHandle(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     char timeText[kTimeTextSize];
     timeText[0] = *t::kEmpty.c_str();
     std::memset(timeText + 1, 0, kTimeTextSize - 1);
@@ -235,8 +233,8 @@ void ShowModule(void* file, const std::uint8_t* module) {
         }
         CloseObject(image);
     }
-    Win32_hprintf(file, t::kCrashModuleLine.c_str(), path, module, fileSize,
-                  ReadDword(headers + kPeTimeStampOffset), timeText);
+    Win32_hprintf(file, t::kCrashModuleLine.c_str(), path, module, fileSize, ReadDword(headers + kPeTimeStampOffset),
+                  timeText);
 }
 
 }  // namespace
@@ -250,8 +248,7 @@ void Win32_hprintf(void* file, const char* format, ...) {
     g_importWvsprintfA.get()(buffer, format, arguments);
     va_end(arguments);
     std::uint32_t written;
-    WriteToFile(file, buffer, static_cast<std::uint32_t>(g_importLstrlenA.get()(buffer)), &written,
-                            nullptr);
+    WriteToFile(file, buffer, static_cast<std::uint32_t>(g_importLstrlenA.get()(buffer)), &written, nullptr);
 }
 
 // Purpose: A file time as local "month/day/year hh:mm:ss" for the crash
@@ -325,8 +322,7 @@ void Win32_RecordSystemInformation(void* file) {
     MEMORYSTATUS memory;
     memory.dwLength = kMemoryStatusSize;
     g_importGlobalMemoryStatus.get()(&memory);
-    Win32_hprintf(file, t::kCrashMemory.c_str(),
-                  (memory.dwTotalPhys + kBytesPerMegabyte - 1) / kBytesPerMegabyte);
+    Win32_hprintf(file, t::kCrashMemory.c_str(), (memory.dwTotalPhys + kBytesPerMegabyte - 1) / kBytesPerMegabyte);
 }
 
 // Purpose: Writes the crash report errorlog.txt next to the game's
@@ -353,7 +349,7 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message
     }
     g_importLstrcpyA.get()(filePart, t::kCrashLogFile.c_str());
     void* const file = OpenFileHandle(modulePath, GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
-                                                 FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
+                                      FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         TellDebugger(t::kCrashLogCreateError.c_str());
         return kLookFurther;
@@ -365,15 +361,13 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message
     const ProcessorState* const context = data->state;
     char crashModulePath[kPathSize];
     const char* const crashModule = CrashModuleName(context, crashModulePath);
-    Win32_hprintf(file, t::kCrashCaused.c_str(), fileName,
-                  Win32_GetExceptionDescription(exception->code), crashModule, context->cs,
-                  CodeAddress(context));
+    Win32_hprintf(file, t::kCrashCaused.c_str(), fileName, Win32_GetExceptionDescription(exception->code), crashModule,
+                  context->cs, CodeAddress(context));
     Win32_hprintf(file, t::kCrashHandlerCalledIn.c_str(), message);
     Win32_RecordSystemInformation(file);
     if (exception->code == kAccessViolation && exception->details_used >= 2) {
         char text[kAccessViolationTextSize];
-        const char* const access =
-            exception->details[0] != 0 ? t::kCrashWriteTo.c_str() : t::kCrashReadFrom.c_str();
+        const char* const access = exception->details[0] != 0 ? t::kCrashWriteTo.c_str() : t::kCrashReadFrom.c_str();
         g_importWsprintfA.get()(text, t::kCrashAccessViolation.c_str(), access, exception->details[1]);
         Win32_hprintf(file, t::kPercentS.c_str(), text);
     }

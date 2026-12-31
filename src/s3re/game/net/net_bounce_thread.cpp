@@ -70,38 +70,37 @@
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);  // game/framework/wait_times.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kEventLine = 2179;      // Net.cpp
+constexpr std::uint32_t kEventLine = 2179;  // Net.cpp
 constexpr std::uint32_t kOpenRead = 0;
 constexpr std::uint32_t kOpenWrite = 1;
 constexpr std::uint32_t kWaitKindNet = 1;
 constexpr std::uint32_t kPushFlag = 1;
 
 // Message types (byte 0 of a message's first dword).
-constexpr std::uint8_t kMessageExecuted = 1;   // a command as the logic thread executes it
-constexpr std::uint8_t kMessageStep = 0x20;    // the logic thread's step; the next dword is the step
+constexpr std::uint8_t kMessageExecuted = 1;    // a command as the logic thread executes it
+constexpr std::uint8_t kMessageStep = 0x20;     // the logic thread's step; the next dword is the step
 constexpr std::uint8_t kMessageCommand = 0x21;  // a command from the logic thread
 constexpr std::uint8_t kEventType = 0x12;       // a recorded event in the file
 constexpr std::uint32_t kEventHeaderBytes = 12;
-constexpr std::uint32_t kEventSizeExtra = 8;    // the event header's bytes beyond the message's first dword
-constexpr std::uint32_t kStepAhead = 2;         // commands execute two steps after they were given
+constexpr std::uint32_t kEventSizeExtra = 8;  // the event header's bytes beyond the message's first dword
+constexpr std::uint32_t kStepAhead = 2;       // commands execute two steps after they were given
 constexpr std::uint32_t kAckStepAhead = 5;
-constexpr std::uint32_t kAcknowledge = 0x01080002;  // {2, 0, 8, 1}: the step's acknowledgement (2 dwords)  // raw-ok: message id
-constexpr std::uint32_t kReplayEnd = 0x01040004;    // {4, 0, 4, 1}: the replay has ended  // raw-ok: message id
+// {2, 0, 8, 1}: the step's acknowledgement (2 dwords)  // raw-ok: message id
+constexpr std::uint32_t kAcknowledge = 0x01080002;
+constexpr std::uint32_t kReplayEnd = 0x01040004;  // {4, 0, 4, 1}: the replay has ended  // raw-ok: message id
 
 using net::BounceThread;
 
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
-std::uint32_t PopDword(const BounceThread* thread) {
-    return *MessageQueue_Pop(thread->to_net_queue);
-}
+std::uint32_t PopDword(const BounceThread* thread) { return *MessageQueue_Pop(thread->to_net_queue); }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
     thread->count += 1;
@@ -115,9 +114,7 @@ void CopyBytes(std::uint8_t* to, const std::uint8_t* from, std::uint32_t count) 
 std::uint8_t* MessageBytes(BounceThread* thread, std::uint32_t at) {
     return reinterpret_cast<std::uint8_t*>(&thread->messages[at]);
 }
-std::uint32_t QueueCount(const BounceThread* thread) {
-    return static_cast<std::uint32_t>(thread->to_net_queue->count);
-}
+std::uint32_t QueueCount(const BounceThread* thread) { return static_cast<std::uint32_t>(thread->to_net_queue->count); }
 
 // 0x46f771..0x46f892: a command from the logic thread, at `at` in the buffer.
 void BounceCommand(BounceThread* thread, std::uint32_t at) {
@@ -127,8 +124,7 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         thread->command_at = thread->count;
         thread->event = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + kEventSizeExtra));
         if (thread->event == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpEvent.c_str(),
-                                   texts::kNetCppFile.c_str(), kEventLine);
+            Win32_ThrowOutOfMemory(texts::kLpEvent.c_str(), texts::kNetCppFile.c_str(), kEventLine);
         }
         std::uint8_t* const event = thread->event;
         event[0] = kEventType;
@@ -151,8 +147,7 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         }
     }
     if (thread->recording != 0) {
-        CopyBytes(thread->event + kEventHeaderBytes,
-                  MessageBytes(thread, thread->command_at),
+        CopyBytes(thread->event + kEventHeaderBytes, MessageBytes(thread, thread->command_at),
                   static_cast<std::uint32_t>(message[2]) - 4);
         thread->event_file->WriteEvent(thread->event);
         msvc6::GameOperatorDelete(thread->event);
@@ -196,9 +191,7 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     thread->count -= 1;  // the step message itself is replaced
     Append(thread, acknowledge);
     Append(thread, thread->execute_step + kAckStepAhead);
-    replay::Hooked_MessageQueue_Push(
-        thread->from_net_queue,
-        thread->messages, thread->count, kPushFlag);
+    replay::Hooked_MessageQueue_Push(thread->from_net_queue, thread->messages, thread->count, kPushFlag);
     thread->count = 0;
     if (thread->playing != 0) {
         ReplayEvents(thread, replayEnd);
@@ -228,11 +221,9 @@ net::BounceThread::BounceThread() {
         event_file = new net::CEventFile();
     }
     if (recording != 0) {
-        event_file
-            ->Open(g_gameSettings->String18(), kOpenWrite);
+        event_file->Open(g_gameSettings->String18(), kOpenWrite);
     } else if (playing != 0) {
-        event_file
-            ->Open(g_gameSettings->String18(), kOpenRead);
+        event_file->Open(g_gameSettings->String18(), kOpenRead);
         last_step = event_file->GetLastStep();
         event = event_file->ReadEvent();
     }

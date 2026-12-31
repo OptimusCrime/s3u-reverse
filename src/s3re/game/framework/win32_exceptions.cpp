@@ -76,49 +76,33 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::int32_t kDecimal = 10;            // _itoa's radix
+constexpr std::int32_t kDecimal = 10;             // _itoa's radix
 constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer (about 0xff8 bytes)
 
 using framework::CException;
 
-std::uint32_t Npos() {
-    return g_stringNpos;
-}
+std::uint32_t Npos() { return g_stringNpos; }
 
 }  // namespace
 
 void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
-void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
-                                   const char* format, ...);
+void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line, const char* format, ...);
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-framework::CException::CException(const String* text)
-    : CObject() {
-    message.FromSubstr(text, 0, Npos());
-}
+framework::CException::CException(const String* text) : CObject() { message.FromSubstr(text, 0, Npos()); }
 
-framework::CRunTimeError::CRunTimeError(const String* text)
-    : CException(text) {
-}
+framework::CRunTimeError::CRunTimeError(const String* text) : CException(text) {}
 
+lobby::CDataError::CDataError(const String* text) : CRunTimeError(text) {}
 
-lobby::CDataError::CDataError(const String* text)
-    : CRunTimeError(text) {
-}
-
-
-lobby::CSyncError::CSyncError(const String* text)
-    : CRunTimeError(text) {
-}
+lobby::CSyncError::CSyncError(const String* text) : CRunTimeError(text) {}
 
 S3RE_METHOD(0x00600a90, lobby::CReparseError::CReparseError);
 
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
-lobby::CReparseError::CReparseError(const String* text)
-    : CRunTimeError(text) {
-}
+lobby::CReparseError::CReparseError(const String* text) : CRunTimeError(text) {}
 
 namespace {
 
@@ -167,8 +151,7 @@ S3RE_FUNCTION(0x005fff00, Lobby_ThrowDataErrorFormatted);
 
 // Purpose: Throws the lobby's data error after logging a printf-style
 // description (the lobby message parser's checks of message fields).
-void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
-                                   const char* format, ...) {
+void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line, const char* format, ...) {
     char buffer[kFormatBufferBytes];
     va_list arguments;
     va_start(arguments, format);

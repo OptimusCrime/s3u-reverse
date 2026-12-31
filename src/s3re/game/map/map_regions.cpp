@@ -43,7 +43,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using layout::Tile;
@@ -61,19 +60,13 @@ constexpr std::uint8_t kFirstWaterObject = 13;
 constexpr std::uint8_t kLastWaterObject = 16;
 
 constexpr std::int32_t kRow = static_cast<std::int32_t>(kTileRowBytes);  // x + 1
-constexpr std::int32_t kColumn = static_cast<std::int32_t>(kTileBytes);   // y + 1
+constexpr std::int32_t kColumn = static_cast<std::int32_t>(kTileBytes);  // y + 1
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
-std::uint32_t MapSize(CGameData* world) {
-    return world->map_size;
-}
+std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 
-std::uint8_t& Flags(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAt(world, x, y).flags;
-}
+std::uint8_t& Flags(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAt(world, x, y).flags; }
 
 // Calls visit(x, y) for every map tile, y outer and x inner, with mapSize
 // re-read after each tile (the flood fills don't change it).
@@ -90,9 +83,7 @@ void MarkAllTiles(CGameData* world) {
     ForEachTile(world, [&](std::uint32_t x, std::uint32_t y) { Flags(world, x, y) |= kFlagMark; });
 }
 
-bool IsMarkedAndFree(std::uint8_t flags) {
-    return (flags & kFlagMark) != 0 && (flags & kFlagBlocked) == 0;
-}
+bool IsMarkedAndFree(std::uint8_t flags) { return (flags & kFlagMark) != 0 && (flags & kFlagBlocked) == 0; }
 
 // Pass 3's object test: water tiles carrying objects 13..16 (0x0d..0x10;
 // probably harbour or ship-related objects) mark their surroundings.
@@ -116,11 +107,24 @@ void MarkSurroundingsOfWaterObjects(CGameData* world) {
 
 // The two rings around a tile (relative byte steps), as pass 5 tests them.
 constexpr std::int32_t kTwoRings[] = {
-    kRow,               -kRow,              kColumn,           -kColumn,
-    kRow + kColumn,     -kRow - kColumn,    2 * kRow,          2 * kRow + kColumn,
-    2 * kRow + 2 * kColumn, kRow + 2 * kColumn, 2 * kColumn,   -kRow + kColumn,
-    -2 * kRow,          -2 * kRow - kColumn, -2 * kRow - 2 * kColumn, -kRow - 2 * kColumn,
-    -2 * kColumn,       kRow - kColumn,
+    kRow,
+    -kRow,
+    kColumn,
+    -kColumn,
+    kRow + kColumn,
+    -kRow - kColumn,
+    2 * kRow,
+    2 * kRow + kColumn,
+    2 * kRow + 2 * kColumn,
+    kRow + 2 * kColumn,
+    2 * kColumn,
+    -kRow + kColumn,
+    -2 * kRow,
+    -2 * kRow - kColumn,
+    -2 * kRow - 2 * kColumn,
+    -kRow - 2 * kColumn,
+    -2 * kColumn,
+    kRow - kColumn,
 };
 
 // `tile` is a tile's 32-bit byte offset from the world (TileOffset); the

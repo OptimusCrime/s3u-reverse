@@ -92,7 +92,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
@@ -101,7 +100,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self,
-                                 framework::CDIMouse* mouse);  // framework/main_window_members.cpp
+                                 framework::CDIMouse* mouse);               // framework/main_window_members.cpp
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
@@ -126,7 +125,7 @@ constexpr std::uint32_t kNetSessionBytes = sizeof(net::NetSession);  // 0x9ac
 static_assert(sizeof(void*) != 4 || kNetSessionBytes == 0x9ac);
 constexpr std::uint32_t kLineInvalidState = 0x190;
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
-constexpr std::uint32_t kMouseBufferEvents = 128;  // DIPROP_BUFFERSIZE
+constexpr std::uint32_t kMouseBufferEvents = 128;          // DIPROP_BUFFERSIZE
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
@@ -147,14 +146,12 @@ void CheckDevices(CConsoleThread* self) {
     if (!AlOf(ConfigAddress()->HasDirectDraw()) || !AlOf(ConfigAddress()->HasDirectInput())) {
         FailWithoutDirectX();
     }
-    self->network_b2 =
-        static_cast<std::uint8_t>(ConfigAddress()->HasDirectPlay());
+    self->network_b2 = static_cast<std::uint8_t>(ConfigAddress()->HasDirectPlay());
     if (self->network_b2 == 0) {
         DebugLog(texts::kNoDirectPlay6);
     }
     ConfigAddress()->CheckWinsock();
-    self->winsock_b3 =
-        static_cast<std::uint8_t>(ConfigAddress()->Byte39());
+    self->winsock_b3 = static_cast<std::uint8_t>(ConfigAddress()->Byte39());
 }
 
 // 0x404bf3..0x404c43.
@@ -176,13 +173,11 @@ void CreateMainWindowBody(CConsoleThread* self) {
     if (self->main_window != 0) {
         return;
     }
-    self->main_window =
-        new CSiedlerMainWindow(self, self->console_queue);
+    self->main_window = new CSiedlerMainWindow(self, self->console_queue);
     CreateWindowWithTitle(self);
     void* const cdArgument = self->instance;
     const WindowHandle window = self->main_window->GetHandle();
     g_cdAudio->Init(cdArgument, window);
-
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
@@ -198,13 +193,10 @@ void CreateDirectDraw(CConsoleThread* self) {
     self->direct_draw = new framework::CDirectDraw(nullptr);
     self->direct_draw->Connect(nullptr);
     const WindowHandle window = self->main_window->GetHandle();
-    const auto directDraw = [self] {
-        return self->direct_draw->directDraw;
-    };
+    const auto directDraw = [self] { return self->direct_draw->directDraw; };
     ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
                     texts::kDDSetCooperativeLevel);
-    const std::uint32_t bits =
-        ConfigAddress()->ColorBits();  // called in this order
+    const std::uint32_t bits = ConfigAddress()->ColorBits();  // called in this order
     const std::uint32_t height = g_config.get().GetDisplayHeight();
     const std::uint32_t width = g_config.get().GetDisplayWidth();
     ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
@@ -223,9 +215,11 @@ void CreateMouse(CConsoleThread* self) {
     if (self->mouse != 0) {
         return;
     }
-    framework::DirectInputNumber bufferSize{{sizeof(framework::DirectInputNumber), sizeof(framework::DirectInputPropertyHeader), 0, framework::kPropertyOfWholeDevice}, kMouseBufferEvents};
-    self->mouse =
-        new framework::CDIMouse();
+    framework::DirectInputNumber bufferSize{
+        {sizeof(framework::DirectInputNumber), sizeof(framework::DirectInputPropertyHeader), 0,
+         framework::kPropertyOfWholeDevice},
+        kMouseBufferEvents};
+    self->mouse = new framework::CDIMouse();
     self->mouse->Initialize();
     const WindowHandle window = self->main_window->GetHandle();
     self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
@@ -251,11 +245,9 @@ void CreateLobby(CConsoleThread* self) {
 
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(CConsoleThread* self) {
-    self->net_session =
-        new net::NetSession();
+    self->net_session = new net::NetSession();
     self->net_session->Startup();
-    const auto connected = static_cast<std::uint8_t>(
-        self->net_session->IsLobbyConnected());
+    const auto connected = static_cast<std::uint8_t>(self->net_session->IsLobbyConnected());
     g_gameSettings.get().SetValue80(self->net_session);
     return connected;
 }
@@ -286,8 +278,7 @@ void CConsoleThread::EnterState() {
     case kStateMenus:  // upper bytes of lobbyConnected: see the file comment
         EnterMenus(lobbyConnected);
         return;
-    case kStateGame: EnterGame();
-    return;
+    case kStateGame: EnterGame(); return;
     default: {
         using Fn = std::uint32_t (*)(const char*, const char*, std::uint32_t);
         Win32_ThrowAssertmentFailed(texts::kInvalidGameState, texts::kConsoleFile, kLineInvalidState);

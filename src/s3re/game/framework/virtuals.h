@@ -13,7 +13,9 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game::framework { struct WaveFormat; }
+namespace s3re::game::framework {
+struct WaveFormat;
+}
 
 namespace s3re::game::framework {
 

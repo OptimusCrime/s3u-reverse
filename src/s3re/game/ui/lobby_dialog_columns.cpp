@@ -62,8 +62,7 @@
 
 namespace s3re::game {
 // framework/framework_small.cpp
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                              std::uint32_t d);
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -87,12 +86,11 @@ constexpr std::uint32_t kMaxRows = 5;
 }  // namespace chat
 
 // One part's rectangle (0x44c259..0x44c40c), in the lobby's units of 4.
-void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right,
-               std::int32_t bottom) {
+void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
     PixelRect rect;
-    const PixelRect* const scaled = Lobby_ScaleBy4_44c450(
-        &rect, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
-        static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom));
+    const PixelRect* const scaled =
+        Lobby_ScaleBy4_44c450(&rect, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
+                              static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom));
     part->SetRect(scaled);
 }
 
@@ -142,8 +140,7 @@ void CLobbyDialog::LayoutColumns() {
             PlacePart(parts.send_button, barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
-    ShowChild(static_cast<std::uint32_t>(count),
-              spare_page.Element());
+    ShowChild(static_cast<std::uint32_t>(count), spare_page.Element());
 }
 
 S3RE_METHOD(0x0044c020, CLobbyDialog::LayoutColumns);
@@ -179,8 +176,7 @@ void CLobbyDialog::LayoutChatZone() {
         show(1, room_game_list.Element());
         show(1, &splitter_h);
         PlacePart(room_game_list.Element(), 30, 15, 195, static_cast<std::int32_t>(size + 15));
-        PlacePart(&splitter_h, 30, static_cast<std::int32_t>(size + 15), 195,
-                  static_cast<std::int32_t>(top + 15));
+        PlacePart(&splitter_h, 30, static_cast<std::int32_t>(size + 15), 195, static_cast<std::int32_t>(top + 15));
     }
 
     // 0x44bda2..0x44bff9: the chat area.

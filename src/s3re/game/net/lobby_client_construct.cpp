@@ -43,7 +43,8 @@
 // Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t SocketAddressVector_InsertAt(VectorBase* self, std::uint32_t index,
-                                           const s3re::game::lobby::SocketAddress* value);  // watcom/lobby_vector_members.cpp
+                                           // watcom/lobby_vector_members.cpp
+                                           const s3re::game::lobby::SocketAddress* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -54,17 +55,13 @@ namespace {
 
 using ServerTexts = watcom::WCValOrderedVector<String>;
 
-
-void MakeEmpty(String* s) {
-    s->Tidy(0);
-}
+void MakeEmpty(String* s) { s->Tidy(0); }
 
 }  // namespace
 
 S3RE_METHOD(0x005dc870, lobby::LobbyClient::LobbyClient);
 
-lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid* game)
-    : session(nullptr) {
+lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid* game) : session(nullptr) {
     application = *game;
     for (String* text : {&logon6c, &logon80, &logon90, &serverName}) {
         MakeEmpty(text);
@@ -73,13 +70,12 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
     unkB1 = 0;
 
     for (std::uint32_t i = 0; i < serverTexts.length; ++i) {
-        const std::uint32_t at = WCValOrderedVector_String_IndexCheck(
-            serverTexts.Plain(), static_cast<std::int32_t>(i));
+        const std::uint32_t at =
+            WCValOrderedVector_String_IndexCheck(serverTexts.Plain(), static_cast<std::int32_t>(i));
         const String* const text = &serverTexts[at];
         lobby::SocketAddress address(text);
         const std::uint32_t length = indexServerAddresses.length;
-        watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length,
-                                             &address);
+        watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length, &address);
     }
 }
 

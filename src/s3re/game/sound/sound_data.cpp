@@ -131,22 +131,21 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);                 // framework/win32_errors.cpp
+                            std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const msvc6::String* path,
-                                     std::uint32_t otherwise);              // graphics/gfx_files.cpp
+                                     std::uint32_t otherwise);      // graphics/gfx_files.cpp
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const msvc6::String* location);  // framework/win32_throwers.cpp
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access,
-                                          std::uint32_t share, void* security, std::uint32_t disposition,
-                                          std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
+                       void* security, std::uint32_t disposition, std::uint32_t flags,
+                       void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self,
                                   std::uint32_t* high);  // framework/win32_mapping.cpp
 
@@ -190,9 +189,7 @@ constexpr std::size_t kName01 = kGfxGroupNameCount - 2;
 using watcom::StringVector;
 
 // The primary buffer's IDirectSoundBuffer.
-framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) {
-    return sound->primary->buffer;
-}
+framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) { return sound->primary->buffer; }
 
 // ---------------------------------------------------------------------------
 // The skip-list dictionaries
@@ -216,13 +213,10 @@ const watcom::SkipLinks* NextNode(const sound::EffectDict& effects, const watcom
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
     String message;
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(expression, texts::kSoundDataFile, line, error,
-                                          &message);
+    Win32_ThrowWin32Error(expression, texts::kSoundDataFile, line, error, &message);
 }
 
-std::int32_t ExceptionCode(framework::CException* exception) {
-    return static_cast<std::int32_t>(exception->GetCode());
-}
+std::int32_t ExceptionCode(framework::CException* exception) { return static_cast<std::int32_t>(exception->GetCode()); }
 
 // ---------------------------------------------------------------------------
 // Open's DirectSound part (three try blocks; no C++ objects in these frames)
@@ -246,8 +240,7 @@ bool TryConnect(CSoundData* sound) {
 
 void SetCooperativeLevel(CSoundData* sound, WindowHandle window, std::uint32_t level) {
     const std::int32_t hr = sound->sound->SetCooperativeLevel(window, level);
-    DirectX_CheckDSResult(&sound->sound, hr,
-                                      texts::kDSSetCooperativeLevel);
+    DirectX_CheckDSResult(&sound->sound, hr, texts::kDSSetCooperativeLevel);
 }
 
 // try { priority level } catch DSERR_ALLOCATED: the normal level; returns
@@ -271,13 +264,10 @@ bool TryPriorityLevel(CSoundData* sound, WindowHandle window) {
 void SetPrimaryFormat(CSoundData* sound) {
     const void* format = nullptr;
     switch (sound->format) {
-        case 1: format = g_primaryFormats[0]; break;
-        case 2: format = g_primaryFormats[1]; break;
-        case 4: format = g_primaryFormats[2]; break;
-        default:
-            Win32_ThrowAssertmentFailed(
-                texts::kInvalidSoundFormat, texts::kSoundDataFile, kLineInvalidFormat);
-            return;
+    case 1: format = g_primaryFormats[0]; break;
+    case 2: format = g_primaryFormats[1]; break;
+    case 4: format = g_primaryFormats[2]; break;
+    default: Win32_ThrowAssertmentFailed(texts::kInvalidSoundFormat, texts::kSoundDataFile, kLineInvalidFormat); return;
     }
     const std::int32_t hr = PrimaryInterface(sound)->SetFormat(format);
     sound->primary->CheckResult(hr, texts::kDSSetFormat);
@@ -327,10 +317,7 @@ String SndFileName(const char* group) {
 S3RE_METHOD(0x005fdb60, sound::CSoundData::CSoundData);
 
 sound::CSoundData::CSoundData()
-    : enabled(0),
-      folder(),
-      effects(kDictProbability, kDictMaxLevels),
-      lastUse(kDictProbability, kDictMaxLevels) {
+    : enabled(0), folder(), effects(kDictProbability, kDictMaxLevels), lastUse(kDictProbability, kDictMaxLevels) {
     primary = nullptr;
     createdTime = Milliseconds();
     unk148 = kNoValue;
@@ -339,8 +326,7 @@ sound::CSoundData::CSoundData()
         framework::CFileMapping* const mapping = new framework::CFileMapping();
         mappings[file] = mapping;
         if (mapping == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpMapping, texts::kSoundDataFile,
-                                                 kLineNewMapping);
+            Win32_ThrowOutOfMemory(texts::kLpMapping, texts::kSoundDataFile, kLineNewMapping);
         }
         views[file] = nullptr;
     }
@@ -462,17 +448,13 @@ S3RE_METHOD(0x005ff4d0, sound::CSoundData::IsEnabled);
 
 // Purpose: whether sound effects are on (the drawing code asks before it
 // plays a settler's or building's sound).
-std::uint8_t sound::CSoundData::IsEnabled() {
-    return enabled;
-}
+std::uint8_t sound::CSoundData::IsEnabled() { return enabled; }
 
 S3RE_METHOD(0x005ff4e0, sound::CSoundData::GetSetNumber);
 
 // Purpose: the number from the SND files' headers (+0x14; probably a sound
 // set or language number).
-std::uint32_t sound::CSoundData::GetSetNumber() {
-    return static_cast<std::uint32_t>(unk148);
-}
+std::uint32_t sound::CSoundData::GetSetNumber() { return static_cast<std::uint32_t>(unk148); }
 
 S3RE_METHOD(0x005ff230, sound::CSoundData::DetachFromMedium);
 
@@ -483,8 +465,7 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
     if (sound->enabled == 0) {
         return;
     }
-    const std::uint32_t removable = IsPathOnRemovableDrive(
-        this, &sound->folder, otherwise);
+    const std::uint32_t removable = IsPathOnRemovableDrive(this, &sound->folder, otherwise);
     if ((removable & 0xff) == 0) {
         return;
     }
@@ -497,8 +478,8 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
             static_cast<std::int32_t>(Win32_DetachMemory(sound->views[file], sound->fileSizes[file]));
         if (result < 0) {
             String message;
-            Win32_ThrowHResult(
-                texts::kErrorCheck, texts::kSoundDataFile, kLineDetach, static_cast<std::uint32_t>(result), &message);
+            Win32_ThrowHResult(texts::kErrorCheck, texts::kSoundDataFile, kLineDetach,
+                               static_cast<std::uint32_t>(result), &message);
         }
     }
 }
@@ -508,7 +489,7 @@ S3RE_METHOD(0x005fdfc0, sound::CSoundData::FindDirectoryContainingFile);
 // Purpose: finds the folder (of a list of candidates) that holds the SND
 // files: the game can run from the install folder or the CD.
 String sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrderedVector<String>& folders,
-                                                       const String& file) {
+                                                      const String& file) {
     String found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
@@ -549,8 +530,8 @@ S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
 // Purpose: starts the sound: creates the DirectSound object and the
 // primary buffer (looping, so the card keeps running) and maps the SND
 // files into memory.
-void sound::CSoundData::Open(WindowHandle window, const String* basePath,
-                             std::uint32_t detachMode, std::uint32_t format) {
+void sound::CSoundData::Open(WindowHandle window, const String* basePath, std::uint32_t detachMode,
+                             std::uint32_t format) {
     CSoundData* const sound = this;
     const char* const groups[sound::kFiles] = {g_gfxGroupNames[kName00], g_gfxGroupNames[kName01]};
 
@@ -571,9 +552,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(this,
-                                                         &sound->folder, 0) &
-                  0xff) != 0;
+        detach = (IsPathOnRemovableDrive(this, &sound->folder, 0) & 0xff) != 0;
     }
     if (detach) {
         DebugLog(texts::kSndPreparingDetach);
@@ -583,9 +562,10 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
         framework::CFile* const fileObject = new framework::CFile();
         const String path = sound->folder + SndFileName(groups[index]);
-        Win32_CFile_Open(fileObject, path.CStr(), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        sound->fileSizes[index] =
-            Win32_CFile_GetSize(fileObject, nullptr);
+        Win32_CFile_Open(fileObject, path.CStr(), static_cast<std::uint32_t>(kFileReadAccess),
+                         static_cast<std::uint32_t>(kFileShareRead), nullptr,
+                         static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
+        sound->fileSizes[index] = Win32_CFile_GetSize(fileObject, nullptr);
         framework::CFileMapping* const mapping = sound->mappings[index];
         mapping->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
         std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);

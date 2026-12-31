@@ -49,8 +49,7 @@ void ResolveAddresses(LobbySession* session) {
         code = exception->GetCode();
         delete exception;
     }
-    Fail(texts::kLobbyClientGetPatchInfos,
-         code == kHostNotFound || code == kTryAgain ? kErrorUnresolved : kErrorLost);
+    Fail(texts::kLobbyClientGetPatchInfos, code == kHostNotFound || code == kTryAgain ? kErrorUnresolved : kErrorLost);
 }
 
 void AskServers(LobbySession* session, const lobby::GameVersion& version) {

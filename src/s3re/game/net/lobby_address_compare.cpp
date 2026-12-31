@@ -33,14 +33,13 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kLessLowByte = 0xFFFFFF01;   // EAX after "less" in the host-name branch
+constexpr std::uint32_t kLessLowByte = 0xFFFFFF01;  // EAX after "less" in the host-name branch
 
 using lobby::ServerData;
 using lobby::SocketAddress;
@@ -61,14 +60,11 @@ int CompareStrings(const String& self, const String& other) {
     return self.len != other.len ? 1 : 0;
 }
 
-bool SameString(const String& self, const String& other) {
-    return CompareStrings(self, other) == 0;
-}
+bool SameString(const String& self, const String& other) { return CompareStrings(self, other) == 0; }
 
 bool HasHostName(const SocketAddress& address) {
     const char* const empty = texts::kEmpty.c_str();
-    return address.host.CompareChars(0, address.host.len, empty,
-                                     static_cast<std::uint32_t>(std::strlen(empty))) != 0;
+    return address.host.CompareChars(0, address.host.len, empty, static_cast<std::uint32_t>(std::strlen(empty))) != 0;
 }
 
 // The host-name branch's EAX: "this < other" in the low byte, the

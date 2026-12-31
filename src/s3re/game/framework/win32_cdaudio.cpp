@@ -78,12 +78,12 @@ static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, notified) == 0x14);
 constexpr std::uint32_t kMciSet = 0x80d;
 constexpr std::uint32_t kMciStop = 0x808;
 constexpr std::uint32_t kMciStatus = 0x814;
-constexpr std::uint32_t kMciSetTimeFormat = 0x400;  // MCI_SET_TIME_FORMAT
-constexpr std::uint32_t kMciStatusItem = 0x100;     // MCI_STATUS_ITEM
-constexpr std::uint32_t kFormatTmsf = 10;            // MCI_FORMAT_TMSF
-constexpr std::uint32_t kStatusNumberOfTracks = 3;   // MCI_STATUS_NUMBER_OF_TRACKS
+constexpr std::uint32_t kMciSetTimeFormat = 0x400;     // MCI_SET_TIME_FORMAT
+constexpr std::uint32_t kMciStatusItem = 0x100;        // MCI_STATUS_ITEM
+constexpr std::uint32_t kFormatTmsf = 10;              // MCI_FORMAT_TMSF
+constexpr std::uint32_t kStatusNumberOfTracks = 3;     // MCI_STATUS_NUMBER_OF_TRACKS
 constexpr std::uint32_t kUnsupportedFunction = 0x106;  // MCIERR_UNSUPPORTED_FUNCTION
-constexpr std::uint32_t kMessagePlay = 0x600;       // to the CD window: play (lParam: to << 16 | from)
+constexpr std::uint32_t kMessagePlay = 0x600;          // to the CD window: play (lParam: to << 16 | from)
 constexpr std::uint32_t kMessageStop = 0x601;
 constexpr std::uint32_t kMciOpen = 0x803;
 constexpr std::uint32_t kMciClose = 0x804;
@@ -101,8 +101,7 @@ constexpr std::uint32_t kLineClose = 155;
 // The MCI checks: an error (its low word) is thrown as CMCIException.
 void CheckMci(std::uint32_t error, std::uint32_t line) {
     if ((error & kMciErrorMask) != 0) {
-        Win32_ThrowMCIError(texts::kErrorCheck.c_str(),
-                                                texts::kCDAudioFile.c_str(), line, error);
+        Win32_ThrowMCIError(texts::kErrorCheck.c_str(), texts::kCDAudioFile.c_str(), line, error);
     }
 }
 
@@ -123,9 +122,7 @@ std::uint32_t LogError(const GameText& format, std::uint32_t error) {
 S3RE_METHOD(0x006154c0, framework::CCDAudio::Construct);
 
 // Purpose: constructor of the CD music player (not opened yet).
-void* framework::CCDAudio::Construct() {
-    return ::new (this) CCDAudio();
-}
+void* framework::CCDAudio::Construct() { return ::new (this) CCDAudio(); }
 
 framework::CCDAudio::CCDAudio() : instance(nullptr), device(0), window(nullptr), notified(0) {  // (+0x10 is left)
 }
@@ -250,9 +247,7 @@ void framework::CCDAudio::DoPlay(std::uint32_t from, std::uint32_t to) {
 S3RE_METHOD(0x00615500, framework::CCDAudio::Destroy);
 
 // Purpose: destructor of the CD music player (closes the device).
-void framework::CCDAudio::Destroy() {
-    this->CCDAudio::~CCDAudio();
-}
+void framework::CCDAudio::Destroy() { this->CCDAudio::~CCDAudio(); }
 
 framework::CCDAudio::~CCDAudio() noexcept(false) {
     if (device != 0) {

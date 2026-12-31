@@ -18,7 +18,8 @@ using msvc6::String;
 
 namespace {
 
-constexpr std::uint32_t kFlagAppendBlock = 0x40000;  // unk2c: the full constructor fills the memory block (a flag; raw-ok)
+// unk2c: the full constructor fills the memory block (a flag; raw-ok)
+constexpr std::uint32_t kFlagAppendBlock = 0x40000;
 
 }  // namespace
 
@@ -39,7 +40,11 @@ lobby::Group::Group() = default;
 // and an optional data block).
 lobby::Group::Group(std::uint32_t id_, std::uint32_t joined_, const String* name_, const String* text,
                     std::uint32_t flags_, const GroupRecord* entry_, const void* data, std::uint32_t size)
-    : id(id_), name(*name_), description(*text), joined(static_cast<std::uint8_t>(joined_)), flags(flags_),
+    : id(id_),
+      name(*name_),
+      description(*text),
+      joined(static_cast<std::uint8_t>(joined_)),
+      flags(flags_),
       entry(*entry_) {
     if ((flags & kFlagAppendBlock) != 0) {
         user_data.AppendBytes(data, size);

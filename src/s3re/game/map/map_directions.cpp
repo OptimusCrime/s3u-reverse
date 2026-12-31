@@ -47,26 +47,18 @@ std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction) {
 
 // Purpose: Turns one step counter-clockwise among the six directions (wrapping around). Used when settlers
 // turn or search around themselves.
-std::uint32_t PreviousDirection(std::uint32_t direction) {
-    return direction == 0 ? 5 : direction - 1;
-}
+std::uint32_t PreviousDirection(std::uint32_t direction) { return direction == 0 ? 5 : direction - 1; }
 
 // Purpose: Turns one step clockwise among the six directions (wrapping around).
-std::uint32_t NextDirection(std::uint32_t direction) {
-    return direction == 5 ? 0 : direction + 1;
-}
+std::uint32_t NextDirection(std::uint32_t direction) { return direction == 5 ? 0 : direction + 1; }
 
 // Purpose: Given how far apart two tiles are, picks which of the six directions points most closely from
 // one to the other. Used to decide which way a settler should step towards a goal.
 std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy) {
     // Comparisons are signed; negations and doublings wrap like the
     // original's 32-bit registers.
-    auto neg = [](std::int32_t v) {
-        return static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(v));
-    };
-    auto twice = [](std::int32_t v) {
-        return static_cast<std::int32_t>(static_cast<std::uint32_t>(v) * 2u);
-    };
+    auto neg = [](std::int32_t v) { return static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(v)); };
+    auto twice = [](std::int32_t v) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(v) * 2u); };
     if (dx > 0) {
         if (dy < 0) {
             return dx >= neg(dy) ? 0 : 5;  // setge, dec, and 5

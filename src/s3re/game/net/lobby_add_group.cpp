@@ -36,13 +36,19 @@ struct AddGroupHandler {
     std::int32_t firstLine;  // the first ASSERT's line; the others at +8, +24, +28, +37, +41
 };
 
-constexpr AddGroupHandler kAddGroup{&Lobby_CLMAddGroupToGroup_GetGroup, &Lobby_CLMAddGroupToGroup_GetText2,
-                                    &Lobby_CLMAddGroupToGroup_GetText1, &Lobby_CLMAddGroupToGroup_GetValue,
-                                    &Lobby_CLMAddGroupToGroup_GetData,  true,
+constexpr AddGroupHandler kAddGroup{&Lobby_CLMAddGroupToGroup_GetGroup,
+                                    &Lobby_CLMAddGroupToGroup_GetText2,
+                                    &Lobby_CLMAddGroupToGroup_GetText1,
+                                    &Lobby_CLMAddGroupToGroup_GetValue,
+                                    &Lobby_CLMAddGroupToGroup_GetData,
+                                    true,
                                     1789};
-constexpr AddGroupHandler kAddGroup2{&Lobby_CLMAddGroupToGroup2_GetGroup, &Lobby_CLMAddGroupToGroup2_GetText2,
-                                     &Lobby_CLMAddGroupToGroup2_GetText1, &Lobby_CLMAddGroupToGroup2_GetValue,
-                                     &Lobby_CLMAddGroupToGroup2_GetData,  false,
+constexpr AddGroupHandler kAddGroup2{&Lobby_CLMAddGroupToGroup2_GetGroup,
+                                     &Lobby_CLMAddGroupToGroup2_GetText2,
+                                     &Lobby_CLMAddGroupToGroup2_GetText1,
+                                     &Lobby_CLMAddGroupToGroup2_GetValue,
+                                     &Lobby_CLMAddGroupToGroup2_GetData,
+                                     false,
                                      1855};
 
 // The message's ids: of the group the new one goes into, and of the new one.

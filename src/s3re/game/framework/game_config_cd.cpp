@@ -48,11 +48,10 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t HostCrt_Access(const char* path, std::uint32_t mode);           // ../msvc6/host_crt_files.cpp
+std::int32_t HostCrt_Access(const char* path, std::uint32_t mode);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-
 
 namespace {
 
@@ -106,8 +105,7 @@ String VideoFolder(const GameConfig& config, std::int32_t kind, const char* suff
 
 // The add-on CD's folder (002) when the configuration says so, else 001.
 const char* AddOnSuffix(const GameConfig* config) {
-    const bool group61 =
-        static_cast<std::uint8_t>(config->GfxGroup61()) != 0;
+    const bool group61 = static_cast<std::uint8_t>(config->GfxGroup61()) != 0;
     const bool secondAddOn = !group61 && config->video_format != 0;  // +0x88
     return secondAddOn ? texts::kVideoFolderAddOn2.c_str() : texts::kVideoFolderAddOn1.c_str();
 }
@@ -121,20 +119,12 @@ S3RE_METHOD(0x00412c30, GameConfig::GetCDVideoDirectory);
 String GameConfig::GetCDVideoDirectory(std::int32_t which) const {
     String folder;
     switch (which) {
-    case 0:
-        folder = VideoFolder(*this, kKindVideoMain, AddOnSuffix(this));
-        break;
-    case 1:
-        folder = VideoFolder(*this, kKindVideoAddOn, AddOnSuffix(this));
-        break;
-    case 2:
-        break;
-    case 3:
-        folder = VideoFolder(*this, kKindVideoQuota, texts::kVideoFolderQuota.c_str());
-        break;
+    case 0: folder = VideoFolder(*this, kKindVideoMain, AddOnSuffix(this)); break;
+    case 1: folder = VideoFolder(*this, kKindVideoAddOn, AddOnSuffix(this)); break;
+    case 2: break;
+    case 3: folder = VideoFolder(*this, kKindVideoQuota, texts::kVideoFolderQuota.c_str()); break;
     default:
-        Win32_ThrowAssertmentFailed(
-            texts::kInvalidVideo.c_str(), texts::kDGlobalsFile.c_str(), kLineInvalidVideo);
+        Win32_ThrowAssertmentFailed(texts::kInvalidVideo.c_str(), texts::kDGlobalsFile.c_str(), kLineInvalidVideo);
         break;
     }
     DebugLog(texts::kGetCDVideoDirectoryLog, which, folder.CStr());
@@ -184,9 +174,9 @@ void GameConfig::SetCDDrive(std::int32_t which, const String& path) {
 
 namespace {
 
-constexpr std::int32_t kGroupMain = -1;    // CD 1, CD 2, the mission CD, the Amazons CD
+constexpr std::int32_t kGroupMain = -1;     // CD 1, CD 2, the mission CD, the Amazons CD
 constexpr std::int32_t kGroupAmazons = -2;  // CD 1, the Amazons CD
-constexpr std::int32_t kGroupGold = -3;    // the two Gold Edition CDs
+constexpr std::int32_t kGroupGold = -3;     // the two Gold Edition CDs
 constexpr std::int32_t kCD1 = 0;
 constexpr std::int32_t kCD2 = 1;
 constexpr std::int32_t kMissionCD = 2;
@@ -195,8 +185,7 @@ constexpr std::int32_t kGoldCD1 = 4;
 constexpr std::int32_t kGoldCD2 = 5;
 
 bool FindByValue(GameConfig* config, std::int32_t which) {
-    return static_cast<std::uint8_t>(
-               config->FindCDByValue(which)) != 0;
+    return static_cast<std::uint8_t>(config->FindCDByValue(which)) != 0;
 }
 
 // Tries the CDs of a group in order (each only when its flag allows), sets
@@ -232,8 +221,9 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {
         bool found = false;
         if (value == kGroupMain) {
-            found = FindInGroup(this, which, {{kCD1, true}, {kCD2, true}, {kMissionCD, has_mission_cd != 0},
-                                              {kAmazonsCD, has_amazons != 0}});
+            found = FindInGroup(
+                this, which,
+                {{kCD1, true}, {kCD2, true}, {kMissionCD, has_mission_cd != 0}, {kAmazonsCD, has_amazons != 0}});
         } else if (value == kGroupAmazons) {
             found = FindInGroup(this, which, {{kCD1, true}, {kAmazonsCD, has_amazons != 0}});
         } else {

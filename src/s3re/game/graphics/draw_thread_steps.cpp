@@ -72,7 +72,6 @@ void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);  // frame
 struct DrawDataView;
 }  // namespace s3re::game
 
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -80,8 +79,8 @@ std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 
 namespace {
 
-constexpr std::uint32_t kDrawDataWaitKind = 3;      // App::WaitTime's kind for the draw data
-constexpr std::uint32_t kNoDrawerSleep = 60;        // ms per step without a drawer
+constexpr std::uint32_t kDrawDataWaitKind = 3;  // App::WaitTime's kind for the draw data
+constexpr std::uint32_t kNoDrawerSleep = 60;    // ms per step without a drawer
 
 using gfx::CDrawThread;
 
@@ -110,7 +109,8 @@ gfx::CDrawThread::CDrawThread()
 
 // Purpose: hands the draw thread the objects it shares with the logic
 // thread (the draw-data slot and the two events) and its options.
-std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
+std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent* producer,
+                                      s3re::game::framework::CEvent* frameDone,
                                       s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
                                       std::uint32_t startWParam, std::uint32_t lobby) {
     shared_slot = static_cast<DrawDataView**>(slot);
@@ -150,8 +150,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
     }
     FetchDrawData();
     if (draw_data != nullptr) {
-        return static_cast<CDrawer *>(drawer)
-            ->DrawFrame(draw_data, fullRedraw);
+        return static_cast<CDrawer*>(drawer)->DrawFrame(draw_data, fullRedraw);
     }
     LogNoDrawData();
     return 0;

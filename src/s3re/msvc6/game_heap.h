@@ -17,13 +17,9 @@ namespace s3re::msvc6 {
 void* Crt_OperatorNew(std::uint32_t size);
 std::uint32_t Crt_OperatorDelete(void* block);
 
-inline void* GameOperatorNew(std::uint32_t size) {
-    return Crt_OperatorNew(size);
-}
+inline void* GameOperatorNew(std::uint32_t size) { return Crt_OperatorNew(size); }
 
 // EAX after the call (some originals return it unchanged).
-inline std::uint32_t GameOperatorDelete(void* block) {
-    return Crt_OperatorDelete(block);
-}
+inline std::uint32_t GameOperatorDelete(void* block) { return Crt_OperatorDelete(block); }
 
 }  // namespace s3re::msvc6

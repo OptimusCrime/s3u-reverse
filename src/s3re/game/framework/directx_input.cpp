@@ -117,7 +117,8 @@ namespace s3re::game {
 // Our replacements called here.
 std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr,
                                                           const char* where);  // framework/directx_input.cpp
-s3re::game::framework::CApplication* DirectX_GetApplication();                              // framework/directx_gamebase.cpp
+// framework/directx_gamebase.cpp
+s3re::game::framework::CApplication* DirectX_GetApplication();
 // (defined below)
 msvc6::String* DirectX_CDirectInputException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
@@ -129,13 +130,12 @@ msvc6::String* DirectX_CDirectPlayException_GetDescription(framework::CDirectPla
 msvc6::String* DirectX_CDirectDrawException_GetDescription(framework::CDirectDrawException* self,
                                                            msvc6::String* result);
 
-
 namespace {
 
-using framework::CDirectInputException;
-using framework::CDirectInputDevice;
-using framework::CDIMouse;
 using framework::CallEraseAndFree;
+using framework::CDIMouse;
+using framework::CDirectInputDevice;
+using framework::CDirectInputException;
 using framework::CException;
 using framework::CWin32Waitable;
 using framework::EraseAndFree;
@@ -153,7 +153,7 @@ std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, c
 
 // One of the exceptions' ErrorCodeToString functions (ECX = result, EDX =
 // the code).
-using ErrorCodeToStringFn = String* (*)(String* result, std::int32_t code);
+using ErrorCodeToStringFn = String* (*)(String * result, std::int32_t code);
 
 String* ErrorCodeToString(String* result, std::int32_t code,
                           ErrorCodeToStringFn function = &DirectX_CDirectInputException_ErrorCodeToString) {
@@ -166,12 +166,12 @@ String* DescribeResultException(const Exception* self, String* result, const cha
 
 }  // namespace
 
-String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, String* result);
+String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self,
+                                                     String* result);
 String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, String* result);
 String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, String* result);
 String* DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
-std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32_t hr,
-                                                          const char* where);
+std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32_t hr, const char* where);
 
 // ---------------------------------------------------------------------------
 // CDirectInputException and CheckResult
@@ -182,8 +182,7 @@ S3RE_METHOD(0x005b9160, framework::CDirectInputException::CDirectInputException)
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectInputException::CDirectInputException(std::int32_t result_, const char* where_)
-    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
-      result(result_), where(where_) {
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {
     framework::DropDescription(this, &DirectX_CDirectInputException_GetDescription);
 }
 
@@ -222,8 +221,7 @@ String* framework::CDirectInputException::Describe(String* result) {
 }
 
 framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
-    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
-      result(result_), where(where_) {
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {
     framework::DropDescription(this, &DirectX_CDirectPlayException_GetDescription);
 }
 
@@ -241,8 +239,7 @@ String* framework::CDirectPlayException::Describe(String* result) {
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
-    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
-      result(result_), where(where_) {
+    : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()), result(result_), where(where_) {
     framework::DropDescription(this, &DirectX_CDirectDrawException_GetDescription);
 }
 
@@ -327,8 +324,7 @@ S3RE_FUNCTION(0x005b9bb0, DirectX_CDirectInputErrorHandler_CheckResult);
 // Purpose: checks the result of a DirectInput call: a failure becomes the
 // game's DirectInput exception (reported by the framework); a special
 // success code is let through.
-std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr,
-                                                          const char* where) {
+std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr, const char* where) {
     if (hr == 0) {
         return hr;
     }
@@ -355,14 +351,12 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::i
 
 S3RE_METHOD(0x005b9d80, framework::CDirectInputDevice::CDirectInputDevice);
 
-framework::CDirectInputErrorHandler::CDirectInputErrorHandler() {
-}
+framework::CDirectInputErrorHandler::CDirectInputErrorHandler() {}
 
 // Purpose: constructor of a DirectInput device (no device yet; Create makes
 // it).
-framework::CDirectInputDevice::CDirectInputDevice() : CWin32Waitable(nullptr, 0), directInput(nullptr), device(nullptr) {
-}
-
+framework::CDirectInputDevice::CDirectInputDevice()
+    : CWin32Waitable(nullptr, 0), directInput(nullptr), device(nullptr) {}
 
 framework::CDirectInputDevice::~CDirectInputDevice() noexcept(false) {
     if (device != nullptr) {
@@ -387,8 +381,7 @@ std::uint32_t framework::CDirectInputDevice::Create(const framework::Guid* guid)
     const framework::CApplication* const application = DirectX_GetApplication();
     void* const instance = application->instance;
     const auto directInputCreate = framework::ProcedureAs<framework::DirectInputCreateFn>(create);
-    CheckResult(this,
-                directInputCreate(instance, framework::kDirectInputVersion, &device->directInput, nullptr),
+    CheckResult(this, directInputCreate(instance, framework::kDirectInputVersion, &device->directInput, nullptr),
                 texts::kDICreate3.c_str());
     framework::DirectInputDevice* created;  // uninitialized in the original too
     CheckResult(this, device->directInput->CreateDevice(*guid, &created, nullptr), texts::kDICreate4.c_str());
@@ -426,8 +419,8 @@ std::int32_t framework::CDirectInputDevice::DIUnacquire() {
 S3RE_METHOD(0x005b9fd0, framework::CDirectInputDevice::DIGetDeviceData);
 
 // Purpose: reads (or peeks at) the device's buffered input events.
-std::int32_t framework::CDirectInputDevice::DIGetDeviceData(std::uint32_t size,
-                                                            framework::DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags) {
+std::int32_t framework::CDirectInputDevice::DIGetDeviceData(std::uint32_t size, framework::DirectInputEvent* data,
+                                                            std::uint32_t* count, std::uint32_t flags) {
     return CheckResult(this, device->GetDeviceData(size, data, count, flags), texts::kDIGetDeviceData.c_str());
 }
 
@@ -476,9 +469,7 @@ framework::CDIMouse::CDIMouse() : event(new framework::CEvent()) {
 S3RE_METHOD(0x005ba1c0, framework::CDIMouse::~CDIMouse);
 
 // Purpose: destructor of the DirectInput mouse (deletes its event).
-framework::CDIMouse::~CDIMouse() noexcept(false) {
-    delete event;
-}
+framework::CDIMouse::~CDIMouse() noexcept(false) { delete event; }
 
 S3RE_METHOD(0x005ba230, framework::CDIMouse::Initialize);
 
@@ -504,8 +495,8 @@ S3RE_METHOD(0x005ba290, framework::CDIMouse::ReadBufferedData);
 
 // Purpose: reads up to `count` buffered mouse events; returns how many were
 // read.
-std::uint32_t framework::CDIMouse::ReadBufferedData(framework::DirectInputEvent* data,
-                                                    std::uint32_t count, std::uint32_t flags) {
+std::uint32_t framework::CDIMouse::ReadBufferedData(framework::DirectInputEvent* data, std::uint32_t count,
+                                                    std::uint32_t flags) {
     DIGetDeviceData(sizeof(framework::DirectInputEvent), data, &count, flags);
     return count;
 }

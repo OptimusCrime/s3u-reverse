@@ -23,8 +23,8 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kPanelColumns = 40;   // 0..39
-constexpr std::int32_t kPanelRows = 106;     // 0..105
+constexpr std::int32_t kPanelColumns = 40;  // 0..39
+constexpr std::int32_t kPanelRows = 106;    // 0..105
 constexpr std::int32_t kMinimapButtonColumns = 20;
 constexpr std::int32_t kMinimapButtonRows = 40;
 constexpr std::uint32_t kNoTooltip = 0xffffffff;
@@ -40,11 +40,9 @@ constexpr std::int32_t kMenuSettlers = 3;
 constexpr std::int32_t kMenuPlayers = 6;
 constexpr std::int32_t kMenuSaveLoad = 7;
 constexpr std::int32_t kMenuMessages = 8;
-constexpr std::int32_t kMinimapModes = 3;   // g_minimapMode, g_minimapShowSettlers cycle 0..2
+constexpr std::int32_t kMinimapModes = 3;  // g_minimapMode, g_minimapShowSettlers cycle 0..2
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
-    return value >= low && value <= high;
-}
+bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
 // The button acts (feedback first) on a real click; on the hover event its
 // tooltip is set instead. Returns true when the caller should act.

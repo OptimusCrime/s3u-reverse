@@ -63,7 +63,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using layout::Building;
@@ -85,7 +84,7 @@ constexpr std::uint32_t kSmallTowerSight = 37;
 constexpr std::uint32_t kLargeTowerSight = 40;
 constexpr std::uint32_t kCastleSight = 43;
 constexpr std::uint32_t kSettlerSight = 20;
-constexpr std::uint32_t kFarSight = 30;     // own thieves, catapults, ships
+constexpr std::uint32_t kFarSight = 30;  // own thieves, catapults, ships
 constexpr std::uint32_t kDonkeySight = 10;
 constexpr std::uint32_t kSettlerSightSlack = 3;  // marked again only below radius - 3
 
@@ -103,17 +102,11 @@ constexpr std::uint16_t kStageSecond = 120;
 constexpr std::uint16_t kStageThird = 180;
 constexpr std::uint16_t kStageLast = 250;
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
-std::int32_t LocalTeam(CGameData* world) {
-    return (world->players + world->local_player)->team;
-}
+std::int32_t LocalTeam(CGameData* world) { return (world->players + world->local_player)->team; }
 
-std::int32_t TeamOf(CGameData* world, std::uint8_t owner) {
-    return (world->players + owner)->team;
-}
+std::int32_t TeamOf(CGameData* world, std::uint8_t owner) { return (world->players + owner)->team; }
 
 // Building/settler variant: unsigned coordinates and values.
 void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
@@ -174,9 +167,15 @@ void CGameData::MarkBuildingSight(std::uint32_t first) {
         std::uint32_t radius = kBuildingSight;
         switch (building.art) {
         case B::LookoutTower: radius = kLookoutTowerSight; break;
-        case B::SmallTower: if (garrisoned) radius = kSmallTowerSight; break;
-        case B::LargeTower: if (garrisoned) radius = kLargeTowerSight; break;
-        case B::Castle: if (garrisoned) radius = kCastleSight; break;
+        case B::SmallTower:
+            if (garrisoned) radius = kSmallTowerSight;
+            break;
+        case B::LargeTower:
+            if (garrisoned) radius = kLargeTowerSight;
+            break;
+        case B::Castle:
+            if (garrisoned) radius = kCastleSight;
+            break;
         default: break;
         }
         if (TileAt(this, building.x, building.y).sight < radius) {
@@ -204,8 +203,7 @@ void CGameData::MarkSettlerSight(std::uint32_t first) {
             radius = kFarSight;
             break;
         case S::Type37:
-        case S::Type42:
-            continue;
+        case S::Type42: continue;
         case S::Donkey: radius = kDonkeySight; break;
         case S::Catapult:
         case S::TradeShip:

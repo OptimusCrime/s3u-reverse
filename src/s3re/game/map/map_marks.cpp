@@ -35,9 +35,7 @@ using layout::Tile;
 
 constexpr std::uint32_t kSliceRows = 8;
 
-std::uint32_t MapSize(CGameData* world) {
-    return world->map_size;
-}
+std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 
 // Tile (x + dx, size - 1 - x - dy) next to the anti-diagonal, with the map
 // size read once per access like the original. The original addresses it
@@ -71,14 +69,10 @@ void WriteDiagonals(CGameData* world, std::uint32_t flags, std::uint8_t value) {
 // The original reads only the low byte of the argument.
 // Purpose: Map setup: marks the tiles along the map's diagonals (the map is drawn as a diamond, so these
 // are probably its visible edges).
-void CGameData::SetDiagonalTileByteB(std::uint32_t flags) {
-    WriteDiagonals(this, flags & 0xff, 0xff);
-}
+void CGameData::SetDiagonalTileByteB(std::uint32_t flags) { WriteDiagonals(this, flags & 0xff, 0xff); }
 
 // Purpose: Map setup: clears the diagonal marks set by SetDiagonalTileByteB.
-void CGameData::ClearDiagonalTileByteB(std::uint32_t flags) {
-    WriteDiagonals(this, flags & 0xff, 0);
-}
+void CGameData::ClearDiagonalTileByteB(std::uint32_t flags) { WriteDiagonals(this, flags & 0xff, 0); }
 
 // Purpose: Clears one field (probably a resource or effect value) in every eighth row of the map. The
 // landscape update does one slice per step so the work is spread over time.

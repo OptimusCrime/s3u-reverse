@@ -57,7 +57,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // framework/win32_errors.cpp
@@ -70,27 +69,21 @@ using msvc6::String;
 constexpr std::int32_t kLineNewMap = 1235;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
-constexpr std::uint32_t kCommandNoCd = 1;         // PostCommand(1, 0): no CD, back
-constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mission is set up
-constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
+constexpr std::uint32_t kCommandNoCd = 1;                                // PostCommand(1, 0): no CD, back
+constexpr std::uint32_t kCommandStartMission = 2;                        // PostCommand(2, 0): the mission is set up
+constexpr std::uint32_t kNewGameLast = 60;                               // NewGame's 13th argument
 static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
-void PostToElement(CCampaignDialog* dialog, std::uint32_t command) {
-    dialog->Element()->PostCommand(command, 0);
-}
+void PostToElement(CCampaignDialog* dialog, std::uint32_t command) { dialog->Element()->PostCommand(command, 0); }
 
-std::uint32_t MissionCd(std::int32_t mission) {
-    return g_config->CampaignMissionCD(mission);
-}
+std::uint32_t MissionCd(std::int32_t mission) { return g_config->CampaignMissionCD(mission); }
 
 // The mission's CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CCampaignDialog* dialog) {
     return dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).len != 0;
 }
 
-fileformats::CMapFile* NewMapFile() {
-    return new fileformats::CMapFile(0);
-}
+fileformats::CMapFile* NewMapFile() { return new fileformats::CMapFile(0); }
 
 const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.get()[0])[mission]; }
 
@@ -101,14 +94,12 @@ void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
     map->Open(&path, kOpenMode);
 }
 
-void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB) {
+void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA,
+               watcom::VectorBase* listB) {
     const String name(MissionMapName(mission));
     const std::uint32_t race = (&g_config.get())->HasAmazons();
-    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0,
-                                              listA,
-                                              listB,
-                                              map, &name, 0, 0, 0, race, 0,
-                                              kNewGameLast);
+    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, map, &name, 0, 0, 0, race, 0,
+                                             kNewGameLast);
 }
 
 void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
@@ -123,8 +114,7 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
     }
     fileformats::CMapFile* map = NewMapFile();
     if (map == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                               kLineNewMap);
+        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(), kLineNewMap);
     }
     OpenMissionMap(map, dialog->mission);
     std::uint8_t flag = 0;  // (not read)
@@ -139,7 +129,7 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
 // Purpose: Starts the selected campaign mission when the campaign dialog's
 // start button is pressed: checks for the mission's CD, opens the mission
 // map and sets up a new game with it.
-std::uint32_t CCampaignDialog::OnStartMission(ui::CScreenElement*/*sender*/) {
+std::uint32_t CCampaignDialog::OnStartMission(ui::CScreenElement* /*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;
     StartMission(this, listA.Plain(), listB.Plain());

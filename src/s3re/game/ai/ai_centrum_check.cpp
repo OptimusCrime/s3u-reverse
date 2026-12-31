@@ -48,28 +48,37 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
-void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-std::uint32_t AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
+// ai/ai_commands.cpp
+void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);
+void AI_SendDestroyBuilding(const void* building, const void* player);                   // ai/ai_commands.cpp
+std::uint32_t AI_BuildingRecordArea(const layout::Building* building);                   // ai/ai_map_queries.cpp
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
-std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_land_queries.cpp
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-std::uint32_t AI_MineSuccessPercent(const std::uint16_t* id);  // ai/ai_building_queries.cpp
-std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
+// ai/ai_work_areas.cpp
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
+                                         const std::uint16_t* x, const std::uint16_t* y);
+// ai/ai_land_queries.cpp
+std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);
+// ai/ai_site_queries.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                 std::uint32_t player);
+std::uint32_t AI_MineSuccessPercent(const std::uint16_t* id);                  // ai/ai_building_queries.cpp
+std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);   // ai/ai_cell_resources.cpp
 std::uint32_t AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
-std::uint32_t AI_WorkCellHasTrees(const layout::Building* building);  // ai/ai_cell_resources.cpp
-std::uint32_t AI_WorkCellHasStones(const layout::Building* building);  // ai/ai_cell_resources.cpp
-std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
+std::uint32_t AI_WorkCellHasTrees(const layout::Building* building);           // ai/ai_cell_resources.cpp
+std::uint32_t AI_WorkCellHasStones(const layout::Building* building);          // ai/ai_cell_resources.cpp
+// ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+// ai/ai_work_area_finders.cpp
+std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
+// ai/ai_work_areas.cpp
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
 
 namespace {
 
 constexpr std::uint16_t kRunsPerCheck = 42;
 constexpr std::uint16_t kSlowCheckSteps = 60;  // the forester's and waterworks' counters
 constexpr std::uint32_t kPlentyInStock = 10;
-constexpr std::uint8_t kLogs = 3;    // goods (AI::AreaGoodsAmount)
+constexpr std::uint8_t kLogs = 3;  // goods (AI::AreaGoodsAmount)
 constexpr std::uint8_t kStones = 2;
 constexpr std::uint32_t kForesterDistance = 30;
 constexpr std::int32_t kWorstMinePercent = 6;  // a mine at 1..6 % is torn down
@@ -81,29 +90,23 @@ struct Position {
 
 const std::uint8_t* PlayerNumber() { return &g_aiPlayerNumber.get(); }
 
-void Reevaluate(const Position& at) {
-    g_aiLandEvaluation->ReevaluateAroundTile(at.x, at.y);
-}
+void Reevaluate(const Position& at) { g_aiLandEvaluation->ReevaluateAroundTile(at.x, at.y); }
 
 void SendWorkArea(std::uint32_t id, Position& at) {
     Reevaluate(at);
     AI_SendSetWorkArea(&id, PlayerNumber(), &at.x, &at.y);
 }
 
-void Destroy(std::uint32_t id) {
-    AI_SendDestroyBuilding(&id, PlayerNumber());
-}
+void Destroy(std::uint32_t id) { AI_SendDestroyBuilding(&id, PlayerNumber()); }
 
 // Resources next to the player's own fields: moves `at` there (0: none).
 std::uint32_t FindNearOwnFields(bool woodcutter, Position& at) {
-    return woodcutter ? AI_FindTreesNearOwnFields(&at.x, &at.y)
-                      : AI_FindStonesNearOwnFields(&at.x, &at.y);
+    return woodcutter ? AI_FindTreesNearOwnFields(&at.x, &at.y) : AI_FindStonesNearOwnFields(&at.x, &at.y);
 }
 
 // The cutter's work area still has trees or stones.
 bool WorkCellHasResource(bool woodcutter, const layout::Building* building) {
-    return (woodcutter ? AI_WorkCellHasTrees(building)
-                       : AI_WorkCellHasStones(building)) != 0;
+    return (woodcutter ? AI_WorkCellHasTrees(building) : AI_WorkCellHasStones(building)) != 0;
 }
 
 std::uint32_t FindCutterWorkArea(bool woodcutter, const layout::Building* building, Position& at) {
@@ -119,8 +122,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
     if (AI_AreaGoodsAmount(&goods, ai::LowWord(area)) > kPlentyInStock) {
         if (FindNearOwnFields(woodcutter, at) != 0) {
             const std::uint8_t type = woodcutter ? Value(BuildingType::Woodcutter) : Value(BuildingType::Stonecutter);
-            const std::uint32_t taken =
-                AI_HasSameTypeWorkAreaNear(id, &type, PlayerNumber(), &at.x, &at.y);
+            const std::uint32_t taken = AI_HasSameTypeWorkAreaNear(id, &type, PlayerNumber(), &at.x, &at.y);
             if ((taken & 0xff) == 0) {  // (the original tests AL)
                 SendWorkArea(id, at);
                 return;
@@ -138,8 +140,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
         if (AI_IsFarmLand(PlayerNumber(), &at.x, &at.y) == 0) {
             return;
         }
-        if (AI_HasBuildingNear(Value(BuildingType::Forester), at.x, at.y, kForesterDistance,
-                                                       g_aiPlayerNumber) != 0) {
+        if (AI_HasBuildingNear(Value(BuildingType::Forester), at.x, at.y, kForesterDistance, g_aiPlayerNumber) != 0) {
             return;
         }
     }
@@ -203,8 +204,7 @@ void CentrumCheckAgent::Run() {
         case B::SulfurMine:
         case B::GemMine: {
             const std::uint32_t building16 = id;
-            const auto percent = static_cast<std::int32_t>(
-                AI_MineSuccessPercent(ai::LowWord(building16)));
+            const auto percent = static_cast<std::int32_t>(AI_MineSuccessPercent(ai::LowWord(building16)));
             if (percent > 0 && percent <= kWorstMinePercent) {
                 Destroy(id);
             }

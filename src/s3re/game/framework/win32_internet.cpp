@@ -110,19 +110,19 @@
 #include <string>
 #include <vector>
 
-
 namespace s3re::game {
 
 // The callbacks (below).
-std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status,
-                                                        const void* info, std::uint32_t length);
+std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status, const void* info,
+                                                        std::uint32_t length);
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
                                                                 std::uint32_t* length);  // below
-framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self);             // framework/win32_wininet_loader.cpp
+// framework/win32_wininet_loader.cpp
+framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self);
 
 namespace framework {
 
@@ -138,8 +138,8 @@ using msvc6::String;
 
 constexpr std::uint32_t kStatusResponseReceived = 0x29;  // INTERNET_STATUS_RESPONSE_RECEIVED (41)
 
-constexpr std::uint32_t kErrorModNotFound = 126;              // ERROR_MOD_NOT_FOUND
-constexpr std::uint32_t kErrorInternetExtendedError = 12003;  // ERROR_INTERNET_EXTENDED_ERROR
+constexpr std::uint32_t kErrorModNotFound = 126;               // ERROR_MOD_NOT_FOUND
+constexpr std::uint32_t kErrorInternetExtendedError = 12003;   // ERROR_INTERNET_EXTENDED_ERROR
 constexpr std::uint32_t kInvalidStatusCallback = 0xFFFFFFFFu;  // INTERNET_INVALID_STATUS_CALLBACK
 constexpr std::uint32_t kServiceFtp = 1;                       // INTERNET_SERVICE_FTP
 constexpr std::uint32_t kAnswerSize = 0x800;                   // the answer buffer of FTPConnect / GetFile
@@ -164,8 +164,7 @@ std::uint32_t NotLoaded() {
 // The location is destroyed while the exception unwinds (its EH state in
 // the original, b2-part4).
 void Throw(const char* expression, std::uint32_t line, std::uint32_t error, const String* location) {
-    Win32_ThrowWin32Error(
-        expression, texts::kInternetFile.c_str(), line, error, location);
+    Win32_ThrowWin32Error(expression, texts::kInternetFile.c_str(), line, error, location);
 }
 
 // A failed check: ThrowWin32Error(expression, line, GetLastError(), "").
@@ -191,8 +190,7 @@ void ThrowServerAnswer(const char* infoExpression, std::uint32_t infoLine, const
     std::uint32_t code = 0;  // uninitialized in the original; written by the call before any use
     std::uint32_t length = kAnswerSize;
     char answer[kAnswerSize];
-    if (Win32_CWininetLoader_InternetGetLastResponseInfoA(
-            &code, answer, &length) == 0) {
+    if (Win32_CWininetLoader_InternetGetLastResponseInfoA(&code, answer, &length) == 0) {
         ThrowLastError(infoExpression, infoLine);
         return;  // not reached
     }
@@ -215,14 +213,14 @@ std::uint32_t Win32_CWininetLoader_InternetCloseHandle(void* handle) {
 
 // Purpose: installs a handle's status callback through the loaded wininet.dll.
 std::uint32_t Win32_CWininetLoader_InternetSetStatusCallback(void* handle, std::uintptr_t callback) {
-    const auto entry = framework::ProcedureAs<std::uint32_t (*)(void*, std::uintptr_t)>(
-        g_wininetInternetSetStatusCallback.get());
+    const auto entry =
+        framework::ProcedureAs<std::uint32_t (*)(void*, std::uintptr_t)>(g_wininetInternetSetStatusCallback.get());
     return entry != nullptr ? entry(handle, callback) : NotLoaded();
 }
 
 // Purpose: opens a WinINet session through the loaded wininet.dll.
 void* Win32_CWininetLoader_InternetOpenA(const char* agent, std::uint32_t accessType, const char* proxy,
-                                                   const char* proxyBypass, std::uint32_t flags) {
+                                         const char* proxyBypass, std::uint32_t flags) {
     using Entry = void* (*)(const char*, std::uint32_t, const char*, const char*, std::uint32_t);
     const auto entry = framework::ProcedureAs<Entry>(g_wininetInternetOpenA.get());
     if (entry == nullptr) {
@@ -234,11 +232,11 @@ void* Win32_CWininetLoader_InternetOpenA(const char* agent, std::uint32_t access
 
 // Purpose: connects to a server (the lobby's FTP server) through the
 // loaded wininet.dll.
-void* Win32_CWininetLoader_InternetConnectA(void* internet, const char* server, std::uint32_t port,
-                                                      const char* user, const char* password, std::uint32_t service,
-                                                      std::uint32_t flags, void* context) {
-    using Entry = void* (*)(void*, const char*, std::uint32_t, const char*, const char*, std::uint32_t,
-                            std::uint32_t, void*);
+void* Win32_CWininetLoader_InternetConnectA(void* internet, const char* server, std::uint32_t port, const char* user,
+                                            const char* password, std::uint32_t service, std::uint32_t flags,
+                                            void* context) {
+    using Entry =
+        void* (*)(void*, const char*, std::uint32_t, const char*, const char*, std::uint32_t, std::uint32_t, void*);
     const auto entry = framework::ProcedureAs<Entry>(g_wininetInternetConnectA.get());
     if (entry == nullptr) {
         NotLoaded();
@@ -259,11 +257,10 @@ std::uint32_t Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* e
 std::uint32_t Win32_CWininetLoader_FtpGetFileA(void* connection, const char* remote, const char* local,
                                                std::uint32_t failIfExists, std::uint32_t attributes,
                                                std::uint32_t flags, void* context) {
-    using Entry = std::uint32_t (*)(void*, const char*, const char*, std::uint32_t, std::uint32_t,
-                                    std::uint32_t, void*);
+    using Entry =
+        std::uint32_t (*)(void*, const char*, const char*, std::uint32_t, std::uint32_t, std::uint32_t, void*);
     const auto entry = framework::ProcedureAs<Entry>(g_wininetFtpGetFileA.get());
-    return entry != nullptr ? entry(connection, remote, local, failIfExists, attributes, flags, context)
-                            : NotLoaded();
+    return entry != nullptr ? entry(connection, remote, local, failIfExists, attributes, flags, context) : NotLoaded();
 }
 
 S3RE_FUNCTION(0x006183f0, Win32_CWininetLoader_InternetCloseHandle);
@@ -323,7 +320,8 @@ std::uint32_t framework::CInternetHandle::Attach(void* handle, std::uint32_t own
     CInternetHandle* const object = this;
     object->owns = static_cast<std::uint8_t>(owns);
     object->handle = handle;
-    const std::uint32_t old = Win32_CWininetLoader_InternetSetStatusCallback(handle, CallAddress(&Win32_CInternetHandle_StatusCallbackThunk));
+    const std::uint32_t old =
+        Win32_CWininetLoader_InternetSetStatusCallback(handle, CallAddress(&Win32_CInternetHandle_StatusCallbackThunk));
     if (old == kInvalidStatusCallback) {
         ThrowLastError(texts::kOldCallbackValid.c_str(), kLineAttach);
     }
@@ -331,8 +329,7 @@ std::uint32_t framework::CInternetHandle::Attach(void* handle, std::uint32_t own
 }
 
 // Purpose: remembers the last status WinINet reported for the handle.
-std::uint32_t framework::CInternetHandle::OnStatusCallback(std::uint32_t status,
-                                                           const void*, std::uint32_t) {
+std::uint32_t framework::CInternetHandle::OnStatusCallback(std::uint32_t status, const void*, std::uint32_t) {
     lastStatus = status;
     return status;
 }
@@ -346,8 +343,8 @@ S3RE_METHOD(0x00618a20, framework::CInternetHandle::OnStatusCallback);
 // Purpose: WinINet's status callback for the framework's internet handles:
 // passes each status report on to the handle it belongs to (slot 1,
 // OnStatusCallback).
-std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status,
-                                                        const void* info, std::uint32_t length) {
+std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status, const void* info,
+                                                        std::uint32_t length) {
     return static_cast<CInternetHandle*>(context)->OnStatusCallback(status, info, length);
 }
 
@@ -357,15 +354,13 @@ S3RE_FUNCTION(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk);
 // Win32::CInternetConnection and Win32::CFTPSession
 // ---------------------------------------------------------------------------
 
-framework::CInternetConnection::CInternetConnection() : CInternetHandle(nullptr, 1) {
-}
+framework::CInternetConnection::CInternetConnection() : CInternetHandle(nullptr, 1) {}
 
 // Purpose: opens the WinINet session (InternetOpenA) the FTP download uses.
 std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, const char* agent,
-                                             std::uint32_t accessType, const char* proxy,
-                                             const char* proxyBypass, std::uint32_t flags) {
-    void* const handle =
-        Win32_CWininetLoader_InternetOpenA(agent, accessType, proxy, proxyBypass, flags);
+                                             std::uint32_t accessType, const char* proxy, const char* proxyBypass,
+                                             std::uint32_t flags) {
+    void* const handle = Win32_CWininetLoader_InternetOpenA(agent, accessType, proxy, proxyBypass, flags);
     if (handle == nullptr) {
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineOpen);
     }
@@ -375,11 +370,11 @@ std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHan
 // Purpose: connects the session to an FTP server and returns the
 // connection; a refused connection becomes an exception with the server's
 // answer.
-framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, const char* server,
-                                                      std::uint32_t port, const char* user, const char* password,
-                                                      std::uint32_t flags) {
-    void* const connection = Win32_CWininetLoader_InternetConnectA(
-        self->handle, server, port, user, password, kServiceFtp, flags, self);
+framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self,
+                                                            const char* server, std::uint32_t port, const char* user,
+                                                            const char* password, std::uint32_t flags) {
+    void* const connection =
+        Win32_CWininetLoader_InternetConnectA(self->handle, server, port, user, password, kServiceFtp, flags, self);
     if (connection == nullptr) {
         if (LastSystemError() == kErrorInternetExtendedError) {
             ThrowServerAnswer(texts::kVerifyRetval.c_str(), kLineConnectAnswer, texts::kFtpConnectWhere.c_str(),
@@ -391,18 +386,16 @@ framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framewor
 }
 
 // Purpose: makes the object of one FTP connection (the handle is not owned).
-framework::CFTPSession::CFTPSession(void* internet) : CInternetHandle(internet, 0), bytesReceived(0) {
-}
+framework::CFTPSession::CFTPSession(void* internet) : CInternetHandle(internet, 0), bytesReceived(0) {}
 
 // Purpose: downloads one file from the FTP server; a failure becomes an
 // exception with the server's answer.
-std::uint32_t framework::CFTPSession::GetFile(const char* remote, const char* local,
-                                              std::uint32_t failIfExists, std::uint32_t attributes,
-                                              std::uint32_t flags) {
+std::uint32_t framework::CFTPSession::GetFile(const char* remote, const char* local, std::uint32_t failIfExists,
+                                              std::uint32_t attributes, std::uint32_t flags) {
     CFTPSession* const session = this;
     session->bytesReceived = 0;
-    const std::uint32_t result = Win32_CWininetLoader_FtpGetFileA(
-        session->handle, remote, local, failIfExists, attributes, flags, this);
+    const std::uint32_t result =
+        Win32_CWininetLoader_FtpGetFileA(session->handle, remote, local, failIfExists, attributes, flags, this);
     if (result == 0) {
         if (LastSystemError() == kErrorInternetExtendedError) {
             ThrowServerAnswer(texts::kResultExpression.c_str(), kLineGetFileAnswer, texts::kGetFileWhere.c_str(),
@@ -422,8 +415,7 @@ S3RE_METHOD(0x00619140, framework::CFTPSession::GetFile);
 // Purpose: the FTP session's status callback: besides remembering the
 // status, counts the bytes received so far (the download progress the
 // lobby's FTP thread shows, probably).
-std::uint32_t framework::CFTPSession::OnStatusCallback(std::uint32_t status,
-                                                       const void* info, std::uint32_t length) {
+std::uint32_t framework::CFTPSession::OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length) {
     std::uint32_t result = CInternetHandle::OnStatusCallback(status, info, length);
     if (status == kStatusResponseReceived) {
         bytesReceived += *static_cast<const std::uint32_t*>(info);

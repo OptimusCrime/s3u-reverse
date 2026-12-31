@@ -85,9 +85,11 @@ std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);    // graphics/graphics_helpers.cpp
 std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
+// graphics/drawer_queues.cpp
+std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1,
+                                 std::uint32_t value2);
 
 namespace {
 
@@ -131,20 +133,18 @@ struct Drawing {
     }
 
     // --- callees (through their S3.EXE addresses) ---
-    std::uint32_t Race(std::uint32_t owner) const {
-        return Render_Entry204(self, owner);
-    }
+    std::uint32_t Race(std::uint32_t owner) const { return Render_Entry204(self, owner); }
     gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id); }
     gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics, id); }
     gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics, id); }
     static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImage(list, frame); }
     // Frame 0 when out of range.
-    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImageChecked(list, frame); }
+    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) {
+        return gfx::ListImageChecked(list, frame);
+    }
     // The frame's image of an animation, inlined in the original: frame 0
     // when out of range.
-    static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::int32_t frame) {
-        return gfx::FrameOf(animation, frame);
-    }
+    static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::int32_t frame) { return gfx::FrameOf(animation, frame); }
 
     void QueueShadow(std::uint32_t queueRow, gfx::GfxDword image) const {
         self->QueueShadow(queueRow, x, ScreenY(), image);
@@ -156,15 +156,13 @@ struct Drawing {
     bool SoundEnabled() const { return self->sound->IsEnabled() != 0; }
     bool NearView() const { return Render_IsNearView(x, ScreenY()) != 0; }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
-        framework::CSoundEffect* const effect =
-            self->sound->GetEffect(id, kAnyVariant);
+        framework::CSoundEffect* const effect = self->sound->GetEffect(id, kAnyVariant);
         (effect)->Play(volume, pan, 0);
     }
 
     // The common shape: shadow s (image `shadowFrame`), then sprite a
     // (frame `frame`), both at row 2 * row.
-    void ShadowAndSprite(std::uint32_t shadowId, std::int32_t shadowFrame, std::uint32_t spriteId,
-                         std::int32_t frame) {
+    void ShadowAndSprite(std::uint32_t shadowId, std::int32_t shadowFrame, std::uint32_t spriteId, std::int32_t frame) {
         const gfx::GfxDword shadow =
             Drawing::ImageChecked(ShadowAnimation(shadowId), static_cast<std::uint32_t>(shadowFrame));
         QueueShadow(Row2(), shadow);
@@ -173,8 +171,7 @@ struct Drawing {
 };
 
 // --- 0xff / 0xfe (0x4d30d8..0x4d3408): a race's marker with its player colour.
-void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::uint32_t shadowRow,
-                     std::uint32_t row) {
+void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::uint32_t shadowRow, std::uint32_t row) {
     const std::uint32_t owner = d.cell->owner;
     const gfx::GfxDword shadowAnimation = d.ShadowAnimation(g_raceAnimations[slot][d.Race(owner)]);
     d.QueueShadow(shadowRow, Drawing::ImageChecked(shadowAnimation, frame));
@@ -182,8 +179,7 @@ void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::u
         d.self->graphics->PalettePointer(g_playerColourIndex[owner] + 0x10000u, d.param);
     const gfx::GfxDword colourAnimation = d.ColourAnimation(g_raceAnimations[slot + 1][d.Race(owner)]);
     const gfx::GfxDword colourImage = Drawing::ImageAt(colourAnimation, frame);
-    const std::uint32_t layer =
-        d.self->QueueColourLayer(row, d.x, d.ScreenY(), colourImage, palette);
+    const std::uint32_t layer = d.self->QueueColourLayer(row, d.x, d.ScreenY(), colourImage, palette);
     const gfx::GfxDword animation = d.Animation(g_raceAnimations[slot + 2][d.Race(owner)]);
     const gfx::GfxDword sprite = Drawing::FrameOf(animation, static_cast<std::int32_t>(frame));
     d.lastSprite = sprite;
@@ -230,10 +226,10 @@ void QueueWaterWindow(Drawing& d) {
 constexpr std::int32_t kWaveWindowCounts[8] = {20, 18, 15, 10, 6, 3, 0, 0};
 constexpr std::int32_t kWaveWindowBlocks[20] = {0, 1, 3, 2, 1, 0, 0, 1, 3, 2, 3, 2, 1, 0, 3, 2, 1, 3, 2, 0};
 constexpr std::int32_t kWaveWindowStarts[8][20] = {
-    {0, 5000, 13000, 18000, 26000, 35000, 41000, 50000, 60000, 61000, 64000, 80000, 84000, 90000, 95000, 100000,
-     105000, 113000, 125000, 131000},
-    {0, 6000, 15000, 18000, 30000, 37000, 45000, 55000, 70000, 74000, 81000, 85000, 90000, 95000, 105000, 106000,
-     112000, 115000, 0, 0},
+    {0,     5000,  13000, 18000, 26000, 35000,  41000,  50000,  60000,  61000,
+     64000, 80000, 84000, 90000, 95000, 100000, 105000, 113000, 125000, 131000},
+    {0,     6000,  15000, 18000, 30000,  37000,  45000,  55000,  70000, 74000,
+     81000, 85000, 90000, 95000, 105000, 106000, 112000, 115000, 0,     0},
     {0, 7000, 16000, 18000, 33000, 40000, 46000, 55000, 65000, 75000, 85000, 90000, 100000, 115000, 125000},
     {0, 14000, 26000, 33000, 41000, 60000, 72000, 84000, 87000, 96000, 105000, 125000},
     {0, 25000, 50000, 75000, 100000, 125000},
@@ -249,8 +245,8 @@ void QueueWave(Drawing& d) {
     const DrawDataView& data = *d.data;
     const std::uint32_t mapColumn = static_cast<std::uint32_t>(data.origin_column) + d.column;
     const std::uint32_t mapRow = static_cast<std::uint32_t>(data.origin_row) + d.row;
-    const std::int32_t hash = static_cast<std::int32_t>(
-        (((mapColumn * 0x4521u) ^ (0u - mapRow * 0x23bu)) + (data.clock >> 2)) & 0x1ffff);
+    const std::int32_t hash =
+        static_cast<std::int32_t>((((mapColumn * 0x4521u) ^ (0u - mapRow * 0x23bu)) + (data.clock >> 2)) & 0x1ffff);
     const std::int32_t level = (15 - (d.cell->race_or_resources & 15)) >> 1;
     const std::int32_t count = kWaveWindowCounts[level];
     std::int32_t window = 0;
@@ -316,9 +312,9 @@ constexpr ObjectRange kRangeObjects[] = {
 };
 
 // Fields: the frame per object.
-constexpr std::int32_t kGrainFrames[9] = {0, 1, 2, 3, 4, 5, 6, 7, 8};        // 0x55..0x5d, id 0x10017
-constexpr std::int32_t kVineFrames[9] = {0, 0, 1, 1, 2, 2, 3, 3, 0};         // 0x5e..0x66, id 0x10019
-constexpr std::int32_t kRiceFrames[9] = {0, 1, 1, 2, 3, 3, 4, 4, 5};         // 0x67..0x6f, id 0x10018
+constexpr std::int32_t kGrainFrames[9] = {0, 1, 2, 3, 4, 5, 6, 7, 8};  // 0x55..0x5d, id 0x10017
+constexpr std::int32_t kVineFrames[9] = {0, 0, 1, 1, 2, 2, 3, 3, 0};   // 0x5e..0x66, id 0x10019
+constexpr std::int32_t kRiceFrames[9] = {0, 1, 1, 2, 3, 3, 4, 4, 5};   // 0x67..0x6f, id 0x10018
 
 bool In(std::uint32_t type, std::uint32_t first, std::uint32_t last) {
     return static_cast<std::int32_t>(type) >= static_cast<std::int32_t>(first) &&
@@ -378,8 +374,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
         d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(g_objectF7Animations[object - 0xf7]), frame), d.param);
         if (object >= 0xf8 && d.self->ambient_count[kAmbientKind] > 0 &&  // noqa-style: object and range ids
             static_cast<std::int32_t>(msvc6::Crt_rand()) > kAmbientChance) {
-            const std::uint32_t volume =
-                d.self->AmbientSoundVolume(kAmbientKind, 1, 100, 0xfffffce0u);
+            const std::uint32_t volume = d.self->AmbientSoundVolume(kAmbientKind, 1, 100, 0xfffffce0u);
             const std::uint32_t pan = d.self->AmbientSoundPan(kAmbientKind);
             if (d.SoundEnabled()) {
                 d.PlaySound(kSoundObjectF8, volume, pan);
@@ -394,7 +389,8 @@ void QueueObject(Drawing& d, std::uint32_t object) {
                 continue;
             }
             std::int32_t frame = static_cast<std::int32_t>(object - range.first);
-            if (range.first == 0x01 && In(object, 13, 16) && d.cell->terrain <= 7) {  // noqa-style: object and range ids
+            // noqa-style: object and range ids
+            if (range.first == 0x01 && In(object, 13, 16) && d.cell->terrain <= 7) {
                 frame = 36 - static_cast<std::int32_t>(object);
             }
             d.ShadowAndSprite(range.shadow, frame, range.sprite, frame);
@@ -556,7 +552,8 @@ void QueueMarkers(Drawing& d) {
         sprite = Drawing::FrameOf(d.Animation(0x10087), 0);
     }
     d.QueueSprite(kRowCellMarker, sprite, kParamSelected);
-    const std::uint16_t mapColumn = static_cast<std::uint16_t>(data.origin_column + static_cast<std::int32_t>(d.column));
+    const std::uint16_t mapColumn =
+        static_cast<std::uint16_t>(data.origin_column + static_cast<std::int32_t>(d.column));
     const std::uint16_t mapRow = static_cast<std::uint16_t>(data.origin_row + static_cast<std::int32_t>(d.row));
     CDrawer_AddHitArea(0xff, d.x, d.ScreenY(), mapColumn, mapRow);
 }
@@ -568,9 +565,8 @@ S3RE_METHOD(0x004d3050, CDrawer::QueueLandscapeObject);
 // Purpose: Queues the landscape object of a visible map cell (trees,
 // stones, fields, the water animation) and the markers drawn on the cell,
 // with their sounds, for drawing in the frame.
-void CDrawer::QueueLandscapeObject(const DrawDataView* data, std::uint32_t column,
-                                   std::uint32_t row, std::uint32_t x, std::uint32_t y,
-                                   std::uint32_t object) {
+void CDrawer::QueueLandscapeObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
+                                   std::uint32_t y, std::uint32_t object) {
     // 32-bit cell address arithmetic, as the original.
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     Drawing d{this, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kNoParamMask) * 4, 0};

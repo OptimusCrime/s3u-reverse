@@ -294,10 +294,12 @@ bool WaitForSockets(const std::vector<std::intptr_t>& readable, const std::vecto
     for (const std::intptr_t handle : writable) {
         entries.push_back({static_cast<Native>(handle), POLLOUT, 0});
     }
-    if (entries.empty() || (poll(entries.data(), static_cast<nfds_t>(entries.size()), milliseconds) < 0 && !Interrupted())) {
+    if (entries.empty() ||
+        (poll(entries.data(), static_cast<nfds_t>(entries.size()), milliseconds) < 0 && !Interrupted())) {
         return false;
     }
-    return std::none_of(entries.begin(), entries.end(), [](const pollfd& entry) { return (entry.revents & POLLNVAL) != 0; });
+    return std::none_of(entries.begin(), entries.end(),
+                        [](const pollfd& entry) { return (entry.revents & POLLNVAL) != 0; });
 }
 
 #endif

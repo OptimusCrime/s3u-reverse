@@ -44,24 +44,21 @@
 #include <vector>
 
 namespace s3re::replay {
-                                                                // MessageQueue::Push, recorder and replay)
+// MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 
 namespace s3re::game {
 
 using namespace ai;
 
-
 namespace {
 
 constexpr std::size_t kMessageBytes = 8;
-constexpr std::uint8_t kSiteRequested = 0x01;    // Building::request_flags bit 0
+constexpr std::uint8_t kSiteRequested = 0x01;   // Building::request_flags bit 0
 constexpr std::uint16_t kMaxOpenRequests = 10;  // Player::settler_lists[2]
 constexpr std::size_t kOpenRequests = 2;
 
-std::uint32_t IsHost() {
-    return g_gameSettings->IsHost();
-}
+std::uint32_t IsHost() { return g_gameSettings->IsHost(); }
 
 void Push(MessageQueue* queue, const std::uint8_t* message) {
     replay::Hooked_MessageQueue_Push(queue, message, message[2] >> 2, 1);
@@ -71,8 +68,7 @@ void Push(MessageQueue* queue, const std::uint8_t* message) {
 
 // The body: `leftovers` holds the eight bytes the original's message buffer
 // starts with (see the file header).
-void SendPrioritizeSiteBody(const std::uint32_t* building, const std::uint8_t* player,
-                                                const std::uint8_t* leftovers) {
+void SendPrioritizeSiteBody(const std::uint32_t* building, const std::uint8_t* player, const std::uint8_t* leftovers) {
     const std::uint32_t number = *building;
     CGameData* world = g_aiWorld;
     const layout::Building& site = (&world->buildings[0])[number];  // (not range-checked)

@@ -61,15 +61,14 @@ void Sound() {
         std::printf("no sound device\n");
         return;
     }
-    const auto passed = [&] {
-        return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-    };
+    const auto passed = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(); };
     std::this_thread::sleep_for(std::chrono::seconds(1));
     const long early = frames;
     const double from = passed();
     std::this_thread::sleep_for(std::chrono::seconds(2));
     const double rate = static_cast<double>(frames - early) / (passed() - from);
-    std::printf("frames a second: %s, blocks of %zu\n", rate > 43000 && rate < 45200 ? "44,100" : "WRONG", largest.load());
+    std::printf("frames a second: %s, blocks of %zu\n", rate > 43000 && rate < 45200 ? "44,100" : "WRONG",
+                largest.load());
     std::fprintf(stderr, "measured %.0f, ahead by %.0f ms\n", rate, (static_cast<double>(early) / 44100 - from) * 1000);
     delete output;
 }
@@ -89,26 +88,26 @@ void Tell(const std::string& step, int milliseconds = 60) {
         while (Poll(&event)) {
             char text[80] = {};
             switch (event.kind) {
-                case EventKind::MouseMove:
-                    ++moves;
-                    x = event.x;
-                    y = event.y;
-                    break;
-                case EventKind::MouseDelta:
-                    deltaX += event.x;
-                    deltaY += event.y;
-                    break;
-                case EventKind::MouseButton:
-                    std::snprintf(text, sizeof(text), " button %u %s at %d,%d", event.code, event.down ? "down" : "up",
-                                  event.x, event.y);
-                    break;
-                case EventKind::Key:
-                    std::snprintf(text, sizeof(text), " key %02x/%03x %s%s", event.code, event.scanCode,
-                                  event.down ? "down" : "up", event.repeated ? " again" : "");
-                    break;
-                case EventKind::Character: std::snprintf(text, sizeof(text), " letter %04x", event.code); break;
-                case EventKind::Active: std::snprintf(text, sizeof(text), " active %d", event.down); break;
-                case EventKind::Close: std::snprintf(text, sizeof(text), " close"); break;
+            case EventKind::MouseMove:
+                ++moves;
+                x = event.x;
+                y = event.y;
+                break;
+            case EventKind::MouseDelta:
+                deltaX += event.x;
+                deltaY += event.y;
+                break;
+            case EventKind::MouseButton:
+                std::snprintf(text, sizeof(text), " button %u %s at %d,%d", event.code, event.down ? "down" : "up",
+                              event.x, event.y);
+                break;
+            case EventKind::Key:
+                std::snprintf(text, sizeof(text), " key %02x/%03x %s%s", event.code, event.scanCode,
+                              event.down ? "down" : "up", event.repeated ? " again" : "");
+                break;
+            case EventKind::Character: std::snprintf(text, sizeof(text), " letter %04x", event.code); break;
+            case EventKind::Active: std::snprintf(text, sizeof(text), " active %d", event.down); break;
+            case EventKind::Close: std::snprintf(text, sizeof(text), " close"); break;
             }
             line += text;
         }
@@ -152,8 +151,8 @@ void Keys() {
     constexpr std::uint32_t kAltGr = 0x138;
     constexpr std::uint32_t kTab = 0x0f;
     constexpr std::uint32_t kNumLock = 0x145;
-    constexpr std::uint32_t kExtended[] = {0x11c, 0x11d, 0x135, 0x138, 0x147, 0x148, 0x149, 0x14b,
-                                           0x14d, 0x14f, 0x150, 0x151, 0x152, 0x153};
+    constexpr std::uint32_t kExtended[] = {0x11c, 0x11d, 0x135, 0x138, 0x147, 0x148, 0x149,
+                                           0x14b, 0x14d, 0x14f, 0x150, 0x151, 0x152, 0x153};
     for (std::uint32_t key = 0x01; key <= 0x58; ++key) {
         if (key == 0x45 || key == 0x54 || key == 0x55) {
             continue;  // (Num Lock: below; the others: none)
@@ -226,7 +225,8 @@ void Mouse(const std::string& name) {
         Tell(name + " held move " + std::to_string(moveX) + "," + std::to_string(moveY));
     }
     check::WherePointer(&x, &y);
-    std::printf("%s held pointer at %d,%d from the middle\n", name.c_str(), x - screen.width / 2, y - screen.height / 2);
+    std::printf("%s held pointer at %d,%d from the middle\n", name.c_str(), x - screen.width / 2,
+                y - screen.height / 2);
     HoldPointer(false);
     g_held = false;
     Tell(name + " let go");

@@ -32,7 +32,6 @@
 #include <memory>
 #include <vector>
 
-
 namespace s3re::thirdparty {
 
 void png_do_read_transformations(PngStruct* png);
@@ -52,9 +51,9 @@ constexpr std::uint32_t kPngBackground = 0x0080;
 constexpr std::uint32_t kPngShift = 0x0008;
 constexpr std::uint32_t kPngGamma = 0x2000;
 constexpr std::uint32_t kPngSwapAlpha = 0x20000;
-constexpr std::uint32_t kPngStripAlpha = 0x40000;      // (flag bits, not offsets: raw-ok)
-constexpr std::uint32_t kPngInvertAlpha = 0x80000;     // raw-ok
-constexpr std::uint32_t kPngUserTransform = 0x100000;  // raw-ok
+constexpr std::uint32_t kPngStripAlpha = 0x40000;            // (flag bits, not offsets: raw-ok)
+constexpr std::uint32_t kPngInvertAlpha = 0x80000;           // raw-ok
+constexpr std::uint32_t kPngUserTransform = 0x100000;        // raw-ok
 constexpr std::uint32_t kPngFlagBackgroundIsGray = 0x20000;  // gray to RGB after the background
 constexpr std::uint32_t kStripFillerAfter = 0x80;            // png_do_strip_filler's flags argument
 constexpr std::uint8_t kSixteenBits = 16;
@@ -79,8 +78,8 @@ void Chop(PngRowInfo& info, std::uint8_t* row) {
 
 // Purpose: Gamma-corrects a row through the gamma tables (8-bit table for
 // up to 8 bits per sample, 16-bit tables indexed by the low byte shifted).
-void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable,
-                  std::uint16_t** gamma16Table, std::int32_t gammaShift) {
+void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable, std::uint16_t** gamma16Table,
+                  std::int32_t gammaShift) {
     const std::uint8_t depth = info->bit_depth;
     std::uint32_t width = info->width;
     if (!((depth <= 8 && gammaTable != nullptr) || (depth == 16 && gamma16Table != nullptr))) {
@@ -97,81 +96,81 @@ void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable,
     const auto g = [gammaTable](std::uint32_t index) { return static_cast<std::uint32_t>(gammaTable[index]); };
     std::uint8_t* sp = row;
     switch (info->color_type) {
-        case kPngColorTypeGray:
-            // (The byte loops count (width + 3) / 4 and (width + 1) / 2 bytes,
-            // as do-while loops: the counts wrap for widths near 2^32.)
-            if (depth == 2 && width != 0) {
-                std::uint32_t bytes = (width + 3) >> 2;  // four pixels a byte
+    case kPngColorTypeGray:
+        // (The byte loops count (width + 3) / 4 and (width + 1) / 2 bytes,
+        // as do-while loops: the counts wrap for widths near 2^32.)
+        if (depth == 2 && width != 0) {
+            std::uint32_t bytes = (width + 3) >> 2;  // four pixels a byte
+            do {
+                const std::uint32_t a = *sp & 0xc0, b = *sp & 0x30, c = *sp & 0x0c, d = *sp & 0x03;
+                *sp = static_cast<std::uint8_t>((g(a | (a >> 2) | (a >> 4) | (a >> 6)) & 0xc0) |
+                                                ((g((b << 2) | b | (b >> 2) | (b >> 4)) >> 2) & 0x30) |
+                                                ((g((c << 4) | (c << 2) | c | (c >> 2)) >> 4) & 0x0c) |
+                                                (g((d << 6) | (d << 4) | (d << 2) | d) >> 6));
+                ++sp;
+            } while (--bytes != 0);
+        }
+        if (info->bit_depth == 4) {
+            if (width != 0) {
+                std::uint32_t bytes = (width + 1) >> 1;
                 do {
-                    const std::uint32_t a = *sp & 0xc0, b = *sp & 0x30, c = *sp & 0x0c, d = *sp & 0x03;
-                    *sp = static_cast<std::uint8_t>((g(a | (a >> 2) | (a >> 4) | (a >> 6)) & 0xc0) |
-                                                    ((g((b << 2) | b | (b >> 2) | (b >> 4)) >> 2) & 0x30) |
-                                                    ((g((c << 4) | (c << 2) | c | (c >> 2)) >> 4) & 0x0c) |
-                                                    (g((d << 6) | (d << 4) | (d << 2) | d) >> 6));
+                    const std::uint32_t high = *sp & 0xf0, low = *sp & 0x0f;
+                    *sp = static_cast<std::uint8_t>((g(high | (high >> 4)) & 0xf0) | (g((low << 4) | low) >> 4));
                     ++sp;
                 } while (--bytes != 0);
             }
-            if (info->bit_depth == 4) {
-                if (width != 0) {
-                    std::uint32_t bytes = (width + 1) >> 1;
-                    do {
-                        const std::uint32_t high = *sp & 0xf0, low = *sp & 0x0f;
-                        *sp = static_cast<std::uint8_t>((g(high | (high >> 4)) & 0xf0) | (g((low << 4) | low) >> 4));
-                        ++sp;
-                    } while (--bytes != 0);
-                }
-            } else if (info->bit_depth == 8) {
-                for (; width != 0; --width, ++sp) {
-                    *sp = gammaTable[*sp];
-                }
-            } else if (info->bit_depth == 16) {
-                for (; width != 0; --width, sp += 2) {
-                    gamma16(sp);
-                }
+        } else if (info->bit_depth == 8) {
+            for (; width != 0; --width, ++sp) {
+                *sp = gammaTable[*sp];
             }
-            break;
-        case kPngColorTypeRgb:
-            for (; width != 0; --width) {
-                if (depth == 8) {
-                    sp[0] = gammaTable[sp[0]];
-                    sp[1] = gammaTable[sp[1]];
-                    sp[2] = gammaTable[sp[2]];
-                    sp += 3;
-                } else {  // (any other depth: the 16-bit tables)
-                    gamma16(sp);
-                    gamma16(sp + 2);
-                    gamma16(sp + 4);
-                    sp += 6;
-                }
+        } else if (info->bit_depth == 16) {
+            for (; width != 0; --width, sp += 2) {
+                gamma16(sp);
             }
-            break;
-        case kPngColorTypeRgbAlpha:  // the alpha sample untouched
-            for (; width != 0; --width) {
-                if (depth == 8) {
-                    sp[0] = gammaTable[sp[0]];
-                    sp[1] = gammaTable[sp[1]];
-                    sp[2] = gammaTable[sp[2]];
-                    sp += 4;
-                } else {
-                    gamma16(sp);
-                    gamma16(sp + 2);
-                    gamma16(sp + 4);
-                    sp += 8;
-                }
+        }
+        break;
+    case kPngColorTypeRgb:
+        for (; width != 0; --width) {
+            if (depth == 8) {
+                sp[0] = gammaTable[sp[0]];
+                sp[1] = gammaTable[sp[1]];
+                sp[2] = gammaTable[sp[2]];
+                sp += 3;
+            } else {  // (any other depth: the 16-bit tables)
+                gamma16(sp);
+                gamma16(sp + 2);
+                gamma16(sp + 4);
+                sp += 6;
             }
-            break;
-        case kPngColorTypeGrayAlpha:
-            for (; width != 0; --width) {
-                if (depth == 8) {
-                    *sp = gammaTable[*sp];
-                    sp += 2;
-                } else {
-                    gamma16(sp);
-                    sp += 4;
-                }
+        }
+        break;
+    case kPngColorTypeRgbAlpha:  // the alpha sample untouched
+        for (; width != 0; --width) {
+            if (depth == 8) {
+                sp[0] = gammaTable[sp[0]];
+                sp[1] = gammaTable[sp[1]];
+                sp[2] = gammaTable[sp[2]];
+                sp += 4;
+            } else {
+                gamma16(sp);
+                gamma16(sp + 2);
+                gamma16(sp + 4);
+                sp += 8;
             }
-            break;
-        default: break;
+        }
+        break;
+    case kPngColorTypeGrayAlpha:
+        for (; width != 0; --width) {
+            if (depth == 8) {
+                *sp = gammaTable[*sp];
+                sp += 2;
+            } else {
+                gamma16(sp);
+                sp += 4;
+            }
+        }
+        break;
+    default: break;
     }
 }
 
@@ -180,8 +179,7 @@ void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable,
 void png_do_read_transformations(PngStruct* png) {
     if (png->row_buf == nullptr) {
         char message[52];
-        msvc6::Sprintf(message, game::texts::kPngNullRowBuffer, png->row_number,
-                                                              static_cast<std::int32_t>(png->pass));
+        msvc6::Sprintf(message, game::texts::kPngNullRowBuffer, png->row_number, static_cast<std::int32_t>(png->pass));
         png_error(png, message);
     }
     PngRowInfo* const info = &png->row_info;
@@ -191,12 +189,11 @@ void png_do_read_transformations(PngStruct* png) {
     // changes them.)
     if ((t & kPngExpand) != 0) {
         if (info->color_type == kPngColorTypePalette) {
-            png_do_expand_palette(info, row(), png->palette,
-                                  static_cast<const std::uint8_t*>(png->trans),
+            png_do_expand_palette(info, row(), png->palette, static_cast<const std::uint8_t*>(png->trans),
                                   static_cast<std::uint32_t>(png->num_trans));
         } else {
-            png_do_expand(
-                info, row(), static_cast<const PngColor16*>(png->num_trans != 0 ? &png->trans_values : nullptr));
+            png_do_expand(info, row(),
+                          static_cast<const PngColor16*>(png->num_trans != 0 ? &png->trans_values : nullptr));
         }
     }
     if ((t & kPngStripAlpha) != 0) {
@@ -208,11 +205,11 @@ void png_do_read_transformations(PngStruct* png) {
     }
     const bool transparency = png->num_trans != 0 || (png->color_type & kPngColorMaskAlpha) != 0;
     if ((t & kPngBackground) != 0 && transparency) {
-        png_do_background(
-            info, row(), static_cast<const PngColor16*>(&png->trans_values),
-            static_cast<const PngColor16*>(&png->background), static_cast<const PngColor16*>(&png->background_1),
-            png->gamma_table, png->gamma_from_1, png->gamma_to_1, png->gamma_16_table, png->gamma_16_from_1,
-            png->gamma_16_to_1, png->gamma_shift);
+        png_do_background(info, row(), static_cast<const PngColor16*>(&png->trans_values),
+                          static_cast<const PngColor16*>(&png->background),
+                          static_cast<const PngColor16*>(&png->background_1), png->gamma_table, png->gamma_from_1,
+                          png->gamma_to_1, png->gamma_16_table, png->gamma_16_from_1, png->gamma_16_to_1,
+                          png->gamma_shift);
     }
     if ((t & kPngGamma) != 0 && ((t & kPngBackground) == 0 || !transparency) &&
         png->color_type != kPngColorTypePalette) {

@@ -48,9 +48,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -58,7 +56,7 @@ using msvc6::String;
 
 constexpr std::uint32_t kEmptyNameText = 0x90020;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
+constexpr std::uint32_t kShowFlag = 1;        // ShowMessageBox's second argument
 constexpr std::uint32_t kConfirmCommand = 2;  // PostCommand(2, 0): the dialog's OK result
 
 // Whether the name typed into the edit control is empty (the local copy
@@ -82,42 +80,34 @@ void CCreateGroupDialog::OnConfirm(ui::CScreenElement*) {
         dialog->Element()->PostCommand(kConfirmCommand, 0);
         return;
     }
-    const char* text =
-        (dialog->graphics)
-                                          ->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants));
+    const char* text = (dialog->graphics)->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants));
     String message;
     if (text != nullptr) {
         message = text;
     }
-    (dialog->owner)
-        ->ShowMessageBox(&message,
-                         kShowFlag);
+    (dialog->owner)->ShowMessageBox(&message, kShowFlag);
 }
 
 namespace {
 
-constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;  // raw-ok: a text id (CGraphicsData::TextAddress)
-constexpr std::uint32_t kEmptyPasswordText = 0x90071;    // raw-ok: a text id
-constexpr std::uint32_t kPasswordMismatchText = 0x90072; // raw-ok: a text id
+constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;   // raw-ok: a text id (CGraphicsData::TextAddress)
+constexpr std::uint32_t kEmptyPasswordText = 0x90071;     // raw-ok: a text id
+constexpr std::uint32_t kPasswordMismatchText = 0x90072;  // raw-ok: a text id
 
 // Whether the edit control's text is empty (compare(""); the local
 // destroyed with erase(0, npos) and _Tidy(true)).
 bool EditIsEmpty(ui::CEditControl* edit) {
     String local;
-    String* text =
-        edit->GetText(&local);
+    String* text = edit->GetText(&local);
     const bool isEmpty = text->CompareText(texts::kEmpty.c_str()) == 0;
     return isEmpty;
 }
 
 // `text` copied into `message` through two constructed temporaries.
-void CopyTextInto(String* message, const char* text) {
-    *message = text;
-}
+void CopyTextInto(String* message, const char* text) { *message = text; }
 
 const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
-    return (dialog->graphics)
-                                             ->TextAddress(id, static_cast<std::uint32_t>(kAllVariants));
+    return (dialog->graphics)->TextAddress(id, static_cast<std::uint32_t>(kAllVariants));
 }
 
 // The empty-name and empty-password messages: the local emptied by
@@ -128,9 +118,7 @@ void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    (dialog->owner)
-        ->ShowMessageBox(&message,
-                         kShowFlag);
+    (dialog->owner)->ShowMessageBox(&message, kShowFlag);
 }
 
 // Whether the password and its repetition differ (repetition read first).
@@ -167,9 +155,7 @@ void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    (dialog->owner)
-        ->ShowMessageBox(&message,
-                         kShowFlag);
+    (dialog->owner)->ShowMessageBox(&message, kShowFlag);
 }
 
 S3RE_METHOD(0x0043e510, CCreateGroupDialog::OnConfirm);

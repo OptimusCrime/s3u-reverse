@@ -70,7 +70,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::watcom {
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);  // watcom/string_vector.cpp
 std::uint32_t LobbyStringVector_Resize_44e340(VectorBase* self,
@@ -185,11 +184,11 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
     MenuSharedData* const& shared = dialog->shared;
     for (std::uint32_t i = 0; i < shared->patch_servers.length; ++i) {
         DebugLog(texts::kPatchUsingFtpServer,
-                     CStr(StringAt(shared->patch_servers.Plain(), static_cast<std::int32_t>(i), Resize::Call44e340)));
+                 CStr(StringAt(shared->patch_servers.Plain(), static_cast<std::int32_t>(i), Resize::Call44e340)));
     }
     for (std::uint32_t i = 0; i < shared->patch_files.length; ++i) {
         DebugLog(texts::kPatchDownloadingPatchfile,
-                     CStr(StringAt(shared->patch_files.Plain(), static_cast<std::int32_t>(i), Resize::Call40a580)));
+                 CStr(StringAt(shared->patch_files.Plain(), static_cast<std::int32_t>(i), Resize::Call40a580)));
     }
     dialog->thread = NewDownloadThread(shared);
     dialog->thread->Start(framework::AppThread());

@@ -37,12 +37,12 @@ namespace s3re::game {
 
 // environment/map_effects.cpp
 layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 layout::MapEffect* MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                                       std::uint32_t a6);  // environment/map_effects.cpp
+                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                                         std::uint32_t a6);  // environment/map_effects.cpp
 layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                       std::uint32_t a2);  // environment/map_effects.cpp
+                                         std::uint32_t a2);  // environment/map_effects.cpp
 
 namespace {
 
@@ -81,14 +81,14 @@ constexpr Step kSpell0[] = {Stationary(0, 0, 0, 0x5e), Stationary(5, 0, 0, 0x4b)
 constexpr Step kSpell3[] = {Moving(0, 36, 0, 0, 0xd003c), Stationary(0, 0, 0, 0x61)};
 constexpr Step kRevealSpot[] = {Moving7(70, 30, 0xd003d), Stationary(80, 0, 0, 0x50)};
 constexpr Step kAddFish[] = {
-    Stationary(0, 0, 0, 0x4f),   Stationary(3, -3, 1, 0x4f),  Stationary(10, 1, -1, 0x4f),
-    Stationary(15, 5, 3, 0x4f),  Stationary(20, 4, -5, 0x4f), Stationary(6, -2, -4, 0x4f),
+    Stationary(0, 0, 0, 0x4f),     Stationary(3, -3, 1, 0x4f),     Stationary(10, 1, -1, 0x4f),
+    Stationary(15, 5, 3, 0x4f),    Stationary(20, 4, -5, 0x4f),    Stationary(6, -2, -4, 0x4f),
     Moving(0, 12, 0, 0, 0xd0036),  Moving(3, 12, -3, 1, 0xd0036),  Moving(10, 12, 1, -1, 0xd0036),
     Moving(15, 12, 5, 3, 0xd0036), Moving(20, 12, 4, -5, 0xd0036), Moving(6, 12, -2, -4, 0xd0036)};
-constexpr Step kHalveResources[] = {
-    Stationary(0, 0, 0, 0x50),          Moving(0, 12, 0, 0, 0xd0037),     Moving(3, 12, -3, 1, 0xd0037),
-    Moving(10, 12, 1, -1, 0xd0037),     Moving(15, 12, 5, 3, 0xd0037),    MovingAtY(20, 12, 4, -5, 0xd0037),
-    MovingAtY(6, 12, -2, -4, 0xd0037)};
+constexpr Step kHalveResources[] = {Stationary(0, 0, 0, 0x50),        Moving(0, 12, 0, 0, 0xd0037),
+                                    Moving(3, 12, -3, 1, 0xd0037),    Moving(10, 12, 1, -1, 0xd0037),
+                                    Moving(15, 12, 5, 3, 0xd0037),    MovingAtY(20, 12, 4, -5, 0xd0037),
+                                    MovingAtY(6, 12, -2, -4, 0xd0037)};
 constexpr Step kSpell10[] = {Moving(0, 40, 0, 0, 0xd0033), Stationary(0, 0, 0, 0x4b)};
 constexpr Step kSpell12[] = {Moving(0, 40, 0, 0, 0xd0032), Stationary(0, 0, 0, 0x4b)};
 constexpr Step kSpell24[] = {Moving(0, 40, 0, 0, 0xd0036), Stationary(0, 0, 0, 0x4b)};
@@ -110,14 +110,38 @@ constexpr Steps kNone = {nullptr, 0};
 
 // Per spell 0..31 (Spell).
 constexpr Steps kSpells[kSpellCount] = {
-    Of(kSpell0),  Of(kSpell0),  Of(kSpell0),  Of(kSpell3),                  // 0..3
-    kNone,        Of(kRevealSpot), kNone,     Of(kAddFish),                 // 4..7
-    Of(kHalveResources), Of(kSpell3), Of(kSpell10), Of(kKind4b),            // 8 .. 11: 9 GrowCrops
-    Of(kSpell12), Of(kKind4b),  Of(kKind4bLate), Of(kKind4b),               // 12..15
-    Of(kSpell10), Of(kSpell12), kNone,        kNone,                        // 16..19
-    kNone,        kNone,        kNone,        kNone,                        // 20..23
-    Of(kSpell24), Of(kSpell24), kNone,        kNone,                        // 24..27
-    kNone,        kNone,        Of(kSpell3),  Of(kRevealMap),               // 28..31: 30 TreeCurse
+    Of(kSpell0),
+    Of(kSpell0),
+    Of(kSpell0),
+    Of(kSpell3),  // 0..3
+    kNone,
+    Of(kRevealSpot),
+    kNone,
+    Of(kAddFish),  // 4..7
+    Of(kHalveResources),
+    Of(kSpell3),
+    Of(kSpell10),
+    Of(kKind4b),  // 8 .. 11: 9 GrowCrops
+    Of(kSpell12),
+    Of(kKind4b),
+    Of(kKind4bLate),
+    Of(kKind4b),  // 12..15
+    Of(kSpell10),
+    Of(kSpell12),
+    kNone,
+    kNone,  // 16..19
+    kNone,
+    kNone,
+    kNone,
+    kNone,  // 20..23
+    Of(kSpell24),
+    Of(kSpell24),
+    kNone,
+    kNone,  // 24..27
+    kNone,
+    kNone,
+    Of(kSpell3),
+    Of(kRevealMap),  // 28..31: 30 TreeCurse
 };
 
 }  // namespace
@@ -153,12 +177,8 @@ void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell)
         const U ty = static_cast<U>(y + s.dy);
         switch (s.make) {
         case Make::Stationary: MapEffect_Make_543f70(&effect, tick, sx, sy, s.value); break;
-        case Make::Moving:
-            MapEffect_Make_543930(&effect, tick, s.a0, sx, sy, tx, ty, s.value);
-            break;
-        case Make::Moving7:
-            MapEffect_Make_543e80(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff);
-            break;
+        case Make::Moving: MapEffect_Make_543930(&effect, tick, s.a0, sx, sy, tx, ty, s.value); break;
+        case Make::Moving7: MapEffect_Make_543e80(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff); break;
         }
         table->Add(&effect);
     }

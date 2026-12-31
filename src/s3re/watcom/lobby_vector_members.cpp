@@ -81,7 +81,6 @@
 #include <type_traits>
 #include <vector>
 
-
 namespace s3re::watcom {
 
 // Our replacements called here (lobby_pair_vectors.cpp).
@@ -98,9 +97,7 @@ using game::lobby::Player;
 using game::lobby::PrivateChat;
 using game::lobby::SocketAddress;
 
-void ErrorHook(VectorBase* self) {
-    watcom::ErrorHook(self);
-}
+void ErrorHook(VectorBase* self) { watcom::ErrorHook(self); }
 
 // The element at index of a vector's block.
 template <typename T>
@@ -122,9 +119,7 @@ void DestroyElement(T* element) {
     }
 }
 // ... except a CSocketAddress.
-void DestroyElement(SocketAddress* address) {
-    address->host.Destroy();
-}
+void DestroyElement(SocketAddress* address) { address->host.Destroy(); }
 
 // The shift and the destruction of the last element; EAX of the original:
 // the new filled.
@@ -175,8 +170,8 @@ bool GrowForInsert(VectorBase* self) {
         return false;
     }
     const std::uint32_t capacity = self->grow + self->capacity;
-    const std::int32_t keep = self->filled < static_cast<std::int32_t>(capacity) ? self->filled
-                                                                                  : static_cast<std::int32_t>(capacity);
+    const std::int32_t keep =
+        self->filled < static_cast<std::int32_t>(capacity) ? self->filled : static_cast<std::int32_t>(capacity);
     T* block = nullptr;
     if (capacity != 0) {
         block = static_cast<T*>(msvc6::GameOperatorNew(capacity * sizeof(T)));

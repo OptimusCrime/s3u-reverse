@@ -20,17 +20,17 @@ static_assert(sizeof(TextRect) == 16);
 
 // RTTI base: Win32::CObject (re/classes.json).
 struct CTextSurface : framework::CObject {
-    CTextSurface();                          // 0x4a77c0
+    CTextSurface();  // 0x4a77c0
     CTextSurface(const CTextSurface&) = delete;
     virtual ~CTextSurface() noexcept(false);  // 0x4a7860; slot 0: 0x4a7840
 
     // vptr +0x00 (CObject's; vtable 0x6587f0)
     using FontDict = watcom::WCValSkipListDict<int, SystemFont*>;
-    FontDict fonts;  // +0x04 font id -> HFONT
-    void* bitmap;                   // +0x84 HBITMAP of the DIB section (0x4a78f0 creates it)
-    std::uint8_t* bits;             // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes
-    std::uint32_t pitch;            // +0x8c bytes per row
-    std::uint8_t busy;              // +0x90 set while drawing or locked
+    FontDict fonts;       // +0x04 font id -> HFONT
+    void* bitmap;         // +0x84 HBITMAP of the DIB section (0x4a78f0 creates it)
+    std::uint8_t* bits;   // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes
+    std::uint32_t pitch;  // +0x8c bytes per row
+    std::uint8_t busy;    // +0x90 set while drawing or locked
 
     void AddFont(std::int32_t font, const msvc6::String* face, std::int32_t height, std::uint32_t bold,
                  std::uint32_t italic);
@@ -49,10 +49,10 @@ static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bits) == 0x88);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, pitch) == 0x8c);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, busy) == 0x90);
 
-TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font,
-                                const TextRect* rect, std::uint32_t flags, const msvc6::String* text);
-TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font,
-                                    const TextRect* rect, std::uint32_t flags, const msvc6::WString* text);
+TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
+                                std::uint32_t flags, const msvc6::String* text);
+TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
+                                    std::uint32_t flags, const msvc6::WString* text);
 TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                  std::uint32_t flags, const char* format, ...);
 

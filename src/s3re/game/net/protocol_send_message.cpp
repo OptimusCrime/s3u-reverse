@@ -52,8 +52,8 @@ namespace {
 
 using watcom::VectorBase;
 
-using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
+using lobby_protocol::PlayerIndex;
 
 constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 
@@ -77,8 +77,8 @@ std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     return self->players.length != 0 && self->players.Find(&probe, kFindMode, &index) != 0 ? index : -1;
 }
 
-void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message, bool direct,
-                 framework::CLMMessageBlock* block) {
+void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message,
+                             bool direct, framework::CLMMessageBlock* block) {
     if (key != nullptr) {
         CountMessage(self, message);
         if (direct) {
@@ -86,17 +86,14 @@ void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, fra
             self->bytesSent += block->GetSize();
             self->directBytes += block->GetSize();
             self->directCount += 1;
-            self->listener
-                ->Send(block);
+            self->listener->Send(block);
             return;
         }
         self->bytesSent += message->GetSize();
         const std::int32_t found = FindPlayer(self, key);
         VectorBase* const players = self->players.Plain();
-        const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
-            return watcom::LobbyPlayerIndexVector_BareResize(
-                players, 1);
-        });
+        const std::uint32_t index = watcom::CheckedIndex(
+            players, found, [players] { return watcom::LobbyPlayerIndexVector_BareResize(players, 1); });
         SendToEntry(self, index, message);
         return;
     }
@@ -112,11 +109,11 @@ void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, fra
 // Purpose: Sends a lobby protocol message to one player (queued in its
 // protocol, or directly as a block through the listener) or to every
 // player (key 0), counting the bytes and messages sent per message id.
-std::uint32_t lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
-                                                          std::uint32_t direct) {
+std::uint32_t lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key,
+                                                                 s3re::game::framework::CLMGeneric* message,
+                                                                 std::uint32_t direct) {
     framework::CLMMessageBlock block(key, 0);
-    SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0,
-                &block);
+    SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0, &block);
     return 0;
 }
 

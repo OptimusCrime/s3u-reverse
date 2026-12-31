@@ -16,7 +16,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using gfx::CDrawThread;
@@ -27,8 +26,6 @@ S3RE_METHOD(0x0042c810, gfx::CDrawThread::SignalFrameDone);
 
 // Purpose: tells the logic thread that the draw thread has taken the
 // current draw data (so it may fill the next one).
-void gfx::CDrawThread::SignalFrameDone() {
-    frame_done->Set();
-}
+void gfx::CDrawThread::SignalFrameDone() { frame_done->Set(); }
 
 }  // namespace s3re::game

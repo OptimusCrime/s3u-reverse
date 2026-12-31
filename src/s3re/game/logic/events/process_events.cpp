@@ -129,22 +129,16 @@ Next NormalEvent(Run& run) {
 
 }  // namespace
 
-void Feedback(Run& run, std::uint32_t value) {
-    static_cast<CLogicThread*>(run.thread)->PushUiFeedback(value);
-}
+void Feedback(Run& run, std::uint32_t value) { static_cast<CLogicThread*>(run.thread)->PushUiFeedback(value); }
 
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
-    replay::Hooked_MessageQueue_Push(
-        run.thread->toNet, run.frame->command, static_cast<int>(dwords), static_cast<int>(signal));
+    replay::Hooked_MessageQueue_Push(run.thread->toNet, run.frame->command, static_cast<int>(dwords),
+                                     static_cast<int>(signal));
 }
 
-void RefreshUi(Run& run) {
-    run.world()->refresh_ui = 1;
-}
+void RefreshUi(Run& run) { run.world()->refresh_ui = 1; }
 
-bool IsMultiplayer() {
-    return static_cast<std::uint8_t>(g_gameSettings->IsMultiplayer()) != 0;
-}
+bool IsMultiplayer() { return static_cast<std::uint8_t>(g_gameSettings->IsMultiplayer()) != 0; }
 
 void Run_(CLogicThread* thread, FrameLocals& frame) {
     // 0x524fc3: the hover state of this call.

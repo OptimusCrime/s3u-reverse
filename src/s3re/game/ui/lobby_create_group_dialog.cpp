@@ -55,12 +55,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNameText = 0x90024;  // raw-ok: text id
+constexpr std::uint32_t kNameText = 0x90024;         // raw-ok: text id
 constexpr std::uint32_t kDescriptionText = 0x90025;  // raw-ok: text id
-constexpr std::uint32_t kPasswordText = 0x90026;  // raw-ok: text id
-constexpr std::uint32_t kOkText = 0x90021;  // raw-ok: text id
-constexpr std::uint32_t kCancelText = 0x90022;  // raw-ok: text id
-constexpr std::uint32_t kThirdText = 0x90023;  // raw-ok: text id
+constexpr std::uint32_t kPasswordText = 0x90026;     // raw-ok: text id
+constexpr std::uint32_t kOkText = 0x90021;           // raw-ok: text id
+constexpr std::uint32_t kCancelText = 0x90022;       // raw-ok: text id
+constexpr std::uint32_t kThirdText = 0x90023;        // raw-ok: text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kBackground = 0x2001a;
 constexpr std::uint32_t kTextFlags = 0x24;
@@ -81,8 +81,7 @@ void LimitLength(ui::CEditControl& edit, std::uint32_t length) {
 // group's name and description (and its password on the larger view) and
 // three buttons: OK, Cancel and the one that switches to the larger view.
 CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CScreenElement(
-          ),
+    : CScreenElement(),
       CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       owner(drawThread),
       graphics(graphicsData),

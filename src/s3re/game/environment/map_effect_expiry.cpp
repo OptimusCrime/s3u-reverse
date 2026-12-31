@@ -22,7 +22,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using layout::MapEffect;

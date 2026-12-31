@@ -87,9 +87,7 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
         dialog.private_chats = dialog.shared->lobby_client->GetPrivateChats();
         break;
     }
-    case LobbyState::kGameList:
-        dialog.games = manager.MergeGroupLists();
-        break;
+    case LobbyState::kGameList: dialog.games = manager.MergeGroupLists(); break;
     case LobbyState::kInfo:
         dialog.groups = manager.GetStateGroup(kGroupFirst).groups;
         news.subjectChosen = manager.GetStateGroup(kGroupSecond).IsValid();
@@ -97,8 +95,7 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
         dialog.selection_position = manager.GetSelectionPosition();
         manager.GetSelection(&news.textIndex, &news.textCount);
         break;
-    default:
-        break;
+    default: break;
     }
 }
 

@@ -20,7 +20,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game::lobby {
 
 using msvc6::String;

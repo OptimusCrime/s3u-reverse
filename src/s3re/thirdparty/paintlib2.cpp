@@ -65,13 +65,12 @@
 #include <typeinfo>
 #include <vector>
 
-
 namespace s3re::thirdparty {
 
 // Our replacements called here.
 std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, const char* name, std::uint8_t* data,
-                                 std::uint32_t size);  // paintlib.cpp
-std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self);    // paintlib.cpp
+                                 std::uint32_t size);                  // paintlib.cpp
+std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self);  // paintlib.cpp
 
 void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self);
 void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);
@@ -142,19 +141,14 @@ CTextException::CTextException(const CTextException& other) {
 }
 
 // Slots 1 and 2 (in the original, functions shared with other classes).
-std::int32_t CTextException::GetCode() const {
-    return code;
-}
+std::int32_t CTextException::GetCode() const { return code; }
 
-const char* CTextException::GetText() const {
-    return text;
-}
+const char* CTextException::GetText() const { return text; }
 
 // Purpose: libpng's read function for the PNG decoder: hands libpng the
 // next bytes of the file in memory, and throws when the file ends early.
 void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
-    auto* const source =
-        static_cast<CFileSource*>(png_get_io_ptr(png));
+    auto* const source = static_cast<CFileSource*>(png_get_io_ptr(png));
     const std::uint8_t* const from = source->data;
     source->data += length;
     if (static_cast<std::int32_t>(source->data - source->cursor) > static_cast<std::int32_t>(source->size)) {
@@ -165,17 +159,13 @@ void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t len
 }
 
 // Purpose: Constructs the PNG decoder object (the lobby's banner).
-CPNGDecoder::CPNGDecoder() {
-}
+CPNGDecoder::CPNGDecoder() {}
 
 // Purpose: The PNG decoder's destructor.
-CPNGDecoder::~CPNGDecoder() noexcept(false) {
-}
+CPNGDecoder::~CPNGDecoder() noexcept(false) {}
 
 // The hooked destructor.
-void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self) {
-    self->CPNGDecoder::~CPNGDecoder();
-}
+void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self) { self->CPNGDecoder::~CPNGDecoder(); }
 
 // Purpose: Constructs the decoder's file source (no file open yet).
 CFileSource::CFileSource() {
@@ -200,14 +190,14 @@ std::uint32_t CFileSource::Close() {
 // Purpose: Opens a file for the decoder by mapping all of it into memory.
 std::uint32_t CFileSource::Open(const char* path) {
     CFileSource* const source = this;
-    source->file = OpenFileHandle(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting,
-                                                   kNormalSequential, nullptr);
+    source->file =
+        OpenFileHandle(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting, kNormalSequential, nullptr);
     if (source->file == NoFile()) {
         switch (LastSystemError()) {
-            case kErrorPathNotFound: return kOpenPathNotFound;
-            case kErrorAccessDenied:
-            case kErrorSharingViolation: return kOpenNoAccess;
-            default: return kOpenFailed;
+        case kErrorPathNotFound: return kOpenPathNotFound;
+        case kErrorAccessDenied:
+        case kErrorSharingViolation: return kOpenNoAccess;
+        default: return kOpenFailed;
         }
     }
     const std::uint32_t size = SizeOfFile(source->file, nullptr);

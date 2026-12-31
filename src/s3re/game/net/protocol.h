@@ -29,8 +29,8 @@ using DataErrorThrower = void (*)(const msvc6::String* text, const msvc6::String
 // logs `format` with the values.
 [[noreturn]] void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format,
                                        std::uint32_t a);
-[[noreturn]] void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format,
-                                       std::uint32_t a, std::uint32_t b);
+[[noreturn]] void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a,
+                                       std::uint32_t b);
 
 // S3.EXE addresses of the members (ours where hooked).
 

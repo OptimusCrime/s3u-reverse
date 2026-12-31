@@ -26,16 +26,13 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 namespace {
 
 using watcom::VectorBase;
 
-std::uint32_t DeleteGdiObject(void* handle) {
-    return static_cast<std::uint32_t>(DropDrawingObject(handle));
-}
+std::uint32_t DeleteGdiObject(void* handle) { return static_cast<std::uint32_t>(DropDrawingObject(handle)); }
 
 }  // namespace
 

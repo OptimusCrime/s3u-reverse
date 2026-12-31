@@ -37,7 +37,6 @@
 #include <string>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -47,7 +46,8 @@ framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(
     framework::CWaitableBag* self, framework::CMessageQueue* queue, std::uint32_t timeout,
     std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
 framework::CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(
-    framework::CWaitableBag* self, std::uint32_t timeout, std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
+    // framework/win32_waitable_bag.cpp
+    framework::CWaitableBag* self, std::uint32_t timeout, std::uint32_t wakeMask);
 
 namespace {
 
@@ -70,8 +70,7 @@ void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
     CWaitableBag* const bag = new CWaitableBag;
     self->bag = bag;
     if (bag == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpBag.c_str(),
-                                           texts::kSynchronizeFile.c_str(), line);
+        Win32_ThrowOutOfMemory(texts::kLpBag.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
     framework::AppendWaitable(self->bag, self);
 }
@@ -80,11 +79,11 @@ void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
 
 // Purpose: Waits for the waitable (an event, a timer, a thread) while still
 // handing window messages to the given message queue.
-framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages(CMessageQueue* queue, std::uint32_t timeout,
-                                                               std::uint32_t wakeMask) {
+framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages(CMessageQueue* queue,
+                                                                                 std::uint32_t timeout,
+                                                                                 std::uint32_t wakeMask) {
     EnsureBag(this, kLineDispatchingBag);
-    return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag, queue, timeout,
-                                                                                          wakeMask);
+    return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag, queue, timeout, wakeMask);
 }
 
 // Purpose: Waits until either the waitable is signalled or a window message

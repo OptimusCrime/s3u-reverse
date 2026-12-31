@@ -35,9 +35,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 // ui/ui_dialog_setters.cpp
 std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
@@ -46,7 +44,7 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-constexpr std::int32_t kScrollMargin = 2;    // lines kept visible above a selection scrolled to
+constexpr std::int32_t kScrollMargin = 2;  // lines kept visible above a selection scrolled to
 constexpr std::int32_t kNoSelection = -1;
 
 // The scroll-into-view rule of the list box and list view selections.
@@ -64,7 +62,8 @@ void EnsureVisible(std::int32_t selection, const std::int32_t& firstLine, const 
     }
     const std::int32_t margin = visible > kScrollMargin ? kScrollMargin : visible;
     // The original tests the sign of the wrapped difference.
-    const auto target = static_cast<std::int32_t>(static_cast<std::uint32_t>(selection) - static_cast<std::uint32_t>(margin));
+    const auto target =
+        static_cast<std::int32_t>(static_cast<std::uint32_t>(selection) - static_cast<std::uint32_t>(margin));
     scroll(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
@@ -99,26 +98,22 @@ CUpDown* ui::CListView::GetCellUpDown(std::uint32_t line, std::uint32_t column) 
 void ui::CListView::SelectLine(std::uint32_t line, std::uint32_t scroll) {
     SetSelection(line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
-        EnsureVisible(selection, top_line, visible_lines,
-                      [&](std::uint32_t top) { ScrollTo(top); });
+        EnsureVisible(selection, top_line, visible_lines, [&](std::uint32_t top) { ScrollTo(top); });
     }
     Element()->Invalidate();
 }
 
 // Purpose: Selects an item of a list box (-1: none) and optionally scrolls it into view.
-void ui::CListBox::SetSelection(std::uint32_t index,
-                                               std::uint32_t ensureVisible) {
+void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible) {
     selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
-        EnsureVisible(selection, first_visible, visible,
-                      [&](std::uint32_t top) { CListBox_ScrollTo(this, top); });
+        EnsureVisible(selection, first_visible, visible, [&](std::uint32_t top) { CListBox_ScrollTo(this, top); });
     }
     Element()->Invalidate();
 }
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
-void ui::CListBox::SelectString(const msvc6::String* text,
-                                               std::uint32_t ensureVisible) {
+void ui::CListBox::SelectString(const msvc6::String* text, std::uint32_t ensureVisible) {
     std::uint32_t index = 0;
     std::uint32_t found = 0;
     if (items.length != 0) {

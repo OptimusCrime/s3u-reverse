@@ -73,7 +73,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 namespace build = ui::build;
@@ -103,13 +102,12 @@ void AppendGameSuffix(msvc6::String* name) {
 }
 
 // 0x4851f9: the map file; the ASSERT "lpMapFile".
-void MakeMapFile(CGameSetupDialog* dialog) {
-    dialog->map_file = new fileformats::CMapFile(0);
-}
+void MakeMapFile(CGameSetupDialog* dialog) { dialog->map_file = new fileformats::CMapFile(0); }
 
 // One drop-down list's entries, by text id (0x485353 and on). `items` was
 // emptied, unless it is new.
-void AddItems(const CGameSetupDialog* dialog, watcom::StringVector& items, std::initializer_list<std::uint32_t> textIds) {
+void AddItems(const CGameSetupDialog* dialog, watcom::StringVector& items,
+              std::initializer_list<std::uint32_t> textIds) {
     for (const std::uint32_t id : textIds) {
         items.Append(TextCopy(dialog->graphics->TextAddress(id, kAnyVariant)).get());
     }
@@ -293,9 +291,9 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     SetUpButtonsAndTexts(this);
 
     // 0x4863ca: the group's children.
-    AddChildren(this, {&title, &map_label, choose_map_button.Element(), &folder_label, &map_folder_text, &map_name_label,
-                       &map_name_text, &goods_label, &players_label, &team_count_label, team_count_updown.Element(),
-                       &per_team_label, humans_updown.Element()});
+    AddChildren(this, {&title, &map_label, choose_map_button.Element(), &folder_label, &map_folder_text,
+                       &map_name_label, &map_name_text, &goods_label, &players_label, &team_count_label,
+                       team_count_updown.Element(), &per_team_label, humans_updown.Element()});
     ShowChild(single_player == 0 ? 1u : 0u, &computers_label);
     ShowChild(single_player == 0 ? 1u : 0u, computers_updown.Element());
     AddChildren(this, {&team_list_label, team_list.Element(), cancel_button.Element(), ok_button.Element()});

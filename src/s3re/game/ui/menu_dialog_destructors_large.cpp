@@ -111,14 +111,11 @@ CGameSetupDialog::~CGameSetupDialog() noexcept(false) {
     map_file = nullptr;
 }
 
-CMainMenu::~CMainMenu() noexcept(false) {
-}
+CMainMenu::~CMainMenu() noexcept(false) {}
 
-CNationSelectDialog::~CNationSelectDialog() noexcept(false) {
-}
+CNationSelectDialog::~CNationSelectDialog() noexcept(false) {}
 
-CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {
-}
+CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {}
 
 namespace {
 

@@ -83,8 +83,9 @@ struct WindowPainting {
 constexpr std::uint32_t kWindowCreated = 1;
 constexpr std::uint32_t kWindowDestroyed = 2;
 
-constexpr std::int32_t kAnyPlace = static_cast<std::int32_t>(0x80000000);  // the system chooses a window's place or size
-constexpr std::uint32_t kLeaveInQueue = 0;                                 // look at a message without taking it
+// the system chooses a window's place or size
+constexpr std::int32_t kAnyPlace = static_cast<std::int32_t>(0x80000000);
+constexpr std::uint32_t kLeaveInQueue = 0;  // look at a message without taking it
 
 // What the system is asked to measure.
 constexpr std::int32_t kScreenWidthMetric = 0;

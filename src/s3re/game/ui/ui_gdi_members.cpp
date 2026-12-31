@@ -71,7 +71,6 @@
 #include <iterator>
 #include <vector>
 
-
 namespace s3re::game {
 
 // ui/screen_element.cpp
@@ -98,7 +97,7 @@ using ddraw::kWasStillDrawing;
 
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 
-constexpr std::uint32_t kTooltipFont = 12;       // Dialog::Font index for measuring
+constexpr std::uint32_t kTooltipFont = 12;        // Dialog::Font index for measuring
 constexpr std::uint32_t kTooltipTextFont = 0x20;  // the CStaticText's font argument
 constexpr std::uint32_t kTooltipStyle = 0xc;
 constexpr std::int32_t kTooltipPadding = 5;      // added to the text width
@@ -133,12 +132,9 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 std::uint32_t ui::CStaticSurface::Draw(framework::CSurface* surface, const PixelRect* /*rectA*/,
                                        const PixelRect* /*rectB*/) {
     ui::CScreenElement* const element = this;
-    const std::uint32_t y =
-        element->Rect()->top;
-    const std::uint32_t x =
-        element->Rect()->left;
-    return surface
-        ->DDBltFast(x, y, this->surface, nullptr, 0);
+    const std::uint32_t y = element->Rect()->top;
+    const std::uint32_t x = element->Rect()->left;
+    return surface->DDBltFast(x, y, this->surface, nullptr, 0);
 }
 
 // Purpose: Fills a text view's background in its colour (nothing for a
@@ -173,8 +169,7 @@ std::uint32_t ui::CListBox::FillBackground(framework::CSurface* surface, const P
 
 // Purpose: Draws a progress bar: the background, the filled part for the
 // current value, then its children.
-std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect* clip,
-                                     const PixelRect* b) {
+std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     PixelRect box = Element()->rect;
     ScreenPixelFormat format;
     Dialog_PixelFormat(&format);
@@ -191,8 +186,7 @@ std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRe
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = background;
-        surface
-            ->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
+        surface->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
     }
     box.left += 1;
     box.top += 1;
@@ -201,16 +195,14 @@ std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRe
     const std::int32_t maximum = static_cast<std::int32_t>(this->maximum);
     if (maximum != 0) {
         // imul (32 bits, wrapping) then idiv, as the original.
-        const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(box.right - box.left) *
-                                                      value);
+        const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(box.right - box.left) * value);
         box.right = box.left + scaled / maximum;
     }
     Intersect(&box, box, *clip);
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = bar;
-        surface
-            ->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
+        surface->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
     }
     return CScreenGroup::Draw(surface, clip, b);
 }
@@ -222,8 +214,8 @@ void ui::CControl::ShowTooltip() {
         return;
     }
     const char* empty = texts::kEmpty;
-    const std::int32_t differs = tooltip_text.CompareChars(0, tooltip_text.len, empty,
-                                                           static_cast<std::uint32_t>(std::strlen(empty)));
+    const std::int32_t differs =
+        tooltip_text.CompareChars(0, tooltip_text.len, empty, static_cast<std::uint32_t>(std::strlen(empty)));
     if (differs == 0) {
         return;
     }
@@ -251,7 +243,7 @@ void ui::CControl::ShowTooltip() {
         x = 0;
     }
     std::int32_t y = screenRect.bottom - size.height < mouseY + kTooltipBelowMouse ? screenRect.bottom - size.height
-                                                                                 : mouseY + kTooltipBelowMouse;
+                                                                                   : mouseY + kTooltipBelowMouse;
     if (y <= 0) {
         y = 0;
     }

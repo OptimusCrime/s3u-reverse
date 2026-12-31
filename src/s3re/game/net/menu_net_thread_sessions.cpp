@@ -73,7 +73,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 namespace {
@@ -81,10 +80,10 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uint32_t kEnumFlags = 0x11;               // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_ASYNC
+constexpr std::uint32_t kEnumFlags = 0x11;  // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_ASYNC
 constexpr std::int32_t kSessionLost = static_cast<std::int32_t>(0x88770136u);  // DPERR_SESSIONLOST
-constexpr std::uint32_t kStatusSessionsListed = 0x90013;  // raw-ok: text id
-constexpr std::uint32_t kStatusSessionLost = 0x90012;     // raw-ok: text id
+constexpr std::uint32_t kStatusSessionsListed = 0x90013;                       // raw-ok: text id
+constexpr std::uint32_t kStatusSessionLost = 0x90012;                          // raw-ok: text id
 
 using SessionVector = watcom::WCValSortedVector<framework::CRunningSession>;
 using PlayerVector = watcom::WCPtrSortedVector<framework::CPlayer>;
@@ -92,12 +91,9 @@ using PlayerVector = watcom::WCPtrSortedVector<framework::CPlayer>;
 using framework::CRunningSession;
 using framework::SessionDescription;
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c);
+using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
-std::uint32_t HResultOf(framework::CException* caught) {
-    return caught->GetCode();
-}
+std::uint32_t HResultOf(framework::CException* caught) { return caught->GetCode(); }
 
 // 0x4620a2: the first catch block's message (built, never logged).
 void DropDescription(framework::CException* caught) {
@@ -112,8 +108,7 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
     std::memset(desc, 0, sizeof(*desc));
     desc->size = sizeof(*desc);
     desc->application = g_applicationGuid.get();
-    desc->password = thread->password.ptr != nullptr ? thread->password.ptr
-                                                     : g_stringNullBuffer.get();
+    desc->password = thread->password.ptr != nullptr ? thread->password.ptr : g_stringNullBuffer.get();
     try {
         *list = thread->session->EnumSessions(*desc, kEnumFlags);
         return 0;
@@ -192,8 +187,7 @@ void menus::CNetThread::RefreshSessionLists() {
         shared->status_text = kStatusSessionsListed;
         if (hr < 0) {
             LeaveSession(1, 1);
-            (thread->shared)
-                ->SetNetError(static_cast<std::uint32_t>(hr));
+            (thread->shared)->SetNetError(static_cast<std::uint32_t>(hr));
         }
         shared->sessions = list;
     }

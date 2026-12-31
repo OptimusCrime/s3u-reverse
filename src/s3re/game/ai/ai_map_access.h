@@ -15,7 +15,7 @@ std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
 std::uint32_t AI_SiteKindOf(std::uint32_t type);
 std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);
 std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
-                                             std::uint16_t* outY);
+                                   std::uint16_t* outY);
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
@@ -34,21 +34,15 @@ private:
 
 // The building with that id; null for a free record. *error = 1: the id is
 // above the highest one used.
-inline layout::Building* BuildingOf(std::uint32_t id, std::uint32_t* error) {
-    return AI_GetBuilding(id, error);
-}
+inline layout::Building* BuildingOf(std::uint32_t id, std::uint32_t* error) { return AI_GetBuilding(id, error); }
 
 // The economy area at (x, y); on a tile without one it looks a few tiles
 // further in +x (0xffff: off the map). Only the low word is the area (some
 // callers pass the whole value on).
-inline std::uint32_t AreaAlongRow(std::uint32_t x, std::uint32_t y) {
-    return AI_AreaAlongRow(x, y);
-}
+inline std::uint32_t AreaAlongRow(std::uint32_t x, std::uint32_t y) { return AI_AreaAlongRow(x, y); }
 
 // The kind of site a building of that type needs.
-inline std::uint8_t SiteKindOf(std::uint32_t type) {
-    return static_cast<std::uint8_t>(AI_SiteKindOf(type));
-}
+inline std::uint8_t SiteKindOf(std::uint32_t type) { return static_cast<std::uint8_t>(AI_SiteKindOf(type)); }
 
 // The owner of the tile in the middle of a cell of the land evaluation's grid.
 // The original calls this and CellCentre on the evaluation, which neither uses.

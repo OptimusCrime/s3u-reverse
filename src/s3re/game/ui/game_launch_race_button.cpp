@@ -45,7 +45,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using namespace ui::dialog;
@@ -82,7 +81,8 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) 
         lock.Unlock();
     }
     if (self->in_lobby == 0 && state != kStateSetup && state != kStateSetupToo) {
-        return static_cast<std::uint32_t>(framework::MessageParameterOf(sender));  // x64-ok: no race, as in the original
+        // x64-ok: no race, as in the original
+        return static_cast<std::uint32_t>(framework::MessageParameterOf(sender));
     }
     for (const RaceButton& button : RaceButtons(self)) {
         if (sender == button.button->Element()) {

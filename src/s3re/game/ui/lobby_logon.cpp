@@ -58,7 +58,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // ui/lobby_serial_prompt.cpp
@@ -108,7 +107,7 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
     auto* const dialog = new CLogonStatusDialog(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
-                                                       newPlayer ? 1u : 0u, remember);
+                                                newPlayer ? 1u : 0u, remember);
     const std::uint32_t result = d->draw_thread->RunModalDialog(dialog);
     delete dialog->Element();
     if (result == kModalOk) {

@@ -33,11 +33,11 @@ void SetErrno(std::int32_t value);
 void MapOsError(std::uint32_t osError);
 
 // errno values of the MSVC 6 C runtime.
-inline constexpr std::int32_t kErrnoNoEntry = 2;          // ENOENT
-inline constexpr std::int32_t kErrnoNoMemory = 12;        // ENOMEM
-inline constexpr std::int32_t kErrnoAccess = 13;          // EACCES
-inline constexpr std::int32_t kErrnoInvalid = 22;         // EINVAL
-inline constexpr std::int32_t kErrnoIllegalSequence = 42; // EILSEQ
+inline constexpr std::int32_t kErrnoNoEntry = 2;           // ENOENT
+inline constexpr std::int32_t kErrnoNoMemory = 12;         // ENOMEM
+inline constexpr std::int32_t kErrnoAccess = 13;           // EACCES
+inline constexpr std::int32_t kErrnoInvalid = 22;          // EINVAL
+inline constexpr std::int32_t kErrnoIllegalSequence = 42;  // EILSEQ
 
 // _NMSG_WRITE 0x62a103: shows the runtime error `code` (R60xx) the way
 // the original reports it (a message box here); host_crt_misc.cpp.

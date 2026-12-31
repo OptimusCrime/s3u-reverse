@@ -134,7 +134,8 @@
 #include <vector>
 
 namespace s3re::game {
-std::uint32_t DirectX_CApplication_IsActive(const framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
+// framework/directx_com_start.cpp
+std::uint32_t DirectX_CApplication_IsActive(const framework::CDirectXApplication* self);
 }  // namespace s3re::game
 
 namespace s3re::tooling {
@@ -159,17 +160,29 @@ constexpr std::uint32_t kStateVideo = 10;
 // The random map's seed the host types in (the dialog's default is rand(),
 // different in every run; a fixed one gives ours and the original the same map).
 constexpr const char* kRandomMapSeed = "4321";
-constexpr std::uint32_t kLaunchRows = 20;            // rows searched for the local player (at most 20 players)
+constexpr std::uint32_t kLaunchRows = 20;  // rows searched for the local player (at most 20 players)
 constexpr std::int32_t kNoPlayer = -1;
 
 constexpr int kSettleFrames = 4;  // (the menus draw about twice a second)
 
 enum class Role { Off, Host, Join };
-enum class Step { MainMenu, Provider, HostNewGame, HostSetupOk, JoinSearch, JoinSelect, JoinClick, Waiting, Launch, Done };
+enum class Step {
+    MainMenu,
+    Provider,
+    HostNewGame,
+    HostSetupOk,
+    JoinSearch,
+    JoinSelect,
+    JoinClick,
+    Waiting,
+    Launch,
+    Done
+};
 
 struct LanState {
     bool initialized = false;
-    game::MenuSharedData* shared = nullptr;  // the CMenuSharedData, once the connection dialog was seen (for the heartbeat)
+    // the CMenuSharedData, once the connection dialog was seen (for the heartbeat)
+    game::MenuSharedData* shared = nullptr;
     Role role = Role::Off;
     Step step = Step::MainMenu;
     std::string name;
@@ -187,13 +200,13 @@ struct LanState {
     bool setupTeams = false;  // --lan-setup-teams (host): the setup's team controls with real input before OK
     int setupTeamsStage = 0;
     bool cellsDone = false;
-    bool warp = false;        // --lan-warp (host): the waiting room's warp button once
+    bool warp = false;  // --lan-warp (host): the waiting room's warp button once
     bool warpDone = false;
-    bool clan = false;        // --lan-clan (host): the setup's clan button before OK
-    bool kick = false;        // --lan-kick (host): kick the guest, then Cancel
+    bool clan = false;  // --lan-clan (host): the setup's clan button before OK
+    bool kick = false;  // --lan-kick (host): kick the guest, then Cancel
     int kickStage = 0;
-    bool inKick = false;      // the kick's question is open (confirmed)
-    bool inCells = false;     // ClickCells is running (its reports are confirmed)
+    bool inKick = false;   // the kick's question is open (confirmed)
+    bool inCells = false;  // ClickCells is running (its reports are confirmed)
     int cellBoxFrames = 0;
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
@@ -226,21 +239,16 @@ int FindTcpIpProvider(game::MenuSharedData* shared) {
     return -1;
 }
 
-game::GameSettings& Settings() {
-    return game::g_gameSettings.get();
-}
+game::GameSettings& Settings() { return game::g_gameSettings.get(); }
 
-std::uint32_t PlayerCount() {
-    return Settings().player_setups.length;
-}
+std::uint32_t PlayerCount() { return Settings().player_setups.length; }
 
 void LogSettings(const char* role) {
     const game::GameSettings& settings = game::g_gameSettings.get();
-    const std::string map = settings.map_name.ptr != nullptr
-                                ? std::string(settings.map_name.ptr, settings.map_name.len)
-                                : std::string();
-    S3RE_LOG("lan: %s: waiting room: map '%s', seed %u, host %u, local player %u, %u player(s)", role,
-             map.c_str(), settings.seed, settings.is_host, Settings().LocalPlayerId(), PlayerCount());
+    const std::string map =
+        settings.map_name.ptr != nullptr ? std::string(settings.map_name.ptr, settings.map_name.len) : std::string();
+    S3RE_LOG("lan: %s: waiting room: map '%s', seed %u, host %u, local player %u, %u player(s)", role, map.c_str(),
+             settings.seed, settings.is_host, Settings().LocalPlayerId(), PlayerCount());
 }
 
 // The local player's id before the session knows this computer; empty slots
@@ -271,8 +279,7 @@ std::vector<LanPlayerState> PlayerStates() {
     const std::uint32_t count = PlayerCount();
     for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
         game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<std::int32_t>(i));
-        players.push_back({setup->Value58(), static_cast<std::uint8_t>(setup->Flag54()),
-                           setup->type});
+        players.push_back({setup->Value58(), static_cast<std::uint8_t>(setup->Flag54()), setup->type});
     }
     return players;
 }
@@ -301,8 +308,7 @@ void LogTeams(game::CGameSetupDialog* dialog) {
     for (std::uint32_t team = 0; team < teams && team < kLaunchRows; ++team) {
         game::CUpDown* const players = TeamUpDown(dialog, team, kColumnPlayers);
         game::CUpDown* const computers = TeamUpDown(dialog, team, kColumnComputers);
-        S3RE_LOG("lan: host:   team %u: players %d, computers %d", team,
-                 players != nullptr ? players->GetValue() : -1,
+        S3RE_LOG("lan: host:   team %u: players %d, computers %d", team, players != nullptr ? players->GetValue() : -1,
                  computers != nullptr ? computers->GetValue() : -1);
     }
 }
@@ -420,7 +426,8 @@ bool GuestCells(LanState& s, game::CGameLaunchDialog* dialog) {
     const std::uint32_t column = s.guestCellsStage == 0 ? kColumnTeam : kColumnChat;
     int x = 0;
     int y = 0;
-    if (!ListViewCellCenter(reinterpret_cast<std::uintptr_t>(&dialog->player_list), static_cast<std::uint32_t>(row), column, &x, &y)) {
+    if (!ListViewCellCenter(reinterpret_cast<std::uintptr_t>(&dialog->player_list), static_cast<std::uint32_t>(row),
+                            column, &x, &y)) {
         S3RE_LOG("lan: join: cells: no cell (%d, %u)", row, column);
         s.guestCellsStage = 3;
         return false;
@@ -480,7 +487,8 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
         // into its own chat cell with real input like --lan-cells.
         int x = 0;
         int y = 0;
-        if (!ListViewCellCenter(reinterpret_cast<std::uintptr_t>(&dialog->player_list), static_cast<std::uint32_t>(row), kColumnChat, &x, &y)) {
+        if (!ListViewCellCenter(reinterpret_cast<std::uintptr_t>(&dialog->player_list), static_cast<std::uint32_t>(row),
+                                kColumnChat, &x, &y)) {
             S3RE_LOG("lan: join: team switch: no chat cell in row %d", row);
             s.teamSwitchStage = 6;
             return false;
@@ -502,8 +510,8 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
         if (!moved && ++s.teamSwitchWait < 4) {
             return true;
         }
-        S3RE_LOG("lan: join: team switch: %s, now in team %u (row %d) after %d updates",
-                 moved ? "moved" : "not moved", party, row, s.teamSwitchWait);
+        S3RE_LOG("lan: join: team switch: %s, now in team %u (row %d) after %d updates", moved ? "moved" : "not moved",
+                 party, row, s.teamSwitchWait);
         s.teamSwitchWait = 0;
         ++s.teamSwitchStage;
         return true;
@@ -664,32 +672,29 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
 // step and what it waits on, so a run that stalls says where.
 constexpr std::uint32_t kHeartbeatMilliseconds = 10000;
 
-bool Busy(const game::MenuSharedData* shared) {
-    return shared->busy != 0;
-}
+bool Busy(const game::MenuSharedData* shared) { return shared->busy != 0; }
 
-std::uint32_t SessionCount(const game::MenuSharedData* shared) {
-    return shared->sessions.Plain()->length;
-}
+std::uint32_t SessionCount(const game::MenuSharedData* shared) { return shared->sessions.Plain()->length; }
 
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
     const std::string screenClass = ClassNameOf(thread->current_screen);
     if (screenClass == "CConnectionDialog") {
-        const game::MenuSharedData* const shared = static_cast<const game::CConnectionDialog*>(thread->current_screen)->shared;
-        S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u; connection dialog: "
-                 "net state %u, busy %u, sessions %u",
-                 static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134,
-                 static_cast<std::uint32_t>(shared->net_state), static_cast<unsigned>(Busy(shared)),
-                 SessionCount(shared));
+        const game::MenuSharedData* const shared =
+            static_cast<const game::CConnectionDialog*>(thread->current_screen)->shared;
+        S3RE_LOG(
+            "lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u; connection dialog: "
+            "net state %u, busy %u, sessions %u",
+            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134,
+            static_cast<std::uint32_t>(shared->net_state), static_cast<unsigned>(Busy(shared)), SessionCount(shared));
         return;
     }
     if (s.shared != nullptr) {
-        S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen %s; "
-                 "net state %d, request %d, processing %d, busy %u, error flag %u",
-                 static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, screenClass.c_str(),
-                 s.shared->net_state, s.shared->requested_state,
-                 s.shared->processing_request, static_cast<unsigned>(Busy(s.shared)),
-                 s.shared->error_flag);
+        S3RE_LOG(
+            "lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen %s; "
+            "net state %d, request %d, processing %d, busy %u, error flag %u",
+            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, screenClass.c_str(),
+            s.shared->net_state, s.shared->requested_state, s.shared->processing_request,
+            static_cast<unsigned>(Busy(s.shared)), s.shared->error_flag);
         return;
     }
     S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen %s",
@@ -713,8 +718,8 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
             s.step = Step::Done;
             return;
         }
-        S3RE_LOG("lan: %u provider(s); choosing TCP/IP (index %d); name '%s', address '%s'", providers,
-                 index, s.name.c_str(), s.role == Role::Join ? s.address.c_str() : "");
+        S3RE_LOG("lan: %u provider(s); choosing TCP/IP (index %d); name '%s', address '%s'", providers, index,
+                 s.name.c_str(), s.role == Role::Join ? s.address.c_str() : "");
         dialog->provider_list->SetSelection(static_cast<std::uint32_t>(index), 1);
         dialog->OnProviderSelected(0, index);  // (the sender, the list, is not read)
         SetEditText(dialog->name_edit, s.name);
@@ -755,11 +760,11 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         S3RE_LOG("lan: join: clicking Join Game (net state %u)", static_cast<std::uint32_t>(shared->net_state));
         s.step = Step::Waiting;
         Click(dialog->join_button);
-        S3RE_LOG("lan: join: the Join Game click returned (net state %u)", static_cast<std::uint32_t>(shared->net_state));
+        S3RE_LOG("lan: join: the Join Game click returned (net state %u)",
+                 static_cast<std::uint32_t>(shared->net_state));
         return;
     }
-    default:
-        return;
+    default: return;
     }
 }
 
@@ -797,41 +802,39 @@ bool DriveSetupTeams(LanState& s, game::menus::CDrawThread* thread, game::CGameS
     int y = 0;
     LogSetupTeams(dialog);
     switch (s.setupTeamsStage++) {
-        case 0:
-            LogMenuScreen(thread, "lan-setup");
-            ClickControlMiddle("team setup arrow", dropdown.arrow);
-            return false;
-        case 1:
-            LogMenuScreen(thread, "lan-setup-dropdown");
-            ListBoxLineCenter(list, 1, &x, &y);
-            S3RE_LOG("lan: host: setup teams: drop list line 1 at %d,%d", x, y);
-            InjectClick(x, y, false);
-            return false;
-        case 2:
-            LogMenuScreen(thread, "lan-setup-teams");
-            ClickControlMiddle("team count up", updown.up);
-            return false;
-        case 3:
-            LogMenuScreen(thread, "lan-setup-teams-up");
-            ClickControlMiddle("team count up", updown.up);
-            return false;
-        case 4:
-            LogMenuScreen(thread, "lan-setup-teams-up2");
-            ClickControlMiddle("team count down", updown.down);
-            return false;
-        case 5:
-            LogMenuScreen(thread, "lan-setup-teams-down");
-            ClickControlMiddle("team setup arrow", dropdown.arrow);
-            return false;
-        case 6:
-            LogMenuScreen(thread, "lan-setup-dropdown-again");
-            ListBoxLineCenter(list, 0, &x, &y);
-            S3RE_LOG("lan: host: setup teams: drop list line 0 at %d,%d", x, y);
-            InjectClick(x, y, false);
-            return false;
-        default:
-            LogMenuScreen(thread, "lan-setup-after");
-            return true;
+    case 0:
+        LogMenuScreen(thread, "lan-setup");
+        ClickControlMiddle("team setup arrow", dropdown.arrow);
+        return false;
+    case 1:
+        LogMenuScreen(thread, "lan-setup-dropdown");
+        ListBoxLineCenter(list, 1, &x, &y);
+        S3RE_LOG("lan: host: setup teams: drop list line 1 at %d,%d", x, y);
+        InjectClick(x, y, false);
+        return false;
+    case 2:
+        LogMenuScreen(thread, "lan-setup-teams");
+        ClickControlMiddle("team count up", updown.up);
+        return false;
+    case 3:
+        LogMenuScreen(thread, "lan-setup-teams-up");
+        ClickControlMiddle("team count up", updown.up);
+        return false;
+    case 4:
+        LogMenuScreen(thread, "lan-setup-teams-up2");
+        ClickControlMiddle("team count down", updown.down);
+        return false;
+    case 5:
+        LogMenuScreen(thread, "lan-setup-teams-down");
+        ClickControlMiddle("team setup arrow", dropdown.arrow);
+        return false;
+    case 6:
+        LogMenuScreen(thread, "lan-setup-dropdown-again");
+        ListBoxLineCenter(list, 0, &x, &y);
+        S3RE_LOG("lan: host: setup teams: drop list line 0 at %d,%d", x, y);
+        InjectClick(x, y, false);
+        return false;
+    default: LogMenuScreen(thread, "lan-setup-after"); return true;
     }
 }
 
@@ -840,9 +843,9 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (!s.initialized) {
         s.initialized = true;
         const std::string role = EnvironmentText("S3RE_LAN_ROLE");
-        s.role = role == "host" || role == "lobbyhost"  ? Role::Host
+        s.role = role == "host" || role == "lobbyhost"   ? Role::Host
                  : role == "join" || role == "lobbyjoin" ? Role::Join
-                                                          : Role::Off;
+                                                         : Role::Off;
         // In a lobby game the lobby tooling (lobby_start.cpp, --lobby-host /
         // --lobby-join) gets to the game setup or the waiting room.
         if (role == "lobbyhost") {
@@ -872,8 +875,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     }
     game::ui::CDialog* const screen = thread->current_screen;
     if (thread->menuState != s.lastState || screen != s.lastScreen) {
-        S3RE_LOG("lan: menu state %u, screen %s", thread->menuState,
-                 ClassNameOf(thread->current_screen).c_str());
+        S3RE_LOG("lan: menu state %u, screen %s", thread->menuState, ClassNameOf(thread->current_screen).c_str());
         s.lastState = thread->menuState;
         s.lastScreen = screen;
         s.frames = 0;
@@ -903,8 +905,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         // tells the lobby, UpdateGameGroup). A question (two buttons) is
         // left alone.
         const game::CMessageBox* const box = thread->message_box;
-        if (box->cancel_button == nullptr && box->ok_button != nullptr &&
-            ++s.cellBoxFrames >= kSettleFrames) {
+        if (box->cancel_button == nullptr && box->ok_button != nullptr && ++s.cellBoxFrames >= kSettleFrames) {
             s.cellBoxFrames = 0;
             S3RE_LOG("lan: host: cells: message box \"%s\"; clicking its button", MessageBoxText(box).c_str());
             Click(box->ok_button);
@@ -914,9 +915,11 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (messageBox) {
         if (!s.loggedBox) {
             const bool connection = ClassNameOf(thread->current_screen) == "CConnectionDialog";
-            S3RE_LOG("lan: a message box is shown (menu state %u, step %d%s%u): \"%s\"; left alone",
-                     thread->menuState, static_cast<int>(s.step), connection ? ", connection dialog busy " : ", ",
-                     connection ? static_cast<unsigned>(Busy(static_cast<const game::CConnectionDialog*>(screen)->shared)) : 0u,
+            S3RE_LOG("lan: a message box is shown (menu state %u, step %d%s%u): \"%s\"; left alone", thread->menuState,
+                     static_cast<int>(s.step), connection ? ", connection dialog busy " : ", ",
+                     connection
+                         ? static_cast<unsigned>(Busy(static_cast<const game::CConnectionDialog*>(screen)->shared))
+                         : 0u,
                      MessageBoxText(thread->message_box).c_str());
             s.loggedBox = true;
         }
@@ -1042,27 +1045,22 @@ void KeepMenusStepping(game::menus::CDrawThread* thread) {
         thread->wait_inactive = 0;
     }
     const auto* const app = game::g_app.get();
-    const int active =
-        app != nullptr ? static_cast<std::uint8_t>(game::DirectX_CApplication_IsActive(static_cast<const game::framework::CDirectXApplication*>(app))) : -1;
+    const int active = app != nullptr ? static_cast<std::uint8_t>(game::DirectX_CApplication_IsActive(
+                                            static_cast<const game::framework::CDirectXApplication*>(app)))
+                                      : -1;
     if (active != lastActive) {
-        S3RE_LOG("stay-active: the game is %s (menu state %u)", active == 1 ? "active" : "inactive",
-                 thread->menuState);
+        S3RE_LOG("stay-active: the game is %s (menu state %u)", active == 1 ? "active" : "inactive", thread->menuState);
         lastActive = active;
     }
 }
 
 const char* StartBlockerText(StartBlocker blocker) {
     switch (blocker) {
-    case StartBlocker::None:
-        return "none";
-    case StartBlocker::TooFewPlayers:
-        return "fewer than two players";
-    case StartBlocker::NotSynchronized:
-        return "a player is not synchronized (Value58)";
-    case StartBlocker::NotReady:
-        return "a player is not ready (Flag54)";
-    case StartBlocker::SlotOpen:
-        return "a slot is not filled (+0x5c)";
+    case StartBlocker::None: return "none";
+    case StartBlocker::TooFewPlayers: return "fewer than two players";
+    case StartBlocker::NotSynchronized: return "a player is not synchronized (Value58)";
+    case StartBlocker::NotReady: return "a player is not ready (Flag54)";
+    case StartBlocker::SlotOpen: return "a slot is not filled (+0x5c)";
     }
     return "?";
 }

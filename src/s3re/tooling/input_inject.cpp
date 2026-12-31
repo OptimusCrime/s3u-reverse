@@ -76,8 +76,7 @@ DWORD WINAPI InjectGetMessagePos() {
 }
 
 bool IsUserInput(UINT message) {
-    return (message >= WM_MOUSEFIRST && message <= WM_MOUSELAST) ||
-           (message >= WM_KEYFIRST && message <= WM_KEYLAST);
+    return (message >= WM_MOUSEFIRST && message <= WM_MOUSELAST) || (message >= WM_KEYFIRST && message <= WM_KEYLAST);
 }
 
 LRESULT CALLBACK InjectWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
@@ -140,8 +139,9 @@ HWND GameWindow() {
         SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&InjectWindowProc)));
     g_window = window;
     g_filter = true;
-    S3RE_LOG("input: game window %p (class '%s', thread %lu) subclassed; real mouse and key input is dropped from now on",
-             static_cast<void*>(window), className, GetWindowThreadProcessId(window, nullptr));
+    S3RE_LOG(
+        "input: game window %p (class '%s', thread %lu) subclassed; real mouse and key input is dropped from now on",
+        static_cast<void*>(window), className, GetWindowThreadProcessId(window, nullptr));
     return window;
 }
 
@@ -169,9 +169,7 @@ bool Send(UINT message, WPARAM wParam, LPARAM lParam) {
     return ok;
 }
 
-bool EnvironmentSet(const char* name) {
-    return GetEnvironmentVariableA(name, nullptr, 0) > 0;
-}
+bool EnvironmentSet(const char* name) { return GetEnvironmentVariableA(name, nullptr, 0) > 0; }
 
 }  // namespace
 

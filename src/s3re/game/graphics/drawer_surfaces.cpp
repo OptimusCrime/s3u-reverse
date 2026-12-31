@@ -71,15 +71,14 @@
 
 namespace s3re::game {
 
-
 namespace {
 
-constexpr std::uint32_t kCursorAnimation = 0x20014;   // GFX group 2, animation list 0x14: the cursor images
-constexpr std::int32_t kCursorSize = 32;              // the clip rectangle of the cursor image
+constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
+constexpr std::int32_t kCursorSize = 32;             // the clip rectangle of the cursor image
 constexpr std::uint32_t kFullBrightness = 255;
-constexpr std::uint32_t kWholeSprite = 0x10000;       // DrawSprite's visible fraction (16.16)
+constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 constexpr std::int32_t kNoCursor = -1;
-constexpr std::uint32_t kMessageSetCursor = 0x802;    // to the game window: wParam = cursor resource
+constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the game window: wParam = cursor resource
 constexpr std::uint32_t kMessageSurfacesReleased = 0x803;
 constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
 
@@ -118,8 +117,7 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t id) {
         ++index;
     }
     // (index 9 when not found: the dword after the table is read; kept)
-    return static_cast<std::uint32_t>(
-        PostToWindow(self->window, kMessageSetCursor, table[index].resource, 0));
+    return static_cast<std::uint32_t>(PostToWindow(self->window, kMessageSetCursor, table[index].resource, 0));
 }
 
 }  // namespace

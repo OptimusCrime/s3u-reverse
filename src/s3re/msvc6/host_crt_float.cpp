@@ -102,20 +102,20 @@ std::uint32_t Dword(const std::uint8_t* p) {
 }
 void SetDword(std::uint8_t* p, std::uint32_t value) { std::memcpy(p, &value, 4); }
 
-constexpr int kExtension = 0;  // U_XT_12
-constexpr int kManLow = 2;     // UL_MANLO_12
-constexpr int kManHigh = 6;    // UL_MANHI_12
-constexpr int kExponent = 10;  // U_EXP_12
+constexpr int kExtension = 0;                    // U_XT_12
+constexpr int kManLow = 2;                       // UL_MANLO_12
+constexpr int kManHigh = 6;                      // UL_MANHI_12
+constexpr int kExponent = 10;                    // U_EXP_12
 constexpr int kLow = 0, kMiddle = 4, kHigh = 8;  // the three dwords
 
 constexpr std::uint16_t kSignBit = 0x8000;
 constexpr std::uint16_t kExponentMask = 0x7FFF;
-constexpr std::uint16_t kMaxExponent = 0x7FFF;  // LD_MAXEXP
-constexpr std::uint16_t kBiasMinus1 = 0x3FFE;   // LD_BIASM1
-constexpr std::uint16_t kBias = 0x3FFF;         // the exponent of 1.0
-constexpr std::uint16_t kRoundingHalf = 0x8000;      // the 16 guard bits: one half
-constexpr std::uint32_t kGuardAndLowBit = 0x1FFFF;   // the guard bits and the mantissa's last bit
-constexpr std::uint32_t kExactHalfOdd = 0x18000;     // exactly one half, mantissa odd
+constexpr std::uint16_t kMaxExponent = 0x7FFF;      // LD_MAXEXP
+constexpr std::uint16_t kBiasMinus1 = 0x3FFE;       // LD_BIASM1
+constexpr std::uint16_t kBias = 0x3FFF;             // the exponent of 1.0
+constexpr std::uint16_t kRoundingHalf = 0x8000;     // the 16 guard bits: one half
+constexpr std::uint32_t kGuardAndLowBit = 0x1FFFF;  // the guard bits and the mantissa's last bit
+constexpr std::uint32_t kExactHalfOdd = 0x18000;    // exactly one half, mantissa odd
 constexpr std::uint32_t kDoubleMaxExponent = 0x7FF;
 
 // ___addl: sum = a + b; returns the carry.
@@ -674,7 +674,7 @@ void DigitsToLd12(const char* digits, std::uint32_t count, std::uint8_t* ld12) {
     SetWord(ld12 + kExponent, exponent);
 }
 
-constexpr std::uint16_t kDigitClass = 4;         // _DIGIT
+constexpr std::uint16_t kDigitClass = 4;  // _DIGIT
 
 // isdigit as the CRT's macro: _pctype, or _isctype for multi-byte locales.
 bool IsDigit(std::int32_t c) {
@@ -1086,8 +1086,7 @@ std::uint32_t Ld12Convert(const std::uint8_t* ld12, void* result, const game::Cr
             status = kConvertOk;
         }
     }
-    const std::uint32_t top32 =
-        (biased << (31 - format.exponentWidth)) | (sign != 0 ? 0x80000000u : 0) | man[0];
+    const std::uint32_t top32 = (biased << (31 - format.exponentWidth)) | (sign != 0 ? 0x80000000u : 0) | man[0];
     if (format.formatWidth == 64) {
         auto* out = static_cast<std::uint32_t*>(result);
         out[1] = top32;
@@ -1188,9 +1187,7 @@ void HostForceDecimalPoint(char* buffer) {
 }
 
 // Purpose: Whether a double is not negative (printf's sign handling).
-std::int32_t HostPositive(const double* value) {
-    return *value >= 0.0 ? 1 : 0;
-}
+std::int32_t HostPositive(const double* value) { return *value >= 0.0 ? 1 : 0; }
 
 // Purpose: Reads a number from text into a double (scanf's %lf).
 std::int32_t HostAtodbl(void* result, const char* text) {
@@ -1220,9 +1217,7 @@ std::int32_t HasFdivBug() {
 
 // _ms_p5_mp_test_fdiv 0x6245b3 asks Windows whether a processor has the fault (none since 1995) and tests
 // it itself on a system that can't tell; here always by the test.
-std::int32_t AdjustFdiv() {
-    return HasFdivBug();
-}
+std::int32_t AdjustFdiv() { return HasFdivBug(); }
 
 }  // namespace
 
@@ -1244,9 +1239,7 @@ void HostFpInit() {
 // Purpose: pow with x87 arguments (base in ST(1), exponent in ST(0), result
 // in ST(0)): libpng's gamma tables, which PaintLib never asks for. Today's
 // C runtime computes it, so a last digit may differ from MSVC 6.0's.
-double HostPowDoubles(double base, double exponent) {
-    return std::pow(base, exponent);
-}
+double HostPowDoubles(double base, double exponent) { return std::pow(base, exponent); }
 
 S3RE_HOST_CRT(0x006246da, _cftoe, HostCftoe);
 S3RE_HOST_CRT(0x006247fd, _cftof, HostCftof);

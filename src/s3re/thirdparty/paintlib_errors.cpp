@@ -35,7 +35,6 @@ std::int32_t HostCrt_Fclose(Msvc6File* file);                            // msvc
 
 namespace s3re::thirdparty {
 
-
 namespace {
 
 using game::g_paintlibTraceFile;
@@ -46,8 +45,7 @@ void TraceMessage(const char* message) {
     if (g_paintlibTraceLevel < 0 || g_paintlibTraceFile == nullptr) {
         return;
     }
-    msvc6::Msvc6File* file =
-        msvc6::HostCrt_Fopen(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+    msvc6::Msvc6File* file = msvc6::HostCrt_Fopen(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
@@ -75,9 +73,7 @@ constexpr std::int32_t kPngErrorCode = 2;
 
 // Purpose: libpng's error function for the PNG decoder: reports a broken
 // PNG (e.g. the lobby's banner) as a PaintLib exception.
-void CPNGDecoder_PngError(PngStruct*, const char* message) {
-    CPicDecoder_raiseError(kPngErrorCode, message);
-}
+void CPNGDecoder_PngError(PngStruct*, const char* message) { CPicDecoder_raiseError(kPngErrorCode, message); }
 
 S3RE_FUNCTION(0x005a4970, CPNGDecoder_PngError);
 

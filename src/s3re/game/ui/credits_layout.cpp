@@ -155,8 +155,8 @@ std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle*
 void Credits_TextLayout_AppendPiece(TextLayout* self, TextPiece** owned);
 void Credits_TextLayout_NewLine(TextLayout* self);
 void Credits_TextLayout_AlignBaseline(TextLayout* self);
-void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length,
-                                 void* dc, std::int32_t width, std::int32_t height);
+void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length, void* dc,
+                                 std::int32_t width, std::int32_t height);
 void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self);
 void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
 TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags);
@@ -276,7 +276,8 @@ void Credits_TextLayout_AppendPiece(TextLayout* self, TextPiece** owned) {
         std::strcat(joined, added);
         msvc6::GameOperatorDelete(tail->text);
         tail->text = nullptr;
-        self->tail->text = static_cast<char*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(std::strlen(joined) + 1)));
+        self->tail->text =
+            static_cast<char*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(std::strlen(joined) + 1)));
         std::strcpy(self->tail->text, joined);
         self->tail->width += (*owned)->width;
         self->tail->height += (*owned)->height;
@@ -325,8 +326,8 @@ bool ApplyTag(TextLayout* layout, const char* token, std::uint32_t length, std::
         std::uint32_t colour;
     };
     const Colour colours[] = {
-        {texts::kTagRed, 0xff},          {texts::kTagGreen, 0xff00},     {texts::kTagBlue, 0xff0000},
-        {texts::kTagYellow, 0x13a6e3},   {texts::kTagOrange, 0x1b53d4},  {texts::kTagWhite, 0xffffff},
+        {texts::kTagRed, 0xff},        {texts::kTagGreen, 0xff00},    {texts::kTagBlue, 0xff0000},
+        {texts::kTagYellow, 0x13a6e3}, {texts::kTagOrange, 0x1b53d4}, {texts::kTagWhite, 0xffffff},
         {texts::kTagBlack, 0},
     };
     struct Frames {
@@ -361,8 +362,9 @@ bool ApplyTag(TextLayout* layout, const char* token, std::uint32_t length, std::
         current.height = defaults.height;
     } else if (is(texts::kTagH1) || is(texts::kTagH2) || is(texts::kTagH3)) {
         NewLine(layout);
-        current.height = is(texts::kTagH1) ? defaults.height * 3
-                       : is(texts::kTagH2) ? defaults.height * 2 : defaults.height * 3 / 2;
+        current.height = is(texts::kTagH1)   ? defaults.height * 3
+                         : is(texts::kTagH2) ? defaults.height * 2
+                                             : defaults.height * 3 / 2;
         current.flags |= kBold;
     } else if (is(texts::kTagH1End) || is(texts::kTagH2End) || is(texts::kTagH3End)) {
         current.height = defaults.height;
@@ -435,10 +437,8 @@ void PlacePiece(TextLayout* layout, TextPiece** owned, void* dc) {
     piece->style = layout->current;
     piece->x = layout->x;
     piece->y = layout->y;
-    Credits_TextStueck_Measure(piece,
-                               dc);
-    Credits_TextLayout_AppendPiece(layout,
-                                   owned);
+    Credits_TextStueck_Measure(piece, dc);
+    Credits_TextLayout_AppendPiece(layout, owned);
     layout->x += piece->width;
     if (layout->lineHeight <= piece->height) {
         layout->lineHeight = piece->height;
@@ -497,8 +497,7 @@ void AddTokenOwned(TextLayout* layout, TextPiece** owned, const char* token, std
     TextPiece* const unused = *owned;
     *owned = nullptr;
     if (unused != nullptr) {
-        Credits_TextStueck_DeletingDestroy(
-            unused, 1);
+        Credits_TextStueck_DeletingDestroy(unused, 1);
     }
 }
 
@@ -506,8 +505,8 @@ void AddTokenOwned(TextLayout* layout, TextPiece** owned, const char* token, std
 
 // Purpose: Interprets one token of the credits text: a word becomes a
 // measured piece at the pen, a tag changes the style or the position.
-void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length,
-                                 void* dc, std::int32_t width, std::int32_t /*height*/) {
+void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length, void* dc,
+                                 std::int32_t width, std::int32_t /*height*/) {
     TextPiece* piece = static_cast<TextPiece*>(msvc6::GameOperatorNew(sizeof(TextPiece)));
     if (piece != nullptr) {
         piece->next = nullptr;
@@ -580,7 +579,8 @@ void* Credits_TextStueck_Destroy(TextPiece* piece) {
         try {
             DeleteFollowing(piece);
         } catch (...) {
-            Credits_ReportCaughtUnknown(texts::kTextStueckName.c_str(), texts::kCreditsTextSource.c_str(), kLineTextStueckCatch);
+            Credits_ReportCaughtUnknown(texts::kTextStueckName.c_str(), texts::kCreditsTextSource.c_str(),
+                                        kLineTextStueckCatch);
             throw;
         }
     }

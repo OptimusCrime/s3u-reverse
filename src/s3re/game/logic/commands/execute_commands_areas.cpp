@@ -58,15 +58,9 @@ constexpr std::int32_t kPageTools = 3;
 
 constexpr std::uint32_t kGoodsTypes = static_cast<std::uint32_t>(layout::kGoodsTypes);
 
-Area& AreaAt(CGameData* world, std::uint32_t n) {
-    return *(world->areas + n);
-}
-Building& BuildingAt(CGameData* world, std::uint32_t n) {
-    return *(world->buildings + n);
-}
-Settler& SettlerAt(CGameData* world, std::uint32_t n) {
-    return *(world->settlers + n);
-}
+Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
+Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
+Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
 
 // ------------------------------------------------------------ 0x0a ChangeTransportOrder (0x53919d)
 
@@ -179,8 +173,7 @@ void ChangeTransportOrder(Run& run) {
         }
         return;
     }
-    default:
-        return;
+    default: return;
     }
 }
 
@@ -284,8 +277,14 @@ void OneLess(std::uint8_t& wanted, std::uint32_t others) {
 
 void ChangeGarrison(Run& run) {
     enum Operation : std::uint32_t {
-        kSpread = 1, kMoreSwords = 2, kMoreBows = 3, kMorePikes = 4, kOnlyPresent = 5,
-        kLessSwords = 6, kLessBows = 7, kLessPikes = 8,
+        kSpread = 1,
+        kMoreSwords = 2,
+        kMoreBows = 3,
+        kMorePikes = 4,
+        kOnlyPresent = 5,
+        kLessSwords = 6,
+        kLessBows = 7,
+        kLessPikes = 8,
     };
     const std::uint32_t number = run.Word(0);
     const std::uint32_t player = run.Byte(2);
@@ -296,9 +295,18 @@ void ChangeGarrison(Run& run) {
         // 0x539adb: the sizes per building type (kept in the frame, FrameLocals).
         FrameLocals& frame = *run.frame;
         switch (building.art) {
-        case BuildingType::SmallTower: frame.garrison_soldiers = 1; frame.garrison_bowmen = 2; break;
-        case BuildingType::LargeTower: frame.garrison_soldiers = 3; frame.garrison_bowmen = 3; break;
-        case BuildingType::Castle: frame.garrison_soldiers = 6; frame.garrison_bowmen = 4; break;
+        case BuildingType::SmallTower:
+            frame.garrison_soldiers = 1;
+            frame.garrison_bowmen = 2;
+            break;
+        case BuildingType::LargeTower:
+            frame.garrison_soldiers = 3;
+            frame.garrison_bowmen = 3;
+            break;
+        case BuildingType::Castle:
+            frame.garrison_soldiers = 6;
+            frame.garrison_bowmen = 4;
+            break;
         default: break;
         }
         const std::uint32_t soldiers = frame.garrison_soldiers;
@@ -393,15 +401,14 @@ void ConvertCarriers(Run& run) {
     for (std::uint32_t i = 0; left != 0 && i < kSearchOffsets; ++i) {
         CGameData* world = run.world();
         const layout::MapOffset& offset = *(world->offsets + i);
-        const Tile& tile = TileAtOffset(world, TileOffset(x + static_cast<std::uint32_t>(offset.dx),
-                                                         y + static_cast<std::uint32_t>(offset.dy)));
+        const Tile& tile = TileAtOffset(
+            world, TileOffset(x + static_cast<std::uint32_t>(offset.dx), y + static_cast<std::uint32_t>(offset.dy)));
         const std::uint32_t n = tile.settler;
         if (n == 0) {
             continue;
         }
         const Settler& settler = SettlerAt(world, n);
-        if (settler.owner != player || settler.art != from || tile.owner != player ||
-            !IsConvertibleJob(settler.job)) {
+        if (settler.owner != player || settler.art != from || tile.owner != player || !IsConvertibleJob(settler.job)) {
             continue;
         }
         // 0x53a0dc

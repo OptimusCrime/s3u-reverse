@@ -81,11 +81,9 @@ struct WCBareVectorBase : WCExcept {
 template <typename T>
 struct WCVectorBase : WCBareVectorBase<T> {
     WCVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy)
-        : WCBareVectorBase<T>(initialCapacity), length(0), grow(growBy) {
-    }
+        : WCBareVectorBase<T>(initialCapacity), length(0), grow(growBy) {}
     explicit WCVectorBase(const WCVectorBase& from)
-        : WCBareVectorBase<T>(from), length(this->data != nullptr ? from.length : 0), grow(from.grow) {
-    }
+        : WCBareVectorBase<T>(from), length(this->data != nullptr ? from.length : 0), grow(from.grow) {}
     ~WCVectorBase() noexcept(false) override = 0;
     // Whether *a == *b (not 0), by the elements' addresses.
     virtual std::uint32_t Equivalent(const T* a, const T* b) const = 0;  // slot 2
@@ -149,10 +147,8 @@ struct WCVectorBase : WCBareVectorBase<T> {
 template <typename T>
 struct WCOrderedVectorBase : WCVectorBase<T> {
     WCOrderedVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy)
-        : WCVectorBase<T>(initialCapacity, growBy) {
-    }
-    explicit WCOrderedVectorBase(const WCOrderedVectorBase& from) : WCVectorBase<T>(from) {
-    }
+        : WCVectorBase<T>(initialCapacity, growBy) {}
+    explicit WCOrderedVectorBase(const WCOrderedVectorBase& from) : WCVectorBase<T>(from) {}
     ~WCOrderedVectorBase() noexcept(false) override = 0;
     // The first element equal to *value from *index on.
     // slot 3: 0x40a220, 0x4295a0, 0x437c30, 0x44dc30, 0x44e2a0, 0x462e60, 0x468550, 0x499b30, 0x499da0, 0x5b8290,
@@ -163,10 +159,8 @@ struct WCOrderedVectorBase : WCVectorBase<T> {
 template <typename T>
 struct WCSortedVectorBase : WCVectorBase<T> {
     WCSortedVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy)
-        : WCVectorBase<T>(initialCapacity, growBy) {
-    }
-    explicit WCSortedVectorBase(const WCSortedVectorBase& from) : WCVectorBase<T>(from) {
-    }
+        : WCVectorBase<T>(initialCapacity, growBy) {}
+    explicit WCSortedVectorBase(const WCSortedVectorBase& from) : WCVectorBase<T>(from) {}
     ~WCSortedVectorBase() noexcept(false) override = 0;
     // The element equal to *value, by binary search (FindMode); AfterLast
     // sets *index also when there is none.
@@ -187,11 +181,9 @@ struct WCSortedVectorBase : WCVectorBase<T> {
 template <typename T>
 struct WCValOrderedVector : WCOrderedVectorBase<T> {
     explicit WCValOrderedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
-        : WCOrderedVectorBase<T>(initialCapacity, growBy) {
-    }
+        : WCOrderedVectorBase<T>(initialCapacity, growBy) {}
     WCValOrderedVector(WCValOrderedVector&& from) : WCValOrderedVector(0, 0) { this->Swap(from); }
-    WCValOrderedVector(const WCValOrderedVector& from) : WCOrderedVectorBase<T>(from) {
-    }
+    WCValOrderedVector(const WCValOrderedVector& from) : WCOrderedVectorBase<T>(from) {}
     WCValOrderedVector& operator=(const WCValOrderedVector& from) {
         WCValOrderedVector copy(from);
         this->Swap(copy);
@@ -212,11 +204,9 @@ struct WCValOrderedVector : WCOrderedVectorBase<T> {
 template <typename T>
 struct WCValSortedVector : WCSortedVectorBase<T> {
     explicit WCValSortedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
-        : WCSortedVectorBase<T>(initialCapacity, growBy) {
-    }
+        : WCSortedVectorBase<T>(initialCapacity, growBy) {}
     WCValSortedVector(WCValSortedVector&& from) : WCValSortedVector(0, 0) { this->Swap(from); }
-    WCValSortedVector(const WCValSortedVector& from) : WCSortedVectorBase<T>(from) {
-    }
+    WCValSortedVector(const WCValSortedVector& from) : WCSortedVectorBase<T>(from) {}
     WCValSortedVector& operator=(const WCValSortedVector& from) {
         WCValSortedVector copy(from);
         this->Swap(copy);
@@ -239,8 +229,7 @@ struct WCValSortedVector : WCSortedVectorBase<T> {
 // WCOrderedVectorBase<void*> or WCSortedVectorBase<void*>.
 template <typename T, typename Base>
 struct WCPtrVectorBase : Base {
-    WCPtrVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy) : Base(initialCapacity, growBy) {
-    }
+    WCPtrVectorBase(std::uint32_t initialCapacity, std::uint32_t growBy) : Base(initialCapacity, growBy) {}
     explicit WCPtrVectorBase(const WCPtrVectorBase& from) : Base(from) {}
     ~WCPtrVectorBase() noexcept(false) override = 0;
 
@@ -250,11 +239,8 @@ struct WCPtrVectorBase : Base {
 template <typename T>
 struct WCPtrOrderedVector : WCPtrVectorBase<T, WCOrderedVectorBase<void*>> {
     explicit WCPtrOrderedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
-        : WCPtrVectorBase<T, WCOrderedVectorBase<void*>>(initialCapacity, growBy) {
-    }
-    WCPtrOrderedVector(const WCPtrOrderedVector& from)
-        : WCPtrVectorBase<T, WCOrderedVectorBase<void*>>(from) {
-    }
+        : WCPtrVectorBase<T, WCOrderedVectorBase<void*>>(initialCapacity, growBy) {}
+    WCPtrOrderedVector(const WCPtrOrderedVector& from) : WCPtrVectorBase<T, WCOrderedVectorBase<void*>>(from) {}
     WCPtrOrderedVector(WCPtrOrderedVector&& from) : WCPtrOrderedVector(0, 0) { this->Swap(from); }
     WCPtrOrderedVector& operator=(const WCPtrOrderedVector& from) {
         WCPtrOrderedVector copy(from);
@@ -271,11 +257,8 @@ struct WCPtrOrderedVector : WCPtrVectorBase<T, WCOrderedVectorBase<void*>> {
 template <typename T>
 struct WCPtrSortedVector : WCPtrVectorBase<T, WCSortedVectorBase<void*>> {
     explicit WCPtrSortedVector(std::uint32_t initialCapacity = 10, std::uint32_t growBy = 5)
-        : WCPtrVectorBase<T, WCSortedVectorBase<void*>>(initialCapacity, growBy) {
-    }
-    WCPtrSortedVector(const WCPtrSortedVector& from)
-        : WCPtrVectorBase<T, WCSortedVectorBase<void*>>(from) {
-    }
+        : WCPtrVectorBase<T, WCSortedVectorBase<void*>>(initialCapacity, growBy) {}
+    WCPtrSortedVector(const WCPtrSortedVector& from) : WCPtrVectorBase<T, WCSortedVectorBase<void*>>(from) {}
     WCPtrSortedVector(WCPtrSortedVector&& from) : WCPtrSortedVector(0, 0) { this->Swap(from); }
     WCPtrSortedVector& operator=(const WCPtrSortedVector& from) {
         WCPtrSortedVector copy(from);
@@ -351,7 +334,8 @@ void WCBareVectorBase<T>::InitUpTo(std::int32_t last) {
     if constexpr (!VectorElement<T>::kTrivialConstructor) {
         // Counted with wrap-around, as the original's loop.
         auto index = static_cast<std::uint32_t>(filled);
-        for (std::uint32_t remaining = static_cast<std::uint32_t>(last) - index + 1; remaining != 0; --remaining, ++index) {
+        for (std::uint32_t remaining = static_cast<std::uint32_t>(last) - index + 1; remaining != 0;
+             --remaining, ++index) {
             T* const element = data + index;
             if (element != nullptr) {
                 VectorElement<T>::Construct(element, last);
@@ -362,8 +346,7 @@ void WCBareVectorBase<T>::InitUpTo(std::int32_t last) {
 }
 
 template <typename T>
-WCVectorBase<T>::~WCVectorBase() noexcept(false) {
-}
+WCVectorBase<T>::~WCVectorBase() noexcept(false) {}
 
 template <typename T>
 void WCVectorBase<T>::Resize(std::uint32_t n) {
@@ -418,8 +401,7 @@ void WCVectorBase<T>::RemoveAt(std::int32_t index) {
 }
 
 template <typename T>
-WCOrderedVectorBase<T>::~WCOrderedVectorBase() noexcept(false) {
-}
+WCOrderedVectorBase<T>::~WCOrderedVectorBase() noexcept(false) {}
 
 template <typename T>
 std::uint32_t WCOrderedVectorBase<T>::Find(const T* value, FindMode, std::int32_t* index) const {
@@ -433,8 +415,7 @@ std::uint32_t WCOrderedVectorBase<T>::Find(const T* value, FindMode, std::int32_
 }
 
 template <typename T>
-WCSortedVectorBase<T>::~WCSortedVectorBase() noexcept(false) {
-}
+WCSortedVectorBase<T>::~WCSortedVectorBase() noexcept(false) {}
 
 template <typename T>
 std::uint32_t WCSortedVectorBase<T>::Find(const T* value, FindMode mode, std::int32_t* index) const {
@@ -473,11 +454,9 @@ std::uint32_t WCSortedVectorBase<T>::Find(const T* value, FindMode mode, std::in
 }
 
 template <typename T, typename Base>
-WCPtrVectorBase<T, Base>::~WCPtrVectorBase() noexcept(false) {
-}
+WCPtrVectorBase<T, Base>::~WCPtrVectorBase() noexcept(false) {}
 
 }  // namespace s3re::watcom
-
 
 namespace s3re::watcom {
 

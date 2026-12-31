@@ -40,7 +40,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 // framework/win32_errors.cpp
@@ -50,7 +49,7 @@ void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
 namespace {
 
-constexpr std::int32_t kInvalidSenderLine = 3075;         // dialog.cpp line of the assert
+constexpr std::int32_t kInvalidSenderLine = 3075;  // dialog.cpp line of the assert
 
 constexpr std::size_t kTextBufferSize = 1024;
 
@@ -63,9 +62,7 @@ S3RE_METHOD(0x00422c20, CUpDown::UpdateText);
 S3RE_METHOD(0x00422e50, CUpDown::OnButtonClicked);
 
 // Purpose: Returns the number a spinner shows.
-std::int32_t CUpDown::GetValue() {
-    return value;
-}
+std::int32_t CUpDown::GetValue() { return value; }
 
 // Purpose: Sets the number a spinner shows (kept within its range); on a
 // change the text is updated and the owner notified.
@@ -121,8 +118,7 @@ void CUpDown::OnButtonClicked(ui::CScreenElement* button) {
             --value;
         }
     } else {
-        Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kDialogFile,
-                                    kInvalidSenderLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kDialogFile, kInvalidSenderLine);
     }
     SetValue(value);
 }

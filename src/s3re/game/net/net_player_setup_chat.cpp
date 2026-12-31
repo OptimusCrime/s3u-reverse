@@ -61,7 +61,7 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-void Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
+void Std_Xlen();  // msvc6/std_xthrow.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -76,13 +76,9 @@ constexpr char16_t kKeyBackspace = 8;
 constexpr std::uint32_t kMaxChatChars = 100;
 
 // assign(x, pos, n) on a 16-bit string.
-void AssignPart(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    self->AssignSubstr(x, pos, n);
-}
+void AssignPart(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) { self->AssignSubstr(x, pos, n); }
 // The inlined assign(const wstring&): assign(x, 0, npos).
-void AssignWhole(WString* self, const WString* x) {
-    AssignPart(self, x, 0, g_wstringNpos.get());
-}
+void AssignWhole(WString* self, const WString* x) { AssignPart(self, x, 0, g_wstringNpos.get()); }
 void InitEmpty(WString* s) {
     s->ptr = nullptr;
     s->len = 0;
@@ -177,8 +173,8 @@ void DirkPlayer::SendSetup() {
     }
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    lobby::CLMPlayerdata message(flag, setup->value58, setup->race6c, setup->party70,
-        setup->request74, version, setup->clan, &setup->textBC);
+    lobby::CLMPlayerdata message(flag, setup->value58, setup->race6c, setup->party70, setup->request74, version,
+                                 setup->clan, &setup->textBC);
     const std::uint32_t size = message.GetSize();
     framework::CMemoryBlock* const block = message.GetData();
     const std::uint8_t* const data = block->GetData();

@@ -29,11 +29,10 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t Crt_atoi(const char* text);                                  // ../msvc6/crt_misc.cpp
+std::int32_t Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-
 
 namespace {
 
@@ -46,9 +45,7 @@ constexpr std::uint32_t kSecondPart[] = {16, 0, 10, 11, 18, 23, 15, 1, 13};
 constexpr std::uint32_t kFirstCheckPosition = 6;
 constexpr std::uint32_t kSecondCheckPosition = 3;
 
-char SerialChar(const msvc6::String* serial, std::uint32_t pos) {
-    return serial->IndexConst(pos)[0];
-}
+char SerialChar(const msvc6::String* serial, std::uint32_t pos) { return serial->IndexConst(pos)[0]; }
 
 // The inlined operator[] const: the buffer + pos, or the static empty
 // string itself (pos ignored) without a buffer.

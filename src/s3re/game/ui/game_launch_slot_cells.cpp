@@ -61,9 +61,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -76,8 +74,8 @@ constexpr std::uint32_t kTypeOpen = 0;
 constexpr std::uint32_t kTypeHuman = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 constexpr std::uint32_t kTypeClosed = 4;
-constexpr std::uint32_t kTextSelfKick = 0x90029;   // raw-ok: text ids
-constexpr std::uint32_t kTextLadder = 0x90138;     // raw-ok
+constexpr std::uint32_t kTextSelfKick = 0x90029;     // raw-ok: text ids
+constexpr std::uint32_t kTextLadder = 0x90138;       // raw-ok
 constexpr std::uint32_t kTextEconomicWar = 0x9016c;  // raw-ok
 constexpr std::uint32_t kTextConfirmKick = 0x90028;  // raw-ok
 constexpr std::uint32_t kButtonsOk = 1;

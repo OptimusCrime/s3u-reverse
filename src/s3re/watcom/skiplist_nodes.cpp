@@ -40,16 +40,13 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::watcom {
-
 
 namespace {
 
 // destroyPair(Pair&): the pair's destructor.
 template <typename Pair, typename DestroyPair>
-std::uint32_t DestroyNode(const SkipNonTempBase* self, SkipLinks* links, std::uint32_t level,
-                          DestroyPair destroyPair) {
+std::uint32_t DestroyNode(const SkipNonTempBase* self, SkipLinks* links, std::uint32_t level, DestroyPair destroyPair) {
     if (links == nullptr) {
         return 0;
     }

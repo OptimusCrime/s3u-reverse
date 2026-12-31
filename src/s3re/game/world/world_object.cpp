@@ -23,7 +23,6 @@ namespace s3re::game {
 S3RE_METHOD(0x004fce80, CGameData::~CGameData);
 
 // Purpose: Destructor of the world object (when a game ends).
-CGameData::~CGameData() noexcept(false) {
-}
+CGameData::~CGameData() noexcept(false) {}
 
 }  // namespace s3re::game

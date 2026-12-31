@@ -20,8 +20,9 @@ struct CInternetHandle : CWininetLoader {
     CInternetHandle(void* internet, std::uint32_t ownsIt);  // 0x618510
     CInternetHandle(const CInternetHandle&) = delete;
     CInternetHandle& operator=(const CInternetHandle&) = delete;  // (Assign)
-    virtual ~CInternetHandle() noexcept(false);             // slot 0 (0x618540); 0x618560
-    virtual std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length);  // slot 1 (0x618a20)
+    virtual ~CInternetHandle() noexcept(false);                   // slot 0 (0x618540); 0x618560
+    // slot 1 (0x618a20)
+    virtual std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length);
 
     // (the vptr)              // +0x00
     void* handle;              // +0x04 HINTERNET (the empty CWininetLoader base shares the address)
@@ -51,9 +52,11 @@ static_assert(sizeof(void*) != 4 || sizeof(CInternetConnection) == 0x10);
 // Win32::CFTPSession (0x14 bytes).
 struct CFTPSession : CInternetHandle {
     explicit CFTPSession(void* internet);  // 0x619110
-    std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length) override;  // slot 1 (0x619560)
+    // slot 1 (0x619560)
+    std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length) override;
 
-    std::uint32_t bytesReceived;  // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
+    // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
+    std::uint32_t bytesReceived;
 
     std::uint32_t GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes,
                           std::uint32_t flags);

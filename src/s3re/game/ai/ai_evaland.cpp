@@ -37,7 +37,6 @@ void DestroyList(void* element) { AI_AreaList_Destruct(static_cast<AiList*>(elem
 
 }  // namespace
 
-
 std::uint32_t AI_CEvaLand_Release();
 
 S3RE_METHOD(0x00553fe0, ai::AiLandEvaluation::Destroy);

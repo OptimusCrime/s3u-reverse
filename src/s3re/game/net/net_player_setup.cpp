@@ -74,7 +74,7 @@
 
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);                  // game/framework/win32_errors.cpp
+                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -83,10 +83,10 @@ namespace {
 
 using net::CEventFile;
 
-constexpr std::uint32_t kWriteMode = 1;          // CEventFile +0x68
+constexpr std::uint32_t kWriteMode = 1;  // CEventFile +0x68
 constexpr std::uint32_t kHeaderBytes = 8;
 constexpr std::uint32_t kReadOutOfMemoryLine = 336;
-constexpr std::uint32_t kLocalPlayerType = 1;    // Dirk::CPlayer::type
+constexpr std::uint32_t kLocalPlayerType = 1;  // Dirk::CPlayer::type
 constexpr std::uint32_t kNoRequest = 0xffffffffu;
 constexpr std::int32_t kPingSlots = 10;
 constexpr std::int32_t kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
@@ -100,9 +100,7 @@ using Member0 = std::uint32_t (*)(std::uintptr_t);
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets the value the event file's header ends with (the last step).
-void net::CEventFile::SetHeaderValue(std::uint32_t value) {
-    header[1] = value;
-}
+void net::CEventFile::SetHeaderValue(std::uint32_t value) { header[1] = value; }
 
 // Purpose: Closes the event file: a recording gets its final header, a
 // replay's buffer is freed.
@@ -137,8 +135,7 @@ std::uint8_t* net::CEventFile::ReadEvent() {
     const std::uint32_t size = (first >> 16) & 0xff;  // the packet's byte 2
     auto* const packet = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
     if (packet == nullptr) {
-        Win32_ThrowOutOfMemory(
-            texts::kLpMsg.c_str(), texts::kNetHelpSourceFile.c_str(), kReadOutOfMemoryLine);
+        Win32_ThrowOutOfMemory(texts::kLpMsg.c_str(), texts::kNetHelpSourceFile.c_str(), kReadOutOfMemoryLine);
     }
     std::memcpy(packet, &first, 4);
     const std::uint32_t position = static_cast<std::uint32_t>(file->position);
@@ -161,24 +158,16 @@ std::uint8_t* net::CEventFile::ReadEvent() {
 // ---------------------------------------------------------------------------
 
 // Purpose: The setup's network player object.
-s3re::game::framework::CPlayer* DirkPlayer::NetPlayer() {
-    return net_player;
-}
+s3re::game::framework::CPlayer* DirkPlayer::NetPlayer() { return net_player; }
 
 // Purpose: A byte of the setup the launch dialog and the draw thread test.
-std::uint32_t DirkPlayer::Byte60() {
-    return byte60;
-}
+std::uint32_t DirkPlayer::Byte60() { return byte60; }
 
 // Purpose: A value of the setup the launch dialog reads (+0x58).
-std::uint32_t DirkPlayer::Value58() {
-    return value58;
-}
+std::uint32_t DirkPlayer::Value58() { return value58; }
 
 // Purpose: The race the player asked for (-1: none).
-std::uint32_t DirkPlayer::RequestedRace() {
-    return race6c;
-}
+std::uint32_t DirkPlayer::RequestedRace() { return race6c; }
 
 // Purpose: The flag +0x54 of the local player; other players count as set.
 std::uint32_t DirkPlayer::Flag54() {
@@ -215,8 +204,7 @@ void DirkPlayer::SetRace(std::uint32_t race) {
 
 // Purpose: In a network game, asks for fresh slot infos.
 void DirkPlayer::RefreshSlots() {
-    const std::uint32_t multiplayer =
-        g_gameSettings->IsMultiplayer();
+    const std::uint32_t multiplayer = g_gameSettings->IsMultiplayer();
     if ((multiplayer & 0xff) == 0) {
         return;
     }
@@ -294,15 +282,11 @@ S3RE_METHOD(0x0049f4c0, DirkPlayer::Byte60);
 // DirkPlayer::IsLocal / GetRequestStamp of class_methods.py's SHARED_GETTERS):
 // Purpose: Whether the setup is this computer's player (+0x0c; the code of
 // CSoundData::IsEnabled 0x5ff4d0).
-std::uint8_t DirkPlayer_IsLocal(const DirkPlayer* self) {
-    return self->is_local;
-}
+std::uint8_t DirkPlayer_IsLocal(const DirkPlayer* self) { return self->is_local; }
 
 // Purpose: The stamp of the setup's pending request (+0x74, 0: none; the
 // code of GameSettings::StartGoods 0x412300).
-std::uint32_t DirkPlayer_GetRequestStamp(const DirkPlayer* self) {
-    return self->request74;
-}
+std::uint32_t DirkPlayer_GetRequestStamp(const DirkPlayer* self) { return self->request74; }
 S3RE_METHOD(0x0049f4e0, DirkPlayer::Value58);
 S3RE_METHOD(0x0049f540, DirkPlayer::RequestedRace);
 S3RE_METHOD(0x0049f600, DirkPlayer::Flag54);

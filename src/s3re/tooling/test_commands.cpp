@@ -88,7 +88,8 @@ bool FindSite(game::CGameData* world, U player, game::BuildingType type, U homeX
         if (!OnMap(world, siteX, siteY)) {
             continue;
         }
-        const U earthClass = world->CheckBuildingSite(static_cast<U>(siteX), static_cast<U>(siteY), Value(type), player, kCheckOnly);
+        const U earthClass =
+            world->CheckBuildingSite(static_cast<U>(siteX), static_cast<U>(siteY), Value(type), player, kCheckOnly);
         if ((earthClass & 0xff) == 0) {
             continue;
         }

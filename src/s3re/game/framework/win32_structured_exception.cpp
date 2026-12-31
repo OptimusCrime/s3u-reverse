@@ -71,19 +71,18 @@
 #include <type_traits>
 #include <vector>
 
-
 // Our replacements called here.
 namespace s3re::thirdparty {
 int Win32_RecordExceptionInfo(const ExceptionPointers* data,
                               const char* message);  // ../thirdparty/exception_report.cpp
 }  // namespace s3re::thirdparty
 
-
 namespace s3re::game {
 
 // Our replacements called here.
 msvc6::String* Win32_CStructuredException_Describe(
-    s3re::game::framework::CStructuredException* self, msvc6::String* result);  // framework/win32_structured_exception.cpp
+    // framework/win32_structured_exception.cpp
+    s3re::game::framework::CStructuredException* self, msvc6::String* result);
 
 namespace {
 
@@ -132,14 +131,15 @@ void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* p
 // by value: the message, the code, the record and the context).
 framework::CStructuredException::CStructuredException(std::uint32_t code_, const ExceptionPointers* pointers)
     : CRunTimeError(framework::TextMessage(texts::kCouldNotBeSpecified.c_str()).get()),
-      code(code_), record(*pointers->record), context(*pointers->state) {
+      code(code_),
+      record(*pointers->record),
+      context(*pointers->state) {
     thirdparty::Win32_RecordExceptionInfo(pointers, texts::kStructuredExceptionTitle.c_str());
     framework::DropDescription(this, &Win32_CStructuredException_Describe);
 }
 
 framework::CStructuredException::CStructuredException(const CStructuredException& other)
-    : CRunTimeError(other), code(other.code), record(other.record), context(other.context) {
-}
+    : CRunTimeError(other), code(other.code), record(other.record), context(other.context) {}
 
 // Purpose: the error report's text for a structured exception: its code and
 // address, for an access violation the address read or written, else the

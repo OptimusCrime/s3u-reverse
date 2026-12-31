@@ -48,7 +48,6 @@
 #include <initializer_list>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -56,7 +55,7 @@ std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // frame
 
 namespace {
 
-constexpr std::uint8_t kThreadRunning = 4;     // CThread +0x18 bit 2
+constexpr std::uint8_t kThreadRunning = 4;  // CThread +0x18 bit 2
 constexpr std::uint32_t kThreadVerifyLine = 63;
 
 // The object whose CWin32Handle part (at +4, the destructors' `this`) is
@@ -68,9 +67,7 @@ Object* ObjectOf(framework::CWin32Handle* self) {
 
 }  // namespace
 
-framework::CWin32Handle::~CWin32Handle() noexcept(false) {
-    Win32_CWin32Handle_Close(this);
-}
+framework::CWin32Handle::~CWin32Handle() noexcept(false) { Win32_CWin32Handle_Close(this); }
 
 framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
     if (bag != nullptr) {
@@ -82,15 +79,13 @@ framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
 
 framework::CThread::~CThread() noexcept(false) {
     if ((state & kThreadRunning) != 0) {
-        Win32_ThrowAssertmentFailed(
-            texts::kThreadDestroyedRunning.c_str(), texts::kClassesFile.c_str(), kThreadVerifyLine);
+        Win32_ThrowAssertmentFailed(texts::kThreadDestroyedRunning.c_str(), texts::kClassesFile.c_str(),
+                                    kThreadVerifyLine);
     }
 }
 
 // Purpose: Frees a Windows critical section.
-framework::CCriticalSection::~CCriticalSection() {
-    DropLock(this);
-}
+framework::CCriticalSection::~CCriticalSection() { DropLock(this); }
 
 framework::CGameThread::~CGameThread() noexcept(false) {
     if (com_count != 0) {

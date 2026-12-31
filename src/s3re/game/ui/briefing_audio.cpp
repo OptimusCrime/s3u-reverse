@@ -30,7 +30,6 @@
 #include <functional>
 #include <vector>
 
-
 namespace s3re::game {
 
 namespace {
@@ -38,9 +37,7 @@ namespace {
 using msvc6::String;
 
 // The local `to` takes over `from` (assign(from, 0, npos)).
-void TakeOver(String* to, const String* from) {
-    *to = *from;
-}
+void TakeOver(String* to, const String* from) { *to = *from; }
 
 // A local built from a constant text through a temporary, taken over by
 // `to` (0x4978a2.. / 0x497a36..).
@@ -49,9 +46,7 @@ void BuildFromText(String* to, const char* text) {
     TakeOver(to, &temporary);
 }
 
-void SendString(const String* command) {
-    SendPlayerText(msvc6::detail::CStr(command), nullptr, 0, nullptr);
-}
+void SendString(const String* command) { SendPlayerText(msvc6::detail::CStr(command), nullptr, 0, nullptr); }
 
 }  // namespace
 

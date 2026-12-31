@@ -8,7 +8,7 @@
 namespace s3re::game {
 struct CGameData;
 struct CLogicThread;
-}
+}  // namespace s3re::game
 
 // What the scripted tests of a running game (trade_test.cpp,
 // workshop_test.cpp) share: the commands a player's clicks send, pushed on
@@ -39,8 +39,8 @@ bool FindSite(game::CGameData* world, std::uint32_t player, game::BuildingType t
               std::uint32_t& x, std::uint32_t& y);
 
 // The player's building of that type on the tile, 0 if none.
-std::uint32_t SiteBuilding(const game::CGameData* world, std::uint32_t player, game::BuildingType type,
-                           std::uint32_t x, std::uint32_t y);
+std::uint32_t SiteBuilding(const game::CGameData* world, std::uint32_t player, game::BuildingType type, std::uint32_t x,
+                           std::uint32_t y);
 
 // The nearest open water (terrain 5) within 20 tiles; false if none.
 bool FindOpenWater(const game::CGameData* world, std::uint32_t fromX, std::uint32_t fromY, std::uint32_t& x,

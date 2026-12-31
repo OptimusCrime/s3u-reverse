@@ -115,9 +115,7 @@ void CloseIfNotCurrent(CDropdown* dropdown) {
 }  // namespace
 
 // Purpose: Whether a button is being held down.
-std::uint32_t CButton::IsPressed() const {
-    return pressed;
-}
+std::uint32_t CButton::IsPressed() const { return pressed; }
 
 // Purpose: A button was clicked: toggles a toggle button, tells its click
 // listener and posts its command to the screen.
@@ -234,8 +232,7 @@ void CVScrollBar::SetPosition(std::int32_t position) {
 
 // Purpose: Sets a scroll bar's position, range and page size (after the
 // list's contents changed).
-void CVScrollBar::SetRange(std::int32_t position, std::int32_t range,
-                                              std::int32_t page) {
+void CVScrollBar::SetRange(std::int32_t position, std::int32_t range, std::int32_t page) {
     if (this->range == range && this->position == position && this->page == page) {
         return;
     }
@@ -246,9 +243,7 @@ void CVScrollBar::SetRange(std::int32_t position, std::int32_t range,
 }
 
 // Purpose: A scroll bar's position.
-std::uint32_t CVScrollBar::GetPosition() const {
-    return static_cast<std::uint32_t>(position);
-}
+std::uint32_t CVScrollBar::GetPosition() const { return static_cast<std::uint32_t>(position); }
 
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
 // or closes it.
@@ -275,8 +270,7 @@ std::uint32_t CDropdown::OnFocusChanged(std::uint32_t focused) {
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).
-std::uint32_t CDropdown::Draw(framework::CSurface* surface, const PixelRect* a,
-                              const PixelRect* b) {
+std::uint32_t CDropdown::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     CloseIfNotCurrent(this);
     return CScreenGroup::Draw(surface, a, b);
 }

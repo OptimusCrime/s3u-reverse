@@ -56,9 +56,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -68,9 +66,9 @@ constexpr std::int32_t kNoEntry = -1;
 constexpr std::int32_t kCampaignsPerCD = 24;
 constexpr std::uint32_t kFirstCampaignCD = 3;
 constexpr std::uint32_t kSaveGameCD = 7;
-constexpr std::uint32_t kStartCampaign = 3;  // the element command: start the campaign (number)
-constexpr std::uint32_t kGameLoaded = 10;    // the element command: the savegame is loaded
-constexpr std::uint32_t kCannotOpenText = 0x90157;  // raw-ok: a text id ("The saved game could not be opened...")
+constexpr std::uint32_t kStartCampaign = 3;           // the element command: start the campaign (number)
+constexpr std::uint32_t kGameLoaded = 10;             // the element command: the savegame is loaded
+constexpr std::uint32_t kCannotOpenText = 0x90157;    // raw-ok: a text id ("The saved game could not be opened...")
 constexpr std::uint32_t kWrongVersionText = 0x90158;  // raw-ok: a text id (the second error)
 
 // The CD of a campaign mission (0: none).
@@ -106,17 +104,10 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t i
     }
     const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.Checked(index);
     switch (g_gameSettings.get().LoadSaveGame(&path, 0)) {
-    case 0:
-        Element()->PostCommand(kGameLoaded, 0);
-        break;
-    case 1:
-        ui::message::ShowTextMessage(graphics, draw_thread, kCannotOpenText);
-        break;
-    case 2:
-        ui::message::ShowTextMessage(graphics, draw_thread, kWrongVersionText);
-        break;
-    default:
-        break;
+    case 0: Element()->PostCommand(kGameLoaded, 0); break;
+    case 1: ui::message::ShowTextMessage(graphics, draw_thread, kCannotOpenText); break;
+    case 2: ui::message::ShowTextMessage(graphics, draw_thread, kWrongVersionText); break;
+    default: break;
     }
     return 0;
 }

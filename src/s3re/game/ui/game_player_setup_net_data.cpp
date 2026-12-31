@@ -44,7 +44,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 // net/net_help_types.cpp
@@ -65,14 +64,11 @@ using Member1 = std::uint32_t (*)(void*, std::uint32_t a);
 
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.
-void AssignText(String* to, String* local) {
-    *to = *local;
-}
+void AssignText(String* to, String* local) { *to = *local; }
 
 // The fields read from the message (EH state 0: a throw destroys it).
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
-    setup->flag54 =
-        static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
+    setup->flag54 = static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
     setup->value58 = message->DwordAt4();
     setup->party70 = message->DwordAt12();
     setup->request74 = CLMPlayerdata_Value4(message);

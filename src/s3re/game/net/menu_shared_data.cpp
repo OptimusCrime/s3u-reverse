@@ -57,7 +57,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 namespace {
@@ -73,19 +72,13 @@ framework::CCriticalSection* SettingsLock() {
 }  // namespace
 
 // Purpose: The critical section that guards the menus' shared data.
-framework::CCriticalSection* MenuSharedData::GetLock() {
-    return SettingsLock();
-}
+framework::CCriticalSection* MenuSharedData::GetLock() { return SettingsLock(); }
 
 // Purpose: Locks the menus' shared data.
-std::uint32_t MenuSharedData::Lock() {
-    return SettingsLock()->Enter();
-}
+std::uint32_t MenuSharedData::Lock() { return SettingsLock()->Enter(); }
 
 // Purpose: Unlocks the menus' shared data.
-std::uint32_t MenuSharedData::Unlock() {
-    return SettingsLock()->Leave();
-}
+std::uint32_t MenuSharedData::Unlock() { return SettingsLock()->Leave(); }
 
 // Purpose: Tells whether the net thread is still busy with an older request
 // than the one the menus asked for last.
@@ -119,9 +112,7 @@ void MenuSharedData::EndNetOperation(std::uint32_t keep) {
 // (unless the menus have already asked for something newer).
 void MenuSharedData::SetNetError(std::int32_t code) {
     Lock();
-    const bool superseded =
-        static_cast<std::uint8_t>(this
-                                      ->IsRequestSuperseded()) != 0;
+    const bool superseded = static_cast<std::uint8_t>(this->IsRequestSuperseded()) != 0;
     DebugLog(texts::kNetErrorBufferedSelected, processing_request, requested_state);
     status_text = kStatusTextNetError;
     net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
@@ -143,8 +134,8 @@ void MenuSharedData::RequestLeaveSession() {
     } else {
         const void* const guid = session.GetInstance();
         const bool noSession = std::memcmp(guid, &g_guidNull, sizeof(std::uint32_t[4])) == 0;
-        requested_state = static_cast<std::int32_t>(noSession ? MenuNetState::kConnectionOpen
-                                                                    : MenuNetState::kSessionSelected);
+        requested_state =
+            static_cast<std::int32_t>(noSession ? MenuNetState::kConnectionOpen : MenuNetState::kSessionSelected);
     }
     DebugLog(texts::kNetBufferedNew, processing_request, requested_state);
 }

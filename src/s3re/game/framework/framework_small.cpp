@@ -73,15 +73,14 @@ namespace {
 
 using framework::CLMMessageBlock;
 using framework::CRegistryKey;
-using framework::CWin32Waitable;
 using framework::CWin32Handle;
+using framework::CWin32Waitable;
 
 }  // namespace
 
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                              std::uint32_t d);
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);
 
@@ -89,8 +88,7 @@ S3RE_FUNCTION(0x0060b5a0, WCIsvListBase_Destroy);
 
 // Purpose: Destructor of a Watcom intrusive list (the library would report
 // a list that still holds nodes; that hook is empty in this build).
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList*) {
-}
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList*) {}
 
 S3RE_FUNCTION(0x0060b430, WCIsvList_Insert);
 
@@ -108,12 +106,12 @@ std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink
     return static_cast<std::uint32_t>(++list->count);
 }
 
-
 S3RE_METHOD(0x00601470, framework::CLMMessageBlock::Copy);
 
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
-s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Copy(const s3re::game::framework::CLMMessageBlock* other) {
+s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Copy(
+    const s3re::game::framework::CLMMessageBlock* other) {
     ::new (this) CLMMessageBlock(*other);
     return this;
 }
@@ -130,8 +128,7 @@ S3RE_FUNCTION(0x0044c450, Lobby_ScaleBy4_44c450);
 
 // Purpose: Builds four values times 4 (probably a rectangle converted to
 // finer units for the menus).
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                              std::uint32_t d) {
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d) {
     out->left = static_cast<std::int32_t>(a * 4);
     out->top = static_cast<std::int32_t>(b * 4);
     out->right = static_cast<std::int32_t>(c * 4);
@@ -166,8 +163,7 @@ framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
 
 S3RE_METHOD(0x0060c510, framework::CEvent::CEvent);
 
-framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {
-}
+framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {}
 
 S3RE_FUNCTION(0x00418fb0, UI_CopyWords_418fb0);
 
@@ -205,8 +201,7 @@ S3RE_METHOD(0x005faaf0, gfx::CGraphicsData::AnimationPointer);
 
 // Purpose: The address of an animation's data in the loaded graphics, with
 // the original's (only logged) range check.
-s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx::GfxDword* out,
-                                                         std::uint32_t id) {
+s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = this;

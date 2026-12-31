@@ -20,10 +20,13 @@ struct CLocalPlayer : CPlayer, CWin32Waitable {
     std::uint32_t Clear() override;            // slot 1: 0x5c1350
     virtual std::uint32_t Receive(void* data, std::uint32_t* size, std::uint32_t* from);  // slot 3: 0x5c1380
     // To one player, or to all of them (null).
-    virtual std::uint32_t Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size);  // slot 4: 0x5c13f0
-    virtual std::uint32_t GetMessageCount();   // slot 5: 0x5c1450
-    virtual void Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags);  // slot 6: 0x5c12d0
-    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // the CWin32Waitable part's slot 0: 0x5c1480
+    // slot 4: 0x5c13f0
+    virtual std::uint32_t Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size);
+    virtual std::uint32_t GetMessageCount();  // slot 5: 0x5c1450
+    // slot 6: 0x5c12d0
+    virtual void Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags);
+    // the CWin32Waitable part's slot 0: 0x5c1480
+    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;
     // The handle part's slot 1 (0x5c15c0, CGameLocalPlayer's 0x5be170: jumps
     // to the class's Clear; probably one function in the original's source).
     std::uint32_t Close() override { return Clear(); }
@@ -50,7 +53,7 @@ struct CGameRemotePlayer : CRemotePlayer {
     ~CGameRemotePlayer() noexcept(false) override;                          // slot 0: 0x5bd940; 0x5bd980
     std::uint32_t Clear() override;                                         // slot 1: 0x5bd9f0
     std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) override;  // slot 2: 0x5bdb10
-    std::uint32_t DestroyPlayer() override;                                 // slot 3: 0x5bda80
+    std::uint32_t DestroyPlayer() override;                                                      // slot 3: 0x5bda80
 };
 static_assert(sizeof(CGameRemotePlayer) == sizeof(CPlayer));
 
@@ -60,9 +63,11 @@ struct CGameLocalPlayer : CLocalPlayer {
     ~CGameLocalPlayer() noexcept(false) override;  // 0x5bd2c0; slot 0: 0x5bd2a0 (the handle part's: 0x5be160)
     std::uint32_t Clear() override;                // slot 1: 0x5bd330
     std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) override;  // slot 2: 0x5bd7f0
-    std::uint32_t Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) override;  // slot 4: 0x5bd5b0
-    std::uint32_t GetMessageCount() override;      // slot 5: 0x5bd890
-    void Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags) override;  // slot 6: 0x5bd680
+    // slot 4: 0x5bd5b0
+    std::uint32_t Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) override;
+    std::uint32_t GetMessageCount() override;  // slot 5: 0x5bd890
+    // slot 6: 0x5bd680
+    void Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags) override;
     // True (AL) for a player's message; *from is its sender.
     virtual std::uint8_t ReceiveFrom(void* data, std::uint32_t* size, CPlayer** from);  // slot 7: 0x5bd490
 

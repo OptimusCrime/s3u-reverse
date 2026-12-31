@@ -31,7 +31,9 @@
 
 #include <cstdint>
 
-namespace s3re::game { struct CLogicThread; }
+namespace s3re::game {
+struct CLogicThread;
+}
 
 namespace s3re::replay {
 

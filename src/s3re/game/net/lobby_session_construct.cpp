@@ -13,7 +13,8 @@
 #include <cstdint>
 
 namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // game/framework/win32_errors.cpp
+// game/framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
 

@@ -68,9 +68,9 @@ namespace build = ui::build;
 
 constexpr std::uint32_t kBackgroundImage = 0x2000f;
 constexpr std::uint32_t kFrameImage = 0x2000d;
-constexpr std::uint32_t kWonText = 0x900cf;       // raw-ok: a text id
-constexpr std::uint32_t kLostText = 0x900d0;      // raw-ok: a text id
-constexpr std::uint32_t kOtherText = 0x900f0;     // raw-ok: a text id
+constexpr std::uint32_t kWonText = 0x900cf;        // raw-ok: a text id
+constexpr std::uint32_t kLostText = 0x900d0;       // raw-ok: a text id
+constexpr std::uint32_t kOtherText = 0x900f0;      // raw-ok: a text id
 constexpr std::uint32_t kFirstStatText = 0x900c4;  // raw-ok: a text id (0x900c4..0x900cb)
 constexpr std::uint32_t kCloseResult = 2;
 constexpr std::uint32_t kTitleFont = 0x24;

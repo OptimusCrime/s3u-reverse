@@ -20,15 +20,12 @@ namespace s3re::game {
 
 namespace {
 
-std::uint32_t MapSize(CGameData* world) {
-    return world->map_size;
-}
+std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 
 }  // namespace
 
 // Purpose: Checks that a tile coordinate is inside the map at all. Guards almost every map access.
-std::uint32_t CGameData::IsOnMap(std::uint32_t x,
-                                 std::uint32_t y) {
+std::uint32_t CGameData::IsOnMap(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t size = MapSize(this);
     return (x < size && y < size) ? 1 : 0;
 }
@@ -42,15 +39,13 @@ std::uint32_t CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Where a tile is drawn on screen horizontally (the map is drawn as a slanted grid). Used by
 // drawing and mouse picking.
-std::uint32_t CGameData::TileScreenX(std::uint32_t x,
-                                     std::uint32_t y) {
+std::uint32_t CGameData::TileScreenX(std::uint32_t x, std::uint32_t y) {
     return (2u * x - y + MapSize(this) + 0x16u) << 3;
 }
 
 // Purpose: Where a tile is drawn on screen vertically, raised by the tile's terrain height. Used by drawing
 // and mouse picking.
-std::uint32_t CGameData::TileScreenY(std::uint32_t x,
-                                     std::uint32_t y) {
+std::uint32_t CGameData::TileScreenY(std::uint32_t x, std::uint32_t y) {
     // Tile offset in 32-bit arithmetic, like the original.
     const std::uint8_t height = TileAtOffset(this, TileOffset(x, y)).height;
     return 9u * y - height + 0xb6u;

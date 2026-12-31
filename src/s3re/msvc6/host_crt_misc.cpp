@@ -39,14 +39,14 @@ namespace {
 
 namespace texts = game::texts;
 
-constexpr std::int32_t kConsoleApp = 1;           // _CONSOLE_APP
-constexpr std::int32_t kUnknownApp = 0;           // _UNKNOWN_APP
-constexpr std::int32_t kErrorToStderr = 1;        // _OUT_TO_STDERR
-constexpr std::int32_t kNoMessageBoxCode = 252;   // _RT_CRNL
-constexpr std::size_t kProgramBufferSize = 260;   // MAX_PATH
+constexpr std::int32_t kConsoleApp = 1;          // _CONSOLE_APP
+constexpr std::int32_t kUnknownApp = 0;          // _UNKNOWN_APP
+constexpr std::int32_t kErrorToStderr = 1;       // _OUT_TO_STDERR
+constexpr std::int32_t kNoMessageBoxCode = 252;  // _RT_CRNL
+constexpr std::size_t kProgramBufferSize = 260;  // MAX_PATH
 constexpr std::size_t kMessageBufferSize = 160;
-constexpr std::size_t kLongestShownPath = 60;     // with its terminator
-constexpr std::size_t kShownPathTail = 59;        // "..." + the last 56 characters
+constexpr std::size_t kLongestShownPath = 60;  // with its terminator
+constexpr std::size_t kShownPathTail = 59;     // "..." + the last 56 characters
 constexpr std::size_t kEllipsisLength = 3;
 constexpr std::int32_t kAbortExitCode = 3;
 constexpr std::int32_t kRuntimeErrorExitCode = 255;

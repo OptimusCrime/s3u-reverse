@@ -46,10 +46,8 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
-
 
 namespace {
 
@@ -62,8 +60,7 @@ constexpr std::uint32_t kColumnB = 2;
 
 std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t column) {
     const std::uint32_t row = self->TeamRow(team);
-    auto* cell =
-        self->team_list.GetCellUpDown(row, column);
+    auto* cell = self->team_list.GetCellUpDown(row, column);
     return static_cast<std::uint32_t>(cell->GetValue());
 }
 
@@ -77,10 +74,8 @@ S3RE_METHOD(0x00488ac0, CGameSetupDialog::ReadControls);
 void CGameSetupDialog::ReadControls() {
     goods_choice = CDropdown_GetSelection(&goods_dropdown);
     timeout_choice = CDropdown_GetSelection(&timeout_dropdown);
-    random_amazons =
-        static_cast<std::uint8_t>(amazons_button.IsChecked());
-    goods_objective =
-        static_cast<std::uint8_t>(goods_objective_button.IsChecked());
+    random_amazons = static_cast<std::uint8_t>(amazons_button.IsChecked());
+    goods_objective = static_cast<std::uint8_t>(goods_objective_button.IsChecked());
     team_setup = CDropdown_GetSelection(&team_setup_dropdown);
     team_variant = CDropdown_GetSelection(&team_variant_dropdown);
     team_count = static_cast<std::uint32_t>(team_count_updown.GetValue());

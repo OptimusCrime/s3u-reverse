@@ -62,26 +62,21 @@ std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
 
 namespace s3re::game {
 
-
 namespace {
 
 using msvc6::WString;
 
-constexpr std::uint32_t kFeedbackMessage = 0x3d;        // the UI feedback ShowMessage pushes
-constexpr std::int32_t kLifetime = 800;                 // ticks a message stays
-constexpr std::int32_t kLongLifetime = 1000000;         // kinds >= 250 (tutorial and system texts)
+constexpr std::uint32_t kFeedbackMessage = 0x3d;  // the UI feedback ShowMessage pushes
+constexpr std::int32_t kLifetime = 800;           // ticks a message stays
+constexpr std::int32_t kLongLifetime = 1000000;   // kinds >= 250 (tutorial and system texts)
 constexpr std::int32_t kLongLivedKinds = 250;
-constexpr std::int32_t kHiddenKinds = 20;               // kinds below this don't keep the next line
+constexpr std::int32_t kHiddenKinds = 20;  // kinds below this don't keep the next line
 constexpr std::uint32_t kKeyBackspace = 8;
 constexpr std::uint32_t kKeyEnter = 13;
 
-WString* TextOf(MessageLine& line) {
-    return &line.text;
-}
+WString* TextOf(MessageLine& line) { return &line.text; }
 
-void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    self->AssignSubstr(x, pos, n);
-}
+void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) { self->AssignSubstr(x, pos, n); }
 
 }  // namespace
 
@@ -121,9 +116,9 @@ std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
     return 1;
 }
 
-constexpr std::uint32_t kPrintable = 0x157;           // _ALPHA | _DIGIT | _PUNCT | _BLANK
-constexpr std::uint32_t kControl = 0x20;              // _CONTROL
-constexpr std::uint32_t kChatCharacters = 80;         // the chat text's limit (prompt included)
+constexpr std::uint32_t kPrintable = 0x157;    // _ALPHA | _DIGIT | _PUNCT | _BLANK
+constexpr std::uint32_t kControl = 0x20;       // _CONTROL
+constexpr std::uint32_t kChatCharacters = 80;  // the chat text's limit (prompt included)
 
 // Purpose: Adds a typed character to the chat input (printable characters
 // only, up to 80).

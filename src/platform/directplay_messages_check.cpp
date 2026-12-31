@@ -176,7 +176,8 @@ void CheckPacket(const std::string& name, const Bytes& packet, const Message& me
     Check(written == packet, name + ": written\n  ours     " + Hex(written) + "\n  expected " + Hex(packet));
     const Block block(packet);
     const Reading<Message> reading = ReadMessage(block.span());
-    Check(reading.record == message, name + ": read, " + Describe(reading.refusal) + " at " + std::to_string(reading.place));
+    Check(reading.record == message,
+          name + ": read, " + Describe(reading.refusal) + " at " + std::to_string(reading.place));
     Check(reading.exact, name + ": read, not exact");
     Check(IsMessage(block.span()), name + ": not taken for a message");
     const PacketLength length = LengthOfPacket(block.span().first(4));
@@ -187,26 +188,26 @@ void CheckPacket(const std::string& name, const Bytes& packet, const Message& me
 void CheckExamples() {
     // CS 4.1. It writes the application {A052A50B-FFE0-CF11-9C4E-00A0C905425E}, which are most likely the bytes
     // in their order on the wire (as a GUID it would be 0BA552A0-E0FF-11CF-9C4E-00A0C905425E, of the usual form).
-    const Id16 application{0xa0, 0x52, 0xa5, 0x0b, 0xff, 0xe0, 0xcf, 0x11, 0x9c, 0x4e, 0x00, 0xa0, 0xc9, 0x05, 0x42, 0x5e};
+    const Id16 application{0xa0, 0x52, 0xa5, 0x0b, 0xff, 0xe0, 0xcf, 0x11,
+                           0x9c, 0x4e, 0x00, 0xa0, 0xc9, 0x05, 0x42, 0x5e};
     const Bytes search{
-        0x46, 0x00, 0xb0, 0xfa, 0x02, 0x00, 0x08, 0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 70, 0xfab; port 2300
-        'p', 'l', 'a', 'y', 0x02, 0x00, 0x0e, 0x00,
-        0xa0, 0x52, 0xa5, 0x0b, 0xff, 0xe0, 0xcf, 0x11, 0x9c, 0x4e, 0x00, 0xa0, 0xc9, 0x05, 0x42, 0x5e,
-        0x20, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,  // password at 32; flags
-        'P', 0, 'a', 0, 's', 0, 's', 0, 'w', 0, 'o', 0, 'r', 0, 'd', 0, 0, 0};
+        0x46, 0x00, 0xb0, 0xfa, 0x02, 0x00, 0x08, 0xfc, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+        0,    0,  // 70, 0xfab; port 2300
+        'p',  'l',  'a',  'y',  0x02, 0x00, 0x0e, 0x00, 0xa0, 0x52, 0xa5, 0x0b, 0xff, 0xe0, 0xcf, 0x11, 0x9c, 0x4e,
+        0x00, 0xa0, 0xc9, 0x05, 0x42, 0x5e, 0x20, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,  // password at 32; flags
+        'P',  0,    'a',  0,    's',  0,    's',  0,    'w',  0,    'o',  0,    'r',  0,    'd',  0,    0,    0};
     CheckPacket("CS 4.1", search, MessageOf(FindSessions{application, kFindAll, u"Password"}));
 
-    const Bytes answer{
-        0x80, 0x00, 0xb0, 0xfa, 0x02, 0x00, 0x08, 0xfc, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 128
-        'p', 'l', 'a', 'y', 0x01, 0x00, 0x0e, 0x00,
-        0x50, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00,
-        0x21, 0xfa, 0xa0, 0x8e, 0x42, 0xfc, 0xb5, 0x46, 0xaf, 0xd3, 0x5e, 0x15, 0x84, 0xfb, 0xbb, 0x60,
-        0xa0, 0x52, 0xa5, 0x0b, 0xff, 0xe0, 0xcf, 0x11, 0x9c, 0x4e, 0x00, 0xa0, 0xc9, 0x05, 0x42, 0x5e,
-        0xe8, 0x03, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0, 0, 0, 0, 0, 0, 0, 0,
-        0xa1, 0xa0, 0x52, 0x1e, 0, 0, 0, 0,  // Reserved1 508731553
-        0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0,
-        0x5c, 0x00, 0x00, 0x00,  // name at 92
-        'L', 0, 'O', 0, 'T', 0, 'H', 0, 'A', 0, 'I', 0, 'R', 0, 0, 0};
+    const Bytes answer{0x80, 0x00, 0xb0, 0xfa, 0x02, 0x00, 0x08, 0xfc, 0,    0,    0,    0,    0,    0,    0,    0,
+                       0,    0,    0,    0,  // 128
+                       'p',  'l',  'a',  'y',  0x01, 0x00, 0x0e, 0x00, 0x50, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00,
+                       0x21, 0xfa, 0xa0, 0x8e, 0x42, 0xfc, 0xb5, 0x46, 0xaf, 0xd3, 0x5e, 0x15, 0x84, 0xfb, 0xbb, 0x60,
+                       0xa0, 0x52, 0xa5, 0x0b, 0xff, 0xe0, 0xcf, 0x11, 0x9c, 0x4e, 0x00, 0xa0, 0xc9, 0x05, 0x42, 0x5e,
+                       0xe8, 0x03, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0,    0,    0,    0,    0,    0,    0,    0,
+                       0xa1, 0xa0, 0x52, 0x1e, 0,    0,    0,    0,  // Reserved1 508731553
+                       0,    0,    0,    0,    2,    0,    0,    0,    3,    0,    0,    0,    4,    0,    0,    0,
+                       0x5c, 0x00, 0x00, 0x00,  // name at 92
+                       'L',  0,    'O',  0,    'T',  0,    'H',  0,    'A',  0,    'I',  0,    'R',  0,    0,    0};
     Session session;
     session.flags = 0x404;
     session.instance = {0x21, 0xfa, 0xa0, 0x8e, 0x42, 0xfc, 0xb5, 0x46, 0xaf, 0xd3, 0x5e, 0x15, 0x84, 0xfb, 0xbb, 0x60};
@@ -246,7 +247,8 @@ void CheckLayouts() {
         packet.Head(command).U32(28, 0x50).U32(32, 0x11110001).U32(36, 0x51).U32(40, 28).U32(44, 0x52).PutPlayer(48);
         return packet.Raw(145, {1, 2, 3, 4, 5, 6}).bytes;
     };
-    const PlayerCreated player{0x50, 0x11110001, 0x51, 0x52, SamplePlayer(), std::array<std::uint8_t, 6>{1, 2, 3, 4, 5, 6}};
+    const PlayerCreated player{0x50, 0x11110001,     0x51,
+                               0x52, SamplePlayer(), std::array<std::uint8_t, 6>{1, 2, 3, 4, 5, 6}};
     CheckPacket("[8]", created(8), MessageOf(player));
     CheckPacket("[56]", created(56), MessageOf(PlayerVerified{player}));
     CheckPacket("[11]", Layout(48).Head(11).U32(28, 1).U32(32, 2).U32(36, 3).U32(40, 4).U32(44, 5).bytes,
@@ -312,7 +314,8 @@ void CheckLayouts() {
     // The game's data: over TCP behind the provider header, over UDP alone.
     const GameData data{{ProviderHeader::kFromComputer, {2, 2300, {}, {}}}, 0x11110001, 0, {5, 6, 7}};
     const Bytes stream = Layout(31).Provider().U32(20, 0x11110001).Raw(28, {5, 6, 7}).bytes;
-    Check(WriteStreamData(data) == stream && ReadStreamData(stream).record == data && !IsMessage(stream), "data over TCP");
+    Check(WriteStreamData(data) == stream && ReadStreamData(stream).record == data && !IsMessage(stream),
+          "data over TCP");
     GameData bare = data;
     bare.header = {};
     const Bytes datagram = Layout(11).U32(0, 0x11110001).Raw(8, {5, 6, 7}).bytes;
@@ -346,14 +349,16 @@ void CheckOddPackets() {
     refused(Layout(120).Head(1).PutSession(28).U32(108, 91).bytes, Refusal::WrongOffset, "a name in the fixed part");
     refused(Layout(120).Head(1).PutSession(28).U32(108, 101).bytes, Refusal::WrongOffset, "a name behind the end");
     refused(Layout(120).Head(1).PutSession(28).U32(108, 0xffffffec).bytes, Refusal::WrongOffset, "an offset of -20");
-    refused(Layout(114).Head(1).PutSession(28).U32(108, 92).U16(112, 'A').bytes, Refusal::WrongText, "a text without end");
+    refused(Layout(114).Head(1).PutSession(28).U32(108, 92).U16(112, 'A').bytes, Refusal::WrongText,
+            "a text without end");
     const auto player = [] { return Layout(145).Head(46).U32(40, 28).PutPlayer(48); };
     Check(ReadMessage(player().bytes).record.has_value(), "the player the next ones change");
     refused(player().U32(48, 98).bytes, Refusal::WrongRecordSize, "a player's wrong size");
     refused(player().U32(84, 44).bytes, Refusal::WrongRecordSize, "a player's wrong fixed size");
     refused(player().U32(48, 95).U32(60, 6).bytes, Refusal::WrongText, "a name longer than its length");
     refused(player().U32(48, 99).U32(60, 10).bytes, Refusal::WrongText, "a name shorter than its length");
-    refused(player().U32(60, 0xfffffff8).U32(64, 0x16).bytes, Refusal::WrongRecordSize, "lengths that add up past 2^32");
+    refused(player().U32(60, 0xfffffff8).U32(64, 0x16).bytes, Refusal::WrongRecordSize,
+            "lengths that add up past 2^32");
     refused(player().U32(48, 1097).U32(72, 1003).bytes, Refusal::WrongLength, "more data than there is");
     refused(player().U32(76, 0x40000000).bytes, Refusal::WrongLength, "2^30 members");
     Check(LengthOfPacket(Bytes{19, 0, 0xb0, 0xfa}).refusal == Refusal::WrongSize, "a stream's packet of 19 bytes");
@@ -399,22 +404,34 @@ public:
         return text;
     }
     SocketAddress Address() {
-        return {static_cast<std::uint16_t>(OneIn(8) ? U32() : 2), static_cast<std::uint16_t>(U32()), Array<4>(), Array<8>()};
+        return {static_cast<std::uint16_t>(OneIn(8) ? U32() : 2), static_cast<std::uint16_t>(U32()), Array<4>(),
+                Array<8>()};
     }
     ProviderHeader Header() {
-        const std::uint16_t tokens[] = {ProviderHeader::kFromComputer, ProviderHeader::kToForward, ProviderHeader::kFromServer};
+        const std::uint16_t tokens[] = {ProviderHeader::kFromComputer, ProviderHeader::kToForward,
+                                        ProviderHeader::kFromServer};
         return {tokens[Below(3)], Address()};
     }
     Session ASession() {
-        return {U32(), Array<16>(), Array<16>(), U32(), U32(), U32(), U32(), U32(), U32(), {U32(), U32(), U32(), U32()}};
+        return {U32(), Array<16>(), Array<16>(), U32(), U32(),
+                U32(), U32(),       U32(),       U32(), {U32(), U32(), U32(), U32()}};
     }
     Bytes ProviderData() { return OneIn(2) ? ProviderDataOf({Address(), Address()}) : SomeBytes(50); }
     PackedPlayer Player() {
         return {U32(), U32(), U32(), U32(), U32(), SomeText(), SomeText(), ProviderData(), SomeBytes(300), Numbers(4)};
     }
     SuperPackedPlayer SuperPlayer() {
-        SuperPackedPlayer player{U32(), U32(), U32(), SomeText(), SomeText(), SomeBytes(OneIn(20) ? 70000 : 300),
-                                 ProviderData(), Numbers(OneIn(10) ? 300 : 4), {}, Numbers(4), 0};
+        SuperPackedPlayer player{U32(),
+                                 U32(),
+                                 U32(),
+                                 SomeText(),
+                                 SomeText(),
+                                 SomeBytes(OneIn(20) ? 70000 : 300),
+                                 ProviderData(),
+                                 Numbers(OneIn(10) ? 300 : 4),
+                                 {},
+                                 Numbers(4),
+                                 0};
         if (OneIn(2)) player.parent = U32();
         return player;
     }
@@ -442,7 +459,9 @@ public:
     void Fill(YouAreDead&) {}
     void Fill(SessionChanged& x) { x = {U32(), ASession(), SomeText(), SomeText()}; }
     void Fill(JoinRefused& x) { x = {U32()}; }
-    void Fill(SessionPlayers& x) { x = {ASession(), SomeText(), SomeText(), SuperPlayers(), SuperPlayers(), SuperPlayers()}; }
+    void Fill(SessionPlayers& x) {
+        x = {ASession(), SomeText(), SomeText(), SuperPlayers(), SuperPlayers(), SuperPlayers()};
+    }
     void Fill(ComputerJoined& x) { x = {U32(), U32(), U32(), U32(), Player()}; }
     void Fill(ComputerJoinedSeen& x) { x = {U32()}; }
     void Fill(NewHost& x) { x = {U32(), U32(), U32(), ProviderData()}; }
@@ -487,9 +506,11 @@ bool ReadAnything(const Bytes& packet, const char* what) {
     const Reading<Message> reading = ReadMessage(block.span());
     const std::size_t asked = g_asked;
     ++g_damage.packets;
-    g_damage.most_memory = std::max(g_damage.most_memory, static_cast<double>(asked) / static_cast<double>(packet.size() + 64));
+    g_damage.most_memory =
+        std::max(g_damage.most_memory, static_cast<double>(asked) / static_cast<double>(packet.size() + 64));
     if (!reading.record) {
-        Check(reading.refusal != Refusal::None && reading.place <= packet.size(), std::string(what) + ": refused without a reason");
+        Check(reading.refusal != Refusal::None && reading.place <= packet.size(),
+              std::string(what) + ": refused without a reason");
         return false;
     }
     ++g_damage.accepted;
@@ -501,7 +522,8 @@ bool ReadAnything(const Bytes& packet, const char* what) {
 }
 
 void SetU32(Bytes& packet, std::size_t at, std::uint32_t value) {
-    for (std::size_t k = 0; k < 4 && at + k < packet.size(); ++k) packet[at + k] = static_cast<std::uint8_t>(value >> (8 * k));
+    for (std::size_t k = 0; k < 4 && at + k < packet.size(); ++k)
+        packet[at + k] = static_cast<std::uint8_t>(value >> (8 * k));
 }
 void SetSize(Bytes& packet) {
     if (packet.size() >= 4) SetU32(packet, 0, 0xfab00000u | static_cast<std::uint32_t>(packet.size()));
@@ -516,9 +538,9 @@ void DamagePacket(Random& random, const Message& message, const Bytes& packet) {
         Check(!ReadAnything(cut, "cut"), "a cut packet was accepted");
         SetSize(cut);
         const bool may_end = created != nullptr && created->ignored_end && size + 6 >= packet.size();
-        Check(ReadAnything(cut, "cut, size corrected") == may_end,
-              "[" + std::to_string(CommandOf(message)) + "] of " + std::to_string(packet.size()) + " bytes cut to " +
-                  std::to_string(size));
+        Check(ReadAnything(cut, "cut, size corrected") == may_end, "[" + std::to_string(CommandOf(message)) + "] of " +
+                                                                       std::to_string(packet.size()) +
+                                                                       " bytes cut to " + std::to_string(size));
     }
     // A single byte changed: it must be refused or noticed, in the record or as not exact (an offset that
     // now points to another text which is empty as well).
@@ -527,13 +549,14 @@ void DamagePacket(Random& random, const Message& message, const Bytes& packet) {
         changed[at] ^= static_cast<std::uint8_t>(1 + random.Below(255));
         ReadAnything(changed, "a byte changed");
         const Reading<Message> reading = ReadMessage(changed);
-        Check(reading.record != message || !reading.exact, "[" + std::to_string(CommandOf(message)) + "]: byte " + std::to_string(at) + " doesn't matter");
+        Check(reading.record != message || !reading.exact,
+              "[" + std::to_string(CommandOf(message)) + "]: byte " + std::to_string(at) + " doesn't matter");
     }
     // Extreme numbers at every place.
     const auto size = static_cast<std::uint32_t>(packet.size());
-    const std::uint32_t extremes[] = {0, 1, 0x7fffffff, 0x80000000, 0xffffffff, 0xfffffffe, 0xffffffec, 0xffffffeb,
-                                      0x40000000, 0x3fffffff, 0x0ccccccd, 0x01010101, size, size - 19, size - 20,
-                                      size - 21, size - 22, size - 24};
+    const std::uint32_t extremes[] = {0,          1,          0x7fffffff, 0x80000000, 0xffffffff, 0xfffffffe,
+                                      0xffffffec, 0xffffffeb, 0x40000000, 0x3fffffff, 0x0ccccccd, 0x01010101,
+                                      size,       size - 19,  size - 20,  size - 21,  size - 22,  size - 24};
     for (std::size_t at = 20; at + 4 <= packet.size(); ++at) {
         for (const std::uint32_t extreme : extremes) {
             Bytes changed = packet;
@@ -560,7 +583,9 @@ void Noise(Random& random, int rounds) {
         Bytes packet = WriteMessage({random.Header(), 14, BodyOfKind(random.Below(std::variant_size_v<Body>))});
         packet.resize(28 + random.Below(600));
         for (std::size_t k = 28; k < packet.size(); ++k) {
-            packet[k] = static_cast<std::uint8_t>(random.OneIn(3) ? random.U32() : random.OneIn(4) ? random.Below(120) : 0);
+            packet[k] = static_cast<std::uint8_t>(random.OneIn(3)   ? random.U32()
+                                                  : random.OneIn(4) ? random.Below(120)
+                                                                    : 0);
         }
         SetSize(packet);
         ReadAnything(packet, "noise");
@@ -571,7 +596,11 @@ void Noise(Random& random, int rounds) {
 void Greedy() {
     Bytes packet(kMaxPacketSize, 0);
     Layout head(136);
-    head.Head(41).PutSession(56).U32(28, static_cast<std::uint32_t>((packet.size() - 136) / 20)).U32(36, 116).U32(44, 36);
+    head.Head(41)
+        .PutSession(56)
+        .U32(28, static_cast<std::uint32_t>((packet.size() - 136) / 20))
+        .U32(36, 116)
+        .U32(44, 36);
     std::copy(head.bytes.begin(), head.bytes.end(), packet.begin());
     for (std::size_t at = 136; at + 20 <= packet.size(); at += 20) packet[at] = 16;
     SetSize(packet);
@@ -598,8 +627,8 @@ int main(int argc, char** argv) {
             const Message message = RandomMessage(random, kind);
             const Bytes packet = WriteMessage(message);
             const Reading<Message> reading = ReadMessage(Block(packet).span());
-            Check(reading.record == message && reading.exact, "[" + std::to_string(CommandOf(message)) + "] written and read: " +
-                                                                  Describe(reading.refusal));
+            Check(reading.record == message && reading.exact,
+                  "[" + std::to_string(CommandOf(message)) + "] written and read: " + Describe(reading.refusal));
             ++records;
             if (packet.size() <= 1500 && damaged < 1 + rounds / 200) {
                 ++damaged;
@@ -629,8 +658,8 @@ int main(int argc, char** argv) {
     Greedy();
     Check(g_damage.most_memory < 40, "reading asked for much memory");
     std::printf("random records written and read: %lld\n", records);
-    std::printf("damaged packets: %lld, %lld of them accepted; heap asked for per byte: %.1f at most\n", g_damage.packets,
-                g_damage.accepted, g_damage.most_memory);
+    std::printf("damaged packets: %lld, %lld of them accepted; heap asked for per byte: %.1f at most\n",
+                g_damage.packets, g_damage.accepted, g_damage.most_memory);
     std::printf("%lld checks, %d wrong\n", g_checks, g_faults);
     std::printf("DIRECTPLAY MESSAGES %s\n", g_faults == 0 ? "PASS" : "FAILED");
     return g_faults == 0 ? 0 : 1;

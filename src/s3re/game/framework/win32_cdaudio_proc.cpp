@@ -43,7 +43,6 @@ std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void* c
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::uint32_t kMciNotify = 0x3b9;  // MM_MCINOTIFY
@@ -64,7 +63,8 @@ framework::CCDAudio* AudioOf(WindowHandle hwnd) {
 // Purpose: Handles the messages of the hidden CD-audio window: the play /
 // stop requests that CCDAudio::Play and Stop post from other threads, and
 // the MCI's "finished" notification, which it passes on to the game window.
-std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam, std::intptr_t lParam) {
+std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                std::intptr_t lParam) {
     switch (message) {
     case kWindowCreated: {
         void* const key = hwnd;
@@ -83,16 +83,13 @@ std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t
         }
         return 0;
     case kPlayMessage: {
-        AudioOf(hwnd)->DoPlay(lParam & 0xFFFF, static_cast<std::uint32_t>(lParam) >> 16);  // x64-ok: a number, no address
+        // x64-ok: a number, no address
+        AudioOf(hwnd)->DoPlay(lParam & 0xFFFF, static_cast<std::uint32_t>(lParam) >> 16);
         return 0;
     }
-    case kStopMessage:
-        AudioOf(hwnd)->DoStop();
-        return 0;
-    case kTrackCountMessage:
-        return AudioOf(hwnd)->GetTrackCount();
-    default:
-        return AnswerAsUsual(hwnd, message, wParam, lParam);
+    case kStopMessage: AudioOf(hwnd)->DoStop(); return 0;
+    case kTrackCountMessage: return AudioOf(hwnd)->GetTrackCount();
+    default: return AnswerAsUsual(hwnd, message, wParam, lParam);
     }
 }
 

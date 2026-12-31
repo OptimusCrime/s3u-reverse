@@ -26,11 +26,10 @@ constexpr Layout kUpdateGroup{
     &Lobby_CLMUpdateGroup_GetCount,
     71,
     1603};
-constexpr Layout kMessage33{
-    {&Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_GetText2, &Lobby_CLMMessage33_GetText3},
-    &Lobby_CLMMessage33_GetCount,
-    79,
-    1709};
+constexpr Layout kMessage33{{&Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_GetText2, &Lobby_CLMMessage33_GetText3},
+                            &Lobby_CLMMessage33_GetCount,
+                            79,
+                            1709};
 
 const void* DataOf(framework::CLMGeneric* message, const Layout& layout) {
     std::uint32_t pos = layout.fixedBytes;

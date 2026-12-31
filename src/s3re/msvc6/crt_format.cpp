@@ -29,7 +29,7 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);         // msvc6/crt_output.cpp
+std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);  // msvc6/crt_output.cpp
 std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);  // msvc6/crt_input.cpp
 std::int32_t HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);  // msvc6/host_crt_stdio.cpp (_flsbuf)
 std::size_t Crt_strlen(const char* s);                                  // msvc6/crt_strings.cpp
@@ -45,7 +45,7 @@ constexpr std::int32_t kUnlimited = 0x7FFFFFFF;
 const auto CrtOutput = &Crt_Output;      // _output
 const auto CrtInput = &Crt_Input;        // _input
 const auto CrtFlsbuf = &HostCrt_Flsbuf;  // _flsbuf
-const auto CrtStrlen = &Crt_strlen;                   // strlen
+const auto CrtStrlen = &Crt_strlen;      // strlen
 
 }  // namespace
 

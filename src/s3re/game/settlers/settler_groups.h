@@ -17,16 +17,14 @@ struct SettlerGroups {
     static constexpr std::size_t kGroups = 10;
     static constexpr std::size_t kWords = 100;
 
-    std::uint16_t counts[kGroups];        // 0x7ad620
+    std::uint16_t counts[kGroups];         // 0x7ad620
     std::uint16_t lists[kGroups][kWords];  // 0x7ad634
 };
 static_assert(sizeof(SettlerGroups) == 0x7e4);  // 0x7ad620..0x7ade04
 static_assert(offsetof(SettlerGroups, lists) == 0x14);
 
 // g_settlerGroups (game/globals.h).
-inline SettlerGroups& GlobalSettlerGroups() {
-    return g_settlerGroups;
-}
+inline SettlerGroups& GlobalSettlerGroups() { return g_settlerGroups; }
 
 // The number of settlers in a group; -1 is "no group" and has none. The
 // original doesn't check: it reads the word before the counts, the high half

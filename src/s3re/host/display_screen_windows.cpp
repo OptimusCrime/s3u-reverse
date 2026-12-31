@@ -26,8 +26,8 @@ struct Screen {
     WNDPROC gameProcedure = nullptr;  // the window's own procedure
     std::uint32_t width = 0;          // the game's mode (0: none set)
     std::uint32_t height = 0;
-    bool active = true;               // the game is the active program
-    bool modeChanged = false;         // the desktop's mode is not in place
+    bool active = true;        // the game is the active program
+    bool modeChanged = false;  // the desktop's mode is not in place
 };
 Screen g_screen;
 
@@ -85,8 +85,8 @@ void SetMode() {
     const LONG result = ChangeDisplaySettingsExA(nullptr, &mode, nullptr, CDS_FULLSCREEN, nullptr);
     g_screen.modeChanged = result == DISP_CHANGE_SUCCESSFUL;
     if (!g_screen.modeChanged) {
-        S3RE_LOG("display: the screen has no mode %ux%u (%ld): the picture is scaled", g_screen.width,
-                 g_screen.height, result);
+        S3RE_LOG("display: the screen has no mode %ux%u (%ld): the picture is scaled", g_screen.width, g_screen.height,
+                 result);
     }
     CoverScreen();
 }
@@ -150,8 +150,8 @@ void Show(const std::uint8_t* pixels, Size size) {
     if (g_screen.window == nullptr || !g_screen.active) return;
     RECT client;
     if (!GetClientRect(g_screen.window, &client) || client.right <= 0 || client.bottom <= 0) return;
-    const double scale = (std::min)(static_cast<double>(client.right) / size.width,
-                                    static_cast<double>(client.bottom) / size.height);
+    const double scale =
+        (std::min)(static_cast<double>(client.right) / size.width, static_cast<double>(client.bottom) / size.height);
     const int width = static_cast<int>(size.width * scale + 0.5);
     const int height = static_cast<int>(size.height * scale + 0.5);
     const HDC dc = GetDC(g_screen.window);

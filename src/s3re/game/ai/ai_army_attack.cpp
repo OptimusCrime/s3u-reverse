@@ -142,7 +142,6 @@
 #include <utility>
 #include <vector>
 
-
 namespace s3re::game {
 
 using namespace ai;
@@ -150,11 +149,15 @@ using layout::kPlayers;
 
 // Our replacements called here.
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player);  // ai/ai_map_queries.cpp
-std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
-std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
-std::uint32_t AI_WeakestFrontierMilitaryBuilding(void*, std::uint32_t, std::uint32_t player, std::int32_t region);  // ai/ai_army_orders.cpp
-std::uint32_t AI_NearestInteriorMilitaryBuilding(void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
+std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player);                  // ai/ai_map_queries.cpp
+std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);              // ai/ai_census.cpp
+// ai/ai_enemy_search.cpp
+std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                       std::uint32_t player);
+// ai/ai_army_orders.cpp
+std::uint32_t AI_WeakestFrontierMilitaryBuilding(void*, std::uint32_t, std::uint32_t player, std::int32_t region);
+// ai/ai_army_orders.cpp
+std::uint32_t AI_NearestInteriorMilitaryBuilding(void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);
 void AI_Mission56FinalAssault(void*);  // ai/ai_army_orders.cpp
 
 namespace {
@@ -163,47 +166,47 @@ constexpr std::uint32_t kGroupSlots = 100;
 constexpr std::uint32_t kFirstGroup = 1;
 constexpr std::uint32_t kLastGroup = 9;
 constexpr std::int32_t kFarthest = 0x7fffffff;
-constexpr std::int32_t kHumanPlayer = 1;            // Player::active
+constexpr std::int32_t kHumanPlayer = 1;  // Player::active
 constexpr std::int32_t kComputerControlled = 2;
-constexpr std::int32_t kCatapultHunters = 2;        // a group needs this many members to hunt a catapult
-constexpr std::uint32_t kCatapultDelay = 70;        // - up to 16
+constexpr std::int32_t kCatapultHunters = 2;  // a group needs this many members to hunt a catapult
+constexpr std::uint32_t kCatapultDelay = 70;  // - up to 16
 constexpr std::uint32_t kCatapultDelaySpread = 17;
-constexpr std::int32_t kSettlersPerRecruit = 64;    // one geologist / thief per 64 other settlers (+1)
-constexpr std::uint32_t kRecruitGeologists = 1;     // SendConvertCarriers kinds
+constexpr std::int32_t kSettlersPerRecruit = 64;  // one geologist / thief per 64 other settlers (+1)
+constexpr std::uint32_t kRecruitGeologists = 1;   // SendConvertCarriers kinds
 constexpr std::uint32_t kRecruitThieves = 2;
-constexpr std::size_t kTextBytes = 256;             // the original's stack buffers
+constexpr std::size_t kTextBytes = 256;  // the original's stack buffers
 
 // Callees, called through their S3.EXE addresses.
-constexpr std::int32_t kHuntersNear = 4;                  // a hunter after a target this close to the prey: nothing to do
-constexpr std::int32_t kGroupHunters = 2;                 // a group needs this many members to give a hunter
+// a hunter after a target this close to the prey: nothing to do
+constexpr std::int32_t kHuntersNear = 4;
+constexpr std::int32_t kGroupHunters = 2;  // a group needs this many members to give a hunter
 constexpr std::int32_t kFinalAssaultMission = 56;
 constexpr std::uint32_t kFinalAssaultTick = 81000;
-constexpr std::int32_t kMission70 = 70;                    // player 2 attacks without the strength checks
+constexpr std::int32_t kMission70 = 70;  // player 2 attacks without the strength checks
 constexpr std::uint32_t kMission70Player = 2;
 constexpr std::int32_t kMission72 = 72;
 constexpr std::uint32_t kMission72Player = 1;
-constexpr std::uint32_t kWarmUpCalls = 30;                 // StartAttack does nothing in its first 31 calls
+constexpr std::uint32_t kWarmUpCalls = 30;  // StartAttack does nothing in its first 31 calls
 constexpr std::int32_t kMinSoldiers = 15;
-constexpr std::uint16_t kLonelyComputerDraw = 200;         // a computer enemy without an active teammate counts below this
-constexpr float kAttackSoldierShare = 0.75f;               // 0x65a8f0
-constexpr float kTeamStrengthMargin = 2.2f;                // 0x65a8ec
-constexpr float kDefenderShare = 1.5f;                     // 0x65a8e8
+// a computer enemy without an active teammate counts below this
+constexpr std::uint16_t kLonelyComputerDraw = 200;
+constexpr float kAttackSoldierShare = 0.75f;  // 0x65a8f0
+constexpr float kTeamStrengthMargin = 2.2f;   // 0x65a8ec
+constexpr float kDefenderShare = 1.5f;        // 0x65a8e8
 constexpr std::int32_t kOutnumbering = 4;
-constexpr std::uint32_t kAttackDistance = 60;              // enemies counted around the target
+constexpr std::uint32_t kAttackDistance = 60;  // enemies counted around the target
 constexpr std::int32_t kGatherCountdown = 15;
 constexpr std::int32_t kMaxAttackingGroups = 50;
-constexpr std::uint32_t kAttackDelay = 2200;               // - up to 549
+constexpr std::uint32_t kAttackDelay = 2200;  // - up to 549
 constexpr std::uint32_t kAttackDelaySpread = 550;
-constexpr std::int32_t kStealSurplus = 10;                 // soldiers beyond the towers and castles needed to steal
-constexpr std::uint8_t kMilitarySite = 3;                  // AI::SiteKindOf of a military building
+constexpr std::int32_t kStealSurplus = 10;  // soldiers beyond the towers and castles needed to steal
+constexpr std::uint8_t kMilitarySite = 3;   // AI::SiteKindOf of a military building
 constexpr std::int32_t kStealReach = 120;
-constexpr std::uint32_t kStealDelay = 900;                 // - up to 224
+constexpr std::uint32_t kStealDelay = 900;  // - up to 224
 constexpr std::uint32_t kStealDelaySpread = 225;
-constexpr std::uint32_t kStealShare = 10;                  // a tenth of the group must reach the defenders
+constexpr std::uint32_t kStealShare = 10;  // a tenth of the group must reach the defenders
 
-std::uint32_t Random() {
-    return g_aiMapWorld->Random();
-}
+std::uint32_t Random() { return g_aiMapWorld->Random(); }
 
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
     return TileDistance(x0, y0, x1, y1);
@@ -333,10 +336,8 @@ bool IsHunterType(SettlerType type) {
     case SettlerType::Pikeman3:
     case SettlerType::Bowman1:
     case SettlerType::Bowman2:
-    case SettlerType::Bowman3:
-        return true;
-    default:
-        return false;
+    case SettlerType::Bowman3: return true;
+    default: return false;
     }
 }
 
@@ -360,8 +361,8 @@ void AppendHunter(AiHunterVector& hunters, const HunterEntry& entry) {
     }
     std::int32_t capacity = static_cast<std::int32_t>(grow + (begin == nullptr ? 0 : size));
     const std::int32_t allocated = capacity < 0 ? 0 : capacity;
-    auto* const block = static_cast<HunterEntry*>(
-        msvc6::Crt_OperatorNew(static_cast<std::uint32_t>(allocated) * sizeof(HunterEntry)));
+    auto* const block =
+        static_cast<HunterEntry*>(msvc6::Crt_OperatorNew(static_cast<std::uint32_t>(allocated) * sizeof(HunterEntry)));
     HunterEntry* out = block;
     for (const HunterEntry* in = begin; in != end; ++in, ++out) {
         if (out != nullptr) {
@@ -373,7 +374,8 @@ void AppendHunter(AiHunterVector& hunters, const HunterEntry& entry) {
     }
     msvc6::GameOperatorDelete(begin);
     hunters.capacity_end = block + capacity;
-    const std::uint32_t oldSize = hunters.begin == nullptr ? 0 : static_cast<std::uint32_t>(hunters.end - hunters.begin);
+    const std::uint32_t oldSize =
+        hunters.begin == nullptr ? 0 : static_cast<std::uint32_t>(hunters.end - hunters.begin);
     hunters.begin = block;
     hunters.end = block + oldSize + 1;
 }
@@ -486,10 +488,10 @@ std::int32_t ChooseEnemy(std::uint32_t player) {
 // (or its barracks), or a gathering first.
 void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, bool enemyWithoutTowers) {
     const std::uint32_t region = StartRegion(player);
-    std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(&g_aiEnemySearch.get(), player,
-                                                                         enemy, region);
+    std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(&g_aiEnemySearch.get(), player, enemy, region);
     const layout::Building& weakest = BuildingAt(g_aiMapWorld, target);
-    const auto defenders = static_cast<std::int32_t>(CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player));
+    const auto defenders =
+        static_cast<std::int32_t>(CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player));
     // 0x594479: x87 (fild, fld float, fmul float, fcompp); unordered counts as below
     if (!(static_cast<double>(strength) * static_cast<double>(kDefenderShare) >= static_cast<double>(defenders))) {
         target = 0;
@@ -751,14 +753,10 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
 }
 
 // Purpose: Sends hunters after enemy thieves in a computer player's land.
-void ai::AiGroupOrders::HuntEnemyThieves(std::uint32_t player) {
-    HuntEnemies(this, player, SettlerType::Thief);
-}
+void ai::AiGroupOrders::HuntEnemyThieves(std::uint32_t player) { HuntEnemies(this, player, SettlerType::Thief); }
 
 // Purpose: Sends hunters after enemy mages in a computer player's land.
-void ai::AiGroupOrders::HuntEnemyMages(std::uint32_t player) {
-    HuntEnemies(this, player, SettlerType::Mage);
-}
+void ai::AiGroupOrders::HuntEnemyMages(std::uint32_t player) { HuntEnemies(this, player, SettlerType::Mage); }
 
 // Purpose: The computer player's decision to attack: picks the weakest
 // enemy within reach and, when strong enough, sends its spare unit groups
@@ -811,7 +809,8 @@ void AI_StartAttack(std::uint32_t player, float ratio) {
     bool attack = !(static_cast<double>(enemySoldiers) >= strength * static_cast<double>(kAttackSoldierShare));
     attack = attack || !(static_cast<double>(enemyTeam) * static_cast<double>(kTeamStrengthMargin) >=
                          static_cast<double>(ownTeam) * static_cast<double>(ratio));
-    attack = attack || mySoldiers > static_cast<std::int32_t>(static_cast<std::uint32_t>(enemySoldiers) * kOutnumbering);
+    attack =
+        attack || mySoldiers > static_cast<std::int32_t>(static_cast<std::uint32_t>(enemySoldiers) * kOutnumbering);
     if (!attack) {
         if (mission == kMission70) {
             attack = player == kMission70Player && mySoldiers >= enemySoldiers;

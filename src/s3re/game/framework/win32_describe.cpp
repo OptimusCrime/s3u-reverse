@@ -160,7 +160,6 @@ framework::CFileNotFound::CFileNotFound(const char* fileName)
     framework::DropDescription(this, &Win32_CFileNotFound_Describe);
 }
 
-framework::CFileNotFound::~CFileNotFound() noexcept(false) {
-}
+framework::CFileNotFound::~CFileNotFound() noexcept(false) {}
 
 }  // namespace s3re::game

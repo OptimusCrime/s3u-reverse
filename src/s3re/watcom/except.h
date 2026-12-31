@@ -20,7 +20,6 @@ using UnsignedLong = std::conditional_t<sizeof(unsigned long) == 4, unsigned lon
 
 // WCExcept (vtable 0x655438): the base of every container.
 struct WCExcept {
-
     WCExcept() : exceptions(0) {}
     virtual ~WCExcept() noexcept(false) {}  // slot 0: 0x405360
 
@@ -32,7 +31,6 @@ struct WCExcept {
 
 // WCIterExcept (vtable 0x656a38): the base of every iterator, laid out alike.
 struct WCIterExcept {
-
     WCIterExcept() : exceptions(0) {}
     // slot 0: 0x4281d0. The derived iterators' destructors are this one
     // (0x499620): they store no vtable of their own.

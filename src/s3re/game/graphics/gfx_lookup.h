@@ -73,8 +73,7 @@ const T* RecordOf(GfxDword image) {
 // the original's drawing code; elsewhere it calls ListImageChecked).
 inline GfxDword FrameOf(GfxDword list, std::int32_t frame) {
     const ImageList* const images = RecordOf<ImageList>(list);
-    const std::uint32_t offset =
-        frame >= 0 && frame < images->count ? images->offsets[frame] : images->offsets[0];
+    const std::uint32_t offset = frame >= 0 && frame < images->count ? images->offsets[frame] : images->offsets[0];
     return {list.image + offset};
 }
 

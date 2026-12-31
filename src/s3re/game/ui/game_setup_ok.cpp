@@ -61,9 +61,7 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
-
 
 namespace {
 

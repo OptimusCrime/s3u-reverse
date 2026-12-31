@@ -222,15 +222,39 @@ void ClearWorkshopBytes(Building& building) {
 void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building, std::int32_t race) {
     switch (building.art) {
     // Producers whose work tile is the position kept during construction.
-    case B::Stonecutter: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Stone); break;
-    case B::Woodcutter: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Log); break;
+    case B::Stonecutter:
+        WorkFromSite(building);
+        building.pile_ring = DoorPile(world, building, G::Stone);
+        break;
+    case B::Woodcutter:
+        WorkFromSite(building);
+        building.pile_ring = DoorPile(world, building, G::Log);
+        break;
     case B::Forester: WorkFromSite(building); break;
-    case B::Fishery: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Fish); break;
-    case B::Farm: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Grain); break;
-    case B::Waterworks: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Water); break;
-    case B::Vineyard: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Wine); break;
-    case B::RiceFarm: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Rice); break;
-    case B::Apiary: WorkFromSite(building); building.pile_ring = DoorPile(world, building, G::Honey); break;
+    case B::Fishery:
+        WorkFromSite(building);
+        building.pile_ring = DoorPile(world, building, G::Fish);
+        break;
+    case B::Farm:
+        WorkFromSite(building);
+        building.pile_ring = DoorPile(world, building, G::Grain);
+        break;
+    case B::Waterworks:
+        WorkFromSite(building);
+        building.pile_ring = DoorPile(world, building, G::Water);
+        break;
+    case B::Vineyard:
+        WorkFromSite(building);
+        building.pile_ring = DoorPile(world, building, G::Wine);
+        break;
+    case B::RiceFarm:
+        WorkFromSite(building);
+        building.pile_ring = DoorPile(world, building, G::Rice);
+        break;
+    case B::Apiary:
+        WorkFromSite(building);
+        building.pile_ring = DoorPile(world, building, G::Honey);
+        break;
 
     // One output pile at the door.
     case B::Sawmill: building.pile_ring = DoorPile(world, building, G::Board); break;
@@ -242,9 +266,7 @@ void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building
     case B::AmazonSulfurMine: building.pile_ring = DoorPile(world, building, G::Sulfur); break;
     case B::GoldSmelter: building.pile_ring = DoorPile(world, building, G::Gold); break;
     // The iron smelter's good comes from a global (S3.EXE 0x730ef0, 11 = iron).
-    case B::IronSmelter:
-        building.pile_ring = DoorPile(world, building, g_ruleNumbers.get().smelter_good);
-        break;
+    case B::IronSmelter: building.pile_ring = DoorPile(world, building, g_ruleNumbers.get().smelter_good); break;
     case B::PigFarm: building.pile_ring = DoorPile(world, building, G::Pig); break;
     case B::Slaughterhouse: building.pile_ring = DoorPile(world, building, G::Meat); break;
     case B::Mill: building.pile_ring = DoorPile(world, building, G::Flour); break;
@@ -310,9 +332,15 @@ void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building
     }
 
     // Residences: births = the global unit (S3.EXE 0x730f00, 10) times 1, 3 or 10, in a byte.
-    case B::SmallResidence: building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit); break;
-    case B::MediumResidence: building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit * 3); break;
-    case B::LargeResidence: building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit * 10); break;
+    case B::SmallResidence:
+        building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit);
+        break;
+    case B::MediumResidence:
+        building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit * 3);
+        break;
+    case B::LargeResidence:
+        building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit * 10);
+        break;
 
     case B::SmallPagoda:
     case B::SmallTemple:
@@ -347,7 +375,7 @@ void CreateInputPiles(CGameData* world, Building& building) {
                                           static_cast<std::uint32_t>(good), PileKind::Order);
         building.piles[k] = static_cast<std::uint16_t>(pile);
         DebugLog(texts::kAddBuilding, pile, static_cast<std::uint32_t>(building.piles[0]),
-                     static_cast<std::uint32_t>(building.piles[1]), static_cast<std::uint32_t>(building.piles[2]));
+                 static_cast<std::uint32_t>(building.piles[1]), static_cast<std::uint32_t>(building.piles[2]));
     }
 }
 

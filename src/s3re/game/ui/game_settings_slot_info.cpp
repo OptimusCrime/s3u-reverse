@@ -36,7 +36,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::int32_t kNoParty = -1;

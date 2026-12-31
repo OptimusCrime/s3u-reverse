@@ -57,7 +57,6 @@ void Credits_TextStyle_CreateFont(TextStyle* style);
 std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle* other);
 }  // namespace s3re::game::credits
 
-
 namespace s3re::game::credits {
 
 namespace {
@@ -67,24 +66,21 @@ constexpr std::uint32_t kLineNoFont = 0x133;
 constexpr std::uint32_t kLineTextExtent = 0x16f;
 constexpr std::uint32_t kLineTextMetrics = 0x170;
 
-constexpr std::int32_t kWeightNormal = 400;   // FW_NORMAL
-constexpr std::int32_t kWeightBold = 700;     // FW_BOLD
+constexpr std::int32_t kWeightNormal = 400;  // FW_NORMAL
+constexpr std::int32_t kWeightBold = 700;    // FW_BOLD
 constexpr std::uint32_t kNonAntialiasedQuality = 3;
 constexpr std::uint32_t kVariablePitch = 2;
-constexpr std::int32_t kTransparent = 1;      // SetBkMode
-constexpr std::int32_t kObjFont = 6;          // GetCurrentObject
+constexpr std::int32_t kTransparent = 1;  // SetBkMode
+constexpr std::int32_t kObjFont = 6;      // GetCurrentObject
 
 [[noreturn]] void ThrowCmyException(const char* message, std::uint32_t line) {
-    Credits_ReportCreatingException(message, texts::kCreditsTextSource.c_str(),
-                                    line);
+    Credits_ReportCreatingException(message, texts::kCreditsTextSource.c_str(), line);
     throw CreditsError{};
 }
 
 // The CRT's _ftol 0x61fe98: truncation through a 64-bit integer, the low
 // 32 bits kept (CLAUDE.md "Floating point").
-std::int32_t Ftol(double value) {
-    return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
-}
+std::int32_t Ftol(double value) { return static_cast<std::int32_t>(static_cast<std::int64_t>(value)); }
 
 struct Size {
     std::int32_t cx, cy;
@@ -122,10 +118,8 @@ void Credits_TextStyle_CreateFont(TextStyle* style) {
         ThrowCmyException(texts::kFontTakenTwice.c_str(), kLineFontTaken);
     }
     const std::uint32_t flags = style->flags;
-    *style->font = NewFont(style->height, 0, 0, 0,
-                                             (flags & kBold) != 0 ? kWeightBold : kWeightNormal, flags & kItalic,
-                                             flags & kUnderline, 0, 0, 0, 0, kNonAntialiasedQuality, kVariablePitch,
-                                             style->face);
+    *style->font = NewFont(style->height, 0, 0, 0, (flags & kBold) != 0 ? kWeightBold : kWeightNormal, flags & kItalic,
+                           flags & kUnderline, 0, 0, 0, 0, kNonAntialiasedQuality, kVariablePitch, style->face);
     if (*style->font == nullptr) {
         ThrowCmyException(texts::kNoFont.c_str(), kLineNoFont);
     }
@@ -156,22 +150,16 @@ TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style) {
 void Credits_TextStueck_Measure(TextPiece* self, void* dc) {
     TextStyle** const cache = &g_creditsFontCache.get();
     TextStyle* entry = *cache;
-    while (entry != nullptr && (Credits_TextStyle_SameFont(
-                                    entry,
-                                    &self->style) &
-                                0xFF) == 0) {
+    while (entry != nullptr && (Credits_TextStyle_SameFont(entry, &self->style) & 0xFF) == 0) {
         entry = entry->next;
     }
     if (entry == nullptr) {
-        entry = Credits_FontCache_Add(
-            cache,
-            &self->style);
+        entry = Credits_FontCache_Add(cache, &self->style);
     }
     self->style.font = entry->font;
     UseForDrawing(dc, *self->style.font);
     Size size;
-    if (MeasureText(dc, self->text, static_cast<std::int32_t>(std::strlen(self->text)),
-                                            &size) == 0) {
+    if (MeasureText(dc, self->text, static_cast<std::int32_t>(std::strlen(self->text)), &size) == 0) {
         ThrowCmyException(texts::kWindowsRefuses.c_str(), kLineTextExtent);
     }
     TextMetrics metrics;
@@ -209,8 +197,7 @@ void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect) {
         const std::int32_t left = rect[0], top = rect[1], width = rect[2], height = rect[3];
         if (piece->x < width + left - 1 && left < piece->width + piece->x - 1 && piece->y < height + top - 1 &&
             top < piece->height + piece->y - 1) {
-            Credits_TextStueck_Draw(piece,
-                                    dc, &current);
+            Credits_TextStueck_Draw(piece, dc, &current);
         }
         piece->y -= Ftol(self->offset);
     }

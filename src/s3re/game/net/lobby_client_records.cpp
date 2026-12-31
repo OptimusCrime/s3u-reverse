@@ -49,7 +49,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 using lobby::ChatMessage;
@@ -59,15 +58,16 @@ using lobby::PrivateChat;
 using lobby::StatusMessage;
 
 // The replacements are declared here so that the tests below can name them.
-s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(s3re::game::lobby::StatusMessage* self, std::uint32_t a,
-                                                             std::uint32_t b, std::uint32_t c);
-std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
+s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(s3re::game::lobby::StatusMessage* self,
+                                                                       std::uint32_t a, std::uint32_t b,
+                                                                       std::uint32_t c);
+std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self,
+                                               const s3re::game::lobby::StatusMessage* other);
 // The shared functions of the getters below.
 
 // ---------------------------------------------------------------------------
 // CPlayer
 // ---------------------------------------------------------------------------
-
 
 // ---------------------------------------------------------------------------
 // CGroup
@@ -102,22 +102,17 @@ std::uint32_t* lobby::Group::GetServerNumbers(std::uint32_t* result) {
     return result;
 }
 
-
 S3RE_METHOD(0x005db530, lobby::Group::GetPlayers);
-
 
 S3RE_METHOD(0x005db570, lobby::Group::Less);
 
 // Purpose: the order of the sorted group vectors: by group id.
-std::uint32_t lobby::Group::Less(lobby::Group* other) {
-    return id < other->id ? 1 : 0;
-}
+std::uint32_t lobby::Group::Less(lobby::Group* other) { return id < other->id ? 1 : 0; }
 
 S3RE_METHOD(0x005dbf60, lobby::Group::SetPlayerCounts);
 
 // Purpose: sets the group's player count, its limit and +0x80.
-void lobby::Group::SetPlayerCounts(std::uint32_t a,
-                                                         std::uint32_t b, std::uint32_t c) {
+void lobby::Group::SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     player_count = a;
     max_players = b;
     settings80 = c;
@@ -138,19 +133,16 @@ void lobby::Group::SetBlock84(const std::uint32_t* source) {
 
 S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::ChatMessage);
 
-
 // ---------------------------------------------------------------------------
 // CPrivateChat
 // ---------------------------------------------------------------------------
-
 
 S3RE_METHOD(0x005dc780, lobby::PrivateChat::Equal);
 
 // Purpose: two private chats are the same when they are with the same
 // player.
 std::uint32_t lobby::PrivateChat::Equal(const s3re::game::lobby::PrivateChat* other) {
-    return LobbyClient_CPlayer_IsSame(&partner,
-                                      &other->partner);
+    return LobbyClient_CPlayer_IsSame(&partner, &other->partner);
 }
 
 // Purpose: Whether two player records are the same player.
@@ -162,14 +154,10 @@ std::uint32_t LobbyClient_CPlayer_IsSame(const lobby::Player* self, const lobby:
 // function for every class with the same code (the first name below).
 
 // Purpose: The address a message block goes to or came from.
-lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(const framework::CLMMessageBlock* self) {
-    return self->key;
-}
+lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(const framework::CLMMessageBlock* self) { return self->key; }
 
 // Purpose: The bytes of a message block.
-const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self) {
-    return self->block.data;
-}
+const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self) { return self->block.data; }
 
 // ---------------------------------------------------------------------------
 // CStatusMessage
@@ -179,7 +167,7 @@ S3RE_FUNCTION(0x005dc820, LobbyClient_CStatusMessage_Construct);
 
 // Purpose: constructor of a status message from its three values.
 s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(StatusMessage* message, std::uint32_t a,
-                                                             std::uint32_t b, std::uint32_t c) {
+                                                                       std::uint32_t b, std::uint32_t c) {
     message->kind = a;
     message->value = b;
     message->id = c;
@@ -197,7 +185,6 @@ std::uint32_t LobbyClient_CStatusMessage_Equal(StatusMessage* mine, const s3re::
 // CLobbySession and the virtual-base getter
 // ---------------------------------------------------------------------------
 
-
 S3RE_METHOD(0x005cb7d0, lobby::LobbySession::IsConnectionLost);
 
 // Purpose: whether the session lost its connection (checked first by most
@@ -205,6 +192,5 @@ S3RE_METHOD(0x005cb7d0, lobby::LobbySession::IsConnectionLost);
 std::uint32_t lobby::LobbySession::IsConnectionLost() {
     return connectionLost;  // AL; callers test AL only
 }
-
 
 }  // namespace s3re::game

@@ -55,9 +55,9 @@ namespace sd = msvc6::detail;
 
 namespace {
 
-using framework::DirectDrawDevice;
 using framework::CRegistryValueInfo;
 using framework::CRunningSession;
+using framework::DirectDrawDevice;
 
 void CopyDwords(void* to, const void* from, std::uint32_t count) {
     auto* t = static_cast<std::uint32_t*>(to);
@@ -67,9 +67,7 @@ void CopyDwords(void* to, const void* from, std::uint32_t count) {
     }
 }
 
-void AssignMember(String* member, const String* x) {
-    *member = *x;
-}
+void AssignMember(String* member, const String* x) { *member = *x; }
 
 }  // namespace
 
@@ -84,11 +82,7 @@ S3RE_FUNCTION(0x00411980, DestroyStringMember14_411980);
 
 // Purpose: Destructor of a lobby socket address (Lobby::CSocketAddress: its
 // host name at +0x14; also run by exception cleanup).
-void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self) {
-    self->host.Destroy();
-}
-
-
+void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self) { self->host.Destroy(); }
 
 // ---------------------------------------------------------------------------
 // Setters
@@ -98,17 +92,13 @@ S3RE_METHOD(0x00412130, GameConfig::SetPlayerName);
 
 // Purpose: Sets the configuration's player name (GameConfig, string member
 // at +0x14).
-void GameConfig::SetPlayerName(const String* x) {
-    player_name = *x;
-}
+void GameConfig::SetPlayerName(const String* x) { player_name = *x; }
 
 S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
 
 // Purpose: Sets a control's tooltip text (CControl, string member at
 // +0x10).
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x) {
-    self->tooltip_text = *x;
-}
+void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x) { self->tooltip_text = *x; }
 
 // ---------------------------------------------------------------------------
 // Assignment operators

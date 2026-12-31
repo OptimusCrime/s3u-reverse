@@ -58,7 +58,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::watcom {
 
 // Our replacements called here (below).
@@ -77,13 +76,9 @@ T* ElementAt(const VectorBase* self, std::uint32_t index) {
     return static_cast<T*>(self->data) + index;
 }
 
-void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    ::new (to) CLMGeneric(*from);
-}
+void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) { ::new (to) CLMGeneric(*from); }
 
-void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
-    to->Copy(from);
-}
+void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) { to->Copy(from); }
 
 template <typename T>
 std::uint32_t BareResize(VectorBase* self, std::uint32_t n, void (*copyElement)(T* to, const T* from)) {
@@ -151,8 +146,7 @@ std::uint32_t LobbyMessageVector_CopyPart(VectorBase* self, const VectorBase* fr
         self->data = nullptr;
         return self->capacity;
     }
-    self->data =
-        msvc6::GameOperatorNew(self->capacity * sizeof(CLMGeneric));
+    self->data = msvc6::GameOperatorNew(self->capacity * sizeof(CLMGeneric));
     if (self->data == nullptr) {
         self->filled = 0;
         self->capacity = 0;
@@ -211,12 +205,8 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value, voi
 }
 
 // The inlined CLMGeneric operator= (its CMemoryBlock).
-void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    to->block.Assign(&from->block);
-}
-void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
-    to->Assign(from);
-}
+void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) { to->block.Assign(&from->block); }
+void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) { to->Assign(from); }
 
 }  // namespace
 
@@ -224,9 +214,8 @@ void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
 // protocol's send queue: CPlayerProtocol::Send).
 std::uint32_t LobbyMessageVector_InsertAt(VectorBase* self, std::int32_t index,
                                           const ::s3re::game::framework::CLMGeneric* value) {
-    return InsertAt(self, index, value, CopyGeneric, AssignGeneric, [self](std::uint32_t n) {
-        return LobbyMessageVector_BareResize(self, n);
-    });
+    return InsertAt(self, index, value, CopyGeneric, AssignGeneric,
+                    [self](std::uint32_t n) { return LobbyMessageVector_BareResize(self, n); });
 }
 
 // Purpose: Inserts an entry into the lobby protocol's player index.

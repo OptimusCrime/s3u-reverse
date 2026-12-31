@@ -20,18 +20,18 @@ namespace {
 using platform::NetAddress;
 using platform::Socket;
 
-constexpr std::uint32_t kInternetFamily = 2;  // AF_INET
-constexpr std::uint32_t kDatagrams = 2;       // SOCK_DGRAM
+constexpr std::uint32_t kInternetFamily = 2;   // AF_INET
+constexpr std::uint32_t kDatagrams = 2;        // SOCK_DGRAM
 constexpr std::uint32_t kFailed = 0xffffffff;  // SOCKET_ERROR; also inet_addr's "no address"
 constexpr std::uintptr_t kNoSocket = ~std::uintptr_t{0};
 
-constexpr std::uint32_t kBadArgument = 10022;      // WSAEINVAL
-constexpr std::uint32_t kNoMoreSockets = 10024;    // WSAEMFILE
-constexpr std::uint32_t kKindNotSupported = 10044;  // WSAESOCKTNOSUPPORT
-constexpr std::uint32_t kPortInUse = 10048;        // WSAEADDRINUSE
+constexpr std::uint32_t kBadArgument = 10022;         // WSAEINVAL
+constexpr std::uint32_t kNoMoreSockets = 10024;       // WSAEMFILE
+constexpr std::uint32_t kKindNotSupported = 10044;    // WSAESOCKTNOSUPPORT
+constexpr std::uint32_t kPortInUse = 10048;           // WSAEADDRINUSE
 constexpr std::uint32_t kNetworkUnreachable = 10051;  // WSAENETUNREACH
-constexpr std::uint32_t kConnectionReset = 10054;  // WSAECONNRESET
-constexpr std::uint32_t kHostNotFound = 11001;     // WSAHOST_NOT_FOUND
+constexpr std::uint32_t kConnectionReset = 10054;     // WSAECONNRESET
+constexpr std::uint32_t kHostNotFound = 11001;        // WSAHOST_NOT_FOUND
 
 thread_local std::uint32_t t_lastError = 0;
 
@@ -135,8 +135,8 @@ std::uint32_t Close(std::uintptr_t handle) {
 // (A datagram socket has no other side to tell.)
 std::uint32_t Shutdown(std::uintptr_t, std::uint32_t) { return 0; }
 
-std::uint32_t SendTo(std::uintptr_t handle, const void* bytes, std::uint32_t size, std::uint32_t,
-                     const void* to, std::uint32_t) {
+std::uint32_t SendTo(std::uintptr_t handle, const void* bytes, std::uint32_t size, std::uint32_t, const void* to,
+                     std::uint32_t) {
     return Borrowed(handle)->SendTo(FromRecord(to), bytes, size) ? size : Fail(kNetworkUnreachable);
 }
 

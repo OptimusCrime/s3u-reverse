@@ -118,16 +118,17 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_building_queries.cpp
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
+// ai/ai_building_queries.cpp
+std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);
+// ai/ai_helpers.cpp
+std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
 std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);         // ai/ai_helpers.cpp
 
 namespace {
 
@@ -138,15 +139,12 @@ constexpr std::uint32_t kAnyPlace = 0xffffffff;  // the position arguments (-1, 
 constexpr std::size_t kStages = 4;               // population stages 0..3
 
 // Asks for a building type with a priority (the agent doesn't choose a place).
-void Request(B type, std::uint32_t priority) {
-    AI_RecordBestCandidate(Value(type), priority, kAnyPlace, kAnyPlace);
-}
+void Request(B type, std::uint32_t priority) { AI_RecordBestCandidate(Value(type), priority, kAnyPlace, kAnyPlace); }
 
 // The computer player's finished buildings of a type in the agent's area
 // (AX of AI_CountBuildings).
 std::uint16_t FinishedInArea(const Agent& agent, B type) {
-    return static_cast<std::uint16_t>(
-        AI_CountBuildings(g_aiPlayerNumber, Value(type), agent.area));
+    return static_cast<std::uint16_t>(AI_CountBuildings(g_aiPlayerNumber, Value(type), agent.area));
 }
 
 // Units of a goods type on the piles of the agent's area.
@@ -324,11 +322,11 @@ namespace {
 // Asians for the woodcutter, Egyptians for the stonecutter) or by 65000
 // (the other races; a race above 3: by 0).
 struct CutterCurves {
-    const float (*slopes)[4];       // [3 - race] cutters, [7 - race] stock, each [3 - stage]
-    const std::uint8_t* cutters;    // wanted cutters at the stage start, [race * 5 + stage]
-    const std::uint8_t* stock;      // wanted stock at the stage start
-    Race surplusRace;               // lowered per surplus cutter
-    bool stockDivisorIsWord;        // woodcutter: the wanted stock's low word; stonecutter: the whole dword
+    const float (*slopes)[4];     // [3 - race] cutters, [7 - race] stock, each [3 - stage]
+    const std::uint8_t* cutters;  // wanted cutters at the stage start, [race * 5 + stage]
+    const std::uint8_t* stock;    // wanted stock at the stage start
+    Race surplusRace;             // lowered per surplus cutter
+    bool stockDivisorIsWord;      // woodcutter: the wanted stock's low word; stonecutter: the whole dword
 };
 
 void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint16_t cutters, std::int32_t stock) {
@@ -354,8 +352,8 @@ void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint
     const std::uint32_t wantedStock =
         Ftol(static_cast<double>(above) * stockSlope + static_cast<double>(curves.stock[index]));
     std::uint32_t stockPriority = 0;
-    const std::int32_t divisor = curves.stockDivisorIsWord ? static_cast<std::uint16_t>(wantedStock)
-                                                           : static_cast<std::int32_t>(wantedStock);
+    const std::int32_t divisor =
+        curves.stockDivisorIsWord ? static_cast<std::uint16_t>(wantedStock) : static_cast<std::int32_t>(wantedStock);
     if (divisor > 0) {
         const std::int32_t ratio = stock * 100 / divisor;
         agent.stock_ratio = ratio;
@@ -457,11 +455,10 @@ void T_ECONOMY_AGENT_ConsiderForester(Agent* agent) {
 // the population and the less coal is left for the smelters and smiths.
 void T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent) {
     // The gold mine tables serve all mines.
-    const std::uint32_t wanted =
-        WantedForPopulation(*agent, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
+    const std::uint32_t wanted = WantedForPopulation(*agent, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
     const std::uint16_t supply = MineSupplyPriority(*agent, agent->coal_mines, wanted);
-    const std::int32_t users = agent->powder_makers + agent->distilleries + agent->gold_smelters +
-                               agent->weaponsmiths + agent->toolsmiths + agent->iron_smelters;
+    const std::int32_t users = agent->powder_makers + agent->distilleries + agent->gold_smelters + agent->weaponsmiths +
+                               agent->toolsmiths + agent->iron_smelters;
     RequestMine(*agent, B::CoalMine, supply, users, agent->coal_mines, agent->coal);
 }
 
@@ -469,8 +466,7 @@ void T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent) {
 // the population and the less iron is left for the smiths.
 void T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent) {
     agent->ore = static_cast<std::uint16_t>(GoodsInArea(*agent, Good::Iron));
-    const std::uint32_t wanted =
-        WantedForPopulation(*agent, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
+    const std::uint32_t wanted = WantedForPopulation(*agent, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
     const std::uint16_t supply = MineSupplyPriority(*agent, agent->iron_mines, wanted);
     const std::int32_t users = agent->weaponsmiths + agent->toolsmiths;
     RequestMine(*agent, B::IronMine, supply, users, agent->iron_mines, agent->ore);
@@ -891,14 +887,10 @@ void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent) {
         return;
     }
     switch (agent->race) {
-    case Race::Roman: Request(B::LargeTemple, 35000);
-    return;
-    case Race::Egyptian: Request(B::Pyramid, 35000);
-    return;
-    case Race::Asian: Request(B::LargePagoda, 35000);
-    return;
-    case Race::Amazon: Request(B::AmazonLargeTemple, 35000);
-    return;
+    case Race::Roman: Request(B::LargeTemple, 35000); return;
+    case Race::Egyptian: Request(B::Pyramid, 35000); return;
+    case Race::Asian: Request(B::LargePagoda, 35000); return;
+    case Race::Amazon: Request(B::AmazonLargeTemple, 35000); return;
     }
 }
 
@@ -912,15 +904,14 @@ S3RE_FUNCTION(0x00568890, T_ECONOMY_AGENT_ConsiderResidences);
 
 namespace {
 
-constexpr std::size_t kTextBytes = 256;                   // the original's stack buffer (0x100 bytes)
+constexpr std::size_t kTextBytes = 256;  // the original's stack buffer (0x100 bytes)
 
 constexpr B kResidences[] = {B::SmallResidence, B::MediumResidence, B::LargeResidence};
 
 // AI::CountSitesOfType(&g_aiPlayerNumber, &type, &agent.area) != 0 (AX).
 bool HasSiteOfType(Agent& agent, B type) {
     const std::uint8_t typeByte = Value(type);
-    return static_cast<std::uint16_t>(AI_CountSitesOfType(
-               &g_aiPlayerNumber.get(), &typeByte, &agent.area)) != 0;
+    return static_cast<std::uint16_t>(AI_CountSitesOfType(&g_aiPlayerNumber.get(), &typeByte, &agent.area)) != 0;
 }
 
 // The carriers wanted for the population (0x5688f4..0x568990): the stage's
@@ -989,8 +980,7 @@ void T_ECONOMY_AGENT_ConsiderResidences(Agent* agent) {
         }
         return;
     }
-    const std::uint32_t draw =
-        static_cast<std::uint32_t>(g_aiWorld->Random() & 0xffff) % 100;
+    const std::uint32_t draw = static_cast<std::uint32_t>(g_aiWorld->Random() & 0xffff) % 100;
     char text[kTextBytes];
     msvc6::Sprintf(text, texts::kAiResidentialRandom.c_str(), draw);
     DebugLog(text);

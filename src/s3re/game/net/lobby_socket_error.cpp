@@ -60,13 +60,12 @@
 // Our replacements called here.
 namespace s3re::game {
 const lobby::HostEnt* Lobby_Winsock_gethostbyname(const char* name);  // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_WSAGetLastError();                   // game/net/lobby_winsock.cpp
+std::uint32_t Lobby_Winsock_WSAGetLastError();                        // game/net/lobby_winsock.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
 char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
-
 
 namespace s3re::game {
 
@@ -83,8 +82,7 @@ using lobby::SocketAddress;
 }  // namespace
 
 String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, String* result);
-void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
-                            std::int32_t code);
+void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code);
 
 // The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x005ed800, lobby::CSocketError::CSocketError);
@@ -95,8 +93,7 @@ S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
-lobby::CSocketError::CSocketError(const String* text, std::int32_t code_)
-    : CRunTimeError(text), code(code_) {
+lobby::CSocketError::CSocketError(const String* text, std::int32_t code_) : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Lobby_CSocketError_Describe);
 }
 
@@ -124,8 +121,7 @@ String* lobby::CSocketError::Describe(String* result) {
 
 // Purpose: Throws the lobby's WinSock exception with a message naming the
 // failed condition, the source file and line, and the WinSock error code.
-void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
-                            std::int32_t code) {
+void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code) {
     String message;
     if (condition != nullptr) {
         message = condition;
@@ -151,16 +147,14 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
 void lobby::SocketAddress::Resolve() {
     auto* address = this;
     const char* const empty = texts::kEmpty.c_str();
-    if (address->host.CompareChars(0, address->host.len, empty,
-                                   static_cast<std::uint32_t>(std::strlen(empty))) == 0) {
+    if (address->host.CompareChars(0, address->host.len, empty, static_cast<std::uint32_t>(std::strlen(empty))) == 0) {
         return;  // equal to "" (inlined compare): nothing to resolve
     }
     const char* name = address->host.ptr != nullptr ? address->host.ptr : g_stringNullBuffer.get();
     const lobby::HostEnt* const host = Lobby_Winsock_gethostbyname(name);
     if (host == nullptr) {
         const auto error = static_cast<std::int32_t>(Lobby_Winsock_WSAGetLastError());
-        Lobby_ThrowSocketError(texts::kHostNotNull.c_str(),
-                               texts::kLobbyFile.c_str(), kLineResolve, error);
+        Lobby_ThrowSocketError(texts::kHostNotNull.c_str(), texts::kLobbyFile.c_str(), kLineResolve, error);
     }
     std::memcpy(&address->address, host->addresses[0], static_cast<std::size_t>(host->length));
     address->host.AssignTextOrEmpty(texts::kEmpty.c_str());

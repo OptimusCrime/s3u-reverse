@@ -49,10 +49,10 @@
 
 #include <initializer_list>
 
-
 namespace s3re::game {
 // Our replacements called here.
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+// framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -73,7 +73,7 @@ constexpr std::int32_t kMenuBuildingInfo = 4;
 constexpr std::int32_t kPageBuilding = 0;
 constexpr std::int32_t kPageDestroy = 1;
 constexpr std::int32_t kPageWorkArea = 2;
-constexpr std::int32_t kPageBuildingToo = 3;    // drawn like page 0
+constexpr std::int32_t kPageBuildingToo = 3;  // drawn like page 0
 constexpr std::int32_t kPageTrade = 4;
 constexpr std::int32_t kPageTradeToo = 5;
 constexpr std::int32_t kPageWorkshop = 14;
@@ -99,14 +99,14 @@ constexpr std::int32_t kStatisticsEntriesField = 3;
 constexpr std::int32_t kStatisticsEntries = 6;
 
 // PushUiFeedback values (probably sounds) besides kFeedbackClick.
-constexpr std::uint32_t kFeedbackGarrisonSpread = 0x31;   // ChangeGarrison op 1
-constexpr std::uint32_t kFeedbackMore = 0x2f;             // one soldier more, a site prioritized
-constexpr std::uint32_t kFeedbackFirstClass = 0x32;       // ChangeGarrison op 5
-constexpr std::uint32_t kFeedbackLess = 0x30;             // one soldier less, a site's priority off
-constexpr std::uint32_t kFeedbackDestroy = 0x33;          // the destroy button and its "yes"
+constexpr std::uint32_t kFeedbackGarrisonSpread = 0x31;  // ChangeGarrison op 1
+constexpr std::uint32_t kFeedbackMore = 0x2f;            // one soldier more, a site prioritized
+constexpr std::uint32_t kFeedbackFirstClass = 0x32;      // ChangeGarrison op 5
+constexpr std::uint32_t kFeedbackLess = 0x30;            // one soldier less, a site's priority off
+constexpr std::uint32_t kFeedbackDestroy = 0x33;         // the destroy button and its "yes"
 constexpr std::uint32_t kFeedbackWorkArea = 0x34;
-constexpr std::uint32_t kFeedbackWorkingOn = 0x35;        // the building was stopped
-constexpr std::uint32_t kFeedbackWorkingOff = 0x36;       // the building was working
+constexpr std::uint32_t kFeedbackWorkingOn = 0x35;   // the building was stopped
+constexpr std::uint32_t kFeedbackWorkingOff = 0x36;  // the building was working
 constexpr std::uint32_t kFeedbackStorehouseGood = 0x37;
 
 // The text shown when the last military building is to be destroyed
@@ -114,17 +114,17 @@ constexpr std::uint32_t kFeedbackStorehouseGood = 0x37;
 constexpr std::uint32_t kTextLastMilitaryBuilding = Tooltip(0x152);
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 
-constexpr std::uint8_t kSizeTwoDwords = 8;     // command byte 2: the message size
+constexpr std::uint8_t kSizeTwoDwords = 8;  // command byte 2: the message size
 constexpr std::uint8_t kSizeThreeDwords = 12;
 constexpr std::uint32_t kSignal = 1;
 
 // SetTradeRoute kinds (re/execute_commands.md).
 constexpr std::uint8_t kTradeKindMode = 2;
-constexpr std::uint8_t kTradeKindOrderAll = 8;   // the line's order = 100 ("-->")
+constexpr std::uint8_t kTradeKindOrderAll = 8;  // the line's order = 100 ("-->")
 constexpr std::uint8_t kTradeKindOrderNone = 9;
 constexpr std::uint8_t kTradeKindOrderMore = 10;
 constexpr std::uint8_t kTradeKindOrderLess = 11;
-constexpr std::uint8_t kTradeModes = 3;          // Trade::mode cycles 0..2
+constexpr std::uint8_t kTradeModes = 3;  // Trade::mode cycles 0..2
 constexpr std::int32_t kNoAmount = -1;
 // SetWorkshopProduction values: 0 stops, race + these start a product.
 constexpr std::uint8_t kProductionStop = 0;
@@ -145,9 +145,7 @@ constexpr std::int32_t kRequestCounterTotal = 2;  // Player::settler_lists[2] (+
 constexpr std::int32_t kOwnerValues = 256;  // Building::owner
 constexpr std::int32_t kRaces = 4;
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
-    return value >= low && value <= high;
-}
+bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
 bool IsOneOf(BuildingType value, std::initializer_list<BuildingType> types) {
     for (BuildingType type : types) {
@@ -158,37 +156,23 @@ bool IsOneOf(BuildingType value, std::initializer_list<BuildingType> types) {
     return false;
 }
 
-Building& BuildingAt(CGameData* world, std::int32_t number) {
-    return *(world->buildings + number);
-}
+Building& BuildingAt(CGameData* world, std::int32_t number) { return *(world->buildings + number); }
 
-std::int32_t Selected() {
-    return g_selectedBuilding;
-}
+std::int32_t Selected() { return g_selectedBuilding; }
 
 bool OwnedByLocal(CGameData* world, std::int32_t number) {
     return static_cast<std::int32_t>(BuildingAt(world, number).owner) == world->local_player;
 }
 
-std::uint8_t LocalByte(CGameData* world) {
-    return static_cast<std::uint8_t>(world->local_player);
-}
+std::uint8_t LocalByte(CGameData* world) { return static_cast<std::uint8_t>(world->local_player); }
 
-layout::Player& LocalPlayer(CGameData* world) {
-    return *(world->players + world->local_player);
-}
+layout::Player& LocalPlayer(CGameData* world) { return *(world->players + world->local_player); }
 
-std::uint8_t LocalRaceByte(CGameData* world) {
-    return static_cast<std::uint8_t>(LocalPlayer(world).race);
-}
+std::uint8_t LocalRaceByte(CGameData* world) { return static_cast<std::uint8_t>(LocalPlayer(world).race); }
 
-std::uint8_t High(std::int32_t value) {
-    return static_cast<std::uint8_t>(static_cast<std::uint32_t>(value) >> 8);
-}
+std::uint8_t High(std::int32_t value) { return static_cast<std::uint8_t>(static_cast<std::uint32_t>(value) >> 8); }
 
-std::uint8_t Low(std::int32_t value) {
-    return static_cast<std::uint8_t>(value);
-}
+std::uint8_t Low(std::int32_t value) { return static_cast<std::uint8_t>(value); }
 
 // The command message's header ({0x21, id, size}); the payload from byte 4
 // is written by the caller. Byte 3 is never written.
@@ -470,8 +454,7 @@ void GoodsChoicePage(Run& run) {
     command[7] = static_cast<std::uint8_t>(good);
     Send(run, 2);
     const std::uint16_t area = NearestArea(run, world, Selected());
-    game::DebugLog(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high,
-                                       thread->area_low);
+    game::DebugLog(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high, thread->area_low);
     // 0x530a50: the good goes up in the area's transport order.
     command = Command(run, CommandId::ChangeTransportOrder, kSizeThreeDwords);
     command[4] = static_cast<std::uint8_t>(good);
@@ -555,10 +538,8 @@ void TradePage(Run& run) {
         {28, 35, kPageRoute1 + 6, Tooltip(0x99)},
     };
     static constexpr RouteButton kHarbourButtons[] = {
-        {0, 7, kPageHarbourRoute, Tooltip(0x95)},
-        {8, 15, kPageRoute1 + 1, Tooltip(0x96)},
-        {16, 23, kPageRoute1 + 3, Tooltip(0x97)},
-        {24, 31, kPageRoute1 + 5, Tooltip(0x98)},
+        {0, 7, kPageHarbourRoute, Tooltip(0x95)}, {8, 15, kPageRoute1 + 1, Tooltip(0x96)},
+        {16, 23, kPageRoute1 + 3, Tooltip(0x97)}, {24, 31, kPageRoute1 + 5, Tooltip(0x98)},
         {32, 39, kPageRoute1 + 7, Tooltip(0x99)},
     };
     const BuildingType art = BuildingAt(world, number).art;
@@ -598,12 +579,9 @@ void TradePage(Run& run) {
         std::uint32_t tooltip;
     };
     static constexpr OrderButton kOrderButtons[] = {
-        {1, 6, kTradeKindOrderAll, kNoAmount, Tooltip(0x9b)},
-        {7, 12, kTradeKindOrderNone, kNoAmount, Tooltip(0x9a)},
-        {15, 20, kTradeKindOrderMore, 8, Tooltip(0x9c)},
-        {21, 26, kTradeKindOrderMore, 1, Tooltip(0x9d)},
-        {27, 32, kTradeKindOrderLess, 1, Tooltip(0x9e)},
-        {33, 38, kTradeKindOrderLess, 8, Tooltip(0x9f)},
+        {1, 6, kTradeKindOrderAll, kNoAmount, Tooltip(0x9b)}, {7, 12, kTradeKindOrderNone, kNoAmount, Tooltip(0x9a)},
+        {15, 20, kTradeKindOrderMore, 8, Tooltip(0x9c)},      {21, 26, kTradeKindOrderMore, 1, Tooltip(0x9d)},
+        {27, 32, kTradeKindOrderLess, 1, Tooltip(0x9e)},      {33, 38, kTradeKindOrderLess, 8, Tooltip(0x9f)},
     };
     for (const OrderButton& button : kOrderButtons) {
         if (In(column, button.left, button.right) && In(row, 88, 93) && Press(run, button.tooltip)) {
@@ -638,14 +616,10 @@ void GarrisonButtons(Run& run) {
         std::uint32_t tooltip;
     };
     static constexpr GarrisonButton kButtons[] = {
-        {2, 74, kFeedbackGarrisonSpread, 1, Tooltip(0x71)},
-        {12, 74, kFeedbackMore, 2, Tooltip(0x73)},
-        {22, 74, kFeedbackMore, 3, Tooltip(0x75)},
-        {32, 74, kFeedbackMore, 4, Tooltip(0x77)},
-        {2, 86, kFeedbackFirstClass, 5, Tooltip(0x72)},
-        {12, 86, kFeedbackLess, 6, Tooltip(0x74)},
-        {22, 86, kFeedbackLess, 7, Tooltip(0x76)},
-        {32, 86, kFeedbackLess, 8, Tooltip(0x78)},
+        {2, 74, kFeedbackGarrisonSpread, 1, Tooltip(0x71)}, {12, 74, kFeedbackMore, 2, Tooltip(0x73)},
+        {22, 74, kFeedbackMore, 3, Tooltip(0x75)},          {32, 74, kFeedbackMore, 4, Tooltip(0x77)},
+        {2, 86, kFeedbackFirstClass, 5, Tooltip(0x72)},     {12, 86, kFeedbackLess, 6, Tooltip(0x74)},
+        {22, 86, kFeedbackLess, 7, Tooltip(0x76)},          {32, 86, kFeedbackLess, 8, Tooltip(0x78)},
     };
     constexpr std::int32_t kButtonSize = 5;  // 6 x 6 cells
     for (const GarrisonButton& button : kButtons) {
@@ -690,20 +664,31 @@ void GarrisonButtons(Run& run) {
 // The types with a working toggle (0x531c72).
 bool HasWorkingToggle(BuildingType art) {
     using T = BuildingType;
-    return IsOneOf(art, {T::Woodcutter, T::Stonecutter, T::Sawmill, T::Forester, T::CoalMine, T::GoldMine,
-                         T::IronMine, T::GoldSmelter, T::IronSmelter, T::Toolsmith, T::Weaponsmith, T::Vineyard,
-                         T::Mill, T::Bakery, T::Slaughterhouse, T::Distillery, T::PigFarm, T::Farm, T::Fishery,
-                         T::SulfurMine, T::Waterworks, T::CatapultWorkshop, T::RiceFarm, T::GemMine, T::Brewery,
-                         T::CharcoalBurner, T::PowderMaker, T::BallistaWorkshop, T::CannonWorkshop,
-                         T::DonkeyFarm, T::Barracks, T::LargeGong, T::Apiary, T::Meadery, T::Laboratory,
-                         T::AmazonSulfurMine});
+    return IsOneOf(art, {T::Woodcutter,     T::Stonecutter,
+                         T::Sawmill,        T::Forester,
+                         T::CoalMine,       T::GoldMine,
+                         T::IronMine,       T::GoldSmelter,
+                         T::IronSmelter,    T::Toolsmith,
+                         T::Weaponsmith,    T::Vineyard,
+                         T::Mill,           T::Bakery,
+                         T::Slaughterhouse, T::Distillery,
+                         T::PigFarm,        T::Farm,
+                         T::Fishery,        T::SulfurMine,
+                         T::Waterworks,     T::CatapultWorkshop,
+                         T::RiceFarm,       T::GemMine,
+                         T::Brewery,        T::CharcoalBurner,
+                         T::PowderMaker,    T::BallistaWorkshop,
+                         T::CannonWorkshop, T::DonkeyFarm,
+                         T::Barracks,       T::LargeGong,
+                         T::Apiary,         T::Meadery,
+                         T::Laboratory,     T::AmazonSulfurMine});
 }
 
 // The types with a work area (0x5320ac).
 bool HasWorkArea(BuildingType art) {
     using T = BuildingType;
-    return IsOneOf(art, {T::Woodcutter, T::Waterworks, T::Vineyard, T::Fishery, T::RiceFarm, T::Farm,
-                         T::Forester, T::Stonecutter, T::Apiary});
+    return IsOneOf(art, {T::Woodcutter, T::Waterworks, T::Vineyard, T::Fishery, T::RiceFarm, T::Farm, T::Forester,
+                         T::Stonecutter, T::Apiary});
 }
 
 // 0x531c04..0x531fca: the working toggle and a site's priority (columns

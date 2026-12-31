@@ -58,7 +58,8 @@
 // Our replacements called here.
 namespace s3re::watcom {
 std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
-                                          const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
+                                          // watcom/protocol_vectors.cpp
+                                          const ::s3re::game::framework::CLMGeneric* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -68,16 +69,14 @@ namespace {
 using framework::CLMGeneric;
 using watcom::VectorBase;
 
-constexpr std::uint32_t kHeaderBytes = 4;    // sizeof (MsgHeader)
+constexpr std::uint32_t kHeaderBytes = 4;      // sizeof (MsgHeader)
 constexpr std::uint8_t kMessageIdMessage = 2;  // CLMMessageId (not collected)
 constexpr std::int32_t kLineRoomForHeader = 311;
 constexpr std::int32_t kLineWithinBlock = 323;
 
 using lobby_protocol::MessageVector;
 
-std::uint32_t BlockSize(framework::CMemoryBlock* block) {
-    return block->Size();
-}
+std::uint32_t BlockSize(framework::CMemoryBlock* block) { return block->Size(); }
 
 // The catch(...) block's log: the messages collected so far, then a dump of
 // the block's bytes.
@@ -105,13 +104,12 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     framework::CLMGeneric temporary(at, 0, BlockSize(block) - pos);
     message->block.Assign(&temporary.block);
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
-        watcom::LobbyMessageVector_InsertAt(
-            list->Plain(), list->length, message);
+        watcom::LobbyMessageVector_InsertAt(list->Plain(), list->length, message);
     }
     pos += message->GetSize();
     if (pos > BlockSize(block)) {
-        protocol::CheckFailedFormatted(texts::kPosWithinDataLength, kLineWithinBlock, texts::kInvalidMessageLength,
-                                       pos, BlockSize(block));
+        protocol::CheckFailedFormatted(texts::kPosWithinDataLength, kLineWithinBlock, texts::kInvalidMessageLength, pos,
+                                       BlockSize(block));
     }
     return pos;
 }

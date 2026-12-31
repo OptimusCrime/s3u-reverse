@@ -22,7 +22,7 @@ namespace {
 
 // The S3.EXE build our addresses belong to (host_main.cpp checks the whole file's SHA-256).
 constexpr DWORD kExpectedTimeDateStamp = 0x38E4B1B0;  // 2000-03-31 14:09:52 UTC
-constexpr DWORD kExpectedSizeOfImage = 0x003ED000;  // raw-ok: PE header value, not a world offset
+constexpr DWORD kExpectedSizeOfImage = 0x003ED000;    // raw-ok: PE header value, not a world offset
 
 bool IsExpectedGameBuild() {
     const auto* base = reinterpret_cast<const BYTE*>(s3re::host::ImageBase());
@@ -38,8 +38,8 @@ bool IsExpectedGameBuild() {
     if (nt->Signature != IMAGE_NT_SIGNATURE) {
         return false;
     }
-    S3RE_LOG("host image: base=%p timestamp=0x%08lx sizeOfImage=0x%08lx", base,
-             nt->FileHeader.TimeDateStamp, nt->OptionalHeader.SizeOfImage);
+    S3RE_LOG("host image: base=%p timestamp=0x%08lx sizeOfImage=0x%08lx", base, nt->FileHeader.TimeDateStamp,
+             nt->OptionalHeader.SizeOfImage);
     return nt->FileHeader.TimeDateStamp == kExpectedTimeDateStamp &&
            nt->OptionalHeader.SizeOfImage == kExpectedSizeOfImage;
 }

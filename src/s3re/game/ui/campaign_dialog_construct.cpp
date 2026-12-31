@@ -57,7 +57,6 @@
 
 #include <cstdint>
 
-
 namespace s3re::game {
 
 // ui/briefing_audio.cpp

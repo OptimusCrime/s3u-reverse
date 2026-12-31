@@ -43,9 +43,7 @@ std::string NameOf(const fs::path& path) {
     return FromUtf8(std::string(text.begin(), text.end()));
 }
 
-fs::path PathOfUtf8(const std::string& text) {
-    return fs::path(std::u8string(text.begin(), text.end()));
-}
+fs::path PathOfUtf8(const std::string& text) { return fs::path(std::u8string(text.begin(), text.end())); }
 
 struct Mapping : Object {
     fs::path path;  // empty: memory only
@@ -77,7 +75,8 @@ bool Matches(const char* pattern, const char* name) {
 // The error for a file that isn't there: whether its folder is.
 std::uint32_t WhatIsMissing(const fs::path& path) {
     std::error_code error;
-    return path.has_parent_path() && !fs::is_directory(path.parent_path(), error) ? kErrorPathNotFound : kErrorFileNotFound;
+    return path.has_parent_path() && !fs::is_directory(path.parent_path(), error) ? kErrorPathNotFound
+                                                                                  : kErrorFileNotFound;
 }
 
 int Fail(const std::error_code& error, const fs::path& path) {
@@ -97,7 +96,8 @@ std::uint32_t AttributesOf(const fs::path& path) {
     if (!fs::exists(status)) {
         return kNoAttributes;
     }
-    const std::uint32_t readOnly = (status.permissions() & fs::perms::owner_write) == fs::perms::none ? kFileReadOnly : 0;
+    const std::uint32_t readOnly =
+        (status.permissions() & fs::perms::owner_write) == fs::perms::none ? kFileReadOnly : 0;
     if (fs::is_directory(status)) {
         return kFolder;
     }
@@ -119,7 +119,8 @@ FileTime WrittenAt(const fs::path& path) {
 int OpenNumber(const fs::path& path, bool writes, bool makeEmpty) {
 #ifdef _WIN32
     int number = -1;
-    _wsopen_s(&number, path.c_str(), _O_BINARY | _O_NOINHERIT | (writes ? _O_RDWR : _O_RDONLY) | (makeEmpty ? _O_CREAT | _O_TRUNC : 0),
+    _wsopen_s(&number, path.c_str(),
+              _O_BINARY | _O_NOINHERIT | (writes ? _O_RDWR : _O_RDONLY) | (makeEmpty ? _O_CREAT | _O_TRUNC : 0),
               _SH_DENYNO, _S_IREAD | _S_IWRITE);
     return number;
 #else
@@ -185,7 +186,7 @@ long long Seek(int number, long long offset, int from) {
 
 struct File : Object {
     ~File() override { CloseNumber(number); }
-    int number = -1;  // open()'s; no FILE*, whose buffer has no use here
+    int number = -1;      // open()'s; no FILE*, whose buffer has no use here
     bool writes = false;  // (a new file is open()ed for writing in any case)
     fs::path path;
 };
@@ -253,15 +254,17 @@ void* OpenFileHandle(const char* name, std::uint32_t access, std::uint32_t, void
     const bool make = !exists || disposition == kFileCreateAlways || disposition == kFileEmptyExisting;
     const int number = OpenNumber(path, make || (access & kFileWriteAccess) != 0, make);
     if (number < 0) {
-        SetLastSystemError(!exists && WhatIsMissing(path) == kErrorPathNotFound ? kErrorPathNotFound : kErrorAccessDenied);
+        SetLastSystemError(!exists && WhatIsMissing(path) == kErrorPathNotFound ? kErrorPathNotFound
+                                                                                : kErrorAccessDenied);
         return NoFile();
     }
     auto* const file = new File;
     file->number = number;
     file->writes = (access & kFileWriteAccess) != 0;
     file->path = path;
-    SetLastSystemError(exists && (disposition == kFileCreateAlways || disposition == kFileOpenAlways) ? kErrorAlreadyExists
-                                                                                       : kErrorNone);
+    SetLastSystemError(exists && (disposition == kFileCreateAlways || disposition == kFileOpenAlways)
+                           ? kErrorAlreadyExists
+                           : kErrorNone);
     return static_cast<Object*>(file);
 }
 
@@ -304,8 +307,13 @@ std::uint32_t MoveInFile(void* handle, std::int32_t low, std::int32_t* high, std
         return kFailed;
     }
     const long long offset =
-        high == nullptr ? low : static_cast<long long>(static_cast<unsigned long long>(*high) << 32 | static_cast<std::uint32_t>(low));
-    const long long place = Seek(file->number, offset, from == kSeekFromStart ? SEEK_SET : from == kSeekFromHere ? SEEK_CUR : SEEK_END);
+        high == nullptr
+            ? low
+            : static_cast<long long>(static_cast<unsigned long long>(*high) << 32 | static_cast<std::uint32_t>(low));
+    const long long place = Seek(file->number, offset,
+                                 from == kSeekFromStart  ? SEEK_SET
+                                 : from == kSeekFromHere ? SEEK_CUR
+                                                         : SEEK_END);
     if (place < 0) {
         SetLastSystemError(kErrorNegativePlace);
         return kFailed;
@@ -420,7 +428,8 @@ void* FindFirst(const char* pattern, void* data) {
         return NoFile();
     }
     // Windows' file system gives them in the order of their capital letters.
-    std::sort(names.begin(), names.end(), [&](const auto& a, const auto& b) { return Capitals(a.first) < Capitals(b.first); });
+    std::sort(names.begin(), names.end(),
+              [&](const auto& a, const auto& b) { return Capitals(a.first) < Capitals(b.first); });
     auto search = std::make_unique<Search>();
     for (const auto& [entry, where] : names) {
         if (!Matches(name.c_str(), entry.c_str()) || entry.size() >= kLongestPath) {

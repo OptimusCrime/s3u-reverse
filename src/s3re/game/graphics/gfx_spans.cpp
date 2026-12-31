@@ -89,9 +89,7 @@ std::uint16_t LoadPixel(const std::uint8_t* rle) {
     std::memcpy(&pixel, rle, sizeof(pixel));
     return pixel;
 }
-void StorePair(std::uint16_t* pixels, std::uint32_t pair) {
-    std::memcpy(pixels, &pair, sizeof(pair));
-}
+void StorePair(std::uint16_t* pixels, std::uint32_t pair) { std::memcpy(pixels, &pair, sizeof(pair)); }
 
 // x scaled by fraction/32 (fraction 2..31) as the original's sum of
 // shifted, masked copies; masks = g_shadeMasks pair (dwords) or pixel.
@@ -382,20 +380,17 @@ void MaskedSpan16_Level7(std::uint16_t** dstCell, std::uint16_t* dstEnd, const s
 }
 S3RE_FUNCTION(0x005fb180, MaskedSpan16_Level7);
 
-void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell,
-                       std::uint32_t parity);
-void ShadowSpan_Halve(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell,
-                      std::uint32_t parity);
+void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell, std::uint32_t parity);
+void ShadowSpan_Halve(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell, std::uint32_t parity);
 void SelectBrightnessSpans(std::uint32_t brightness);
-void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18,
-                   std::uint32_t mask1c, std::uint32_t method);
+void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c,
+                   std::uint32_t method);
 
 S3RE_FUNCTION(0x005fd080, ShadowSpan_Dither);
 
 // Purpose: draws one run of a shadow as a black checkerboard (shadow method
 // 1, probably for slow machines).
-void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell,
-                       std::uint32_t parity) {
+void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell, std::uint32_t parity) {
     std::uint16_t* dst = *dstCell;
     std::uint32_t phase = *phaseCell;  // read once (the original keeps it in a register)
     if (dst >= dstEnd) {
@@ -452,8 +447,8 @@ S3RE_FUNCTION(0x005fcd30, SetShadowSpan);
 
 // Purpose: chooses how shadows are drawn (halved or dithered) and keeps the
 // pixel-format masks for them.
-void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18,
-                   std::uint32_t mask1c, std::uint32_t method) {
+void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c,
+                   std::uint32_t method) {
     g_shadowSpan->halfMask16 = halfMask16;
     g_shadowSpan->mask18 = mask18;
     g_shadowSpan->halfMask32 = halfMask32;
@@ -464,8 +459,7 @@ void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint
     } else if (method == kShadowMethodHalve) {
         g_shadowSpan->span = &ShadowSpan_Halve;
     } else {
-        Win32_ThrowAssertmentFailed(texts::kInvalidShadowMethod, texts::kGraphicsDataFile,
-                                                            kInvalidShadowMethodLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidShadowMethod, texts::kGraphicsDataFile, kInvalidShadowMethodLine);
     }
 }
 
@@ -474,8 +468,8 @@ S3RE_METHOD(0x005faa70, gfx::CGraphicsData::SetShadowMethod);
 // Purpose: the graphics object's way to choose the shadow drawing method
 // (from the game's settings).
 void gfx::CGraphicsData::SetShadowMethod(std::uint32_t method) {
-    SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0],
-                           g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], method);
+    SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0], g_shadeMasks->shadow[1],
+                  method);
 }
 
 }  // namespace s3re::game

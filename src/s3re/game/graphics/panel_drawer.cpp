@@ -47,13 +47,16 @@
 
 #include <cstdint>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
-void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, msvc6::String text);  // graphics/text_panels.cpp
-void Render_DrawValueBar(CDrawer* self, std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);  // graphics/value_bar.cpp
-std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
+// graphics/text_panels.cpp
+void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, msvc6::String text);
+// graphics/value_bar.cpp
+void Render_DrawValueBar(CDrawer* self, std::uint32_t left, std::uint32_t top, std::uint32_t right,
+                         std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);
+// graphics/graphics_helpers.cpp
+std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour);
 std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
 
 namespace panel {
@@ -121,15 +124,15 @@ void PanelDrawer::ClearPanelText() {
 
 void PanelDrawer::DrawTextFormat(const Rect& rect, const char* format, std::uint32_t value) {
     Rect result{};
-    CTextSurface_DrawTextF(self_->text_surface, &result, kFont1, &rect, kCentered, format,
-                           value);
+    CTextSurface_DrawTextF(self_->text_surface, &result, kFont1, &rect, kCentered, format, value);
 }
 
 void PanelDrawer::TextInRect(const Rect& rect, const char* format, std::uint32_t value) {
     DrawTextFormat(rect, format, value);
     const auto left = static_cast<std::uint32_t>(rect.left);
     const auto top = static_cast<std::uint32_t>(rect.top);
-    BlitTextRect(left, top, static_cast<std::uint32_t>(rect.right) - left, static_cast<std::uint32_t>(rect.bottom) - top);
+    BlitTextRect(left, top, static_cast<std::uint32_t>(rect.right) - left,
+                 static_cast<std::uint32_t>(rect.bottom) - top);
 }
 
 void PanelDrawer::NumberInRect(const Rect& rect, std::uint32_t value) {
@@ -173,9 +176,7 @@ void PanelDrawer::PanelPercent(std::uint32_t column, std::uint32_t row, std::uin
 std::uint32_t PanelDrawer::PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     return self_->PanelHundredths(font, x, y, value);
 }
-void PanelDrawer::PanelCaption(std::int32_t row, const char* text) {
-    self_->PanelCaption(row, text);
-}
+void PanelDrawer::PanelCaption(std::int32_t row, const char* text) { self_->PanelCaption(row, text); }
 void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, msvc6::String text) {
     CDrawer_PanelString(self_, row, lines, text);
 }
@@ -189,12 +190,8 @@ void PanelDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint3
 void PanelDrawer::PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
     Render_PutPixel16(self_, x, y, colour);
 }
-std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) {
-    return Render_Entry204(self_, player);
-}
-std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) {
-    return self_->BuildingAnimationSlot(type);
-}
+std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) { return Render_Entry204(self_, player); }
+std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) { return self_->BuildingAnimationSlot(type); }
 
 // ---------------------------------------------------------------------------
 // 0x4b4de3..0x4b5449: the minimap buttons, the panel background sprites and
@@ -203,7 +200,7 @@ std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) {
 
 namespace {
 
-constexpr std::uint32_t kPanelBackground = 0x40000;   // raw-ok: animation ids (group 4)
+constexpr std::uint32_t kPanelBackground = 0x40000;    // raw-ok: animation ids (group 4)
 constexpr std::uint32_t kMinimapBackground = 0x40002;  // raw-ok
 
 // Menu numbers (data->unk060).
@@ -231,10 +228,15 @@ void PanelDrawer::DrawFrame() {
     const std::uint32_t left = static_cast<std::uint32_t>(g_minimapLeft.get());
     const std::uint32_t top = static_cast<std::uint32_t>(g_minimapTop.get());
     const std::int32_t mode = g_minimapMode;
-    Gui(mode == 1 ? Img(kPanelGui, 342) : mode == 0 ? Img(kPanelGui, 345) : Img(kPanelGui, 348), left + 10 * c, top + c);
+    Gui(mode == 1   ? Img(kPanelGui, 342)
+        : mode == 0 ? Img(kPanelGui, 345)
+                    : Img(kPanelGui, 348),
+        left + 10 * c, top + c);
     const std::int32_t settlers = g_minimapShowSettlers;
-    Gui(settlers == 0 ? Img(kPanelGui, 351) : settlers == 2 ? Img(kPanelGui, 354) : Img(kPanelGui, 357), left + 7 * c,
-        top + 7 * c);
+    Gui(settlers == 0   ? Img(kPanelGui, 351)
+        : settlers == 2 ? Img(kPanelGui, 354)
+                        : Img(kPanelGui, 357),
+        left + 7 * c, top + 7 * c);
     Gui(g_minimapShowBuildings == 0 ? Img(kPanelGui, 363) : Img(kPanelGui, 360), left + 4 * c, top + 13 * c);
     SpriteForMode(kMinimapBackground, 0, static_cast<std::uint32_t>(g_minimapBottom.get()), &screen_);
 
@@ -258,11 +260,11 @@ void PanelDrawer::DrawFrame() {
 
 namespace {
 
-constexpr std::uint32_t kPlayerColours = 0x10000;   // raw-ok: palette ids 0x10000 + colour
+constexpr std::uint32_t kPlayerColours = 0x10000;  // raw-ok: palette ids 0x10000 + colour
 constexpr std::uint32_t kAnyPalette = 0xff;
-constexpr std::uint32_t kPlayerFigure = 0x40000;    // raw-ok: the colour-indexed figure (group 4)
-constexpr std::uint32_t kPlayerIcons = 0x2000d;     // raw-ok: animation (group 2)
-constexpr std::uint32_t kTicks = 0x40006;           // raw-ok: images 0 and 7 (off / on)
+constexpr std::uint32_t kPlayerFigure = 0x40000;  // raw-ok: the colour-indexed figure (group 4)
+constexpr std::uint32_t kPlayerIcons = 0x2000d;   // raw-ok: animation (group 2)
+constexpr std::uint32_t kTicks = 0x40006;         // raw-ok: images 0 and 7 (off / on)
 constexpr std::int32_t kPlayers = 20;
 constexpr std::uint32_t kTickOff = 7;
 constexpr std::uint32_t kWholeString = 0xffffffff;  // the n of a substring, pushed as -1 (not npos)
@@ -294,8 +296,8 @@ void PanelDrawer::DrawPlayers() {
             name_ = *made;
         }
         // The player's colour (0x4c20f0..0x4c2199).
-        const std::uint16_t* const palette = self_->graphics
-                                          ->PalettePointer(kPlayerColours + g_playerColourIndex[player], kAnyPalette);
+        const std::uint16_t* const palette =
+            self_->graphics->PalettePointer(kPlayerColours + g_playerColourIndex[player], kAnyPalette);
         gfx::GfxDword figure = gfx::ListImage(gfx::ColourAnimation(self_->graphics, kPlayerFigure), 0);
         const gfx::Point16 position = gfx::MakePoint(X(3), Y(row + 35));
         figure.DrawColorIndexed(&self_->surface_descriptor, &position, &screen_, palette);

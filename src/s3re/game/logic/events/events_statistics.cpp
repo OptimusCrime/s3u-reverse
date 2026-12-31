@@ -72,17 +72,11 @@ constexpr std::uint32_t kSignal = 1;
 constexpr std::int32_t kSliderFirstColumn = 20;
 constexpr std::int32_t kSliderLastColumn = 36;
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
-    return value >= low && value <= high;
-}
+bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
-std::uint8_t Byte(std::int32_t value) {
-    return static_cast<std::uint8_t>(value);
-}
+std::uint8_t Byte(std::int32_t value) { return static_cast<std::uint8_t>(value); }
 
-std::int32_t& Ui2d2a4(Run& run, std::int32_t index) {
-    return run.world()->ui_2d2a4[index];
-}
+std::int32_t& Ui2d2a4(Run& run, std::int32_t index) { return run.world()->ui_2d2a4[index]; }
 
 // The area number of the commands and of GoodsPriorityPosition.
 std::uint32_t AreaNumber(const CLogicThread* thread) {
@@ -221,15 +215,15 @@ void GoodsSettingsPage(Run& run) {
 constexpr std::int32_t kCategories = 9;
 constexpr std::int32_t kConditionTable[kCategories][kRaces][kConditionSlots] = {
     // Roman             Egyptian               Asian                   Amazon
-    {{1, 2, 3, 4, 0, 0}, {1, 2, 3, 4, 0, 0}, {1, 2, 3, 4, 5, 6}, {1, 2, 3, 4, 0, 0}},                 // 0x529d6c
-    {{7, 8, 9, 10, 0, 0}, {7, 8, 9, 11, 0, 0}, {7, 8, 9, 12, 0, 0}, {7, 8, 9, 47, 0, 0}},             // 0x529f3b
-    {{13, 14, 15, 43, 0, 0}, {13, 14, 44, 0, 0, 0}, {13, 14, 45, 0, 0, 0}, {13, 14, 46, 0, 0, 0}},    // 0x52a10b
-    {{16, 17, 0, 0, 0, 0}, {18, 19, 0, 0, 0, 0}, {20, 21, 0, 0, 0, 0}, {49, 48, 0, 0, 0, 0}},         // 0x52a2c8
-    {{22, 23, 24, 0, 0, 0}, {22, 23, 24, 25, 0, 0}, {22, 23, 24, 0, 0, 0}, {22, 23, 24, 0, 0, 0}},    // 0x52a4a2
-    {{26, 27, 28, 0, 0, 0}, {26, 27, 28, 29, 0, 0}, {26, 27, 28, 0, 0, 0}, {26, 27, 28, 50, 0, 0}},   // 0x52a628
-    {{30, 31, 32, 0, 0, 0}, {30, 31, 32, 33, 0, 0}, {30, 31, 32, 34, 0, 0}, {30, 31, 32, 34, 33, 0}}, // 0x52a7e9
-    {{35, 36, 37, 0, 0, 0}, {35, 36, 37, 38, 0, 0}, {35, 36, 37, 0, 0, 0}, {35, 36, 37, 38, 0, 0}},   // 0x52a9be
-    {{39, 40, 41, 0, 0, 0}, {39, 40, 41, 42, 0, 0}, {39, 40, 41, 0, 0, 0}, {39, 40, 41, 42, 0, 0}},   // 0x52ab6f
+    {{1, 2, 3, 4, 0, 0}, {1, 2, 3, 4, 0, 0}, {1, 2, 3, 4, 5, 6}, {1, 2, 3, 4, 0, 0}},                  // 0x529d6c
+    {{7, 8, 9, 10, 0, 0}, {7, 8, 9, 11, 0, 0}, {7, 8, 9, 12, 0, 0}, {7, 8, 9, 47, 0, 0}},              // 0x529f3b
+    {{13, 14, 15, 43, 0, 0}, {13, 14, 44, 0, 0, 0}, {13, 14, 45, 0, 0, 0}, {13, 14, 46, 0, 0, 0}},     // 0x52a10b
+    {{16, 17, 0, 0, 0, 0}, {18, 19, 0, 0, 0, 0}, {20, 21, 0, 0, 0, 0}, {49, 48, 0, 0, 0, 0}},          // 0x52a2c8
+    {{22, 23, 24, 0, 0, 0}, {22, 23, 24, 25, 0, 0}, {22, 23, 24, 0, 0, 0}, {22, 23, 24, 0, 0, 0}},     // 0x52a4a2
+    {{26, 27, 28, 0, 0, 0}, {26, 27, 28, 29, 0, 0}, {26, 27, 28, 0, 0, 0}, {26, 27, 28, 50, 0, 0}},    // 0x52a628
+    {{30, 31, 32, 0, 0, 0}, {30, 31, 32, 33, 0, 0}, {30, 31, 32, 34, 0, 0}, {30, 31, 32, 34, 33, 0}},  // 0x52a7e9
+    {{35, 36, 37, 0, 0, 0}, {35, 36, 37, 38, 0, 0}, {35, 36, 37, 0, 0, 0}, {35, 36, 37, 38, 0, 0}},    // 0x52a9be
+    {{39, 40, 41, 0, 0, 0}, {39, 40, 41, 42, 0, 0}, {39, 40, 41, 0, 0, 0}, {39, 40, 41, 42, 0, 0}},    // 0x52ab6f
 };
 // The tooltips of the categories; category 4's depends on the race.
 constexpr std::int32_t kCategoryWithRaceTooltip = 4;
@@ -241,9 +235,7 @@ std::int32_t LocalRace(Run& run) {
     return Value(world->players[world->local_player].race);
 }
 
-bool KnownRace(std::int32_t race) {
-    return race >= 0 && race < kRaces;
-}
+bool KnownRace(std::int32_t race) { return race >= 0 && race < kRaces; }
 
 // 0x529d3f..0x52ad0a: the category buttons (columns 2..7, rows 30 + 7 i ..
 // 35 + 7 i).
@@ -308,12 +300,11 @@ struct MapPlace {
 };
 constexpr std::int32_t kMapGoods = 30;
 constexpr std::int32_t kMapButtonSize = 6;
-constexpr MapPlace kGoodsMap[kMapGoods] = {
-    {2, 28},  {8, 29},  {14, 30}, {20, 31}, {26, 32}, {32, 33},   // goods 1..6
-    {32, 39}, {26, 40}, {20, 41}, {14, 42}, {8, 43},  {2, 44},    // 7..12
-    {2, 50},  {8, 51},  {14, 52}, {20, 53}, {26, 54}, {32, 55},   // 13..18
-    {32, 61}, {26, 62}, {20, 63}, {14, 64}, {8, 65},  {2, 66},    // 19..24
-    {2, 72},  {8, 73},  {14, 74}, {20, 75}, {26, 76}, {32, 77}};  // 25..30
+constexpr MapPlace kGoodsMap[kMapGoods] = {{2, 28},  {8, 29},  {14, 30}, {20, 31}, {26, 32}, {32, 33},   // goods 1..6
+                                           {32, 39}, {26, 40}, {20, 41}, {14, 42}, {8, 43},  {2, 44},    // 7..12
+                                           {2, 50},  {8, 51},  {14, 52}, {20, 53}, {26, 54}, {32, 55},   // 13..18
+                                           {32, 61}, {26, 62}, {20, 63}, {14, 64}, {8, 65},  {2, 66},    // 19..24
+                                           {2, 72},  {8, 73},  {14, 74}, {20, 75}, {26, 76}, {32, 77}};  // 25..30
 
 void GoodsMap(Run& run) {
     CLogicThread* thread = run.thread;
@@ -328,10 +319,8 @@ void GoodsMap(Run& run) {
         Ui2d2a4(run, kTransportChoice) =
             static_cast<std::int32_t>(thread->GoodsPriorityPosition(AreaNumber(thread), good));
         if (i == 0) {  // 0x52b1ee: only the first good logs
-            game::DebugLog(texts::kGoodsPriorityLog.c_str(),
-                                               static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
-                                               static_cast<std::uint32_t>(thread->area_high),
-                                               static_cast<std::uint32_t>(thread->area_low));
+            game::DebugLog(texts::kGoodsPriorityLog.c_str(), static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
+                           static_cast<std::uint32_t>(thread->area_high), static_cast<std::uint32_t>(thread->area_low));
         }
         RefreshUi(run);
         thread->ClearSelection();
@@ -347,8 +336,8 @@ void TransportButtons(Run& run) {
         std::uint32_t feedback;
         std::uint32_t tooltip;
     };
-    static constexpr Button kButtons[] = {{1, 6, kFeedbackOn, 0x61},    {7, 12, kFeedbackOff, 0x62},
-                                          {15, 20, kFeedbackTop, 0x63}, {21, 26, kFeedbackUp, 0x64},
+    static constexpr Button kButtons[] = {{1, 6, kFeedbackOn, 0x61},     {7, 12, kFeedbackOff, 0x62},
+                                          {15, 20, kFeedbackTop, 0x63},  {21, 26, kFeedbackUp, 0x64},
                                           {27, 32, kFeedbackDown, 0x65}, {33, 38, kFeedbackLast, 0x66}};
     if (!In(run.row, 86, 91)) {
         return;

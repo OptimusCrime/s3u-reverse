@@ -36,12 +36,15 @@
 // Our replacements called here.
 namespace s3re::game {
 s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(
-    s3re::game::lobby::StatusMessage* self, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);   // game/framework/framework_helpers.cpp
+    // game/net/lobby_client_records.cpp
+    s3re::game::lobby::StatusMessage* self, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+// game/framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 }  // namespace s3re::game
 namespace s3re::watcom {
 SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self,
-                                            const s3re::game::lobby::StatusMessage* value);                 // watcom/lobby_containers.cpp
+                          // watcom/lobby_containers.cpp
+                          const s3re::game::lobby::StatusMessage* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -65,11 +68,9 @@ void lobby::LobbySession::ReportConnectionError(framework::CException* error) {
     session->connectionLost = 1;
     const std::uint32_t code = error->GetCode();
     StatusMessage message;
-    LobbyClient_CStatusMessage_Construct(
-        &message, kStatusConnectionError, kStatusDetailError, code);
+    LobbyClient_CStatusMessage_Construct(&message, kStatusConnectionError, kStatusDetailError, code);
     lobby::StatusMessageQueue* const list = &session->statusList;
-    watcom::SLink* const link =
-        watcom::StatusList_NewLink(list, &message);
+    watcom::SLink* const link = watcom::StatusList_NewLink(list, &message);
     if (link == nullptr) {
         watcom::ErrorHook(list);
         return;  // the null link (the hook is a bare `ret`)
@@ -82,9 +83,7 @@ S3RE_METHOD(0x005c6110, lobby::LobbySession::GetOwnPlayer);
 
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
-lobby::Player lobby::LobbySession::GetOwnPlayer() {
-    return ownPlayer != nullptr ? *ownPlayer : lobby::Player();
-}
+lobby::Player lobby::LobbySession::GetOwnPlayer() { return ownPlayer != nullptr ? *ownPlayer : lobby::Player(); }
 
 S3RE_METHOD(0x005cbc70, lobby::LobbySession::TakeStatusMessage);
 

@@ -59,22 +59,18 @@ enum WinsockEntry : int {
 };
 
 const GameText* const kEntryNames[kWinsockEntryCount] = {
-    &texts::kWsSocket,     &texts::kWsBind,          &texts::kWsGetSockName,      &texts::kWsHtonl,
-    &texts::kWsHtons,      &texts::kWsInetAddr,      &texts::kWsNtohs,            &texts::kWsInetNtoa,
-    &texts::kWsWSAGetLastError, &texts::kWsGetHostByName, &texts::kWsWSAStartup, &texts::kWsWSACleanup,
-    &texts::kWsCloseSocket, &texts::kWsShutdown,     &texts::kWsSendTo,           &texts::kWsRecvFrom,
+    &texts::kWsSocket,          &texts::kWsBind,          &texts::kWsGetSockName, &texts::kWsHtonl,
+    &texts::kWsHtons,           &texts::kWsInetAddr,      &texts::kWsNtohs,       &texts::kWsInetNtoa,
+    &texts::kWsWSAGetLastError, &texts::kWsGetHostByName, &texts::kWsWSAStartup,  &texts::kWsWSACleanup,
+    &texts::kWsCloseSocket,     &texts::kWsShutdown,      &texts::kWsSendTo,      &texts::kWsRecvFrom,
     &texts::kWsSelect,
 };
 
 constexpr std::uint32_t kWsaEFault = 10014;  // WSAEFAULT: what a wrapper returns without its entry point
 
-void* Entry(WinsockEntry entry) {
-    return g_winsockEntryPoints.get()[entry];
-}
+void* Entry(WinsockEntry entry) { return g_winsockEntryPoints.get()[entry]; }
 
-void MarkFailed() {
-    g_winsockLoadFailed.get() = 1;
-}
+void MarkFailed() { g_winsockLoadFailed.get() = 1; }
 
 }  // namespace
 
@@ -188,50 +184,29 @@ std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32
 std::uint32_t Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length) {
     return Call3<kGetSockName>(s, name, length);
 }
-std::uint32_t Lobby_Winsock_htonl(std::uint32_t value) {
-    return Call1<kHtonl, kWsaEFault>(value);
-}
-std::uint32_t Lobby_Winsock_htons(std::uint32_t value) {
-    return Call1<kHtons, kWsaEFault>(value);
-}
-std::uint32_t Lobby_Winsock_inet_addr(const char* text) {
-    return Call1<kInetAddr, kWsaEFault>(text);
-}
-std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value) {
-    return Call1<kNtohs, kWsaEFault>(value);
-}
-char* Lobby_Winsock_inet_ntoa(std::uint32_t address) {
-    return CallStack1<kInetNtoa>(address);
-}
-std::uint32_t Lobby_Winsock_WSAGetLastError() {
-    return Call0<kWSAGetLastError, kWsaEFault>();
-}
+std::uint32_t Lobby_Winsock_htonl(std::uint32_t value) { return Call1<kHtonl, kWsaEFault>(value); }
+std::uint32_t Lobby_Winsock_htons(std::uint32_t value) { return Call1<kHtons, kWsaEFault>(value); }
+std::uint32_t Lobby_Winsock_inet_addr(const char* text) { return Call1<kInetAddr, kWsaEFault>(text); }
+std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value) { return Call1<kNtohs, kWsaEFault>(value); }
+char* Lobby_Winsock_inet_ntoa(std::uint32_t address) { return CallStack1<kInetNtoa>(address); }
+std::uint32_t Lobby_Winsock_WSAGetLastError() { return Call0<kWSAGetLastError, kWsaEFault>(); }
 const lobby::HostEnt* Lobby_Winsock_gethostbyname(const char* name) {
     const auto api = framework::ProcedureAs<const lobby::HostEnt* (*)(const char*)>(Entry(kGetHostByName));
     return api != nullptr ? api(name) : nullptr;
 }
-std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version, void* data) {
-    return Call2<kWSAStartup>(version, data);
-}
-std::uint32_t Lobby_Winsock_WSACleanup() {
-    return Call0<kWSACleanup, kWsaEFault>();
-}
-std::uint32_t Lobby_Winsock_closesocket(std::uintptr_t s) {
-    return Call1<kCloseSocket, kWsaEFault>(s);
-}
-std::uint32_t Lobby_Winsock_shutdown(std::uintptr_t s, std::uint32_t how) {
-    return Call2<kShutdown>(s, how);
-}
-std::uint32_t Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::uint32_t length,
-                                   std::uint32_t flags, const void* to, std::uint32_t toLength) {
+std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version, void* data) { return Call2<kWSAStartup>(version, data); }
+std::uint32_t Lobby_Winsock_WSACleanup() { return Call0<kWSACleanup, kWsaEFault>(); }
+std::uint32_t Lobby_Winsock_closesocket(std::uintptr_t s) { return Call1<kCloseSocket, kWsaEFault>(s); }
+std::uint32_t Lobby_Winsock_shutdown(std::uintptr_t s, std::uint32_t how) { return Call2<kShutdown>(s, how); }
+std::uint32_t Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::uint32_t length, std::uint32_t flags,
+                                   const void* to, std::uint32_t toLength) {
     return Call6<kSendTo>(s, buffer, length, flags, to, toLength);
 }
-std::uint32_t Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
-                                     std::uint32_t flags, void* from, std::uint32_t* fromLength) {
+std::uint32_t Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length, std::uint32_t flags,
+                                     void* from, std::uint32_t* fromLength) {
     return Call6<kRecvFrom>(s, buffer, length, flags, from, fromLength);
 }
-std::uint32_t Lobby_Winsock_select(std::uint32_t count, void* read, void* write,
-                                   void* except, const void* timeout) {
+std::uint32_t Lobby_Winsock_select(std::uint32_t count, void* read, void* write, void* except, const void* timeout) {
     return Call5<kSelect>(count, read, write, except, timeout);
 }
 

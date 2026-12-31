@@ -45,27 +45,27 @@ constexpr std::uint16_t kSearchPorts[] = {47625, 47626, 47627, 47628};  // (4762
 constexpr std::uint16_t kFirstGamePort = 47630;  // the TCP port: the first free one from here, else any
 constexpr std::uint16_t kGamePortCount = 30;
 
-constexpr std::size_t kMaxFrame = 1u << 20;     // a longer frame is no frame of ours
-constexpr std::size_t kMaxPacket = 8 * 1024;    // a search or its answer
+constexpr std::size_t kMaxFrame = 1u << 20;             // a longer frame is no frame of ours
+constexpr std::size_t kMaxPacket = 8 * 1024;            // a search or its answer
 constexpr std::uint32_t kPlayersPerComputer = 0x10000;  // player id = computer * this + a count
 
-constexpr milliseconds kSearchInterval{500};    // between two searches of an ongoing one
-constexpr milliseconds kConnectTime{5000};      // connecting to a computer
-constexpr milliseconds kJoinTime{15000};        // until all computers sent their players
+constexpr milliseconds kSearchInterval{500};  // between two searches of an ongoing one
+constexpr milliseconds kConnectTime{5000};    // connecting to a computer
+constexpr milliseconds kJoinTime{15000};      // until all computers sent their players
 constexpr milliseconds kPingInterval{2000};
-constexpr milliseconds kSilenceLimit{30000};    // no word for this long: the computer is gone
-constexpr milliseconds kCloseTime{1000};        // for the last messages to go out
+constexpr milliseconds kSilenceLimit{30000};  // no word for this long: the computer is gone
+constexpr milliseconds kCloseTime{1000};      // for the last messages to go out
 
 enum class Packet : std::uint8_t { kSearch = 1, kSessionFound };
 enum class Frame : std::uint8_t {
-    kJoin = 1,        // a new computer to the host
-    kJoinAnswer,      // the result; the session and its computers
-    kHello,           // a new computer to the others
-    kPlayers,         // the sender's players (the first frame to a new computer)
+    kJoin = 1,    // a new computer to the host
+    kJoinAnswer,  // the result; the session and its computers
+    kHello,       // a new computer to the others
+    kPlayers,     // the sender's players (the first frame to a new computer)
     kPlayerCreated,
     kPlayerDestroyed,
     kPlayerData,
-    kSession,         // the host changed the description
+    kSession,  // the host changed the description
     kMessage,
     kPing,
 };
@@ -74,8 +74,8 @@ enum class Frame : std::uint8_t {
 constexpr std::uint32_t kRelayProtocol = 0x31523353;  // "S3R1"
 constexpr std::uint16_t kRelayPort = 3346;
 constexpr milliseconds kRelayPingInterval{10000};
-constexpr milliseconds kRelayRetry{2000};          // between two attempts to reach it
-constexpr milliseconds kPublishInterval{200};      // between two looks at whether the search answer changed
+constexpr milliseconds kRelayRetry{2000};      // between two attempts to reach it
+constexpr milliseconds kPublishInterval{200};  // between two looks at whether the search answer changed
 enum class RelayFrame : std::uint8_t {
     kHello = 1,
     kWelcome,
@@ -282,8 +282,8 @@ private:
     std::string relay_host_;  // empty: direct connections
     std::uint16_t relay_port_ = kRelayPort;
     const std::string relay_key_;
-    std::mutex relay_connecting_;  // one attempt at a time; taken before the session's
-    std::optional<Computer> relay_;  // the control connection
+    std::mutex relay_connecting_;      // one attempt at a time; taken before the session's
+    std::optional<Computer> relay_;    // the control connection
     std::uint32_t relay_address_ = 0;  // ours, for the others
     std::array<std::uint8_t, 16> relay_secret_{};
     Clock::time_point last_relay_attempt_{};
@@ -428,8 +428,8 @@ void OwnTransport::ReadSearchAnswer(Reader* in, const Address& host, bool passwo
         play_.found.push_back(std::move(found));
     } else {
         // (The answers over several networks: the address first heard of stays.)
-        found.host = known->host.ip != found.host.ip && Clock::now() - known->seen < kSearchInterval ? known->host
-                                                                                                      : found.host;
+        found.host =
+            known->host.ip != found.host.ip && Clock::now() - known->seen < kSearchInterval ? known->host : found.host;
         *known = std::move(found);
     }
     play_.changed.notify_all();
@@ -677,7 +677,8 @@ void OwnTransport::SessionChanged() {
 }
 
 // (Everything goes over TCP, so it is guaranteed whatever the game asked for.)
-void OwnTransport::Send(std::uint32_t from, std::uint32_t to, bool /*guaranteed*/, const void* data, std::uint32_t size) {
+void OwnTransport::Send(std::uint32_t from, std::uint32_t to, bool /*guaranteed*/, const void* data,
+                        std::uint32_t size) {
     Writer body;
     body.U32(from);
     body.U32(to);
@@ -730,8 +731,8 @@ void OwnTransport::HandleJoin(Computer* computer, Reader* in) {
     body.U32(number);
     body.U32(own_number_);
     WriteSession(play_.session, &body);
-    const auto others = std::count_if(computers_.begin(), computers_.end(),
-                                      [](const Computer& other) { return other.number != 0; });
+    const auto others =
+        std::count_if(computers_.begin(), computers_.end(), [](const Computer& other) { return other.number != 0; });
     body.U32(static_cast<std::uint32_t>(others));
     for (const Computer& other : computers_) {
         if (other.number == 0) continue;
@@ -829,11 +830,8 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
         }
         break;
     }
-    case Frame::kPing:
-        break;
-    default:
-        computer->lost = true;
-        break;
+    case Frame::kPing: break;
+    default: computer->lost = true; break;
     }
 }
 
@@ -889,8 +887,7 @@ Writer OwnTransport::RelayHello(RelayPurpose purpose) const {
 bool OwnTransport::ConnectThroughRelay(const Writer& hello, Computer* computer) const {
     const std::vector<std::uint32_t> addresses = platform::AddressesOf(relay_host_);
     if (addresses.empty()) return false;
-    computer->socket =
-        platform::ConnectTo({addresses.front(), relay_port_}, static_cast<int>(kConnectTime.count()));
+    computer->socket = platform::ConnectTo({addresses.front(), relay_port_}, static_cast<int>(kConnectTime.count()));
     if (!computer->socket.valid()) return false;
     computer->Send(RelayFrame::kHello, hello);
     const auto end = Clock::now() + kConnectTime;
@@ -956,7 +953,8 @@ void OwnTransport::TendRelay() {
     {
         const std::lock_guard lock(play_.mutex);
         const auto now = Clock::now();
-        connect = (play_.searching || play_.open) && (!relay_ || relay_->lost) && now - last_relay_attempt_ >= kRelayRetry;
+        connect =
+            (play_.searching || play_.open) && (!relay_ || relay_->lost) && now - last_relay_attempt_ >= kRelayRetry;
     }
     if (connect) ConnectToRelay();
     {

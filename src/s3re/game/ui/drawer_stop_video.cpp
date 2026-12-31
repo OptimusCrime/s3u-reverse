@@ -33,36 +33,31 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kCommandBytes = 0x100;        // the original's command buffer (esp+0x158..)
+constexpr std::uint32_t kCommandBytes = 0x100;  // the original's command buffer (esp+0x158..)
 constexpr std::uint32_t kAnswerBytes = 0x80;
-constexpr std::uint32_t kMessageVideoEnded = 0x804;   // to the window thread
-constexpr std::uint32_t kBlock = 1;        // SMTO_BLOCK
-constexpr std::uint32_t kAbortIfHung = 2;  // SMTO_ABORTIFHUNG
+constexpr std::uint32_t kMessageVideoEnded = 0x804;  // to the window thread
+constexpr std::uint32_t kBlock = 1;                  // SMTO_BLOCK
+constexpr std::uint32_t kAbortIfHung = 2;            // SMTO_ABORTIFHUNG
 constexpr std::uint32_t kSendFlags = kBlock | kAbortIfHung;
-constexpr std::uint32_t kSendTimeout = 10000;         // milliseconds
+constexpr std::uint32_t kSendTimeout = 10000;  // milliseconds
 constexpr std::int32_t kDefaultCursor = 0;
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
-void Empty(String* s) {
-    Tidy(s, false);
-}
+void Empty(String* s) { Tidy(s, false); }
 
 // The alias: destroyed (erase, _Tidy(true)) when the function ends or a
 // throw unwinds it, like the original's local.
 struct AliasString {
     String text;
     AliasString() { Empty(&text); }
-    ~AliasString() {
-    }
+    ~AliasString() {}
     AliasString(const AliasString&) = delete;
     AliasString& operator=(const AliasString&) = delete;
 };
@@ -86,8 +81,7 @@ void menus::CDrawer::StopVideo() {
     FormatShortText(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
     SendPlayerText(command, answer, kAnswerBytes, window);
     DebugLog(texts::kStopAviEnd1);
-    if (SendToWindowWithin(window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
-        0) {
+    if (SendToWindowWithin(window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) == 0) {
         framework::ThrowAppNotActive();
     }
     CreateSurfaces(1);

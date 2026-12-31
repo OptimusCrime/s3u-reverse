@@ -56,8 +56,8 @@ namespace {
 
 using net::CEventFile;
 
-constexpr std::uint32_t kReadMode = 0;           // -play
-constexpr std::uint32_t kWriteMode = 1;          // -record
+constexpr std::uint32_t kReadMode = 0;   // -play
+constexpr std::uint32_t kWriteMode = 1;  // -record
 constexpr std::uint32_t kHeaderBytes = 8;
 constexpr std::int32_t kOutOfMemoryLine = 270;
 constexpr std::int32_t kWrongModeLine = 289;
@@ -85,8 +85,7 @@ void ReadWholeFile(CEventFile* file) {
     stream.MoveTo(kHeaderBytes);
     file->buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(file->size)));
     if (file->buffer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kFilebufText.c_str(),
-                               texts::kNetHelpSourceFile.c_str(), kOutOfMemoryLine);
+        Win32_ThrowOutOfMemory(texts::kFilebufText.c_str(), texts::kNetHelpSourceFile.c_str(), kOutOfMemoryLine);
     }
     const std::int32_t bytesRead = stream.Read(file->buffer, static_cast<std::uint32_t>(file->size));
     DebugLog(texts::kEventFileSizesLog, bytesRead, file->size);
@@ -113,8 +112,8 @@ std::uint32_t net::CEventFile::Open(const msvc6::String* path, std::uint32_t mod
         file->stream.Open(msvc6::detail::CStr(path), GameFile::Mode::kWrite, false);
         file->stream.Write(file->header, kHeaderBytes);
     } else {
-        Win32_ThrowAssertmentFailed(
-            texts::kWrongEventFileMode.c_str(), texts::kNetHelpSourceFile.c_str(), kWrongModeLine);
+        Win32_ThrowAssertmentFailed(texts::kWrongEventFileMode.c_str(), texts::kNetHelpSourceFile.c_str(),
+                                    kWrongModeLine);
     }
     file->mode = mode;
     return mode;

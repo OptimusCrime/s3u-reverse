@@ -48,7 +48,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // ui/ui_list_vectors.cpp
@@ -113,22 +112,17 @@ std::uint32_t BareResize(watcom::WCBareVectorBase<T>* self, std::uint32_t n) {
 // Purpose: The checked index of a vector of strings' operator[] (clamps it,
 // makes an empty vector one long).
 std::uint32_t WCValOrderedVector_String_IndexCheck(VectorBase* self, std::int32_t index) {
-    return watcom::CheckedIndex(
-        self, index, [&] { return watcom::StringVector_Resize(self, 1); });
+    return watcom::CheckedIndex(self, index, [&] { return watcom::StringVector_Resize(self, 1); });
 }
 
 // Purpose: The checked index of the list view's column vector.
 std::uint32_t WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, std::int32_t index) {
-    return watcom::CheckedIndex(self->Plain(), index, [&] {
-        return WCBareVectorBase_CColumn_resize(self, 1);
-    });
+    return watcom::CheckedIndex(self->Plain(), index, [&] { return WCBareVectorBase_CColumn_resize(self, 1); });
 }
 
 // Purpose: The checked index of the list view's line vector.
 std::uint32_t WCValOrderedVector_CLine_IndexCheck(LineVector* self, std::int32_t index) {
-    return watcom::CheckedIndex(self->Plain(), index, [&] {
-        return WCBareVectorBase_CLine_resize(self, 1);
-    });
+    return watcom::CheckedIndex(self->Plain(), index, [&] { return WCBareVectorBase_CLine_resize(self, 1); });
 }
 
 // Purpose: Reallocates the list view's column storage to n entries.
@@ -137,14 +131,11 @@ std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, std::uint32_t 
 }
 
 // Purpose: Reallocates the list view's line storage to n entries.
-std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n) {
-    return BareResize<ListLine>(self, n);
-}
+std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n) { return BareResize<ListLine>(self, n); }
 
 // Purpose: Inserts a column into the list view's column vector at a
 // position (growing it by its step when full).
-std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index,
-                                                  ListColumn* value) {
+std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index, ListColumn* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {

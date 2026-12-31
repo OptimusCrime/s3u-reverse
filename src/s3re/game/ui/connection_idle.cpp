@@ -74,7 +74,6 @@ namespace s3re::msvc6 {
 char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 }  // namespace s3re::msvc6
 
-
 namespace s3re::game {
 
 // framework/directx_input.cpp
@@ -89,7 +88,7 @@ using namespace ui::dialog;
 
 constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
 constexpr std::uint32_t kSessionLost = 0x88770136u;    // DPERR_SESSIONLOST
-constexpr std::uint32_t kTextOtherBuild = 0x9016b;  // raw-ok: a text id
+constexpr std::uint32_t kTextOtherBuild = 0x9016b;     // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kNone = 0xffffffffu;
@@ -119,7 +118,7 @@ template <typename Vector, typename Value>
 std::uint32_t Find(Vector& list, const Value& value) {
     std::int32_t index = 0;
     return list.length != 0 && list.Find(&value, watcom::FindMode::Any, &index) != 0 ? static_cast<std::uint32_t>(index)
-                                                                                    : kNone;
+                                                                                     : kNone;
 }
 
 // 0x47e4b3: an empty connection list filled.
@@ -206,8 +205,7 @@ std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
         ReportError(this, code);
     }
     const GameLock locked(shared->GetLock());
-    if (provider_list->GetItems()->length == 0 &&
-        shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
+    if (provider_list->GetItems()->length == 0 && shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {
         FillConnections(this);
     }
     FillGames(this);

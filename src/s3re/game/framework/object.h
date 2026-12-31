@@ -20,10 +20,10 @@ namespace s3re::game::framework {
 // msvc6::ObjectBytes<X>. No copy assignment: C++ would leave the vtable word
 // out where a struct copy took it along.
 struct CObject {
-    CObject();                              // 0x610320
-    CObject(const CObject& other);          // 0x610800
+    CObject();                      // 0x610320
+    CObject(const CObject& other);  // 0x610800
     CObject& operator=(const CObject&) = delete;
-    virtual ~CObject() noexcept(false);     // 0x610330; slot 0: 0x60bfc0
+    virtual ~CObject() noexcept(false);  // 0x610330; slot 0: 0x60bfc0
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

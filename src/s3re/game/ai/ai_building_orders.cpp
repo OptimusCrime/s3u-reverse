@@ -52,11 +52,14 @@ using namespace ai;
 
 // Our replacements called here.
 void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_commands.cpp
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
+// ai/ai_site_queries.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                 std::uint32_t player);
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);                            // ai/ai_helpers.cpp
+void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);   // ai/ai_commands.cpp
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-ai::AiAreaNode** AI_FindNode(ai::AiAreaNode** out, std::uint32_t player, std::uint32_t area);  // ai/ai_player_nodes.cpp
+// ai/ai_player_nodes.cpp
+ai::AiAreaNode** AI_FindNode(ai::AiAreaNode** out, std::uint32_t player, std::uint32_t area);
 void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 
 namespace {
@@ -87,8 +90,7 @@ std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* ty
 // Purpose: Whether a place is at least 16 away from all of the computer
 // player's small towers (probably so that new towers spread out).
 std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
-    const std::uint32_t found = AI_HasBuildingNear(
-        Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
+    const std::uint32_t found = AI_HasBuildingNear(Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
     return found == 0 ? 1 : 0;
 }
 
@@ -133,8 +135,7 @@ void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* play
         }
         const auto owner = static_cast<std::uint8_t>(*player);
         if (race == Value(Race::Amazon) &&
-            AI_HasBuildingNear(Value(BuildingType::Apiary), building->x, building->y,
-                                     kApiaryDistance, owner) != 0) {
+            AI_HasBuildingNear(Value(BuildingType::Apiary), building->x, building->y, kApiaryDistance, owner) != 0) {
             continue;
         }
         AI_SendSetBuildingWorking(&owner, &buildingId, &working);

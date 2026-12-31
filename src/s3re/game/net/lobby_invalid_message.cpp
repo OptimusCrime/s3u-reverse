@@ -49,8 +49,7 @@ void FromText(String* s, const char* text) {
 
 // Purpose: The lobby message handler's answer to a message of an unknown
 // kind: logs its id and throws the lobby's data error.
-void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*block*/,
-                                              framework::CLMGeneric* message) {
+void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*block*/, framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xFF;
     DebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.
@@ -65,8 +64,7 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*bloc
         String fromText;
         FromText(&fromText, texts::kFalse.c_str());
         String copy;
-        const String* made = copy.FromSubstr(&fromText, 0,
-                                                                              0xFFFFFFFFu);
+        const String* made = copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
         expression = *made;
     }
     Lobby_ThrowDataError(&expression, &file, kLineInvalid);

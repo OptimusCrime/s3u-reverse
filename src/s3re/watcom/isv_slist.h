@@ -71,9 +71,7 @@ struct IsvSList : IsvListBase {
 struct IsvSListIter : WCIterExcept {
     static constexpr std::uint32_t kBeforeFirst = 1;  // state of a new iterator
 
-    explicit IsvSListIter(IsvSList* walked) : list(walked) {
-        Reset();
-    }
+    explicit IsvSListIter(IsvSList* walked) : list(walked) { Reset(); }
     ~IsvSListIter() noexcept(false) override = 0;
 
     // Back to before the first element.

@@ -28,7 +28,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::uint32_t kHeaderFont = 0x25;
@@ -54,8 +53,7 @@ ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, con
 }
 
 // Purpose: Constructs a list view line and the group holding its cells.
-ListLine* CListView_CLine_CLine(ListLine* self, std::uint32_t index, std::uint32_t height,
-                                std::uint32_t hidden) {
+ListLine* CListView_CLine_CLine(ListLine* self, std::uint32_t index, std::uint32_t height, std::uint32_t hidden) {
     self->index = index;
     self->height = static_cast<std::int32_t>(height);
     self->y = 0;

@@ -33,7 +33,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using namespace ui::dialog;
@@ -56,12 +55,9 @@ void CMapSelectDialog::UpdateMapTypeTabs() {
         tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == type ? 1 : 0));
     }
     ui::CScreenElement* const random = random_page.Element();
-    ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeRandom ? 1 : 0),
-              random);
+    ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeRandom ? 1 : 0), random);
     ui::CScreenElement* const saved = saved_page.Element();
-    ShowChild(
-            static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeSavedMulti ? 1 : 0),
-            saved);
+    ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeSavedMulti ? 1 : 0), saved);
 
     gfx::GfxDword picture{};
     const std::uint32_t type = static_cast<std::uint32_t>(map_type);

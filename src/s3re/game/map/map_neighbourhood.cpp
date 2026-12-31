@@ -67,13 +67,9 @@ constexpr SettlerType kCatapult = SettlerType::Catapult;
 
 // Tile (x, y), with the original's 32-bit arithmetic (neighbours of edge
 // tiles lie outside the map).
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
-std::uint16_t TileOccupant(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAt(world, x, y).settler;
-}
+std::uint16_t TileOccupant(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAt(world, x, y).settler; }
 
 // The six neighbours as (dx, dy).
 constexpr int kNeighbours[6][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
@@ -81,14 +77,12 @@ constexpr int kNeighbours[6][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0
 }  // namespace
 
 // Purpose: Changes every tile of one terrain type into another. Used by map generation and by GrowTerrain.
-std::uint32_t CGameData::ReplaceTerrainType(std::uint32_t oldType,
-                                            std::uint32_t newType) {
+std::uint32_t CGameData::ReplaceTerrainType(std::uint32_t oldType, std::uint32_t newType) {
     // Signed loop bounds, as in the original.
     const auto last = static_cast<std::int32_t>(map_size) - 1;
     for (std::int32_t x = 1; x < last; ++x) {
         for (std::int32_t y = 1; y < last; ++y) {
-            std::uint8_t& terrain =
-                TileAt(this, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)).terrain;
+            std::uint8_t& terrain = TileAt(this, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)).terrain;
             if (terrain == oldType) {
                 terrain = static_cast<std::uint8_t>(newType);
             }
@@ -127,8 +121,8 @@ std::uint32_t CGameData::HasAtMostTwoType70Neighbours(std::uint32_t x, std::uint
 // Purpose: Whether no tile around a position has terrain 0x70 (probably mountain or rock). Probably a
 // placement check.
 std::uint32_t CGameData::IsClearOfType70Nearby(std::uint32_t x, std::uint32_t y) {
-    static constexpr int kTiles[10][2] = {{0, 0},  {1, 0},  {-1, 0}, {0, 1},  {0, -1},
-                                          {1, 1},  {-1, -1}, {0, 2}, {-1, 1}, {1, 2}};
+    static constexpr int kTiles[10][2] = {{0, 0}, {1, 0},   {-1, 0}, {0, 1},  {0, -1},
+                                          {1, 1}, {-1, -1}, {0, 2},  {-1, 1}, {1, 2}};
     for (const auto& d : kTiles) {
         if (TileAt(this, x + d[0], y + d[1]).terrain == kTerrain70) {
             return 0;
@@ -162,10 +156,8 @@ std::uint32_t CGameData::IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t 
 
 // Purpose: Whether a tile and its six neighbours all have the same given terrain. Used by map generation to
 // place things only in the middle of suitable terrain.
-std::uint32_t CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y,
-                                                         std::uint32_t terrain) {
-    static constexpr int kTiles[7][2] = {{0, 0}, {1, 0},  {-1, 0}, {0, 1},
-                                         {0, -1}, {1, 1}, {-1, -1}};
+std::uint32_t CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::uint32_t terrain) {
+    static constexpr int kTiles[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
     for (const auto& d : kTiles) {
         if (TileAt(this, x + d[0], y + d[1]).terrain != terrain) {
             return 0;
@@ -176,15 +168,13 @@ std::uint32_t CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y
 
 // Purpose: Whether all tiles in a given radius around a position are free of objects and not blocked. Used
 // by map generation before placing trees, stones and the like.
-std::uint32_t CGameData::AreOffsetTilesClear(std::uint32_t x, std::uint32_t y,
-                                             std::uint32_t count) {
+std::uint32_t CGameData::AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         // No bounds check on i (count is unsigned), like the original.
         const layout::MapOffset& entry = offsets[i];
         const std::uint32_t nx = x + static_cast<std::uint32_t>(entry.dx);
         const std::uint32_t ny = y + static_cast<std::uint32_t>(entry.dy);
-        if (TileAt(this, nx, ny).object != 0 ||
-            (TileAt(this, nx, ny).flags & layout::kTileBlocked) != 0) {
+        if (TileAt(this, nx, ny).object != 0 || (TileAt(this, nx, ny).flags & layout::kTileBlocked) != 0) {
             return 0;
         }
     }

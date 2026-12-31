@@ -63,12 +63,10 @@
 #include <cstring>
 #include <initializer_list>
 
-
 namespace s3re::game {
 using namespace ui;
 
 namespace {
-
 
 constexpr std::uint32_t kStopTimeout = 5000;
 
@@ -79,17 +77,13 @@ constexpr std::uint32_t kStopTimeout = 5000;
 namespace s3re::game {
 using namespace ui;  // (the helpers above)
 
-CCreatePlayerDialog::~CCreatePlayerDialog() noexcept(false) {
-}
+CCreatePlayerDialog::~CCreatePlayerDialog() noexcept(false) {}
 
-CCreateGroupDialog::~CCreateGroupDialog() noexcept(false) {
-}
+CCreateGroupDialog::~CCreateGroupDialog() noexcept(false) {}
 
-CLogonDialog::~CLogonDialog() noexcept(false) {
-}
+CLogonDialog::~CLogonDialog() noexcept(false) {}
 
-CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) {
-}
+CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) {}
 
 CDownloadDialog::~CDownloadDialog() noexcept(false) {
     thread->Stop(kStopTimeout, 1);
@@ -101,4 +95,3 @@ CDownloadDialog::~CDownloadDialog() noexcept(false) {
 }
 
 }  // namespace s3re::game
-

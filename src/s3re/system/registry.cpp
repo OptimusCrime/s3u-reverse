@@ -12,8 +12,8 @@ std::int32_t OpenSettingsKey(RegistryKeyHandle key, const char* subKey, std::uin
     return game::g_importRegOpenKeyExA.get()(key, subKey, options, sam, result);
 }
 std::int32_t MakeSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved, const char* keyClass,
-                             std::uint32_t options, std::uint32_t sam, const void* security,
-                             RegistryKeyHandle* result, std::uint32_t* disposition) {
+                             std::uint32_t options, std::uint32_t sam, const void* security, RegistryKeyHandle* result,
+                             std::uint32_t* disposition) {
     return game::g_importRegCreateKeyExA.get()(key, subKey, reserved, keyClass, options, sam, security, result,
                                                disposition);
 }
@@ -36,7 +36,7 @@ std::int32_t DescribeSettingsKey(RegistryKeyHandle key, char* keyClass, std::uin
                                  std::uint32_t* securityDescriptorSize, void* lastWrite) {
     return game::g_importRegQueryInfoKeyA.get()(key, keyClass, classLength, reserved, subKeys, maxSubKeyLength,
                                                 maxClassLength, values, maxValueNameLength, maxValueLength,
-        securityDescriptorSize, lastWrite);
+                                                securityDescriptorSize, lastWrite);
 }
 std::int32_t ReadSetting(RegistryKeyHandle key, const char* name, std::uint32_t* reserved, std::uint32_t* type,
                          void* data, std::uint32_t* dataSize) {

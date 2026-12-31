@@ -129,9 +129,7 @@ bool IsWorkJob(Job job) {
 
 // The good a carrier has in its hands is kept in byte +0x15 (the `slot`
 // byte of other jobs).
-std::uint8_t& CarriedGood(Settler& settler) {
-    return settler.slot;
-}
+std::uint8_t& CarriedGood(Settler& settler) { return settler.slot; }
 
 // Clears the highest set bit of `bits` (the original's chain of tests);
 // false if none was set.
@@ -145,17 +143,11 @@ bool ClearHighestBit(std::uint8_t& bits) {
     return false;
 }
 
-void Unclaim(Tile& tile) {
-    tile.flags = static_cast<std::uint8_t>(tile.flags & ~kTileClaimed);
-}
+void Unclaim(Tile& tile) { tile.flags = static_cast<std::uint8_t>(tile.flags & ~kTileClaimed); }
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
-Tile& TargetTile(CGameData* world, const Settler& settler) {
-    return TileAt(world, settler.target_x, settler.target_y);
-}
+Tile& TargetTile(CGameData* world, const Settler& settler) { return TileAt(world, settler.target_x, settler.target_y); }
 
 // Removes the settler from a doubly linked settler list whose head is `head`.
 void Unlink(CGameData* world, Settler& settler, std::uint16_t& head) {
@@ -189,12 +181,9 @@ void LeaveWorkplace(CGameData* world, Settler& settler) {
         return;
     }
     switch (ClassOf(type)) {
-    case SettlerClass::Swordsman: --building.military.class1_coming;
-    return;
-    case SettlerClass::Bowman: --building.military.class2_coming;
-    return;
-    case SettlerClass::Pikeman: --building.military.class3_coming;
-    return;
+    case SettlerClass::Swordsman: --building.military.class1_coming; return;
+    case SettlerClass::Bowman: --building.military.class2_coming; return;
+    case SettlerClass::Pikeman: --building.military.class3_coming; return;
     case SettlerClass::Civilian: break;
     default: return;  // other units hold no place
     }
@@ -258,8 +247,8 @@ void CancelDelivery(CGameData* world, const Building& building, std::uint32_t go
 
 void LogTile(const Tile& tile, std::uint32_t owner) {
     DebugLog(texts::kTileOwnerDetails, owner, static_cast<std::uint32_t>(tile.owner),
-                 static_cast<std::uint32_t>(tile.object), static_cast<std::uint32_t>(tile.area),
-                 static_cast<std::uint32_t>(tile.terrain));
+             static_cast<std::uint32_t>(tile.object), static_cast<std::uint32_t>(tile.area),
+             static_cast<std::uint32_t>(tile.terrain));
 }
 
 }  // namespace
@@ -280,8 +269,7 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
         if (settler.job == Job::UnitWalk || settler.job == Job::UnitWalkCountdown) {
             Unclaim(TargetTile(this, settler));
         }
-        if (IsOneOf(settler.job,
-                    {Job::GeologistWork, Job::GeologistDone, Job::PioneerWork, Job::PioneerDone})) {
+        if (IsOneOf(settler.job, {Job::GeologistWork, Job::GeologistDone, Job::PioneerWork, Job::PioneerDone})) {
             Unclaim(TileAt(this, settler.x, settler.y));
         }
     }
@@ -290,13 +278,13 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
         const std::uint32_t area = TileAt(this, settler.x, settler.y).area;
         if (area == 0) {
             DebugLog(texts::kStepAsideOnSectorZero, static_cast<std::uint32_t>(settler.art),
-                         static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y));
+                     static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y));
             const Tile& tile = TileAt(this, settler.x, settler.y);
             const std::uint32_t owner = settler.owner;
             // The original pushes the owner between all arguments here.
             DebugLog(texts::kTileOwnerDetails, owner, static_cast<std::uint32_t>(tile.owner), owner,
-                         static_cast<std::uint32_t>(tile.object), owner, static_cast<std::uint32_t>(tile.area), owner,
-                         static_cast<std::uint32_t>(tile.terrain));
+                     static_cast<std::uint32_t>(tile.object), owner, static_cast<std::uint32_t>(tile.area), owner,
+                     static_cast<std::uint32_t>(tile.terrain));
         }
         Unlink(this, settler, areas[area].settlers_by_type[Value(settler.art)]);
     }
@@ -309,16 +297,15 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
         LeaveWorkplace(this, settler);
     }
     // 6. Diggers (jobs 5..9).
-    if (IsOneOf(settler.job, {Job::DiggerDig, Job::DiggerWalkToSpot, Job::DiggerLevel, Job::DiggerLower,
-                              Job::DiggerRaise})) {
+    if (IsOneOf(settler.job,
+                {Job::DiggerDig, Job::DiggerWalkToSpot, Job::DiggerLevel, Job::DiggerLower, Job::DiggerRaise})) {
         Building& site = buildings[settler.building];
         if (ClearHighestBit(site.digger_slots)) {
             --site.site.diggers_at_work;
         }
     }
     // 7. Builders (jobs 14, 15, 17, 18).
-    if (IsOneOf(settler.job,
-                {Job::BuilderStart, Job::BuilderWalkToWait, Job::BuilderWalkToSpot, Job::BuilderBuild})) {
+    if (IsOneOf(settler.job, {Job::BuilderStart, Job::BuilderWalkToWait, Job::BuilderWalkToSpot, Job::BuilderBuild})) {
         Building& site = buildings[settler.building];
         if (ClearHighestBit(site.builder_slots)) {
             --site.site.diggers_at_work;
@@ -345,23 +332,21 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
         PileDecAmountLeaving(TargetTile(this, settler).object_number);
     }
     // 11.
-    if (IsOneOf(settler.job, {Job::CarrierWalkToSourcePile, Job::CarrierAtSourcePile,
-                              Job::CarrierWalkToTargetPile, Job::CarrierAtTargetPile})) {
+    if (IsOneOf(settler.job, {Job::CarrierWalkToSourcePile, Job::CarrierAtSourcePile, Job::CarrierWalkToTargetPile,
+                              Job::CarrierAtTargetPile})) {
         ReleasePileOfJobs76To79(this, settler);
     }
     // 12. Before the pick-up the good is the ordered one (+0x1a), after it
     // the carried one (+0x15).
-    if (IsOneOf(settler.job,
-                {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp, Job::CarrierLeavePile,
-                 Job::CarrierWalkToBuilding, Job::CarrierAtBuilding, Job::CarrierDeliver})) {
-        const bool pickedUp =
-            !IsOneOf(settler.job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp});
+    if (IsOneOf(settler.job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp, Job::CarrierLeavePile,
+                              Job::CarrierWalkToBuilding, Job::CarrierAtBuilding, Job::CarrierDeliver})) {
+        const bool pickedUp = !IsOneOf(settler.job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp});
         const std::uint32_t good = pickedUp ? CarriedGood(settler) : Value(settler.good);
         CancelDelivery(this, buildings[settler.building], good);
     }
     // 13.
-    if (IsOneOf(settler.job, {Job::CarrierLeavePile, Job::CarrierWalkToBuilding, Job::CarrierAtBuilding,
-                              Job::CarrierDeliver})) {
+    if (IsOneOf(settler.job,
+                {Job::CarrierLeavePile, Job::CarrierWalkToBuilding, Job::CarrierAtBuilding, Job::CarrierDeliver})) {
         DropGoodNear(CarriedGood(settler), 1, settler.x, settler.y);
         this->SubtractPlayerCounter(settler.owner, CarriedGood(settler), 1);
         CarriedGood(settler) = Value(Good::Nothing);
@@ -373,8 +358,8 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
     // 15.
     if (TileAt(this, settler.x, settler.y).walk_region == 0) {
         DebugLog(texts::kSettlerOnSectorZero, static_cast<std::uint32_t>(settler.art),
-                     static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y),
-                     static_cast<std::uint32_t>(settler.job));
+                 static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y),
+                 static_cast<std::uint32_t>(settler.job));
         LogTile(TileAt(this, settler.x, settler.y), settler.owner);
     }
     // 16.

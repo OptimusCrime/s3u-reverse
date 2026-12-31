@@ -33,13 +33,12 @@
 
 namespace s3re::game {
 
-
 namespace {
 
-constexpr std::int32_t kEffectMargin = 200;          // its second argument (pixels around the map)
+constexpr std::int32_t kEffectMargin = 200;  // its second argument (pixels around the map)
 constexpr std::int32_t kStartCursorMode = 6;
 constexpr std::uint32_t kStartLandscapeStep = 13;
-constexpr std::int32_t kObjectivesMenu = 11;          // ui_selection_mode with new game objectives
+constexpr std::int32_t kObjectivesMenu = 11;  // ui_selection_mode with new game objectives
 
 }  // namespace
 

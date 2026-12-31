@@ -61,7 +61,8 @@ struct DirkPlayer;
 namespace s3re::game {
 
 // Our replacements called here.
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
+// graphics/drawer_init_surfaces.cpp
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, msvc6::String text);
 
 namespace {
 
@@ -69,23 +70,17 @@ using msvc6::String;
 using watcom::VectorBase;
 
 // Text ids: group << 16 | entry (CGraphicsData's text table).
-constexpr std::uint32_t TextId(std::uint32_t group, std::uint32_t entry) {
-    return group << 16 | entry;
-}
+constexpr std::uint32_t TextId(std::uint32_t group, std::uint32_t entry) { return group << 16 | entry; }
 constexpr std::uint32_t kTextInitiating = TextId(9, 314);  // 0x9013a "Initiating player2player communication"
 constexpr std::uint32_t kTextLobbyReady = TextId(9, 315);  // 0x9013b, shown with Option2A
 constexpr std::uint32_t kTextLobbyOther = TextId(9, 325);  // 0x90145, shown without it
-constexpr std::int32_t kAnyVariant = -1;            // TextAddress's second argument
-constexpr std::uint32_t kPlayerPause = 250;          // ms between the player names
+constexpr std::int32_t kAnyVariant = -1;                   // TextAddress's second argument
+constexpr std::uint32_t kPlayerPause = 250;                // ms between the player names
 constexpr std::uint32_t kLobbyPause = 1000;
 
-GameSettings* Settings() {
-    return &g_gameSettings;
-}
+GameSettings* Settings() { return &g_gameSettings; }
 
-const char* Text(gfx::CGraphicsData* graphics, std::uint32_t id) {
-    return graphics->TextAddress(id, kAnyVariant);
-}
+const char* Text(gfx::CGraphicsData* graphics, std::uint32_t id) { return graphics->TextAddress(id, kAnyVariant); }
 
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
 // shown and destroyed by ShowTextScreen.
@@ -109,9 +104,7 @@ void TextLine(String* line, const char* text) {
 
 // (Fetches the ids again for each use, as the original's loop condition and
 // body do.)
-bool HasPlayer(std::uint32_t index) {
-    return index < Settings()->SortedPlayerIdsOfType1().length;
-}
+bool HasPlayer(std::uint32_t index) { return index < Settings()->SortedPlayerIdsOfType1().length; }
 
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
 void AppendPlayerName(String* message, std::uint32_t index) {

@@ -70,7 +70,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // framework/wide_strings.cpp
@@ -86,13 +85,22 @@ constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::int32_t kMinLineHeight = 16;
 constexpr std::uint32_t kSeparatorHeight = 4;
 
-enum Column : std::uint32_t { kName = 0, kRaceColumn = 2, kColourColumn = 3, kPing = 4, kChat = 5, kReady = 6, kKick = 7, kSlot = 8 };
+enum Column : std::uint32_t {
+    kName = 0,
+    kRaceColumn = 2,
+    kColourColumn = 3,
+    kPing = 4,
+    kChat = 5,
+    kReady = 6,
+    kKick = 7,
+    kSlot = 8
+};
 enum Kind : std::uint32_t { kFree = 0, kHuman = 1, kComputer = 2, kClosed = 4 };
 
-constexpr std::uint32_t kTextPlayer = 0x900c1;  // raw-ok: text ids
+constexpr std::uint32_t kTextPlayer = 0x900c1;    // raw-ok: text ids
 constexpr std::uint32_t kTextComputer = 0x90053;  // raw-ok: a text id
-constexpr std::uint32_t kTextFree = 0x90054;  // raw-ok: a text id
-constexpr std::uint32_t kTextClosed = 0x90055;  // raw-ok: a text id
+constexpr std::uint32_t kTextFree = 0x90054;      // raw-ok: a text id
+constexpr std::uint32_t kTextClosed = 0x90055;    // raw-ok: a text id
 constexpr std::uint32_t kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
 constexpr std::uint32_t kTextRaceOther = 0x90030;  // raw-ok: a text id
 
@@ -113,9 +121,7 @@ void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, c
     self->player_list.SetCellText(row, column, &cell);
 }
 
-const char* GameText(CGameLaunchDialog* self, std::uint32_t id) {
-    return self->graphics->TextAddress(id, kAnyRace);
-}
+const char* GameText(CGameLaunchDialog* self, std::uint32_t id) { return self->graphics->TextAddress(id, kAnyRace); }
 
 // The original asks for the kind again before each comparison (0x48fd26,
 // 0x49006d, 0x49019d, 0x4902f5).
@@ -223,16 +229,13 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
 
 void RebuildRows(CGameLaunchDialog* self) {
     auto* list = &self->player_list;
-    const std::int32_t wanted =
-        static_cast<std::int32_t>(Settings().TeamCount() +
-                                  Settings().PlayerCount() - 1);
+    const std::int32_t wanted = static_cast<std::int32_t>(Settings().TeamCount() + Settings().PlayerCount() - 1);
     if (static_cast<std::int32_t>(list->GetLineCount()) == wanted) {
         return;
     }
     list->RemoveAllLines();
     std::uint32_t team = 0;
-    for (std::int32_t i = 0;
-         i < static_cast<std::int32_t>(Settings().PlayerCount()); ++i) {
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(Settings().PlayerCount()); ++i) {
         const DirkPlayer& player = *Settings().PlayerSetup(i);
         if (player.Party() != kNone && player.Party() != team) {
             list->AddLine(kSeparatorHeight, 1u);
@@ -252,9 +255,7 @@ void Fill(CGameLaunchDialog* self) {
     RebuildRows(self);
     std::uint32_t row = 0;
     std::uint32_t team = 0;
-    for (std::int32_t slot = 0;
-         slot < static_cast<std::int32_t>(Settings().PlayerCount());
-         ++slot) {
+    for (std::int32_t slot = 0; slot < static_cast<std::int32_t>(Settings().PlayerCount()); ++slot) {
         DirkPlayer player(*Settings().PlayerSetup(slot));
         if (player.Party() != kNone && player.Party() != team) {
             ++team;

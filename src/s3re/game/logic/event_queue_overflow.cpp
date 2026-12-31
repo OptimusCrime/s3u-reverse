@@ -38,7 +38,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using msvc6::String;
@@ -51,9 +50,7 @@ S3RE_METHOD(0x00430560, CEventQueueOverflow::Describe);
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
-CEventQueueOverflow::CEventQueueOverflow(const String* text)
-    : CRunTimeError(text) {
-}
+CEventQueueOverflow::CEventQueueOverflow(const String* text) : CRunTimeError(text) {}
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
 // Die Queue ist voll at: <message>", "the queue is full"), for the error

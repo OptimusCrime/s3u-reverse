@@ -59,8 +59,7 @@
 
 // Our replacements called here.
 namespace s3re::tooling {
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
-                                      const std::uint8_t* message,
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, const std::uint8_t* message,
                                       std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
 
@@ -127,10 +126,7 @@ std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) 
     if (is_host != 0) {
         for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {
             const net::CRequestType* const request = RequestAt(&requests_sorted, i);
-            tooling::OnNetRequestWithTooling(
-                this,
-                request->packet,
-                local_index);
+            tooling::OnNetRequestWithTooling(this, request->packet, local_index);
         }
     } else {
         for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {

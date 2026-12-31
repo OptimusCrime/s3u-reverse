@@ -23,21 +23,15 @@
 
 namespace s3re::game {
 
-
 // Purpose: Clears the "slot infos requested" flag after they were sent.
-void GameSettings::ClearSlotInfosRequested() {
-    slot_infos_requested = 0;
-}
+void GameSettings::ClearSlotInfosRequested() { slot_infos_requested = 0; }
 
 // Purpose: The local player's network id.
-std::uint32_t GameSettings::LocalNetId() {
-    return local_net_id;
-}
+std::uint32_t GameSettings::LocalNetId() { return local_net_id; }
 
 // Purpose: A loaded savegame's tick and random word, for the network
 // session's start.
-void GameSettings::SavedTickAndSeed(std::uint32_t* tick,
-                                                       std::uint16_t* seed) {
+void GameSettings::SavedTickAndSeed(std::uint32_t* tick, std::uint16_t* seed) {
     const GameSettings* const settings = this;
     const std::uint32_t savedTick = settings->saved_tick;
     *tick = savedTick;

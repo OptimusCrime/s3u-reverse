@@ -58,7 +58,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // ui/ui_dialog_globals.cpp
@@ -155,14 +154,15 @@ S3RE_METHOD(0x00496190, menus::CDrawThread::OnGameEnded);
 
 // Purpose: Chooses the menu screen after a game: the lobby logon after a
 // lobby game, the next campaign mission (with its video), or the main menu.
-std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t,
-                                                 std::uint32_t, std::uint32_t, std::uint32_t) {
+std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                              std::uint32_t) {
     String login;
     String password;
     std::uint8_t extra = 0;
     const auto online = static_cast<std::uint8_t>(g_config.get().GetLobbyLogin(&login, &password, &extra));
     if (online != 0) {
-        auto* const dialog = new CLogonDialog(graphics, this, shared, static_cast<std::uint8_t>(0), online, &login, &password, static_cast<std::uint32_t>(extra));
+        auto* const dialog = new CLogonDialog(graphics, this, shared, static_cast<std::uint8_t>(0), online, &login,
+                                              &password, static_cast<std::uint32_t>(extra));
         SetActualScreen(kStateLogon, dialog);
     } else if (menuState != kStateCampaignGame) {
         SetActualScreen(kStateNotCampaign, 0);

@@ -58,24 +58,31 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
-std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
-std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
+// ai/ai_site_tree.cpp
+ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out,
+                                             const ai::SiteValue* value);
+// ai/ai_cell_resources.cpp
+std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
+                                           std::uint32_t goods);
+// ai/ai_cell_resources.cpp
+std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
+                                             const std::uint16_t* player, const std::uint16_t* goods);
+// ai/ai_small_helpers.cpp
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);
+// ai/ai_small_helpers.cpp
+std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
+                                   std::uint16_t* outY);
 
 namespace {
 
 using B = BuildingType;
 
-constexpr std::uint32_t kRichAround = 5;      // an amount in the 3 x 3 cells above this is worth a mine / cutter
+constexpr std::uint32_t kRichAround = 5;        // an amount in the 3 x 3 cells above this is worth a mine / cutter
 constexpr std::uint8_t kGrainLandPercent = 20;  // farms: more grain land in the cell than this
 constexpr std::uint8_t kWineLandPercent = 10;   // vineyards
 constexpr std::uint8_t kRiceLandAround = 5;     // rice farms
 
-SiteTree& TreeOf(AiArea& record, B type) {
-    return record.site_trees[kSiteTreeOfType[Value(type)]];
-}
+SiteTree& TreeOf(AiArea& record, B type) { return record.site_trees[kSiteTreeOfType[Value(type)]]; }
 
 // erase(begin(), end()) as the original calls it (the end read first).
 void EraseAll(SiteTree& tree) {
@@ -91,7 +98,7 @@ struct CellScan {
     AiLandEvaluation* land;
     std::uint32_t player;  // the argument as passed (CountResourceInOwnersLand gets all 32 bits)
     std::int32_t cellX, cellY;
-    std::uint16_t x, y;    // the cell's centre tile
+    std::uint16_t x, y;  // the cell's centre tile
     const AiGridCell* cell;
 };
 
@@ -109,9 +116,8 @@ void InsertRating(SiteTree& tree, const CellScan& scan, std::int32_t rating) {
 }
 
 std::uint32_t CountInOwnersLand(const CellScan& scan, Good goods) {
-    return AI_CountResourceInOwnersLand(
-        static_cast<std::uint32_t>(scan.cellX), static_cast<std::uint32_t>(scan.cellY), scan.player,
-        static_cast<std::uint32_t>(Value(goods)));
+    return AI_CountResourceInOwnersLand(static_cast<std::uint32_t>(scan.cellX), static_cast<std::uint32_t>(scan.cellY),
+                                        scan.player, static_cast<std::uint32_t>(Value(goods)));
 }
 
 std::uint32_t CountAround(const CellScan& scan, Good goods) {
@@ -133,9 +139,7 @@ std::uint16_t RaceOfPlayer(std::uint32_t player) {
     return static_cast<std::uint16_t>(g_aiWorld.get()->players[player & 0xffff].race);
 }
 
-bool RaceIs(std::uint16_t race, Race which) {
-    return race == static_cast<std::uint16_t>(Value(which));
-}
+bool RaceIs(std::uint16_t race, Race which) { return race == static_cast<std::uint16_t>(Value(which)); }
 
 // The building types in the 3 x 3 cells around (0x557229..0x5573ed in
 // FillAreaSiteLists): per type the number of cells whose bitset has it.
@@ -172,9 +176,7 @@ NearbyBuildings CountNearbyBuildings(const CellScan& scan) {
 
 // ---- the ratings from the buildings around (both functions)
 
-std::int32_t SawmillRating(const NearbyBuildings& n) {
-    return n.military + (n[B::Woodcutter] * 4 - n[B::Sawmill]) * 2;
-}
+std::int32_t SawmillRating(const NearbyBuildings& n) { return n.military + (n[B::Woodcutter] * 4 - n[B::Sawmill]) * 2; }
 
 // Foresters keep away from farms, the iron industry and coal mines.
 std::int32_t ForesterRating(const NearbyBuildings& n) {
@@ -185,53 +187,37 @@ std::int32_t ForesterRating(const NearbyBuildings& n) {
     return n.military + s * 2;
 }
 
-std::int32_t IronSmelterRating(const NearbyBuildings& n) {
-    return n.military + (n[B::IronMine] + n[B::CoalMine]) * 8;
-}
+std::int32_t IronSmelterRating(const NearbyBuildings& n) { return n.military + (n[B::IronMine] + n[B::CoalMine]) * 8; }
 
 std::int32_t SmithRating(const NearbyBuildings& n) {  // toolsmith and weaponsmith
     return n.military + (n[B::IronSmelter] + n[B::CoalMine]) * 8;
 }
 
-std::int32_t GoldSmelterRating(const NearbyBuildings& n) {
-    return n.military + (n[B::GoldMine] + n[B::CoalMine]) * 8;
-}
+std::int32_t GoldSmelterRating(const NearbyBuildings& n) { return n.military + (n[B::GoldMine] + n[B::CoalMine]) * 8; }
 
-std::int32_t MillRating(const NearbyBuildings& n) {
-    return n.military + (n[B::Bakery] + n[B::Farm]) * 8;
-}
+std::int32_t MillRating(const NearbyBuildings& n) { return n.military + (n[B::Bakery] + n[B::Farm]) * 8; }
 
 std::int32_t BakeryRating(const NearbyBuildings& n) {
     return n.military + (n[B::Farm] + (n[B::Waterworks] + n[B::Mill] * 2 + n[B::CoalMine]) * 2) * 2;
 }
 
-std::int32_t PigFarmRating(const NearbyBuildings& n) {
-    return n.military + (n[B::Waterworks] + n[B::Farm] * 2) * 4;
-}
+std::int32_t PigFarmRating(const NearbyBuildings& n) { return n.military + (n[B::Waterworks] + n[B::Farm] * 2) * 4; }
 
-std::int32_t SlaughterhouseRating(const NearbyBuildings& n) {
-    return n.military + n[B::PigFarm] * 8;
-}
+std::int32_t SlaughterhouseRating(const NearbyBuildings& n) { return n.military + n[B::PigFarm] * 8; }
 
 std::int32_t BarracksRating(const NearbyBuildings& n) {
     return n.military + (n[B::IronSmelter] + n[B::Weaponsmith] * 2) * 4;
 }
 
-std::int32_t DonkeyFarmRating(const NearbyBuildings& n) {
-    return n.military + (n[B::Farm] + n[B::Waterworks]) * 4;
-}
+std::int32_t DonkeyFarmRating(const NearbyBuildings& n) { return n.military + (n[B::Farm] + n[B::Waterworks]) * 4; }
 
-std::int32_t ShipyardRating(const NearbyBuildings& n) {
-    return n.military + n[B::Harbour] * 4;
-}
+std::int32_t ShipyardRating(const NearbyBuildings& n) { return n.military + n[B::Harbour] * 4; }
 
 std::int32_t WorkshopRating(const NearbyBuildings& n) {  // catapult / ballista / cannon workshops, gong
     return n.military + n[B::Sawmill] + n[B::IronSmelter];
 }
 
-std::int32_t CharcoalBurnerRating(const NearbyBuildings& n) {
-    return n.military + n[B::Sawmill] * 4;
-}
+std::int32_t CharcoalBurnerRating(const NearbyBuildings& n) { return n.military + n[B::Sawmill] * 4; }
 
 std::int32_t PowderMakerRating(const NearbyBuildings& n) {
     return n.military + (n[B::SulfurMine] + n[B::CoalMine]) * 4;
@@ -344,15 +330,14 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
     const auto height = static_cast<std::int32_t>(land->height);
     for (std::int32_t cellX = 0; cellX < width; ++cellX) {
         for (std::int32_t cellY = 0; cellY < height; ++cellY) {
-            const auto owner = AI_CellCentreOwner(land, static_cast<std::uint32_t>(cellX),
-                                                  static_cast<std::uint32_t>(cellY));
+            const auto owner =
+                AI_CellCentreOwner(land, static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY));
             if (static_cast<std::uint16_t>(owner) != static_cast<std::uint16_t>(player)) {
                 continue;
             }
             std::uint16_t x;
             std::uint16_t y;
-            AI_TileCentre_554880(land, static_cast<std::uint32_t>(cellX),
-                                                        static_cast<std::uint32_t>(cellY), &x, &y);
+            AI_TileCentre_554880(land, static_cast<std::uint32_t>(cellX), static_cast<std::uint32_t>(cellY), &x, &y);
             if (static_cast<std::uint16_t>(ai::AreaAlongRow(x, y)) != area) {
                 continue;
             }
@@ -369,17 +354,32 @@ enum class Emptying : std::uint8_t { None, Clear, EraseAll };
 
 Emptying EmptyingOf(std::uint32_t type) {
     switch (type) {
-    case Value(B::Woodcutter): case Value(B::Stonecutter): case Value(B::Sawmill): case Value(B::Forester):
-    case Value(B::CoalMine): case Value(B::GoldMine): case Value(B::IronMine): case Value(B::IronSmelter):
-    case Value(B::Toolsmith): case Value(B::Vineyard): case Value(B::Farm): case Value(B::Fishery):
-    case Value(B::SulfurMine): case Value(B::RiceFarm): case Value(B::GemMine): case Value(B::AmazonSulfurMine):
-        return Emptying::Clear;
-    case Value(B::None): case Value(B::LookoutTower): case Value(B::SmallTower): case Value(B::LargeTower):
-    case Value(B::Castle): case Value(B::SmallResidence): case Value(B::MediumResidence):
-    case Value(B::LargeResidence): case Value(B::Hospital):
-        return Emptying::None;
-    default:
-        return type < kBuildingTypeCount ? Emptying::EraseAll : Emptying::None;
+    case Value(B::Woodcutter):
+    case Value(B::Stonecutter):
+    case Value(B::Sawmill):
+    case Value(B::Forester):
+    case Value(B::CoalMine):
+    case Value(B::GoldMine):
+    case Value(B::IronMine):
+    case Value(B::IronSmelter):
+    case Value(B::Toolsmith):
+    case Value(B::Vineyard):
+    case Value(B::Farm):
+    case Value(B::Fishery):
+    case Value(B::SulfurMine):
+    case Value(B::RiceFarm):
+    case Value(B::GemMine):
+    case Value(B::AmazonSulfurMine): return Emptying::Clear;
+    case Value(B::None):
+    case Value(B::LookoutTower):
+    case Value(B::SmallTower):
+    case Value(B::LargeTower):
+    case Value(B::Castle):
+    case Value(B::SmallResidence):
+    case Value(B::MediumResidence):
+    case Value(B::LargeResidence):
+    case Value(B::Hospital): return Emptying::None;
+    default: return type < kBuildingTypeCount ? Emptying::EraseAll : Emptying::None;
     }
 }
 
@@ -450,8 +450,7 @@ void RefillResources(AiArea& record, const CellScan& scan, std::uint32_t type) {
             InsertCount(TreeOf(record, B::GemMine), scan, CountAround(scan, Good::Gems));
         }
         break;
-    default:
-        break;
+    default: break;
     }
 }
 
@@ -475,11 +474,13 @@ void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuil
     case Value(B::Slaughterhouse):
         InsertRating(TreeOf(record, B::Slaughterhouse), scan, SlaughterhouseRating(n));
         break;
-    case Value(B::Distillery): case Value(B::Brewery): case Value(B::Meadery):
-        InsertDrinkRating(record, scan, n, race);
-        break;
+    case Value(B::Distillery):
+    case Value(B::Brewery):
+    case Value(B::Meadery): InsertDrinkRating(record, scan, n, race); break;
     case Value(B::PigFarm): InsertRating(TreeOf(record, B::PigFarm), scan, PigFarmRating(n)); break;
-    case Value(B::CatapultWorkshop): case Value(B::BallistaWorkshop): case Value(B::CannonWorkshop):
+    case Value(B::CatapultWorkshop):
+    case Value(B::BallistaWorkshop):
+    case Value(B::CannonWorkshop):
     case Value(B::LargeGong):
         // Into the large temples' tree (quirk kept; the workshops' tree 35
         // is the one emptied above).
@@ -487,24 +488,23 @@ void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuil
         break;
     case Value(B::Shipyard): InsertRating(TreeOf(record, B::Shipyard), scan, ShipyardRating(n)); break;
     case Value(B::Marketplace): InsertRating(TreeOf(record, B::Marketplace), scan, n.military); break;
-    case Value(B::Hospital):
-        InsertRating(TreeOf(record, B::Hospital), scan, n.military + n[B::Barracks] * 2);
-        break;
+    case Value(B::Hospital): InsertRating(TreeOf(record, B::Hospital), scan, n.military + n[B::Barracks] * 2); break;
     // Rated for every race (FillAreaSiteLists: only the race's own).
     case Value(B::CharcoalBurner):
         InsertRating(TreeOf(record, B::CharcoalBurner), scan, CharcoalBurnerRating(n));
         break;
     case Value(B::PowderMaker): InsertRating(TreeOf(record, B::PowderMaker), scan, PowderMakerRating(n)); break;
     case Value(B::Apiary): InsertRating(TreeOf(record, B::Apiary), scan, ApiaryRating(n)); break;
-    case Value(B::Pyramid): case Value(B::LargeTemple): case Value(B::LargePagoda): case Value(B::AmazonLargeTemple):
-        InsertRating(TreeOf(record, B::LargeTemple), scan, n.military);
-        break;
-    case Value(B::Sphinx): case Value(B::SmallTemple): case Value(B::SmallPagoda): case Value(B::AmazonSmallTemple):
-        InsertRating(TreeOf(record, B::SmallTemple), scan, n.military);
-        break;
+    case Value(B::Pyramid):
+    case Value(B::LargeTemple):
+    case Value(B::LargePagoda):
+    case Value(B::AmazonLargeTemple): InsertRating(TreeOf(record, B::LargeTemple), scan, n.military); break;
+    case Value(B::Sphinx):
+    case Value(B::SmallTemple):
+    case Value(B::SmallPagoda):
+    case Value(B::AmazonSmallTemple): InsertRating(TreeOf(record, B::SmallTemple), scan, n.military); break;
     case Value(B::DonkeyFarm): InsertRating(TreeOf(record, B::DonkeyFarm), scan, DonkeyFarmRating(n)); break;
-    default:
-        break;
+    default: break;
     }
 }
 
@@ -517,8 +517,7 @@ S3RE_METHOD(0x005579d0, ai::AiLandEvaluation::RefillAreaSiteList);
 // place for each building type and keeps the candidates per type, best
 // first, in the area record (for a new area, and when an area changes
 // owner).
-void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record,
-                                             std::uint32_t player) {
+void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record, std::uint32_t player) {
     const std::uint16_t area = record->area;
     const std::uint16_t race = RaceOfPlayer(player);
     for (SiteTree& tree : record->site_trees) {
@@ -533,8 +532,7 @@ void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record,
 // Purpose: Re-rates the cells of one economy area for one building type
 // (after a building of a related type was placed there, the candidates
 // change).
-void ai::AiLandEvaluation::RefillAreaSiteList(std::uint32_t player,
-                                              std::uint32_t area, std::uint32_t type) {
+void ai::AiLandEvaluation::RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type) {
     auto* const head = lists[player & 0xffff].head;
     AiAreaNode* node = head->next;
     while (node != head && node->value.area != static_cast<std::uint16_t>(area)) {
@@ -547,14 +545,9 @@ void ai::AiLandEvaluation::RefillAreaSiteList(std::uint32_t player,
     const std::uint16_t race = RaceOfPlayer(player);
     type &= 0xffff;
     switch (EmptyingOf(type)) {
-    case Emptying::Clear:
-        (&record.site_trees[kSiteTreeOfType[type]])->clear();
-        break;
-    case Emptying::EraseAll:
-        EraseAll(record.site_trees[kSiteTreeOfType[type]]);
-        break;
-    case Emptying::None:
-        break;
+    case Emptying::Clear: (&record.site_trees[kSiteTreeOfType[type]])->clear(); break;
+    case Emptying::EraseAll: EraseAll(record.site_trees[kSiteTreeOfType[type]]); break;
+    case Emptying::None: break;
     }
     ForEachAreaCell(this, player, static_cast<std::uint16_t>(area), [&](const CellScan& scan) {
         RefillResources(record, scan, type);

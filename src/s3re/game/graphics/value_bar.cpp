@@ -36,20 +36,20 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
-std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
+// graphics/graphics_helpers.cpp
+std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
+// graphics/graphics_helpers.cpp
+std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour);
 
 namespace {
 
-constexpr std::uint32_t kDarkShade = 180;     // 0xb4
-constexpr std::uint32_t kLightShade = 220;    // 0xdc
+constexpr std::uint32_t kDarkShade = 180;   // 0xb4
+constexpr std::uint32_t kLightShade = 220;  // 0xdc
 constexpr std::uint32_t kWhite = 255;
-constexpr std::uint32_t kGradientStart = 40;  // 0x28
+constexpr std::uint32_t kGradientStart = 40;   // 0x28
 constexpr std::uint32_t kGradientRange = 180;  // 0xb4 added per column, divided by the width
 
-std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) {
-    return Render_PackColour(c1, c2, c3);
-}
+std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) { return Render_PackColour(c1, c2, c3); }
 
 void PutPixel(CDrawer* target, std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
     Render_PutPixel16(target, x, y, colour);
@@ -63,18 +63,16 @@ void DrawColumn(CDrawer* target, std::uint32_t x, std::uint32_t top, std::uint32
 
 }  // namespace
 
-void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top,
-                         std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
-                         std::uint32_t limit);
+void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top, std::uint32_t right,
+                         std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);
 
 S3RE_FUNCTION(0x004d79c0, Render_DrawValueBar);
 
 // Purpose: Draws a framed bar for a value against a limit: a gradient filled
 // in proportion when the value is above the limit, otherwise stripes
 // (probably one bar of a statistics screen).
-void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top,
-                         std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
-                         std::uint32_t limit) {
+void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top, std::uint32_t right,
+                         std::uint32_t bottom, std::uint32_t value, std::uint32_t limit) {
     const std::uint32_t dark = PackColour(0, kDarkShade, kDarkShade);
     const std::uint32_t light = PackColour(0, kLightShade, kLightShade);
     const std::uint32_t white = PackColour(kWhite, kWhite, kWhite);

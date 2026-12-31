@@ -40,9 +40,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -63,8 +61,7 @@ void AssignThroughCopies(String* target, const char* text) {
     String first;
     const String* made = first.FromText(text);
     String second;
-    const String* copy =
-        second.FromSubstr(made, 0, kWhole);
+    const String* copy = second.FromSubstr(made, 0, kWhole);
     *target = *copy;
 }
 
@@ -77,9 +74,7 @@ void FromTextId(String* target, const CMainMenu* menu, std::uint32_t id) {
     }
 }
 
-bool Valid(const String* serial) {
-    return static_cast<std::uint8_t>(Config()->IsValidSerial(serial)) != 0;
-}
+bool Valid(const String* serial) { return static_cast<std::uint8_t>(Config()->IsValidSerial(serial)) != 0; }
 
 // The loop: asks until a valid serial number is entered (true) or the
 // box is cancelled (false; an empty serial number is stored).
@@ -87,11 +82,7 @@ bool AskForSerial(const CMainMenu* menu, String* serial) {
     for (;;) {
         String prompt;
         FromTextId(&prompt, menu, kTextPrompt);
-        const bool ok = (menu->draw_thread)
-                            ->ShowMessageBox3(
-                                &prompt,
-                                serial,
-                                kSerialLength) == kBoxOk;
+        const bool ok = (menu->draw_thread)->ShowMessageBox3(&prompt, serial, kSerialLength) == kBoxOk;
         if (!ok) {
             String empty;
             AssignThroughCopies(&empty, texts::kEmpty.c_str());
@@ -104,9 +95,7 @@ bool AskForSerial(const CMainMenu* menu, String* serial) {
         }
         String message;
         FromTextId(&message, menu, kTextInvalid);
-        (menu->draw_thread)
-            ->ShowMessageBox(&message,
-                             kMessageBoxOk);
+        (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
     }
 }
 

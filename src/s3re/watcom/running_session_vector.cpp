@@ -46,7 +46,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::watcom {
 
 namespace {

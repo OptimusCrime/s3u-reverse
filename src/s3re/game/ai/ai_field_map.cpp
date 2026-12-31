@@ -65,7 +65,9 @@ using msvc6::GameLockit;
 // Our replacements called here.
 void AI_FieldMap_iterator_Inc(ai::SiteTreeNode** self);  // below
 void AI_FieldMap_iterator_Dec(ai::SiteTreeNode** self);  // below
-ai::SiteTreeInsertResult* AI_Pair5_Construct(ai::SiteTreeInsertResult* self, ai::SiteTreeNode* const* where, const std::uint8_t* inserted);  // ai/ai_agents.cpp
+// ai/ai_agents.cpp
+ai::SiteTreeInsertResult* AI_Pair5_Construct(ai::SiteTreeInsertResult* self, ai::SiteTreeNode* const* where,
+                                             const std::uint8_t* inserted);
 void AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
 
 namespace {
@@ -79,13 +81,9 @@ SiteTreeNode*& Rightmost(SiteTree* map) { return map->head->right; }
 
 SiteTreeNode* NewNode() { return static_cast<SiteTreeNode*>(msvc6::GameOperatorNew(kNodeBytes)); }
 
-void Increment(SiteTreeNode** it) {
-    AI_FieldMap_iterator_Inc(it);
-}
+void Increment(SiteTreeNode** it) { AI_FieldMap_iterator_Inc(it); }
 
-void Decrement(SiteTreeNode** it) {
-    AI_FieldMap_iterator_Dec(it);
-}
+void Decrement(SiteTreeNode** it) { AI_FieldMap_iterator_Dec(it); }
 
 // greater<u8>: the map's order.
 bool Before(std::uint8_t a, std::uint8_t b) { return a > b; }
@@ -205,14 +203,12 @@ void FixAfterErase(SiteTree* map, SiteTreeNode* x) {
 }  // namespace
 
 void AI_FieldMap_Init(SiteTree* self);
-SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, SiteTreeInsertResult* out,
-                                         const SiteValue* value);
-SiteTreeNode** AI_FieldMap_erase_range(SiteTree* self, SiteTreeNode** out, SiteTreeNode* first,
-                                       SiteTreeNode* last);
+SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, SiteTreeInsertResult* out, const SiteValue* value);
+SiteTreeNode** AI_FieldMap_erase_range(SiteTree* self, SiteTreeNode** out, SiteTreeNode* first, SiteTreeNode* last);
 SiteTreeNode** AI_FieldMap_erase(SiteTree* self, SiteTreeNode** out, SiteTreeNode* where);
 void AI_FieldMap_EraseSubtree(SiteTree* self, SiteTreeNode* node);
-SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x,
-                                       SiteTreeNode* y, const SiteValue* value);
+SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x, SiteTreeNode* y,
+                                       const SiteValue* value);
 SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree* self, SiteTreeNode* parent, std::uint32_t color);
 void AI_FieldMap_iterator_Dec(SiteTreeNode** self);
 void AI_FieldMap_iterator_Inc(SiteTreeNode** self);
@@ -251,8 +247,7 @@ void AI_FieldMap_Init(SiteTree* self) {
 
 // Purpose: Adds a scored cell to a work-area finder's map (best score
 // first; std::_Tree::insert).
-SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, SiteTreeInsertResult* out,
-                                         const SiteValue* value) {
+SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, SiteTreeInsertResult* out, const SiteValue* value) {
     SiteTreeNode* y = self->head;
     SiteTreeNode* x = Root(self);
     bool goLeft = true;
@@ -301,8 +296,7 @@ SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, SiteTreeInsertResult* o
 
 // Purpose: Erases a finder map's entries from first up to last (all at once
 // when the range is the whole map).
-SiteTreeNode** AI_FieldMap_erase_range(SiteTree* self, SiteTreeNode** out,
-                                       SiteTreeNode* first, SiteTreeNode* last) {
+SiteTreeNode** AI_FieldMap_erase_range(SiteTree* self, SiteTreeNode** out, SiteTreeNode* first, SiteTreeNode* last) {
     if (self->size == 0 || first != Leftmost(self) || last != self->head) {
         while (first != last) {
             SiteTreeNode* where = first;
@@ -412,8 +406,8 @@ void AI_FieldMap_EraseSubtree(SiteTree* self, SiteTreeNode* node) {
 
 // Purpose: Links a new finder map node with the value below y (insert has
 // found the place) and rebalances the map.
-SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x,
-                                       SiteTreeNode* y, const SiteValue* value) {
+SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x, SiteTreeNode* y,
+                                       const SiteValue* value) {
     GameLockit lock;
     SiteTreeNode* const z = NewNode();
     z->parent = y;

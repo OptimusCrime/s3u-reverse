@@ -188,7 +188,7 @@ constexpr std::uint32_t kManagerStateChat = 3;
 // Frames to wait on a screen before clicking (the menus are up and idle).
 constexpr int kSettleFrames = 20;
 
-constexpr unsigned char kRejectedChar = 0xe4;         // a non-ASCII letter: the logon edits refuse it
+constexpr unsigned char kRejectedChar = 0xe4;  // a non-ASCII letter: the logon edits refuse it
 constexpr std::uint32_t kStatusCancelMillis = 3000;
 
 std::string EnvironmentText(const char* name) {
@@ -206,18 +206,17 @@ void ReplaceIndexServers(watcom::WCValOrderedVector<msvc6::String>& servers, con
     servers.Append(msvc6::String(server));
 }
 
-namespace {
-
-}  // namespace
+namespace {}  // namespace
 
 void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
     game::config_registry::GameConfig_ReadSettings(self);
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
     if (!server.empty()) {
         auto& servers = self->index_servers;
-        S3RE_LOG("lobby-server: index server list (%u entries from the registry or the default) "
-                 "replaced by %s",
-                 servers.length, server.c_str());
+        S3RE_LOG(
+            "lobby-server: index server list (%u entries from the registry or the default) "
+            "replaced by %s",
+            servers.length, server.c_str());
         ReplaceIndexServers(servers, server.c_str());
     }
 }
@@ -227,7 +226,18 @@ namespace {
 // --- --lobby-logon -----------------------------------------------------------
 
 enum class Step {
-    Off, MainMenu, LogonDialog, Patch, LobbyZones, LobbyZone, LobbyChannel, LobbyChat, LobbyScript, LobbyNewGame, LobbyJoinGame, Done
+    Off,
+    MainMenu,
+    LogonDialog,
+    Patch,
+    LobbyZones,
+    LobbyZone,
+    LobbyChannel,
+    LobbyChat,
+    LobbyScript,
+    LobbyNewGame,
+    LobbyJoinGame,
+    Done
 };
 
 struct LogonState {
@@ -236,14 +246,14 @@ struct LogonState {
     std::string name;
     std::string password;
     std::string chat;
-    bool host = false;  // --lobby-host
-    bool join = false;  // --lobby-join
+    bool host = false;   // --lobby-host
+    bool join = false;   // --lobby-join
     bool patch = false;  // --lobby-patch
     int boxes = 0;       // message boxes answered in the patch steps
     // --lobby-logon-plan
     std::vector<std::string> plan;
     std::size_t planNext = 0;
-    std::string action;   // the plan step under way (empty: none)
+    std::string action;  // the plan step under way (empty: none)
     std::uint32_t actionStart = 0;
     bool statusCancelled = false;
     int createStage = 0;  // the create-player dialog's OK clicks so far
@@ -261,8 +271,8 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         return;
     }
     if (const std::string screen = ClassNameOf(thread->current_screen); screen != "CLobbyDialog") {
-        S3RE_LOG("lobby-chat: the screen in menu state %u is not the lobby dialog (%s); stopped",
-                 thread->menuState, screen.c_str());
+        S3RE_LOG("lobby-chat: the screen in menu state %u is not the lobby dialog (%s); stopped", thread->menuState,
+                 screen.c_str());
         s.step = Step::Done;
         return;
     }
@@ -330,8 +340,7 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         dialog->OnJoinGame(0, 0);
         S3RE_LOG("lobby-join: the join returned (menu state %u)", thread->menuState);
         break;
-    default:
-        break;
+    default: break;
     }
 }
 
@@ -397,9 +406,7 @@ std::vector<std::string> SplitList(const std::string& text) {
 void CreatePlayerStage(LogonState& s, game::CCreatePlayerDialog* created) {
     const int stage = s.createStage++;
     switch (stage) {
-    case 0:
-        S3RE_LOG("lobby-plan: create: OK with every edit empty");
-        break;
+    case 0: S3RE_LOG("lobby-plan: create: OK with every edit empty"); break;
     case 1:
         S3RE_LOG("lobby-plan: create: OK with the name only");
         SetEditText(&created->name_edit, s.name);
@@ -488,9 +495,9 @@ bool StartPlanStep(LogonState& s, game::menus::CDrawThread* thread) {
         S3RE_LOG("lobby-plan: %s: the log-on click returned (menu state %u)", step.c_str(), thread->menuState);
     } else if (step == "create") {
         // The logon the create-player dialog leads to is the run's own.
-        s.step = s.patch ? Step::Patch
+        s.step = s.patch                                                       ? Step::Patch
                  : s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done
-                                                                                 : Step::LobbyZones;
+                                                                               : Step::LobbyZones;
         Click(&dialog->log_on_button);
         S3RE_LOG("lobby-plan: create: the click returned (menu state %u, %d OK clicks)", thread->menuState,
                  s.createStage);
@@ -609,8 +616,9 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     }
     if (messageBox) {
         if (game::CButton* const second = thread->message_box->cancel_button; second != nullptr) {
-            S3RE_LOG("lobby-logon: logon dialog: a question (first logon?): answering with its "
-                     "second button");
+            S3RE_LOG(
+                "lobby-logon: logon dialog: a question (first logon?): answering with its "
+                "second button");
             s.frames = 0;
             Click(second);
         } else if (s.planNext > 0 && ++s.frames >= kSettleFrames) {
@@ -633,11 +641,11 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     if (StartPlanStep(s, thread)) {
         return;
     }
-    S3RE_LOG("lobby-logon: logon dialog: name '%s', password of %u characters; clicking log on",
-             s.name.c_str(), static_cast<unsigned>(s.password.size()));
-    s.step = s.patch ? Step::Patch
+    S3RE_LOG("lobby-logon: logon dialog: name '%s', password of %u characters; clicking log on", s.name.c_str(),
+             static_cast<unsigned>(s.password.size()));
+    s.step = s.patch                                                       ? Step::Patch
              : s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done
-                                                                             : Step::LobbyZones;
+                                                                           : Step::LobbyZones;
     s.frames = 0;
     auto* const dialog = static_cast<game::CLogonDialog*>(thread->current_screen);
     SetEditText(&dialog->name_edit, s.name);

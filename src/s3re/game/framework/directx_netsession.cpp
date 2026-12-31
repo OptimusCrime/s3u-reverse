@@ -77,14 +77,13 @@
 #include <functional>
 #include <new>
 
-
 namespace s3re::game {
 
 namespace {
 
 using framework::CConnectionShortcut;
-using framework::Guid;
 using framework::CRunningSession;
+using framework::Guid;
 using msvc6::String;
 
 // A connection's own copy of its address data (null: none).
@@ -119,13 +118,14 @@ framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const 
 }
 
 framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& other)
-    : serviceProvider(other.serviceProvider), connection(CopyOfBytes(other.connection, other.connectionSize)),
-      connectionSize(other.connectionSize), shortName(other.shortName), longName(other.longName), flags(other.flags) {
-}
+    : serviceProvider(other.serviceProvider),
+      connection(CopyOfBytes(other.connection, other.connectionSize)),
+      connectionSize(other.connectionSize),
+      shortName(other.shortName),
+      longName(other.longName),
+      flags(other.flags) {}
 
-framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) {
-    msvc6::GameOperatorDelete(connection);
-}
+framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) { msvc6::GameOperatorDelete(connection); }
 
 // Purpose: whether two connection records hold the same address data.
 bool framework::CConnectionShortcut::SameConnection(const CConnectionShortcut& other) const {
@@ -156,14 +156,10 @@ framework::CConnectionShortcut& framework::CConnectionShortcut::operator=(const 
 
 // Purpose: the connection's short name (as shown in the connection list,
 // probably).
-String* framework::CConnectionShortcut::GetShortName() {
-    return &shortName;
-}
+String* framework::CConnectionShortcut::GetShortName() { return &shortName; }
 
 // Purpose: the connection's service provider GUID.
-Guid* framework::CConnectionShortcut::GetServiceProvider() {
-    return &serviceProvider;
-}
+Guid* framework::CConnectionShortcut::GetServiceProvider() { return &serviceProvider; }
 
 S3RE_METHOD(0x005ba300, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba380, framework::CConnectionShortcut::CConnectionShortcut);

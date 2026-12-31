@@ -49,7 +49,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // ui/ui_static_text.cpp
@@ -65,19 +64,15 @@ constexpr std::uint32_t kTextFreeSetup = 0x9008c;  // raw-ok: text id
 constexpr std::uint32_t kTextsSetup1[] = {0x9007f, 0x90080, 0x90081, 0x900ab};
 constexpr std::uint32_t kTextsSetup2[] = {0x90082, 0x90083, 0x90084, 0x90085, 0x90086};
 constexpr std::uint32_t kTextTitleLocked = 0x90047;  // raw-ok: text id
-constexpr std::uint32_t kTextTitle = 0x90048;  // raw-ok: text id
+constexpr std::uint32_t kTextTitle = 0x90048;        // raw-ok: text id
 constexpr std::uint32_t kFrameCell = 0x2000d;
 constexpr std::uint32_t kLineHeight = 0x18;
 constexpr std::uint32_t kAll = 0xffffffffu;
 
-const char* Text(CGameSetupDialog* self, std::uint32_t id) {
-    return self->graphics->TextAddress(id, kAll);
-}
+const char* Text(CGameSetupDialog* self, std::uint32_t id) { return self->graphics->TextAddress(id, kAll); }
 
 // Slot 0 of a control: enables or disables it.
-void Enable(ui::CControl* control, bool enable) {
-    control->SetEnabled(enable ? 1 : 0);
-}
+void Enable(ui::CControl* control, bool enable) { control->SetEnabled(enable ? 1 : 0); }
 
 // The variants of the chosen kind of team setup.
 watcom::WCValOrderedVector<String> Variants(CGameSetupDialog* self) {
@@ -102,9 +97,7 @@ watcom::WCValOrderedVector<String> Variants(CGameSetupDialog* self) {
     return items;
 }
 
-std::uint32_t Row(CGameSetupDialog* self, std::int32_t team) {
-    return self->TeamRow(team);
-}
+std::uint32_t Row(CGameSetupDialog* self, std::int32_t team) { return self->TeamRow(team); }
 
 // 0x48988d / 0x489a80: one team's cells.
 void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
@@ -124,9 +117,7 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
     Enable(list->GetCellUpDown(Row(self, team), 2u), self->computers_locked == 0);
 }
 
-void SetChecked(CButton& box, bool checked) {
-    box.SetChecked(static_cast<std::uint32_t>(checked ? 1 : 0));
-}
+void SetChecked(CButton& box, bool checked) { box.SetChecked(static_cast<std::uint32_t>(checked ? 1 : 0)); }
 
 }  // namespace
 

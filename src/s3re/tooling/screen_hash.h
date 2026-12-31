@@ -7,7 +7,9 @@
 
 #include <cstdint>
 
-namespace s3re::game::menus { struct CDrawThread; }
+namespace s3re::game::menus {
+struct CDrawThread;
+}
 
 namespace s3re::tooling {
 

@@ -72,8 +72,9 @@ bool PrepareHeader(const CGameData* world, std::uint32_t kind, char* path, char*
     if (kind >= sizeof(kTables) / sizeof(kTables[0])) {
         return false;
     }
-    const std::uint32_t counts[] = {world->map_size, world->area_high_water, world->trade_high_water, kPlayersDumped,
-                                    world->pile_high_water, world->settler_high_water, world->building_high_water};
+    const std::uint32_t counts[] = {
+        world->map_size,        world->area_high_water,    world->trade_high_water,   kPlayersDumped,
+        world->pile_high_water, world->settler_high_water, world->building_high_water};
     Format(path, texts::kPercentS.c_str(), kTables[kind].file->c_str());
     *recordSize = kTables[kind].recordSize;
     Format(text, kTables[kind].header->c_str(), counts[kind]);
@@ -120,8 +121,7 @@ S3RE_METHOD(0x004ff6d0, CGameData::DumpTableToFile);
 // Purpose: Writes one of the world's tables (tiles, areas, trade, players,
 // piles, settlers, buildings) as text to a debug file on drive D:, to find
 // out why the players' games went out of sync.
-void CGameData::DumpTableToFile(const std::uint8_t* start,
-                                const std::uint8_t* end, std::uint32_t kind) {
+void CGameData::DumpTableToFile(const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind) {
     char text[kTextBytes];
     char path[kPathBytes];
     std::memset(text, 0, sizeof(text));

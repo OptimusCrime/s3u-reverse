@@ -59,22 +59,20 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
+                            std::int32_t line);                  // framework/win32_errors.cpp
 void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
-void DirectX_CGameThread_OnExit(framework::CGameThread* self);  // framework/win32_synchronize.cpp
+void DirectX_CGameThread_OnExit(framework::CGameThread* self);   // framework/win32_synchronize.cpp
 void DirectX_CGameThread_OnActivate(framework::CGameThread* self, std::uint32_t active);
 
 namespace {
 
-constexpr std::uint32_t kDrawerCheckLine = 506;                  // Gamebase.cpp, the lpDrawer check
+constexpr std::uint32_t kDrawerCheckLine = 506;  // Gamebase.cpp, the lpDrawer check
 
 // Virtual slots (indexes).
-
 
 using framework::CGameDrawThread;
 
@@ -136,9 +134,7 @@ void DirectX_CGameThread_OnActivate(framework::CGameThread* self, std::uint32_t 
     self->CGameThread::OnActivate(active);
 }
 
-void framework::CGameThread::OnActivate(std::uint32_t active_) {
-    active = static_cast<std::uint8_t>(active_);
-}
+void framework::CGameThread::OnActivate(std::uint32_t active_) { active = static_cast<std::uint8_t>(active_); }
 
 // Purpose: constructor of the draw thread's framework part; registers it
 // as the game's draw thread.
@@ -146,9 +142,7 @@ framework::CGameDrawThread::CGameDrawThread() : drawer(nullptr), window(nullptr)
     g_drawThread = this;
 }
 
-framework::CGameDrawThread::~CGameDrawThread() noexcept(false) {
-    g_drawThread = nullptr;
-}
+framework::CGameDrawThread::~CGameDrawThread() noexcept(false) { g_drawThread = nullptr; }
 
 // Purpose: starts the draw thread for the game window.
 std::uint32_t framework::CGameDrawThread::StartWithWindow(void* window_) {
@@ -158,9 +152,7 @@ std::uint32_t framework::CGameDrawThread::StartWithWindow(void* window_) {
 
 // Purpose: the draw thread's start-up: creates its drawer and initializes
 // it for the game window (on failure, cleans up and passes the error on).
-void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self) {
-    self->CGameDrawThread::OnStart();
-}
+void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self) { self->CGameDrawThread::OnStart(); }
 
 void framework::CGameDrawThread::OnStart() {
     DirectX_CGameThread_OnStart(this);
@@ -168,9 +160,7 @@ void framework::CGameDrawThread::OnStart() {
 }
 
 // Purpose: the draw thread's shutdown: shuts the drawer down and deletes it.
-void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self) {
-    self->CGameDrawThread::OnExit();
-}
+void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self) { self->CGameDrawThread::OnExit(); }
 
 void framework::CGameDrawThread::OnExit() {
     if (drawer == nullptr) {

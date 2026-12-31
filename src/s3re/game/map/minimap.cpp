@@ -51,13 +51,9 @@ using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
 
-Tile& TileAt(CGameData* world, U offset) {
-    return TileAtOffset(world, offset);
-}
+Tile& TileAt(CGameData* world, U offset) { return TileAtOffset(world, offset); }
 
-std::int32_t Team(CGameData* world, U player) {
-    return (world->players + player)->team;
-}
+std::int32_t Team(CGameData* world, U player) { return (world->players + player)->team; }
 
 struct Rgb {
     U a, b, c;  // the channels in the order of the scales at 0x7dfbac.. reversed (see Pack)
@@ -80,8 +76,7 @@ U Pack(U esi, U edi, U ebx) {
 
 // Purpose: The colour of one minimap pixel: territory or terrain colour of the land it covers, darkened by
 // the fog of war, with settlers, borders and buildings marked depending on the minimap options.
-U CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1,
-                          std::int32_t y1) {
+U CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1) {
     U esi = 0;
     U edi = 0;
     U ebx = 0;
@@ -131,8 +126,7 @@ U CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1,
         if (settlers != 0 && level >= 3 && y0 <= y1) {
             scan([&](const Tile& tile) {
                 if (none && tile.settler != 0) {
-                    if (settlers == 2 ||
-                        g_settlerTypeClass[Value(this->settlers[tile.settler].art)] != 0) {
+                    if (settlers == 2 || g_settlerTypeClass[Value(this->settlers[tile.settler].art)] != 0) {
                         esi = edi = ebx = 0;
                         none = false;
                     }
@@ -249,14 +243,14 @@ void CGameData::UpdateMinimapSlice(U slice) {
     auto width = [] { return static_cast<U>(g_minimapWidth); };
     const U scale = static_cast<U>(static_cast<std::int32_t>(map_size << 8) / static_cast<std::int32_t>(width()));
     g_minimapSliceDirty[slice] = 1;
-    const U order = ((slice >> 1) & 8) + 2 * ((slice & 2) + 2 * ((slice & 4) + 8 * (slice & 1))) +
-                    ((slice >> 5) & 1) + ((slice >> 2) & 2);
+    const U order = ((slice >> 1) & 8) + 2 * ((slice & 2) + 2 * ((slice & 4) + 8 * (slice & 1))) + ((slice >> 5) & 1) +
+                    ((slice >> 2) & 2);
     U w = width();
     for (U r = (order >> 3) & 7, ry = r * scale; r < w; r += 8, ry += scale * 8) {
         for (U c = order & 7, cx = c * scale; c < w; c += 8, cx += scale * 8) {
             const U value = this->MinimapPixel(static_cast<std::int32_t>(cx >> 8), static_cast<std::int32_t>(ry >> 8),
-                                  static_cast<std::int32_t>((cx + scale - 0x100) >> 8),
-                                  static_cast<std::int32_t>((ry + scale - 0x100) >> 8));
+                                               static_cast<std::int32_t>((cx + scale - 0x100) >> 8),
+                                               static_cast<std::int32_t>((ry + scale - 0x100) >> 8));
             minimap[width() * r + c] = static_cast<std::uint16_t>(value);
             w = width();
         }
@@ -278,9 +272,7 @@ namespace {
 
 constexpr U kMinimapReady = 1;
 
-std::int32_t Shift8(U value) {
-    return static_cast<std::int32_t>(value) >> 8;
-}
+std::int32_t Shift8(U value) { return static_cast<std::int32_t>(value) >> 8; }
 
 }  // namespace
 

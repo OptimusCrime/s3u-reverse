@@ -50,7 +50,7 @@ Usage:
   python tools/style_lint.py --self-test      checks the narrowing rule
 (Without --strict the exit code is 1 only for hits of the enforced rules.)
 A line can opt out with `narrow-ok` (narrowing) or `noqa-style`
-(hex-compare, magic-category) in a comment.
+(hex-compare, magic-category) in a comment, there or on the lines above.
 """
 
 from __future__ import annotations
@@ -310,6 +310,17 @@ KNOWN_NARROWING = {
 }
 
 
+def marked(marker, lines, index):
+    """The marker stands in the line's comment, or in the comment lines right above it."""
+    if marker in lines[index]:
+        return True
+    while index > 0 and lines[index - 1].lstrip().startswith("//"):
+        index -= 1
+        if marker in lines[index]:
+            return True
+    return False
+
+
 def source_files() -> dict[str, list[str]]:
     files = {}
     for path in sorted(SOURCES.rglob("*")):
@@ -333,7 +344,7 @@ def scan(files: dict[str, list[str]] | None = None) -> list[tuple[str, str, int,
         for number, line in enumerate(lines):
             code = code_of(line)
             # -- narrowing
-            if "narrow-ok" not in line:
+            if not marked("narrow-ok", lines, number):
                 for match in CAST.finditer(code):
                     enum_bits = context.enum_bits(match.group(1), number)
                     if enum_bits is None or enum_bits >= 32:
@@ -352,7 +363,7 @@ def scan(files: dict[str, list[str]] | None = None) -> list[tuple[str, str, int,
                         hits.append(("narrowing", where, number + 1,
                                      f"static_cast<{match.group(1)}>({argument.strip()}): {bits}-bit value "
                                      f"into a {enum_bits}-bit enum"))
-            if "noqa-style" not in line:
+            if not marked("noqa-style", lines, number):
                 # -- hex-compare (once per line)
                 compared = TEMPLATE_ARGUMENTS.sub(r"\1<>", code)
                 for match in ([] if OFFSET_LINE.search(code) else HEX_COMPARE.finditer(compared)):

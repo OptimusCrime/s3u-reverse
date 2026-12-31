@@ -38,8 +38,8 @@ int DrawnWidth(const Font& font, std::string_view text) {
 // One line at its top left corner; `limit`: nothing outside of it (DrawTextInside).
 // `coversLetters`: the background also reaches under letters that stick out at an end (not
 // where DrawTextInside looks for '&').
-void DrawLine(Context* context, std::int32_t x, std::int32_t y, std::string_view text, const PixelRect* limit, int underlined = -1,
-              bool pairs = false, bool coversLetters = true) {
+void DrawLine(Context* context, std::int32_t x, std::int32_t y, std::string_view text, const PixelRect* limit,
+              int underlined = -1, bool pairs = false, bool coversLetters = true) {
     if (context->bitmap == nullptr) {
         return;
     }
@@ -72,7 +72,8 @@ void DrawLine(Context* context, std::int32_t x, std::int32_t y, std::string_view
         FillArea(&limited, {left, y, right, y + metrics.height}, context->back);
     }
     const auto line = [&](std::int32_t from, std::int32_t to) {
-        FillArea(&limited, {from, y + metrics.underlineTop, to, y + metrics.underlineTop + metrics.underlineHeight}, context->text);
+        FillArea(&limited, {from, y + metrics.underlineTop, to, y + metrics.underlineTop + metrics.underlineHeight},
+                 context->text);
     };
     if (font.underline) {
         line(x, x + width);
@@ -84,7 +85,8 @@ void DrawLine(Context* context, std::int32_t x, std::int32_t y, std::string_view
             for (int column = 0; column < glyph.width; ++column, ++coverage) {
                 const std::int32_t px = x + glyph.left + column;
                 const std::int32_t py = y + glyph.top + row;
-                if (*coverage != 0 && px >= bounds.left && px < bounds.right && py >= bounds.top && py < bounds.bottom) {
+                if (*coverage != 0 && px >= bounds.left && px < bounds.right && py >= bounds.top &&
+                    py < bounds.bottom) {
                     Put(context->bitmap, px, py, context->text, *coverage);
                 }
             }
@@ -101,8 +103,8 @@ void DrawLine(Context* context, std::int32_t x, std::int32_t y, std::string_view
 
 struct Line {
     std::string text;
-    int underlined = -1;       // the letter after a '&'
-    bool broken = false;       // a line break ended it (not the width, not the end)
+    int underlined = -1;  // the letter after a '&'
+    bool broken = false;  // a line break ended it (not the width, not the end)
 };
 
 bool IsBreak(char c) { return c == '\r' || c == '\n'; }
@@ -113,7 +115,8 @@ enum class Across { kLeft, kCentre, kRight };
 // the line as far as they fit; the first that doesn't is dropped and ends the line (not
 // with lines to the right); one more is dropped there when they aren't to the left. A word
 // wider than a line stays whole. A line break at the end starts no line here.
-std::vector<Line> LinesOf(const Font& font, std::string_view text, int width, bool single, bool prefixes, Across across) {
+std::vector<Line> LinesOf(const Font& font, std::string_view text, int width, bool single, bool prefixes,
+                          Across across) {
     std::vector<Line> lines;
     const int overhang = font.shapes->Metrics().overhang;
     for (std::size_t at = 0; at < text.size();) {
@@ -184,7 +187,7 @@ int DrawTextAt(void* dc, std::int32_t x, std::int32_t y, const char* text, std::
 
 std::int32_t DrawTextInside(void* dc, const char* text, std::int32_t length, void* area, std::uint32_t format) {
     constexpr std::uint32_t kCenter = 1, kRight = 2, kVCenter = 4, kBottom = 8, kWordBreak = 0x10, kSingleLine = 0x20,
-                   kNoClip = 0x100, kExternalLeading = 0x200, kCalcRect = 0x400, kNoPrefix = 0x800;
+                            kNoClip = 0x100, kExternalLeading = 0x200, kCalcRect = 0x400, kNoPrefix = 0x800;
     auto* const rect = static_cast<PixelRect*>(area);
     Context* const context = ContextOf(dc);
     const std::string_view whole(text, length < 0 ? std::strlen(text) : static_cast<std::size_t>(length));
@@ -256,7 +259,8 @@ std::int32_t DrawTextInside(void* dc, const char* text, std::int32_t length, voi
 
 int MeasureText(void* dc, const char* text, std::int32_t length, void* size) {
     const Font& font = *ContextOf(dc)->font;
-    *static_cast<PixelSize*>(size) = {WidthOf(font, {text, static_cast<std::size_t>(length)}), font.shapes->Metrics().height};
+    *static_cast<PixelSize*>(size) = {WidthOf(font, {text, static_cast<std::size_t>(length)}),
+                                      font.shapes->Metrics().height};
     return 1;
 }
 

@@ -38,7 +38,8 @@ std::string Show(const Text& text) {
     return shown + "\"";
 }
 std::string Show(const SocketAddress& address) {
-    std::string text = Format("%u.%u.%u.%u:%u", address.ip[0], address.ip[1], address.ip[2], address.ip[3], address.port);
+    std::string text =
+        Format("%u.%u.%u.%u:%u", address.ip[0], address.ip[1], address.ip[2], address.ip[3], address.port);
     if (address.family != 2) text += Format(" family %u", address.family);
     if (address.ignored_padding != std::array<std::uint8_t, 8>{}) text += " padding not 0";
     return text;
@@ -49,10 +50,10 @@ std::string ShowProviderData(const Bytes& data) {
     return "TCP " + Show(addresses->stream) + " UDP " + Show(addresses->datagram);
 }
 std::string Show(const Session& session) {
-    std::string text = Format("flags %x players %u of %u key %08x reserved %x user %x %x %x %x name pointer %x password pointer %x",
-                              session.flags, session.current_players, session.max_players, session.id_key, session.reserved,
-                              session.user[0], session.user[1], session.user[2], session.user[3], session.undefined_name,
-                              session.undefined_password);
+    std::string text = Format(
+        "flags %x players %u of %u key %08x reserved %x user %x %x %x %x name pointer %x password pointer %x",
+        session.flags, session.current_players, session.max_players, session.id_key, session.reserved, session.user[0],
+        session.user[1], session.user[2], session.user[3], session.undefined_name, session.undefined_password);
     return text;
 }
 std::string Show(const PackedPlayer& player) {
@@ -69,7 +70,9 @@ std::string Show(const SuperPackedPlayer& player) {
 }
 
 std::string Show(const SessionFound& m) { return "session found: " + Show(m.session) + " name " + Show(m.name); }
-std::string Show(const FindSessions& m) { return Format("find sessions: flags %x password ", m.flags) + Show(m.password); }
+std::string Show(const FindSessions& m) {
+    return Format("find sessions: flags %x password ", m.flags) + Show(m.password);
+}
 std::string Show(const ListPlayers&) { return "list players"; }
 std::string Show(const RequestId& m) { return Format("request id: flags %x", m.flags); }
 std::string Show(const IdAnswer& m) {
@@ -80,7 +83,8 @@ std::string Show(const PlayerCreated& m) {
     std::string end = "no end";
     if (m.ignored_end) end = "end " + Show(Bytes(m.ignored_end->begin(), m.ignored_end->end()));
     return Format("player created: to %x id %08x group %x password %x ", m.ignored_to, m.id, m.ignored_group,
-                  m.ignored_password) + Show(m.player) + " " + end;
+                  m.ignored_password) +
+           Show(m.player) + " " + end;
 }
 std::string Show(const PlayerVerified& m) { return "verify: " + Show(m.created); }
 std::string Show(const PlayerDeleted& m) {
@@ -98,11 +102,13 @@ std::string Show(const Ping& m) { return Format("ping: from %08x ticks %u", m.fr
 std::string Show(const PingAnswer& m) { return Format("ping answer: from %08x ticks %u", m.from, m.ticks); }
 std::string Show(const YouAreDead&) { return "you are dead"; }
 std::string Show(const SessionChanged& m) {
-    return Format("session changed: to %x ", m.to) + Show(m.session) + " name " + Show(m.name) + " password " + Show(m.password);
+    return Format("session changed: to %x ", m.to) + Show(m.session) + " name " + Show(m.name) + " password " +
+           Show(m.password);
 }
 std::string Show(const JoinRefused& m) { return Format("join refused: %08x", m.result); }
 std::string Show(const SessionPlayers& m) {
-    std::string text = "session's players: " + Show(m.session) + " name " + Show(m.name) + " password " + Show(m.password) +
+    std::string text = "session's players: " + Show(m.session) + " name " + Show(m.name) + " password " +
+                       Show(m.password) +
                        Format(" %u groups %u shortcuts", static_cast<unsigned>(m.groups.size()),
                               static_cast<unsigned>(m.shortcuts.size()));
     for (const SuperPackedPlayer& player : m.players) text += Show(player);
@@ -132,7 +138,8 @@ struct Shown {
 template <class Record>
 Shown Refused(const Reading<Record>& reading) {
     if (reading.refusal == Refusal::UnknownCommand) return {Format("[%u] not used by us", reading.command)};
-    return {Format("[%u] REFUSED at byte %u: %s", reading.command, static_cast<unsigned>(reading.place), Describe(reading.refusal)),
+    return {Format("[%u] REFUSED at byte %u: %s", reading.command, static_cast<unsigned>(reading.place),
+                   Describe(reading.refusal)),
             false};
 }
 
@@ -141,7 +148,8 @@ std::size_t ZerosBehind(const Message& message, const Bytes& packet) {
     const Bytes own = WriteMessage(message);
     if (own.size() >= packet.size() || !std::equal(own.begin() + 4, own.end(), packet.begin() + 4)) return 0;
     const auto rest = packet.begin() + static_cast<std::ptrdiff_t>(own.size());
-    return std::all_of(rest, packet.end(), [](std::uint8_t byte) { return byte == 0; }) ? packet.size() - own.size() : 0;
+    return std::all_of(rest, packet.end(), [](std::uint8_t byte) { return byte == 0; }) ? packet.size() - own.size()
+                                                                                        : 0;
 }
 
 Shown ShowPacket(const Bytes& packet, bool stream) {
@@ -161,7 +169,8 @@ Shown ShowPacket(const Bytes& packet, bool stream) {
     }
     const Reading<GameData> reading = stream ? ReadStreamData(packet) : ReadDatagramData(packet);
     if (!reading.record) return Refused(reading);
-    const std::string text = Format("data %08x -> %08x ", reading.record->from, reading.record->to) + Show(reading.record->data);
+    const std::string text =
+        Format("data %08x -> %08x ", reading.record->from, reading.record->to) + Show(reading.record->data);
     return {reading.exact ? text : text + " NOT EXACT", reading.exact};
 }
 
@@ -180,7 +189,8 @@ int main(int argc, char** argv) {
         const std::size_t first = line.find('\t');
         const std::size_t second = line.find('\t', first + 1);
         if (second == std::string::npos) return 2;
-        const Shown shown = ShowPacket(FromHex(line.substr(second + 1)), line.substr(first + 1, second - first - 1) == "stream");
+        const Shown shown =
+            ShowPacket(FromHex(line.substr(second + 1)), line.substr(first + 1, second - first - 1) == "stream");
         std::printf("%s %s\n", line.substr(0, first).c_str(), shown.text.c_str());
         ++packets;
         if (!shown.good) ++wrong;

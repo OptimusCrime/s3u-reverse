@@ -39,7 +39,8 @@ void TakeUserFormats() {
 
     std::vector<std::string> names;
     std::error_code error;
-    for (std::filesystem::directory_iterator at("/usr/share/locale", error), end; at != end && !error; at.increment(error)) {
+    for (std::filesystem::directory_iterator at("/usr/share/locale", error), end; at != end && !error;
+         at.increment(error)) {
         names.push_back(at->path().filename().string());
     }
     std::sort(names.begin(), names.end());

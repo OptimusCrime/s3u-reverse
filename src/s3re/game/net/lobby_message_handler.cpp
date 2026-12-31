@@ -37,8 +37,8 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void Lobby_CLMMessageHandler_OnInvalidMessage(
-    void*, const void*, framework::CLMGeneric* message);  // game/net/lobby_invalid_message.cpp
+void Lobby_CLMMessageHandler_OnInvalidMessage(void*, const void*,
+                                              framework::CLMGeneric* message);  // game/net/lobby_invalid_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -53,9 +53,7 @@ using msvc6::String;
 // The inlined string-from-C-string: a temporary with the text, a second
 // temporary copied from it, `target` copied from the second; both
 // temporaries destroyed (each copy shares the buffer, so one buffer is left).
-void AssignThroughTemporaries(String* target, const char* text) {
-    *target = text;
-}
+void AssignThroughTemporaries(String* target, const char* text) { *target = text; }
 
 }  // namespace
 
@@ -71,9 +69,7 @@ void AssignThroughTemporaries(String* target, const char* text) {
 }
 
 // ASSERT(false) at Dirk\Lobby.cpp `line`: throws the lobby's data error.
-[[noreturn]] void LobbyAssertFalse(std::int32_t line) {
-    LobbyAssertFailed(texts::kFalse, line);
-}
+[[noreturn]] void LobbyAssertFalse(std::int32_t line) { LobbyAssertFailed(texts::kFalse, line); }
 
 // Purpose (each): A lobby message the client doesn't expect: the base
 // handler class's slot for it is an assertion that throws a data error

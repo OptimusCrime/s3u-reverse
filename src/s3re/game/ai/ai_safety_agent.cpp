@@ -58,26 +58,28 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
+// ai/ai_site_queries.cpp
+std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                    std::uint32_t player);
+// ai/ai_site_notes.cpp
+std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);
+// ai/ai_helpers.cpp
+std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
-constexpr int kAround = 2;                      // the 5 x 5 cells around the cell
+constexpr int kAround = 2;  // the 5 x 5 cells around the cell
 constexpr std::int16_t kLargeTowerProtection = -250;
 constexpr std::int16_t kCastleProtection = -350;
-constexpr std::int16_t kDangerous = 100;        // a sum of at least this asks for protection
-constexpr std::int16_t kVeryDangerous = 200;    // above this a castle may be asked for
+constexpr std::int16_t kDangerous = 100;      // a sum of at least this asks for protection
+constexpr std::int16_t kVeryDangerous = 200;  // above this a castle may be asked for
 constexpr std::uint32_t kPercent = 100;
 constexpr std::uint16_t kLargeTowerDistance = 48;
 constexpr std::uint16_t kCastleDistance = 64;
 constexpr std::uint16_t kEnoughProtection = 3;  // this many towers / castles near: nothing asked
 constexpr std::uint32_t kSafetyPriority = 30000;
 
-std::uint32_t Random() {
-    return g_aiWorld->Random();
-}
+std::uint32_t Random() { return g_aiWorld->Random(); }
 
 bool Has(std::uint32_t bits, int bit) { return ((bits >> bit) & 1) != 0; }
 
@@ -128,8 +130,7 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
         if (type(BuildingType::AmazonSmallTemple)) add(setup.small_temple_weight);
         if (type(BuildingType::AmazonLargeTemple)) add(setup.large_temple_weight);
         break;
-    default:
-        break;
+    default: break;
     }
 }
 
@@ -190,8 +191,8 @@ void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self) {
     }
     const std::uint32_t type = Value(castle ? BuildingType::Castle : BuildingType::LargeTower);
     const std::uint32_t distance = castle ? kCastleDistance : kLargeTowerDistance;
-    const auto nearby = static_cast<std::uint16_t>(
-        AI_CountBuildingsNear(type, centreX, centreY, distance, g_aiPlayerNumber));
+    const auto nearby =
+        static_cast<std::uint16_t>(AI_CountBuildingsNear(type, centreX, centreY, distance, g_aiPlayerNumber));
     if (nearby >= kEnoughProtection) {
         return;
     }

@@ -100,7 +100,7 @@ constexpr std::int32_t kIntMax = 0x7FFFFFFF;
 constexpr std::int32_t kHexPrefixBase = 'X' - 7;  // + hexAdd: 'X' for 7, 'x' for 39
 
 const auto CrtFlsbuf = &HostCrt_Flsbuf;  // _flsbuf
-const auto CrtWctomb = &HostCrt_Wctomb;               // wctomb (wchar_t in the low half)
+const auto CrtWctomb = &HostCrt_Wctomb;  // wctomb (wchar_t in the low half)
 
 }  // namespace
 
@@ -160,14 +160,10 @@ void Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stre
 }
 
 // Purpose: printf's next 32-bit argument.
-std::uint32_t Crt_OutputGetIntArg(ArgumentList* argptr) {
-    return NextArgument<std::uint32_t>(*argptr);
-}
+std::uint32_t Crt_OutputGetIntArg(ArgumentList* argptr) { return NextArgument<std::uint32_t>(*argptr); }
 
 // Purpose: printf's next 64-bit argument (I64).
-std::uint64_t Crt_OutputGetInt64Arg(ArgumentList* argptr) {
-    return NextArgument<std::uint64_t>(*argptr);
-}
+std::uint64_t Crt_OutputGetInt64Arg(ArgumentList* argptr) { return NextArgument<std::uint64_t>(*argptr); }
 
 // Purpose: printf's next 16-bit argument (a wide character); the high half
 // of EAX is the advanced pointer's.
@@ -308,8 +304,8 @@ void ConvertInteger(Conversion& c, std::int32_t radix, ArgumentList& argptr, cha
                      ? static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int16_t>(value)))
                      : static_cast<std::uint16_t>(value);
     } else if ((c.flags & kSigned) != 0) {
-        number = static_cast<std::uint64_t>(static_cast<std::int64_t>(static_cast<std::int32_t>(
-            Crt_OutputGetIntArg(&argptr))));
+        number = static_cast<std::uint64_t>(
+            static_cast<std::int64_t>(static_cast<std::int32_t>(Crt_OutputGetIntArg(&argptr))));
     } else {
         number = Crt_OutputGetIntArg(&argptr);
     }
@@ -453,9 +449,7 @@ std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argp
                 c.fieldWidth = c.fieldWidth * 10 + (ch - '0');
             }
             break;
-        case kStateDot:
-            c.precision = 0;
-            break;
+        case kStateDot: c.precision = 0; break;
         case kStatePrecision:
             if (ch == '*') {
                 c.precision = static_cast<std::int32_t>(Crt_OutputGetIntArg(&argptr));
@@ -495,30 +489,22 @@ std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argp
                 break;
             case 'e':
             case 'f':
-            case 'g':
-                ConvertFloat(c, ch, argptr, buffer);
-                break;
+            case 'g': ConvertFloat(c, ch, argptr, buffer); break;
             case 'C':
                 if ((c.flags & (kShort | kLong | kWideChar)) == 0) {
                     c.flags |= kWideChar;
                 }
                 ConvertChar(c, argptr, buffer);
                 break;
-            case 'c':
-                ConvertChar(c, argptr, buffer);
-                break;
+            case 'c': ConvertChar(c, argptr, buffer); break;
             case 'S':
                 if ((c.flags & (kShort | kLong | kWideChar)) == 0) {
                     c.flags |= kWideChar;
                 }
                 ConvertString(c, argptr);
                 break;
-            case 's':
-                ConvertString(c, argptr);
-                break;
-            case 'Z':
-                ConvertCountedString(c, argptr);
-                break;
+            case 's': ConvertString(c, argptr); break;
+            case 'Z': ConvertCountedString(c, argptr); break;
             case 'n': {
                 // 0x62516b: the count so far, nothing written.
                 if ((c.flags & kShort) != 0) {
@@ -534,18 +520,14 @@ std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argp
                 c.flags |= kSigned;
                 radix = 10;
                 break;
-            case 'u':
-                radix = 10;
-                break;
+            case 'u': radix = 10; break;
             case 'o':
                 radix = 8;
                 if ((c.flags & kAlternate) != 0) {
                     c.flags |= kForceOctal;
                 }
                 break;
-            case 'p':
-                c.precision = 8;
-                [[fallthrough]];
+            case 'p': c.precision = 8; [[fallthrough]];
             case 'X':
             case 'x':
                 c.hexAdd = ch == 'x' ? 'a' - '9' - 1 : 'A' - '9' - 1;
@@ -556,8 +538,7 @@ std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argp
                     c.prefixLength = 2;
                 }
                 break;
-            default:
-                break;  // unknown: the previous text again
+            default: break;  // unknown: the previous text again
             }
             if (radix != 0) {
                 ConvertInteger(c, radix, argptr, buffer);

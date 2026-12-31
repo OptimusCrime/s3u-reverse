@@ -45,7 +45,7 @@ constexpr U kPlaceSite = 1;
 constexpr std::int32_t kMargin = 24;                   // tiles kept free at the map's edge
 constexpr std::int32_t kBuildingSearchDistance = 110;  // tiles from the home
 constexpr std::int32_t kUnitSearchDistance = 20;
-constexpr std::uint16_t kNewTowerGarrison = 0xffff;    // while its land is claimed (PlaceTown)
+constexpr std::uint16_t kNewTowerGarrison = 0xffff;  // while its land is claimed (PlaceTown)
 constexpr std::uint8_t kTileFlagsTaken = 0x0f;
 constexpr std::int32_t kSevenTiles[7][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
 
@@ -59,8 +59,7 @@ void Garrison(game::CGameData* world, U number, U player) {
     game::layout::Building& building = world->buildings[number];
     building.garrison = kNewTowerGarrison;
     world->RecalculateTerritory(building.x, building.y);
-    const U settler = world->CreateSettler(building.x, building.y,
-                                                                  Value(SettlerType::Swordsman1), player);
+    const U settler = world->CreateSettler(building.x, building.y, Value(SettlerType::Swordsman1), player);
     building.garrison = static_cast<std::uint16_t>(settler);
     game::layout::Settler& soldier = world->settlers[settler];
     soldier.next = 0;
@@ -162,11 +161,9 @@ std::uint32_t MakeUnits(game::CGameData* world, std::uint32_t type, std::uint32_
         }
         if (!free) continue;
         if (sevenTiles) {
-            world->CreateSevenTileUnit(type, player, static_cast<U>(tx),
-                                                              static_cast<U>(ty));
+            world->CreateSevenTileUnit(type, player, static_cast<U>(tx), static_cast<U>(ty));
         } else {
-            world->CreateSettler(static_cast<U>(tx), static_cast<U>(ty), type,
-                                                        player);
+            world->CreateSettler(static_cast<U>(tx), static_cast<U>(ty), type, player);
         }
         ++made;
     }

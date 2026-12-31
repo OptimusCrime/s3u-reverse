@@ -89,8 +89,8 @@ HKEY OpenUserCopy(const std::string& path, REGSAM sam) {
 }
 
 bool AsksToWrite(std::uint32_t sam) {
-    return (sam & (KEY_SET_VALUE | KEY_CREATE_SUB_KEY | DELETE | WRITE_DAC | WRITE_OWNER | GENERIC_WRITE |
-                   GENERIC_ALL | MAXIMUM_ALLOWED)) != 0;
+    return (sam & (KEY_SET_VALUE | KEY_CREATE_SUB_KEY | DELETE | WRITE_DAC | WRITE_OWNER | GENERIC_WRITE | GENERIC_ALL |
+                   MAXIMUM_ALLOWED)) != 0;
 }
 
 void Remember(HKEY key, MachineKey entry) {
@@ -98,8 +98,7 @@ void Remember(HKEY key, MachineKey entry) {
     g_keys[key] = std::move(entry);
 }
 
-std::int32_t OpenKey(HKEY parent, const char* subKey, std::uint32_t options, std::uint32_t sam,
-                     HKEY* result) {
+std::int32_t OpenKey(HKEY parent, const char* subKey, std::uint32_t options, std::uint32_t sam, HKEY* result) {
     std::string path;
     const LONG status = RegOpenKeyExA(parent, subKey, options, sam | KEY_WOW64_32KEY, result);
     if (!MachinePath(parent, subKey, &path)) return status;
@@ -136,8 +135,8 @@ std::int32_t CreateKey(HKEY parent, const char* subKey, std::uint32_t reserved, 
     LONG status = OpenKey(parent, subKey, 0, sam, result);
     made = REG_OPENED_EXISTING_KEY;
     if (status != ERROR_SUCCESS) {
-        status = RegCreateKeyExA(parent, subKey, reserved, const_cast<char*>(keyClass), options,
-                                 sam | KEY_WOW64_32KEY, attributes, result, &made);
+        status = RegCreateKeyExA(parent, subKey, reserved, const_cast<char*>(keyClass), options, sam | KEY_WOW64_32KEY,
+                                 attributes, result, &made);
         if (status == ERROR_SUCCESS) {
             Remember(*result, {path, true, false});
         } else if (status == ERROR_ACCESS_DENIED) {
@@ -168,8 +167,8 @@ std::int32_t DeleteKey(HKEY key, const char* subKey) {
     return RegDeleteKeyExA(key, subKey, KEY_WOW64_32KEY, 0);
 }
 
-std::int32_t SetValue(HKEY key, const char* name, std::uint32_t reserved, std::uint32_t type,
-                      const void* data, std::uint32_t size) {
+std::int32_t SetValue(HKEY key, const char* name, std::uint32_t reserved, std::uint32_t type, const void* data,
+                      std::uint32_t size) {
     MachineKey entry;
     const auto* const bytes = static_cast<const BYTE*>(data);
     if (!Find(key, &entry) || !entry.writesToUser) return RegSetValueExA(key, name, reserved, type, bytes, size);
@@ -182,8 +181,8 @@ std::int32_t SetValue(HKEY key, const char* name, std::uint32_t reserved, std::u
     return status;
 }
 
-std::int32_t QueryValue(HKEY key, const char* name, std::uint32_t* /*reserved*/, std::uint32_t* type,
-                        void* data, std::uint32_t* size) {
+std::int32_t QueryValue(HKEY key, const char* name, std::uint32_t* /*reserved*/, std::uint32_t* type, void* data,
+                        std::uint32_t* size) {
     MachineKey entry;
     const std::uint32_t room = size != nullptr ? *size : 0;
     if (Find(key, &entry) && entry.inMachine) {
@@ -207,8 +206,9 @@ std::vector<std::string> Names(HKEY key, const MachineKey& entry, bool values) {
         std::string name(kMaxName, '\0');
         for (DWORD k = 0;; ++k) {
             DWORD length = kMaxName;
-            const LONG status = values ? RegEnumValueA(from, k, name.data(), &length, nullptr, nullptr, nullptr, nullptr)
-                                       : RegEnumKeyExA(from, k, name.data(), &length, nullptr, nullptr, nullptr, nullptr);
+            const LONG status = values
+                                    ? RegEnumValueA(from, k, name.data(), &length, nullptr, nullptr, nullptr, nullptr)
+                                    : RegEnumKeyExA(from, k, name.data(), &length, nullptr, nullptr, nullptr, nullptr);
             if (status != ERROR_SUCCESS) return;
             const bool known = std::any_of(names.begin(), names.end(), [&](const std::string& other) {
                 return _stricmp(other.c_str(), name.c_str()) == 0;
@@ -231,9 +231,8 @@ std::int32_t CopyName(const std::string& from, char* name, std::uint32_t* length
     return ERROR_SUCCESS;
 }
 
-std::int32_t EnumKey(HKEY key, std::uint32_t index, char* name, std::uint32_t* length,
-                     std::uint32_t* /*reserved*/, char* keyClass, std::uint32_t* classLength,
-                     void* lastWrite) {
+std::int32_t EnumKey(HKEY key, std::uint32_t index, char* name, std::uint32_t* length, std::uint32_t* /*reserved*/,
+                     char* keyClass, std::uint32_t* classLength, void* lastWrite) {
     MachineKey entry;
     if (!Find(key, &entry) || !entry.inMachine) {
         return RegEnumKeyExA(key, index, name, reinterpret_cast<DWORD*>(length), nullptr, keyClass,
@@ -243,13 +242,12 @@ std::int32_t EnumKey(HKEY key, std::uint32_t index, char* name, std::uint32_t* l
     return index < names.size() ? CopyName(names[index], name, length) : ERROR_NO_MORE_ITEMS;
 }
 
-std::int32_t EnumValue(HKEY key, std::uint32_t index, char* name, std::uint32_t* length,
-                       std::uint32_t* /*reserved*/, std::uint32_t* type, void* data, std::uint32_t* size) {
+std::int32_t EnumValue(HKEY key, std::uint32_t index, char* name, std::uint32_t* length, std::uint32_t* /*reserved*/,
+                       std::uint32_t* type, void* data, std::uint32_t* size) {
     MachineKey entry;
     if (!Find(key, &entry) || !entry.inMachine) {
         return RegEnumValueA(key, index, name, reinterpret_cast<DWORD*>(length), nullptr,
-                             reinterpret_cast<DWORD*>(type), static_cast<BYTE*>(data),
-                             reinterpret_cast<DWORD*>(size));
+                             reinterpret_cast<DWORD*>(type), static_cast<BYTE*>(data), reinterpret_cast<DWORD*>(size));
     }
     const std::vector<std::string> names = Names(key, entry, true);
     if (index >= names.size()) return ERROR_NO_MORE_ITEMS;
@@ -258,18 +256,17 @@ std::int32_t EnumValue(HKEY key, std::uint32_t index, char* name, std::uint32_t*
 }
 
 std::int32_t QueryInfo(HKEY key, char* keyClass, std::uint32_t* classLength, std::uint32_t* /*reserved*/,
-                       std::uint32_t* subKeys, std::uint32_t* maxSubKeyLength,
-                       std::uint32_t* maxClassLength, std::uint32_t* values,
-                       std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength,
+                       std::uint32_t* subKeys, std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength,
+                       std::uint32_t* values, std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength,
                        std::uint32_t* securityDescriptorSize, void* lastWrite) {
     const auto ask = [&](HKEY from, DWORD* const sizes) {
         return RegQueryInfoKeyA(from, nullptr, nullptr, nullptr, &sizes[0], &sizes[1], &sizes[2], &sizes[3], &sizes[4],
                                 &sizes[5], &sizes[6], nullptr);
     };
     DWORD sizes[7] = {};
-    LONG status = RegQueryInfoKeyA(key, keyClass, reinterpret_cast<DWORD*>(classLength), nullptr, &sizes[0], &sizes[1],
-                                   &sizes[2], &sizes[3], &sizes[4], &sizes[5], &sizes[6],
-                                   static_cast<FILETIME*>(lastWrite));
+    LONG status =
+        RegQueryInfoKeyA(key, keyClass, reinterpret_cast<DWORD*>(classLength), nullptr, &sizes[0], &sizes[1], &sizes[2],
+                         &sizes[3], &sizes[4], &sizes[5], &sizes[6], static_cast<FILETIME*>(lastWrite));
     if (status != ERROR_SUCCESS) return status;
     MachineKey entry;
     if (Find(key, &entry) && entry.inMachine) {
@@ -283,8 +280,8 @@ std::int32_t QueryInfo(HKEY key, char* keyClass, std::uint32_t* classLength, std
             RegCloseKey(copy);
         }
     }
-    std::uint32_t* const results[7] = {subKeys, maxSubKeyLength, maxClassLength, values,
-                                       maxValueNameLength, maxValueLength, securityDescriptorSize};
+    std::uint32_t* const results[7] = {
+        subKeys, maxSubKeyLength, maxClassLength, values, maxValueNameLength, maxValueLength, securityDescriptorSize};
     for (int k = 0; k < 7; ++k) {
         if (results[k] != nullptr) *results[k] = sizes[k];
     }
@@ -292,12 +289,21 @@ std::int32_t QueryInfo(HKEY key, char* keyClass, std::uint32_t* classLength, std
 }
 
 // The game's name of a parameter's type (system/handles.h), so that a wrong function is still refused.
-template <typename T> struct AsTheGame { using type = T; };
-template <> struct AsTheGame<HKEY> { using type = RegistryKeyHandle; };
-template <> struct AsTheGame<HKEY*> { using type = RegistryKeyHandle*; };
+template <typename T>
+struct AsTheGame {
+    using type = T;
+};
+template <>
+struct AsTheGame<HKEY> {
+    using type = RegistryKeyHandle;
+};
+template <>
+struct AsTheGame<HKEY*> {
+    using type = RegistryKeyHandle*;
+};
 
 template <typename Slot, typename Result, typename... Parameters>
-void Serve(const Slot& slot, Result(* function)(Parameters...)) {
+void Serve(const Slot& slot, Result (*function)(Parameters...)) {
     slot = reinterpret_cast<Result (*)(typename AsTheGame<Parameters>::type...)>(function);
 }
 

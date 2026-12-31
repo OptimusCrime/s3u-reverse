@@ -55,51 +55,36 @@ namespace s3re::game {
 
 // Purpose: Reads a dword setting of an object (the same code serves several classes), e.g. the
 // notification level in the game's configuration.
-std::uint32_t GetMemberDword64(const DirkPlayer* self) {
-    return self->race;
-}
+std::uint32_t GetMemberDword64(const DirkPlayer* self) { return self->race; }
 
 // Purpose: Reads a byte setting of an object (the same code serves several classes), e.g. a flag in
 // the game's configuration that the mines and soldiers check together with the campaign mission.
 // The original only loads AL; every caller uses only AL (test al, al, or a byte argument), so the
 // upper bytes are zero here.
-std::uint8_t GameConfig::GetByte189() const {
-    return unk189;
-}
+std::uint8_t GameConfig::GetByte189() const { return unk189; }
 
 // Purpose: Reads a dword field of an object (the same code serves several classes): a player
 // setup's +0x10 value for the savegame, the error code of a map file's stream.
-std::uint32_t GetMemberDword10(const DirkPlayer* self) {
-    return self->value10;
-}
+std::uint32_t GetMemberDword10(const DirkPlayer* self) { return self->value10; }
 
 // Purpose: Reads a dword field of an object (several classes), e.g. a player setup's party.
-std::uint32_t GetMemberDword14(const DirkPlayer* self) {
-    return self->party;
-}
+std::uint32_t GetMemberDword14(const DirkPlayer* self) { return self->party; }
 
 // Purpose: Reads a dword field of an object (several classes), e.g. a player setup's type (human,
 // computer).
-std::uint32_t GetMemberDword5C(const DirkPlayer* self) {
-    return self->type;
-}
+std::uint32_t GetMemberDword5C(const DirkPlayer* self) { return self->type; }
 
 // Purpose: Reads a dword field of an object (several classes), e.g. the screen layout setting of
 // the game's configuration.
-std::uint32_t GetMemberDword70(const DirkPlayer* self) {
-    return self->party70;
-}
+std::uint32_t GetMemberDword70(const DirkPlayer* self) { return self->party70; }
 
 // Purpose: Reads a byte field of an object (several classes), e.g. a player setup's race byte.
 // The original only loads AL; every caller uses only AL, so the upper bytes are zero here.
-std::uint8_t GetMemberByte68(const DirkPlayer* self) {
-    return self->race_byte;
-}
+std::uint8_t GetMemberByte68(const DirkPlayer* self) { return self->race_byte; }
 
 // Purpose: Gives three values of a player setup that the savegame and the setup dialogs store
 // (probably start-position data from the map).
-std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b,
-                                                     std::uint32_t* c) {
+std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c) {
     *a = saved_values[0];
     *b = saved_values[1];
     *c = saved_values[2];
@@ -110,43 +95,29 @@ std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b,
 // +4 is a handle or a pointer (the methods
 // GetHandle / GetData of class_methods.py's SHARED_GETTERS):
 // Purpose: A window's handle (CWindowBase +4).
-WindowHandle CWindowBase_GetHandle(const framework::CWindowBase* self) {
-    return self->window;
-}
+WindowHandle CWindowBase_GetHandle(const framework::CWindowBase* self) { return self->window; }
 
 // Purpose: The Windows handle of a handle object (a file, an event, a thread).
-framework::Win32Handle CWin32Handle_GetHandle(const framework::CWin32Handle* self) {
-    return self->handle;
-}
+framework::Win32Handle CWin32Handle_GetHandle(const framework::CWin32Handle* self) { return self->handle; }
 
 // Purpose: The open registry key (null: none).
-RegistryKeyHandle CRegistryKey_GetHandle(const framework::CRegistryKey* self) {
-    return self->key;
-}
+RegistryKeyHandle CRegistryKey_GetHandle(const framework::CRegistryKey* self) { return self->key; }
 
 // Purpose: The WinINet handle of an internet handle object.
-void* CInternetHandle_GetHandle(const framework::CInternetHandle* self) {
-    return self->handle;
-}
+void* CInternetHandle_GetHandle(const framework::CInternetHandle* self) { return self->handle; }
 
 // Purpose: The bytes of a memory block (the lobby's buffers).
-std::uint8_t* CMemoryBlock_GetData(const framework::CMemoryBlock* self) {
-    return self->data;
-}
+std::uint8_t* CMemoryBlock_GetData(const framework::CMemoryBlock* self) { return self->data; }
 
 // Purpose: The second id of a player setup ("SLOT: Ids").
 std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self) { return self->id04; }
 
 // The other getters under the types of their other callers:
 // Purpose: How much the game's configuration wants to be told (0x4fec10).
-std::uint32_t GameConfig_NotificationLevel(const GameConfig* self) {
-    return self->notification_level;
-}
+std::uint32_t GameConfig_NotificationLevel(const GameConfig* self) { return self->notification_level; }
 
 // Purpose: The bytes an FTP session has received.
-std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self) {
-    return self->bytesReceived;
-}
+std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self) { return self->bytesReceived; }
 
 // Purpose: The number kept with a network request (when it was sent).
 std::uint32_t CRequestType_GetValue(const net::CRequestType* self) { return self->value; }

@@ -112,8 +112,8 @@ namespace s3re::tooling {
 
 namespace {
 
-constexpr std::uint32_t kMciOpen = 0x0803;                       // MCI_OPEN
-constexpr std::uint32_t kMciErrInvalidDeviceName = 256 + 7;      // MCIERR_INVALID_DEVICE_NAME
+constexpr std::uint32_t kMciOpen = 0x0803;                                      // MCI_OPEN
+constexpr std::uint32_t kMciErrInvalidDeviceName = 256 + 7;                     // MCIERR_INVALID_DEVICE_NAME
 constexpr std::int32_t kDsErrNoDriver = static_cast<std::int32_t>(0x88780078);  // DSERR_NODRIVER
 
 bool g_mciOpen = false;
@@ -126,7 +126,7 @@ std::uint32_t g_mmTimerDelay = 64;
 std::atomic<bool> g_ddDisplayMode{false};
 bool g_ddPixelFormat = false;
 bool g_ddOverlayCaps = false;
-std::atomic<bool> g_ddRestore{false};  // dd-restore: armed until the first restore of a lost surface
+std::atomic<bool> g_ddRestore{false};     // dd-restore: armed until the first restore of a lost surface
 std::atomic<bool> g_coCreateGuid{false};  // co-create-guid: armed until the first call
 game::CoCreateGuidImport g_realCoCreateGuid = nullptr;
 bool g_registryCopy = false;
@@ -162,20 +162,22 @@ std::int32_t CopyRegOpenKeyEx(RegistryKeyHandle key, const char* subKey, std::ui
                               RegistryKeyHandle* result) {
     const std::string copy = RegistryCopyPath(key, subKey);
     if (copy.empty()) return g_realRegOpenKeyEx(key, subKey, options, sam, result);
-    const std::int32_t status = g_realRegOpenKeyEx(reinterpret_cast<RegistryKeyHandle>(HKEY_CURRENT_USER), copy.c_str(), options, sam, result);
+    const std::int32_t status =
+        g_realRegOpenKeyEx(reinterpret_cast<RegistryKeyHandle>(HKEY_CURRENT_USER), copy.c_str(), options, sam, result);
     S3RE_LOG("fault: RegOpenKeyExA %s -> the copy (%d)", subKey, status);
     return status;
 }
 
-std::int32_t CopyRegCreateKeyEx(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
-                                const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                const void* security, RegistryKeyHandle* result, std::uint32_t* disposition) {
+std::int32_t CopyRegCreateKeyEx(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved, const char* keyClass,
+                                std::uint32_t options, std::uint32_t sam, const void* security,
+                                RegistryKeyHandle* result, std::uint32_t* disposition) {
     const std::string copy = RegistryCopyPath(key, subKey);
     if (copy.empty()) {
         return g_realRegCreateKeyEx(key, subKey, reserved, keyClass, options, sam, security, result, disposition);
     }
-    const std::int32_t status = g_realRegCreateKeyEx(reinterpret_cast<RegistryKeyHandle>(HKEY_CURRENT_USER), copy.c_str(), reserved, keyClass, options, sam,
-                                                     security, result, disposition);
+    const std::int32_t status =
+        g_realRegCreateKeyEx(reinterpret_cast<RegistryKeyHandle>(HKEY_CURRENT_USER), copy.c_str(), reserved, keyClass,
+                             options, sam, security, result, disposition);
     S3RE_LOG("fault: RegCreateKeyExA %s -> the copy (%d)", subKey, status);
     return status;
 }
@@ -201,8 +203,7 @@ T SwapImport(T& slot, T value) {
     return previous;
 }
 
-std::uint32_t FaultMciSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags,
-                                  void* parameters) {
+std::uint32_t FaultMciSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, void* parameters) {
     if (message == kMciOpen) {
         S3RE_LOG("fault: mciSendCommandA(MCI_OPEN, flags 0x%x) -> MCIERR_INVALID_DEVICE_NAME (%u)", flags,
                  kMciErrInvalidDeviceName);
@@ -278,21 +279,13 @@ int FaultMessageBox(void* window, const char* text, const char* caption, std::ui
 
 }  // namespace
 
-bool PixelFormatFault() {
-    return g_ddPixelFormat;
-}
+bool PixelFormatFault() { return g_ddPixelFormat; }
 
-bool TakeRestoreFault() {
-    return g_ddRestore.exchange(false);
-}
+bool TakeRestoreFault() { return g_ddRestore.exchange(false); }
 
-bool OverlayCapsFault() {
-    return g_ddOverlayCaps;
-}
+bool OverlayCapsFault() { return g_ddOverlayCaps; }
 
-bool TakeDisplayModeFault() {
-    return g_ddDisplayMode.exchange(false);
-}
+bool TakeDisplayModeFault() { return g_ddDisplayMode.exchange(false); }
 
 void InstallFaultInjection() {
     char value[256] = {};
@@ -369,13 +362,13 @@ void InstallFaultInjection() {
     if (g_mmTimer) {
         g_realTimeSetEvent = SwapImport<game::TimeSetEventImport>(game::g_importTimeSetEvent, &FaultTimeSetEvent);
     }
-    S3RE_LOG("fault: %s (mci-open %d, dsound-create %d from call %ld, mm-timer %d delay %u, seh-timer %d, "
-             "dd-display-mode %d, box-no %d, co-create-guid %d, registry-copy %d, dd-pixel-format %d, "
-             "dd-overlay-caps %d, heap-alloc %d (%u bytes)); message boxes are logged and answered IDOK",
-             list.c_str(), g_mciOpen, g_dsound, g_dsoundFrom, g_mmTimer, g_mmTimerDelay, g_sehTimer,
-             g_ddDisplayMode.load(), g_boxNo, g_coCreateGuid.load(),
-             g_registryCopy, g_ddPixelFormat, g_ddOverlayCaps,
-             g_heapAlloc, g_heapAllocBytes);
+    S3RE_LOG(
+        "fault: %s (mci-open %d, dsound-create %d from call %ld, mm-timer %d delay %u, seh-timer %d, "
+        "dd-display-mode %d, box-no %d, co-create-guid %d, registry-copy %d, dd-pixel-format %d, "
+        "dd-overlay-caps %d, heap-alloc %d (%u bytes)); message boxes are logged and answered IDOK",
+        list.c_str(), g_mciOpen, g_dsound, g_dsoundFrom, g_mmTimer, g_mmTimerDelay, g_sehTimer, g_ddDisplayMode.load(),
+        g_boxNo, g_coCreateGuid.load(), g_registryCopy, g_ddPixelFormat, g_ddOverlayCaps, g_heapAlloc,
+        g_heapAllocBytes);
 }
 
 }  // namespace s3re::tooling

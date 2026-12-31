@@ -47,8 +47,9 @@ std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // list_iterators
 // ObjectBytes: only the library's own functions build and destroy it.
 template <typename K, typename V>
 struct WCSkipListDictKeyVal {
-    using Stored = std::conditional_t<
-        std::is_trivially_default_constructible_v<V> && std::is_trivially_destructible_v<V>, V, msvc6::ObjectBytes<V>>;
+    using Stored =
+        std::conditional_t<std::is_trivially_default_constructible_v<V> && std::is_trivially_destructible_v<V>, V,
+                           msvc6::ObjectBytes<V>>;
 
     V* Value() {
         if constexpr (std::is_same_v<Stored, V>) {
@@ -74,8 +75,8 @@ struct WCSkipNonTempBase : WCExcept {
     // Whether the node's key is less than *key (not 0).
     virtual std::uint32_t LessThan(const SkipLinks* node, const void* key) = 0;  // slot 2
     // A node with a copy of the pair; null: no memory.
-    virtual SkipLinks* NewNode(const void* pair, std::int32_t nodeLevel) = 0;                  // slot 3
-    virtual std::uint32_t DestroyNode(SkipLinks* node, std::uint32_t nodeLevel) = 0;           // slot 4
+    virtual SkipLinks* NewNode(const void* pair, std::int32_t nodeLevel) = 0;         // slot 3
+    virtual std::uint32_t DestroyNode(SkipLinks* node, std::uint32_t nodeLevel) = 0;  // slot 4
     // Inserts a copy of another dictionary's node; 0: refused.
     virtual std::uint32_t Insert(const SkipLinks* node) = 0;  // slot 5
 
@@ -91,10 +92,10 @@ struct WCSkipNonTempBase : WCExcept {
     std::uint32_t allowDuplicates;  // +0x58
     // +0x5c the node allocator (null: operator new); ECX = the size, EDX as
     // the caller leaves it
-    void*(* allocate)(std::uint32_t size, std::uint32_t edx);
+    void* (*allocate)(std::uint32_t size, std::uint32_t edx);
     // +0x60 the node deallocator (null: operator delete); the node's block
     // and its size
-    std::uint32_t(* deallocate)(void* block, std::uint32_t size);
+    std::uint32_t (*deallocate)(void* block, std::uint32_t size);
     std::uint32_t maxLevels;    // +0x64 the most links of a node
     std::uint32_t probability;  // +0x68 the level probability mask
     std::int32_t level;         // +0x6c the top level
@@ -126,8 +127,7 @@ struct WCSkipListBase : WCSkipNonTempBase {
     };
 
     WCSkipListBase(std::uint32_t probabilityMask, std::uint32_t levels, std::uint32_t duplicates)
-        : WCSkipNonTempBase(probabilityMask, levels, duplicates) {
-    }
+        : WCSkipNonTempBase(probabilityMask, levels, duplicates) {}
     ~WCSkipListBase() noexcept(false) override;
     // slot 3: 0x458e20, 0x459030, 0x472c70, 0x472e60, 0x499b90, 0x4a6d40, 0x5c3510, 0x60a6d0
     SkipLinks* NewNode(const void* pair, std::int32_t nodeLevel) override;
@@ -182,9 +182,7 @@ struct WCValSkipListDict : WCSkipListBase<K, V> {
 
 template <typename K, typename V>
 struct WCSkipListIterBase : WCIterExcept {
-    explicit WCSkipListIterBase(WCSkipListBase<K, V>& walked)
-        : dictionary(&walked), current(nullptr), at_end(0) {
-    }
+    explicit WCSkipListIterBase(WCSkipListBase<K, V>& walked) : dictionary(&walked), current(nullptr), at_end(0) {}
     ~WCSkipListIterBase() noexcept(false) override {}
 
     // To the next entry (at first: the first); 0 past the last. (0x499df0)
@@ -200,8 +198,7 @@ struct WCSkipListIterBase : WCIterExcept {
 
 template <typename K, typename V>
 struct WCValSkipListDictIter : WCSkipListIterBase<K, V> {
-    explicit WCValSkipListDictIter(WCValSkipListDict<K, V>& walked) : WCSkipListIterBase<K, V>(walked) {
-    }
+    explicit WCValSkipListDictIter(WCValSkipListDict<K, V>& walked) : WCSkipListIterBase<K, V>(walked) {}
     ~WCValSkipListDictIter() noexcept(false) override {}
 
     // The entry it stands on (not before the first or past the last).
@@ -243,7 +240,6 @@ std::uint32_t WCSkipListBase<K, V>::DestroyNode(SkipLinks* links, std::uint32_t 
 }
 
 }  // namespace s3re::watcom
-
 
 namespace s3re::watcom {
 

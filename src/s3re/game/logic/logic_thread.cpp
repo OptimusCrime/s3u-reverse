@@ -43,9 +43,7 @@
 
 namespace s3re::game {
 
-namespace {
-
-}  // namespace
+namespace {}  // namespace
 
 namespace {
 
@@ -70,10 +68,8 @@ bool g_exitRequested = false;  // only touched by the logic thread
 // menu script (S3RE_MENU_SCRIPT; e.g. a savegame loaded through the
 // load-game dialog).
 std::uint32_t ExitTickBase(std::uint32_t tick) {
-    static const std::uint32_t base = HasLauncherOption("S3RE_LOAD_SAVE") ||
-                                              HasLauncherOption("S3RE_MENU_SCRIPT")
-                                          ? tick
-                                          : 0;
+    static const std::uint32_t base =
+        HasLauncherOption("S3RE_LOAD_SAVE") || HasLauncherOption("S3RE_MENU_SCRIPT") ? tick : 0;
     return base;
 }
 
@@ -95,17 +91,15 @@ std::uint16_t g_loggedControlWord = 0;  // only touched by the logic thread
 void LogX87ControlWord(bool first) {
     const std::uint16_t word = X87ControlWord();
     if (first || word != g_loggedControlWord) {
-        S3RE_LOG(S3RE_CONTROL_WORD " control word of the logic thread at tick %lu: 0x%04x", static_cast<unsigned long>(g_gameTick),
-                 static_cast<unsigned>(word));
+        S3RE_LOG(S3RE_CONTROL_WORD " control word of the logic thread at tick %lu: 0x%04x",
+                 static_cast<unsigned long>(g_gameTick), static_cast<unsigned>(word));
         g_loggedControlWord = word;
     }
 }
 
 }  // namespace
 
-void CLogicThread::Step() {
-    Hooked_CLogicThread_Step(this);
-}
+void CLogicThread::Step() { Hooked_CLogicThread_Step(this); }
 
 void Hooked_CLogicThread_Step(CLogicThread* self) {
     replay::SetLogicThread(self);
@@ -114,8 +108,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self) {
         S3RE_LOG("CLogicThread::Step first call (this=%p)", static_cast<void*>(self));
     }
     LogX87ControlWord(first);
-    const std::uint32_t base =
-        ExitTickBase(g_gameTick);
+    const std::uint32_t base = ExitTickBase(g_gameTick);
     tooling::InjectScriptedInput(self);  // --input-script: before the step, which handles it
 #ifdef S3RE_PORTABLE
     tooling::DragMouseIfDue(self);

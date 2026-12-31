@@ -63,13 +63,9 @@ static_assert(sizeof(ShellInfo) == (sizeof(void*) == 4 ? 0x3c : 0x70));
 constexpr std::int32_t kShowDefault = 10;  // SW_SHOWDEFAULT
 
 // to = g_gameFolder + text, through a temporary.
-String* Concat(String* temporary, const char* text) {
-    return msvc6::Join(temporary, &g_gameFolder.get(), text);
-}
+String* Concat(String* temporary, const char* text) { return msvc6::Join(temporary, &g_gameFolder.get(), text); }
 
-void Take(String* to, const String* from) {
-    *to = *from;
-}
+void Take(String* to, const String* from) { *to = *from; }
 
 void SetFromFolder(String* to, const char* text) {
     String temporary;

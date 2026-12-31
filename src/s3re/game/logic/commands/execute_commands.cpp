@@ -49,7 +49,7 @@
 #include <cstring>
 
 namespace s3re::replay {
-                                                                // MessageQueue::Push, recorder and replay)
+// MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 
 namespace s3re::game {
@@ -104,22 +104,12 @@ std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32
 std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
     return *(&world->active_settler_counts[0][0] + (player * 10 + group));
 }
-Building& BuildingAt(CGameData* world, std::uint32_t n) {
-    return *(world->buildings + n);
-}
-Settler& SettlerAt(CGameData* world, std::uint32_t n) {
-    return *(world->settlers + n);
-}
-Area& AreaAt(CGameData* world, std::uint32_t n) {
-    return *(world->areas + n);
-}
-Player& PlayerAt(CGameData* world, std::uint32_t n) {
-    return *(world->players + n);
-}
+Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
+Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
+Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
+Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
 // The tile at (x, y) with the original's 32-bit offset arithmetic.
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 bool IsMilitaryBuilding(BuildingType type) {
     return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
@@ -128,8 +118,7 @@ bool IsMilitaryBuilding(BuildingType type) {
 }  // namespace
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
-    replay::Hooked_MessageQueue_Push(thread->toNet, message,
-                                     static_cast<std::int32_t>(dwordCount), 1);
+    replay::Hooked_MessageQueue_Push(thread->toNet, message, static_cast<std::int32_t>(dwordCount), 1);
 }
 
 void RefreshIfBuildingShown(Run& run, std::uint32_t building) {
@@ -249,10 +238,8 @@ bool HasWorkArea(BuildingType type) {
     case BuildingType::Farm:
     case BuildingType::Forester:
     case BuildingType::Stonecutter:
-    case BuildingType::Apiary:
-        return true;
-    default:
-        return false;
+    case BuildingType::Apiary: return true;
+    default: return false;
     }
 }
 
@@ -265,8 +252,7 @@ void SetWorkArea(Run& run) {
     if (BuildingAt(world, number).owner != player) {
         return;
     }
-    if (TileDistance(x, y, BuildingAt(world, number).x, BuildingAt(world, number).y) >=
-        kWorkAreaRange) {
+    if (TileDistance(x, y, BuildingAt(world, number).x, BuildingAt(world, number).y) >= kWorkAreaRange) {
         return;
     }
     world = run.world();
@@ -359,21 +345,16 @@ void SetDock(Run& run, BuildingType type) {
     const std::uint32_t number = run.Word(4);
     const std::uint32_t player = run.Byte(6);
     const Building& building = BuildingAt(run.world(), number);
-    if (building.art != type || building.buildup != 0 || building.workshop.state != 0 ||
-        building.owner != player) {
+    if (building.art != type || building.buildup != 0 || building.workshop.state != 0 || building.owner != player) {
         return;
     }
     run.world()->BlockBuildingLine(number);
     run.world()->PlaceDockLine(number, x, y);
 }
 
-void SetShipyardDock(Run& run) {
-    SetDock(run, BuildingType::Shipyard);
-}
+void SetShipyardDock(Run& run) { SetDock(run, BuildingType::Shipyard); }
 
-void SetHarbourDock(Run& run) {
-    SetDock(run, BuildingType::Harbour);
-}
+void SetHarbourDock(Run& run) { SetDock(run, BuildingType::Harbour); }
 
 // ------------------------------------------------------------ 0x15 CastSpell (0x53888e)
 // Payload: player, spell slot (0..7 of the race), x, y, priest (words). The
@@ -399,8 +380,7 @@ void CastSpell(Run& run) {
     const std::uint32_t spell = *(&g_raceSpells[0][0] + (static_cast<std::uint32_t>(owner.race) * 8 + slot));
     DebugLog(texts::kGodlyEventRange, spell, g_spellCastRange[spell]);
     world = run.world();
-    const std::uint32_t distance =
-        TileDistance(x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
+    const std::uint32_t distance = TileDistance(x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
     if (distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
         return;
     }
@@ -409,7 +389,7 @@ void CastSpell(Run& run) {
                           priest, spell, 0, 0, 0);
     const Settler& after = SettlerAt(run.world(), priest);
     DebugLog(texts::kGodlyEventHappened, spell, x, y, static_cast<std::uint32_t>(after.x),
-                 static_cast<std::uint32_t>(after.y), g_spellCastRange[spell]);
+             static_cast<std::uint32_t>(after.y), g_spellCastRange[spell]);
 }
 
 // ------------------------------------------------------------ 0x16 UnloadShip (0x538bd3)
@@ -501,7 +481,8 @@ void PromoteSoldiers(Run& run) {
         std::int32_t& level = levels[kind - 1];
         const std::int32_t other1 = levels[kind == 1 ? 1 : 0];  // 0x53906b / 0x5390d0 / 0x53912a
         const std::int32_t other2 = levels[kind == 3 ? 1 : 2];
-        const bool affordable = static_cast<std::uint32_t>(p.mana_total) >= static_cast<std::uint32_t>(p.promotion_cost);
+        const bool affordable =
+            static_cast<std::uint32_t>(p.mana_total) >= static_cast<std::uint32_t>(p.promotion_cost);
         const bool allowed = level == 0 || (level == 1 && other1 != 0 && other2 != 0);
         if (affordable && allowed) {
             ++level;
@@ -532,7 +513,8 @@ void LoadAmmunition(Run& run) {
     const std::uint32_t machineY = SettlerAt(world, number).y;
     for (std::uint32_t i = 0;; ++i) {
         world = run.world();
-        if ((world->offsets + i)->distance > kLoadAmmunitionRange || SettlerAt(world, number).ammunition == kFullAmmunition) {
+        if ((world->offsets + i)->distance > kLoadAmmunitionRange ||
+            SettlerAt(world, number).ammunition == kFullAmmunition) {
             return;
         }
         const std::uint32_t x = machineX + static_cast<std::uint32_t>((world->offsets + i)->dx);
@@ -577,8 +559,7 @@ void HoldPosition(Run& run) {
             continue;
         }
         const SettlerJob job = settler.job;
-        if (job != SettlerJob::UnitIdle && job != SettlerJob::UnitWalk &&
-            job != SettlerJob::UnitWalkCountdown) {
+        if (job != SettlerJob::UnitIdle && job != SettlerJob::UnitWalk && job != SettlerJob::UnitWalkCountdown) {
             continue;
         }
         settler.flags |= kSettlerNoFight;
@@ -616,9 +597,7 @@ void SetStorehouseGoods(Run& run) {
 }
 
 // ------------------------------------------------------------ 0xf1 RevealMap (0x53b34e)
-void RevealMap(Run&) {
-    g_revealMap = 1;
-}
+void RevealMap(Run&) { g_revealMap = 1; }
 
 // ------------------------------------------------------------ 0xf5, 0xf6: site priority (0x53a608, 0x53a690)
 // Payload: building (word), player.
@@ -677,85 +656,47 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
 // index 0x53b934). Ids without a handler (0, 0x1a, 0x1d..0xf0, 0xf3) do nothing.
 void ExecuteCommand(Run& run) {
     switch (static_cast<CommandId>(run.Id())) {
-    case CommandId::PlaceBuilding: PlaceBuilding(run);
-    return;
-    case CommandId::ScrollCamera: ScrollCamera(run);
-    return;
-    case CommandId::SetSettlerGroup: SetSettlerGroup(run);
-    return;
-    case CommandId::SetBuildingWorking: SetBuildingWorking(run);
-    return;
-    case CommandId::SetWorkArea: SetWorkArea(run);
-    return;
-    case CommandId::DestroyBuilding: DestroyBuilding(run);
-    return;
-    case CommandId::ChangeGoodsPriority: ChangeGoodsPriority(run);
-    return;
-    case CommandId::SetGoodsSetting: SetGoodsSetting(run);
-    return;
+    case CommandId::PlaceBuilding: PlaceBuilding(run); return;
+    case CommandId::ScrollCamera: ScrollCamera(run); return;
+    case CommandId::SetSettlerGroup: SetSettlerGroup(run); return;
+    case CommandId::SetBuildingWorking: SetBuildingWorking(run); return;
+    case CommandId::SetWorkArea: SetWorkArea(run); return;
+    case CommandId::DestroyBuilding: DestroyBuilding(run); return;
+    case CommandId::ChangeGoodsPriority: ChangeGoodsPriority(run); return;
+    case CommandId::SetGoodsSetting: SetGoodsSetting(run); return;
     case CommandId::MoveUnits:
     case CommandId::MoveUnitsMode1:
     case CommandId::MoveUnitsMode2:
-    case CommandId::MoveUnitsMode3: MoveUnits(run);
-    return;
-    case CommandId::ChangeTransportOrder: ChangeTransportOrder(run);
-    return;
-    case CommandId::ChangeToolSettings: ChangeToolSettings(run);
-    return;
-    case CommandId::ChangeGarrison: ChangeGarrison(run);
-    return;
-    case CommandId::ConvertCarriers: ConvertCarriers(run);
-    return;
-    case CommandId::SetAreaCondition: SetAreaCondition(run);
-    return;
-    case CommandId::SetTradeRoute: SetTradeRoute(run);
-    return;
-    case CommandId::SetWorkshopProduction: SetWorkshopProduction(run);
-    return;
-    case CommandId::SetShipyardDock: SetShipyardDock(run);
-    return;
-    case CommandId::CastSpell: CastSpell(run);
-    return;
-    case CommandId::UnloadShip: UnloadShip(run);
-    return;
-    case CommandId::SetHarbourDock: SetHarbourDock(run);
-    return;
-    case CommandId::PromoteSoldiers: PromoteSoldiers(run);
-    return;
-    case CommandId::LoadAmmunition: LoadAmmunition(run);
-    return;
-    case CommandId::HoldPosition: HoldPosition(run);
-    return;
-    case CommandId::SetStorehouseGoods: SetStorehouseGoods(run);
-    return;
-    case CommandId::RevealMap: RevealMap(run);
-    return;
-    case CommandId::ClearPlayerFlag: ClearPlayerFlag(run);
-    return;
-    case CommandId::SyncCheck: SyncCheck(run);
-    return;
-    case CommandId::PrioritizeSite: PrioritizeSite(run);
-    return;
-    case CommandId::UnprioritizeSite: UnprioritizeSite(run);
-    return;
-    case CommandId::SaveRequest: SaveRequest(run);
-    return;
-    case CommandId::SaveDone: SaveDone(run);
-    return;
-    case CommandId::SaveFailed: SaveFailed(run);
-    return;
-    case CommandId::SaveAllowed: SaveAllowed(run);
-    return;
-    case CommandId::SyncRandomCheck: SyncRandomCheck(run);
-    return;
-    case CommandId::PlayerLost: PlayerLost(run);
-    return;
-    case CommandId::PlayerWon: PlayerWon(run);
-    return;
-    case CommandId::DropPlayer: DropPlayer(run);
-    return;
-    case CommandId::PlayerLeft: PlayerLeft(run);
-    return;
+    case CommandId::MoveUnitsMode3: MoveUnits(run); return;
+    case CommandId::ChangeTransportOrder: ChangeTransportOrder(run); return;
+    case CommandId::ChangeToolSettings: ChangeToolSettings(run); return;
+    case CommandId::ChangeGarrison: ChangeGarrison(run); return;
+    case CommandId::ConvertCarriers: ConvertCarriers(run); return;
+    case CommandId::SetAreaCondition: SetAreaCondition(run); return;
+    case CommandId::SetTradeRoute: SetTradeRoute(run); return;
+    case CommandId::SetWorkshopProduction: SetWorkshopProduction(run); return;
+    case CommandId::SetShipyardDock: SetShipyardDock(run); return;
+    case CommandId::CastSpell: CastSpell(run); return;
+    case CommandId::UnloadShip: UnloadShip(run); return;
+    case CommandId::SetHarbourDock: SetHarbourDock(run); return;
+    case CommandId::PromoteSoldiers: PromoteSoldiers(run); return;
+    case CommandId::LoadAmmunition: LoadAmmunition(run); return;
+    case CommandId::HoldPosition: HoldPosition(run); return;
+    case CommandId::SetStorehouseGoods: SetStorehouseGoods(run); return;
+    case CommandId::RevealMap: RevealMap(run); return;
+    case CommandId::ClearPlayerFlag: ClearPlayerFlag(run); return;
+    case CommandId::SyncCheck: SyncCheck(run); return;
+    case CommandId::PrioritizeSite: PrioritizeSite(run); return;
+    case CommandId::UnprioritizeSite: UnprioritizeSite(run); return;
+    case CommandId::SaveRequest: SaveRequest(run); return;
+    case CommandId::SaveDone: SaveDone(run); return;
+    case CommandId::SaveFailed: SaveFailed(run); return;
+    case CommandId::SaveAllowed: SaveAllowed(run); return;
+    case CommandId::SyncRandomCheck: SyncRandomCheck(run); return;
+    case CommandId::PlayerLost: PlayerLost(run); return;
+    case CommandId::PlayerWon: PlayerWon(run); return;
+    case CommandId::DropPlayer: DropPlayer(run); return;
+    case CommandId::PlayerLeft: PlayerLeft(run); return;
     }
 }
 

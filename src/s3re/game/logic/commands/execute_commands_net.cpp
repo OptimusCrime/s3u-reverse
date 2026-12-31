@@ -51,9 +51,9 @@ struct WString;
 namespace s3re::game {
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+// framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 }  // namespace s3re::game
-
 
 namespace s3re::game::commands {
 
@@ -66,46 +66,38 @@ using msvc6::String;
 using msvc6::WString;
 
 // Text ids of the graphics data.
-constexpr std::uint32_t kTextCannotDestroy = 0x8018e;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextPlayerLost = 0x80114;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextPlayerDropped = 0x80116;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextPlayerLeft = 0x80117;  // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextCannotDestroy = 0x8018e;       // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextPlayerLost = 0x80114;          // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextPlayerDropped = 0x80116;       // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextPlayerLeft = 0x80117;          // raw-ok: text id, not an offset
 constexpr std::uint32_t kTextSaveAllPlayersDone = 0x80125;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextSaveFailedFor = 0x80126;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextSaveRequested = 0x80127;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextSaveFailed = 0x80128;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextDesync = 0x80129;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextChecksumFailure = 0x8012a;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextLagging = 0x80156;  // raw-ok: text id, not an offset
-constexpr std::uint32_t kTextYouLag = 0x8015d;  // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextSaveFailedFor = 0x80126;       // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextSaveRequested = 0x80127;       // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextSaveFailed = 0x80128;          // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextDesync = 0x80129;              // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextChecksumFailure = 0x8012a;     // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextLagging = 0x80156;             // raw-ok: text id, not an offset
+constexpr std::uint32_t kTextYouLag = 0x8015d;              // raw-ok: text id, not an offset
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 
 constexpr std::uint32_t kPlayers = 20;
 constexpr std::int32_t kPlayerActive = 1;
 constexpr std::int32_t kPlayerDropped = 2;
-constexpr std::uint32_t kLagLimit = 5000;            // ms, probably (0x22)
-constexpr std::uint32_t kSaveRequestTicks = 937;     // 0xfa: a new save only this long after the last
-constexpr std::uint32_t kQuitMessage = 0x12;         // posted to the application window (FilmEnd)
+constexpr std::uint32_t kLagLimit = 5000;         // ms, probably (0x22)
+constexpr std::uint32_t kSaveRequestTicks = 937;  // 0xfa: a new save only this long after the last
+constexpr std::uint32_t kQuitMessage = 0x12;      // posted to the application window (FilmEnd)
 constexpr std::uint32_t kSyncKinds = 7;
 constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (building_done.cpp)
 // 0xfe / 0xff assertion lines (Volker\LogicHandleNet.cpp).
 
-std::uint32_t ColourOf(std::uint32_t player) {
-    return g_playerColourIndex[player];
-}
-Player& PlayerAt(CGameData* world, std::uint32_t n) {
-    return *(world->players + n);
-}
-Building& BuildingAt(CGameData* world, std::uint32_t n) {
-    return *(world->buildings + n);
-}
+std::uint32_t ColourOf(std::uint32_t player) { return g_playerColourIndex[player]; }
+Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
+Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
 
 // ------------------------------------------------------------ text helpers
 
 // The text `id` of the graphics data.
-const char* GfxText(std::uint32_t id) {
-    return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
-}
+const char* GfxText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
 template <typename... Args>
 void Format(char* buffer, const char* format, Args... args) {
@@ -150,9 +142,7 @@ void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     ShowWide(run, wide, colour);
 }
 
-std::uint32_t LocalPlayer(Run& run) {
-    return static_cast<std::uint32_t>(run.world()->local_player);
-}
+std::uint32_t LocalPlayer(Run& run) { return static_cast<std::uint32_t>(run.world()->local_player); }
 
 // Pushes {0x21, id, 8, ?, player} (2 dwords) to the network.
 void PushReply(Run& run, CommandId id, std::uint8_t player) {
@@ -248,9 +238,7 @@ void ClearPlayerFlag(Run& run) {
 // ..." and dumps that part of the world; any mismatch pauses the simulation.
 namespace {
 
-std::uint32_t BigEndian32(Run& run, std::size_t at) {
-    return run.Word(at) << 16 | run.Word(at + 2);
-}
+std::uint32_t BigEndian32(Run& run, std::size_t at) { return run.Word(at) << 16 | run.Word(at + 2); }
 
 void ReportDesync(Run& run, std::uint32_t kind) {
     constexpr std::int32_t kDumpedRowTiles = 770;
@@ -260,9 +248,9 @@ void ReportDesync(Run& run, std::uint32_t kind) {
         const GameText* log;
     };
     static const Part kParts[kSyncKinds] = {
-        {&texts::kWideDesyncWorld, &texts::kDesyncWorld},     {&texts::kWideDesyncEconomy, &texts::kDesyncEconomy},
-        {&texts::kWideDesyncTrade, &texts::kDesyncTrade},     {nullptr, nullptr},
-        {&texts::kWideDesyncPile, &texts::kDesyncPile},       {&texts::kWideDesyncSettler, &texts::kDesyncSettler},
+        {&texts::kWideDesyncWorld, &texts::kDesyncWorld},         {&texts::kWideDesyncEconomy, &texts::kDesyncEconomy},
+        {&texts::kWideDesyncTrade, &texts::kDesyncTrade},         {nullptr, nullptr},
+        {&texts::kWideDesyncPile, &texts::kDesyncPile},           {&texts::kWideDesyncSettler, &texts::kDesyncSettler},
         {&texts::kWideDesyncBuildings, &texts::kDesyncBuildings},
     };
     const Part& part = kParts[kind];
@@ -276,15 +264,31 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     const void* start = nullptr;
     const void* end = nullptr;
     switch (kind) {
-    case 0:  // the tile rows of the map (0x4830 bytes per row as the original computes it: two tiles more than a row has)
+    // the tile rows of the map (0x4830 bytes per row as the original computes it: two tiles more than a row has)
+    case 0:
         start = &world->tiles[0][0];
         end = &world->tiles[0][0] + world->map_size * kDumpedRowTiles;
         break;
-    case 1: start = world->areas; end = world->areas + world->area_high_water + 1; break;
-    case 2: start = world->trades; end = world->trades + world->trade_high_water + 1; break;
-    case 4: start = world->piles; end = world->piles + world->pile_high_water + 1; break;
-    case 5: start = world->settlers; end = world->settlers + world->settler_high_water + 1; break;
-    default: start = world->buildings; end = world->buildings + world->building_high_water + 1; break;
+    case 1:
+        start = world->areas;
+        end = world->areas + world->area_high_water + 1;
+        break;
+    case 2:
+        start = world->trades;
+        end = world->trades + world->trade_high_water + 1;
+        break;
+    case 4:
+        start = world->piles;
+        end = world->piles + world->pile_high_water + 1;
+        break;
+    case 5:
+        start = world->settlers;
+        end = world->settlers + world->settler_high_water + 1;
+        break;
+    default:
+        start = world->buildings;
+        end = world->buildings + world->building_high_water + 1;
+        break;
     }
     world->DumpTableToFile(static_cast<const std::uint8_t*>(start), static_cast<const std::uint8_t*>(end), kind);
 }
@@ -302,7 +306,7 @@ void SyncCheck(Run& run) {
         if (stamp == checkStamp && stamp != 0) {
             if (checks[kind] != checksum && g_simulationPaused == 0) {
                 DebugLog(texts::kCheckSumPlayer, static_cast<std::uint32_t>(run.Byte(1)), checksum, player, kind,
-                             checks[kind]);
+                         checks[kind]);
                 ++mismatches;
                 ReportDesync(run, kind);
             }
@@ -430,9 +434,7 @@ void PlayerLost(Run& run) {
     }
 }
 
-void PlayerWon(Run& run) {
-    run.thread->SendGameStatusToLobby(0);
-}
+void PlayerWon(Run& run) { run.thread->SendGameStatusToLobby(0); }
 
 // ------------------------------------------------------------ 0xfe DropPlayer (0x53aefe), 0xff PlayerLeft (0x53b145)
 // Payload: player. An active player becomes 2 and a computer takes over

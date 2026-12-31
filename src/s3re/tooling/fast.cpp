@@ -68,11 +68,10 @@ bool g_logged = false;  // only touched by the logic thread
 // nothing was signalled.
 void* FastLogicWait(CWin32WaitableBag* self) {
     auto* const logic = reinterpret_cast<game::CLogicThread*>(reinterpret_cast<std::uint8_t*>(self) -
-                                                            offsetof(game::CLogicThread, wait_set));
+                                                              offsetof(game::CLogicThread, wait_set));
     if (!g_logged) {
         g_logged = true;
-        S3RE_LOG("fast: logic thread %p ticks without waiting for its 64 ms timer",
-                 static_cast<void*>(logic));
+        S3RE_LOG("fast: logic thread %p ticks without waiting for its 64 ms timer", static_cast<void*>(logic));
     }
     // Poll; a timeout returns null (no throw with throwOnTimeout = 0).
     void* signalled = Wait(self, 0, 0);

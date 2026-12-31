@@ -62,20 +62,19 @@
 namespace s3re::msvc6 {
 struct Msvc6Tm;
 s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
+// 0x62082c
+std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 // ui/map_checksum_check.cpp
-std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum,
-                               std::uint32_t kind);
+std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum, std::uint32_t kind);
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
 // msvc6/crt_random.cpp
 std::uint32_t Crt_rand();
 }  // namespace s3re::msvc6
-
 
 namespace s3re::game {
 
@@ -114,9 +113,7 @@ const T* Chunk(CMapSelectDialog* self, std::uint32_t id) {
 }
 void Release(CMapSelectDialog* self, std::uint32_t id) { self->map_file->ReleaseChunk(id, 0u); }
 
-bool AmazonsInstalled() {
-    return static_cast<std::uint8_t>(g_config.get().HasAmazons()) != 0;
-}
+bool AmazonsInstalled() { return static_cast<std::uint8_t>(g_config.get().HasAmazons()) != 0; }
 
 // The random map tab: a map in memory with the generator's settings.
 void OpenRandom(CMapSelectDialog* self) {

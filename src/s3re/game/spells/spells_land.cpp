@@ -88,9 +88,9 @@ namespace s3re::game {
 
 // environment/map_effects.cpp
 layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                       std::uint32_t a2);  // environment/map_effects.cpp
+                                         std::uint32_t a2);  // environment/map_effects.cpp
 // environment/map_effects.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file,
                                  std::int32_t line);  // framework/win32_errors.cpp
@@ -108,9 +108,9 @@ constexpr U kKindSwamp = Value(Spell::Spell0);
 constexpr U kKindSnow = Value(Spell::Spell1);
 constexpr U kKindDesertify = Value(Spell::Spell2);
 constexpr U kKindGreenDesert = Value(Spell::Spell3);
-constexpr U kKindStones = Value(Spell::Spell4);   // only IsTransformableTerrain: where stones may lie
+constexpr U kKindStones = Value(Spell::Spell4);        // only IsTransformableTerrain: where stones may lie
 constexpr U kKindTreeCurse = Value(Spell::TreeCurse);  // only IsTransformableTerrain (TreeCurse checks inline)
-constexpr U kKindBurntGround = 32;                // UpdateEnvironment, burning tree 0xf4
+constexpr U kKindBurntGround = 32;                     // UpdateEnvironment, burning tree 0xf4
 
 constexpr U kChainStart = 0xff;  // NextTransformTerrain's "from" for the fill's start
 
@@ -120,10 +120,10 @@ constexpr U kChainStart = 0xff;  // NextTransformTerrain's "from" for the fill's
 // gets a pointer to it.
 constexpr std::int32_t kGridStride = 64;
 struct TerrainGrid {
-    U kind;                                         // 0x0000
-    std::int32_t x0, y0;                            // 0x0004 map position of cell (0, 0)
-    std::int32_t cx, cy;                            // 0x000c the centre's cell
-    std::int32_t side;                              // 0x0014 cells per row and column (at most 64)
+    U kind;                                             // 0x0000
+    std::int32_t x0, y0;                                // 0x0004 map position of cell (0, 0)
+    std::int32_t cx, cy;                                // 0x000c the centre's cell
+    std::int32_t side;                                  // 0x0014 cells per row and column (at most 64)
     std::uint8_t can_change[kGridStride][kGridStride];  // 0x0018 [gx][gy] 1 = may change, 0 = not (border)
     std::uint8_t terrain[kGridStride][kGridStride];     // 0x1018 [gx][gy] the new terrain
 };
@@ -153,9 +153,9 @@ constexpr std::uint8_t kCreateStonesBlockingFlags = 0x0f;  // Tile::flags
 constexpr std::uint8_t kTreeCurseBlockingFlags = 0x0d;
 constexpr std::uint8_t kTreeCurseNeighbourFlags = layout::kTileBlocked | layout::kTileBuildingFootprint;
 
-constexpr U kStoneChance = 5000;      // of 65536, per ring offset
+constexpr U kStoneChance = 5000;              // of 65536, per ring offset
 constexpr std::int32_t kStoneClearance = 19;  // ring offsets that must be empty
-constexpr U kEffectDelays = 8;        // rand() % 8 ticks
+constexpr U kEffectDelays = 8;                // rand() % 8 ticks
 constexpr U kStoneSparkleA0 = 12;
 constexpr U kStoneSparkleGraphics = 0xd0030;  // raw-ok: graphics id (file 0xd, image 0x30), not an offset
 constexpr U kSpellFlashKind = 0x60;
@@ -173,13 +173,9 @@ bool IsOneOf(U value, std::initializer_list<U> values) {
     return false;
 }
 
-bool HasMana(CGameData* world, U player, U spell) {
-    return (world->HasManaForSpell(player, spell) & 0xff) != 0;
-}
+bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
 
-void Pay(CGameData* world, U player, U spell) {
-    world->PayForSpell(player, spell);
-}
+void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
 
 // (The original also passes the world in ECX; NeighbourX/Y don't use it.)
 U NeighbourXOf(U x, U direction) { return NeighbourX(x, direction); }
@@ -253,25 +249,20 @@ std::int32_t GridOrigin(std::int32_t centre, std::int32_t half, std::int32_t lim
 U CGameData::IsTransformableTerrain(U kind, U terrain) {
     // 0x548a10, jump table 0x548b60 by kind.
     switch (kind) {
-    case kKindSwamp:
-        return IsOneOf(terrain, {kTerrainClassSwamp, kTerrainSwampEdge, kTerrainSwampyGrass});
-    case kKindSnow:
-        return IsOneOf(terrain, {kTerrainClassSnow, kTerrainSnowEdge, kTerrainSnowyMountain});
+    case kKindSwamp: return IsOneOf(terrain, {kTerrainClassSwamp, kTerrainSwampEdge, kTerrainSwampyGrass});
+    case kKindSnow: return IsOneOf(terrain, {kTerrainClassSnow, kTerrainSnowEdge, kTerrainSnowyMountain});
     case kKindDesertify:
         return IsOneOf(terrain, {kTerrainGrass, kTerrainGrass18, kTerrainGrass19, kTerrainDesertEdge,
                                  kTerrainDesertGrass, kTerrainGrass24, kTerrainWornPath, kTerrainField});
-    case kKindGreenDesert:
-        return IsOneOf(terrain, {kTerrainClassDesert, kTerrainDesertEdge, kTerrainDesertGrass});
+    case kKindGreenDesert: return IsOneOf(terrain, {kTerrainClassDesert, kTerrainDesertEdge, kTerrainDesertGrass});
     case kKindStones:
         return IsOneOf(terrain, {kTerrainGrass, kTerrainGrass18, kTerrainGrass19, kTerrainDesertEdge,
                                  kTerrainDesertGrass, kTerrainGrass24, kTerrainWornPath, kTerrainClassDesert});
-    case kKindTreeCurse:
-        return (terrain & kTerrainClassMask) == kTerrainClassGrass && terrain != kTerrainWornPath;
+    case kKindTreeCurse: return (terrain & kTerrainClassMask) == kTerrainClassGrass && terrain != kTerrainWornPath;
     case kKindBurntGround:
-        return IsOneOf(terrain, {kTerrainGrass, kTerrainGrass18, kTerrainGrass19, kTerrainGrass24,
-                                 kTerrainMuddyGrass, kTerrainMudEdge});
-    default:
-        return 0;
+        return IsOneOf(terrain, {kTerrainGrass, kTerrainGrass18, kTerrainGrass19, kTerrainGrass24, kTerrainMuddyGrass,
+                                 kTerrainMudEdge});
+    default: return 0;
     }
 }
 
@@ -290,27 +281,27 @@ U CGameData::NextTransformTerrain(const TerrainGrid* grid, U from, U) {
     static constexpr Chain kSwamp = {
         kTerrainGrass,
         {{kTerrainGrass, kTerrainSwampyGrass}, {kTerrainSwampyGrass, kTerrainSwampEdge}, {0, 0}},
-        kSwampChainEndLine, kTerrainSwampEdge};
+        kSwampChainEndLine,
+        kTerrainSwampEdge};
     static constexpr Chain kSnow = {
         kTerrainClassMountain,
         {{kTerrainClassMountain, kTerrainSnowyMountain}, {kTerrainSnowyMountain, kTerrainSnowEdge}, {0, 0}},
-        kSnowChainEndLine, kTerrainSnowEdge};
-    static constexpr Chain kDesertify = {
-        kTerrainClassDesert,
-        {{kTerrainClassDesert, kTerrainDesertEdge},
-         {kTerrainDesertEdge, kTerrainDesertGrass},
-         {kTerrainDesertGrass, kTerrainGrass}},
-        0, 0};
+        kSnowChainEndLine,
+        kTerrainSnowEdge};
+    static constexpr Chain kDesertify = {kTerrainClassDesert,
+                                         {{kTerrainClassDesert, kTerrainDesertEdge},
+                                          {kTerrainDesertEdge, kTerrainDesertGrass},
+                                          {kTerrainDesertGrass, kTerrainGrass}},
+                                         0,
+                                         0};
     static constexpr Chain kGreenDesert = {
-        kTerrainGrass,
-        {{kTerrainGrass, kTerrainDesertGrass}, {kTerrainDesertGrass, kTerrainDesertEdge}, {0, 0}},
-        0, 0};
-    static constexpr Chain kBurntGround = {
-        kTerrainClassMud,
-        {{kTerrainClassMud, kTerrainMudEdge},
-         {kTerrainMudEdge, kTerrainMuddyGrass},
-         {kTerrainMuddyGrass, kTerrainGrass}},
-        0, 0};
+        kTerrainGrass, {{kTerrainGrass, kTerrainDesertGrass}, {kTerrainDesertGrass, kTerrainDesertEdge}, {0, 0}}, 0, 0};
+    static constexpr Chain kBurntGround = {kTerrainClassMud,
+                                           {{kTerrainClassMud, kTerrainMudEdge},
+                                            {kTerrainMudEdge, kTerrainMuddyGrass},
+                                            {kTerrainMuddyGrass, kTerrainGrass}},
+                                           0,
+                                           0};
     const Chain* chain = nullptr;
     switch (grid->kind) {
     case kKindSwamp: chain = &kSwamp; break;
@@ -329,8 +320,7 @@ U CGameData::NextTransformTerrain(const TerrainGrid* grid, U from, U) {
         }
     }
     if (chain->assert_line != 0 && from == chain->last) {
-        Win32_ThrowAssertmentFailed(
-            texts::kHelp.c_str(), texts::kGodlyEventsFile.c_str(), chain->assert_line);
+        Win32_ThrowAssertmentFailed(texts::kHelp.c_str(), texts::kGodlyEventsFile.c_str(), chain->assert_line);
     }
     return 0;
 }
@@ -547,10 +537,8 @@ void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
         // 0x549047: the tile and its neighbours on the map must be land for stones.
         bool blocked = !IsTransformable(this, kKindStones, tile.terrain);
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
-            const auto nx =
-                static_cast<std::int32_t>(NeighbourXOf(static_cast<U>(tx), static_cast<U>(direction)));
-            const auto ny =
-                static_cast<std::int32_t>(NeighbourYOf(static_cast<U>(ty), static_cast<U>(direction)));
+            const auto nx = static_cast<std::int32_t>(NeighbourXOf(static_cast<U>(tx), static_cast<U>(direction)));
+            const auto ny = static_cast<std::int32_t>(NeighbourYOf(static_cast<U>(ty), static_cast<U>(direction)));
             if (OnMap(this, nx, ny) && !IsTransformable(this, kKindStones, tiles[nx][ny].terrain)) {
                 blocked = true;
             }
@@ -597,9 +585,9 @@ namespace {
 
 // SpellTreeCurse's neighbours up to two tiles away (tile steps in the
 // order of the original's tests at 0x549374..0x549451).
-constexpr std::int8_t kTreeCurseNeighbours[18][2] = {
-    {1, 0},  {-1, 0}, {0, 1},  {0, -1}, {1, 1},   {-1, -1}, {2, 0},  {2, 1},  {2, 2},
-    {1, 2},  {0, 2},  {-1, 1}, {-2, 0}, {-2, -1}, {-2, -2}, {-1, -2}, {0, -2}, {1, -1}};
+constexpr std::int8_t kTreeCurseNeighbours[18][2] = {{1, 0},  {-1, 0},  {0, 1},   {0, -1},  {1, 1},  {-1, -1},
+                                                     {2, 0},  {2, 1},   {2, 2},   {1, 2},   {0, 2},  {-1, 1},
+                                                     {-2, 0}, {-2, -1}, {-2, -2}, {-1, -2}, {0, -2}, {1, -1}};
 
 bool CanPlantCursedTree(CGameData* world, std::int32_t x, std::int32_t y) {
     const Tile& tile = world->tiles[x][y];

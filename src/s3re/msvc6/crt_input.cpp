@@ -55,9 +55,9 @@ std::int32_t HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t coun
 namespace {
 
 constexpr std::int32_t kEof = -1;
-constexpr std::int32_t kDigit = 0x04;       // _DIGIT
-constexpr std::int32_t kSpace = 0x08;       // _SPACE
-constexpr std::int32_t kHexDigit = 0x80;    // _HEX
+constexpr std::int32_t kDigit = 0x04;        // _DIGIT
+constexpr std::int32_t kSpace = 0x08;        // _SPACE
+constexpr std::int32_t kHexDigit = 0x80;     // _HEX
 constexpr std::uint16_t kLeadByte = 0x8000;  // _LEADBYTE
 // The longest floating point text collected (the original's 350-byte
 // buffer holds it with a sign, an exponent sign and the terminator).
@@ -68,8 +68,8 @@ constexpr std::size_t kFloatTextSize = 352;
 constexpr char kStringSet[] = " \t-\r]";
 constexpr char kCharSet[] = "]";
 
-const auto CrtIsCtype = &HostCrt_Isctype;  // _isctype
-const auto CrtIsSpace = &Crt_isspace;      // isspace
+const auto CrtIsCtype = &HostCrt_Isctype;            // _isctype
+const auto CrtIsSpace = &Crt_isspace;                // isspace
 const auto CrtFilbuf = &HostCrt_Filbuf;              // _filbuf
 const auto CrtUngetcLocked = &HostCrt_UngetcLocked;  // _ungetc_lk
 const auto CrtMbtowc = &HostCrt_Mbtowc;              // mbtowc
@@ -85,9 +85,7 @@ std::int32_t CharIs(std::int32_t c, std::int32_t mask) {
     return game::g_pctype.get()[c] & mask;
 }
 
-bool IsLeadByte(std::int32_t c) {
-    return (game::g_pctype.get()[c] & kLeadByte) != 0;
-}
+bool IsLeadByte(std::int32_t c) { return (game::g_pctype.get()[c] & kLeadByte) != 0; }
 
 }  // namespace
 
@@ -151,10 +149,10 @@ std::int32_t Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream) {
 // Purpose: The scanf engine: reads fields from a stream by a format and
 // stores them through the argument list (sscanf; the credits text's tags).
 std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist) {
-    std::int32_t charCount = 0;  // characters read so far (%n)
-    std::int32_t count = 0;      // fields stored
-    std::int8_t match = 0;       // conversions and literals matched (a byte, as in the original)
-    std::int32_t ch = 0;         // the character last read (uninitialized in the original, see above)
+    std::int32_t charCount = 0;       // characters read so far (%n)
+    std::int32_t count = 0;           // fields stored
+    std::int8_t match = 0;            // conversions and literals matched (a byte, as in the original)
+    std::int32_t ch = 0;              // the character last read (uninitialized in the original, see above)
     std::uint8_t* pointer = nullptr;  // the current conversion's target
     ArgumentList savedArgs = arglist;
     std::uint64_t number64 = 0;
@@ -212,8 +210,7 @@ std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList argli
                 }
                 switch (c) {
                 case 'F':
-                case 'N':
-                    break;  // near / far: ignored
+                case 'N': break;  // near / far: ignored
                 case 'h':
                     --longOne;
                     --wideChar;
@@ -227,22 +224,14 @@ std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList argli
                     }
                     ++doneFlag;
                     break;
-                case 'L':
-                    ++longOne;
-                    break;
+                case 'L': ++longOne; break;
                 case 'l':
                     ++longOne;
                     ++wideChar;
                     break;
-                case 'w':
-                    ++wideChar;
-                    break;
-                case '*':
-                    ++suppress;
-                    break;
-                default:
-                    ++doneFlag;
-                    break;
+                case 'w': ++wideChar; break;
+                case '*': ++suppress; break;
+                default: ++doneFlag; break;
                 }
             }
             if (suppress == 0) {
@@ -404,8 +393,7 @@ std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList argli
                     ++charCount;
                     ch = Inc(stream);
                     const bool inSet =
-                        ch != kEof &&
-                        ((static_cast<std::int8_t>(table[ch >> 3]) ^ reject) & (1 << (ch & 7))) != 0;
+                        ch != kEof && ((static_cast<std::int8_t>(table[ch >> 3]) ^ reject) & (1 << (ch & 7))) != 0;
                     if (!inSet) {
                         --charCount;
                         UnInc(ch, stream);
@@ -452,9 +440,7 @@ std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList argli
                 }
                 break;
 
-            case 'i':
-                kind = 'd';
-                [[fallthrough]];
+            case 'i': kind = 'd'; [[fallthrough]];
             case 'x':
                 // 0x62925a: a sign, then a 0 / 0x prefix.
                 if (ch == '-' || ch == '+') {
@@ -490,9 +476,7 @@ std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList argli
                 integer = true;
                 break;
 
-            case 'p':
-                longOne = 1;
-                [[fallthrough]];
+            case 'p': longOne = 1; [[fallthrough]];
             case 'd':
             case 'o':
             case 'u':

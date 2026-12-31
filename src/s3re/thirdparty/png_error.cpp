@@ -42,22 +42,19 @@ using game::g_pngHexDigits;
 
 namespace {
 
-constexpr std::size_t kMessageCopy = 64;              // bytes of the message png_format_buffer copies
-constexpr std::size_t kChunkMessageBytes = 18 + 64;   // what png_format_buffer can write (the original has 0x50)
+constexpr std::size_t kMessageCopy = 64;             // bytes of the message png_format_buffer copies
+constexpr std::size_t kChunkMessageBytes = 18 + 64;  // what png_format_buffer can write (the original has 0x50)
 
 // libpng's isnonalpha(): not a letter, by the 1.0.2 definition (41..122
 // without 91..96).
-bool IsNonAlpha(std::uint8_t c) {
-    return c < 41 || c > 122 || (c > 90 && c < 97);
-}
+bool IsNonAlpha(std::uint8_t c) { return c < 41 || c > 122 || (c > 90 && c < 97); }
 
 // png_error's body: the user's handler, then the default one (0x5a9e2a..).
 void RaiseError(PngStruct* png, const char* message) {
     if (png->error_fn != nullptr) {
         png->error_fn(png, message);
     }
-    msvc6::HostCrt_Fprintf(&g_crtStderr, game::texts::kPngErrorFormat,
-                                                message);
+    msvc6::HostCrt_Fprintf(&g_crtStderr, game::texts::kPngErrorFormat, message);
     longjmp(png->jmpbuf, 1);
 }
 
@@ -68,8 +65,7 @@ void RaiseWarning(PngStruct* png, const char* message) {
         return;
     }
     if (png != nullptr) {
-        msvc6::HostCrt_Fprintf(
-            &g_crtStderr, game::texts::kPngWarningFormat, message);
+        msvc6::HostCrt_Fprintf(&g_crtStderr, game::texts::kPngWarningFormat, message);
     }
 }
 
@@ -91,14 +87,10 @@ S3RE_FUNCTION(0x005a9fe0, png_set_error_fn);
 
 // Purpose: libpng's fatal error: reports the message and jumps back to the
 // decoder's setjmp (PaintLib's handler throws a CTextException first).
-void png_error(PngStruct* png, const char* message) {
-    RaiseError(png, message);
-}
+void png_error(PngStruct* png, const char* message) { RaiseError(png, message); }
 
 // Purpose: libpng's non-fatal warning (PaintLib ignores them).
-void png_warning(PngStruct* png, const char* message) {
-    RaiseWarning(png, message);
-}
+void png_warning(PngStruct* png, const char* message) { RaiseWarning(png, message); }
 
 // Purpose: Builds "<chunk name>: <message>" for the chunk error and warning
 // messages.

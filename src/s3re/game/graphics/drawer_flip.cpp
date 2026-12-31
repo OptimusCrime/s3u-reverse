@@ -37,11 +37,10 @@
 
 namespace s3re::game {
 
-
 namespace {
 
-constexpr std::size_t kVsyncEnabled = 4;     // GameConfig::bytes58[4] (+0x5c): wait for the vertical blank
-constexpr std::size_t kUseFlipCallback = 2;  // bytes58[2] (+0x5a): copy with the flip callback (else flip)
+constexpr std::size_t kVsyncEnabled = 4;      // GameConfig::bytes58[4] (+0x5c): wait for the vertical blank
+constexpr std::size_t kUseFlipCallback = 2;   // bytes58[2] (+0x5a): copy with the flip callback (else flip)
 constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
 
 // 0x42cdd2..0x42cdde: the wait; a CDirectDrawException turns the option off.
@@ -65,9 +64,7 @@ std::uint32_t Flip(CDrawer* self) {
     return self->flip_callback(self->draw_surface, self->back_surface, 1, &rect, &rect);
 }
 
-void LogFlipCrash() {
-    DebugLog(texts::kDoFlipCrash, static_cast<std::uint32_t>(g_config->bytes58[kUseFlipCallback]));
-}
+void LogFlipCrash() { DebugLog(texts::kDoFlipCrash, static_cast<std::uint32_t>(g_config->bytes58[kUseFlipCallback])); }
 
 }  // namespace
 

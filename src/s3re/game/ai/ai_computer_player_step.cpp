@@ -47,31 +47,27 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
-void AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_evaland_cells.cpp
-void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
-void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
-void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_area_events.cpp
+void AI_SetCurrentPlayer(ai::ComputerPlayer* player);                                   // ai/ai_helpers.cpp
+void AI_DiscountExploitedResources(std::uint32_t player);                               // ai/ai_evaland_cells.cpp
+void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);    // ai/ai_building_orders.cpp
+void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);      // ai/ai_force_production.cpp
+void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);         // ai/ai_area_events.cpp
 std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 
 namespace {
 
 // The three timers: each runs its work when it passes player + its period
 // and restarts at player + its start (so the computer players take turns).
-constexpr std::uint32_t kCountdownPeriod = 14;   // timer274: candidate countdowns (every 15 steps)
-constexpr std::uint32_t kResourcePeriod = 71;    // timer278: exploited resources, foresters
+constexpr std::uint32_t kCountdownPeriod = 14;  // timer274: candidate countdowns (every 15 steps)
+constexpr std::uint32_t kResourcePeriod = 71;   // timer278: exploited resources, foresters
 constexpr std::uint32_t kResourceStart = 1;
-constexpr std::uint32_t kEconomyPeriod = 844;    // timer27c: tools, mine food, basic economy
+constexpr std::uint32_t kEconomyPeriod = 844;  // timer27c: tools, mine food, basic economy
 constexpr std::uint32_t kEconomyStart = 4;
-constexpr std::uint32_t kNoArea = 0xffffffff;    // area before the first step (Init)
+constexpr std::uint32_t kNoArea = 0xffffffff;  // area before the first step (Init)
 
-AiLandEvaluation* LandOf(const ComputerPlayer* self) {
-    return self->land_evaluation;
-}
+AiLandEvaluation* LandOf(const ComputerPlayer* self) { return self->land_evaluation; }
 
-AiAreaNode* FirstNode(const AiList& list) {
-    return list.head->next;
-}
+AiAreaNode* FirstNode(const AiList& list) { return list.head->next; }
 
 // 0x550fb4: every node's countdowns one lower.
 void CountDownCandidates(const ComputerPlayer* self) {
@@ -107,9 +103,7 @@ void MoveToNextNode(ComputerPlayer* self) {
 }
 
 // A word passed by address in a stack dword, as the original does.
-std::uint32_t WordSlot(std::uint32_t value) {
-    return value & 0xffff;
-}
+std::uint32_t WordSlot(std::uint32_t value) { return value & 0xffff; }
 
 }  // namespace
 

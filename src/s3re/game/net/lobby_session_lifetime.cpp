@@ -42,7 +42,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 using lobby::LobbySession;

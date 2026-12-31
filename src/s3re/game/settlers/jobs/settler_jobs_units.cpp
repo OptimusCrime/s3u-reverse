@@ -52,8 +52,8 @@ constexpr std::uint8_t kNoPlayer = 0xff;
 constexpr std::uint8_t kSettlerFlagMarked = 0x80;  // Settler::flags: a surplus carrier (job Nothing)
 constexpr std::uint16_t kNoSpot = 0xffff;          // saved_animation / saved_counter: no work spot
 constexpr std::uint32_t kDirections = 6;
-constexpr std::uint8_t kTileTargeted = 0x02;       // Tile::flags bit set on a chosen work spot
-constexpr std::uint8_t kTileOccupiedMask = 0x0f;   // Tile::flags bits that keep a settler off a tile
+constexpr std::uint8_t kTileTargeted = 0x02;      // Tile::flags bit set on a chosen work spot
+constexpr std::uint8_t kTileOccupiedMask = 0x0f;  // Tile::flags bits that keep a settler off a tile
 
 // ------------------------------------------------------------------ helpers
 
@@ -61,28 +61,20 @@ std::uint32_t RandomWord(CGameData* world) {
     return static_cast<std::uint16_t>(world->Random());  // only AX is defined
 }
 
-bool IsOnMap(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return world->IsOnMap(x, y) != 0;
-}
+bool IsOnMap(CGameData* world, std::uint32_t x, std::uint32_t y) { return world->IsOnMap(x, y) != 0; }
 
-bool Inside(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return x < world->map_size && y < world->map_size;
-}
+bool Inside(CGameData* world, std::uint32_t x, std::uint32_t y) { return x < world->map_size && y < world->map_size; }
 
 // The tile (dx, dy) away from the tile at `offset`, with the original's
 // 32-bit offset arithmetic.
 Tile& Near(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
-    return TileAtOffset(world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes +
-                                   static_cast<std::uint32_t>(dy) * kTileBytes);
+    return TileAtOffset(
+        world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes + static_cast<std::uint32_t>(dy) * kTileBytes);
 }
 
-Tile& OwnTile(SettlerContext& ctx) {
-    return TileAt(ctx.world, ctx.settler.x, ctx.settler.y);
-}
+Tile& OwnTile(SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx.settler.y); }
 
-void SetTarget(SettlerContext& ctx, std::uint32_t x, std::uint32_t y) {
-    ctx.world->SetSettlerTarget(ctx.number, x, y);
-}
+void SetTarget(SettlerContext& ctx, std::uint32_t x, std::uint32_t y) { ctx.world->SetSettlerTarget(ctx.number, x, y); }
 
 // Starts walking to the target just set (job UnitWalk).
 void StartUnitWalk(Settler& settler) {
@@ -239,12 +231,11 @@ bool GeologistSearch(SettlerContext& ctx) {
             const Tile& t = TileAtOffset(world, at);
             const std::uint32_t sx = settler.x;
             const std::uint32_t sy = settler.y;
-            bool usable = t.walk_region == TileAt(world, sx, sy).walk_region &&
-                          (t.flags & kTileOccupiedMask) == 0 &&
+            bool usable = t.walk_region == TileAt(world, sx, sy).walk_region && (t.flags & kTileOccupiedMask) == 0 &&
                           (t.terrain & kTerrainClassMask) == kTerrainClassMountain && t.object == 0;
             // No objects on twelve tiles around it either.
-            static constexpr std::int8_t kAround[12][2] = {{-1, 0}, {1, 0},  {0, -1}, {0, 1},  {-1, -1}, {1, 1},
-                                                           {2, 1},  {1, 2},  {-1, 1}, {-2, -1}, {-1, -2}, {1, -1}};
+            static constexpr std::int8_t kAround[12][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1},   {-1, -1}, {1, 1},
+                                                           {2, 1},  {1, 2}, {-1, 1}, {-2, -1}, {-1, -2}, {1, -1}};
             for (const auto& d : kAround) {
                 usable = usable && Near(world, at, d[0], d[1]).object == 0;
             }
@@ -456,8 +447,7 @@ JobResult UnitIdle(SettlerContext& ctx) {
     // Soldiers look for a fight now and then.
     if (RandomWord(world) > 50000) {
         const std::int32_t typeClass = (&g_settlerTypeClass[0])[Value(settler.art)];
-        if (typeClass >= 1 && typeClass <= 9 &&
-            world->UpdateSoldier(ctx.number) != 0) {
+        if (typeClass >= 1 && typeClass <= 9 && world->UpdateSoldier(ctx.number) != 0) {
             return JobResult::Next;
         }
     }
@@ -576,7 +566,8 @@ JobResult SeekOwnArea(SettlerContext& ctx) {
             continue;
         }
         const std::uint16_t area = t.area;
-        if (area == 0 || area >= layout::kTileAreaWater || AreaAt(world, area).player != settler.owner || t.settler != 0) {
+        if (area == 0 || area >= layout::kTileAreaWater || AreaAt(world, area).player != settler.owner ||
+            t.settler != 0) {
             continue;
         }
         std::uint32_t neighbours = 0;
@@ -634,7 +625,7 @@ JobResult Nothing(SettlerContext& ctx) {
     const std::uint8_t groundOwner = OwnTile(ctx).owner;
     if (groundOwner != settler.owner) {
         DebugLog(texts::kSettlerOnForeignGround, ctx.number, ctx.type, static_cast<std::uint32_t>(settler.owner),
-                     static_cast<std::uint32_t>(groundOwner));
+                 static_cast<std::uint32_t>(groundOwner));
     }
     const std::uint32_t here = TileOffset(settler.x, settler.y);
     if ((TileAtOffset(world, here).flags & kTileOccupiedMask) == 0 && NeighboursFree(world, here)) {
@@ -655,8 +646,7 @@ JobResult Nothing(SettlerContext& ctx) {
             }
         }
         if ((settler.flags & kSettlerFlagMarked) != 0) {
-            const std::uint32_t animation =
-                (world->Random() & 1) != 0 ? 0x123 : 0x124;
+            const std::uint32_t animation = (world->Random() & 1) != 0 ? 0x123 : 0x124;
             world->SetSettlerAnimation(ctx.number, animation);
             return JobResult::Next;
         }
@@ -709,8 +699,7 @@ JobResult WalkCountingDown(SettlerContext& ctx) {
 
 // 0x4eacfc: a walking unit; soldiers may fight on the way.
 JobResult UnitWalk(SettlerContext& ctx) {
-    if (ctx.typeClass >= 1 && ctx.typeClass <= 9 &&
-        ctx.world->UpdateSoldier(ctx.number) != 0) {
+    if (ctx.typeClass >= 1 && ctx.typeClass <= 9 && ctx.world->UpdateSoldier(ctx.number) != 0) {
         return JobResult::Next;
     }
     ctx.world->WalkSettler(ctx.number);  // EAX ignored
@@ -719,8 +708,7 @@ JobResult UnitWalk(SettlerContext& ctx) {
 
 // 0x4ead27: the walking jobs.
 JobResult Walk(SettlerContext& ctx) {
-    return ctx.world->WalkSettler(ctx.number) != 0 ? JobResult::Again
-                                                                                               : JobResult::Next;
+    return ctx.world->WalkSettler(ctx.number) != 0 ? JobResult::Again : JobResult::Next;
 }
 
 // ------------------------------------------------------------------ job 4
@@ -878,9 +866,8 @@ JobResult RunUnitJobs(SettlerContext& ctx) {
     case Job::UnitWalkCountdown: return WalkCountingDown(ctx);
     case Job::UnitWalk: return UnitWalk(ctx);
     case Job::ArriveAtWork: return ArriveAtWork(ctx);
-    case Job::BeekeeperGoInAgain:
-        return StartWork(ctx, Job::BeekeeperGoIn, 0x1fd);  // 0x4eb3d2, shared with type 45
-    default: return Walk(ctx);  // the 45 walking jobs (0x4ead27)
+    case Job::BeekeeperGoInAgain: return StartWork(ctx, Job::BeekeeperGoIn, 0x1fd);  // 0x4eb3d2, shared with type 45
+    default: return Walk(ctx);                                                       // the 45 walking jobs (0x4ead27)
     }
 }
 

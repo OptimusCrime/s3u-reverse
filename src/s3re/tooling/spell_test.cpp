@@ -178,8 +178,7 @@ U MakePriest(game::CGameData* world, U player, U x, U y) {
         return 0;
     }
     using CreateFn = U (*)(game::CGameData*, U, U, U, U);
-    const U settler =
-        world->CreateSettler(px, py, Value(game::SettlerType::Mage), player);
+    const U settler = world->CreateSettler(px, py, Value(game::SettlerType::Mage), player);
     S3RE_LOG("spell-test: player %u: priest %u at %u,%u", player, settler, px, py);
     return settler;
 }
@@ -201,22 +200,22 @@ bool SevenTilesFree(const game::CGameData* world, std::int32_t x, std::int32_t y
 
 // A new catapult of `player` minDistance..maxDistance tiles from (x, y);
 // its record number, 0 if none was made.
-U MakeCatapult(game::CGameData* world, U player, U x, U y, std::int32_t minDistance, std::int32_t maxDistance,
-               U& cx, U& cy) {
-    const bool found = FindNear(world, x, y, kPriestSearchOffsets,
-                                [&](const game::layout::MapOffset& offset, const game::layout::Tile&) {
-                                    return offset.distance >= minDistance && offset.distance <= maxDistance &&
-                                           SevenTilesFree(world, static_cast<std::int32_t>(x) + offset.dx,
-                                                          static_cast<std::int32_t>(y) + offset.dy);
-                                },
-                                cx, cy);
+U MakeCatapult(game::CGameData* world, U player, U x, U y, std::int32_t minDistance, std::int32_t maxDistance, U& cx,
+               U& cy) {
+    const bool found = FindNear(
+        world, x, y, kPriestSearchOffsets,
+        [&](const game::layout::MapOffset& offset, const game::layout::Tile&) {
+            return offset.distance >= minDistance && offset.distance <= maxDistance &&
+                   SevenTilesFree(world, static_cast<std::int32_t>(x) + offset.dx,
+                                  static_cast<std::int32_t>(y) + offset.dy);
+        },
+        cx, cy);
     if (!found) {
         S3RE_LOG("spell-test: player %u: no place for a catapult near %u,%u", player, x, y);
         return 0;
     }
     using CreateFn = U (*)(game::CGameData*, U, U, U, U);
-    world->CreateSevenTileUnit(Value(game::SettlerType::Catapult), player, cx,
-                                                     cy);
+    world->CreateSevenTileUnit(Value(game::SettlerType::Catapult), player, cx, cy);
     const U settler = world->tiles[cx][cy].settler;
     S3RE_LOG("spell-test: player %u: catapult %u at %u,%u", player, settler, cx, cy);
     return settler;
@@ -268,8 +267,7 @@ void SetUp(game::CGameData* world) {
     }
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
-        caster.active =
-            world->players[p].active != 0 && FindPlayerHome(world, p, caster.castleX, caster.castleY);
+        caster.active = world->players[p].active != 0 && FindPlayerHome(world, p, caster.castleX, caster.castleY);
     }
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
@@ -383,14 +381,14 @@ void ReportAttackers(const game::CGameData* world) {
             continue;
         }
         const game::layout::Settler& s = world->settlers[g_attackers[p]];
-        S3RE_LOG("spell-test: tick %lu: catapult %u of player %u: type %u owner %u at %u,%u job %u walk_state %u "
-                 "arrows %u walk target %u,%u, attack target %u,%u mark %u range %u; wide region %u, the enemy defender's %u; group 0: %d, first %u",
-                 static_cast<unsigned long>(game::g_gameTick), g_attackers[p], p, s.art, s.owner, s.x, s.y,
-                 static_cast<U>(s.job), s.walk_state, s.ammunition, s.target_x, s.target_y, s.path_cache[2], s.path_cache[3], s.path_cache[4],
-                 s.path_cache[5], world->tiles[s.x][s.y].wide_region,
-                 world->tiles[g_casters[g_casters[p].enemy].defenderX][g_casters[g_casters[p].enemy].defenderY]
-                     .wide_region,
-                 world->active_settler_counts[p][kSelectionGroup], world->active_settlers[p][kSelectionGroup][0]);
+        S3RE_LOG(
+            "spell-test: tick %lu: catapult %u of player %u: type %u owner %u at %u,%u job %u walk_state %u "
+            "arrows %u walk target %u,%u, attack target %u,%u mark %u range %u; wide region %u, the enemy defender's %u; group 0: %d, first %u",
+            static_cast<unsigned long>(game::g_gameTick), g_attackers[p], p, s.art, s.owner, s.x, s.y,
+            static_cast<U>(s.job), s.walk_state, s.ammunition, s.target_x, s.target_y, s.path_cache[2], s.path_cache[3],
+            s.path_cache[4], s.path_cache[5], world->tiles[s.x][s.y].wide_region,
+            world->tiles[g_casters[g_casters[p].enemy].defenderX][g_casters[g_casters[p].enemy].defenderY].wide_region,
+            world->active_settler_counts[p][kSelectionGroup], world->active_settlers[p][kSelectionGroup][0]);
     }
 }
 
@@ -418,28 +416,30 @@ void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spel
         forward = true;
         return;
     case Spell::AddFish:
-        FindNear(world, caster.castleX, caster.castleY, kTargetSearchOffsets,
-                 [](const game::layout::MapOffset&, const game::layout::Tile& tile) {
-                     return (tile.terrain & game::kTerrainClassMask) == game::kTerrainClassWater;
-                 },
-                 x, y);
+        FindNear(
+            world, caster.castleX, caster.castleY, kTargetSearchOffsets,
+            [](const game::layout::MapOffset&, const game::layout::Tile& tile) {
+                return (tile.terrain & game::kTerrainClassMask) == game::kTerrainClassWater;
+            },
+            x, y);
         return;
     case Spell::BurnTrees:
-        FindNear(world, caster.castleX, caster.castleY, kTargetSearchOffsets,
-                 [](const game::layout::MapOffset&, const game::layout::Tile& tile) {
-                     return tile.object >= game::kObjectFirstTree && tile.object <= kLastBurningTree;
-                 },
-                 x, y);
+        FindNear(
+            world, caster.castleX, caster.castleY, kTargetSearchOffsets,
+            [](const game::layout::MapOffset&, const game::layout::Tile& tile) {
+                return tile.object >= game::kObjectFirstTree && tile.object <= kLastBurningTree;
+            },
+            x, y);
         return;
     case Spell::GrowCrops:
-        FindNear(world, caster.castleX, caster.castleY, kTargetSearchOffsets,
-                 [](const game::layout::MapOffset&, const game::layout::Tile& tile) {
-                     return tile.object >= game::kObjectGrainSown && tile.object <= game::kObjectRiceDone;
-                 },
-                 x, y);
+        FindNear(
+            world, caster.castleX, caster.castleY, kTargetSearchOffsets,
+            [](const game::layout::MapOffset&, const game::layout::Tile& tile) {
+                return tile.object >= game::kObjectGrainSown && tile.object <= game::kObjectRiceDone;
+            },
+            x, y);
         return;
-    default:
-        return;
+    default: return;
     }
 }
 

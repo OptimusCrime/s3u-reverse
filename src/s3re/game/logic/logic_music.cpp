@@ -40,7 +40,6 @@ namespace s3re::game {
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::int32_t kCyclePlaylists = -1;  // music_fixed_playlist: no fixed list
@@ -64,28 +63,20 @@ struct MusicCd {
 
 MusicCd MusicCdFor(std::int32_t installed) {
     switch (installed) {
-        case kGoldCd2: return {&g_musicTracksGold2.get(), 3, 3, texts::kPlayGold2Track.address()};
-        case kGoldCd1: return {&g_musicTracksGold1.get(), 3, 2, texts::kPlayGold1Track.address()};
-        case kMissionCd: return {&g_musicTracksAmazons.get(), 4, 1, texts::kPlayAmazonTrack.address()};
-        default: return {&g_musicTracksOriginal.get(), 3, 0, texts::kPlayOriginalTrack.address()};
+    case kGoldCd2: return {&g_musicTracksGold2.get(), 3, 3, texts::kPlayGold2Track.address()};
+    case kGoldCd1: return {&g_musicTracksGold1.get(), 3, 2, texts::kPlayGold1Track.address()};
+    case kMissionCd: return {&g_musicTracksAmazons.get(), 4, 1, texts::kPlayAmazonTrack.address()};
+    default: return {&g_musicTracksOriginal.get(), 3, 0, texts::kPlayOriginalTrack.address()};
     }
 }
 
-bool MusicEnabled() {
-    return (g_config->Byte5E() & 0xff) != 0;
-}
+bool MusicEnabled() { return (g_config->Byte5E() & 0xff) != 0; }
 
-void CdPlay(std::int32_t from, std::int32_t to) {
-    g_cdAudio.get().Play(from, to);
-}
+void CdPlay(std::int32_t from, std::int32_t to) { g_cdAudio.get().Play(from, to); }
 
-void CdStop() {
-    g_cdAudio.get().Stop();
-}
+void CdStop() { g_cdAudio.get().Stop(); }
 
-void CallPlayNextMusicTrack(CLogicThread* thread) {
-    thread->PlayNextMusicTrack();
-}
+void CallPlayNextMusicTrack(CLogicThread* thread) { thread->PlayNextMusicTrack(); }
 
 }  // namespace
 
@@ -103,8 +94,9 @@ void CLogicThread::PlayNextMusicTrack() {
     const std::int32_t track = music_track;
     // (length - 1 in 32-bit arithmetic, compared signed)
     const std::int32_t last = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>((&g_musicListLengths.get())[static_cast<std::int32_t>(cd.lengths_row * kPlaylists) +
-                                                               music_playlist]) - 1);
+        static_cast<std::uint32_t>(
+            (&g_musicListLengths.get())[static_cast<std::int32_t>(cd.lengths_row * kPlaylists) + music_playlist]) -
+        1);
     if (track >= 0 && track < last) {
         music_track = track + 1;
     } else {

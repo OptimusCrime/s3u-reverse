@@ -100,30 +100,41 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
+char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // msvc6/crt_convert.cpp
 std::uint32_t String_NotEqualText(const String* self, const char* text);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
-VectorBase* VectorConstructor_5fda00(VectorBase* self, std::uint32_t capacity, std::uint32_t grow);  // watcom/vectors_values.cpp
+// watcom/string_vector.cpp
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+// watcom/vectors_values.cpp
+VectorBase* VectorConstructor_5fda00(VectorBase* self, std::uint32_t capacity, std::uint32_t grow);
 std::uint32_t StringVectorDestructor_409d50(VectorBase* self);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+// framework/win32_throwers.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t IsPathOnRemovableDrive(void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
+// graphics/gfx_files.cpp
+std::uint32_t IsPathOnRemovableDrive(void*, const msvc6::String* path, std::uint32_t otherwise);
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr, const msvc6::String* location);  // framework/win32_throwers.cpp
+// framework/win32_throwers.cpp
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                        const msvc6::String* location);
 msvc6::String* String_ConstructEmpty(msvc6::String* self);  // logic/draw_data.cpp
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);  // framework/win32_mapping.cpp
-void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
-
+// framework/win32_mapping.cpp
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
+                       void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);
+// framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);
+// graphics/gfx_spans.cpp
+void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c,
+                   std::uint32_t method);
 
 namespace {
 
@@ -159,36 +170,33 @@ constexpr std::uint32_t kFileFlags = kFileNormal | kFileSequentialRead;
 
 // The header fields of a GFX file (re/graphics_formats.md).
 struct GfxFileHeader {
-    std::uint32_t magic;         // +0x00
+    std::uint32_t magic;  // +0x00
     std::uint8_t unk04[0x30];
-    std::uint32_t textTable;     // +0x34
-    std::uint32_t landscapeTable;  // +0x38
-    std::uint32_t guiTable;      // +0x3c
-    std::uint32_t animationTable;  // +0x40
+    std::uint32_t textTable;          // +0x34
+    std::uint32_t landscapeTable;     // +0x38
+    std::uint32_t guiTable;           // +0x3c
+    std::uint32_t animationTable;     // +0x40
     std::uint32_t colorIndexedTable;  // +0x44
-    std::uint32_t shadowTable;   // +0x48
-    std::uint32_t sequenceTable;  // +0x4c
-    std::uint32_t paletteTable;  // +0x50
+    std::uint32_t shadowTable;        // +0x48
+    std::uint32_t sequenceTable;      // +0x4c
+    std::uint32_t paletteTable;       // +0x50
 };
 static_assert(offsetof(GfxFileHeader, textTable) == 0x34);
 static_assert(offsetof(GfxFileHeader, paletteTable) == 0x50);
 
 using watcom::StringVector;
 
-const char* CStr(const String* s) {
-    return msvc6::detail::CStr(s);
-}
+const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 
-std::uint32_t Npos() {
-    return msvc6::detail::Npos();
-}
+std::uint32_t Npos() { return msvc6::detail::Npos(); }
 
 // VERIFY failed in graphicsdata.cpp: ThrowWin32Error with an empty
 // message.
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
     String message;
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(expression, texts::kGraphicsDataFile, static_cast<std::int32_t>(line), static_cast<std::uint32_t>(error), &message);
+    Win32_ThrowWin32Error(expression, texts::kGraphicsDataFile, static_cast<std::int32_t>(line),
+                          static_cast<std::uint32_t>(error), &message);
 }
 
 // ---------------------------------------------------------------------------
@@ -210,9 +218,7 @@ void RestoreSavedDirectoryGuarded(const char* saved) {
     }
 }
 
-[[noreturn]] void ThrowFileNotFound(const char* name) {
-    throw new framework::CFileNotFound(name);
-}
+[[noreturn]] void ThrowFileNotFound(const char* name) { throw new framework::CFileNotFound(name); }
 
 // ---------------------------------------------------------------------------
 // Open's strings
@@ -232,9 +238,9 @@ void InitGroupName(String* name, const char* text) {
 // The group names, by group (null: no group; "" then).
 const char* GroupNameText(std::size_t group) {
     // The literals sit 4 bytes apart in S3.EXE, from "61" up to "00".
-    static const std::uint8_t kGroups[] = {0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15,
-                                           16, 17, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 35,
-                                           36, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 60, 61};
+    static const std::uint8_t kGroups[] = {0,  1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14,
+                                           15, 16, 17, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33,
+                                           34, 35, 36, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 60, 61};
     constexpr std::size_t kCount = sizeof(kGroups);
     static_assert(kCount == kGfxGroupNameCount);
     for (std::size_t i = 0; i < kCount; ++i) {
@@ -267,9 +273,7 @@ void GroupFileName(String* file, const String* group, const String* format) {
 }
 
 void AppendFolder(StringVector* folders, const String* folder) {
-    watcom::StringVector_InsertAt(folders,
-                                  static_cast<std::int32_t>(folders->length),
-                                  folder);
+    watcom::StringVector_InsertAt(folders, static_cast<std::int32_t>(folders->length), folder);
 }
 
 }  // namespace
@@ -310,8 +314,7 @@ S3RE_METHOD(0x005f6a10, gfx::CGraphicsData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds a
 // graphics file: the game can run from the install folder or the CD.
-String* gfx::CGraphicsData::FindDirectoryContainingFile(String* result,
-                                                            StringVector* folders, const String* file) {
+String* gfx::CGraphicsData::FindDirectoryContainingFile(String* result, StringVector* folders, const String* file) {
     String found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
@@ -335,8 +338,7 @@ String* gfx::CGraphicsData::FindDirectoryContainingFile(String* result,
             }
         }
         ++index;
-    } while (index < folders->length &&
-             found.CompareText(texts::kEmpty) == 0);
+    } while (index < folders->length && found.CompareText(texts::kEmpty) == 0);
     SetWorkingFolder(saved);
     if (found.CompareText(texts::kEmpty) == 0) {
         ThrowFileNotFound(CStr(file));
@@ -353,8 +355,7 @@ S3RE_METHOD(0x005fa7c0, gfx::CGraphicsData::DetachFromMedium);
 // all mapped files into memory so the CD can be taken out.
 void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
     CGraphicsData* const gfx = this;
-    const std::uint32_t removable =
-        IsPathOnRemovableDrive(this, &gfx->name, otherwise);
+    const std::uint32_t removable = IsPathOnRemovableDrive(this, &gfx->name, otherwise);
     if ((removable & 0xff) == 0) {
         return;
     }
@@ -363,11 +364,12 @@ void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
         if (gfx->views[group] == nullptr) {
             continue;
         }
-        const std::int32_t result = static_cast<std::int32_t>(
-            Win32_DetachMemory(gfx->views[group], gfx->fileSizes[group]));
+        const std::int32_t result =
+            static_cast<std::int32_t>(Win32_DetachMemory(gfx->views[group], gfx->fileSizes[group]));
         if (result < 0) {
             String message;
-            Win32_ThrowHResult(texts::kErrorCheck, texts::kGraphicsDataFile, kLineDetach, static_cast<std::uint32_t>(result), &message);
+            Win32_ThrowHResult(texts::kErrorCheck, texts::kGraphicsDataFile, kLineDetach,
+                               static_cast<std::uint32_t>(result), &message);
         }
     }
 }
@@ -377,8 +379,8 @@ S3RE_METHOD(0x005f6fd0, gfx::CGraphicsData::Open);
 // Purpose: loads the graphics: finds the GFX folder, maps every graphics
 // file of the screen's pixel format into memory and records where its
 // tables are.
-void gfx::CGraphicsData::Open(const void* format, const String* basePath,
-                              std::uint32_t detachMode, std::uint32_t groupSet) {
+void gfx::CGraphicsData::Open(const void* format, const String* basePath, std::uint32_t detachMode,
+                              std::uint32_t groupSet) {
     CGraphicsData* const gfx = this;
 
     // The searched file name and the 70 group names.
@@ -483,9 +485,10 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         GroupFileName(&file, &names[group], &formatName);
         String path;
         msvc6::String_ConcatString(&path, &gfx->name, &file);
-        Win32_CFile_Open(fileObject, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        gfx->fileSizes[group] = Win32_CFile_GetSize(
-            fileObject, nullptr);
+        Win32_CFile_Open(fileObject, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess),
+                         static_cast<std::uint32_t>(kFileShareRead), nullptr,
+                         static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
+        gfx->fileSizes[group] = Win32_CFile_GetSize(fileObject, nullptr);
         gfx->mappings[group]->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
         std::uint8_t* const view =
             gfx->mappings[group]->MapView(static_cast<std::uint32_t>(detach ? kViewPrivateCopy : kViewRead), 0, 0, 0);
@@ -497,18 +500,13 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         }
         // The tables, in the original's order (each adds the view read again).
         gfx->textTables[group] = AtFileOffset<gfx::TextTable>(gfx->views[group], header->textTable);
-        gfx->animationTables[group] =
-            AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->animationTable);
-        gfx->colorIndexedTables[group] =
-            AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->colorIndexedTable);
+        gfx->animationTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->animationTable);
+        gfx->colorIndexedTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->colorIndexedTable);
         gfx->shadowTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->shadowTable);
-        gfx->paletteTables[group] =
-            AtFileOffset<gfx::PaletteTable>(gfx->views[group], header->paletteTable);
+        gfx->paletteTables[group] = AtFileOffset<gfx::PaletteTable>(gfx->views[group], header->paletteTable);
         gfx->guiImageTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->guiTable);
-        gfx->landscapeTextureTables[group] =
-            AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->landscapeTable);
-        gfx->sequenceTables[group] =
-            AtFileOffset<gfx::SequenceTable>(gfx->views[group], header->sequenceTable);
+        gfx->landscapeTextureTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->landscapeTable);
+        gfx->sequenceTables[group] = AtFileOffset<gfx::SequenceTable>(gfx->views[group], header->sequenceTable);
         const std::uint16_t languages = gfx->textTables[group]->languages;
         if (languages != 0 && gfx->languageCount == 0) {
             gfx->languageCount = languages;
@@ -547,8 +545,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
     } else {
         Win32_ThrowAssertmentFailed(texts::kGfxPixelFormatAssert, texts::kGraphicsDataFile, kLinePixelFormat);
     }
-    SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0],
-                  g_shadeMasks->shadow[1], 0);
+    SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], 0);
 
     // The locals' destructors, in the original's order.
     watcom::StringVectorDestructor_409d50(&folders);

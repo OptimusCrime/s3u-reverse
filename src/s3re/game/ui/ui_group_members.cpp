@@ -87,7 +87,6 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 
 namespace s3re::game {
 
-
 using namespace ui;
 
 namespace {
@@ -97,9 +96,9 @@ using Message = ui::Message;
 
 constexpr std::int32_t kNoHoverImage = -1;
 constexpr std::uint32_t kNoIndex = 0xffffffffu;  // a record of no column or line
-constexpr std::int32_t kTextInset = 4;            // the list box's text rectangle inside its frame
-constexpr std::int32_t kScrollBarSpace = 16;      // right inset with the scroll bar shown
-constexpr std::int32_t kResizedMargin = 2;        // OnResized's vertical margin
+constexpr std::int32_t kTextInset = 4;           // the list box's text rectangle inside its frame
+constexpr std::int32_t kScrollBarSpace = 16;     // right inset with the scroll bar shown
+constexpr std::int32_t kResizedMargin = 2;       // OnResized's vertical margin
 
 // The children vector's find (slot 0xc) of `child`; nonzero when found.
 std::uint32_t FindChild(ui::ChildVector& children, CScreenElement* child) {
@@ -130,8 +129,7 @@ ui::CScreenGroup::~CScreenGroup() noexcept(false) {
 
 // Purpose: Shows or hides an element in a container: adds it as a child
 // unless it is one already, or removes it.
-std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show,
-                                               ui::CScreenElement* child) {
+std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show, ui::CScreenElement* child) {
     if (show != 0) {
         if (children.length != 0) {
             if (const std::uint32_t found = FindChild(this->children, child); found != 0) {
@@ -153,8 +151,7 @@ std::uint32_t ui::CListBox::UpdateLayout() {
     if (children.length != 0 && FindChild(this->children, scrollBar) != 0) {
         RemoveChild(scrollBar);
     }
-    const bool scrollBarShown =
-        scroll_bar_allowed != 0 && items.length > static_cast<std::uint32_t>(visible);
+    const bool scrollBarShown = scroll_bar_allowed != 0 && items.length > static_cast<std::uint32_t>(visible);
     // (the element is looked up for every field, as in the original)
     text_rect.left = Element()->rect.left + kTextInset;
     text_rect.top = Element()->rect.top + kTextInset;
@@ -180,8 +177,7 @@ std::uint32_t ui::CListBox::Clear() {
 
 // Purpose: Reacts to a list box's new size: how many lines fit, then the
 // layout.
-std::uint32_t ui::CListBox::OnResized(const PixelRect* rect,
-                                           const std::int32_t* /*delta*/) {
+std::uint32_t ui::CListBox::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
     text_rect.top = rect->top + kResizedMargin;
     text_rect.bottom = rect->bottom - kResizedMargin;
     const auto height = static_cast<std::int32_t>(static_cast<std::uint32_t>(text_rect.bottom) -

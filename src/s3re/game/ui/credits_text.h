@@ -13,7 +13,9 @@
 
 #include "game/ui/credits_debug.h"
 
-namespace s3re::game::framework { struct CSurface; }
+namespace s3re::game::framework {
+struct CSurface;
+}
 
 namespace s3re::game::credits {
 
@@ -26,25 +28,25 @@ struct CreditsError {
 // A font description; also the element of the font cache (a list at
 // 0x7e8630, g_creditsFontCache) once it owns an HFONT.
 struct TextStyle {
-    const char* face;      // +0x00 font face ("Times New Roman", "Arial")
-    std::uint32_t flags;   // +0x04 kBold | kItalic | kUnderline
-    std::int32_t height;   // +0x08 CreateFontA's height
-    std::uint32_t color;   // +0x0c COLORREF
-    void** font;           // +0x10 a new(4) holder of the HFONT (cache entries only)
-    TextStyle* next;       // +0x14 the next cache entry
+    const char* face;     // +0x00 font face ("Times New Roman", "Arial")
+    std::uint32_t flags;  // +0x04 kBold | kItalic | kUnderline
+    std::int32_t height;  // +0x08 CreateFontA's height
+    std::uint32_t color;  // +0x0c COLORREF
+    void** font;          // +0x10 a new(4) holder of the HFONT (cache entries only)
+    TextStyle* next;      // +0x14 the next cache entry
 };
 static_assert(sizeof(void*) != 4 || sizeof(TextStyle) == 0x18);
 
 // One piece of text with its position, size and style ("TextStueck").
 struct TextPiece {
-    TextPiece* next;        // +0x00 the chain of the whole text
-    char* text;             // +0x04 new[]-allocated
-    std::int32_t x;         // +0x08
-    std::int32_t y;         // +0x0c
-    std::int32_t width;     // +0x10 GetTextExtentPoint32A
-    std::int32_t height;    // +0x14
-    std::int32_t ascent;    // +0x18 GetTextMetricsA tmAscent
-    TextStyle style;        // +0x1c
+    TextPiece* next;      // +0x00 the chain of the whole text
+    char* text;           // +0x04 new[]-allocated
+    std::int32_t x;       // +0x08
+    std::int32_t y;       // +0x0c
+    std::int32_t width;   // +0x10 GetTextExtentPoint32A
+    std::int32_t height;  // +0x14
+    std::int32_t ascent;  // +0x18 GetTextMetricsA tmAscent
+    TextStyle style;      // +0x1c
 };
 static_assert(sizeof(void*) != 4 || sizeof(TextPiece) == 0x34);
 static_assert(sizeof(void*) != 4 || offsetof(TextPiece, style) == 0x1c);
@@ -76,20 +78,20 @@ static_assert(sizeof(void*) != 4 || offsetof(TextLayout, noMerge) == 0x5d);
 
 // The loaded file: a malloc'd copy of its bytes.
 struct FileData {
-    char* bytes;          // +0x00
-    std::int32_t size;    // +0x04
+    char* bytes;        // +0x00
+    std::int32_t size;  // +0x04
 };
 static_assert(sizeof(void*) != 4 || sizeof(FileData) == 8);
 
 // cmy_scanning.cpp's tokenizer over a FileData it owns.
 struct Scanner {
-    FileData* data;              // +0x00
-    const char* cursor;          // +0x04
-    const char* end;             // +0x08
-    const char* token;           // +0x0c the token NextToken found
-    std::int32_t tokenLength;    // +0x10
-    const char* blank;           // +0x14 the blank run before it
-    std::int32_t blankLength;    // +0x18
+    FileData* data;            // +0x00
+    const char* cursor;        // +0x04
+    const char* end;           // +0x08
+    const char* token;         // +0x0c the token NextToken found
+    std::int32_t tokenLength;  // +0x10
+    const char* blank;         // +0x14 the blank run before it
+    std::int32_t blankLength;  // +0x18
 };
 static_assert(sizeof(void*) != 4 || sizeof(Scanner) == 0x1c);
 
@@ -110,10 +112,10 @@ struct Scroller : Taktbar {
     void Tick(std::int32_t now) override;                     // slot 0: 0x5a1bb0
 
     // (the vptr)         // +0x00
-    TextLayout* layout;   // +0x04
-    double offset;        // +0x08 how far the text is scrolled (negative: up)
-    double speed;         // +0x10 added per tick (-1.0)
-    cmy::Timer timer;     // +0x18 (interval at +0x1c)
+    TextLayout* layout;  // +0x04
+    double offset;       // +0x08 how far the text is scrolled (negative: up)
+    double speed;        // +0x10 added per tick (-1.0)
+    cmy::Timer timer;    // +0x18 (interval at +0x1c)
     std::uint8_t pad26[2];
 };
 #pragma pack(pop)
@@ -124,22 +126,22 @@ static_assert(sizeof(void*) != 4 || offsetof(Scroller, timer) == 0x18);
 struct CreditsText {
     std::uint8_t notLoaded;  // +0x00 1 until Load ran
     std::uint8_t pad01[3];
-    TextLayout layout;       // +0x04
-    Scroller* scroller;      // +0x64
+    TextLayout layout;   // +0x04
+    Scroller* scroller;  // +0x64
 };
 static_assert(sizeof(void*) != 4 || sizeof(CreditsText) == 0x68);
 
 // The credits dialog's view: a surface, the text and the surface's size.
 struct CreditsView {
-    CreditsView();                    // 0x5a3fa0: no text yet
-    ~CreditsView() noexcept(false);   // 0x492590
+    CreditsView();                   // 0x5a3fa0: no text yet
+    ~CreditsView() noexcept(false);  // 0x492590
     CreditsView(const CreditsView&) = delete;
     CreditsView& operator=(const CreditsView&) = delete;
 
-    framework::CSurface* surface;           // +0x00 DirectX::CSurface*
-    CreditsText text;        // +0x04
-    std::int32_t width;      // +0x6c the surface's (GetSurfaceDesc dwWidth)
-    std::int32_t height;     // +0x70 (dwHeight)
+    framework::CSurface* surface;  // +0x00 DirectX::CSurface*
+    CreditsText text;              // +0x04
+    std::int32_t width;            // +0x6c the surface's (GetSurfaceDesc dwWidth)
+    std::int32_t height;           // +0x70 (dwHeight)
 };
 static_assert(sizeof(void*) != 4 || offsetof(CreditsView, width) == 0x6c);
 static_assert(sizeof(void*) != 4 || offsetof(CreditsView, height) == 0x70);

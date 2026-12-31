@@ -34,9 +34,9 @@ static_assert(sizeof(SndFileHeader) == 0x1c);
 // magic, a word size in bytes, a word count, then `count` file offsets of
 // the sounds.
 struct SndTable {
-    std::uint32_t magic;     // +0x00 0x00011f74
-    std::uint16_t size;      // +0x04 8 + 4 * count
-    std::uint16_t count;     // +0x06
+    std::uint32_t magic;      // +0x00 0x00011f74
+    std::uint16_t size;       // +0x04 8 + 4 * count
+    std::uint16_t count;      // +0x06
     std::uint32_t sounds[1];  // +0x08 file offsets of the sounds (count of them)
 };
 static_assert(offsetof(SndTable, sounds) == 8);
@@ -50,9 +50,9 @@ struct SndSound {
 // A sample: its size (this field included), a WAVEFORMATEX, the PCM data.
 #pragma pack(push, 1)
 struct SndSample {
-    std::uint32_t size;          // +0x00 bytes from here to the end of the data
-    std::uint8_t format[0x12];   // +0x04 WAVEFORMATEX (cbSize 0)
-    std::uint8_t data[1];        // +0x16 size - 0x16 bytes
+    std::uint32_t size;         // +0x00 bytes from here to the end of the data
+    std::uint8_t format[0x12];  // +0x04 WAVEFORMATEX (cbSize 0)
+    std::uint8_t data[1];       // +0x16 size - 0x16 bytes
 };
 #pragma pack(pop)
 static_assert(offsetof(SndSample, data) == 0x16);
@@ -65,24 +65,25 @@ using LastUseDict = watcom::WCValSkipListDict<unsigned, unsigned>;
 // destructor, 1 CDirectSound's restore-if-active 0x5c1dc0, 2 ReleaseBuffers
 // 0x5fde20, 3 Restore 0x5fdef0).
 struct CSoundData : framework::CDirectSound {
-    CSoundData();                             // 0x5fdb60
-    ~CSoundData() noexcept(false) override;   // slot 0 (0x5fdc70); 0x5fdc90
-    void ReleaseBuffers() override;           // slot 2 (0x5fde20)
-    std::uint32_t Restore() override;         // slot 3 (0x5fdef0)
+    CSoundData();                            // 0x5fdb60
+    ~CSoundData() noexcept(false) override;  // slot 0 (0x5fdc70); 0x5fdc90
+    void ReleaseBuffers() override;          // slot 2 (0x5fde20)
+    std::uint32_t Restore() override;        // slot 3 (0x5fdef0)
 
-    std::uint32_t format;                  // +0x008 Open's 4th argument: primary format 1, 2 or 4
-    std::uint8_t enabled;                  // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
-    std::uint8_t pad0d[3];                 // +0x00d
-    msvc6::String folder;        // +0x010 the SND folder (with a trailing '\')
-    std::uint32_t fileSizes[kFiles];       // +0x020
+    std::uint32_t format;                       // +0x008 Open's 4th argument: primary format 1, 2 or 4
+    std::uint8_t enabled;                       // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
+    std::uint8_t pad0d[3];                      // +0x00d
+    msvc6::String folder;                       // +0x010 the SND folder (with a trailing '\')
+    std::uint32_t fileSizes[kFiles];            // +0x020
     framework::CFileMapping* mappings[kFiles];  // +0x028 Win32::CFileMapping*
-    std::uint8_t* views[kFiles];           // +0x030 the mapped files (null: not open)
-    const SndTable* tables[kFiles];        // +0x038 at the view + header.table
-    EffectDict effects;                    // +0x040 by key: id << 24 | variant
-    LastUseDict lastUse;                   // +0x0c0 key -> timeGetTime of its last GetEffect
-    framework::CPrimaryBuffer* primary;    // +0x140
-    std::uint32_t createdTime;             // +0x144 timeGetTime at construction
-    std::int32_t unk148;                   // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
+    std::uint8_t* views[kFiles];                // +0x030 the mapped files (null: not open)
+    const SndTable* tables[kFiles];             // +0x038 at the view + header.table
+    EffectDict effects;                         // +0x040 by key: id << 24 | variant
+    LastUseDict lastUse;                        // +0x0c0 key -> timeGetTime of its last GetEffect
+    framework::CPrimaryBuffer* primary;         // +0x140
+    std::uint32_t createdTime;                  // +0x144 timeGetTime at construction
+    // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
+    std::int32_t unk148;
 
     void Close();
     void DetachFromMedium(std::uint32_t otherwise);
@@ -93,7 +94,6 @@ struct CSoundData : framework::CDirectSound {
     void Open(WindowHandle window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);
-
 
     msvc6::String FindDirectoryContainingFile(const watcom::WCValOrderedVector<msvc6::String>& folders,
                                               const msvc6::String& file);

@@ -42,8 +42,8 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-std::size_t Crt_strlen(const char* s);                              // msvc6/crt_strings.cpp
-char* Crt_strcpy(char* to, const char* from);                       // msvc6/crt_misc.cpp
+std::size_t Crt_strlen(const char* s);         // msvc6/crt_strings.cpp
+char* Crt_strcpy(char* to, const char* from);  // msvc6/crt_misc.cpp
 
 namespace {
 
@@ -91,20 +91,15 @@ LogicError::LogicError(const String& text) : Exception(game::texts::kEmpty.c_str
     message.String::AssignSubstr(&text, 0, detail::Npos());
 }
 
-LengthError::LengthError(const LengthError& source) : LogicError(source) {
-}
+LengthError::LengthError(const LengthError& source) : LogicError(source) {}
 
 // (The original's destructors below set no vtable of their own.)
 LengthError::~LengthError() noexcept(false) {}
 
 // Purpose: length_error's _Doraise virtual: throws a copy of the error.
-void LengthError::Doraise() const {
-    throw *this;
-}
+void LengthError::Doraise() const { throw *this; }
 
-const char* Exception::What() const {
-    return what != nullptr ? what : game::texts::kCrtUnknownException.c_str();
-}
+const char* Exception::What() const { return what != nullptr ? what : game::texts::kCrtUnknownException.c_str(); }
 
 S3RE_METHOD(0x0062164a, Exception::~Exception);
 S3RE_METHOD(0x0061e5b8, LengthError::~LengthError);

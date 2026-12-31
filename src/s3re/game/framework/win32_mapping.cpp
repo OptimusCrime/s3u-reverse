@@ -84,13 +84,11 @@
 
 #include <cstdint>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
-
 
 namespace {
 
@@ -98,7 +96,7 @@ using framework::CFileMapping;
 using framework::CWin32Handle;
 using framework::ViewVector;
 
-constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
+constexpr std::uint32_t kInvalidSize = 0xffffffff;  // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
 constexpr std::uint32_t kErrorFileNotFound = 2;
 constexpr std::uint32_t kErrorPathNotFound = 3;
 constexpr std::int32_t kAllExceptions = 0x7f;  // of the view list
@@ -117,13 +115,10 @@ constexpr std::uint32_t kLineMapView = 168;
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
     msvc6::String message;
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(expression, texts::kMappingFile, line,
-                                                error, &message);
+    Win32_ThrowWin32Error(expression, texts::kMappingFile, line, error, &message);
 }
 
-[[noreturn]] void ThrowFileNotFound(const char* name) {
-    throw new framework::CFileNotFound(name);
-}
+[[noreturn]] void ThrowFileNotFound(const char* name) { throw new framework::CFileNotFound(name); }
 
 // The checks of Seek and GetSize: without a high dword only -1 fails; with
 // one, VERIFY((r != -1) && (GetLastError() != NO_ERROR)) (see the header).
@@ -141,9 +136,8 @@ void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, st
 
 }  // namespace
 
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access,
-                                          std::uint32_t share, void* security, std::uint32_t disposition,
-                                          std::uint32_t flags, void* templateFile);
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
+                       void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);
 std::uint32_t Win32_CFile_Read(s3re::game::framework::CFile* self, void* buffer, std::uint32_t size,
                                std::uint32_t* done, void* overlapped);
 std::uint32_t Win32_CFile_Write(s3re::game::framework::CFile* self, const void* buffer, std::uint32_t size,
@@ -157,13 +151,11 @@ S3RE_FUNCTION(0x00619610, Win32_CFile_Open);
 
 // Purpose: opens a file (CreateFileA); a missing file or folder throws
 // CFileNotFound, other errors a Win32 error.
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access,
-                                          std::uint32_t share, void* security, std::uint32_t disposition,
-                                          std::uint32_t flags, void* templateFile) {
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
+                       void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile) {
     void* const handle = OpenFileHandle(name, access, share, security, disposition, flags, templateFile);
     if (handle == NoFile()) {
-        if (LastSystemError() == kErrorFileNotFound ||
-            LastSystemError() == kErrorPathNotFound) {
+        if (LastSystemError() == kErrorFileNotFound || LastSystemError() == kErrorPathNotFound) {
             ThrowFileNotFound(name);
         }
         ThrowWin32Error(texts::kFileHandleValid, kLineOpen);
@@ -221,17 +213,13 @@ S3RE_METHOD(0x0061a3a0, framework::CFileMapping::CFileMapping);
 
 // Purpose: constructor of a file mapping (no mapping object yet, an empty
 // list of views).
-framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) {
-    views.exceptions = kAllExceptions;
-}
+framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) { views.exceptions = kAllExceptions; }
 
 S3RE_METHOD(0x0061a460, framework::CFileMapping::~CFileMapping);
 
 // Purpose: destructor of a file mapping: closes the mapping and its file
 // and frees the view list (the views themselves stay mapped).
-framework::CFileMapping::~CFileMapping() noexcept(false) {
-    CFileMapping::Close();
-}
+framework::CFileMapping::~CFileMapping() noexcept(false) { CFileMapping::Close(); }
 
 S3RE_METHOD(0x0061a7a0, framework::CFileMapping::Close);
 
@@ -242,7 +230,7 @@ std::uint32_t framework::CFileMapping::Close() {
         return 0;
     }
     Win32_CWin32Handle_Close(this);  // the base class's
-    delete file;  // (EAX: what it returns)
+    delete file;                     // (EAX: what it returns)
     file = nullptr;
     return 0;
 }
@@ -251,9 +239,8 @@ S3RE_METHOD(0x0061a520, framework::CFileMapping::Create);
 
 // Purpose: creates the mapping object of a file (or of the paging file
 // without one); the mapping owns the file from now on.
-void* framework::CFileMapping::Create(framework::CFile* file, void* security,
-                                                   std::uint32_t protect, std::uint32_t sizeHigh,
-                                                   std::uint32_t sizeLow, const char* name) {
+void* framework::CFileMapping::Create(framework::CFile* file, void* security, std::uint32_t protect,
+                                      std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name) {
     CFileMapping* const mapping = this;
     mapping->file = file;
     // The file's handle (LobbyIdObject::GetId 0x618250), or the paging file.
@@ -271,8 +258,7 @@ S3RE_METHOD(0x0061a7d0, framework::CFileMapping::MapView);
 
 // Purpose: maps a view of the file into memory and remembers it; the
 // graphics loader draws straight from these views.
-std::uint8_t* framework::CFileMapping::MapView(std::uint32_t access,
-                                               std::uint32_t offsetHigh, std::uint32_t offsetLow,
+std::uint8_t* framework::CFileMapping::MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                std::uint32_t size) {
     void* const address = ViewMappedFile(handle, access, offsetHigh, offsetLow, size);
     if (address == nullptr) {

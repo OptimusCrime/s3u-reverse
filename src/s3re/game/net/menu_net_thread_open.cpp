@@ -72,8 +72,8 @@ s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* c
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(
-    msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
+msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result,
+                                                              std::int32_t code);  // game/framework/directx_input.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -84,11 +84,11 @@ using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kFindFlags = 2;
-constexpr std::uint32_t kJoinDisabledFlag = 0x20;  // DPSESSION_JOINDISABLED
+constexpr std::uint32_t kJoinDisabledFlag = 0x20;                                  // DPSESSION_JOINDISABLED
 constexpr std::int32_t kSessionNotFound = static_cast<std::int32_t>(0x887700f0u);  // DPERR_TIMEOUT
 constexpr std::int32_t kNoNewPlayers = static_cast<std::int32_t>(0x8877014au);     // DPERR_NONEWPLAYERS
-constexpr std::int32_t kSessionFull = static_cast<std::int32_t>(0x8877003cu);  // DPERR_CANTCREATEPLAYER
-constexpr std::uint32_t kStatusJoined = 0x90012;  // raw-ok: text id
+constexpr std::int32_t kSessionFull = static_cast<std::int32_t>(0x8877003cu);      // DPERR_CANTCREATEPLAYER
+constexpr std::uint32_t kStatusJoined = 0x90012;                                   // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kLobbyStateJoined = 5;
 
@@ -97,11 +97,7 @@ using RunningSession = framework::CRunningSession;
 
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using Member2 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b);
-bool Superseded(const menus::CNetThread* thread) {
-    return (thread->shared
-                ->IsRequestSuperseded() &
-            0xff) != 0;
-}
+bool Superseded(const menus::CNetThread* thread) { return (thread->shared->IsRequestSuperseded() & 0xff) != 0; }
 
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
@@ -119,8 +115,7 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
     desc.application = g_applicationGuid.get();
     desc.password = password != nullptr ? password : g_stringNullBuffer.get();
     desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
-    if (thread->session->FindSession(&desc, kFindFlags) ==
-        0) {
+    if (thread->session->FindSession(&desc, kFindFlags) == 0) {
         return kSessionNotFound;
     }
     std::int32_t hr = 0;
@@ -154,7 +149,8 @@ std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* ses
 }
 
 // 0x4609d8..0x460b06: the local player (the second try block).
-void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby, String* lobbyName) {
+void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,
+                        String* lobbyName) {
     std::uint32_t id = lobby;
     if ((lobby & 0xff) != 0) {
         const lobby::Player player = thread->shared->lobby_client->GetOwnPlayer();
@@ -164,8 +160,7 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(&thread->waits,
-                          watcom::WCPtrListBase_NewLink(&thread->waits, &value));
+    framework::AppendLink(&thread->waits, watcom::WCPtrListBase_NewLink(&thread->waits, &value));
     thread->poll_countdown = kCountdown;
 }
 std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,
@@ -189,8 +184,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
     thread->shared->status_text = kStatusJoined;
     if (thread->shared->online != 0) {
         String text(texts::kEmpty.c_str());
-        thread->shared->lobby_manager
-            ->ChangeState(kLobbyStateJoined, &thread->shared->lobby_group, &text);
+        thread->shared->lobby_manager->ChangeState(kLobbyStateJoined, &thread->shared->lobby_group, &text);
     }
     DebugLog(texts::kNetOpenSessionStep7);
 }

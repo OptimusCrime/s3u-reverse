@@ -59,14 +59,10 @@ using layout::Tile;
 
 constexpr std::uint16_t kNoPoint = 0xffff;
 
-CGameData* WorldOf(CLogicThread* self) {
-    return self->world;
-}
+CGameData* WorldOf(CLogicThread* self) { return self->world; }
 
 // Tile (x, y), addressed in 32 bits like the original (any x and y).
-Tile& OverlayTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& OverlayTile(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 void MarkOverlayTile(CGameData* world, Tile& tile, std::uint32_t value) {
     tile.search_mark = world->search_generation;
@@ -93,8 +89,8 @@ std::uint32_t WorkAreaEntry(std::uint32_t type) {
 
 // Purpose: Display only: marks the tiles along a straight line on the map (for an overlay the drawing code
 // shows, e.g. probably a connection between two places).
-void CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0,
-                                                      std::uint32_t x1, std::uint32_t y1, std::uint32_t value) {
+void CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1,
+                                   std::uint32_t value) {
     CGameData* world = WorldOf(this);
     MarkOverlayTile(world, OverlayTile(world, x0, y0), value);
     MarkOverlayTile(world, OverlayTile(world, x1, y1), value);

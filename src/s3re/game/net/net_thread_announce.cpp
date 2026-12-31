@@ -81,9 +81,8 @@
 // The functions called here.
 namespace s3re::game {
 std::uint32_t CRequestType_GetValue(const net::CRequestType* self);  // game/framework/folded_getters.cpp
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // 0x49d980
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);           // 0x49d980
 }  // namespace s3re::game
-
 
 namespace s3re::game {
 // game/net/lobby_client_records.cpp, game/framework/framework_helpers.cpp
@@ -97,12 +96,12 @@ namespace {
 
 constexpr std::uint32_t kAcknowledgeBytes = 8;
 
-constexpr std::uint32_t kAnnounceHeader = 12;    // the packet's payload starts here
-constexpr std::uint32_t kCommandHeader = 4;      // the logic's command block's payload starts here
-constexpr std::uint8_t kCommandMessage = 1;      // the command block's type byte
+constexpr std::uint32_t kAnnounceHeader = 12;  // the packet's payload starts here
+constexpr std::uint32_t kCommandHeader = 4;    // the logic's command block's payload starts here
+constexpr std::uint8_t kCommandMessage = 1;    // the command block's type byte
 constexpr std::uint8_t kAcknowledgeMessage = 0x13;
-constexpr auto kFindExact = static_cast<watcom::FindMode>(1);          // the sent requests: find by value
-constexpr auto kFindRepeat = static_cast<watcom::FindMode>(0);         // the step's list: a repeat of the message
+constexpr auto kFindExact = static_cast<watcom::FindMode>(1);      // the sent requests: find by value
+constexpr auto kFindRepeat = static_cast<watcom::FindMode>(0);     // the step's list: a repeat of the message
 constexpr auto kFindInsertPosition = watcom::FindMode::AfterLast;  // the step's list: where it goes
 constexpr std::uint32_t kLineCommand = 1250;
 constexpr std::uint32_t kLineAcknowledge = 1289;
@@ -170,9 +169,7 @@ void InsertAt(Vector* v, std::int32_t index, void* value) {
 
 // The list of the commands for `step` (the skip list's entry, which lies
 // right before its node; found or inserted).
-net::ExecuteTypes* StepList(net::NetThread* view, std::uint32_t step) {
-    return view->execute_types.ValueOf(step);
-}
+net::ExecuteTypes* StepList(net::NetThread* view, std::uint32_t step) { return view->execute_types.ValueOf(step); }
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;
@@ -207,8 +204,8 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
 
 // 2. The block the logic executes: the packet without its network header.
 std::uint8_t* NewCommandBlock(const std::uint8_t* packet) {
-    auto* const block = static_cast<std::uint8_t*>(
-        msvc6::GameOperatorNew(static_cast<std::uint32_t>(packet[kPacketSize]) - 6));
+    auto* const block =
+        static_cast<std::uint8_t*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(packet[kPacketSize]) - 6));
     if (block == nullptr) {
         ThrowOutOfMemory(texts::kNetExe, kLineCommand);
     }
@@ -235,8 +232,8 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
     }
     if (self->debug_log != 0) {
         DebugLog(texts::kNetOnNetAnnounce, static_cast<std::uint32_t>(packet[kPacketSender]),
-                     static_cast<std::uint32_t>(packet[kPacketSequence]), ExecuteStepOf(packet),
-                     static_cast<std::uint32_t>(packet[kPacketCommand]));
+                 static_cast<std::uint32_t>(packet[kPacketSequence]), ExecuteStepOf(packet),
+                 static_cast<std::uint32_t>(packet[kPacketCommand]));
     }
     ++view->announces;
     bool missed = false;

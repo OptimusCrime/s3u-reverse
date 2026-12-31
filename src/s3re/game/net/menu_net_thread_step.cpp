@@ -87,13 +87,15 @@
 // Our replacements called here.
 namespace s3re::game {
 void MenuCNetThread_OpenConnection(
-    menus::CNetThread* self, const framework::CConnectionShortcut& shortcut);  // game/net/menu_net_thread_requests.cpp
+    // game/net/menu_net_thread_requests.cpp
+    menus::CNetThread* self, const framework::CConnectionShortcut& shortcut);
 void MenuCNetThread_SelectSession(menus::CNetThread* self,
                                   const framework::CRunningSession& session);  // menu_net_thread_requests.cpp
 void MenuCNetThread_OpenSession(menus::CNetThread* self, framework::CRunningSession& session,
-                                                    const msvc6::String* playerName, const msvc6::String* password,
-                                                    std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
-std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);  // game/framework/directx_play_players.cpp
+                                const msvc6::String* playerName, const msvc6::String* password,
+                                std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
+// game/framework/directx_play_players.cpp
+std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);
 void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self);  // game/net/net_small.cpp
 }  // namespace s3re::game
 
@@ -108,7 +110,7 @@ constexpr std::uint32_t kLineInvalidNetstate = 246;  // MenuNetThread.cpp
 constexpr std::uint32_t kLineJoinBelow = 272;        // "was soll das?" (request kJoin below the state)
 constexpr std::uint32_t kLineCreateBelow = 275;      // (request kCreate below the state)
 constexpr std::uint32_t kStatusConnected = 0x900aa;  // raw-ok: text id
-constexpr std::uint32_t kSessionLost = 0x88770136;    // DPERR_SESSIONLOST (setup message 2)
+constexpr std::uint32_t kSessionLost = 0x88770136;   // DPERR_SESSIONLOST (setup message 2)
 constexpr std::uint32_t kSessionFull = 0x8877003c;   // DPERR_CANTCREATEPLAYER (setup message 7)
 
 // ReceiveSetupMessage's results.
@@ -124,8 +126,7 @@ enum SetupMessage : std::uint32_t {
 };
 
 void Assert(const GameText& text, std::uint32_t line) {
-    Win32_ThrowAssertmentFailed(text.c_str(), texts::kMenuNetThreadFile.c_str(),
-                                line);
+    Win32_ThrowAssertmentFailed(text.c_str(), texts::kMenuNetThreadFile.c_str(), line);
 }
 
 // What the step copies out of the shared data under its lock.
@@ -148,10 +149,8 @@ struct Locals {
 // 0x45f56a..0x45f618: the setup messages that arrived for the local player.
 void ReceiveSetupMessages(menus::CNetThread& thread) {
     while (thread.local_player != nullptr &&
-           static_cast<std::uint8_t>(DirectX_CLocalPlayer_HasMessages(
-               thread.local_player)) != 0) {
-        const std::uint32_t message =
-            thread.session->ReceiveSetupMessage();
+           static_cast<std::uint8_t>(DirectX_CLocalPlayer_HasMessages(thread.local_player)) != 0) {
+        const std::uint32_t message = thread.session->ReceiveSetupMessage();
         std::uint32_t error = 0;
         switch (message) {
         case kSetupConnected: {
@@ -202,9 +201,7 @@ void OpenSession(menus::CNetThread& thread, Locals& l, std::uint32_t lobby) {
 // 0x45f729..0x45f8e8: one step up toward the request.
 void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
     switch (s.requested) {
-    case static_cast<std::int32_t>(MenuNetState::kIdle):
-        thread.RefreshConnectionShortcuts();
-        break;
+    case static_cast<std::int32_t>(MenuNetState::kIdle): thread.RefreshConnectionShortcuts(); break;
     case static_cast<std::int32_t>(MenuNetState::kConnectionOpen):
         MenuCNetThread_OpenConnection(&thread, l.shortcut);
         break;
@@ -228,15 +225,10 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
             // A TCP/IP connection with an empty address.
             MenuCNetThread_OpenConnection(&thread, framework::CTCPConnectionShortcut(texts::kEmpty.c_str()));
         }
-        thread.CreateSession(&l.player_name, &l.game_name,
-                            &l.password);
+        thread.CreateSession(&l.player_name, &l.game_name, &l.password);
         break;
-    case static_cast<std::int32_t>(MenuNetState::kConnected):
-        Menu_LeaveSessionState(&thread);
-        break;
-    default:
-        Assert(texts::kInvalidNetstate, kLineInvalidNetstate);
-        break;
+    case static_cast<std::int32_t>(MenuNetState::kConnected): Menu_LeaveSessionState(&thread); break;
+    default: Assert(texts::kInvalidNetstate, kLineInvalidNetstate); break;
     }
 }
 
@@ -253,14 +245,9 @@ void StepDown(menus::CNetThread& thread, const Snapshot& s) {
     case static_cast<std::uint32_t>(MenuNetState::kSessionSelected):
         thread.LeaveSession(static_cast<std::uint32_t>(s.requested), 0);
         break;
-    case static_cast<std::uint32_t>(MenuNetState::kJoin):
-        Assert(texts::kWasSollDas, kLineJoinBelow);
-        break;
-    case static_cast<std::uint32_t>(MenuNetState::kCreate):
-        Assert(texts::kWasSollDas, kLineCreateBelow);
-        break;
-    default:
-        break;
+    case static_cast<std::uint32_t>(MenuNetState::kJoin): Assert(texts::kWasSollDas, kLineJoinBelow); break;
+    case static_cast<std::uint32_t>(MenuNetState::kCreate): Assert(texts::kWasSollDas, kLineCreateBelow); break;
+    default: break;
     }
 }
 
@@ -269,9 +256,7 @@ void UpdateSession(menus::CNetThread& thread) {
     {
         const GameLock locked(thread.shared->GetLock());
         const MenuSharedData& shared = (*thread.shared);
-        if (shared.online != 0 &&
-            static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) !=
-                0) {
+        if (shared.online != 0 && static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) != 0) {
             thread.shared->lobby_manager->Update();
         }
     }

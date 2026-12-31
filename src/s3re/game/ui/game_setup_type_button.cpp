@@ -55,9 +55,7 @@ namespace s3re::msvc6 {
 std::int32_t Crt_atoi(const char* text);
 }  // namespace s3re::msvc6
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -69,11 +67,11 @@ using watcom::PtrVector;
 
 constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
-constexpr std::uint32_t kVariantPairs = 4;  // the variant chosen for two equal teams
+constexpr std::uint32_t kVariantPairs = 4;           // the variant chosen for two equal teams
 constexpr std::uint32_t kTextNgoQuestion = 0x90174;  // raw-ok: a text id
 constexpr std::uint32_t kTextNgoRange = 0x90175;     // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
-constexpr std::uint32_t kAskValue = 5;            // ShowMessageBox3's kind: probably a value input
+constexpr std::uint32_t kAskValue = 5;  // ShowMessageBox3's kind: probably a value input
 constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::int32_t kMinMinutes = 15;
 constexpr std::int32_t kMaxMinutes = 120;
@@ -89,9 +87,7 @@ std::uint32_t& At(PtrVector* v, std::int32_t index) {
 
 // s (empty, freed by the caller's frame) = string(string(text), 0, -1):
 // the temporaries freed by _Tidy_free when this throws.
-void AssignViaCopies(String* s, const char* text) {
-    *s = text;
-}
+void AssignViaCopies(String* s, const char* text) { *s = text; }
 
 // A game text in a message box (the question with the value, or a plain
 // message): built, shown, erased and freed with the original's states.
@@ -166,8 +162,7 @@ void OnEvenTeams(CGameSetupDialog* self) {
         const std::uint32_t* first = &At(a, 0);
         bool pairs = false;
         const std::uint32_t second = InlineAt(a, 1, Grow::kResizeClamp);  // read before the first, as in the original
-        if (*first == second &&
-            static_cast<std::int32_t>(InlineAt(a, 0, Grow::kResizeClamp)) >= kMinPairSize) {
+        if (*first == second && static_cast<std::int32_t>(InlineAt(a, 0, Grow::kResizeClamp)) >= kMinPairSize) {
             PtrVector* b = self->computers_per_team.Plain();
             InlineAt(b, 0, Grow::kResizeClamp) = 0;
             InlineAt(b, 1, Grow::kResizeClamp) = 0;

@@ -103,9 +103,9 @@ constexpr int kPlayers = 20;
 constexpr std::uint32_t kAckDumpPlayers = 11;  // the NoAck log shows players 0..10
 constexpr std::uint32_t kAssertLine = 1875;    // Net.cpp line of "Es dürfen keine Spieler hinzustossen"
 constexpr std::uint32_t kSendGuaranteed = 1;
-constexpr std::uint8_t kMessagePlayerLeft = 5;       // net -> logic {5, player, 8, 0, 0}
-constexpr std::uint8_t kMessageStopPlayback = 4;     // net -> logic {4, 1, 4, 1}
-constexpr std::uint8_t kMessageNewHost = 0x16;       // net message {0x16, player, 8, 0, step}
+constexpr std::uint8_t kMessagePlayerLeft = 5;    // net -> logic {5, player, 8, 0, 0}
+constexpr std::uint8_t kMessageStopPlayback = 4;  // net -> logic {4, 1, 4, 1}
+constexpr std::uint8_t kMessageNewHost = 0x16;    // net message {0x16, player, 8, 0, step}
 constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
@@ -118,8 +118,7 @@ static_assert(sizeof(NetMessage) == kMessageBytes);
 
 using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c, std::uint32_t d);
+using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
@@ -177,9 +176,8 @@ void LogPendingPackets(net::NetThread* thread) {
             acks[k] = pending->At(k == kAckDumpPlayers - 1 ? checked : i)->IsAcknowledged(k) & 0xff;
         }
         const std::uint8_t* const data = pending->At(i)->data;
-        DebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]),
-                     acks[0], acks[1], acks[2], acks[3], acks[4], acks[5], acks[6], acks[7], acks[8], acks[9],
-                     acks[10]);
+        DebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]), acks[0],
+                 acks[1], acks[2], acks[3], acks[4], acks[5], acks[6], acks[7], acks[8], acks[9], acks[10]);
     }
 }
 
@@ -192,12 +190,8 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
         LogPendingPackets(thread);
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
-    replay::Hooked_MessageQueue_Push(
-        thread->from_net_queue,
-        &left, 2, 0);
-    if (thread->is_host != 0 &&
-        Flag(
-            g_gameSettings->HasPlayerId(p))) {
+    replay::Hooked_MessageQueue_Push(thread->from_net_queue, &left, 2, 0);
+    if (thread->is_host != 0 && Flag(g_gameSettings->HasPlayerId(p))) {
         if (RemotePlayerOf(thread, p) != nullptr) {
             RemotePlayerOf(thread, p)->DestroyPlayer();
         } else {
@@ -221,9 +215,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
     thread->playing = 0;
     const std::uint8_t stop[4] = {kMessageStopPlayback, 1, 4, 1};
-    replay::Hooked_MessageQueue_Push(
-        thread->from_net_queue,
-        stop, 1, 0);
+    replay::Hooked_MessageQueue_Push(thread->from_net_queue, stop, 1, 0);
     if (thread->debug_log != 0) {
         DebugLog(texts::kNetEventPlaybackStopped);
     }
@@ -238,7 +230,7 @@ void TakeOverAsHost(net::NetThread* thread) {
     DebugLog(texts::kNetNewTimeServer);
     thread->host_index = thread->local_index;
     net::NewHostMessage newHost{{kMessageNewHost, static_cast<std::uint8_t>(thread->local_index), kMessageBytes, 0},
-                       thread->last_step};
+                                thread->last_step};
     std::uint32_t packet[3];
     std::memcpy(&packet[1], &newHost, sizeof(newHost));
     thread->is_host = 1;
@@ -265,8 +257,7 @@ void net::NetThread::UpdatePlayerPresence() {
         // The flag keeps the callee's AL as it is (not only 0 / 1).
         std::uint8_t alive = 0;
         if (player_marks[p] == 0 && wasActive != 0) {
-            alive =
-                static_cast<std::uint8_t>(CNetSession_IsNetPlayer(session, p));
+            alive = static_cast<std::uint8_t>(CNetSession_IsNetPlayer(session, p));
         }
         if (p == local_index && alive == 0) {
             DebugLog(texts::kNetLocalPlayerNotActive, p);
@@ -275,8 +266,7 @@ void net::NetThread::UpdatePlayerPresence() {
         player_active[p] = alive;
         if (alive != 0) {
             if (wasActive == 0) {
-                Win32_ThrowAssertmentFailed(texts::kNetNoPlayersMayJoin,
-                                            texts::kNetCppFile, kAssertLine);
+                Win32_ThrowAssertmentFailed(texts::kNetNoPlayersMayJoin, texts::kNetCppFile, kAssertLine);
             }
             continue;
         }

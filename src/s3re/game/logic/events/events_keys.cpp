@@ -50,20 +50,21 @@
 namespace s3re::game {
 // Purpose: Sets the game options' screen layout (F1..F3: the display mode
 // less 1; the code of CEventFile::SetHeaderValue 0x49ded0).
-void GameConfig_SetScreenLayout(GameConfig* self, std::uint32_t layout) {
-    self->screen_layout = layout;
-}
+void GameConfig_SetScreenLayout(GameConfig* self, std::uint32_t layout) { self->screen_layout = layout; }
 
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+// framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
+// framework/win32_throwers.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here.
 char16_t* Crt_wcscpy(char16_t* to, const char16_t* from);  // msvc6/crt_misc.cpp
-std::size_t Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
+std::size_t Crt_wcslen(const char16_t* text);              // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::events {
@@ -102,9 +103,9 @@ constexpr std::int32_t kMenuObjectives = 11;
 constexpr std::int32_t kMinVolume = -10000;
 constexpr std::int32_t kVolumeStep = 20;
 constexpr std::uint32_t kFastForwardSteps = 882;
-constexpr std::int32_t kCheatOn = 9;           // g_cheatMode after the sequence
+constexpr std::int32_t kCheatOn = 9;  // g_cheatMode after the sequence
 constexpr std::uint32_t kLastCampaignMission = 72;
-constexpr std::uint8_t kChatMessageType = 6;   // NetMessage::InGameChat
+constexpr std::uint8_t kChatMessageType = 6;          // NetMessage::InGameChat
 constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
 constexpr std::uint32_t kWholeString = 0xffffffff;
 
@@ -112,9 +113,7 @@ constexpr std::uint32_t kWholeString = 0xffffffff;
 
 }  // namespace
 
-std::uint16_t GroupCount(std::int32_t group) {
-    return SettlersInGroup(group);
-}
+std::uint16_t GroupCount(std::int32_t group) { return SettlersInGroup(group); }
 
 std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
     // An index past the group's list is in the next group's, as in the original.
@@ -196,8 +195,7 @@ void ChatEnter(Run& run) {
         message.length = static_cast<std::uint8_t>(chat->len);
         const char16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
         msvc6::Crt_wcscpy(message.text, text);
-        replay::Hooked_MessageQueue_Push(thread->toNet, &message,
-                                         message.size >> 2, 1);
+        replay::Hooked_MessageQueue_Push(thread->toNet, &message, message.size >> 2, 1);
         // 0x5256bd: show it here too.
         WString copy = *chat;
         ShowWideMessage(run, copy);
@@ -220,8 +218,8 @@ void SwitchDisplayMode(std::int32_t mode) {
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
         String message(texts::kEmpty.c_str());
         const std::uint32_t error = LastSystemError();
-        game::Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore, texts::kSynchronizeIpp,
-                                                     kLineReleaseSemaphore, error, &message);
+        game::Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore, texts::kSynchronizeIpp, kLineReleaseSemaphore,
+                                    error, &message);
     }
     g_logicStartState = static_cast<std::uint32_t>(mode);
 }
@@ -418,7 +416,15 @@ void KeyDown(Run& run) {
             g_stepCountdown = g_stepCountdown + kFastForwardSteps;
         }
         break;
-    case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': case '9':
+    case '1':
+    case '2':
+    case '3':
+    case '4':
+    case '5':
+    case '6':
+    case '7':
+    case '8':
+    case '9':
         if ((run.event().modifiers & kModAlt) != 0) {
             thread->StoreSettlerGroup(key - '0');
         } else {

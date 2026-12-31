@@ -45,14 +45,13 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::int32_t kClientInset = 4;
 constexpr std::int32_t kClientRightWithBar = 16;
 constexpr std::int32_t kScrollBarWidth = 12;
-constexpr std::int32_t kResizeInset = 2;          // OnResized's client top/bottom inset
-constexpr std::int32_t kEndMargin = 3;    // fewer lines below the first than this: scroll to the end
+constexpr std::int32_t kResizeInset = 2;   // OnResized's client top/bottom inset
+constexpr std::int32_t kEndMargin = 3;     // fewer lines below the first than this: scroll to the end
 constexpr std::int32_t kEndOvershoot = 4;  // the end scroll leaves this many lines of room
 
 using Thiscall0 = std::uint32_t (*)(std::uintptr_t);

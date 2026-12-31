@@ -116,8 +116,9 @@ char* ProgramCommandLine() { return CommandLine().data(); }
 bool ProgramPath(char* path, std::uint32_t bytes) {
     static const std::string program = [] {
         const std::string line = CommandLine();
-        return line.empty() ? std::string()
-                            : GamePath(std::filesystem::absolute(FileOf(line.substr(1, line.find('"', 1) - 1).c_str())));
+        return line.empty()
+                   ? std::string()
+                   : GamePath(std::filesystem::absolute(FileOf(line.substr(1, line.find('"', 1) - 1).c_str())));
     }();
     if (program.empty()) {
         *path = '\0';

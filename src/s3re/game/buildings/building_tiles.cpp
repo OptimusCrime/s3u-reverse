@@ -45,23 +45,21 @@ using layout::Building;
 using layout::Settler;
 using layout::Tile;
 
-constexpr std::uint8_t kUnusedRecord = 0xff;     // Building::owner of a free record
-constexpr std::uint8_t kSettlerInSlot = 0x40;    // Settler::flags: inside one of its building's slots
-constexpr std::uint8_t kSlotOffsetMask = 7;      // Settler::slot: low 3 bits are the slot's x offset
-constexpr std::uint32_t kStateLeftSlot = 2;      // Settler::direction after leaving a slot (0x50cc10)
+constexpr std::uint8_t kUnusedRecord = 0xff;   // Building::owner of a free record
+constexpr std::uint8_t kSettlerInSlot = 0x40;  // Settler::flags: inside one of its building's slots
+constexpr std::uint8_t kSlotOffsetMask = 7;    // Settler::slot: low 3 bits are the slot's x offset
+constexpr std::uint32_t kStateLeftSlot = 2;    // Settler::direction after leaving a slot (0x50cc10)
 
 std::uint32_t TileIndex(std::uint32_t x, std::uint32_t y) {
     return x * static_cast<std::uint32_t>(layout::kMapRowTiles) + y;
 }
 // Tile (x, y) with the original's 32-bit arithmetic.
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 // One of a building's two tiles: A = (x, y), B = (door_x, door_y).
 struct BuildingTile {
-    std::uint16_t Building::*x;
-    std::uint16_t Building::*y;
+    std::uint16_t Building::* x;
+    std::uint16_t Building::* y;
 };
 constexpr BuildingTile kTileA = {&Building::x, &Building::y};
 constexpr BuildingTile kTileB = {&Building::door_x, &Building::door_y};
@@ -109,15 +107,11 @@ void CGameData::LeaveBuildingSlot(std::uint32_t settlerId) {
 
 // Purpose: Moves a settler onto the first of the two special tiles of its building (probably the building's
 // main tile, where work happens). CGameData::MoveSettlerToBuildingTileA (0x50de90).
-void CGameData::MoveSettlerToBuildingTileA(std::uint32_t settler) {
-    MoveSettlerToBuildingTile(this, settler, kTileA);
-}
+void CGameData::MoveSettlerToBuildingTileA(std::uint32_t settler) { MoveSettlerToBuildingTile(this, settler, kTileA); }
 
 // Purpose: Moves a settler onto the second special tile of its building (probably the door/flag tile).
 // CGameData::MoveSettlerToBuildingTileB (0x50df40).
-void CGameData::MoveSettlerToBuildingTileB(std::uint32_t settler) {
-    MoveSettlerToBuildingTile(this, settler, kTileB);
-}
+void CGameData::MoveSettlerToBuildingTileB(std::uint32_t settler) { MoveSettlerToBuildingTile(this, settler, kTileB); }
 
 S3RE_METHOD(0x004d9940, CGameData::RemoveBuildingFromTiles);
 S3RE_METHOD(0x0050cc10, CGameData::LeaveBuildingSlot);

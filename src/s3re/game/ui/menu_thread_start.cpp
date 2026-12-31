@@ -74,7 +74,6 @@ namespace s3re::msvc6 {
 void Crt_srand(std::uint32_t seed);
 }  // namespace s3re::msvc6
 
-
 namespace s3re::msvc6 {
 // msvc6/crt_random.cpp
 void Crt_srand(std::uint32_t seed);
@@ -95,10 +94,10 @@ namespace {
 using menus::CDrawThread;
 using msvc6::String;
 
-constexpr std::uint32_t kLineGraphicsData = 5072;   // netdialogs.cpp
+constexpr std::uint32_t kLineGraphicsData = 5072;  // netdialogs.cpp
 constexpr std::uint32_t kLineSoundData = 5075;
 constexpr std::uint32_t kLineActualScreen = 5130;
-constexpr std::uint32_t kTimerPeriod = 500;         // ms
+constexpr std::uint32_t kTimerPeriod = 500;  // ms
 constexpr std::int32_t kDefaultCursor = 0;
 
 // Menu states (+0x104), as in menu_thread_screens.cpp.
@@ -120,8 +119,7 @@ void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
 // 0x493420..0x493517: state 13 with a configured startup map: state 0x14.
 bool HasStartupMap() {
     String map;
-    const auto* const result = (&g_config.get())
-                                            ->StartMap(&map);
+    const auto* const result = (&g_config.get())->StartMap(&map);
     const char* const empty = texts::kEmpty.c_str();
     bool differs = false;
     differs = result->CompareChars(0, result->len, empty, msvc6::detail::Length(empty)) != 0;
@@ -133,20 +131,16 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
     gfx::CGraphicsData* const graphics = thread->graphics;
     switch (thread->menuState) {
     case kStateGameEnded:
-    case kStateGameEndedAlt:
-        return NewScreen<CGameStatsDialog>(graphics);
-    case kStateLoadGame:
-        return NewScreen<CLoadGameDialog>(graphics, thread);
-    default:
-        break;
+    case kStateGameEndedAlt: return NewScreen<CGameStatsDialog>(graphics);
+    case kStateLoadGame: return NewScreen<CLoadGameDialog>(graphics, thread);
+    default: break;
     }
     if (thread->menuState == kStateStartupCheck && HasStartupMap()) {
         thread->menuState = kStateStartupMap;
     }
     CMainMenu* const screen = NewScreen<CMainMenu>(graphics, thread);
     thread->current_screen = screen;  // (stored before the check below, as the original)
-    if (thread->menuState == kStateStartupCheck &&
-        static_cast<std::uint8_t>(g_config.get().GetByte60()) == 0) {
+    if (thread->menuState == kStateStartupCheck && static_cast<std::uint8_t>(g_config.get().GetByte60()) == 0) {
         thread->menuState = kStateMainMenu;
     }
     return screen;
@@ -185,11 +179,9 @@ void AddWaitables(CDrawThread* thread) {
 // after a game), starts the update timer and shows the mouse cursor.
 void menus::CDrawThread::OnStart() {
     msvc6::Crt_srand(msvc6::HostCrt_Time(nullptr));
-    this->graphics =
-        new gfx::CGraphicsData();
+    this->graphics = new gfx::CGraphicsData();
     VerifyThere(this->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
-    this->sound =
-        new sound::CSoundData();
+    this->sound = new sound::CSoundData();
     VerifyThere(this->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
     DirectX_CGameDrawThread_OnStart(this);
     gfx::CGraphicsData* const graphics = this->graphics;
@@ -204,8 +196,7 @@ void menus::CDrawThread::OnStart() {
     Win32_CTimer_StartPeriodic(timer, kTimerPeriod);
     AddWaitables(this);
 
-    auto* drawer =
-        dynamic_cast<menus::CDrawer*>(this->drawer);
+    auto* drawer = dynamic_cast<menus::CDrawer*>(this->drawer);
     static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
     DebugLog(texts::kMenuDrawInitDone);
 }

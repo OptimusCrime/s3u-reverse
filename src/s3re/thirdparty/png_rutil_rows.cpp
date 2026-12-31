@@ -39,8 +39,7 @@ namespace s3re::thirdparty {
 void png_read_filter_row(PngStruct* png, PngRowInfo* rowInfo, std::uint8_t* row, const std::uint8_t* prevRow,
                          std::int32_t filter);
 void png_combine_row(PngStruct* png, std::uint8_t* row, std::int32_t mask);
-void png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass,
-                           std::uint32_t transformations);
+void png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass, std::uint32_t transformations);
 void png_read_finish_row(PngStruct* png);
 void png_read_start_row(PngStruct* png);
 
@@ -63,13 +62,9 @@ constexpr std::int32_t kZPartialFlush = 1;
 constexpr std::int32_t kZOk = 0;
 constexpr std::int32_t kZStreamEnd = 1;
 
-void Error(PngStruct* png, const char* message) {
-    png_error(png, message);
-}
+void Error(PngStruct* png, const char* message) { png_error(png, message); }
 
-std::uint32_t BytesPerPixel(std::uint8_t pixelDepth) {
-    return (pixelDepth + 7u) / 8;
-}
+std::uint32_t BytesPerPixel(std::uint8_t pixelDepth) { return (pixelDepth + 7u) / 8; }
 
 std::uint32_t PassWidth(std::uint32_t width, std::uint8_t pass) {
     return (width + game::g_pngPassInc[pass] - 1 - game::g_pngPassStart[pass]) / game::g_pngPassInc[pass];
@@ -99,61 +94,58 @@ std::uint8_t PutSample(std::uint8_t byte, std::uint32_t value, std::int32_t shif
 void png_read_filter_row(PngStruct* png, PngRowInfo* rowInfo, std::uint8_t* row, const std::uint8_t* prevRow,
                          std::int32_t filter) {
     switch (filter) {
-        case kFilterNone:
-            break;
-        case kFilterSub: {
-            const std::uint32_t bpp = BytesPerPixel(rowInfo->pixel_depth);
-            for (std::uint32_t i = bpp; i < rowInfo->rowbytes; ++i) {
-                row[i] = static_cast<std::uint8_t>(row[i] + row[i - bpp]);
-            }
-            break;
+    case kFilterNone: break;
+    case kFilterSub: {
+        const std::uint32_t bpp = BytesPerPixel(rowInfo->pixel_depth);
+        for (std::uint32_t i = bpp; i < rowInfo->rowbytes; ++i) {
+            row[i] = static_cast<std::uint8_t>(row[i] + row[i - bpp]);
         }
-        case kFilterUp:
-            for (std::uint32_t i = 0; i < rowInfo->rowbytes; ++i) {
-                row[i] = static_cast<std::uint8_t>(row[i] + prevRow[i]);
-            }
-            break;
-        case kFilterAverage: {
-            const std::uint32_t bpp = BytesPerPixel(rowInfo->pixel_depth);
-            const std::uint32_t rest = rowInfo->rowbytes - bpp;  // (wraps if rowbytes < bpp, as the original)
-            std::uint8_t* rp = row;
-            const std::uint8_t* pp = prevRow;
-            const std::uint8_t* lp = row;
-            for (std::uint32_t i = 0; i < bpp; ++i, ++rp) {
-                *rp = static_cast<std::uint8_t>(*rp + (*pp++ >> 1));
-            }
-            for (std::uint32_t i = 0; i < rest; ++i, ++rp) {
-                *rp = static_cast<std::uint8_t>(*rp + ((*pp++ + *lp++) >> 1));
-            }
-            break;
+        break;
+    }
+    case kFilterUp:
+        for (std::uint32_t i = 0; i < rowInfo->rowbytes; ++i) {
+            row[i] = static_cast<std::uint8_t>(row[i] + prevRow[i]);
         }
-        case kFilterPaeth: {
-            const std::uint32_t bpp = BytesPerPixel(rowInfo->pixel_depth);
-            const std::uint32_t rest = rowInfo->rowbytes - bpp;
-            std::uint8_t* rp = row;
-            const std::uint8_t* pp = prevRow;
-            const std::uint8_t* lp = row;
-            const std::uint8_t* cp = prevRow;
-            for (std::uint32_t i = 0; i < bpp; ++i, ++rp) {
-                *rp = static_cast<std::uint8_t>(*rp + *pp++);
-            }
-            for (std::uint32_t i = 0; i < rest; ++i, ++rp) {
-                const std::int32_t a = *lp++;  // left
-                const std::int32_t b = *pp++;  // above
-                const std::int32_t c = *cp++;  // above left
-                const std::int32_t p = b - c;
-                const std::int32_t q = a - c;
-                const std::int32_t pa = p < 0 ? -p : p;
-                const std::int32_t pb = q < 0 ? -q : q;
-                const std::int32_t pc = p + q < 0 ? -(p + q) : p + q;
-                const std::int32_t predictor = (pa <= pb && pa <= pc) ? a : (pb <= pc) ? b : c;
-                *rp = static_cast<std::uint8_t>(*rp + predictor);
-            }
-            break;
+        break;
+    case kFilterAverage: {
+        const std::uint32_t bpp = BytesPerPixel(rowInfo->pixel_depth);
+        const std::uint32_t rest = rowInfo->rowbytes - bpp;  // (wraps if rowbytes < bpp, as the original)
+        std::uint8_t* rp = row;
+        const std::uint8_t* pp = prevRow;
+        const std::uint8_t* lp = row;
+        for (std::uint32_t i = 0; i < bpp; ++i, ++rp) {
+            *rp = static_cast<std::uint8_t>(*rp + (*pp++ >> 1));
         }
-        default:
-            Error(png, game::texts::kPngBadFilterType);
-            break;
+        for (std::uint32_t i = 0; i < rest; ++i, ++rp) {
+            *rp = static_cast<std::uint8_t>(*rp + ((*pp++ + *lp++) >> 1));
+        }
+        break;
+    }
+    case kFilterPaeth: {
+        const std::uint32_t bpp = BytesPerPixel(rowInfo->pixel_depth);
+        const std::uint32_t rest = rowInfo->rowbytes - bpp;
+        std::uint8_t* rp = row;
+        const std::uint8_t* pp = prevRow;
+        const std::uint8_t* lp = row;
+        const std::uint8_t* cp = prevRow;
+        for (std::uint32_t i = 0; i < bpp; ++i, ++rp) {
+            *rp = static_cast<std::uint8_t>(*rp + *pp++);
+        }
+        for (std::uint32_t i = 0; i < rest; ++i, ++rp) {
+            const std::int32_t a = *lp++;  // left
+            const std::int32_t b = *pp++;  // above
+            const std::int32_t c = *cp++;  // above left
+            const std::int32_t p = b - c;
+            const std::int32_t q = a - c;
+            const std::int32_t pa = p < 0 ? -p : p;
+            const std::int32_t pb = q < 0 ? -q : q;
+            const std::int32_t pc = p + q < 0 ? -(p + q) : p + q;
+            const std::int32_t predictor = (pa <= pb && pa <= pc) ? a : (pb <= pc) ? b : c;
+            *rp = static_cast<std::uint8_t>(*rp + predictor);
+        }
+        break;
+    }
+    default: Error(png, game::texts::kPngBadFilterType); break;
     }
 }
 
@@ -170,8 +162,8 @@ void png_combine_row(PngStruct* png, std::uint8_t* row, std::int32_t mask) {
     if (depth == 1 || depth == 2 || depth == 4) {
         const std::int32_t bits = depth;
         const std::int32_t last = 8 - bits;
-        const SubBytePixels order = (png->transformations & kPngPackswap) != 0 ? SubBytePixels{0, last, bits}
-                                                                               : SubBytePixels{last, 0, -bits};
+        const SubBytePixels order =
+            (png->transformations & kPngPackswap) != 0 ? SubBytePixels{0, last, bits} : SubBytePixels{last, 0, -bits};
         std::int32_t shift = order.start;
         std::int32_t m = 0x80;
         for (std::uint32_t i = 0; i < png->width; ++i) {
@@ -203,8 +195,7 @@ void png_combine_row(PngStruct* png, std::uint8_t* row, std::int32_t mask) {
 }
 
 // Purpose: Expands one interlace pass's row to the full image width.
-void png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass,
-                           std::uint32_t transformations) {
+void png_do_read_interlace(PngRowInfo* rowInfo, std::uint8_t* row, std::int32_t pass, std::uint32_t transformations) {
     if (row == nullptr || rowInfo == nullptr) {
         return;
     }

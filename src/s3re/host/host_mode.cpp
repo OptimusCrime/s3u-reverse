@@ -36,7 +36,7 @@ namespace s3re::host {
 namespace {
 
 constexpr std::uintptr_t kCodeStart = 0x00401000;  // raw-ok: the bounds of .text, not a function
-constexpr std::uintptr_t kCodeEnd = 0x00655000;  // raw-ok: end of .text (VirtualSize 0x2537f6 rounded up)
+constexpr std::uintptr_t kCodeEnd = 0x00655000;    // raw-ok: end of .text (VirtualSize 0x2537f6 rounded up)
 
 struct Crt {
     const char* name;
@@ -52,9 +52,7 @@ std::vector<Crt>& CrtRegistry() {
 // Every C runtime function we provide, sorted by original address.
 std::vector<Jump> g_functions;
 
-bool InCode(std::uintptr_t address) {
-    return address >= kCodeStart && address < kCodeEnd;
-}
+bool InCode(std::uintptr_t address) { return address >= kCodeStart && address < kCodeEnd; }
 
 // Logs an exception as it is raised (before any handler runs): its code and
 // address, and for a C++ exception of the game (0xe06d7363, MSVC 6 magic
@@ -62,13 +60,16 @@ bool InCode(std::uintptr_t address) {
 // in CApplication::HandleUnhandledException says what was thrown.
 void LogException(const EXCEPTION_RECORD* record) {
     constexpr DWORD kCppException = 0xE06D7363;
-    constexpr std::size_t kThrowInfoTypes = 12;     // ThrowInfo: attributes, unwind, forward compat, types
+    constexpr std::size_t kThrowInfoTypes = 12;          // ThrowInfo: attributes, unwind, forward compat, types
     constexpr std::size_t kCatchableTypeDescriptor = 4;  // CatchableType: properties, type descriptor
     const char* type = "";
-    if (record->ExceptionCode == kCppException && record->NumberParameters >= 4 && record->ExceptionInformation[2] != 0) {
+    if (record->ExceptionCode == kCppException && record->NumberParameters >= 4 &&
+        record->ExceptionInformation[2] != 0) {
         // The records hold offsets from the module's base (the fourth parameter).
         const std::uintptr_t base = record->ExceptionInformation[3];
-        const auto at = [base](std::uintptr_t offset) { return base + *reinterpret_cast<const std::uint32_t*>(offset); };
+        const auto at = [base](std::uintptr_t offset) {
+            return base + *reinterpret_cast<const std::uint32_t*>(offset);
+        };
         const std::uintptr_t types = at(record->ExceptionInformation[2] + kThrowInfoTypes);
         const std::uintptr_t descriptor = at(at(types + 4) + kCatchableTypeDescriptor);
         type = reinterpret_cast<const char*>(descriptor + 2 * sizeof(void*));
@@ -121,7 +122,7 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
 // slots, which our code calls through.
 
 constexpr std::uintptr_t kPreferredBase = 0x00400000;  // raw-ok: S3.EXE's image base, not a world offset
-constexpr std::size_t kImageBytes = 0x003ed000;  // raw-ok: its SizeOfImage
+constexpr std::size_t kImageBytes = 0x003ed000;        // raw-ok: its SizeOfImage
 
 std::string& ImagePath() {
     static std::string path;
@@ -129,8 +130,8 @@ std::string& ImagePath() {
 }
 
 void* ResourceModule() {
-    static void* const module = LoadLibraryExA(ImagePath().c_str(), nullptr,
-                                               LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
+    static void* const module =
+        LoadLibraryExA(ImagePath().c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     return module;
 }
 
@@ -178,8 +179,7 @@ void* HostLoadCursorA(void* instance, const char* name) {
 // S3.EXE's image isn't in the host: the game's DirectInput start (CDirectInput,
 // framework/directx_input.cpp, through GetProcAddress) gets this wrapper,
 // which passes the host's own module instead.
-using DirectInputCreateFn = std::int32_t (*)(void* instance, std::uint32_t version, void** out,
-                                             void* outer);
+using DirectInputCreateFn = std::int32_t (*)(void* instance, std::uint32_t version, void** out, void* outer);
 DirectInputCreateFn g_directInputCreate = nullptr;
 
 std::int32_t HostDirectInputCreateA(void* instance, std::uint32_t version, void** out, void* outer) {
@@ -268,8 +268,9 @@ void WriteImageDataIfAsked() {
         if (start == kCodeStart) {
             header.codeStart = static_cast<std::uint32_t>(start);
             header.codeSize = section->Misc.VirtualSize;
-            header.codeChecksum = game::Win32_ChecksumBlock(reinterpret_cast<const std::uint32_t*>(base + section->VirtualAddress),
-                                                            section->Misc.VirtualSize, 0, 0);
+            header.codeChecksum =
+                game::Win32_ChecksumBlock(reinterpret_cast<const std::uint32_t*>(base + section->VirtualAddress),
+                                          section->Misc.VirtualSize, 0, 0);
             continue;
         }
     }
@@ -321,9 +322,8 @@ void StartWithoutImage() {
     const bool closed = ImageBase() != kPreferredBase &&
                         VirtualFree(reinterpret_cast<void*>(ImageBase() + (kCodeStart - kPreferredBase)),
                                     kImageBytes - (kCodeStart - kPreferredBase), MEM_DECOMMIT) != 0;
-    S3RE_LOG("host: %u C runtime functions; S3.EXE's image block at %p %s",
-             static_cast<unsigned>(g_functions.size()), reinterpret_cast<const void*>(ImageBase()),
-             closed ? "freed (headers kept)" : "NOT freed");
+    S3RE_LOG("host: %u C runtime functions; S3.EXE's image block at %p %s", static_cast<unsigned>(g_functions.size()),
+             reinterpret_cast<const void*>(ImageBase()), closed ? "freed (headers kept)" : "NOT freed");
 }
 
 }  // namespace
@@ -346,8 +346,6 @@ bool Start() {
     return true;
 }
 
-bool Provided(std::uintptr_t address) {
-    return !InCode(address);
-}
+bool Provided(std::uintptr_t address) { return !InCode(address); }
 
 }  // namespace s3re::host

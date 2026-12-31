@@ -128,15 +128,15 @@ namespace s3re::game {
 // Our replacements called here.
 std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);  // framework/framework_small.cpp
 char16_t* UI_MoveWords(char16_t* to, const char16_t* from,
-                                       std::uint32_t count);  // ui/ui_control_members.cpp
+                       std::uint32_t count);  // ui/ui_control_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-void Std_Xlen();                                                      // msvc6/std_xthrow.cpp
-void Std_Xran();                                                      // msvc6/std_xthrow.cpp
-std::size_t Crt_wcslen(const char16_t* text);                          // msvc6/crt_misc.cpp
+void Std_Xlen();                               // msvc6/std_xthrow.cpp
+void Std_Xran();                               // msvc6/std_xthrow.cpp
+std::size_t Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
 
 namespace {
 
@@ -145,17 +145,11 @@ constexpr std::uint8_t kMaxShared = 0xFE;        // a buffer with this count or 
 constexpr std::uint32_t kMaxSize = 0x7FFFFFFDu;  // max_size() (0x004289d0)
 constexpr std::uint32_t kMinSize = 31;
 
-std::uint8_t& RefCount(char16_t* ptr) {
-    return WStringBlockOf(ptr).references;
-}
+std::uint8_t& RefCount(char16_t* ptr) { return WStringBlockOf(ptr).references; }
 
-void GameXran() {
-    Std_Xran();
-}
+void GameXran() { Std_Xran(); }
 
-void GameXlen() {
-    Std_Xlen();
-}
+void GameXlen() { Std_Xlen(); }
 
 bool IsShared(char16_t* ptr) {
     if (ptr == nullptr) {
@@ -166,9 +160,7 @@ bool IsShared(char16_t* ptr) {
 }
 
 // c_str(): the static empty string for a string without buffer.
-char16_t* CStr(const WString* s) {
-    return s->ptr != nullptr ? s->ptr : game::g_wstringNullBuffer.get();
-}
+char16_t* CStr(const WString* s) { return s->ptr != nullptr ? s->ptr : game::g_wstringNullBuffer.get(); }
 
 void* BlockOf(char16_t* ptr) {
     return ptr - 1;  // the block starts 2 bytes before the characters
@@ -197,25 +189,13 @@ void ReleaseAndClear(WString* s) {
 
 // Calls of the other members through their S3.EXE addresses (ours in the
 // game).
-void CallTidy(WString* s, std::uint32_t built) {
-    s->Tidy(built);
-}
-void CallCopy(WString* s, std::uint32_t n) {
-    s->Copy(n);
-}
-bool CallGrow(WString* s, std::uint32_t n, std::uint32_t trim) {
-    return s->Grow(n, trim);
-}
-void CallSplit(WString* s) {
-    s->Split();
-}
-void CallEos(WString* s, std::uint32_t n) {
-    game::std_wstring_Eos(s, n);
-}
+void CallTidy(WString* s, std::uint32_t built) { s->Tidy(built); }
+void CallCopy(WString* s, std::uint32_t n) { s->Copy(n); }
+bool CallGrow(WString* s, std::uint32_t n, std::uint32_t trim) { return s->Grow(n, trim); }
+void CallSplit(WString* s) { s->Split(); }
+void CallEos(WString* s, std::uint32_t n) { game::std_wstring_Eos(s, n); }
 // UI_MoveWords 0x418cf0 (fastcall: to, from; count on the stack).
-void CallMoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
-    game::UI_MoveWords(to, from, count);
-}
+void CallMoveWords(char16_t* to, const char16_t* from, std::uint32_t count) { game::UI_MoveWords(to, from, count); }
 
 // The inlined erase(p0, m) of assign's self-assignment (0x428433..0x428490
 // with the _Xran check, `checked`, and 0x428490..0x4284d7 without).
@@ -258,8 +238,7 @@ void WString::Tidy(std::uint32_t built) {
 
 // Purpose: Compares part of a wide string with wide characters (the edit
 // field and the game launch dialog's chat).
-std::int32_t WString::CompareChars(std::uint32_t pos, std::uint32_t n0,
-                                   const char16_t* s, std::uint32_t count) const {
+std::int32_t WString::CompareChars(std::uint32_t pos, std::uint32_t n0, const char16_t* s, std::uint32_t count) const {
     if (len < pos) {
         GameXran();
     }
@@ -419,7 +398,6 @@ void WString::Split() {
     ptr[length] = 0;
 }
 
-
 namespace {
 
 // *result = `left` + `right`.
@@ -454,8 +432,7 @@ S3RE_METHOD(0x00541410, WString::SubstrConstruct);
 
 // Purpose: Standard wide string: constructs a string from part of another
 // (the tutorial text's lines).
-WString* WString::SubstrConstruct(const WString* x, std::uint32_t pos,
-                                  std::uint32_t n) {
+WString* WString::SubstrConstruct(const WString* x, std::uint32_t pos, std::uint32_t n) {
     ptr = nullptr;
     len = 0;
     res = 0;
@@ -471,8 +448,7 @@ S3RE_METHOD(0x00428400, WString::AssignSubstr);
 // Purpose: Standard wide string: sets a wide string to (part of) another
 // one; a full copy shares the other's buffer instead of copying it. The
 // game setup copies the players' 16-bit names with it.
-WString* WString::AssignSubstr(const WString* x, std::uint32_t pos,
-                               std::uint32_t n) {
+WString* WString::AssignSubstr(const WString* x, std::uint32_t pos, std::uint32_t n) {
     if (x->len < pos) {
         GameXran();
     }
@@ -520,9 +496,7 @@ WString* WString::AssignSubstr(const WString* x, std::uint32_t pos,
 namespace {
 
 // wcslen through the CRT's 0x61fe1b, as the original calls it.
-std::uint32_t GameWcslen(const char16_t* text) {
-    return static_cast<std::uint32_t>(Crt_wcslen(text));
-}
+std::uint32_t GameWcslen(const char16_t* text) { return static_cast<std::uint32_t>(Crt_wcslen(text)); }
 
 }  // namespace
 
@@ -558,7 +532,6 @@ S3RE_FUNCTION(0x00534e50, WString_ConcatWcs);
 WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t* text) {
     return Join(result, CStr(left), left->len, text, GameWcslen(text));
 }
-
 
 S3RE_METHOD(0x00428610, WString::AssignRepeat);
 

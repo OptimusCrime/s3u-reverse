@@ -61,9 +61,7 @@
 
 namespace s3re::game {
 
-
 using namespace ai;
-
 
 namespace {
 
@@ -80,7 +78,7 @@ std::uint32_t TileOwnerOrNone(std::uint16_t x, std::uint16_t y, std::uint32_t ca
 }  // namespace
 
 std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
-                                             std::uint16_t* outY);
+                                   std::uint16_t* outY);
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);
@@ -89,17 +87,13 @@ S3RE_METHOD(0x00551780, ai::ComputerPlayer::DoomNoteId);
 
 // Purpose: Marks a computer player's blackboard note for deletion by its id
 // (a thin wrapper of ComputerPlayer::DoomNote).
-void ai::ComputerPlayer::DoomNoteId(std::uint32_t id) {
-    DoomNote(id);
-}
+void ai::ComputerPlayer::DoomNoteId(std::uint32_t id) { DoomNote(id); }
 
 S3RE_METHOD(0x00551760, ai::ComputerPlayer::DoomNoteOf);
 
 // Purpose: Marks a computer player's blackboard note for deletion (by the
 // note's id).
-void ai::ComputerPlayer::DoomNoteOf(s3re::game::ai::BlackBoardNote* note) {
-    DoomNoteId(note->id);
-}
+void ai::ComputerPlayer::DoomNoteOf(s3re::game::ai::BlackBoardNote* note) { DoomNoteId(note->id); }
 
 S3RE_METHOD(0x00554070, ai::AiLandEvaluation::ResetGrid);
 
@@ -118,8 +112,8 @@ S3RE_FUNCTION(0x00554880, AI_TileCentre_554880);
 
 // Purpose: The tile in the middle of an 8x8 block of the computer players'
 // coarse map grid.
-std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* /*self*/, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
-                                             std::uint16_t* outY) {
+std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* /*self*/, std::uint32_t x, std::uint32_t y,
+                                   std::uint16_t* outX, std::uint16_t* outY) {
     *outX = static_cast<std::uint16_t>(x * 8 + 4);
     *outY = static_cast<std::uint16_t>(y * 8 + 4);
     return y;
@@ -129,9 +123,7 @@ S3RE_FUNCTION(0x00599570, AI_TileOwner);
 
 // Purpose: The owner of a tile's ground for the computer players (tile byte
 // +8), or 0xffff off the map. Was AI_TileByte8_599570.
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y) {
-    return TileOwnerOrNone(*x, *y, 0);
-}
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y) { return TileOwnerOrNone(*x, *y, 0); }
 
 S3RE_FUNCTION(0x00554850, AI_CellCentreOwner);
 

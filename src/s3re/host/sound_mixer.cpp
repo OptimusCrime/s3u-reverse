@@ -35,12 +35,12 @@ using game::framework::SoundBufferDescription;
 using game::framework::WaveFormat;
 
 constexpr std::int32_t kOk = 0;
-constexpr std::int32_t kInvalidParameter = static_cast<std::int32_t>(0x80070057);  // DSERR_INVALIDPARAM
-constexpr std::int32_t kInvalidCall = static_cast<std::int32_t>(0x88780032);       // DSERR_INVALIDCALL
-constexpr std::int32_t kBadFormat = static_cast<std::int32_t>(0x88780064);         // DSERR_BADFORMAT
+constexpr std::int32_t kInvalidParameter = static_cast<std::int32_t>(0x80070057);    // DSERR_INVALIDPARAM
+constexpr std::int32_t kInvalidCall = static_cast<std::int32_t>(0x88780032);         // DSERR_INVALIDCALL
+constexpr std::int32_t kBadFormat = static_cast<std::int32_t>(0x88780064);           // DSERR_BADFORMAT
 constexpr std::int32_t kControlUnavailable = static_cast<std::int32_t>(0x8878001e);  // DSERR_CONTROLUNAVAIL
-constexpr std::int32_t kNotSupported = static_cast<std::int32_t>(0x80004001);      // DSERR_UNSUPPORTED
-constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);       // E_NOINTERFACE
+constexpr std::int32_t kNotSupported = static_cast<std::int32_t>(0x80004001);        // DSERR_UNSUPPORTED
+constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);         // E_NOINTERFACE
 
 constexpr std::uint32_t kPrimaryBuffer = 0x01;  // DSBCAPS_PRIMARYBUFFER
 constexpr std::uint32_t kControlPan = 0x40;     // DSBCAPS_CTRLPAN
@@ -90,8 +90,12 @@ public:
     }
     // A duplicate: the same samples, the settings as they are now, stopped.
     Buffer(const Buffer& other)
-        : mixer_(other.mixer_), flags_(other.flags_), format_(other.format_), samples_(other.samples_),
-          volume_(other.volume_), pan_(other.pan_) {
+        : mixer_(other.mixer_),
+          flags_(other.flags_),
+          format_(other.format_),
+          samples_(other.samples_),
+          volume_(other.volume_),
+          pan_(other.pan_) {
         Join();
     }
     Buffer& operator=(const Buffer&) = delete;
@@ -179,8 +183,8 @@ public:
         return format == nullptr ? kInvalidParameter : kOk;
     }
 
-    std::int32_t Lock(std::uint32_t offset, std::uint32_t bytes, void** first, std::uint32_t* firstBytes,
-                      void** second, std::uint32_t* secondBytes, std::uint32_t flags) override {
+    std::int32_t Lock(std::uint32_t offset, std::uint32_t bytes, void** first, std::uint32_t* firstBytes, void** second,
+                      std::uint32_t* secondBytes, std::uint32_t flags) override {
         if (Primary()) {
             return kInvalidCall;
         }
@@ -314,7 +318,8 @@ public:
     explicit Sound(IsAudible audible) : mixer_(std::make_shared<Mixer>()) { mixer_->audible = std::move(audible); }
 
     bool Open(const OpenOutput& open) {
-        output_.reset(open([mixer = mixer_](std::int16_t* samples, std::size_t frames) { mixer->Fill(samples, frames); }));
+        output_.reset(
+            open([mixer = mixer_](std::int16_t* samples, std::size_t frames) { mixer->Fill(samples, frames); }));
         return output_ != nullptr;
     }
 

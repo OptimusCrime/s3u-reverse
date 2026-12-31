@@ -28,8 +28,9 @@ std::int32_t OpenSettingsKey(RegistryKeyHandle key, const char* subKey, std::uin
                              RegistryKeyHandle* result) {
     return RegOpenKeyExA(Key(key), subKey, options, sam, Key(result));
 }
-std::int32_t MakeSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t, const char*, std::uint32_t options,
-                             std::uint32_t sam, const void*, RegistryKeyHandle* result, std::uint32_t* disposition) {
+std::int32_t MakeSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t, const char*,
+                             std::uint32_t options, std::uint32_t sam, const void*, RegistryKeyHandle* result,
+                             std::uint32_t* disposition) {
     return RegCreateKeyExA(Key(key), subKey, 0, nullptr, options, sam, nullptr, Key(result), Number(disposition));
 }
 std::int32_t CloseSettingsKey(RegistryKeyHandle key) { return RegCloseKey(Key(key)); }
@@ -40,7 +41,8 @@ std::int32_t NameOfSubkey(RegistryKeyHandle key, std::uint32_t index, char* name
 }
 std::int32_t DescribeSettingsKey(RegistryKeyHandle key, char*, std::uint32_t*, std::uint32_t*, std::uint32_t* subKeys,
                                  std::uint32_t* maxSubKeyLength, std::uint32_t*, std::uint32_t* values,
-                                 std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength, std::uint32_t*, void*) {
+                                 std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength, std::uint32_t*,
+                                 void*) {
     return RegQueryInfoKeyA(Key(key), nullptr, nullptr, nullptr, Number(subKeys), Number(maxSubKeyLength), nullptr,
                             Number(values), Number(maxValueNameLength), Number(maxValueLength), nullptr, nullptr);
 }
@@ -72,7 +74,9 @@ int MoveFileTo(const char* from, const char* to) { return MoveFileA(from, to); }
 int RemoveFile(const char* path) { return DeleteFileA(path); }
 int SetFileFlags(const char* name, std::uint32_t flags) { return SetFileAttributesA(name, flags); }
 int CreateFolder(const char* path, void*) { return CreateDirectoryA(path, nullptr); }
-void* FindFirst(const char* pattern, void* data) { return FindFirstFileA(pattern, static_cast<WIN32_FIND_DATAA*>(data)); }
+void* FindFirst(const char* pattern, void* data) {
+    return FindFirstFileA(pattern, static_cast<WIN32_FIND_DATAA*>(data));
+}
 bool FindNextFileLike(void* search, FoundFile* data) {
     return FindNextFileA(search, reinterpret_cast<WIN32_FIND_DATAA*>(data)) != 0;
 }

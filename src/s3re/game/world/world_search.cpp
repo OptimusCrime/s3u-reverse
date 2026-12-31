@@ -31,8 +31,7 @@ namespace s3re::game {
 
 // Purpose: The number of steps between two tiles on the six-neighbour grid. Used whenever the game needs
 // 'how far away is this', e.g. to pick the nearest settler or to check a work radius.
-std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
-                           std::uint32_t y1) {
+std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
     if (x0 < x1) {
         const std::uint32_t dx = x1 - x0;
         if (y0 < y1) {

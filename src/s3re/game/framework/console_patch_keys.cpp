@@ -53,7 +53,6 @@ std::int32_t Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
 
 namespace s3re::game {
 
-
 namespace {
 
 using msvc6::String;
@@ -125,9 +124,7 @@ void WalkSubKeys(framework::CRegistryKey* key) {
 // Purpose: Probably deletes the registry entries of patches that have been
 // run (numbered sub keys whose "done" value is still 0) and the patches'
 // files, at startup.
-void CConsoleThread::DeleteDonePatchKeys(framework::CRegistryKey* key) {
-    WalkSubKeys(key);
-}
+void CConsoleThread::DeleteDonePatchKeys(framework::CRegistryKey* key) { WalkSubKeys(key); }
 
 S3RE_METHOD(0x00408f10, CConsoleThread::DeleteDonePatchKeys);
 

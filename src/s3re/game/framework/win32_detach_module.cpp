@@ -68,12 +68,12 @@ constexpr std::uint32_t kLineHeader = 380;
 constexpr std::uint32_t kLineSection = 399;
 
 // The parts of the PE headers DetachModule reads.
-constexpr std::uint32_t kLfanew = 0x3c;           // IMAGE_DOS_HEADER::e_lfanew
-constexpr std::uint32_t kSectionCount = 0x06;     // IMAGE_NT_HEADERS::FileHeader.NumberOfSections
-constexpr std::uint32_t kOptionalSize = 0x14;     // FileHeader.SizeOfOptionalHeader
-constexpr std::uint32_t kSizeOfHeaders = 0x54;    // OptionalHeader.SizeOfHeaders
-constexpr std::uint32_t kFirstSection = 0x18;     // the optional header's start
-constexpr std::uint32_t kSectionSize = 0x28;      // IMAGE_SECTION_HEADER
+constexpr std::uint32_t kLfanew = 0x3c;         // IMAGE_DOS_HEADER::e_lfanew
+constexpr std::uint32_t kSectionCount = 0x06;   // IMAGE_NT_HEADERS::FileHeader.NumberOfSections
+constexpr std::uint32_t kOptionalSize = 0x14;   // FileHeader.SizeOfOptionalHeader
+constexpr std::uint32_t kSizeOfHeaders = 0x54;  // OptionalHeader.SizeOfHeaders
+constexpr std::uint32_t kFirstSection = 0x18;   // the optional header's start
+constexpr std::uint32_t kSectionSize = 0x28;    // IMAGE_SECTION_HEADER
 constexpr std::uint32_t kSectionVirtualSize = 0x08;
 constexpr std::uint32_t kSectionAddress = 0x0c;
 
@@ -98,9 +98,8 @@ std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line)
     if (result < 0) {
         String location;
         MakeLocation(&location);
-        Win32_ThrowHResult(texts::kErrorCheck.c_str(),
-                                               texts::kDetachFile.c_str(), line,
-                                               static_cast<std::uint32_t>(result), &location);
+        Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), line,
+                           static_cast<std::uint32_t>(result), &location);
     }
     return result;
 }
@@ -132,8 +131,8 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
         String location;
         MakeLocation(&location);
         const std::uint32_t error = LastSystemError();
-        Win32_ThrowWin32Error(
-            texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);
+        Win32_ThrowWin32Error(texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error,
+                              &location);
     }
     const std::uint32_t driveBit = DriveBit(root, flags);
     if ((flags & driveBit) == 0) {
@@ -150,8 +149,7 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     const std::uint32_t sections = Read<std::uint16_t>(nt, kSectionCount);
     for (std::uint32_t i = 0; i < sections; ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
-        if ((flags & Win32_GetSectionDetachFlag(section, nt)) !=
-            0) {
+        if ((flags & Win32_GetSectionDetachFlag(section, nt)) != 0) {
             result = Detach(base + Read<std::uint32_t>(section, kSectionAddress),
                             Read<std::uint32_t>(section, kSectionVirtualSize), kLineSection);
         } else {

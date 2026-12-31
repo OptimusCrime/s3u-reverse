@@ -8,7 +8,7 @@
 namespace s3re {
 
 std::uint32_t SendPlayerText(const char* command, char* returnString, std::uint32_t returnLength,
-        void* callbackWindow) {
+                             void* callbackWindow) {
     return game::g_importMciSendStringA.get()(command, returnString, returnLength, callbackWindow);
 }
 std::uint32_t SendPlayerCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, void* parameters) {

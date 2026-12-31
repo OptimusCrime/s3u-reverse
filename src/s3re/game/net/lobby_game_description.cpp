@@ -24,7 +24,6 @@
 
 #include <cstdint>
 
-
 namespace s3re::game {
 
 namespace {
@@ -32,15 +31,11 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kGameDescriptionId = 0;
-constexpr std::int32_t kNameCursor = 12;            // behind the three dwords
+constexpr std::int32_t kNameCursor = 12;  // behind the three dwords
 
-void AppendDword(framework::CLMGeneric* self, std::uint32_t value) {
-    (self)->WriteDword(value);
-}
+void AppendDword(framework::CLMGeneric* self, std::uint32_t value) { (self)->WriteDword(value); }
 
-void AppendString(framework::CLMGeneric* self, const String* text) {
-    (self)->WriteString(text);
-}
+void AppendString(framework::CLMGeneric* self, const String* text) { (self)->WriteString(text); }
 
 }  // namespace
 
@@ -55,8 +50,7 @@ lobby::CLMGameDescription::CLMGameDescription(const String* name, std::uint32_t 
     AppendString(this, name);
 }
 
-lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
-}
+lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {}
 
 // Purpose: Reads the name of the game a received game description message
 // describes.

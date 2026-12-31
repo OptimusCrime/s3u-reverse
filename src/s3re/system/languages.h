@@ -37,7 +37,8 @@ int ChangeCase(std::uint32_t language, LetterCase to, const char16_t* wide, int 
 constexpr int kTextComesFirst = 1;
 constexpr int kTextsEqual = 2;
 constexpr int kTextComesLater = 3;
-int CompareTexts(std::uint32_t language, std::uint32_t flags, const char16_t* a, int lengthA, const char16_t* b, int lengthB);
+int CompareTexts(std::uint32_t language, std::uint32_t flags, const char16_t* a, int lengthA, const char16_t* b,
+                 int lengthB);
 
 std::uint32_t UserLanguage();
 bool IsLanguageInstalled(std::uint32_t language);

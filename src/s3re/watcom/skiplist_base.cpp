@@ -50,8 +50,8 @@ std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const 
 }  // namespace
 
 // Purpose: Constructor of the skip-list base of every Watcom dictionary.
-SkipNonTempBase* SkipNonTempBase::Construct(std::uint32_t probability,
-                                            std::uint32_t levels, std::uint32_t allowDuplicates) {
+SkipNonTempBase* SkipNonTempBase::Construct(std::uint32_t probability, std::uint32_t levels,
+                                            std::uint32_t allowDuplicates) {
     unk04 = 0;
     allocate = 0;
     deallocate = 0;
@@ -74,8 +74,7 @@ std::uint32_t SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, const s
                                     const std::uint32_t* value) {
     return InsertPair(self, key, value);
 }
-std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, const std::uint32_t* key,
-                                    void* const* value) {
+std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, const std::uint32_t* key, void* const* value) {
     return InsertPair(self, key, value);
 }
 
@@ -105,8 +104,7 @@ std::uint32_t InsertKeyValue(SkipNonTempBase* self, void* const* key, void* cons
 
 // Purpose: Inserts a window and its CD audio object into the CD audio's
 // dictionary of windows.
-std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void* const* key,
-                                    void* const* value) {
+std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void* const* key, void* const* value) {
     return InsertKeyValue(self, key, value);
 }
 

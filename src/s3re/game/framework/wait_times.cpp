@@ -28,7 +28,7 @@ struct WaitTimes {
 };
 
 constexpr WaitTimes kWaitTimes[] = {
-    {60000, kInfinite}, {1000, 1000}, {5000, kInfinite}, {500, 500},   {5000, 5000},
+    {60000, kInfinite}, {1000, 1000}, {5000, kInfinite},   {500, 500},         {5000, 5000},
     {5000, kInfinite},  {500, 500},   {300000, kInfinite}, {80000, kInfinite},
 };
 

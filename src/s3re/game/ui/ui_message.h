@@ -12,10 +12,10 @@
 namespace s3re::game::ui {
 
 struct Message {
-    std::uint8_t type;       // +0x00 ui::message_type
-    std::uint8_t flags;      // +0x01 a key message: bit 0 backwards (probably Shift)
+    std::uint8_t type;   // +0x00 ui::message_type
+    std::uint8_t flags;  // +0x01 a key message: bit 0 backwards (probably Shift)
     std::uint8_t unk02[2];
-    std::uint8_t key;        // +0x04 a key message: the virtual key or the character
+    std::uint8_t key;  // +0x04 a key message: the virtual key or the character
     std::uint8_t unk05[3];
     std::uint16_t x;         // +0x08 a mouse message: the position
     std::uint16_t y;         // +0x0a

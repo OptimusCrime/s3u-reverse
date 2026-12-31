@@ -38,7 +38,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using ddraw::SurfaceDesc;
@@ -122,7 +121,8 @@ namespace {
 
 constexpr std::int32_t kStartX = 400;
 constexpr std::int32_t kStartY = 300;
-constexpr std::uint32_t kOverlayShow = 0x86000;  // raw-ok: DDOVER flag bits, not an offset; DDOVER_SHOW | DDOVER_DDFX | 0x80000 (DDOVER_KEYDESTOVERRIDE)
+// raw-ok: DDOVER flag bits, not an offset; DDOVER_SHOW | DDOVER_DDFX | 0x80000 (DDOVER_KEYDESTOVERRIDE)
+constexpr std::uint32_t kOverlayShow = 0x86000;
 
 // DDCAPS as IsOverlaySupported reads it (0x16c bytes).
 constexpr std::uint32_t kCapsBytes = 0x16c;
@@ -131,9 +131,9 @@ constexpr std::size_t kCapsColourKey = 0x0c / 4;
 constexpr std::size_t kCapsMaxVisibleOverlays = 0x44 / 4;
 constexpr std::size_t kCaps88 = 0x88 / 4;
 constexpr std::size_t kCaps8C = 0x8c / 4;
-constexpr std::uint32_t kCapsOverlay = 0x800;      // DDCAPS_OVERLAY
+constexpr std::uint32_t kCapsOverlay = 0x800;  // DDCAPS_OVERLAY
 constexpr std::uint32_t kCaps4000 = 0x4000;
-constexpr std::uint32_t kCapsAlignment = 0x1e;     // DDCAPS_ALIGNBOUNDARYDEST .. ALIGNSIZESRC
+constexpr std::uint32_t kCapsAlignment = 0x1e;  // DDCAPS_ALIGNBOUNDARYDEST .. ALIGNSIZESRC
 constexpr std::uint32_t kColourKey2000 = 0x2000;
 
 // 0x46929e..0x4692cc. (The original has a catch around it for a CAppNotActiveException**, which nothing throws.)
@@ -165,8 +165,8 @@ S3RE_METHOD(0x004690c0, gfx::CMouseSurface::Create);
 
 // Purpose: creates the cursor overlay of the given size on the target
 // surface, with the image's hotspot.
-void gfx::CMouseSurface::Create(framework::CPrimarySurface* target, std::uint32_t width,
-                                              std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
+void gfx::CMouseSurface::Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height,
+                                std::int32_t hotX, std::int32_t hotY) {
     lock.Enter();
     COverlaySurface::Create(width, height);
     hotspot_y = hotY;

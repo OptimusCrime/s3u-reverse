@@ -15,11 +15,11 @@ namespace s3re::tooling {
 namespace {
 
 constexpr int kRightButton = 1;
-constexpr int kMoves = 20;     // one a step
-constexpr int kAcross = 16;    // pixels of each move
+constexpr int kMoves = 20;   // one a step
+constexpr int kAcross = 16;  // pixels of each move
 constexpr int kDown = 8;
-constexpr int kStart = 40;     // the game's first steps come before its window is ready
-constexpr int kPause = 20;     // steps until everything sent has been handled
+constexpr int kStart = 40;  // the game's first steps come before its window is ready
+constexpr int kPause = 20;  // steps until everything sent has been handled
 constexpr int kPart = kMoves + 3 * kPause;
 
 void Tell(const game::CLogicThread* self, const char* when) {
@@ -68,10 +68,10 @@ void DragMouseIfDue(game::CLogicThread* self) {
         Tell(self, "start");
     } else if (step >= 0) {
         switch (step / kPart) {
-            case 0: Part(self, step % kPart, false, 1, "moved without the button"); break;
-            case 1: Part(self, step % kPart, true, 1, "dragged"); break;
-            case 2: Part(self, step % kPart, true, -1, "dragged back"); break;
-            default: break;
+        case 0: Part(self, step % kPart, false, 1, "moved without the button"); break;
+        case 1: Part(self, step % kPart, true, 1, "dragged"); break;
+        case 2: Part(self, step % kPart, true, -1, "dragged back"); break;
+        default: break;
         }
     }
 }

@@ -59,9 +59,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -72,16 +70,16 @@ using msvc6::String;
 // The local CRunningSession.
 constexpr std::uint32_t kFlagAmazons = 1;
 
-constexpr std::uint32_t kTextBusy = 0x900b3;         // raw-ok: a text id
-constexpr std::uint32_t kTextNoGame = 0x90019;       // raw-ok: a text id
-constexpr std::uint32_t kTextOtherBuild = 0x9001a;   // raw-ok: a text id
-constexpr std::uint32_t kTextNoAmazons = 0x9015d;    // raw-ok: a text id
-constexpr std::uint32_t kTextNoName = 0x90070;       // raw-ok: a text id
+constexpr std::uint32_t kTextBusy = 0x900b3;        // raw-ok: a text id
+constexpr std::uint32_t kTextNoGame = 0x90019;      // raw-ok: a text id
+constexpr std::uint32_t kTextOtherBuild = 0x9001a;  // raw-ok: a text id
+constexpr std::uint32_t kTextNoAmazons = 0x9015d;   // raw-ok: a text id
+constexpr std::uint32_t kTextNoName = 0x90070;      // raw-ok: a text id
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
-constexpr std::uint32_t kCdNormal = 8;              // PromptForCD's CD argument
+constexpr std::uint32_t kCdNormal = 8;  // PromptForCD's CD argument
 constexpr std::uint32_t kCdAmazons = 9;
-constexpr std::int32_t kRequestJoin = 4;            // the requested net state: join a game
-constexpr std::uint32_t kCommandJoin = 9;           // PostCommand's command (probably "continue to the game launch")
+constexpr std::int32_t kRequestJoin = 4;   // the requested net state: join a game
+constexpr std::uint32_t kCommandJoin = 9;  // PostCommand's command (probably "continue to the game launch")
 
 void ShowText(CConnectionDialog* self, std::uint32_t textId) {
     ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId);
@@ -138,13 +136,12 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
         ShowText(self, kTextNoGame);
         return;
     }
-    if (g_debugSwitch.get() == 0 && (session.desc.build[0] != g_buildInfo.get()[0] ||
-                                     session.desc.build[1] != g_buildInfo.get()[1])) {
+    if (g_debugSwitch.get() == 0 &&
+        (session.desc.build[0] != g_buildInfo.get()[0] || session.desc.build[1] != g_buildInfo.get()[1])) {
         ShowText(self, kTextOtherBuild);
         return;
     }
-    if (AmazonsGame(session) &&
-        (g_config.get().HasAmazons() & 0xff) == 0) {
+    if (AmazonsGame(session) && (g_config.get().HasAmazons() & 0xff) == 0) {
         ShowText(self, kTextNoAmazons);
         return;
     }
@@ -165,7 +162,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
 // name, takes the selected game's session and, if the game can be joined
 // (same build, the Amazons if the game uses them, a player name, the CD),
 // asks the menu's net thread to join it.
-void CConnectionDialog::OnJoinGame(ui::CScreenElement*/*sender*/) {
+void CConnectionDialog::OnJoinGame(ui::CScreenElement* /*sender*/) {
     CRunningSession session;
     JoinGame(this, session);
 }

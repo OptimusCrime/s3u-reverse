@@ -42,8 +42,8 @@ int BytesToWide(std::uint32_t codePage, bool strict, const char* text, int count
 int WideToBytes(std::uint32_t codePage, bool composed, const char16_t* wide, int count, char* text, int size,
                 bool* replaced) {
     BOOL used = FALSE;
-    const int bytes = WideCharToMultiByte(codePage, composed ? WC_COMPOSITECHECK | WC_SEPCHARS : 0, Wide(wide), count, text,
-                                          size, nullptr, replaced != nullptr ? &used : nullptr);
+    const int bytes = WideCharToMultiByte(codePage, composed ? WC_COMPOSITECHECK | WC_SEPCHARS : 0, Wide(wide), count,
+                                          text, size, nullptr, replaced != nullptr ? &used : nullptr);
     if (replaced != nullptr) {
         *replaced = used != FALSE;
     }

@@ -82,7 +82,7 @@ constexpr U kDestroyDelay = 2000;  // ticks from the route to the destroy comman
 constexpr std::int32_t kHarbourMaxDistance = 30;
 constexpr std::int32_t kHarbourEndMin = 25, kHarbourEndMax = 45;
 constexpr U kCoastOffsets = 61;  // ring offsets up to distance 4
-constexpr U kLogDelay = 10;       // ticks after the route commands: the trade record
+constexpr U kLogDelay = 10;      // ticks after the route commands: the trade record
 
 // S3RE_TRADE_TEST, or 0 if unset.
 U TradeTestTick() {
@@ -156,8 +156,8 @@ bool PlaceSite(game::CLogicThread* self, U player, Trader& trader) {
 
 // The first land tile minDistance..maxDistance from the home in walk region
 // `region`; false if none.
-bool FindRouteTile(const game::CGameData* world, const Trader& trader, std::uint8_t region,
-                   std::int32_t minDistance, std::int32_t maxDistance, U& foundX, U& foundY) {
+bool FindRouteTile(const game::CGameData* world, const Trader& trader, std::uint8_t region, std::int32_t minDistance,
+                   std::int32_t maxDistance, U& foundX, U& foundY) {
     for (U i = 0; i < kSearchOffsets; ++i) {
         const game::layout::MapOffset& offset = world->offsets[i];
         if (offset.distance < minDistance || offset.distance > maxDistance) {
@@ -169,8 +169,7 @@ bool FindRouteTile(const game::CGameData* world, const Trader& trader, std::uint
             continue;
         }
         const game::layout::Tile& tile = world->tiles[x][y];
-        if (tile.walk_region != region ||
-            (tile.terrain & game::kTerrainClassMask) == game::kTerrainClassWater) {
+        if (tile.walk_region != region || (tile.terrain & game::kTerrainClassMask) == game::kTerrainClassWater) {
             continue;
         }
         foundX = static_cast<U>(x);
@@ -227,8 +226,8 @@ void ConfigureHarbour(game::CLogicThread* self, U player, U building) {
     U endX = 0, endY = 0;
     const bool end = FindCoastTile(world, record.x, record.y, endX, endY);
     S3RE_LOG("trade-test: tick %u: player %u: harbour %u at %u,%u built (landing direction %u); end %s %u,%u",
-             game::g_gameTick.get(), player, building, record.x, record.y, record.dock_direction,
-             end ? "at" : "none", endX, endY);
+             game::g_gameTick.get(), player, building, record.x, record.y, record.dock_direction, end ? "at" : "none",
+             endX, endY);
     PushTradeRoute(self, player, kSetMode, building, kModeOwn << 8, 0);
     if (end) {
         PushTradeRoute(self, player, kSetEndPoint, building, endX, endY);
@@ -244,9 +243,9 @@ void LogTrade(const game::CGameData* world, U player, const Trader& trader) {
     const game::layout::Building& record = world->buildings[trader.building];
     const game::layout::Trade& trade = world->trades[record.trade];
     S3RE_LOG("trade-test: tick %u: player %u: %s %u: trade %u mode %u, route %u,%u %u,%u %u,%u end %u,%u",
-             game::g_gameTick.get(), player, Name(trader), trader.building, record.trade, trade.mode,
-             trade.route_x[0], trade.route_y[0], trade.route_x[1], trade.route_y[1], trade.route_x[2],
-             trade.route_y[2], trade.route_x[3], trade.route_y[3]);
+             game::g_gameTick.get(), player, Name(trader), trader.building, record.trade, trade.mode, trade.route_x[0],
+             trade.route_y[0], trade.route_x[1], trade.route_y[1], trade.route_x[2], trade.route_y[2], trade.route_x[3],
+             trade.route_y[3]);
 }
 
 void Configure(game::CLogicThread* self, U player, Trader& trader, U building) {
@@ -264,10 +263,11 @@ void Configure(game::CLogicThread* self, U player, Trader& trader, U building) {
     const bool end = FindRouteTile(world, trader, region, kEndMin, kEndMax, endX, endY);
     const bool first = FindRouteTile(world, trader, region, kPoint1Min, kPoint1Max, p1x, p1y);
     const bool second = FindRouteTile(world, trader, region, kPoint2Min, kPoint2Max, p2x, p2y);
-    S3RE_LOG("trade-test: tick %u: player %u: marketplace %u at %u,%u built (door %u,%u, walk region %u); "
-             "end %s %u,%u, point 1 %s %u,%u, point 2 %s %u,%u",
-             game::g_gameTick.get(), player, building, record.x, record.y, record.door_x, record.door_y, region,
-             end ? "at" : "none", endX, endY, first ? "at" : "none", p1x, p1y, second ? "at" : "none", p2x, p2y);
+    S3RE_LOG(
+        "trade-test: tick %u: player %u: marketplace %u at %u,%u built (door %u,%u, walk region %u); "
+        "end %s %u,%u, point 1 %s %u,%u, point 2 %s %u,%u",
+        game::g_gameTick.get(), player, building, record.x, record.y, record.door_x, record.door_y, region,
+        end ? "at" : "none", endX, endY, first ? "at" : "none", p1x, p1y, second ? "at" : "none", p2x, p2y);
     PushTradeRoute(self, player, kSetMode, building, kModeOwn << 8, 0);
     if (end) {
         PushTradeRoute(self, player, kSetEndPoint, building, endX, endY);
@@ -324,8 +324,8 @@ void Update(game::CLogicThread* self, U p, Trader& trader, U tick) {
         if (tick - trader.placedTick < kSiteWait) {
             return;
         }
-        S3RE_LOG("trade-test: tick %u: player %u: no %s site at %u,%u; next place", tick, p, Name(trader),
-                 trader.siteX, trader.siteY);
+        S3RE_LOG("trade-test: tick %u: player %u: no %s site at %u,%u; next place", tick, p, Name(trader), trader.siteX,
+                 trader.siteY);
         if (trader.attempts >= kMaxAttempts || !PlaceSite(self, p, trader)) {
             S3RE_LOG("trade-test: player %u: gave up placing a %s", p, Name(trader));
             trader.phase = Phase::Failed;

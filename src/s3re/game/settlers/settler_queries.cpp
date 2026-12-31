@@ -163,16 +163,13 @@ constexpr std::int32_t kPileCapacity = 8;
 constexpr std::uint8_t kOneUnitComing = 0x10;
 
 // Tile (x, y) with the original's 32-bit arithmetic.
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 }  // namespace
 
 // Purpose: Gives a settler a new place to walk to. Clears its remembered path so the path finder starts
 // fresh. Used by nearly every job (45 places in the code).
-void CGameData::SetSettlerTarget(std::uint32_t settler,
-                                                    std::uint32_t x, std::uint32_t y) {
+void CGameData::SetSettlerTarget(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     Settler& record = settlers[settler];
     if (this->IsOnMap(x, y)) {
         record.target_x = static_cast<std::uint16_t>(x);
@@ -192,8 +189,7 @@ void CGameData::SetSettlerTarget(std::uint32_t settler,
 
 // Purpose: Counts how many settlers of a list stand within some distance of a tile. Used when preparing
 // what to draw (probably for on-screen indicators).
-std::uint32_t CGameData::CountListSettlersNear(std::uint32_t first,
-                                               std::uint32_t maxDistance, std::uint32_t x,
+std::uint32_t CGameData::CountListSettlersNear(std::uint32_t first, std::uint32_t maxDistance, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t value) {
     std::uint32_t count = 0;
     for (std::uint32_t settler = first; settler != 0; settler = settlers[settler].next) {
@@ -208,8 +204,7 @@ std::uint32_t CGameData::CountListSettlersNear(std::uint32_t first,
 
 // Purpose: Looks around a tile for a catapult of the same player. Its return value has an odd quirk in
 // the original (see the notes above), which we keep.
-std::uint32_t CGameData::FindNearbyOwnCatapult(std::uint32_t settler,
-                                                           std::uint32_t x, std::uint32_t y) {
+std::uint32_t CGameData::FindNearbyOwnCatapult(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     std::uint32_t last = x;  // the original's register, see above
     for (std::uint32_t entry = kRingEntriesFirst; entry <= kRingEntriesLast; ++entry) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
@@ -232,8 +227,7 @@ S3RE_METHOD(0x0050cdb0, CGameData::FindNearbyOwnCatapult);
 
 // Purpose: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers
 // are created, e.g. by player commands.
-std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x,
-                                          std::uint32_t y) {
+std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t entry = 0; entry < kPlaceEntries; ++entry) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
@@ -294,8 +288,7 @@ void Unlink(CGameData* world, std::uint16_t& head, std::uint32_t settler) {
 
 // Purpose: Assigns work: finds the nearest idle donkey of a player and sends it to a goods pile to pick
 // up one or two units for a building.
-void CGameData::SendNearestSettlerToPile(std::uint32_t pile,
-                                                            std::uint32_t player, std::uint32_t building) {
+void CGameData::SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t player, std::uint32_t building) {
     std::uint16_t& head = players[player].settler_lists[kIdleDonkeys];
     if (head == 0) {
         return;
@@ -413,8 +406,8 @@ std::uint16_t& WorkerListHead(CGameData* world, std::uint32_t player, std::uint3
 
 // Purpose: Finds a worker for a building: the nearest free settler of the needed kind that can walk there
 // (same region of the map) and is close enough, takes it off the free list and sends it to the building.
-std::uint32_t CGameData::SendNearestWorkerToBuilding(std::uint32_t building,
-                                                     std::uint32_t list, std::uint32_t maxDistance) {
+std::uint32_t CGameData::SendNearestWorkerToBuilding(std::uint32_t building, std::uint32_t list,
+                                                     std::uint32_t maxDistance) {
     const Building& record = buildings[building];
     const std::uint32_t bx = record.door_x;
     const std::uint32_t by = record.door_y;
@@ -461,8 +454,7 @@ constexpr std::uint32_t kScorePerUnit = 5;
 // Purpose: A marketplace or harbour ordering goods: finds the best pile of the wanted goods in its area and
 // the carrier nearest to that pile, and sends the carrier to bring a unit to one of the building's six
 // stock piles.
-void CGameData::FetchGoodsToTradeBuilding(std::uint32_t area,
-                                          std::uint32_t building, std::uint32_t goods) {
+void CGameData::FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t building, std::uint32_t goods) {
     const Building& record = buildings[building];
     std::uint32_t source = 0;
     std::uint32_t bestScore = 0xffffffffu;

@@ -19,7 +19,7 @@ struct CListView;
 namespace s3re::game::framework {
 struct CLocalPlayer;
 struct CPlayer;
-}
+}  // namespace s3re::game::framework
 
 namespace s3re::game::net {
 
@@ -37,9 +37,10 @@ using SyncInfoIterator = watcom::WCValSkipListDictIter<watcom::UnsignedLong, Syn
 using SyncInfoNode = watcom::SkipNode<watcom::KeyValue<SyncInfo>>;
 static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<SyncInfo>>) == 0x0c);  // the links' place
 struct NetSession : framework::CGameNetSession {
-    NetSession();                                 // 0x46f9c0
-    ~NetSession() noexcept(false) override;       // slot 0: 0x46fab0; 0x46fad0
-    framework::CPlayer* CreateRemotePlayer(std::uint32_t id, const framework::DirectPlayName* name) override;  // slot 2: 0x470d50
+    NetSession();                            // 0x46f9c0
+    ~NetSession() noexcept(false) override;  // slot 0: 0x46fab0; 0x46fad0
+    // slot 2: 0x470d50
+    framework::CPlayer* CreateRemotePlayer(std::uint32_t id, const framework::DirectPlayName* name) override;
     std::uint32_t OnCreatePlayer(const framework::CreatePlayerMessage* message) override;  // slot 3: 0x470490
     void OnDestroyPlayer(const std::uint32_t* message) override;  // slot 4: 0x470980 (CNetSession_OnDeletePlayer)
     void OnSessionLost(const std::uint32_t* message) override;    // slot 7: 0x470b40 (CNetSession_BecomeHost)
@@ -47,17 +48,17 @@ struct NetSession : framework::CGameNetSession {
     void OnHost(const std::uint32_t* message) override;           // slot 11: 0x470b10 (CNetSession_vf11)
 
     s3re::game::framework::CLocalPlayer* local_player;  // +0xf8
-    framework::CPlayer* remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
-    std::uint8_t closed;          // +0x100 joining closed (the game starts); SetPlayerData then ignores players
-    std::uint8_t became_host;     // +0x101 set by BecomeHost (once)
-    std::uint8_t killed;          // +0x102 KillPlayer received
-    std::uint8_t killed_reason0;  // +0x103
-    std::uint8_t killed_reason2;  // +0x104
-    std::uint8_t complete;        // +0x105 the final player list arrived
-    std::uint8_t setup_refused;   // +0x106
-    std::uint8_t save_refused;    // +0x107
-    msvc6::String long_name;      // +0x108
-    msvc6::String short_name;     // +0x118
+    framework::CPlayer* remote_player;   // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
+    std::uint8_t closed;                 // +0x100 joining closed (the game starts); SetPlayerData then ignores players
+    std::uint8_t became_host;            // +0x101 set by BecomeHost (once)
+    std::uint8_t killed;                 // +0x102 KillPlayer received
+    std::uint8_t killed_reason0;         // +0x103
+    std::uint8_t killed_reason2;         // +0x104
+    std::uint8_t complete;               // +0x105 the final player list arrived
+    std::uint8_t setup_refused;          // +0x106
+    std::uint8_t save_refused;           // +0x107
+    msvc6::String long_name;             // +0x108
+    msvc6::String short_name;            // +0x118
     char short_text[kSessionNameBytes];  // +0x128
     char long_text[kSessionNameBytes];   // +0x528
     // +0x928; bytes, since the original destroys it before the two names
@@ -110,7 +111,7 @@ namespace s3re::game {
 // Two queries of the game settings (the game calls them with the session in
 // ECX, which they don't read): are we the host, is a player in the game.
 // Typed aliases (net_small.cpp). Only AL is defined.
-std::uint32_t CNetSession_IsTimeServer(net::NetSession* self);                    // 0x470e00
+std::uint32_t CNetSession_IsTimeServer(net::NetSession* self);                   // 0x470e00
 std::uint32_t CNetSession_IsNetPlayer(net::NetSession* self, std::uint32_t id);  // 0x470440
 
 // The player with a network id (NetPlayerOfId 0x471590, which doesn't read
@@ -123,10 +124,6 @@ framework::CLocalPlayer* CNetSession_LocalPlayer(net::NetSession* self);
 // setter of the drawers; the argument is ignored).
 void GameSettings_SetIsHost(GameSettings* self, std::uint32_t unused);
 
-inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) {
-    return CNetSession_PlayerOfId(this, id);
-}
-inline framework::CLocalPlayer* net::NetSession::LocalPlayer() {
-    return CNetSession_LocalPlayer(this);
-}
+inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) { return CNetSession_PlayerOfId(this, id); }
+inline framework::CLocalPlayer* net::NetSession::LocalPlayer() { return CNetSession_LocalPlayer(this); }
 }  // namespace s3re::game

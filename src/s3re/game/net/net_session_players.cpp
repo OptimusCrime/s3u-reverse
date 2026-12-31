@@ -32,7 +32,6 @@
 #include <cstddef>
 #include <cstdint>
 
-
 namespace s3re::game {
 
 namespace {
@@ -40,9 +39,7 @@ namespace {
 constexpr std::uint32_t kNoIndex = 0xffffffffu;
 constexpr std::size_t kMessageId = 2;  // DPMSG_DESTROYPLAYERORGROUP: the DirectPlay id (+8)
 
-void Log(const GameText& format, std::uint32_t value) {
-    DebugLog(format.c_str(), value);
-}
+void Log(const GameText& format, std::uint32_t value) { DebugLog(format.c_str(), value); }
 
 // The catch (...) around GetPlayer: log, then the exception goes on.
 framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
@@ -57,7 +54,8 @@ framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint
 }  // namespace
 
 void DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self,
-                                             const std::uint32_t* message);  // game/framework/directx_netsession_game.cpp
+                                             // game/framework/directx_netsession_game.cpp
+                                             const std::uint32_t* message);
 std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message);
 std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message);
 
@@ -70,8 +68,7 @@ void net::NetSession::OnDestroyPlayer(const std::uint32_t* message) { CNetSessio
 std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message) {
     const std::uint32_t* const leaving = &message[kMessageId];
     Log(texts::kNetOnDeletePlayer, *leaving);
-    const std::uint32_t index =
-        g_gameSettings->NetIdOfPlayer(*leaving);
+    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(*leaving);
     if (GetPlayerGuarded(self, *leaving) == self->remote_player) {
         self->remote_player = nullptr;
         if (self->closed == 0) {
@@ -79,8 +76,7 @@ std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint3
         }
     }
     if (index != kNoIndex) {
-        const std::uint32_t has =
-            g_gameSettings->HasPlayerId(index);
+        const std::uint32_t has = g_gameSettings->HasPlayerId(index);
         if ((has & 0xff) != 0) {
             g_gameSettings->DestroyPlayer(index, (has & 0xffffff00u) | self->closed);
         }

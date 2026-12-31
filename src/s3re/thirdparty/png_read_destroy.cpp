@@ -36,9 +36,7 @@ namespace {
 
 constexpr std::uint32_t kPngFlagFreePalette = 0x1000;
 
-void Free(PngStruct* png, void* block) {
-    game::png_free(png, block);
-}
+void Free(PngStruct* png, void* block) { game::png_free(png, block); }
 
 }  // namespace
 
@@ -92,7 +90,8 @@ void png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
     // The 16-bit gamma tables: 1 << (8 - gamma_shift) rows each.
     for (std::uint16_t** const table : {png->gamma_16_table, png->gamma_16_from_1, png->gamma_16_to_1}) {
         if (table != nullptr) {
-            const std::int32_t rows = static_cast<std::int32_t>(1u << ((8 - png->gamma_shift) & 31));  // (x86 shift count)
+            // (x86 shift count)
+            const std::int32_t rows = static_cast<std::int32_t>(1u << ((8 - png->gamma_shift) & 31));
             for (std::int32_t i = 0; i < rows; ++i) {
                 Free(png, table[i]);
             }

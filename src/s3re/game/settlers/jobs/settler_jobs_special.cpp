@@ -39,22 +39,22 @@ using G = Good;
 using layout::MapOffset;
 using layout::Trade;
 
-constexpr std::uint16_t kRouteUnset = 0xffff;   // Trade::route_x / route_y
-constexpr std::uint8_t kFreeOwner = 0xff;       // Tile::owner
-constexpr Good kPileGoodNone = Good::Empty;   // Pile::good of an empty building pile
-constexpr std::uint8_t kTileNoThief = 0x20;     // Tile::flags: a thief takes nothing here (probably)
-constexpr std::uint8_t kTileBlocking = 0x09;    // Tile::flags bits 0 and 3: occupied
-constexpr std::uint8_t kRequestInputs = 0x01;   // Building::request_flags bit 0: working
-constexpr std::uint8_t kGongOrdered = 0x13;     // Building kind byte +0x1f: a gong is ordered (UpdateEconomy)
+constexpr std::uint16_t kRouteUnset = 0xffff;  // Trade::route_x / route_y
+constexpr std::uint8_t kFreeOwner = 0xff;      // Tile::owner
+constexpr Good kPileGoodNone = Good::Empty;    // Pile::good of an empty building pile
+constexpr std::uint8_t kTileNoThief = 0x20;    // Tile::flags: a thief takes nothing here (probably)
+constexpr std::uint8_t kTileBlocking = 0x09;   // Tile::flags bits 0 and 3: occupied
+constexpr std::uint8_t kRequestInputs = 0x01;  // Building::request_flags bit 0: working
+constexpr std::uint8_t kGongOrdered = 0x13;    // Building kind byte +0x1f: a gong is ordered (UpdateEconomy)
 constexpr std::uint32_t kWaitTicks = 10;
 
 // Building kind bytes +0x19..+0x20 (Building::kind_bytes) as used here.
-constexpr int kUnitsDone = 0;       // +0x19: units finished (counted up by CountUpAndLeaveTile)
-constexpr int kBoardsWanted = 1;    // +0x1a: shipyard / workshop: boards still to fetch
-constexpr int kIronWanted = 2;      // +0x1b: iron still to fetch
-constexpr int kGoldWanted = 3;      // +0x1c: gold still to fetch
-constexpr int kOrderState = 6;      // +0x1f
-constexpr int kStepsLeft = 7;       // +0x20: work steps left (1..250)
+constexpr int kUnitsDone = 0;     // +0x19: units finished (counted up by CountUpAndLeaveTile)
+constexpr int kBoardsWanted = 1;  // +0x1a: shipyard / workshop: boards still to fetch
+constexpr int kIronWanted = 2;    // +0x1b: iron still to fetch
+constexpr int kGoldWanted = 3;    // +0x1c: gold still to fetch
+constexpr int kOrderState = 6;    // +0x1f
+constexpr int kStepsLeft = 7;     // +0x20: work steps left (1..250)
 
 Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
 MapOffset& OffsetAt(CGameData* world, std::uint32_t n) { return *(world->offsets + n); }
@@ -70,9 +70,7 @@ Tile& TileSteps(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t
 }
 std::int32_t TeamOf(CGameData* world, std::uint32_t player) { return PlayerAt(world, player).team; }
 
-void Animate(SettlerContext& ctx, std::uint32_t animation) {
-    ctx.world->SetSettlerAnimation(ctx.number, animation);
-}
+void Animate(SettlerContext& ctx, std::uint32_t animation) { ctx.world->SetSettlerAnimation(ctx.number, animation); }
 bool HasGoods(SettlerContext& ctx, std::uint32_t building, std::uint32_t slot) {
     return (ctx.world->BuildingPileHasGoods(building, slot) & 0xff) != 0;
 }
@@ -712,15 +710,14 @@ JobResult ThiefSteal(SettlerContext& ctx) {
         s.job = Job::UnitWalk;
         s.walk_state = 3;
         s.counter = 0;
-        DebugLog(texts::kThiefNoPile, ctx.number, static_cast<std::uint32_t>(s.x),
-                     static_cast<std::uint32_t>(s.y));
+        DebugLog(texts::kThiefNoPile, ctx.number, static_cast<std::uint32_t>(s.x), static_cast<std::uint32_t>(s.y));
     } else {
         ctx.frame.slot30 = pileNumber;
         const std::uint8_t good = Value(PileAt(world, pileNumber).good);
         ctx.frame.slot5c = (ctx.frame.slot5c & 0xffffff00u) | good;
         if ((world->StealGoodFromPile(pileNumber) & 0xff) == 0) {
             DebugLog(texts::kThiefStealFail, ctx.number, static_cast<std::uint32_t>(s.x),
-                         static_cast<std::uint32_t>(s.y));
+                     static_cast<std::uint32_t>(s.y));
         } else {
             s.slot = good;
             world->AddPlayerCounter(s.owner, good, 1);
@@ -1154,7 +1151,8 @@ JobResult GongFetch(SettlerContext& ctx) {
         int wanted;
         Good good;
     };
-    static constexpr Input kInputs[] = {{0, kBoardsWanted, G::Board}, {1, kIronWanted, G::Iron}, {2, kGoldWanted, G::Gold}};
+    static constexpr Input kInputs[] = {
+        {0, kBoardsWanted, G::Board}, {1, kIronWanted, G::Iron}, {2, kGoldWanted, G::Gold}};
     bool fetched = false;
     for (const Input& input : kInputs) {
         if (HasGoods(ctx, number, input.slot + 1) && b.kind_bytes[input.wanted] != 0) {
@@ -1207,7 +1205,7 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
     case Job::SwordsmanInTower:
     case Job::PikemanInTower:
     case Job::ShipBeingBuilt:
-    case Job::OnBoard: return WaitTen(ctx);  // 0x4f8b7c
+    case Job::OnBoard: return WaitTen(ctx);                                // 0x4f8b7c
     case Job::SevenTileUnitPart: s.counter = 100; return JobResult::Next;  // 0x4f5f6b
     case Job::DonkeyLoad: return DonkeyLoad(ctx);
     case Job::DonkeyUnload: return DonkeyUnload(ctx);

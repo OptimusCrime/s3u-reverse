@@ -85,7 +85,7 @@
 
 // Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t Crt_atoi(const char* text);                                               // ../msvc6/crt_misc.cpp
+std::int32_t Crt_atoi(const char* text);                               // ../msvc6/crt_misc.cpp
 std::intptr_t HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
@@ -104,10 +104,10 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
-constexpr std::uint32_t kNoIndex = 0xFFFFFFFFu;        // lastIndex before a pending patch is found
+constexpr std::uint32_t kNoIndex = 0xFFFFFFFFu;  // lastIndex before a pending patch is found
 constexpr std::int32_t kMaxConvertRuns = 3;
-constexpr std::uint32_t kBoxYesNoWarning = 0x34;       // MB_YESNO | MB_ICONEXCLAMATION
-constexpr std::uint32_t kBoxError = 0x10;              // MB_ICONHAND
+constexpr std::uint32_t kBoxYesNoWarning = 0x34;  // MB_YESNO | MB_ICONEXCLAMATION
+constexpr std::uint32_t kBoxError = 0x10;         // MB_ICONHAND
 constexpr int kIdNo = 7;
 constexpr std::uint32_t kProcessAllAccess = 0x1f0fff;  // raw-ok: PROCESS_ALL_ACCESS of the old SDK
 constexpr std::uint32_t kLineConvertHandle = 0x41d;    // the VERIFYs' lines in Console.cpp
@@ -126,9 +126,7 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 const String* ValueName(const String& name) { return &name; }
 
 // The by-value string argument of SetString (the callee destroys it).
-void SetString(framework::CRegistryKey* key, const String& name, const String& value) {
-    key->SetString(&name, value);
-}
+void SetString(framework::CRegistryKey* key, const String& name, const String& value) { key->SetString(&name, value); }
 void SetText(framework::CRegistryKey* key, const String& name, const char* text) {
     String value(text);
     SetString(key, name, value);
@@ -146,12 +144,12 @@ void ReadString(framework::CRegistryKey* key, const String& name, String* target
 
 struct Runner {
     CConsoleThread* self;
-    String fileName;      // the patch's file (in the game folder)
+    String fileName;                  // the patch's file (in the game folder)
     framework::CRegistryKey patches;  // the patches' key
     framework::CRegistryKey patch;    // one patch's sub key
-    String keyName;       // its name
-    String folder;        // a copy of g_gameFolder
-    String convertValue;  // the "Convert" value
+    String keyName;                   // its name
+    String folder;                    // a copy of g_gameFolder
+    String convertValue;              // the "Convert" value
     std::uint32_t lastIndex;
     std::uint32_t inPatch;
     bool converting;
@@ -195,8 +193,7 @@ void CheckCurrentPatch(Runner* r) {
         r->inPatch = 0;
         return;
     }
-    if (AskUser(nullptr, texts::kPatchInstallError, texts::kSiedler3PatchInfo, kBoxYesNoWarning) !=
-        kIdNo) {
+    if (AskUser(nullptr, texts::kPatchInstallError, texts::kSiedler3PatchInfo, kBoxYesNoWarning) != kIdNo) {
         return;
     }
     r->inPatch = 0;
@@ -233,8 +230,7 @@ bool TryCHResult(Body body) {
 
 // 0x407ff8..0x408264: the lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
-    const std::int32_t count =
-        static_cast<std::int32_t>(r->patches.GetSubKeyCount());
+    const std::int32_t count = static_cast<std::int32_t>(r->patches.GetSubKeyCount());
     for (std::int32_t i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
@@ -262,12 +258,10 @@ void InheritableProcessHandle(char* number, std::uint32_t line) {
     void* const source = ThisProgram();
     void* const sourceProcess = ThisProgram();
     void* handle;  // written by DuplicateHandle
-    if (CopyHandle(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, 1, 0) ==
-        0) {
+    if (CopyHandle(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, 1, 0) == 0) {
         ThrowVerifyFailed(line);
     }
-    msvc6::Sprintf(number, texts::kFormatUnsigned,
-                                                                                         handle);
+    msvc6::Sprintf(number, texts::kFormatUnsigned, handle);
 }
 
 // "\"" + folder + name + "\"" through three temporaries.
@@ -287,8 +281,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
 // 0x40828c..0x4086c1: FileConvert.exe through Update.exe; the game ends.
 [[noreturn]] void RunFileConvert(Runner* r) {
     char text[kNumberBytes];
-    msvc6::Sprintf(text, texts::kIntFormat,
-                                                                                       r->convertNumber);
+    msvc6::Sprintf(text, texts::kIntFormat, r->convertNumber);
     SetText(&r->patches, g_patchConvertValueName, text);
     r->patches.Close();
     DebugLog(texts::kPatchStartConvert);
@@ -304,7 +297,8 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     const char* const updateText = BuildQuotedPath(&update, &r->folder, &g_updateExeName.get());
     String program;
     msvc6::Join(&program, &r->folder, &g_updateExeName.get());
-    msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode, texts::kConvertMode565to555.c_str(), number, nullptr);
+    msvc6::HostCrt_Execl(CStr(&program), updateText, gameText, fileConvertText, mode,
+                         texts::kConvertMode565to555.c_str(), number, nullptr);
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }

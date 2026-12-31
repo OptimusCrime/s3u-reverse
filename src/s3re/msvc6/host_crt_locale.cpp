@@ -69,18 +69,18 @@ namespace s3re::msvc6 {
 namespace {
 
 using game::CrtLocaleId;
+using game::g_crtCodePage;
 using game::g_crtDecimalPoint;
 using game::g_crtDecimalPointLength;
 using game::g_crtIsMbCodePage;
-using game::g_crtCodePage;
 using game::g_crtLcCollateCodePage;
 using game::g_crtLcHandle;
 using game::g_crtLcId;
 using game::g_crtLcTimeCurrent;
 using game::g_crtMbCaseMap;
+using game::g_crtMbCodePage;
 using game::g_crtMbCtype;
 using game::g_crtMbLocaleId;
-using game::g_crtMbCodePage;
 using game::g_crtMbUlInfo;
 using game::g_crtPwctype;
 using game::g_mbCurMax;
@@ -93,24 +93,24 @@ constexpr int kLcNumeric = 4;
 constexpr int kLcTime = 5;
 constexpr int kLcCount = 6;
 
-constexpr std::uint16_t kLeadByte = 0x8000;   // _LEADBYTE in _pctype
-constexpr std::uint16_t kUpper = 0x1;         // _UPPER (C1_UPPER)
-constexpr std::uint16_t kLower = 0x2;         // _LOWER (C1_LOWER)
-constexpr std::uint8_t kMbLead = 0x04;        // _M1 in _mbctype
-constexpr std::uint8_t kMbTrail = 0x08;       // _M2
-constexpr std::uint8_t kMbSingleUpper = 0x10; // _SBUP
-constexpr std::uint8_t kMbSingleLower = 0x20; // _SBLOW
+constexpr std::uint16_t kLeadByte = 0x8000;    // _LEADBYTE in _pctype
+constexpr std::uint16_t kUpper = 0x1;          // _UPPER (C1_UPPER)
+constexpr std::uint16_t kLower = 0x2;          // _LOWER (C1_LOWER)
+constexpr std::uint8_t kMbLead = 0x04;         // _M1 in _mbctype
+constexpr std::uint8_t kMbTrail = 0x08;        // _M2
+constexpr std::uint8_t kMbSingleUpper = 0x10;  // _SBUP
+constexpr std::uint8_t kMbSingleLower = 0x20;  // _SBLOW
 constexpr std::uint32_t kByteValues = 256;
 constexpr std::uint32_t kLargestByte = 0xff;
-constexpr std::uint16_t kWideEof = 0xffff;    // WEOF
+constexpr std::uint16_t kWideEof = 0xffff;  // WEOF
 constexpr std::uint16_t kFirstNonAscii = 0x80;
 constexpr std::uint32_t kLargestMbCharSize = 2;
 
-constexpr int kSetMbcpOem = -2;     // _MB_CP_OEM
-constexpr int kSetMbcpAnsi = -3;    // _MB_CP_ANSI
-constexpr int kSetMbcpLocale = -4;  // _MB_CP_LOCALE
-constexpr std::size_t kMaxLanguage = 64;     // MAX_LANG_LEN
-constexpr std::size_t kMaxCountry = 64;      // MAX_CTRY_LEN
+constexpr int kSetMbcpOem = -2;           // _MB_CP_OEM
+constexpr int kSetMbcpAnsi = -3;          // _MB_CP_ANSI
+constexpr int kSetMbcpLocale = -4;        // _MB_CP_LOCALE
+constexpr std::size_t kMaxLanguage = 64;  // MAX_LANG_LEN
+constexpr std::size_t kMaxCountry = 64;   // MAX_CTRY_LEN
 
 // ---------------------------------------------------------------------------
 // The C runtime's Windows wrappers (their Windows NT paths).
@@ -148,8 +148,8 @@ int StrNCount(const char* text, int count) {
 }
 
 // __crtLCMapStringA 0x62648b (case mappings; no sort keys).
-int CrtLCMapStringA(std::uint32_t locale, LetterCase to, const char* source, int count, char* destination, int destinationCount,
-                    std::uint32_t codePage, bool strict) {
+int CrtLCMapStringA(std::uint32_t locale, LetterCase to, const char* source, int count, char* destination,
+                    int destinationCount, std::uint32_t codePage, bool strict) {
     if (count > 0) {
         count = StrNCount(source, count);
     }
@@ -173,7 +173,7 @@ int CrtLCMapStringA(std::uint32_t locale, LetterCase to, const char* source, int
         return 0;
     }
     return WideToBytes(codePage, true, out.data(), outCount, destinationCount != 0 ? destination : nullptr,
-                               destinationCount, nullptr);
+                       destinationCount, nullptr);
 }
 
 // __crtGetLocaleInfoA 0x62e08c.
@@ -423,8 +423,7 @@ bool ReadTimeNames(TimeNames* names) {
         fields.push_back({kDays + day, language, ItemAfter(LanguageItem::FirstDay, windowsDay)});
     }
     for (int month = 0; month < 12; ++month) {
-        fields.push_back({kAbbreviatedMonths + month, language,
-                          ItemAfter(LanguageItem::FirstShortMonth, month)});
+        fields.push_back({kAbbreviatedMonths + month, language, ItemAfter(LanguageItem::FirstShortMonth, month)});
     }
     for (int month = 0; month < 12; ++month) {
         fields.push_back({kMonths + month, language, ItemAfter(LanguageItem::FirstMonth, month)});
@@ -891,13 +890,9 @@ void HostCrt_InitMbcTable() {
 
 namespace {
 
-bool IsLeadByte(std::uint8_t c) {
-    return (g_pctype[c] & kLeadByte) != 0;
-}
+bool IsLeadByte(std::uint8_t c) { return (g_pctype[c] & kLeadByte) != 0; }
 
-bool IsMbLeadByte(std::uint8_t c) {
-    return (g_crtMbCtype[c + 1u] & kMbLead) != 0;
-}
+bool IsMbLeadByte(std::uint8_t c) { return (g_crtMbCtype[c + 1u] & kMbLead) != 0; }
 
 }  // namespace
 
@@ -1042,7 +1037,7 @@ std::int32_t HostCrt_Wcstombs(char* text, const char16_t* wide, std::uint32_t co
     if (g_mbCurMax == 1) {
         const std::uint32_t characters = WideNCount(wide, count);
         const int size = WideToBytes(g_crtCodePage, true, wide, static_cast<int>(characters), text,
-                                             static_cast<int>(characters), &defaultUsed);
+                                     static_cast<int>(characters), &defaultUsed);
         if (size == 0 || defaultUsed) {
             return failed();
         }
@@ -1123,8 +1118,8 @@ std::int32_t HostCrt_Mbstowcs(char16_t* wide, const char* text, std::uint32_t co
         }
         ++p;
     }
-    const int converted = BytesToWide(g_crtCodePage, false, text, static_cast<int>(p - text), wide,
-                                              static_cast<int>(count));
+    const int converted =
+        BytesToWide(g_crtCodePage, false, text, static_cast<int>(p - text), wide, static_cast<int>(count));
     return converted == 0 ? failed() : converted;
 }
 
@@ -1208,9 +1203,7 @@ unsigned char* HostCrt_Mbsupr(unsigned char* text) {
 }
 
 // Purpose: iswascii: below 0x80 (the edit fields' character filter).
-std::int32_t HostCrt_Iswascii(std::uint32_t wide) {
-    return static_cast<std::uint16_t>(wide) < kFirstNonAscii ? 1 : 0;
-}
+std::int32_t HostCrt_Iswascii(std::uint32_t wide) { return static_cast<std::uint16_t>(wide) < kFirstNonAscii ? 1 : 0; }
 
 // Purpose: iswctype: the classes of a wide character (the edit fields and
 // the message lines).

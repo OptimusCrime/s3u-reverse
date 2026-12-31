@@ -29,13 +29,13 @@ constexpr std::uint32_t kSendDirect = 1;   // SendProtocolMessage's last argumen
 constexpr std::uint32_t kSendServer = 0;   // and for the command
 constexpr std::uint32_t kWhisperFlag = 1;  // CLMChatMessage2's last argument
 
-constexpr std::uint32_t kIgnoreLength = 8;       // "/IGNORE "
-constexpr std::uint32_t kUnignoreLength = 10;    // "/UNIGNORE "
-constexpr std::uint32_t kChatLogLength = 8;      // "/CHATLOG"
-constexpr std::uint32_t kWhisperLength = 8;      // "/WHISPER"
-constexpr std::uint32_t kWhisperNameAt = 9;      // (and a space)
-constexpr std::uint32_t kWLength = 3;            // "/W "
-constexpr std::uint32_t kMsgLength = 5;          // "/MSG "
+constexpr std::uint32_t kIgnoreLength = 8;     // "/IGNORE "
+constexpr std::uint32_t kUnignoreLength = 10;  // "/UNIGNORE "
+constexpr std::uint32_t kChatLogLength = 8;    // "/CHATLOG"
+constexpr std::uint32_t kWhisperLength = 8;    // "/WHISPER"
+constexpr std::uint32_t kWhisperNameAt = 9;    // (and a space)
+constexpr std::uint32_t kWLength = 3;          // "/W "
+constexpr std::uint32_t kMsgLength = 5;        // "/MSG "
 
 struct Whisper {
     String name;

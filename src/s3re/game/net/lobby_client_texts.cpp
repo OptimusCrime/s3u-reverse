@@ -24,8 +24,7 @@ S3RE_METHOD(0x005dce50, lobby::LobbyClient::SetTexts);
 
 // Purpose: stores three texts in the lobby client (probably the login
 // name, password and a third login field).
-void lobby::LobbyClient::SetTexts(const String* a, const String* b,
-                                  const String* c) {
+void lobby::LobbyClient::SetTexts(const String* a, const String* b, const String* c) {
     logon6c = *a;
     logon80 = *b;
     logon90 = *c;

@@ -73,12 +73,13 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint64_t Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
-void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);  // framework/win32_structured_exception.cpp
+// framework/win32_structured_exception.cpp
+void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
 
 namespace {
 
-constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
-constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE
+constexpr std::uint32_t kThreadExceptionMessage = 0x600;      // posted when a thread caught an exception
+constexpr std::uint32_t kPeekNoRemove = 0;                    // PM_NOREMOVE
 constexpr std::size_t kMessageBytes = sizeof(QueuedMessage);  // 0x1c
 constexpr std::uint32_t kExceptionKindInt = 2;
 constexpr std::uint32_t kExceptionKindChar = 3;
@@ -98,8 +99,7 @@ void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindow
 std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* self, std::uint32_t kind,
                                              std::uintptr_t exception);
 std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
-                                                 std::uint32_t message, std::uintptr_t wParam,
-                                                 std::uintptr_t lParam);
+                                                 std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);
 std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);
 
@@ -116,13 +116,9 @@ S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 // Purpose: start-up of every framework thread: Windows exceptions (access
 // violations...) in the thread are turned into the framework's C++
 // exception, so the thread's error handling sees them.
-void Win32_CThread_OnStart(framework::CThread* self) {
-    self->CThread::OnStart();
-}
+void Win32_CThread_OnStart(framework::CThread* self) { self->CThread::OnStart(); }
 
-void framework::CThread::OnStart() {
-    msvc6::Crt_set_se_translator(&Win32_TranslateStructuredException);
-}
+void framework::CThread::OnStart() { msvc6::Crt_set_se_translator(&Win32_TranslateStructuredException); }
 
 // Purpose: start-up of a thread with a message queue: the thread start-up,
 // then its Windows message queue is created, then whoever started the
@@ -138,25 +134,20 @@ void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMes
     started->Set();
 }
 
-void framework::CMessagedThread::OnStart() {
-    Win32_CMessagedThread_OnStart(ThreadOverridePlace(this));
-}
+void framework::CMessagedThread::OnStart() { Win32_CMessagedThread_OnStart(ThreadOverridePlace(this)); }
 
 // Purpose: the body of a thread with a message queue: its message loop.
 std::uint32_t Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self) {
     return framework::ObjectFromThread(self)->Run();
 }
 
-std::uint32_t framework::CMessagedThread::Main() {
-    return Win32_CMessagedThread_Main(ThreadOverridePlace(this));
-}
+std::uint32_t framework::CMessagedThread::Main() { return Win32_CMessagedThread_Main(ThreadOverridePlace(this)); }
 
 // Purpose: start-up of a windowed application's thread: its Windows message
 // queue first, then the thread start-up.
 void Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self) {
     CreateMessageQueue();
-    Win32_CThread_OnStart(
-        framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)));
+    Win32_CThread_OnStart(framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)));
 }
 
 void framework::CWindowedApp::OnStart() { Win32_CWindowedApp_OnStart(ThreadOverridePlace(this)); }
@@ -168,15 +159,11 @@ std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, 
                                              std::uintptr_t exception) {
     DebugLog(texts::kWindowedAppOnException);
     switch (kind) {
-        case 0:
-        case 1:
-            throw reinterpret_cast<framework::CException*>(exception);
-        case kExceptionKindInt:
-            throw 0;
-        case kExceptionKindChar:
-            throw kThrownChar;
-        default:
-            return kind;  // (the original's EAX still holds the kind it switched on)
+    case 0:
+    case 1: throw reinterpret_cast<framework::CException*>(exception);
+    case kExceptionKindInt: throw 0;
+    case kExceptionKindChar: throw kThrownChar;
+    default: return kind;  // (the original's EAX still holds the kind it switched on)
     }
 }
 
@@ -187,12 +174,12 @@ std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uint
 // Purpose: the application thread's handling of thread messages: the
 // "exception in a thread" message is passed to OnException.
 std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
-                                                 std::uint32_t message, std::uintptr_t wParam,
-                                                 std::uintptr_t lParam) {
+                                                 std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message != kThreadExceptionMessage) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    return framework::ObjectFromQueue(self)->OnException(static_cast<std::uint32_t>(wParam), lParam);  // x64-ok: a number, no address
+    // x64-ok: a number, no address
+    return framework::ObjectFromQueue(self)->OnException(static_cast<std::uint32_t>(wParam), lParam);
 }
 
 std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,

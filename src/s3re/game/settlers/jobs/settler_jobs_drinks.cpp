@@ -46,20 +46,18 @@ namespace {
 using G = Good;
 
 constexpr std::uint8_t kTileBlockedOrFootprint = 0x09;  // layout::kTileBlocked | kTileBuildingFootprint
-constexpr std::uint8_t kTileNotFree = 0x4d;     // 0x12e: blocked, footprint, has building, owned
+constexpr std::uint8_t kTileNotFree = 0x4d;             // 0x12e: blocked, footprint, has building, owned
 constexpr std::uint8_t kTileFlag02Clear = 0xfd;
-constexpr std::uint8_t kRequestInputs = 0x01;   // Building::request_flags bit 0
-constexpr std::uint16_t kWaitForInputs = 10;    // counter while inputs are missing
-constexpr std::uint8_t kPileFull = 7;           // a pile with more than 7 units takes no more
+constexpr std::uint8_t kRequestInputs = 0x01;  // Building::request_flags bit 0
+constexpr std::uint16_t kWaitForInputs = 10;   // counter while inputs are missing
+constexpr std::uint8_t kPileFull = 7;          // a pile with more than 7 units takes no more
 constexpr std::uint8_t kFree = 0xff;
-constexpr std::uint32_t kSearchTries = 50;      // offset-table entries tried per search step
-constexpr std::uint32_t kRingSize = 10000;      // tile_ring2
+constexpr std::uint32_t kSearchTries = 50;  // offset-table entries tried per search step
+constexpr std::uint32_t kRingSize = 10000;  // tile_ring2
 
 // ------------------------------------------------------------------ helpers
 
-void Anim(SettlerContext& ctx, std::uint32_t animation) {
-    ctx.world->SetSettlerAnimation(ctx.number, animation);
-}
+void Anim(SettlerContext& ctx, std::uint32_t animation) { ctx.world->SetSettlerAnimation(ctx.number, animation); }
 
 std::uint32_t CurrentTick() {
     const std::uint32_t tick = g_gameTick;
@@ -396,7 +394,7 @@ JobResult PioneerWork(SettlerContext& ctx) {
 // up to 50 offset-table entries from the settler's cursor (+0x10) around
 // the building's work point. 2 = a ripe field, 1 = a spot to plant.
 struct FieldSearch {
-    std::uint32_t margin;     // positions closer than this to the map edge are skipped
+    std::uint32_t margin;  // positions closer than this to the map edge are skipped
     std::uint8_t ripeFirst, ripeLast;
     std::uint16_t cursorEnd;  // the cursor wraps to 0 here
     std::uint16_t counter;    // counter when something was found
@@ -428,12 +426,12 @@ bool VineRowFree(CGameData* world, std::uint32_t offset) {
         const Tile& t = TileNear(world, offset, dx, dy);
         return t.object == 0 && t.object_number == 0;
     };
-    const bool rowA = empty(-1, 0) && empty(1, 0) && empty(-1, -1) && empty(1, 1) && empty(-1, 1) &&
-                      empty(-1, -2) && empty(1, -1) && empty(1, 2);
-    const bool rowB = empty(-1, 0) && empty(1, 0) && empty(0, -1) && empty(0, 1) && empty(-2, -1) &&
-                      empty(-1, -2) && empty(1, 2) && empty(2, 1);
-    const bool rowC = empty(0, -1) && empty(0, 1) && empty(-1, -1) && empty(1, 1) && empty(-2, -1) &&
-                      empty(1, -1) && empty(-1, 1) && empty(2, 1);
+    const bool rowA = empty(-1, 0) && empty(1, 0) && empty(-1, -1) && empty(1, 1) && empty(-1, 1) && empty(-1, -2) &&
+                      empty(1, -1) && empty(1, 2);
+    const bool rowB = empty(-1, 0) && empty(1, 0) && empty(0, -1) && empty(0, 1) && empty(-2, -1) && empty(-1, -2) &&
+                      empty(1, 2) && empty(2, 1);
+    const bool rowC = empty(0, -1) && empty(0, 1) && empty(-1, -1) && empty(1, 1) && empty(-2, -1) && empty(1, -1) &&
+                      empty(-1, 1) && empty(2, 1);
     return rowA || rowB || rowC;
 }
 
@@ -509,12 +507,26 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
     return JobResult::Next;
 }
 
-constexpr FieldSearch kRiceSearchParams{1,    kObjectRiceRipeFirst,          kObjectRiceRipeLast,
-                                        400,  1,    Job::RiceFarmerLeaveToHarvest, Job::RiceFarmerLeaveToPlant,
-                                        0xe4, 0xdf, &CanPlantRice};
-constexpr FieldSearch kVineSearchParams{2,    kObjectVineRipeFirst,          kObjectVineRipeLast,
-                                        150,  0,    Job::WinegrowerLeaveToHarvest, Job::WinegrowerLeaveToPlant,
-                                        0xed, 0xe8, &CanPlantVineAt};
+constexpr FieldSearch kRiceSearchParams{1,
+                                        kObjectRiceRipeFirst,
+                                        kObjectRiceRipeLast,
+                                        400,
+                                        1,
+                                        Job::RiceFarmerLeaveToHarvest,
+                                        Job::RiceFarmerLeaveToPlant,
+                                        0xe4,
+                                        0xdf,
+                                        &CanPlantRice};
+constexpr FieldSearch kVineSearchParams{2,
+                                        kObjectVineRipeFirst,
+                                        kObjectVineRipeLast,
+                                        150,
+                                        0,
+                                        Job::WinegrowerLeaveToHarvest,
+                                        Job::WinegrowerLeaveToPlant,
+                                        0xed,
+                                        0xe8,
+                                        &CanPlantVineAt};
 
 // 0xe6 (0x4f4097): plants rice on the settler's tile (a patch of seven tiles).
 JobResult PlantRice(SettlerContext& ctx) {
@@ -560,8 +572,8 @@ JobResult PlantVine(SettlerContext& ctx) {
 }
 
 // 0xeb (0x4f428d) / 0xfc (0x4f4dbb): at a ripe field: start harvesting.
-JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t last, Job harvest,
-                       std::uint32_t animation, Job walkHome) {
+JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t last, Job harvest, std::uint32_t animation,
+                       Job walkHome) {
     const std::uint8_t object = SettlerTile(ctx).object;
     if (object < first || object > last) {
         ctx.settler.job = walkHome;
@@ -643,19 +655,18 @@ JobResult WineArrive(SettlerContext& ctx) {
 // there, output pile not full), take input A, take input B, produce, and
 // either go on at once or wait. The take steps are separate cases below.
 struct TwoInputWorkshop {
-    Job first;          // the check's next job (take input A)
+    Job first;  // the check's next job (take input A)
     std::uint32_t firstAnimation;
     Good product;
-    Job again;          // inputs there after producing: take input A at once
+    Job again;  // inputs there after producing: take input A at once
     std::uint32_t againAnimation;
-    Job wait;           // else: leave the work tile, check again
+    Job wait;  // else: leave the work tile, check again
     std::uint32_t waitAnimation;
 };
 
 // 0x105.. (0x4f4f7c..0x4f52b8): coal and rice -> rice liquor.
-constexpr TwoInputWorkshop kDistiller{
-    Job::DistillerTakeCoal, 0xf2, G::RiceLiquor, Job::DistillerTakeCoalAgain, 0xf6,
-    Job::DistillerEndRound, 0xf5};
+constexpr TwoInputWorkshop kDistiller{Job::DistillerTakeCoal, 0xf2, G::RiceLiquor, Job::DistillerTakeCoalAgain, 0xf6,
+                                      Job::DistillerEndRound, 0xf5};
 // 0x10c.. (0x4f561a..0x4f5956): water and grain -> beer.
 constexpr TwoInputWorkshop kBrewer{Job::BrewerTakeWater, 0xf9, G::Beer, Job::BrewerTakeWaterAgain, 0xfd,
                                    Job::BrewerEndRound,  0xfc};
@@ -767,7 +778,8 @@ JobResult CharcoalFirstBoard(SettlerContext& ctx) {
     Anim(ctx, 0x108);
     const std::uint32_t screenY = world->TileScreenY(bx, by);
     const std::uint32_t screenX = world->TileScreenX(bx, by);
-    world->map_effects.Spawn_5449f0(CurrentTick(), Value(BuildingAt(world, number).race), 3, number, screenX, screenY, bx, by);
+    world->map_effects.Spawn_5449f0(CurrentTick(), Value(BuildingAt(world, number).race), 3, number, screenX, screenY,
+                                    bx, by);
     return JobResult::Next;
 }
 
@@ -870,27 +882,20 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     case Job::BrewerProduce: return WorkshopProduce(ctx, kBrewer);
     case Job::BrewerEndRound: return WorkshopWait(ctx, Job::BrewerCheck);
     case Job::PowderMakerTakeCoal:  // 0x115
-    case Job::PowderMakerTakeCoalAgain:
-        return WorkshopTake(ctx, 0, G::Coal, Job::PowderMakerTakeSulfur, 0x101);
+    case Job::PowderMakerTakeCoalAgain: return WorkshopTake(ctx, 0, G::Coal, Job::PowderMakerTakeSulfur, 0x101);
     case Job::PowderMakerTakeSulfur: return WorkshopTake(ctx, 1, G::Sulfur, Job::PowderMakerProduce, 0x102);
     case Job::PowderMakerProduce: return WorkshopProduce(ctx, kPowderMaker);
     case Job::PowderMakerEndRound: return WorkshopWait(ctx, Job::PowderMakerCheck);
 
     // Charcoal burner.
-    case Job::CharcoalBurnerGoIn:
-        ctx.settler.job = Job::CharcoalBurnerCheck;
-        return StartWorkB(ctx);  // 0x11a
+    case Job::CharcoalBurnerGoIn: ctx.settler.job = Job::CharcoalBurnerCheck; return StartWorkB(ctx);  // 0x11a
     case Job::CharcoalBurnerCheck: return CharcoalCheck(ctx);
     case Job::CharcoalBurnerTakeBoard1:  // 0x11c
     case Job::CharcoalBurnerTakeBoard1Again: return CharcoalFirstBoard(ctx);
-    case Job::CharcoalBurnerTakeBoard2:
-        return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerTakeBoard3, 0x10b);
-    case Job::CharcoalBurnerTakeBoard3:
-        return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerTakeBoard4, 0x10c);
-    case Job::CharcoalBurnerTakeBoard4:
-        return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerTakeBoard5, 0x10d);
-    case Job::CharcoalBurnerTakeBoard5:
-        return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerProduce, 0x10e);
+    case Job::CharcoalBurnerTakeBoard2: return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerTakeBoard3, 0x10b);
+    case Job::CharcoalBurnerTakeBoard3: return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerTakeBoard4, 0x10c);
+    case Job::CharcoalBurnerTakeBoard4: return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerTakeBoard5, 0x10d);
+    case Job::CharcoalBurnerTakeBoard5: return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerProduce, 0x10e);
     case Job::CharcoalBurnerProduce: return CharcoalProduce(ctx);
     case Job::CharcoalBurnerEndRound: return WorkshopWait(ctx, Job::CharcoalBurnerCheck);
     default: return JobResult::Next;  // not a job of this family (kJobFamily)

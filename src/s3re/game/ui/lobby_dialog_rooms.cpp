@@ -25,14 +25,14 @@ constexpr std::uint32_t kNoState = 0x400000;        // raw-ok: a state there isn
 
 constexpr std::uint32_t kGroupFlagPassword = 0x1000;
 
-constexpr std::uint32_t kTextRoomFull = 0x90089;    // raw-ok: text ids
-constexpr std::uint32_t kTextPassword = 0x90088;    // raw-ok
-constexpr std::uint32_t kTextNoZone = 0x9008a;      // raw-ok
-constexpr std::uint32_t kTextCantMove = 0x9008b;    // raw-ok
-constexpr std::uint32_t kTextBusy = 0x900b3;        // raw-ok
-constexpr std::uint32_t kPasswordBox = 7;           // ShowMessageBox3's buttons
-constexpr std::uint32_t kCreateRoom = 2;            // RunModalDialog's result: create
-constexpr std::uint32_t kCommandCreateGame = 12;    // PostCommand
+constexpr std::uint32_t kTextRoomFull = 0x90089;  // raw-ok: text ids
+constexpr std::uint32_t kTextPassword = 0x90088;  // raw-ok
+constexpr std::uint32_t kTextNoZone = 0x9008a;    // raw-ok
+constexpr std::uint32_t kTextCantMove = 0x9008b;  // raw-ok
+constexpr std::uint32_t kTextBusy = 0x900b3;      // raw-ok
+constexpr std::uint32_t kPasswordBox = 7;         // ShowMessageBox3's buttons
+constexpr std::uint32_t kCreateRoom = 2;          // RunModalDialog's result: create
+constexpr std::uint32_t kCommandCreateGame = 12;  // PostCommand
 constexpr std::int32_t kInvalidSenderLine = 1675;
 
 void ChangeState(CLobbyDialog& dialog, std::uint32_t state) {

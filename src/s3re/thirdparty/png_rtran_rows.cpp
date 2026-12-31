@@ -95,8 +95,8 @@ void png_do_read_swap_alpha(PngRowInfo* info, std::uint8_t* row);
 void png_do_read_invert_alpha(PngRowInfo* info, std::uint8_t* row);
 void png_do_read_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags);
 void png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row);
-void png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette,
-                           const std::uint8_t* trans, std::int32_t numTrans);
+void png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette, const std::uint8_t* trans,
+                           std::int32_t numTrans);
 void png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans);
 void png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
                    const std::uint8_t* ditherLookup);
@@ -147,10 +147,10 @@ void png_do_packswap(PngRowInfo* info, std::uint8_t* row) {
     }
     const std::uint8_t* table = nullptr;
     switch (info->bit_depth) {
-        case 1: table = g_pngOneBppSwap; break;
-        case 2: table = g_pngTwoBppSwap; break;
-        case 4: table = g_pngFourBppSwap; break;
-        default: return;
+    case 1: table = g_pngOneBppSwap; break;
+    case 2: table = g_pngTwoBppSwap; break;
+    case 4: table = g_pngFourBppSwap; break;
+    default: return;
     }
     for (std::uint8_t* end = row + info->rowbytes; row < end; ++row) {
         *row = table[*row];
@@ -290,10 +290,10 @@ void png_do_unpack(PngRowInfo* info, std::uint8_t* row) {
     }
     const std::uint32_t width = info->width;
     switch (info->bit_depth) {
-        case 1: UnpackBits(row, width, 1, 7 - ((width - 1) & 7)); break;
-        case 2: UnpackBits(row, width, 2, (3 - ((width - 1) & 3)) * 2); break;
-        case 4: UnpackBits(row, width, 4, 4 - ((width - 1) & 1) * 4); break;
-        default: break;  // other depths: only the fields below change
+    case 1: UnpackBits(row, width, 1, 7 - ((width - 1) & 7)); break;
+    case 2: UnpackBits(row, width, 2, (3 - ((width - 1) & 3)) * 2); break;
+    case 4: UnpackBits(row, width, 4, 4 - ((width - 1) & 1) * 4); break;
+    default: break;  // other depths: only the fields below change
     }
     info->bit_depth = 8;
     info->pixel_depth = static_cast<std::uint8_t>(info->channels * 8);
@@ -330,37 +330,36 @@ void png_do_unshift(PngRowInfo* info, std::uint8_t* row, const PngColor8* sigBit
         return;
     }
     switch (info->bit_depth) {
-        case 2:
-            for (std::uint32_t i = 0; i < info->rowbytes; ++i) {
-                row[i] = static_cast<std::uint8_t>((row[i] >> 1) & 0x55);
-            }
-            break;
-        case 4: {
-            const std::uint8_t mask =
-                static_cast<std::uint8_t>(((0xf0 >> shift[0]) & 0xf0) | (0x0f >> shift[0]));
-            for (std::uint32_t i = 0; i < info->rowbytes; ++i) {
-                row[i] = static_cast<std::uint8_t>((row[i] >> (shift[0] & 0xff)) & mask);
-            }
-            break;
+    case 2:
+        for (std::uint32_t i = 0; i < info->rowbytes; ++i) {
+            row[i] = static_cast<std::uint8_t>((row[i] >> 1) & 0x55);
         }
-        case 8: {
-            const std::uint32_t samples = info->width * channels;
-            for (std::uint32_t i = 0; i < samples; ++i) {
-                row[i] = static_cast<std::uint8_t>(row[i] >> (shift[i % channels] & 0xff));
-            }
-            break;
+        break;
+    case 4: {
+        const std::uint8_t mask = static_cast<std::uint8_t>(((0xf0 >> shift[0]) & 0xf0) | (0x0f >> shift[0]));
+        for (std::uint32_t i = 0; i < info->rowbytes; ++i) {
+            row[i] = static_cast<std::uint8_t>((row[i] >> (shift[0] & 0xff)) & mask);
         }
-        case 16: {
-            const std::uint32_t samples = channels * info->width;
-            for (std::uint32_t i = 0; i < samples; ++i, row += 2) {
-                std::uint16_t value = static_cast<std::uint16_t>((row[0] << 8) + row[1]);
-                value = static_cast<std::uint16_t>(value >> (shift[i % channels] & 0xff));
-                row[0] = static_cast<std::uint8_t>(value >> 8);
-                row[1] = static_cast<std::uint8_t>(value & 0xff);
-            }
-            break;
+        break;
+    }
+    case 8: {
+        const std::uint32_t samples = info->width * channels;
+        for (std::uint32_t i = 0; i < samples; ++i) {
+            row[i] = static_cast<std::uint8_t>(row[i] >> (shift[i % channels] & 0xff));
         }
-        default: break;
+        break;
+    }
+    case 16: {
+        const std::uint32_t samples = channels * info->width;
+        for (std::uint32_t i = 0; i < samples; ++i, row += 2) {
+            std::uint16_t value = static_cast<std::uint16_t>((row[0] << 8) + row[1]);
+            value = static_cast<std::uint16_t>(value >> (shift[i % channels] & 0xff));
+            row[0] = static_cast<std::uint8_t>(value >> 8);
+            row[1] = static_cast<std::uint8_t>(value & 0xff);
+        }
+        break;
+    }
+    default: break;
     }
 }
 
@@ -590,18 +589,18 @@ void png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row) {
 }
 
 // Purpose: Expands palette indices to RGB or RGBA pixels (PNG_EXPAND).
-void png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette,
-                           const std::uint8_t* trans, std::int32_t numTrans) {
+void png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette, const std::uint8_t* trans,
+                           std::int32_t numTrans) {
     if (info->color_type != kPalette) {
         return;
     }
     const std::uint32_t width = info->width;
     if (info->bit_depth < 8) {
         switch (info->bit_depth) {
-            case 1: UnpackBits(row, width, 1, 7 - ((width - 1) & 7)); break;
-            case 2: UnpackBits(row, width, 2, (3 - ((width - 1) & 3)) * 2); break;
-            case 4: UnpackBits(row, width, 4, (width & 1) << 2); break;
-            default: break;
+        case 1: UnpackBits(row, width, 1, 7 - ((width - 1) & 7)); break;
+        case 2: UnpackBits(row, width, 2, (3 - ((width - 1) & 3)) * 2); break;
+        case 4: UnpackBits(row, width, 4, (width & 1) << 2); break;
+        default: break;
         }
         info->bit_depth = 8;
         info->pixel_depth = 8;
@@ -649,54 +648,54 @@ void png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans)
         if (info->bit_depth < 8) {
             std::uint8_t* dp = row + width - 1;
             switch (info->bit_depth) {
-                case 1: {
-                    gray = static_cast<std::uint16_t>(gray * 0xff);
-                    const std::uint8_t* sp = row + ((width - 1) >> 3);
-                    std::uint32_t shift = 7 - ((width - 1) & 7);
-                    for (std::uint32_t i = 0; i < width; ++i, --dp) {
-                        *dp = ((*sp >> shift) & 1) != 0 ? 0xff : 0;
-                        if (shift == 7) {
-                            shift = 0;
-                            --sp;
-                        } else {
-                            ++shift;
-                        }
+            case 1: {
+                gray = static_cast<std::uint16_t>(gray * 0xff);
+                const std::uint8_t* sp = row + ((width - 1) >> 3);
+                std::uint32_t shift = 7 - ((width - 1) & 7);
+                for (std::uint32_t i = 0; i < width; ++i, --dp) {
+                    *dp = ((*sp >> shift) & 1) != 0 ? 0xff : 0;
+                    if (shift == 7) {
+                        shift = 0;
+                        --sp;
+                    } else {
+                        ++shift;
                     }
-                    break;
                 }
-                case 2: {
-                    gray = static_cast<std::uint16_t>(gray * 0x55);
-                    const std::uint8_t* sp = row + ((width - 1) >> 2);
-                    std::uint32_t shift = (3 - ((width - 1) & 3)) * 2;
-                    for (std::uint32_t i = 0; i < width; ++i, --dp) {
-                        const std::uint8_t value = static_cast<std::uint8_t>((*sp >> shift) & 3);
-                        *dp = static_cast<std::uint8_t>(value | (value << 2) | (value << 4) | (value << 6));
-                        if (shift == 6) {
-                            shift = 0;
-                            --sp;
-                        } else {
-                            shift += 2;
-                        }
+                break;
+            }
+            case 2: {
+                gray = static_cast<std::uint16_t>(gray * 0x55);
+                const std::uint8_t* sp = row + ((width - 1) >> 2);
+                std::uint32_t shift = (3 - ((width - 1) & 3)) * 2;
+                for (std::uint32_t i = 0; i < width; ++i, --dp) {
+                    const std::uint8_t value = static_cast<std::uint8_t>((*sp >> shift) & 3);
+                    *dp = static_cast<std::uint8_t>(value | (value << 2) | (value << 4) | (value << 6));
+                    if (shift == 6) {
+                        shift = 0;
+                        --sp;
+                    } else {
+                        shift += 2;
                     }
-                    break;
                 }
-                case 4: {
-                    gray = static_cast<std::uint16_t>(gray * 0x11);
-                    const std::uint8_t* sp = row + ((width - 1) >> 1);
-                    std::uint32_t shift = 4 - ((width - 1) & 1) * 4;
-                    for (std::uint32_t i = 0; i < width; ++i, --dp) {
-                        const std::uint8_t value = static_cast<std::uint8_t>((*sp >> shift) & 0x0f);
-                        *dp = static_cast<std::uint8_t>(value | (value << 4));
-                        if (shift == 4) {
-                            shift = 0;
-                            --sp;
-                        } else {
-                            shift = 4;
-                        }
+                break;
+            }
+            case 4: {
+                gray = static_cast<std::uint16_t>(gray * 0x11);
+                const std::uint8_t* sp = row + ((width - 1) >> 1);
+                std::uint32_t shift = 4 - ((width - 1) & 1) * 4;
+                for (std::uint32_t i = 0; i < width; ++i, --dp) {
+                    const std::uint8_t value = static_cast<std::uint8_t>((*sp >> shift) & 0x0f);
+                    *dp = static_cast<std::uint8_t>(value | (value << 4));
+                    if (shift == 4) {
+                        shift = 0;
+                        --sp;
+                    } else {
+                        shift = 4;
                     }
-                    break;
                 }
-                default: break;
+                break;
+            }
+            default: break;
             }
             info->bit_depth = 8;
             info->pixel_depth = 8;
@@ -776,7 +775,8 @@ void png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* pale
             if (rgba) {
                 ++sp;  // alpha
             }
-            const std::uint32_t index = (((red >> 3) & 0x1f) << 10) | (((green >> 3) & 0x1f) << 5) | ((blue >> 3) & 0x1f);
+            const std::uint32_t index =
+                (((red >> 3) & 0x1f) << 10) | (((green >> 3) & 0x1f) << 5) | ((blue >> 3) & 0x1f);
             *dp++ = paletteLookup[index];
         }
         info->color_type = kPalette;

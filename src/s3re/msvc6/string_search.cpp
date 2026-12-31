@@ -41,9 +41,7 @@ void* Crt_memchr(const void* p, int c, std::size_t n);
 
 // Purpose: Standard string c_str(): the text, or "" for a string without a
 // buffer.
-const char* String::CStr() const {
-    return detail::CStr(this);
-}
+const char* String::CStr() const { return detail::CStr(this); }
 
 // Purpose: Standard string find(text, pos, n): where the first n characters
 // of `s` first occur at or after `pos` (npos if nowhere); the command-line
@@ -57,8 +55,7 @@ std::uint32_t String::Find(const char* s, std::uint32_t pos, std::uint32_t n) co
         std::uint32_t left = length - pos - n + 1;  // candidate positions
         const char* at = ptr + pos;
         for (;;) {
-            const char* found =
-                static_cast<const char*>(Crt_memchr(at, static_cast<signed char>(s[0]), left));
+            const char* found = static_cast<const char*>(Crt_memchr(at, static_cast<signed char>(s[0]), left));
             if (found == nullptr) {
                 break;
             }
@@ -116,6 +113,5 @@ S3RE_METHOD(0x00441690, String::Compare);
 // Lobby_sub_448d20, CDrawThread::PromptForCD, CSoundData::
 // FindDirectoryContainingFile.
 // ---------------------------------------------------------------------------
-
 
 }  // namespace s3re::msvc6

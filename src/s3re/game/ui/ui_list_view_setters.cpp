@@ -81,7 +81,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // ui/ui_constant_slots.cpp
@@ -94,13 +93,12 @@ namespace {
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
 constexpr std::uint32_t kKeyColumnMask = 0xffff;
-constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line to the next
+constexpr std::uint32_t kNextLineKey = 0x10000;  // the key step from one line to the next
 
 // The message of the element handlers (5 dwords by value): ui::Message,
 
 void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) {
-    CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column))
-        ->SetHighlight(on);
+    CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column))->SetHighlight(on);
 }
 
 // The cell's dictionary entry deleted: the cell (if any) and the entry.
@@ -159,8 +157,7 @@ std::uint32_t IsStaticColumn(ui::CListView* self, std::uint32_t column) {
 
 // Purpose: Sets the text of a list view cell (a text button, an edit field
 // or a text label, by the column's type).
-void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column,
-                                const msvc6::String* text) {
+void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const msvc6::String* text) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnChecked(this, column).type == kTextImageButtonColumn) {
         CellAs<ui::CTextButton>(this, key)->SetText(text);
@@ -176,8 +173,7 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column,
 }
 
 // Purpose: Sets the image of a list view cell (an image or an image button).
-void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column,
-                                 std::uint32_t image) {
+void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column, std::uint32_t image) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnChecked(this, column).type == kStaticImageColumn) {
         CellAs<ui::CStaticImage>(this, key)->SetImage(image);
@@ -190,16 +186,15 @@ void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column,
 }
 
 // Purpose: Sets the frame (probably its colours) of a frame cell of a list view.
-void ui::CListView::SetCellFrame(std::uint32_t line, std::uint32_t column,
-                                 std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+void ui::CListView::SetCellFrame(std::uint32_t line, std::uint32_t column, std::uint32_t a, std::uint32_t b,
+                                 std::uint32_t c) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnOrdered(this, column).type == kStaticFrameColumn) {
         CellAs<ui::CStaticFrame>(this, key)->SetFrame(a, b);
         return;
     }
     if (ColumnBare(this, column).type == kColorIndexedFrameColumn) {
-        CellAs<ui::CStaticColorIndexedFrame>(this, key)
-            ->SetFrame(a, b, c);
+        CellAs<ui::CStaticColorIndexedFrame>(this, key)->SetFrame(a, b, c);
     }
 }
 
@@ -264,12 +259,9 @@ std::uint32_t ui::CListView::LayoutCells() {
         rect.bottom = LineChecked(this, line).height + entry.y;
         for (std::uint32_t column = 0; column < columns.length; ++column) {
             rect.left = ColumnOrdered(this, column).x;
-            const std::uint32_t at =
-                ColumnIndexOrdered(this, column);
-            const std::uint32_t width =
-                ColumnIndexBare(this, column);
-            rect.right = ColumnEntry(this, width).width +
-                         ColumnEntry(this, at).x;
+            const std::uint32_t at = ColumnIndexOrdered(this, column);
+            const std::uint32_t width = ColumnIndexBare(this, column);
+            rect.right = ColumnEntry(this, width).width + ColumnEntry(this, at).x;
             LookUpCell(this, CellKey(line, column))->SetRect(&rect);
         }
     }
@@ -296,8 +288,7 @@ std::uint32_t ui::CListView::OnLButtonDown(ui::Message message) {
             continue;
         }
         const ListColumn& entry = ColumnChecked(this, column);
-        if (x < ColumnOrdered(this, column).width +
-                    entry.x) {
+        if (x < ColumnOrdered(this, column).width + entry.x) {
             break;
         }
     }
@@ -332,12 +323,9 @@ std::uint32_t ui::CListView::OnMessage13(ui::Message message) {
         if (x < ColumnChecked(this, column).x) {
             continue;
         }
-        const std::uint32_t at =
-            ColumnIndexOrdered(this, column);
-        const std::uint32_t width =
-            ColumnIndexOrdered(this, column);
-        if (x < ColumnEntry(this, width).width +
-                    ColumnEntry(this, at).x) {
+        const std::uint32_t at = ColumnIndexOrdered(this, column);
+        const std::uint32_t width = ColumnIndexOrdered(this, column);
+        if (x < ColumnEntry(this, width).width + ColumnEntry(this, at).x) {
             break;
         }
     }

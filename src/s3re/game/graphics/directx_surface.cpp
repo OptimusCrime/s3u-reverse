@@ -56,14 +56,12 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
-
 
 namespace {
 
@@ -80,9 +78,7 @@ using framework::CSimpleSurface;
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
 
-namespace {
-
-}  // namespace
+namespace {}  // namespace
 
 S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
 
@@ -128,7 +124,7 @@ S3RE_METHOD(0x005bf0c0, framework::CSimpleSurface::DDBlt);
 // basic drawing call for the menus and the map), waiting while the card is
 // busy and restoring lost surfaces.
 std::uint32_t framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
-                                                const PixelRect* srcRect, std::uint32_t flags, void* fx) {
+                                               const PixelRect* srcRect, std::uint32_t flags, void* fx) {
     std::int32_t hr;
     do {
         ddraw::Surface* source = src != nullptr ? src->surface : nullptr;
@@ -149,7 +145,8 @@ S3RE_METHOD(0x005bf130, framework::CSimpleSurface::DDBltFast);
 // without scaling (DirectDraw's fast blit), with the same waiting and error
 // handling as DDBlt.
 std::uint32_t framework::CSimpleSurface::DDBltFast(std::uint32_t x, std::uint32_t y,
-                                                    s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags) {
+                                                   s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect,
+                                                   std::uint32_t flags) {
     std::int32_t hr;
     do {
         hr = surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
@@ -230,15 +227,13 @@ std::uint32_t framework::CLandscapeSurface::RestoreIfLost() { return COffscreenS
 namespace {
 
 struct LandscapeTable {
-    std::size_t field;    // offset in CLandscapeSurface
+    std::size_t field;  // offset in CLandscapeSurface
     std::uint32_t bytes;
     std::uintptr_t name;  // GameText address
     std::uint32_t line;
 };
 
-void* GameNew(std::uint32_t bytes) {
-    return msvc6::Crt_OperatorNew(bytes);
-}
+void* GameNew(std::uint32_t bytes) { return msvc6::Crt_OperatorNew(bytes); }
 
 }  // namespace
 

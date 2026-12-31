@@ -64,8 +64,8 @@ int CompareIgnoringCase(const char* a, const char* b);
 
 // Local time.
 struct Zone {
-    std::int32_t secondsWest;    // of UTC, in winter
-    std::int32_t daylightBias;   // added to it in summer (-3600)
+    std::int32_t secondsWest;   // of UTC, in winter
+    std::int32_t daylightBias;  // added to it in summer (-3600)
     bool hasDaylight;
     std::string names[2];  // winter's and summer's; empty: unknown
 };

@@ -14,10 +14,11 @@
 namespace s3re::game {
 
 struct MessageLine {
-    msvc6::WString text;       // +0x00
-    std::int32_t lifetime;     // +0x10 ticks left (AgeMessages counts it down to 0); the text is drawn only when not 0
-    std::int32_t kind;         // +0x14
-    std::uint8_t dirty;        // +0x18 1 = redraw the line (its rect is cleared)
+    msvc6::WString text;  // +0x00
+    // +0x10 ticks left (AgeMessages counts it down to 0); the text is drawn only when not 0
+    std::int32_t lifetime;
+    std::int32_t kind;   // +0x14
+    std::uint8_t dirty;  // +0x18 1 = redraw the line (its rect is cleared)
     std::uint8_t pad19[3];
 };
 static_assert(sizeof(void*) != 4 || sizeof(MessageLine) == 0x1c);

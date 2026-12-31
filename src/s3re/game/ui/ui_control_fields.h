@@ -24,25 +24,25 @@ namespace s3re::game {
 // CButton (vtables 0x655f00, the element's 0x655e7c): a control that can be
 // clicked.
 struct CButton : ui::CControl {
-    CButton(PixelRect place, std::uint32_t isToggle);     // 0x41a830
-    virtual ~CButton() noexcept(false);              // 0x41a900
-    std::uint32_t KillFocus() override;                              // slot 4: 0x41aa40
+    CButton(PixelRect place, std::uint32_t isToggle);  // 0x41a830
+    virtual ~CButton() noexcept(false);                // 0x41a900
+    std::uint32_t KillFocus() override;                // slot 4: 0x41aa40
     // A plain button draws nothing (a shared empty function), not even
     // CControl's background.
     std::uint32_t Draw(framework::CSurface* /*surface*/, const PixelRect* /*a*/, const PixelRect* /*b*/) override {
         return 0;
-    }                                                                // slot 10: 0x41abd0
-    std::uint32_t OnLButtonDown(ui::Message message) override;       // slot 12: 0x41aaa0
-    std::uint32_t OnLButtonUp(ui::Message message) override;         // slot 13: 0x41ab10
-    std::uint32_t OnMouseLeave(ui::Message message) override;        // slot 24: 0x41ab70
+    }  // slot 10: 0x41abd0
+    std::uint32_t OnLButtonDown(ui::Message message) override;  // slot 12: 0x41aaa0
+    std::uint32_t OnLButtonUp(ui::Message message) override;    // slot 13: 0x41ab10
+    std::uint32_t OnMouseLeave(ui::Message message) override;   // slot 24: 0x41ab70
 
-    ui::SenderCallback* click_functor;    // 0x38 the listener notified on a click
-    ui::SenderCallback* press_functor;    // 0x3c called when the button is pressed
-    ui::SenderCallback* state_functor;    // 0x40 called when the pressed state ends
-    std::uint32_t command_id;       // 0x44 posted as a type-0x40 message
-    std::uint8_t toggle;            // 0x48 a toggle button
-    std::uint8_t pressed;           // 0x49
-    std::uint8_t checked;           // 0x4a
+    ui::SenderCallback* click_functor;  // 0x38 the listener notified on a click
+    ui::SenderCallback* press_functor;  // 0x3c called when the button is pressed
+    ui::SenderCallback* state_functor;  // 0x40 called when the pressed state ends
+    std::uint32_t command_id;           // 0x44 posted as a type-0x40 message
+    std::uint8_t toggle;                // 0x48 a toggle button
+    std::uint8_t pressed;               // 0x49
+    std::uint8_t checked;               // 0x4a
     std::uint8_t pad4b;
 
     void Click();
@@ -58,15 +58,15 @@ static_assert(sizeof(void*) != 4 || offsetof(CButton, command_id) == 0x44);
 static_assert(sizeof(void*) != 4 || offsetof(CButton, pressed) == 0x49);
 static_assert(sizeof(void*) != 4 || sizeof(CButton) == 0x70);
 
-struct ListColumn {  // CListView::CColumn
-    std::uint32_t index;          // 0x00
-    std::uint32_t type;           // 0x04 cell type
-    std::int32_t width;           // 0x08
-    std::uint32_t image;          // 0x0c the cells' font or image
-    std::uint32_t tooltip_text;   // 0x10 text id
-    std::int32_t x;               // 0x14
-    ui::CellCallback* click_listener; // 0x18
-    s3re::game::ui::CScreenElement* header;         // 0x1c the header CStaticText (owned)
+struct ListColumn {                          // CListView::CColumn
+    std::uint32_t index;                     // 0x00
+    std::uint32_t type;                      // 0x04 cell type
+    std::int32_t width;                      // 0x08
+    std::uint32_t image;                     // 0x0c the cells' font or image
+    std::uint32_t tooltip_text;              // 0x10 text id
+    std::int32_t x;                          // 0x14
+    ui::CellCallback* click_listener;        // 0x18
+    s3re::game::ui::CScreenElement* header;  // 0x1c the header CStaticText (owned)
 
     ListColumn* ConstructDefault();
     std::uint32_t Equal(const ListColumn* other) const;
@@ -82,13 +82,13 @@ struct ListColumn {  // CListView::CColumn
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == 0x20);
 
-struct ListLine {  // CListView::CLine
-    std::uint32_t index;        // 0x00
-    std::int32_t height;        // 0x04
-    std::int32_t y;             // 0x08
-    std::uint8_t hidden;        // 0x0c not shown and cannot be selected
+struct ListLine {         // CListView::CLine
+    std::uint32_t index;  // 0x00
+    std::int32_t height;  // 0x04
+    std::int32_t y;       // 0x08
+    std::uint8_t hidden;  // 0x0c not shown and cannot be selected
     std::uint8_t pad0d[3];
-    ui::CScreenGroup* cells;    // 0x10 the group holding the line's cells (owned)
+    ui::CScreenGroup* cells;  // 0x10 the group holding the line's cells (owned)
 
     ListLine* ConstructDefault();
     void Destroy();

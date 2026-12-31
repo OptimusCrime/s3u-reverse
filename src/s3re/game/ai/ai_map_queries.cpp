@@ -88,8 +88,8 @@ constexpr std::uint32_t kWalkSearchSteps = 16;
 // Landscape objects (Tile::object, re/structs.md).
 constexpr std::uint8_t kFirstTree = 0x44;
 constexpr std::uint8_t kLastTree = 0x53;
-constexpr std::uint8_t kFirstStone = 0x73;   // the largest stone (12 units)
-constexpr std::uint8_t kLastStone = 0x7e;    // the smallest (1 unit)
+constexpr std::uint8_t kFirstStone = 0x73;       // the largest stone (12 units)
+constexpr std::uint8_t kLastStone = 0x7e;        // the smallest (1 unit)
 constexpr std::uint32_t kStoneUnitsBase = 0x7f;  // units = 0x7f - object
 
 constexpr std::uint8_t kResourceAmountMask = 0x0f;
@@ -178,9 +178,7 @@ std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y) {
 }
 
 // Purpose: The economy area of a map position, for the computer players.
-std::uint32_t AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y) {
-    return AreaOfTile(*x, *y);
-}
+std::uint32_t AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y) { return AreaOfTile(*x, *y); }
 
 // Purpose: The economy area of a building (of its door tile), for the
 // computer players.
@@ -364,8 +362,7 @@ std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player) {
 //              index (x * 0x300 + y + 0x44d9). Its caller
 //              (GLOBAL_EXPAND_EMPIRE_AGENT::MakeBuildOrders 0x56cd90) uses AX.
 
-std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y,
-                                 const std::uint16_t* direction);
+std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);
 
 S3RE_FUNCTION(0x00599760, AI_AreaInDirection);
 
@@ -382,10 +379,16 @@ void StepInDirection(std::uint16_t direction, std::uint32_t& x, std::uint32_t& y
     const auto up = [&] { y = y == 0 ? 0 : y - 1; };
     switch (direction) {
     case 0: right(); break;
-    case 1: right(); down(); break;
+    case 1:
+        right();
+        down();
+        break;
     case 2: down(); break;
     case 3: left(); break;
-    case 4: left(); up(); break;
+    case 4:
+        left();
+        up();
+        break;
     case 5: up(); break;
     default: break;  // no step
     }
@@ -396,14 +399,13 @@ void StepInDirection(std::uint16_t direction, std::uint32_t& x, std::uint32_t& y
 // Purpose: The economy area at a map position for the computer players; on
 // a tile without an area it looks up to 10 tiles further in a direction
 // (probably towards where the empire should expand).
-std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y,
-                                 const std::uint16_t* direction) {
+std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction) {
     if (!OnAiMap(*x, *y)) {
         return kNone;  // AX only (the upper half is the caller's)
     }
     std::uint32_t tx = *x, ty = *y;
-    for (int steps = 0; steps < kDirectionSearchSteps && AiTile(static_cast<std::uint16_t>(tx),
-                                                                static_cast<std::uint16_t>(ty)).area == 0;
+    for (int steps = 0; steps < kDirectionSearchSteps &&
+                        AiTile(static_cast<std::uint16_t>(tx), static_cast<std::uint16_t>(ty)).area == 0;
          ++steps) {
         StepInDirection(*direction, tx, ty);
     }

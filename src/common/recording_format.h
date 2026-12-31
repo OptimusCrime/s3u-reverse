@@ -124,9 +124,8 @@ struct GameSetup {
     // Anything for the DLL to apply at the -map start.
     bool Applies() const { return IsRandomMap() || IsMapOptions(); }
     bool operator==(const GameSetup& other) const {
-        return flags == other.flags && size == other.size && symmetry == other.symmetry &&
-               field0c == other.field0c && mapSeed == other.mapSeed && goods == other.goods &&
-               race == other.race && computers == other.computers;
+        return flags == other.flags && size == other.size && symmetry == other.symmetry && field0c == other.field0c &&
+               mapSeed == other.mapSeed && goods == other.goods && race == other.race && computers == other.computers;
     }
     bool operator!=(const GameSetup& other) const { return !(*this == other); }
 };
@@ -200,8 +199,7 @@ inline bool ReadBinaryHeader(const std::string& data, std::size_t& offset, Heade
         }
         std::uint32_t setup[kSetupFields] = {0, 0, 0, 0, 0, 0, kRandomRace, 0};
         // Little endian on the only platform this runs on (x86).
-        std::memcpy(setup, data.data() + offset,
-                    setupLength < sizeof(setup) ? setupLength : sizeof(setup));
+        std::memcpy(setup, data.data() + offset, setupLength < sizeof(setup) ? setupLength : sizeof(setup));
         offset += setupLength;
         std::memcpy(&header.setup, setup, sizeof(setup));
         header.hasSetup = true;
@@ -210,8 +208,7 @@ inline bool ReadBinaryHeader(const std::string& data, std::size_t& offset, Heade
     return true;
 }
 
-inline bool ReadBinaryCommands(const std::string& data, std::size_t offset,
-                               std::vector<Command>& commands) {
+inline bool ReadBinaryCommands(const std::string& data, std::size_t offset, std::vector<Command>& commands) {
     while (offset < data.size()) {
         std::uint32_t record[2];
         if (data.size() - offset < sizeof(record)) {
@@ -219,8 +216,7 @@ inline bool ReadBinaryCommands(const std::string& data, std::size_t offset,
         }
         std::memcpy(record, data.data() + offset, sizeof(record));
         offset += sizeof(record);
-        if (record[1] == 0 || record[1] > kMaxCommandDwords ||
-            data.size() - offset < record[1] * 4u) {
+        if (record[1] == 0 || record[1] > kMaxCommandDwords || data.size() - offset < record[1] * 4u) {
             return false;
         }
         Command command{record[0], std::vector<std::uint32_t>(record[1])};
@@ -338,8 +334,7 @@ inline bool ParseText(const std::string& data, Recording& out, std::string* erro
                 return fail("bad step '" + words[0] + "'");
             }
             if (words.size() < 2 || words.size() - 1 > kMaxCommandDwords) {
-                return fail("a command needs 1.." + std::to_string(kMaxCommandDwords) +
-                            " groups of 8 hex digits");
+                return fail("a command needs 1.." + std::to_string(kMaxCommandDwords) + " groups of 8 hex digits");
             }
             for (std::size_t i = 1; i < words.size(); ++i) {
                 std::uint32_t dword = 0;
@@ -388,8 +383,7 @@ inline bool ParseText(const std::string& data, Recording& out, std::string* erro
                         index = i;
                     }
                 }
-                if (index == kSetupFields || seen[index] ||
-                    !ParseDecimal(word.substr(equals + 1), fields[index])) {
+                if (index == kSetupFields || seen[index] || !ParseDecimal(word.substr(equals + 1), fields[index])) {
                     return fail("bad or repeated setup field '" + word + "'");
                 }
                 seen[index] = true;
@@ -475,8 +469,7 @@ inline std::string FormatHeader(const Header& header) {
 }
 
 // One version 4 command line (ends with a newline).
-inline std::string FormatCommand(std::uint32_t step, const std::uint32_t* dwords,
-                                 std::size_t count) {
+inline std::string FormatCommand(std::uint32_t step, const std::uint32_t* dwords, std::size_t count) {
     static const char kHex[] = "0123456789abcdef";
     std::string text = std::to_string(step);
     for (std::size_t i = 0; i < count; ++i) {

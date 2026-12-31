@@ -154,9 +154,9 @@ struct ScriptState {
     bool haveBase = false;
     std::uint32_t base = 0;
     bool loggedGeometry = false;
-    std::uint32_t viewX = 0;   // the tile a view- action last looked at
+    std::uint32_t viewX = 0;  // the tile a view- action last looked at
     std::uint32_t viewY = 0;
-    std::uint32_t target = 0;  // view-building: the building click-building selects
+    std::uint32_t target = 0;   // view-building: the building click-building selects
     std::uint32_t settler = 0;  // view-settler: the settler click-settler selects
 };
 
@@ -283,10 +283,10 @@ bool ParseKey(const std::string& text, Key* key) {
         unsigned vk;
     };
     static const Named kNames[] = {
-        {"enter", kEnterKey}, {"esc", kEscapeKey},   {"tab", kTabKey},      {"space", kSpaceKey},
-        {"back", kBackspaceKey},    {"delete", kDeleteKey}, {"home", kHomeKey},    {"end", kEndKey},
-        {"left", kLeftKey},    {"right", kRightKey},   {"up", kUpKey},        {"down", kDownKey},
-        {"add", kAddKey},      {"subtract", kSubtractKey}, {"shift", kShiftKey}, {"ctrl", kControlKey},
+        {"enter", kEnterKey},    {"esc", kEscapeKey},        {"tab", kTabKey},     {"space", kSpaceKey},
+        {"back", kBackspaceKey}, {"delete", kDeleteKey},     {"home", kHomeKey},   {"end", kEndKey},
+        {"left", kLeftKey},      {"right", kRightKey},       {"up", kUpKey},       {"down", kDownKey},
+        {"add", kAddKey},        {"subtract", kSubtractKey}, {"shift", kShiftKey}, {"ctrl", kControlKey},
         {"alt", kAltKey},
     };
     for (const Named& n : kNames) {
@@ -320,9 +320,7 @@ void PressKey(const Key& key) {
     if (key.modifier != 0) InjectKey(key.modifier, false);
 }
 
-bool InSidebar(int x) {
-    return x < game::g_sidebarWidth;
-}
+bool InSidebar(int x) { return x < game::g_sidebarWidth; }
 
 void LogGeometry() {
     S3RE_LOG("input-script: display %dx%d, sidebar %d, cell %d, draw origin %u,%u, minimap bottom %d",
@@ -385,8 +383,8 @@ void Bad(const Line& line, const char* why) {
 
 // ---- buildings: view-building, view-site, click-building, buildings
 
-constexpr std::uint32_t kBuildingSlots = 4000;          // CGameData::buildings
-constexpr std::uint16_t kHitBuilding = 100;             // HitArea::kind of a building
+constexpr std::uint32_t kBuildingSlots = 4000;  // CGameData::buildings
+constexpr std::uint16_t kHitBuilding = 100;     // HitArea::kind of a building
 
 bool OwnBuilding(const game::CGameData* world, std::uint32_t n) {
     const game::layout::Building& b = world->buildings[n];
@@ -454,8 +452,7 @@ constexpr std::uint32_t kSurveyStep = 16;  // tiles between the places view-terr
 
 void CenterOn(game::CGameData* world, std::uint32_t x, std::uint32_t y, const Line& line, std::uint32_t what) {
     using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
-    world->CenterCameraOnTile(static_cast<std::int32_t>(x),
-                                                    static_cast<std::int32_t>(y));
+    world->CenterCameraOnTile(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
     g_script.viewX = x;
     g_script.viewY = y;
     S3RE_LOG("input-script: %s %s: %u at %u,%u; camera %d,%d", line.action.c_str(), line.rest.c_str(), what, x, y,
@@ -523,8 +520,7 @@ void ViewAny(game::CGameData* world, const Line& line) {
     } else {
         for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
             const game::layout::Settler& settler = world->settlers[n];
-            const std::uint32_t value =
-                line.action == "view-job" ? game::Value(settler.job) : game::Value(settler.art);
+            const std::uint32_t value = line.action == "view-job" ? game::Value(settler.job) : game::Value(settler.art);
             if (settler.owner >= kPlayerSlots || !InList(line.args[0], value) || skip-- > 0) continue;
             CenterOn(world, settler.x, settler.y, line, n);
             return;
@@ -546,8 +542,8 @@ void Survey(const game::CGameData* world) {
     for (std::uint32_t n = 0; n < kPlayerSlots; ++n) {
         const game::layout::Player& p = world->players[n];
         if (p.active == 0) continue;
-        S3RE_LOG("input-script: player %u: race %d, team %d, start %d,%d%s", n, game::Value(p.race), p.team,
-                 p.start_x, p.start_y, static_cast<std::int32_t>(n) == world->local_player ? ", local" : "");
+        S3RE_LOG("input-script: player %u: race %d, team %d, start %d,%d%s", n, game::Value(p.race), p.team, p.start_x,
+                 p.start_y, static_cast<std::int32_t>(n) == world->local_player ? ", local" : "");
     }
     std::uint32_t types[256] = {};
     std::uint32_t jobs[512] = {};
@@ -579,7 +575,8 @@ bool Selectable(std::uint16_t kind) {
 
 // view-settler: the camera on the player's first settler of a type.
 void ViewSettler(game::CGameData* world, const Line& line) {
-    const auto type = static_cast<std::uint32_t>(line.args.empty() ? 0 : std::strtoul(line.args[0].c_str(), nullptr, 0));
+    const auto type =
+        static_cast<std::uint32_t>(line.args.empty() ? 0 : std::strtoul(line.args[0].c_str(), nullptr, 0));
     g_script.settler = 0;
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         const game::layout::Settler& settler = world->settlers[n];
@@ -651,8 +648,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
             Bad(line, "expected a point");
             return false;
         }
-        if (InSidebar(x) && menu == kMenuSaveLoad &&
-            (a == "click" || a == "dclick" || a == "ldown" || a == "lup")) {
+        if (InSidebar(x) && menu == kMenuSaveLoad && (a == "click" || a == "dclick" || a == "ldown" || a == "lup")) {
             Bad(line, "a click into the sidebar while the save/load menu is open (never saves)");
             return false;
         }
@@ -692,8 +688,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return;
     }
     if (a == "open-save-list") {
-        const bool multiplayer = (game::g_gameSettings.get().IsMultiplayer() &
-                                  0xff) != 0;
+        const bool multiplayer = (game::g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
         if (world == nullptr || menu != kMenuSaveLoad || world->ui_special_menu != 0 || multiplayer) {
             Bad(line, "open-save-list needs a single-player game with menu 7's first page open");
             return;

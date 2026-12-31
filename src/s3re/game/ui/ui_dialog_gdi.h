@@ -42,9 +42,9 @@ constexpr std::uint32_t kClrInvalid = 0xffffffff;  // CLR_INVALID
 constexpr std::int32_t kTransparent = 1;           // SetBkMode's TRANSPARENT
 constexpr std::int32_t kRegionError = 0;           // SelectClipRgn's ERROR
 
-using framework::CSurface;
 using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;
+using framework::CSurface;
 
 // VERIFY failed (see the header): never returns in the game.
 inline void ThrowVerify(const char* expression, std::uint32_t line) {
@@ -62,11 +62,12 @@ inline std::uint32_t Color(std::uint32_t index) { return Dialog_Color(index); }
 inline void SurfaceGetDC(CSurface* surface, DeviceContext* dc) { ddraw::GetDCChecked(surface, dc); }
 
 // ReleaseDC, checked (CScreenElement::ReleaseDC's code, inlined).
-inline std::int32_t SurfaceReleaseDC(CSurface* surface, DeviceContext dc) { return ddraw::ReleaseDCChecked(surface, dc); }
+inline std::int32_t SurfaceReleaseDC(CSurface* surface, DeviceContext dc) {
+    return ddraw::ReleaseDCChecked(surface, dc);
+}
 
 inline DeviceContext GetClippedDC(ui::CScreenElement* element, CSurface* surface, const PixelRect& clip) {
-    return element->GetClippedDC(surface, clip.left, clip.top,
-                                 clip.right, clip.bottom);
+    return element->GetClippedDC(surface, clip.left, clip.top, clip.right, clip.bottom);
 }
 
 // A string's characters as the original passes them: its buffer, or the

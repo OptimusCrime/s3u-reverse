@@ -26,7 +26,8 @@ int Blended(const Plane& plane, int x, int y) {
         return plane.Row(std::clamp(r, 0, plane.height - 1))[std::clamp(c, 0, plane.width - 1)];
     };
     return ((at(column, row) * (8 - right) + at(column + 1, row) * right) * (8 - below) +
-            (at(column, row + 1) * (8 - right) + at(column + 1, row + 1) * right) * below) >> 2;
+            (at(column, row + 1) * (8 - right) + at(column + 1, row + 1) * right) * below) >>
+           2;
 }
 
 std::uint32_t Channel(int value) { return static_cast<std::uint32_t>(std::clamp(value >> kFraction, 0, 255)); }

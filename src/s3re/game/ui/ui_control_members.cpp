@@ -113,7 +113,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 // ui/screen_element.cpp
@@ -137,14 +136,15 @@ constexpr std::int32_t kDropButtonWidth = 12;     // the dropdown's and up-down'
 constexpr std::int32_t kDropFieldGap = 14;        // the dropdown's field ends 14 before the right edge
 constexpr std::int32_t kDropListOverhang = 4;     // the drop list reaches 4 left of the field
 constexpr std::int32_t kDropListRightInset = 10;
-constexpr std::int32_t kDropListTop = 2;          // below the field
+constexpr std::int32_t kDropListTop = 2;  // below the field
 constexpr std::int32_t kDropListBottom = 40;
 
 using ddraw::BltFx;
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 
 // SetRect on a member control's element.
-std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::int32_t top, std::int32_t right,
+                          std::int32_t bottom) {
     const PixelRect rect{left, top, right, bottom};
     return element->SetRect(&rect);
 }
@@ -152,8 +152,7 @@ std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::i
 }  // namespace
 
 // Purpose: Draws a control (its element part's DrawRect).
-std::uint32_t ui::CControl::Draw(framework::CSurface* surface, const PixelRect* a,
-                                 const PixelRect* b) {
+std::uint32_t ui::CControl::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     return Element()->CScreenElement::Draw(surface, a, b);
 }
 
@@ -178,9 +177,7 @@ void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
 }
 
 // Purpose: Whether a screen has UI messages waiting.
-std::uint32_t ui::CScreen::HasQueuedMessages() const {
-    return messages.last != nullptr ? 1 : 0;
-}
+std::uint32_t ui::CScreen::HasQueuedMessages() const { return messages.last != nullptr ? 1 : 0; }
 
 // Purpose: Left click on an edit field: a disabled one ignores it, an
 // enabled one handles it as a control (focus, tooltip).
@@ -213,9 +210,7 @@ std::uint32_t CDropdown::SetFlag1F(std::uint32_t flag) {
 }
 
 // Purpose: The height of a list view's header row (0 when hidden).
-std::uint32_t ui::CListView::GetHeaderHeight() const {
-    return headers_shown != 0 ? header_height : 0;
-}
+std::uint32_t ui::CListView::GetHeaderHeight() const { return headers_shown != 0 ? header_height : 0; }
 
 // Purpose: Copy constructors and assignments of the list view's columns and
 // lines (they take over the source's header text / row group).
@@ -253,8 +248,7 @@ std::uint32_t ListColumn::Equal(const ListColumn* other) const {
 }
 
 // Purpose: Places a list view column (and its header text) at x.
-void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y,
-                                             std::uint32_t height) {
+void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height) {
     this->x = x;
     if (header == nullptr) {
         return;
@@ -264,21 +258,17 @@ void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y,
     rect.top = static_cast<std::int32_t>(y);
     rect.right = static_cast<std::int32_t>(width + x);
     rect.bottom = static_cast<std::int32_t>(y + height);
-    header
-        ->SetRect(&rect);
+    header->SetRect(&rect);
 }
 
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX
 // frame, a colour-indexed frame).
-ui::CStaticImage::CStaticImage(const PixelRect* place, std::uint32_t picture) : CStaticControl(place), image(picture) {
-}
+ui::CStaticImage::CStaticImage(const PixelRect* place, std::uint32_t picture) : CStaticControl(place), image(picture) {}
 ui::CStaticFrame::CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
-    : CStaticControl(place), file(gfxFile), frame(gfxFrame) {
-}
-ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
-                                                       std::uint32_t palette)
-    : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {
-}
+    : CStaticControl(place), file(gfxFile), frame(gfxFrame) {}
+ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, std::uint32_t gfxFile,
+                                                       std::uint32_t gfxFrame, std::uint32_t palette)
+    : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {}
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
 // the ends and the track between them.
@@ -315,13 +305,11 @@ std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*de
 }
 
 // Releases the text; ~CControl follows.
-ui::CEditControl::~CEditControl() noexcept(false) {
-}
+ui::CEditControl::~CEditControl() noexcept(false) {}
 
 // Purpose: Draws a list view: its frame, header, border and the visible
 // rows (clipped to the client area).
-std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect* a,
-                                  const PixelRect* b) {
+std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     const auto* clip = a;
     Element()->CScreenElement::Draw(surface, clip, b);
     if (headers_shown != 0) {
@@ -354,9 +342,7 @@ std::uint32_t ui::CListView::FillBackground(framework::CSurface* surface, const 
 }
 
 // Purpose: The Watcom column vector's element comparison (CColumn ==).
-std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b) {
-    return a->Equal(b) & 0xff;
-}
+std::uint32_t CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b) { return a->Equal(b) & 0xff; }
 
 // Purpose: Moves 16-bit characters inside a wide-character buffer (the edit
 // field's text when inserting or deleting).

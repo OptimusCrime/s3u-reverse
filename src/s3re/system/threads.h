@@ -21,8 +21,8 @@ std::uint32_t ResumeThreadOnce(void* thread);
 // How much a thread is preferred (-2 to 2).
 int PreferThread(void* thread, std::int32_t priority);
 // Another handle to the same object.
-int CopyHandle(void* sourceProcess, void* source, void* targetProcess, void** target, std::uint32_t access,
-               int inherit, std::uint32_t options);
+int CopyHandle(void* sourceProcess, void* source, void* targetProcess, void** target, std::uint32_t access, int inherit,
+               std::uint32_t options);
 // Gives a handle back.
 int CloseObject(void* handle);
 // A signal threads can wait for.

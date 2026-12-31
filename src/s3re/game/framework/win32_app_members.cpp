@@ -49,7 +49,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::uint32_t kLineMessageQueueOnIdle = 550;  // Win32\synchronize.ipp
@@ -63,8 +62,7 @@ std::uint32_t Timeout(const std::uint32_t (&table)[2][2], std::uint32_t kind) {
 }
 
 void Assert(const GameText& expression, const GameText& file, std::uint32_t line) {
-    Win32_ThrowAssertmentFailed(expression, file,
-                                             static_cast<std::int32_t>(line));
+    Win32_ThrowAssertmentFailed(expression, file, static_cast<std::int32_t>(line));
 }
 
 }  // namespace
@@ -91,32 +89,22 @@ framework::CMainWindow::CMainWindow() {}
 framework::CDirectXMainWindow::CDirectXMainWindow() {}
 
 // Purpose: Constructor of the game's main window; remembers it globally.
-framework::CGameMainWindow::CGameMainWindow() {
-    g_gameMainWindow = this;
-}
+framework::CGameMainWindow::CGameMainWindow() { g_gameMainWindow = this; }
 
 // Purpose: Constructor of a semaphore wrapper (no Windows object yet).
-framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {
-}
+framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {}
 
-framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {
-}
+framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {}
 
 // Purpose: The framework's wait times (ms) for its thread waits.
-std::uint32_t Win32_GetTimeout(std::uint32_t kind) {
-    return Timeout(g_win32Timeouts.get(), kind);
-}
+std::uint32_t Win32_GetTimeout(std::uint32_t kind) { return Timeout(g_win32Timeouts.get(), kind); }
 
 // Purpose: The DirectX layer's wait times (ms) for its thread waits.
-std::uint32_t DirectX_GetTimeout(std::uint32_t kind) {
-    return Timeout(g_directXTimeouts.get(), kind);
-}
+std::uint32_t DirectX_GetTimeout(std::uint32_t kind) { return Timeout(g_directXTimeouts.get(), kind); }
 
 // ~CApplication under its second name: it gets the
 // CThread, the hooked function its CWin32Handle part.
-framework::CApplication::~CApplication() noexcept(false) {
-    g_app = nullptr;
-}
+framework::CApplication::~CApplication() noexcept(false) { g_app = nullptr; }
 
 // Purpose: A message queue's idle handler that derived classes must
 // replace (asserts).

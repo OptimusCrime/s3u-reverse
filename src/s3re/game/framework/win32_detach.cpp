@@ -63,14 +63,12 @@ constexpr std::uint32_t kLineQuery = 159;
 void ThrowWin32Error(std::uint32_t line) {
     const msvc6::String message{};
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(texts::kFalse, texts::kDetachFile, line,
-                                                error, &message);
+    Win32_ThrowWin32Error(texts::kFalse, texts::kDetachFile, line, error, &message);
 }
 
 void ThrowUnexpected(std::uint32_t line) {
     const msvc6::String message{};
-    Win32_ThrowHResult(texts::kErrorCheck, texts::kDetachFile, line,
-                                          kUnexpected, &message);
+    Win32_ThrowHResult(texts::kErrorCheck, texts::kDetachFile, line, kUnexpected, &message);
 }
 
 // A section's characteristics in the program file (IMAGE_SCN_MEM_*).
@@ -107,8 +105,7 @@ std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size) {
     std::uint8_t* const end = address + size;
     while (address < end) {
         MemoryRegion region;
-        if (DescribeMemory(address, &region, sizeof(region)) !=
-            sizeof(region)) {
+        if (DescribeMemory(address, &region, sizeof(region)) != sizeof(region)) {
             ThrowUnexpected(kLineQuery);
             return 0;
         }
@@ -126,7 +123,7 @@ std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size) {
             if (!copyOnWrite) {
                 std::uint32_t old = 0;
                 if (ChangeMemoryAccess(region.start, static_cast<std::uint32_t>(regionEnd - base), kPageCodeReadWrite,
-                                                 &old) == 0) {
+                                       &old) == 0) {
                     ThrowWin32Error(kLineProtect);
                     return 0;
                 }
@@ -139,8 +136,8 @@ std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size) {
             TouchPages(base, regionEnd);
             if (!copyOnWrite) {
                 std::uint32_t old = 0;
-                if (ChangeMemoryAccess(region.start, static_cast<std::uint32_t>(regionEnd - base), region.protection, &old) ==
-                    0) {
+                if (ChangeMemoryAccess(region.start, static_cast<std::uint32_t>(regionEnd - base), region.protection,
+                                       &old) == 0) {
                     ThrowWin32Error(kLineRestore);
                     return 0;
                 }

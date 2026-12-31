@@ -101,7 +101,7 @@ constexpr std::uint32_t kLoaded = 0;
 constexpr std::uint32_t kUnreadable = 1;
 constexpr std::uint32_t kNeedsAmazons = 2;
 
-constexpr std::uint32_t kGuidErrorLine = 495;    // 0x1ef
+constexpr std::uint32_t kGuidErrorLine = 495;  // 0x1ef
 constexpr std::uint32_t kNoValue = 0xffffffff;
 
 // chunk 0x14 record types and the setup types they become
@@ -115,9 +115,7 @@ const Chunk* GetChunk(CMapFile* file, SaveChunk type) {
     return static_cast<const Chunk*>(file->GetChunk(static_cast<std::uint32_t>(type), 0));
 }
 
-void ReleaseChunk(CMapFile* file, SaveChunk type) {
-    file->ReleaseChunk(static_cast<std::uint32_t>(type), 0);
-}
+void ReleaseChunk(CMapFile* file, SaveChunk type) { file->ReleaseChunk(static_cast<std::uint32_t>(type), 0); }
 
 }  // namespace
 
@@ -129,8 +127,7 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
     }
     const msvc6::String location(texts::kEmpty.c_str());
     const std::int32_t result = NewUniqueNumber(&self->game_guid);
-    Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line,
-                       result, &location);
+    Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line, result, &location);
 }
 
 namespace {
@@ -186,7 +183,8 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
         type = kComputer;
     }
     DirkPlayer& setup = self->player_setups.Checked(static_cast<std::int32_t>(slot));
-    setup.Set(type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
+    setup.Set(type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1],
+              record.saved_values[2], record.zero_a);
     setup.LogSlot();
 }
 
@@ -258,8 +256,7 @@ S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 // Purpose: The first step of loading a savegame: opens the file and takes
 // the game's setup from it (map name, players, teams, network ids, options),
 // so that the game can then be started from it.
-std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path,
-                                         std::uint32_t multiplayer) {
+std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path, std::uint32_t multiplayer) {
     is_savegame = 1;
     map_file = new CMapFile(0);
     map_file->Open(path, fileformats::kOpenRead);

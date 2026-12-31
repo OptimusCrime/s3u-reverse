@@ -59,9 +59,7 @@ constexpr std::int32_t kZStreamEnd = 1;
 constexpr std::int32_t kWholeRow = 0xff;
 constexpr std::uint8_t kSparsePasses = 6;  // png_do_read_interlace for passes 0..5
 
-void Error(PngStruct* png, const char* message) {
-    png_error(png, message);
-}
+void Error(PngStruct* png, const char* message) { png_error(png, message); }
 
 std::uint32_t ChunkName(const PngStruct* png) {
     std::uint32_t name;
@@ -69,9 +67,7 @@ std::uint32_t ChunkName(const PngStruct* png) {
     return name;
 }
 
-bool IsIdat(std::uint32_t name) {
-    return std::memcmp(&name, &game::g_pngIdat, 4) == 0;
-}
+bool IsIdat(std::uint32_t name) { return std::memcmp(&name, &game::g_pngIdat, 4) == 0; }
 
 // The next chunk's length and name (png_reset_crc before the name).
 std::uint32_t ReadChunkHeader(PngStruct* png) {
@@ -88,21 +84,11 @@ std::uint32_t ReadChunkHeader(PngStruct* png) {
 ChunkHandlerFn HandlerOf(std::uint32_t name) {
     using namespace game;
     const std::pair<std::uint32_t, ChunkHandlerFn> handlers[] = {
-        {g_pngIhdrName, &png_handle_IHDR},
-        {g_pngPlteName, &png_handle_PLTE},
-        {g_pngIendName, &png_handle_IEND},
-        {g_pngBkgdName, &png_handle_bKGD},
-        {g_pngChrmName, &png_handle_cHRM},
-        {g_pngGamaName, &png_handle_gAMA},
-        {g_pngHistName, &png_handle_hIST},
-        {g_pngOffsName, &png_handle_oFFs},
-        {g_pngPcalName, &png_handle_pCAL},
-        {g_pngPhysName, &png_handle_pHYs},
-        {g_pngSbitName, &png_handle_sBIT},
-        {g_pngSrgbName, &png_handle_sRGB},
-        {g_pngTextName, &png_handle_tEXt},
-        {g_pngTimeName, &png_handle_tIME},
-        {g_pngTrnsName, &png_handle_tRNS},
+        {g_pngIhdrName, &png_handle_IHDR}, {g_pngPlteName, &png_handle_PLTE}, {g_pngIendName, &png_handle_IEND},
+        {g_pngBkgdName, &png_handle_bKGD}, {g_pngChrmName, &png_handle_cHRM}, {g_pngGamaName, &png_handle_gAMA},
+        {g_pngHistName, &png_handle_hIST}, {g_pngOffsName, &png_handle_oFFs}, {g_pngPcalName, &png_handle_pCAL},
+        {g_pngPhysName, &png_handle_pHYs}, {g_pngSbitName, &png_handle_sBIT}, {g_pngSrgbName, &png_handle_sRGB},
+        {g_pngTextName, &png_handle_tEXt}, {g_pngTimeName, &png_handle_tIME}, {g_pngTrnsName, &png_handle_tRNS},
         {g_pngZtxtName, &png_handle_zTXt},
     };
     for (const auto& [chunk, handler] : handlers) {
@@ -113,13 +99,9 @@ ChunkHandlerFn HandlerOf(std::uint32_t name) {
     return &png_handle_unknown;
 }
 
-void CombineRow(PngStruct* png, std::uint8_t* row, std::int32_t mask) {
-    png_combine_row(png, row, mask);
-}
+void CombineRow(PngStruct* png, std::uint8_t* row, std::int32_t mask) { png_combine_row(png, row, mask); }
 
-void FinishRow(PngStruct* png) {
-    png_read_finish_row(png);
-}
+void FinishRow(PngStruct* png) { png_read_finish_row(png); }
 
 // With Adam7 handled by libpng: true when the current pass has no pixels in
 // this row (dsp_row still gets the pass's pixels of the rows it covers).
@@ -127,51 +109,51 @@ bool SkipRowOfPass(PngStruct* png, std::uint8_t* dspRow) {
     const std::uint32_t row = png->row_number;
     const auto dspMask = [png] { return game::g_pngPassDspMask[png->pass]; };
     switch (png->pass) {
-        case 0:
-            if ((row & 7) == 0) {
-                return false;
-            }
-            break;
-        case 1:
-            if ((row & 7) == 0 && png->width >= 5) {
-                return false;
-            }
-            break;
-        case 2:
-            if ((row & 7) == 4) {
-                return false;
-            }
-            if (dspRow != nullptr && (row & 4) != 0) {
-                CombineRow(png, dspRow, dspMask());
-            }
-            FinishRow(png);
-            return true;
-        case 3:
-            if ((row & 3) == 0 && png->width >= 3) {
-                return false;
-            }
-            break;
-        case 4:
-            if ((row & 3) == 2) {
-                return false;
-            }
-            if (dspRow != nullptr && (row & 2) != 0) {
-                CombineRow(png, dspRow, dspMask());
-            }
-            FinishRow(png);
-            return true;
-        case 5:
-            if ((row & 1) == 0 && png->width >= 2) {
-                return false;
-            }
-            break;
-        case 6:
-            if ((row & 1) != 0) {
-                return false;
-            }
-            FinishRow(png);
-            return true;
-        default: return false;
+    case 0:
+        if ((row & 7) == 0) {
+            return false;
+        }
+        break;
+    case 1:
+        if ((row & 7) == 0 && png->width >= 5) {
+            return false;
+        }
+        break;
+    case 2:
+        if ((row & 7) == 4) {
+            return false;
+        }
+        if (dspRow != nullptr && (row & 4) != 0) {
+            CombineRow(png, dspRow, dspMask());
+        }
+        FinishRow(png);
+        return true;
+    case 3:
+        if ((row & 3) == 0 && png->width >= 3) {
+            return false;
+        }
+        break;
+    case 4:
+        if ((row & 3) == 2) {
+            return false;
+        }
+        if (dspRow != nullptr && (row & 2) != 0) {
+            CombineRow(png, dspRow, dspMask());
+        }
+        FinishRow(png);
+        return true;
+    case 5:
+        if ((row & 1) == 0 && png->width >= 2) {
+            return false;
+        }
+        break;
+    case 6:
+        if ((row & 1) != 0) {
+            return false;
+        }
+        FinishRow(png);
+        return true;
+    default: return false;
     }
     if (dspRow != nullptr) {
         CombineRow(png, dspRow, dspMask());
@@ -287,8 +269,7 @@ void png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRow) {
     }
     if (png->interlaced != 0 && (png->transformations & kPngInterlace) != 0) {
         if (png->pass < kSparsePasses) {
-            png_do_read_interlace(&info, png->row_buf + 1, png->pass,
-                                  png->transformations);
+            png_do_read_interlace(&info, png->row_buf + 1, png->pass, png->transformations);
         }
         if (dspRow != nullptr) {
             CombineRow(png, dspRow, game::g_pngPassDspMask[png->pass]);

@@ -128,13 +128,9 @@ S3RE_HOST_CRT(0x00622199, calloc, HostCrt_Calloc);
 
 namespace host_crt {
 
-void* Allocate(std::uint32_t size) {
-    return HostCrt_NhMalloc(size, g_crtNewMode);
-}
+void* Allocate(std::uint32_t size) { return HostCrt_NhMalloc(size, g_crtNewMode); }
 
-void* AllocateZeroed(std::uint32_t count, std::uint32_t size) {
-    return HostCrt_Calloc(count, size);
-}
+void* AllocateZeroed(std::uint32_t count, std::uint32_t size) { return HostCrt_Calloc(count, size); }
 
 void Release(void* block) {
     if (block != nullptr) {

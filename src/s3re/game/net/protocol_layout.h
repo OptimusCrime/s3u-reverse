@@ -46,7 +46,7 @@ struct TimeStamp {
 // (protocol_messages.cpp). What it is for is not known, except for the last
 // field of a CPlayerProtocol's.
 struct ProtocolRecord {
-    ProtocolRecord();                                 // 0x603ef0
+    ProtocolRecord();  // 0x603ef0
     ProtocolRecord(const ProtocolRecord&) = default;
 
     std::uint32_t unk00[6];          // +0x00 (the reset leaves +0x08..+0x10 alone)
@@ -58,10 +58,10 @@ static_assert(sizeof(ProtocolRecord) == 0x1c);
 // A real C++ virtual class (docs/history/virtual_classes_plan.md).
 struct PlayerProtocol {
     PlayerProtocol(lobby::CLMMessageHandler* connection, lobby::SocketAddress* localAddress, lobby::SocketAddress* key,
-                   std::uint32_t arg250);                      // 0x603f20
-    PlayerProtocol(const PlayerProtocol& other);               // (inlined in CPlayerIndex's copies)
+                   std::uint32_t arg250);         // 0x603f20
+    PlayerProtocol(const PlayerProtocol& other);  // (inlined in CPlayerIndex's copies)
     PlayerProtocol& operator=(const PlayerProtocol&) = delete;
-    virtual ~PlayerProtocol() noexcept(false);                 // slot 0 (0x603f00); 0x604120
+    virtual ~PlayerProtocol() noexcept(false);  // slot 0 (0x603f00); 0x604120
     // (the vptr)                        // +0x000
     MessageVector sendQueue;             // +0x004 (length at +0x18)
     MessageBlockDict sentBlocks;         // +0x020 sent, not acknowledged
@@ -84,18 +84,19 @@ struct PlayerProtocol {
     std::uint32_t unk274;                // +0x274
     std::int32_t state;                  // +0x278 0 idle .. 8 (the list: protocol_player_state.cpp, re/structs.md)
     lobby::SocketAddress* localAddress;  // +0x27c the session's own address (CLobbyProtocol +0x40; not read)
-    lobby::SocketAddress* key;           // +0x280 the player's address (its key), the receiver of the blocks it builds
-    lobby::CLMMessageHandler* connection;            // +0x284 the object blocks are sent through (slot 0)
-    std::uint32_t ackedSends;            // +0x288 the sends of the acknowledged blocks
-    std::uint32_t ackedBlocks;           // +0x28c the blocks acknowledged
-    std::int32_t maxSends;               // +0x290 the most sends of one block
-    std::uint32_t ackedBytes;            // +0x294 bytes sent of the acknowledged blocks (resends included)
-    std::uint32_t sentBytes;             // +0x298 the size of every block sent
-    std::uint8_t unk29c;                 // +0x29c
-    std::uint8_t unknown29d[3];          // +0x29d
-    std::uint32_t randomId;              // +0x2a0 rand() % 255 + 1
-    std::uint32_t unk2a4;                // +0x2a4
-    std::uint32_t timeout;               // +0x2a8
+    // +0x280 the player's address (its key), the receiver of the blocks it builds
+    lobby::SocketAddress* key;
+    lobby::CLMMessageHandler* connection;  // +0x284 the object blocks are sent through (slot 0)
+    std::uint32_t ackedSends;              // +0x288 the sends of the acknowledged blocks
+    std::uint32_t ackedBlocks;             // +0x28c the blocks acknowledged
+    std::int32_t maxSends;                 // +0x290 the most sends of one block
+    std::uint32_t ackedBytes;              // +0x294 bytes sent of the acknowledged blocks (resends included)
+    std::uint32_t sentBytes;               // +0x298 the size of every block sent
+    std::uint8_t unk29c;                   // +0x29c
+    std::uint8_t unknown29d[3];            // +0x29d
+    std::uint32_t randomId;                // +0x2a0 rand() % 255 + 1
+    std::uint32_t unk2a4;                  // +0x2a4
+    std::uint32_t timeout;                 // +0x2a8
 
     void AcknowledgeUpTo(std::uint32_t value);
     void AdjustConnectionTimeout(std::uint32_t value);
@@ -149,13 +150,13 @@ static_assert(sizeof(void*) != 4 || sizeof(PlayerProtocol) == 0x2ac);
 
 // Lobby::priv::CPlayerIndex (12 bytes): an entry of CLobbyProtocol's players.
 struct PlayerIndex {
-    explicit PlayerIndex(lobby::SocketAddress* key);     // 0x6065f0
-    PlayerIndex(const PlayerIndex& other);               // 0x606630 (clones the protocol)
+    explicit PlayerIndex(lobby::SocketAddress* key);      // 0x6065f0
+    PlayerIndex(const PlayerIndex& other);                // 0x606630 (clones the protocol)
     PlayerIndex& operator=(const PlayerIndex&) = delete;  // Assign 0x606ae0
-    virtual ~PlayerIndex() noexcept(false);              // slot 0 (0x606610); 0x606950
+    virtual ~PlayerIndex() noexcept(false);               // slot 0 (0x606610); 0x606950
     // (the vptr)            // +0
     lobby::SocketAddress* key;  // +4 the player's address (a sender of the UDP session); the order is by pointer
-    PlayerProtocol* protocol;  // +8 the player's CPlayerProtocol (owned)
+    PlayerProtocol* protocol;   // +8 the player's CPlayerProtocol (owned)
 
     PlayerIndex* Assign(const PlayerIndex* otherPtr);
     PlayerIndex* Copy(const PlayerIndex* otherPtr);
@@ -180,7 +181,7 @@ struct LobbyProtocol : framework::CObject {
     // vptr                                   +0x000 (CObject's; vtable 0x65d5f4)
     ProtocolRecord record;                 // +0x004
     PlayerIndexVector players;             // +0x020 in the order they came
-    lobby::CLMMessageHandler* listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
+    lobby::CLMMessageHandler* listener;    // +0x03c the message handler (Lobby::CLMMessageHandler)
     lobby::SocketAddress* localAddress;    // +0x040 the session's own address, passed on to each player's protocol
     std::uint32_t unk44;                   // +0x044 passed on likewise
     std::uint32_t bytesSent;               // +0x048 all bytes sent
@@ -205,8 +206,7 @@ struct LobbyProtocol : framework::CObject {
     void OnOpenConnection(lobby::SocketAddress* key, framework::CLMGeneric* message, std::uint32_t accept);
     void OpenPlayer(lobby::SocketAddress* key);
     void ReceiveData(lobby::SocketAddress* key, const void* data, std::uint32_t size);
-    std::uint32_t SendProtocolMessage(lobby::SocketAddress* key, framework::CLMGeneric* message,
-                                      std::uint32_t direct);
+    std::uint32_t SendProtocolMessage(lobby::SocketAddress* key, framework::CLMGeneric* message, std::uint32_t direct);
     void UpdatePlayers();
     void Update_608ea0(lobby::SocketAddress* key);
     void Update_608ec0(lobby::SocketAddress* key);

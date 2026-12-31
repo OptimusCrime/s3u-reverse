@@ -18,10 +18,10 @@ struct CRequestType {
     virtual ~CRequestType() noexcept(false);                  // 0x49d7d0; slot 0: 0x49d790
 
     // vptr                 // +0x00
-    std::uint8_t* packet;   // +0x04 owned (operator delete in the destructor); bytes 4 and 5 are the key
-    std::uint32_t byte4;    // +0x08 the packet's byte 4
-    std::uint32_t byte5;    // +0x0c the packet's byte 5
-    std::uint32_t value;    // +0x10
+    std::uint8_t* packet;  // +0x04 owned (operator delete in the destructor); bytes 4 and 5 are the key
+    std::uint32_t byte4;   // +0x08 the packet's byte 4
+    std::uint32_t byte5;   // +0x0c the packet's byte 5
+    std::uint32_t value;   // +0x10
 
     std::uint32_t Equal(CRequestType* other);
 
@@ -72,10 +72,10 @@ static_assert(sizeof(void*) != 4 || sizeof(CExecuteType) == 0xc);
 // class's operator< / == 0x49d900 / 0x49d940 were seen side by side in
 // nethelp.cpp). With a flag and a counter for each of the 20 players.
 struct CAnnounceType {
-    std::uint8_t* data;              // +0x00 the announce packet (owned; sender +4, sequence +5, ExecuteStep +6)
-    std::uint8_t acknowledged[20];   // +0x04 1: acknowledged or not in the game
-    std::uint8_t resends[20];        // +0x18
-    std::uint32_t sent_time;         // +0x2c
+    std::uint8_t* data;             // +0x00 the announce packet (owned; sender +4, sequence +5, ExecuteStep +6)
+    std::uint8_t acknowledged[20];  // +0x04 1: acknowledged or not in the game
+    std::uint8_t resends[20];       // +0x18
+    std::uint32_t sent_time;        // +0x2c
 
     std::uint32_t Acknowledge(std::uint32_t player);
     CAnnounceType(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);

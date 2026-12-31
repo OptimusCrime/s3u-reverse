@@ -23,7 +23,7 @@
 namespace s3re::trace {
 namespace {
 
-constexpr std::uint32_t kHashInterval = 32;               // ticks between region hashes
+constexpr std::uint32_t kHashInterval = 32;  // ticks between region hashes
 
 using s3re::game::CGameData;
 using s3re::game::layout::Tile;
@@ -57,9 +57,7 @@ int EnabledState() {
     static const int state = [] {
         char value[64] = {};
         const std::uint32_t length = LauncherOption("S3RE_TRACE", value, sizeof(value));
-        return (length > 0 && length < sizeof(value) && std::strstr(value, "determinism"))
-                   ? 1
-                   : 0;
+        return (length > 0 && length < sizeof(value) && std::strstr(value, "determinism")) ? 1 : 0;
     }();
     return state;
 }
@@ -76,8 +74,7 @@ bool OpenFile() {
     const bool found = ProgramPath(path, sizeof(path));
 #else
     HMODULE self = nullptr;  // our DLL, or the program
-    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                        reinterpret_cast<LPCSTR>(&OpenFile), &self);
     const bool found = GetModuleFileNameA(self, path, sizeof(path)) != 0;
 #endif
@@ -88,9 +85,8 @@ bool OpenFile() {
     }
     const std::time_t seconds = std::time(nullptr);
     const std::tm now = *std::localtime(&seconds);
-    std::snprintf(slash + 1, 260 - (slash + 1 - path),
-                  "determinism-%04d%02d%02d-%02d%02d%02d.tsv", now.tm_year + 1900, now.tm_mon + 1, now.tm_mday,
-                  now.tm_hour, now.tm_min, now.tm_sec);
+    std::snprintf(slash + 1, 260 - (slash + 1 - path), "determinism-%04d%02d%02d-%02d%02d%02d.tsv", now.tm_year + 1900,
+                  now.tm_mon + 1, now.tm_mday, now.tm_hour, now.tm_min, now.tm_sec);
     g_file = system_c::OpenFile(path, "w");
     if (g_file == nullptr) {
         g_failed = true;
@@ -98,14 +94,19 @@ bool OpenFile() {
         return false;
     }
     std::setvbuf(g_file, nullptr, _IOFBF, 1 << 16);
-    std::fprintf(g_file, "# s3re determinism trace v6 (layout.h regions: tiles from 0x67444; header hash skips volatile fields; rest hash skips MapEffect padding)\n");
+    std::fprintf(
+        g_file,
+        "# s3re determinism trace v6 (layout.h regions: tiles from 0x67444; header hash skips volatile fields; rest hash skips MapEffect padding)\n");
     if (LocalViewSkipped()) {
-        std::fprintf(g_file, "# local view skipped (--trace-skip-local-view): local player, command_attempts, "
-                             "tile draw_flags, sight and seen_object, minimap image, players' net_slot\n");
+        std::fprintf(g_file,
+                     "# local view skipped (--trace-skip-local-view): local player, command_attempts, "
+                     "tile draw_flags, sight and seen_object, minimap image, players' net_slot\n");
     }
     std::fprintf(g_file, "# T <tick> <rng a> <rng b> <rng c>   after each step that changed them\n");
-    std::fprintf(g_file, "# H <tick> <header hash> <map hash> <rest hash> <rest bytes>   every "
-                         "%u ticks\n", kHashInterval);
+    std::fprintf(g_file,
+                 "# H <tick> <header hash> <map hash> <rest hash> <rest bytes>   every "
+                 "%u ticks\n",
+                 kHashInterval);
     std::fflush(g_file);
     std::memcpy(g_path, path, sizeof(g_path));
     S3RE_LOG("determinism trace: writing %s", path);
@@ -233,10 +234,9 @@ void WriteWorldBytes(const std::uint8_t* world, std::size_t size, FILE* file) {
 }
 
 void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
-        if (g_headerFile == nullptr) {
+    if (g_headerFile == nullptr) {
         char path[260 + 32];
-        std::snprintf(path, sizeof(path), "%.*s-headers.bin",
-                      static_cast<int>(std::strlen(g_path) - 4), g_path);
+        std::snprintf(path, sizeof(path), "%.*s-headers.bin", static_cast<int>(std::strlen(g_path) - 4), g_path);
         g_headerFile = system_c::OpenFile(path, "wb");
         if (g_headerFile == nullptr) {
             g_headerFile = nullptr;
@@ -253,8 +253,7 @@ void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
 
 void DumpWorld(const std::uint8_t* world, std::uint32_t tick) {
     char path[260 + 32];
-    std::snprintf(path, sizeof(path), "%.*s-world-%u.bin",
-                  static_cast<int>(std::strlen(g_path) - 4), g_path, tick);
+    std::snprintf(path, sizeof(path), "%.*s-world-%u.bin", static_cast<int>(std::strlen(g_path) - 4), g_path, tick);
     std::FILE* const file = system_c::OpenFile(path, "wb");
     if (file == nullptr) {
         S3RE_LOG("determinism trace: could not create %s", path);
@@ -337,9 +336,12 @@ constexpr ByteRange kHeaderSkips[] = {
     {offsetof(CGameData, search_generation), offsetof(CGameData, pad2d302)},
 };
 static_assert(kHeaderSkips[0].begin - kMoved == 0x2d038 && kHeaderSkips[1].begin - kMoved == 0x2d254 &&
-              kHeaderSkips[3].end - kMoved == 0x2d294 && kHeaderSkips[4].begin - kMoved == 0x2d2a0 &&  // noqa-style: offsets
-              kHeaderSkips[5].begin - kMoved == 0x2d2c8 &&  // noqa-style: offsets
-              kHeaderSkips[8].end - kMoved == 0x2d302 && kWorldBytes - kMoved == 0x153a128, "same ranges as trace v4 except the first");  // noqa-style: offsets
+                  // noqa-style: offsets
+                  kHeaderSkips[3].end - kMoved == 0x2d294 && kHeaderSkips[4].begin - kMoved == 0x2d2a0 &&
+                  kHeaderSkips[5].begin - kMoved == 0x2d2c8 &&  // noqa-style: offsets
+                  // noqa-style: offsets
+                  kHeaderSkips[8].end - kMoved == 0x2d302 && kWorldBytes - kMoved == 0x153a128,
+              "same ranges as trace v4 except the first");
 // After the map tile array: the 10-entry UI -> draw feedback list and its
 // count (filled via 0x53f560 by the UI handler, drained by PrepareDrawData).
 constexpr ByteRange kRestSkips[] = {
@@ -357,8 +359,7 @@ constexpr ByteRange kRestSkips[] = {
 // tools/check_save.py), so it is left out of the rest hash.
 constexpr std::size_t kMapEffectsBegin = offsetof(CGameData, map_effects);
 constexpr std::size_t kMapEffectBytes = sizeof(s3re::game::layout::MapEffect);
-constexpr std::size_t kMapEffectCount =
-    sizeof(s3re::game::layout::MapEffectTable::records) / kMapEffectBytes;
+constexpr std::size_t kMapEffectCount = sizeof(s3re::game::layout::MapEffectTable::records) / kMapEffectBytes;
 constexpr ByteRange kMapEffectPadding[] = {{0x2a, 0x2c}, {0x3b, 0x3c}, {0x3e, 0x40}};
 
 // Bytes of every map tile: search_mark (+0xb, "visited" mark of searches,
@@ -546,8 +547,7 @@ bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHas
             for (std::uint32_t row = 0; row < mapSize; ++row) {
                 const std::uint8_t* rowStart = world + kTilesBegin + row * kMapRowBytes;
                 const std::size_t rowBytes = mapSize * kTileBytes;
-                out->map = HashTiles(out->map, rowStart, ReadableLength(rowStart, rowBytes) / kTileBytes,
-                                     localView);
+                out->map = HashTiles(out->map, rowStart, ReadableLength(rowStart, rowBytes) / kTileBytes, localView);
             }
         }
 
@@ -571,9 +571,7 @@ bool HashRegions(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes*
 
 }  // namespace
 
-bool DeterminismEnabled() {
-    return EnabledState() == 1;
-}
+bool DeterminismEnabled() { return EnabledState() == 1; }
 
 void OnLogicStep(const void* logicThread) {
     // (After the end of a run: steps until the window closes would start a new file.)
@@ -601,14 +599,12 @@ void OnLogicStep(const void* logicThread) {
     // segment so traces of several games in one session stay comparable.
     if (!g_haveLast || world != g_lastWorld || tick < g_lastTick) {
         ++g_segment;
-        std::fprintf(g_file, "# segment %d: mapSize=%u first tick=%u\n", g_segment, mapSize,
-                     tick);
+        std::fprintf(g_file, "# segment %d: mapSize=%u first tick=%u\n", g_segment, mapSize, tick);
         g_lastWorld = world;
         g_haveLast = false;
     }
 
-    const bool changed = !g_haveLast || tick != g_lastTick ||
-                         std::memcmp(random, g_lastRandom, sizeof(random)) != 0;
+    const bool changed = !g_haveLast || tick != g_lastTick || std::memcmp(random, g_lastRandom, sizeof(random)) != 0;
     if (!changed) {
         return;
     }
@@ -629,8 +625,8 @@ void OnLogicStep(const void* logicThread) {
         }
         RegionHashes hashes{};
         if (HashRegions(world, mapSize, &hashes)) {
-            std::fprintf(g_file, "H\t%u\t%016llx\t%016llx\t%016llx\t%zu\n", tick, hashes.header,
-                         hashes.map, hashes.rest, hashes.restBytes);
+            std::fprintf(g_file, "H\t%u\t%016llx\t%016llx\t%016llx\t%zu\n", tick, hashes.header, hashes.map,
+                         hashes.rest, hashes.restBytes);
         } else {
             std::fprintf(g_file, "# hashing failed at tick %u\n", tick);
         }
@@ -640,8 +636,8 @@ void OnLogicStep(const void* logicThread) {
 
 void CloseDeterminismTrace() {
     if (DeterminismEnabled()) {
-        S3RE_LOG("determinism trace: %lu step(s) seen, %lu with a world, %d segment(s)",
-                 g_stepsSeen, g_stepsWithWorld, g_segment);
+        S3RE_LOG("determinism trace: %lu step(s) seen, %lu with a world, %d segment(s)", g_stepsSeen, g_stepsWithWorld,
+                 g_segment);
     }
     if (g_file != nullptr) {
         std::fclose(g_file);

@@ -56,7 +56,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -72,7 +71,7 @@ constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
 constexpr std::uint32_t kNoCursorResource = 0xFFFFFFFFu;
 constexpr std::uint32_t kLineArrow = 138;  // Dirk\mainwindow.cpp
 constexpr std::uint32_t kLineGameCursor = 144;
-constexpr std::uint32_t kLineSetArrow = 730;      // SetGameCursor's VERIFYs
+constexpr std::uint32_t kLineSetArrow = 730;  // SetGameCursor's VERIFYs
 constexpr std::uint32_t kLineCachedCursor = 743;
 
 void ThrowCursorVerify(std::uint32_t line, const String* location,
@@ -80,8 +79,7 @@ void ThrowCursorVerify(std::uint32_t line, const String* location,
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
-    Win32_ThrowWin32Error(
-        expression, texts::kMainWindowFile.c_str(), line, error, location);
+    Win32_ThrowWin32Error(expression, texts::kMainWindowFile.c_str(), line, error, location);
 }
 
 // Line 144's location: _Tidy + assign(text, n), the copy constructor
@@ -99,8 +97,8 @@ S3RE_METHOD(0x0045c3a0, CSiedlerMainWindow::SetGameCursor);
 
 // Purpose: the screen mode changed (e.g. the game switched to full screen):
 // loads the Windows cursor again and sets it, unless the game draws its own.
-void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
-                                                            std::uint32_t width, std::uint32_t height) {
+void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std::uint32_t width,
+                                          std::uint32_t height) {
     DebugLog(texts::kDisplayChangeLog, width, height, bits);
     if (mouse_surface == nullptr) {
         cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));

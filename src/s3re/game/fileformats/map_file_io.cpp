@@ -78,12 +78,11 @@
 #include <cstring>
 #include <new>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);           // framework/win32_errors.cpp
+                            std::int32_t line);  // framework/win32_errors.cpp
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
@@ -113,37 +112,25 @@ constexpr std::int32_t kWriteChunkDataLine = 562;      // 0x232
 
 constexpr std::uint32_t kInvalidArgument = 0x80070057;  // E_INVALIDARG
 constexpr std::uint32_t kStreamModeReadWrite = 3;
-constexpr std::uint32_t kChecksumStart = 8;  // after the checksum and the file type
+constexpr std::uint32_t kChecksumStart = 8;           // after the checksum and the file type
 constexpr std::uint32_t kChecksumBlock = 256 * 1024;  // 0x40000 bytes per read
 constexpr std::uint32_t kDictProbability = 3;
 constexpr std::uint32_t kDictMaxLevels = 8;
 constexpr std::uint32_t kEncodeCounter = 0x628;      // as GetChunk's decoding
 constexpr std::uint32_t kDataEncodeCounter = 0x18a;  // WriteChunkData: counted from the payload
 
-std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) {
-    return stream->Read(buffer, size);
-}
+std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
 
-void StreamWrite(CMapFileStream* stream, const void* buffer, std::uint32_t size) {
-    stream->Write(buffer, size);
-}
+void StreamWrite(CMapFileStream* stream, const void* buffer, std::uint32_t size) { stream->Write(buffer, size); }
 
-void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) {
-    stream->Seek(offset, origin);
-}
+void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) { stream->Seek(offset, origin); }
 
-void StreamClose(CMapFileStream* stream) {
-    stream->Close();
-}
+void StreamClose(CMapFileStream* stream) { stream->Close(); }
 
-std::int32_t StreamGetSize(CMapFileStream* stream) {
-    return static_cast<std::int32_t>(stream->GetSize());
-}
+std::int32_t StreamGetSize(CMapFileStream* stream) { return static_cast<std::int32_t>(stream->GetSize()); }
 
 // The folded setter 0x4276a0 (`mov [ecx+10h], arg`) on the stream.
-void SetStreamError(CMapFileStream* stream, std::uint32_t error) {
-    stream->error = error;
-}
+void SetStreamError(CMapFileStream* stream, std::uint32_t error) { stream->error = error; }
 
 // 0x4a5e4c..0x4a5ebe (Open) and 0x4a6003..0x4a6073 (Close): the checksum
 // of the file from offset 8, read in blocks of 0x40000 bytes; seeks back
@@ -171,8 +158,7 @@ std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
 std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
     auto* buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
     if (buffer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kTempName.c_str(), texts::kSaveGamesFile.c_str(),
-                               line);
+        Win32_ThrowOutOfMemory(texts::kTempName.c_str(), texts::kSaveGamesFile.c_str(), line);
     }
     return buffer;
 }
@@ -188,8 +174,7 @@ CMapFile::CMapFile(std::uint32_t rethrow)
       stream(rethrow),
       chunks(kDictProbability, kDictMaxLevels),
       references(kDictProbability, kDictMaxLevels),
-      checksum(0) {
-}
+      checksum(0) {}
 
 // The destructor (0x4a5b50).
 CMapFile::~CMapFile() noexcept(false) {
@@ -258,8 +243,7 @@ void fileformats::CMapFile::Close() {
 
 // Purpose: appends a chunk the caller built (header included) to a
 // savegame being written.
-void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIndex*/,
-                                       const ChunkHeader* chunk) {
+void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIndex*/, const ChunkHeader* chunk) {
     const std::uint32_t size = chunk->size;
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkLine);
     std::memcpy(buffer, chunk, size);
@@ -271,8 +255,7 @@ void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIn
 
 // Purpose: appends a chunk made of a header part and a separate tail
 // (probably for chunks whose last part lives elsewhere) to a savegame.
-void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type,
-                                               std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
+void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type, std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
                                                std::uint32_t tailSize, const std::uint8_t* tail) {
     const std::uint32_t size = chunk->size;
     StreamSeek(&stream, 0, kSeekFromEnd);
@@ -287,8 +270,8 @@ void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type,
 
 // Purpose: appends raw data as a chunk to a savegame (the tile rows and
 // the computer players' state are saved this way).
-void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t subIndex,
-                                           std::uint32_t size, const std::uint8_t* data) {
+void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size,
+                                           const std::uint8_t* data) {
     const ChunkHeader header{fileformats::ChunkKey(type, subIndex),
                              size + static_cast<std::uint32_t>(sizeof(ChunkHeader))};
     StreamSeek(&stream, 0, kSeekFromEnd);

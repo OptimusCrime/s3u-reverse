@@ -16,11 +16,11 @@ struct SocketAddress;
 // What gethostbyname returns (wsock32.dll's hostent, with the compiler's own
 // alignment; the lobby loads its functions itself, lobby_winsock.cpp).
 struct HostEnt {
-    char* name;             // +0x00
-    char** aliases;         // +0x04
+    char* name;                // +0x00
+    char** aliases;            // +0x04
     std::int16_t addressType;  // +0x08
-    std::int16_t length;    // +0x0a of one address
-    char** addresses;       // +0x0c
+    std::int16_t length;       // +0x0a of one address
+    char** addresses;          // +0x0c
 };
 static_assert(offsetof(HostEnt, addresses) == 3 * sizeof(void*) && sizeof(HostEnt) == 4 * sizeof(void*));
 
@@ -53,7 +53,8 @@ struct SocketAddress : CAddress, CWinsockLoader {
     explicit SocketAddress(const void* sockaddr);              // 0x5ecd00
     explicit SocketAddress(const msvc6::String* text);         // 0x5eca70 "host:port"
     SocketAddress(const SocketAddress& other);                 // 0x5ecd50
-    SocketAddress& operator=(const SocketAddress& other) { return *Assign(&other); }   // the original's is Assign (0x5ed590), a hooked function
+    // the original's is Assign (0x5ed590), a hooked function
+    SocketAddress& operator=(const SocketAddress& other) { return *Assign(&other); }
     std::uint32_t IsEqual(const SocketAddress* other) override;  // slot 0: 0x5ed210
 
     // vptr                 // +0x00

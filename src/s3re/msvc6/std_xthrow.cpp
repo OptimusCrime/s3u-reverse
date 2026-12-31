@@ -26,7 +26,7 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here.
-std::size_t Crt_strlen(const char* s);                                         // msvc6/crt_strings.cpp
+std::size_t Crt_strlen(const char* s);  // msvc6/crt_strings.cpp
 
 namespace {
 
@@ -47,8 +47,7 @@ template <typename Error>
 
 }  // namespace
 
-LengthError::LengthError(const String& text) : LogicError(text) {
-}
+LengthError::LengthError(const String& text) : LogicError(text) {}
 
 void Std_Xlen();
 void Std_Xran();
@@ -58,14 +57,10 @@ S3RE_FUNCTION(0x0061e646, Std_Xran);
 
 // Purpose: Throws std::length_error("string too long") (a string would grow
 // past max_size).
-void Std_Xlen() {
-    ThrowStdError<LengthError>(game::texts::kStdStringTooLong.c_str());
-}
+void Std_Xlen() { ThrowStdError<LengthError>(game::texts::kStdStringTooLong.c_str()); }
 
 // Purpose: Throws std::out_of_range("invalid string position") (a string
 // position past the end).
-void Std_Xran() {
-    ThrowStdError<OutOfRange>(game::texts::kStdInvalidStringPosition.c_str());
-}
+void Std_Xran() { ThrowStdError<OutOfRange>(game::texts::kStdInvalidStringPosition.c_str()); }
 
 }  // namespace s3re::msvc6

@@ -25,8 +25,7 @@ namespace s3re::game {
 
 // Purpose: Counts how many other thieves have recently picked a pile, so a thief (job ThiefChoosePile)
 // does not head for a pile that others will already empty.
-std::uint32_t CGameData::CountOtherPileClaims(std::uint32_t settler,
-                                              std::uint32_t pile) {
+std::uint32_t CGameData::CountOtherPileClaims(std::uint32_t settler, std::uint32_t pile) {
     const auto pile16 = static_cast<std::uint16_t>(pile);
     const auto settler16 = static_cast<std::uint16_t>(settler);
     std::uint32_t count = 0;

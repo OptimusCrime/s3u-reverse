@@ -25,9 +25,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -35,7 +33,7 @@ using msvc6::String;
 
 constexpr std::uint32_t kMessageText = 0x90159;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kShowFlag = 1;                  // ShowMessageBox's second argument
+constexpr std::uint32_t kShowFlag = 1;  // ShowMessageBox's second argument
 
 }  // namespace
 
@@ -43,16 +41,12 @@ constexpr std::uint32_t kShowFlag = 1;                  // ShowMessageBox's seco
 // (text 0x90159) through the menu thread.
 void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* /*sender*/) {
     auto* owner = self;
-    const char* text =
-        (owner->graphics)
-                                          ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
+    const char* text = (owner->graphics)->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
     String message;
     if (text != nullptr) {
         message = text;
     }
-    (owner->draw_thread)
-        ->ShowMessageBox(&message,
-                         kShowFlag);
+    (owner->draw_thread)->ShowMessageBox(&message, kShowFlag);
 }
 
 S3RE_FUNCTION(0x00439f40, Lobby_ShowMessage90159);

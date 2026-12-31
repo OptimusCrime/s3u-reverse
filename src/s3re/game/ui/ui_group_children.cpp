@@ -49,12 +49,10 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::watcom {
 // watcom/isv_slist.cpp
 SLink* WCPtrListBase_NewLink(IsvSList* self, void* const* value);
 }  // namespace s3re::watcom
-
 
 namespace s3re::game {
 
@@ -83,9 +81,7 @@ void Push(watcom::IsvSList& stack, watcom::SLink* link) {
 void PushElement(watcom::IsvSList& stack, ui::CScreenElement* const& element) {
     Push(stack, ElementList_NewLink(&stack, &element));
 }
-void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) {
-    Push(stack, WCValSList_bool_NewLink(&stack, &flag));
-}
+void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) { Push(stack, WCValSList_bool_NewLink(&stack, &flag)); }
 
 }  // namespace
 

@@ -78,22 +78,22 @@ constexpr std::size_t kMapNameBytes = 256;
 // The game setup the host sends a joining player (type 0x19).
 #pragma pack(push, 1)
 struct GameSetupPacket {
-    std::uint8_t type;           // +0x00 0x19
-    std::uint8_t unk01;          // uninitialized in the original
-    std::uint8_t to;             // +0x02 0xff
-    std::uint8_t unk03;          // uninitialized in the original
-    std::uint8_t alliances;      // +0x04 0: Option2A off, 1: on, 2: on and by clan
-    std::uint8_t team_count;     // +0x05
+    std::uint8_t type;             // +0x00 0x19
+    std::uint8_t unk01;            // uninitialized in the original
+    std::uint8_t to;               // +0x02 0xff
+    std::uint8_t unk03;            // uninitialized in the original
+    std::uint8_t alliances;        // +0x04 0: Option2A off, 1: on, 2: on and by clan
+    std::uint8_t team_count;       // +0x05
     char map_name[kMapNameBytes];  // +0x06
-    std::uint8_t start_goods;    // +0x106
-    std::uint32_t random_map[5];  // +0x107 RandomMapParams' five values
-    std::uint32_t player_count;  // +0x11b (GameSettings::PlayerCount)
-    std::uint32_t map_checksum;  // +0x11f
-    std::uint8_t game_guid[16];  // +0x123
-    std::uint32_t saved_tick;    // +0x133
-    std::uint16_t saved_seed;    // +0x137
-    std::uint8_t flags;          // +0x139 bit 0 savegame, 1 random race amazons, 2 goods objective, 3.. ValueC8
-    std::uint8_t ngo_timeout;    // +0x13a
+    std::uint8_t start_goods;      // +0x106
+    std::uint32_t random_map[5];   // +0x107 RandomMapParams' five values
+    std::uint32_t player_count;    // +0x11b (GameSettings::PlayerCount)
+    std::uint32_t map_checksum;    // +0x11f
+    std::uint8_t game_guid[16];    // +0x123
+    std::uint32_t saved_tick;      // +0x133
+    std::uint16_t saved_seed;      // +0x137
+    std::uint8_t flags;            // +0x139 bit 0 savegame, 1 random race amazons, 2 goods objective, 3.. ValueC8
+    std::uint8_t ngo_timeout;      // +0x13a
 };
 #pragma pack(pop)
 static_assert(offsetof(GameSetupPacket, start_goods) == 0x106);
@@ -103,9 +103,7 @@ static_assert(offsetof(GameSetupPacket, flags) == 0x139);
 static_assert(sizeof(GameSetupPacket) == 0x13b);
 
 // The catch (...) blocks: log, then let the exception go on.
-void LogAndPass(const GameText& text) {
-    DebugLog(text);
-}
+void LogAndPass(const GameText& text) { DebugLog(text); }
 
 // 0x4704f2..0x470506: as the host while the game starts.
 void KillJoiningPlayer(net::NetSession* self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
@@ -131,8 +129,7 @@ std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id
     std::uint8_t added = 1;
     try {
         if (g_gameSettings->IsSavegame() == 0) {
-            added = static_cast<std::uint8_t>(g_gameSettings->AddNetPlayer(
-                (self)->GetPlayer(id), kAllPlayers));
+            added = static_cast<std::uint8_t>(g_gameSettings->AddNetPlayer((self)->GetPlayer(id), kAllPlayers));
         }
     } catch (...) {
         LogAndPass(texts::kLobGetPlayerFromId2);
@@ -144,8 +141,7 @@ std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id
 void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPacket* packet) {
     try {
         framework::CPlayer* const player = self->GetPlayer(id);
-        self->local_player->Send(player, kSendGuaranteed, packet,
-                                                                     sizeof(GameSetupPacket));
+        self->local_player->Send(player, kSendGuaranteed, packet, sizeof(GameSetupPacket));
     } catch (...) {
         LogAndPass(texts::kLobGetPlayerFromId3);
         throw;
@@ -155,12 +151,9 @@ void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPa
 // 0x470610..0x4708a8: the game setup from the settings.
 void BuildGameSetup(GameSetupPacket* packet) {
     std::memset(packet, 0, sizeof(*packet));  // the original's uninitialized bytes: 0 here
-    g_gameSettings->IsSavegame();  // called once more, the result unused
+    g_gameSettings->IsSavegame();             // called once more, the result unused
     std::uint32_t values[5] = {};
-    g_gameSettings->RandomMapParams(
-        &values[0], &values[1],
-        &values[2], &values[3],
-        &values[4]);
+    g_gameSettings->RandomMapParams(&values[0], &values[1], &values[2], &values[3], &values[4]);
     packet->type = kPacketGameSetup;
     packet->to = kToEveryone;
     if (g_gameSettings->Option2A() != 0) {
@@ -168,15 +161,12 @@ void BuildGameSetup(GameSetupPacket* packet) {
     } else {
         packet->alliances = 0;
     }
-    packet->team_count =
-        static_cast<std::uint8_t>(g_gameSettings->TeamCount());
-    packet->start_goods =
-        static_cast<std::uint8_t>(g_gameSettings->StartGoods());
+    packet->team_count = static_cast<std::uint8_t>(g_gameSettings->TeamCount());
+    packet->start_goods = static_cast<std::uint8_t>(g_gameSettings->StartGoods());
     std::memcpy(packet->random_map, values, sizeof(values));
     packet->player_count = g_gameSettings->PlayerCount();
     msvc6::String name;
-    const auto* const result =
-        g_gameSettings->MapName(&name);
+    const auto* const result = g_gameSettings->MapName(&name);
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
     packet->map_checksum = GameSettings_MapFile(&g_gameSettings.get())->GetChecksum();
     const std::uint8_t savegame = g_gameSettings->IsSavegame() & 1;
@@ -188,16 +178,15 @@ void BuildGameSetup(GameSetupPacket* packet) {
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((g_gameSettings->RandomRaceAmazons() & 1) << 1));
     flags = static_cast<std::uint8_t>((flags & ~0x04) | ((g_gameSettings->GoodsObjective() & 1) << 2));
     packet->flags = flags;
-    packet->ngo_timeout =
-        static_cast<std::uint8_t>(g_gameSettings->NgoTimeout());
+    packet->ngo_timeout = static_cast<std::uint8_t>(g_gameSettings->NgoTimeout());
 }
 
 }  // namespace
 
 std::uint32_t DirectX_CGameNetSession_OnCreatePlayer(
-    framework::CGameNetSession* self, const framework::CreatePlayerMessage* message);  // game/framework/directx_netsession_game.cpp
-std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self,
-                                         const framework::CreatePlayerMessage* message);
+    // game/framework/directx_netsession_game.cpp
+    framework::CGameNetSession* self, const framework::CreatePlayerMessage* message);
+std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self, const framework::CreatePlayerMessage* message);
 
 S3RE_FUNCTION(0x00470490, CNetSession_OnCreatePlayer);
 
@@ -210,8 +199,7 @@ std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessa
 // gives the player its slot, and the host adds the player to the game
 // settings and sends it the game setup (map, options), or throws it out
 // when the game is full.
-std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self,
-                                         const framework::CreatePlayerMessage* message) {
+std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self, const framework::CreatePlayerMessage* message) {
     const std::uint32_t id = message->id;
     if (self->closed != 0) {
         if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) != 0) {

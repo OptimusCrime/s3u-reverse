@@ -56,15 +56,15 @@ ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label,
     style = kTextButtonStyle;
 }
 
-ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile)
+ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle,
+                             std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     EmptyString(text);
     style = kTextButtonStyle;
     text.AssignTextOrEmpty(TextById(textId));
 }
 
-ui::CTextButton::~CTextButton() noexcept(false) {
-}
+ui::CTextButton::~CTextButton() noexcept(false) {}
 
 S3RE_METHOD(0x0041b470, ui::CTextButton::CTextButton);
 S3RE_METHOD(0x0041b640, ui::CTextButton::CTextButton);

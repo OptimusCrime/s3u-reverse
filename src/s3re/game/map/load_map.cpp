@@ -63,7 +63,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 // Marker for the water next to the shore while the depth bands are made
@@ -137,22 +136,16 @@ const fileformats::SaveDataChunk* GetChunk(CMapFile* file, MapChunk type) {
     return static_cast<const fileformats::SaveDataChunk*>(file->GetChunk(Value(type), 0));
 }
 
-void ReleaseChunk(CMapFile* file, MapChunk type) {
-    file->ReleaseChunk(Value(type), 0);
-}
+void ReleaseChunk(CMapFile* file, MapChunk type) { file->ReleaseChunk(Value(type), 0); }
 
 std::uint32_t Word16(const std::uint8_t* bytes) {
     return static_cast<std::uint32_t>(bytes[0]) | static_cast<std::uint32_t>(bytes[1]) << 8;
 }
 
-std::uint32_t Word32(const std::uint8_t* bytes) {
-    return Word16(bytes) | Word16(bytes + 2) << 16;
-}
+std::uint32_t Word32(const std::uint8_t* bytes) { return Word16(bytes) | Word16(bytes + 2) << 16; }
 
 // The record count of a record chunk (+8).
-std::uint32_t RecordCount(const fileformats::SaveDataChunk* chunk) {
-    return Word32(chunk->data);
-}
+std::uint32_t RecordCount(const fileformats::SaveDataChunk* chunk) { return Word32(chunk->data); }
 
 // The map's owner slots and the game's players: slotToPlayer[slot] is the
 // player of map slot `slot`, or kNoPlayer. CLogicThread::OnStart passes a
@@ -239,7 +232,8 @@ Tile& LayoutTile(CGameData* world, std::uint32_t x, std::uint32_t y, const std::
 // the footprint proper also the blocked flag) of their layout's tiles. The
 // layout is the one of the race of *player number* `slot` (Player +4), not
 // of a mapped player.
-void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
+void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk* chunk,
+                              const std::uint32_t* slotToPlayer) {
     DebugLog(texts::kDeletingBuildingBits);
     const std::uint32_t count = RecordCount(chunk);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
@@ -316,8 +310,8 @@ constexpr std::uint32_t kPikemenCount = 7;
 
 // A new soldier of the tower: created at its door, the tile does not keep
 // it (it is inside), and it belongs to the building.
-std::uint32_t CreateTowerSoldier(CGameData* world, std::uint32_t buildingNumber, SettlerType type,
-                                 std::uint32_t player, SettlerJob job, bool chain) {
+std::uint32_t CreateTowerSoldier(CGameData* world, std::uint32_t buildingNumber, SettlerType type, std::uint32_t player,
+                                 SettlerJob job, bool chain) {
     Building& building = BuildingAt(world, buildingNumber);
     const std::uint32_t soldierNumber = world->CreateSettler(building.door_x, building.door_y, Value(type), player);
     Settler& soldier = SettlerAt(world, soldierNumber);
@@ -341,8 +335,7 @@ void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t
     Building& building = BuildingAt(world, buildingNumber);
     const std::uint8_t mode = record[6];
     if (mode == kGarrisonDefault) {
-        CreateTowerSoldier(world, buildingNumber, SettlerType::Swordsman1, player, SettlerJob::SwordsmanInTower,
-                           false);
+        CreateTowerSoldier(world, buildingNumber, SettlerType::Swordsman1, player, SettlerJob::SwordsmanInTower, false);
         return;
     }
     if (mode != kGarrisonListed) {
@@ -531,10 +524,8 @@ constexpr std::uint32_t kColourEntries = 20;
 void TakePlayerColours() {
     GameSettings* settings = &g_gameSettings.get();
     for (std::uint32_t i = 0; i < kColourEntries; ++i) {
-        auto* setup =
-            settings->PlayerSetup(i);
-        g_playerColourIndex[i] =
-            static_cast<std::uint16_t>(setup->Colour());
+        auto* setup = settings->PlayerSetup(i);
+        g_playerColourIndex[i] = static_cast<std::uint16_t>(setup->Colour());
     }
 }
 
@@ -651,15 +642,12 @@ struct MissionTower {
     BuildingType type;
 };
 constexpr MissionTower kAmazonTowers[] = {
-    {266, 533, BuildingType::LargeTower}, {276, 524, BuildingType::LargeTower},
-    {293, 512, BuildingType::LargeTower}, {312, 511, BuildingType::LargeTower},
-    {323, 510, BuildingType::LargeTower}, {342, 515, BuildingType::SmallTower},
-    {360, 528, BuildingType::LargeTower}, {377, 532, BuildingType::LargeTower},
-    {404, 555, BuildingType::LargeTower}, {372, 544, BuildingType::LargeTower},
-    {365, 586, BuildingType::LargeTower}, {348, 594, BuildingType::LargeTower},
-    {326, 596, BuildingType::LargeTower}, {305, 591, BuildingType::LargeTower},
-    {297, 578, BuildingType::LargeTower}, {331, 570, BuildingType::SmallTower},
-    {429, 542, BuildingType::LargeTower},
+    {266, 533, BuildingType::LargeTower}, {276, 524, BuildingType::LargeTower}, {293, 512, BuildingType::LargeTower},
+    {312, 511, BuildingType::LargeTower}, {323, 510, BuildingType::LargeTower}, {342, 515, BuildingType::SmallTower},
+    {360, 528, BuildingType::LargeTower}, {377, 532, BuildingType::LargeTower}, {404, 555, BuildingType::LargeTower},
+    {372, 544, BuildingType::LargeTower}, {365, 586, BuildingType::LargeTower}, {348, 594, BuildingType::LargeTower},
+    {326, 596, BuildingType::LargeTower}, {305, 591, BuildingType::LargeTower}, {297, 578, BuildingType::LargeTower},
+    {331, 570, BuildingType::SmallTower}, {429, 542, BuildingType::LargeTower},
 };
 
 void MakeTowersAmazon(CGameData* world) {
@@ -682,27 +670,16 @@ void MakeTowersAmazon(CGameData* world) {
 // 0x4fe5bb..0x4feaf5.
 void ApplyMissionFixUps(CGameData* world) {
     switch (g_campaignMission) {
-    case kMissionHalvedResources:
-        HalveResources(world);
-        break;
-    case kMissionFerries:
-        LoadFerries(world);
-        break;
-    case kMissionMana30:
-        PlayerAt(world, kMissionPlayer).mana = 30;
-        break;
+    case kMissionHalvedResources: HalveResources(world); break;
+    case kMissionFerries: LoadFerries(world); break;
+    case kMissionMana30: PlayerAt(world, kMissionPlayer).mana = 30; break;
     case kMissionBurningTrees:
         SetTreesOnFire(world);
         PlayerAt(world, kMissionPlayer).mana = 60;
         break;
-    case kMissionMana60:
-        PlayerAt(world, kMissionPlayer).mana = 60;
-        break;
-    case kMissionAmazonTowers:
-        MakeTowersAmazon(world);
-        break;
-    default:
-        break;
+    case kMissionMana60: PlayerAt(world, kMissionPlayer).mana = 60; break;
+    case kMissionAmazonTowers: MakeTowersAmazon(world); break;
+    default: break;
     }
 }
 

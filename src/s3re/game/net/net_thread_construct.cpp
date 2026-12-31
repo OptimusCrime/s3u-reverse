@@ -38,7 +38,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 namespace {
@@ -52,9 +51,7 @@ constexpr std::uint32_t kSlot308Initial = 30000;
 constexpr std::uint32_t kSlot37cInitial = 500;
 constexpr std::uint32_t kNone = 0xffffffffu;
 
-std::uint32_t Now() {
-    return Milliseconds();
-}
+std::uint32_t Now() { return Milliseconds(); }
 
 }  // namespace
 

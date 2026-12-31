@@ -34,7 +34,6 @@
 #include <cstring>
 #include <tuple>
 
-
 namespace s3re::game {
 
 namespace {
@@ -44,8 +43,7 @@ constexpr std::uint32_t kBundleDwords = 125;
 constexpr std::uint8_t kClientMessageType = 0x20;
 constexpr int kSendTimes = 2;
 
-using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
-                                  std::uint32_t c, std::uint32_t d);
+using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
 // A packet: byte 2 its size, byte 3 counts how often it was sent.
 // acknowledge_vector[index]'s packet (a CAcknowledgeType's block).
@@ -89,8 +87,7 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
         count += OutgoingPacket(this, index)[2] >> 2;
     }
     if (debug_log != 0 && index < outgoing.length) {
-        DebugLog(texts::kNetUnsentAnnounces,
-                                                        outgoing.length - index);
+        DebugLog(texts::kNetUnsentAnnounces, outgoing.length - index);
     }
     // 0x46baab: the packets to repeat, all of them.
     for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
@@ -107,8 +104,7 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
         local_player->Send(host_player, 0, packet.dwords, size);
     }
     if (debug_log != 0) {
-        DebugLog(texts::kNetBundleClientLog,
-                                                        player_steps[local_index], size);
+        DebugLog(texts::kNetBundleClientLog, player_steps[local_index], size);
     }
 }
 

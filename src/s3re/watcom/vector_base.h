@@ -28,15 +28,17 @@
 #include <cstdint>
 #include <type_traits>
 
-namespace s3re::game::lobby { struct StatusMessage; }
+namespace s3re::game::lobby {
+struct StatusMessage;
+}
 
 namespace s3re::watcom {
 
 // The vectors' virtual functions, in the order of their vtables.
 struct VectorVirtuals : msvc6::DestructorVirtuals {                                            // +0x00
-    virtual std::uint32_t LengthChanged(std::uint32_t length) = 0;                            // +0x04
-    virtual std::uint32_t Equals(const void* a, const void* b) = 0;                           // +0x08
-    virtual std::uint32_t Find(const void* value, std::uint32_t occurrence, void* index) = 0; // +0x0c
+    virtual std::uint32_t LengthChanged(std::uint32_t length) = 0;                             // +0x04
+    virtual std::uint32_t Equals(const void* a, const void* b) = 0;                            // +0x08
+    virtual std::uint32_t Find(const void* value, std::uint32_t occurrence, void* index) = 0;  // +0x0c
 };
 
 inline void PtrVector::LengthChanged() { Virtual().LengthChanged(0); }
@@ -69,9 +71,7 @@ std::uint32_t PointerIndex(VectorBase* self, std::int32_t index);
 
 // The bare resize of a vector of pointers, for code that takes it as a
 // function.
-inline auto PointerVectorResize() {
-    return &ResizePointers;
-}
+inline auto PointerVectorResize() { return &ResizePointers; }
 
 // A vector of pointers to T (WCVal...Vector<T*>, WCPtr...Vector<T>). Its
 // functions hide VectorBase's, which are those of a vector of dwords: in
@@ -158,7 +158,8 @@ VectorBase* CopyVector(VectorBase* self, const VectorBase* from, std::uintptr_t 
             for (std::int32_t i = 0; i < self->filled; ++i) {
                 void* const to = self->BytesAt(static_cast<std::uint32_t>(i), elementSize);
                 if (to != nullptr) {
-                    copyElement(i, to, static_cast<const void*>(from->BytesAt(static_cast<std::uint32_t>(i), elementSize)));
+                    copyElement(i, to,
+                                static_cast<const void*>(from->BytesAt(static_cast<std::uint32_t>(i), elementSize)));
                 }
             }
         }

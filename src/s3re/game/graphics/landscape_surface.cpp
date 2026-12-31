@@ -57,11 +57,12 @@ namespace s3re::game {
 using framework::CLandscapeSurface;
 
 // Our replacements called here.
-std::uint32_t Landscape_FindOrAddColour(framework::CLandscapeSurface* self, std::uint32_t colour);  // graphics/landscape_colours.cpp
+// graphics/landscape_colours.cpp
+std::uint32_t Landscape_FindOrAddColour(framework::CLandscapeSurface* self, std::uint32_t colour);
 
 namespace {
 
-constexpr std::uint32_t kBltColourFill = 0x400;                                // DDBLT_COLORFILL
+constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 
 constexpr std::int32_t kOriginX = 8;
 constexpr std::int32_t kOriginY = 31;
@@ -71,11 +72,11 @@ constexpr std::uint32_t kColourSlots = 256;
 constexpr std::int32_t kShades = 128;
 
 // Texture types (the first extra byte of a landscape texture).
-constexpr std::uint8_t kTextureLarge = 1;       // 128 x 128 texels
-constexpr std::uint8_t kTextureSmall = 2;       // 32 x 32
-constexpr std::uint8_t kTextureBorderA = 3;     // three 16-row transition triangles
+constexpr std::uint8_t kTextureLarge = 1;    // 128 x 128 texels
+constexpr std::uint8_t kTextureSmall = 2;    // 32 x 32
+constexpr std::uint8_t kTextureBorderA = 3;  // three 16-row transition triangles
 constexpr std::uint8_t kTextureBorderB = 4;
-constexpr std::uint8_t kTextureAnimated = 5;    // 64 x 256
+constexpr std::uint8_t kTextureAnimated = 5;  // 64 x 256
 
 constexpr std::uint32_t kRedMask565 = 0xf800;
 constexpr std::uint32_t kRedMask555 = 0x7c00;
@@ -85,10 +86,9 @@ constexpr std::uint32_t kBlueMask = 0x1f;
 
 // The 20 default player colours (red, green, blue).
 constexpr ColourChannels kDefaultPlayerColours[20] = {
-    {255, 30, 0},   {30, 150, 255},  {255, 255, 0},   {52, 191, 91},   {255, 150, 0},
-    {0, 255, 255},  {255, 0, 255},   {50, 50, 50},    {255, 255, 255}, {12, 30, 255},
-    {220, 85, 30},  {150, 150, 150}, {186, 19, 234},  {0, 120, 0},     {255, 200, 200},
-    {147, 251, 177}, {170, 20, 60},  {220, 150, 240}, {255, 220, 159}, {150, 200, 250},
+    {255, 30, 0},    {30, 150, 255},  {255, 255, 0}, {52, 191, 91},   {255, 150, 0},   {0, 255, 255},   {255, 0, 255},
+    {50, 50, 50},    {255, 255, 255}, {12, 30, 255}, {220, 85, 30},   {150, 150, 150}, {186, 19, 234},  {0, 120, 0},
+    {255, 200, 200}, {147, 251, 177}, {170, 20, 60}, {220, 150, 240}, {255, 220, 159}, {150, 200, 250},
 };
 
 // Values the original keeps in stack slots across the texture conversion
@@ -222,25 +222,15 @@ void ConvertTextures(CLandscapeSurface* self, Leftovers& left) {
         // (the original constructs its GfxDword local with 0 first, 0x5fc540)
         gfx::GfxDword texture = *self->graphics->LandscapeTexturePointer(&slot, id);
         w.rle = texture.TextureRleData();
-        const auto type =
-            static_cast<std::uint8_t>(texture.TextureExtraByte(0));
+        const auto type = static_cast<std::uint8_t>(texture.TextureExtraByte(0));
         *w.out++ = type;
         switch (type) {
-        case kTextureLarge:
-            ConvertLarge(w);
-            break;
-        case kTextureSmall:
-            ConvertSmall(w);
-            break;
-        case kTextureAnimated:
-            ConvertAnimated(w);
-            break;
+        case kTextureLarge: ConvertLarge(w); break;
+        case kTextureSmall: ConvertSmall(w); break;
+        case kTextureAnimated: ConvertAnimated(w); break;
         case kTextureBorderA:
-        case kTextureBorderB:
-            ConvertBorder(w, left);
-            break;
-        default:
-            break;
+        case kTextureBorderB: ConvertBorder(w, left); break;
+        default: break;
         }
     }
 }
@@ -345,11 +335,10 @@ void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const 
 
 }  // namespace
 
-std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t width,
-                                       std::int32_t height, framework::CSimpleSurface* target, std::int32_t left,
-                                       std::int32_t top, std::int32_t right, std::int32_t bottom);
-framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self,
-                                                                       framework::SurfaceCopyFn fn);
+std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t width, std::int32_t height,
+                                       framework::CSimpleSurface* target, std::int32_t left, std::int32_t top,
+                                       std::int32_t right, std::int32_t bottom);
+framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, framework::SurfaceCopyFn fn);
 
 S3RE_FUNCTION(0x0054bec0, CLandscapeSurface_Create);
 S3RE_FUNCTION(0x0054c930, CLandscapeSurface_SetBlitFunction);
@@ -357,9 +346,9 @@ S3RE_FUNCTION(0x0054c930, CLandscapeSurface_SetBlitFunction);
 // Purpose: creates the off-screen surface the map's terrain is drawn into
 // and prepares what the terrain renderer needs: the pixel format, the
 // textures as palette indices and the palette's shades (lighting).
-std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t width,
-                                       std::int32_t height, framework::CSimpleSurface* target, std::int32_t left,
-                                       std::int32_t top, std::int32_t right, std::int32_t bottom) {
+std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t width, std::int32_t height,
+                                       framework::CSimpleSurface* target, std::int32_t left, std::int32_t top,
+                                       std::int32_t right, std::int32_t bottom) {
     self->view_height = bottom - top;
     self->height = height;
     self->view_width = right - left;
@@ -375,8 +364,7 @@ std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t wid
     ddraw::BltFx fx;  // only these two fields are set, as in the original
     fx.size = sizeof(ddraw::BltFx);
     fx.fill_colour = 0;
-    self
-        ->DDBlt(nullptr, nullptr, nullptr, kBltColourFill, &fx);
+    self->DDBlt(nullptr, nullptr, nullptr, kBltColourFill, &fx);
 
     ddraw::SurfaceDesc desc;
     std::memset(&desc, 0, sizeof(desc));
@@ -396,8 +384,7 @@ std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t wid
 
 // Purpose: sets the function that copies the landscape surface to the
 // screen (chosen by the drawer for the display's pixel format).
-framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self,
-                                                                       framework::SurfaceCopyFn fn) {
+framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, framework::SurfaceCopyFn fn) {
     self->blit = fn;
     return fn;
 }

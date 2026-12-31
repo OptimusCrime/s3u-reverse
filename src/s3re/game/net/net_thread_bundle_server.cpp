@@ -36,13 +36,12 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kFirstPacketsAlways = 3;        // the first three pending packets always go
-constexpr std::uint32_t kBundleDwords = 125;            // then only while the bundle is below this
+constexpr std::uint32_t kFirstPacketsAlways = 3;  // the first three pending packets always go
+constexpr std::uint32_t kBundleDwords = 125;      // then only while the bundle is below this
 constexpr int kSendTimes = 2;
 
 // pending[index] through IndexCheck: the CAnnounceType*.
@@ -51,9 +50,7 @@ net::CAnnounceType* Pending(net::NetThread* thread, std::uint32_t index) {
     return thread->pending.At(at);
 }
 // The packet of pending[index] (the inlined access, no check).
-std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
-    return thread->pending.At(index)->data;
-}
+std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) { return thread->pending.At(index)->data; }
 
 }  // namespace
 
@@ -62,9 +59,8 @@ S3RE_METHOD(0x0046b5d0, net::NetThread::BundleNetDataServer);
 // Purpose: The host's packet to one player: the step message, ping
 // information when needed and the packets that player has not
 // acknowledged yet, checksummed and sent twice.
-void net::NetThread::BundleNetDataServer(std::uint32_t id,
-                                                        const net::ExecuteToMessage* message, std::uint32_t withStatus,
-                                                        const net::PingInfoMessage* status) {
+void net::NetThread::BundleNetDataServer(std::uint32_t id, const net::ExecuteToMessage* message,
+                                         std::uint32_t withStatus, const net::PingInfoMessage* status) {
     net::BundlePacket packet;
     const bool queueMode = ttp_refused != 0;
     std::uint32_t count = 1;
@@ -84,8 +80,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id,
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((Pending(this, index)->IsAcknowledged(id) &
-                 0xff) != 0) {
+            if ((Pending(this, index)->IsAcknowledged(id) & 0xff) != 0) {
                 continue;
             }
             Pending(this, index)->CountResend(id);
@@ -98,8 +93,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id,
             count += PendingData(this, index)[2] >> 2;
         }
         if (debug_log != 0 && index < pending.length) {
-            DebugLog(texts::kNetUnsentAnnounces,
-                                                            pending.length - index);
+            DebugLog(texts::kNetUnsentAnnounces, pending.length - index);
         }
     }
     // 0x46b8a0: checksum and send.
@@ -111,9 +105,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id,
         local_player->Send(player, 0, packet.dwords, size);
     }
     if (debug_log != 0) {
-        DebugLog(texts::kNetBundleServerLog,
-                                                        player_steps[local_index], size,
-                                                        static_cast<std::uint32_t>(ttp_refused));
+        DebugLog(texts::kNetBundleServerLog, player_steps[local_index], size, static_cast<std::uint32_t>(ttp_refused));
     }
 }
 

@@ -33,7 +33,8 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+// ai/ai_commands.cpp
+void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);
 
 namespace {
 

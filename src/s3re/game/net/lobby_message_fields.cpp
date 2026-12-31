@@ -92,7 +92,6 @@
 #include <iterator>
 #include <vector>
 
-
 namespace s3re::game {
 
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
@@ -110,9 +109,7 @@ struct SizeCheck {
     std::int32_t line;
 };
 
-std::uint32_t MessageSize(framework::CLMGeneric* message) {
-    return (message)->GetSize();
-}
+std::uint32_t MessageSize(framework::CLMGeneric* message) { return (message)->GetSize(); }
 
 const std::uint8_t* FieldAt(framework::CLMGeneric* message, std::uint32_t offset) {
     return message->GetData()->CheckedAt(offset);
@@ -153,7 +150,8 @@ String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& 
 using lobby::GroupRecord;
 using lobby::SocketAddress;
 
-lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAddress* result, const SizeCheck& check, std::uint32_t offset) {
+lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAddress* result, const SizeCheck& check,
+                                   std::uint32_t offset) {
     AssertSize(self, check);
     std::uint8_t sockaddr[16];
     std::memcpy(sockaddr, FieldAt(self, offset), sizeof(sockaddr));
@@ -199,9 +197,9 @@ constexpr SizeCheck Above(std::uint32_t size, const GameText& text, std::int32_t
     return {Check::kAbove, size, text, line};
 }
 
-constexpr std::uint32_t kTwoFields = 12;    // header + two dwords
-constexpr std::uint32_t kOneField = 8;      // header + one dword
-constexpr std::uint32_t kThreeFields = 16;  // header + three dwords
+constexpr std::uint32_t kTwoFields = 12;       // header + two dwords
+constexpr std::uint32_t kOneField = 8;         // header + one dword
+constexpr std::uint32_t kThreeFields = 16;     // header + three dwords
 constexpr std::uint32_t kPlayerFields = 0x1c;  // header, two dwords, a sockaddr
 
 // Offsets of the fields (from the header's start) and the read cursors.
@@ -209,7 +207,7 @@ constexpr std::uint32_t kField4 = 4;
 constexpr std::uint32_t kField8 = 8;
 constexpr std::uint32_t kFieldC = 0xc;
 constexpr std::uint32_t kField1C = 0x1c;
-constexpr std::uint32_t kSecondTextSkip = 0x11;        // after a read text at cursor 0x10
+constexpr std::uint32_t kSecondTextSkip = 0x11;  // after a read text at cursor 0x10
 constexpr std::uint32_t kThirdTextSkip = 0x12;
 constexpr std::uint32_t kSecondTextSkipPlayer = 0x19;  // messages 37 / 38 (the original's constants)
 constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
@@ -218,36 +216,28 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 
 // Purpose (each): Reads a numeric field of a message received from the
 // lobby server (checking the message's size first).
-#define S3RE_LOBBY_DWORD(name, check, offset)                       \
-    std::uint32_t name(framework::CLMGeneric* self) {      \
-        return DwordField(self, check, offset);                     \
-    }
+#define S3RE_LOBBY_DWORD(name, check, offset) \
+    std::uint32_t name(framework::CLMGeneric* self) { return DwordField(self, check, offset); }
 // Purpose (each): Reads a text field of a message received from the lobby
 // server (checking the message's size first).
-#define S3RE_LOBBY_TEXT(name, check, offset)                                 \
-    String* name(framework::CLMGeneric* self, String* result) {     \
-        return TextField(self, result, check, offset);                       \
-    }
+#define S3RE_LOBBY_TEXT(name, check, offset) \
+    String* name(framework::CLMGeneric* self, String* result) { return TextField(self, result, check, offset); }
 // Purpose (each): Reads the network address (a sockaddr) in a message
 // received from the lobby server (checking the message's size first).
-#define S3RE_LOBBY_ADDRESS(name, check, offset)                                                         \
-    lobby::SocketAddress* name(framework::CLMGeneric* self, lobby::SocketAddress* result) {  \
-        return AddressField(self, result, check, offset); \
+#define S3RE_LOBBY_ADDRESS(name, check, offset)                                             \
+    lobby::SocketAddress* name(framework::CLMGeneric* self, lobby::SocketAddress* result) { \
+        return AddressField(self, result, check, offset);                                   \
     }
 // Purpose (each): Reads a zero-terminated text of a message received from
 // the lobby server (the first one at a fixed place, the next ones after
 // the texts before them).
-#define S3RE_LOBBY_READ_TEXT(name, cursor)                               \
-    String* name(framework::CLMGeneric* self, String* result) { \
-        return ReadText(self, result, cursor);                           \
-    }
-#define S3RE_LOBBY_SECOND_TEXT(name, first, skip)                        \
-    String* name(framework::CLMGeneric* self, String* result) { \
-        return ReadSecondText(self, result, first, skip);                \
-    }
-#define S3RE_LOBBY_THIRD_TEXT(name, first, second, skip)                 \
-    String* name(framework::CLMGeneric* self, String* result) { \
-        return ReadThirdText(self, result, first, second, skip);         \
+#define S3RE_LOBBY_READ_TEXT(name, cursor) \
+    String* name(framework::CLMGeneric* self, String* result) { return ReadText(self, result, cursor); }
+#define S3RE_LOBBY_SECOND_TEXT(name, first, skip) \
+    String* name(framework::CLMGeneric* self, String* result) { return ReadSecondText(self, result, first, skip); }
+#define S3RE_LOBBY_THIRD_TEXT(name, first, second, skip)         \
+    String* name(framework::CLMGeneric* self, String* result) {  \
+        return ReadThirdText(self, result, first, second, skip); \
     }
 
 // clang-format off
@@ -368,10 +358,10 @@ S3RE_FUNCTION(0x005eb490, Lobby_CLMMessage33_GetText3);
 
 namespace {
 
-constexpr std::uint32_t kHasAddress = 0x400;    // flags: the record holds an address
-constexpr std::uint32_t kHasValue = 0x40000;    // flags: a value follows the record (a mask, raw-ok)
-constexpr std::uint32_t kGroupSkip = 0x13;      // the cursor's constant before a group record
-constexpr std::uint32_t kGroupValueSkip = 0x1b;  // the pointer getters' constant
+constexpr std::uint32_t kHasAddress = 0x400;          // flags: the record holds an address
+constexpr std::uint32_t kHasValue = 0x40000;          // flags: a value follows the record (a mask, raw-ok)
+constexpr std::uint32_t kGroupSkip = 0x13;            // the cursor's constant before a group record
+constexpr std::uint32_t kGroupValueSkip = 0x1b;       // the pointer getters' constant
 constexpr std::uint32_t kGroupInfoReadBytes = 0x2c;   // sockaddr, GUID, three dwords
 constexpr std::uint32_t kGroupEntryReadBytes = 0x34;  // and two more
 
@@ -381,17 +371,13 @@ struct TextGetters {
     TextGetterFn fn[N];
 };
 
-std::uint32_t ReadDword(framework::CLMGeneric* self, std::int32_t* cursor) {
-    return self->ReadDword(cursor);
-}
+std::uint32_t ReadDword(framework::CLMGeneric* self, std::int32_t* cursor) { return self->ReadDword(cursor); }
 
 void ReadBytes(framework::CLMGeneric* self, void* out, std::uint32_t n, std::int32_t* cursor) {
     self->Read(out, n, cursor);
 }
 
-std::uint32_t Flags(framework::CLMGeneric* self) {
-    return self->DwordAt8();
-}
+std::uint32_t Flags(framework::CLMGeneric* self) { return self->DwordAt8(); }
 
 // The sum of the texts' lengths (the getters called in order, the texts
 // destroyed in reverse order).
@@ -430,7 +416,8 @@ std::uint32_t ValueAfterGroup(framework::CLMGeneric* self, const TextGetters<3>&
     return (flags & kHasValue) != 0 ? ReadDword(self, &cursor) : 0;
 }
 
-const std::uint8_t* PointerAfterGroup(framework::CLMGeneric* self, const TextGetters<3>& getters, std::uint32_t recordBytes) {
+const std::uint8_t* PointerAfterGroup(framework::CLMGeneric* self, const TextGetters<3>& getters,
+                                      std::uint32_t recordBytes) {
     std::uint32_t flags;
     const std::int32_t cursor = CursorAfterGroup(self, getters, kGroupValueSkip, recordBytes, &flags);
     return (flags & kHasValue) != 0 ? FieldAt(self, static_cast<std::uint32_t>(cursor)) : nullptr;
@@ -439,8 +426,8 @@ const std::uint8_t* PointerAfterGroup(framework::CLMGeneric* self, const TextGet
 enum class Record { kInfo, kEntry };
 enum class AddressFlag { kChecked, kAlways };
 
-GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, const TextGetters<3>& getters, Record record,
-                       AddressFlag addressFlag) {
+GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, const TextGetters<3>& getters,
+                              Record record, AddressFlag addressFlag) {
     GroupRecord local{};
     if (record == Record::kInfo) {
         local.ConstructInfo();
@@ -478,44 +465,30 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
 }
 
 TextGetters<3> AddGroupTexts() {
-    return {{&Lobby_CLMAddGroupToGroup_GetText1,
-             &Lobby_CLMAddGroupToGroup_GetText2,
-             &Lobby_CLMAddGroupToGroup_GetText3}};
+    return {
+        {&Lobby_CLMAddGroupToGroup_GetText1, &Lobby_CLMAddGroupToGroup_GetText2, &Lobby_CLMAddGroupToGroup_GetText3}};
 }
 TextGetters<3> AddGroup2Texts() {
-    return {{&Lobby_CLMAddGroupToGroup2_GetText1,
-             &Lobby_CLMAddGroupToGroup2_GetText2,
+    return {{&Lobby_CLMAddGroupToGroup2_GetText1, &Lobby_CLMAddGroupToGroup2_GetText2,
              &Lobby_CLMAddGroupToGroup2_GetText3}};
 }
 TextGetters<3> UpdateGroupTexts() {
-    return {{&Lobby_CLMUpdateGroup_GetText1,
-             &Lobby_CLMUpdateGroup_GetText2,
-             &Lobby_CLMUpdateGroup_GetText3}};
+    return {{&Lobby_CLMUpdateGroup_GetText1, &Lobby_CLMUpdateGroup_GetText2, &Lobby_CLMUpdateGroup_GetText3}};
 }
 TextGetters<3> Message33Texts() {
-    return {{&Lobby_CLMMessage33_GetText1,
-             &Lobby_CLMMessage33_GetText2,
-             &Lobby_CLMMessage33_GetText3}};
+    return {{&Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_GetText2, &Lobby_CLMMessage33_GetText3}};
 }
-TextGetters<2> Message37Texts() {
-    return {{&Lobby_CLMMessage37_GetText1,
-             &Lobby_CLMMessage37_GetText2}};
-}
-TextGetters<2> Message38Texts2() {
-    return {{&Lobby_CLMMessage38_GetText1,
-             &Lobby_CLMMessage38_GetText2}};
-}
+TextGetters<2> Message37Texts() { return {{&Lobby_CLMMessage37_GetText1, &Lobby_CLMMessage37_GetText2}}; }
+TextGetters<2> Message38Texts2() { return {{&Lobby_CLMMessage38_GetText1, &Lobby_CLMMessage38_GetText2}}; }
 TextGetters<3> Message38Texts() {
-    return {{&Lobby_CLMMessage38_GetText1,
-             &Lobby_CLMMessage38_GetText2,
-             &Lobby_CLMMessage38_GetText3}};
+    return {{&Lobby_CLMMessage38_GetText1, &Lobby_CLMMessage38_GetText2, &Lobby_CLMMessage38_GetText3}};
 }
 
 }  // namespace
 
-#define S3RE_LOBBY_GROUP(name, getters, record, flag)                                          \
+#define S3RE_LOBBY_GROUP(name, getters, record, flag)                                   \
     lobby::GroupRecord* name(framework::CLMGeneric* self, lobby::GroupRecord* result) { \
-        return GroupRecordField(self, result, getters, record, flag); \
+        return GroupRecordField(self, result, getters, record, flag);                   \
     }
 
 // Purpose (each): Reads the group record (address, GUID, values) of a lobby

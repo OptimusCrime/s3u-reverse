@@ -111,11 +111,11 @@ namespace s3re::game::gfx {
 using ddraw::SurfaceDesc;
 }  // namespace s3re::game::gfx
 
-
 namespace s3re::game {
 
 // Our replacements called here.
-void CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, const DrawDataView* data);  // graphics/landscape_render.cpp
+// graphics/landscape_render.cpp
+void CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, const DrawDataView* data);
 void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self);  // graphics/landscape_blit.cpp
 
 namespace {
@@ -139,15 +139,13 @@ constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kNoColour = 0xff;
 constexpr std::uint32_t kPaletteGroup = 0x10000;
 constexpr std::int32_t kSoundKindObjects = 16;  // ambient kind of objects 0xf8..0xfd
-constexpr std::int32_t kAmbientSlices = 16;    // 40-pixel screen slices
+constexpr std::int32_t kAmbientSlices = 16;     // 40-pixel screen slices
 constexpr std::int32_t kSliceWidth = 40;
 constexpr std::uint32_t kOutcomeTexts[3] = {0x80113, 0x80115, 0x8015c};
 
 // --- small accessors ----------------------------------------------------------
 
-gfx::GfxDword Animation(const CDrawer* self, std::uint32_t id) {
-    return gfx::Animation(self->graphics, id);
-}
+gfx::GfxDword Animation(const CDrawer* self, std::uint32_t id) { return gfx::Animation(self->graphics, id); }
 
 const char* TextAddress(gfx::CGraphicsData* graphics, std::uint32_t id) {
     return graphics->TextAddress(id, kAnyVariant);
@@ -162,12 +160,8 @@ void BlitTextRect(CDrawer* self, const TextRect& r) {
                        static_cast<std::uint32_t>(r.right - r.left), static_cast<std::uint32_t>(r.bottom - r.top));
 }
 
-std::uint16_t* Pixels(const CDrawer* self) {
-    return self->pixels_ec;
-}
-std::int32_t HalfPitch(const CDrawer* self) {
-    return self->surface_descriptor.pitch / 2;
-}
+std::uint16_t* Pixels(const CDrawer* self) { return self->pixels_ec; }
+std::int32_t HalfPitch(const CDrawer* self) { return self->surface_descriptor.pitch / 2; }
 
 // --- 2. build marks ---------------------------------------------------------
 
@@ -201,9 +195,8 @@ void DrawCaption(CDrawer* self, const DrawDataView* data) {
     TextRect result;
     if (data->caption_format != 0) {
         const char* const format = TextAddress(self->graphics, static_cast<std::uint32_t>(data->caption_text));
-        CTextSurface_DrawTextF(self->text_surface, &result, kCaptionFont, &rect, 0,
-                                                  format, data->caption_args[0],
-                                                  data->caption_args[1], data->caption_args[2]);
+        CTextSurface_DrawTextF(self->text_surface, &result, kCaptionFont, &rect, 0, format, data->caption_args[0],
+                               data->caption_args[1], data->caption_args[2]);
         return;
     }
     const char* const text = TextAddress(self->graphics, static_cast<std::uint32_t>(data->caption_text));
@@ -211,8 +204,7 @@ void DrawCaption(CDrawer* self, const DrawDataView* data) {
     if (text != nullptr) {
         caption.FromText(text);
     }
-    CTextSurface_DrawText(self->text_surface, &result, kCaptionFont, &rect,
-                          kCaptionFlags, &caption);
+    CTextSurface_DrawText(self->text_surface, &result, kCaptionFont, &rect, kCaptionFlags, &caption);
 }
 
 // --- 7. the minimap -------------------------------------------------------------
@@ -246,8 +238,7 @@ void CopyDirtyMinimapSlices(CDrawer* self, const DrawDataView* data) {
             for (std::uint32_t column = start & 7; column < width; column += 8) {
                 const std::uint32_t at = static_cast<std::uint32_t>(HalfPitch(self)) *
                                              static_cast<std::uint32_t>(g_minimapTop + static_cast<std::int32_t>(row)) +
-                                         static_cast<std::uint32_t>(g_minimapLeft) +
-                                         ((width - row - 1) >> 1) + column;
+                                         static_cast<std::uint32_t>(g_minimapLeft) + ((width - row - 1) >> 1) + column;
                 Pixels(self)[at] = minimap[width * row + column];
             }
         }
@@ -317,7 +308,8 @@ void QueueWave(const CellPass& p, const DrawCell& cell, std::uint32_t column, st
                std::int32_t y, std::uint32_t light) {
     const DrawDataView* const d = p.data;
     if (column > p.lastColumn - 3 || row > p.rows - 3 || cell.terrain >= 0x10 ||  // noqa-style: terrain classes
-        d->cells[column + 3][row + 3].terrain >= 0x10 || d->cells[column + 3][row].terrain >= 0x10 ||  // noqa-style: terrain classes
+        // noqa-style: terrain classes
+        d->cells[column + 3][row + 3].terrain >= 0x10 || d->cells[column + 3][row].terrain >= 0x10 ||
         d->cells[column][row + 3].terrain >= 0x10 || cell.object != 0 ||  // noqa-style: terrain classes
         ((static_cast<std::uint32_t>(d->origin_column) + column) & 3) != 0 ||
         ((row + static_cast<std::uint32_t>(d->origin_row)) & 3) != 0) {
@@ -347,8 +339,8 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
         if (cell.pile_or_building != 0 && cell.pile_or_building < 0x8000) {  // noqa-style: a flag bit
             p.self->QueueBuilding(p.data, column, row, screenX, screenY);
         }
-        if (cell.settler != 0 && light > kDarkLight && column != p.firstColumn && row != 0 &&
-            column != p.lastColumn && row != p.rows) {
+        if (cell.settler != 0 && light > kDarkLight && column != p.firstColumn && row != 0 && column != p.lastColumn &&
+            row != p.rows) {
             p.self->QueueSettler(p.data, column, row, x, y);
         }
         return;
@@ -420,8 +412,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                     self->graphics->PalettePointer(e.colour + kPaletteGroup, static_cast<std::uint32_t>(e.param));
                 const gfx::GfxDword list = gfx::ColourAnimation(self->graphics, e.animation);
                 const gfx::GfxDword layer = gfx::ListImage(list, static_cast<std::uint32_t>(e.frame));
-                const std::uint32_t record =
-                    self->QueueColourLayer(queueRow, x, y, layer, palette);
+                const std::uint32_t record = self->QueueColourLayer(queueRow, x, y, layer, palette);
                 self->QueueSpriteWithColour(queueRow, x, y, gfx::GfxDword{}, static_cast<std::uint32_t>(e.param),
                                             record);
             } else {
@@ -429,10 +420,8 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                 self->QueueSpriteWithColour(queueRow, x, y, image, static_cast<std::uint32_t>(e.param), 0);
             }
         }
-        if (e.sound != 0xffffffffu &&
-            static_cast<std::uint8_t>(self->sound->IsEnabled()) != 0) {
-            framework::CSoundEffect* const effect =
-                self->sound->GetEffect(e.sound, kAnyVariant);
+        if (e.sound != 0xffffffffu && static_cast<std::uint8_t>(self->sound->IsEnabled()) != 0) {
+            framework::CSoundEffect* const effect = self->sound->GetEffect(e.sound, kAnyVariant);
             (effect)->Play(0, 0, 0);
         }
     }
@@ -486,8 +475,7 @@ void DrawMinimapBesidePanel(CDrawer* self, const DrawDataView* data) {
     for (std::int32_t row = 0; row < 3 * g_minimapWidth + 2 * (g_minimapLeft - g_sidebarWidth); ++row) {
         const std::int32_t shift = (g_minimapWidth - row - 1) / 2;
         std::int32_t column = g_sidebarWidth - g_minimapLeft - shift;
-        std::uint16_t* out =
-            Pixels(self) + ((row + g_minimapTop) * HalfPitch(self) + column + g_minimapLeft + shift);
+        std::uint16_t* out = Pixels(self) + ((row + g_minimapTop) * HalfPitch(self) + column + g_minimapLeft + shift);
         const std::uint16_t* in = data->minimap + (row * g_minimapWidth + column);
         for (; column < g_minimapWidth; ++column) {
             *out++ = *in++;
@@ -545,9 +533,11 @@ void RestoreMinimapViewRect(CDrawer* self, const DrawDataView* data) {
 // Draws the view's rect into the minimap (white) and keeps it for the next frame.
 void DrawMinimapViewRect(CDrawer* self, const DrawDataView* data) {
     const std::uint32_t scale = (static_cast<std::uint32_t>(g_minimapWidth.get()) << 8) / data->map_size;
-    const std::int32_t x = static_cast<std::int32_t>(static_cast<std::uint32_t>(data->origin_column + 11) * scale) / 256;
+    const std::int32_t x =
+        static_cast<std::int32_t>(static_cast<std::uint32_t>(data->origin_column + 11) * scale) / 256;
     const std::int32_t y = static_cast<std::int32_t>(static_cast<std::uint32_t>(data->origin_row + 16) * scale) / 256;
-    const std::int32_t width = static_cast<std::int32_t>(static_cast<std::uint32_t>(data->visible_columns) * scale) / 256;
+    const std::int32_t width =
+        static_cast<std::int32_t>(static_cast<std::uint32_t>(data->visible_columns) * scale) / 256;
     const std::int32_t height =
         static_cast<std::int32_t>(static_cast<std::uint32_t>(data->visible_rows - 40) * scale) / 256;
     const std::int32_t baseX = (g_minimapWidth - 1 - y) / 2 + x + g_minimapLeft;
@@ -667,8 +657,7 @@ void DrawLabel(CDrawer* self, const DrawDataView* data) {
     ClearTextRect(self, *rect);
     const char* const text = TextAddress(self->graphics, static_cast<std::uint32_t>(self->label_text));
     TextRect result;
-    CTextSurface_DrawTextF(self->text_surface, &result, kLabelFont, rect, kLabelFlags,
-                                              text);
+    CTextSurface_DrawTextF(self->text_surface, &result, kLabelFont, rect, kLabelFlags, text);
     BlitTextRect(self, self->number_label);
 }
 
@@ -712,8 +701,7 @@ void DrawOutcome(CDrawer* self, const DrawDataView* data) {
     if (outcome >= 0 && outcome <= 2) {
         const char* const text = TextAddress(g_gfxData.get(), kOutcomeTexts[outcome]);
         TextRect result;
-        CTextSurface_DrawTextF(self->text_surface, &result, kCaptionFont, &rect, kCaptionFlags,
-                                                  text);
+        CTextSurface_DrawTextF(self->text_surface, &result, kCaptionFont, &rect, kCaptionFlags, text);
     }
     if (data->unk4fe != 0 && data->unk4ff != 0) {
         g_revealMap = 1;
@@ -723,9 +711,7 @@ void DrawOutcome(CDrawer* self, const DrawDataView* data) {
 
 // --- 15. unlock ------------------------------------------------------------------
 
-void UnlockDrawSurface(CDrawer* self) {
-    ddraw::UnlockChecked(self->draw_surface, self->surface_descriptor.surface);
-}
+void UnlockDrawSurface(CDrawer* self) { ddraw::UnlockChecked(self->draw_surface, self->surface_descriptor.surface); }
 
 // --- the locked part -----------------------------------------------------------------
 

@@ -61,7 +61,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using layout::MapOffset;
@@ -81,13 +80,9 @@ constexpr std::int32_t kGrowStages = 3;
 constexpr std::uint8_t kMaxFish = 15;
 constexpr U kFishVariants = 4;  // AddFish adds 1..4
 
-bool HasMana(CGameData* world, U player, U spell) {
-    return (world->HasManaForSpell(player, spell) & 0xff) != 0;
-}
+bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
 
-void Pay(CGameData* world, U player, U spell) {
-    world->PayForSpell(player, spell);
-}
+void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
 
 // Calls visit(tile) for the map tiles among the first g_spellRingCounts[spell]
 // offsets around (x, y).
@@ -263,40 +258,36 @@ void CGameData::ExecuteSpell(U player, std::int32_t x, std::int32_t y, U a4, U s
     const U uy = static_cast<U>(y);
     // The spell is a dword (same width as Spell); values past 31 do nothing.
     switch (static_cast<Spell>(spell)) {
-    case Spell::Spell0: case Spell::Spell1: case Spell::Spell2: case Spell::Spell3:
-        SpellTransformLand(player, ux, uy, spell);
-        return;
-    case Spell::Spell4: SpellCreateStones(player, ux, uy);
-    return;
-    case Spell::RevealSpot: SpellRevealSpot(player, ux, uy);
-    return;
-    case Spell::BurnTrees: SpellBurnTrees(player, ux, uy);
-    return;
-    case Spell::AddFish: SpellAddFish(player, ux, uy);
-    return;
-    case Spell::HalveResources:
-        SpellHalveResources(player, ux, uy);
-        return;
-    case Spell::GrowCrops: SpellGrowCrops(player, ux, uy);
-    return;
-    case Spell::Spell10: case Spell::Spell12: case Spell::Spell16: case Spell::Spell17: case Spell::Spell24:
-    case Spell::Spell25:
-        SpellMarkSoldiers(player, ux, uy, spell);
-        return;
-    case Spell::Spell11: SpellConvertSettlers(player, ux, uy);
-    return;
-    case Spell::Spell13: SpellTeleportEnemies(player, ux, uy, a4);
-    return;
-    case Spell::Spell14: SpellGatherUnits(player, ux, uy, a4);
-    return;
-    case Spell::Spell15: SpellDisarmBowmen(player, ux, uy);
-    return;
-    case Spell::ConvertGoodsRoman: case Spell::ConvertGoodsEgyptian: case Spell::ConvertGoodsAsian:
+    case Spell::Spell0:
+    case Spell::Spell1:
+    case Spell::Spell2:
+    case Spell::Spell3: SpellTransformLand(player, ux, uy, spell); return;
+    case Spell::Spell4: SpellCreateStones(player, ux, uy); return;
+    case Spell::RevealSpot: SpellRevealSpot(player, ux, uy); return;
+    case Spell::BurnTrees: SpellBurnTrees(player, ux, uy); return;
+    case Spell::AddFish: SpellAddFish(player, ux, uy); return;
+    case Spell::HalveResources: SpellHalveResources(player, ux, uy); return;
+    case Spell::GrowCrops: SpellGrowCrops(player, ux, uy); return;
+    case Spell::Spell10:
+    case Spell::Spell12:
+    case Spell::Spell16:
+    case Spell::Spell17:
+    case Spell::Spell24:
+    case Spell::Spell25: SpellMarkSoldiers(player, ux, uy, spell); return;
+    case Spell::Spell11: SpellConvertSettlers(player, ux, uy); return;
+    case Spell::Spell13: SpellTeleportEnemies(player, ux, uy, a4); return;
+    case Spell::Spell14: SpellGatherUnits(player, ux, uy, a4); return;
+    case Spell::Spell15: SpellDisarmBowmen(player, ux, uy); return;
+    case Spell::ConvertGoodsRoman:
+    case Spell::ConvertGoodsEgyptian:
+    case Spell::ConvertGoodsAsian:
     case Spell::ConvertGoodsAmazon:
         DebugLog(texts::kExecuteConvertGoods);
         SpellConvertGoods(player, ux, uy);
         return;
-    case Spell::GodlyGoodsRoman: case Spell::GodlyGoodsEgyptian: case Spell::GodlyGoodsAsian:
+    case Spell::GodlyGoodsRoman:
+    case Spell::GodlyGoodsEgyptian:
+    case Spell::GodlyGoodsAsian:
     case Spell::GodlyGoodsAmazon:
         DebugLog(texts::kExecuteGodlyGoods);
         SpellGodlyGoods(player, ux, uy);
@@ -317,8 +308,7 @@ void CGameData::ExecuteSpell(U player, std::int32_t x, std::int32_t y, U a4, U s
         DebugLog(texts::kExecuteRevealMap);
         SpellRevealMap(player);
         return;
-    default:
-        return;
+    default: return;
     }
 }
 

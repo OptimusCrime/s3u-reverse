@@ -29,8 +29,7 @@ namespace s3re::replay {
 using game::MessageQueue;
 
 // Outside the anonymous namespace: game/logic/logic_step.cpp calls it
-void Hooked_MessageQueue_Push(MessageQueue* self,
-                              const void* dwords, int count, int signal);
+void Hooked_MessageQueue_Push(MessageQueue* self, const void* dwords, int count, int signal);
 
 namespace {
 
@@ -74,9 +73,7 @@ bool g_logCommands = false;
 std::uint32_t g_lastStepCountdown = 0;  // record: g_stepCountdown at the last step message
 unsigned long g_fastForwards = 0;       // record: F12 fast-forwards seen
 
-FILE* OpenFile(const char* path, const char* mode) {
-    return system_c::OpenFile(path, mode);
-}
+FILE* OpenFile(const char* path, const char* mode) { return system_c::OpenFile(path, mode); }
 
 std::string Env(const char* name) {
     char value[260] = {};
@@ -119,9 +116,7 @@ recording::Header CurrentGame() {
     header.hasSetup = true;
     const std::int32_t seed = game::LastSeed();
     header.seed = seed < 0 ? 0xFFFFFFFFu : static_cast<std::uint32_t>(seed);
-    header.settings =
-        game::g_gameSettings->randomRaceAmazons != 0 ? recording::kSettingAmazons
-                                                                       : 0;
+    header.settings = game::g_gameSettings->randomRaceAmazons != 0 ? recording::kSettingAmazons : 0;
     header.map = MapArgument();
     header.setup = tooling::AppliedGameSetup();
     return header;
@@ -133,29 +128,26 @@ bool MatchesCurrentGame(const recording::Header& recorded) {
     const recording::Header current = CurrentGame();
     bool ok = true;
     if (recorded.seed != current.seed) {
-        S3RE_LOG("replay: recorded with seed %u, this game has seed %u", recorded.seed,
-                 current.seed);
+        S3RE_LOG("replay: recorded with seed %u, this game has seed %u", recorded.seed, current.seed);
         ok = false;
     }
     if (recorded.settings != current.settings) {
-        S3RE_LOG("replay: recorded with settings %#x, this game has %#x", recorded.settings,
-                 current.settings);
+        S3RE_LOG("replay: recorded with settings %#x, this game has %#x", recorded.settings, current.settings);
         ok = false;
     }
     if (system_c::CompareIgnoringCase(recorded.map.c_str(), current.map.c_str()) != 0) {
-        S3RE_LOG("replay: recorded on map '%s', this game runs '%s'", recorded.map.c_str(),
-                 current.map.c_str());
+        S3RE_LOG("replay: recorded on map '%s', this game runs '%s'", recorded.map.c_str(), current.map.c_str());
         ok = false;
     }
     if (recorded.hasSetup && recorded.setup != current.setup) {
         const recording::GameSetup& a = recorded.setup;
         const recording::GameSetup& b = current.setup;
-        S3RE_LOG("replay: recorded with game setup flags %u size %u symmetry %u field0c %u "
-                 "map seed %u goods %u race %u computers %u; this game has flags %u size %u "
-                 "symmetry %u field0c %u map seed %u goods %u race %u computers %u",
-                 a.flags, a.size, a.symmetry, a.field0c, a.mapSeed, a.goods, a.race,
-                 a.computers, b.flags, b.size, b.symmetry, b.field0c, b.mapSeed, b.goods,
-                 b.race, b.computers);
+        S3RE_LOG(
+            "replay: recorded with game setup flags %u size %u symmetry %u field0c %u "
+            "map seed %u goods %u race %u computers %u; this game has flags %u size %u "
+            "symmetry %u field0c %u map seed %u goods %u race %u computers %u",
+            a.flags, a.size, a.symmetry, a.field0c, a.mapSeed, a.goods, a.race, a.computers, b.flags, b.size,
+            b.symmetry, b.field0c, b.mapSeed, b.goods, b.race, b.computers);
         ok = false;
     }
     return ok;
@@ -163,14 +155,15 @@ bool MatchesCurrentGame(const recording::Header& recorded) {
 
 void LogSetup(const char* what, const recording::GameSetup& setup) {
     if (setup.IsRandomMap()) {
-        S3RE_LOG("%s: random map size %u, symmetry %u, field0c %u, map seed %u, start goods %u, "
-                 "human race %u, computer players %u",
-                 what, setup.size, setup.symmetry, setup.field0c, setup.mapSeed, setup.goods,
-                 setup.race, setup.computers);
+        S3RE_LOG(
+            "%s: random map size %u, symmetry %u, field0c %u, map seed %u, start goods %u, "
+            "human race %u, computer players %u",
+            what, setup.size, setup.symmetry, setup.field0c, setup.mapSeed, setup.goods, setup.race, setup.computers);
     } else if (setup.IsMapOptions()) {
-        S3RE_LOG("%s: the -map file's map with start goods %u, human race %u, computer "
-                 "players %u",
-                 what, setup.goods, setup.race, setup.computers);
+        S3RE_LOG(
+            "%s: the -map file's map with start goods %u, human race %u, computer "
+            "players %u",
+            what, setup.goods, setup.race, setup.computers);
     }
 }
 
@@ -185,22 +178,19 @@ bool LoadRecording(const std::string& path) {
     const bool ok = recording::ReadRecording(file, loaded, &error);
     std::fclose(file);
     if (!ok) {
-        S3RE_LOG("replay: %s is not a valid command recording (%s)", path.c_str(),
-                 error.c_str());
+        S3RE_LOG("replay: %s is not a valid command recording (%s)", path.c_str(), error.c_str());
         return false;
     }
     const recording::Header& header = loaded.header;
     if (header.version >= 2) {
-        S3RE_LOG("replay: %s (version %d) was recorded with seed %u, settings %#x, map '%s'",
-                 path.c_str(), header.version, header.seed, header.settings,
-                 header.map.c_str());
+        S3RE_LOG("replay: %s (version %d) was recorded with seed %u, settings %#x, map '%s'", path.c_str(),
+                 header.version, header.seed, header.settings, header.map.c_str());
         LogSetup("replay", header.setup);
         if (!MatchesCurrentGame(header)) {
             return false;
         }
     } else {
-        S3RE_LOG("replay: %s is a version 1 recording (no seed or map); not checked",
-                 path.c_str());
+        S3RE_LOG("replay: %s is a version 1 recording (no seed or map); not checked", path.c_str());
     }
     g_recorded = std::move(loaded.commands);
     S3RE_LOG("replay: loaded %zu commands from %s", g_recorded.size(), path.c_str());
@@ -261,19 +251,16 @@ bool EqualIgnoringPadding(const std::uint32_t* a, const std::uint32_t* b, std::s
     return a[0] == b[0] && a[1] == b[1] && (a[2] & 0xff) == (b[2] & 0xff);
 }
 
-void LogMismatch(const char* what, const std::uint32_t* live, std::size_t liveCount,
-                 const Command* recorded) {
+void LogMismatch(const char* what, const std::uint32_t* live, std::size_t liveCount, const Command* recorded) {
     if (++g_mismatches > 20) {
         return;
     }
     const std::string liveText = live ? "[" + Hex(live, liveCount) + "]" : "(none)";
-    const std::string recordedText =
-        recorded ? "#" + std::to_string(recorded - g_recorded.data()) + " slot " +
-                       std::to_string(recorded->step) + " [" +
-                       Hex(recorded->dwords.data(), recorded->dwords.size()) + "]"
-                 : "(none)";
-    S3RE_LOG("replay: %s at slot %u: live %s, recorded %s", what, g_slot, liveText.c_str(),
-             recordedText.c_str());
+    const std::string recordedText = recorded ? "#" + std::to_string(recorded - g_recorded.data()) + " slot " +
+                                                    std::to_string(recorded->step) + " [" +
+                                                    Hex(recorded->dwords.data(), recorded->dwords.size()) + "]"
+                                              : "(none)";
+    S3RE_LOG("replay: %s at slot %u: live %s, recorded %s", what, g_slot, liveText.c_str(), recordedText.c_str());
 }
 
 // Replay: compare a live command with the next recorded one. Live commands
@@ -281,14 +268,11 @@ void LogMismatch(const char* what, const std::uint32_t* live, std::size_t liveCo
 void CompareLive(const std::uint32_t* dwords, std::size_t count) {
     // Recorded commands of past slots that no live command matched.
     while (g_nextCompare < g_recorded.size() && g_recorded[g_nextCompare].step < g_slot) {
-        LogMismatch("recorded command was not issued live", nullptr, 0,
-                    &g_recorded[g_nextCompare]);
+        LogMismatch("recorded command was not issued live", nullptr, 0, &g_recorded[g_nextCompare]);
         ++g_nextCompare;
     }
-    const Command* expected =
-        g_nextCompare < g_recorded.size() ? &g_recorded[g_nextCompare] : nullptr;
-    const bool sameSlot = expected != nullptr && expected->step == g_slot &&
-                          expected->dwords.size() == count;
+    const Command* expected = g_nextCompare < g_recorded.size() ? &g_recorded[g_nextCompare] : nullptr;
+    const bool sameSlot = expected != nullptr && expected->step == g_slot && expected->dwords.size() == count;
     if (sameSlot && std::memcmp(expected->dwords.data(), dwords, count * 4) == 0) {
         ++g_nextCompare;
         ++g_matched;
@@ -313,9 +297,10 @@ void WarnAboutFastForward() {
     const std::uint32_t countdown = game::g_stepCountdown;
     if (countdown > g_lastStepCountdown) {
         ++g_fastForwards;
-        S3RE_LOG("record: WARNING: the game's fast-forward (F12) was used at slot %u (step "
-                 "countdown %u -> %u); a replay doesn't repeat it and may diverge from here",
-                 g_slot, g_lastStepCountdown, countdown);
+        S3RE_LOG(
+            "record: WARNING: the game's fast-forward (F12) was used at slot %u (step "
+            "countdown %u -> %u); a replay doesn't repeat it and may diverge from here",
+            g_slot, g_lastStepCountdown, countdown);
     }
     g_lastStepCountdown = countdown;
 }
@@ -331,8 +316,7 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
         int length = sizeBytes / 4;
         if (length <= 0 || index + length > count) {
             // Not a message we understand; pass the rest through unchanged.
-            S3RE_LOG("command log: unexpected message %08x (count %d); passed through",
-                     dwords[index], count - index);
+            S3RE_LOG("command log: unexpected message %08x (count %d); passed through", dwords[index], count - index);
             out.insert(out.end(), dwords + index, dwords + count);
             break;
         }
@@ -360,8 +344,7 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
                 WarnAboutFastForward();
             }
             if (g_mode == Mode::Replay) {
-                while (g_nextInject < g_recorded.size() &&
-                       g_recorded[g_nextInject].step <= g_slot) {
+                while (g_nextInject < g_recorded.size() && g_recorded[g_nextInject].step <= g_slot) {
                     const Command& command = g_recorded[g_nextInject++];
                     out.insert(out.end(), command.dwords.begin(), command.dwords.end());
                 }
@@ -375,8 +358,7 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
 
 }  // namespace
 
-void Hooked_MessageQueue_Push(MessageQueue* self,
-                              const void* data, int count, int signal) {
+void Hooked_MessageQueue_Push(MessageQueue* self, const void* data, int count, int signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     const void* const queue = g_logicQueue.load(std::memory_order_acquire);
     if (queue == nullptr || count <= 0 || self != queue) {
@@ -407,8 +389,7 @@ void SetLogicThread(game::CLogicThread* logicThread) {
         S3RE_LOG("command log: logic thread %p, logic->net queue %p", logicThread,
                  static_cast<void*>(static_cast<const game::CLogicThread*>(logicThread)->toNet));
     } else if (expected != logicThread) {
-        S3RE_LOG("command log: a second logic thread %p appeared (first %p); ignored",
-                 logicThread, expected);
+        S3RE_LOG("command log: a second logic thread %p appeared (first %p); ignored", logicThread, expected);
     }
 }
 
@@ -417,14 +398,13 @@ void CloseCommandLog() {
     if (g_mode == Mode::Record && g_recordFile != nullptr) {
         std::fclose(g_recordFile);
         g_recordFile = nullptr;
-        S3RE_LOG("record: %lu commands in %u step slots, %lu fast-forwards (F12)", g_commands,
-                 g_slot, g_fastForwards);
+        S3RE_LOG("record: %lu commands in %u step slots, %lu fast-forwards (F12)", g_commands, g_slot, g_fastForwards);
     } else if (g_mode == Mode::Replay) {
-        S3RE_LOG("replay: injected %zu of %zu recorded commands over %u step slots; "
-                 "%lu live commands, %lu matched the recording (%lu only in padding bytes), "
-                 "%lu mismatches",
-                 g_nextInject, g_recorded.size(), g_slot, g_commands, g_matched,
-                 g_paddingDifferences, g_mismatches);
+        S3RE_LOG(
+            "replay: injected %zu of %zu recorded commands over %u step slots; "
+            "%lu live commands, %lu matched the recording (%lu only in padding bytes), "
+            "%lu mismatches",
+            g_nextInject, g_recorded.size(), g_slot, g_commands, g_matched, g_paddingDifferences, g_mismatches);
     }
     g_mode = Mode::Off;
 }

@@ -36,8 +36,9 @@ public:
         SelectObject(dc_, font_);
         TEXTMETRICA metrics{};
         GetTextMetricsA(dc_, &metrics);
-        metrics_ = {metrics.tmHeight, metrics.tmAscent, metrics.tmDescent, metrics.tmExternalLeading,
-                    metrics.tmAveCharWidth, metrics.tmMaxCharWidth, metrics.tmAscent + 1, 1, metrics.tmOverhang};
+        metrics_ = {metrics.tmHeight,       metrics.tmAscent,       metrics.tmDescent,    metrics.tmExternalLeading,
+                    metrics.tmAveCharWidth, metrics.tmMaxCharWidth, metrics.tmAscent + 1, 1,
+                    metrics.tmOverhang};
         FindUnderline();
     }
     ~WindowsFont() override {

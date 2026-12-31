@@ -55,12 +55,9 @@
 
 namespace s3re::game {
 
-namespace {
+namespace {}  // namespace
 
-}  // namespace
-
-std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
-                                                         std::uint32_t redraw);
+std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw);
 
 namespace {
 
@@ -79,12 +76,10 @@ bool g_handled = false;  // only touched by the menu thread
 
 void LoadSave(menus::CDrawThread* self, const std::string& path) {
     msvc6::String name;
-    name.AssignChars(path.c_str(),
-                     static_cast<std::uint32_t>(path.size()));
+    name.AssignChars(path.c_str(), static_cast<std::uint32_t>(path.size()));
     const int result = g_gameSettings->LoadSaveGame(&name, 0);
     if (result != 0) {
-        S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game",
-                 path.c_str(), result);
+        S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game", path.c_str(), result);
         KillProgram(4);
         return;
     }
@@ -97,8 +92,7 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
 
 }  // namespace
 
-std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
-                                                         std::uint32_t redraw) {
+std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw) {
     if (!g_handled && self->menuState == kMenuStartupMap && self->unk134 == 0) {
         g_handled = true;
         const std::string path = SaveToLoad();
@@ -106,8 +100,8 @@ std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
             LoadSave(self, path);
         }
     }
-    tooling::DriveLobbyLogon(self);  // --lobby-logon (lobby_start.cpp)
-    tooling::DriveLanGame(self);     // --lan-host / --lan-join (lan_start.cpp)
+    tooling::DriveLobbyLogon(self);    // --lobby-logon (lobby_start.cpp)
+    tooling::DriveLanGame(self);       // --lan-host / --lan-join (lan_start.cpp)
     tooling::KeepMenusStepping(self);  // --stay-active (lan_start.cpp)
     tooling::DriveMenuScript(self);    // --menu-script (menu_script.cpp)
     return MenuDrawThread_Update(self, redraw);

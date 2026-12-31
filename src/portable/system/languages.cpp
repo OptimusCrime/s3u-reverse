@@ -31,10 +31,9 @@ constexpr std::uint32_t kOemCodePage = 850;
 
 // Code page 1252 from 0x80 to 0x9f; the rest is Latin-1. (The five unused
 // ones stand for themselves, as in Windows.)
-constexpr char16_t kHigh[32] = {0x20ac, 0x81,   0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021,
-                                0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8d,   0x017d, 0x8f,
-                                0x90,   0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014,
-                                0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x9d,   0x017e, 0x0178};
+constexpr char16_t kHigh[32] = {0x20ac, 0x81,   0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160,
+                                0x2039, 0x0152, 0x8d,   0x017d, 0x8f,   0x90,   0x2018, 0x2019, 0x201c, 0x201d, 0x2022,
+                                0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x9d,   0x017e, 0x0178};
 
 int NarrowOf(char32_t c) {
     if (c < 0x80 || (c >= 0xa0 && c < 0x100)) {
@@ -73,8 +72,8 @@ char32_t Upper(char32_t c) {
 
 // CharacterKinds of one.
 std::uint16_t KindOf(char32_t c) {
-    constexpr std::uint16_t kUpper = 1, kLower = 2, kDigit = 4, kSpace = 8, kPunctuation = 0x10, kControl = 0x20, kBlank = 0x40,
-                   kHex = 0x80, kLetter = 0x100, kDefined = 0x200;
+    constexpr std::uint16_t kUpper = 1, kLower = 2, kDigit = 4, kSpace = 8, kPunctuation = 0x10, kControl = 0x20,
+                            kBlank = 0x40, kHex = 0x80, kLetter = 0x100, kDefined = 0x200;
     std::uint16_t kind = kDefined;
     if (c == 0x20ac || c == 0x2c6 || c == 0x2dc || c == 0x2122) {
         return kind;  // (signs newer than this function)
@@ -138,20 +137,29 @@ std::array<Weight, 256> MakeWeights() {
     constexpr std::string_view kSigns =
         " \xa0\t\n\v\f\r!\"#$%&()*,./:;?@[\\]^_`{|}~\xa1\xa6\xa8\xaf\xb4\xb8\xbf\x98\x91\x92\x82\x93\x94\x84\x8b\x9b\xa2\xa3\xa4"
         "\xa5\x80+<=>\xb1\xab\xbb\xd7\xf7\xa7\xa9\xac\xae\xb0\xb5\xb6\xb7\x85\x86\x87\x95\x89\x81"
-        "0\xbc\xbd\xbe" "123456789abcdefghijklmnopqrstuvwxyz";
+        "0\xbc\xbd\xbe"
+        "123456789abcdefghijklmnopqrstuvwxyz";
     // Each letter's forms with accents, small and capital, in Windows' order.
-    constexpr std::string_view kAccents[] = {
-        "a\xe1\xc1\xe0\xc0\xe2\xc2\xe4\xc4\xe3\xc3\xe5\xc5", "c\xe7\xc7", "d\xf0\xd0", "e\xe9\xc9\xe8\xc8\xea\xca\xeb\xcb",
-        "f\x83\x83", "i\xed\xcd\xec\xcc\xee\xce\xef\xcf", "n\xf1\xd1", "o\xf3\xd3\xf2\xd2\xf4\xd4\xf6\xd6\xf5\xd5\xf8\xd8",
-        "s\x9a\x8a", "u\xfa\xda\xf9\xd9\xfb\xdb\xfc\xdc", "y\xfd\xdd\xff\x9f", "z\x9e\x8e"};
+    constexpr std::string_view kAccents[] = {"a\xe1\xc1\xe0\xc0\xe2\xc2\xe4\xc4\xe3\xc3\xe5\xc5",
+                                             "c\xe7\xc7",
+                                             "d\xf0\xd0",
+                                             "e\xe9\xc9\xe8\xc8\xea\xca\xeb\xcb",
+                                             "f\x83\x83",
+                                             "i\xed\xcd\xec\xcc\xee\xce\xef\xcf",
+                                             "n\xf1\xd1",
+                                             "o\xf3\xd3\xf2\xd2\xf4\xd4\xf6\xd6\xf5\xd5\xf8\xd8",
+                                             "s\x9a\x8a",
+                                             "u\xfa\xda\xf9\xd9\xfb\xdb\xfc\xdc",
+                                             "y\xfd\xdd\xff\x9f",
+                                             "z\x9e\x8e"};
     struct Pair {
         char sign;
         char letters[2];
         std::uint8_t form;
     };
-    constexpr Pair kPairs[] = {{'\xe6', {'a', 'e'}, 0}, {'\xc6', {'a', 'e'}, 1}, {'\x9c', {'o', 'e'}, 0},
-                               {'\x8c', {'o', 'e'}, 1}, {'\xfe', {'t', 'h'}, 0}, {'\xde', {'t', 'h'}, 1},
-                               {'\xdf', {'s', 's'}, 0}, {'\x99', {'t', 'm'}, 2}, {'\xaa', {'a', '\0'}, 2},
+    constexpr Pair kPairs[] = {{'\xe6', {'a', 'e'}, 0},  {'\xc6', {'a', 'e'}, 1},  {'\x9c', {'o', 'e'}, 0},
+                               {'\x8c', {'o', 'e'}, 1},  {'\xfe', {'t', 'h'}, 0},  {'\xde', {'t', 'h'}, 1},
+                               {'\xdf', {'s', 's'}, 0},  {'\x99', {'t', 'm'}, 2},  {'\xaa', {'a', '\0'}, 2},
                                {'\xba', {'o', '\0'}, 2}, {'\xb9', {'1', '\0'}, 2}, {'\xb2', {'2', '\0'}, 2},
                                {'\xb3', {'3', '\0'}, 2}};
     std::array<Weight, 256> weights;
@@ -178,8 +186,11 @@ std::array<Weight, 256> MakeWeights() {
         }
     }
     for (const Pair& pair : kPairs) {
-        of(pair.sign) = {{of(pair.letters[0]).letters[0], pair.letters[1] == '\0' ? std::uint16_t{0} : of(pair.letters[1]).letters[0]},
-                         0, pair.form, 0};
+        of(pair.sign) = {{of(pair.letters[0]).letters[0],
+                          pair.letters[1] == '\0' ? std::uint16_t{0} : of(pair.letters[1]).letters[0]},
+                         0,
+                         pair.form,
+                         0};
     }
     return weights;
 }

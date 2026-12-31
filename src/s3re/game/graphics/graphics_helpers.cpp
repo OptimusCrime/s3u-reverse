@@ -49,9 +49,9 @@ namespace s3re::game {
 
 namespace {
 
+using gfx::CGraphicsData;
 using gfx::GfxDword;
 using gfx::Point16;
-using gfx::CGraphicsData;
 
 }  // namespace
 
@@ -101,7 +101,6 @@ s3re::game::gfx::Point16* gfx::Point16::Construct(std::uint32_t x, std::uint32_t
     return this;
 }
 
-
 // Batch 25.
 //
 // CGraphicsData::TextAddress (0x005faaa0; was GfxData::FrameOffset, then
@@ -118,8 +117,7 @@ s3re::game::gfx::Point16* gfx::Point16::Construct(std::uint32_t x, std::uint32_t
 // Render_Entry204 (0x004c7ab0): (i) thiscall, ret 4: dword i of the table
 //   at [this+0x204].
 
-std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y,
-                                std::uint32_t colour);
+std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour);
 std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);
 
 // CGraphicsData::TextAddress's `variant` -1: the current language.
@@ -129,8 +127,7 @@ S3RE_METHOD(0x005faaa0, gfx::CGraphicsData::TextAddress);
 
 // Purpose: The address of a game text (a C string in the loaded text
 // groups of the GFX files), in one language or the current one.
-const char* gfx::CGraphicsData::TextAddress(std::uint32_t id,
-                                                  std::uint32_t variant) {
+const char* gfx::CGraphicsData::TextAddress(std::uint32_t id, std::uint32_t variant) {
     const std::uint32_t group = id >> 16;
     const CGraphicsData* const gfx = this;
     if (variant == kCurrentLanguage) {
@@ -145,8 +142,7 @@ S3RE_FUNCTION(0x004c7ac0, Render_PutPixel16);
 
 // Purpose: Sets one pixel of a 16-bit drawing surface, relative to the
 // current drawing origin (probably for the minimap or small markers).
-std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y,
-                                std::uint32_t colour) {
+std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
     const std::uint32_t rowPixels = static_cast<std::uint32_t>(self->surface_descriptor.pitch) >> 1;
     const std::uint32_t index = rowPixels * (y + g_drawOriginY) + g_drawOriginX + x;
     static_cast<std::uint16_t*>(self->surface_descriptor.surface)[index] = static_cast<std::uint16_t>(colour);

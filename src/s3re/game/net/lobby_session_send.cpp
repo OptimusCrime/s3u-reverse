@@ -31,7 +31,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 using lobby::LobbySession;
@@ -54,39 +53,30 @@ void SendLocked(LobbySession* session, Build build) {
 S3RE_METHOD(0x005caa90, lobby::LobbySession::UpdateGroup);
 
 // Purpose: sends the lobby server a group's changed settings.
-void lobby::LobbySession::UpdateGroup(const s3re::game::lobby::Group* group,
-                                                              std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
-                                                              const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
-                                                              const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
-    SendLocked(this, [&] {
-        return lobby::CLMUpdateGroup(group->GetId(), a2, a3, a4, a5,
-                                              a6, a7, a8, a9, a10);
-    });
+void lobby::LobbySession::UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t a2,
+                                      const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
+                                      const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
+                                      const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
+    SendLocked(this, [&] { return lobby::CLMUpdateGroup(group->GetId(), a2, a3, a4, a5, a6, a7, a8, a9, a10); });
 }
 
 S3RE_METHOD(0x005caf60, lobby::LobbySession::RemoveGroup);
 
 // Purpose: asks the lobby server to remove a group from its parent group.
-void lobby::LobbySession::RemoveGroup(const s3re::game::lobby::Group* group,
-                                                              const s3re::game::lobby::Group* parent) {
+void lobby::LobbySession::RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent) {
     SendLocked(this, [&] {
         const std::uint32_t parentId = parent->GetId();
-        return lobby::CLMRemoveGroupFromGroup(group->GetId(),
-                                                       parentId);
+        return lobby::CLMRemoveGroupFromGroup(group->GetId(), parentId);
     });
 }
 
 S3RE_METHOD(0x005cb000, lobby::LobbySession::SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
-void lobby::LobbySession::SendGameStatus(const s3re::game::lobby::Group* group,
-                                                                 const msvc6::String* a2, s3re::watcom::VectorBase* a3,
-                                                                 std::uint32_t a4, std::uint32_t a5,
-                                                                 std::uint32_t a6) {
-    SendLocked(this, [&] {
-        return lobby::CLMGameStatus(group->GetId(), a2, a3, a4, a5,
-                                             a6);
-    });
+void lobby::LobbySession::SendGameStatus(const s3re::game::lobby::Group* group, const msvc6::String* a2,
+                                         s3re::watcom::VectorBase* a3, std::uint32_t a4, std::uint32_t a5,
+                                         std::uint32_t a6) {
+    SendLocked(this, [&] { return lobby::CLMGameStatus(group->GetId(), a2, a3, a4, a5, a6); });
 }
 
 }  // namespace s3re::game

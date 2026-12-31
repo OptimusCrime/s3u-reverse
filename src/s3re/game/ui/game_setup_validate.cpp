@@ -61,10 +61,8 @@
 
 namespace s3re::game::ui {
 // ui/map_checksum_check.cpp
-std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum,
-                               std::uint32_t kind);
+std::uint32_t CheckMapChecksum(void*, const msvc6::String* mapName, std::uint32_t checksum, std::uint32_t kind);
 }  // namespace s3re::game::ui
-
 
 namespace s3re::game {
 
@@ -78,23 +76,23 @@ namespace msg = ui::message;
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;     // raw-ok: text ids
-constexpr std::uint32_t kTextNoTeamSetups = 0x90095;   // raw-ok
-constexpr std::uint32_t kTextDefaultName = 0x90035;    // raw-ok
-constexpr std::uint32_t kTextNoGameName = 0x9002b;     // raw-ok
-constexpr std::uint32_t kTextTooManyPlayers = 0x9002a; // raw-ok
-constexpr std::uint32_t kTextLadderMap = 0x90134;      // raw-ok
-constexpr std::uint32_t kTextLadderTeams = 0x90135;    // raw-ok
-constexpr std::uint32_t kTextLadderEven = 0x90136;     // raw-ok
-constexpr std::uint32_t kTextLadderNoAi = 0x90137;     // raw-ok
-constexpr std::uint32_t kTextLadderTwo = 0x90153;      // raw-ok
-constexpr std::uint32_t kTextLadderNoEcoWar = 0x90167; // raw-ok
-constexpr std::uint32_t kTextEconomicWar = 0x9016a;    // raw-ok
+constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;      // raw-ok: text ids
+constexpr std::uint32_t kTextNoTeamSetups = 0x90095;    // raw-ok
+constexpr std::uint32_t kTextDefaultName = 0x90035;     // raw-ok
+constexpr std::uint32_t kTextNoGameName = 0x9002b;      // raw-ok
+constexpr std::uint32_t kTextTooManyPlayers = 0x9002a;  // raw-ok
+constexpr std::uint32_t kTextLadderMap = 0x90134;       // raw-ok
+constexpr std::uint32_t kTextLadderTeams = 0x90135;     // raw-ok
+constexpr std::uint32_t kTextLadderEven = 0x90136;      // raw-ok
+constexpr std::uint32_t kTextLadderNoAi = 0x90137;      // raw-ok
+constexpr std::uint32_t kTextLadderTwo = 0x90153;       // raw-ok
+constexpr std::uint32_t kTextLadderNoEcoWar = 0x90167;  // raw-ok
+constexpr std::uint32_t kTextEconomicWar = 0x9016a;     // raw-ok
 
 constexpr std::int32_t kComputerCountLine = 3764;
 constexpr std::uint32_t kLadderTeamCount = 2;
 constexpr std::int32_t kLadderMinimumPerTeam = 2;
-constexpr std::uint32_t kKnownMapKind = 1;   // CheckMapChecksum's kind: the known maps
+constexpr std::uint32_t kKnownMapKind = 1;  // CheckMapChecksum's kind: the known maps
 
 // &data[IndexCheck(i)] (the data pointer read after the check).
 std::int32_t* Element(watcom::PtrVector& v, std::int32_t i) {
@@ -123,8 +121,7 @@ bool HasNoGameName(CGameSetupDialog* self) {
     if (name.CompareText(texts::kEmpty.c_str()) == 0) {
         return true;
     }
-    const char* defaultName =
-        self->graphics->TextAddress(kTextDefaultName, msg::kAnyRace);
+    const char* defaultName = self->graphics->TextAddress(kTextDefaultName, msg::kAnyRace);
     if (defaultName != nullptr) {
         return name.CompareText(defaultName) == 0;
     }
@@ -133,8 +130,7 @@ bool HasNoGameName(CGameSetupDialog* self) {
 
 // path = folder + "\" + file into `path` (its first part in `head`).
 String* BuildPath(CGameSetupDialog* self, String* head, String* path) {
-    String* left =
-        msvc6::Join(head, &self->map_folder, texts::kBackslash.c_str());
+    String* left = msvc6::Join(head, &self->map_folder, texts::kBackslash.c_str());
     return msvc6::Join(path, left, &self->map_name);
 }
 
@@ -144,18 +140,15 @@ bool LadderMapRejected(CGameSetupDialog* self) {
     String second;
     bool notRandom = false;
     String* path = BuildPath(self, &second, &first);
-    notRandom =
-        path->CompareText(texts::kRandomMapPath.c_str()) != 0;
+    notRandom = path->CompareText(texts::kRandomMapPath.c_str()) != 0;
     if (!notRandom) {
         return false;
     }
     bool rejected = false;
     path = BuildPath(self, &first, &second);
-    const std::uint32_t checksum =
-        self->map_file->GetChecksum();
+    const std::uint32_t checksum = self->map_file->GetChecksum();
     std::uint32_t unusedThis = 0;
-    rejected = (game::ui::CheckMapChecksum(&unusedThis, path, checksum, kKnownMapKind) &
-                0xff) == 0;
+    rejected = (game::ui::CheckMapChecksum(&unusedThis, path, checksum, kKnownMapKind) & 0xff) == 0;
     return rejected;
 }
 
@@ -248,8 +241,8 @@ std::uint32_t CGameSetupDialog::Validate() {
     }
     const std::int32_t computers = Sum(*this->computers_per_team.Plain());
     if (single_player != 0 && computers != humans - 1) {
-        Win32_ThrowAssertmentFailed(texts::kWrongComputerCount.c_str(),
-                                    texts::kNetdialogsFile.c_str(), kComputerCountLine);
+        Win32_ThrowAssertmentFailed(texts::kWrongComputerCount.c_str(), texts::kNetdialogsFile.c_str(),
+                                    kComputerCountLine);
     }
     if (ladder != 0 && single_player == 0) {
         if (!CheckLadder(this)) {

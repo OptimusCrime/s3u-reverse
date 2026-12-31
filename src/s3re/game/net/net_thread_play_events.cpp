@@ -45,7 +45,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 namespace {
@@ -136,8 +135,7 @@ void net::NetThread::PlayEventsFromFile() {
             DebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
         InsertSorted(pending, new net::CAnnounceType(packet, now, player_active));
-        Hooked_CNetThread_OnNetAnnounce(
-            this, packet);
+        Hooked_CNetThread_OnNetAnnounce(this, packet);
         step_changed = 1;
         const std::uint32_t limit = MinActivePlayerStep() + kLookAheadSteps;
         if (ExecuteStepOf(packet) > limit) {

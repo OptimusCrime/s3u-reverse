@@ -41,7 +41,6 @@ namespace s3re::game {
 
 using namespace ai;
 
-
 namespace {
 
 // GetNoteTypes: one type.
@@ -82,10 +81,18 @@ std::uint32_t BlackBoardAgent::Execute(BlackBoardNote* /*note*/) { return 0; }
 void BlackBoardAgent::Unknown11(std::uint32_t /*value*/) {}
 void BlackBoardAgent::Unknown12(std::uint32_t /*value*/) {}
 
-std::uint16_t DoBuildHouseAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::DoBuildHouse); }
-std::uint16_t HouseGroundRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::HouseGroundRequest); }
-std::uint16_t HouseRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::HouseRequest); }
-std::uint16_t LocalWareRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::LocalWareRequest); }
+std::uint16_t DoBuildHouseAgent::GetNoteTypes(std::uint16_t* types) {
+    return WriteOneType(types, NoteType::DoBuildHouse);
+}
+std::uint16_t HouseGroundRequestAgent::GetNoteTypes(std::uint16_t* types) {
+    return WriteOneType(types, NoteType::HouseGroundRequest);
+}
+std::uint16_t HouseRequestAgent::GetNoteTypes(std::uint16_t* types) {
+    return WriteOneType(types, NoteType::HouseRequest);
+}
+std::uint16_t LocalWareRequestAgent::GetNoteTypes(std::uint16_t* types) {
+    return WriteOneType(types, NoteType::LocalWareRequest);
+}
 
 std::uint32_t HouseGroundRequestAgent::TakeNote(BlackBoardNote* note) { return TakeAsHandler(*this, note); }
 std::uint32_t LocalWareRequestAgent::TakeNote(BlackBoardNote* note) { return TakeAsHandler(*this, note); }

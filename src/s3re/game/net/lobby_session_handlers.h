@@ -19,8 +19,7 @@ namespace s3re::game {
 void Lobby_ThrowDataError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
 void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
 }  // namespace s3re::game
-namespace s3re::game::ui {
-}  // namespace s3re::game::ui
+namespace s3re::game::ui {}  // namespace s3re::game::ui
 namespace s3re::watcom {
 std::uint32_t LobbyGroupVector_FixIndex(VectorBase* self, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self,
@@ -96,9 +95,7 @@ inline void AppendStatus(LobbySession* session, std::uint32_t kind, std::uint32_
     watcom::StatusList_Append(&session->statusList, &status);
 }
 
-inline String UpperCase(const String& text) {
-    return ui::UpperCase(text);
-}
+inline String UpperCase(const String& text) { return ui::UpperCase(text); }
 
 // Without the spaces at its start and end.
 inline void TrimSpaces(String& text) {

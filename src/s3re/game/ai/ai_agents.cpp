@@ -170,27 +170,13 @@ std::uint32_t CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self) {
 
 // The agents' constructors, inlined in the factory AI::CreateAgent 0x56f6d0:
 // the vtable (over the base class's), then the agent's Init.
-ExpandEmpireAgent::ExpandEmpireAgent() {
-    GLOBAL_EXPAND_EMPIRE_AGENT_Init(this);
-}
-ComputerPlayerAgent::ComputerPlayerAgent() {
-    COMPUTER_PLAYER_AGENT_Init(this);
-}
-MapWorkerAgent::MapWorkerAgent() {
-    T_MAP_WORKER_AGENT_Init(this);
-}
-AttackAgent::AttackAgent() {
-    T_ATTACK_AGENT_Init(this);
-}
-EconomyAgent::EconomyAgent() {
-    T_ECONOMY_AGENT_Init(this);
-}
-SafetyAgent::SafetyAgent() {
-    T_SAFETY_AGENT_Init(this);
-}
-CentrumCheckAgent::CentrumCheckAgent() {
-    CCentrumCheckAgent_Init(this);
-}
+ExpandEmpireAgent::ExpandEmpireAgent() { GLOBAL_EXPAND_EMPIRE_AGENT_Init(this); }
+ComputerPlayerAgent::ComputerPlayerAgent() { COMPUTER_PLAYER_AGENT_Init(this); }
+MapWorkerAgent::MapWorkerAgent() { T_MAP_WORKER_AGENT_Init(this); }
+AttackAgent::AttackAgent() { T_ATTACK_AGENT_Init(this); }
+EconomyAgent::EconomyAgent() { T_ECONOMY_AGENT_Init(this); }
+SafetyAgent::SafetyAgent() { T_SAFETY_AGENT_Init(this); }
+CentrumCheckAgent::CentrumCheckAgent() { CCentrumCheckAgent_Init(this); }
 
 // ---------------------------------------------------------------- helpers
 

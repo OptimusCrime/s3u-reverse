@@ -61,9 +61,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -76,8 +74,8 @@ constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, in
 }  // namespace
 
 // Purpose: Sets the range and value of the up-down field in a list view cell.
-void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column,
-                                  std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
+void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column, std::uint32_t minimum,
+                                  std::uint32_t maximum, std::uint32_t value) {
     if (ColumnBare(this, column).type != kUpDownColumn) {
         return;
     }
@@ -87,8 +85,8 @@ void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column,
 }
 
 // Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
-void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column,
-                                    std::uint32_t maximum, std::uint32_t value) {
+void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column, std::uint32_t maximum,
+                                    std::uint32_t value) {
     if (ColumnBare(this, column).type != kProgressColumn) {
         return;
     }
@@ -116,8 +114,7 @@ std::uint32_t ui::CListView::UpdateScrollBar() {
     // The element's rect, read afresh each time (as the original).
     auto rect = [&]() -> const PixelRect& { return Element()->rect; };
     PixelRect& client = this->client;
-    const bool allFit =
-        lines.length <= static_cast<std::uint32_t>(fully_visible_lines) && top_line <= 0;
+    const bool allFit = lines.length <= static_cast<std::uint32_t>(fully_visible_lines) && top_line <= 0;
     const std::int32_t left = rect().left;
     client.top = y + kClientInset;
     client.left = left + kClientInset;
@@ -160,8 +157,7 @@ void ui::CListView::LayoutColumns() {
 
 // Purpose: Sets the text colour of a list view cell (not for the column
 // types 2 and 4).
-void ui::CListView::SetCellTextColor(std::uint32_t line, std::uint32_t column,
-                                     std::uint32_t colour) {
+void ui::CListView::SetCellTextColor(std::uint32_t line, std::uint32_t column, std::uint32_t colour) {
     if (ColumnBare(this, column).type == kTextImageButtonColumn) {
         return;
     }

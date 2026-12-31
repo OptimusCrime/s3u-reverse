@@ -28,14 +28,13 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 using lobby::ChatMessage;  // LobbyClient::CChatMessage
 
 namespace {
 
-struct ChatVector {  // WCValOrderedVector<CChatMessage>
+struct ChatVector {           // WCValOrderedVector<CChatMessage>
     watcom::VectorBase base;  // the step at +0x18
 };
 static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);

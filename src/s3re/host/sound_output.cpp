@@ -49,8 +49,8 @@ public:
         format.nBlockAlign = kFrameBytes;
         format.nAvgBytesPerSec = kMixRate * kFrameBytes;
         played_ = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-        const MMRESULT result = waveOutOpen(&device_, WAVE_MAPPER, &format, reinterpret_cast<DWORD_PTR>(played_), 0,
-                                            CALLBACK_EVENT);
+        const MMRESULT result =
+            waveOutOpen(&device_, WAVE_MAPPER, &format, reinterpret_cast<DWORD_PTR>(played_), 0, CALLBACK_EVENT);
         if (result != MMSYSERR_NOERROR) {
             S3RE_LOG("sound: no device (waveOutOpen: %u)", result);
             device_ = nullptr;

@@ -46,7 +46,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 namespace {
@@ -58,16 +57,15 @@ constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kRingSize = 30;
 constexpr std::uint32_t kEmptySlot = 0xFFFFFFFFu;
-constexpr std::uint32_t kFewPings = 10;   // below: the plain average
-constexpr std::uint32_t kTrimHigh = 2;    // the two largest left out
-constexpr std::uint32_t kTrimShift = 3;   // the eight middle ones / 8
+constexpr std::uint32_t kFewPings = 10;  // below: the plain average
+constexpr std::uint32_t kTrimHigh = 2;   // the two largest left out
+constexpr std::uint32_t kTrimShift = 3;  // the eight middle ones / 8
 constexpr std::uint32_t kMinMeasured = 2;
 
 // The ping members of CNetThread (besides net_thread_layout.h's).
 
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
-    const std::uint32_t at =
-        vector->Index(i);
+    const std::uint32_t at = vector->Index(i);
     return vector->Words()[at];
 }
 
@@ -78,8 +76,7 @@ S3RE_METHOD(0x0046ec90, net::NetThread::OnPingTimeReceived);
 // Purpose: Records a player's measured ping, keeps a trimmed average of its
 // last pings and, once every player has been measured, adapts the network
 // timings to the slowest one.
-void net::NetThread::OnPingTimeReceived(std::uint32_t player,
-                                                       std::uint32_t ping) {
+void net::NetThread::OnPingTimeReceived(std::uint32_t player, std::uint32_t ping) {
     net::NetThread* const view = this;
     watcom::WCValSortedVector<int> ids(kCapacity, kGrow);
     bool allMeasured = true;
@@ -114,7 +111,8 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player,
         for (std::uint32_t k = 0; k < sorted.length; ++k) {
             view->average_ping[player] += At(sorted.Plain(), k);
         }
-        view->average_ping[player] = view->average_ping[player] / sorted.length;  // no pings: divides by zero as the original
+        // no pings: divides by zero as the original
+        view->average_ping[player] = view->average_ping[player] / sorted.length;
     } else {
         for (std::uint32_t k = sorted.length - kFewPings; k < sorted.length - kTrimHigh; ++k) {
             view->average_ping[player] += At(sorted.Plain(), k);
@@ -138,8 +136,8 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player,
         SetTimesFromPing();
         if (debug_log != 0) {
             DebugLog(texts::kNetTimingsAdapted, worst, this->ping, static_cast<std::uint32_t>(ping_steps22c),
-                         static_cast<std::uint32_t>(ping_steps228), static_cast<std::uint32_t>(transfer_min),
-                         static_cast<std::uint32_t>(transfer_interval));
+                     static_cast<std::uint32_t>(ping_steps228), static_cast<std::uint32_t>(transfer_min),
+                     static_cast<std::uint32_t>(transfer_interval));
         }
     }
 }

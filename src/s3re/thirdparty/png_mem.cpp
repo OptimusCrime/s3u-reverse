@@ -121,9 +121,7 @@ void* png_zalloc(void* opaque, std::uint32_t items, std::uint32_t size) {
 }
 
 // Purpose: The deallocator libpng hands to zlib.
-void png_zfree(void* opaque, void* block) {
-    game::png_free(static_cast<PngStruct*>(opaque), block);
-}
+void png_zfree(void* opaque, void* block) { game::png_free(static_cast<PngStruct*>(opaque), block); }
 
 // Purpose: Allocates the info structure that receives a PNG's header data.
 PngInfo* png_create_info_struct(PngStruct* png) {

@@ -56,7 +56,6 @@ ui::CAnimatedButton::CAnimatedButton(const PixelRect* place, std::uint32_t isTog
     frame = graphics->SequenceFrameCount(sequence) - 1;
 }
 
-
 S3RE_METHOD(0x0041b0a0, ui::CAnimatedButton::CAnimatedButton);
 
 }  // namespace s3re::game

@@ -50,8 +50,8 @@ void Write(const char* format, ...) {
     GetLocalTime(&now);
 
     EnterCriticalSection(&g_lock);
-    fprintf(g_file, "%02u:%02u:%02u.%03u [%5lu] ", now.wHour, now.wMinute, now.wSecond,
-            now.wMilliseconds, GetCurrentThreadId());
+    fprintf(g_file, "%02u:%02u:%02u.%03u [%5lu] ", now.wHour, now.wMinute, now.wSecond, now.wMilliseconds,
+            GetCurrentThreadId());
     va_list args;
     va_start(args, format);
     vfprintf(g_file, format, args);

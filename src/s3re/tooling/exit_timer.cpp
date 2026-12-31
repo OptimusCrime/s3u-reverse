@@ -47,8 +47,8 @@ void StartExitTimer() {
         return;
     }
     S3RE_LOG("exit-after-seconds: the game ends after %lu seconds", seconds);
-    HANDLE thread = CreateThread(nullptr, 0, &ExitAfter,
-                                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(seconds)), 0, nullptr);
+    HANDLE thread =
+        CreateThread(nullptr, 0, &ExitAfter, reinterpret_cast<void*>(static_cast<std::uintptr_t>(seconds)), 0, nullptr);
     if (thread != nullptr) {
         CloseHandle(thread);
     }

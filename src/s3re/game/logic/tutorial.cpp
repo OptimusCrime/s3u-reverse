@@ -56,7 +56,8 @@ namespace s3re::game {
 
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+// framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 
 namespace {
 
@@ -67,8 +68,8 @@ constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint32_t kLineCharacters = 75;
 constexpr std::int32_t kShownLines = 4;
 constexpr char16_t kSpace = 0x20;
-constexpr std::int32_t kKindTutorial = 253;   // a text that waits for the player (probably)
-constexpr std::int32_t kKindLastLine = 252;   // its last line
+constexpr std::int32_t kKindTutorial = 253;    // a text that waits for the player (probably)
+constexpr std::int32_t kKindLastLine = 252;    // its last line
 constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
 
 }  // namespace
@@ -98,96 +99,90 @@ std::uint32_t Residences(CGameData* world) {
     count += Buildings(world, BuildingType::LargeResidence);
     return count;
 }
-bool WaitDone(CGameData* world) {
-    return world->TutorialWaitDone() != 0;
-}
+bool WaitDone(CGameData* world) { return world->TutorialWaitDone() != 0; }
 
 // Whether the goal of tutorial step `step` is reached (the checks of
 // 0x53fbb0, one per step).
 bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     CGameData* world = self->world;
     switch (step) {
-        case 1: case 2: case 3: case 10: case 20: case 30: case 80: case 90: case 115: case 150: case 155:
-        case 170: case 180: case 200: case 210: case 250: case 360: case 370: case 380: case 510: case 530:
-        case 540: case 550: case 560: case 580: case 600:
-            return WaitDone(world);
-        case 22: {
-            // The camera moved at least 30 tiles away from the start.
-            const std::uint32_t y = world->ScreenCenterTileY();
-            const std::uint32_t x = self->world->ScreenCenterTileX();
-            const auto& player = world->players[kTutorialPlayer];
-            return TileDistance(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x, y) >=
-                   kCameraMovedTiles;
-        }
-        case 40:
-            return world->IsUiSelectionMode(1) != 0;
-        case 50:
-            return world->IsUiSelectionParam1(1) != 0;
-        case 55:
-            return world->IsUiSelectionParam1(1) != 0 &&
-                   self->world->IsUiSelectionParam2(1) != 0;
-        case 60:
-            return Buildings(world, BuildingType::Woodcutter) != 0;
-        case 70:
-            return BuildingsFlag21Clear(world, BuildingType::Woodcutter) != 0;
-        case 95:
-            return Buildings(world, BuildingType::Sawmill) != 0;
-        case 100:
-            return Buildings(world, BuildingType::Stonecutter) != 0;
-        case 110:
-            return Buildings(world, BuildingType::SmallTower) >= 4;
-        case 120:
-            return Residences(world) >= 1;
-        case 130:
-            return Buildings(world, BuildingType::Forester) != 0;
-        case 135:
-            return world->CountBuildingsWithWord8(kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >= 4;
-        case 140:
-            return Buildings(world, BuildingType::Woodcutter) >= 2;
-        case 160:
-            return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
-        case 190:
-            return world->CountSettlersWithJob(kTutorialPlayer, static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
-        case 220:
-            return Buildings(world, BuildingType::CoalMine) != 0 && Buildings(self->world, BuildingType::IronMine) != 0;
-        case 225:
-            return Buildings(world, BuildingType::IronSmelter) != 0 &&
-                   Buildings(self->world, BuildingType::Toolsmith) != 0 &&
-                   Buildings(self->world, BuildingType::Weaponsmith) != 0;
-        case 230:
-            return Residences(world) >= 2;
-        case 240:
-            return BuildingsFlag21Clear(world, BuildingType::IronSmelter) != 0 &&
-                   BuildingsFlag21Clear(self->world, BuildingType::Toolsmith) != 0 &&
-                   BuildingsFlag21Clear(self->world, BuildingType::Weaponsmith) != 0;
-        case 320:
-            return Buildings(world, BuildingType::Farm) != 0;
-        case 330:
-            return Buildings(world, BuildingType::PigFarm) != 0;
-        case 340:
-            return Buildings(world, BuildingType::Slaughterhouse) != 0;
-        case 350:
-            return BuildingsFlag21Clear(world, BuildingType::Waterworks) != 0;
-        case 355:
-            return world->IsUiSelectionMode4Field298Is2() != 0;
-        case 390:
-            return world->IsUiSelectionMode(4) != 0 &&
-                   self->world->IsUiField298(1) != 0;
-        case 400:
-            return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world, BuildingType::Mill) != 0 &&
-                   Buildings(self->world, BuildingType::Bakery) != 0;
-        case 500:
-            return Buildings(world, BuildingType::Barracks) != 0;
-        case 505:
-            return Residences(world) >= 3;
-        case 520:
-            return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
-        case 570:
-            return world->players[kTutorialPlayer].soldier_strength >= kStrengthGoal;
-        case 590:
-            return world->IsGameOutcome1(0) != 0;
-        default:
-            return false;
+    case 1:
+    case 2:
+    case 3:
+    case 10:
+    case 20:
+    case 30:
+    case 80:
+    case 90:
+    case 115:
+    case 150:
+    case 155:
+    case 170:
+    case 180:
+    case 200:
+    case 210:
+    case 250:
+    case 360:
+    case 370:
+    case 380:
+    case 510:
+    case 530:
+    case 540:
+    case 550:
+    case 560:
+    case 580:
+    case 600: return WaitDone(world);
+    case 22: {
+        // The camera moved at least 30 tiles away from the start.
+        const std::uint32_t y = world->ScreenCenterTileY();
+        const std::uint32_t x = self->world->ScreenCenterTileX();
+        const auto& player = world->players[kTutorialPlayer];
+        return TileDistance(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x,
+                            y) >= kCameraMovedTiles;
+    }
+    case 40: return world->IsUiSelectionMode(1) != 0;
+    case 50: return world->IsUiSelectionParam1(1) != 0;
+    case 55: return world->IsUiSelectionParam1(1) != 0 && self->world->IsUiSelectionParam2(1) != 0;
+    case 60: return Buildings(world, BuildingType::Woodcutter) != 0;
+    case 70: return BuildingsFlag21Clear(world, BuildingType::Woodcutter) != 0;
+    case 95: return Buildings(world, BuildingType::Sawmill) != 0;
+    case 100: return Buildings(world, BuildingType::Stonecutter) != 0;
+    case 110: return Buildings(world, BuildingType::SmallTower) >= 4;
+    case 120: return Residences(world) >= 1;
+    case 130: return Buildings(world, BuildingType::Forester) != 0;
+    case 135:
+        return world->CountBuildingsWithWord8(kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >=
+               4;
+    case 140: return Buildings(world, BuildingType::Woodcutter) >= 2;
+    case 160: return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
+    case 190:
+        return world->CountSettlersWithJob(kTutorialPlayer, static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
+    case 220:
+        return Buildings(world, BuildingType::CoalMine) != 0 && Buildings(self->world, BuildingType::IronMine) != 0;
+    case 225:
+        return Buildings(world, BuildingType::IronSmelter) != 0 &&
+               Buildings(self->world, BuildingType::Toolsmith) != 0 &&
+               Buildings(self->world, BuildingType::Weaponsmith) != 0;
+    case 230: return Residences(world) >= 2;
+    case 240:
+        return BuildingsFlag21Clear(world, BuildingType::IronSmelter) != 0 &&
+               BuildingsFlag21Clear(self->world, BuildingType::Toolsmith) != 0 &&
+               BuildingsFlag21Clear(self->world, BuildingType::Weaponsmith) != 0;
+    case 320: return Buildings(world, BuildingType::Farm) != 0;
+    case 330: return Buildings(world, BuildingType::PigFarm) != 0;
+    case 340: return Buildings(world, BuildingType::Slaughterhouse) != 0;
+    case 350: return BuildingsFlag21Clear(world, BuildingType::Waterworks) != 0;
+    case 355: return world->IsUiSelectionMode4Field298Is2() != 0;
+    case 390: return world->IsUiSelectionMode(4) != 0 && self->world->IsUiField298(1) != 0;
+    case 400:
+        return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world, BuildingType::Mill) != 0 &&
+               Buildings(self->world, BuildingType::Bakery) != 0;
+    case 500: return Buildings(world, BuildingType::Barracks) != 0;
+    case 505: return Residences(world) >= 3;
+    case 520: return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
+    case 570: return world->players[kTutorialPlayer].soldier_strength >= kStrengthGoal;
+    case 590: return world->IsGameOutcome1(0) != 0;
+    default: return false;
     }
 }
 
@@ -204,8 +199,7 @@ void CLogicThread::UpdateTutorial() {
 
 // Purpose: Shows a tutorial text in the message area: cut into lines of at
 // most 75 characters at spaces, the first four lines shown.
-void CLogicThread::ShowTutorialText(const WString* text,
-                                    std::int32_t kind) {
+void CLogicThread::ShowTutorialText(const WString* text, std::int32_t kind) {
     ClearMessages();
     std::uint32_t length = text->len;
     std::int32_t line = 0;

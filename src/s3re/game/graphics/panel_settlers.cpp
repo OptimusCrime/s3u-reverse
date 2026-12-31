@@ -23,7 +23,8 @@
 
 namespace s3re::game {
 // Our replacements called here.
-std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
+// graphics/graphics_helpers.cpp
+std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 }  // namespace s3re::game
 
 namespace s3re::game::panel {
@@ -36,8 +37,18 @@ constexpr std::int32_t kGridSize = 6;
 
 // Kinds of g_raceSettlerImages.
 enum SettlerPicture : std::uint32_t {
-    kPicture0 = 0, kPicture1, kPicture2, kPicture3, kPicture4, kPicture5,
-    kPicture6, kPicture7, kPicture8, kPicture9, kPicture10, kPicture11,
+    kPicture0 = 0,
+    kPicture1,
+    kPicture2,
+    kPicture3,
+    kPicture4,
+    kPicture5,
+    kPicture6,
+    kPicture7,
+    kPicture8,
+    kPicture9,
+    kPicture10,
+    kPicture11,
 };
 
 }  // namespace
@@ -276,7 +287,8 @@ void PanelDrawer::DrawHistoryChart() {
 
 // A dotted line from x = 4 C over the chart's width, every fourth pixel,
 // leaving out the label in the middle (half width `gap` + 3).
-void PanelDrawer::DottedLine(std::uint32_t width, std::uint32_t middle, std::uint32_t gap, bool shown, std::uint32_t y) {
+void PanelDrawer::DottedLine(std::uint32_t width, std::uint32_t middle, std::uint32_t gap, bool shown,
+                             std::uint32_t y) {
     std::uint32_t x = 4 * Cell();
     for (std::uint32_t e = 0; e < width; ++e, ++x) {
         if ((e & 3) == 0 && (e < middle - gap - 3 || e > gap + middle + 3) && shown) {

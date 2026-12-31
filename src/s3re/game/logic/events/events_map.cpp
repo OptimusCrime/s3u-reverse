@@ -50,10 +50,10 @@
 
 #include <utility>
 
-
 namespace s3re::game {
 // Our replacements called here.
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+// framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -81,7 +81,7 @@ constexpr std::uint32_t kPageMarketplace = 4;
 constexpr std::uint32_t kPageWorkshop = 14;
 constexpr std::uint32_t kPageShipyard = 15;
 constexpr std::uint32_t kPageGoodsChoice = 18;  // the storehouse's goods choice (was kPageWoodcutter)
-constexpr std::int32_t kPageGroupSpells = 1;  // ui_special_menu of menu 5
+constexpr std::int32_t kPageGroupSpells = 1;    // ui_special_menu of menu 5
 
 // PushUiFeedback values.
 constexpr std::uint32_t kFeedbackBuildingPlaced = 0x2e;
@@ -94,11 +94,11 @@ constexpr std::uint32_t kFeedbackManyUnits = 0x3b;
 
 constexpr std::uint32_t kWorkAreaRange = 60;
 constexpr std::uint32_t kDockRange = 25;
-constexpr std::int32_t kWorkAreaSearch = 5;   // MapOffset distances searched for a tile with an area
+constexpr std::int32_t kWorkAreaSearch = 5;     // MapOffset distances searched for a tile with an area
 constexpr std::uint32_t kSearchOffsets = 3000;  // MapOffsets around a settler (48000 bytes)
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint16_t kMaxGroupSettlers = 100;
-constexpr std::uint16_t kHitBuilding = 100;   // HitArea::kind of a building
+constexpr std::uint16_t kHitBuilding = 100;  // HitArea::kind of a building
 constexpr std::uint8_t kCommandSize = 12;
 constexpr std::int32_t kRightClickSteps = 15;
 constexpr std::int32_t kRightClickStepsEdgeScroll = 50;
@@ -106,12 +106,8 @@ constexpr std::int32_t kScrollAtEdges = 1;
 constexpr std::uint32_t kTextAlliedTile = Tooltip(0x174);  // text 0x80174 (group 8)
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 
-Building& BuildingAt(CGameData* world, std::int32_t n) {
-    return *(world->buildings + n);
-}
-Settler& SettlerAt(CGameData* world, std::uint32_t n) {
-    return *(world->settlers + n);
-}
+Building& BuildingAt(CGameData* world, std::int32_t n) { return *(world->buildings + n); }
+Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
 
 // The command bytes: the message header, then the payload from byte 4
 // (big-endian words, as the network sends them).
@@ -135,9 +131,7 @@ void PushIfPlaying(Run& run) {
     }
 }
 
-std::uint16_t TileArea(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return world->tiles[x][y].area;
-}
+std::uint16_t TileArea(CGameData* world, std::uint32_t x, std::uint32_t y) { return world->tiles[x][y].area; }
 
 // 0x533008: the build menu's building on the clicked tile.
 void PlaceBuilding(Run& run) {
@@ -170,8 +164,7 @@ bool OwnSelectedBuilding(Run& run) {
 std::uint32_t DistanceToSelectedBuilding(Run& run) {
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
-    return TileDistance(world->last_search_x, world->last_search_y, building.x,
-                        building.y);
+    return TileDistance(world->last_search_x, world->last_search_y, building.x, building.y);
 }
 
 // 0x53314d: the work area of the selected building.
@@ -190,8 +183,10 @@ void SetWorkArea(Run& run) {
     if (world->offsets[0].distance <= kWorkAreaSearch) {
         for (std::size_t k = 0;; ++k) {
             const layout::MapOffset& offset = world->offsets[k];
-            frame.work_area_x = static_cast<std::uint32_t>(offset.dx) + static_cast<std::uint32_t>(world->last_search_x);
-            frame.work_area_y = static_cast<std::uint32_t>(offset.dy) + static_cast<std::uint32_t>(world->last_search_y);
+            frame.work_area_x =
+                static_cast<std::uint32_t>(offset.dx) + static_cast<std::uint32_t>(world->last_search_x);
+            frame.work_area_y =
+                static_cast<std::uint32_t>(offset.dy) + static_cast<std::uint32_t>(world->last_search_y);
             if (frame.work_area_x < world->map_size && frame.work_area_y < world->map_size &&
                 TileArea(world, frame.work_area_x, frame.work_area_y) != 0) {
                 break;
@@ -210,7 +205,8 @@ void SetWorkArea(Run& run) {
     world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
     if (TileArea(world, building.door_x, building.door_y) !=
-        TileArea(world, static_cast<std::uint32_t>(world->last_search_x), static_cast<std::uint32_t>(world->last_search_y))) {
+        TileArea(world, static_cast<std::uint32_t>(world->last_search_x),
+                 static_cast<std::uint32_t>(world->last_search_y))) {
         return;
     }
     // 0x5332b9: the buildings with a work area.
@@ -224,10 +220,8 @@ void SetWorkArea(Run& run) {
     case BuildingType::Forester:
     case BuildingType::Stonecutter:
     case BuildingType::Apiary:
-    case BuildingType::Meadery:
-        break;
-    default:
-        return;
+    case BuildingType::Meadery: break;
+    default: return;
     }
     Feedback(run, kFeedbackWorkArea);
     run.world()->ui_special_menu = static_cast<std::int32_t>(kPageWorkAreaSet);
@@ -246,7 +240,8 @@ void SetTradeRoutePoint(Run& run) {
     run.world()->TileAtScreenPoint(thread->mouse_x, thread->mouse_y);
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
-    if (building.owner != static_cast<std::uint32_t>(world->local_player) || (building.art != BuildingType::Marketplace && building.art != BuildingType::Harbour)) {
+    if (building.owner != static_cast<std::uint32_t>(world->local_player) ||
+        (building.art != BuildingType::Marketplace && building.art != BuildingType::Harbour)) {
         return;
     }
     Feedback(run, kFeedbackOrder);
@@ -301,8 +296,7 @@ void CastSpell(Run& run) {
     if (static_cast<std::uint32_t>(player.mana) < static_cast<std::uint32_t>(player.spell_mana[spell])) {
         return;
     }
-    if (TileDistance(world->last_search_x, world->last_search_y, settler.x,
-                     settler.y) >= g_spellCastRange[number]) {
+    if (TileDistance(world->last_search_x, world->last_search_y, settler.x, settler.y) >= g_spellCastRange[number]) {
         return;
     }
     game::DebugLog(texts::kSendingGodlyEvent, spell);
@@ -429,9 +423,7 @@ struct Selection {
     }
 };
 
-const HitArea& HitAreaAt(std::int32_t k) {
-    return g_hitAreas[Published(g_hitAreaReadHalf) + 2 * k];
-}
+const HitArea& HitAreaAt(std::int32_t k) { return g_hitAreas[Published(g_hitAreaReadHalf) + 2 * k]; }
 
 // 0x533c3d: the first building in the box becomes the selected building.
 void NoteBuilding(std::int32_t k) {
@@ -543,8 +535,7 @@ void SelectBuildingOrNothing(Run& run) {
     run.world()->ui_selection_mode = kMenuBuildingInfo;
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
-    const bool own = building.buildup == 0 &&
-                     building.owner == static_cast<std::uint32_t>(world->local_player);
+    const bool own = building.buildup == 0 && building.owner == static_cast<std::uint32_t>(world->local_player);
     using B = BuildingType;
     const BuildingType type = building.art;
     if (type == B::Marketplace && own) {
@@ -704,7 +695,8 @@ void ShowAlliedMessage(Run& run) {
 void SendPatrol(Run& run, std::int32_t group) {
     CGameData* world = run.world();
     const std::uint8_t owner =
-        world->tiles[static_cast<std::uint32_t>(world->last_search_x)][static_cast<std::uint32_t>(world->last_search_y)].owner;
+        world->tiles[static_cast<std::uint32_t>(world->last_search_x)][static_cast<std::uint32_t>(world->last_search_y)]
+            .owner;
     run.frame->target_owner = owner;
     if (owner != kNoOwner && owner != static_cast<std::uint32_t>(world->local_player) && GroupCount(group) != 0) {
         bool restricted = false;
@@ -727,8 +719,7 @@ void SendPatrol(Run& run, std::int32_t group) {
 void RightUp(Run& run) {
     CLogicThread* thread = run.thread;
     thread->ClearPendingUiRefresh();
-    thread->group_selection_changed =
-        g_currentSettlerGroup != -1 && GroupCount(g_currentSettlerGroup) != 0 ? 1 : 0;
+    thread->group_selection_changed = g_currentSettlerGroup != -1 && GroupCount(g_currentSettlerGroup) != 0 ? 1 : 0;
     // 0x534369: only a short click counts.
     CGameData* world = run.world();
     const std::int32_t held = world->command_attempts - g_rightDownTime;

@@ -13,7 +13,7 @@
 
 namespace s3re::portable::drawing {
 
-constexpr int kPaperDrawn = 2;  // SetPaperMode: with the colour behind the letters
+constexpr int kPaperDrawn = 2;                 // SetPaperMode: with the colour behind the letters
 constexpr std::uint32_t kWhite = 0xffffff;     // raw-ok: a colour
 constexpr std::int32_t kFarAway = 0x3fffffff;  // raw-ok: a coordinate no bitmap has
 

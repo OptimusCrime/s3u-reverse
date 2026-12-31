@@ -54,7 +54,6 @@ void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* 
                                  std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
 }  // namespace s3re::thirdparty
 
-
 namespace s3re::game {
 using namespace ui;
 
@@ -62,7 +61,6 @@ namespace {
 
 using msvc6::String;
 using Dword = std::uint32_t;
-
 
 constexpr std::uint32_t kBannerBpp = 32;
 constexpr std::uint32_t kRedMask565 = 0xf800;
@@ -130,7 +128,6 @@ void CLobbyDialog::CloseDownloadDialog() {
     download = nullptr;
     LoadBanner();
 }
-
 
 // Purpose: Loads the lobby's advertising banner (Banner\Banner.png, the
 // downloaded picture) into the lobby dialog's banner surface; when the file

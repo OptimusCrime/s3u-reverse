@@ -62,8 +62,7 @@ std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 // ui_state.cpp
 
 // world_search.cpp
-std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
-                           std::uint32_t y1);
+std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1);
 
 // world_tables.cpp
 

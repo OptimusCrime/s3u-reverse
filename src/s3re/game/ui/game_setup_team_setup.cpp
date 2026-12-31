@@ -32,9 +32,7 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -48,8 +46,7 @@ S3RE_METHOD(0x00486ea0, CGameSetupDialog::OnTeamSetupSelected);
 // controls into the settings, switches the team mode for the team setup
 // dropdown, applies the team setup and refreshes the controls (not while
 // the dialog is locked).
-std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element,
-                                                    std::uint32_t) {
+std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t) {
     watcom::WCValOrderedVector<msvc6::String> unused;
     if (updating == 0) {
         ReadControls();

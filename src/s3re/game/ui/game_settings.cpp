@@ -38,21 +38,14 @@
 
 namespace s3re::game {
 
-
 // Purpose: Tells the town placement how many goods and settlers the players start with.
-std::uint32_t GameSettings::StartGoods() const {
-    return start_goods;
-}
+std::uint32_t GameSettings::StartGoods() const { return start_goods; }
 
 // Purpose: Tells the game start how many minutes the "new game objectives" run.
-std::uint32_t GameSettings::NgoTimeout() const {
-    return ngo_timeout;
-}
+std::uint32_t GameSettings::NgoTimeout() const { return ngo_timeout; }
 
 // Purpose: Tells the map loading which colour a player has.
-std::uint32_t DirkPlayer::Colour() const {
-    return colour;
-}
+std::uint32_t DirkPlayer::Colour() const { return colour; }
 
 // Purpose: Gives the name of the map being played (written into savegames
 // and shown in the game launch dialog and the lobby; probably the map name).
@@ -69,10 +62,9 @@ msvc6::String* GameSettings::MapName(msvc6::String* result) const {
 constexpr std::uint32_t kRandomMapChunk = 5;
 
 // A field of chunk 5, or 0 without the chunk.
-template <std::uint32_t fileformats::RandomMapChunk::*Field>
+template <std::uint32_t fileformats::RandomMapChunk::* Field>
 std::uint32_t RandomMapValue(const GameSettings* self) {
-    const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(
-        self->map_file->GetChunk(kRandomMapChunk, 0));
+    const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(self->map_file->GetChunk(kRandomMapChunk, 0));
     if (chunk == nullptr) {
         return 0;
     }

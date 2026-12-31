@@ -41,12 +41,12 @@ namespace s3re::game::settler_jobs {
 
 namespace {
 
-constexpr std::uint16_t kWaitForInputs = 10;   // counter while the building can't work
-constexpr std::uint8_t kPileFull = 7;          // a pile holds at most 8 units; more than 7 = full
-constexpr std::uint8_t kRequestWork = 0x01;    // Building::request_flags bit 0: the building may work
+constexpr std::uint16_t kWaitForInputs = 10;  // counter while the building can't work
+constexpr std::uint8_t kPileFull = 7;         // a pile holds at most 8 units; more than 7 = full
+constexpr std::uint8_t kRequestWork = 0x01;   // Building::request_flags bit 0: the building may work
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
-constexpr std::uint32_t kSearchSteps = 50;     // offset table entries tried per search
-constexpr std::uint32_t kMaxSlope = 7;         // TileSlope below this: flat enough for a field
+constexpr std::uint32_t kSearchSteps = 50;  // offset table entries tried per search
+constexpr std::uint32_t kMaxSlope = 7;      // TileSlope below this: flat enough for a field
 
 // The weapon smith's output: per weapon an area setting triple (settings1:
 // ordered units, settings2: share, settings3: made so far), indexed by the
@@ -55,18 +55,12 @@ constexpr std::uint32_t kWeapons[3] = {Value(Good::Sword), Value(Good::Bow), Val
 
 // ------------------------------------------------------------------ helpers
 
-Building& BuildingOf(const SettlerContext& ctx) {
-    return BuildingAt(ctx.world, ctx.settler.building);
-}
+Building& BuildingOf(const SettlerContext& ctx) { return BuildingAt(ctx.world, ctx.settler.building); }
 
-std::uint32_t OwnerOf(const SettlerContext& ctx) {
-    return ctx.settler.owner;
-}
+std::uint32_t OwnerOf(const SettlerContext& ctx) { return ctx.settler.owner; }
 
 // The tile the settler stands on.
-Tile& SettlerTile(const SettlerContext& ctx) {
-    return TileAt(ctx.world, ctx.settler.x, ctx.settler.y);
-}
+Tile& SettlerTile(const SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx.settler.y); }
 
 void Animate(const SettlerContext& ctx, std::uint32_t animation) {
     ctx.world->SetSettlerAnimation(ctx.number, animation);
@@ -86,9 +80,7 @@ JobResult WaitForInputs(SettlerContext& ctx) {
 }
 
 // The building may work (request flag bit 0).
-bool WantsWork(const Building& building) {
-    return (building.request_flags & kRequestWork) != 0;
-}
+bool WantsWork(const Building& building) { return (building.request_flags & kRequestWork) != 0; }
 
 bool OutputFull(CGameData* world, const Building& building) {
     return PileAt(world, building.pile_ring).amount > kPileFull;
@@ -125,9 +117,7 @@ void Produce(const SettlerContext& ctx, Good good) {
 }
 
 // The worker occupies (n) or leaves (0) its tile.
-void OccupyTile(const SettlerContext& ctx) {
-    SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
-}
+void OccupyTile(const SettlerContext& ctx) { SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number); }
 
 // A cycle ended: leave the tile and start over with `job` (counter 0; e.g.
 // 0x4f108b, 0x4f1425).
@@ -179,8 +169,8 @@ void SpawnWorkEffect(const SettlerContext& ctx, std::uint32_t buildingNumber, st
     const Building& building = BuildingAt(ctx.world, buildingNumber);
     const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
     const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
-    ctx.world->map_effects.Spawn_5449f0(g_gameTick.get(), Value(building.race), variant, buildingNumber, screenX, screenY, x,
-                                        y);
+    ctx.world->map_effects.Spawn_5449f0(g_gameTick.get(), Value(building.race), variant, buildingNumber, screenX,
+                                        screenY, x, y);
 }
 
 // ------------------------------------------------------------ weapon smith
@@ -285,9 +275,7 @@ JobResult RunWeaponSmith(SettlerContext& ctx, Job job) {
     case Job::WeaponSmithGoIn: return StartWork(ctx, Job::WeaponSmithTakeInputs, false);  // 0x6c (0x4f10be)
     case Job::WeaponSmithTakeInputs: return WeaponSmithTakeInputs(ctx);
     case Job::WeaponSmithTakeCoal:  // 0x83 and 0x88 (0x4f09f7): coal
-    case Job::WeaponSmithTakeCoalAgain:
-        Consume(ctx, 0, Good::Coal);
-        return Switch(ctx, Job::WeaponSmithWork, 132);
+    case Job::WeaponSmithTakeCoalAgain: Consume(ctx, 0, Good::Coal); return Switch(ctx, Job::WeaponSmithWork, 132);
     case Job::WeaponSmithWork: return Switch(ctx, Job::WeaponSmithTakeIron, 133);  // 0x84 (0x4f0a4d)
     case Job::WeaponSmithTakeIron: {  // 0x85 (0x4f0a68): iron, and the anvil effect
         const std::uint32_t building = ctx.settler.building;
@@ -462,8 +450,7 @@ JobResult RunMills(SettlerContext& ctx, Job job) {
     case Job::ButcherTakePigAgain: Consume(ctx, 0, Good::Pig); return Switch(ctx, Job::ButcherWork, 176);
     case Job::ButcherWork: return Switch(ctx, Job::ButcherStoreMeat, 177);  // 0xc4 (0x4f18da)
     case Job::ButcherStoreMeat:
-        return ProduceAndContinue(ctx, Good::Meat, 1, Job::ButcherTakePigAgain, 179, Job::ButcherEndRound,
-                                  178);
+        return ProduceAndContinue(ctx, Good::Meat, 1, Job::ButcherTakePigAgain, 179, Job::ButcherEndRound, 178);
     case Job::ButcherEndRound:
         return Restart(ctx, Job::ButcherTakeInputs);  // 0xc6 (0x4f1a06)
     // Miller.
@@ -492,10 +479,9 @@ JobResult RunMills(SettlerContext& ctx, Job job) {
     }
     case Job::BakerWork: return Switch(ctx, Job::BakerStoreBread, 169);  // 0xa5 (0x4f295a)
     case Job::BakerStoreBread:
-        return ProduceAndContinue(ctx, Good::Bread, 2, Job::BakerTakeWaterAgain, 171, Job::BakerEndRound,
-                                  170);
+        return ProduceAndContinue(ctx, Good::Bread, 2, Job::BakerTakeWaterAgain, 171, Job::BakerEndRound, 170);
     case Job::BakerEndRound: return Restart(ctx, Job::BakerTakeInputs);  // 0xa7 (0x4f2acc)
-    default: return JobResult::Next;  // not a job of this family (kJobFamily)
+    default: return JobResult::Next;                                     // not a job of this family (kJobFamily)
     }
 }
 
@@ -680,9 +666,8 @@ JobResult RunFarmer(SettlerContext& ctx, Job job) {
         return JobResult::Next;
     }
     case Job::FarmerHarvest: return FarmerHarvest(ctx);
-    case Job::FarmerHome:
-        return ComeHome(ctx, Job::FarmerStore, 172, Job::FarmerRest, 121);  // 0x99 (0x4f21f5)
-    case Job::FarmerGoInAgain: return GoIn(ctx, Job::FarmerRest, 121);      // 0x9b (0x4f221a)
+    case Job::FarmerHome: return ComeHome(ctx, Job::FarmerStore, 172, Job::FarmerRest, 121);  // 0x99 (0x4f21f5)
+    case Job::FarmerGoInAgain: return GoIn(ctx, Job::FarmerRest, 121);                        // 0x9b (0x4f221a)
     case Job::FarmerStore:  // 0x9a (0x4f223a): the grain onto the pile
         Produce(ctx, Good::Grain);
         Switch(ctx, Job::FarmerGoInAgain, 173);
@@ -796,17 +781,16 @@ JobResult RunFisher(SettlerContext& ctx, Job job) {
         ctx.settler.job = Job::FisherWalkToWater;
         return JobResult::Again;
     case Job::FisherCast: return FisherCast(ctx);
-    case Job::FisherCastDone: return WalkHome(ctx, Job::FisherWalkHome);  // 0xb4 (0x4f2de1)
-    case Job::FisherHome:
-        return ComeHome(ctx, Job::FisherStore, 204, Job::FisherRest, 118);  // 0xb6 (0x4f2eb5)
-    case Job::FisherGoInAgain: return GoIn(ctx, Job::FisherRest, 118);      // 0xb8 (0x4f2eda)
+    case Job::FisherCastDone: return WalkHome(ctx, Job::FisherWalkHome);                      // 0xb4 (0x4f2de1)
+    case Job::FisherHome: return ComeHome(ctx, Job::FisherStore, 204, Job::FisherRest, 118);  // 0xb6 (0x4f2eb5)
+    case Job::FisherGoInAgain: return GoIn(ctx, Job::FisherRest, 118);                        // 0xb8 (0x4f2eda)
     case Job::FisherStore:  // 0xb7 (0x4f2efa): the fish onto the pile
         Produce(ctx, Good::Fish);
         Switch(ctx, Job::FisherGoInAgain, 205);
         ctx.settler.slot = 0;
         return JobResult::Next;
     case Job::FisherRest: return RestartNow(ctx, Job::FisherSearch);  // 0xb9 (0x4f2f92)
-    default: return JobResult::Next;  // not a job of this family (kJobFamily)
+    default: return JobResult::Next;                                  // not a job of this family (kJobFamily)
     }
 }
 
@@ -879,7 +863,7 @@ JobResult RunWaterworker(SettlerContext& ctx, Job job) {
         ctx.settler.slot = 0;
         return JobResult::Next;
     case Job::WaterworkerRest: return RestartNow(ctx, Job::WaterworkerSearch);  // 0xc2 (0x4f334c)
-    default: return JobResult::Next;  // not a job of this family (kJobFamily)
+    default: return JobResult::Next;                                            // not a job of this family (kJobFamily)
     }
 }
 

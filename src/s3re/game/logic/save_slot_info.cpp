@@ -52,7 +52,6 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format,
 
 namespace s3re::game {
 
-
 namespace {
 
 using fileformats::CMapFile;
@@ -68,7 +67,7 @@ constexpr std::uint32_t kTextBuffer = 0x800;
 constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;
 constexpr std::uint32_t kSecondsCharacters = 3;  // ":SS" at the end of the "%c" text
 constexpr std::int32_t kFreeGame = -1;
-constexpr std::int32_t kTutorial = 98;            // mission 99 minus one
+constexpr std::int32_t kTutorial = 98;  // mission 99 minus one
 
 // The race names (game texts) of races 0..3.
 constexpr std::uint32_t kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
@@ -82,13 +81,11 @@ struct Campaign {
     std::int32_t first;
 };
 constexpr Campaign kCampaigns[] = {
-    {8, 0x900d7, 0},   {16, 0x900d8, 8},   {24, 0x900d9, 16},  {32, 0x9011f, 24},
-    {40, 0x90120, 32}, {48, 0x90121, 40},  {60, 0x9015b, 48},  {72, 0x9015c, 60},
+    {8, 0x900d7, 0},   {16, 0x900d8, 8},  {24, 0x900d9, 16}, {32, 0x9011f, 24},
+    {40, 0x90120, 32}, {48, 0x90121, 40}, {60, 0x9015b, 48}, {72, 0x9015c, 60},
 };
 
-const char* GameText(std::uint32_t id) {
-    return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
-}
+const char* GameText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
 // target = string(text) through one constructed temporary (0x407a50,
 // assign(copy, 0, npos), _Tidy(true)), or "" when the text is null.
@@ -134,8 +131,7 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
     for (const Campaign& campaign : kCampaigns) {
         if (mission < campaign.end) {  // (signed: a negative mission counts as the first campaign's)
             const char* name = GameText(campaign.text);
-            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(),
-                                                  mission - campaign.first + 1, name);
+            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), mission - campaign.first + 1, name);
             break;
         }
     }
@@ -148,8 +144,7 @@ S3RE_METHOD(0x0050b670, CLogicThread::ReadSaveSlotInfo);
 
 // Purpose: Reads what the save/load menu shows for one savegame slot: the
 // map or mission, the race and the date, and whether the slot can be loaded.
-std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
-                                             std::uint32_t /*unused*/, String* label, String* race,
+std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*unused*/, String* label, String* race,
                                              String* date) {
     CMapFile file(0);
     std::uint8_t valid = 0;
@@ -160,8 +155,7 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
     file.Open(&path, kOpenForReading);
 
     // 0x50b8bc..0x50bf25: chunk 0.
-    const auto* header =
-        static_cast<const SaveHeaderChunk*>(file.GetChunk(0, 0));
+    const auto* header = static_cast<const SaveHeaderChunk*>(file.GetChunk(0, 0));
     if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
         valid = 1;
         ReadDate(buffer, header, date);

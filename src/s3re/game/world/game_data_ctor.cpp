@@ -51,7 +51,7 @@ layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self);
 
 namespace {
 
-constexpr std::size_t kSyncBlockBytes = 0x1000;    // zeroed from g_syncChecksums up to g_syncRandomHistory
+constexpr std::size_t kSyncBlockBytes = 0x1000;  // zeroed from g_syncChecksums up to g_syncRandomHistory
 
 template <typename T>
 void Zero(T& field) {
@@ -60,7 +60,7 @@ void Zero(T& field) {
 
 // A table: its high-water mark cleared, zeroed, its records marked free.
 template <typename Mark, typename Record, std::size_t Count, typename Field>
-void ResetTable(Mark& highWater, Record (&records)[Count], Field Record::*mark, std::type_identity_t<Field> marker) {
+void ResetTable(Mark& highWater, Record (&records)[Count], Field Record::* mark, std::type_identity_t<Field> marker) {
     highWater = 0;
     Zero(records);
     for (Record& record : records) {

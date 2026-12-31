@@ -71,8 +71,10 @@
 namespace s3re::watcom {
 std::uint32_t GamePlayerStatusIndex(::s3re::watcom::VectorBase* self,
                                     std::int32_t index);  // watcom/vector_insert.cpp
-std::uint32_t GamePlayerStatusResize(::s3re::watcom::VectorBase* self, std::uint32_t n);      // watcom/vector_insert.cpp
-std::uint32_t GamePlayerStatusBareResize(::s3re::watcom::VectorBase* self, std::uint32_t n);  // watcom/vector_insert.cpp
+// watcom/vector_insert.cpp
+std::uint32_t GamePlayerStatusResize(::s3re::watcom::VectorBase* self, std::uint32_t n);
+// watcom/vector_insert.cpp
+std::uint32_t GamePlayerStatusBareResize(::s3re::watcom::VectorBase* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -105,26 +107,19 @@ enum LobbyMessageId : std::uint32_t {
 
 using lobby::GamePlayerStatus;
 
-constexpr std::uint32_t kGroupHasAddress = 0x400;     // flags: the group record follows
+constexpr std::uint32_t kGroupHasAddress = 0x400;  // flags: the group record follows
 
-void AppendField(framework::CLMGeneric* self, const void* bytes, std::uint32_t size) {
-    (self)->Write(bytes, size);
-}
+void AppendField(framework::CLMGeneric* self, const void* bytes, std::uint32_t size) { (self)->Write(bytes, size); }
 
-void AppendDword(framework::CLMGeneric* self, std::uint32_t value) {
-    (self)->WriteDword(value);
-}
+void AppendDword(framework::CLMGeneric* self, std::uint32_t value) { (self)->WriteDword(value); }
 
-void AppendString(framework::CLMGeneric* self, const String* text) {
-    (self)->WriteString(text);
-}
+void AppendString(framework::CLMGeneric* self, const String* text) { (self)->WriteString(text); }
 
 // The sockaddr of a CSocketAddress (resolved first), copied once more.
 void AppendSockAddr(framework::CLMGeneric* self, const lobby::SocketAddress* address) {
     std::uint8_t resolved[16];
-    const auto* p = static_cast<const std::uint8_t*>(
-        const_cast<lobby::SocketAddress*>(address)
-            ->CopySockAddr(resolved));
+    const auto* p =
+        static_cast<const std::uint8_t*>(const_cast<lobby::SocketAddress*>(address)->CopySockAddr(resolved));
     std::uint8_t copy[16];
     std::memcpy(copy, p, sizeof(copy));
     AppendField(self, copy, sizeof(copy));
@@ -146,8 +141,7 @@ void AppendGroup(framework::CLMGeneric* self, const GroupRecord* group, bool ent
 
 // Purpose: Builds the lobby logon request (user name, password, version and
 // serial number, probably), sent when the player logs on to the lobby server.
-lobby::CLMLogon::CLMLogon(const String* user, const String* password, std::uint32_t version,
-                          const String* serial)
+lobby::CLMLogon::CLMLogon(const String* user, const String* password, std::uint32_t version, const String* serial)
     : CLMGeneric(kIdLogon) {
     AppendDword(this, kLogonFormat);
     AppendString(this, user);
@@ -163,8 +157,7 @@ lobby::CLMResult::CLMResult(std::uint32_t a, std::uint32_t b) : CLMGeneric(kIdRe
 }
 
 // Purpose: Builds the lobby logout request (no fields).
-lobby::CLMLogout::CLMLogout() : CLMGeneric(kIdLogout) {
-}
+lobby::CLMLogout::CLMLogout() : CLMGeneric(kIdLogout) {}
 
 // Purpose: Builds a lobby chat message (three values and the text).
 lobby::CLMChatMessage2::CLMChatMessage2(std::uint32_t a, std::uint32_t b, const String* text, std::uint32_t d)
@@ -209,14 +202,10 @@ lobby::CLMCheckFileVersion::CLMCheckFileVersion(std::uint32_t a, std::uint32_t b
 }
 
 // Purpose: Builds the request for a text message of the lobby server (its id).
-lobby::CLMGetTextMessage::CLMGetTextMessage(std::uint32_t id) : CLMGeneric(kIdGetTextMessage) {
-    AppendDword(this, id);
-}
+lobby::CLMGetTextMessage::CLMGetTextMessage(std::uint32_t id) : CLMGeneric(kIdGetTextMessage) { AppendDword(this, id); }
 
 // Purpose: Builds the request for the lobby server's image list (one value).
-lobby::CLMGetImageList::CLMGetImageList(std::uint32_t value) : CLMGeneric(kIdGetImageList) {
-    AppendDword(this, value);
-}
+lobby::CLMGetImageList::CLMGetImageList(std::uint32_t value) : CLMGeneric(kIdGetImageList) { AppendDword(this, value); }
 
 namespace {
 
@@ -250,9 +239,8 @@ lobby::CLMAddGroupToGroup::CLMAddGroupToGroup(std::uint32_t a, std::uint32_t b, 
 
 // Purpose: The same request with the larger group record (CGroupEntry).
 lobby::CLMAddGroupToGroup2::CLMAddGroupToGroup2(std::uint32_t a, std::uint32_t b, const String* text1,
-                                                const String* text2, const String* text3,
-                                                std::uint32_t flags, std::uint32_t d,
-                                                const GroupRecord* group)
+                                                const String* text2, const String* text3, std::uint32_t flags,
+                                                std::uint32_t d, const GroupRecord* group)
     : CLMGeneric(kIdAddGroupToGroup2) {
     AppendGroupRequest(this, true, a, b, text1, text2, text3, flags, d, group);
 }
@@ -271,10 +259,9 @@ lobby::CLMAddPlayerToGroup::CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b
 
 // Purpose: Builds the request that updates a lobby group (values, texts,
 // its address record and a block of data).
-lobby::CLMUpdateGroup::CLMUpdateGroup(std::uint32_t a, std::uint32_t b, const String* text1,
-                                      const String* text2, const String* text3, std::uint32_t c,
-                                      std::uint32_t d, const GroupRecord* group, const void* data,
-                                      std::uint32_t size)
+lobby::CLMUpdateGroup::CLMUpdateGroup(std::uint32_t a, std::uint32_t b, const String* text1, const String* text2,
+                                      const String* text3, std::uint32_t c, std::uint32_t d, const GroupRecord* group,
+                                      const void* data, std::uint32_t size)
     : CLMGeneric(kIdUpdateGroup) {
     AppendDword(this, a);
     AppendDword(this, b);
@@ -296,15 +283,12 @@ const GamePlayerStatus& PlayerAt(const VectorBase* players, std::uint32_t index)
     return static_cast<const GamePlayerStatus*>(players->data)[index];
 }
 
-std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) {
-    return watcom::GamePlayerStatusIndex(players, i);
-}
+std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) { return watcom::GamePlayerStatusIndex(players, i); }
 
 // (the original's two inlined copies call different resizes)
 using ResizeFn = decltype(&watcom::GamePlayerStatusResize);
 std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, ResizeFn resize) {
-    return watcom::CheckedIndex(players, static_cast<std::int32_t>(i),
-                                [&] { return resize(players, 1); });
+    return watcom::CheckedIndex(players, static_cast<std::int32_t>(i), [&] { return resize(players, 1); });
 }
 
 }  // namespace
@@ -312,8 +296,8 @@ std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, ResizeFn resize
 // Purpose: Builds the lobby's game status message: three values, the
 // game's text and, per player, six values of its status (probably sent by
 // the host of a lobby game).
-lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const String* text, VectorBase* players,
-                                    std::uint32_t b, std::uint32_t c, std::uint32_t d)
+lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const String* text, VectorBase* players, std::uint32_t b,
+                                    std::uint32_t c, std::uint32_t d)
     : CLMGeneric(kIdGameStatus) {
     AppendDword(this, a);
     AppendDword(this, b);

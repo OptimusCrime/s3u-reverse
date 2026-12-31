@@ -77,8 +77,8 @@ namespace {
 using gfx::Point16;
 
 using ddraw::kSurfaceLost;
-constexpr std::uint32_t kOpaque = 0xff;             // the draws' alpha (or palette) argument
-constexpr std::uint32_t kSpriteScale = 0x10000;     // DrawSprite's last argument (1.0 in 16.16, probably)
+constexpr std::uint32_t kOpaque = 0xff;          // the draws' alpha (or palette) argument
+constexpr std::uint32_t kSpriteScale = 0x10000;  // DrawSprite's last argument (1.0 in 16.16, probably)
 constexpr std::int32_t kNone = -1;
 constexpr std::uint32_t kNoPicture = 0xffffffff;  // the same, as the controls keep it
 
@@ -95,7 +95,7 @@ struct DrawState {
     const PixelRect* clip;
     SurfaceDesc desc;
     Point16 point;
-    gfx::GfxDword sprite;      // the local DrawSprite runs on
+    gfx::GfxDword sprite;  // the local DrawSprite runs on
     bool nothingDrawn;
 };
 
@@ -134,9 +134,7 @@ void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState
     }
 }
 
-gfx::CGraphicsData& GraphicsData() {
-    return *Dialog_GraphicsData();
-}
+gfx::CGraphicsData& GraphicsData() { return *Dialog_GraphicsData(); }
 
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
@@ -176,8 +174,7 @@ void StaticImageBody(ControlDrawState<CStaticImage>& state) {
         return;
     }
     gfx::GfxDword slot{};
-    gfx::GfxDword* const picture =
-        GraphicsData().GuiImagePointer(&slot, static_cast<std::uint32_t>(image));
+    gfx::GfxDword* const picture = GraphicsData().GuiImagePointer(&slot, static_cast<std::uint32_t>(image));
     picture->DrawGuiImage(&state.desc, state.point, *state.clip, kOpaque);
 }
 
@@ -241,8 +238,7 @@ void ImageButtonBody(ControlDrawState<CImageButton>& state) {
 }  // namespace
 
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
-std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRect* clip,
-                                     const PixelRect* b) {
+std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CStaticImage> state{{surface, clip}, this};
     BeginDraw(state, this);
     LockSurface(state);
@@ -251,8 +247,7 @@ std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRe
 }
 
 // Purpose: Draws one frame of a GFX animation as a static picture.
-std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRect* clip,
-                                     const PixelRect* b) {
+std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CStaticFrame> state{{surface, clip}, this};
     BeginDraw(state, this);
     LockSurface(state);
@@ -262,8 +257,8 @@ std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRe
 
 // Purpose: The colour-indexed (player-coloured) frame picture; in this
 // build it draws nothing but its fallback.
-std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface,
-                                                 const PixelRect* clip, const PixelRect* b) {
+std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface, const PixelRect* clip,
+                                                 const PixelRect* b) {
     ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, this};
     BeginDraw(state, this);
     state.nothingDrawn = false;
@@ -276,8 +271,7 @@ std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface,
 }
 
 // Purpose: Draws an animated button's current animation frame.
-std::uint32_t ui::CAnimatedButton::Draw(framework::CSurface* surface, const PixelRect* clip,
-                                        const PixelRect* b) {
+std::uint32_t ui::CAnimatedButton::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CAnimatedButton> state{{surface, clip}, this};
     BeginDraw(state, Element());
     LockSurface(state);
@@ -286,8 +280,7 @@ std::uint32_t ui::CAnimatedButton::Draw(framework::CSurface* surface, const Pixe
 }
 
 // Purpose: Draws an image button: its pressed, hover or normal frame.
-std::uint32_t ui::CImageButton::Draw(framework::CSurface* surface, const PixelRect* clip,
-                                     const PixelRect* b) {
+std::uint32_t ui::CImageButton::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CImageButton> state{{surface, clip}, this};
     BeginDraw(state, Element());
     LockSurface(state);

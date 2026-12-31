@@ -38,8 +38,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kSilenceMs = 5000;   // a player silent this long is overdue
-constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
+constexpr std::uint32_t kSilenceMs = 5000;  // a player silent this long is overdue
+constexpr std::uint32_t kRepeatMs = 30000;  // the check's own repeat interval
 
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 

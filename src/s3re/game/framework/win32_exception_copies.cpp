@@ -53,14 +53,9 @@ String* GetMemberString1c(const framework::CHResult* self, String* result);
 // The constructors under their second names, with the most-derived flag
 S3RE_FUNCTION(0x00613910, GetMemberString1c);
 
-framework::CException::CException(const CException& other)
-    : CObject(other) {
-    CopyString(&message, &other.message);
-}
+framework::CException::CException(const CException& other) : CObject(other) { CopyString(&message, &other.message); }
 
-framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
-    : CException(other) {
-}
+framework::CRunTimeError::CRunTimeError(const CRunTimeError& other) : CException(other) {}
 
 // Purpose: returns a copy of an object's string member at +0x1c (a getter
 // shared by several classes).

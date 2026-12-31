@@ -37,19 +37,17 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kTextMessageSet = 0x90172;  // raw-ok: a text id
-constexpr std::uint32_t kTextLabelSet = 0x90170;  // raw-ok: a text id
+constexpr std::uint32_t kTextMessageSet = 0x90172;    // raw-ok: a text id
+constexpr std::uint32_t kTextLabelSet = 0x90170;      // raw-ok: a text id
 constexpr std::uint32_t kTextMessageClear = 0x90173;  // raw-ok: a text id
-constexpr std::uint32_t kTextLabelClear = 0x90171;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;  // TextAddress's second argument
+constexpr std::uint32_t kTextLabelClear = 0x90171;    // raw-ok: a text id
+constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;       // TextAddress's second argument
 constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // substr length (a literal, not the npos global)
 
@@ -70,33 +68,27 @@ void SetFromText(String* target, const char* text, Build build) {
         first.FromText(text);
     }
     String second;
-    const String* copy =
-        second.FromSubstr(&first, 0, kWhole);
+    const String* copy = second.FromSubstr(&first, 0, kWhole);
     *target = *copy;
 }
 
-const char* Text(const CMainMenu* menu, std::uint32_t id) {
-    return (menu->graphics)->TextAddress(id, kAnyRace);
-}
+const char* Text(const CMainMenu* menu, std::uint32_t id) { return (menu->graphics)->TextAddress(id, kAnyRace); }
 
 }  // namespace
 
 // Purpose: Toggles a configuration option (GameConfig byte +0x189) from a
 // main menu check button and tells the player about it in a message box,
 // relabelling the button.
-void CMainMenu::OnOptionButton(ui::CScreenElement*/*sender*/) {
+void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     CMainMenu* const menu = this;
     ui::CTextButton* button = &option_button;
     GameConfig* config = &g_config.get();
-    config->SetByte189(
-        button->IsChecked());
+    config->SetByte189(button->IsChecked());
     const bool set = config->GetByte189() != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
-    (menu->draw_thread)
-        ->ShowMessageBox(&message,
-                         kMessageBoxOk);
+    (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
     String label;
     SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
     button->SetText(&label);

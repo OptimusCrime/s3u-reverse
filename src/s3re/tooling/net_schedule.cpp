@@ -45,8 +45,7 @@
 
 namespace s3re::game {
 
-std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, const std::uint8_t* message,
-                                      std::uint32_t player);
+std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, const std::uint8_t* message, std::uint32_t player);
 std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message);
 
 }  // namespace s3re::game
@@ -57,7 +56,7 @@ namespace {
 
 using game::net::NetThread;
 
-constexpr std::uint32_t kIssueStepOffset = 6;                // the request's bytes 6..7 (unused by the game)
+constexpr std::uint32_t kIssueStepOffset = 6;  // the request's bytes 6..7 (unused by the game)
 constexpr int kLoggedSchedules = 20;
 
 int Delay() {
@@ -91,7 +90,7 @@ void StampLast(const watcom::VectorBase* vector, std::uint32_t step) {
 }
 
 // The 16-bit step from the wire, extended around `reference`.
-constexpr std::uint32_t kWireRange = 65536;      // 16 bits
+constexpr std::uint32_t kWireRange = 65536;  // 16 bits
 constexpr std::uint32_t kWireHalf = kWireRange / 2;
 constexpr std::uint32_t kHighBits = 0xffff0000u;  // mask
 
@@ -128,8 +127,7 @@ std::uint32_t OnLogicRequestWithTooling(NetThread* self, const std::uint8_t* mes
     return result;
 }
 
-std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* message,
-                                      std::uint32_t player) {
+std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* message, std::uint32_t player) {
     const int delay = Delay();
     if (delay <= 0 || self->ttp_refused != 0) {
         return RunNetRequest(self, message, player);

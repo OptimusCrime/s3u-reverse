@@ -65,8 +65,6 @@ void GameFile::MoveTo(std::int32_t place) {
     }
 }
 
-std::int32_t GameFile::Size() {
-    return IsOpen() ? system_c::Seek(number_, 0, SEEK_END) : 0;
-}
+std::int32_t GameFile::Size() { return IsOpen() ? system_c::Seek(number_, 0, SEEK_END) : 0; }
 
 }  // namespace s3re::game::framework

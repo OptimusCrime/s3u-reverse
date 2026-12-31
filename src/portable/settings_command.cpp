@@ -86,7 +86,8 @@ bool SettingsCommand(int count, char** arguments, int* code) {
     *code = 1;
     RegistryKeyHandle key{};
     std::uint32_t disposition = 0;
-    if (MakeSettingsKey(LocalMachineKey(), kSettingsKey, 0, nullptr, 0, kRegistryAllAccess, nullptr, &key, &disposition) != 0) {
+    if (MakeSettingsKey(LocalMachineKey(), kSettingsKey, 0, nullptr, 0, kRegistryAllAccess, nullptr, &key,
+                        &disposition) != 0) {
         std::fprintf(stderr, "s3re: the settings can't be opened\n");
         return true;
     }

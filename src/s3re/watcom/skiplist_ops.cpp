@@ -92,18 +92,14 @@ using SkipList = SkipNonTempBase;
 constexpr std::uint32_t kMaxLevels = 20;
 constexpr std::uint32_t kProbabilityQuarter = 3;  // a level up with probability 1/4
 constexpr std::uint32_t kProbabilityHalf = 1;
-constexpr std::int32_t kRandomBitPairs = 7;       // pairs of bits used from one rand() value
+constexpr std::int32_t kRandomBitPairs = 7;  // pairs of bits used from one rand() value
 
 // A list as the library's class, for its virtual functions. A pair is the key
 // and, for an insertion, the value behind it; only the dictionaries know its
 // type.
-WCSkipNonTempBase& VirtualOf(SkipList* list) {
-    return *SameContainer<WCSkipNonTempBase>(list);
-}
+WCSkipNonTempBase& VirtualOf(SkipList* list) { return *SameContainer<WCSkipNonTempBase>(list); }
 
-void CallNoOp(SkipList* list) {
-    watcom::ErrorHook(list);
-}
+void CallNoOp(SkipList* list) { watcom::ErrorHook(list); }
 
 }  // namespace
 
@@ -157,21 +153,17 @@ std::uint32_t ResetHeader(SkipList* list) {
 }  // namespace
 
 // Purpose: Looks a key up in a skip list (the node, or 0).
-SkipLinks* SkipNonTempBase::BaseFind(const void* key) {
-    return Descend(this, key, nullptr);
-}
+SkipLinks* SkipNonTempBase::BaseFind(const void* key) { return Descend(this, key, nullptr); }
 
 // Purpose: Looks a key up in a skip list and records the predecessor on
 // every level (for an insertion or removal).
-SkipLinks* SkipNonTempBase::BaseFindWithUpdate(const void* key,
-                                                              SkipLinks** update) {
+SkipLinks* SkipNonTempBase::BaseFindWithUpdate(const void* key, SkipLinks** update) {
     return Descend(this, key, update);
 }
 
 // Purpose: Sets a new skip list's level limit and probability and empties
 // its header.
-std::uint32_t SkipNonTempBase::BaseInit(std::uint32_t probability,
-                                        std::uint32_t levels) {
+std::uint32_t SkipNonTempBase::BaseInit(std::uint32_t probability, std::uint32_t levels) {
     SkipList* const list = this;
     if (levels > kMaxLevels) {
         levels = kMaxLevels;
@@ -259,8 +251,7 @@ std::uint32_t SkipNonTempBase::BaseRandomLevel() {
 
 // Purpose: Unlinks the node of a key from a skip list (returns it, or 0
 // when the key is not there; the node is not destroyed).
-SkipLinks* SkipNonTempBase::BaseRemoveWithUpdate(const void* key,
-                                                                std::int32_t* levelOut) {
+SkipLinks* SkipNonTempBase::BaseRemoveWithUpdate(const void* key, std::int32_t* levelOut) {
     SkipList* const list = this;
     SkipLinks* update[kMaxLevels];
     SkipLinks* const node = list->BaseFindWithUpdate(key, update);

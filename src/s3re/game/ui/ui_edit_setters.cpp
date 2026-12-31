@@ -38,7 +38,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
 // framework/framework_small.cpp
@@ -53,9 +52,7 @@ constexpr std::uint32_t kWholeRest = 0xffffffffu;  // the literal -1 of the loca
 
 constexpr std::uint8_t kMaxShared = 0xfe;  // a buffer with this count or more is copied, not shared
 
-char16_t* CharsOf(const WString& s) {
-    return s.ptr != nullptr ? s.ptr : g_wstringNullBuffer.get();
-}
+char16_t* CharsOf(const WString& s) { return s.ptr != nullptr ? s.ptr : g_wstringNullBuffer.get(); }
 
 void AssignSubstr(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
     self->AssignSubstr(x, pos, n);
@@ -93,8 +90,7 @@ void AssignFromLocal(WString& text, WString& local) {
 // puts the cursor at the end.
 std::uint32_t ui::CEditControl::SetTextW(const WString* text) {
     WString& current = this->text;
-    if (current.CompareChars(0, current.len, CharsOf(*text),
-                                                              text->len) == 0) {
+    if (current.CompareChars(0, current.len, CharsOf(*text), text->len) == 0) {
         return 0;
     }
     AssignSubstr(&current, text, 0, g_wstringNpos);

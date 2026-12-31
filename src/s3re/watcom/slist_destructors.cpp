@@ -45,9 +45,7 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::watcom {
-
 
 namespace framework = game::framework;
 namespace lobby = game::lobby;
@@ -64,6 +62,5 @@ std::uint32_t DestroyValueList(IsvSList* self) {
 }
 
 }  // namespace
-
 
 }  // namespace s3re::watcom

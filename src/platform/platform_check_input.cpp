@@ -22,8 +22,8 @@ bool PressKey(std::uint32_t scanCode, bool down) {
     INPUT input{};
     input.type = INPUT_KEYBOARD;
     input.ki.wScan = static_cast<WORD>(scanCode & 0xff);
-    input.ki.dwFlags = KEYEVENTF_SCANCODE | ((scanCode & 0x100) != 0 ? KEYEVENTF_EXTENDEDKEY : 0u) |
-                       (down ? 0u : KEYEVENTF_KEYUP);
+    input.ki.dwFlags =
+        KEYEVENTF_SCANCODE | ((scanCode & 0x100) != 0 ? KEYEVENTF_EXTENDEDKEY : 0u) | (down ? 0u : KEYEVENTF_KEYUP);
     if (scanCode == 0x145) {  // (Num Lock's number alone means another key)
         input.ki.wVk = VK_NUMLOCK;
         input.ki.dwFlags &= ~static_cast<DWORD>(KEYEVENTF_SCANCODE);

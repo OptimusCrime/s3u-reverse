@@ -15,8 +15,8 @@ std::uint32_t ResumeThreadOnce(void* thread) { return game::g_importResumeThread
 int PreferThread(void* thread, std::int32_t priority) {
     return game::g_importSetThreadPriority.get()(thread, priority);
 }
-int CopyHandle(void* sourceProcess, void* source, void* targetProcess, void** target, std::uint32_t access,
-               int inherit, std::uint32_t options) {
+int CopyHandle(void* sourceProcess, void* source, void* targetProcess, void** target, std::uint32_t access, int inherit,
+               std::uint32_t options) {
     return game::g_importDuplicateHandle.get()(sourceProcess, source, targetProcess, target, access, inherit, options);
 }
 int CloseObject(void* handle) { return game::g_importCloseHandle.get()(handle); }

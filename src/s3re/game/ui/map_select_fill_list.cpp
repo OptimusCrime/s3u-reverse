@@ -72,9 +72,9 @@
 namespace s3re::msvc6 {
 struct Msvc6Tm;
 s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
+// 0x62082c
+std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);
 }  // namespace s3re::msvc6
-
 
 namespace s3re::game {
 
@@ -143,8 +143,8 @@ void AddSave(CMapSelectDialog* self, const String& file) {
     save.Open(&path, kOpenMode);
     const auto* const header = static_cast<const fileformats::SaveHeaderChunk*>(save.GetChunk(kChunkSaveMapName, 0u));
     const auto* const setup = static_cast<const fileformats::SaveSetup1AChunk*>(save.GetChunk(kChunkSaveGuid, 0u));
-    if (header != nullptr && setup != nullptr && NamedAfterItsGame(file, setup) &&
-        header->version >= kMinSaveVersion && header->version <= g_versionNumber.get()) {
+    if (header != nullptr && setup != nullptr && NamedAfterItsGame(file, setup) && header->version >= kMinSaveVersion &&
+        header->version <= g_versionNumber.get()) {
         char date[kDateBytes];
         msvc6::Crt_strftime(date, kDateBytes, texts::kDateFormat.c_str(), msvc6::HostCrt_Localtime(&header->save_time));
         self->file_names.Append(file);

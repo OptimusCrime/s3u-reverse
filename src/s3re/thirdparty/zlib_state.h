@@ -27,57 +27,57 @@ static_assert(sizeof(InflateHuft) == 8);
 
 // inflate.c's internal_state, 0x18 bytes.
 struct InflateState {
-    std::int32_t mode;     // 0x00 kInflate* below
-    std::uint32_t sub[2];  // 0x04 sub.method, sub.check.was / need, sub.marker
-    std::int32_t nowrap;   // 0x0c no zlib header and check
-    std::uint32_t wbits;   // 0x10
+    std::int32_t mode;      // 0x00 kInflate* below
+    std::uint32_t sub[2];   // 0x04 sub.method, sub.check.was / need, sub.marker
+    std::int32_t nowrap;    // 0x0c no zlib header and check
+    std::uint32_t wbits;    // 0x10
     InflateBlocks* blocks;  // 0x14 inflate_blocks_state
 };
 static_assert(sizeof(void*) != 4 || sizeof(InflateState) == 0x18);
 
 // infblock.h's inflate_blocks_state, 0x40 bytes.
 struct InflateBlocks {
-    std::int32_t mode;      // 0x00 kBlocks* below
-    union {                 // 0x04
+    std::int32_t mode;        // 0x00 kBlocks* below
+    union {                   // 0x04
         std::uint32_t left;   // sub.left (LENS, STORED): bytes left to copy
         std::uint32_t table;  // sub.trees.table (TABLE..DTREE): the numbers of codes
         InflateCodes* codes;  // sub.decode.codes (CODES)
     };
-    std::uint32_t index;    // 0x08 sub.trees.index
-    std::uint32_t* blens;   // 0x0c sub.trees.blens (modes BTREE, DTREE)
-    std::uint32_t bb;       // 0x10 sub.trees.bb
-    InflateHuft* tb;        // 0x14 sub.trees.tb
-    std::uint32_t last;     // 0x18 the current block is the last one
-    std::uint32_t bitk;     // 0x1c bits in the bit buffer
-    std::uint32_t bitb;     // 0x20 bit buffer
-    InflateHuft* hufts;     // 0x24 space for the dynamic trees (1440 entries)
-    std::uint8_t* window;   // 0x28 sliding window
-    std::uint8_t* end;      // 0x2c one past the window
-    std::uint8_t* read;     // 0x30 window read pointer
-    std::uint8_t* write;    // 0x34 window write pointer
-    ZCheckFunc checkfn;     // 0x38 adler32 or null
-    std::uint32_t check;    // 0x3c check value of the output so far
+    std::uint32_t index;   // 0x08 sub.trees.index
+    std::uint32_t* blens;  // 0x0c sub.trees.blens (modes BTREE, DTREE)
+    std::uint32_t bb;      // 0x10 sub.trees.bb
+    InflateHuft* tb;       // 0x14 sub.trees.tb
+    std::uint32_t last;    // 0x18 the current block is the last one
+    std::uint32_t bitk;    // 0x1c bits in the bit buffer
+    std::uint32_t bitb;    // 0x20 bit buffer
+    InflateHuft* hufts;    // 0x24 space for the dynamic trees (1440 entries)
+    std::uint8_t* window;  // 0x28 sliding window
+    std::uint8_t* end;     // 0x2c one past the window
+    std::uint8_t* read;    // 0x30 window read pointer
+    std::uint8_t* write;   // 0x34 window write pointer
+    ZCheckFunc checkfn;    // 0x38 adler32 or null
+    std::uint32_t check;   // 0x3c check value of the output so far
 };
 static_assert(sizeof(void*) != 4 || sizeof(InflateBlocks) == 0x40);
 
 // infcodes.c's inflate_codes_state, 0x1c bytes.
 struct InflateCodes {
-    std::int32_t mode;          // 0x00 kCodes* below
-    std::uint32_t len;          // 0x04 length of the string to copy
-    union {                     // 0x08
+    std::int32_t mode;            // 0x00 kCodes* below
+    std::uint32_t len;            // 0x04 length of the string to copy
+    union {                       // 0x08
         const InflateHuft* tree;  // sub.code.tree (LEN, DIST)
         std::uint32_t lit;        // sub.lit (LIT)
         std::uint32_t get;        // sub.copy.get (LENEXT, DISTEXT): extra bits
     };
-    union {                     // 0x0c
-        std::uint32_t need;       // sub.code.need (LEN, DIST): bits
-        std::uint32_t dist;       // sub.copy.dist (DISTEXT, COPY)
+    union {                  // 0x0c
+        std::uint32_t need;  // sub.code.need (LEN, DIST): bits
+        std::uint32_t dist;  // sub.copy.dist (DISTEXT, COPY)
     };
-    std::uint8_t lbits;         // 0x10
-    std::uint8_t dbits;         // 0x11
-    std::uint8_t pad[2];        // 0x12
-    const InflateHuft* ltree;   // 0x14
-    const InflateHuft* dtree;   // 0x18
+    std::uint8_t lbits;        // 0x10
+    std::uint8_t dbits;        // 0x11
+    std::uint8_t pad[2];       // 0x12
+    const InflateHuft* ltree;  // 0x14
+    const InflateHuft* dtree;  // 0x18
 };
 static_assert(sizeof(void*) != 4 || sizeof(InflateCodes) == 0x1c);
 

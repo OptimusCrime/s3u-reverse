@@ -44,8 +44,8 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
-                                     std::uint32_t flags, void* from,
+std::uint32_t Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length, std::uint32_t flags,
+                                     void* from,
                                      std::uint32_t* fromLength);  // game/net/lobby_winsock.cpp
 std::uint32_t Lobby_Winsock_WSAGetLastError();                    // game/net/lobby_winsock.cpp
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
@@ -74,12 +74,10 @@ std::uint32_t lobby::CUDPSession::Receive(char* buffer, std::uint32_t length,
                                           s3re::game::lobby::SocketAddress** lplpFrom) {
     std::uint8_t from[kSockAddrBytes] = {};
     std::uint32_t fromLength = kSockAddrBytes;
-    const std::uint32_t n =
-        Lobby_Winsock_recvfrom(socket, buffer, length, 0, from, &fromLength);
+    const std::uint32_t n = Lobby_Winsock_recvfrom(socket, buffer, length, 0, from, &fromLength);
     if (n == kSocketError) {
         const std::uint32_t error = Lobby_Winsock_WSAGetLastError();
-        Lobby_ThrowSocketError(texts::kRetvalNotSocketError, texts::kLobbyFile,
-                               kLineSocketError, error);
+        Lobby_ThrowSocketError(texts::kRetvalNotSocketError, texts::kLobbyFile, kLineSocketError, error);
     }
     const lobby::SocketAddress sender(from);
     *lplpFrom = AddSender(&sender);

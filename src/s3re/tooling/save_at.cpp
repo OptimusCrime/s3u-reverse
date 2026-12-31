@@ -100,9 +100,7 @@ void DestroyString(String* self) {
     self->Destroy();
 }
 
-const char* Text(const String& s) {
-    return s.ptr != nullptr ? s.ptr : "";
-}
+const char* Text(const String& s) { return s.ptr != nullptr ? s.ptr : ""; }
 
 // g_gameFolder pointed at `folder` while the object lives.
 class RedirectedGameFolder {
@@ -122,9 +120,7 @@ private:
     String saved_;
 };
 
-U Low8(U value) {
-    return value & 0xff;
-}
+U Low8(U value) { return value & 0xff; }
 
 U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
     using Fn = U (*)(game::CLogicThread*, U, U);

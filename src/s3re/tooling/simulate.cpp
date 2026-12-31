@@ -52,8 +52,8 @@ namespace s3re::game {
 void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session, MessageQueue* toNetQueue,
                                    MessageQueue* fromNetQueue, std::uint32_t gameCounter);  // net/net_thread_base.cpp
 std::uint32_t Render_SetScreenLayout(std::uint32_t mode);  // graphics/screen_layout.cpp
-void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
-                              std::uint32_t initial, std::uint32_t maximum,
+void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
+                              std::uint32_t maximum,
                               const char* name);  // framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
@@ -74,7 +74,7 @@ using namespace s3re::game;
 
 constexpr std::uint32_t kConsoleQueueDwords = 0x2000;
 constexpr std::uint32_t kNetQueueDwords = 0x1000;
-constexpr std::uint32_t kRgb = 0x40;  // DDPF_RGB
+constexpr std::uint32_t kRgb = 0x40;         // DDPF_RGB
 constexpr std::uint32_t kStartupMap = 0x14;  // the menu thread's state with a `-map` startup map
 constexpr int kExitNoGame = 4;
 

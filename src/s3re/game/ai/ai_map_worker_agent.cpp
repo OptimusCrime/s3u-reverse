@@ -85,13 +85,18 @@ using namespace ai;
 
 // Our replacements called here.
 void AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode** AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, ai::SiteTreeNode** out, std::uint32_t);  // ai/ai_site_tree.cpp
+// ai/ai_site_tree.cpp
+ai::SiteTreeNode** AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, ai::SiteTreeNode** out, std::uint32_t);
 std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
-std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+// ai/ai_site_notes.cpp
+std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);
+// ai/ai_site_queries.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                 std::uint32_t player);
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);   // framework/win32_errors.cpp
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
-std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
+// ai/ai_site_queries.cpp
+std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 
 namespace {
@@ -105,10 +110,10 @@ constexpr std::size_t kResidenceSiteTreeType = Value(BuildingType::Farm);
 
 enum class Check : std::uint8_t {
     None,
-    NoOrderInArea,    // AI::HasSiteNoteInArea(type, area) must say 0
-    NoOrderNear,      // AI::HasSiteNoteNear(type, x, y, distance) must say 0
-    NoBuildingNear,   // AI::HasBuildingNear(type, x, y, distance, player) must say 0
-    NoTypeInCells,    // CEvaLand::HasBuildingTypeNear(x, y, type, distance) must say 0
+    NoOrderInArea,   // AI::HasSiteNoteInArea(type, area) must say 0
+    NoOrderNear,     // AI::HasSiteNoteNear(type, x, y, distance) must say 0
+    NoBuildingNear,  // AI::HasBuildingNear(type, x, y, distance, player) must say 0
+    NoTypeInCells,   // CEvaLand::HasBuildingTypeNear(x, y, type, distance) must say 0
 };
 
 struct SiteCheck {
@@ -132,8 +137,8 @@ struct BuildOrderRule {
     std::uint8_t tree;          // AiArea::site_trees index (FromTree)
     bool wrappers;              // the tree is used through the library wrappers (types 35..55)
     SiteCheck checks[2];
-    std::uint8_t value;         // the note's value
-    std::uint16_t line;         // the out-of-memory check's source line
+    std::uint8_t value;  // the note's value
+    std::uint16_t line;  // the out-of-memory check's source line
 };
 
 constexpr SiteCheck kNoCheck{Check::None, 0, 0};
@@ -159,66 +164,66 @@ constexpr BuildOrderRule kNothing{Kind::None, 0, 0, 0, false, {kNoCheck, kNoChec
 // 3 coal, 4 gold, 5 sulfur, 6 gems, 7 fish, 8 water, ...; the expand agent
 // (ai_expand_empire_agent.cpp) reads the same trees.
 constexpr BuildOrderRule kRules[] = {
-    kNothing,                                                      //  0
-    Tree(1, 23, InArea(1), kNoCheck, 16, 251),                     //  1 storehouse 0x57cee6
-    Tree(2, 0, NoteNear(2, 32), kNoCheck, 16, 291),                //  2 woodcutter 0x57cfb8
-    Tree(3, 1, NoteNear(3, 32), BuildingNear(3, 16), 16, 340),     //  3 stonecutter 0x57d088
-    Tree(4, 13, InArea(4), kNoCheck, 40, 385),                     //  4 sawmill 0x57d176
-    Tree(5, 14, TypeInCells(5, 3), InArea(5), 32, 428),            //  5 forester 0x57d252
+    kNothing,                                                   //  0
+    Tree(1, 23, InArea(1), kNoCheck, 16, 251),                  //  1 storehouse 0x57cee6
+    Tree(2, 0, NoteNear(2, 32), kNoCheck, 16, 291),             //  2 woodcutter 0x57cfb8
+    Tree(3, 1, NoteNear(3, 32), BuildingNear(3, 16), 16, 340),  //  3 stonecutter 0x57d088
+    Tree(4, 13, InArea(4), kNoCheck, 40, 385),                  //  4 sawmill 0x57d176
+    Tree(5, 14, TypeInCells(5, 3), InArea(5), 32, 428),         //  5 forester 0x57d252
     // 6 lookout tower: the coal mine's case (0x57d365; the refill gets type 6)
     {Kind::FromTree, 7, 7, 3, false, {InArea(7), BuildingNear(7, 8)}, 6, 508},
-    Tree(7, 3, InArea(7), BuildingNear(7, 8), 6, 508),             //  7 coal mine 0x57d365
-    Tree(8, 4, InArea(8), BuildingNear(8, 8), 6, 547),             //  8 gold mine 0x57d45f
-    Tree(9, 2, InArea(9), BuildingNear(9, 8), 6, 586),             //  9 iron mine 0x57d552
-    Tree(10, 12, InArea(10), kNoCheck, 32, 625),                   // 10 gold smelter 0x57d64b
-    Tree(11, 9, InArea(11), kNoCheck, 32, 664),                    // 11 iron smelter 0x57d721
-    Tree(12, 10, InArea(12), kNoCheck, 32, 704),                   // 12 toolsmith 0x57d7fd
-    Tree(13, 11, InArea(13), kNoCheck, 48, 744),                   // 13 weaponsmith 0x57d8d3
-    Tree(14, 24, InArea(14), kNoCheck, 32, 783),                   // 14 vineyard 0x57d9af
-    kNothing,                                                      // 15 small tower
+    Tree(7, 3, InArea(7), BuildingNear(7, 8), 6, 508),  //  7 coal mine 0x57d365
+    Tree(8, 4, InArea(8), BuildingNear(8, 8), 6, 547),  //  8 gold mine 0x57d45f
+    Tree(9, 2, InArea(9), BuildingNear(9, 8), 6, 586),  //  9 iron mine 0x57d552
+    Tree(10, 12, InArea(10), kNoCheck, 32, 625),        // 10 gold smelter 0x57d64b
+    Tree(11, 9, InArea(11), kNoCheck, 32, 664),         // 11 iron smelter 0x57d721
+    Tree(12, 10, InArea(12), kNoCheck, 32, 704),        // 12 toolsmith 0x57d7fd
+    Tree(13, 11, InArea(13), kNoCheck, 48, 744),        // 13 weaponsmith 0x57d8d3
+    Tree(14, 24, InArea(14), kNoCheck, 32, 783),        // 14 vineyard 0x57d9af
+    kNothing,                                           // 15 small tower
     // 16 large tower 0x57da85
     {Kind::AtPosition, 16, 16, 0, false, {InArea(16), kNoCheck}, 24, 821},
-    Tree(17, 16, InArea(17), BuildingNear(30, 24), 32, 878),       // 17 mill 0x57dc19 (near waterworks, sic)
+    Tree(17, 16, InArea(17), BuildingNear(30, 24), 32, 878),  // 17 mill 0x57dc19 (near waterworks, sic)
     // 18 castle 0x57db41
     {Kind::AtPosition, 18, 18, 0, false, {BuildingNear(18, 60), InArea(18)}, 48, 844},
-    Tree(19, 22, InArea(19), kNoCheck, 32, 918),                   // 19 barracks 0x57dd12
-    Tree(20, 17, InArea(20), BuildingNear(20, 24), 32, 957),       // 20 bakery 0x57dde8
-    Tree(21, 19, InArea(21), BuildingNear(21, 12), 32, 996),       // 21 slaughterhouse 0x57dee1
-    Tree(22, 31, InArea(22), BuildingNear(22, 24), 32, 1037),      // 22 distillery 0x57dfd4
-    Tree(23, 18, InArea(23), BuildingNear(23, 24), 32, 1076),      // 23 pig farm 0x57e0cd
-    Tree(24, 15, InArea(24), kNoCheck, 32, 1115),                  // 24 farm 0x57e1c0
-    Tree(25, 7, InArea(25), BuildingNear(25, 24), 32, 1155),       // 25 fishery 0x57e29c
+    Tree(19, 22, InArea(19), kNoCheck, 32, 918),               // 19 barracks 0x57dd12
+    Tree(20, 17, InArea(20), BuildingNear(20, 24), 32, 957),   // 20 bakery 0x57dde8
+    Tree(21, 19, InArea(21), BuildingNear(21, 12), 32, 996),   // 21 slaughterhouse 0x57dee1
+    Tree(22, 31, InArea(22), BuildingNear(22, 24), 32, 1037),  // 22 distillery 0x57dfd4
+    Tree(23, 18, InArea(23), BuildingNear(23, 24), 32, 1076),  // 23 pig farm 0x57e0cd
+    Tree(24, 15, InArea(24), kNoCheck, 32, 1115),              // 24 farm 0x57e1c0
+    Tree(25, 7, InArea(25), BuildingNear(25, 24), 32, 1155),   // 25 fishery 0x57e29c
     // 26..28 small, medium, large residence 0x57e38f, 0x57e44b, 0x57e521
     {Kind::AtMilitary, 26, 26, 0, false, {InArea(26), kNoCheck}, 16, 1186},
     {Kind::FromFarmTree, 27, 27, 0, false, {InArea(27), kNoCheck}, 18, 1219},
     {Kind::FromFarmTree, 28, 28, 0, false, {InArea(28), kNoCheck}, 24, 1251},
-    Tree(29, 5, InArea(29), BuildingNear(29, 8), 6, 1339),         // 29 sulfur mine 0x57e5fe
-    Tree(30, 8, InArea(30), BuildingNear(30, 12), 48, 1378),       // 30 waterworks 0x57e6f2
-    Tree(31, 35, InArea(31), kNoCheck, 48, 1417),                  // 31 catapult workshop 0x57e7e5
-    Tree(32, 25, InArea(32), kNoCheck, 48, 1456),                  // 32 shipyard 0x57e8bb
-    Tree(33, 26, InArea(33), kNoCheck, 48, 1495),                  // 33 harbour 0x57e991
+    Tree(29, 5, InArea(29), BuildingNear(29, 8), 6, 1339),    // 29 sulfur mine 0x57e5fe
+    Tree(30, 8, InArea(30), BuildingNear(30, 12), 48, 1378),  // 30 waterworks 0x57e6f2
+    Tree(31, 35, InArea(31), kNoCheck, 48, 1417),             // 31 catapult workshop 0x57e7e5
+    Tree(32, 25, InArea(32), kNoCheck, 48, 1456),             // 32 shipyard 0x57e8bb
+    Tree(33, 26, InArea(33), kNoCheck, 48, 1495),             // 33 harbour 0x57e991
     // 34 marketplace 0x57ea67
     {Kind::FromTree, 34, 34, 27, false, {InArea(34), kNoCheck}, 48, 1534},
-    Wrapped(35, 28, InArea(35), kNoCheck, 24, 1573),               // 35 hospital 0x57eb44
-    Wrapped(36, 29, InArea(36), kNoCheck, 32, 1612),               // 36 rice farm 0x57ec4f
-    Wrapped(37, 6, InArea(37), BuildingNear(37, 8), 6, 1651),      // 37 gem mine 0x57ed5a
-    Wrapped(38, 31, InArea(38), kNoCheck, 32, 1690),               // 38 brewery 0x57ee94
-    Wrapped(39, 30, InArea(39), kNoCheck, 32, 1729),               // 39 charcoal burner 0x57ef9f
-    Wrapped(40, 32, InArea(40), kNoCheck, 32, 1768),               // 40 powder maker 0x57f0aa
-    Wrapped(41, 34, InArea(41), kNoCheck, 48, 1807),               // 41 pyramid 0x57f1b5
-    Wrapped(42, 33, InArea(42), kNoCheck, 32, 1846),               // 42 sphinx 0x57f2c6
-    Wrapped(43, 34, InArea(43), kNoCheck, 48, 1885),               // 43 large temple 0x57f3d7
-    Wrapped(44, 33, InArea(44), kNoCheck, 32, 1924),               // 44 small temple 0x57f4e8
-    Wrapped(45, 34, InArea(45), kNoCheck, 32, 1963),               // 45 large pagoda 0x57f5f9
-    Wrapped(46, 33, InArea(46), kNoCheck, 32, 2002),               // 46 small pagoda 0x57f70a
-    Wrapped(47, 35, InArea(47), kNoCheck, 32, 2041),               // 47 ballista workshop 0x57f81b
-    Wrapped(48, 35, InArea(48), kNoCheck, 32, 2080),               // 48 cannon workshop 0x57f92c
-    kNothing,                                                      // 49 donkey farm
-    Wrapped(50, 35, InArea(50), kNoCheck, 32, 2182),               // 50 large gong 0x57fc62
-    Wrapped(51, 37, InArea(51), kNoCheck, 32, 2214),               // 51 apiary 0x57fd69
-    Wrapped(52, 31, InArea(52), kNoCheck, 32, 2246),               // 52 meadery 0x57fe70
-    Wrapped(53, 38, InArea(53), kNoCheck, 32, 2278),               // 53 laboratory 0x57ff77
-    Wrapped(54, 33, InArea(54), kNoCheck, 32, 2150),               // 54 Amazon small temple 0x57fb5b
+    Wrapped(35, 28, InArea(35), kNoCheck, 24, 1573),           // 35 hospital 0x57eb44
+    Wrapped(36, 29, InArea(36), kNoCheck, 32, 1612),           // 36 rice farm 0x57ec4f
+    Wrapped(37, 6, InArea(37), BuildingNear(37, 8), 6, 1651),  // 37 gem mine 0x57ed5a
+    Wrapped(38, 31, InArea(38), kNoCheck, 32, 1690),           // 38 brewery 0x57ee94
+    Wrapped(39, 30, InArea(39), kNoCheck, 32, 1729),           // 39 charcoal burner 0x57ef9f
+    Wrapped(40, 32, InArea(40), kNoCheck, 32, 1768),           // 40 powder maker 0x57f0aa
+    Wrapped(41, 34, InArea(41), kNoCheck, 48, 1807),           // 41 pyramid 0x57f1b5
+    Wrapped(42, 33, InArea(42), kNoCheck, 32, 1846),           // 42 sphinx 0x57f2c6
+    Wrapped(43, 34, InArea(43), kNoCheck, 48, 1885),           // 43 large temple 0x57f3d7
+    Wrapped(44, 33, InArea(44), kNoCheck, 32, 1924),           // 44 small temple 0x57f4e8
+    Wrapped(45, 34, InArea(45), kNoCheck, 32, 1963),           // 45 large pagoda 0x57f5f9
+    Wrapped(46, 33, InArea(46), kNoCheck, 32, 2002),           // 46 small pagoda 0x57f70a
+    Wrapped(47, 35, InArea(47), kNoCheck, 32, 2041),           // 47 ballista workshop 0x57f81b
+    Wrapped(48, 35, InArea(48), kNoCheck, 32, 2080),           // 48 cannon workshop 0x57f92c
+    kNothing,                                                  // 49 donkey farm
+    Wrapped(50, 35, InArea(50), kNoCheck, 32, 2182),           // 50 large gong 0x57fc62
+    Wrapped(51, 37, InArea(51), kNoCheck, 32, 2214),           // 51 apiary 0x57fd69
+    Wrapped(52, 31, InArea(52), kNoCheck, 32, 2246),           // 52 meadery 0x57fe70
+    Wrapped(53, 38, InArea(53), kNoCheck, 32, 2278),           // 53 laboratory 0x57ff77
+    Wrapped(54, 33, InArea(54), kNoCheck, 32, 2150),           // 54 Amazon small temple 0x57fb5b
     // 55 Amazon large temple 0x57fa4f (asks about the large pagoda, sic)
     {Kind::FromTree, 55, 45, 34, true, {InArea(55), kNoCheck}, 32, 2118},
 };
@@ -263,8 +268,7 @@ std::uint32_t PlayerWord(const ComputerPlayer* player) {
 
 void RefillSiteList(std::uint32_t type) {
     const ComputerPlayer* player = g_aiPlayer;
-    g_aiLandEvaluation
-        ->RefillAreaSiteList(PlayerWord(player), player->area & 0xffff, type);
+    g_aiLandEvaluation->RefillAreaSiteList(PlayerWord(player), player->area & 0xffff, type);
 }
 
 // True when the check lets the order through.
@@ -280,12 +284,10 @@ bool Passes(const SiteCheck& check, Site site) {
         return AI_HasSiteNoteNear(check.type, site.x, site.y, check.distance) == 0;
     }
     case Check::NoBuildingNear: {
-        return AI_HasBuildingNear(check.type, site.x, site.y, check.distance,
-                                                      g_aiPlayerNumber) == 0;
+        return AI_HasBuildingNear(check.type, site.x, site.y, check.distance, g_aiPlayerNumber) == 0;
     }
     case Check::NoTypeInCells: {
-        return g_aiLandEvaluation
-                   ->HasBuildingTypeNear(site.x, site.y, check.type, check.distance) == 0;
+        return g_aiLandEvaluation->HasBuildingTypeNear(site.x, site.y, check.type, check.distance) == 0;
     }
     }
     return true;
@@ -313,8 +315,7 @@ void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAf
         const Site site = siteAfterNew();
         note = ::new (memory) DoBuildHouseNote(type, site.x, site.y, rule.value);
     } else {
-        Win32_ThrowOutOfMemory(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
-                                                     rule.line);
+        Win32_ThrowOutOfMemory(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(), rule.line);
     }
     g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
 }
@@ -366,8 +367,7 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
     if (!PassesAll(rule, Site{0, 0})) {
         return;
     }
-    const std::uint16_t id =
-        AI_NextGarrisonedMilitaryBuilding(self->residence_cursor, g_aiPlayerNumber);
+    const std::uint16_t id = AI_NextGarrisonedMilitaryBuilding(self->residence_cursor, g_aiPlayerNumber);
     self->residence_cursor = id;
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     if (building == nullptr) {
@@ -430,8 +430,8 @@ S3RE_METHOD(0x00558f00, ai::AiLandEvaluation::HasBuildingTypeNear);
 // Purpose: Whether the computer player has a building of a type in the
 // land-grid cells around a cell (the map worker asks it before ordering a
 // forester).
-std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x,
-                                                        std::uint32_t y, std::uint32_t type, std::uint32_t radius) {
+std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type,
+                                                        std::uint32_t radius) {
     const std::int32_t rings = static_cast<std::int32_t>(radius & 0xffff);
     if (rings < 1) {
         return 0;
@@ -465,8 +465,8 @@ std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x,
 //              node + 8 (its value). The callers pass &g_aiPlayerData.
 //   0x00580260 AI::SiteTree::iterator::operator*: EAX = the node + 0xc.
 
-void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type,
-                                        const std::uint16_t* x, const std::uint16_t* y);
+void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, const std::uint16_t* x,
+                                        const std::uint16_t* y);
 
 S3RE_METHOD(0x0057cde0, MapWorkerAgent::Run);
 S3RE_FUNCTION(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders);
@@ -502,8 +502,8 @@ void MapWorkerAgent::Run() {
 // current economy area (asking for the list to be refilled when it is
 // empty), checks that no order or building of the kind is already near,
 // and posts a T_DO_BUILD_HOUSE_NOTE for it.
-void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type,
-                                        const std::uint16_t* x, const std::uint16_t* y) {
+void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, const std::uint16_t* x,
+                                        const std::uint16_t* y) {
     const std::uint32_t index = type & 0xffff;  // the jump table covers 1..55
     if (index == 0 || index >= kRuleCount) {
         return;
@@ -511,8 +511,7 @@ void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type
     const BuildOrderRule& rule = kRules[index];
     switch (rule.kind) {
     case Kind::None: return;
-    case Kind::AtPosition: OrderAtPosition(rule, x, y);
-    return;
+    case Kind::AtPosition: OrderAtPosition(rule, x, y); return;
     default: break;
     }
     if (!IsAllowed(rule)) {

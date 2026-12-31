@@ -52,7 +52,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-std::int32_t HostCrt_Mkdir(const char* path);  // msvc6/host_crt_files.cpp
+std::int32_t HostCrt_Mkdir(const char* path);    // msvc6/host_crt_files.cpp
 std::int32_t HostCrt_Time(std::int32_t* timer);  // msvc6/host_crt_time.cpp
 }  // namespace s3re::msvc6
 
@@ -63,7 +63,7 @@ using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
 // Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);   // framework/win32_errors.cpp
 std::uint32_t AI_SaveGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
 
 namespace {
@@ -140,9 +140,7 @@ void WriteChunkData(CMapFile* file, SaveChunk type, std::uint32_t subIndex, std:
     file->WriteChunkData(static_cast<std::uint32_t>(type), subIndex, bytes, static_cast<const std::uint8_t*>(data));
 }
 
-void FreeChunk(void* chunk) {
-    msvc6::GameOperatorDelete(chunk);
-}
+void FreeChunk(void* chunk) { msvc6::GameOperatorDelete(chunk); }
 
 // strcpy, as the original's inlined repne scasb / rep movs: no bound.
 void CopyText(char* target, const char* text) {
@@ -249,8 +247,8 @@ void WriteTiles(CGameData* world, CMapFile* file) {
 // 0x50a376..0x50a480: chunk 4 ("sectors"); the size counts area_high_water
 // + 1 areas, which go out as the tail.
 void WriteSectors(CGameData* world, CMapFile* file) {
-    auto* sectors = NewChunk<fileformats::SaveSectorsChunk>(kSectorsHeaderBytes, texts::kSaveLabelSectors,
-                                                            kLineSectors);
+    auto* sectors =
+        NewChunk<fileformats::SaveSectorsChunk>(kSectorsHeaderBytes, texts::kSaveLabelSectors, kLineSectors);
     const std::uint32_t areaBytes = (world->area_high_water + 1) * sizeof(layout::Area);
     SetHeader(*sectors, SaveChunk::Sectors, 0, kSectorsHeaderBytes + areaBytes);
     sectors->walk_region_high_water = world->walk_region_high_water;
@@ -334,8 +332,8 @@ void WriteMessages(CGameData* world, CMapFile* file) {
 
 // 0x50a95f..0x50a9db: chunk 16 ("warmap").
 void WriteWarMap(CGameData* world, CMapFile* file) {
-    auto* warMap = NewChunk<fileformats::SaveWarMapChunk>(sizeof(fileformats::SaveWarMapChunk),
-                                                          texts::kSaveLabelWarMap, kLineWarMap);
+    auto* warMap = NewChunk<fileformats::SaveWarMapChunk>(sizeof(fileformats::SaveWarMapChunk), texts::kSaveLabelWarMap,
+                                                          kLineWarMap);
     SetHeader(*warMap, SaveChunk::WarMap, 0, sizeof(fileformats::SaveWarMapChunk));
     static_assert(sizeof(warMap->warmap_a) == sizeof(world->warmap_a));
     static_assert(sizeof(warMap->warmap_b) == sizeof(world->warmap_b));

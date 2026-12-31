@@ -49,17 +49,17 @@ using watcom::VectorBase;
 
 constexpr std::uint8_t kMessageTypedKeys = 0x1b;
 constexpr std::uint32_t kHeaderBytes = 4;
-constexpr std::uint32_t kMaxKeys = 1022;  // the room in the original's frame
-constexpr framework::CPlayer* kSendTo = nullptr;      // everyone
+constexpr std::uint32_t kMaxKeys = 1022;          // the room in the original's frame
+constexpr framework::CPlayer* kSendTo = nullptr;  // everyone
 constexpr std::uint32_t kSendGuaranteed = 1;
 
 struct KeysMessage {
     watcom::WCValSortedVector<int> recipients{10, 5};  // +0x00 probably the recipients (unused here)
-    std::uint8_t type;      // +0x1c
-    std::uint8_t unk1d;     // never written (see the header)
-    std::uint8_t size;      // +0x1e the packet size's low byte
-    std::uint8_t unk1f;     // never written
-    std::uint16_t keys[kMaxKeys];  // +0x20
+    std::uint8_t type;                                 // +0x1c
+    std::uint8_t unk1d;                                // never written (see the header)
+    std::uint8_t size;                                 // +0x1e the packet size's low byte
+    std::uint8_t unk1f;                                // never written
+    std::uint16_t keys[kMaxKeys];                      // +0x20
 };
 // The members of CNetSession used here.
 static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, type) == 0x1c);

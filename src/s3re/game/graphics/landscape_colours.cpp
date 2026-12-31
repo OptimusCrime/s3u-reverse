@@ -31,9 +31,7 @@ namespace {
 constexpr std::uint32_t kSlots = 256;  // colours in the landscape colour table
 constexpr std::uint32_t kLastSlot = kSlots - 1;
 
-std::uint16_t* ColourTable(CLandscapeSurface* self) {
-    return static_cast<std::uint16_t*>(self->colours);
-}
+std::uint16_t* ColourTable(CLandscapeSurface* self) { return static_cast<std::uint16_t*>(self->colours); }
 
 }  // namespace
 

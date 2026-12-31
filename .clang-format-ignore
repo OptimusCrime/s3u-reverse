@@ -1,0 +1,11 @@
+# Generated tables
+src/s3re/host/code_targets.cpp
+src/s3re/host/data_pointers.cpp
+src/s3re/host/game_constants.cpp
+src/s3re/host/game_imports.cpp
+src/s3re/host/game_texts.cpp
+src/s3re/host/game_variables.cpp
+src/s3re/*_methods.h
+src/s3re/*/*_methods.h
+src/s3re/*/*/*_methods.h
+src/s3re/*/*/*/*_methods.h

@@ -47,9 +47,7 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -67,8 +65,7 @@ S3RE_METHOD(0x0041c580, ui::CStaticText::~CStaticText);
 
 // Purpose: Destructor of a text label: releases its text, then destroys
 // the element part.
-ui::CStaticText::~CStaticText() noexcept(false) {
-}
+ui::CStaticText::~CStaticText() noexcept(false) {}
 
 S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
 
@@ -99,15 +96,12 @@ S3RE_METHOD(0x0041ca60, ui::CStaticText::SetFontType);
 
 // Purpose: Sets a text label's font type (the Dialog font and colour index;
 // the tooltip uses 0xc).
-void ui::CStaticText::SetFontType(std::uint32_t fontType) {
-    font_type = fontType;
-}
+void ui::CStaticText::SetFontType(std::uint32_t fontType) { font_type = fontType; }
 
 void CStaticText_SetText(ui::CStaticText* self, String text);
 S3RE_FUNCTION(0x0041c810, CStaticText_SetText);
 
-namespace {
-}  // namespace
+namespace {}  // namespace
 
 // Purpose: Changes a text label's text (and redraws it). Used by the menus
 // for every label whose text changes: numbers of spinners and progress bars,

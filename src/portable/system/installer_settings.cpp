@@ -33,7 +33,8 @@ std::string WithVariables(const std::string& line, const std::map<std::string, s
     std::string out;
     for (std::size_t at = 0; at < line.size(); ++at) {
         const std::size_t end = line[at] == '%' ? line.find('%', at + 1) : std::string::npos;
-        const auto found = end == std::string::npos ? variables.end() : variables.find(SmallLetters(line.substr(at + 1, end - at - 1)));
+        const auto found = end == std::string::npos ? variables.end()
+                                                    : variables.find(SmallLetters(line.substr(at + 1, end - at - 1)));
         if (found == variables.end()) {
             out += line[at];
         } else {

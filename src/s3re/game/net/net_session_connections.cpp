@@ -64,11 +64,11 @@ namespace {
 
 constexpr std::int32_t kProtocolVersion = 4;  // IDirectPlay4
 constexpr std::uint32_t kCapsBytes = 0x28;
-constexpr std::uint32_t kGetCapsGuaranteed = 1;        // DPGETCAPS_GUARANTEED
+constexpr std::uint32_t kGetCapsGuaranteed = 1;           // DPGETCAPS_GUARANTEED
 constexpr std::uint32_t kCapsGuaranteedSupported = 0x40;  // DPCAPS_GUARANTEEDSUPPORTED
 
 // dplay.h's service provider GUIDs (S3.EXE's copies).
-const std::uintptr_t kGuidModem = g_dpspGuidModem.address();   // DPSPGUID_MODEM (code constant of 0x46fd38)
+const std::uintptr_t kGuidModem = g_dpspGuidModem.address();    // DPSPGUID_MODEM (code constant of 0x46fd38)
 const std::uintptr_t kGuidSerial = g_dpspGuidSerial.address();  // DPSPGUID_SERIAL (code constant of 0x46fd66)
 
 struct DpCaps {  // DPCAPS

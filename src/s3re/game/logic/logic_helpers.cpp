@@ -64,15 +64,13 @@ bool IsGrassVariant(std::uint8_t terrain) {
     return terrain == kTerrainGrass18 || terrain == kTerrainGrass19 || terrain == kTerrainGrass24;
 }
 
-bool IsMountain(std::uint8_t terrain) {
-    return (terrain & kTerrainClassMask) == kTerrainClassMountain;
-}
+bool IsMountain(std::uint8_t terrain) { return (terrain & kTerrainClassMask) == kTerrainClassMountain; }
 
 // Tile index deltas (x * 0x300 + y) of the neighbours, in the original's
 // order.
 constexpr std::int32_t kRing6[6] = {0x300, -0x300, 1, -1, 0x301, -0x301};
-constexpr std::int32_t kRadius2[18] = {0x300,  -0x300, 1,      -1,     0x301,  -0x301, 0x600,  0x601,  0x602,
-                                       0x302,  2,      -0x2ff, -0x600, -0x601, -0x602, -0x302, -2,     0x2ff};
+constexpr std::int32_t kRadius2[18] = {0x300, -0x300, 1,      -1,     0x301,  -0x301, 0x600,  0x601, 0x602,
+                                       0x302, 2,      -0x2ff, -0x600, -0x601, -0x602, -0x302, -2,    0x2ff};
 
 // The tile `delta` tile indices from the tile at byte offset `centre` (32-bit
 // wrap-around, may lie outside the map like in the original).
@@ -87,8 +85,7 @@ S3RE_METHOD(0x0051b7f0, CGameData::WearPath);
 // Purpose: Turns a much-walked grass tile into a worn path (which decays
 // back to grass in UpdateEnvironment) if its neighbours are grass or path,
 // smoothing grass variants around it.
-void CGameData::WearPath(std::uint32_t x,
-                                                     std::uint32_t y) {
+void CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(this, centre);
     const std::uint8_t terrain = tile.terrain;
@@ -117,8 +114,7 @@ S3RE_METHOD(0x0051d000, CGameData::QueueMarkedTileWithRoom);
 // Purpose: One step of a flood fill over marked tiles that only spreads to
 // places with room: no blocked tile and no mountain within two steps
 // (probably to find space for something large).
-void CGameData::QueueMarkedTileWithRoom(std::uint32_t x,
-                                                                  std::uint32_t y) {
+void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(this, centre);
     const std::uint8_t flags = tile.flags;
@@ -150,14 +146,12 @@ S3RE_METHOD(0x0050e2c0, CGameData::SetSettlerAnimation);
 
 // Purpose: Gives a settler the animation of a kind of activity for its race
 // (graphics id and frame count, probably walking, carrying, working...).
-void CGameData::SetSettlerAnimation(std::uint32_t settler,
-                                                       std::uint32_t kind) {
+void CGameData::SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind) {
     Settler& record = settlers[settler];
     const std::uint32_t entry = Value(record.race) + kind * kRaces;  // one id per kind and race
     // The animation id goes into the dword +0x8 (Settler::direction).
     record.animation = g_settlerAnimations[entry];
-    record.counter =
-        static_cast<std::uint16_t>(g_gfxData.get()->SequenceFrameCount(g_settlerAnimations[entry]) - 1);
+    record.counter = static_cast<std::uint16_t>(g_gfxData.get()->SequenceFrameCount(g_settlerAnimations[entry]) - 1);
 }
 
 S3RE_METHOD(0x005428e0, CLogicThread::RemoveSettlerFromGroups);
@@ -165,8 +159,7 @@ S3RE_METHOD(0x005428e0, CLogicThread::RemoveSettlerFromGroups);
 // Purpose: Takes a settler out of the player's numbered settler groups
 // (the selection groups), except the given one (nothing at all for group
 // 0).
-void CLogicThread::RemoveSettlerFromGroups(std::uint32_t settler,
-                                           std::uint32_t group) {
+void CLogicThread::RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group) {
     if (group == 0) {
         return;
     }

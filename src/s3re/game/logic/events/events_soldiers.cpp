@@ -78,13 +78,9 @@ constexpr std::uint32_t kSpellTooltips[kRaces][kSpells] = {
 // handler for it (re/execute_commands.md), so it does nothing.
 constexpr std::uint8_t kCommandTradeShip = 0x1a;
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
-    return value >= low && value <= high;
-}
+bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
-std::uint8_t& Command(Run& run, std::int32_t index) {
-    return run.frame->command[index];
-}
+std::uint8_t& Command(Run& run, std::int32_t index) { return run.frame->command[index]; }
 
 void CommandHeader(Run& run, CommandId id, std::uint8_t size) {
     Command(run, 0) = static_cast<std::uint8_t>(NetMessage::CommandRequest);
@@ -95,8 +91,7 @@ void CommandHeader(Run& run, CommandId id, std::uint8_t size) {
 // The big button of the group pages: columns 4..36, rows 82..91, a real
 // click, a non-empty current group.
 bool GroupButton(const Run& run) {
-    return In(run.column, 4, 36) && In(run.row, 82, 91) && run.Acting() &&
-           GroupCount(g_currentSettlerGroup) != 0;
+    return In(run.column, 4, 36) && In(run.row, 82, 91) && run.Acting() && GroupCount(g_currentSettlerGroup) != 0;
 }
 
 // 0x52ecdf..0x52ed86 (and pages 5..7): SetSettlerGroup {0x21, 3, size, ?,

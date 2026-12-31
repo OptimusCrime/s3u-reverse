@@ -111,9 +111,7 @@ constexpr double kInv256 = 1.0 / 256.0;      // 0x65c198
 constexpr double kInv65535 = 1.0 / 65535.0;  // 0x65c190
 
 // _ftol (64-bit truncation, low dword kept).
-std::int32_t Truncated(double value) {
-    return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
-}
+std::int32_t Truncated(double value) { return static_cast<std::int32_t>(static_cast<std::int64_t>(value)); }
 
 // _ftol(pow(base, exponent) * scale + 0.5) with the game's pow and _ftol,
 // in the original's x87 order (fld base; fld g; call pow; fmul; fadd; call
@@ -129,9 +127,7 @@ std::int32_t PowScaled(double base, double exponent, double scale) {
     return Truncated(msvc6::HostPowDoubles(base, exponent) * scale);
 }
 
-void* Malloc(PngStruct* png, std::uint32_t size) {
-    return png_malloc(png, size);
-}
+void* Malloc(PngStruct* png, std::uint32_t size) { return png_malloc(png, size); }
 
 // One 256-byte table: entry i = pow(i / 255, g) * 255 rounded.
 std::uint8_t* BuildEightBitTable(PngStruct* png, double g) {
@@ -146,7 +142,7 @@ std::uint8_t* BuildEightBitTable(PngStruct* png, double g) {
 // rounded, ig = (i * png_gamma_shift[shift]) >> 4. Each row pointer is
 // stored before the row is filled, as in the original.
 std::uint16_t** BuildSixteenBitTables(PngStruct* png, double g, std::int32_t shift, std::int32_t num,
-                                      std::uint16_t** PngStruct::*field) {
+                                      std::uint16_t** PngStruct::* field) {
     png->*field = static_cast<std::uint16_t**>(Malloc(png, static_cast<std::uint32_t>(num) * sizeof(std::uint16_t*)));
     for (std::int32_t i = 0; i < num; ++i) {
         (png->*field)[i] = static_cast<std::uint16_t*>(Malloc(png, kSixteenBitRowBytes));
@@ -189,14 +185,12 @@ void ExpandBackground(PngStruct* png, std::uint8_t colorType) {
     if ((colorType & kPngColorMaskColor) == 0) {
         std::uint16_t gray;
         switch (png->bit_depth) {
-            case 1: gray = static_cast<std::uint16_t>(background.gray * 255); break;
-            case 2: gray = static_cast<std::uint16_t>(background.gray * 85); break;
-            case 4: gray = static_cast<std::uint16_t>(background.gray * 17); break;
-            case 8:
-            case 16:
-                background.red = background.green = background.blue = background.gray;
-                return;
-            default: return;
+        case 1: gray = static_cast<std::uint16_t>(background.gray * 255); break;
+        case 2: gray = static_cast<std::uint16_t>(background.gray * 85); break;
+        case 4: gray = static_cast<std::uint16_t>(background.gray * 17); break;
+        case 8:
+        case 16: background.red = background.green = background.blue = background.gray; return;
+        default: return;
         }
         background.gray = gray;
         background.red = background.green = background.blue = gray;
@@ -219,22 +213,22 @@ void ExpandBackground(PngStruct* png, std::uint8_t colorType) {
 // background gamma type; 1.0 for an unknown type.
 void BackgroundGammas(const PngStruct* png, double& g, double& gs) {
     switch (png->background_gamma_type) {
-        case kBackgroundGammaScreen:
-            g = png->screen_gamma;
-            gs = 1.0;
-            break;
-        case kBackgroundGammaFile:
-            g = 1.0 / png->gamma;
-            gs = 1.0 / (static_cast<double>(png->screen_gamma) * png->gamma);
-            break;
-        case kBackgroundGammaUnique:
-            g = 1.0 / png->background_gamma;
-            gs = 1.0 / (static_cast<double>(png->screen_gamma) * png->background_gamma);
-            break;
-        default:
-            g = 1.0;
-            gs = 1.0;
-            break;
+    case kBackgroundGammaScreen:
+        g = png->screen_gamma;
+        gs = 1.0;
+        break;
+    case kBackgroundGammaFile:
+        g = 1.0 / png->gamma;
+        gs = 1.0 / (static_cast<double>(png->screen_gamma) * png->gamma);
+        break;
+    case kBackgroundGammaUnique:
+        g = 1.0 / png->background_gamma;
+        gs = 1.0 / (static_cast<double>(png->screen_gamma) * png->background_gamma);
+        break;
+    default:
+        g = 1.0;
+        gs = 1.0;
+        break;
     }
 }
 
@@ -247,8 +241,7 @@ void GammaBackgroundPalette(PngStruct* png) {
     if (png->background_gamma_type == kBackgroundGammaFile) {
         back = {png->gamma_table[background.red], png->gamma_table[background.green],
                 png->gamma_table[background.blue]};
-        back1 = {png->gamma_to_1[background.red], png->gamma_to_1[background.green],
-                 png->gamma_to_1[background.blue]};
+        back1 = {png->gamma_to_1[background.red], png->gamma_to_1[background.green], png->gamma_to_1[background.blue]};
     } else {
         double g;
         double gs;
@@ -421,7 +414,8 @@ void png_build_gamma_table(PngStruct* png) {
     const std::int32_t num = 1 << (kMaxShift - shift);
     const std::uint32_t entries = static_cast<std::uint32_t>(num) << 8;  // num * 256 inputs in all
     double g = 1.0 / (static_cast<double>(png->gamma) * png->screen_gamma);
-    png->gamma_16_table = static_cast<std::uint16_t**>(Malloc(png, static_cast<std::uint32_t>(num) * sizeof(std::uint16_t*)));
+    png->gamma_16_table =
+        static_cast<std::uint16_t**>(Malloc(png, static_cast<std::uint32_t>(num) * sizeof(std::uint16_t*)));
 
     if ((png->transformations & kPng16To8) != 0 && (png->transformations & kPngBackground) == 0) {
         // 16 to 8 bits: walk the output values; every input up to the last
@@ -452,8 +446,8 @@ void png_build_gamma_table(PngStruct* png) {
             const std::uint32_t ig = (g_pngGammaShift[shift] * static_cast<std::uint32_t>(i)) >> 4;
             for (std::uint32_t j = 0; j < 256; ++j) {
                 const std::uint32_t value = ig + (j << 8);
-                png->gamma_16_table[i][j] = static_cast<std::uint16_t>(
-                    PowScaledRounded(static_cast<double>(value) * kInv65535, g, 65535.0));
+                png->gamma_16_table[i][j] =
+                    static_cast<std::uint16_t>(PowScaledRounded(static_cast<double>(value) * kInv65535, g, 65535.0));
             }
         }
     }

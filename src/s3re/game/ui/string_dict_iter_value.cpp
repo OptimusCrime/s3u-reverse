@@ -23,9 +23,7 @@
 #include <cstring>
 #include <functional>
 
-
 namespace s3re::game {
-
 
 namespace {
 

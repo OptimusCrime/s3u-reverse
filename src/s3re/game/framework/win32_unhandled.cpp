@@ -54,26 +54,24 @@
 #include <iostream>
 #include <type_traits>
 
-
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
 
-
 namespace {
 
 using msvc6::String;
 
 enum ExceptionKind : std::uint32_t {
-    kKindException = 0,   // Win32::CException*
-    kKindStructured = 1,  // Win32::CStructuredException
+    kKindException = 0,    // Win32::CException*
+    kKindStructured = 1,   // Win32::CStructuredException
     kKindOutOfMemory = 2,  // a thrown unsigned int (Execute's catch (unsigned int))
     kKindUnknown = 3,
 };
 
-constexpr std::uint32_t kMessageUnhandledException = 0x600;  // posted to the parent thread
+constexpr std::uint32_t kMessageUnhandledException = 0x600;             // posted to the parent thread
 constexpr std::uint32_t kErrorBoxStyle = kBoxError | kBoxInFrontOfAll;  // 0x1010
 constexpr int kExitCode = -1;
 
@@ -83,9 +81,7 @@ const String* Describe(void* exception, String* result) {
 }
 
 // A string's text, the static empty string for none.
-const char* TextOf(const String* s) {
-    return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get();
-}
+const char* TextOf(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
 [[noreturn]] void ExitProcessNow() {
     host::HostExit(kExitCode);
@@ -93,9 +89,7 @@ const char* TextOf(const String* s) {
     S3RE_UNREACHABLE();
 }
 
-void ShowErrorBox(const char* text) {
-    AskUser(nullptr, text, texts::kErrorTitle.c_str(), kErrorBoxStyle);
-}
+void ShowErrorBox(const char* text) { AskUser(nullptr, text, texts::kErrorTitle.c_str(), kErrorBoxStyle); }
 
 // 0x60e636: "CThread::HandleUnhandledException: " + the description, built
 // and freed without being used (its log call was compiled out).
@@ -149,15 +143,14 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
         *message = temporary;
         break;
     }
-    default:
-        break;
+    default: break;
     }
 }
 
 }  // namespace
 
-void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self, std::uint32_t kind,
-                                                 void* exception);
+void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self,
+                                                 std::uint32_t kind, void* exception);
 
 S3RE_METHOD(0x0060e5e0, framework::CThread::HandleUnhandledException);
 S3RE_FUNCTION(0x0060f010, Win32_CApplication_HandleUnhandledException);
@@ -192,8 +185,8 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
 
 // Purpose: the application's last resort for an exception nobody caught:
 // shows its description in an error box and ends the process.
-void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, std::uint32_t kind,
-                                                 void* exception) {
+void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/,
+                                                 std::uint32_t kind, void* exception) {
     String message;
     DebugLog(texts::kApplicationTerminating);
     DescribeForReport(&message, kind, exception);

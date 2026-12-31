@@ -51,15 +51,14 @@
 #include <string>
 #include <vector>
 
-
 namespace s3re::thirdparty {
 
 void png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length);
 void png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length);
 void png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length);
 void png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length);
-void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
-                  std::int32_t type, std::int32_t nparams, char* units, char** params);
+void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1, std::int32_t type,
+                  std::int32_t nparams, char* units, char** params);
 
 S3RE_FUNCTION(0x005abd00, png_handle_cHRM);
 S3RE_FUNCTION(0x005ac920, png_handle_sRGB);
@@ -85,24 +84,16 @@ constexpr std::uint8_t kPcalEquationTypes = 4;  // linear, base-e, arbitrary bas
 // tolerance (the double 0.001 at 0x65c5e8) of the cHRM / sRGB checks.
 constexpr float kSrgbChromaticities[8] = {0.3127f, 0.329f, 0.64f, 0.33f, 0.3f, 0.6f, 0.15f, 0.06f};
 constexpr double kChrmTolerance = 0.001;
-constexpr double kChrmLimit = 0.8;          // 0x65c5f8 (double)
-constexpr float kChrmBlueLimit = 0.8f;      // 0x65c5f4 (float)
+constexpr double kChrmLimit = 0.8;      // 0x65c5f8 (double)
+constexpr float kChrmBlueLimit = 0.8f;  // 0x65c5f4 (float)
 
-void Error(PngStruct* png, const char* message) {
-    png_error(png, message);
-}
+void Error(PngStruct* png, const char* message) { png_error(png, message); }
 
-void Warning(PngStruct* png, const char* message) {
-    png_warning(png, message);
-}
+void Warning(PngStruct* png, const char* message) { png_warning(png, message); }
 
-bool CrcFinish(PngStruct* png, std::uint32_t skip) {
-    return png_crc_finish(png, skip) != 0;
-}
+bool CrcFinish(PngStruct* png, std::uint32_t skip) { return png_crc_finish(png, skip) != 0; }
 
-void CrcRead(PngStruct* png, std::uint8_t* buffer, std::uint32_t length) {
-    png_crc_read(png, buffer, length);
-}
+void CrcRead(PngStruct* png, std::uint8_t* buffer, std::uint32_t length) { png_crc_read(png, buffer, length); }
 
 void SkipChunk(PngStruct* png, std::uint32_t length, const char* message) {
     Warning(png, message);
@@ -113,9 +104,7 @@ std::uint32_t Uint32(const std::uint8_t* b) {  // png_get_uint_32, inlined
     return (((((static_cast<std::uint32_t>(b[0]) << 8) + b[1]) << 8) + b[2]) << 8) + b[3];
 }
 
-bool HasInfo(const PngInfo* info, std::uint32_t valid) {
-    return info != nullptr && (info->valid & valid) != 0;
-}
+bool HasInfo(const PngInfo* info, std::uint32_t valid) { return info != nullptr && (info->valid & valid) != 0; }
 
 // The CRT's _ftol (0x61fe98): truncation through a 64-bit integer, EAX the
 // low dword (NaN and values outside the int64 range give 0).
@@ -148,8 +137,8 @@ bool FarFromSrgb(float value, int k) {
 // memcpy as MSVC 6 inlines it: rep movsd, then rep movsb.
 void CopyBytes(void* dst, const void* src, std::uint32_t count) {
     CopyDwordsUpwards(dst, src, count / 4);
-    CopyBytesUpwards(static_cast<std::uint8_t*>(dst) + (count & ~3u), static_cast<const std::uint8_t*>(src) + (count & ~3u),
-                     count % 4);
+    CopyBytesUpwards(static_cast<std::uint8_t*>(dst) + (count & ~3u),
+                     static_cast<const std::uint8_t*>(src) + (count & ~3u), count % 4);
 }
 
 // A copy of a C string in a png_malloc block (strlen + 1 bytes), stored
@@ -215,9 +204,11 @@ void png_handle_cHRM(PngStruct* png, PngInfo* info, std::uint32_t length) {
             if (FarFromSrgb(values[k], k)) {
                 Warning(png, t::kPngChrmWithSrgb);
                 msvc6::HostCrt_Fprintf(&game::g_crtStderr, t::kPngChrmPrintWhiteRed, static_cast<double>(whiteX),
-                        static_cast<double>(whiteY), static_cast<double>(redX), static_cast<double>(redY));
+                                       static_cast<double>(whiteY), static_cast<double>(redX),
+                                       static_cast<double>(redY));
                 msvc6::HostCrt_Fprintf(&game::g_crtStderr, t::kPngChrmPrintGreenBlue, static_cast<double>(greenX),
-                        static_cast<double>(greenY), static_cast<double>(blueX), static_cast<double>(blueY));
+                                       static_cast<double>(greenY), static_cast<double>(blueX),
+                                       static_cast<double>(blueY));
                 return;
             }
         }
@@ -259,8 +250,7 @@ void png_handle_sRGB(PngStruct* png, PngInfo* info, std::uint32_t length) {
     if ((info->valid & kPngInfoGama) != 0 &&
         Ftol(static_cast<double>(png->gamma) * 100000.0 + 0.5) != kSrgbGammaTimes100000) {
         Warning(png, t::kPngGamaWithSrgb);
-        msvc6::HostCrt_Fprintf(
-            &game::g_crtStderr, t::kPngSrgbPrintGamma, static_cast<double>(png->gamma));
+        msvc6::HostCrt_Fprintf(&game::g_crtStderr, t::kPngSrgbPrintGamma, static_cast<double>(png->gamma));
     }
     if ((info->valid & kPngInfoChrm) != 0) {
         for (int k = 0; k < 8; ++k) {
@@ -451,16 +441,16 @@ void png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length) {
             return;
         }
     }
-    png_set_pCAL(png, info, purpose, static_cast<std::int32_t>(x0),
-                 static_cast<std::int32_t>(x1), type, nparams, units, params);
+    png_set_pCAL(png, info, purpose, static_cast<std::int32_t>(x0), static_cast<std::int32_t>(x1), type, nparams, units,
+                 params);
     free(png, purpose);
     free(png, params);
 }
 
 // Purpose: Stores the pixel calibration in the info structure (copies of
 // all its strings).
-void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1,
-                  std::int32_t type, std::int32_t nparams, char* units, char** params) {
+void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0, std::int32_t x1, std::int32_t type,
+                  std::int32_t nparams, char* units, char** params) {
     if (png == nullptr || info == nullptr) {
         return;
     }
@@ -470,8 +460,7 @@ void png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int32_t x0,
     info->pcal_nparams = static_cast<std::uint8_t>(nparams);
     info->pcal_X1 = x1;
     CopyStringTo(png, &info->pcal_units, units);
-    info->pcal_params =
-        static_cast<char**>(png_malloc(png, (static_cast<std::uint32_t>(nparams) + 1) * sizeof(char*)));
+    info->pcal_params = static_cast<char**>(png_malloc(png, (static_cast<std::uint32_t>(nparams) + 1) * sizeof(char*)));
     info->pcal_params[nparams] = nullptr;
     for (std::int32_t i = 0; i < nparams; ++i) {
         CopyStringTo(png, &info->pcal_params[i], params[i]);

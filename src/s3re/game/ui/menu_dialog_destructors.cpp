@@ -88,9 +88,7 @@ void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self);
 void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
 }  // namespace s3re::game::credits
 
-
 namespace s3re::game {
-
 
 using namespace ui;
 
@@ -99,9 +97,7 @@ namespace {
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
-void GameDelete(void* block) {
-    msvc6::GameOperatorDelete(block);
-}
+void GameDelete(void* block) { msvc6::GameOperatorDelete(block); }
 
 }  // namespace
 
@@ -127,16 +123,12 @@ credits::CreditsView::~CreditsView() noexcept(false) {
     }
 }
 
-CGameStatsDialog::~CGameStatsDialog() noexcept(false) {
-}
+CGameStatsDialog::~CGameStatsDialog() noexcept(false) {}
 
-CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {
-}
+CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {}
 
-CBriefingDialog::~CBriefingDialog() noexcept(false) {
-}
+CBriefingDialog::~CBriefingDialog() noexcept(false) {}
 
-CLoadGameDialog::~CLoadGameDialog() noexcept(false) {
-}
+CLoadGameDialog::~CLoadGameDialog() noexcept(false) {}
 
 }  // namespace s3re::game

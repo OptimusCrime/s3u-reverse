@@ -111,7 +111,7 @@ std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
 }  // namespace s3re::watcom
 namespace s3re::game {
 lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self,
-                                                      std::uint32_t t);  // game/net/protocol_players.cpp
+                                                      std::uint32_t t);            // game/net/protocol_players.cpp
 lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self);  // game/net/protocol_players.cpp
 std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self,
                                      std::uint32_t t);  // game/net/protocol_players.cpp
@@ -120,12 +120,15 @@ std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self,
 std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t x);  // game/net/protocol_players.cpp
 std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
-                                            s3re::game::framework::CLMMessageBlock* value);  // game/net/protocol_index.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self,
-                                                          s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
+                                            // game/net/protocol_index.cpp
+                                            s3re::game::framework::CLMMessageBlock* value);
+s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(
+    const s3re::watcom::SkipListIterBase* self,
+    // game/net/protocol_index.cpp
+    s3re::game::framework::CLMMessageBlock* result);
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uint32_t Crt_rand();                                           // msvc6/crt_random.cpp
+std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -146,21 +149,19 @@ constexpr std::int32_t kStateOpen = 3;          // iStateOpen; Close: 3 -> 5
 constexpr std::int32_t kStateClosedByPeer = 4;  // Close: 4 -> 6
 constexpr std::int32_t kStateCloseMe = 5;       // iStateCloseMe
 constexpr std::int32_t kStateClosed = 6;
-constexpr std::int32_t kInvalidStateLine = 1010;   // protocol.cpp
+constexpr std::int32_t kInvalidStateLine = 1010;  // protocol.cpp
 constexpr std::uint32_t kConnectionNotifyArg2 = 1;
 constexpr std::uint32_t kConnectionNotifyArg3 = 2;
-constexpr std::int32_t kStateOpenCheckLine = 1508;              // protocol.cpp
+constexpr std::int32_t kStateOpenCheckLine = 1508;  // protocol.cpp
 
 constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
 constexpr int kRandomIdRange = 255;
 constexpr std::int32_t kStateIdle = 0;
-constexpr std::int32_t kStateOpening = 1;          // only the opening message is taken
-constexpr std::int32_t kStateAnswered = 2;         // (Answer: accepted; the acknowledgement awaited)
+constexpr std::int32_t kStateOpening = 1;   // only the opening message is taken
+constexpr std::int32_t kStateAnswered = 2;  // (Answer: accepted; the acknowledgement awaited)
 constexpr std::uint32_t kOpeningId = 1;
 
-std::uint32_t Now() {
-    return Milliseconds();
-}
+std::uint32_t Now() { return Milliseconds(); }
 
 std::uint8_t Al(std::uint32_t eax) { return static_cast<std::uint8_t>(eax & 0xFF); }
 
@@ -185,8 +186,7 @@ S3RE_FUNCTION(0x00608080, Lobby_MessagesHaveOnlyIds0And1);
 // default timeout.
 void lobby_protocol::PlayerProtocol::Reset() {
     PlayerProtocol* const p = this;
-    watcom::LobbyMessageVector_BareResize(
-        p->sendQueue.Plain(), 0);
+    watcom::LobbyMessageVector_BareResize(p->sendQueue.Plain(), 0);
     p->sendQueue.length = 0;
     p->sentBlocks.Clear();
     p->sends.Clear();
@@ -227,8 +227,7 @@ void lobby_protocol::PlayerProtocol::Reset() {
 namespace {
 
 // The inlined WCValOrderedVector<CLMGeneric>::insertAt(index, message).
-void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index,
-                   const framework::CLMGeneric* message) {
+void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index, const framework::CLMGeneric* message) {
     if (index < 0) {
         index = 0;
     }
@@ -237,8 +236,7 @@ void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index,
             return;
         }
         const std::uint32_t n = queue->capacity + queue->grow;
-        if (watcom::LobbyMessageVector_BareResize(
-                queue->Plain(), n) == 0) {
+        if (watcom::LobbyMessageVector_BareResize(queue->Plain(), n) == 0) {
             return;
         }
         if (queue->length > n) {
@@ -301,8 +299,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::Close() {
         p->state = kStateClosed;
         p->closeRequested = 0;
     } else {
-        Win32_ThrowAssertmentFailed(
-            texts::kInvalidProtocolState, texts::kProtocolFile, kInvalidStateLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidProtocolState, texts::kProtocolFile, kInvalidStateLine);
     }
     return static_cast<std::uint32_t>(state);
 }
@@ -326,8 +323,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::Close() {
 // Purpose: The player's side of the connection reported an "open
 // connection" (probably): accepts it while opening, otherwise restarts the
 // connection and throws a reparse error so the caller starts over.
-void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
-                                                                     std::uint32_t flag) {
+void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag) {
     PlayerProtocol* const p = this;
     const auto flagByte = static_cast<std::uint8_t>(flag);
     if (p->state == kStateOpening) {
@@ -341,8 +337,7 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
     if (value == p->unk2a4) {
         return;
     }
-    p->connection
-        ->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
+    p->connection->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
     static_cast<lobby_protocol::PlayerProtocol*>(this)->Reset();
     Answer(1, value);
     throw new lobby::CReparseError(framework::TextMessage(texts::kReceivedOpenConnection.c_str()).get());
@@ -365,8 +360,7 @@ void lobby_protocol::PlayerProtocol::ReceivedCloseConnection() {
     if (p->state == kStateOpen) {
         CheckIdle();
         p->state = kStateClosedByPeer;
-        p->connection
-            ->OnConnectionClosed(p->key, 0, 0);
+        p->connection->OnConnectionClosed(p->key, 0, 0);
         return;
     }
     const std::int32_t state = p->state;
@@ -378,8 +372,7 @@ void lobby_protocol::PlayerProtocol::ReceivedCloseConnection() {
 
 // Purpose: Answers a player's request to open a connection (probably):
 // accepting queues the "open connection" message, refusing only records it.
-void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept,
-                                                      std::uint32_t value) {
+void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept, std::uint32_t value) {
     PlayerProtocol* const p = this;
     if (p->state != kStateIdle) {
         return;
@@ -402,9 +395,9 @@ void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept,
 // (probably) and naming the next id expected.
 void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
     PlayerProtocol* const p = this;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;        // Lobby::CLMMessageBlock
-    msvc6::ObjectBytes<framework::CLMGeneric> acknowledge;    // Lobby::CLMAcknowledgeMessages
-    msvc6::ObjectBytes<framework::CLMGeneric> minMissing;     // Lobby::CLMMinMissingAcknowledge
+    msvc6::ObjectBytes<framework::CLMMessageBlock> block;   // Lobby::CLMMessageBlock
+    msvc6::ObjectBytes<framework::CLMGeneric> acknowledge;  // Lobby::CLMAcknowledgeMessages
+    msvc6::ObjectBytes<framework::CLMGeneric> minMissing;   // Lobby::CLMMinMissingAcknowledge
     ::new (block.get()) framework::CLMMessageBlock(p->key, 0);
     ::new (acknowledge.get()) lobby::CLMAcknowledgeMessages();
     ::new (minMissing.get()) lobby::CLMMinMissingAcknowledge(0);
@@ -437,18 +430,15 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
     lobby_protocol::MessageVector* const queue = &p->sendQueue;
     if (queue->length != 0) {
         for (std::uint32_t i = 0; i < queue->length; ++i) {
-            const std::uint32_t checked = watcom::LobbyMessageVector_IndexCheck(
-                queue->Plain(), i);
+            const std::uint32_t checked = watcom::LobbyMessageVector_IndexCheck(queue->Plain(), i);
             (*queue)[checked].GetId();
             const std::uint32_t at = watcom::CheckedIndex(queue->Plain(), static_cast<std::int32_t>(i), [queue] {
-                return Lobby_MessageVector_Resize_60b1c0(queue->Plain(),
-                                                         1);
+                return Lobby_MessageVector_Resize_60b1c0(queue->Plain(), 1);
             });
             block.AppendMessage(&(*queue)[at]);
         }
     }
-    watcom::LobbyMessageVector_BareResize(
-        queue->Plain(), 0);
+    watcom::LobbyMessageVector_BareResize(queue->Plain(), 0);
     queue->length = 0;
     lobby_protocol::MessageBlockPair sent;
     sent.key = p->unk274;
@@ -485,8 +475,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework
         return TakeInSequence(id);
     }
     if (Al(TakeInSequence(id)) != 0) {
-        Lobby_MessageBlockDict_Insert(
-            &p->blocks, &id, block);
+        Lobby_MessageBlockDict_Insert(&p->blocks, &id, block);
         if (p->pendingBlocks <= id) {
             p->pendingBlocks = id;
         }
@@ -531,10 +520,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framewor
 std::uint32_t Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, s3re::game::lobby_protocol::MessageVector* messages) {
     auto* const list = messages;
     std::uint8_t result = 1;
-    const auto resizeOne = [list] {
-        return watcom::LobbyMessageVector_BareResize(
-            list->Plain(), 1);
-    };
+    const auto resizeOne = [list] { return watcom::LobbyMessageVector_BareResize(list->Plain(), 1); };
     const auto idAt = [list, &resizeOne](std::uint32_t i) {
         const std::uint32_t at = watcom::CheckedIndex(list->Plain(), static_cast<std::int32_t>(i), resizeOne);
         return Al((*list)[at].GetId());

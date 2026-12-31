@@ -54,12 +54,13 @@
 // The functions called here.
 namespace s3re::game {
 struct ListLine;
-s3re::game::ListLine* CListView_CLine_CLine(s3re::game::ListLine* self, std::uint32_t index, std::uint32_t height, std::uint32_t hidden);  // 0x4276d0
+// 0x4276d0
+s3re::game::ListLine* CListView_CLine_CLine(s3re::game::ListLine* self, std::uint32_t index, std::uint32_t height,
+                                            std::uint32_t hidden);
 std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n);  // 0x429b50
 }  // namespace s3re::game
 
 namespace s3re::game {
-
 
 namespace {
 
@@ -123,8 +124,8 @@ std::uint32_t ui::CListView::LayoutLines() {
     const std::int32_t bottom = client.bottom;
     if (r.bottom < bottom) {
         const auto height = static_cast<std::int32_t>(default_line_height);
-        const auto rest = static_cast<std::int32_t>(static_cast<std::uint32_t>(bottom) -
-                                                    static_cast<std::uint32_t>(r.bottom) - 1);
+        const auto rest =
+            static_cast<std::int32_t>(static_cast<std::uint32_t>(bottom) - static_cast<std::uint32_t>(r.bottom) - 1);
         const std::int32_t more = rest / height + 1;
         visible = static_cast<std::int32_t>(static_cast<std::uint32_t>(visible) + static_cast<std::uint32_t>(more));
         r.bottom = static_cast<std::int32_t>(static_cast<std::uint32_t>(r.bottom) +

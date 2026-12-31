@@ -85,14 +85,18 @@ using namespace ai;
 
 // Our replacements called here.
 std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);  // ai/ai_map_queries.cpp
-std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);  // ai/ai_map_queries.cpp
-std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
-std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_TerritoryRadius(const std::uint16_t* type);  // ai/ai_map_queries.cpp
-std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+// ai/ai_map_queries.cpp
+std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);
+// ai/ai_small_helpers.cpp
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);
+// ai/ai_site_notes.cpp
+std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);
+// ai/ai_site_queries.cpp
+std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);
+s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);               // ai/ai_small_helpers.cpp
+std::uint32_t AI_TerritoryRadius(const std::uint16_t* type);                            // ai/ai_map_queries.cpp
+std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);   // ai/ai_evaland_cells.cpp
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);             // ai/ai_small_helpers.cpp
 std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
 
 namespace {
@@ -101,8 +105,8 @@ constexpr std::uint16_t kNone = 0xffff;
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint32_t kLongNotExpanded = 4200;  // steps_since_expansion above this: look in every direction
 constexpr std::uint32_t kDirections = 6;
-constexpr std::uint32_t kExtraSteps = 5;         // beyond the territory radius
-constexpr std::uint16_t kNoStepping = 0xffff;   // AreaInDirection's direction: no step (above 5)
+constexpr std::uint32_t kExtraSteps = 5;       // beyond the territory radius
+constexpr std::uint16_t kNoStepping = 0xffff;  // AreaInDirection's direction: no step (above 5)
 constexpr std::uint32_t kTowerNoteDistance = 24;
 constexpr std::uint32_t kTowerNoteValue = 32;
 constexpr std::uint16_t kRootNote = kNoNote;
@@ -134,19 +138,13 @@ enum SiteKind : std::size_t {
     kRiceSites = 29,      // rice farm
 };
 
-std::uint32_t SiteCount(const AiAreaNode* data, SiteKind kind) {
-    return data->value.site_trees[kind].size;
-}
+std::uint32_t SiteCount(const AiAreaNode* data, SiteKind kind) { return data->value.site_trees[kind].size; }
 
-std::uint32_t WalkRegionAlongRow(std::uint32_t x, std::uint32_t y) {
-    return AI_WalkRegionAlongRow(x, y);
-}
+std::uint32_t WalkRegionAlongRow(std::uint32_t x, std::uint32_t y) { return AI_WalkRegionAlongRow(x, y); }
 
 using TileQuery = decltype(&AI_TileOwner);  // (const std::uint16_t* x, const std::uint16_t* y)
 
-std::uint32_t AskTile(TileQuery query, std::uint16_t x, std::uint16_t y) {
-    return query(&x, &y);
-}
+std::uint32_t AskTile(TileQuery query, std::uint16_t x, std::uint16_t y) { return query(&x, &y); }
 
 std::uint32_t Advance(WrappedPos* pos, std::uint32_t direction, std::uint32_t count) {
     return pos->Advance(direction, count);
@@ -158,9 +156,7 @@ std::uint16_t AreaInDirection(const WrappedPos& pos, std::uint16_t direction) {
     return static_cast<std::uint16_t>(AI_AreaInDirection(&x, &y, &direction));
 }
 
-std::uint32_t Random() {
-    return g_aiWorld->Random();
-}
+std::uint32_t Random() { return g_aiWorld->Random(); }
 
 // The tile owner is another player's (not free, not ours) and
 // FewUnownedTilesNear lets that pass (0x56ceab..0x56cee2, 0x56d2e6..0x56d315;
@@ -226,7 +222,9 @@ WantedResources FindMissingSites(const AiAreaNode* data, std::uint16_t race) {
     Ask(SiteCount(data, kWaterSites) == 0, texts::kExpandWaterQ, wanted, &wanted.water);
     Ask(SiteCount(data, kFarmlandSites) == 0, texts::kExpandFarmlandQ, wanted, &wanted.farmland);
     switch (race) {
-    case Value(Race::Roman): Ask(SiteCount(data, kVineyardSites) == 0, texts::kExpandVineyardQ, wanted, &wanted.vineyard); break;
+    case Value(Race::Roman):
+        Ask(SiteCount(data, kVineyardSites) == 0, texts::kExpandVineyardQ, wanted, &wanted.vineyard);
+        break;
     case Value(Race::Egyptian): Ask(SiteCount(data, kGemSites) == 0, texts::kExpandGemsQ, wanted, &wanted.gems); break;
     case Value(Race::Asian):
         Ask(SiteCount(data, kRiceSites) == 0, texts::kExpandSwampQ, wanted, &wanted.rice);
@@ -321,8 +319,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
             if (BlockedByOtherOwner(owner, static_cast<std::uint16_t>(tileX), static_cast<std::uint16_t>(tileY))) {
                 continue;
             }
-            const AiGridCell* cell = land->GridCell(static_cast<std::uint32_t>(cx),
-                                                                         static_cast<std::uint32_t>(cy));
+            const AiGridCell* cell = land->GridCell(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy));
             if (const GameText* found = ResourceFound(*cell, wanted, race)) {
                 DebugLog(*found);
                 return true;
@@ -347,8 +344,8 @@ void OrderSmallTower(const WrappedPos& pos) {
 
 }  // namespace
 
-void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, std::uint32_t x,
-                                                                    std::uint32_t y, std::uint32_t radius);
+void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, std::uint32_t x, std::uint32_t y,
+                                                std::uint32_t radius);
 
 S3RE_METHOD(0x0056cd20, ExpandEmpireAgent::Run);
 S3RE_FUNCTION(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
@@ -363,8 +360,7 @@ void ExpandEmpireAgent::Run() {
         return;
     }
     tower.score = 0;
-    const std::uint32_t id =
-        AI_NextGarrisonedMilitaryBuilding(military_cursor, g_aiPlayerNumber);
+    const std::uint32_t id = AI_NextGarrisonedMilitaryBuilding(military_cursor, g_aiPlayerNumber);
     military_cursor = id;
     if (id == kNone) {
         return;
@@ -372,8 +368,7 @@ void ExpandEmpireAgent::Run() {
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     const std::uint16_t type = Value(building->art);
     const std::uint32_t radius = AI_TerritoryRadius(&type);
-    GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(this, building->x, building->y,
-                                               radius);
+    GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(this, building->x, building->y, radius);
 }
 
 // Purpose: The expand agent's decision where to put a small tower beyond a
@@ -381,9 +376,8 @@ void ExpandEmpireAgent::Run() {
 // area of the same walkable region next to foreign land, after a long time
 // without expanding in any such direction, otherwise in a random one, and
 // then (randomly) only when a resource the player lacks sites for is near.
-void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/,
-                                                                    std::uint32_t x, std::uint32_t y,
-                                                                    std::uint32_t radius) {
+void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, std::uint32_t x, std::uint32_t y,
+                                                std::uint32_t radius) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(x, y));
     if (area == kNone) {
         return;

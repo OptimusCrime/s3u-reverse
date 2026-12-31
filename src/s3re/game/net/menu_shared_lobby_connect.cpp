@@ -39,13 +39,9 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
 
-namespace {
-
-
-}  // namespace
+namespace {}  // namespace
 
 S3RE_METHOD(0x004676e0, MenuSharedData::ConnectToLobby);
 

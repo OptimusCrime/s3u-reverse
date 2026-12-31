@@ -8,7 +8,8 @@
 
 namespace s3re::msvc6 {
 
-std::int32_t Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp (naked, passes its arguments on)
+// msvc6/crt_format.cpp (naked, passes its arguments on)
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 
 template <typename... Args>
 int Sprintf(char* buffer, const char* format, Args... args) {

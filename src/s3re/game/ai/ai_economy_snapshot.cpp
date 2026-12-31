@@ -38,7 +38,8 @@ using namespace ai;
 
 // Our replacements called here.
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_map_queries.cpp
+// ai/ai_map_queries.cpp
+std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
 
 namespace {
 
@@ -54,9 +55,7 @@ std::uint16_t GoodsInArea(const Agent& agent, Good good) {
 
 // The node's buildings of a type (g_aiPlayerData is re-read each time, as
 // in the original).
-std::uint16_t NodeCount(B type) {
-    return g_aiPlayerData.get()->value.building_counts[Value(type)];
-}
+std::uint16_t NodeCount(B type) { return g_aiPlayerData.get()->value.building_counts[Value(type)]; }
 
 }  // namespace
 
@@ -68,9 +67,7 @@ S3RE_FUNCTION(0x0059dcc0, AI_AreaPopulation);
 
 // Purpose: How many civilians the player has in an economy area (the
 // economy agent's population, and the land evaluation's).
-std::uint32_t AI_AreaPopulation(const std::uint16_t* area) {
-    return g_aiWorld->CountAreaSettlersOfClass0(*area);
-}
+std::uint32_t AI_AreaPopulation(const std::uint16_t* area) { return g_aiWorld->CountAreaSettlersOfClass0(*area); }
 
 // Purpose: Before the economy agent decides what to build, it notes the
 // area's population, carriers, goods in stock and buildings per type.

@@ -47,9 +47,9 @@ S3RE_TEXT(kLeftWallNoDirection, 0x69fa60, "PATH: Leftwall, no direction %i %i %i
 S3RE_TEXT(kLeftWallNoWay, 0x69fa3c, "PATH: Leftwall, no way  %i %i %i %i");
 S3RE_TEXT(kLeftWallNoAngle, 0x69fa14, "PATH: Leftwall, no angle %i %i %i %i");
 S3RE_TEXT(kSaveGamesFile, 0x69fcd4, "E:\\Siedler3\\Dirk\\SaveGames.cpp");
-S3RE_TEXT(kChunkName, 0x69fccc, "lpChunk");  // CMapFile::GetChunk's allocation
+S3RE_TEXT(kChunkName, 0x69fccc, "lpChunk");      // CMapFile::GetChunk's allocation
 S3RE_TEXT(kNewChunkName, 0x69fcf4, "newchunk");  // CMapFile::AddChunk's allocation
-S3RE_TEXT(kTempName, 0x69fd00, "lpTemp");  // CMapFile::WriteChunk*'s allocations
+S3RE_TEXT(kTempName, 0x69fd00, "lpTemp");        // CMapFile::WriteChunk*'s allocations
 S3RE_TEXT(kInvalidFileType, 0x69fc38, "LOAD: Invalid filetype %i %i");
 // CGameData::LoadMap (0x4fd540)
 S3RE_TEXT(kLoadingMap, 0x6a5dbc, "Loading map...");
@@ -96,24 +96,24 @@ S3RE_TEXT(kSaveMultiFolder, 0x69e6dc, "Save\\Multi");
 S3RE_TEXT(kSaveFolderPrefix, 0x69ec30, "Save\\");
 S3RE_TEXT(kSaveGamePattern, 0x69ec44, "Save\\*.sav");  // CLoadGameDialog::FillSaveGameList
 S3RE_TEXT(kGameDataSaveFile, 0x6a6698, "E:\\Siedler3\\Volker\\GameDataSave.cpp");
-S3RE_TEXT(kSaveLabelDesc, 0x6a6690, "desc");  // chunk 0
-S3RE_TEXT(kSaveLabelGeneral, 0x6a6688, "general");  // 1
-S3RE_TEXT(kSaveLabelEvents, 0x6a6680, "events");  // 2
-S3RE_TEXT(kSaveLabelSectors, 0x6a6678, "sectors");  // 4
-S3RE_TEXT(kSaveLabelPlayer, 0x6a6670, "player");  // 6
-S3RE_TEXT(kSaveLabelSettler, 0x6a6668, "settler");  // 7
-S3RE_TEXT(kSaveLabelBuildings, 0x6a665c, "buildings");  // 8
-S3RE_TEXT(kSaveLabelPiles, 0x6a6654, "piles");  // 9
-S3RE_TEXT(kSaveLabelDiggerTab, 0x6a6648, "diggertab");  // 10
-S3RE_TEXT(kSaveLabelActiveSettlers, 0x6a6638, "activesettlers");  // 12
-S3RE_TEXT(kSaveLabelTrade, 0x6a6630, "trade");  // 13
-S3RE_TEXT(kSaveLabelTimer, 0x6a6628, "timer");  // 14
-S3RE_TEXT(kSaveLabelMessages, 0x6a661c, "messages");  // 15
-S3RE_TEXT(kSaveLabelWarMap, 0x6a6614, "warmap");  // 16
-S3RE_TEXT(kSaveLabelVictoryConditions, 0x6a6600, "GCVictoryConditions");  // 0x18
-S3RE_TEXT(kSaveLabelPlayerColors, 0x6a65f0, "GCPlayerColors");  // 0x19
-S3RE_TEXT(kSaveLabelProdStat, 0x6a65e4, "GCProdStat");  // 0x1c
-S3RE_TEXT(kSaveLabelObjective, 0x6a65d0, "GCNewGameObjective");  // 0x1d
+S3RE_TEXT(kSaveLabelDesc, 0x6a6690, "desc");                                   // chunk 0
+S3RE_TEXT(kSaveLabelGeneral, 0x6a6688, "general");                             // 1
+S3RE_TEXT(kSaveLabelEvents, 0x6a6680, "events");                               // 2
+S3RE_TEXT(kSaveLabelSectors, 0x6a6678, "sectors");                             // 4
+S3RE_TEXT(kSaveLabelPlayer, 0x6a6670, "player");                               // 6
+S3RE_TEXT(kSaveLabelSettler, 0x6a6668, "settler");                             // 7
+S3RE_TEXT(kSaveLabelBuildings, 0x6a665c, "buildings");                         // 8
+S3RE_TEXT(kSaveLabelPiles, 0x6a6654, "piles");                                 // 9
+S3RE_TEXT(kSaveLabelDiggerTab, 0x6a6648, "diggertab");                         // 10
+S3RE_TEXT(kSaveLabelActiveSettlers, 0x6a6638, "activesettlers");               // 12
+S3RE_TEXT(kSaveLabelTrade, 0x6a6630, "trade");                                 // 13
+S3RE_TEXT(kSaveLabelTimer, 0x6a6628, "timer");                                 // 14
+S3RE_TEXT(kSaveLabelMessages, 0x6a661c, "messages");                           // 15
+S3RE_TEXT(kSaveLabelWarMap, 0x6a6614, "warmap");                               // 16
+S3RE_TEXT(kSaveLabelVictoryConditions, 0x6a6600, "GCVictoryConditions");       // 0x18
+S3RE_TEXT(kSaveLabelPlayerColors, 0x6a65f0, "GCPlayerColors");                 // 0x19
+S3RE_TEXT(kSaveLabelProdStat, 0x6a65e4, "GCProdStat");                         // 0x1c
+S3RE_TEXT(kSaveLabelObjective, 0x6a65d0, "GCNewGameObjective");                // 0x1d
 S3RE_TEXT(kSaveLabelObjectiveTimeout, 0x6a65b4, "GCNewGameObjectiveTimeout");  // 0x1f
 // CLogicThread::SaveGameToSlot (0x50ac40): the savegame names.
 S3RE_TEXT(kSlotSaveName, 0x6a66d4, "slot%2i.sav");
@@ -142,8 +142,7 @@ S3RE_TEXT(kGotDataError, 0x7a3e94, "Got an data error from %s. Message parsed to
 // wip/lobby-r14: Dirk\Lobby.cpp (net/lobby_message_handler.cpp, net/lobby_winsock.cpp)
 S3RE_TEXT(kLobbyFile, 0x7a2358, "E:\\Siedler3\\Dirk\\Lobby.cpp");
 // wip/lobby-r15: the size checks of the lobby messages' field getters (net/lobby_message_fields.cpp)
-S3RE_TEXT(kSizeIsHeaderIntUint, 0x7a23b8,
-          "GetSize () == sizeof (MsgHeader) + sizeof (int) + sizeof (unsigned int)");
+S3RE_TEXT(kSizeIsHeaderIntUint, 0x7a23b8, "GetSize () == sizeof (MsgHeader) + sizeof (int) + sizeof (unsigned int)");
 S3RE_TEXT(kSizeAboveHeaderUintDpid, 0x7a2420,
           "GetSize () > sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (DPID)");
 S3RE_TEXT(kSizeAboveHeaderTwoUints, 0x7a2468,
@@ -151,10 +150,10 @@ S3RE_TEXT(kSizeAboveHeaderTwoUints, 0x7a2468,
 S3RE_TEXT(kSizeIsHeaderTwoUints, 0x7a2584,
           "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int)");
 // "GetSize () > sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int) " (with a trailing space)
-S3RE_TEXT(kSizeAboveHeaderTwoUintsSpace, 0x7a2600,
-          "GetSize () > sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int) + sizeof (struct sockaddr_in)");
-S3RE_TEXT(kSizeIsHeaderUintDpid, 0x7a26a0,
-          "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (DPID)");
+S3RE_TEXT(
+    kSizeAboveHeaderTwoUintsSpace, 0x7a2600,
+    "GetSize () > sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int) + sizeof (struct sockaddr_in)");
+S3RE_TEXT(kSizeIsHeaderUintDpid, 0x7a26a0, "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (DPID)");
 S3RE_TEXT(kSizeAboveHeaderThreeUints, 0x7a2750, "GetSize () > sizeof (MsgHeader) + 3*sizeof (unsigned int)");
 // Lobby::CSocketError (net/lobby_socket_error.cpp)
 S3RE_TEXT(kHostNotNull, 0x7a29f0, "host != NULL");
@@ -201,10 +200,10 @@ S3RE_TEXT(kColorIndexedAnimationNotFound, 0x7a2ebc, "GFX: ColorIndexedAnimation 
 S3RE_TEXT(kShadowAnimationNotFound, 0x7a2ee8, "GFX: ShadowAnimation not found %u:%u");
 S3RE_TEXT(kGraphicsDataFile, 0x7a2ca4, "E:\\Siedler3\\Dirk\\graphicsdata.cpp");
 // CGraphicsData (Dirk\graphicsdata.cpp; the loader, gfx_loader.cpp)
-S3RE_TEXT(kLpMapping, 0x7a2c94, "lpMapping [i]");  // the constructor's out-of-memory check
-S3RE_TEXT(kLpFile, 0x7a2d5c, "lpFile");  // Open's out-of-memory check
+S3RE_TEXT(kLpMapping, 0x7a2c94, "lpMapping [i]");        // the constructor's out-of-memory check
+S3RE_TEXT(kLpFile, 0x7a2d5c, "lpFile");                  // Open's out-of-memory check
 S3RE_TEXT(kDwResultNotZero, 0x7a2cc8, "dwResult != 0");  // GetCurrentDirectoryA
-S3RE_TEXT(kBResult, 0x696fec, "bResult");  // SetCurrentDirectoryA, FindClose
+S3RE_TEXT(kBResult, 0x696fec, "bResult");                // SetCurrentDirectoryA, FindClose
 S3RE_TEXT(kSiedler3Prefix, 0x7a2d98, "siedler3_");
 S3RE_TEXT(kSiedler3Pattern, 0x7a2dac, "siedler3_?\?.");
 S3RE_TEXT(kDatExtension, 0x7a2da4, ".dat");
@@ -254,7 +253,7 @@ S3RE_TEXT(kCDGetTrackCountError, 0x7a4b2c, "CD: Error during GetTrackCount: %u")
 // session 58 (wip/framework-errors)
 S3RE_TEXT(kCDPlayError, 0x7a4af4, "CD: Error during play: %u");
 S3RE_TEXT(kCDAudioFile, 0x7a4a60, "E:\\Siedler3\\Win32\\cdaudio.cpp");
-S3RE_TEXT(kCDAudioDevice, 0x7a4a80, "cdaudio");  // the MCI device type
+S3RE_TEXT(kCDAudioDevice, 0x7a4a80, "cdaudio");                // the MCI device type
 S3RE_TEXT(kCDOpenError, 0x7a4a48, "CD: Error during open: ");  // r18-part7
 
 // CSoundData (Dirk\SoundData.cpp; the sound loader, sound/sound_data.cpp)
@@ -318,11 +317,11 @@ S3RE_TEXT(kIllegalPileInChangingLand, 0x6a60d8,
           "illegal pile in changing land: nr.: %u  amount: %u   art: %u   good: %u");
 S3RE_TEXT(kPositionXY, 0x6a60c8, "(x,y) = (%u,%u)");
 S3RE_TEXT(kOrderPileFull, 0x6a6224, "StealGoodFromPile: OrderPile nix mehr frei!");
-S3RE_TEXT(kPlayerLand, 0x6a63a4,
-          "Player %u   Land %u  Trees %u  Stone %u  Coal %u  Iron %u  Gold %u  Sulfur %u  Gems %u  Fish %u  Swamp %u  Stream %u");
+S3RE_TEXT(
+    kPlayerLand, 0x6a63a4,
+    "Player %u   Land %u  Trees %u  Stone %u  Coal %u  Iron %u  Gold %u  Sulfur %u  Gems %u  Fish %u  Swamp %u  Stream %u");
 // Settlers
-S3RE_TEXT(kStepAsideOnSectorZero, 0x6a6784,
-          "JobNothing/StepAside auf economysector 0   art %u  (x,y) = (%u,%u)");
+S3RE_TEXT(kStepAsideOnSectorZero, 0x6a6784, "JobNothing/StepAside auf economysector 0   art %u  (x,y) = (%u,%u)");
 S3RE_TEXT(kTileOwnerDetails, 0x6a6740, "Owner %u, world[x][y].owner %u, object %u  ecosec %u    worldart %u");
 S3RE_TEXT(kSettlerOnSectorZero, 0x6a6704, "Siedler steht auf sector 0, art %u  x,y %u,%u   oldjob %u");
 S3RE_TEXT(kSpotOutOfMap, 0x6a5ffc, "Settler tries to reach spot out of map");
@@ -383,8 +382,7 @@ S3RE_TEXT(kErrorRight, 0x72fea0, "Error right %u %u %u");
 // CLogicThread::ExecuteCommands (Volker\LogicHandleNet.cpp)
 S3RE_TEXT(kInvalidNetMessage, 0x7300fc, "Ung\374ltige Netznachricht: Type: %u");  // )
 S3RE_TEXT(kGodlyEventRange, 0x730514, "GodlyEvent (ID#)%u GodRange: %u");
-S3RE_TEXT(kGodlyEventHappened, 0x7304cc,
-          "Godly Event (ID#)%u happened at %u,%u from priest at %u,%u godrange: %u");
+S3RE_TEXT(kGodlyEventHappened, 0x7304cc, "Godly Event (ID#)%u happened at %u,%u from priest at %u,%u godrange: %u");
 // Formats of the network messages 3..8 (execute_commands_net.cpp)
 S3RE_TEXT(kMessagePlayerLost, 0x730188, "Message PlayerLost");
 S3RE_TEXT(kKillBecauseOfLag, 0x730170, "LOGIC: Kill wegen lag");  // "kill because of lag"
@@ -409,7 +407,7 @@ S3RE_TEXT(kMultiplayerSaveOk, 0x73032c, "Multiplayersave was ok! Calling SaveGam
 S3RE_TEXT(kMultiplayerSaveFailed, 0x73027c, "Multiplayersave failed Calling SaveGameRollBack()");
 S3RE_TEXT(kDroppedPlayer, 0x730200, "LOGIC: Dropped player %i %i");
 S3RE_TEXT(kNewComputer, 0x7301e0, "Neuer Computer %u bei step %u");  // "new computer %u at step %u"
-S3RE_TEXT(kComputerAssert, 0x73019c, "lpComputer [r->data [0]]");  // assertion text
+S3RE_TEXT(kComputerAssert, 0x73019c, "lpComputer [r->data [0]]");    // assertion text
 S3RE_TEXT(kLogicHandleNetFile, 0x7301b8, "E:\\Siedler3\\Volker\\LogicHandleNet.cpp");
 // Wide (UTF-16) texts the logic shows (0x53ba60 builds a wide string from them).
 S3RE_WIDE_TEXT(kWideDesyncWorld, 0x73047c, u"DESYNC World!");
@@ -429,12 +427,11 @@ S3RE_TEXT(kAiResidentialStage1, 0x731bd4, "RAINER - RESIDENTIAL Stufe 1 ");
 S3RE_TEXT(kAiResidentialStage2, 0x731bb4, "RAINER - RESIDENTIAL Stufe 2 ");
 S3RE_TEXT(kAiResidentialStage3, 0x731b94, "RAINER - RESIDENTIAL Stufe 3 ");
 // Computer players (Rainer\compGlobs.cpp, CompHouseReq.cpp: ai_force_production.cpp)
-S3RE_TEXT(kForceProductionOn, 0x7325f0, "FORCEPRODUCTION AN player: %u, ecosector %u\n");  // + newline
+S3RE_TEXT(kForceProductionOn, 0x7325f0, "FORCEPRODUCTION AN player: %u, ecosector %u\n");    // + newline
 S3RE_TEXT(kForceProductionOff, 0x732620, "FORCEPRODUCTION AUS player: %u, ecosector %u\n");  // + newline
 // "COMP_ForceProduction - EcoSector gehoert nicht dem Spieler !?!" + newline (o-umlaut in the
 // binary; the sector isn't the player's)
-S3RE_TEXT(kForceProductionNotOwner, 0x7325b0,
-          "COMP_ForceProduction - EcoSector geh\366rt nicht dem Spieler !?!\n");
+S3RE_TEXT(kForceProductionNotOwner, 0x7325b0, "COMP_ForceProduction - EcoSector geh\366rt nicht dem Spieler !?!\n");
 // "COMP_EmergencyPowersActWood - EcoSector gehoert nicht dem Spieler !?!" + newline
 S3RE_TEXT(kEmergencyWoodNotOwner, 0x732698,
           "COMP_EmergencyPowersActWood - EcoSector geh\366rt nicht dem Spieler !?!\n");
@@ -442,7 +439,7 @@ S3RE_TEXT(kEmergencyWoodNotOwner, 0x732698,
 S3RE_TEXT(kEmergencyStoneNotOwner, 0x732650,
           "COMP_EmergencyPowersActStone - EcoSector geh\366rt nicht dem Spieler !?!\n");
 S3RE_TEXT(kAiNoSuitableTool, 0x73273c, "KEIN PASSENDES WERKZEUG VORHANDEN\n");  // + newline (no suitable tool)
-S3RE_TEXT(kAiNoChildNote, 0x731b78, "Kein ChildNote gefunden! \n");  // + newline (no child note found)
+S3RE_TEXT(kAiNoChildNote, 0x731b78, "Kein ChildNote gefunden! \n");             // + newline (no child note found)
 // The out-of-memory checks of the request agents' TakeNote (Win32::ThrowOutOfMemory's text and file).
 S3RE_TEXT(kNotePtr, 0x731b44, "notePtr");
 S3RE_TEXT(kBuildHouseSourceFile, 0x731b4c, "E:\\Siedler3\\Rainer\\CompDoBuildHouseReq.cpp");
@@ -484,8 +481,8 @@ S3RE_TEXT(kExpandFarmlandFound, 0x731c68, "RAINER: GLOBAL_EXPAND  FARMLAND!");
 S3RE_TEXT(kMapWorkerSourceFile, 0x7327d8, "E:\\Siedler3\\Rainer\\CompMapWorkerAgent.cpp");
 S3RE_TEXT(kBuildLargeTowerQ, 0x7327b8, "ooo RAINER Baue BigTower ?\??\n");  // + newline
 S3RE_TEXT(kBuildLargeTowerGo, 0x732798, "ooo RAINER Baue BigTower !!!\n");  // + newline
-S3RE_TEXT(kBuildCastleQ, 0x73277c, "ooo RAINER Baue Castle ?\??\n");  // + newline
-S3RE_TEXT(kBuildCastleGo, 0x732760, "ooo RAINER Baue Castle !!!\n");  // + newline
+S3RE_TEXT(kBuildCastleQ, 0x73277c, "ooo RAINER Baue Castle ?\??\n");        // + newline
+S3RE_TEXT(kBuildCastleGo, 0x732760, "ooo RAINER Baue Castle !!!\n");        // + newline
 // The credits code's debug reports (ui/credits_debug.cpp; OutputDebugStringA).
 S3RE_TEXT(kFileLineFormat, 0x7330e0, "%s %d");
 S3RE_TEXT(kCaughtUnknown, 0x7330e8, "catched (...?): ");
@@ -500,8 +497,7 @@ S3RE_TEXT(kEvaLandSourceFile, 0x7312f4, "E:\\Siedler3\\Rainer\\Cevaland.cpp");
 S3RE_TEXT(kMapPartListPtr, 0x731314, "map_part_list_ptr");
 // CEvaLand::ProcessPendingEvents 0x554980 (DebugLog texts).
 S3RE_TEXT(kAiSiteBuildingGone, 0x7313b8, "RAINER: Haus das Gebaut werden soll gibt es nicht mehr!");
-S3RE_TEXT(kAiOwnerChangeBuildingGone, 0x73137c,
-          "RAINER: Haus das Besitzer wechseln soll gibt es nicht mehr!");
+S3RE_TEXT(kAiOwnerChangeBuildingGone, 0x73137c, "RAINER: Haus das Besitzer wechseln soll gibt es nicht mehr!");
 S3RE_TEXT(kAiSameTypeStillThere, 0x73134c, "RAINER: Hier ist noch ein Haus dieses Types!");
 S3RE_TEXT(kAiDemolitionMixup, 0x731328, "RAINER: Durcheinander bei ABRISS!");
 // COMP_FoodForMinesOptimum 0x572a30 (OutputDebugStringA texts; each ends in a line feed).
@@ -515,28 +511,26 @@ S3RE_TEXT(kFoodForMinesNoMeat, 0x732464, "*** COMP_FoodForMinesOptimum - KEIN Fl
 S3RE_TEXT(kFoodForMinesFish, 0x732434, "*** COMP_FoodForMinesOptimum - Fisch vorhanden\n");
 S3RE_TEXT(kFoodForMinesNoFish, 0x7323fc, "*** COMP_FoodForMinesOptimum - KEIN Fisch vorhanden\n");
 // COMP_FoodForMines 0x5724e0 (OutputDebugStringA texts; each ends in a line feed).
-S3RE_TEXT(kMineFoodNotOwned, 0x7323bc,
-          "COMP_FoodForMines - EcoSector geh\366rt nicht dem Spieler ?\??\??\??\n");
+S3RE_TEXT(kMineFoodNotOwned, 0x7323bc, "COMP_FoodForMines - EcoSector geh\366rt nicht dem Spieler ?\??\??\??\n");
 S3RE_TEXT(kMineFoodEntry, 0x73239c, "*** COMP_FoodForMines entry \n");
 S3RE_TEXT(kMineFoodForceProduction, 0x732374, "*** COMP_FoodForMines ForceProduction\n");
 S3RE_TEXT(kMineFoodHeader, 0x732334, "*** COMP_FoodForMines Food for mines player: %u, ecosector %u\n");  // sprintf
-S3RE_TEXT(kMineFoodCoalPercent, 0x732300, "*** COMP_FoodForMines Food for coalmine percent %i\n");  // sprintf
-S3RE_TEXT(kMineFoodIronPercent, 0x7322cc, "*** COMP_FoodForMines Food for oremine percent %i\n");  // sprintf
-S3RE_TEXT(kMineFoodGoldPercent, 0x732298, "*** COMP_FoodForMines Food for goldmine percent %i\n");  // sprintf
+S3RE_TEXT(kMineFoodCoalPercent, 0x732300, "*** COMP_FoodForMines Food for coalmine percent %i\n");        // sprintf
+S3RE_TEXT(kMineFoodIronPercent, 0x7322cc, "*** COMP_FoodForMines Food for oremine percent %i\n");         // sprintf
+S3RE_TEXT(kMineFoodGoldPercent, 0x732298, "*** COMP_FoodForMines Food for goldmine percent %i\n");        // sprintf
 // The out-of-memory check of AI::CreateAgent 0x56f6d0.
 S3RE_TEXT(kAgentPtr, 0x73228c, "agentPtr");
 S3RE_TEXT(kCompGlobsSourceFile, 0x732098, "E:\\Siedler3\\Rainer\\compGlobs.cpp");
 // Computer players (Rainer\CompMapWorkerAgent.cpp).
 S3RE_TEXT(kAiCenterGroup, 0x732dd8, "Center - player: %d, group: %d \n");  // OutputDebugStringA
-S3RE_TEXT(kRandom55, 0x732a84, "RANDOM_55 wert = %u");  // value, DebugLog of mission 56
+S3RE_TEXT(kRandom55, 0x732a84, "RANDOM_55 wert = %u");                     // value, DebugLog of mission 56
 // "Verteidigung building: %d, group: %d, gegner: %d\n" (defence, enemies)
 S3RE_TEXT(kAiDefence, 0x73303c, "Verteidigung building: %d, group: %d, gegner: %d\n");
 // "Verteidigung building: %d, player: %d, group: %d abgebrochen - keine Feinde mehr\n" (defence ended, no enemies)
 S3RE_TEXT(kAiDefenceOver, 0x732fe8,
           "Verteidigung building: %d, player: %d, group: %d abgebrochen - keine Feinde mehr\n");
 // "Attack building: %d, player: %d, group: %d abgebrochen - gehoert mir\n" (attack ended, it is mine; o-umlaut in the binary)
-S3RE_TEXT(kAiAttackOwnBuilding, 0x732fa0,
-          "Attack building: %d, player: %d, group: %d abgebrochen - geh\366rt mir\n");
+S3RE_TEXT(kAiAttackOwnBuilding, 0x732fa0, "Attack building: %d, player: %d, group: %d abgebrochen - geh\366rt mir\n");
 S3RE_TEXT(kAiStealTargetDeleted, 0x732f64, "Tower steal: Attack target %d is deleted for all armys! \n");
 // "Reset global Attack - player: %d, group: %d, building: %d ^gegner ist zu stark\n" (the enemy is too strong)
 S3RE_TEXT(kAiGlobalAttackReset, 0x732f14,
@@ -552,21 +546,17 @@ S3RE_TEXT(kAiAttackOrSteal, 0x732c60, "Attack or Steal -  player: %d, group: %d,
 // "RAINER -> Eine Turm ist nicht besetzt : UnoccupiedTowers=true\n" (a tower has no garrison; AI::RunMilitary 0x58f990)
 S3RE_TEXT(kAiTowerUnoccupied, 0x732c20, "RAINER -> Eine Turm ist nicht besetzt : UnoccupiedTowers=true\n");
 // "Renew Patrouillie point 0 -player: %d,  group: %d, building: %d \n" (AI::RunMilitary 0x58f990)
-S3RE_TEXT(kAiRenewPatrolPoint0, 0x732bdc,
-          "Renew Patrouillie point 0 -player: %d,  group: %d, building: %d \n");
+S3RE_TEXT(kAiRenewPatrolPoint0, 0x732bdc, "Renew Patrouillie point 0 -player: %d,  group: %d, building: %d \n");
 // "RAINER -> UnoccupiedTowers - n\xe4chster Turm gefunden!\n" (next tower found; AI::RunMilitary 0x58f990)
 S3RE_TEXT(kAiUnoccupiedTowerFound, 0x732ba4, "RAINER -> UnoccupiedTowers - n\344chster Turm gefunden!\n");
 // "RAINER -> UnoccupiedTowers - schickt Truppe zum Turm\n" (sends a troop to the tower; AI::RunMilitary 0x58f990)
 S3RE_TEXT(kAiSendTroopToTower, 0x732b6c, "RAINER -> UnoccupiedTowers - schickt Truppe zum Turm\n");
 // "Next Step Patrouilie point 0 -player: %d, group: %d, building: %d \n" (both step bits set; AI::RunMilitary 0x58f990)
-S3RE_TEXT(kAiNextPatrolPoint0Both, 0x732b28,
-          "Next Step Patrouilie point 0 -player: %d, group: %d, building: %d \n");
+S3RE_TEXT(kAiNextPatrolPoint0Both, 0x732b28, "Next Step Patrouilie point 0 -player: %d, group: %d, building: %d \n");
 // "Next Step Patrouilie point 0 - player: %d, group: %d, building: %d \n" (AI::RunMilitary 0x58f990)
-S3RE_TEXT(kAiNextPatrolPoint0, 0x732ae0,
-          "Next Step Patrouilie point 0 - player: %d, group: %d, building: %d \n");
+S3RE_TEXT(kAiNextPatrolPoint0, 0x732ae0, "Next Step Patrouilie point 0 - player: %d, group: %d, building: %d \n");
 // "Next Step Patrouilie point 1 - player: %d, group: %d, building: %d \n" (AI::RunMilitary 0x58f990)
-S3RE_TEXT(kAiNextPatrolPoint1, 0x732a98,
-          "Next Step Patrouilie point 1 - player: %d, group: %d, building: %d \n");
+S3RE_TEXT(kAiNextPatrolPoint1, 0x732a98, "Next Step Patrouilie point 1 - player: %d, group: %d, building: %d \n");
 // "New Patrouilie point 0 - player: %d, group: %d, building: %d \n" (AI::RunMilitary 0x58f990)
 S3RE_TEXT(kAiNewPatrolPoint0, 0x732a44, "New Patrouilie point 0 - player: %d, group: %d, building: %d \n");
 // "Marcus: FOE ATTACK EXCEPTION!" (DebugLog of T_ATTACK_AGENT::Run 0x55ec10 when RunMilitary throws)
@@ -609,7 +599,7 @@ S3RE_TEXT(kDDIsLost, 0x7a0224, "CSurface::IsLost");
 S3RE_TEXT(kDDWrongMode, 0x7a0238, "DDRAW: WrongMode oder NoExclusiveMode");  // DebugLog
 S3RE_TEXT(kDDRestore, 0x7a0260, "CSurface::DDRestore");
 S3RE_TEXT(kDdrawCppFile, 0x7a029c, "E:\\Siedler3\\DirectX\\Ddraw.cpp");  // __FILE__
-S3RE_TEXT(kLpBackBuffer, 0x7a02bc, "lpBackBuffer");  // ThrowOutOfMemory
+S3RE_TEXT(kLpBackBuffer, 0x7a02bc, "lpBackBuffer");                      // ThrowOutOfMemory
 S3RE_TEXT(kDDFlip, 0x7a02cc, "CSurface::DDFlip");
 // "mehr als Triplebuffering nicht unterstuetzt" (more than triple buffering is not supported; an assert)
 S3RE_TEXT(kNoMoreThanTripleBuffering, 0x7a0334, "mehr als Triplebuffering nicht unterst\374tzt");
@@ -624,13 +614,13 @@ S3RE_TEXT(kWindowsError, 0x7a4790, "Windows error #%x occurred at %s.");
 S3RE_TEXT(kMciError, 0x7a483c, "MCI Error #");
 S3RE_TEXT(kOpenParenthesis, 0x69ed40, " (");
 S3RE_TEXT(kDirectPlayErrorPrefix, 0x69ed44, "DirectPlay error: ");  // CConnectionDialog::OnIdle 0x47e270
-S3RE_TEXT(kSaveMultiPath, 0x699508, "Save\\Multi\\");  // CMapSelectDialog::OpenSelectedMap 0x483760
+S3RE_TEXT(kSaveMultiPath, 0x699508, "Save\\Multi\\");               // CMapSelectDialog::OpenSelectedMap 0x483760
 S3RE_TEXT(kMapFolder, 0x6994d0, "Map\\");
 S3RE_TEXT(kBackslash, 0x6994d8, "\\");
 S3RE_TEXT(kMapLogFormat, 0x69ef88, "MAP: %s %u");
-S3RE_TEXT(kMapFilePattern, 0x69ef80, "\\*.map");  // CMapSelectDialog::FillMapList 0x4821a0
-S3RE_TEXT(kSaveFilePattern, 0x69ef78, "\\*.mps");  // CMapSelectDialog::FillMapList 0x4821a0
-S3RE_TEXT(kDPlaySync, 0x69f4fc, "DPlay sync");  // CGameLaunchDialog::UpdatePlayerList 0x48fb30
+S3RE_TEXT(kMapFilePattern, 0x69ef80, "\\*.map");                // CMapSelectDialog::FillMapList 0x4821a0
+S3RE_TEXT(kSaveFilePattern, 0x69ef78, "\\*.mps");               // CMapSelectDialog::FillMapList 0x4821a0
+S3RE_TEXT(kDPlaySync, 0x69f4fc, "DPlay sync");                  // CGameLaunchDialog::UpdatePlayerList 0x48fb30
 S3RE_TEXT(kInvalidPlayerType, 0x69f4e8, "Invalid Playertype");  // CGameLaunchDialog::UpdatePlayerList 0x48fb30
 S3RE_TEXT(kCloseParenthesisAt, 0x7a4848, ") at ");
 S3RE_TEXT(kMultimediaError, 0x7a4804, "Multimedia Error #");
@@ -640,11 +630,11 @@ S3RE_TEXT(kSpaceAt, 0x79ec70, " at ");
 S3RE_TEXT(kSynchronizeIpp, 0x698fa0, "Win32\\synchronize.ipp");
 S3RE_TEXT(kSynchronizeFile, 0x7a4054, "E:\\Siedler3\\Win32\\Synchronize.cpp");
 S3RE_TEXT(kSynchronizeIppFile, 0x7a4240, "E:\\Siedler3\\Win32\\synchronize.ipp");
-S3RE_TEXT(kLpHandles, 0x69bfe0, "lpHandles");  // the waitable bag's handle array
+S3RE_TEXT(kLpHandles, 0x69bfe0, "lpHandles");                    // the waitable bag's handle array
 S3RE_TEXT(kWaitForXYZ, 0x69bfc4, "CWin32Waitable::WaitForXYZ");  // the bag waits' CTimeout
 S3RE_TEXT(kMsgWaitForMessageDetected, 0x7a4294, "MsgWaitFor: Message detected");
 S3RE_TEXT(kRegistryFile, 0x7a4c3c, "E:\\Siedler3\\Win32\\Registry.cpp");
-S3RE_TEXT(kRegistryName, 0x7a4c5c, "name");  // GetSubKey's buffer
+S3RE_TEXT(kRegistryName, 0x7a4c5c, "name");      // GetSubKey's buffer
 S3RE_TEXT(kRegistryLpName, 0x7a4c64, "lpName");  // GetValueInfo's buffer
 S3RE_TEXT(kRegistryLpData, 0x7a4c6c, "lpData");  // QueryString's buffer
 S3RE_TEXT(kClassesFile, 0x7a42ec, "E:\\Siedler3\\Win32\\Classes.cpp");
@@ -663,10 +653,10 @@ S3RE_TEXT(kWaitForTimeout, 0x7a4034, "Win32::CWin32Waitable::WaitFor");
 // ---- wip/settings-load (session 58): GameSettings::LoadSaveGame and SetupLocalPlayer
 S3RE_TEXT(kLpMapFile, 0x699514, "lpMapFile");  // LoadSaveGame's out-of-memory check
 S3RE_TEXT(kGameParamsFile, 0x699498, "E:\\Siedler3\\Dirk\\GameParams.cpp");
-S3RE_TEXT(kCfgCounter, 0x6995ac, "CFG: Counter %i");  // LoadSaveGame, chunk 0x1a's tick
-S3RE_TEXT(kNetMapping, 0x699594, "NET: Mapping %i to %i");  // LoadSaveGame
+S3RE_TEXT(kCfgCounter, 0x6995ac, "CFG: Counter %i");                     // LoadSaveGame, chunk 0x1a's tick
+S3RE_TEXT(kNetMapping, 0x699594, "NET: Mapping %i to %i");               // LoadSaveGame
 S3RE_TEXT(kSearchingForNetId, 0x6995ec, "CFG: Searching for NetId %i");  // SetupLocalPlayer
-S3RE_TEXT(kReadingName, 0x69f95c, "NET: Reading name %i %s");  // AttachNetPlayer
+S3RE_TEXT(kReadingName, 0x69f95c, "NET: Reading name %i %s");            // AttachNetPlayer
 S3RE_TEXT(kOpenParenthesisOnly, 0x69a8b0, "(");  // CGameData::InitPlayerInfo, a type-3 player's name
 S3RE_TEXT(kCloseParenthesis, 0x69ed3c, ")");
 
@@ -682,12 +672,11 @@ S3RE_TEXT(kDDReleaseDC, 0x697718, "CSurface::DDReleaseDC");
 
 // ------------------------------------------------------------ wip/menus-r5 batch
 // Dirk\dialog.cpp controls (CUpDown).
-S3RE_TEXT(kIntFormat, 0x696c40, "%i");  // CUpDown::UpdateText
+S3RE_TEXT(kIntFormat, 0x696c40, "%i");                  // CUpDown::UpdateText
 S3RE_TEXT(kInvalidSender, 0x6987dc, "Invalid sender");  // CUpDown::OnButtonClicked assert
 // Win32\Classes.cpp and synchronize.ipp asserts (win32_app_members.cpp).
 S3RE_TEXT(kNearlyPureVirtual, 0x7a4264, "A nearly pure virtual function");
-S3RE_TEXT(kApplicationsAreRun, 0x7a44a0,
-          "Applications are created by running them. This one is running. So what?");
+S3RE_TEXT(kApplicationsAreRun, 0x7a44a0, "Applications are created by running them. This one is running. So what?");
 // "hThread != NULL" (CThread::Start's VERIFY)
 S3RE_TEXT(kThreadNotNull, 0x7a430c, "hThread != NULL");
 
@@ -703,7 +692,9 @@ S3RE_TEXT(kPngReadError, 0x733cb8, "Read Error");
 S3RE_TEXT(kPngCrcError, 0x733dc8, "CRC error");
 S3RE_TEXT(kPngWidthTooLarge, 0x733bf0, "Width too large for libpng to process image data.");
 S3RE_TEXT(kZlibVersion, 0x733754, "1.1.3");  // ZLIB_VERSION, inflateInit2_ checks its first character
-S3RE_TEXT(kPngRowbytesOverflow, 0x734868, "Width too large to process image data; rowbytes will overflow.");  // // "Width too large for libpng to process image data."
+S3RE_TEXT(
+    kPngRowbytesOverflow, 0x734868,
+    "Width too large to process image data; rowbytes will overflow.");  // // "Width too large for libpng to process image data."
 // png-r6 batch: zlib 1.1.3's inflate messages (thirdparty/zlib_inflate.cpp).
 S3RE_TEXT(kZlibUnknownMethod, 0x733d90, "unknown compression method");
 S3RE_TEXT(kZlibInvalidWindowSize, 0x733d7c, "invalid window size");
@@ -844,9 +835,9 @@ S3RE_TEXT(kOldDisplayMode, 0x698f6c, "GFX: Old display mode: %ux%ux%u");
 S3RE_TEXT(kSkippingSetDisplayMode, 0x698f4c, "GFX: Skipping SetDisplayMode");
 // Volker\landscape.cpp: CLandscapeSurface's constructor (its tables' out-of-memory checks).
 S3RE_TEXT(kPatternPointer, 0x731244, "patternpointer");  // +0x94
-S3RE_TEXT(kPatternData, 0x731238, "patterndata");  // +0x9c
-S3RE_TEXT(kPalette, 0x731230, "palette");  // +0xa0
-S3RE_TEXT(kPalettenArray, 0x731220, "palettenarray");  // +0xa4
+S3RE_TEXT(kPatternData, 0x731238, "patterndata");        // +0x9c
+S3RE_TEXT(kPalette, 0x731230, "palette");                // +0xa0
+S3RE_TEXT(kPalettenArray, 0x731220, "palettenarray");    // +0xa4
 S3RE_TEXT(kLandscapeFile, 0x731254, "E:\\Siedler3\\Volker\\landscape.cpp");
 // CGameData::CGameData (game_data_ctor.cpp).
 S3RE_TEXT(kInitialisingGlobals, 0x6a5c20, "Initialising globals");
@@ -900,9 +891,9 @@ S3RE_TEXT(kDrawFile, 0x698f1c, "E:\\Siedler3\\Dirk\\Draw.cpp");
 S3RE_TEXT(kGraphicsDataNotNull, 0x698f0c, "lpGraphicsData");
 S3RE_TEXT(kSoundDataNotNull, 0x698f00, "lpSoundData");
 // ------------------------------------------------------------ wip/panel-r7 batch
-S3RE_TEXT(kNoName, 0x69ffd0, "no name");  // the side panel's players, CDrawer::DrawPanel
+S3RE_TEXT(kNoName, 0x69ffd0, "no name");          // the side panel's players, CDrawer::DrawPanel
 S3RE_TEXT(kFormatPlusUnsigned, 0x69ffd8, "+%u");  // the build menu's extra costs, CDrawer::DrawPanel
-S3RE_TEXT(kArrow, 0x69ffcc, "-->");  // the side panel's trade grid, CDrawer::DrawPanel
+S3RE_TEXT(kArrow, 0x69ffcc, "-->");               // the side panel's trade grid, CDrawer::DrawPanel
 // ------------------------------------------------------------ wip/settlerdraw-r7 batch
 // CDrawer::QueueSettler 0x4c85a0's log lines (DebugLog).
 S3RE_TEXT(kStandsOnLog, 0x6a0000, "ist auf %u");
@@ -916,8 +907,8 @@ S3RE_TEXT(kSuspiciousTodoCountLog, 0x6a0088, "extrem verd\344chtiger todocount")
 S3RE_TEXT(kNotConnectedToScreen, 0x697730, "Not connected to screen");
 // ------------------------------------------------------------ wip/console-r8 batch
 S3RE_TEXT(kNetSendSlotInfosRequested, 0x699678, "NET: SendSlotInfos requested");
-                                                                 // (GameSettings::RequestSlotInfos 0x437060)
-S3RE_TEXT(kSiedler3Evt, 0x6995dc, "siedler3.evt");  // GameSettings::Reset 0x433810, the text +0x18
+// (GameSettings::RequestSlotInfos 0x437060)
+S3RE_TEXT(kSiedler3Evt, 0x6995dc, "siedler3.evt");            // GameSettings::Reset 0x433810, the text +0x18
 S3RE_TEXT(kInvalidGameState, 0x695f0c, "Invalid GameState");  // CConsoleThread::vf07's assert
 S3RE_TEXT(kConsoleFile, 0x695fc8, "E:\\Siedler3\\Dirk\\Console.cpp");
 // CConsoleThread::EnterMenus's out-of-memory checks (Console.cpp lines 0x1c8 / 0x1cc / 0x1d2).
@@ -943,7 +934,8 @@ S3RE_TEXT(kInternetOpenANotFound, 0x7a4d28, "WININET: InternetOpenA not found");
 S3RE_TEXT(kInternetConnectA, 0x7a4d14, "InternetConnectA");
 S3RE_TEXT(kInternetConnectANotFound, 0x7a4cf0, "WININET: InternetConnectA not found");
 S3RE_TEXT(kInternetGetLastResponseInfoA, 0x7a4cd0, "InternetGetLastResponseInfoA");
-S3RE_TEXT(kInternetGetLastResponseInfoANotFound, 0x7a4ca0, "WININET: InternetGetLastResponeInfoA not found");  // (sic: "...Respone...")
+S3RE_TEXT(kInternetGetLastResponseInfoANotFound, 0x7a4ca0,
+          "WININET: InternetGetLastResponeInfoA not found");  // (sic: "...Respone...")
 S3RE_TEXT(kFtpGetFileA, 0x7a4c94, "FtpGetFileA");
 S3RE_TEXT(kFtpGetFileANotFound, 0x7a4c74, "WININET: FtpGetFileA not found");
 // session-r14: Win32::CInternetHandle / CInternetConnection / CFTPSession (framework/win32_internet.cpp)
@@ -976,9 +968,9 @@ S3RE_TEXT(kNetSyncEntry, 0x69d790, "NET: Sync entry %x %u");
 S3RE_TEXT(kMenuNetThreadFile, 0x69b98c, "E:\\Siedler3\\Dirk\\MenuNetThread.cpp");
 S3RE_TEXT(kMenuNetThreadInitDone, 0x69b9b0, "Menus::CNetThread: Initialisierung abgeschlossen");
 S3RE_TEXT(kInvalidNetstate, 0x69ba0c, "Invalid Netstate");  // Menus::CNetThread::Step
-S3RE_TEXT(kWasSollDas, 0x69b9e4, "was soll das?");  // Menus::CNetThread::Step
-S3RE_TEXT(kBlah, 0x69e7cc, "Blah");  // CMainMenu::CMainMenu, the option button's first text
-S3RE_TEXT(kVersionFormat, 0x69e7bc, "Version %i.%2i");  // CMainMenu::CMainMenu
+S3RE_TEXT(kWasSollDas, 0x69b9e4, "was soll das?");          // Menus::CNetThread::Step
+S3RE_TEXT(kBlah, 0x69e7cc, "Blah");                         // CMainMenu::CMainMenu, the option button's first text
+S3RE_TEXT(kVersionFormat, 0x69e7bc, "Version %i.%2i");      // CMainMenu::CMainMenu
 S3RE_TEXT(kNetTransferAt, 0x69ca30, "NET: Transfer at %u");
 S3RE_TEXT(kNetInvalidLogicMessage, 0x69ca44, "Ung\374ltige Logiknachricht");
 S3RE_TEXT(kNetCppFile, 0x69c6c4, "E:\\Siedler3\\Dirk\\Net.cpp");
@@ -1009,7 +1001,7 @@ S3RE_TEXT(kStorehousePriorityLog, 0x72ffb4, "xxx prio 2: %u - %u %u");  // Debug
 //
 // --- events-r8 part D (message menus, players, soldiers) ---
 S3RE_TEXT(kEmptySaveSlot, 0x72fff4, "-------------");  // the caption of a save slot without a valid save
-S3RE_TEXT(kSaveSlotSeparator, 0x730004, "  ");  // between the two texts of a save slot's second caption line
+S3RE_TEXT(kSaveSlotSeparator, 0x730004, "  ");         // between the two texts of a save slot's second caption line
 S3RE_TEXT(kSpellChosenLog, 0x72ffcc, "xxx GE to exec: #%u (LogicHandleInput)");  // a spell ("godly event") was chosen
 // (end of the part)
 //
@@ -1044,13 +1036,13 @@ S3RE_TEXT(kExceptionUnknown, 0x7a53d4, "Unknown exception type");
 // (end of the part)
 // --- dialog-r9 (Dirk\dialog.cpp) ---
 S3RE_TEXT(kLpHeading, 0x698c6c, "lpHeading");  // CListView::CColumn::CColumn's out-of-memory check
-S3RE_TEXT(kLpGroup, 0x698c78, "lpGroup");  // CListView::CLine::CLine's out-of-memory check
+S3RE_TEXT(kLpGroup, 0x698c78, "lpGroup");      // CListView::CLine::CLine's out-of-memory check
 // --- dialog-r9 end ---
 // --- console-r9 ---
-S3RE_TEXT(kGameParamGameSetup, 0x6994b8, "GAMEPARAM: GameSetup");  // GameSettings::NewGame
+S3RE_TEXT(kGameParamGameSetup, 0x6994b8, "GAMEPARAM: GameSetup");                   // GameSettings::NewGame
 S3RE_TEXT(kDDSetCooperativeLevel, 0x695f70, "CDirectDraw::DDSetCooperativeLevel");  // ReleaseDirectDraw
-S3RE_TEXT(kDDSetDisplayMode, 0x695f50, "CDirectDraw::DDSetDisplayMode");  // CConsoleThread::SetDisplayMode
-S3RE_TEXT(kUnexpectedDeviceData, 0x69ab58, "Unexpected device data");  // CSiedlerMainWindow::OnMouseData
+S3RE_TEXT(kDDSetDisplayMode, 0x695f50, "CDirectDraw::DDSetDisplayMode");            // CConsoleThread::SetDisplayMode
+S3RE_TEXT(kUnexpectedDeviceData, 0x69ab58, "Unexpected device data");               // CSiedlerMainWindow::OnMouseData
 S3RE_TEXT(kMainWindowFile, 0x69aac4, "E:\\Siedler3\\Dirk\\mainwindow.cpp");
 S3RE_TEXT(kWindowClassName, 0x69aa9c, "Siedler3 Window Class");
 // (end of the part)
@@ -1103,20 +1095,22 @@ S3RE_TEXT(kLpEvent, 0x6992c8, "lpEvent");  // CDIMouse's out-of-memory report
 S3RE_TEXT(kDInputCpp, 0x79eec0, "E:\\Siedler3\\DirectX\\dinput.cpp");
 // CDrawer::ShowTextScreen 0x42dbb0 (graphics/drawer_init_surfaces.cpp).
 S3RE_TEXT(kSetBkModeTransparent, 0x698fb8, "SetBkMode (hDC, TRANSPARENT)");
-S3RE_TEXT(kDrawInitSurfacesFile, 0x698fd8, "E:\\Siedler3\\Dirk\\DrawInitSurfaces.cpp");  // // "E:\Siedler3\DirectX\dinput.cpp"
+S3RE_TEXT(kDrawInitSurfacesFile, 0x698fd8,
+          "E:\\Siedler3\\Dirk\\DrawInitSurfaces.cpp");  // // "E:\Siedler3\DirectX\dinput.cpp"
 // --- logic-r9 ---
 // CLogicThread::CommitMultiplayerSave (0x50af70): the multiplayer save's names.
 S3RE_TEXT(kMultiFolderPrefix, 0x6a66e0, "Multi\\");
 S3RE_TEXT(kMultiplayerSaveExtension, 0x699500, ".mps");
 // CLogicThread::CLogicThread (0x53c5e0) and OnStart (0x53c9e0): the out-of-memory checks.
-S3RE_TEXT(kLogicInitFile, 0x730564, "E:\\Siedler3\\Volker\\LogicInit.cpp");  // the __FILE__ "E:/Siedler3/Volker/LogicInit.cpp" (backslashes)
+S3RE_TEXT(kLogicInitFile, 0x730564,
+          "E:\\Siedler3\\Volker\\LogicInit.cpp");  // the __FILE__ "E:/Siedler3/Volker/LogicInit.cpp" (backslashes)
 S3RE_TEXT(kLpTimer, 0x69b984, "lpTimer");
 // CLogicThread::ReadSaveSlotInfo (0x50b670).
 S3RE_TEXT(kCheckingSaveFile, 0x6a66e8, "LOGIC: Checking save file ");  // built, never logged
-S3RE_TEXT(kDateFormat, 0x69ec40, "%c");  // strftime of the save time
-S3RE_TEXT(kMissionLabelFormat, 0x69ec38, "%i. %s");  // mission number, campaign
+S3RE_TEXT(kDateFormat, 0x69ec40, "%c");                                // strftime of the save time
+S3RE_TEXT(kMissionLabelFormat, 0x69ec38, "%i. %s");                    // mission number, campaign
 // CLogicThread::OnStart (0x53c9e0).
-S3RE_TEXT(kLpGameData, 0x730a24, "lpGameData");  // out-of-memory check
+S3RE_TEXT(kLpGameData, 0x730a24, "lpGameData");      // out-of-memory check
 S3RE_TEXT(kLpComputer, 0x7309ec, "lpComputer [i]");  // out-of-memory check
 S3RE_TEXT(kReadingPlayer, 0x7309fc, "LOGIC: Reading Player %i, %i, %i, %i");
 S3RE_TEXT(kCreateRandomWorld, 0x7309cc, "Erstelle Zufallswelt %i %i %i");
@@ -1161,7 +1155,8 @@ S3RE_TEXT(kDumpByte, 0x6a5e10, "%5u ");
 S3RE_TEXT(kDumpTileLine, 0x6a5dcc, "World[%3u][%3u]: %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u\n");
 // CLogicThread::PrepareDrawData (0x51f110).
 S3RE_TEXT(kLpCurrentDrawData, 0x72ff3c, "lpCurrentDrawData");  // out-of-memory check
-S3RE_TEXT(kLogicDrawFile, 0x72ff50, "E:\\Siedler3\\Volker\\LogicDraw.cpp");  // the __FILE__ "E:/Siedler3/Volker/LogicDraw.cpp" (backslashes)
+S3RE_TEXT(kLogicDrawFile, 0x72ff50,
+          "E:\\Siedler3\\Volker\\LogicDraw.cpp");  // the __FILE__ "E:/Siedler3/Volker/LogicDraw.cpp" (backslashes)
 S3RE_TEXT(kWishOrderedLog, 0x72ff18, "Wunsch, bestellt %u %u %u %u %u %u");  // a garrison too big to draw
 // (end of logic-r9)
 // libs-r10: std::bitset::_Xran (0x559550 and its copies).
@@ -1190,8 +1185,7 @@ S3RE_TEXT(kCrashStackAddress, 0x7a510c, "%08x: ");
 S3RE_TEXT(kSpace, 0x6974e0, " ");
 S3RE_TEXT(kCrashStackValue, 0x7a5104, "%08x%s");
 S3RE_TEXT(kCrashStackDumpFailed, 0x7a50d8, "Exception encountered during stack dump.\r\n");
-S3RE_TEXT(kCrashModuleList, 0x7a52cc,
-          "\r\n\tModule list: names, addresses, sizes, time stamps and file times:\r\n");
+S3RE_TEXT(kCrashModuleList, 0x7a52cc, "\r\n\tModule list: names, addresses, sizes, time stamps and file times:\r\n");
 S3RE_TEXT(kCrashFileDate, 0x7a5340, " - file date is ");
 S3RE_TEXT(kCrashModuleLine, 0x7a5314, "%s, loaded at 0x%08x - %d bytes - %08x%s\r\n");
 S3RE_TEXT(kCrashTime, 0x7a5354, "%d/%d/%d %02d:%02d:%02d");
@@ -1276,8 +1270,9 @@ S3RE_TEXT(kDlgFontFailed, 0x697748, "DLG: Font creation failed. Using default fo
 S3RE_TEXT(kGetTextMetrics, 0x6977ac, "::GetTextMetrics (hDC, &tm)");
 S3RE_TEXT(kSelectListBoxFont, 0x6977c8, "::SelectObject (hDC, GetFont (iFontTypeListBox)) != NULL");
 // "::GetTextExtentExPoint (hDC, sDrawBuffer.c_str (), sDrawBuffer.length (), rExtents.right - ..."
-S3RE_TEXT(kGetTextExtentExPoint, 0x697cfc,
-          "::GetTextExtentExPoint (hDC, sDrawBuffer.c_str (), sDrawBuffer.length (), rExtents.right - rExtents.left, &fit, NULL, &size)");
+S3RE_TEXT(
+    kGetTextExtentExPoint, 0x697cfc,
+    "::GetTextExtentExPoint (hDC, sDrawBuffer.c_str (), sDrawBuffer.length (), rExtents.right - rExtents.left, &fit, NULL, &size)");
 S3RE_TEXT(kSelectEditFont, 0x697d7c, "::SelectObject (hDC, GetFont (iFontTypeEdit)) != NULL");
 S3RE_TEXT(kSelectPen, 0x697db4, "::SelectObject (hDC, hPen)");
 S3RE_TEXT(kPenNotNull, 0x697dd0, "hPen != NULL");
@@ -1293,20 +1288,17 @@ S3RE_TEXT(kTooltipShadowTextColor, 0x698030,
 S3RE_TEXT(kHeaderShadowTextColor, 0x69807c,
           "::SetTextColor (hDC, GetFontColor (iFontTypeHeaderShadow)) != CLR_INVALID");
 S3RE_TEXT(kSelectFontType, 0x6980c8, "::SelectObject (hDC, GetFont (iFont)) != NULL");
-S3RE_TEXT(kStaticTextColor, 0x6980f8,
-          "::SetTextColor (hDC, GetFontColor (iFontTypeStaticText)) != CLR_INVALID");
+S3RE_TEXT(kStaticTextColor, 0x6980f8, "::SetTextColor (hDC, GetFontColor (iFontTypeStaticText)) != CLR_INVALID");
 S3RE_TEXT(kSelectStaticTextFont, 0x698140, "::SelectObject (hDC, GetFont (iFontTypeStaticText)) != NULL");
 S3RE_TEXT(kStaticTextSelectedColor, 0x69817c,
           "::SetTextColor (hDC, GetFontColor (iFontTypeStaticTextSelected)) != CLR_INVALID");
 S3RE_TEXT(kSelectStaticTextSelectedFont, 0x6981cc,
           "::SelectObject (hDC, GetFont (iFontTypeStaticTextSelected)) != NULL");
-S3RE_TEXT(kListBoxTextColor, 0x698498,
-          "::SetTextColor (hDC, GetFontColor (iFontTypeListBox)) != CLR_INVALID");
+S3RE_TEXT(kListBoxTextColor, 0x698498, "::SetTextColor (hDC, GetFontColor (iFontTypeListBox)) != CLR_INVALID");
 S3RE_TEXT(kSelectListBoxFontNoScope, 0x6984e0, "SelectObject (hDC, GetFont (iFontTypeListBox)) != NULL");
 S3RE_TEXT(kListBoxSelectedTextColor, 0x698518,
           "::SetTextColor (hDC, GetFontColor (iFontTypeListBoxSelected)) != CLR_INVALID");
-S3RE_TEXT(kSelectListBoxSelectedFont, 0x698568,
-          "SelectObject (hDC, GetFont (iFontTypeListBoxSelected)) != NULL");
+S3RE_TEXT(kSelectListBoxSelectedFont, 0x698568, "SelectObject (hDC, GetFont (iFontTypeListBoxSelected)) != NULL");
 // (end of dialog-r10)
 // drawer-r11
 S3RE_TEXT(kEventQueueOverflowAt, 0x69926c, "CEventQueueOverflow Die Queue ist voll at: ");
@@ -1318,13 +1310,13 @@ S3RE_TEXT(kLpCriticalSection, 0x6992b4, "lpCriticalSection");
 S3RE_TEXT(kQueueMaxQueued, 0x6992fc, "QUEUE: iMaxQueued: %u");
 // console-r11:
 S3RE_TEXT(kCDRootTemplate, 0x697684, ".\\\\");  // bytes 2e 5c 5c 00 (FindCDDrive's root; its first character replaced)
-S3RE_TEXT(kMarkerGoldCD2, 0x697630, "S3GOLD2.DAT");  // GameConfig::FindCD
-S3RE_TEXT(kMarkerGoldCD1, 0x69763c, "S3GOLD1.DAT");  // GameConfig::FindCD
-S3RE_TEXT(kMarkerPlusCD, 0x697648, "S3PLUS1.DAT");  // GameConfig::FindCD
+S3RE_TEXT(kMarkerGoldCD2, 0x697630, "S3GOLD2.DAT");    // GameConfig::FindCD
+S3RE_TEXT(kMarkerGoldCD1, 0x69763c, "S3GOLD1.DAT");    // GameConfig::FindCD
+S3RE_TEXT(kMarkerPlusCD, 0x697648, "S3PLUS1.DAT");     // GameConfig::FindCD
 S3RE_TEXT(kMarkerAmazonsCD, 0x697654, "S3QOTA1.DAT");  // GameConfig::FindCD
-S3RE_TEXT(kMarkerMissionCD, 0x697660, "S3MCD1.DAT");  // GameConfig::FindCD
-S3RE_TEXT(kMarkerCD2, 0x69766c, "S3CD2.DAT");  // GameConfig::FindCD
-S3RE_TEXT(kMarkerCD1, 0x697678, "S3CD1.DAT");  // GameConfig::FindCD
+S3RE_TEXT(kMarkerMissionCD, 0x697660, "S3MCD1.DAT");   // GameConfig::FindCD
+S3RE_TEXT(kMarkerCD2, 0x69766c, "S3CD2.DAT");          // GameConfig::FindCD
+S3RE_TEXT(kMarkerCD1, 0x697678, "S3CD1.DAT");          // GameConfig::FindCD
 S3RE_TEXT(kVerifyCursorNotNull, 0x69aab4, "hCursor != NULL");
 S3RE_TEXT(kVerifyLoadedCursor, 0x69ab24, "vLoadedCursor [wNewId] != NULL");  // SetGameCursor
 S3RE_TEXT(kDisplayChangeLog, 0x69aae4, "BASE: OnDisplayChange to %ux%ux%u");
@@ -1394,9 +1386,9 @@ S3RE_TEXT(kNoFont, 0x733448, "kein font?!");
 S3RE_TEXT(kFontTakenTwice, 0x733454, "font nicht nochmal belegbar!");
 S3RE_TEXT(kTokenize, 0x7334d8, "tokenize");
 S3RE_TEXT(kDecimalFormat, 0x73325c, "%d");
-S3RE_TEXT(kTextStueckName, 0x73343c, "~TextStueck");  // its catch report
+S3RE_TEXT(kTextStueckName, 0x73343c, "~TextStueck");      // its catch report
 S3RE_TEXT(kWindowsRefuses, 0x7334c8, "windows streikt");  // a GDI call failed
-S3RE_TEXT(kStringTooLong, 0x733260, "Sring zu lang");  // sic
+S3RE_TEXT(kStringTooLong, 0x733260, "Sring zu lang");     // sic
 S3RE_TEXT(kCreditsDiversesSource, 0x733270, "E:\\Siedler3\\Credits\\cpp_exo_text__diverses.h");
 S3RE_TEXT(kCreditsFileName, 0x7334e4, "data.dat");
 // framework-r11: the exceptions' Describe texts (framework/win32_describe.cpp)
@@ -1412,11 +1404,11 @@ S3RE_TEXT(kNotEnoughMemory, 0x7a46ac,
           "Not enough memory! Please check/increase your virtual memory settings and disk space!");
 S3RE_TEXT(kFileTextHead, 0x7a4664, "File ");
 S3RE_TEXT(kNotFound, 0x7a1ad8, " not found!");
-S3RE_TEXT(kCWindowClassName, 0x7a4598, "CWindow");  // CWindow::GetWindowClass
+S3RE_TEXT(kCWindowClassName, 0x7a4598, "CWindow");                          // CWindow::GetWindowClass
 S3RE_TEXT(kWindowedAppOnException, 0x7a4564, "CWindowedApp::OnException");  // a DebugLog
-S3RE_TEXT(kThreadStarted, 0x7a4460, "Thread gestartet");  // a DebugLog
-S3RE_TEXT(kThreadEnded, 0x7a4450, "Thread beendet");  // a DebugLog
-S3RE_TEXT(kLpMainWindow, 0x695fa8, "lpMainWindow");  // CGameAppDraw::Initialize
+S3RE_TEXT(kThreadStarted, 0x7a4460, "Thread gestartet");                    // a DebugLog
+S3RE_TEXT(kThreadEnded, 0x7a4450, "Thread beendet");                        // a DebugLog
+S3RE_TEXT(kLpMainWindow, 0x695fa8, "lpMainWindow");                         // CGameAppDraw::Initialize
 // "another finest directx game by volker und dirk ..." (the game window's title)
 S3RE_TEXT(kGameWindowTitle, 0x79dee4, "another finest directx game by volker und dirk ...");
 S3RE_TEXT(kSuppressingTimeout, 0x79dea8, "GAMEBASE: Suppressing Timeout error during thread shutdown");
@@ -1428,7 +1420,7 @@ S3RE_TEXT(kOnlyOneApplication, 0x7a4474, "Only one instance of CApplication allo
 S3RE_TEXT(kCampaignBufferTemplate, 0x69743c, "12345678901234567890123456789012345678901234567890123");
 S3RE_TEXT(kLpBag, 0x7a4078, "lpBag");  // CWin32Waitable's out-of-memory checks
 // framework-r12: Win32::CStructuredException (framework/win32_structured_exception.cpp)
-S3RE_TEXT(kCouldNotBeSpecified, 0x7a4868, "could not be specified");  // its message
+S3RE_TEXT(kCouldNotBeSpecified, 0x7a4868, "could not be specified");     // its message
 S3RE_TEXT(kStructuredExceptionTitle, 0x7a4850, "Structured Exception");  // the crash report's title
 S3RE_TEXT(kStructuredExceptionHead, 0x7a4978, "Structured Exception ");
 S3RE_TEXT(kOccurredAt, 0x7a4968, " occurred at ");
@@ -1492,8 +1484,7 @@ S3RE_TEXT(kDPlayDestroyPlayerError, 0x79f310, "DPLAY: Error %x occurred during D
 S3RE_TEXT(kNetUnknownSender, 0x79f344, "NET: Message received from unknown player %x");
 S3RE_TEXT(kDPlaySendToAllError, 0x79f374, "DPLAY: Error %x occurred during send from %x to all flags %u");
 S3RE_TEXT(kDPlaySendError, 0x79f3b4, "DPLAY: Error %x occurred during send from %x to %x flags %u");
-S3RE_TEXT(kDPlayGetPlayerDataError, 0x79f3f0,
-          "DPLAY: Error %x occurred during getplayerdata from %x to all flags %u");
+S3RE_TEXT(kDPlayGetPlayerDataError, 0x79f3f0, "DPLAY: Error %x occurred during getplayerdata from %x to all flags %u");
 S3RE_TEXT(kDPlayGetMessageCountError, 0x79f438, "DPLAY: Error %x occurred during GetMessageCount from %x");
 S3RE_TEXT(kDPlayKillError, 0x79f470, "DPLAY: Error %x occurred during Kill %x");
 S3RE_TEXT(kNetCloseBegin, 0x79f150, "NET: Close begin");
@@ -1547,10 +1538,10 @@ S3RE_TEXT(kCdCheck1, 0x69f6ec, "CHECK.1: %i %i");
 S3RE_TEXT(kCdCheck2, 0x69f6dc, "CHECK.2: %i %i");
 S3RE_TEXT(kCdCheck3, 0x69f6c8, "CHECK.3: %i %i %i");
 S3RE_TEXT(kCdCheck4, 0x69f6b4, "CHECK.4: %i %i %i");
-S3RE_TEXT(kVideoErrorFormat, 0x69f674, "%s (Error code %i)");  // CDrawThread::OnGameEnded
-S3RE_TEXT(kIntroVideoFile, 0x69f688, "01_00_00.dat");  // the intro video, CDrawThread::Update
+S3RE_TEXT(kVideoErrorFormat, 0x69f674, "%s (Error code %i)");          // CDrawThread::OnGameEnded
+S3RE_TEXT(kIntroVideoFile, 0x69f688, "01_00_00.dat");                  // the intro video, CDrawThread::Update
 S3RE_TEXT(kNoDefaultForState, 0x69f698, "No default for this state");  // CDrawThread::SetActualScreen
-S3RE_TEXT(kActualScreenPtr, 0x69f664, "lpActualScreen");  // CDrawThread::SetActualScreen
+S3RE_TEXT(kActualScreenPtr, 0x69f664, "lpActualScreen");               // CDrawThread::SetActualScreen
 // lobby-r16: CUDPSession::AddSender 0x5ee8a0 / Receive 0x5ee5d0 (out-of-memory checks).
 S3RE_TEXT(kLpAddr, 0x7a2b24, "lpAddr");
 S3RE_TEXT(kLplpFrom, 0x7a2b18, "*lplpFrom");
@@ -1623,34 +1614,39 @@ S3RE_TEXT(kNetStatMultipleAnnounces, 0x69c85c, "NET: iMultipleAnnouncesReceived:
 S3RE_TEXT(kNetStatMultipleAcknowledges, 0x69c834, "NET: iMultipleAcknowledgesReceived: %u");
 S3RE_TEXT(kNetStatLogicPaused, 0x69c80c, "NET: iLogicPaused:                  %u");
 S3RE_TEXT(kNetStatLogicCurrentSteps, 0x69c7e4, "NET: iLogicCurrentStepsReceived:    %u");
-S3RE_TEXT(kColon, 0x69748c, ":");  // the lobby's address text, lobby_address_text.cpp
+S3RE_TEXT(kColon, 0x69748c, ":");                                // the lobby's address text, lobby_address_text.cpp
 S3RE_TEXT(kDownloadProgressFormat, 0x699b58, "%s %i %s %i %s");  // CDownloadDialog's poll, CLobbyDialog::OnIdle
-S3RE_TEXT(kLobbyErrorFormat, 0x69a3f0, "Lobbyfehler #%i");  // CLobbyDialog::OnIdle
-S3RE_TEXT(kOptionDebug, 0x696464, "-debug");  // ParseCommandLine
-S3RE_TEXT(kOptionNetMon, 0x69645c, "-netmon");  // ParseCommandLine
-S3RE_TEXT(kOptionRecord, 0x696454, "-record");  // ParseCommandLine
-S3RE_TEXT(kOptionPlay, 0x69644c, "-play");  // ParseCommandLine
-S3RE_TEXT(kOptionDemo, 0x696444, "-demo");  // ParseCommandLine
-S3RE_TEXT(kOptionDetach, 0x69643c, "-detach");  // ParseCommandLine
-S3RE_TEXT(kOptionNoDetach, 0x696430, "-nodetach");  // ParseCommandLine
-S3RE_TEXT(kOptionNoPatch, 0x696424, "-nopatch");  // ParseCommandLine
-S3RE_TEXT(kOptionHelp, 0x69641c, "-help");  // ParseCommandLine
-S3RE_TEXT(kHelpTitle, 0x69640c, "Siedler3 Hilfe");  // ParseCommandLine
+S3RE_TEXT(kLobbyErrorFormat, 0x69a3f0, "Lobbyfehler #%i");       // CLobbyDialog::OnIdle
+S3RE_TEXT(kOptionDebug, 0x696464, "-debug");                     // ParseCommandLine
+S3RE_TEXT(kOptionNetMon, 0x69645c, "-netmon");                   // ParseCommandLine
+S3RE_TEXT(kOptionRecord, 0x696454, "-record");                   // ParseCommandLine
+S3RE_TEXT(kOptionPlay, 0x69644c, "-play");                       // ParseCommandLine
+S3RE_TEXT(kOptionDemo, 0x696444, "-demo");                       // ParseCommandLine
+S3RE_TEXT(kOptionDetach, 0x69643c, "-detach");                   // ParseCommandLine
+S3RE_TEXT(kOptionNoDetach, 0x696430, "-nodetach");               // ParseCommandLine
+S3RE_TEXT(kOptionNoPatch, 0x696424, "-nopatch");                 // ParseCommandLine
+S3RE_TEXT(kOptionHelp, 0x69641c, "-help");                       // ParseCommandLine
+S3RE_TEXT(kHelpTitle, 0x69640c, "Siedler3 Hilfe");               // ParseCommandLine
 S3RE_TEXT(kHelpHelp, 0x6963dc, "  -help      : Zeigt diesen Hilfebildschirm an");  // ParseCommandLine
 S3RE_TEXT(kHelpNoPatch, 0x696390,
           "  -nopatch   : In der Registry eingetragene Patches werden nicht ausgef\374hrt");  // ParseCommandLine
-S3RE_TEXT(kHelpDetach, 0x696310,
-          "  -detach    : Kopiert alle Dateien ins Swapfile unabh\344ngig vom Ursprungsmedium (default: nur von CD oder Netzwerk kopieren)");  // ParseCommandLine
-S3RE_TEXT(kHelpNoDetach, 0x6962b0,
-          "  -nodetach  : Kopiert nie Dateien ins Swapfile (default: nur von CD oder Netzwerk kopieren)");  // ParseCommandLine
+S3RE_TEXT(
+    kHelpDetach, 0x696310,
+    "  -detach    : Kopiert alle Dateien ins Swapfile unabh\344ngig vom Ursprungsmedium (default: nur von CD oder Netzwerk kopieren)");  // ParseCommandLine
+S3RE_TEXT(
+    kHelpNoDetach, 0x6962b0,
+    "  -nodetach  : Kopiert nie Dateien ins Swapfile (default: nur von CD oder Netzwerk kopieren)");  // ParseCommandLine
 S3RE_TEXT(kHelpVersion, 0x696278, "  -version   : Zeigt die Versions- und Buildnummern an");  // ParseCommandLine
-S3RE_TEXT(kHelpDemo, 0x696234, "  -demo      : \334berspringt die Men\374s und versteckt den Mauszeiger");  // ParseCommandLine
-S3RE_TEXT(kHelpPlay, 0x696204, "  -play      : Spielt den Film Siedler3.evt ab");  // ParseCommandLine
-S3RE_TEXT(kHelpRecord, 0x6961c0, "  -record    : Zeichnet einen Film unter dem Namen Siedler3.evt auf");  // ParseCommandLine
+S3RE_TEXT(kHelpDemo, 0x696234,
+          "  -demo      : \334berspringt die Men\374s und versteckt den Mauszeiger");  // ParseCommandLine
+S3RE_TEXT(kHelpPlay, 0x696204, "  -play      : Spielt den Film Siedler3.evt ab");      // ParseCommandLine
+S3RE_TEXT(kHelpRecord, 0x6961c0,
+          "  -record    : Zeichnet einen Film unter dem Namen Siedler3.evt auf");                    // ParseCommandLine
 S3RE_TEXT(kHelpNetMon, 0x696180, "  -netmon    : Schreibt ziemlich viel Netztraffic in trace.lis");  // ParseCommandLine
-S3RE_TEXT(kHelpDebug, 0x696144, "  -debug     : Setzt die wichtigsten Timeouts auf INFINITE");  // ParseCommandLine
-S3RE_TEXT(kHelpCdAudio, 0x6960e4,
-          "  -cdaudioXY : Spielt den Audiotrack XY ab (Achtung: kein Looping und immer 2-stellig angeben)");  // ParseCommandLine
+S3RE_TEXT(kHelpDebug, 0x696144, "  -debug     : Setzt die wichtigsten Timeouts auf INFINITE");       // ParseCommandLine
+S3RE_TEXT(
+    kHelpCdAudio, 0x6960e4,
+    "  -cdaudioXY : Spielt den Audiotrack XY ab (Achtung: kein Looping und immer 2-stellig angeben)");  // ParseCommandLine
 S3RE_TEXT(kNetOnLogicCurrentStep, 0x69cb80, "NET: OnLogicCurrentStep: %u max: %u");
 S3RE_TEXT(kNetOnLogicRequest, 0x69cbd4, "NET: OnLogicRequest %i %i");
 S3RE_TEXT(kNetLogicRequestBuffered, 0x69cba4, "NET: LogicRequest buffered due to TTP");
@@ -1699,36 +1695,49 @@ S3RE_TEXT(kNetTimingsAdapted, 0x69d138,
 S3RE_TEXT(kNetOnNetRequest, 0x69cc30, "NET: OnNetRequest %i %i %i");
 S3RE_TEXT(kNetRequestRefused, 0x69cbf0, "NET: Request due to TTP not accepted");
 S3RE_TEXT(kNetAnnounce, 0x69cc18, "NET: Announce %u, %u");
-S3RE_TEXT(kLpFromIsServer, 0x7a1d78, "lpFrom == lpServer");  // CLobbySession's handlers' ASSERT
+S3RE_TEXT(kLpFromIsServer, 0x7a1d78, "lpFrom == lpServer");                  // CLobbySession's handlers' ASSERT
 S3RE_TEXT(kNotVisibleGroup, 0x7a2278, "! vVisibleGroups.contains (group)");  // CGroup::AddVisibleGroup's ASSERT
-S3RE_TEXT(kIndexFound, 0x7a1df4, "index != -1");  // CLobbySession's handlers' ASSERT
+S3RE_TEXT(kIndexFound, 0x7a1df4, "index != -1");                             // CLobbySession's handlers' ASSERT
 S3RE_TEXT(kLogRemoveGroupFromGroup, 0x7a205c, "LOB: OnRemoveGroupFromGroup %i %i");
-S3RE_TEXT(kLogChatPartnerLeftGroup, 0x7a2080, "LOB: PrivateChat partner left the group %i %i");  // OnRemovePlayerFromGroup
+S3RE_TEXT(kLogChatPartnerLeftGroup, 0x7a2080,
+          "LOB: PrivateChat partner left the group %i %i");                                  // OnRemovePlayerFromGroup
 S3RE_TEXT(kJoinedGroupsContain, 0x7a1f70, "vJoinedGroups.contains (lpMsg->GetGroupId ())");  // OnChatMessage's ASSERT
-S3RE_TEXT(kGroupMemberContains, 0x7a1f3c, "group.GetMember ().contains (lpMsg->GetPlayerId ())");  // OnChatMessage's ASSERT
-S3RE_TEXT(kLogDroppingChat, 0x7a1f18, "LOBBY: Dropping chatmessage from %i");  // OnChatMessage
+S3RE_TEXT(kGroupMemberContains, 0x7a1f3c,
+          "group.GetMember ().contains (lpMsg->GetPlayerId ())");                             // OnChatMessage's ASSERT
+S3RE_TEXT(kLogDroppingChat, 0x7a1f18, "LOBBY: Dropping chatmessage from %i");                 // OnChatMessage
 S3RE_TEXT(kPrivateChatsContain, 0x7a1ee8, "vPrivateChats.contains (lpMsg->GetPlayerId ())");  // OnChatMessage's ASSERT
-S3RE_TEXT(kChatAddressIsSender, 0x7a1ec8, "chat.GetAddress () == lpFrom");  // OnChatMessage's ASSERT
-S3RE_TEXT(kChatPartnerIsSender, 0x7a1e8c, "chat.GetPlayer ().GetPlayerId () == lpMsg->GetPlayerId ()");  // OnChatMessage's ASSERT
-S3RE_TEXT(kNotJoinedGroupsContain, 0x7a202c, "! vJoinedGroups.contains (lpMsg->GetGroupId ())");  // OnAddGroupToGroup's ASSERT
-S3RE_TEXT(kGroupIdIsZero, 0x7a2010, "lpMsg->GetGroupId () == 0");  // OnAddGroupToGroup's ASSERT
+S3RE_TEXT(kChatAddressIsSender, 0x7a1ec8, "chat.GetAddress () == lpFrom");                    // OnChatMessage's ASSERT
+S3RE_TEXT(kChatPartnerIsSender, 0x7a1e8c,
+          "chat.GetPlayer ().GetPlayerId () == lpMsg->GetPlayerId ()");  // OnChatMessage's ASSERT
+S3RE_TEXT(kNotJoinedGroupsContain, 0x7a202c,
+          "! vJoinedGroups.contains (lpMsg->GetGroupId ())");                 // OnAddGroupToGroup's ASSERT
+S3RE_TEXT(kGroupIdIsZero, 0x7a2010, "lpMsg->GetGroupId () == 0");             // OnAddGroupToGroup's ASSERT
 S3RE_TEXT(kMemberIndexValid, 0x7a1fec, "i < group.GetMember ().entries ()");  // OnAddGroupToGroup's ASSERT
-S3RE_TEXT(kNotPrivateChatsContain, 0x7a1fb8, "! vPrivateChats.contains (player.GetPlayerId ())");  // OnAddGroupToGroup's ASSERT
-S3RE_TEXT(kFoundOrNoServerOrServer, 0x7a1e58, "found || (lpServer == NULL) || (lpServer == lpFrom)");  // OnResult's ASSERT that a result comes from a private chat partner, no server or the server
+S3RE_TEXT(kNotPrivateChatsContain, 0x7a1fb8,
+          "! vPrivateChats.contains (player.GetPlayerId ())");  // OnAddGroupToGroup's ASSERT
+S3RE_TEXT(
+    kFoundOrNoServerOrServer, 0x7a1e58,
+    "found || (lpServer == NULL) || (lpServer == lpFrom)");  // OnResult's ASSERT that a result comes from a private chat partner, no server or the server
 S3RE_TEXT(kLogResult, 0x7a1e48, "LOB: Result %i");  // OnResult's DebugLog of the result code
-S3RE_TEXT(kLogonRetvalPending, 0x7a1e2c, "LogonRetval == LogonPending");  // (OnResult's ASSERT that a logon is pending (+0x118 == 3))
-S3RE_TEXT(kLobbyServer, 0x7a1e1c, "bLobbyServer");  // (OnResult's ASSERT that the session talks to a lobby server (+0x115))
-S3RE_TEXT(kLogAcceptPrivateChat, 0x7a1e00, "LOB: Accept private chat %i");  // OnResult's DebugLog of an accepted private chat
-S3RE_TEXT(kChatIndexAddressIsSender, 0x7a1dc4, "vPrivateChats [index].GetAddress () == lpFrom");  // OnResult's ASSERT that the private chat's address is the sender
-S3RE_TEXT(kChatIndexNotAccepted, 0x7a1da0, "! vPrivateChats [index].Accepted ()");  // OnResult's ASSERT that the private chat is not accepted yet
-S3RE_TEXT(kLogUnknownResult, 0x7a1d8c, "Unknown result %i");  // OnResult's DebugLog of an unknown result code
-S3RE_TEXT(kProtocolPending, 0x7a1d40, "bProtocolPending");  // CLobbySession::vf22_sub48's ASSERT
+S3RE_TEXT(kLogonRetvalPending, 0x7a1e2c,
+          "LogonRetval == LogonPending");  // (OnResult's ASSERT that a logon is pending (+0x118 == 3))
+S3RE_TEXT(kLobbyServer, 0x7a1e1c,
+          "bLobbyServer");  // (OnResult's ASSERT that the session talks to a lobby server (+0x115))
+S3RE_TEXT(kLogAcceptPrivateChat, 0x7a1e00,
+          "LOB: Accept private chat %i");  // OnResult's DebugLog of an accepted private chat
+S3RE_TEXT(
+    kChatIndexAddressIsSender, 0x7a1dc4,
+    "vPrivateChats [index].GetAddress () == lpFrom");  // OnResult's ASSERT that the private chat's address is the sender
+S3RE_TEXT(kChatIndexNotAccepted, 0x7a1da0,
+          "! vPrivateChats [index].Accepted ()");  // OnResult's ASSERT that the private chat is not accepted yet
+S3RE_TEXT(kLogUnknownResult, 0x7a1d8c, "Unknown result %i");           // OnResult's DebugLog of an unknown result code
+S3RE_TEXT(kProtocolPending, 0x7a1d40, "bProtocolPending");             // CLobbySession::vf22_sub48's ASSERT
 S3RE_TEXT(kNotAnswerReceived, 0x7a1d24, "! bProtocolAnswerReceived");  // vf22_sub48's ASSERT
-S3RE_TEXT(kIndexServer, 0x7a1d68, "bIndexServer");  // CLobbySession::vf29_sub48's ASSERT
-S3RE_TEXT(kNoServer, 0x7a1d54, "lpServer == NULL");  // vf29_sub48's ASSERT
-S3RE_TEXT(kLogChatResponse, 0x7a1fa0, "LOB: Chat Response: %s");  // CLobbySession::vf18_sub48
+S3RE_TEXT(kIndexServer, 0x7a1d68, "bIndexServer");                     // CLobbySession::vf29_sub48's ASSERT
+S3RE_TEXT(kNoServer, 0x7a1d54, "lpServer == NULL");                    // vf29_sub48's ASSERT
+S3RE_TEXT(kLogChatResponse, 0x7a1fa0, "LOB: Chat Response: %s");       // CLobbySession::vf18_sub48
 S3RE_TEXT(kLogConnectionClosed, 0x7a1cc0, "ConnectionClosed %s %i %i");  // CLobbySession::OnConnectionClosed
-S3RE_TEXT(kMapSubfolder, 0x69e7d4, "\\Map\\");  // CMainMenu::OnTutorialButton's map path
+S3RE_TEXT(kMapSubfolder, 0x69e7d4, "\\Map\\");                           // CMainMenu::OnTutorialButton's map path
 S3RE_TEXT(kLpMap, 0x69e7dc, "lpMap");  // CMainMenu::OnTutorialButton's out-of-memory check
 // r19-part7: Lobby::CLMMessageBlock::GetMessages 0x601810 (protocol_block_messages.cpp)
 S3RE_TEXT(kDataLengthRoomForHeader, 0x7a3788, "data.Length () - iPos >= 4");
@@ -1744,12 +1753,12 @@ S3RE_TEXT(kNonAckContainsMsgid, 0x7a3c8c, "vNonAckMessages.contains (msgid)");
 S3RE_TEXT(kInvalidId, 0x7a3c7c, "Ung\374ltige ID %i");
 S3RE_TEXT(kMapWildcard, 0x69b760, "*");  // CheckMapChecksum 0x45dff0: a pattern's wildcard
 S3RE_TEXT(kInvalidMapChecksum, 0x69b72c, "DLG: Invalid map checksum. Map: %x  Expected: %x");  // 0x45dff0
-S3RE_TEXT(kCloseParenthesisSpace, 0x69a8ac, ") ");  // (CLobbyManager::CreateChatGroup 0x4542c0: "(user) name")
+S3RE_TEXT(kCloseParenthesisSpace, 0x69a8ac, ") ");         // (CLobbyManager::CreateChatGroup 0x4542c0: "(user) name")
 S3RE_TEXT(kInvalidZoneCapital, 0x69a8b4, "Invalid Zone");  // CLobbyManager::HostGame 0x454780's ASSERT
 // r19-part1: CLogonDialog::LogOn 0x43a130 (the status dialog's out-of-memory check).
 S3RE_TEXT(kLpStatusDialog, 0x699758, "lpStatusDialog");
 // r19-part5
-S3RE_TEXT(kLpInput, 0x69f5e0, "lpInput");  // CMessageBox::CMessageBox's ASSERT
+S3RE_TEXT(kLpInput, 0x69f5e0, "lpInput");                     // CMessageBox::CMessageBox's ASSERT
 S3RE_TEXT(kInvalidDirectory, 0x69eec8, "Invalid directory");  // CMapSelectDialog::SetCurrentMap's ASSERT
 // r20-part5: the lobby message readers (net/lobby_message18_lists.cpp, ...)
 S3RE_TEXT(kPosBelowSize, 0x7a278c, "pos < GetSize ()");
@@ -1759,7 +1768,7 @@ S3RE_TEXT(kLpPlayerIsNull, 0x7a20b0, "lpPlayer == NULL");  // their ASSERT
 S3RE_TEXT(kLogClanLogon, 0x7a20c4, "CLAN-logon: %i %s");
 
 // r20-part5: CLobbySession::CLobbySession (0x5c4930)
-S3RE_TEXT(kLpGuard, 0x7a1880, "lpGuard");  // ThrowOutOfMemory
+S3RE_TEXT(kLpGuard, 0x7a1880, "lpGuard");                // ThrowOutOfMemory
 S3RE_TEXT(kLpHelperThread, 0x7a1844, "lpHelperThread");  // ThrowOutOfMemory
 S3RE_TEXT(kLogSocketInitFailed, 0x7a1860, "LOB: Fehler beim SocketInit %i");
 
@@ -1874,24 +1883,30 @@ S3RE_TEXT(kRenameOkLog, 0x69649c, "   ***   OK   ***");
 S3RE_TEXT(kMapRenamingDone, 0x69646c, "___ ***   Version 1.58 Map Renaming Done   ***");
 // r20-part1: CConsoleThread::InstallMissionCDGraphics 0x409270 (console_mission_cd.cpp), shared with RunPatches
 S3RE_TEXT(kMissionGfxFile, 0x696ff4, "Gfx\\Siedler3_60.f8007e01f.dat");
-S3RE_TEXT(kMissionFilesMissing, 0x696f1c,
-          "Some files are missing which are needed to play the \"Settlers III Mission CD\". They will be installed now.\n\nEs fehlen einige Dateien um die \"Siedler III Mission CD\" zu spielen. Sie werden jetzt installiert.");
+S3RE_TEXT(
+    kMissionFilesMissing, 0x696f1c,
+    "Some files are missing which are needed to play the \"Settlers III Mission CD\". They will be installed now.\n\nEs fehlen einige Dateien um die \"Siedler III Mission CD\" zu spielen. Sie werden jetzt installiert.");
 S3RE_TEXT(kInsertMissionCD, 0x696ebc,
           "Please insert the \"Settlers III Mission CD\"!\n\nBitte legen Sie die \"Siedler III Mission CD\" ein!");
 S3RE_TEXT(kMissionCDUpdateFile, 0x696ea8, "S3Update\\S3_60.dat");
-S3RE_TEXT(kVerifyCopyMissionFile, 0x696df4,
-          "::CopyFile ((Dirk::Globals::config.GetCDDrive (2) + _T(\"S3Update\\\\S3_60.dat\")).c_str (), (Dirk::Globals::sSiedler3Path + _T (\"Gfx\\\\Siedler3_60.f8007e01f.dat\")).c_str (), FALSE)");
-S3RE_TEXT(kVerifySetMissionFileAttributes, 0x696d74,
-          "::SetFileAttributes ((Dirk::Globals::sSiedler3Path + _T (\"Gfx\\\\Siedler3_60.f8007e01f.dat\")).c_str (), FILE_ATTRIBUTE_NORMAL)");
+S3RE_TEXT(
+    kVerifyCopyMissionFile, 0x696df4,
+    "::CopyFile ((Dirk::Globals::config.GetCDDrive (2) + _T(\"S3Update\\\\S3_60.dat\")).c_str (), (Dirk::Globals::sSiedler3Path + _T (\"Gfx\\\\Siedler3_60.f8007e01f.dat\")).c_str (), FALSE)");
+S3RE_TEXT(
+    kVerifySetMissionFileAttributes, 0x696d74,
+    "::SetFileAttributes ((Dirk::Globals::sSiedler3Path + _T (\"Gfx\\\\Siedler3_60.f8007e01f.dat\")).c_str (), FILE_ATTRIBUTE_NORMAL)");
 S3RE_TEXT(kPatchStartConvert, 0x696c28, "PATCH: Starte Convert");
-S3RE_TEXT(kVerifyDuplicateHandle, 0x696ba4,
-          "::DuplicateHandle (GetCurrentProcess (), GetCurrentProcess (), GetCurrentProcess (), &hProcessHandle, PROCESS_ALL_ACCESS, TRUE, 0)");
+S3RE_TEXT(
+    kVerifyDuplicateHandle, 0x696ba4,
+    "::DuplicateHandle (GetCurrentProcess (), GetCurrentProcess (), GetCurrentProcess (), &hProcessHandle, PROCESS_ALL_ACCESS, TRUE, 0)");
 S3RE_TEXT(kConvertMode565to555, 0x696b90, "565to555");
-S3RE_TEXT(kFileConvertError, 0x696acc,
-          "There was an error during execution of FileConvert.exe. Please check if Settlers III is installed correctly (esp. check if there are Update.exe and FileConvert.exe in your Settlers III directory");
+S3RE_TEXT(
+    kFileConvertError, 0x696acc,
+    "There was an error during execution of FileConvert.exe. Please check if Settlers III is installed correctly (esp. check if there are Update.exe and FileConvert.exe in your Settlers III directory");
 S3RE_TEXT(kSiedler3PatchInfo, 0x696ca4, "Siedler3 Patch Info");
-S3RE_TEXT(kInstallationCorrupt, 0x696ccc,
-          "Your \"Settlers III\" installation is corrupt! Please reinstall the program!\n\nIhre \"Siedler III\" installation ist korrupt. Bitte installieren Sie das Programm erneut!");
+S3RE_TEXT(
+    kInstallationCorrupt, 0x696ccc,
+    "Your \"Settlers III\" installation is corrupt! Please reinstall the program!\n\nIhre \"Siedler III\" installation ist korrupt. Bitte installieren Sie das Programm erneut!");
 S3RE_TEXT(kTheSettlers3, 0x695ed8, "The Settlers III");
 // r20-part1: CConsoleThread::EnterState 0x404b60 (console_enter_state.cpp)
 S3RE_TEXT(kNoDirectPlay6, 0x695fe8, "DirectPlay 6.0 nicht installiert");
@@ -1910,13 +1925,15 @@ S3RE_TEXT(kPatchRunLog, 0x696cb8, "PATCH: Run %i");
 S3RE_TEXT(kPatchInstallError, 0x696c44,
           "There was an error during the installation of the last update. Try installing the update again?");
 S3RE_TEXT(kSettlers3PatchInfo, 0x696ab4, "Settlers III Patch Info");
-S3RE_TEXT(kRunFileConvert, 0x6969bc,
-          "There is something wrong with your installation. You must run FileConvert.exe to get the update complete.Settlers III is not runnable in the current situation. If you cannot get the situation solved on your own please call the Blue Byte hotline");
+S3RE_TEXT(
+    kRunFileConvert, 0x6969bc,
+    "There is something wrong with your installation. You must run FileConvert.exe to get the update complete.Settlers III is not runnable in the current situation. If you cannot get the situation solved on your own please call the Blue Byte hotline");
 S3RE_TEXT(kOneText, 0x6969b8, "1");
 S3RE_TEXT(kPatchesFolder, 0x6969ac, "Patches\\");
 S3RE_TEXT(kPatchStartPatch, 0x696994, "PATCH: Starte Patch ");
-S3RE_TEXT(kUpdateStartError, 0x6968f8,
-          "There was an error starting Update.exe. Please check if Settlers III is installed correctly (esp. check if Update.exe is in your Settlers III directory).");
+S3RE_TEXT(
+    kUpdateStartError, 0x6968f8,
+    "There was an error starting Update.exe. Please check if Settlers III is installed correctly (esp. check if Update.exe is in your Settlers III directory).");
 // r20-part1: GameSettings::RemoteSetup 0x4322e0 (game_settings_remote_setup.cpp)
 S3RE_TEXT(kNetRemoteSetupMap, 0x699574, "NET: RemoteSetup with Map %s");
 S3RE_TEXT(kNetRemoteSetupAmazons, 0x69954c, "NET: RemoteSetup with AmazonsSupport %i");
@@ -1976,15 +1993,15 @@ S3RE_TEXT(kFtpThreeStrings, 0x69c02c, "FTP: %s %s %s");
 S3RE_TEXT(kFtpRunEntered, 0x69c1d0, "FTP: Run entered");
 S3RE_TEXT(kVerifyDwRetval, 0x69c19c, "dwRetval != 0");  // CFTPThread::Main's VERIFY
 S3RE_TEXT(kMenuPrivToolsFile, 0x69c1ac, "E:\\Siedler3\\Dirk\\MenuPrivTools.cpp");
-S3RE_TEXT(kVerifyBRetval, 0x69c184, "bRetval");  // CFTPThread::Main's VERIFYs
+S3RE_TEXT(kVerifyBRetval, 0x69c184, "bRetval");      // CFTPThread::Main's VERIFYs
 S3RE_TEXT(kPatchesFolderName, 0x69c194, "Patches");  // the download folder of patches
-S3RE_TEXT(kBannerFolderName, 0x69c18c, "Banner");  // the download folder of the lobby banner
-S3RE_TEXT(kSiedler3Agent, 0x69c178, "Siedler3");  // the internet agent name
+S3RE_TEXT(kBannerFolderName, 0x69c18c, "Banner");    // the download folder of the lobby banner
+S3RE_TEXT(kSiedler3Agent, 0x69c178, "Siedler3");     // the internet agent name
 S3RE_TEXT(kFtpConnectionEstablished, 0x69c15c, "FTP: Connection established");
 S3RE_TEXT(kFtpConnecting, 0x69c138, "FTP: Connecting to ftp-server %s");
 S3RE_TEXT_FROM_GAME(kFtpPatchServer, 0x69c128, 16);  // the patch server's address (an IP address)
 S3RE_TEXT(kFtpUsingPassword, 0x69c104, "FTP: Using password protected site");
-S3RE_TEXT_FROM_GAME(kFtpPatchUser, 0x69c0e0, 20);  // the patch server's user name
+S3RE_TEXT_FROM_GAME(kFtpPatchUser, 0x69c0e0, 20);      // the patch server's user name
 S3RE_TEXT_FROM_GAME(kFtpPatchPassword, 0x69c0f4, 16);  // the patch server's password
 S3RE_TEXT(kFtpSessionOpened, 0x69c0cc, "FTP: Session opened");
 S3RE_TEXT(kBannerFileName, 0x69c0c0, "Banner.png");
@@ -2019,46 +2036,48 @@ S3RE_TEXT(kDash, 0x69a548, "-");  // CLobbyDialog::ShowServerInfo
 S3RE_TEXT(kLoadingMessage, 0x69a534, "Loading message...");
 S3RE_TEXT(kNoMessageOfTheDay, 0x69a514, "No message of the day present");
 S3RE_TEXT(kLobbyBannerLog, 0x69a4f0, "LOBBY: Banner %i %i %s <-> %i %i %s");
-S3RE_TEXT(kLpFtpThread, 0x69a4e4, "lpFtpThread");  // ThrowOutOfMemory
-S3RE_TEXT(kTwoStrings, 0x69a5c8, "%s %s");  // CLobbyDialog::FillGameList
-S3RE_TEXT(kNameAndVersion, 0x69a5b8, "%s (%i.%2i)");  // CLobbyDialog::FillGameList
-S3RE_TEXT(kIntSlashInt, 0x69a5b0, "%i/%i");  // CLobbyDialog::FillGameList
-S3RE_TEXT(kLeague, 0x69a5a8, "Liga");  // CLobbyDialog::FillGameList
-S3RE_TEXT(kClanLeague, 0x69a59c, "Clanliga");  // CLobbyDialog::FillGameList
-S3RE_TEXT(kBb, 0x69a568, "BB");  // CLobbyDialog::Refresh
-S3RE_TEXT(kServerPrefix, 0x69a54c, "[Server]: ");  // CLobbyDialog::Refresh
-S3RE_TEXT(kWhispered, 0x69a558, " [whispered]: ");  // CLobbyDialog::Refresh
-S3RE_TEXT(kChatHelp, 0x69a2e8, "/help");  // CLobbyDialog::OnChatCommandButton
-S3RE_TEXT(kChatWhisper, 0x69a250, "/whisper ");  // CLobbyDialog::OnChatCommandButton
-S3RE_TEXT(kChatIgnore, 0x69a2e0, "/ignore");  // CLobbyDialog::OnChatCommandButton
+S3RE_TEXT(kLpFtpThread, 0x69a4e4, "lpFtpThread");             // ThrowOutOfMemory
+S3RE_TEXT(kTwoStrings, 0x69a5c8, "%s %s");                    // CLobbyDialog::FillGameList
+S3RE_TEXT(kNameAndVersion, 0x69a5b8, "%s (%i.%2i)");          // CLobbyDialog::FillGameList
+S3RE_TEXT(kIntSlashInt, 0x69a5b0, "%i/%i");                   // CLobbyDialog::FillGameList
+S3RE_TEXT(kLeague, 0x69a5a8, "Liga");                         // CLobbyDialog::FillGameList
+S3RE_TEXT(kClanLeague, 0x69a59c, "Clanliga");                 // CLobbyDialog::FillGameList
+S3RE_TEXT(kBb, 0x69a568, "BB");                               // CLobbyDialog::Refresh
+S3RE_TEXT(kServerPrefix, 0x69a54c, "[Server]: ");             // CLobbyDialog::Refresh
+S3RE_TEXT(kWhispered, 0x69a558, " [whispered]: ");            // CLobbyDialog::Refresh
+S3RE_TEXT(kChatHelp, 0x69a2e8, "/help");                      // CLobbyDialog::OnChatCommandButton
+S3RE_TEXT(kChatWhisper, 0x69a250, "/whisper ");               // CLobbyDialog::OnChatCommandButton
+S3RE_TEXT(kChatIgnore, 0x69a2e0, "/ignore");                  // CLobbyDialog::OnChatCommandButton
 S3RE_TEXT(kNetFoundSession, 0x79f1b8, "NET: Found session");  // b2-part2: the EnumSessions callback 0x5bc580
-S3RE_TEXT(kPaintlibEndOfFile, 0x73355c, "End of file reached while decoding.\n");  // b2-part2: the PNG read callback 0x5a4610
+S3RE_TEXT(kPaintlibEndOfFile, 0x73355c,
+          "End of file reached while decoding.\n");          // b2-part2: the PNG read callback 0x5a4610
 S3RE_WIDE_TEXT(kWideServerPrefix, 0x730ebc, u"[Server]: ");  // b2-part2: PollLobbyChat 0x540f40
-S3RE_TEXT(kLobbyStatus, 0x730ea8, "LOBBY: Status %i %i");  // b2-part2: PollLobbyStatus 0x540980
-S3RE_TEXT(kLobbyInvalidLadderId, 0x730e80, "LOBBY: Invalid lobby id in liga game %i");  // b2-part2: SendGameStatusToLobby 0x540500
+S3RE_TEXT(kLobbyStatus, 0x730ea8, "LOBBY: Status %i %i");    // b2-part2: PollLobbyStatus 0x540980
+S3RE_TEXT(kLobbyInvalidLadderId, 0x730e80,
+          "LOBBY: Invalid lobby id in liga game %i");                   // b2-part2: SendGameStatusToLobby 0x540500
 S3RE_TEXT(kLogicSendGameStatus, 0x730d88, "LOGIC: SendGameStatus %i");  // b2-part2: SendGameStatusToLobby 0x540500
-S3RE_WIDE_TEXT(kWideInvalidLadderId, 0x730da4,
-          u"An invalid player id makes this game not valid for ladder. It will NOT be stored as ladder game on the server");  // b2-part2: 0x540500
+S3RE_WIDE_TEXT(
+    kWideInvalidLadderId, 0x730da4,
+    u"An invalid player id makes this game not valid for ladder. It will NOT be stored as ladder game on the server");  // b2-part2: 0x540500
 S3RE_TEXT(kLobbyWantsToChat, 0x69a2c4, " will mit Dir reden. Ok?");  // CLobbyDialog::OnPrivateChatInvite
-S3RE_TEXT(kWhisperCommandSpace, 0x69a244, "/WHISPER ");  // CLobbyDialog::OnChatPlayerCell
+S3RE_TEXT(kWhisperCommandSpace, 0x69a244, "/WHISPER ");              // CLobbyDialog::OnChatPlayerCell
 // b3-part3: CEventFile::Open (net/event_file_open.cpp).
 S3RE_TEXT(kWrongEventFileMode, 0x69f92c, "Falscher EventFileMode");  // CEventFile::Open's assertion
-S3RE_TEXT(kFilebufText, 0x69f94c, "filebuf");  // CEventFile::Open's out-of-memory throw
-S3RE_TEXT(kEventFileSizesLog, 0x69f944, "%u, %u");  // CEventFile::Open's debug log
+S3RE_TEXT(kFilebufText, 0x69f94c, "filebuf");                        // CEventFile::Open's out-of-memory throw
+S3RE_TEXT(kEventFileSizesLog, 0x69f944, "%u, %u");                   // CEventFile::Open's debug log
 S3RE_TEXT(kNetTimeServer, 0x69ca14, "NET: Ich bin der TimeServer");  // CNetThread::OnStart
-S3RE_TEXT(kNetPlayerCount, 0x69c9fc, "NET: Spielerzahl: %i");  // CNetThread::OnStart
+S3RE_TEXT(kNetPlayerCount, 0x69c9fc, "NET: Spielerzahl: %i");        // CNetThread::OnStart
 // c1: Menus::priv::CGameLaunchDialog::OnIdle 0x48e180 (debug log, map label, assert, objective label).
 S3RE_TEXT(kDlgErrorLog, 0x69f4d4, "DLG: Error %i %i");
 S3RE_TEXT(kRandomMapLabelFormat, 0x69f4c8, "%s %s_%i_%s");
 S3RE_TEXT(kInvalidResourceType, 0x69f4b0, "Invalid resourcetype");
 S3RE_TEXT(kMinutesClose, 0x69f4a8, " min)");
 // c3: CGameSetupDialog::CGameSetupDialog 0x484410 (the map caption, the game name's suffix).
-S3RE_TEXT(kKarte, 0x69f264, "Karte");  // the map caption of the game setup dialog
+S3RE_TEXT(kKarte, 0x69f264, "Karte");             // the map caption of the game setup dialog
 S3RE_TEXT(kGameNameSuffixS, 0x69f25c, "' game");  // after a name ending in 's'
 S3RE_TEXT(kGameNameSuffix, 0x69f254, "'s game");
 // s5: WinMain 0x45a120 (framework/winmain.cpp)
-S3RE_TEXT(kYear2038Refusal, 0x69a8f4,
-          "The Settlers III cannot be started after the year 2038 for technical reasons.");
+S3RE_TEXT(kYear2038Refusal, 0x69a8f4, "The Settlers III cannot be started after the year 2038 for technical reasons.");
 S3RE_TEXT(kLocaleAnsiCodePage, 0x69a8ec, ".ACP");  // (setlocale(LC_ALL, ...))
 // s5: CNetThread::OnNetAnnounce 0x46cbd0 (net/net_thread_announce.cpp)
 S3RE_TEXT(kNetOnNetAnnounce, 0x69cce4, "NET: OnNetAnnounce %i %i %i %i");

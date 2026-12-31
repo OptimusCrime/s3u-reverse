@@ -107,8 +107,7 @@ S3RE_METHOD(0x00457940, CLobbyManager::FindSelectedEntry);
 S3RE_METHOD(0x004579f0, CLobbyManager::GetSelection);
 
 // Purpose: Builds the lobby manager, in no state and no group.
-CLobbyManager::CLobbyManager(lobby::LobbyClient* client_)
-    : client(client_), lobby_group(GroupWithId(kLobbyGroupId)) {}
+CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) : client(client_), lobby_group(GroupWithId(kLobbyGroupId)) {}
 
 // Purpose: Destructor of the lobby manager.
 CLobbyManager::~CLobbyManager() noexcept(false) = default;
@@ -225,8 +224,7 @@ void CLobbyManager::EnterState(std::uint32_t newState, const lobby::Group* group
         ResetSelection();
         join(group824, kInfoGroupId);
         break;
-    default:
-        break;
+    default: break;
     }
 }
 
@@ -266,8 +264,7 @@ void CLobbyManager::LeaveState(std::uint32_t oldState) {
         ReleaseGroup(&group940);
         ReleaseGroup(&group824);
         break;
-    default:
-        break;
+    default: break;
     }
 }
 
@@ -278,16 +275,13 @@ void CLobbyManager::JoinStateGroup(const lobby::Group* group, const String* pass
         return;
     }
     switch (state) {
-    case LobbyState::kZones:
-        SwitchGroup(group, &group258, password);
-        break;
+    case LobbyState::kZones: SwitchGroup(group, &group258, password); break;
     case LobbyState::kInfo:
         SwitchGroup(group, &group_a5c, &kNoText);
         entries.Clear();
         ResetSelection();
         break;
-    default:
-        Win32_ThrowAssertmentFailed(texts::kInvalidZone, texts::kLobbyManagerFile, kJoinStateGroupLine);
+    default: Win32_ThrowAssertmentFailed(texts::kInvalidZone, texts::kLobbyManagerFile, kJoinStateGroupLine);
     }
 }
 
@@ -331,11 +325,11 @@ void CLobbyManager::CreateChatGroup(const String* name, const String* descriptio
     if (!open) {
         const lobby::Group rooms = GroupWithId(kPrivateRoomsGroupId);
         SwitchGroup(&rooms, &group258, &kNoText);
-        title = String(texts::kOpenParenthesisOnly) + player_name + String(texts::kCloseParenthesisSpace) +
-                *description;
+        title =
+            String(texts::kOpenParenthesisOnly) + player_name + String(texts::kCloseParenthesisSpace) + *description;
     }
-    client->CreateGameGroup(&group258, name, &title, open ? kFlagsOpenRoom : kFlagsPasswordRoom, password,
-                            kAnyPlayers, &g_guidNull.get(), 0, 0, 0, 0, 0, nullptr, 0);
+    client->CreateGameGroup(&group258, name, &title, open ? kFlagsOpenRoom : kFlagsPasswordRoom, password, kAnyPlayers,
+                            &g_guidNull.get(), 0, 0, 0, 0, 0, nullptr, 0);
     const lobby::Group none;  // (the server puts the player into the new room)
     ChangeState(LobbyState::kChat, &none, &kNoText);
 }
@@ -350,15 +344,12 @@ void CLobbyManager::HostGame(std::uint32_t optionMask, const String* name, const
     lobby::CLMGameDescription description(map, teams, computers, mode != 0 ? 1u : 0u);
     lobby::Group parent;
     switch (state) {
-    case LobbyState::kChat:
-        parent = chat_group;
-        break;
+    case LobbyState::kChat: parent = chat_group; break;
     case LobbyState::kGameList:
         SetOptionMask(optionMask);
         parent = zone_groups.Nearest(0);
         break;
-    default:
-        Win32_ThrowAssertmentFailed(texts::kInvalidZoneCapital, texts::kLobbyManagerFile, kHostGameLine);
+    default: Win32_ThrowAssertmentFailed(texts::kInvalidZoneCapital, texts::kLobbyManagerFile, kHostGameLine);
     }
     framework::CMemoryBlock* const data = description.GetData();
     client->CreateGameGroup(&parent, name, &kNoText, kFlagsGame, &kNoText, humans, guid, mode, g_buildInfo[0],
@@ -507,11 +498,8 @@ void CLobbyManager::MoveSelection(std::uint32_t direction) {
             key = entries.Nearest(current - 1);
         }
         break;
-    case kToLast:
-        key = entries.Nearest(static_cast<std::int32_t>(entries.length - 1));
-        break;
-    default:
-        Win32_ThrowAssertmentFailed(texts::kInvalidDirection, texts::kLobbyManagerFile, kInvalidDirectionLine);
+    case kToLast: key = entries.Nearest(static_cast<std::int32_t>(entries.length - 1)); break;
+    default: Win32_ThrowAssertmentFailed(texts::kInvalidDirection, texts::kLobbyManagerFile, kInvalidDirectionLine);
     }
     // (The original looks for the text selected until now, not for the new one.)
     if (!texts.contains(entries.Nearest(selected_index))) {

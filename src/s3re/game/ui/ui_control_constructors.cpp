@@ -103,12 +103,16 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 using msvc6::String;
 
-constexpr std::int32_t kSideButtonWidth = 12;             // the up-down buttons' and the scroll bar's width
+constexpr std::int32_t kSideButtonWidth = 12;  // the up-down buttons' and the scroll bar's width
 constexpr std::int32_t kProgressInset = 2;
 
 // 32-bit wrapping arithmetic on coordinates (as the original's registers).
-std::int32_t Plus(std::int32_t a, std::int32_t b) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
-std::int32_t Minus(std::int32_t a, std::int32_t b) { return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
+std::int32_t Plus(std::int32_t a, std::int32_t b) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
+}
+std::int32_t Minus(std::int32_t a, std::int32_t b) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
+}
 
 // The middle between top and bottom, rounded toward 0 (cdq; sub; sar).
 std::int32_t Middle(const PixelRect& rect) { return Plus(rect.top, rect.bottom) / 2; }
@@ -146,11 +150,7 @@ constexpr std::uint32_t kNoBackground = 0xffffffffu;
 // Purpose: Builds a control (the base of the menu dialogs) with an optional
 // background image and no default or cancel button.
 ui::CDialog::CDialog(PixelRect place, gfx::GfxDword image)
-    : CGroupControl(place),
-      background{image},
-      default_button(nullptr),
-      cancel_button(nullptr) {
-}
+    : CGroupControl(place), background{image}, default_button(nullptr), cancel_button(nullptr) {}
 
 // A member that throws is not there yet: the compiler destroys the members
 // built before it, then the bases, as the original's unwinding does.
@@ -218,8 +218,8 @@ ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint3
     if (headers_shown != 0) {
         const std::uint32_t header = GetLineHeight(kHeaderLineHeight);
         header_height = header;
-        const PixelRect placed{Minus(place->right, kSideButtonWidth), Plus(place->top, static_cast<std::int32_t>(header)),
-                               place->right, place->bottom};
+        const PixelRect placed{Minus(place->right, kSideButtonWidth),
+                               Plus(place->top, static_cast<std::int32_t>(header)), place->right, place->bottom};
         scroll_bar.Element()->SetRect(&placed);
     }
     CScreenGroup::AddChild(header_group.Element());

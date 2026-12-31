@@ -45,8 +45,8 @@ volatile LONG g_refusals = 0;
 
 const char* Text(const char* name) { return name != nullptr ? name : "(default)"; }
 
-std::int32_t GuardSetValue(RegistryKeyHandle /*key*/, const char* name, std::uint32_t /*reserved*/,
-                           std::uint32_t type, const void* /*data*/, std::uint32_t size) {
+std::int32_t GuardSetValue(RegistryKeyHandle /*key*/, const char* name, std::uint32_t /*reserved*/, std::uint32_t type,
+                           const void* /*data*/, std::uint32_t size) {
     const LONG n = InterlockedIncrement(&g_refusals);
     S3RE_LOG("registry-guard: RegSetValueExA %s (type %u, %u bytes) refused (refusal %ld)", Text(name), type, size, n);
     return ERROR_ACCESS_DENIED;
@@ -58,13 +58,13 @@ std::int32_t GuardDeleteKey(RegistryKeyHandle /*key*/, const char* subKey) {
     return ERROR_ACCESS_DENIED;
 }
 
-std::int32_t GuardCreateKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
-                            const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                            const void* security, RegistryKeyHandle* result, std::uint32_t* disposition) {
+std::int32_t GuardCreateKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved, const char* keyClass,
+                            std::uint32_t options, std::uint32_t sam, const void* security, RegistryKeyHandle* result,
+                            std::uint32_t* disposition) {
     HKEY existing = nullptr;
     // (the game's own imports see the registry as a 32-bit program: host/registry_view.cpp)
-    const LONG opened = game::g_importRegOpenKeyExA.get()(key, subKey, 0, KEY_READ,
-                                                               reinterpret_cast<RegistryKeyHandle*>(&existing));
+    const LONG opened =
+        game::g_importRegOpenKeyExA.get()(key, subKey, 0, KEY_READ, reinterpret_cast<RegistryKeyHandle*>(&existing));
     if (opened != ERROR_SUCCESS) {
         const LONG n = InterlockedIncrement(&g_refusals);
         S3RE_LOG("registry-guard: RegCreateKeyExA of the missing key %s refused (refusal %ld)", Text(subKey), n);

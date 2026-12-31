@@ -55,19 +55,18 @@
 namespace s3re::game {
 
 // framework/framework_small.cpp
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                              std::uint32_t d);
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
 namespace {
 
-constexpr std::uint32_t kTabNoPreview1 = 0;        // tabs without a preview (probably: none / random)
+constexpr std::uint32_t kTabNoPreview1 = 0;  // tabs without a preview (probably: none / random)
 constexpr std::uint32_t kTabNoPreview2 = 4;
 
 constexpr std::uint32_t kPreviewChunk = 4;
-constexpr std::uint32_t kPreviewWidth = 256;   // 0x100
-constexpr std::int32_t kBriefingSize = 160;    // the briefing's scaled preview (0xa0)
+constexpr std::uint32_t kPreviewWidth = 256;  // 0x100
+constexpr std::int32_t kBriefingSize = 160;   // the briefing's scaled preview (0xa0)
 
-constexpr std::uint32_t kRed565 = 0xf800;      // a 16-bit RGB565 surface's red mask
+constexpr std::uint32_t kRed565 = 0xf800;  // a 16-bit RGB565 surface's red mask
 using ddraw::kSurfaceLost;
 
 // The rectangles (before ScaleBy4).
@@ -103,16 +102,14 @@ S3RE_METHOD(0x0047a0c0, CBriefingDialog::Draw);
 
 // Purpose: Draws the map selection dialog and, for a chosen map, its
 // preview picture as a diamond next to the list.
-std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect* a,
-                                     const PixelRect* b) {
+std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     PixelRect rect = ScaledRect(kMapSelectRect);
     CScreenGroup::Draw(surface, a, b);
     const auto tab = static_cast<std::uint32_t>(map_type);
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
     }
-    const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
-        map_file->GetChunk(kPreviewChunk, 0));
+    const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(map_file->GetChunk(kPreviewChunk, 0));
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
         ddraw::SurfaceDesc desc;
         surface->Lock(&rect, &desc, 0);
@@ -125,19 +122,16 @@ std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRe
         }
         ddraw::UnlockChecked(surface, desc.surface);
     }
-    return map_file
-        ->ReleaseChunk(kPreviewChunk, 0);
+    return map_file->ReleaseChunk(kPreviewChunk, 0);
 }
 
 // Purpose: Draws the mission briefing dialog with a small preview picture
 // of the mission's map (black when the map has none).
-std::uint32_t CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect* a,
-                                    const PixelRect* b) {
+std::uint32_t CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     PixelRect rect = ScaledRect(kBriefingRect);
     CScreenGroup::Draw(surface, a, b);
     auto* mapFile = g_gameSettings.get().GetMapFile();
-    const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
-        (mapFile)->GetChunk(kPreviewChunk, 0));
+    const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>((mapFile)->GetChunk(kPreviewChunk, 0));
     ddraw::SurfaceDesc desc;
     surface->Lock(&rect, &desc, 0);
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
@@ -157,8 +151,7 @@ std::uint32_t CBriefingDialog::Draw(framework::CSurface* surface, const PixelRec
             }
         }
     }
-    return static_cast<std::uint32_t>(
-        ddraw::UnlockChecked(surface, desc.surface));
+    return static_cast<std::uint32_t>(ddraw::UnlockChecked(surface, desc.surface));
 }
 
 }  // namespace s3re::game

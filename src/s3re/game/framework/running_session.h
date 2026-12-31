@@ -23,20 +23,20 @@ struct DirectPlayName;
 // of its connection data (the DirectPlay address to InitializeConnection
 // with). A real C++ virtual class (docs/history/virtual_classes_plan.md).
 struct CConnectionShortcut {
-    CConnectionShortcut();                                  // 0x5ba300
+    CConnectionShortcut();  // 0x5ba300
     CConnectionShortcut(const Guid* provider, const void* data, std::uint32_t size, const DirectPlayName* name,
-                        std::uint32_t connectionFlags);     // 0x5ba380
-    CConnectionShortcut(const CConnectionShortcut& other);  // 0x5ba5f0
+                        std::uint32_t connectionFlags);                // 0x5ba380
+    CConnectionShortcut(const CConnectionShortcut& other);             // 0x5ba5f0
     CConnectionShortcut& operator=(const CConnectionShortcut& other);  // 0x5ba9c0
-    virtual ~CConnectionShortcut() noexcept(false);         // slot 0 (0x5ba360); 0x5ba7b0
+    virtual ~CConnectionShortcut() noexcept(false);                    // slot 0 (0x5ba360); 0x5ba7b0
 
     // (the vptr)                    // +0x00
-    Guid serviceProvider = {};            // +0x04 the service provider's GUID
-    void* connection = nullptr;                // +0x14 lpConnection, operator new'd copy of the address (0: none)
-    std::uint32_t connectionSize = 0;    // +0x18
-    msvc6::String shortName;         // +0x1c the DPNAME's short name
-    msvc6::String longName;          // +0x2c the DPNAME's long name
-    std::uint32_t flags = 0;         // +0x3c EnumConnections' flags
+    Guid serviceProvider = {};         // +0x04 the service provider's GUID
+    void* connection = nullptr;        // +0x14 lpConnection, operator new'd copy of the address (0: none)
+    std::uint32_t connectionSize = 0;  // +0x18
+    msvc6::String shortName;           // +0x1c the DPNAME's short name
+    msvc6::String longName;            // +0x2c the DPNAME's long name
+    std::uint32_t flags = 0;           // +0x3c EnumConnections' flags
 
     Guid* GetServiceProvider();
     msvc6::String* GetShortName();
@@ -60,10 +60,10 @@ static_assert(sizeof(CTCPConnectionShortcut) == sizeof(CConnectionShortcut));
 
 // DirectPlay's DPNAME.
 struct DirectPlayName {
-    std::uint32_t size;      // +0x00
-    std::uint32_t flags;     // +0x04
-    const char* shortName;   // +0x08 lpszShortNameA
-    const char* longName;    // +0x0c lpszLongNameA
+    std::uint32_t size;     // +0x00
+    std::uint32_t flags;    // +0x04
+    const char* shortName;  // +0x08 lpszShortNameA
+    const char* longName;   // +0x0c lpszLongNameA
 };
 static_assert(sizeof(void*) != 4 || sizeof(DirectPlayName) == 0x10);
 

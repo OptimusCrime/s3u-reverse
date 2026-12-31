@@ -28,7 +28,9 @@ struct Film {
     int height = 0;
     Sound sound;
 
-    std::span<const std::uint8_t> Frame(std::size_t k) const { return {file.data() + frames[k].offset, frames[k].size}; }
+    std::span<const std::uint8_t> Frame(std::size_t k) const {
+        return {file.data() + frames[k].offset, frames[k].size};
+    }
 };
 
 // Null when the file isn't one of these.

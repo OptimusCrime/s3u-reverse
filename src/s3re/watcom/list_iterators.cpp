@@ -53,14 +53,11 @@
 
 namespace s3re::watcom {
 
-namespace {
-
-}  // namespace
+namespace {}  // namespace
 
 // Purpose: Destructors of the iterators' and the skip lists' library base
 // classes (they only restore the base's vtable).
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept*) {
-}
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept*) {}
 // Purpose: Advances an iterator over a skip-list dictionary (the menus'
 // string tables, the network's request tables); false at the end.
 std::uint32_t SkipListIter_Increment(SkipListIterBase* self) {

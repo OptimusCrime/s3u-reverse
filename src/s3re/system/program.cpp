@@ -9,8 +9,8 @@ namespace s3re {
 
 std::uint32_t LastSystemError() { return game::g_importGetLastError.get()(); }
 void SetLastSystemError(std::uint32_t error) { game::g_importSetLastError.get()(error); }
-std::uint32_t ErrorText(std::uint32_t flags, const void* source, std::uint32_t id, std::uint32_t language,
-                        char* buffer, std::uint32_t size, void* arguments) {
+std::uint32_t ErrorText(std::uint32_t flags, const void* source, std::uint32_t id, std::uint32_t language, char* buffer,
+                        std::uint32_t size, void* arguments) {
     return game::g_importFormatMessageA.get()(flags, source, id, language, buffer, size, arguments);
 }
 std::uint32_t SetErrorWindows(std::uint32_t mode) { return game::g_importSetErrorMode.get()(mode); }
@@ -33,9 +33,7 @@ std::int32_t NewComponent(const void* clsid, void* outer, std::uint32_t context,
     return game::g_importCoCreateInstance.get()(clsid, outer, context, iid, out);
 }
 std::int32_t NewUniqueNumber(void* guid) { return game::g_importCoCreateGuid.get()(guid); }
-std::int32_t TextOfUniqueNumber(const void* uuid, char** text) {
-    return game::g_importUuidToStringA.get()(uuid, text);
-}
+std::int32_t TextOfUniqueNumber(const void* uuid, char** text) { return game::g_importUuidToStringA.get()(uuid, text); }
 std::int32_t FreeUniqueNumberText(char** text) { return game::g_importRpcStringFreeA.get()(text); }
 
 }  // namespace s3re

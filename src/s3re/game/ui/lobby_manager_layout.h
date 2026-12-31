@@ -45,30 +45,30 @@ struct CLobbyManager {
     std::uint32_t suspended = 0;  // nonzero: no state changes
     std::uint32_t state = 0;      // LobbyState
     msvc6::String player_name;
-    lobby::Group lobby_group;         // state 1
-    lobby::Group group13c;            // state 2: the group of the zones
-    lobby::Group group258;            // state 2: the chosen zone
-    lobby::Group chat_group;          // state 3
-    lobby::Group group5ac;            // state 4: the group of the game lists
-    lobby::Groups zone_groups;        // state 4: the chosen options' groups
+    lobby::Group lobby_group;   // state 1
+    lobby::Group group13c;      // state 2: the group of the zones
+    lobby::Group group258;      // state 2: the chosen zone
+    lobby::Group chat_group;    // state 3
+    lobby::Group group5ac;      // state 4: the group of the game lists
+    lobby::Groups zone_groups;  // state 4: the chosen options' groups
     std::uint32_t option_mask = 0;
-    lobby::Group game_group;          // state 5: the game
-    lobby::Groups game_groups;        // the lists the hosted game is in
-    std::uint8_t game_flag820 = 0;    // the player hosts the game
-    std::uint8_t game_flag821 = 0;    // it was announced to everybody
-    lobby::Group group824;            // state 6: the group of the message themes
-    lobby::Group group940;            // state 6: the themes in the player's language
-    lobby::Group group_a5c;           // state 6: the chosen theme
-    std::uint32_t start_mode = 0;     // the state (chat or game list) the game was entered from
-    lobby::Group saved_group_b7c;     // the zone chosen last
+    lobby::Group game_group;        // state 5: the game
+    lobby::Groups game_groups;      // the lists the hosted game is in
+    std::uint8_t game_flag820 = 0;  // the player hosts the game
+    std::uint8_t game_flag821 = 0;  // it was announced to everybody
+    lobby::Group group824;          // state 6: the group of the message themes
+    lobby::Group group940;          // state 6: the themes in the player's language
+    lobby::Group group_a5c;         // state 6: the chosen theme
+    std::uint32_t start_mode = 0;   // the state (chat or game list) the game was entered from
+    lobby::Group saved_group_b7c;   // the zone chosen last
     lobby::Group last_chat_group;
     msvc6::String last_chat_password;  // the password last_chat_group was joined with
     lobby::ChatMessages chat_messages;
-    std::uint32_t language = 0;       // 0..6: picks the message themes' names (Update)
+    std::uint32_t language = 0;                        // 0..6: picks the message themes' names (Update)
     watcom::WCValSortedVector<std::uint32_t> entries;  // the ids of the page's texts
-    std::int32_t selected_index = -1;     // -1 = none
-    std::map<std::uint32_t, Entry> texts;  // the texts received, by their ids
-    std::int32_t selected_key = -1;       // the text to select once it arrives; -1 = none
+    std::int32_t selected_index = -1;                  // -1 = none
+    std::map<std::uint32_t, Entry> texts;              // the texts received, by their ids
+    std::int32_t selected_key = -1;                    // the text to select once it arrives; -1 = none
     std::uint8_t selection_changed = 0;
 
     bool CanStartGame();
@@ -110,8 +110,8 @@ struct CLobbyManager {
     bool TakeStatusMessage(lobby::StatusMessage* message);
     void UnlinkGameGroups();
     void Update();
-    void UpdateGameGroup(const msvc6::String* map, std::uint32_t humans, std::uint32_t computers,
-                         std::uint32_t teams, std::uint32_t ladder);
+    void UpdateGameGroup(const msvc6::String* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
+                         std::uint32_t ladder);
     void UpdateLobbyTexts();
     void UpdateMessageThemes(lobby::Groups& groups);
     std::uint32_t GetState() const { return state; }

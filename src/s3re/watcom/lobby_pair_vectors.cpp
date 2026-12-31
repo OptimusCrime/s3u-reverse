@@ -57,9 +57,9 @@
 
 namespace s3re::watcom {
 
-using msvc6::String;
 using game::lobby::ServerData;
 using game::lobby::SocketAddress;
+using msvc6::String;
 
 std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n);
 std::uint32_t SocketAddressVector_BareResize(VectorBase* self, std::uint32_t n);
@@ -68,7 +68,7 @@ namespace {
 
 constexpr std::uint32_t kPairBytes = sizeof(ServerData);        // two strings
 constexpr std::uint32_t kAddressBytes = sizeof(SocketAddress);  // Lobby::CSocketAddress
-constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copies pass a literal -1
+constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;             // the copies pass a literal -1
 
 // The element at index of a vector's block.
 template <typename T>
@@ -114,9 +114,7 @@ void DestroyPair(ServerData* element) {
 }
 
 // A CSocketAddress copied into an unbuilt slot.
-void CopyAddress(SocketAddress* to, const SocketAddress* from) {
-    to->Copy(from);
-}
+void CopyAddress(SocketAddress* to, const SocketAddress* from) { to->Copy(from); }
 
 // An old CSocketAddress's host name destroyed inline (_Tidy_free if the
 // erase throws).

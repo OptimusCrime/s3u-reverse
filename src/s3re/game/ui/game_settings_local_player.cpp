@@ -87,7 +87,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using watcom::VectorBase;
@@ -232,8 +231,8 @@ void DirkPlayer::SetType(std::uint32_t type) {
 
 // Purpose: Connects a player setup slot with a network player (or with
 // none) and gives it its network id; the slot takes the net player's name.
-void DirkPlayer::AttachNetPlayer(std::uint32_t id,
-                                                         std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag) {
+void DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::framework::CPlayer* netPlayer,
+                                 std::uint32_t flag) {
     const framework::CPlayer* const previous = net_player;
     is_local = static_cast<std::uint8_t>(flag);
     id04 = b;

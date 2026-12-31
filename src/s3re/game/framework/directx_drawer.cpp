@@ -86,7 +86,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
-                                                      void* drawer);  // framework/directx_devices.cpp
+                                                      void* drawer);                  // framework/directx_devices.cpp
 std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);  // framework/directx_devices.cpp
 
 namespace {
@@ -105,9 +105,7 @@ static_assert(sizeof(void*) != 4 || kDisplayModeBytes == 0x6c);
 // A WCPtrSList link: next, the element pointer.
 using Link = watcom::SLink;
 
-CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) {
-    return drawer->primary;
-}
+CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) { return drawer->primary; }
 
 // AddSurface's and SetPrimarySurface's append: a new link for `element`,
 // inserted and made the last; without one the error hook. Returns insert's
@@ -172,9 +170,7 @@ S3RE_FUNCTION(0x005b6c20, ReturnThis);
 
 // Purpose: Returns its object (a conversion operator the compiler kept as a
 // function; CreateOnDevice turns a device into its GUID with it).
-void* ReturnThis(void* self) {
-    return self;
-}
+void* ReturnThis(void* self) { return self; }
 
 // ---------------------------------------------------------------------------
 // DirectX::CGameDrawer
@@ -187,8 +183,7 @@ S3RE_METHOD(0x005b6ed0, framework::CGameDrawer::Initialize);
 // (slot 11).
 std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
     window = gameWindow;
-    DirectX_CDirectDraw_DDDirectDrawEnumerate(
-        this, &DirectX_CGameDrawer_EnumDevicesCallback, this);
+    DirectX_CDirectDraw_DDDirectDrawEnumerate(this, &DirectX_CGameDrawer_EnumDevicesCallback, this);
     SetConfiguredDisplayMode();
     return CreateSurfaces(0);
 }
@@ -198,8 +193,7 @@ namespace {
 // Connect's and CreateOnDevice's common part.
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
     self->CDirectDraw::Connect(device);
-    return DirectX_CDirectDraw_DDEnumDisplayModes(
-        self, 0, nullptr, self, &DirectX_CGameDrawer_EnumModesCallback);
+    return DirectX_CDirectDraw_DDEnumDisplayModes(self, 0, nullptr, self, &DirectX_CGameDrawer_EnumModesCallback);
 }
 
 }  // namespace
@@ -232,9 +226,7 @@ S3RE_METHOD(0x005b7000, framework::CGameDrawer::AddSurface);
 
 // Purpose: Registers a surface with the drawer, so it is restored and
 // released with the others.
-void framework::CGameDrawer::AddSurface(void* surface) {
-    Append(&surfaces, surface);
-}
+void framework::CGameDrawer::AddSurface(void* surface) { Append(&surfaces, surface); }
 
 S3RE_METHOD(0x005b7040, framework::CGameDrawer::SetPrimarySurface);
 

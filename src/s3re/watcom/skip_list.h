@@ -65,15 +65,15 @@ struct SkipNonTempBase {
     std::uint32_t allowDuplicates;  // +0x58
     // +0x5c the node allocator (null: operator new); ECX = the size, EDX as
     // the caller leaves it
-    void*(* allocate)(std::uint32_t size, std::uint32_t edx);
+    void* (*allocate)(std::uint32_t size, std::uint32_t edx);
     // +0x60 the node deallocator (null: operator delete); the node's block
     // and its size
-    std::uint32_t(* deallocate)(void* block, std::uint32_t size);
-    std::uint32_t maxLevels;        // +0x64 the most links of a node
-    std::uint32_t probability;      // +0x68 the level probability mask
-    std::int32_t level;             // +0x6c the top level
-    SkipLinks* header;              // +0x70 the header node (points to headerNode)
-    std::int32_t count;             // +0x74
+    std::uint32_t (*deallocate)(void* block, std::uint32_t size);
+    std::uint32_t maxLevels;    // +0x64 the most links of a node
+    std::uint32_t probability;  // +0x68 the level probability mask
+    std::int32_t level;         // +0x6c the top level
+    SkipLinks* header;          // +0x70 the header node (points to headerNode)
+    std::int32_t count;         // +0x74
 
     // operator[] as the game has it inlined: the node of the key at `entry`,
     // inserted with the value behind the key when missing (null: no memory).
@@ -106,7 +106,8 @@ struct SkipListIterBase {
     SkipLinks* current;           // +0x0c the current node (null: before the first)
     std::uint32_t at_end;         // +0x10 set once the iteration ran past the end
 };
-static_assert(sizeof(void*) != 4 || sizeof(SkipNode<KeyValue<std::uint32_t>>) == 0x0c);  // the links right behind the pair
+// the links right behind the pair
+static_assert(sizeof(void*) != 4 || sizeof(SkipNode<KeyValue<std::uint32_t>>) == 0x0c);
 static_assert(sizeof(void*) != 4 || sizeof(SkipNonTempBase) == 0x78);
 static_assert(sizeof(void*) != 4 || sizeof(SkipListIterBase) == 0x14);
 

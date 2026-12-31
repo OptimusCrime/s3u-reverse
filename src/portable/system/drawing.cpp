@@ -60,7 +60,8 @@ struct Channels {
     int blue;
 };
 Channels ChannelsOf(std::uint32_t colour) {
-    return {static_cast<int>(colour & 0xff), static_cast<int>(colour >> 8 & 0xff), static_cast<int>(colour >> 16 & 0xff)};
+    return {static_cast<int>(colour & 0xff), static_cast<int>(colour >> 8 & 0xff),
+            static_cast<int>(colour >> 16 & 0xff)};
 }
 
 }  // namespace
@@ -128,7 +129,9 @@ void Put(Bitmap* bitmap, std::int32_t x, std::int32_t y, std::uint32_t colour, i
     std::memcpy(&pixel, row + x * 2, sizeof(pixel));
     Channels now{wanted.red >> 3, wanted.green >> 2, wanted.blue >> 3};
     if (coverage < 255) {
-        const auto mix = [&](int from, int to) { return from + ((to - from) * coverage + (to >= from ? 127 : -127)) / 255; };
+        const auto mix = [&](int from, int to) {
+            return from + ((to - from) * coverage + (to >= from ? 127 : -127)) / 255;
+        };
         now = {mix(pixel >> 11, now.red), mix(pixel >> 5 & 0x3f, now.green), mix(pixel & 0x1f, now.blue)};
     }
     pixel = static_cast<std::uint16_t>(now.red << 11 | now.green << 5 | now.blue);
@@ -285,10 +288,10 @@ void* UseForDrawing(void* dc, void* object) {
 void* UsedForDrawing(void* dc, std::uint32_t type) {
     const Context* const context = ContextOf(dc);
     switch (type) {
-        case kKindPen: return HandleOf(context->pen);
-        case kKindFont: return HandleOf(context->font);
-        case kKindBitmap: return HandleOf(context->bitmap);
-        default: return nullptr;
+    case kKindPen: return HandleOf(context->pen);
+    case kKindFont: return HandleOf(context->font);
+    case kKindBitmap: return HandleOf(context->bitmap);
+    default: return nullptr;
     }
 }
 

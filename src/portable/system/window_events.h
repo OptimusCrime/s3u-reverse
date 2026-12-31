@@ -19,8 +19,7 @@ void SetGameScreen(int width, int height);
 
 // Waits for objects (as WaitForSeveral, system/threads.h) or a message to this thread
 // (then the answer is `count`), and looks at the platform's events meanwhile.
-std::uint32_t WaitWithMessages(std::uint32_t count, void* const* handles, std::int32_t all,
-                               std::uint32_t milliseconds);
+std::uint32_t WaitWithMessages(std::uint32_t count, void* const* handles, std::int32_t all, std::uint32_t milliseconds);
 
 // For scripts: a message for the game's window as if the mouse was at `at`, and no more
 // messages from the real mouse and keyboard. False without a window.

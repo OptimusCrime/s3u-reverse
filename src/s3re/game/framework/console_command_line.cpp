@@ -36,13 +36,11 @@
 #include <iostream>
 #include <cstring>
 
-
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
-
 
 namespace {
 
@@ -57,10 +55,10 @@ bool Has(const String* line, const char* option) {
 }
 
 void PrintHelp() {
-    static const GameText* const kLines[] = {&texts::kHelpTitle,   &texts::kHelpHelp,     &texts::kHelpNoPatch,
-                                             &texts::kHelpDetach,  &texts::kHelpNoDetach, &texts::kHelpVersion,
-                                             &texts::kHelpDemo,    &texts::kHelpPlay,     &texts::kHelpRecord,
-                                             &texts::kHelpNetMon,  &texts::kHelpDebug,    &texts::kHelpCdAudio};
+    static const GameText* const kLines[] = {&texts::kHelpTitle,  &texts::kHelpHelp,     &texts::kHelpNoPatch,
+                                             &texts::kHelpDetach, &texts::kHelpNoDetach, &texts::kHelpVersion,
+                                             &texts::kHelpDemo,   &texts::kHelpPlay,     &texts::kHelpRecord,
+                                             &texts::kHelpNetMon, &texts::kHelpDebug,    &texts::kHelpCdAudio};
     for (const GameText* line : kLines) {
         std::cout << line->c_str() << std::endl;
     }

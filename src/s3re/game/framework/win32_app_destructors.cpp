@@ -82,7 +82,6 @@ namespace s3re::watcom {
 struct SLink;
 }  // namespace s3re::watcom
 
-
 namespace s3re::game {
 
 using framework::CApplication;
@@ -92,7 +91,6 @@ using framework::CGameAppDraw;
 using framework::CMessagedThread;
 using framework::CWindowedApp;
 using framework::ThreadThis;
-
 
 namespace {
 
@@ -112,19 +110,14 @@ using Link = watcom::SLink;
 
 namespace framework {
 
-CMessagedThread::~CMessagedThread() noexcept(false) {
-    delete startedEvent;
-}
+CMessagedThread::~CMessagedThread() noexcept(false) { delete startedEvent; }
 
-CWindowedApp::~CWindowedApp() noexcept(false) {
-}
+CWindowedApp::~CWindowedApp() noexcept(false) {}
 
 // (The thread bag deletes the threads still in it.)
-CGameApp::~CGameApp() noexcept(false) {
-}
+CGameApp::~CGameApp() noexcept(false) {}
 
-CGameAppDraw::~CGameAppDraw() noexcept(false) {
-}
+CGameAppDraw::~CGameAppDraw() noexcept(false) {}
 
 }  // namespace framework
 

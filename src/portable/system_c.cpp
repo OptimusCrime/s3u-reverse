@@ -45,13 +45,9 @@ std::shared_ptr<OpenFileEntry> EntryOf(int number) {
     return found == g_files.end() ? nullptr : found->second;
 }
 
-bool MayRead(const OpenFileEntry& file) {
-    return (file.flags & kWriteOnly) == 0;
-}
+bool MayRead(const OpenFileEntry& file) { return (file.flags & kWriteOnly) == 0; }
 
-bool MayWrite(const OpenFileEntry& file) {
-    return (file.flags & (kWriteOnly | kReadWrite)) != 0;
-}
+bool MayWrite(const OpenFileEntry& file) { return (file.flags & (kWriteOnly | kReadWrite)) != 0; }
 
 int ErrorNumber() {
     switch (LastSystemError()) {
@@ -80,9 +76,9 @@ int Open(const char* name, int flags, int /*share*/) {
     } else if ((flags & kTruncate) != 0) {
         disposition = portable::kFileEmptyExisting;
     }
-    const std::uint32_t access = (flags & kReadWrite) != 0 ? kFileReadAccess | kFileWriteAccess
-                         : (flags & kWriteOnly) != 0 ? kFileWriteAccess
-                                                     : kFileReadAccess;
+    const std::uint32_t access = (flags & kReadWrite) != 0   ? kFileReadAccess | kFileWriteAccess
+                                 : (flags & kWriteOnly) != 0 ? kFileWriteAccess
+                                                             : kFileReadAccess;
     void* const handle = OpenFileHandle(name, access, kFileShareRead, nullptr, disposition, kFileNormal, nullptr);
     if (handle == NoFile()) {
         errno = ErrorNumber();
@@ -264,9 +260,7 @@ int CloseStream(Stream* stream) {
     return result == 0 ? 0 : EOF;
 }
 
-int NumberOf(Stream* stream) {
-    return stream->number;
-}
+int NumberOf(Stream* stream) { return stream->number; }
 
 std::size_t ReadItems(void* buffer, std::size_t size, std::size_t count, Stream* stream) {
     char* const out = static_cast<char*>(buffer);
@@ -334,13 +328,9 @@ int PutBack(int character, Stream* stream) {
     return stream->putBack;
 }
 
-bool AtEnd(Stream* stream) {
-    return stream->ended;
-}
+bool AtEnd(Stream* stream) { return stream->ended; }
 
-bool Failed(Stream* stream) {
-    return stream->failed;
-}
+bool Failed(Stream* stream) { return stream->failed; }
 
 std::FILE* OpenFile(const char* path, const char* mode) {
     return std::fopen(portable::FileOf(path).string().c_str(), mode);
@@ -359,15 +349,15 @@ int CompareIgnoringCase(const char* a, const char* b) {
 const Zone& LocalZone() {
     static const Zone zone = [] {
         const platform::Zone read = platform::LocalZone();
-        return Zone{static_cast<std::int32_t>(read.secondsWest), static_cast<std::int32_t>(read.daylightBias),
-                    read.hasDaylight, {read.names[0], read.names[1]}};
+        return Zone{static_cast<std::int32_t>(read.secondsWest),
+                    static_cast<std::int32_t>(read.daylightBias),
+                    read.hasDaylight,
+                    {read.names[0], read.names[1]}};
     }();
     return zone;
 }
 
-bool LocalTime(std::int64_t seconds, std::tm* fields) {
-    return platform::LocalTime(seconds, fields);
-}
+bool LocalTime(std::int64_t seconds, std::tm* fields) { return platform::LocalTime(seconds, fields); }
 
 std::int64_t SecondsOf(const std::tm& utc) {
     using namespace std::chrono;

@@ -42,14 +42,14 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
-                                                   std::uint32_t c, std::uint32_t accept,
-                                                   std::uint32_t value);  // game/net/protocol_lifetime.cpp
+void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a,
+                               lobby::SocketAddress* b, std::uint32_t c, std::uint32_t accept,
+                               std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self,
-                                              std::int32_t index,
-                                              const ::s3re::game::lobby_protocol::PlayerIndex* value);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
+                                              // watcom/protocol_vectors.cpp
+                                              const ::s3re::game::lobby_protocol::PlayerIndex* value);
 std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
                                                 std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
@@ -60,8 +60,8 @@ namespace {
 
 using lobby_protocol::PlayerIndexVector;
 
-using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
+using lobby_protocol::PlayerIndex;
 
 constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kAnswerAccept = 1;
@@ -114,33 +114,27 @@ std::uint32_t CheckedIndexInlineResize(PlayerIndexVector* players, std::int32_t 
 // player (when accepted) is added to the index and answered; a known one's
 // protocol takes the request.
 void lobby_protocol::LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAddress* key,
-                                                               framework::CLMGeneric* message, std::uint32_t accept) {
+                                                     framework::CLMGeneric* message, std::uint32_t accept) {
     auto* const p = this;
     PlayerIndexVector* const players = &p->players;
-    const bool known =
-        static_cast<std::uint8_t>(HasPlayer(key)) != 0;
+    const bool known = static_cast<std::uint8_t>(HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
         lobby_protocol::PlayerIndex probe(key);
-        watcom::LobbyPlayerIndexVector_InsertAt(
-            players->Plain(), players->length, &probe);
+        watcom::LobbyPlayerIndexVector_InsertAt(players->Plain(), players->length, &probe);
         const std::int32_t found = FindPlayer(players, key);
         const std::uint32_t index = watcom::CheckedIndex(players->Plain(), found, [players] {
-            return watcom::LobbyPlayerIndexVector_BareResize(
-                players->Plain(), 1);
+            return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), 1);
         });
         PlayerIndex* const entry = &(*players)[index];
         const std::uint32_t value = message->FirstDword();
-        Lobby_CPlayerIndex_Answer(entry,
-                                         p->listener, p->localAddress,
-                                         p->unk44, kAnswerAccept, value);
+        Lobby_CPlayerIndex_Answer(entry, p->listener, p->localAddress, p->unk44, kAnswerAccept, value);
         return;
     }
     const std::int32_t found = FindPlayer(players, key);
     const std::uint32_t index = CheckedIndexInlineResize(players, found);
     const PlayerIndex* const entry = &(*players)[index];
     const std::uint32_t value = message->FirstDword();
-    entry->protocol
-        ->ReceivedOpenConnection(value, accept);
+    entry->protocol->ReceivedOpenConnection(value, accept);
 }
 
 S3RE_METHOD(0x00609600, lobby_protocol::LobbyProtocol::OnOpenConnection);

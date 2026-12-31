@@ -60,14 +60,14 @@ constexpr std::uint32_t kListTimedOut = 1;  // DPESC_TIMEDOUT
 constexpr std::uint32_t kPlayersOfSession = 0x80;
 constexpr std::uint32_t kConnectionDirectPlay = 1;
 constexpr std::uint32_t kLocalData = 1;
-constexpr std::uint32_t kGuaranteed = 1;  // DPSEND_GUARANTEED
+constexpr std::uint32_t kGuaranteed = 1;      // DPSEND_GUARANTEED
 constexpr std::uint32_t kGuaranteedData = 2;  // DPSET_GUARANTEED
 // DPRECEIVE_*.
 constexpr std::uint32_t kReceiveToPlayer = 0x2;
 constexpr std::uint32_t kReceiveFromPlayer = 0x4;
 constexpr std::uint32_t kReceivePeek = 0x8;
-using ListSessions = std::int32_t (*)(const SessionDescription* session, std::uint32_t* timeout,
-                                      std::uint32_t flags, void* context);
+using ListSessions = std::int32_t (*)(const SessionDescription* session, std::uint32_t* timeout, std::uint32_t flags,
+                                      void* context);
 using ListPlayers = std::int32_t (*)(std::uint32_t id, std::uint32_t type, const DirectPlayName* name,
                                      std::uint32_t flags, void* context);
 using ListConnections = std::int32_t (*)(const Guid* provider, const void* connection, std::uint32_t size,
@@ -290,8 +290,8 @@ public:
                                  std::uint32_t flags) override;
     std::int32_t InitializeConnection(const void* connection, std::uint32_t flags) override;
     std::int32_t GetCaps(void* caps, std::uint32_t flags) override;
-    std::int32_t EnumSessions(const SessionDescription* description, std::uint32_t timeout,
-                              std::uintptr_t callback, void* context, std::uint32_t flags) override;
+    std::int32_t EnumSessions(const SessionDescription* description, std::uint32_t timeout, std::uintptr_t callback,
+                              void* context, std::uint32_t flags) override;
     std::int32_t Open(SessionDescription* description, std::uint32_t flags) override;
     std::int32_t Close() override;
     std::int32_t GetSessionDesc(SessionDescription* description, std::uint32_t* size) override;
@@ -301,8 +301,7 @@ public:
     std::int32_t CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event, const void* data,
                               std::uint32_t size, std::uint32_t flags) override;
     std::int32_t DestroyPlayer(std::uint32_t id) override;
-    std::int32_t GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size,
-                               std::uint32_t flags) override;
+    std::int32_t GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags) override;
     std::int32_t SetPlayerData(std::uint32_t player, const void* data, std::uint32_t size,
                                std::uint32_t flags) override;
     std::int32_t GetMessageCount(std::uint32_t player, std::uint32_t* count) override;
@@ -349,7 +348,7 @@ private:
     std::unique_ptr<Transport> transport_;
 
     // (All below with play_.mutex held.)
-    bool connected_ = false;  // InitializeConnection
+    bool connected_ = false;       // InitializeConnection
     std::vector<Session> listed_;  // the last list of sessions
     // The names its descriptions point to. The game's dialog keeps a description while its other thread
     // already asks for the next list, so a name stays as long as this object.
@@ -465,8 +464,7 @@ std::int32_t OwnDirectPlay::EnumSessions(const SessionDescription* description, 
         const auto now = Clock::now();
         std::erase_if(play_.found, [now](const Found& found) { return now - found.seen > kSessionLifetime; });
         for (const Found& found : play_.found) {
-            const bool hidden = !found.password_matches &&
-                                (found.session.desc.flags & kSessionPasswordRequired) != 0 &&
+            const bool hidden = !found.password_matches && (found.session.desc.flags & kSessionPasswordRequired) != 0 &&
                                 (play_.search_flags & kListPasswordRequired) == 0;
             if (hidden || ((play_.search_flags & kListAll) == 0 && !found.session.Joinable())) continue;
             listed.push_back(found.session);
@@ -569,8 +567,8 @@ std::int32_t OwnDirectPlay::SetSessionDesc(const SessionDescription* description
 
 // --- Players ---------------------------------------------------------------
 
-std::int32_t OwnDirectPlay::EnumPlayers(const Guid* instance, std::uintptr_t callback,
-                                        CGameNetSession* context, std::uint32_t flags) {
+std::int32_t OwnDirectPlay::EnumPlayers(const Guid* instance, std::uintptr_t callback, CGameNetSession* context,
+                                        std::uint32_t flags) {
     std::vector<Player> players;
     {
         std::unique_lock lock(play_.mutex);
@@ -596,8 +594,8 @@ std::int32_t OwnDirectPlay::EnumPlayers(const Guid* instance, std::uintptr_t cal
     return kOk;
 }
 
-std::int32_t OwnDirectPlay::CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event,
-                                         const void* data, std::uint32_t size, std::uint32_t flags) {
+std::int32_t OwnDirectPlay::CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event, const void* data,
+                                         std::uint32_t size, std::uint32_t flags) {
     if (id == nullptr) return kInvalidParams;
     std::unique_lock lock(play_.mutex);
     if (!play_.open) return kInvalidParams;
@@ -637,8 +635,7 @@ std::int32_t OwnDirectPlay::DestroyPlayer(std::uint32_t id) {
     return kOk;
 }
 
-std::int32_t OwnDirectPlay::GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size,
-                                          std::uint32_t flags) {
+std::int32_t OwnDirectPlay::GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags) {
     if (size == nullptr) return kInvalidParams;
     const std::lock_guard lock(play_.mutex);
     const auto known = play_.players.find(player);
@@ -710,8 +707,8 @@ std::int32_t OwnDirectPlay::Receive(std::uint32_t* from, std::uint32_t* to, std:
     return kNoMessages;
 }
 
-std::int32_t OwnDirectPlay::Send(std::uint32_t from, std::uint32_t to, std::uint32_t flags,
-                                 const void* data, std::uint32_t size) {
+std::int32_t OwnDirectPlay::Send(std::uint32_t from, std::uint32_t to, std::uint32_t flags, const void* data,
+                                 std::uint32_t size) {
     if (data == nullptr || size == 0) return kInvalidParams;
     const std::lock_guard lock(play_.mutex);
     if (play_.players.count(from) == 0) return kInvalidPlayer;
@@ -753,9 +750,7 @@ public:
     }
     std::int32_t Connect(std::uint32_t, IUnknownVirtuals**, void*) override { return kNotLobbied; }
     std::int32_t GetConnectionSettings(std::uint32_t, void*, std::uint32_t*) override { return kNotLobbied; }
-    std::int32_t SetConnectionSettings(std::uint32_t, std::uint32_t, const void*) override {
-        return kNotLobbied;
-    }
+    std::int32_t SetConnectionSettings(std::uint32_t, std::uint32_t, const void*) override { return kNotLobbied; }
     std::int32_t CreateCompoundAddress(const void* elements, std::uint32_t count, void* address,
                                        std::uint32_t* size) override {
         const std::vector<std::uint8_t> made = MakeAddress(static_cast<const AddressElement*>(elements), count);
@@ -803,12 +798,11 @@ std::string Option(const char* variable) {
 
 bool NewOwnNetwork(const void* classId, void** object) {
     if (std::memcmp(classId, game::g_clsidDirectPlay.get(), sizeof(Guid)) == 0) {
-        *object = CreateOwnDirectPlay(
-            {.loopback_only = IsSet("S3RE_NETWORK_LOOPBACK"),
-             .relay = Option("S3RE_NETWORK_RELAY"),
-             .relay_key = Option("S3RE_NETWORK_RELAY_KEY"),
-             .directplay_packets = Option("S3RE_NETWORK_PROTOCOL") == "directplay",
-             .lose_percent = std::atoi(Option("S3RE_NETWORK_LOSS").c_str())});
+        *object = CreateOwnDirectPlay({.loopback_only = IsSet("S3RE_NETWORK_LOOPBACK"),
+                                       .relay = Option("S3RE_NETWORK_RELAY"),
+                                       .relay_key = Option("S3RE_NETWORK_RELAY_KEY"),
+                                       .directplay_packets = Option("S3RE_NETWORK_PROTOCOL") == "directplay",
+                                       .lose_percent = std::atoi(Option("S3RE_NETWORK_LOSS").c_str())});
         return true;
     }
     if (std::memcmp(classId, game::g_clsidDirectPlayLobby.get(), sizeof(Guid)) == 0) {

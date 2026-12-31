@@ -45,15 +45,14 @@ bool Readable(std::uintptr_t address, std::size_t size) {
     const DWORD readable = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ |
                            PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
     const auto end = reinterpret_cast<std::uintptr_t>(info.BaseAddress) + info.RegionSize;
-    return info.State == MEM_COMMIT && (info.Protect & readable) != 0 &&
-           (info.Protect & PAGE_GUARD) == 0 && address + size <= end;
+    return info.State == MEM_COMMIT && (info.Protect & readable) != 0 && (info.Protect & PAGE_GUARD) == 0 &&
+           address + size <= end;
 }
 
 // The module and offset an address belongs to ("S3.EXE+1234"), or "?".
 void DescribeAddress(std::uintptr_t address, char* out, std::size_t size) {
     MEMORY_BASIC_INFORMATION info{};
-    if (VirtualQuery(reinterpret_cast<const void*>(address), &info, sizeof(info)) == 0 ||
-        info.Type != MEM_IMAGE) {
+    if (VirtualQuery(reinterpret_cast<const void*>(address), &info, sizeof(info)) == 0 || info.Type != MEM_IMAGE) {
         lstrcpynA(out, "?", static_cast<int>(size));
         return;
     }
@@ -66,8 +65,7 @@ void DescribeAddress(std::uintptr_t address, char* out, std::size_t size) {
         }
     }
     wsprintfA(out, "%s+%lx", name,
-              static_cast<unsigned long>(address -
-                                         reinterpret_cast<std::uintptr_t>(info.AllocationBase)));
+              static_cast<unsigned long>(address - reinterpret_cast<std::uintptr_t>(info.AllocationBase)));
 }
 
 // Whether the code before `address` ends in a call (E8 rel32, FF /2).
@@ -139,8 +137,11 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
     S3RE_LOG("crash: access violation (%s %016llx) at rip %016llx, thread %lu",
-             kind == 0 ? "read" : kind == 1 ? "write" : kind == 8 ? "execute" : "?", target, c->Rip,
-             GetCurrentThreadId());
+             kind == 0   ? "read"
+             : kind == 1 ? "write"
+             : kind == 8 ? "execute"
+                         : "?",
+             target, c->Rip, GetCurrentThreadId());
     S3RE_LOG("crash:   rax %016llx rbx %016llx rcx %016llx rdx %016llx", c->Rax, c->Rbx, c->Rcx, c->Rdx);
     S3RE_LOG("crash:   rsi %016llx rdi %016llx rbp %016llx rsp %016llx", c->Rsi, c->Rdi, c->Rbp, c->Rsp);
     S3RE_LOG("crash:   r8 %016llx r9 %016llx r10 %016llx r11 %016llx", c->R8, c->R9, c->R10, c->R11);
@@ -181,13 +182,11 @@ void LogAllThreadStacks(const char* why) {
     THREADENTRY32 entry{};
     entry.dwSize = sizeof(entry);
     for (BOOL ok = Thread32First(snapshot, &entry); ok && stackCount < 64; ok = Thread32Next(snapshot, &entry)) {
-        if (entry.th32OwnerProcessID != GetCurrentProcessId() ||
-            entry.th32ThreadID == GetCurrentThreadId()) {
+        if (entry.th32OwnerProcessID != GetCurrentProcessId() || entry.th32ThreadID == GetCurrentThreadId()) {
             continue;
         }
-        const HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT |
-                                             THREAD_QUERY_INFORMATION,
-                                         FALSE, entry.th32ThreadID);
+        const HANDLE thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE,
+                                         entry.th32ThreadID);
         if (thread == nullptr) {
             continue;
         }
@@ -238,8 +237,8 @@ void LogAllThreadStacks(const char* why) {
 // the wrong argument count or calling convention): logged with the call
 // stack (the first frame after the CRT's _RTC_CheckEsp is the function that
 // made the bad call; look it up in s3re.map), instead of the CRT's box.
-static int OnRuntimeCheckFailure(int type, const wchar_t* file, int line, const wchar_t* module,
-                                  const wchar_t* format, ...) {
+static int OnRuntimeCheckFailure(int type, const wchar_t* file, int line, const wchar_t* module, const wchar_t* format,
+                                 ...) {
     (void)file;
     (void)line;
     (void)module;

@@ -11,7 +11,6 @@
 namespace s3re::game {
 
 std::uint32_t* MessageQueue_Pop(MessageQueue* self);
-void MessageQueue_Push(MessageQueue* self, const void* dwords, std::int32_t count,
-                       std::uint32_t signal);
+void MessageQueue_Push(MessageQueue* self, const void* dwords, std::int32_t count, std::uint32_t signal);
 
 }  // namespace s3re::game

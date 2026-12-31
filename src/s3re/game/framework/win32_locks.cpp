@@ -30,14 +30,10 @@ S3RE_METHOD(0x0060da20, framework::CLock::Unlock);
 
 // Purpose: enters a critical section (the message queues and the other
 // thread-shared objects lock with it).
-std::uint32_t framework::CCriticalSection::Enter() {
-    return EnterLock(this);
-}
+std::uint32_t framework::CCriticalSection::Enter() { return EnterLock(this); }
 
 // Purpose: leaves a critical section.
-std::uint32_t framework::CCriticalSection::Leave() {
-    return LeaveLock(this);
-}
+std::uint32_t framework::CCriticalSection::Leave() { return LeaveLock(this); }
 
 // Purpose: a scoped lock: remembers the section and enters it.
 s3re::game::framework::CLock* framework::CLock::Lock(framework::CCriticalSection* section) {
@@ -47,8 +43,6 @@ s3re::game::framework::CLock* framework::CLock::Lock(framework::CCriticalSection
 }
 
 // Purpose: the scoped lock's end: leaves its section.
-void framework::CLock::Unlock() {
-    section->Leave();
-}
+void framework::CLock::Unlock() { section->Leave(); }
 
 }  // namespace s3re::game

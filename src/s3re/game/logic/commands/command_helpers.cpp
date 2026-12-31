@@ -79,7 +79,7 @@ using layout::Settler;
 using layout::Tile;
 using Job = SettlerJob;
 
-constexpr std::uint8_t kFree = 0xff;     // owner byte of an unused record / unowned tile
+constexpr std::uint8_t kFree = 0xff;   // owner byte of an unused record / unowned tile
 constexpr Good kNoGood = Good::Empty;  // Pile::good of a pile without a goods type
 constexpr std::uint8_t kTerrainWater = kTerrainWater5;
 
@@ -87,9 +87,7 @@ constexpr std::uint8_t kTerrainWater = kTerrainWater5;
 constexpr std::uint8_t kRequestsEnabled = 0x01;
 constexpr std::uint8_t kRequestBits = 0x1e;
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 // Carrier jobs that bring goods to or fetch them from a building.
 bool IsCarrierJob(Job job) {
@@ -100,10 +98,8 @@ bool IsCarrierJob(Job job) {
     case Job::CarrierLeavePile:
     case Job::CarrierWalkToBuilding:
     case Job::CarrierAtBuilding:
-    case Job::CarrierDeliver:
-        return true;
-    default:
-        return false;
+    case Job::CarrierDeliver: return true;
+    default: return false;
     }
 }
 
@@ -132,9 +128,7 @@ void CGameData::RecallSiteCarriers(std::uint32_t building) {
 
 // Purpose: Sends the carriers working for a building back to idle and withdraws its goods requests (the
 // player stopped the building's work).
-void CGameData::RecallBuildingCarriers(std::uint32_t building) {
-    RecallCarriers(this, building);
-}
+void CGameData::RecallBuildingCarriers(std::uint32_t building) { RecallCarriers(this, building); }
 
 // Purpose: When the player gives one construction site priority, the other waiting sites of the same economy
 // area lose their carriers, so the materials go to the chosen site first (probably).
@@ -143,9 +137,8 @@ void CGameData::RecallCarriersOfOtherSites(std::uint32_t building) {
     const std::uint16_t area = tiles[chosen.door_x][chosen.door_y].area;
     for (std::uint32_t n = 1; n <= building_high_water; ++n) {
         const Building& other = buildings[n];
-        if (other.owner == chosen.owner && tiles[other.door_x][other.door_y].area == area &&
-            other.buildup != 0 && (other.request_flags & kRequestsEnabled) != 0 &&
-            (other.request_flags & kRequestBits) == 0) {
+        if (other.owner == chosen.owner && tiles[other.door_x][other.door_y].area == area && other.buildup != 0 &&
+            (other.request_flags & kRequestsEnabled) != 0 && (other.request_flags & kRequestBits) == 0) {
             RecallSiteCarriers(n);
         }
     }
@@ -182,8 +175,7 @@ void CGameData::SetPromotionCost(std::uint32_t player) {
 
 // Purpose: Lays one tile of a shipyard's or harbour's dock line: the tile becomes the player's, walkable, and
 // gets the line marker.
-void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y,
-                                 std::uint32_t player) {
+void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
     Tile& tile = TileAt(this, x, y);
     if (tile.owner != kFree) {
         ClearTileOwner(x, y);
@@ -196,9 +188,9 @@ void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y,
 namespace {
 
 constexpr std::uint32_t kDockSearchOffsets = 91;  // MapOffset entries searched around the chosen tile
-constexpr std::int32_t kMarkerClearance = 10;      // no line marker at offsets of a smaller distance
+constexpr std::int32_t kMarkerClearance = 10;     // no line marker at offsets of a smaller distance
 constexpr std::uint32_t kDirections = 6;
-constexpr std::uint32_t kMaxWalk = 7;              // steps from a water tile towards the shore
+constexpr std::uint32_t kMaxWalk = 7;  // steps from a water tile towards the shore
 
 struct DockResult {
     bool found = false;
@@ -227,8 +219,7 @@ bool MarkerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // 0x4db7eb..0x4db90e: from the water tile (x, y), the shore tiles of the building's area reachable in a
 // straight line; keeps the one nearest to the door.
-void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, std::uint32_t y,
-                  DockResult& best) {
+void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, std::uint32_t y, DockResult& best) {
     for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
         std::uint32_t wx = x;
         std::uint32_t wy = y;
@@ -242,8 +233,7 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
             if (world->tiles[wx][wy].area != world->tiles[building.door_x][building.door_y].area) {
                 break;  // a shore of another area ends this direction
             }
-            const std::uint32_t distance =
-                TileDistance(wx, wy, building.door_x, building.door_y);
+            const std::uint32_t distance = TileDistance(wx, wy, building.door_x, building.door_y);
             if (distance < best.distance) {
                 best = {true, direction, x, y, distance};
             }
@@ -252,19 +242,14 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
     }
 }
 
-std::uint32_t StepX(std::uint32_t x, std::uint32_t direction) {
-    return NeighbourX(x, direction);
-}
-std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) {
-    return NeighbourY(y, direction);
-}
+std::uint32_t StepX(std::uint32_t x, std::uint32_t direction) { return NeighbourX(x, direction); }
+std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) { return NeighbourY(y, direction); }
 
 }  // namespace
 
 // Purpose: Places a shipyard's or harbour's dock line where the player clicked: finds the water tile next to
 // the shore of the building's area nearest to its door and lays the line from there to the shore.
-void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x,
-                              std::uint32_t y) {
+void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32_t y) {
     Building& building = buildings[number];
     DockResult best;
     // 0x4db74b..0x4db928: the start candidates.
@@ -329,8 +314,7 @@ constexpr std::uint8_t kConditionGroups[][8] = {
 
 // Purpose: When the player changes one of an economy area's settings (menu 3), the counters that belong to
 // that group of settings start again from 0 (probably the production counts the settings refer to).
-void CGameData::ResetAreaConditionCounters(std::uint32_t area,
-                                                              std::uint32_t kind) {
+void CGameData::ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind) {
     for (const auto& group : kConditionGroups) {
         bool member = false;
         for (std::uint8_t k : group) {

@@ -44,25 +44,22 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+// framework/win32_throwers.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kLineSetEvent = 271;        // Win32\synchronize.ipp
+constexpr std::uint32_t kLineSetEvent = 271;  // Win32\synchronize.ipp
 
-void Enter(const MessageQueue* queue) {
-    (queue->lock)->Enter();
-}
+void Enter(const MessageQueue* queue) { (queue->lock)->Enter(); }
 
-void Leave(const MessageQueue* queue) {
-    (queue->lock)->Leave();
-}
+void Leave(const MessageQueue* queue) { (queue->lock)->Leave(); }
 
 // The queue is full: throw new CEventQueueOverflow(string(""), 1).
 [[noreturn]] void ThrowOverflow() {
@@ -80,9 +77,8 @@ void SetEventVerified(const framework::CEvent* event) {
     fromText = empty;
     location = fromText;
     const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(),
-                             texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
-                             &location);
+    Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
+                          &location);
     // Not reached: ThrowWin32Error throws (the original destroys the
     // location after it).
 }
@@ -105,8 +101,7 @@ std::uint32_t* MessageQueue_Pop(MessageQueue* self) {
 
 // Purpose: appends a message (a few dwords) to a logic/network message
 // queue and, if asked, wakes the thread waiting for it.
-void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count,
-                       std::uint32_t signal) {
+void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count, std::uint32_t signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     Enter(self);
     if (self->count + count > static_cast<std::int32_t>(self->capacity)) {

@@ -59,8 +59,7 @@ inline std::string ClassNameOf(const game::ui::CDialog* screen) {
 template <typename Dialog>
 Dialog* ModalDialog(const game::ui::CDialog* screen, std::string_view name) {
     game::ui::CScreenElement* const element = screen != nullptr ? screen->captured : nullptr;
-    return ClassNameOf(element) == name
-               ? dynamic_cast<Dialog*>(element) : nullptr;
+    return ClassNameOf(element) == name ? dynamic_cast<Dialog*>(element) : nullptr;
 }
 
 }  // namespace s3re::tooling

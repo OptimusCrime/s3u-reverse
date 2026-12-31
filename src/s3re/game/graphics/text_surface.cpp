@@ -88,7 +88,6 @@ namespace s3re::watcom {
 // Types of the declarations below.
 }  // namespace s3re::watcom
 
-
 namespace s3re::msvc6 {
 // Our replacements called here.
 std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args);  // msvc6/crt_format.cpp
@@ -97,9 +96,13 @@ std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args);  // m
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+// framework/win32_throwers.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);  // framework/wide_strings.cpp
-TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect, std::uint32_t flags, const msvc6::String* text);  // below
+// below
+TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
+                                std::uint32_t flags, const msvc6::String* text);
 
 namespace {
 
@@ -128,23 +131,23 @@ constexpr std::uint32_t kDtBottom = 0x08;
 constexpr std::uint32_t kDtWordBreak = 0x10;
 constexpr std::uint32_t kDtSingleLine = 0x20;
 
-constexpr std::int32_t kOpaque = 2;                 // SetBkMode's OPAQUE
-constexpr std::uint32_t kBlack = 0x000000;          // RGB(0, 0, 0)
-constexpr std::uint32_t kWhite = 0xffffff;          // RGB(255, 255, 255) (a colour, raw-ok)
-constexpr std::uint32_t kClrInvalid = 0xffffffff;   // CLR_INVALID
+constexpr std::int32_t kOpaque = 2;                // SetBkMode's OPAQUE
+constexpr std::uint32_t kBlack = 0x000000;         // RGB(0, 0, 0)
+constexpr std::uint32_t kWhite = 0xffffff;         // RGB(255, 255, 255) (a colour, raw-ok)
+constexpr std::uint32_t kClrInvalid = 0xffffffff;  // CLR_INVALID
 
 constexpr std::size_t kFormatBuffer = 4096;
 
 constexpr std::uint32_t kLineDefaultFont = 0x73;
 constexpr std::uint32_t kLineGetDc = 0x4c;
 constexpr std::uint32_t kLineCreateBitmap = 0x4f;
-constexpr std::uint32_t kDibRgbColours = 0;          // DIB_RGB_COLORS
+constexpr std::uint32_t kDibRgbColours = 0;  // DIB_RGB_COLORS
 constexpr std::int32_t kBitsPerDword = 32;
 
-struct OneBitInfo {              // BITMAPINFO with a two-colour table
-    std::uint32_t size;          // +0x00 sizeof(BITMAPINFOHEADER) = 40
+struct OneBitInfo {      // BITMAPINFO with a two-colour table
+    std::uint32_t size;  // +0x00 sizeof(BITMAPINFOHEADER) = 40
     std::int32_t width;
-    std::int32_t height;         // negative: top-down
+    std::int32_t height;  // negative: top-down
     std::uint16_t planes;
     std::uint16_t bit_count;
     std::uint32_t compression;
@@ -156,27 +159,27 @@ struct OneBitInfo {              // BITMAPINFO with a two-colour table
     std::uint8_t colours[2][4];  // +0x28 RGBQUAD black, white
 };
 static_assert(sizeof(OneBitInfo) == 48);
-constexpr std::int32_t kDefaultGuiFont = 17;         // GetStockObject's DEFAULT_GUI_FONT
-constexpr std::int32_t kBoldWeight = 700;            // FW_BOLD
-constexpr std::uint8_t kShiftJisCharset = 0x80;      // SHIFTJIS_CHARSET
-constexpr std::uint8_t kDefaultCharset = 1;          // DEFAULT_CHARSET
-constexpr std::uint32_t kJapanese = 7;               // GameConfig::Dword28 for the Japanese version (probably)
+constexpr std::int32_t kDefaultGuiFont = 17;     // GetStockObject's DEFAULT_GUI_FONT
+constexpr std::int32_t kBoldWeight = 700;        // FW_BOLD
+constexpr std::uint8_t kShiftJisCharset = 0x80;  // SHIFTJIS_CHARSET
+constexpr std::uint8_t kDefaultCharset = 1;      // DEFAULT_CHARSET
+constexpr std::uint32_t kJapanese = 7;           // GameConfig::Dword28 for the Japanese version (probably)
 
-struct LogFont {                 // LOGFONTA
-    std::int32_t height;         // +0x00
+struct LogFont {          // LOGFONTA
+    std::int32_t height;  // +0x00
     std::int32_t width;
     std::int32_t escapement;
     std::int32_t orientation;
-    std::int32_t weight;         // +0x10
-    std::uint8_t italic;         // +0x14
+    std::int32_t weight;  // +0x10
+    std::uint8_t italic;  // +0x14
     std::uint8_t underline;
     std::uint8_t strike_out;
-    std::uint8_t charset;        // +0x17
+    std::uint8_t charset;  // +0x17
     std::uint8_t out_precision;
     std::uint8_t clip_precision;
     std::uint8_t quality;
     std::uint8_t pitch_and_family;
-    char face[32];               // +0x1c
+    char face[32];  // +0x1c
 };
 static_assert(sizeof(LogFont) == 60);
 
@@ -210,16 +213,12 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
 // find the key, else insert the pair (key, its current value); the HFONT
 // is the node's value. (An insert that fails returns null and the original
 // then reads address 0: it would crash.)
-void* FontHandle(CTextSurface* surface, std::int32_t font) {
-    return *surface->fonts.ValueOf(font);
-}
+void* FontHandle(CTextSurface* surface, std::int32_t font) { return *surface->fonts.ValueOf(font); }
 
 // `target` = string(string(text)) as the original inlines it into an empty
 // string: a temporary from the text, a copy of it, assign, free both
 // (0x4a8835..0x4a88ec).
-void AssignThroughTemporaries(String* target, const char* text) {
-    *target = text;
-}
+void AssignThroughTemporaries(String* target, const char* text) { *target = text; }
 
 }  // namespace
 
@@ -288,16 +287,14 @@ void CTextSurface::DestroyBitmapAndFonts() {
 S3RE_FUNCTION(0x004a8a20, CTextSurface_DrawWideText);
 
 // Purpose: DrawText for a wide (16-bit) string, e.g. a chat message.
-TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font,
-                                    const TextRect* rect, std::uint32_t flags,
-                                    const msvc6::WString* text) {
+TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
+                                    std::uint32_t flags, const msvc6::WString* text) {
     String converted;
     WideToNarrowString(&converted, text);
     String narrow = converted;
     // The temporary's inlined destructor: erase(0, npos) (with the split), free.
     TextRect drawn;
-    const TextRect* const area =
-        CTextSurface_DrawText(self, &drawn, font, rect, flags, &narrow);
+    const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags, &narrow);
     *result = *area;
     return result;
 }
@@ -321,8 +318,8 @@ void CTextSurface::Create(std::int32_t width, std::int32_t height) {
     if (dc == nullptr) {
         ThrowVerify(texts::kDcNotNull, kLineGetDc);
     }
-    surface->bitmap = NewDrawingPicture(dc, &info, kDibRgbColours,
-                                                     framework::UntypedOutArgument(&surface->bits), nullptr, 0);
+    surface->bitmap =
+        NewDrawingPicture(dc, &info, kDibRgbColours, framework::UntypedOutArgument(&surface->bits), nullptr, 0);
     if (surface->bitmap == nullptr) {
         ThrowVerify(texts::kBitmapNotNull, kLineCreateBitmap);
     }
@@ -338,15 +335,16 @@ S3RE_METHOD(0x004a7df0, CTextSurface::AddFont);
 
 // Purpose: creates one of the surface's fonts (face, height, bold, italic)
 // and files it under its id; the drawer sets up its panel fonts with it.
-void CTextSurface::AddFont(std::int32_t font, const String* face,
-                                              std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
+void CTextSurface::AddFont(std::int32_t font, const String* face, std::int32_t height, std::uint32_t bold,
+                           std::uint32_t italic) {
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
         ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont);
     }
     LogFont logFont;
     std::memset(&logFont, 0, sizeof(logFont));
-    std::strcpy(logFont.face, face->ptr != nullptr ? face->ptr : g_stringNullBuffer.get());  // unbounded, as the original
+    // unbounded, as the original
+    std::strcpy(logFont.face, face->ptr != nullptr ? face->ptr : g_stringNullBuffer.get());
     const std::uint32_t language = g_config->Dword28();
     logFont.height = height;
     logFont.charset = language == kJapanese ? kShiftJisCharset : kDefaultCharset;
@@ -379,17 +377,15 @@ std::uint8_t* CTextSurface::Lock() {
 S3RE_METHOD(0x004a8e00, CTextSurface::Unlock);
 
 // Purpose: ends a Lock (the panel text code is done with the pixels).
-void CTextSurface::Unlock() {
-    busy = 0;
-}
+void CTextSurface::Unlock() { busy = 0; }
 
 S3RE_FUNCTION(0x004a8090, CTextSurface_DrawText);
 
 // Purpose: renders a text with one of the surface's fonts into a rectangle
 // of the 1-bit surface (white on black) and tells the caller how high the
 // text came out.
-TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font,
-                                const TextRect* rect, std::uint32_t flags, const String* text) {
+TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
+                                std::uint32_t flags, const String* text) {
     CTextSurface* const surface = self;
     TextRect area = *rect;
     surface->busy = 1;
@@ -416,8 +412,7 @@ TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32
         ThrowVerify(texts::kSelectFont, kLineSelectFont);
     }
     const char* const characters = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
-    const std::int32_t height =
-        DrawTextInside(dc, characters, static_cast<std::int32_t>(text->len), &area, format);
+    const std::int32_t height = DrawTextInside(dc, characters, static_cast<std::int32_t>(text->len), &area, format);
     if (DropDeviceContext(dc) == 0) {
         ThrowVerify(texts::kDeleteDc, kLineDeleteDc);
     }
@@ -444,8 +439,7 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
     String text;
     AssignThroughTemporaries(&text, buffer);
     TextRect drawn;
-    const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags,
-                                                                         &text);
+    const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags, &text);
     *result = *area;
     // The string's inlined destructor: erase(0, npos), then free.
     return result;

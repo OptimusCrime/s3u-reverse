@@ -58,11 +58,11 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t AI_CEvaLand_ResetGlobals();  // ai/ai_helpers.cpp
-std::uint32_t AI_CountPlayersTakingPart();  // ai/ai_agents.cpp
-ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);  // ai/ai_army.cpp
+std::uint32_t AI_CEvaLand_ResetGlobals();                                // ai/ai_helpers.cpp
+std::uint32_t AI_CountPlayersTakingPart();                               // ai/ai_agents.cpp
+ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);               // ai/ai_army.cpp
 s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);  // ai/ai_site_queries.cpp
-std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);  // ai/ai_helpers.cpp
+std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);      // ai/ai_helpers.cpp
 
 namespace {
 
@@ -120,7 +120,8 @@ std::uint32_t AI_SaveState(CMapFile* file) {
 namespace {
 
 // Copies a chunk's data into a global and releases the chunk.
-void LoadChunk(CMapFile* file, std::uint32_t type, const fileformats::ChunkHeader* chunk, void* to, std::uint32_t size) {
+void LoadChunk(CMapFile* file, std::uint32_t type, const fileformats::ChunkHeader* chunk, void* to,
+               std::uint32_t size) {
     std::memcpy(to, static_cast<const fileformats::SaveDataChunk*>(chunk)->data, size);
     file->ReleaseChunk(type, 0);
 }
@@ -172,14 +173,10 @@ std::uint32_t AI_LoadState(CMapFile* file) {
 
 // Purpose: Loads the computer players' global state at a game's start
 // (wrapper).
-std::uint32_t AI_LoadGlobals(ComputerPlayer* /*self*/, CMapFile* file) {
-    return AI_LoadState(file);
-}
+std::uint32_t AI_LoadGlobals(ComputerPlayer* /*self*/, CMapFile* file) { return AI_LoadState(file); }
 
 // Purpose: Saves the computer players' global state into a savegame
 // (wrapper).
-std::uint32_t AI_SaveGlobals(ComputerPlayer* /*self*/, CMapFile* file) {
-    return AI_SaveState(file);
-}
+std::uint32_t AI_SaveGlobals(ComputerPlayer* /*self*/, CMapFile* file) { return AI_SaveState(file); }
 
 }  // namespace s3re::game

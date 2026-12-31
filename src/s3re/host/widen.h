@@ -62,11 +62,11 @@ struct WidenedFields {
 
 private:
     template <typename Type>
-    static void ReadField(Struct& to, Type Struct::*field, const std::uint8_t*& from) {
+    static void ReadField(Struct& to, Type Struct::* field, const std::uint8_t*& from) {
         std::remove_cv_t<Type> value;  // (a field of a packed struct has no aligned address)
         Widened<std::remove_cv_t<Type>>::Read(value, from);
-        const std::size_t offset = static_cast<std::size_t>(
-            reinterpret_cast<const std::uint8_t*>(&(to.*field)) - reinterpret_cast<const std::uint8_t*>(&to));
+        const std::size_t offset = static_cast<std::size_t>(reinterpret_cast<const std::uint8_t*>(&(to.*field)) -
+                                                            reinterpret_cast<const std::uint8_t*>(&to));
         std::memcpy(reinterpret_cast<std::uint8_t*>(&to) + offset, &value, sizeof(value));
     }
 };
@@ -75,28 +75,33 @@ template <>
 struct Widened<game::DSErrorName>
     : WidenedFields<game::DSErrorName, &game::DSErrorName::code, &game::DSErrorName::text> {};
 template <>
-struct Widened<game::KnownMapEntry>
-    : WidenedFields<game::KnownMapEntry, &game::KnownMapEntry::name, &game::KnownMapEntry::checksum, &game::KnownMapEntry::kind> {};
+struct Widened<game::KnownMapEntry> : WidenedFields<game::KnownMapEntry, &game::KnownMapEntry::name,
+                                                    &game::KnownMapEntry::checksum, &game::KnownMapEntry::kind> {};
 template <>
 struct Widened<game::CrtLocaleCategory>
-    : WidenedFields<game::CrtLocaleCategory, &game::CrtLocaleCategory::name, &game::CrtLocaleCategory::locale, &game::CrtLocaleCategory::init> {};
+    : WidenedFields<game::CrtLocaleCategory, &game::CrtLocaleCategory::name, &game::CrtLocaleCategory::locale,
+                    &game::CrtLocaleCategory::init> {};
 template <>
 struct Widened<game::CrtRuntimeErrorText>
     : WidenedFields<game::CrtRuntimeErrorText, &game::CrtRuntimeErrorText::code, &game::CrtRuntimeErrorText::text> {};
 template <>
 struct Widened<msvc6::Msvc6File>
-    : WidenedFields<msvc6::Msvc6File, &msvc6::Msvc6File::ptr, &msvc6::Msvc6File::cnt, &msvc6::Msvc6File::base, &msvc6::Msvc6File::flag,
-                    &msvc6::Msvc6File::file, &msvc6::Msvc6File::charbuf, &msvc6::Msvc6File::bufsiz,
-                    &msvc6::Msvc6File::tmpfname> {};
+    : WidenedFields<msvc6::Msvc6File, &msvc6::Msvc6File::ptr, &msvc6::Msvc6File::cnt, &msvc6::Msvc6File::base,
+                    &msvc6::Msvc6File::flag, &msvc6::Msvc6File::file, &msvc6::Msvc6File::charbuf,
+                    &msvc6::Msvc6File::bufsiz, &msvc6::Msvc6File::tmpfname> {};
 template <>
 struct Widened<game::framework::DirectInputObjectFormat>
-    : WidenedFields<game::framework::DirectInputObjectFormat, &game::framework::DirectInputObjectFormat::id, &game::framework::DirectInputObjectFormat::offset, &game::framework::DirectInputObjectFormat::type,
+    : WidenedFields<game::framework::DirectInputObjectFormat, &game::framework::DirectInputObjectFormat::id,
+                    &game::framework::DirectInputObjectFormat::offset, &game::framework::DirectInputObjectFormat::type,
                     &game::framework::DirectInputObjectFormat::flags> {};
 // DirectInput's own sizes in it are those of its 64-bit structs.
 template <>
 struct Widened<game::framework::DirectInputDataFormat>
-    : WidenedFields<game::framework::DirectInputDataFormat, &game::framework::DirectInputDataFormat::bytes, &game::framework::DirectInputDataFormat::object_bytes, &game::framework::DirectInputDataFormat::flags,
-                    &game::framework::DirectInputDataFormat::data_bytes, &game::framework::DirectInputDataFormat::object_count, &game::framework::DirectInputDataFormat::objects> {
+    : WidenedFields<game::framework::DirectInputDataFormat, &game::framework::DirectInputDataFormat::bytes,
+                    &game::framework::DirectInputDataFormat::object_bytes,
+                    &game::framework::DirectInputDataFormat::flags, &game::framework::DirectInputDataFormat::data_bytes,
+                    &game::framework::DirectInputDataFormat::object_count,
+                    &game::framework::DirectInputDataFormat::objects> {
     static void Read(game::framework::DirectInputDataFormat& to, const std::uint8_t*& from) {
         WidenedFields::Read(to, from);
         to.bytes = sizeof(game::framework::DirectInputDataFormat);

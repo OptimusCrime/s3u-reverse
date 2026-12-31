@@ -63,22 +63,21 @@
 #include <string>
 #include <vector>
 
-
 namespace s3re::msvc6 {
 const unsigned char* HostCrt_Mbsrchr(const unsigned char* text,
                                      std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
-
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
-                                             std::uint32_t initialOwner,
-                                             const char* name);            // framework/win32_synchronize.cpp
+void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initialOwner,
+                         const char* name);  // framework/win32_synchronize.cpp
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self,
-                                                             std::uint32_t all);   // framework/win32_thread_members.cpp
-void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self);  // framework/directx_game_app.cpp
+                                         // framework/win32_thread_members.cpp
+                                         std::uint32_t all);
+// framework/directx_game_app.cpp
+void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self);
 std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);  // framework/win32_app_start.cpp
 
 namespace {
@@ -86,18 +85,16 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kPathBytes = 0x400;
-constexpr std::uint32_t kThreadPriority = 2;     // THREAD_PRIORITY_HIGHEST
-constexpr std::uint32_t kDetachNever = 1;        // GameConfig +0x2c
+constexpr std::uint32_t kThreadPriority = 2;  // THREAD_PRIORITY_HIGHEST
+constexpr std::uint32_t kDetachNever = 1;     // GameConfig +0x2c
 constexpr std::uint32_t kDetachAlways = 2;
 
 // 1.-3. (0x40b40f..0x40b4ac)
 void CreateSynchronization(CConsoleThread* thread) {
-    const std::uint64_t checksum =
-        Win32_CApplication_ChecksumCode(thread);
+    const std::uint64_t checksum = Win32_CApplication_ChecksumCode(thread);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u,
-                        msvc6::detail::CStr(&g_appMutexName.get()));
+    Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u, msvc6::detail::CStr(&g_appMutexName.get()));
 
     g_mouseTypeChanged = new framework::CEvent();
     g_mouseTypeChanged.get()->Create(0u, 0u, 0u, 0u);
@@ -157,8 +154,7 @@ void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part)
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
         Win32_CApplication_DetachFromMedium(thread, all);
     }
-    DirectX_CGameAppDraw_OnStart(
-        framework::ThreadOverridePlace<framework::CGameAppDraw>(thread));
+    DirectX_CGameAppDraw_OnStart(framework::ThreadOverridePlace<framework::CGameAppDraw>(thread));
 }
 
 S3RE_FUNCTION(0x0040b3f0, CConsoleThread_OnStart);

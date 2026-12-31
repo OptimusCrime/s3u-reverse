@@ -59,8 +59,7 @@ std::uint32_t CGameData::FindPlayerByField0C(std::uint32_t value) {
     // Field +0xc is Player::team, +0x18 Player::town_placed.
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         const Player& record = players[player];
-        if (record.active != 0 && record.town_placed == 0 &&
-            static_cast<std::uint32_t>(record.team) == value) {
+        if (record.active != 0 && record.town_placed == 0 && static_cast<std::uint32_t>(record.team) == value) {
             return player;
         }
     }
@@ -93,9 +92,7 @@ constexpr std::uint32_t kSurveyEntries = 19995;  // 0x4e1b entries of world->off
 // The weight of a tile falls with its index in the offset table (which
 // spirals outwards from the start position): 4 for the first 3,500, then
 // 3, 2 and 1.
-std::uint32_t SurveyWeight(std::uint32_t index) {
-    return index < 3500 ? 4 : index < 8000 ? 3 : index < 13500 ? 2 : 1;
-}
+std::uint32_t SurveyWeight(std::uint32_t index) { return index < 3500 ? 4 : index < 8000 ? 3 : index < 13500 ? 2 : 1; }
 
 }  // namespace
 
@@ -147,7 +144,7 @@ void CGameData::LogPlayerLandResources(std::uint32_t player) {
     }
     // Each sum is logged halved.
     DebugLog(texts::kPlayerLand, player, land >> 1, trees >> 1, stone >> 1, coal >> 1, iron >> 1, gold >> 1,
-                 sulfur >> 1, gems >> 1, fish >> 1, swamp >> 1, stream >> 1);
+             sulfur >> 1, gems >> 1, fish >> 1, swamp >> 1, stream >> 1);
 }
 
 S3RE_METHOD(0x00507f60, CGameData::LogPlayerLandResources);

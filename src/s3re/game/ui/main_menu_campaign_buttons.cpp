@@ -48,15 +48,13 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::game {
-
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kCdCampaign = 3;     // PromptForCD's CD argument per button
+constexpr std::uint32_t kCdCampaign = 3;  // PromptForCD's CD argument per button
 constexpr std::uint32_t kCdMissionCd = 4;
 constexpr std::uint32_t kCdAmazons = 5;
 constexpr std::uint32_t kCdPromptFlag = 1;
@@ -71,13 +69,9 @@ const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& butt
     return ui::ElementOrNull(&button);
 }
 
-bool SerialOk(CMainMenu* self) {
-    return static_cast<std::uint8_t>(self->CheckSerialNumber()) != 0;
-}
+bool SerialOk(CMainMenu* self) { return static_cast<std::uint8_t>(self->CheckSerialNumber()) != 0; }
 
-void Post(const CMainMenu* menu, std::uint32_t command) {
-    menu->Element()->PostCommand(command, 0);
-}
+void Post(const CMainMenu* menu, std::uint32_t command) { menu->Element()->PostCommand(command, 0); }
 
 // Asks for the CD, checks the serial number, then goes on.
 void StartWithCd(CMainMenu* self, std::uint32_t which, std::uint32_t command) {

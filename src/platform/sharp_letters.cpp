@@ -45,7 +45,8 @@ std::vector<Piece> PiecesOf(const std::vector<OutlineContour>& contours) {
                 points.push_back({(contour[k].x + next.x + 1) >> 1, (contour[k].y + next.y + 1) >> 1, true});
             }
         }
-        const auto first = std::find_if(points.begin(), points.end(), [](const OutlinePoint& point) { return point.on; });
+        const auto first =
+            std::find_if(points.begin(), points.end(), [](const OutlinePoint& point) { return point.on; });
         if (first == points.end() || points.size() < 2) {
             continue;
         }
@@ -78,7 +79,8 @@ std::vector<Edge> Crossings(const std::vector<Piece>& pieces, int axis, double l
         if (!piece.curved) {
             if ((from <= line) != (to <= line)) {
                 const double t = (line - from) / (to - from);
-                edges.push_back({piece.from.at[other] + t * (piece.to.at[other] - piece.from.at[other]), to > from ? 1 : -1});
+                edges.push_back(
+                    {piece.from.at[other] + t * (piece.to.at[other] - piece.from.at[other]), to > from ? 1 : -1});
             }
             continue;
         }
@@ -103,7 +105,8 @@ std::vector<Edge> Crossings(const std::vector<Piece>& pieces, int axis, double l
                 const double middle = (low + high) / 2;
                 ((On(from, pull, to, middle) <= line) == (start <= line) ? low : high) = middle;
             }
-            edges.push_back({On(piece.from.at[other], piece.pull.at[other], piece.to.at[other], low), end > start ? 1 : -1});
+            edges.push_back(
+                {On(piece.from.at[other], piece.pull.at[other], piece.to.at[other], low), end > start ? 1 : -1});
         }
     }
     std::sort(edges.begin(), edges.end(),
@@ -182,14 +185,15 @@ PixelShape SharpLetter(const std::vector<OutlineContour>& contours, ThinParts th
     const auto isEnd = [&](int axis, int line, int pixel) {
         const int other = 1 - axis;
         return between(axis, line + 1, pixel) + between(other, pixel, line) + between(other, pixel + 1, line) < 2 ||
-               between(axis, line - 1, pixel) + between(other, pixel, line - 1) + between(other, pixel + 1, line - 1) < 2;
+               between(axis, line - 1, pixel) + between(other, pixel, line - 1) + between(other, pixel + 1, line - 1) <
+                   2;
     };
 
     // A pixel is set when its centre is inside or on the edge.
     struct Gap {
         int axis;
         int line;
-        int pixel;  // between this one and the next
+        int pixel;   // between this one and the next
         int middle;  // to a whole 64th
     };
     std::vector<Gap> gaps;
@@ -228,7 +232,8 @@ PixelShape SharpLetter(const std::vector<OutlineContour>& contours, ThinParts th
         const int y = gap.axis == 1 ? gap.line : gap.pixel;
         const int nextX = gap.axis == 1 ? x + 1 : x;
         const int nextY = gap.axis == 1 ? y : y + 1;
-        if (shape.At(x, y) || shape.At(nextX, nextY) || (!thin.ends && !isThin[across] && isEnd(gap.axis, gap.line, gap.pixel))) {
+        if (shape.At(x, y) || shape.At(nextX, nextY) ||
+            (!thin.ends && !isThin[across] && isEnd(gap.axis, gap.line, gap.pixel))) {
             continue;
         }
         const bool isNextNearer = thin.nearer && gap.middle > gap.pixel * kPixel + kHalf;

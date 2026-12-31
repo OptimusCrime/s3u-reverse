@@ -85,28 +85,20 @@ constexpr std::uint32_t kSrgbGamma = 45000;  // 1.0.2 accepts exactly 45000 (0.4
 constexpr std::uint32_t kPngFlagFreePalette = 0x1000;
 
 constexpr std::uint32_t kIhdrLength = 13;
-constexpr std::uint32_t kPhysLength = 9;   // pHYs and oFFs: two 32-bit values and a unit
+constexpr std::uint32_t kPhysLength = 9;  // pHYs and oFFs: two 32-bit values and a unit
 constexpr std::uint32_t kTimeLength = 7;
 constexpr std::uint32_t kMaxDimension = 0x7fffffff;
 constexpr std::uint32_t kInterlaceLast = 2;  // PNG_INTERLACE_LAST
 
-void Error(PngStruct* png, const char* message) {
-    png_error(png, message);
-}
+void Error(PngStruct* png, const char* message) { png_error(png, message); }
 
-void Warning(PngStruct* png, const char* message) {
-    png_warning(png, message);
-}
+void Warning(PngStruct* png, const char* message) { png_warning(png, message); }
 
 // png_crc_finish: skips the rest of the chunk and checks its CRC; true when
 // the CRC was wrong (and only warned about).
-bool CrcFinish(PngStruct* png, std::uint32_t skip) {
-    return png_crc_finish(png, skip) != 0;
-}
+bool CrcFinish(PngStruct* png, std::uint32_t skip) { return png_crc_finish(png, skip) != 0; }
 
-void CrcRead(PngStruct* png, std::uint8_t* buffer, std::uint32_t length) {
-    png_crc_read(png, buffer, length);
-}
+void CrcRead(PngStruct* png, std::uint8_t* buffer, std::uint32_t length) { png_crc_read(png, buffer, length); }
 
 // A warning and the chunk skipped.
 void SkipChunk(PngStruct* png, std::uint32_t length, const char* message) {
@@ -122,9 +114,7 @@ std::uint16_t Uint16(const std::uint8_t* b) {  // png_get_uint_16, inlined
     return static_cast<std::uint16_t>((b[0] << 8) + b[1]);
 }
 
-bool HasInfo(const PngInfo* info, std::uint32_t valid) {
-    return info != nullptr && (info->valid & valid) != 0;
-}
+bool HasInfo(const PngInfo* info, std::uint32_t valid) { return info != nullptr && (info->valid & valid) != 0; }
 
 // pHYs and oFFs: two 32-bit values and a unit byte.
 void HandleTwoValues(PngStruct* png, PngInfo* info, std::uint32_t length, std::uint32_t valid, const char* missingIhdr,
@@ -207,12 +197,12 @@ void png_handle_IHDR(PngStruct* png, PngInfo* info, std::uint32_t length) {
     png->interlaced = static_cast<std::uint8_t>(interlace);
     png->color_type = static_cast<std::uint8_t>(colorType);
     switch (png->color_type) {
-        case kPngColorTypeGray:
-        case kPngColorTypePalette: png->channels = 1; break;
-        case kPngColorTypeRgb: png->channels = 3; break;
-        case kPngColorTypeGrayAlpha: png->channels = 2; break;
-        case kPngColorTypeRgbAlpha: png->channels = 4; break;
-        default: break;  // (only after png_error)
+    case kPngColorTypeGray:
+    case kPngColorTypePalette: png->channels = 1; break;
+    case kPngColorTypeRgb: png->channels = 3; break;
+    case kPngColorTypeGrayAlpha: png->channels = 2; break;
+    case kPngColorTypeRgbAlpha: png->channels = 4; break;
+    default: break;  // (only after png_error)
     }
     png->pixel_depth = static_cast<std::uint8_t>(png->bit_depth * png->channels);
     png->rowbytes = (png->width * png->pixel_depth + 7) >> 3;
@@ -399,8 +389,7 @@ void png_handle_hIST(PngStruct* png, PngInfo* info, std::uint32_t length) {
         return;
     }
     const std::int32_t count = static_cast<std::int32_t>(length) / 2;
-    png->hist = static_cast<std::uint16_t*>(
-        png_malloc(png, static_cast<std::uint32_t>(count * 2)));
+    png->hist = static_cast<std::uint16_t*>(png_malloc(png, static_cast<std::uint32_t>(count * 2)));
     png->flags |= kPngFlagFreeHist;
     for (std::int32_t i = 0; i < count; ++i) {
         std::uint8_t buf[2];
@@ -478,8 +467,7 @@ void png_handle_PLTE(PngStruct* png, PngInfo* info, std::uint32_t length) {
         Error(png, t::kPngInvalidPalette);
     }
     const std::int32_t count = static_cast<std::int32_t>(length) / 3;
-    auto* const palette =
-        static_cast<PngColor*>(png_zalloc(png, static_cast<std::uint32_t>(count), 3));
+    auto* const palette = static_cast<PngColor*>(png_zalloc(png, static_cast<std::uint32_t>(count), 3));
     png->flags |= kPngFlagFreePalette;
     for (std::int32_t i = 0; i < count; ++i) {
         std::uint8_t buf[3];
@@ -527,8 +515,7 @@ void png_handle_gAMA(PngStruct* png, PngInfo* info, std::uint32_t length) {
     }
     if ((info->valid & kPngInfoSrgb) != 0 && igamma != kSrgbGamma) {  // (info not checked for null)
         Warning(png, t::kPngGamaWithSrgb);
-        msvc6::HostCrt_Fprintf(&game::g_crtStderr, t::kPngGamaPrint,
-                                                    igamma);
+        msvc6::HostCrt_Fprintf(&game::g_crtStderr, t::kPngGamaPrint, igamma);
         return;
     }
     const double fileGamma = static_cast<double>(igamma) * static_cast<double>(game::g_pngGammaScale.get());

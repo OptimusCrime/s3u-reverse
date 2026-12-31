@@ -78,18 +78,16 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uint32_t kReadMode = 0;            // CEventFile::Open
+constexpr std::uint32_t kReadMode = 0;  // CEventFile::Open
 constexpr std::uint32_t kWriteMode = 1;
 constexpr std::uint32_t kTimeoutDefault = 30000;  // ms
 constexpr std::uint32_t kTimeout1 = 60000;
 constexpr std::uint32_t kTimeout2 = 240000;
-constexpr std::size_t kClearedDwords = 13;       // +0x54..+0x87 zeroed
+constexpr std::size_t kClearedDwords = 13;  // +0x54..+0x87 zeroed
 
 // The CNetThread fields this function touches beyond net::NetThread's names.
 
-std::uint32_t PlayerNetId(const framework::CPlayer* player) {
-    return g_gameSettings->NetIdOfPlayer(player->id);
-}
+std::uint32_t PlayerNetId(const framework::CPlayer* player) { return g_gameSettings->NetIdOfPlayer(player->id); }
 // 0x46a749..0x46a7d7: the local player, which player is the time server.
 void FindPlayers(NetThread* thread) {
     thread->InitCrcTable();
@@ -105,8 +103,7 @@ void FindPlayers(NetThread* thread) {
         thread->host_player = nullptr;
     } else {
         thread->is_host = 0;
-        thread->host_player =
-            thread->session->RemotePlayer();
+        thread->host_player = thread->session->RemotePlayer();
         reported = thread->host_player;
     }
     thread->host_index = PlayerNetId(reported);
@@ -143,23 +140,18 @@ void AddWaitable(net::NetThread* view, void* value) {
 // 0x46aa09..0x46aa5b: the -record / -play event file.
 void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
-        thread->event_file
-            ->Open(g_gameSettings->String18(), kWriteMode);
+        thread->event_file->Open(g_gameSettings->String18(), kWriteMode);
     } else if (thread->playing != 0) {
-        thread->event_file
-            ->Open(g_gameSettings->String18(), kReadMode);
+        thread->event_file->Open(g_gameSettings->String18(), kReadMode);
         thread->play_last_step = thread->event_file->GetLastStep();
     }
 }
 
 std::uint32_t SilenceTimeout() {
     switch (g_gameSettings->ValueC8()) {
-        case 1:
-            return kTimeout1;
-        case 2:
-            return kTimeout2;
-        default:
-            return kTimeoutDefault;
+    case 1: return kTimeout1;
+    case 2: return kTimeout2;
+    default: return kTimeoutDefault;
     }
 }
 

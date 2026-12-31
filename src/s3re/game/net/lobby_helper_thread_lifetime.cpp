@@ -62,7 +62,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 using lobby::CHelperThread;
@@ -113,8 +112,7 @@ void ReceiveFrames(CHelperThread* thread, char* buffer) {
         lobby::SocketAddress* from;  // written by the receive
         const std::uint32_t length = session->Receive(buffer, capacity, &from);
         protocol->ReceiveData(from, buffer, length);
-        if (static_cast<std::uint8_t>(
-                protocol->HasPlayer(from)) == 0) {
+        if (static_cast<std::uint8_t>(protocol->HasPlayer(from)) == 0) {
             session->RemoveSender(from);
         }
     }
@@ -136,13 +134,11 @@ void ReceiveFramesLocked(CHelperThread* thread, framework::CLock* lock, char* bu
 
 }  // namespace
 
-
 // The class's vtables (the constructor and the destructor store them).
-static void StoreHelperThreadVtables([[maybe_unused]] CHelperThread* self) {
-}
+static void StoreHelperThreadVtables([[maybe_unused]] CHelperThread* self) {}
 
 CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
-                           framework::CCriticalSection* sessionLock)
+                             framework::CCriticalSection* sessionLock)
     : CThread(0, 0),
       CMessageQueue(0u),
       CMessagedThread(0, 0),
@@ -152,9 +148,7 @@ CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbyS
     StoreHelperThreadVtables(this);
 }
 
-CHelperThread::~CHelperThread() noexcept(false) {
-    StoreHelperThreadVtables(this);
-}
+CHelperThread::~CHelperThread() noexcept(false) { StoreHelperThreadVtables(this); }
 
 S3RE_FUNCTION(0x005c4520, LobbyClient_CHelperThread_OnIdle);
 
@@ -175,8 +169,6 @@ void LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<CHelperThread
     lock.Unlock();
 }
 
-void CHelperThread::OnIdle() {
-    LobbyClient_CHelperThread_OnIdle(framework::QueueOverridePlace(this));
-}
+void CHelperThread::OnIdle() { LobbyClient_CHelperThread_OnIdle(framework::QueueOverridePlace(this)); }
 
 }  // namespace s3re::game

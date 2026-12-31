@@ -75,7 +75,6 @@
 
 namespace s3re::game {
 
-
 // Purpose: The handler of the main menu's quit button: nothing (the button's
 // result ends the menu): NoOp_ret4 (0x582530) under this type.
 void CMainMenu_OnQuitButton(CMainMenu* /*self*/, ui::CScreenElement* /*sender*/) {}
@@ -87,12 +86,12 @@ namespace build = ui::build;
 
 constexpr std::uint32_t kBackgroundImage = 0x20005;
 constexpr std::uint32_t kPlainBackground = 0x20006;
-constexpr std::uint32_t kAmazonBackground = 0x300002;   // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kAmazonBackground2 = 0x300003;  // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kAmazonGfx = 0x300000;          // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kGroup61Background = 0x3d0001;  // raw-ok: a graphics id (file << 16 | image)
+constexpr std::uint32_t kAmazonBackground = 0x300002;    // raw-ok: a graphics id (file << 16 | image)
+constexpr std::uint32_t kAmazonBackground2 = 0x300003;   // raw-ok: a graphics id (file << 16 | image)
+constexpr std::uint32_t kAmazonGfx = 0x300000;           // raw-ok: a graphics id (file << 16 | image)
+constexpr std::uint32_t kGroup61Background = 0x3d0001;   // raw-ok: a graphics id (file << 16 | image)
 constexpr std::uint32_t kGroup61Background2 = 0x3d0002;  // raw-ok: a graphics id (file << 16 | image)
-constexpr std::uint32_t kGroup61Gfx = 0x3d0000;         // raw-ok: a graphics id (file << 16 | image)
+constexpr std::uint32_t kGroup61Gfx = 0x3d0000;          // raw-ok: a graphics id (file << 16 | image)
 constexpr std::uint32_t kButtonGfx = 0x20000;
 constexpr std::uint32_t kButtonStyle = 10;
 constexpr std::uint32_t kOptionTextOn = 0x90170;   // raw-ok: a text id
@@ -112,18 +111,9 @@ bool Flag(std::uint32_t value) { return static_cast<std::uint8_t>(value) != 0; }
 // Every menu button, in the order the original re-skins them.
 std::array<CTextButton*, 13> Buttons(CMainMenu* menu) {
     return {
-        &menu->tutorial_button,
-        &menu->campaign_button,
-        &menu->mission_cd_button,
-        &menu->amazon_campaign_button,
-        &menu->option_button,
-        &menu->single_player_button,
-        &menu->lan_button,
-        &menu->internet_button,
-        &menu->help_button,
-        &menu->tips_button,
-        &menu->credits_button,
-        &menu->quit_button,
+        &menu->tutorial_button,  &menu->campaign_button,      &menu->mission_cd_button, &menu->amazon_campaign_button,
+        &menu->option_button,    &menu->single_player_button, &menu->lan_button,        &menu->internet_button,
+        &menu->help_button,      &menu->tips_button,          &menu->credits_button,    &menu->quit_button,
         &menu->load_game_button,
     };
 }

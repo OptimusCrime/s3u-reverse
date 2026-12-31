@@ -27,9 +27,7 @@ constexpr std::int32_t kRowHeight = 2;  // a player's rows: bottom - 2 .. bottom
 constexpr std::uint32_t kTooltipTeam = Tooltip(0x91);
 constexpr std::uint32_t kTooltipPlayer = Tooltip(0x92);
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
-    return value >= low && value <= high;
-}
+bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
 // 0x52ea16: the rows per player line by g_activePlayerCount (the lines get
 // closer when there are more players).

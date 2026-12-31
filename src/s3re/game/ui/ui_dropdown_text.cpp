@@ -39,7 +39,6 @@
 #include <cstdint>
 #include <cstring>
 
-
 namespace s3re::watcom {
 // watcom/string_vector.cpp
 std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
@@ -63,8 +62,7 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (items.capacity == 0) {
-        if (watcom::StringVector_Resize(&items,
-                                        1) == 0) {
+        if (watcom::StringVector_Resize(&items, 1) == 0) {
             return 0;
         }
         if (items.length > 1) {
@@ -87,8 +85,7 @@ std::uint32_t ui::CEditControl::SetText(const s3re::msvc6::String* text) {
 
 // Purpose: A dropdown's handler for a pick from its list: closes the list,
 // shows the picked text and tells the dropdown's listener.
-std::uint32_t CDropdown::OnListSelect(ui::CScreenElement*/*list*/,
-                                      std::uint32_t index) {
+std::uint32_t CDropdown::OnListSelect(ui::CScreenElement* /*list*/, std::uint32_t index) {
     RemoveChild(list.Element());
     open = 0;
     auto& items = *this->list.GetItems();

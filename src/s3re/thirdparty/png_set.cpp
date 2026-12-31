@@ -53,28 +53,24 @@ float FloatBits(std::uint32_t bits) {
     return value;
 }
 
-bool Usable(const PngStruct* png, const PngInfo* info) {
-    return png != nullptr && info != nullptr;
-}
+bool Usable(const PngStruct* png, const PngInfo* info) { return png != nullptr && info != nullptr; }
 
 }  // namespace
 
 void png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour);
-void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
-                  double greenX, double greenY, double blueX, double blueY);
+void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY, double greenX,
+                  double greenY, double blueX, double blueY);
 void png_set_gAMA(PngStruct* png, PngInfo* info, double gamma);
 void png_set_hIST(PngStruct* png, PngInfo* info, void* hist);
-void png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height,
-                  std::int32_t bitDepth, std::int32_t colorType, std::int32_t interlace,
-                  std::int32_t compression, std::int32_t filter);
+void png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height, std::int32_t bitDepth,
+                  std::int32_t colorType, std::int32_t interlace, std::int32_t compression, std::int32_t filter);
 void png_set_oFFs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
 void png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
 void png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count);
 void png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits);
 void png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent);
 void png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time);
-void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
-                  const PngColor16* values);
+void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count, const PngColor16* values);
 
 S3RE_FUNCTION(0x005b1550, png_set_bKGD);
 S3RE_FUNCTION(0x005b1590, png_set_cHRM);
@@ -140,8 +136,8 @@ void png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour) {
 }
 
 // Purpose: Stores the chromaticities of a cHRM chunk.
-void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
-                  double greenX, double greenY, double blueX, double blueY) {
+void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY, double greenX,
+                  double greenY, double blueX, double blueY) {
     if (!Usable(png, info)) {
         return;
     }
@@ -171,9 +167,8 @@ void png_set_hIST(PngStruct* png, PngInfo* info, void* hist) {
 }
 
 // Purpose: Stores the image header (size, depth, colour type) of IHDR.
-void png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height,
-                  std::int32_t bitDepth, std::int32_t colorType, std::int32_t interlace,
-                  std::int32_t compression, std::int32_t filter) {
+void png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height, std::int32_t bitDepth,
+                  std::int32_t colorType, std::int32_t interlace, std::int32_t compression, std::int32_t filter) {
     if (!Usable(png, info)) {
         return;
     }
@@ -271,8 +266,7 @@ void png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time) {
 }
 
 // Purpose: Stores the transparency of a tRNS chunk.
-void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
-                  const PngColor16* values) {
+void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count, const PngColor16* values) {
     if (!Usable(png, info)) {
         return;
     }

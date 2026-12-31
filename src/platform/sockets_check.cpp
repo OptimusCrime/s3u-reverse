@@ -18,9 +18,7 @@ namespace {
 
 std::ofstream g_results;
 
-void Tell(const std::string& what, long long value) {
-    g_results << what << ": " << value << '\n';
-}
+void Tell(const std::string& what, long long value) { g_results << what << ": " << value << '\n'; }
 
 long long MillisecondsOf(const auto& call) {
     const auto start = std::chrono::steady_clock::now();
@@ -76,7 +74,8 @@ void Connections() {
     char room[16] = {};
     Tell("nothing there", answering.Receive(room, sizeof(room)));
     Tell("wait for nothing", MillisecondsOf([&] { Tell("wait", WaitForSockets({answering.get()}, {}, 60)); }) >= 30);
-    Tell("wait for room to send", MillisecondsOf([&] { Tell("wait", WaitForSockets({}, {caller.get()}, 5000)); }) < 1000);
+    Tell("wait for room to send",
+         MillisecondsOf([&] { Tell("wait", WaitForSockets({}, {caller.get()}, 5000)); }) < 1000);
     Tell("send", caller.Send("hello", 5));
     Tell("wait for bytes", MillisecondsOf([&] { Tell("wait", WaitForSockets({answering.get()}, {}, 5000)); }) < 1000);
     Tell("receive", answering.Receive(room, sizeof(room)));
@@ -188,9 +187,8 @@ void Addresses() {
     socket.AllowBroadcast();
     const std::vector<std::uint32_t> all = BroadcastAddresses(socket);
     Tell("broadcast to all", !all.empty() && all.front() == 0xffffffff);
-    Tell("no address of this computer alone", std::none_of(all.begin(), all.end(), [](std::uint32_t ip) {
-        return NetAddress{ip, 0}.IsThisComputer();
-    }));
+    Tell("no address of this computer alone",
+         std::none_of(all.begin(), all.end(), [](std::uint32_t ip) { return NetAddress{ip, 0}.IsThisComputer(); }));
     const std::vector<std::uint32_t> written = AddressesOf("127.0.0.1");
     Tell("a written address", !written.empty() && written.front() == kThisComputer);
     const std::vector<std::uint32_t> named = AddressesOf("localhost");

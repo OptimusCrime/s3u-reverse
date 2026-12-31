@@ -51,23 +51,21 @@ namespace {
 
 // __lc_time_data: the names and formats of a locale (0xac bytes).
 struct LcTime {
-    const char* dayAbbreviations[7];    // +0x00
-    const char* days[7];                // +0x1c
-    const char* monthAbbreviations[12]; // +0x38
-    const char* months[12];             // +0x68
-    const char* amPm[2];                // +0x98
-    const char* shortDate;              // +0xa0
-    const char* longDate;               // +0xa4
-    const char* timeFormat;             // +0xa8
+    const char* dayAbbreviations[7];     // +0x00
+    const char* days[7];                 // +0x1c
+    const char* monthAbbreviations[12];  // +0x38
+    const char* months[12];              // +0x68
+    const char* amPm[2];                 // +0x98
+    const char* shortDate;               // +0xa0
+    const char* longDate;                // +0xa4
+    const char* timeFormat;              // +0xa8
 };
 static_assert(sizeof(void*) != 4 || sizeof(LcTime) == 0xac);
 
 constexpr std::uint16_t kLeadByte = 0x8000;
 constexpr std::int32_t kNoon = 11;  // hours above: PM
 
-bool IsLeadByte(char c) {
-    return (game::g_pctype[static_cast<std::uint8_t>(c)] & kLeadByte) != 0;
-}
+bool IsLeadByte(char c) { return (game::g_pctype[static_cast<std::uint8_t>(c)] & kLeadByte) != 0; }
 
 }  // namespace
 
@@ -83,8 +81,8 @@ std::int32_t HostCrt_Time(std::int32_t* timer) {
 
 namespace {
 
-Msvc6Tm g_staticTm;           // the original's fallback 0x7e9510
-char g_staticAsctime[0x1a];   // 0x7e9390
+Msvc6Tm g_staticTm;          // the original's fallback 0x7e9510
+char g_staticAsctime[0x1a];  // 0x7e9390
 constexpr std::uint32_t kAsctimeSize = 0x1a;
 
 }  // namespace
@@ -183,8 +181,8 @@ void TzSet() {
 struct Output {
     char* out;
     std::uint32_t left;
-    bool alternate = false;      // '#' seen (0x7eaaa8)
-    bool noLeadZeros = false;    // 0x7eaaac
+    bool alternate = false;    // '#' seen (0x7eaaa8)
+    bool noLeadZeros = false;  // 0x7eaaac
     const Msvc6Tm* time;
     const LcTime* names;
 };
@@ -316,9 +314,7 @@ void StoreWinWord(Output& o, const char* format) {
             }
             specifier = count <= 2 ? 'S' : 0;
             break;
-        case 'y':
-            specifier = count == 2 ? 'y' : count == 4 ? 'Y' : 0;
-            break;
+        case 'y': specifier = count == 2 ? 'y' : count == 4 ? 'Y' : 0; break;
         case 'A':
         case 'a':
             if (EqualsIgnoringCase(format, game::texts::kCrtAmPm)) {

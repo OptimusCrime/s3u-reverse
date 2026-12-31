@@ -70,9 +70,8 @@ struct LineNames {
 void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, const LineNames& names) {
     const String stamp = msvc6::HostCrt_Asctime(msvc6::HostCrt_Localtime(&now));
     const bool whispered = (line.unk1c & kWhispered) != 0;
-    log << CStr(Substring(stamp, 0, kStampChars)) << texts::kSpaceBracket << CStr(names.group)
-        << texts::kBracketSpace << CStr(names.sender) << (whispered ? texts::kWhispered : texts::kColonSpace)
-        << CStr(line.text);
+    log << CStr(Substring(stamp, 0, kStampChars)) << texts::kSpaceBracket << CStr(names.group) << texts::kBracketSpace
+        << CStr(names.sender) << (whispered ? texts::kWhispered : texts::kColonSpace) << CStr(line.text);
     log.EndLine();
 }
 

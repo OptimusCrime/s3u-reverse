@@ -40,12 +40,12 @@
 #include "msvc6/wstring.h"
 #include "msvc6/format.h"
 
-
 namespace s3re::game {
 // logic/draw_data.cpp
 msvc6::String* String_ConstructEmpty(msvc6::String* self);
 // Our replacements called here.
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+// framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -84,7 +84,7 @@ constexpr std::uint32_t kFeedbackSaveRequest = 0x30;
 // Game texts shown by the multiplayer save button (group 8 ids, built like a tooltip).
 constexpr std::uint32_t kTextSaveRequestPending = Tooltip(0x12d);  // probably "a save was requested just now"
 constexpr std::uint32_t kTextSaveNotPossible = Tooltip(0x12c);     // probably "this game can't be saved"
-constexpr std::uint32_t kAnyTextVariant = 0xffffffff;       // TextAddress's second argument
+constexpr std::uint32_t kAnyTextVariant = 0xffffffff;              // TextAddress's second argument
 
 // The command SaveAllowed: {0x21, 0xfa, 8, ?, local player}.
 constexpr std::uint8_t kSaveAllowedSize = 8;
@@ -93,9 +93,7 @@ constexpr std::uint32_t kSignal = 1;
 
 // Callees by address.
 
-bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
-    return value >= low && value <= high;
-}
+bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
 String* SlotCaption(CLogicThread* thread, std::int32_t slot, std::int32_t line) {
     return &thread->save_slot_captions[slot][line];
@@ -124,8 +122,7 @@ void ReadSaveSlotCaptions(Run& run) {
         String_ConstructEmpty(&second);
         String_ConstructEmpty(&third);
         String_ConstructEmpty(&label);
-        const auto valid = static_cast<std::uint8_t>(
-            thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
+        const auto valid = static_cast<std::uint8_t>(thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
         if (valid != 0) {
             *SlotCaption(thread, slot, 0) = label;
             String withSeparator;  // [F+0x260]

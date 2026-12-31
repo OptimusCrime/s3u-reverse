@@ -88,9 +88,9 @@ namespace s3re::game {
 
 using layout::Area;
 using layout::Building;
+using layout::kTileHasBuilding;
 using layout::Pile;
 using layout::Tile;
-using layout::kTileHasBuilding;
 
 namespace {
 
@@ -104,15 +104,11 @@ static_assert(sizeof(void*) != 4 || offsetof(CGameData, piles) % sizeof(Pile) ==
 constexpr std::uint8_t kPileCapacity = 8;  // more than this on one pile is logged as an error
 
 // The tile a pile lies on (its x/y words, so always a real tile index).
-Tile& TileOf(CGameData* world, const Pile& pile) {
-    return world->tiles[pile.x][pile.y];
-}
+Tile& TileOf(CGameData* world, const Pile& pile) { return world->tiles[pile.x][pile.y]; }
 
 // Output and dropped piles are the ones that leave their goods list while
 // every unit on them is spoken for.
-bool LeavesListWhenReserved(const Pile& pile) {
-    return pile.art == PileKind::Output || pile.art == PileKind::Dropped;
-}
+bool LeavesListWhenReserved(const Pile& pile) { return pile.art == PileKind::Output || pile.art == PileKind::Dropped; }
 
 // Puts `pile` at the head of the list whose head word is `head`, in the
 // original's order of writes (next, the old head's previous, previous, head).
@@ -155,7 +151,7 @@ void CGameData::AddGoodsToPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     auto log = [&](std::uint32_t kind) {
         DebugLog(texts::kPileDetails, pile, kind, static_cast<std::uint32_t>(p.good), static_cast<std::uint32_t>(p.x),
-                     static_cast<std::uint32_t>(p.y));
+                 static_cast<std::uint32_t>(p.y));
     };
     if (p.art == PileKind::Storehouse && p.coming == 0) {
         log(Value(PileKind::Storehouse));
@@ -188,9 +184,8 @@ namespace {
 void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
     const Pile& p = world->piles[pile];
     DebugLog(texts::kPileIncAmountLeaving, static_cast<std::uint32_t>(p.art), pile,
-                 static_cast<std::uint32_t>(p.amount), static_cast<std::uint32_t>(p.good),
-                 static_cast<std::uint32_t>(p.leaving), static_cast<std::uint32_t>(p.x),
-                 static_cast<std::uint32_t>(p.y));
+             static_cast<std::uint32_t>(p.amount), static_cast<std::uint32_t>(p.good),
+             static_cast<std::uint32_t>(p.leaving), static_cast<std::uint32_t>(p.x), static_cast<std::uint32_t>(p.y));
     const std::uint32_t count = world->building_high_water;
     if (count < 1) {
         return;
@@ -204,7 +199,7 @@ void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
             building.pile_ring == pile) {
             const Building& found = world->buildings[i & 0xffffu];
             DebugLog(texts::kPileIncAmountLeavingBuilding, static_cast<std::uint32_t>(found.art),
-                         static_cast<std::uint32_t>(found.buildup));
+                     static_cast<std::uint32_t>(found.buildup));
             return;
         }
         ++i;
@@ -335,16 +330,14 @@ void LinkAtHead(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
 }
 
 // CreatePile's kinds (a full dword, compared as such).
-bool IsStorageKind(std::uint32_t kind) {
-    return kind <= kLastStoragePileKind;
-}
+bool IsStorageKind(std::uint32_t kind) { return kind <= kLastStoragePileKind; }
 
 }  // namespace
 
 // Purpose: Puts a new goods pile on a tile (probably when goods are dropped
 // or produced) and adds it to its area's pile list for its goods type.
-std::uint32_t CGameData::CreatePile(std::uint32_t x, std::uint32_t y,
-                                    std::uint32_t goods, std::uint32_t amount, std::uint32_t kind) {
+std::uint32_t CGameData::CreatePile(std::uint32_t x, std::uint32_t y, std::uint32_t goods, std::uint32_t amount,
+                                    std::uint32_t kind) {
     std::uint32_t pile = 1;
     while (piles[pile].good != Good::Nothing && pile != kPileLimit) {
         ++pile;

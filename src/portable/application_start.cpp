@@ -40,8 +40,10 @@ fs::path GameFolder(const fs::path& remembered) {
     if (!known.empty() && IsGameFolder(known)) {
         return known;
     }
-    platform::Message(kTitle, "Please choose the folder The Settlers 3 - Ultimate Collection is installed in, "
-                              "the one with the file S3.EXE.", false);
+    platform::Message(kTitle,
+                      "Please choose the folder The Settlers 3 - Ultimate Collection is installed in, "
+                      "the one with the file S3.EXE.",
+                      false);
     for (;;) {
         const std::string chosen = platform::ChooseFolder("The folder with S3.EXE");
         if (chosen.empty()) {

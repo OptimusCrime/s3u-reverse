@@ -34,7 +34,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Slot, Thiscall*
@@ -43,9 +42,7 @@ constexpr std::int32_t kLineUp = -1;
 constexpr std::int32_t kLineDown = 1;
 
 // The element of one of the scroll bar's buttons.
-const ui::CScreenElement* ButtonElement(CVScrollBar* bar, int button) {
-    return bar->buttons[button].button.Element();
-}
+const ui::CScreenElement* ButtonElement(CVScrollBar* bar, int button) { return bar->buttons[button].button.Element(); }
 constexpr int kUpButton = 0;
 constexpr int kDownButton = 1;
 

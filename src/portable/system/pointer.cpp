@@ -71,10 +71,12 @@ bool ReadPointer(const std::uint8_t* data, platform::PointerPicture* picture) {
     picture->height = height;
     for (int y = height - 1; y >= 0; --y) {
         for (int x = 0; x < width; ++x) {
-            const std::uint8_t byte = shape[static_cast<std::size_t>(y) * shapePitch + static_cast<std::size_t>(x * bits / 8)];
+            const std::uint8_t byte =
+                shape[static_cast<std::size_t>(y) * shapePitch + static_cast<std::size_t>(x * bits / 8)];
             const int index = byte >> (8 - bits - x * bits % 8) & ((1 << bits) - 1);
             const bool clear =
-                (mask[static_cast<std::size_t>(y) * maskPitch + static_cast<std::size_t>(x / 8)] >> (7 - x % 8) & 1) != 0;
+                (mask[static_cast<std::size_t>(y) * maskPitch + static_cast<std::size_t>(x / 8)] >> (7 - x % 8) & 1) !=
+                0;
             const std::uint32_t colour = At<std::uint32_t>(palette, static_cast<std::size_t>(index) * 4) & 0xffffff;
             // (Mask and colour both set: "invert what is there"; shown black.)
             picture->pixels.push_back(!clear ? 0xff000000 | colour : colour != 0 ? 0xff000000 : 0);

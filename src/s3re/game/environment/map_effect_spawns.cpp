@@ -57,29 +57,32 @@ using layout::MapEffect;
 using layout::MapEffectTable;
 
 // map_effects.cpp
-layout::MapEffect* MapEffect_Make_543930(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543a10(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543aa0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543b40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543bc0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543c40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543d60(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543df0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                       std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543f70(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* MapEffect_Make_543930(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* MapEffect_Make_543a10(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* MapEffect_Make_543aa0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                         std::uint32_t);
+layout::MapEffect* MapEffect_Make_543b40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                         std::uint32_t);
+layout::MapEffect* MapEffect_Make_543bc0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* MapEffect_Make_543c40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* MapEffect_Make_543d60(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* MapEffect_Make_543df0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+layout::MapEffect* MapEffect_Make_543f70(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
+                                         std::uint32_t);
 
 namespace {
 
@@ -91,9 +94,7 @@ constexpr U kKeepLink = 0xffffffffu;
 constexpr U kAnyPosition = 0xffffffffu;
 
 // A graphics id: GFX file << 16 | frame.
-constexpr U Graphics(U file, U frame) {
-    return file << 16 | frame;
-}
+constexpr U Graphics(U file, U frame) { return file << 16 | frame; }
 
 // The graphics of the effects made here.
 constexpr U kArrowGraphics = Graphics(1, 100);       // 0x10064, + 0..5 by direction (0x545150)
@@ -104,7 +105,8 @@ constexpr U kImpactGraphics = Graphics(13, 49);      // 0xd0031, where a project
 constexpr U kSparkGraphics = Graphics(13, 42);       // 0xd002a, sparks / chips of a worker's tool
 constexpr U kToolGraphics = Graphics(13, 43);        // 0xd002b, tool effect of 0x5449f0, variants 0 and 1
 static_assert(kArrowGraphics == 0x10064 && kProjectile1Graphics == 0x160008 && kProjectile0Graphics == 0xc0008 &&
-              kProjectile2Graphics == 0x200008 && kImpactGraphics == 0xd0031 && kSparkGraphics == 0xd002a &&  // noqa-style: graphics ids
+              // noqa-style: graphics ids
+              kProjectile2Graphics == 0x200008 && kImpactGraphics == 0xd0031 && kSparkGraphics == 0xd002a &&
               kToolGraphics == 0xd002b);  // noqa-style: graphics ids
 
 // Arc height = (dx*dx + 4*dy*dy) / divisor: a flat arc for arrows and most
@@ -114,14 +116,10 @@ constexpr std::int32_t kHighArcDivisor = 1500;
 
 // Signed division by 256 rounding towards zero (cdq; and edx, 0xff; add;
 // sar 8) of a 32-bit product that wraps like the original's.
-U Div256(U product) {
-    return static_cast<U>(static_cast<std::int32_t>(product) / 256);
-}
+U Div256(U product) { return static_cast<U>(static_cast<std::int32_t>(product) / 256); }
 
 // |v| as the original's cdq/xor/sub (INT_MIN stays INT_MIN).
-U Abs(U v) {
-    return static_cast<std::int32_t>(v) < 0 ? 0u - v : v;
-}
+U Abs(U v) { return static_cast<std::int32_t>(v) < 0 ? 0u - v : v; }
 
 // The CRT's _ftol (0x61fe98): truncation through a 64-bit integer; EAX is
 // the low dword. NaN and values outside the int64 range give the "integer
@@ -142,9 +140,9 @@ U FlightTime(U squares, const double& factorInData) {
 // The shared geometry of the flights from (a2, a3) to (a6, a7).
 struct Flight {
     U dx, dy;
-    U squares;   // dx*dx + dy*dy
-    U arc;       // (dx*dx + 4*dy*dy) / divisor (signed)
-    U time;      // FlightTime
+    U squares;  // dx*dx + dy*dy
+    U arc;      // (dx*dx + 4*dy*dy) / divisor (signed)
+    U time;     // FlightTime
 };
 
 Flight MakeFlight(U a2, U a3, U a6, U a7, std::int32_t divisor, const double& factor) {
@@ -180,11 +178,10 @@ U ThreeStages(MapEffectTable* self, U tick, const Flight& f, U g, U a2, U a3, U 
     MapEffect effect;
     MapEffect_Make_543a10(&effect, tick, t1, a2, a3, p1x, p1y, a4, a5, g, 0, 1);
     self->Add(&effect);
-    MapEffect_Make_543aa0(&effect, tick + t1, Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 196), a4,
-                          a5, a8, a9, g, 1, 1);
+    MapEffect_Make_543aa0(&effect, tick + t1, Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 196), a4, a5, a8,
+                          a9, g, 1, 1);
     self->Add(&effect);
-    MapEffect_Make_543a10(&effect, tick + Div256(f.time * 192), Div256(f.time * 50), p2x, p2y, a6, a7, a8, a9, g,
-                          2, 1);
+    MapEffect_Make_543a10(&effect, tick + Div256(f.time * 192), Div256(f.time * 50), p2x, p2y, a6, a7, a8, a9, g, 2, 1);
     return self->Add(&effect);
 }
 
@@ -249,14 +246,13 @@ std::uint32_t layout::MapEffectTable::Unlink(std::uint32_t slot) {
 
 // Purpose: Removes the map effects that belong to something that goes away (matched by kind and id,
 // probably a building being crushed), looking only near its position when one is given.
-void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id,
-                                                   std::uint32_t x, std::uint32_t y) {
+void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y) {
     auto matches = [&](const MapEffect& r) {
-        return r.source_kind == kind && static_cast<U>(static_cast<std::int32_t>(static_cast<std::int16_t>(r.source_id))) == id;
+        return r.source_kind == kind &&
+               static_cast<U>(static_cast<std::int32_t>(static_cast<std::int16_t>(r.source_id))) == id;
     };
     if (x != kAnyPosition && y != kAnyPosition) {
-        const std::int32_t cell =
-            CellOfPosition(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
+        const std::int32_t cell = CellOfPosition(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
         U slot = cell_heads[cell];
         while (slot != 0) {
             MapEffect& record = records[slot];
@@ -280,8 +276,7 @@ void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id
 
 // Purpose: Shows an arrow flying from a bowman to its target (three flight stages, the graphics
 // chosen by direction); returns how long the flight takes plus 10 ticks.
-void layout::MapEffectTable::SpawnArrow(U a1, U a2, U a3, U a4, U a5, U a6, U a7,
-                                               U a8, U a9) {
+void layout::MapEffectTable::SpawnArrow(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U tick = a1 + 10;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor05);
     ThreeStages(this, tick, f, DirectionGraphics(f, kArrowGraphics), a2, a3, a4, a5, a6, a7, a8, a9);
@@ -289,8 +284,7 @@ void layout::MapEffectTable::SpawnArrow(U a1, U a2, U a3, U a4, U a5, U a6, U a7
 
 // Purpose: Shows a thrown object (kProjectile1Graphics + direction) flying in three stages, with
 // an effect where it starts and where it lands; returns the flight time plus 3 ticks.
-std::uint32_t layout::MapEffectTable::SpawnProjectile1(U a1, U a2, U a3, U a4, U a5, U a6,
-                                                       U a7, U a8, U a9) {
+std::uint32_t layout::MapEffectTable::SpawnProjectile1(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U tick = a1 + 3;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor05);
     ThreeStages(this, tick, f, DirectionGraphics(f, kProjectile1Graphics), a2, a3, a4, a5, a6, a7, a8, a9);
@@ -300,8 +294,7 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile1(U a1, U a2, U a3, U a4, U
 
 // Purpose: Shows a thrown object (kProjectile0Graphics) on a high arc in three stages, with start
 // and landing effects; returns the flight time plus 2 ticks.
-std::uint32_t layout::MapEffectTable::SpawnProjectile0(U a1, U a2, U a3, U a4, U a5, U a6,
-                                                       U a7, U a8, U a9) {
+std::uint32_t layout::MapEffectTable::SpawnProjectile0(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U tick = a1 + 2;
     const Flight f = MakeFlight(a2, a3, a6, a7, kHighArcDivisor, g_flightFactor0);
     const U p1x = Div256(f.dx * 64) + a2, p2x = Div256(f.dx * 192) + a2;
@@ -311,11 +304,11 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile0(U a1, U a2, U a3, U a4, U
     MapEffect effect;
     MapEffect_Make_543a10(&effect, tick, t1, a2, a3, p1x, p1y, a4, a5, kProjectile0Graphics, 0, 12);
     this->Add(&effect);
-    MapEffect_Make_543c40(&effect, tick + t1, Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 80), a4,
-                          a5, a8, a9, kProjectile0Graphics, 12);
+    MapEffect_Make_543c40(&effect, tick + t1, Div256(f.time * 128), p1x, p1y, p2x, p2y, Div256(f.arc * 80), a4, a5, a8,
+                          a9, kProjectile0Graphics, 12);
     this->Add(&effect);
-    MapEffect_Make_543a10(&effect, tick + Div256(f.time * 192), t1, p2x, p2y, a6, a7, a8, a9,
-                          kProjectile0Graphics, 0, 12);
+    MapEffect_Make_543a10(&effect, tick + Div256(f.time * 192), t1, p2x, p2y, a6, a7, a8, a9, kProjectile0Graphics, 0,
+                          12);
     this->Add(&effect);
     EndEffects(this, tick, f.time, 84, 88, a2, a3, a6, a7, a8, a9);  // kinds 0x54, 0x58
     return f.time + 2;
@@ -323,8 +316,7 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile0(U a1, U a2, U a3, U a4, U
 
 // Purpose: Shows a thrown object (kProjectile2Graphics) in one arc, with start and landing effects;
 // returns the flight time plus 8 ticks.
-std::uint32_t layout::MapEffectTable::SpawnProjectile2(U a1, U a2, U a3, U a4, U a5, U a6,
-                                                       U a7, U a8, U a9) {
+std::uint32_t layout::MapEffectTable::SpawnProjectile2(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8, U a9) {
     const U tick = a1 + 8;
     const Flight f = MakeFlight(a2, a3, a6, a7, kFlatArcDivisor, g_flightFactor2);
     MapEffect effect;
@@ -336,8 +328,7 @@ std::uint32_t layout::MapEffectTable::SpawnProjectile2(U a1, U a2, U a3, U a4, U
 
 // Purpose: Shows something a settler throws or shoots while walking (kind 0..3 picks the flight
 // shape); returns how long it takes.
-std::uint32_t layout::MapEffectTable::SpawnProjectile(U a1, U kind, U b3, U b4, U b5, U b6,
-                                                      U b7, U b8, U b9, U b10) {
+std::uint32_t layout::MapEffectTable::SpawnProjectile(U a1, U kind, U b3, U b4, U b5, U b6, U b7, U b8, U b9, U b10) {
     switch (kind) {
     case 0: return SpawnProjectile0(a1, b3, b4, b5, b6, b7, b8, b9, b10);
     case 1: return SpawnProjectile1(a1, b3, b4, b5, b6, b7, b8, b9, b10);
@@ -366,9 +357,8 @@ constexpr std::int32_t kWorkOffsets[8][2] = {{-38, -70}, {-38, -72}, {-26, -39},
 
 // The stack tables of 0x5449f0, indexed by a3 + 4 * a2 (0..15; a2 the race,
 // a3 the variant 0..3, of which only 0..2 have values for races 1..3).
-constexpr std::int32_t kToolOffsets[16][2] = {{-37, -14}, {-33, -14}, {-15, -39}, {-17, -37},
-                                              {-27, -7},  {-34, -4},  {34, -17},  {0, 0},
-                                              {-29, 2},   {-34, -1},  {-10, -20}, {0, 0},
+constexpr std::int32_t kToolOffsets[16][2] = {{-37, -14}, {-33, -14}, {-15, -39}, {-17, -37}, {-27, -7},  {-34, -4},
+                                              {34, -17},  {0, 0},     {-29, 2},   {-34, -1},  {-10, -20}, {0, 0},
                                               {-43, -17}, {-43, -13}, {36, -66},  {0, 0}};
 constexpr U kToolDelay[16] = {45, 50, 120, 630, 45, 40, 120, 0, 45, 40, 120, 0, 45, 50, 120, 0};
 constexpr U kToolStart[16] = {98, 46, 200, 80, 95, 15, 248, 0, 54, 88, 219, 0, 98, 46, 200, 0};
@@ -377,16 +367,13 @@ constexpr U kToolStart[16] = {98, 46, 200, 80, 95, 15, 248, 0, 54, 88, 219, 0, 9
 // part, 6 ticks fading (frames 0, 6, 30 of kSparkGraphics).
 constexpr U kSparkFadeTicks = 6;
 
-U AddOffset(U base, std::int32_t offset) {
-    return base + static_cast<U>(offset);
-}
+U AddOffset(U base, std::int32_t offset) { return base + static_cast<U>(offset); }
 
 }  // namespace
 
 // Purpose: Shows a worker's tool animation with sparks or chips flying off (graphics by race), e.g. a
 // stonecutter or smith at work; the variant a3 picks one of two motions.
-void layout::MapEffectTable::Spawn_544630(U a1, U a2, U a3, U a4, U a5, U a6, U a7,
-                                                 U a8) {
+void layout::MapEffectTable::Spawn_544630(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8) {
     const U i = a3 + 2 * a2;
     const U frames = kWorkFrames[i], start = kWorkStart[i], graphics = kWorkGraphics[i];
     MapEffect effect;
@@ -400,35 +387,33 @@ void layout::MapEffectTable::Spawn_544630(U a1, U a2, U a3, U a4, U a5, U a6, U 
     const U spark = start - delay + a1;
     MapEffect_Make_543bc0(&effect, 0, a4, spark, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
     this->Add(&effect);
-    MapEffect_Make_543df0(&effect, 0, a4, spark + kSparkFadeTicks, delay + frames - 2 * kSparkFadeTicks, 48, x,
-                          y, a7, a8, kSparkGraphics, 6, 24);
+    MapEffect_Make_543df0(&effect, 0, a4, spark + kSparkFadeTicks, delay + frames - 2 * kSparkFadeTicks, 48, x, y, a7,
+                          a8, kSparkGraphics, 6, 24);
     this->Add(&effect);
-    MapEffect_Make_543bc0(&effect, 0, a4, second - kSparkFadeTicks, kSparkFadeTicks, x, y, a7, a8,
-                          kSparkGraphics, 30, 6);
+    MapEffect_Make_543bc0(&effect, 0, a4, second - kSparkFadeTicks, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 30,
+                          6);
     this->Add(&effect);
 }
 
 // Purpose: Shows a worker's tool effect (kToolGraphics, or sparks kSparkGraphics for variants 2
 // and 3) at an offset that depends on the race and the variant.
-void layout::MapEffectTable::Spawn_5449f0(U a1, U a2, U a3, U a4, U a5, U a6, U a7,
-                                                 U a8) {
+void layout::MapEffectTable::Spawn_5449f0(U a1, U a2, U a3, U a4, U a5, U a6, U a7, U a8) {
     const U i = a3 + 4 * a2;
     const U x = AddOffset(a5, kToolOffsets[i][0]), y = AddOffset(a6, kToolOffsets[i][1]);
     MapEffect effect;
     if (static_cast<std::int32_t>(a3) < 2) {
-        MapEffect_Make_543d60(&effect, 0, a4, a1 + kToolStart[i], kToolDelay[i], 80, x, y, a7, a8, kToolGraphics,
-                              40);
+        MapEffect_Make_543d60(&effect, 0, a4, a1 + kToolStart[i], kToolDelay[i], 80, x, y, a7, a8, kToolGraphics, 40);
         this->Add(&effect);
         return;
     }
     const U start = a1 + kToolStart[i];
     MapEffect_Make_543bc0(&effect, 0, a4, start, kSparkFadeTicks, x, y, a7, a8, kSparkGraphics, 0, 6);
     this->Add(&effect);
-    MapEffect_Make_543df0(&effect, 0, a4, start + kSparkFadeTicks, kToolDelay[i] - 2 * kSparkFadeTicks, 72, x,
-                          y, a7, a8, kSparkGraphics, 6, 24);
+    MapEffect_Make_543df0(&effect, 0, a4, start + kSparkFadeTicks, kToolDelay[i] - 2 * kSparkFadeTicks, 72, x, y, a7,
+                          a8, kSparkGraphics, 6, 24);
     this->Add(&effect);
-    MapEffect_Make_543bc0(&effect, 0, a4, kToolStart[i] + kToolDelay[i] + a1 - kSparkFadeTicks, kSparkFadeTicks,
-                          x, y, a7, a8, kSparkGraphics, 30, 6);
+    MapEffect_Make_543bc0(&effect, 0, a4, kToolStart[i] + kToolDelay[i] + a1 - kSparkFadeTicks, kSparkFadeTicks, x, y,
+                          a7, a8, kSparkGraphics, 30, 6);
     this->Add(&effect);
 }
 

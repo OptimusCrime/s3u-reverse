@@ -20,14 +20,14 @@ using msvc6::String;
 
 namespace {
 
-constexpr std::uint32_t kTextNoGames = 0x9016d;       // raw-ok: text ids
+constexpr std::uint32_t kTextNoGames = 0x9016d;        // raw-ok: text ids
 constexpr std::uint32_t kTextNoGamesJoined = 0x9001f;  // raw-ok
-constexpr std::uint32_t kTextAmazons = 0x9016b;       // raw-ok; behind the name of an Amazons game
-constexpr std::uint32_t kTextNeedsAmazons = 0x9015d;  // raw-ok
-constexpr std::uint32_t kTextGameFull = 0x900a6;      // raw-ok (probably)
+constexpr std::uint32_t kTextAmazons = 0x9016b;        // raw-ok; behind the name of an Amazons game
+constexpr std::uint32_t kTextNeedsAmazons = 0x9015d;   // raw-ok
+constexpr std::uint32_t kTextGameFull = 0x900a6;       // raw-ok (probably)
 constexpr std::uint32_t kTextNeedsPlayerId = 0x90139;  // raw-ok
-constexpr std::uint32_t kTextBusy = 0x900b3;          // raw-ok
-constexpr std::uint32_t kTextWrongVersion = 0x9001a;  // raw-ok
+constexpr std::uint32_t kTextBusy = 0x900b3;           // raw-ok
+constexpr std::uint32_t kTextWrongVersion = 0x9001a;   // raw-ok
 
 constexpr std::uint32_t kRed = 0xff;
 constexpr std::uint32_t kAmazonsGame = 1;  // bit 0 of a game's flags
@@ -119,8 +119,8 @@ void CLobbyDialog::FillGameList(ui::CListView* list) {
             AddGame(*this, *list, line++, game);
         }
     }
-    const auto lastTop = static_cast<std::int32_t>(list->GetLineCount()) -
-                         static_cast<std::int32_t>(list->GetFullyVisibleLineCount());
+    const auto lastTop =
+        static_cast<std::int32_t>(list->GetLineCount()) - static_cast<std::int32_t>(list->GetFullyVisibleLineCount());
     list->ScrollTo(static_cast<std::uint32_t>(std::max(std::min(oldTop, lastTop), 0)));
 }
 

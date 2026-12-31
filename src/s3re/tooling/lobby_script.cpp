@@ -147,13 +147,23 @@ struct ButtonName {
     std::size_t offset;
 };
 constexpr ButtonName kButtons[] = {
-    {"help", offsetof(game::CLobbyDialog, help_button)}, {"whisper", offsetof(game::CLobbyDialog, whisper_button)}, {"ignore", offsetof(game::CLobbyDialog, ignore_button)}, {"send", offsetof(game::CLobbyDialog, chat_send_button)},
-    {"private", offsetof(game::CLobbyDialog, private_chat_button)}, {"invite", offsetof(game::CLobbyDialog, private_button)},
+    {"help", offsetof(game::CLobbyDialog, help_button)},
+    {"whisper", offsetof(game::CLobbyDialog, whisper_button)},
+    {"ignore", offsetof(game::CLobbyDialog, ignore_button)},
+    {"send", offsetof(game::CLobbyDialog, chat_send_button)},
+    {"private", offsetof(game::CLobbyDialog, private_chat_button)},
+    {"invite", offsetof(game::CLobbyDialog, private_button)},
     // OnMoveSelectionButton 0x445f90's three senders (masks 1, 2, 4)
-    {"move1", offsetof(game::CLobbyDialog, previous_button)}, {"move2", offsetof(game::CLobbyDialog, next_button)}, {"move4", offsetof(game::CLobbyDialog, last_button)},
+    {"move1", offsetof(game::CLobbyDialog, previous_button)},
+    {"move2", offsetof(game::CLobbyDialog, next_button)},
+    {"move4", offsetof(game::CLobbyDialog, last_button)},
     // the side menu (CLobbyDialog::OnZoneButton 0x4424a0: the manager's
     // states) and the room page's create button (CLobbyDialog::CreateGroup)
-    {"menu1", offsetof(game::CLobbyDialog, zone_buttons[0])}, {"menu2", offsetof(game::CLobbyDialog, zone_buttons[1])}, {"menu3", offsetof(game::CLobbyDialog, zone_buttons[2])}, {"menu4", offsetof(game::CLobbyDialog, zone_buttons[3])}, {"create", offsetof(game::CLobbyDialog, create_group_button)},
+    {"menu1", offsetof(game::CLobbyDialog, zone_buttons[0])},
+    {"menu2", offsetof(game::CLobbyDialog, zone_buttons[1])},
+    {"menu3", offsetof(game::CLobbyDialog, zone_buttons[2])},
+    {"menu4", offsetof(game::CLobbyDialog, zone_buttons[3])},
+    {"create", offsetof(game::CLobbyDialog, create_group_button)},
     // the side menu's fifth button (OnExitButton: leaves the lobby)
     {"exit", offsetof(game::CLobbyDialog, exit_button)},
 };
@@ -178,7 +188,8 @@ const T& Element(const VectorBase& v, std::uint32_t i, std::uint32_t size) {
 constexpr unsigned char kFirstPrintable = 32;  // ' '
 constexpr unsigned char kLastPrintable = 126;  // '~'
 constexpr std::uint32_t kMaxDataDump = 4096;
-constexpr std::uint32_t kGroupHasRecord = 1u << 10;  // CGroup flags: the message carried a group record   // longer data blocks are not dumped
+// CGroup flags: the message carried a group record   // longer data blocks are not dumped
+constexpr std::uint32_t kGroupHasRecord = 1u << 10;
 
 // A game string for the log: quoted, other than printable ASCII as \xNN.
 std::string Quote(const String& s) {
@@ -269,8 +280,7 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
              (g.flags & kGroupHasRecord) != 0 ? Dwords(record, 5).c_str() : "-", Dwords(&g.player_count, 3).c_str(),
              Dwords(g.server_numbers, 6).c_str());
     if (g.user_data.data != nullptr && g.user_data.used != 0 && g.user_data.used < kMaxDataDump) {
-        S3RE_LOG("lobby-dump: %s  data=%s", indent,
-                 Hex(g.user_data.data, g.user_data.used).c_str());
+        S3RE_LOG("lobby-dump: %s  data=%s", indent, Hex(g.user_data.data, g.user_data.used).c_str());
     }
     if (!deep) {
         return;
@@ -338,13 +348,14 @@ void DumpSession(game::lobby::LobbySession* session) {
 }
 
 void DumpDialog(const game::CLobbyDialog* dialog) {
-    S3RE_LOG("lobby-dump: dialog %s rooms=%u channels=%u games=%u players=%u chats=%u selected=%d slots=%d,%d,%d "
-             "slotflags=%u,%u,%u requests=%u",
-             Quote(dialog->group_name).c_str(), dialog->zones.Plain()->length, dialog->channels.Plain()->length,
-             dialog->games.Plain()->length, dialog->players.Plain()->length, dialog->private_chats.Plain()->length,
-             static_cast<std::int32_t>(dialog->selected), static_cast<std::int32_t>(dialog->slot_ids[0]),
-             static_cast<std::int32_t>(dialog->slot_ids[1]), static_cast<std::int32_t>(dialog->slot_ids[2]),
-             dialog->slot_flags[0], dialog->slot_flags[1], dialog->slot_flags[2], dialog->messages.Plain()->length);
+    S3RE_LOG(
+        "lobby-dump: dialog %s rooms=%u channels=%u games=%u players=%u chats=%u selected=%d slots=%d,%d,%d "
+        "slotflags=%u,%u,%u requests=%u",
+        Quote(dialog->group_name).c_str(), dialog->zones.Plain()->length, dialog->channels.Plain()->length,
+        dialog->games.Plain()->length, dialog->players.Plain()->length, dialog->private_chats.Plain()->length,
+        static_cast<std::int32_t>(dialog->selected), static_cast<std::int32_t>(dialog->slot_ids[0]),
+        static_cast<std::int32_t>(dialog->slot_ids[1]), static_cast<std::int32_t>(dialog->slot_ids[2]),
+        dialog->slot_flags[0], dialog->slot_flags[1], dialog->slot_flags[2], dialog->messages.Plain()->length);
     const VectorBase& players = *dialog->players.Plain();
     for (std::uint32_t i = 0; i < players.length; ++i) {
         DumpPlayer("list ", Element<game::lobby::Player>(players, i, kPlayerBytes));
@@ -461,9 +472,9 @@ void LogBanner(game::CLobbyDialog* dialog, const std::string& label) {
     ScreenHash hash;
     char surfaceText[96] = "unavailable";
     if (HashDirectDrawSurface(direct, &hash, dump)) {
-        std::snprintf(surfaceText, sizeof(surfaceText), "%016llx %lux%lux%lu", static_cast<unsigned long long>(hash.hash),
-                      static_cast<unsigned long>(hash.width), static_cast<unsigned long>(hash.height),
-                      static_cast<unsigned long>(hash.bits));
+        std::snprintf(surfaceText, sizeof(surfaceText), "%016llx %lux%lux%lu",
+                      static_cast<unsigned long long>(hash.hash), static_cast<unsigned long>(hash.width),
+                      static_cast<unsigned long>(hash.height), static_cast<unsigned long>(hash.bits));
     }
     S3RE_LOG("lobby-script: banner %s: image %u %u %s; download %s; surface %s", label.c_str(), dialog->banner_image.id,
              dialog->banner_image.second, Quote(dialog->banner_image.name).c_str(), thread.c_str(), surfaceText);
@@ -505,8 +516,8 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
             return;
         }
         if (word == "pick") {
-            const auto& player = Element<game::lobby::Player>(*dialog->players.Plain(), static_cast<std::uint32_t>(index),
-                                                              kPlayerBytes);
+            const auto& player =
+                Element<game::lobby::Player>(*dialog->players.Plain(), static_cast<std::uint32_t>(index), kPlayerBytes);
             dialog->selected = player.id;
             return;
         }
@@ -562,7 +573,8 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
             button = &dialog->none_button;
         } else if (rest == "all") {
             button = &dialog->all_button;
-        } else if (const int k = std::atoi(rest.c_str()); !rest.empty() && k >= 0 && k < static_cast<int>(kOptionBoxCount)) {
+        } else if (const int k = std::atoi(rest.c_str());
+                   !rest.empty() && k >= 0 && k < static_cast<int>(kOptionBoxCount)) {
             button = &dialog->filter_buttons[k];
         }
         if (button == nullptr) {
@@ -636,8 +648,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
             game::CButton* const second = thread->message_box->cancel_button;
             const game::ui::CStaticText* const text = thread->message_box->text_control;
             S3RE_LOG("lobby-script: leaving: a message box in menu state %u: %s; clicking its first button",
-                     thread->menuState,
-                     text != nullptr ? Quote(text->text).c_str() : "(no text)");
+                     thread->menuState, text != nullptr ? Quote(text->text).c_str() : "(no text)");
             s.lastStep = TickClock();
             Click(first != nullptr ? first : second);
             return true;
@@ -662,8 +673,9 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     // dump in between (the state while an answer is on its way depends on
     // the timing; the dump before the following step is after it).
     const bool pause = !lastDone && s.steps[s.next].rfind("pause", 0) == 0;
-    const std::uint32_t wanted = pause ? std::max<std::uint32_t>(kStepMillis, static_cast<std::uint32_t>(std::atoi(s.steps[s.next].c_str() + 5)))
-                               : kStepMillis;
+    const std::uint32_t wanted =
+        pause ? std::max<std::uint32_t>(kStepMillis, static_cast<std::uint32_t>(std::atoi(s.steps[s.next].c_str() + 5)))
+              : kStepMillis;
     if (++s.frames < kSettleFrames || TickClock() - s.lastStep < wanted) {
         return true;
     }

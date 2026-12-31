@@ -84,18 +84,18 @@
 #include <cstdio>
 #include <cstring>
 
-
 namespace s3re::game {
-framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, const char* server,
-                                                      std::uint32_t port, const char* user, const char* password,
-                                                      std::uint32_t flags);  // game/framework/win32_internet.cpp
+framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self,
+                                                            const char* server, std::uint32_t port, const char* user,
+                                                            const char* password,
+                                                            std::uint32_t flags);  // game/framework/win32_internet.cpp
 std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, const char* agent,
-                                             std::uint32_t accessType, const char* proxy,
-                                             const char* proxyBypass,
+                                             std::uint32_t accessType, const char* proxy, const char* proxyBypass,
                                              std::uint32_t flags);  // game/framework/win32_internet.cpp
-std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);                  // game/framework/folded_getters.cpp
-::s3re::msvc6::String* GetMemberString1c(
-    const framework::CHResult* self, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
+// game/framework/folded_getters.cpp
+std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);
+::s3re::msvc6::String* GetMemberString1c(const framework::CHResult* self,
+                                         ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -119,7 +119,6 @@ constexpr std::uint32_t kLineGetDirectory = 0x6d;      // the VERIFYs' lines in 
 constexpr std::uint32_t kLineCreateDirectory = 0x79;
 constexpr std::uint32_t kLineRestoreDirectory = 0x7c;
 constexpr std::size_t kPathBytes = 0x400;
-
 
 // The test fakes see a CFTPSession by value as its five dwords.
 using menus::CFTPThread;
@@ -170,8 +169,7 @@ std::int32_t ReadPatchId(framework::CRegistryKey& patches) {
 void RegisterPatch(const String& file, std::uint32_t version) {
     framework::CRegistryKey patches;
     patches.Create(LocalMachineKey(), CStr(g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
-    const std::int32_t id =
-        std::max(ReadPatchId(patches), static_cast<std::int32_t>(patches.GetSubKeyCount()) + 1);
+    const std::int32_t id = std::max(ReadPatchId(patches), static_cast<std::int32_t>(patches.GetSubKeyCount()) + 1);
     patches.SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
     msvc6::Sprintf(name, texts::kIntFormat.c_str(), id);
@@ -190,8 +188,7 @@ void DownloadFiles(CFTPThread* t) {
     const bool patches = t->owner == 0;  // (otherwise the lobby's banner)
     const String folder = g_gameFolder.get() + (patches ? texts::kPatchesFolderName : texts::kBannerFolderName).c_str();
     MakeFolder(folder);
-    Win32_CInternetConnection_Open(&t->connection, texts::kSiedler3Agent.c_str(),
-                                   kOpenPreconfig, nullptr, nullptr, 0);
+    Win32_CInternetConnection_Open(&t->connection, texts::kSiedler3Agent.c_str(), kOpenPreconfig, nullptr, nullptr, 0);
     DebugLog(texts::kFtpConnectionEstablished);
     DebugLog(texts::kFtpConnecting, CStr(t->host));
     if (t->host.CompareText(texts::kFtpPatchServer.c_str()) == 0) {

@@ -59,7 +59,6 @@
 #include <cstring>
 #include <vector>
 
-
 namespace s3re::game {
 
 namespace {
@@ -97,8 +96,7 @@ void net::NetThread::ReportSilentPlayers() {
     const std::uint32_t now = this->now;
     players = g_gameSettings->SortedPlayerIdsOfType1();
     for (std::uint32_t i = 0; i < players.length; ++i) {
-        if (player_active[*At(players, i)] == 0 ||
-            static_cast<std::uint32_t>(*At(players, i)) == local_index) {
+        if (player_active[*At(players, i)] == 0 || static_cast<std::uint32_t>(*At(players, i)) == local_index) {
             continue;
         }
         const bool late = now - player_times[*At(players, i)] > silence_timeout;
@@ -118,16 +116,14 @@ void net::NetThread::ReportSilentPlayers() {
             continue;
         }
         // 0x46e064: report it, at most once per timeout.
-        if (player_misses[*At(players, i)] != 0 &&
-            now - player_misses[*At(players, i)] <= silence_timeout) {
+        if (player_misses[*At(players, i)] != 0 && now - player_misses[*At(players, i)] <= silence_timeout) {
             continue;
         }
         const int silent = players[i];  // i < length: the inlined checks pass
         message[1] = static_cast<std::uint8_t>(silent);
         const std::uint32_t elapsed = now - player_times[silent];
         std::memcpy(message + 4, &elapsed, 4);
-        replay::Hooked_MessageQueue_Push(
-            from_net_queue, message, kMessageDwords, 0);
+        replay::Hooked_MessageQueue_Push(from_net_queue, message, kMessageDwords, 0);
         player_misses[silent] = now;
     }
 }

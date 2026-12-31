@@ -150,7 +150,7 @@ struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::replay {
-                                                                // MessageQueue::Push, recorder and replay)
+// MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
 
 namespace s3re::game {
@@ -163,11 +163,11 @@ namespace s3re::msvc6 {
 struct WString;
 }  // namespace s3re::msvc6
 
-
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+// framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 
 namespace {
@@ -182,13 +182,9 @@ constexpr std::uint32_t kPlayers = 20;
 constexpr std::uint8_t kConnectedToLobby = 1;
 constexpr std::uint32_t kMessageBytes = 0x400;
 
-const char* GfxText(std::uint32_t id) {
-    return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
-}
+const char* GfxText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
-bool IsLadderGame() {
-    return static_cast<std::uint8_t>(g_gameSettings->Option2A()) != 0;
-}
+bool IsLadderGame() { return static_cast<std::uint8_t>(g_gameSettings->Option2A()) != 0; }
 
 // `s = text` as the original builds it (states 0..2 of its EH map: each
 // string built so far freed by _Tidy_free when a callee throws).
@@ -218,7 +214,7 @@ void ShowServerMessage(CLogicThread* self, const lobby::ChatMessage& message) {
 
 // --- SendGameStatusToLobby -------------------------------------------------
 
-constexpr std::uint32_t kSetupNone = 0xff;   // +0x64 of an unused setup, probably
+constexpr std::uint32_t kSetupNone = 0xff;  // +0x64 of an unused setup, probably
 constexpr std::uint32_t kStatusFlagNoSetup = 4;
 constexpr std::uint32_t kStatusFlagKind2 = 1;
 constexpr std::uint32_t kStatusFlagKind3 = 2;
@@ -350,15 +346,12 @@ void PushClearPlayerFlag(CLogicThread* self) {
     message[1] = kClearPlayerFlag;
     message[2] = static_cast<std::uint8_t>(kCommandBytes);
     message[4] = static_cast<std::uint8_t>(self->world->local_player);  // the payload's first byte
-    replay::Hooked_MessageQueue_Push(self->toNet,
-                                     message,
-                                     static_cast<std::int32_t>(kCommandBytes / 4), 1);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, static_cast<std::int32_t>(kCommandBytes / 4), 1);
 }
 
 void PollStatus(CLogicThread* self) {
     lobby::StatusMessage status{};
-    if (self->lobby == nullptr ||
-        static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0) {
+    if (self->lobby == nullptr || static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0) {
         return;
     }
     while (static_cast<std::uint8_t>(self->lobby_client->TakeStatusMessage(&status)) != 0) {
@@ -385,8 +378,7 @@ void PollStatus(CLogicThread* self) {
                 ShowMessageText(self, kTextGameStatusInvalid);
             }
             break;
-        default:
-            break;
+        default: break;
         }
     }
 }
@@ -429,9 +421,7 @@ S3RE_METHOD(0x00540980, CLogicThread::PollLobbyStatus);
 // answers: in a ladder game it says whether the game result was stored;
 // when the lobby connection is lost it says so and tells the other players
 // (through the command ClearPlayerFlag) that this player left the lobby.
-void CLogicThread::PollLobbyStatus() {
-    PollStatus(this);
-}
+void CLogicThread::PollLobbyStatus() { PollStatus(this); }
 
 S3RE_METHOD(0x00540500, CLogicThread::SendGameStatusToLobby);
 

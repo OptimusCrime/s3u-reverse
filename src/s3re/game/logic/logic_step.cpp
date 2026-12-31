@@ -98,25 +98,25 @@
 #include <vector>
 
 namespace s3re::replay {
-                                                                // MessageQueue::Push, recorder and replay)
+// MessageQueue::Push, recorder and replay)
 }  // namespace s3re::replay
-
 
 namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+// framework/wide_strings.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-void NoOp();  // ai/ai_constant_slots.cpp
+void NoOp();                                                                                // ai/ai_constant_slots.cpp
 
 namespace {
 
 using msvc6::String;
 using msvc6::WString;
 
-constexpr std::uint32_t kStartStateReady = 250;      // g_logicStartState: the first step of a built game
-constexpr std::int32_t kCameraNotDrawn = 10000000;  // camera_drawn_x/y: forces the draw thread to redraw
+constexpr std::uint32_t kStartStateReady = 250;        // g_logicStartState: the first step of a built game
+constexpr std::int32_t kCameraNotDrawn = 10000000;     // camera_drawn_x/y: forces the draw thread to redraw
 constexpr std::uint32_t kStartFinishInitialising = 1;  // start_state
 constexpr std::uint32_t kStartNoOp = 2;
 constexpr std::uint32_t kStartAfterNoOp = 3;
@@ -165,18 +165,14 @@ constexpr std::uint32_t kSignal = 1;
 // branch doesn't write (see 4. above). Only the logic thread uses it.
 void* g_lastSignalled = nullptr;
 
-std::uint32_t WaitTime(std::uint32_t kind) {
-    return App_WaitTime(kind);
-}
+std::uint32_t WaitTime(std::uint32_t kind) { return App_WaitTime(kind); }
 
 // Slot 0 of a Win32 waitable: Wait(timeout, throw on timeout).
 void WaitOn(framework::CWin32Waitable* waitable, std::uint32_t kind) {
     waitable->Wait(WaitTime(kind), kThrowOnTimeout);
 }
 
-void PrepareDrawData(CLogicThread* self, bool requested) {
-    self->PrepareDrawData(requested ? 1 : 0);
-}
+void PrepareDrawData(CLogicThread* self, bool requested) { self->PrepareDrawData(requested ? 1 : 0); }
 
 // PrepareDrawData between the update phases, unless the game's own
 // fast-forward runs.

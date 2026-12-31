@@ -55,7 +55,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 constexpr std::int32_t kNoMaximum = -1;
@@ -103,7 +102,8 @@ std::uint32_t GameSettings::TeamLayoutKind() {
             return team_layout::kFiveUp;
         }
         // People against computer players.
-        const bool split = teams[0].FitsPlayerCounts(1, kNoMaximum, 0, 0) && teams[1].FitsPlayerCounts(0, 0, 1, kNoMaximum);
+        const bool split =
+            teams[0].FitsPlayerCounts(1, kNoMaximum, 0, 0) && teams[1].FitsPlayerCounts(0, 0, 1, kNoMaximum);
         return split ? team_layout::kSplit : team_layout::kOther;
     }
     if (everyTeam(1, 1)) {
@@ -121,8 +121,7 @@ void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     const std::uint32_t current = player_setups.Checked(index).Type();
     if (current != type) {
         if (current == kLocal) {
-            const std::uint32_t netId =
-                player_setups.Checked(index).PlayerId();
+            const std::uint32_t netId = player_setups.Checked(index).PlayerId();
             (value80)->KillPlayer(netId, 0);
         }
         player_setups.Checked(index).SetType(type);
@@ -137,10 +136,9 @@ void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
 // set up has.
 std::uint32_t GameSettings::HumanPlayerCount() {
     const GameLock locked(&this->lock);
-    return static_cast<std::uint32_t>(
-        std::count_if(player_setups.begin(), player_setups.end(), [](const DirkPlayer& setup) {
-            return setup.Type() == kTypeHuman || setup.Type() == kTypeLocal;
-        }));
+    return static_cast<std::uint32_t>(std::count_if(
+        player_setups.begin(), player_setups.end(),
+        [](const DirkPlayer& setup) { return setup.Type() == kTypeHuman || setup.Type() == kTypeLocal; }));
 }
 
 // Purpose: How many computer players the game being set up has.

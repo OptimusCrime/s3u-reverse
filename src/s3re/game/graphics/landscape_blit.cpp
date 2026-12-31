@@ -33,14 +33,15 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kLeftMargin = 8;     // the surface is drawn from 8 pixels right of the scroll position
-constexpr std::uint32_t kTopMargin = 31;     // ... and 31 pixels down
-constexpr std::uint32_t kBottomBand = 40;    // pixels at the bottom of the surface never shown
+constexpr std::uint32_t kLeftMargin = 8;   // the surface is drawn from 8 pixels right of the scroll position
+constexpr std::uint32_t kTopMargin = 31;   // ... and 31 pixels down
+constexpr std::uint32_t kBottomBand = 40;  // pixels at the bottom of the surface never shown
 constexpr std::size_t kMaxRects = 4;
 
 // A RECT from the unsigned pixel positions of the computation below.
 PixelRect Rect(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom) {
-    return {static_cast<std::int32_t>(left), static_cast<std::int32_t>(top), static_cast<std::int32_t>(right), static_cast<std::int32_t>(bottom)};
+    return {static_cast<std::int32_t>(left), static_cast<std::int32_t>(top), static_cast<std::int32_t>(right),
+            static_cast<std::int32_t>(bottom)};
 }
 
 }  // namespace

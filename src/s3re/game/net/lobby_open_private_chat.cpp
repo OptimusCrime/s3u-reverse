@@ -31,7 +31,8 @@ lobby::Player KnownPlayer(LobbySession* session, const lobby::Group& group, cons
     return found != nullptr ? *found : lobby::Player();
 }
 
-void SendOpenMessage(LobbySession* session, lobby::SocketAddress* peer, const lobby::Group& group, std::uint32_t flags) {
+void SendOpenMessage(LobbySession* session, lobby::SocketAddress* peer, const lobby::Group& group,
+                     std::uint32_t flags) {
     const String empty;
     lobby::GroupRecord info;
     lobby::CLMAddGroupToGroup message(group.id, 0, &empty, &empty, &empty, flags, kMessageNoTarget,

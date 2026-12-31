@@ -12,7 +12,8 @@ namespace s3re {
 
 std::vector<std::uint8_t> ReadWholeFile(const std::string& path) {
     std::vector<std::uint8_t> bytes;
-    void* const file = OpenFileHandle(path.c_str(), kFileReadAccess, kFileShareRead, nullptr, kFileOpenExisting, 0, nullptr);
+    void* const file =
+        OpenFileHandle(path.c_str(), kFileReadAccess, kFileShareRead, nullptr, kFileOpenExisting, 0, nullptr);
     if (file == NoFile()) {
         return bytes;
     }

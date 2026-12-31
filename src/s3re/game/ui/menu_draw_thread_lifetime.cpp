@@ -49,9 +49,7 @@
 #include <cstddef>
 #include <cstdint>
 
-
 namespace s3re::game {
-
 
 namespace {
 
@@ -60,7 +58,7 @@ using menus::CDrawThread;
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
-constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (startInSetup)
+constexpr std::uint32_t kStateSetup = 3;  // start in the game setup (startInSetup)
 
 }  // namespace
 
@@ -91,9 +89,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
 
 // Then the list of objects it waits for, its screen's parts and the game
 // draw thread; the virtual base only with the complete object.
-menus::CDrawThread::~CDrawThread() noexcept(false) {
-    delete timer;
-}
+menus::CDrawThread::~CDrawThread() noexcept(false) { delete timer; }
 
 S3RE_METHOD(0x00492f50, menus::CDrawThread::CDrawThread);
 

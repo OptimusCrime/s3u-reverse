@@ -60,8 +60,7 @@ void DropFirstLine(String* text) {
     String newline;
     Tidy(&newline, false);
     newline.AssignRepeat(1, kNewline);
-    const std::uint32_t at =
-        text->Find(Chars(newline), 0, newline.len) + 1;
+    const std::uint32_t at = text->Find(Chars(newline), 0, newline.len) + 1;
 
     String rest;
     Tidy(&rest, false);
@@ -89,9 +88,7 @@ framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 // Purpose: Releases a surface's GDI device context (repeated once when the
 // surface was lost).
-void framework::CSurface::ReleaseDC(DeviceContext dc) {
-    SurfaceReleaseDC(this, dc);
-}
+void framework::CSurface::ReleaseDC(DeviceContext dc) { SurfaceReleaseDC(this, dc); }
 
 // Purpose: Counts the lines of a text view's text at its width; with a line
 // limit, drops the oldest lines until the text fits it (a log window).
@@ -104,13 +101,12 @@ std::int32_t ui::CTextView::Reflow() {
         if (UseForDrawing(dc, Font(kStaticTextFont)) == nullptr) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont);
         }
-        const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box,
-                                                            format | kCalcRect);
+        const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box, format | kCalcRect);
         DialogSurface()->ReleaseDC(dc);
         const std::int32_t lineHeight = line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
-        const auto sum = static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) +
-                                                   static_cast<std::uint32_t>(height) - 1);
+        const auto sum =
+            static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) + static_cast<std::uint32_t>(height) - 1);
         line_count = sum / lineHeight;
         const std::int32_t limit = static_cast<std::int32_t>(max_lines);
         if (limit == kNoLimit || line_count <= limit) {

@@ -33,12 +33,12 @@
 // Our replacements called here.
 namespace s3re::msvc6 {
 std::int32_t HostCrt_Wcstombs(char* text, const char16_t* wide,
-                              std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
+                              std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::int32_t HostCrt_Mbstowcs(char16_t* wide, const char* text,
                               std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
 std::uint32_t HostCrt_MbsCharacterBytes(const unsigned char* text,
                                         std::uint32_t characters);  // ../msvc6/host_crt_locale.cpp
-std::size_t Crt_wcslen(const char16_t* text);                              // ../msvc6/crt_misc.cpp
+std::size_t Crt_wcslen(const char16_t* text);                       // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -54,7 +54,8 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
         std::uint32_t position = 0;
         do {
             const char16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
-            position += static_cast<std::uint32_t>(msvc6::HostCrt_Wcstombs(buffer, characters + position, source->len * 2 + 2));
+            position +=
+                static_cast<std::uint32_t>(msvc6::HostCrt_Wcstombs(buffer, characters + position, source->len * 2 + 2));
             text = buffer;
         } while (position < source->len);
     }

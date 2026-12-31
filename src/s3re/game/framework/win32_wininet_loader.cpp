@@ -49,8 +49,7 @@ const WininetEntry kEntries[] = {
     {texts::kInternetSetStatusCallback, &SetStatusCallbackSlot, texts::kInternetSetStatusCallbackNotFound, true},
     {texts::kInternetOpenA, &OpenSlot, texts::kInternetOpenANotFound, true},
     {texts::kInternetConnectA, &ConnectSlot, texts::kInternetConnectANotFound, true},
-    {texts::kInternetGetLastResponseInfoA, &LastResponseInfoSlot, texts::kInternetGetLastResponseInfoANotFound,
-     true},
+    {texts::kInternetGetLastResponseInfoA, &LastResponseInfoSlot, texts::kInternetGetLastResponseInfoANotFound, true},
     {texts::kFtpGetFileA, &FtpGetFileSlot, texts::kFtpGetFileANotFound, true},
 };
 

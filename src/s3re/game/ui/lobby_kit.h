@@ -35,20 +35,19 @@ using game::lobby::StatusMessage;
 
 // Menus::priv::CLobbyManager fields (layout: lobby_manager_members.cpp).
 namespace manager {
-constexpr std::uint32_t kClient = 0x4;        // LobbyClient::CLobbyClient*
+constexpr std::uint32_t kClient = 0x4;  // LobbyClient::CLobbyClient*
 constexpr std::uint32_t kSuspended = 0x8;
 constexpr std::uint32_t kState = 0xc;
-constexpr std::uint32_t kChatGroup = 0x490;   // CGroup (states 2, 3)
-constexpr std::uint32_t kGameGroup = 0x6e8;   // CGroup (state 5)
+constexpr std::uint32_t kChatGroup = 0x490;  // CGroup (states 2, 3)
+constexpr std::uint32_t kGameGroup = 0x6e8;  // CGroup (state 5)
 }  // namespace manager
 
-constexpr std::uint32_t kGroupBytes = 0x11c;  // sizeof(LobbyClient::CGroup)
-constexpr std::uint32_t kEntryBytes = 0x48;   // sizeof(Lobby::CGroupEntry)
-constexpr std::uint32_t kEntryHost = 0x14;    // CGroupEntry's host string
+constexpr std::uint32_t kGroupBytes = 0x11c;      // sizeof(LobbyClient::CGroup)
+constexpr std::uint32_t kEntryBytes = 0x48;       // sizeof(Lobby::CGroupEntry)
+constexpr std::uint32_t kEntryHost = 0x14;        // CGroupEntry's host string
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined copies
 
-namespace fn {
-}  // namespace fn
+namespace fn {}  // namespace fn
 
 // How an inlined `string s = string(string(""), 0, -1)` starts: _Tidy(false)
 // on the uninitialized object, or string(const allocator&) 0x407880.
@@ -89,9 +88,7 @@ inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp te
     *s = copy;
 }
 
-inline void StartEmpty(String* s) {
-    s->Tidy(0);
-}
+inline void StartEmpty(String* s) { s->Tidy(0); }
 
 // s = string(string(""), 0, -1) (the `if ("")` of the inlined null check
 // is always taken).
@@ -106,9 +103,7 @@ inline void EraseAndTidy(String* s) {
 }
 
 // string(""): the out-of-line constructor 0x401a10 with n = -1.
-inline void FromEmptyText(String* s) {
-    s->FromChars(texts::kEmpty.c_str(), kAllChars);
-}
+inline void FromEmptyText(String* s) { s->FromChars(texts::kEmpty.c_str(), kAllChars); }
 
 inline void Destroy(String* s) { s->Destroy(); }
 

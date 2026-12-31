@@ -37,11 +37,7 @@ namespace s3re::game {
 std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* self);
 
 // Builds a control that is also a group.
-ui::CGroupControl::CGroupControl(PixelRect place)
-    : CScreenElement(&place),
-      CControl(place),
-      CScreenGroup(&place) {
-}
+ui::CGroupControl::CGroupControl(PixelRect place) : CScreenElement(&place), CControl(place), CScreenGroup(&place) {}
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.

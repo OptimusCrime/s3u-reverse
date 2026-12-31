@@ -66,7 +66,6 @@
 #include <functional>
 #include <vector>
 
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -119,15 +118,10 @@ void DestroyArray(T (&elements)[count], Destructor destructor) {
 void CConsoleThread::LeaveState() {
     CConsoleThread* const thread = this;
     switch (game_state) {
-    case kStateMenus:
-        thread->LeaveMenus();
-        break;
-    case kStateGame:
-        thread->LeaveGame();
-        break;
+    case kStateMenus: thread->LeaveMenus(); break;
+    case kStateGame: thread->LeaveGame(); break;
     default: {
-        Win32_ThrowAssertmentFailed(
-            texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
+        Win32_ThrowAssertmentFailed(texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
         break;
     }
     }
@@ -176,8 +170,7 @@ void CConsoleThread::ReleaseDirectDraw() {
         window = main_window->GetHandle();
     }
     RestoreDisplayMode(direct_draw);
-    const std::int32_t hr =
-        direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
+    const std::int32_t hr = direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }
@@ -191,12 +184,10 @@ std::uint32_t CConsoleThread::SetDisplayMode(std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return (mode - 2) & 0xffffff00u | 1;
     }
-    const std::int32_t hr =
-        direct_draw->directDraw
-            ->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
+    const std::int32_t hr = direct_draw->directDraw->SetDisplayMode(kDisplayModes[mode].width,
+                                                                    kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
     using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
-    const std::uint32_t result =
-        DirectX_ThrowIfDDFailed(hr, texts::kDDSetDisplayMode.c_str());
+    const std::uint32_t result = DirectX_ThrowIfDDFailed(hr, texts::kDDSetDisplayMode.c_str());
     return (result & 0xffffff00u) | 1;
 }
 

@@ -80,8 +80,8 @@ s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* c
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(
-    msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
+msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result,
+                                                              std::int32_t code);  // game/framework/directx_input.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -107,15 +107,13 @@ void DropDescription(framework::CException* caught) {
     String described;
     String message;
     const msvc6::String* const text = caught->Describe(&described);
-    msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(),
-                text);
+    msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
 }
 
 // 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
 std::int32_t OpenGame(const menus::CNetThread* thread) {
     try {
-        thread->session
-            ->OpenGame(0, &thread->game_name, &thread->password, thread->in_session);
+        thread->session->OpenGame(0, &thread->game_name, &thread->password, thread->in_session);
         return 0;
     } catch (framework::CDirectPlayException* caught) {
         DropDescription(caught);
@@ -139,8 +137,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
                     framework::Guid* guid) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(&thread->waits,
-                          watcom::WCPtrListBase_NewLink(&thread->waits, &value));
+    framework::AppendLink(&thread->waits, watcom::WCPtrListBase_NewLink(&thread->waits, &value));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession session = thread->session->GetSessionDesc();
     std::memcpy(guid, session.GetInstance(), sizeof(*guid));
@@ -199,8 +196,8 @@ S3RE_METHOD(0x004611e0, menus::CNetThread::CreateSession);
 // Purpose: In the network game menu, creates (hosts) a new multiplayer
 // session with the given name and password, adds the local player to it
 // and, when playing through the lobby, announces the game there.
-void menus::CNetThread::CreateSession(const msvc6::String* playerName,
-                                                      const String* sessionName, const String* password) {
+void menus::CNetThread::CreateSession(const msvc6::String* playerName, const String* sessionName,
+                                      const String* password) {
     String map;
     String lobbyName;
     std::uint32_t lobbyId = 0;

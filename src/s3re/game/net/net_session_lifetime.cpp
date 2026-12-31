@@ -60,7 +60,6 @@ namespace s3re::game {
 void* ReturnThis(void* self);  // 0x5b6c20
 }  // namespace s3re::game
 
-
 namespace s3re::game {
 
 namespace {
@@ -85,19 +84,17 @@ S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
-net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()), sync_list(kSkipListProbability, kSkipListLevels) {
+net::NetSession::NetSession()
+    : CGameNetSession(&g_applicationGuid.get()), sync_list(kSkipListProbability, kSkipListLevels) {
     ResetPlayerFields(this);
     *sync_list.last.Value() = SyncInfo{};
 }
 
-namespace {
-
-}  // namespace
+namespace {}  // namespace
 
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
-net::NetSession::~NetSession() noexcept(false) {
-}
+net::NetSession::~NetSession() noexcept(false) {}
 
 // Purpose: closes the network session when a multiplayer game is left:
 // resets the game settings, forgets the local player and the sync entries
@@ -128,7 +125,8 @@ void CloseUnderLock(net::NetSession* self) {
 }  // namespace
 
 void net::NetSession::CloseSession() {
-    framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get()));
+    framework::CCriticalSection* const settings =
+        static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get()));
     const GameLock locked(settings);
     // The original's CLock is a C++ local: an exception unwinding out of
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so

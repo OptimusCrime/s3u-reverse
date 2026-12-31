@@ -61,12 +61,10 @@ using net::NetThread;
 using watcom::VectorBase;
 
 const GameText* const kStatTexts[kStatCounters] = {
-    &texts::kNetStatPacketsReceived,      &texts::kNetStatBytesReceived,
-    &texts::kNetStatBytesSent,            &texts::kNetStatChecksumFailures,
-    &texts::kNetStatCurrentStepsSent,     &texts::kNetStatRequestsReceived,
-    &texts::kNetStatAnnouncesReceived,    &texts::kNetStatAcknowledgesReceived,
-    &texts::kNetStatMultipleRequests,     &texts::kNetStatMultipleAnnounces,
-    &texts::kNetStatMultipleAcknowledges, &texts::kNetStatLogicPaused,
+    &texts::kNetStatPacketsReceived,   &texts::kNetStatBytesReceived,        &texts::kNetStatBytesSent,
+    &texts::kNetStatChecksumFailures,  &texts::kNetStatCurrentStepsSent,     &texts::kNetStatRequestsReceived,
+    &texts::kNetStatAnnouncesReceived, &texts::kNetStatAcknowledgesReceived, &texts::kNetStatMultipleRequests,
+    &texts::kNetStatMultipleAnnounces, &texts::kNetStatMultipleAcknowledges, &texts::kNetStatLogicPaused,
     &texts::kNetStatLogicCurrentSteps,
 };
 

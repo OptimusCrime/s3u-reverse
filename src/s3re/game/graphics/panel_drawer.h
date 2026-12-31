@@ -26,24 +26,18 @@ namespace s3re::game::panel {
 
 // A GUI image id (CGraphicsData::GuiImagePointerAt 0x5faca0): GFX file
 // (group) in the high word, image in the low word.
-constexpr std::uint32_t Img(std::uint32_t file, std::uint32_t index) {
-    return file << 16 | index;
-}
+constexpr std::uint32_t Img(std::uint32_t file, std::uint32_t index) { return file << 16 | index; }
 // The GUI files of the four races (Romans 14, Egyptians 24, Asians 34,
 // Amazons 44; probably).
-constexpr std::uint32_t RaceGui(std::int32_t race) {
-    return 14u + 10u * static_cast<std::uint32_t>(race);
-}
+constexpr std::uint32_t RaceGui(std::int32_t race) { return 14u + 10u * static_cast<std::uint32_t>(race); }
 constexpr std::uint32_t kPanelGui = 3;  // the panel's own GUI file
 
 // A game text id (CGraphicsData::TextAddress 0x5faaa0, group 8).
-constexpr std::uint32_t Txt(std::uint32_t index) {
-    return 8u << 16 | index;
-}
+constexpr std::uint32_t Txt(std::uint32_t index) { return 8u << 16 | index; }
 
 constexpr std::uint32_t kFullBrightness = 255;
-constexpr std::uint32_t kDimmed = 100;      // greyed out (not available)
-constexpr std::uint32_t kHalfDimmed = 128;  // 0x80: nothing of this kind
+constexpr std::uint32_t kDimmed = 100;           // greyed out (not available)
+constexpr std::uint32_t kHalfDimmed = 128;       // 0x80: nothing of this kind
 constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's fraction: all of it (16.16)
 constexpr std::uint32_t kNoImage = 0xffffffff;   // an empty slot of an image table
 
@@ -67,25 +61,25 @@ public:
     PanelDrawer(CDrawer* self, DrawDataView* data);
 
     // --- the parts (one per menu; panel_drawer*.cpp) ---
-    void DrawFrame();            // 0x4b4de3..0x4b5449 (panel_drawer.cpp)
-    void DrawStatistics();       // menu 2 (panel_statistics.cpp)
-    void DrawSettlerMenus();     // menu 3 (panel_settlers.cpp)
-    void DrawBuildMenu();        // menu 1 (panel_build_menu.cpp)
-    void DrawSoldiers();         // menu 5 (panel_soldiers.cpp)
-    void DrawPlayers();          // menu 6 (panel_drawer.cpp)
-    void DrawMenu7();            // menu 7 (panel_drawer.cpp)
-    void DrawMessageMenus();     // menus 8, 9, 10, 12 (panel_drawer.cpp)
-    void DrawBuildingInfo();     // menu 4 (panel_building_info.cpp)
-    void DrawMenu11();           // menu 11 (panel_drawer.cpp)
-    void DrawButtonRow();        // 0x4c5eca..0x4c62fe (panel_drawer.cpp)
+    void DrawFrame();         // 0x4b4de3..0x4b5449 (panel_drawer.cpp)
+    void DrawStatistics();    // menu 2 (panel_statistics.cpp)
+    void DrawSettlerMenus();  // menu 3 (panel_settlers.cpp)
+    void DrawBuildMenu();     // menu 1 (panel_build_menu.cpp)
+    void DrawSoldiers();      // menu 5 (panel_soldiers.cpp)
+    void DrawPlayers();       // menu 6 (panel_drawer.cpp)
+    void DrawMenu7();         // menu 7 (panel_drawer.cpp)
+    void DrawMessageMenus();  // menus 8, 9, 10, 12 (panel_drawer.cpp)
+    void DrawBuildingInfo();  // menu 4 (panel_building_info.cpp)
+    void DrawMenu11();        // menu 11 (panel_drawer.cpp)
+    void DrawButtonRow();     // 0x4c5eca..0x4c62fe (panel_drawer.cpp)
 
     // --- parts of the menus ---
-    void DrawShares();                                             // panel_statistics.cpp
+    void DrawShares();  // panel_statistics.cpp
     void DrawGoodsMap();
-    void DrawHistoryChart();                                       // panel_settlers.cpp
+    void DrawHistoryChart();  // panel_settlers.cpp
     void DottedLine(std::uint32_t width, std::uint32_t middle, std::uint32_t gap, bool shown, std::uint32_t y);
     std::uint32_t RaceSettlerImage(std::uint32_t kind) const;
-    void DrawSoldierCounts();                                      // panel_soldiers.cpp
+    void DrawSoldierCounts();                                                       // panel_soldiers.cpp
     void DrawBuildingPicture(std::int32_t type, std::uint32_t x, std::uint32_t y);  // panel_building_info.cpp
     void BuildingName();
     void DrawBuildingPage(std::int32_t type);
@@ -118,7 +112,7 @@ public:
     void DrawSprite(std::uint32_t x, std::uint32_t y, const Rect* clip, std::uint32_t brightness);
 
     // CDrawer helpers (text_panels.cpp, value_bar.cpp, ...), by address.
-    void ClearPanelText();       // ClearTextRect of the panel area +0x5f654
+    void ClearPanelText();  // ClearTextRect of the panel area +0x5f654
     void PanelText(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextFont1(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t arg);
@@ -127,8 +121,7 @@ public:
     void PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextAt(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);
     void PanelTextAtFont1(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);
-    void PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id,
-                        std::uint32_t arg);
+    void PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id, std::uint32_t arg);
     void PanelNumber(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     void PanelPercent(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     std::uint32_t PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value);
@@ -145,7 +138,7 @@ public:
     void DrawTextFormat(const Rect& rect, const char* format, std::uint32_t value);
     void TextInRect(const Rect& rect, const char* format, std::uint32_t value);
     void NumberInRect(const Rect& rect, std::uint32_t value);
-    std::uint32_t RaceOfPlayer(std::uint32_t player);  // Render::Entry204 0x4c7ab0
+    std::uint32_t RaceOfPlayer(std::uint32_t player);         // Render::Entry204 0x4c7ab0
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);  // 0x4b1a00
 
     // Draw-data values of the panel (meaning per menu).
@@ -156,8 +149,8 @@ public:
 
     CDrawer* self_;
     DrawDataView* data_;
-    Rect screen_;      // [esp+0x14] (0, 0, display width, display height): the clip of the GUI images
-    Rect textRect_;    // [esp+0x78] the rect of the number texts, first the panel area +0x5f654
+    Rect screen_;             // [esp+0x14] (0, 0, display width, display height): the clip of the GUI images
+    Rect textRect_;           // [esp+0x78] the rect of the number texts, first the panel area +0x5f654
     gfx::GfxDword list_{};    // [esp+0x58] the image list of the last animation
     gfx::GfxDword sprite_{};  // [esp+0x4c] the image DrawSprite draws
     msvc6::String name_;      // [esp+0xbc] the player name of menu 6

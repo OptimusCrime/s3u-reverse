@@ -49,8 +49,8 @@ static_assert(offsetof(TextTable, offsets) == 0x0c);
 // guiImageTables and landscapeTextureTables (no check).
 struct OffsetTable {
     std::uint8_t unk00[6];
-    std::uint16_t count;        // +0x06 (the animation table's number of entries)
-    std::uint32_t offsets[1];   // +0x08 variable length
+    std::uint16_t count;       // +0x06 (the animation table's number of entries)
+    std::uint32_t offsets[1];  // +0x08 variable length
 };
 static_assert(offsetof(OffsetTable, count) == 0x06);
 static_assert(offsetof(OffsetTable, offsets) == 0x08);
@@ -61,9 +61,9 @@ static_assert(offsetof(OffsetTable, offsets) == 0x08);
 // 256 16-bit colours (0x200 bytes per level).
 struct PaletteTable {
     std::uint8_t unk00[6];
-    std::uint16_t count;        // +0x06 number of palettes (20 in siedler3_01)
-    std::uint32_t unk08;        // +0x08 0x100 in the files
-    std::uint32_t offsets[1];   // +0x0c variable length
+    std::uint16_t count;       // +0x06 number of palettes (20 in siedler3_01)
+    std::uint32_t unk08;       // +0x08 0x100 in the files
+    std::uint32_t offsets[1];  // +0x0c variable length
 };
 static_assert(offsetof(PaletteTable, count) == 0x06);
 static_assert(offsetof(PaletteTable, offsets) == 0x0c);
@@ -85,27 +85,30 @@ using ddraw::SurfaceDesc;
 // CGraphicsData (RTTI; base Win32::CObject), 0xc44 bytes.
 // RTTI base: Win32::CObject (re/classes.json).
 struct CGraphicsData : framework::CObject {
-    CGraphicsData();                             // 0x5f67c0
+    CGraphicsData();  // 0x5f67c0
     CGraphicsData(const CGraphicsData&) = delete;
-    virtual ~CGraphicsData() noexcept(false);    // 0x5f68b0; slot 0: 0x5f6890
+    virtual ~CGraphicsData() noexcept(false);  // 0x5f68b0; slot 0: 0x5f6890
 
     // vptr +0x000 (CObject's; vtable 0x65d3e4)
-    ddraw::PixelFormat pixelFormat;              // +0x004 the DDPIXELFORMAT the files were opened for (GetPixelFormat 0x5fa730)
-    msvc6::String name;                          // +0x024 probably the GFX folder or file name
-    std::uint32_t fileSizes[kGroups];            // +0x034 size of each group's file (CFile::GetSize); not cleared by Close
-    framework::CFileMapping* mappings[kGroups];  // +0x14c Win32::CFileMapping* per group (new 0x2c, ctor 0x61a3a0)
-    std::uint8_t* views[kGroups];                // +0x264 the group's mapped file view (null: not loaded); every
-                                                 //        table offset is relative to it
-    const TextTable* textTables[kGroups];        // +0x37c texts (8 languages)
-    const OffsetTable* animationTables[kGroups]; // +0x494
-    const OffsetTable* guiImageTables[kGroups];  // +0x5ac GUI image tables (GUI groups only), read by GuiImagePointer
-    const OffsetTable* landscapeTextureTables[kGroups];  // +0x6c4 landscape textures (group 00; LandscapeTexturePointer)
+    // +0x004 the DDPIXELFORMAT the files were opened for (GetPixelFormat 0x5fa730)
+    ddraw::PixelFormat pixelFormat;
+    msvc6::String name;  // +0x024 probably the GFX folder or file name
+    // +0x034 size of each group's file (CFile::GetSize); not cleared by Close
+    std::uint32_t fileSizes[kGroups];
+    framework::CFileMapping* mappings[kGroups];   // +0x14c Win32::CFileMapping* per group (new 0x2c, ctor 0x61a3a0)
+    std::uint8_t* views[kGroups];                 // +0x264 the group's mapped file view (null: not loaded); every
+                                                  //        table offset is relative to it
+    const TextTable* textTables[kGroups];         // +0x37c texts (8 languages)
+    const OffsetTable* animationTables[kGroups];  // +0x494
+    const OffsetTable* guiImageTables[kGroups];   // +0x5ac GUI image tables (GUI groups only), read by GuiImagePointer
+    // +0x6c4 landscape textures (group 00; LandscapeTexturePointer)
+    const OffsetTable* landscapeTextureTables[kGroups];
     const OffsetTable* colorIndexedTables[kGroups];  // +0x7dc image lists of 8-bit player-colour sprites
-    const OffsetTable* shadowTables[kGroups];    // +0x8f4 image lists of shadow masks
-    const PaletteTable* paletteTables[kGroups];  // +0xa0c palettes (group 01; PalettePointer)
-    const SequenceTable* sequenceTables[kGroups];  // +0xb24
-    std::uint32_t languageCount;                 // +0xc3c zeroed by the constructor and Close
-    std::uint32_t language;                      // +0xc40 the current language (TextAddress uses it for -1)
+    const OffsetTable* shadowTables[kGroups];        // +0x8f4 image lists of shadow masks
+    const PaletteTable* paletteTables[kGroups];      // +0xa0c palettes (group 01; PalettePointer)
+    const SequenceTable* sequenceTables[kGroups];    // +0xb24
+    std::uint32_t languageCount;                     // +0xc3c zeroed by the constructor and Close
+    std::uint32_t language;                          // +0xc40 the current language (TextAddress uses it for -1)
 
     GfxDword* AnimationPointer(GfxDword* out, std::uint32_t id);
     void Close();
@@ -135,9 +138,7 @@ struct CGraphicsData : framework::CObject {
 
 // The image or list `offset` bytes into a mapped file, as GfxDword::image
 // refers to it.
-inline const std::uint8_t* ImageAddress(const std::uint8_t* view, std::uint32_t offset) {
-    return view + offset;
-}
+inline const std::uint8_t* ImageAddress(const std::uint8_t* view, std::uint32_t offset) { return view + offset; }
 
 static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, name) == 0x024);
 static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, pixelFormat) == 0x004);

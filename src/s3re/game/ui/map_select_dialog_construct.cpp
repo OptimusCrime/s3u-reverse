@@ -93,7 +93,6 @@ std::uint32_t Crt_rand();                                         // msvc6/crt_r
 
 namespace s3re::game {
 
-
 namespace {
 
 namespace build = ui::build;
@@ -115,9 +114,7 @@ constexpr PixelRect ValuePlace(std::int32_t top) { return Scaled(105, top, 145, 
 
 // A number as text, on the stack.
 struct NumberText {
-    explicit NumberText(std::int32_t number) {
-        msvc6::Crt_sprintf(chars, texts::kIntFormat.c_str(), number);
-    }
+    explicit NumberText(std::int32_t number) { msvc6::Crt_sprintf(chars, texts::kIntFormat.c_str(), number); }
     char chars[32];
 };
 

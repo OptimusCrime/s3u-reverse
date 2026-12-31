@@ -47,8 +47,7 @@ template <typename Description>
 std::uint16_t AddClass(const void* description) {
     const auto& wanted = *static_cast<const Description*>(description);
     const std::lock_guard lock(Lock());
-    Classes()[wanted.name] = {wanted.style, wanted.procedure,
-                              wanted.window_extra_bytes};
+    Classes()[wanted.name] = {wanted.style, wanted.procedure, wanted.window_extra_bytes};
     return static_cast<std::uint16_t>(0xc000 + Classes().size());
 }
 
@@ -185,14 +184,14 @@ int DropWindow(void* handle) {
 
 std::uintptr_t AnswerAsUsual(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t) {
     switch (message) {
-        case kFrameCreated: return 1;
-        case kCloseWindow: DropWindow(window); return 0;
-        case kWindowMenuCommand:
-            if ((wParam & 0xfff0) == kMenuClose) {
-                SendToWindow(window, kCloseWindow, 0, 0);
-            }
-            return 0;
-        default: return 0;
+    case kFrameCreated: return 1;
+    case kCloseWindow: DropWindow(window); return 0;
+    case kWindowMenuCommand:
+        if ((wParam & 0xfff0) == kMenuClose) {
+            SendToWindow(window, kCloseWindow, 0, 0);
+        }
+        return 0;
+    default: return 0;
     }
 }
 
@@ -266,9 +265,8 @@ int AskUser(void*, const char* text, const char* caption, std::uint32_t type) {
     const std::uint32_t kind = type & kKinds;
     bool yes = false;
     S3RE_LOG("message box: %s: %s", caption != nullptr ? caption : "", text);
-    OnWindowThread([&] {
-        yes = platform::Message(Utf8Of(caption != nullptr ? caption : "Error"), Utf8Of(text), kind != kBoxOk);
-    });
+    OnWindowThread(
+        [&] { yes = platform::Message(Utf8Of(caption != nullptr ? caption : "Error"), Utf8Of(text), kind != kBoxOk); });
     if (kind == kBoxYesNo) {
         return yes ? kYes : kNo;
     }

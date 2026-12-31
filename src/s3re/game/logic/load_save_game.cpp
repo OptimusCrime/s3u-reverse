@@ -38,7 +38,6 @@ namespace s3re::game {
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
-
 namespace {
 
 // The callees, at their S3.EXE addresses (all replaced and verified).
@@ -53,8 +52,7 @@ constexpr std::uint8_t kFreeArea = 0xff;
 
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
-    return static_cast<const Chunk*>(
-        file->GetChunk(static_cast<std::uint32_t>(type), subIndex));
+    return static_cast<const Chunk*>(file->GetChunk(static_cast<std::uint32_t>(type), subIndex));
 }
 
 void ReleaseChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
@@ -62,15 +60,11 @@ void ReleaseChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
 }
 
 // Copies `bytes` from a chunk into a world field (the original's rep movs).
-void CopyFrom(void* target, const void* source, std::uint32_t bytes) {
-    std::memcpy(target, source, bytes);
-}
+void CopyFrom(void* target, const void* source, std::uint32_t bytes) { std::memcpy(target, source, bytes); }
 
 // A table chunk's records 0..high water (high water + 1 records); the byte
 // count wraps at 32 bits like the original's.
-std::uint32_t TableBytes(std::uint32_t highWater, std::uint32_t recordSize) {
-    return (highWater + 1) * recordSize;
-}
+std::uint32_t TableBytes(std::uint32_t highWater, std::uint32_t recordSize) { return (highWater + 1) * recordSize; }
 
 // 0x508fd1..0x509175: chunk 1, "general".
 void LoadGeneral(CGameData* world, CMapFile* file) {
@@ -125,8 +119,8 @@ void LoadEvents(CGameData* world, CMapFile* file) {
 // each row, as the original does).
 void LoadTiles(CGameData* world, CMapFile* file) {
     for (std::int32_t row = 0; row < static_cast<std::int32_t>(world->map_size); ++row) {
-        const auto* chunk = GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::TileRow,
-                                                                    static_cast<std::uint32_t>(row));
+        const auto* chunk =
+            GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::TileRow, static_cast<std::uint32_t>(row));
         CopyFrom(world->tiles[row], chunk->data, world->map_size * sizeof(layout::Tile));
         ReleaseChunk(file, SaveChunk::TileRow, static_cast<std::uint32_t>(row));
     }

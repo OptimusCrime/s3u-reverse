@@ -105,7 +105,6 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 using layout::Building;
@@ -127,9 +126,7 @@ constexpr std::uint32_t kGrid = 31;
 constexpr std::uint32_t kGridCentre = 15;
 constexpr std::uint32_t kSlotsPerPlayer = 30;
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
+Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 const std::uint32_t* Layout(Race race, BuildingType type) {
     return g_buildingLayouts[Value(type) + Value(race) * kLayoutTypes];
@@ -166,7 +163,7 @@ void ClearFootprintTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // sends the call to our replacement, behind its counting thunk) whose effects
 // the tests replace by recording stubs, and those of other work packages.
 
-constexpr std::uint8_t kFree = 0xff;         // Settler::owner / Building::owner of an unused record
+constexpr std::uint8_t kFree = 0xff;  // Settler::owner / Building::owner of an unused record
 constexpr Good kGoodNone = Good::Empty;
 constexpr std::uint8_t kLineEndTerrain = kTerrainShore;  // a building's line ends at the shore (0x30)
 constexpr std::uint16_t kNoDirection = 0xffff;
@@ -179,9 +176,8 @@ bool IsDeliveringJob(Job job) {
 
 // Settlers on their way to take goods from a pile (its position is their target).
 bool IsFetchingJob(Job job) {
-    return IsOneOf(
-        job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp, Job::CarrierWalkToSourcePile,
-              Job::CarrierAtSourcePile, Job::CarrierWalkToTool, Job::CarrierTakeTool});
+    return IsOneOf(job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp, Job::CarrierWalkToSourcePile,
+                         Job::CarrierAtSourcePile, Job::CarrierWalkToTool, Job::CarrierTakeTool});
 }
 
 // Resets every settler with an owner for which `match` is true.
@@ -295,9 +291,8 @@ void CGameData::BlockBuildingLine(std::uint32_t number) {
 void CGameData::DropInputPile(std::uint32_t number) {
     layout::Pile& pile = piles[number];
     if ((pile.leaving >> 4) != 0) {  // units coming, in the high nibble
-        ResetSettlersWhere(this, [&](const layout::Settler& s) {
-            return s.building == number && IsDeliveringJob(s.job);
-        });
+        ResetSettlersWhere(this,
+                           [&](const layout::Settler& s) { return s.building == number && IsDeliveringJob(s.job); });
     }
     DebugLog(texts::kCannotFindBringers);  // always, as in the original
     if (pile.leaving != 0) {
@@ -425,11 +420,12 @@ bool IsBuildingGoodsJob(Job job) {
 
 // The types with one output pile at the door (Building::pile_ring, created by BuildingDone).
 bool HasOutputPile(BuildingType type) {
-    return IsOneOf(type, {B::Woodcutter, B::Stonecutter, B::Sawmill, B::CoalMine, B::GoldMine, B::IronMine,
-                          B::GoldSmelter, B::IronSmelter, B::Vineyard, B::Mill, B::Bakery, B::Slaughterhouse,
-                          B::Distillery, B::PigFarm, B::Farm, B::Fishery, B::SulfurMine, B::AmazonSulfurMine,
-                          B::Waterworks, B::RiceFarm, B::GemMine, B::Brewery, B::CharcoalBurner, B::PowderMaker,
-                          B::Apiary, B::Meadery});
+    return IsOneOf(type,
+                   {B::Woodcutter,  B::Stonecutter, B::Sawmill,  B::CoalMine, B::GoldMine,       B::IronMine,
+                    B::GoldSmelter, B::IronSmelter, B::Vineyard, B::Mill,     B::Bakery,         B::Slaughterhouse,
+                    B::Distillery,  B::PigFarm,     B::Farm,     B::Fishery,  B::SulfurMine,     B::AmazonSulfurMine,
+                    B::Waterworks,  B::RiceFarm,    B::GemMine,  B::Brewery,  B::CharcoalBurner, B::PowderMaker,
+                    B::Apiary,      B::Meadery});
 }
 
 // Puts `amount` units of `good` near (x, y) in portions of at most 8.
@@ -517,8 +513,7 @@ void CGameData::RemoveBuildingGoods(std::uint32_t number) {
             continue;
         }
         piles[b.piles[k]].leaving = 0;
-        this->SubtractPlayerCounter(b.owner, Value(piles[b.piles[k]].good),
-                                    piles[b.piles[k]].amount);
+        this->SubtractPlayerCounter(b.owner, Value(piles[b.piles[k]].good), piles[b.piles[k]].amount);
         DropGoodNear(Value(piles[b.piles[k]].good), piles[b.piles[k]].amount, b.x, b.y);
         piles[b.piles[k]].amount = 0;
     }
@@ -578,9 +573,7 @@ constexpr std::int32_t kLastSoldierClass = 9;
 constexpr std::int32_t kProtectedMission = 70;  // g_campaignMission
 constexpr std::uint32_t kSearchWarning = 9900;  // DestroyBuildingAt logs past this many offsets (0x26ac)
 
-bool IsMilitary(BuildingType type) {
-    return IsOneOf(type, {B::SmallTower, B::LargeTower, B::Castle});
-}
+bool IsMilitary(BuildingType type) { return IsOneOf(type, {B::SmallTower, B::LargeTower, B::Castle}); }
 
 // Positions of mission 70 whose buildings must not be crushed.
 constexpr std::uint32_t kCampaign70Protected[17][2] = {
@@ -590,13 +583,44 @@ constexpr std::uint32_t kCampaign70Protected[17][2] = {
 
 // Types whose worker in +0x8 is sent away when the finished building goes.
 bool HasWorker(BuildingType type) {
-    return IsOneOf(type, {B::Woodcutter, B::Stonecutter, B::Sawmill, B::Forester, B::LookoutTower, B::CoalMine,
-                          B::IronMine, B::GoldMine, B::GoldSmelter, B::IronSmelter, B::Toolsmith, B::Weaponsmith,
-                          B::Vineyard, B::Mill, B::Bakery, B::Slaughterhouse, B::Distillery, B::PigFarm, B::Farm,
-                          B::Fishery, B::SulfurMine, B::AmazonSulfurMine, B::Waterworks, B::CatapultWorkshop,
-                          B::Hospital, B::RiceFarm, B::GemMine, B::Brewery, B::CharcoalBurner, B::PowderMaker,
-                          B::BallistaWorkshop, B::CannonWorkshop, B::DonkeyFarm, B::Shipyard, B::Apiary, B::Meadery,
-                          B::Laboratory, B::LargeGong});
+    return IsOneOf(type, {B::Woodcutter,
+                          B::Stonecutter,
+                          B::Sawmill,
+                          B::Forester,
+                          B::LookoutTower,
+                          B::CoalMine,
+                          B::IronMine,
+                          B::GoldMine,
+                          B::GoldSmelter,
+                          B::IronSmelter,
+                          B::Toolsmith,
+                          B::Weaponsmith,
+                          B::Vineyard,
+                          B::Mill,
+                          B::Bakery,
+                          B::Slaughterhouse,
+                          B::Distillery,
+                          B::PigFarm,
+                          B::Farm,
+                          B::Fishery,
+                          B::SulfurMine,
+                          B::AmazonSulfurMine,
+                          B::Waterworks,
+                          B::CatapultWorkshop,
+                          B::Hospital,
+                          B::RiceFarm,
+                          B::GemMine,
+                          B::Brewery,
+                          B::CharcoalBurner,
+                          B::PowderMaker,
+                          B::BallistaWorkshop,
+                          B::CannonWorkshop,
+                          B::DonkeyFarm,
+                          B::Shipyard,
+                          B::Apiary,
+                          B::Meadery,
+                          B::Laboratory,
+                          B::LargeGong});
 }
 
 // Jobs of the construction workers and helpers bound to a building.
@@ -605,20 +629,20 @@ bool IsSiteWorker(const layout::Settler& s) {
     const bool digOrBuild = s.tool_type == Value(SettlerType::Digger) || s.tool_type == Value(SettlerType::Builder);
     const bool diggerOrBuilder = s.art == SettlerType::Digger || s.art == SettlerType::Builder;
     switch (s.job) {
-        case Job::CarrierWalkToTool:
-        case Job::CarrierTakeTool: return digOrBuild;
-        case Job::WalkToWork:
-        case Job::ArriveAtWork: return diggerOrBuilder;
-        case Job::DiggerDig:
-        case Job::DiggerWalkToSpot:
-        case Job::DiggerLevel:
-        case Job::DiggerRaise:
-        case Job::DiggerLower:
-        case Job::BuilderStart:
-        case Job::BuilderWalkToSpot:
-        case Job::BuilderBuild:
-        case Job::BuilderWalkToWait: return true;
-        default: return false;
+    case Job::CarrierWalkToTool:
+    case Job::CarrierTakeTool: return digOrBuild;
+    case Job::WalkToWork:
+    case Job::ArriveAtWork: return diggerOrBuilder;
+    case Job::DiggerDig:
+    case Job::DiggerWalkToSpot:
+    case Job::DiggerLevel:
+    case Job::DiggerRaise:
+    case Job::DiggerLower:
+    case Job::BuilderStart:
+    case Job::BuilderWalkToSpot:
+    case Job::BuilderBuild:
+    case Job::BuilderWalkToWait: return true;
+    default: return false;
     }
 }
 
@@ -677,8 +701,8 @@ void CGameData::ReleaseSiteWorkers(std::uint32_t number) {
     // Non-civilians on their way to it.
     ResetSettlersWhere(this, [&](const layout::Settler& s) {
         return ClassOf(s) != SettlerClass::Civilian && s.building == number &&
-               IsOneOf(s.job, {Job::WalkToWork, Job::ArriveAtWork, Job::SwordsmanEnterTower,
-                               Job::BowmanEnterTower, Job::PikemanEnterTower});
+               IsOneOf(s.job, {Job::WalkToWork, Job::ArriveAtWork, Job::SwordsmanEnterTower, Job::BowmanEnterTower,
+                               Job::PikemanEnterTower});
     });
 }
 
@@ -738,8 +762,7 @@ std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
             }
         }
     }
-    if (b.buildup == 0 && IsMilitary(b.art) && b.garrison != 0 &&
-        offsets[0].distance < kEnemyProtectionDistance) {
+    if (b.buildup == 0 && IsMilitary(b.art) && b.garrison != 0 && offsets[0].distance < kEnemyProtectionDistance) {
         if (EnemySoldierNear(this, b, protectedBuilding)) {
             DebugLog(texts::kEndOfCrushing);
             return 0;
@@ -814,8 +837,7 @@ void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
         const layout::MapOffset& entry = *(offsets + k);
         const std::uint32_t tx = x + static_cast<std::uint32_t>(entry.dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(entry.dy);
-        if (this->IsOnMap(tx, ty) != 0 &&
-            (TileAt(this, tx, ty).flags & layout::kTileHasBuilding) != 0) {
+        if (this->IsOnMap(tx, ty) != 0 && (TileAt(this, tx, ty).flags & layout::kTileHasBuilding) != 0) {
             number = TileAt(this, tx, ty).object_number;
             const Building& b = buildings[number];
             // Whether (x, y) is one of its footprint or border tiles (the whole layout is scanned).

@@ -96,9 +96,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-framework::CProgrammingError::CProgrammingError(const String* text)
-    : CException(text) {
-}
+framework::CProgrammingError::CProgrammingError(const String* text) : CException(text) {}
 
 S3RE_FUNCTION(0x00612e80, Win32_CAssertmentFailed_Describe);
 
@@ -126,8 +124,8 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     msvc6::String_ConcatChars(&withNumber, &withLineText, number);
     msvc6::String_ConcatString(&whole, &withNumber, &newline);
     result->FromSubstrDefault(&whole, 0, 0xFFFFFFFFu);
-    String* const destroyed[] = {&whole, &withNumber, &withLineText, &withFile, &withFileText,
-                                 &withExpression, &head, &lineText, &newline};
+    String* const destroyed[] = {&whole,          &withNumber, &withLineText, &withFile, &withFileText,
+                                 &withExpression, &head,       &lineText,     &newline};
     for (String* s : destroyed) {
         s->Destroy();
     }
@@ -140,7 +138,9 @@ S3RE_METHOD(0x00612a20, framework::CAssertmentFailed::CAssertmentFailed);
 // framework: keeps the expression, source file and line for the report.
 framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const char* file_, std::uint32_t line_)
     : CProgrammingError(framework::TextMessage(texts::kEmpty.c_str()).get()),
-      expression(expression_), file(file_), line(line_) {
+      expression(expression_),
+      file(file_),
+      line(line_) {
     framework::DropDescription(this, &Win32_CAssertmentFailed_Describe);
 }
 
@@ -156,8 +156,7 @@ S3RE_METHOD(0x006124a0, framework::COutOfMemory::COutOfMemory);
 
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
-framework::COutOfMemory::COutOfMemory(const String* text)
-    : CRunTimeError(text) {
+framework::COutOfMemory::COutOfMemory(const String* text) : CRunTimeError(text) {
     String fullStop;
     AssignThroughTemporaries(&fullStop, texts::kFullStop.c_str());
     String head;

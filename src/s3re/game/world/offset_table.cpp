@@ -29,7 +29,7 @@ namespace {
 constexpr int kPoints = 5000;
 constexpr int kTakenPoints = 3333;
 constexpr int kRotations = 6;
-constexpr std::int32_t kTaken = 0x7FFFFFFF;  // a taken point's distance (and the search's start)
+constexpr std::int32_t kTaken = 0x7FFFFFFF;      // a taken point's distance (and the search's start)
 constexpr std::int32_t kXSpacingSquared = 2500;  // 50^2
 constexpr std::int32_t kYSpacingSquared = 7569;  // 87^2
 
@@ -77,7 +77,7 @@ void CGameData::BuildOffsetTable() {
         points[nearest].distance = kTaken;
         const std::int32_t r = points[nearest].ring;
         const std::int32_t a = points[nearest].step;
-        const std::int32_t rotations[kRotations][2] = {{r, a}, {r - a, r}, {-a, r - a},
+        const std::int32_t rotations[kRotations][2] = {{r, a},   {r - a, r},  {-a, r - a},
                                                        {-r, -a}, {a - r, -r}, {a, a - r}};
         const std::int32_t firstSector = 2 * a > r ? 1 : 0;
         for (int k = 0; k < kRotations; ++k) {

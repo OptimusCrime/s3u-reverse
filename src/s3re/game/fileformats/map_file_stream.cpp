@@ -49,12 +49,13 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);  // framework/win32_mapping.cpp
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access,
-                                          std::uint32_t share, void* security, std::uint32_t disposition,
-                                          std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_Read(framework::CFile* self, void* buffer, std::uint32_t size,
-                               std::uint32_t* transferred, void* overlapped);  // framework/win32_mapping.cpp
+// framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);
+void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
+                       void* security, std::uint32_t disposition, std::uint32_t flags,
+                       void* templateFile);  // framework/win32_mapping.cpp
+std::uint32_t Win32_CFile_Read(framework::CFile* self, void* buffer, std::uint32_t size, std::uint32_t* transferred,
+                               void* overlapped);  // framework/win32_mapping.cpp
 std::uint32_t Win32_CFile_Write(framework::CFile* self, const void* buffer, std::uint32_t size,
                                 std::uint32_t* transferred, void* overlapped);  // framework/win32_mapping.cpp
 std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t low, std::int32_t* high,
@@ -107,13 +108,11 @@ using namespace fileformats;
 
 // Purpose: sets up the file stream of a map or savegame file object.
 fileformats::CMapFileStream::CMapFileStream(std::uint32_t rethrow)
-    : rethrow(static_cast<std::uint8_t>(rethrow)), error(0) {
-}
+    : rethrow(static_cast<std::uint8_t>(rethrow)), error(0) {}
 
 // Purpose: opens a map or savegame file for reading (loading, the map and
 // savegame lists) or writing (saving); a missing file becomes error 2.
-std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path,
-                                                std::uint32_t mode) {
+std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path, std::uint32_t mode) {
     if (error == 0) {
         std::uint32_t access = 0;
         std::uint32_t creation = 0;
@@ -163,15 +162,13 @@ std::int32_t fileformats::CMapFileStream::Read(void* buffer, std::uint32_t size)
 
 // Purpose: writes bytes of a savegame (header and chunks); -1 once an
 // error is pending.
-std::int32_t fileformats::CMapFileStream::Write(const void* buffer,
-                                                std::uint32_t size) {
+std::int32_t fileformats::CMapFileStream::Write(const void* buffer, std::uint32_t size) {
     return Transfer(this, Direction::Write, const_cast<void*>(buffer), size);
 }
 
 // Purpose: moves within a map or savegame file (over chunk headers and
 // chunks, back to the start for the checksum).
-std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset,
-                                                std::uint32_t origin) {
+std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset, std::uint32_t origin) {
     std::uint32_t position = 0;
     KeepError(this, [&] { position = Win32_CFile_Seek(&file, offset, nullptr, origin); });
     return position;

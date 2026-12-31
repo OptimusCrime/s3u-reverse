@@ -87,10 +87,10 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self,
-                                                        std::uint32_t index);  // framework/win32_waitable_bag.cpp
+                                                          std::uint32_t index);  // framework/win32_waitable_bag.cpp
 
-using framework::CWin32Waitable;
 using framework::CWaitableBag;
+using framework::CWin32Waitable;
 using framework::Win32Handle;
 using msvc6::String;
 
@@ -125,13 +125,11 @@ void CheckLastError(const char* file) {
         return;
     }
     String location(texts::kEmpty.c_str());
-    Win32_ThrowWin32Error(
-        texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
+    Win32_ThrowWin32Error(texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
 }
 
 // The checks after a wait that was not a message: the element r, or null.
-CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r,
-                         const char* file = texts::kSynchronizeIppFile.c_str()) {
+CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r, const char* file = texts::kSynchronizeIppFile.c_str()) {
     if (r == kWaitTimeout) {
         ThrowWaitTimeout();
     }
@@ -141,10 +139,8 @@ CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r,
     return WCPtrSList_CWin32Waitable_Find(bag, r);
 }
 
-std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uint32_t timeout,
-                         std::uint32_t wakeMask) {
-    return WaitForSeveralOrInput(static_cast<std::uint32_t>(bag->count), handles, 0, timeout,
-                                                   wakeMask);
+std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uint32_t timeout, std::uint32_t wakeMask) {
+    return WaitForSeveralOrInput(static_cast<std::uint32_t>(bag->count), handles, 0, timeout, wakeMask);
 }
 
 }  // namespace
@@ -153,8 +149,7 @@ std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uin
 // handing the window messages that arrive meanwhile to the message queue;
 // returns that waitable.
 CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag* self, framework::CMessageQueue* queue,
-                                                                            std::uint32_t timeout,
-                                                                            std::uint32_t wakeMask) {
+                                                                   std::uint32_t timeout, std::uint32_t wakeMask) {
     const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
     bool quit = false;
@@ -180,8 +175,7 @@ CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag*
 
 // Purpose: Waits once until one of the waitables in the bag is signalled
 // (returns it) or a window message arrives (returns 0).
-CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint32_t timeout,
-                                                            std::uint32_t wakeMask) {
+CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint32_t timeout, std::uint32_t wakeMask) {
     const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
     const std::uint32_t r = WaitForAny(self, handles.data(), timeout, wakeMask);
@@ -195,11 +189,10 @@ CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint
 // returns it; on a timeout throws a CTimeout or returns null. The logic
 // thread waits for its next tick with it.
 CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, std::uint32_t timeout,
-                                                         std::uint32_t throwOnTimeout) {
+                                                std::uint32_t throwOnTimeout) {
     const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
-    const std::uint32_t r = WaitForSeveral(
-        static_cast<std::uint32_t>(self->count), handles.data(), 0, timeout);
+    const std::uint32_t r = WaitForSeveral(static_cast<std::uint32_t>(self->count), handles.data(), 0, timeout);
     if (r == kWaitTimeout) {
         if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
             ThrowWaitTimeout();

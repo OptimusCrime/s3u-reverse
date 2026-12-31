@@ -136,7 +136,6 @@ namespace s3re::msvc6 {
 std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
-
 namespace s3re::game {
 using namespace config_registry;
 
@@ -144,12 +143,12 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kKeyAllAccess = 0xF003F;         // KEY_ALL_ACCESS (an access mask, raw-ok)
+constexpr std::uint32_t kKeyAllAccess = 0xF003F;  // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kKeystreamMultiplier = 0xFED42531;
-constexpr std::uint32_t kSerialCopies = 4;               // the stored text holds the serial four times
-constexpr std::uint32_t kRegBinary = 3;                  // REG_BINARY
-constexpr std::int32_t kPlusMissionBase = 48;            // "CampaignsPlus" holds the missions from 48 on
-constexpr std::int32_t kUnlockedMissions = 24;           // with HasMissionCD set, missions 0..23 count as done
+constexpr std::uint32_t kSerialCopies = 4;      // the stored text holds the serial four times
+constexpr std::uint32_t kRegBinary = 3;         // REG_BINARY
+constexpr std::int32_t kPlusMissionBase = 48;   // "CampaignsPlus" holds the missions from 48 on
+constexpr std::int32_t kUnlockedMissions = 24;  // with HasMissionCD set, missions 0..23 count as done
 
 // The inlined c_str(): the text, or the static empty string.
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
@@ -412,7 +411,6 @@ void GameConfig::WriteCampaigns() {
 S3RE_METHOD(0x00410910, GameConfig::WriteCampaigns);
 
 namespace {
-
 
 // How WriteSettings starts a value name's local string: _Tidy(false), or the
 // default constructor 0x407880.

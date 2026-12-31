@@ -5,7 +5,7 @@
 namespace s3re::game {
 struct CGameData;
 struct CLogicThread;
-}
+}  // namespace s3re::game
 
 namespace s3re::tooling {
 

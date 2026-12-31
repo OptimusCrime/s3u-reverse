@@ -18,8 +18,6 @@ namespace s3re::watcom {
 // (0x59f200) under this type. Does nothing.
 inline void ContainerErrorHook(const void* /*container*/) {}
 
-inline void ErrorHook(const void* container) {
-    ContainerErrorHook(container);
-}
+inline void ErrorHook(const void* container) { ContainerErrorHook(container); }
 
 }  // namespace s3re::watcom

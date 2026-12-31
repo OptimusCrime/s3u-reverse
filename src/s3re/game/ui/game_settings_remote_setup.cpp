@@ -88,19 +88,17 @@
 #include <cstring>
 #include <string>
 
-
 namespace s3re::game {
-
 
 namespace {
 
 using fileformats::CMapFile;
 using msvc6::String;
 
-constexpr std::uint32_t kChunkGame = 0x1a;     // the savegame's game values (fileformats/savegame_chunks.h)
+constexpr std::uint32_t kChunkGame = 0x1a;  // the savegame's game values (fileformats/savegame_chunks.h)
 constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkRandomMap = 5;
-constexpr std::uint32_t kRandomMapKind = 2;    // chunk 1's kind of a random map (re/game_setup.md)
+constexpr std::uint32_t kRandomMapKind = 2;  // chunk 1's kind of a random map (re/game_setup.md)
 constexpr std::uint32_t kMaxStartPositions = 20;
 constexpr std::uint32_t kRandomMapSizeBase = 32;
 
@@ -115,13 +113,12 @@ using fileformats::MapInfoChunk;
 bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
     TextOfUniqueNumber(&self->game_guid, &guidText);
-    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + guidText +
-                        texts::kMultiplayerSaveExtension.c_str();
+    const String path =
+        g_gameFolder.get() + texts::kSaveMultiPath.c_str() + guidText + texts::kMultiplayerSaveExtension.c_str();
     self->map_file->Open(&path, fileformats::kOpenRead);
     FreeUniqueNumberText(&guidText);
 
-    const auto* chunk =
-        static_cast<const GameChunk*>(self->map_file->GetChunk(kChunkGame, 0));
+    const auto* chunk = static_cast<const GameChunk*>(self->map_file->GetChunk(kChunkGame, 0));
     if (chunk == nullptr) {
         static_cast<fileformats::CMapFile*>(self->map_file)->Close();
         return true;
@@ -130,7 +127,7 @@ bool OpenSavegame(GameSettings* self) {
     DebugLog(texts::kCfgCounter2, self->saved_tick, chunk->tick);
     const bool guidDiffers = std::memcmp(chunk->game_guid, self->game_guid, sizeof(self->game_guid)) != 0;
     DebugLog(texts::kCfgThreeValues, guidDiffers ? 1 : 0, self->saved_tick != chunk->tick ? 1 : 0,
-                 self->saved_seed != chunk->seed ? 1 : 0);
+             self->saved_seed != chunk->seed ? 1 : 0);
     if (guidDiffers || self->saved_tick != chunk->tick || self->saved_seed != chunk->seed) {
         self->map_file->Close();
         failed = true;
@@ -193,14 +190,15 @@ S3RE_METHOD(0x004322e0, GameSettings::RemoteSetup);
 // settings and opens the same map file (or the saved game, or builds the
 // same random map); false when the file is missing or differs.
 std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
-    const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
-    std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
-    std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
-    std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
+                                       const String* mapName, std::uint32_t checksum, std::uint32_t startGoods,
+                                       std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c,
+                                       std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame,
+                                       const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
+                                       std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective,
+                                       std::uint32_t ngoTimeout) {
     const GameLock locked(&this->lock);
     // Step 1 (0x43232a..0x43243a).
-    DebugLog(texts::kNetRemoteSetupMap,
-                 msvc6::detail::CStr(mapName));
+    DebugLog(texts::kNetRemoteSetupMap, msvc6::detail::CStr(mapName));
     const std::uint32_t amazonsByte = amazons & 0xff;
     DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
     multiplayer = 1;

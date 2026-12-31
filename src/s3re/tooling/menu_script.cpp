@@ -131,7 +131,7 @@ namespace s3re::tooling {
 
 namespace {
 
-constexpr unsigned long kLastCampaignMission = 72;      // 3 x 8 + 3 x 8 (Mission CD) + 2 x 12 (Amazons)
+constexpr unsigned long kLastCampaignMission = 72;  // 3 x 8 + 3 x 8 (Mission CD) + 2 x 12 (Amazons)
 
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateVideo = 10;
@@ -154,14 +154,14 @@ constexpr std::uint32_t kMainCredits = offsetof(game::CMainMenu, credits_button)
 constexpr std::uint32_t kMainQuit = offsetof(game::CMainMenu, quit_button);
 constexpr std::uint32_t kMainLoadGame = offsetof(game::CMainMenu, load_game_button);
 // CLoadGameDialog 0x47a320.
-constexpr std::uint32_t kLoadBack = offsetof(game::CLoadGameDialog, load_button);          // result 1
+constexpr std::uint32_t kLoadBack = offsetof(game::CLoadGameDialog, load_button);  // result 1
 constexpr std::uint32_t kLoadSavesTab = offsetof(game::CLoadGameDialog, saved_games_button);
 constexpr std::uint32_t kLoadCampaignsTab = offsetof(game::CLoadGameDialog, campaigns_button);
 // CNationSelectDialog 0x476f10, mode 0: +0xc4 result 14 (the Romans).
 constexpr std::uint32_t kNationRomans = offsetof(game::CNationSelectDialog, race_picture0);
 // CCampaignDialog 0x478b90.
-constexpr std::uint32_t kCampaignStart = offsetof(game::CCampaignDialog, start_button);     // OnStartMission
-constexpr std::uint32_t kCampaignBack = offsetof(game::CCampaignDialog, back_button);      // result 1
+constexpr std::uint32_t kCampaignStart = offsetof(game::CCampaignDialog, start_button);  // OnStartMission
+constexpr std::uint32_t kCampaignBack = offsetof(game::CCampaignDialog, back_button);    // result 1
 // CCreditsDialog 0x4923d0: one button over the whole screen, result 1.
 constexpr std::uint32_t kCreditsButton = offsetof(game::CCreditsDialog, close_button);
 // CGameStatsDialog 0x491820: one button over the whole screen, result 2.
@@ -199,25 +199,25 @@ constexpr std::uint32_t kSettleMs = 1500;
 constexpr std::uint32_t kHeartbeatMs = 10000;
 
 enum class Op {
-    Screen,      // log the screen hash (the step's label)
-    Click,       // CButton::Click on the current screen + arg (the modal dialog + arg for Wait::Modal)
-    BoxOk,       // Click on the message box's OK button
-    ChooseSave,  // OnEntryChosen for the savegame S3RE_MENU_SAVE
-    ChooseMap,   // the map selection's OnMapSelected for the map S3RE_MENU_MAP
+    Screen,         // log the screen hash (the step's label)
+    Click,          // CButton::Click on the current screen + arg (the modal dialog + arg for Wait::Modal)
+    BoxOk,          // Click on the message box's OK button
+    ChooseSave,     // OnEntryChosen for the savegame S3RE_MENU_SAVE
+    ChooseMap,      // the map selection's OnMapSelected for the map S3RE_MENU_MAP
     ChooseMission,  // the campaign dialog of mission S3RE_MENU_MISSION
     CampaignEnd,    // the screen after the last mission of campaign arg (0..8)
     MusicEnds,      // MM_MCINOTIFY to the game window
     // Real input (window messages to the game window, input_inject.cpp); the
     // control is the screen (or modal dialog) + arg:
-    MouseClick,     // a left click in the middle of the control (+ arg2: a member control's offset in it)
-    MouseLow,       // a left click in the lower part of the control (a scroll bar's track below the thumb)
-    MouseHigh,      // a left click in its upper part
-    MouseRight,     // a right click in the middle of the control
-    ListBoxLine,    // a left click on visible line arg2 of the CListBox
-    MiddleBoth,     // a left, then a right click in the control's middle
-    ListViewLine,   // a left click on line arg2 of the CListView (first column), then a right click there
-    Keys,           // the keys of `text` (input_script.cpp's names, separated by spaces)
-    Type,           // WM_CHAR for each character of `text`
+    MouseClick,    // a left click in the middle of the control (+ arg2: a member control's offset in it)
+    MouseLow,      // a left click in the lower part of the control (a scroll bar's track below the thumb)
+    MouseHigh,     // a left click in its upper part
+    MouseRight,    // a right click in the middle of the control
+    ListBoxLine,   // a left click on visible line arg2 of the CListBox
+    MiddleBoth,    // a left, then a right click in the control's middle
+    ListViewLine,  // a left click on line arg2 of the CListView (first column), then a right click there
+    Keys,          // the keys of `text` (input_script.cpp's names, separated by spaces)
+    Type,          // WM_CHAR for each character of `text`
 };
 
 enum class Wait {
@@ -228,8 +228,8 @@ enum class Wait {
 
 struct Step {
     const char* label;
-    int state;              // the menu state to wait for (kAnyState, kGameEndedStates)
-    const char* screen;     // the current screen's class (null: any)
+    int state;           // the menu state to wait for (kAnyState, kGameEndedStates)
+    const char* screen;  // the current screen's class (null: any)
     Wait wait;
     Op op;
     std::uint32_t arg;
@@ -412,13 +412,16 @@ const std::vector<Step> kInputSinglePlayerScript = {
     {"name edit tab", kSetup, kCGameSetupDialog, kIdle, Op::Keys, 0, 0, "tab"},
     {"team setup arrow (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamSetup, kDropdownArrow},
     {"game-setup-dropdown", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
-    {"team setup line 2 (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::ListBoxLine, kSetupTeamSetup + kDropdownList, 2},
+    {"team setup line 2 (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::ListBoxLine, kSetupTeamSetup + kDropdownList,
+     2},
     {"game-setup-teams", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
     {"team count up (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamCount, kUpDownUp},
     {"game-setup-teams-up", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
     {"team count down (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamCount, kUpDownDown},
-    {"team setup arrow again (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamSetup, kDropdownArrow},
-    {"team setup line 0 (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::ListBoxLine, kSetupTeamSetup + kDropdownList, 0},
+    {"team setup arrow again (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamSetup,
+     kDropdownArrow},
+    {"team setup line 0 (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::ListBoxLine, kSetupTeamSetup + kDropdownList,
+     0},
     {"team list (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::ListViewLine, kSetupTeamList, 0},
     {"game-setup-after", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
     {"game setup: OK (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupOk},
@@ -636,7 +639,8 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
         S3RE_LOG("menu-script: map list entry %u: '%s'", i, name.c_str());
         const std::size_t dot = name.rfind('.');
         const std::string stem = dot == std::string::npos ? name : name.substr(0, dot);
-        if (index < 0 && (system_c::CompareIgnoringCase(name.c_str(), wanted.c_str()) == 0 || system_c::CompareIgnoringCase(stem.c_str(), wanted.c_str()) == 0)) {
+        if (index < 0 && (system_c::CompareIgnoringCase(name.c_str(), wanted.c_str()) == 0 ||
+                          system_c::CompareIgnoringCase(stem.c_str(), wanted.c_str()) == 0)) {
             index = static_cast<int>(i);
         }
     }
@@ -720,9 +724,9 @@ void PressKeys(const char* text) {
             const char* name;
             unsigned vk;
         };
-        static const Named kNames[] = {{"end", kEndKey},     {"home", kHomeKey},   {"left", kLeftKey},
-                                       {"right", kRightKey}, {"back", kBackspaceKey},   {"delete", kDeleteKey},
-                                       {"tab", kTabKey},     {"up", kUpKey},       {"down", kDownKey}};
+        static const Named kNames[] = {{"end", kEndKey},     {"home", kHomeKey},      {"left", kLeftKey},
+                                       {"right", kRightKey}, {"back", kBackspaceKey}, {"delete", kDeleteKey},
+                                       {"tab", kTabKey},     {"up", kUpKey},          {"down", kDownKey}};
         unsigned vk = 0;
         for (const Named& n : kNames) {
             if (name == n.name) vk = n.vk;
@@ -788,9 +792,7 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
                                                   : static_cast<void*>(thread->current_screen);
     const auto control = reinterpret_cast<std::uintptr_t>(screen) + step.arg;
     switch (step.op) {
-    case Op::Screen:
-        LogMenuScreen(thread, step.label);
-        break;
+    case Op::Screen: LogMenuScreen(thread, step.label); break;
     case Op::Click:
         Click(ControlAt<game::CButton>(screen, step.arg));
         S3RE_LOG("menu-script: the click returned (menu state %u)", thread->menuState);
@@ -803,25 +805,13 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
         }
         break;
     }
-    case Op::ChooseSave:
-        ChooseSave(static_cast<game::CLoadGameDialog*>(screen));
-        break;
-    case Op::ChooseMap:
-        ChooseMap(static_cast<game::CMapSelectDialog*>(screen));
-        break;
-    case Op::ChooseMission:
-        ChooseMission(thread);
-        break;
-    case Op::CampaignEnd:
-        ShowCampaignEnd(thread, step.arg);
-        break;
-    case Op::MusicEnds:
-        EndMusic();
-        break;
+    case Op::ChooseSave: ChooseSave(static_cast<game::CLoadGameDialog*>(screen)); break;
+    case Op::ChooseMap: ChooseMap(static_cast<game::CMapSelectDialog*>(screen)); break;
+    case Op::ChooseMission: ChooseMission(thread); break;
+    case Op::CampaignEnd: ShowCampaignEnd(thread, step.arg); break;
+    case Op::MusicEnds: EndMusic(); break;
     case Op::MouseLow:
-    case Op::MouseHigh:
-        MouseClickPart(control, step.op == Op::MouseLow);
-        break;
+    case Op::MouseHigh: MouseClickPart(control, step.op == Op::MouseLow); break;
     case Op::MouseClick:
     case Op::MouseRight:
         if (step.arg2 != 0) {
@@ -831,22 +821,14 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
             MouseClickControl(control, step.op == Op::MouseRight);
         }
         break;
-    case Op::ListBoxLine:
-        ClickListBoxLine(control, step.arg2);
-        break;
+    case Op::ListBoxLine: ClickListBoxLine(control, step.arg2); break;
     case Op::MiddleBoth:
         MouseClickControl(control, false);
         MouseClickControl(control, true);
         break;
-    case Op::ListViewLine:
-        ClickListViewLine(control, step.arg2);
-        break;
-    case Op::Keys:
-        PressKeys(step.text);
-        break;
-    case Op::Type:
-        TypeText(step.text);
-        break;
+    case Op::ListViewLine: ClickListViewLine(control, step.arg2); break;
+    case Op::Keys: PressKeys(step.text); break;
+    case Op::Type: TypeText(step.text); break;
     }
 }
 
@@ -911,8 +893,9 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         return;
     }
     const bool idle = !box && thread->modal_depth == 0 && thread->current_screen != 0;
-    const bool ready = StateMatches(step.state, thread->menuState) && (step.screen == nullptr || step.screen == screen) &&
-                       (step.wait == Wait::Box    ? box
+    const bool ready = StateMatches(step.state, thread->menuState) &&
+                       (step.screen == nullptr || step.screen == screen) &&
+                       (step.wait == Wait::Box     ? box
                         : step.wait == Wait::Modal ? !box && ModalMapSelect(thread) != 0
                                                    : idle);
     if (!ready) {

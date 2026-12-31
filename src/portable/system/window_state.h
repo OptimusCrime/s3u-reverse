@@ -33,7 +33,8 @@ constexpr std::uint32_t kKeyPressedWithAlt = 0x104;
 constexpr std::uint32_t kKeyReleasedWithAlt = 0x105;
 constexpr std::uint32_t kWindowMenuCommand = 0x112;
 constexpr std::uint32_t kMouseMoved = 0x200;
-constexpr std::uint32_t kLeftPressed = 0x201;  // then released and pressed twice; the right and the middle button follow
+// then released and pressed twice; the right and the middle button follow
+constexpr std::uint32_t kLeftPressed = 0x201;
 constexpr std::uint32_t kMessagesPerButton = 3;
 constexpr std::uintptr_t kMenuClose = 0xf060;  // of kWindowMenuCommand
 

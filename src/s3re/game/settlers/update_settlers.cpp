@@ -29,7 +29,7 @@ namespace {
 
 using namespace settler_jobs;
 
-constexpr std::uint8_t kFree = 0xff;             // Settler::owner of a free record
+constexpr std::uint8_t kFree = 0xff;              // Settler::owner of a free record
 constexpr std::uint8_t kSettlerFlagWaits = 0x80;  // Settler::flags: a soldier that waits (counter held at 0)
 constexpr std::uint32_t kLastJob = 0x194;
 

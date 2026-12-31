@@ -252,8 +252,8 @@ void SubclassWindow(HWND window) {
         return;
     }
     g_window = window;
-    g_gameWindowProc = reinterpret_cast<WNDPROC>(
-        SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&WindowedProc)));
+    g_gameWindowProc =
+        reinterpret_cast<WNDPROC>(SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&WindowedProc)));
     S3RE_LOG("windowed: the game window %p subclassed", static_cast<void*>(window));
     if (g_windowTitle[0] != 0) {
         SetWindowTextA(window, g_windowTitle);
@@ -560,8 +560,8 @@ HRESULT CreateFront(void* directDraw, const DDSURFACEDESC* asked, void** out) {
     } else {
         S3RE_LOG("windowed: no IDirectDrawSurface7 on the front (0x%08lx)", static_cast<unsigned long>(hr));
     }
-    S3RE_LOG("windowed: primary surface -> %ldx%ld system-memory front, %lu back buffer(s)",
-             g_width.load(), g_height.load(), backBuffers);
+    S3RE_LOG("windowed: primary surface -> %ldx%ld system-memory front, %lu back buffer(s)", g_width.load(),
+             g_height.load(), backBuffers);
     *out = front;
     return DD_OK;
 }
@@ -642,8 +642,7 @@ HRESULT DDSetCooperativeLevel(void* self, HWND window, DWORD flags) {
     return Original<Fn>(self, kDDSetCooperativeLevel)(self, window, DDSCL_NORMAL);
 }
 
-HRESULT DDSetDisplayMode(void* /*self*/, DWORD width, DWORD height, DWORD bits, DWORD /*refresh*/,
-                         DWORD /*flags*/) {
+HRESULT DDSetDisplayMode(void* /*self*/, DWORD width, DWORD height, DWORD bits, DWORD /*refresh*/, DWORD /*flags*/) {
     if (TakeDisplayModeFault()) {
         S3RE_LOG("fault: SetDisplayMode %lux%lux%lu -> DDERR_UNSUPPORTED", width, height, bits);
         return DDERR_UNSUPPORTED;
@@ -844,8 +843,7 @@ bool BufferFailOnceIfLost(void* buffer, const char* what) {
     return lost;
 }
 
-HRESULT BufLock(void* self, DWORD offset, DWORD bytes, void** p1, DWORD* n1, void** p2, DWORD* n2,
-                DWORD flags) {
+HRESULT BufLock(void* self, DWORD offset, DWORD bytes, void** p1, DWORD* n1, void** p2, DWORD* n2, DWORD flags) {
     if (BufferFailOnceIfLost(self, "sound buffer Lock")) {
         return kDsErrBufferLost;
     }
@@ -1013,8 +1011,8 @@ void InstallWindowedMode() {
     InitializeCriticalSection(&g_presentLock);
     HMODULE combase = GetModuleHandleA("combase.dll");
     HMODULE ole32 = GetModuleHandleA("ole32.dll");
-    g_trueCoCreateInstance = reinterpret_cast<CoCreateInstanceFn>(
-        GetProcAddress(combase != nullptr ? combase : ole32, "CoCreateInstance"));
+    g_trueCoCreateInstance =
+        reinterpret_cast<CoCreateInstanceFn>(GetProcAddress(combase != nullptr ? combase : ole32, "CoCreateInstance"));
     g_trueClipCursor = reinterpret_cast<ClipCursorFn>(GetProcAddress(GetModuleHandleA("user32.dll"), "ClipCursor"));
     if (g_trueCoCreateInstance == nullptr || g_trueClipCursor == nullptr) {
         S3RE_LOG("windowed: CoCreateInstance or ClipCursor not found; full screen as usual");

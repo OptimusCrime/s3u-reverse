@@ -47,20 +47,15 @@
 
 namespace s3re::game {
 
-
 namespace {
 
 // CGameData::objectives_enabled, then CGameData::objectives: the chosen objectives.
 constexpr std::uint32_t kNgoObjectiveCount = 7;
 static_assert(sizeof(CGameData::objectives) == kNgoObjectiveCount);
 
-std::uint8_t& NgoEnabled(CGameData* world) {
-    return world->objectives_enabled;
-}
+std::uint8_t& NgoEnabled(CGameData* world) { return world->objectives_enabled; }
 
-std::uint8_t* NgoObjectives(CGameData* world) {
-    return world->objectives;
-}
+std::uint8_t* NgoObjectives(CGameData* world) { return world->objectives; }
 
 }  // namespace
 
@@ -136,7 +131,7 @@ std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
 
 namespace {
 
-constexpr std::uint32_t kNgoObjectiveIds = 34;     // ids 1..34 are drawn
+constexpr std::uint32_t kNgoObjectiveIds = 34;  // ids 1..34 are drawn
 constexpr std::int32_t kEndWarningMinutes = 10;
 // Drawn ids that are never used as objectives.
 constexpr std::uint8_t kExcludedObjectives[] = {21, 25, 27, 28, 29, 30, 31, 33, 34, 35};

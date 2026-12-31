@@ -117,7 +117,7 @@ constexpr SettlerJob kPartJob = SettlerJob::SevenTileUnitPart;
 // races each). 293 for other soldiers, then one per soldier type; the
 // building's size and race add an offset.
 constexpr std::uint32_t kSoldierInBuildingAnimation = 293;  // 0x125
-constexpr S kSoldierAnimationOrder[] = {S::Swordsman2, S::Swordsman3, S::Bowman1, S::Bowman2,
+constexpr S kSoldierAnimationOrder[] = {S::Swordsman2, S::Swordsman3, S::Bowman1,  S::Bowman2,
                                         S::Bowman3,    S::Pikeman1,   S::Pikeman2, S::Pikeman3};
 constexpr std::uint32_t kLargeTowerAnimationOffset = 9;
 constexpr std::uint32_t kCastleAnimationOffset = 18;
@@ -130,9 +130,8 @@ constexpr std::uint32_t kAnimationRaces = 4;
 
 // Purpose: Creates a number of new settlers of one type for a player on free land of that player near a
 // place (probably new inhabitants from a residence, or the start settlers).
-void CGameData::SpawnSettlersAround(std::uint32_t count,
-                                                       std::uint32_t type, std::uint32_t player, std::uint32_t x,
-                                                       std::uint32_t y) {
+void CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
+                                    std::uint32_t y) {
     std::uint32_t remaining = count;
     for (const MapOffset* offset = offsets; remaining != 0; ++offset) {
         const auto tx = static_cast<std::int32_t>(offset->dx + x);
@@ -182,9 +181,8 @@ bool HasSettlerNear(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Places a map's ships (and other water units) when a map is loaded: creates settlers of one type
 // on free water tiles near a place, none next to another settler.
-void CGameData::SpawnSettlersOnWater(std::uint32_t count,
-                                                        std::uint32_t type, std::uint32_t player, std::uint32_t x,
-                                                        std::uint32_t y) {
+void CGameData::SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
+                                     std::uint32_t y) {
     std::uint32_t remaining = count;
     for (std::uint32_t k = 0; remaining != 0 && k != kWaterSpawnOffsets; ++k) {
         const MapOffset& offset = offsets[k];
@@ -229,8 +227,7 @@ void CGameData::EnterBuildingSlot(std::uint32_t settler) {
 
 // Purpose: Creates a unit that covers seven tiles: a main settler and six part settlers around it, linked
 // in a chain (the catapult, and probably what the gong workshop makes).
-void CGameData::CreateSevenTileUnit(std::uint32_t type,
-                                                       std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+void CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t main = CreateSettler(x, y, type, player);
     settlers[main].slot = kSevenTileMainSlot;
     struct Step {
@@ -275,8 +272,7 @@ void CGameData::SetSoldierAnimationInBuilding(std::uint32_t settler) {
 
 // Purpose: Prepares the animation a settler goes back to after an interruption (e.g. after a pause in
 // its work): the animation id and its frame count are stored in the saved fields.
-void CGameData::SetSettlerSavedAnimation(std::uint32_t settler,
-                                                            std::uint32_t kind) {
+void CGameData::SetSettlerSavedAnimation(std::uint32_t settler, std::uint32_t kind) {
     Settler& record = settlers[settler];
     // The original reads the table twice.
     record.saved_animation = g_settlerAnimations[Value(record.race) + kind * kAnimationRaces];

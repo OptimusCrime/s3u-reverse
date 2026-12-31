@@ -55,17 +55,19 @@ int main(int count, char** arguments) {
     }
     const auto start = std::chrono::steady_clock::now();
     delete OpenFont({});
-    std::printf("the computer's fonts read in %lld ms\n",
-                static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                           std::chrono::steady_clock::now() - start).count()));
+    std::printf(
+        "the computer's fonts read in %lld ms\n",
+        static_cast<long long>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()));
     int fonts = 0;
     int sameFonts = 0;
     long letters = 0;
     long same = 0;
     long sharpLetters = 0;
     long sharpSame = 0;
-    static constexpr const char* kFaces[] = {"MS Sans Serif", "Arial", "Times New Roman", "Microsoft Sans Serif", "Tahoma",
-                                             "Courier New", "Verdana", "", "No Such Font", "Small Fonts", nullptr};
+    static constexpr const char* kFaces[] = {
+        "MS Sans Serif", "Arial", "Times New Roman", "Microsoft Sans Serif", "Tahoma", "Courier New",
+        "Verdana",       "",      "No Such Font",    "Small Fonts",          nullptr};
     int number = 0;
     for (const char* const face : kFaces) {
         if (part >= 0 && number++ % 3 != part) {
@@ -127,21 +129,22 @@ int main(int count, char** arguments) {
                 if (metrics && wrong[0] == 0 && pairs == 0) {
                     ++sameFonts;
                 } else {
-                    std::printf("%-20s %3d%s%s: letters %d (width %d), soft %d, pairs %d", wish.systemDefault ? "(default)" : face,
-                                height, wish.bold ? " bold" : "", wish.italic ? " italic" : "", wrong[0], advances,
-                                wrong[1], pairs);
+                    std::printf("%-20s %3d%s%s: letters %d (width %d), soft %d, pairs %d",
+                                wish.systemDefault ? "(default)" : face, height, wish.bold ? " bold" : "",
+                                wish.italic ? " italic" : "", wrong[0], advances, wrong[1], pairs);
                     if (!metrics) {
-                        std::printf("; height %d/%d up %d/%d lead %d/%d average %d/%d widest %d/%d line %d+%d/%d+%d over %d/%d",
-                                    a.height, b.height, a.ascent, b.ascent, a.externalLeading, b.externalLeading,
-                                    a.averageWidth, b.averageWidth, a.widestWidth, b.widestWidth, a.underlineTop,
-                                    a.underlineHeight, b.underlineTop, b.underlineHeight, a.overhang, b.overhang);
+                        std::printf(
+                            "; height %d/%d up %d/%d lead %d/%d average %d/%d widest %d/%d line %d+%d/%d+%d over %d/%d",
+                            a.height, b.height, a.ascent, b.ascent, a.externalLeading, b.externalLeading,
+                            a.averageWidth, b.averageWidth, a.widestWidth, b.widestWidth, a.underlineTop,
+                            a.underlineHeight, b.underlineTop, b.underlineHeight, a.overhang, b.overhang);
                     }
                     std::printf(" [%s ]\n", which.c_str());
                 }
             }
         }
     }
-    std::printf("%d of %d fonts the same without soft edges; letters %ld of %ld, without soft edges %ld of %ld\n", sameFonts,
-                fonts, same, letters, sharpSame, sharpLetters);
+    std::printf("%d of %d fonts the same without soft edges; letters %ld of %ld, without soft edges %ld of %ld\n",
+                sameFonts, fonts, same, letters, sharpSame, sharpLetters);
     return 0;
 }

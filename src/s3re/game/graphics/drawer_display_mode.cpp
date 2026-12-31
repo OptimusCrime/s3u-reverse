@@ -57,8 +57,8 @@ namespace {
 
 constexpr std::uint32_t kMessageSetDisplayMode = 0x804;  // to the game window: wParam = mode index
 constexpr std::uint32_t kBitsPerPixel = 16;
-constexpr std::int32_t kAnyMode = 250;          // options +0xa0: passes the check
-constexpr std::uint32_t kRedoFirstStep = 250;   // g_logicStartState
+constexpr std::int32_t kAnyMode = 250;         // options +0xa0: passes the check
+constexpr std::uint32_t kRedoFirstStep = 250;  // g_logicStartState
 
 using ddraw::SurfaceDesc;
 
@@ -104,8 +104,8 @@ void ApplyModeLayout(const ModeLayout& layout) {
 
 // Purpose: Switches the screen to another resolution (unless it is already
 // set), recreating the drawing surfaces around the switch.
-std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height,
-                                      std::uint32_t bpp, std::uint32_t refresh, std::uint32_t) {
+std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp,
+                                      std::uint32_t refresh, std::uint32_t) {
     const std::uint32_t index = ModeIndex(width);
     const bool hadSurfaces = surfacesMade != 0;
     if (hadSurfaces) {
@@ -120,8 +120,7 @@ std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height,
         DebugLog(texts::kSkippingSetDisplayMode);
         result = refresh;
     } else {
-        result = static_cast<std::uint32_t>(
-            SendToWindow(window, kMessageSetDisplayMode, index, 0));
+        result = static_cast<std::uint32_t>(SendToWindow(window, kMessageSetDisplayMode, index, 0));
     }
     if (hadSurfaces) {
         result = CreateSurfaces(1);

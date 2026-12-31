@@ -108,7 +108,7 @@ namespace {
 
 using msvc6::WString;
 
-constexpr std::uint32_t kPrintable = 0x157;  // iswctype: _UPPER | _LOWER | _DIGIT | _PUNCT | _BLANK | _ALPHA
+constexpr std::uint32_t kPrintable = 0x157;    // iswctype: _UPPER | _LOWER | _DIGIT | _PUNCT | _BLANK | _ALPHA
 constexpr std::uint32_t kControlClass = 0x20;  // iswctype: _CONTROL
 constexpr std::uint8_t kBackspace = 8;
 constexpr std::int32_t kSingleByteLocale = 1;  // MB_CUR_MAX
@@ -174,8 +174,8 @@ constexpr std::uint32_t kLineSelectPen = 0x57b;
 constexpr std::uint32_t kLineMoveTo = 0x57e;
 constexpr std::uint32_t kLineLineTo = 0x581;
 constexpr std::uint32_t kPasswordChar = '*';
-constexpr std::uint32_t kEditFormat = 0x24;      // DT_VCENTER | DT_SINGLELINE
-constexpr std::int32_t kCursorGap = 2;           // the cursor line is this far right of the text before it
+constexpr std::uint32_t kEditFormat = 0x24;  // DT_VCENTER | DT_SINGLELINE
+constexpr std::int32_t kCursorGap = 2;       // the cursor line is this far right of the text before it
 
 constexpr std::uint32_t kEditFont = 1;
 constexpr std::uint32_t kLineEditFont = 0x528;
@@ -192,8 +192,8 @@ std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t wi
     }
     std::int32_t fit = 0;
     PixelSize size;
-    if (MeasureTextThatFits(dc, ui::gdi::Chars(draw), static_cast<std::int32_t>(draw.len), width,
-                                            &fit, nullptr, &size) == 0) {
+    if (MeasureTextThatFits(dc, ui::gdi::Chars(draw), static_cast<std::int32_t>(draw.len), width, &fit, nullptr,
+                            &size) == 0) {
         ui::gdi::ThrowVerify(texts::kGetTextExtentExPoint, kLineExtent);
     }
     return fit;
@@ -225,8 +225,7 @@ void ui::CEditControl::ScrollToCursor() {
         bool again = true;
         while (again) {
             const std::int32_t width = rect.right - rect.left;
-            const std::int32_t fit =
-                FittingChars(dc, text, width, static_cast<std::uint32_t>(first));
+            const std::int32_t fit = FittingChars(dc, text, width, static_cast<std::uint32_t>(first));
             const std::int32_t at = cursor();
             std::int32_t distance = at - first;
             distance = distance < 0 ? -distance : distance;
@@ -245,8 +244,7 @@ void ui::CEditControl::ScrollToCursor() {
 
 // Purpose: Draws an edit control: its frame, the visible part of its text
 // (as '*' for a password), and the cursor line while it has the focus.
-std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect* area,
-                                           const PixelRect* b) {
+std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect* area, const PixelRect* b) {
     using namespace ui::gdi;
     const WString visible = Part(text, static_cast<std::uint32_t>(first_visible), kToTheEnd);
     msvc6::String shown;
@@ -271,8 +269,7 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
     if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDrawBkMode);
     }
-    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<PixelRect*>(area),
-                            kEditFormat);
+    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<PixelRect*>(area), kEditFormat);
 
     if (Element()->has_focus != 0) {
         const std::uint32_t before = cursor - first_visible;
@@ -280,8 +277,7 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
         head.FromSubstr(&shown, 0, before);
         PixelSize extent;
         const std::uint32_t count = cursor - first_visible;
-        const int measured =
-            MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
+        const int measured = MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent);
         }
@@ -350,8 +346,7 @@ std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
         }
         NotifyChange(this);
         break;
-    default:
-        return static_cast<std::uint32_t>(key - kKeyEnd) & 0xffffff00u;
+    default: return static_cast<std::uint32_t>(key - kKeyEnd) & 0xffffff00u;
     }
     return (Refresh(this) & 0xffffff00u) | 1;
 }
