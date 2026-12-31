@@ -680,145 +680,6 @@ S3RE_TEXT(kApplicationsAreRun, 0x7a44a0, "Applications are created by running th
 // "hThread != NULL" (CThread::Start's VERIFY)
 S3RE_TEXT(kThreadNotNull, 0x7a430c, "hThread != NULL");
 
-// ------------------------------------------------------------ wip/images-r4 batch
-// libpng 1.0.2's messages (src/s3re/thirdparty/).
-S3RE_TEXT(kPngErrorFormat, 0x733d04, "libpng error: %s\n");
-S3RE_TEXT(kPngWarningFormat, 0x733d18, "libpng warning: %s\n");
-S3RE_TEXT(kPngOutOfMemory, 0x733d2c, "Out of Memory");
-S3RE_TEXT(kPngNullReadFn, 0x733c24, "Call to NULL read function");
-S3RE_TEXT(kPngBothRwFn1, 0x733c74, "It's an error to set both read_data_fn and write_data_fn in the ");
-S3RE_TEXT(kPngBothRwFn2, 0x733c40, "same structure.  Resetting write_data_fn to NULL.");
-S3RE_TEXT(kPngReadError, 0x733cb8, "Read Error");
-S3RE_TEXT(kPngCrcError, 0x733dc8, "CRC error");
-S3RE_TEXT(kPngWidthTooLarge, 0x733bf0, "Width too large for libpng to process image data.");
-S3RE_TEXT(kZlibVersion, 0x733754, "1.1.3");  // ZLIB_VERSION, inflateInit2_ checks its first character
-S3RE_TEXT(
-    kPngRowbytesOverflow, 0x734868,
-    "Width too large to process image data; rowbytes will overflow.");  // // "Width too large for libpng to process image data."
-// png-r6 batch: zlib 1.1.3's inflate messages (thirdparty/zlib_inflate.cpp).
-S3RE_TEXT(kZlibUnknownMethod, 0x733d90, "unknown compression method");
-S3RE_TEXT(kZlibInvalidWindowSize, 0x733d7c, "invalid window size");
-S3RE_TEXT(kZlibIncorrectHeader, 0x733d64, "incorrect header check");
-S3RE_TEXT(kZlibIncorrectCheck, 0x733d4c, "incorrect data check");
-S3RE_TEXT(kZlibNeedDictionary, 0x733d3c, "need dictionary");
-S3RE_TEXT(kZlibInvalidBlockType, 0x7347bc, "invalid block type");
-S3RE_TEXT(kZlibInvalidStoredLengths, 0x73479c, "invalid stored block lengths");
-S3RE_TEXT(kZlibTooManySymbols, 0x734778, "too many length or distance symbols");
-S3RE_TEXT(kZlibInvalidRepeat, 0x73475c, "invalid bit length repeat");
-S3RE_TEXT(kZlibInvalidLiteralCode, 0x7348c0, "invalid literal/length code");
-S3RE_TEXT(kZlibInvalidDistanceCode, 0x7348a8, "invalid distance code");
-S3RE_TEXT(kZlibOversubscribedBits, 0x735a0c, "oversubscribed dynamic bit lengths tree");
-S3RE_TEXT(kZlibIncompleteBits, 0x7359e8, "incomplete dynamic bit lengths tree");
-S3RE_TEXT(kZlibOversubscribedLiterals, 0x735a54, "oversubscribed literal/length tree");
-S3RE_TEXT(kZlibIncompleteLiterals, 0x735a34, "incomplete literal/length tree");
-S3RE_TEXT(kZlibOversubscribedDistances, 0x735ab8, "oversubscribed distance tree");
-S3RE_TEXT(kZlibIncompleteDistances, 0x735a9c, "incomplete distance tree");
-S3RE_TEXT(kZlibEmptyDistances, 0x735a78, "empty distance tree with lengths");
-// png-r6 batch: libpng 1.0.2's row reading messages (thirdparty/png_rutil_rows.cpp).
-S3RE_TEXT(kPngBadFilterType, 0x734714, "Bad adaptive filter type");
-S3RE_TEXT(kPngNotEnoughImageData, 0x733830, "Not enough image data");
-S3RE_TEXT(kPngDecompressionError, 0x734748, "Decompression Error");
-S3RE_TEXT(kPngExtraCompressedData, 0x733804, "Extra compressed data");
-S3RE_TEXT(kPngExtraCompressionData, 0x734730, "Extra compression data");
-// png-r6 batch: libpng 1.0.2 chunk handler messages (thirdparty/png_rutil_chunks.cpp).
-S3RE_TEXT(kPngOutOfPlaceIhdr, 0x733ed8, "Out of place IHDR");
-S3RE_TEXT(kPngInvalidIhdrChunk, 0x733ec4, "Invalid IHDR chunk");
-S3RE_TEXT(kPngInvalidImageSize, 0x733ea8, "Invalid image size in IHDR");
-S3RE_TEXT(kPngInvalidBitDepth, 0x733e8c, "Invalid bit depth in IHDR");
-S3RE_TEXT(kPngInvalidColorType, 0x733e70, "Invalid color type in IHDR");
-S3RE_TEXT(kPngInvalidColorDepth, 0x733e3c, "Invalid color type/bit depth combination in IHDR");
-S3RE_TEXT(kPngUnknownInterlace, 0x733e18, "Unknown interlace method in IHDR");
-S3RE_TEXT(kPngUnknownCompression, 0x733df4, "Unknown compression method in IHDR");
-S3RE_TEXT(kPngUnknownFilter, 0x733dd4, "Unknown filter method in IHDR");
-S3RE_TEXT(kPngNoImageInFile, 0x733f94, "No image in file");
-S3RE_TEXT(kPngIncorrectIendLength, 0x733f78, "Incorrect IEND chunk length");
-S3RE_TEXT(kPngSbitMissingIhdr, 0x7340d4, "Missing IHDR before sBIT");
-S3RE_TEXT(kPngSbitAfterIdat, 0x7340bc, "Invalid sBIT after IDAT");
-S3RE_TEXT(kPngSbitOutOfPlace, 0x7340a4, "Out of place sBIT chunk");
-S3RE_TEXT(kPngSbitDuplicate, 0x73408c, "Duplicate sBIT chunk");
-S3RE_TEXT(kPngSbitLength, 0x734070, "Incorrect sBIT chunk length");
-S3RE_TEXT(kPngTrnsMissingIhdr, 0x73437c, "Missing IHDR before tRNS");
-S3RE_TEXT(kPngTrnsMissingPlte, 0x734360, "Missing PLTE before tRNS");
-S3RE_TEXT(kPngTrnsAfterIdat, 0x734348, "Invalid tRNS after IDAT");
-S3RE_TEXT(kPngTrnsDuplicate, 0x734330, "Duplicate tRNS chunk");
-S3RE_TEXT(kPngTrnsLength, 0x734314, "Incorrect tRNS chunk length");
-S3RE_TEXT(kPngTrnsZeroLength, 0x7342fc, "Zero length tRNS chunk");
-S3RE_TEXT(kPngTrnsWithAlpha, 0x7342d0, "tRNS chunk not allowed with alpha channel");
-S3RE_TEXT(kPngBkgdMissingIhdr, 0x734400, "Missing IHDR before bKGD");
-S3RE_TEXT(kPngBkgdAfterIdat, 0x7343e8, "Invalid bKGD after IDAT");
-S3RE_TEXT(kPngBkgdMissingPlte, 0x7343cc, "Missing PLTE before bKGD");
-S3RE_TEXT(kPngBkgdDuplicate, 0x7343b4, "Duplicate bKGD chunk");
-S3RE_TEXT(kPngBkgdLength, 0x734398, "Incorrect bKGD chunk length");
-S3RE_TEXT(kPngHistMissingIhdr, 0x734484, "Missing IHDR before hIST");
-S3RE_TEXT(kPngHistLength, 0x734468, "Incorrect hIST chunk length");
-S3RE_TEXT(kPngHistAfterIdat, 0x734450, "Invalid hIST after IDAT");
-S3RE_TEXT(kPngHistMissingPlte, 0x734434, "Missing PLTE before hIST");
-S3RE_TEXT(kPngHistDuplicate, 0x73441c, "Duplicate hIST chunk");
-S3RE_TEXT(kPngPhysMissingIhdr, 0x7344ec, "Missing IHDR before pHYS");
-S3RE_TEXT(kPngPhysLength, 0x7344d0, "Incorrect pHYs chunk length");
-S3RE_TEXT(kPngPhysAfterIdat, 0x7344b8, "Invalid pHYS after IDAT");
-S3RE_TEXT(kPngPhysDuplicate, 0x7344a0, "Duplicate pHYS chunk");
-S3RE_TEXT(kPngOffsMissingIhdr, 0x734554, "Missing IHDR before oFFs");
-S3RE_TEXT(kPngOffsLength, 0x734538, "Incorrect oFFs chunk length");
-S3RE_TEXT(kPngOffsAfterIdat, 0x734520, "Invalid oFFs after IDAT");
-S3RE_TEXT(kPngOffsDuplicate, 0x734508, "Duplicate oFFs chunk");
-S3RE_TEXT(kPngTimeOutOfPlace, 0x73465c, "Out of place tIME chunk");
-S3RE_TEXT(kPngTimeLength, 0x734640, "Incorrect tIME chunk length");
-S3RE_TEXT(kPngTimeDuplicate, 0x734628, "Duplicate tIME chunk");
-S3RE_TEXT(kPngTextMissingIhdr, 0x734674, "Missing IHDR before tEXt");
-S3RE_TEXT(kPngInvalidChunkType, 0x734700, "invalid chunk type");
-S3RE_TEXT(kPngUnknownCriticalChunk, 0x7346e8, "unknown critical chunk");
-S3RE_TEXT(kPngPlteMissingIhdr, 0x733f5c, "Missing IHDR before PLTE");
-S3RE_TEXT(kPngPlteAfterIdat, 0x733f44, "Invalid PLTE after IDAT");
-S3RE_TEXT(kPngPlteDuplicate, 0x733f2c, "Duplicate PLTE chunk");
-S3RE_TEXT(kPngInvalidPalette, 0x733f14, "Invalid palette chunk");
-S3RE_TEXT(kPngTruncatingTrns, 0x733eec, "Truncating incorrect tRNS chunk length");
-S3RE_TEXT(kPngGamaMissingIhdr, 0x734054, "Missing IHDR before gAMA");
-S3RE_TEXT(kPngGamaLength, 0x734038, "Incorrect gAMA chunk length");
-S3RE_TEXT(kPngGamaAfterIdat, 0x734020, "Invalid gAMA after IDAT");
-S3RE_TEXT(kPngGamaOutOfPlace, 0x734008, "Out of place gAMA chunk");
-S3RE_TEXT(kPngGamaDuplicate, 0x733ff0, "Duplicate gAMA chunk");
-S3RE_TEXT(kPngGamaWithSrgb, 0x733fb8, "Ignoring incorrect gAMA value when sRGB is also present");
-S3RE_TEXT(kPngGamaPrint, 0x733fa8, "igamma = %lu\n");
-// libs-r7 batch: libpng 1.0.2's cHRM, sRGB, zTXt and pCAL handlers (thirdparty/png_rutil_chunks.cpp).
-S3RE_TEXT(kPngChrmAfterIdat, 0x7341fc, "Invalid cHRM after IDAT");
-S3RE_TEXT(kPngChrmMissingPlte, 0x7341e0, "Missing PLTE before cHRM");
-S3RE_TEXT(kPngChrmDuplicate, 0x7341c8, "Duplicate cHRM chunk");
-S3RE_TEXT(kPngChrmLength, 0x734214, "Incorrect cHRM chunk length");
-S3RE_TEXT(kPngChrmWhite, 0x7340f0, "Invalid cHRM white point");
-S3RE_TEXT(kPngChrmRed, 0x73410c, "Invalid cHRM red point");
-S3RE_TEXT(kPngChrmGreen, 0x734124, "Invalid cHRM green point");
-S3RE_TEXT(kPngChrmBlue, 0x734140, "Invalid cHRM blue point");
-S3RE_TEXT(kPngChrmWithSrgb, 0x734190, "Ignoring incorrect cHRM value when sRGB is also present");
-S3RE_TEXT(kPngChrmPrintWhiteRed, 0x734174, "wx=%f, wy=%f, rx=%f, ry=%f\n");
-S3RE_TEXT(kPngChrmPrintGreenBlue, 0x734158, "gx=%f, gy=%f, bx=%f, by=%f\n");
-S3RE_TEXT(kPngSrgbMissingIhdr, 0x7342b4, "Missing IHDR before sRGB");
-S3RE_TEXT(kPngSrgbAfterIdat, 0x734280, "Invalid sRGB after IDAT");
-S3RE_TEXT(kPngSrgbOutOfPlace, 0x734268, "Out of place sRGB chunk");
-S3RE_TEXT(kPngSrgbDuplicate, 0x734250, "Duplicate sRGB chunk");
-S3RE_TEXT(kPngSrgbLength, 0x734298, "Incorrect sRGB chunk length");
-S3RE_TEXT(kPngSrgbUnknownIntent, 0x73423c, "Unknown sRGB intent");
-S3RE_TEXT(kPngSrgbPrintGamma, 0x734230, "gamma=%f\n");
-S3RE_TEXT(kPngZtxtMissingIhdr, 0x7346cc, "Missing IHDR before zTXt");
-S3RE_TEXT(kPngZtxtZeroLength, 0x7346b4, "Zero length zTXt chunk");
-S3RE_TEXT(kPngZtxtError, 0x733dac, "Error decoding zTXt chunk");  // also copied into the text
-S3RE_TEXT(kPngZtxtUnknownType, 0x734690, "Unknown zTXt compression type %d");
-S3RE_TEXT(kPngPcalMissingIhdr, 0x73460c, "Missing IHDR before pCAL");
-S3RE_TEXT(kPngPcalAfterIdat, 0x7345f4, "Invalid pCAL after IDAT");
-S3RE_TEXT(kPngPcalDuplicate, 0x7345dc, "Duplicate pCAL chunk");
-S3RE_TEXT(kPngPcalInvalid, 0x7345c8, "Invalid pCAL data");
-S3RE_TEXT(kPngPcalUnknownType, 0x734570, "Unrecognized equation type for pCAL chunk");
-S3RE_TEXT(kPngPcalBadParams, 0x73459c, "Invalid pCAL parameters for equation type");
-// libs-r7 batch: png_read_info / png_read_row / png_read_end (thirdparty/png_read.cpp).
-S3RE_TEXT(kPngNotAPngFile, 0x7337f4, "Not a PNG file");
-S3RE_TEXT(kPngAsciiCorrupted, 0x7337cc, "PNG file corrupted by ASCII conversion");
-S3RE_TEXT(kPngIdatMissingIhdr, 0x7337b0, "Missing IHDR before IDAT");
-S3RE_TEXT(kPngIdatMissingPlte, 0x733794, "Missing PLTE before IDAT");
-S3RE_TEXT(kPngTooManyIdats, 0x73386c, "Too many IDAT's found");
-S3RE_TEXT(kPngInvalidRowRead, 0x733848, "Invalid attempt to read row data");
-S3RE_TEXT(kPngRowDecompressionError, 0x73381c, "Decompression error");  // png_read_row's
-S3RE_TEXT(kPngNullRowBuffer, 0x733bc8, "NULL row buffer for row %ld, pass %d");
-S3RE_TEXT(kPngDitherRowbytesZero, 0x733ba4, "png_do_dither returned rowbytes=0");
 // ------------------------------------------------------------ wip/logic-r4 batch
 // Volker\LogicInit.cpp: the CD music (CLogicThread::PlayNextMusicTrack) and FinishGame.
 S3RE_TEXT(kPlayOriginalTrack, 0x730bd0, "xxx CDAUDIOPLAY about to play ORG track #%u");
@@ -1457,19 +1318,7 @@ S3RE_TEXT(kLpSignalGuard, 0x79df3c, "lpSignalGuard");
 // libs-r12: std::_Xlen / std::_Xran's messages (msvc6/std_xthrow.cpp)
 S3RE_TEXT(kStdStringTooLong, 0x65db60, "string too long");
 S3RE_TEXT(kStdInvalidStringPosition, 0x65db70, "invalid string position");
-// libs-r13: PaintLib's CPicDecoder::raiseError (thirdparty/paintlib_errors.cpp)
-S3RE_TEXT(kPaintlibDecoderError, 0x73358c, "Decoder error: %s\n");
-S3RE_TEXT(kPaintlibTraceMode, 0x7335b4, "a+t");  // fopen mode of the trace file
-// s4: png_create_read_struct (thirdparty/png_create_read.cpp), CPNGDecoder::DoDecode and
 // CPicDecoder::MakeBmpFromFile (thirdparty/paintlib_decode.cpp).
-S3RE_TEXT(kPngLibpngVersion, 0x7335d4, "1.0.2");  // png_libpng_ver
-S3RE_TEXT(kPngIncompatibleVersion, 0x73375c, "Incompatible libpng version in application and library");
-S3RE_TEXT(kZlibMemoryError, 0x733740, "zlib memory error");
-S3RE_TEXT(kZlibVersionError, 0x73372c, "zlib version error");
-S3RE_TEXT(kZlibUnknownError, 0x733718, "Unknown zlib error");
-S3RE_TEXT(kPaintlibPngVersion, 0x733584, "1.0.2");  // PNG_LIBPNG_VER_STRING, DoDecode's
-S3RE_TEXT(kPaintlibDecodingFile, 0x7335b8, "--- Decoding file %s. ---\n");
-S3RE_TEXT(kPaintlibOpeningFailed, 0x7335a0, "Opening %s failed");
 // lobbyclient-r14: the out-of-memory check of CLobbyClient::NewSession 0x5dcbd0.
 S3RE_TEXT(kLpSession, 0x7a2310, "lpSession");
 S3RE_TEXT(kLobbyClientSourceFile, 0x7a1888, "E:\\Siedler3\\Dirk\\lobbyclient.cpp");
@@ -2049,10 +1898,8 @@ S3RE_TEXT(kChatHelp, 0x69a2e8, "/help");                      // CLobbyDialog::O
 S3RE_TEXT(kChatWhisper, 0x69a250, "/whisper ");               // CLobbyDialog::OnChatCommandButton
 S3RE_TEXT(kChatIgnore, 0x69a2e0, "/ignore");                  // CLobbyDialog::OnChatCommandButton
 S3RE_TEXT(kNetFoundSession, 0x79f1b8, "NET: Found session");  // b2-part2: the EnumSessions callback 0x5bc580
-S3RE_TEXT(kPaintlibEndOfFile, 0x73355c,
-          "End of file reached while decoding.\n");          // b2-part2: the PNG read callback 0x5a4610
-S3RE_WIDE_TEXT(kWideServerPrefix, 0x730ebc, u"[Server]: ");  // b2-part2: PollLobbyChat 0x540f40
-S3RE_TEXT(kLobbyStatus, 0x730ea8, "LOBBY: Status %i %i");    // b2-part2: PollLobbyStatus 0x540980
+S3RE_WIDE_TEXT(kWideServerPrefix, 0x730ebc, u"[Server]: ");   // b2-part2: PollLobbyChat 0x540f40
+S3RE_TEXT(kLobbyStatus, 0x730ea8, "LOBBY: Status %i %i");     // b2-part2: PollLobbyStatus 0x540980
 S3RE_TEXT(kLobbyInvalidLadderId, 0x730e80,
           "LOBBY: Invalid lobby id in liga game %i");                   // b2-part2: SendGameStatusToLobby 0x540500
 S3RE_TEXT(kLogicSendGameStatus, 0x730d88, "LOGIC: SendGameStatus %i");  // b2-part2: SendGameStatusToLobby 0x540500

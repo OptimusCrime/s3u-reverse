@@ -121,31 +121,8 @@ set(S3RE_SOURCES
     watcom/running_session_vector.cpp
     watcom/lobby_pair_vectors.cpp
 
-    # thirdparty/: libpng 1.0.2, zlib 1.1.3 and PaintLib (the PNG decoder)
-    thirdparty/paintlib.cpp
-    thirdparty/png_core.cpp
-    thirdparty/png_create_read.cpp
-    thirdparty/png_error.cpp
-    thirdparty/png_mem.cpp
-    thirdparty/png_read_destroy.cpp
-    thirdparty/png_rtran_rows.cpp
-    thirdparty/png_rutil_chunks.cpp
-    thirdparty/png_rutil_chunks2.cpp
-    thirdparty/png_read.cpp
     thirdparty/exception_handler.cpp
     thirdparty/exception_report.cpp
-    thirdparty/paintlib2.cpp
-    thirdparty/paintlib_decode.cpp
-    thirdparty/paintlib_errors.cpp
-    thirdparty/paintlib_make_bmp.cpp
-    thirdparty/png_rtran.cpp
-    thirdparty/png_gamma.cpp
-    thirdparty/png_background.cpp
-    thirdparty/png_rutil_rows.cpp
-    thirdparty/png_set.cpp
-    thirdparty/zlib_checksums.cpp
-    thirdparty/zlib_inflate.cpp
-    thirdparty/zlib_inflate_setup.cpp
 
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
     tooling/exit_timer.cpp
@@ -471,6 +448,7 @@ set(S3RE_SOURCES
     game/ui/lobby_manager.cpp
     game/ui/upper_case.cpp
     game/ui/lobby_manager_update.cpp
+    game/ui/banner_picture.cpp
     game/ui/lobby_dialog_banner.cpp
     game/ui/lobby_dialog_private_chats.cpp
     game/ui/lobby_dialog_chat.cpp
@@ -904,7 +882,7 @@ if(S3RE_PORTABLE)
     target_link_libraries(s3re_platform PUBLIC SDL3::SDL3-static freetype)
     add_executable(s3re ${S3RE_SOURCES} ${portable_sources} ../host/cd_audio.cpp ../host/cd_audio.h
         ../host/cd_audio_tracks.h)
-    target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis)
+    target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis stb_image)
     target_include_directories(s3re BEFORE PRIVATE ../portable)
     target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(s3re PRIVATE S3RE_PORTABLE=1 NOMINMAX)
@@ -958,7 +936,7 @@ if(S3RE_PORTABLE)
     target_compile_definitions(s3re_platform_windows PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     target_link_libraries(s3re_platform_windows PUBLIC user32 gdi32 winmm dwmapi shell32)
     add_executable(s3re_windows $<TARGET_OBJECTS:s3re>)
-    target_link_libraries(s3re_windows PRIVATE s3re_platform_windows stb_vorbis)
+    target_link_libraries(s3re_windows PRIVATE s3re_platform_windows stb_vorbis stb_image)
     target_link_options(s3re_windows PRIVATE /MAP /OPT:REF /OPT:NOICF)
     # The letters of the two compared (platform/fonts_check.cpp).
     add_library(fonts_check_windows OBJECT ../platform/fonts_windows.cpp)
@@ -1035,7 +1013,7 @@ add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp .
 set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
     "UNICODE;_UNICODE;S3RE_DEFAULT_GAME_DIR=L\"${S3RE_GAME_DIR}\"")
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
-target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis)
+target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis stb_image)
 # (Without the UAC part of the manifest Windows takes the program for an old one and keeps its registry
 # writes under HKLM in the VirtualStore, as S3.EXE's.) Until every pointer kept in 32 bits is found the
 # program stays below 2 GB, where such a pointer still works (docs/history/64bit_plan.md).
@@ -1060,7 +1038,7 @@ target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>
     # As meant (and as every compiler takes it): nameless structs in unions, a part's functions
-    # inherited "by dominance", libpng's setjmp in a function of C++.
+    # inherited "by dominance".
     $<$<COMPILE_LANGUAGE:CXX>:/wd4201> $<$<COMPILE_LANGUAGE:CXX>:/wd4250> $<$<COMPILE_LANGUAGE:CXX>:/wd4611>
     # A function that always calls itself: what an overload turns into when a
     # cleanup gives it the type of the function it forwards to.

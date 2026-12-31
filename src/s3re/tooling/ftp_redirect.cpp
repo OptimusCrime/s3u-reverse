@@ -12,7 +12,7 @@
 // see whether the folder exists, CreateDirectoryA(folder) if not, then
 // Win32::CFTPSession::GetFile 0x619140 -> wininet's FtpGetFileA(remote,
 // folder + "\" + file). The banner is read back by CLobbyDialog::LoadBanner
-// 0x4489d0 through PaintLib's CFileSource::Open 0x5a9c60: CreateFileA.
+// 0x4489d0 (game/ui/banner_picture.cpp).
 // The wrappers here rewrite every such path that starts with
 // <game folder>Banner or <game folder>Patches to DIR\Banner or DIR\Patches:
 //   - S3.EXE's imports CreateFileA, CreateDirectoryA, SetCurrentDirectoryA;

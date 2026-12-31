@@ -14,12 +14,12 @@ configure time and it is linked into the launcher and `s3re.dll`.
 - Copyright (c) Microsoft Corporation.
 - MIT License.
 
-## stb_vorbis
+## stb_vorbis and stb_image
 
-Not included in this repository: `cmake/StbVorbis.cmake` downloads it at
-configure time and it is linked into the standalone host
-(`s3re_host.exe`), which plays the GOG release's CD music
-(`MUSIC/TrackNN.ogg`) with it.
+Not included in this repository: `cmake/Stb.cmake` downloads them at
+configure time and they are linked into the program. stb_vorbis plays the GOG
+release's CD music (`MUSIC/TrackNN.ogg`), stb_image reads the lobby's banner
+(`Banner/Banner.png`).
 
 - <https://github.com/nothings/stb>
 - Sean Barrett and contributors.
@@ -44,25 +44,3 @@ Project (<https://freetype.org>). All rights reserved.
 
 - <https://freetype.org>
 - FreeType License (FTL), one of the two licenses it is offered under.
-
-## libpng 1.0.2, zlib 1.1.3 and PaintLib
-
-`S3.EXE` statically links these libraries. `src/s3re/thirdparty/`
-reimplements the functions the game contains, written by hand to behave
-exactly like the versions in the binary (including their bugs). The
-reimplementations follow the structure and names of the original
-libraries, so they are credited here.
-
-- **libpng** 1.0.2: Copyright (c) 1995, 1996 Guy Eric Schalnat, Group 42,
-  Inc.; Copyright (c) 1996, 1997 Andreas Dilger; Copyright (c) 1998
-  Glenn Randers-Pehrson. Distributed under the libpng license.
-  <http://www.libpng.org/pub/png/libpng.html>
-- **zlib** 1.1.3: Copyright (C) 1995-1998 Jean-loup Gailly and Mark Adler.
-  Distributed under the zlib license. <https://zlib.net/>
-- **PaintLib**: Copyright (c) Ulrich von Zadow. Distributed under the
-  PaintLib license. <http://www.paintlib.de/>
-
-The libpng and zlib licenses permit use and modification provided that
-the origin is not misrepresented and altered versions are plainly marked
-as such: the code in `src/s3re/thirdparty/` is an altered,
-independent reimplementation and is not the original software.

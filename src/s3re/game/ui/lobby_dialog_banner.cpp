@@ -1,58 +1,22 @@
-// CLobbyDialog::LoadBanner (0x004489d0, Dirk\LobbyDialogs.cpp; r20-part2;
-// was Lobby_sub_4489d0). thiscall () -> void. Callers: the lobby dialog's
-// setup and CLobbyDialog::CloseDownloadDialog 0x448960 (after the banner
-// download). Loads <game folder>Banner\Banner.png with PaintLib into the
-// dialog's banner surface (the CStaticSurface at +0x550):
-//   CAnyBmp bmp (0x5a4350); CPNGDecoder decoder (0x5a45c0);
-//   try {
-//     string path = g_gameFolder + "Banner\\Banner.png" (0x401c70);
-//     decoder.MakeBmpFromFile(path.c_str(), &bmp, 32) (0x5a4a00);
-//     path destroyed inline (erase 0x407b10, _Tidy(true));
-//     surface = GetSurface (0x41df30); Lock(0, &desc, 0) (0x5bf050);
-//     for y < min(bmp.height, desc.height), x < min(bmp.width, desc.width)
-//       (unsigned): the BGRA pixel as a 16-bit colour, 5-6-5 when the red
-//       mask is 0xf800, else 5-5-5, at the word (pitch * y >> 1) + x;
-//     hr = surface->dd->Unlock(desc.lpSurface) (slot 0x80);
-//     if CheckResult(hr, "CSurface::DDUnlock") (0x5bf2e0) is
-//       DDERR_SURFACELOST: Unlock and CheckResult once more;
-//   } catch (CTextException e) {   // by value (copy 0x5a42c0)
-//     if e's code is 4, 3 or 5 (LobbyIdObject::GetId, read up to three times):
-//       the lobby pair (+0x5e54, +0x5e58, the string +0x5e5c) is reset
-//       from a default Lobby pair (Lobby::CImageDescription::CImageDescription; the string assigned
-//       inline as assign(x, 0, npos), the local's string erased inline and
-//       freed);
-//     ~e (0x5a4330);
-//   }
-//   ~decoder (0x5a4600); ~bmp (0x5a43e0).
-// The catch block (0x448b9e..0x448d1f) is part of this function.
+// The lobby's advertising banner, a downloaded picture.
 //
-// The unwinding (funcinfo of 0x636588) is mirrored: the path string
-// (state 3) when the exception leaves the try block, the decoder and the
-// bitmap when any other exception leaves the function.
-// Known difference (uninitialized stack data): the default pair's string
-// takes the top byte of its own address as allocator byte in the original
-// (Init_5ebfb0); it is only assigned from, so nothing keeps it.
+// CLobbyDialog::LoadBanner (0x004489d0, Dirk\LobbyDialogs.cpp). Callers: the lobby dialog's setup and
+// CloseDownloadDialog 0x448960 (after the download).
 
 #include "game/net/ftp_thread_layout.h"
 #include "game/framework/surface_access.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/banner_picture.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "thirdparty/paintlib_layout.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::thirdparty {
-// Our replacements called here.
-void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, const char* fileName, CBmp* bitmap,
-                                 std::int32_t bpp);  // thirdparty/paintlib_decode.cpp
-}  // namespace s3re::thirdparty
 
 namespace s3re::game {
 using namespace ui;
@@ -62,46 +26,28 @@ namespace {
 using msvc6::String;
 using Dword = std::uint32_t;
 
-constexpr std::uint32_t kBannerBpp = 32;
 constexpr std::uint32_t kRedMask565 = 0xf800;
 
-std::uint16_t Pixel16(const std::uint8_t* bgra, bool is565) {
-    const std::uint32_t r = bgra[2] & 0xf8u;
-    const std::uint32_t b = static_cast<std::uint32_t>(bgra[0] >> 3);
+std::uint16_t Pixel16(const std::uint8_t* rgba, bool is565) {
+    const std::uint32_t r = rgba[0] & 0xf8u;
+    const std::uint32_t b = static_cast<std::uint32_t>(rgba[2] >> 3);
     if (is565) {
-        return static_cast<std::uint16_t>((((r << 5) + (bgra[1] & 0xfcu)) << 3) | b);
+        return static_cast<std::uint16_t>((((r << 5) + (rgba[1] & 0xfcu)) << 3) | b);
     }
-    return static_cast<std::uint16_t>((((r << 5) + (bgra[1] & 0xf8u)) << 2) | b);
+    return static_cast<std::uint16_t>((((r << 5) + (rgba[1] & 0xf8u)) << 2) | b);
 }
 
-void CopyPixels(const thirdparty::CBmp& bmp, const ddraw::SurfaceDesc& desc) {
+void CopyPixels(const BannerPicture& picture, const ddraw::SurfaceDesc& desc) {
     auto* const pixels = static_cast<std::uint16_t*>(desc.surface);
     const bool is565 = desc.pixel_format.red_mask == kRedMask565;
-    for (Dword y = 0; y < std::min<Dword>(static_cast<Dword>(bmp.height), desc.height); ++y) {
-        const std::uint8_t* row = bmp.lines[y];
+    for (Dword y = 0; y < std::min<Dword>(picture.height, desc.height); ++y) {
+        const std::uint8_t* row = picture.Row(y);
         const Dword rowStart = static_cast<Dword>(static_cast<std::int32_t>(desc.pitch * y) >> 1);  // in words
-        for (Dword x = 0; x < std::min<Dword>(static_cast<Dword>(bmp.width), desc.width); ++x) {
+        for (Dword x = 0; x < std::min<Dword>(picture.width, desc.width); ++x) {
             pixels[rowStart + x] = Pixel16(row + x * 4, is565);
         }
     }
 }
-
-// Reads the picture and copies it into the banner's surface.
-void LoadIntoSurface(CLobbyDialog* self) {
-    thirdparty::CAnyBmp bitmap;
-    thirdparty::CPNGDecoder decoder;
-    const String path = g_gameFolder.get() + texts::kBannerFile.c_str();
-    thirdparty::CPicDecoder_MakeBmpFromFile(&decoder, path.CStr(), &bitmap, kBannerBpp);
-
-    auto* const surface = self->banner.GetSurface();
-    ddraw::SurfaceDesc desc;  // Lock fills it
-    surface->Lock(nullptr, &desc, 0);
-    CopyPixels(bitmap, desc);
-    ddraw::UnlockChecked(surface, desc.surface);
-}
-
-// The decoder's errors after which the banner is to be downloaded again (probably: no such file, or a broken one).
-bool ResetsBanner(int code) { return code == 3 || code == 4 || code == 5; }
 
 }  // namespace
 
@@ -130,19 +76,29 @@ void CLobbyDialog::CloseDownloadDialog() {
 }
 
 // Purpose: Loads the lobby's advertising banner (Banner\Banner.png, the
-// downloaded picture) into the lobby dialog's banner surface; when the file
-// is missing or broken the remembered banner pair is reset (probably so the
-// next lobby visit downloads it again).
+// downloaded picture) into the lobby dialog's banner surface; when there is no
+// such file the remembered banner pair is reset (probably so the next lobby
+// visit downloads it again). A broken file changes nothing.
 void CLobbyDialog::LoadBanner() {
-    try {
-        LoadIntoSurface(this);
-    } catch (const thirdparty::CTextException& exception) {
-        if (ResetsBanner(exception.code)) {
-            const lobby::ImageDescription none{};
-            banner_image.id = none.id;
-            banner_image.second = none.second;
-            banner_image.name = none.name;
-        }
+    const String path = g_gameFolder.get() + texts::kBannerFile.c_str();
+    BannerPicture picture;
+    switch (picture.Read(path.CStr())) {
+    case BannerPicture::Result::kRead: {
+        auto* const surface = banner.GetSurface();
+        ddraw::SurfaceDesc desc;  // Lock fills it
+        surface->Lock(nullptr, &desc, 0);
+        CopyPixels(picture, desc);
+        ddraw::UnlockChecked(surface, desc.surface);
+        break;
+    }
+    case BannerPicture::Result::kNoFile: {
+        const lobby::ImageDescription none{};
+        banner_image.id = none.id;
+        banner_image.second = none.second;
+        banner_image.name = none.name;
+        break;
+    }
+    case BannerPicture::Result::kBroken: break;
     }
 }
 

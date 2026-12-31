@@ -982,14 +982,9 @@ S3RE_IMPORT(g_importLeaveCriticalSection, 0x655128, CriticalSectionImport);  // 
 // 0x422590 sets it; OnFocusChanged and Draw close other open lists).
 S3RE_GLOBAL(g_openDropdown, 0x7a8244, s3re::game::CDropdown*);
 
-// wip/images-r4 batch: the C runtime's stderr (&_iob[2]), where libpng's
-// default error and warning handlers print (png_error 0x5a9e20).
+// wip/images-r4 batch: the C runtime's stderr (&_iob[2])
 using CrtFile = msvc6::Msvc6File;  // msvc6/crt_file.h
 S3RE_GLOBAL(g_crtStderr, 0x7a5a90, CrtFile);
-// PaintLib's trace file name (operator new copy; ~CPicDecoder frees it).
-S3RE_GLOBAL(g_paintlibTraceFile, 0x7e8bbc, char*);
-// PaintLib's trace level: messages are traced from level 0 up (libs-r13).
-S3RE_GLOBAL(g_paintlibTraceLevel, 0x7e8bb8, std::int32_t);
 
 // stubs-r5 batch: the C runtime's atexit table (__onexitbegin/__onexitend,
 // grown by _onexit 0x61e794; exit() runs it backwards). The in-process
@@ -1494,7 +1489,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CrtLocaleCategory) == 12);
 S3RE_GLOBAL(g_crtLcCategories, 0x7a5930, CrtLocaleCategory[6]);
 using CrtExitFn = void (*)(std::int32_t code);
 S3RE_GLOBAL(g_crtExitRoutine, 0x7a5a30, CrtExitFn);  // _aexit_rtn: _exit 0x61f0a8
-// &_iob[1] (stdout): libpng's fprintf targets besides stderr; the host
+// &_iob[1] (stdout); the host
 // writes both to today's stdout / stderr.
 // The time zone __tzset 0x625744 sets (read by %Z / %z of _Strftime; the
 // host fills them from today's _tzset): _tzname (pointers to two 64-byte
