@@ -391,54 +391,6 @@ S3RE_GLOBAL_PART(g_serialFinal, 0x6557f4, g_serialTables, const std::int32_t);  
 // rejects (pointers to texts; their contents are not quoted here).
 S3RE_CONSTANT(g_serialBlacklist, 0x697108, const char* const[3]);
 
-// wip/images-r4 batch: libpng 1.0.2 / zlib 1.1.3 constants (src/s3re/thirdparty/).
-S3RE_CONSTANT(g_zlibCrcTable, 0x65c1c4, const std::uint32_t[256]);  // zlib's crc_table (crc32 0x5aa130)
-S3RE_CONSTANT(g_pngHexDigits, 0x65c1b4, const char[16]);            // "0123456789ABCDEF" (png_format_buffer)
-S3RE_CONSTANT(g_pngSignature, 0x7335e0, const std::uint8_t[8]);     // 89 50 4e 47 0d 0a 1a 0a (png_sig_cmp)
-S3RE_CONSTANT(g_pngOneBppSwap, 0x733884, const std::uint8_t[256]);  // png_do_packswap: bit order reversed
-S3RE_CONSTANT(
-    g_pngGammaShift, 0x733b84,
-    const std::uint32_t[8]);  // png_gamma_shift 0x10..0xff0 (png_build_gamma_table; index 8 reads what follows)
-S3RE_CONSTANT(g_pngTwoBppSwap, 0x733984, const std::uint8_t[256]);   // 2-bit pixels reversed
-S3RE_CONSTANT(g_pngFourBppSwap, 0x733a84, const std::uint8_t[256]);  // nibbles swapped
-S3RE_CONSTANT(g_zlibFixedBl, 0x7348e0, const std::uint32_t);         // 9 (inffixed.h fixed_bl)
-S3RE_CONSTANT(g_zlibFixedBd, 0x7348e4, const std::uint32_t);         // 5 (fixed_bd)
-S3RE_CONSTANT(g_zlibFixedTl, 0x7348e8, const std::uint8_t[0x1000]);  // fixed_tl: 512 inflate_huft
-S3RE_CONSTANT(g_zlibFixedTd, 0x7358e8, const std::uint8_t[0x100]);   // fixed_td: 32 inflate_huft
-// png-r6 batch: zlib 1.1.3's inflate tables (thirdparty/zlib_inflate.cpp).
-S3RE_CONSTANT(g_zlibInflateMask, 0x735ad8, const std::uint32_t[17]);  // infutil.c inflate_mask: (1 << n) - 1
-S3RE_CONSTANT(g_zlibBorder, 0x65c614, const std::uint32_t[19]);  // infblock.c border: order of the bit length codes
-S3RE_CONSTANT(g_zlibCplens, 0x65c690, const std::uint32_t[31]);  // inftrees.c cplens: length bases
-S3RE_CONSTANT(g_zlibCplext, 0x65c70c, const std::uint32_t[31]);  // cplext: length extra bits (112 = invalid)
-S3RE_CONSTANT(g_zlibCpdist, 0x65c788, const std::uint32_t[30]);  // cpdist: distance bases
-S3RE_CONSTANT(g_zlibCpdext, 0x65c800, const std::uint32_t[30]);  // cpdext: distance extra bits
-// png-r6 batch: libpng 1.0.2's interlace tables and chunk names (thirdparty/png_rutil_rows.cpp).
-S3RE_CONSTANT(g_pngPassStart, 0x733670, const std::int32_t[7]);   // png_pass_start: first column of each pass
-S3RE_CONSTANT(g_pngPassInc, 0x73368c, const std::int32_t[7]);     // png_pass_inc: column step
-S3RE_CONSTANT(g_pngPassYstart, 0x7336a8, const std::int32_t[7]);  // png_pass_ystart: first row
-S3RE_CONSTANT(g_pngPassYinc, 0x7336c4, const std::int32_t[7]);    // png_pass_yinc: row step
-S3RE_CONSTANT(g_pngIdat, 0x7335f0, const std::uint8_t[5]);        // png_IDAT: "IDAT"
-S3RE_CONSTANT(g_pngGammaScale, 0x65c5c8, const float);            // 1e-5f (png_handle_gAMA)
-// libs-r7 batch: the chunk names as png_read_info / png_read_end compare them (a dword each,
-// 8 bytes apart; png_IDAT is g_pngIdat above), the interlace masks of png_read_row.
-S3RE_CONSTANT(g_pngIhdrName, 0x7335e8, const std::uint32_t);       // "IHDR"
-S3RE_CONSTANT(g_pngIendName, 0x7335f8, const std::uint32_t);       // "IEND"
-S3RE_CONSTANT(g_pngPlteName, 0x733600, const std::uint32_t);       // "PLTE"
-S3RE_CONSTANT(g_pngBkgdName, 0x733608, const std::uint32_t);       // "bKGD"
-S3RE_CONSTANT(g_pngChrmName, 0x733610, const std::uint32_t);       // "cHRM"
-S3RE_CONSTANT(g_pngGamaName, 0x733618, const std::uint32_t);       // "gAMA"
-S3RE_CONSTANT(g_pngHistName, 0x733620, const std::uint32_t);       // "hIST"
-S3RE_CONSTANT(g_pngOffsName, 0x733628, const std::uint32_t);       // "oFFs"
-S3RE_CONSTANT(g_pngPcalName, 0x733630, const std::uint32_t);       // "pCAL"
-S3RE_CONSTANT(g_pngPhysName, 0x733638, const std::uint32_t);       // "pHYs"
-S3RE_CONSTANT(g_pngSbitName, 0x733640, const std::uint32_t);       // "sBIT"
-S3RE_CONSTANT(g_pngSrgbName, 0x733648, const std::uint32_t);       // "sRGB"
-S3RE_CONSTANT(g_pngTextName, 0x733650, const std::uint32_t);       // "tEXt"
-S3RE_CONSTANT(g_pngTimeName, 0x733658, const std::uint32_t);       // "tIME"
-S3RE_CONSTANT(g_pngTrnsName, 0x733660, const std::uint32_t);       // "tRNS"
-S3RE_CONSTANT(g_pngZtxtName, 0x733668, const std::uint32_t);       // "zTXt"
-S3RE_CONSTANT(g_pngPassMask, 0x7336e0, const std::int32_t[7]);     // png_pass_mask: the pixels a pass fills
-S3RE_CONSTANT(g_pngPassDspMask, 0x7336fc, const std::int32_t[7]);  // png_pass_dsp_mask: for the "rectangle" display
 // wip/logic-r4: the CD music (CLogicThread::PlayNextMusicTrack 0x53f5f0).
 // Four playlists per CD version (one per race; the Amazons' CD has four
 // tracks per list, the others three), and the playlist lengths

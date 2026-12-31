@@ -45,7 +45,7 @@ if(S3RE_CHECK)
     add_link_options(${check_options_${S3RE_CHECK}})
 endif()
 
-include(cmake/StbVorbis.cmake)
+include(cmake/Stb.cmake)
 include(cmake/Sdl.cmake)
 include(cmake/FreeType.cmake)
 include(cmake/GoogleTest.cmake)

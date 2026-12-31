@@ -51,7 +51,7 @@ SCAFFOLDING = {
     "generated": "Generated tables and stubs of the original's compiler",
     "tooling": "Recording, replay and traces",
     "emulator": "Emulator specs",
-    "libraries": "Copies of 1998's libraries (Microsoft's, Watcom's, libpng, zlib)",
+    "libraries": "Copies of 1998's libraries (Microsoft's, Watcom's)",
 }
 
 

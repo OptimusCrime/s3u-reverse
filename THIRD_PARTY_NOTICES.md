@@ -5,11 +5,12 @@ reimplements the following third-party software. The original game
 (The Settlers III, Blue Byte, 1998) is not included; it is loaded from the
 user's own installation at runtime.
 
-## stb_vorbis
+## stb_vorbis and stb_image
 
-Not included in this repository: `cmake/StbVorbis.cmake` downloads it at
-configure time and it is linked into the program (`s3re`), which plays the GOG release's CD music
-(`MUSIC/TrackNN.ogg`) with it.
+Not included in this repository: `cmake/Stb.cmake` downloads them at
+configure time and they are linked into the program. stb_vorbis plays the GOG
+release's CD music (`MUSIC/TrackNN.ogg`), stb_image reads the lobby's banner
+(`Banner/Banner.png`).
 
 - <https://github.com/nothings/stb>
 - Sean Barrett and contributors.

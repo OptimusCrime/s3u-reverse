@@ -1236,11 +1236,6 @@ void HostFpInit() {
     // (64-bit code computes with SSE2, which has no precision setting.)
 }
 
-// Purpose: pow with x87 arguments (base in ST(1), exponent in ST(0), result
-// in ST(0)): libpng's gamma tables, which PaintLib never asks for. Today's
-// C runtime computes it, so a last digit may differ from MSVC 6.0's.
-double HostPowDoubles(double base, double exponent) { return std::pow(base, exponent); }
-
 S3RE_HOST_CRT(0x006246da, _cftoe, HostCftoe);
 S3RE_HOST_CRT(0x006247fd, _cftof, HostCftof);
 S3RE_HOST_CRT(0x006248f9, _cftog, HostCftog);

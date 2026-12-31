@@ -95,30 +95,7 @@ set(S3RE_SOURCES
     watcom/running_session_vector.cpp
     watcom/lobby_pair_vectors.cpp
 
-    # thirdparty/: libpng 1.0.2, zlib 1.1.3 and PaintLib (the PNG decoder)
-    thirdparty/paintlib.cpp
-    thirdparty/png_core.cpp
-    thirdparty/png_create_read.cpp
-    thirdparty/png_error.cpp
-    thirdparty/png_mem.cpp
-    thirdparty/png_read_destroy.cpp
-    thirdparty/png_rtran_rows.cpp
-    thirdparty/png_rutil_chunks.cpp
-    thirdparty/png_rutil_chunks2.cpp
-    thirdparty/png_read.cpp
     thirdparty/exception_handler.cpp
-    thirdparty/paintlib2.cpp
-    thirdparty/paintlib_decode.cpp
-    thirdparty/paintlib_errors.cpp
-    thirdparty/paintlib_make_bmp.cpp
-    thirdparty/png_rtran.cpp
-    thirdparty/png_gamma.cpp
-    thirdparty/png_background.cpp
-    thirdparty/png_rutil_rows.cpp
-    thirdparty/png_set.cpp
-    thirdparty/zlib_checksums.cpp
-    thirdparty/zlib_inflate.cpp
-    thirdparty/zlib_inflate_setup.cpp
 
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
     tooling/fast.cpp
@@ -435,6 +412,7 @@ set(S3RE_SOURCES
     game/ui/lobby_manager.cpp
     game/ui/upper_case.cpp
     game/ui/lobby_manager_update.cpp
+    game/ui/banner_picture.cpp
     game/ui/lobby_dialog_banner.cpp
     game/ui/lobby_dialog_private_chats.cpp
     game/ui/lobby_dialog_chat.cpp
@@ -857,12 +835,12 @@ else()
     target_compile_options(s3re_tests PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h
         -fno-strict-aliasing -fsigned-char -ffp-contract=off -Wno-invalid-offsetof)
 endif()
-target_link_libraries(s3re_tests PRIVATE s3re_platform stb_vorbis GTest::gtest_main)
+target_link_libraries(s3re_tests PRIVATE s3re_platform stb_vorbis stb_image GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(s3re_tests DISCOVERY_MODE PRE_TEST)
 add_executable(s3re ${S3RE_SOURCES} ${portable_sources} ../host/cd_audio.cpp ../host/cd_audio.h
     ../host/cd_audio_tracks.h)
-target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis)
+target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis stb_image)
 target_include_directories(s3re BEFORE PRIVATE ../portable)
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_compile_definitions(s3re PRIVATE NOMINMAX)

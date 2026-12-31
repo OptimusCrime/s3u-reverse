@@ -260,8 +260,6 @@ constinit const GameVariable<std::uint32_t> g_aiUnk7e7cd0{0x7e7cd0};  // raw-ok
 constinit const GameVariable<ai::SiteTreeNode*> g_aiFieldMapNil{0x7e80a8};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiFieldMapNilRefs{0x7e80ac};  // raw-ok
 constinit const GameVariable<credits::TextStyle*> g_creditsFontCache{0x7e8630};  // raw-ok
-constinit const GameVariable<std::int32_t> g_paintlibTraceLevel{0x7e8bb8};  // raw-ok
-constinit const GameVariable<char*> g_paintlibTraceFile{0x7e8bbc};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_isWindowsNT{0x7e8bc0};  // raw-ok
 constinit const GameVariable<framework::CGameMainWindow*> g_gameMainWindow{0x7e8be8};  // raw-ok
 constinit const GameVariable<framework::CGameDrawThread*> g_drawThread{0x7e8bec};  // raw-ok
@@ -560,9 +558,7 @@ static_assert(sizeof(void*) != 4 || 0x7e7ccc + sizeof(decltype(g_aiUnk7e7ccc.get
 static_assert(sizeof(void*) != 4 || 0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e80a8, "g_aiUnk7e7cd0 overlaps g_aiFieldMapNil");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8630, "g_aiFieldMapNilRefs overlaps g_creditsFontCache");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8630 + sizeof(decltype(g_creditsFontCache.get())) <= 0x7e8bb8, "g_creditsFontCache overlaps g_paintlibTraceLevel");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8bb8 + sizeof(decltype(g_paintlibTraceLevel.get())) <= 0x7e8bbc, "g_paintlibTraceLevel overlaps g_paintlibTraceFile");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8bbc + sizeof(decltype(g_paintlibTraceFile.get())) <= 0x7e8bc0, "g_paintlibTraceFile overlaps g_isWindowsNT");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8630 + sizeof(decltype(g_creditsFontCache.get())) <= 0x7e8bc0, "g_creditsFontCache overlaps g_isWindowsNT");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bc0 + sizeof(decltype(g_isWindowsNT.get())) <= 0x7e8be8, "g_isWindowsNT overlaps g_gameMainWindow");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8be8 + sizeof(decltype(g_gameMainWindow.get())) <= 0x7e8bec, "g_gameMainWindow overlaps g_drawThread");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bec + sizeof(decltype(g_drawThread.get())) <= 0x7e8bf0, "g_drawThread overlaps g_drawer");  // raw-ok
@@ -734,7 +730,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiCatapultVectors.get())) 
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMapWorld.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiFieldMapNil.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_creditsFontCache.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_paintlibTraceFile.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameMainWindow.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawThread.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawer.get())) == 4);
@@ -998,8 +993,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_aiFieldMapNil", g_aiFieldMapNil.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNil.address()), sizeof(decltype(g_aiFieldMapNil.get())), 4, WidenOf<decltype(g_aiFieldMapNil.get())>()},
         {"g_aiFieldMapNilRefs", g_aiFieldMapNilRefs.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNilRefs.address()), sizeof(decltype(g_aiFieldMapNilRefs.get())), sizeof(decltype(g_aiFieldMapNilRefs.get())), nullptr},
         {"g_creditsFontCache", g_creditsFontCache.original(), reinterpret_cast<std::uint8_t*>(g_creditsFontCache.address()), sizeof(decltype(g_creditsFontCache.get())), 4, WidenOf<decltype(g_creditsFontCache.get())>()},
-        {"g_paintlibTraceLevel", g_paintlibTraceLevel.original(), reinterpret_cast<std::uint8_t*>(g_paintlibTraceLevel.address()), sizeof(decltype(g_paintlibTraceLevel.get())), sizeof(decltype(g_paintlibTraceLevel.get())), nullptr},
-        {"g_paintlibTraceFile", g_paintlibTraceFile.original(), reinterpret_cast<std::uint8_t*>(g_paintlibTraceFile.address()), sizeof(decltype(g_paintlibTraceFile.get())), 4, WidenOf<decltype(g_paintlibTraceFile.get())>()},
         {"g_isWindowsNT", g_isWindowsNT.original(), reinterpret_cast<std::uint8_t*>(g_isWindowsNT.address()), sizeof(decltype(g_isWindowsNT.get())), sizeof(decltype(g_isWindowsNT.get())), nullptr},
         {"g_gameMainWindow", g_gameMainWindow.original(), reinterpret_cast<std::uint8_t*>(g_gameMainWindow.address()), sizeof(decltype(g_gameMainWindow.get())), 4, WidenOf<decltype(g_gameMainWindow.get())>()},
         {"g_drawThread", g_drawThread.original(), reinterpret_cast<std::uint8_t*>(g_drawThread.address()), sizeof(decltype(g_drawThread.get())), 4, WidenOf<decltype(g_drawThread.get())>()},
