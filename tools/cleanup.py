@@ -103,11 +103,6 @@ def measure():
             row[0] += 1
             row[1] += bool(found)
             row[2] += sum(found.values())
-    specs = os.path.join(ROOT, "tools", "emutest")
-    for folder, _, names in os.walk(specs):
-        for name in names:
-            if name.endswith(".py"):
-                lines["emulator"] += open(os.path.join(folder, name), encoding="utf-8").read().count("\n")
     point = {"date": datetime.date.today().isoformat(), "gameLines": lines["game"],
              "scaffolding": {key: lines[key] for key in SCAFFOLDING},
              "habits": {key: habits[key] for key in HABITS},
