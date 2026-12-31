@@ -39,7 +39,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>

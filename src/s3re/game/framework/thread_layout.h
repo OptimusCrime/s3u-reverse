@@ -36,9 +36,7 @@ struct CWin32Handle : CObject {
 
     void* Set(void* handle, std::uint32_t owned);
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::Win32Handle GetHandle() const;
-    // </generated methods>
+    Win32Handle GetHandle() const;
 };
 static_assert(sizeof(void*) != 4 || sizeof(CWin32Handle) == 0xc);
 
@@ -59,9 +57,6 @@ struct CCriticalSection {
 
     std::uint32_t Enter();
     std::uint32_t Leave();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(CCriticalSection) == (sizeof(void*) == 4 ? 0x18 : 0x28));
 
@@ -73,9 +68,6 @@ struct CLock {
 
     CLock* Lock(CCriticalSection* section);
     void Unlock();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CLock) == 4);
 
@@ -99,9 +91,6 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     // +0x10 the objects waited for together with it, or null (owned;
     // ~CWin32Waitable 0x60bfe0 clears and deletes it)
     CWin32WaitableBag<CWin32Waitable>* bag;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CWin32Waitable, handle) == 0x08);  // (the CWin32Handle part is at +0x04)
 static_assert(sizeof(void*) != 4 || offsetof(CWin32Waitable, bag) == 0x10);
@@ -157,9 +146,6 @@ struct CEvent : CWin32Waitable {
     void Pulse();
     std::uint32_t Reset();
     std::uint32_t Set();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CEvent) == 0x14);
 
@@ -197,9 +183,6 @@ struct CThread : CWin32Waitable {
     std::uint32_t Equal(const void* other);
     std::uint32_t SetPriority(std::uint32_t priority);
     std::uint32_t Start(CThread* parameter);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CThread, threadId) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CThread, unk1c) == 0x1c);
@@ -224,9 +207,6 @@ struct CMessageQueue : CObject {
     std::uint32_t ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();
     std::uint32_t RunWithIdle();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessageQueue, window) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CMessageQueue) == 8);
@@ -246,9 +226,6 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
 
     std::uint32_t Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     std::uint32_t Start(void* parent);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessagedThread, startedEvent) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CMessagedThread) == 0x3c);
@@ -279,9 +256,6 @@ struct CGameThread : CThread {
     void RequestStop(std::uint32_t result);
     std::uint32_t SetActive(std::uint32_t active);
     std::uint32_t Start();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameThread, active) == 0x28);
 static_assert(sizeof(void*) != 4 || offsetof(CGameThread, requests) == 0x2c);
@@ -310,9 +284,6 @@ struct CGameDrawThread : CGameThread {
     std::uint32_t full_redraw;  // +0x50 the next frame is drawn completely
 
     std::uint32_t RequestFullRedraw();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameDrawThread, drawer) == 0x44);
 static_assert(sizeof(void*) != 4 || offsetof(CGameDrawThread, full_redraw) == 0x50);
@@ -414,87 +385,7 @@ static_assert(sizeof(void*) != 4 || offsetof(CGameAppDraw, mainWindow) == 0x3c);
 static_assert(sizeof(void*) != 4 || offsetof(CGameAppDraw, ownsWindow) == 0x40);
 static_assert(sizeof(void*) != 4 || sizeof(CGameAppDraw) == 0x7c);
 
-// Where a complete object of exactly Object, one of the classes above or
-// below, has its CThread and its CMessageQueue: at its end, the CThread first.
-// Between them lies a vtordisp dword if the class overrides one of the
-// CMessageQueue's virtual functions.
-template <typename Object>
-constexpr std::size_t BytesAfterThread() {
-    if constexpr (std::is_base_of_v<CMessageQueue, Object>) {
-        constexpr bool kOverrides =
-            !std::is_same_v<decltype(&Object::OnIdle), decltype(&CMessageQueue::OnIdle)> ||
-            !std::is_same_v<decltype(&Object::OnThreadMessage), decltype(&CMessageQueue::OnThreadMessage)>;
-        return sizeof(CMessageQueue) + (kOverrides ? sizeof(std::int32_t) : 0);
-    } else {
-        return 0;
-    }
-}
-template <typename Object>
-constexpr std::size_t kThreadPlace = sizeof(Object) - BytesAfterThread<Object>() - sizeof(CThread);
-template <typename Object>
-constexpr std::size_t kQueuePlace = sizeof(Object) - sizeof(CMessageQueue);
-static_assert(sizeof(void*) != 4 || (kThreadPlace<CMessagedThread> == 0x0c && kQueuePlace<CMessagedThread> == 0x34));
-static_assert(sizeof(void*) != 4 || kThreadPlace<CApplication> == 0x10);
-static_assert(sizeof(void*) != 4 || (kThreadPlace<CWindowedApp> == 0x20 && kQueuePlace<CWindowedApp> == 0x4c));
-static_assert(sizeof(void*) != 4 ||
-              // noqa-style: offsets
-              (kThreadPlace<CDirectXApplication> == 0x24 && kQueuePlace<CDirectXApplication> == 0x50));
-static_assert(sizeof(void*) != 4 || (kThreadPlace<CGameApp> == 0x40 && kQueuePlace<CGameApp> == 0x6c));
-static_assert(sizeof(void*) != 4 || (kThreadPlace<CGameAppDraw> == 0x48 && kQueuePlace<CGameAppDraw> == 0x74));
-
-// MSVC passes these classes' destructors and overrides not the object but a
-// place in it, which lies in a complete object of exactly that class at one
-// of its virtual bases. In an object of a derived class something else may be
-// there (~CApplication gets CWindowedApp's +0x14), so each place has its
-// own pointer type; the functions below are the only conversions.
-//
-// The "this" of the destructors and deleting destructors: the CThread
-// part's CWin32Handle.
-template <typename Object>
-struct ThreadThis : CWin32Handle {};
-// The "this" of the overrides of CThread's virtual functions (OnStart,
-// Main, OnExit, HandleUnhandledException): the CThread part.
-template <typename Object>
-struct ThreadOverrideThis : CThread {};
-// The "this" of the overrides of CMessageQueue's virtual functions (OnIdle,
-// OnThreadMessage): the CMessageQueue part.
-template <typename Object>
-struct QueueOverrideThis : CMessageQueue {};
-
-template <typename Object>
-ThreadOverrideThis<Object>* ThreadOverridePlace(Object* object) {
-    return reinterpret_cast<ThreadOverrideThis<Object>*>(reinterpret_cast<std::uint8_t*>(object) +
-                                                         kThreadPlace<Object>);
-}
-template <typename Object>
-QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
-    return reinterpret_cast<QueueOverrideThis<Object>*>(reinterpret_cast<std::uint8_t*>(object) + kQueuePlace<Object>);
-}
-template <typename Object>
-Object* ObjectFromThread(ThreadOverrideThis<Object>* self) {
-    return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - kThreadPlace<Object>);
-}
-template <typename Object>
-Object* ObjectFromThread(ThreadThis<Object>* self) {
-    return ObjectFromThread(&static_cast<ThreadOverrideThis<Object>&>(*ObjectOfHandle<CThread>(self)));
-}
-template <typename Object>
-Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
-    return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - kQueuePlace<Object>);
-}
-
 }  // namespace s3re::game::framework
-
-#include "game/framework/critical_section_methods.h"
-#include "game/framework/lock_methods.h"
-#include "game/framework/win32_handle_methods.h"
-#include "game/framework/waitable_methods.h"
-#include "game/framework/event_methods.h"
-#include "game/framework/thread_methods.h"
-#include "game/framework/game_thread_methods.h"
-#include "game/framework/game_draw_thread_methods.h"
-#include "game/framework/messaged_thread_methods.h"
-#include "game/framework/message_queue_methods.h"
 
 namespace s3re::watcom {
 // The bags' vtables (the bag's own, and its list part's).

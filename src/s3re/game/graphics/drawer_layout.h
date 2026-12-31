@@ -22,6 +22,7 @@
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/class_types.h"
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 
 namespace s3re::game {
@@ -96,35 +97,35 @@ struct CDrawer : framework::CGameDrawer {
                                         //        (CDrawer::DrawPanel 0x4b4d00)
     std::int32_t panel_buttons_redraw;  // +0x0fc 1: the buttons below the panel are drawn again
     std::uint8_t unk100[0x204 - 0x100];
-    const Race* race_table;                       // +0x204 the draw data's +0x50 (Render::Entry204 0x4c7ab0)
-    std::int32_t label_text;                      // +0x208 the label's text id (the frame drawer 0x4b26c0)
-    DrawQueue<ShadowRecord, 4000> shadows;        // +0x00020c
-    DrawQueue<SpriteRecord, 8000> sprites;        // +0x014260
-    DrawQueue<ColourRecord, 4000> colour_layers;  // +0x04b534
-    std::int32_t ambient_left[kAmbientKinds];     // +0x05f588
-    std::int32_t ambient_right[kAmbientKinds];    // +0x05f5cc
-    std::int32_t ambient_count[kAmbientKinds];    // +0x05f610
-    gfx::ClipRect panel;                          // +0x05f654 the panel area (CDrawer::InitPanelFonts
-                                                  //   0x4c6f60: X, Y + 24 C, X + 40 C, Y + 90 C;
-                                                  //   C = g_uiCellSize, (X, Y) = the drawing origin)
-    std::int32_t unk05f664;                       // +0x05f664 set to g_sidebarWidth by InitPanelFonts
-    std::int32_t unk05f668;                       // +0x05f668 set to 0 by InitPanelFonts
-    std::int32_t unk05f66c;                       // +0x05f66c set to g_displayWidth by InitPanelFonts
-    std::int32_t unk05f670;                       // +0x05f670 set to g_displayHeight by InitPanelFonts
-    gfx::ClipRect number_label;                   // +0x05f674 the rect of a settler's number label (catapult
-                                                  //   stones; CDrawer::QueueSettler 0x4c85a0 sets
-                                                  //   it, passes it to DrawTextF and re-reads it)
-    gfx::ClipRect panel_text;                     // +0x05f684 the rect of the panel text being drawn (the
-                                                  //   text helpers 0x4d6a30..0x4d78d0 set it, pass
-                                                  //   it to DrawTextF and re-read it; text_panels.cpp)
-    std::int32_t unk05f694[8];                    // +0x05f694 cleared by InitPanelFonts; the frame drawer's
-                                                  //   minimap view rect (x, y, width, height) and at
-                                                  //   [4..7] the one of the previous frame
-    std::int32_t unk05f6b4;                       // +0x05f6b4 set to -1 by the constructor 0x42c820
-    gfx::CGraphicsData* graphics;                 // +0x05f6b8 where the sprites come from
-                                                  //           (CDrawer::QueueCellObject 0x4d5a50)
+    const Race* race_table;                        // +0x204 the draw data's +0x50 (Render::Entry204 0x4c7ab0)
+    std::int32_t label_text;                       // +0x208 the label's text id (the frame drawer 0x4b26c0)
+    DrawQueue<ShadowRecord, 4000> shadows;         // +0x00020c
+    DrawQueue<SpriteRecord, 8000> sprites;         // +0x014260
+    DrawQueue<ColourRecord, 4000> colour_layers;   // +0x04b534
+    std::int32_t ambient_left[kAmbientKinds];      // +0x05f588
+    std::int32_t ambient_right[kAmbientKinds];     // +0x05f5cc
+    std::int32_t ambient_count[kAmbientKinds];     // +0x05f610
+    gfx::ClipRect panel;                           // +0x05f654 the panel area (CDrawer::InitPanelFonts
+                                                   //   0x4c6f60: X, Y + 24 C, X + 40 C, Y + 90 C;
+                                                   //   C = g_uiCellSize, (X, Y) = the drawing origin)
+    std::int32_t unk05f664;                        // +0x05f664 set to g_sidebarWidth by InitPanelFonts
+    std::int32_t unk05f668;                        // +0x05f668 set to 0 by InitPanelFonts
+    std::int32_t unk05f66c;                        // +0x05f66c set to g_displayWidth by InitPanelFonts
+    std::int32_t unk05f670;                        // +0x05f670 set to g_displayHeight by InitPanelFonts
+    gfx::ClipRect number_label;                    // +0x05f674 the rect of a settler's number label (catapult
+                                                   //   stones; CDrawer::QueueSettler 0x4c85a0 sets
+                                                   //   it, passes it to DrawTextF and re-reads it)
+    gfx::ClipRect panel_text;                      // +0x05f684 the rect of the panel text being drawn (the
+                                                   //   text helpers 0x4d6a30..0x4d78d0 set it, pass
+                                                   //   it to DrawTextF and re-read it; text_panels.cpp)
+    std::int32_t unk05f694[8];                     // +0x05f694 cleared by InitPanelFonts; the frame drawer's
+                                                   //   minimap view rect (x, y, width, height) and at
+                                                   //   [4..7] the one of the previous frame
+    std::int32_t unk05f6b4;                        // +0x05f6b4 set to -1 by the constructor 0x42c820
+    std::unique_ptr<gfx::CGraphicsData> graphics;  // +0x05f6b8 where the sprites come from
+                                                   //           (CDrawer::QueueCellObject 0x4d5a50)
     // +0x05f6bc the CSoundData of the drawing's sound effects
-    sound::CSoundData* sound;
+    std::unique_ptr<sound::CSoundData> sound;
     //           (PlayAmbientSounds 0x4c7730, CDrawer::QueueLandscapeObject 0x4d3050)
     framework::CPrimaryFlipSurface* primary_surface;  // +0x05f6c0 the surfaces CDrawer::InitSurfaces 0x42e4xx creates
     framework::CPrimarySurface* back_surface;         // +0x05f6c4  (primary = the flip surface, DoFlip 0x42cd70);
@@ -143,7 +144,7 @@ struct CDrawer : framework::CGameDrawer {
     // +0x05f6dc the current mouse cursor (0..8; -1 none), SetMouseCursor 0x42cb60
     std::int32_t cursor_id;
     // +0x05f6e0 the Dirk::CTextSurface the panel texts are drawn into
-    CTextSurface* text_surface;
+    std::unique_ptr<CTextSurface> text_surface;
     // +0x05f6e4 1: primary_surface is a flip chain (InitSurfaces 0x42e430)
     std::uint8_t flipping;
     std::uint8_t unk05f6e5[0x5f6e8 - 0x5f6e5];
@@ -209,9 +210,6 @@ struct CDrawer : framework::CGameDrawer {
                                  std::uint32_t arg5);
     std::uint32_t SetMouseCursor(std::int32_t id);
     void ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0xc);
@@ -263,5 +261,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CDrawer, landscape_blit) == 0x5f6fc
 static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0x5f700);
 
 }  // namespace s3re::game
-
-#include "game/graphics/drawer_methods.h"

@@ -32,8 +32,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/value_vectors.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,8 +39,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-void Net_PtrVectorRemoveAt(watcom::PtrVector* self,
-                           std::int32_t index);             // game/net/net_small.cpp
 std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
@@ -51,24 +47,15 @@ namespace s3re::game {
 namespace {
 
 using net::NetThread;
-using watcom::VectorBase;
-
-constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
 void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
     auto* const key = new net::CRequestType(entry->block[4], entry->block[5]);
     bool dropped = false;
     net::RequestVector& requests = view->requests_sorted;
-    std::int32_t pos = 0;
-    void* value = key;
-    if (requests.length != 0 && requests.Find(&value, kFindExact, &pos) != 0) {
-        net::CRequestType* const request = requests.At(pos);
-        for (; pos < static_cast<std::int32_t>(requests.length - 1); ++pos) {
-            requests[pos] = requests[pos + 1];
-        }
-        --requests.length;
-        --requests.filled;
+    if (const std::int32_t pos = requests.IndexOf(key); pos >= 0) {
+        net::CRequestType* const request = requests[static_cast<std::uint32_t>(pos)];
+        requests.RemoveAt(pos);
         if (request != nullptr) {
             delete request;  // slot 0, the deleting destructor, with flags 1
             dropped = true;
@@ -104,8 +91,8 @@ void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
     }
     net::AcknowledgeVector* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
-    while (i < executes->length) {
-        net::CAcknowledgeType* const entry = executes->At(i);
+    while (i < executes->size()) {
+        net::CAcknowledgeType* const entry = (*executes)[i];
         if (entry->step > last_step) {
             ++i;
             continue;
@@ -113,9 +100,7 @@ void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
         if (entry->block[4] == local_index) {
             DropRequest(view, entry);
         }
-        if (executes->length != 0) {
-            Net_PtrVectorRemoveAt(executes->Plain(), i);
-        }
+        executes->RemoveAt(static_cast<std::int32_t>(i));
         if (entry != nullptr) {
             CExecuteType_Destroy(entry);
             msvc6::GameOperatorDelete(entry);

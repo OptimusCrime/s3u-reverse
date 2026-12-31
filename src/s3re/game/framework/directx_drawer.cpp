@@ -159,11 +159,11 @@ ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, con
     return self;
 }
 
-S3RE_FUNCTION(0x005b6c60, DirectX_CDisplayMode_IsEqual);
+S3RE_METHOD(0x005b6c60, ddraw::SurfaceDesc::operator==);
 
 // Purpose: Compares two display modes (their whole descriptions).
-std::uint32_t DirectX_CDisplayMode_IsEqual(const ddraw::SurfaceDesc* self, const ddraw::SurfaceDesc* other) {
-    return std::memcmp(self, other, kDisplayModeBytes) == 0 ? 1 : 0;
+bool ddraw::SurfaceDesc::operator==(const SurfaceDesc& other) const {
+    return std::memcmp(this, &other, sizeof(other)) == 0;
 }
 
 S3RE_FUNCTION(0x005b6c20, ReturnThis);
@@ -285,14 +285,10 @@ std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std
     return 0;  // the original leaves EAX as the caller had it
 }
 
-S3RE_FUNCTION(0x005b7170, DirectX_CGameDrawer_ReleaseSurfaces);
+S3RE_METHOD(0x005b7170, framework::CGameDrawer::ReleaseSurfaces);
 
 // Purpose: Releases and deletes every surface of the drawer (before a
 // display mode change or at the end), the primary surface last.
-void DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, std::uint32_t unused) {
-    self->CGameDrawer::ReleaseSurfaces(unused);
-}
-
 void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
     watcom::WCPtrConstSListIter<CSurface> iterator(&surfaces);
     while (iterator.Advance(1) != nullptr) {
@@ -310,14 +306,10 @@ void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
     surfacesMade = 0;
 }
 
-S3RE_FUNCTION(0x005b72e0, DirectX_CGameDrawer_RestoreSurfaces);
+S3RE_METHOD(0x005b72e0, framework::CGameDrawer::RestoreSurfaces);
 
 // Purpose: Restores every surface DirectDraw lost (after Alt+Tab or a mode
 // change).
-std::uint32_t DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self) {
-    return self->CGameDrawer::RestoreSurfaces();
-}
-
 std::uint32_t framework::CGameDrawer::RestoreSurfaces() {
     watcom::WCPtrConstSListIter<CSurface> iterator(&surfaces);
     // The original also builds an iterator over the palettes (unused).

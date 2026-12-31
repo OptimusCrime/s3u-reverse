@@ -53,11 +53,6 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game::credits {
-// ui/credits_view.cpp
-void Credits_CreditsView_Draw(CreditsView* self);
-}  // namespace s3re::game::credits
-
 namespace s3re::game {
 
 namespace {
@@ -93,7 +88,7 @@ static_assert(sizeof(void*) != 4 || offsetof(MenuSharedDataFields, lobby_manager
 std::uint32_t CCreditsDialog::OnMessage20(ui::Message) {
     const std::uint32_t track =
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0 ? kCreditsTrack : kCreditsTrackGroup61;
-    const std::uint32_t played = g_cdAudio.get().Play(track, track);
+    const std::uint32_t played = g_cdAudio.Play(track, track);
     return (played & 0xffffff00u) | 1;
 }
 
@@ -101,7 +96,7 @@ std::uint32_t CCreditsDialog::OnMessage20(ui::Message) {
 // drawn again.
 std::uint32_t CCreditsDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     CScreenGroup::Draw(surface, a, b);
-    game::credits::Credits_CreditsView_Draw(&view);
+    view.Draw();
     return Element()->Invalidate();
 }
 

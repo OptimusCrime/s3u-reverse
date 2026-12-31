@@ -167,7 +167,6 @@ struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
 std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);  // game/framework/folded_getters.cpp
-void DirectX_CGameThread_OnExit(framework::CGameThread* self);                // game/framework/win32_synchronize.cpp
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);              // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::rtti {
@@ -218,12 +217,12 @@ void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFi
 // ---------------------------------------------------------------------------
 
 void net::NetThread::OnExit() {
-    DirectX_CGameThread_OnExit(this);
+    framework::CGameThread::OnExit();
     FinishEventFile(recording, playing, event_file, last_step);
 }
 
 void net::BounceThread::OnExit() {
-    DirectX_CGameThread_OnExit(this);
+    framework::CGameThread::OnExit();
     FinishEventFile(recording, playing, event_file, execute_step + kBounceHeaderExtra);
 }
 
@@ -338,15 +337,15 @@ std::uint32_t CNetSession_IsNetPlayer(net::NetSession*, std::uint32_t id) { retu
 
 // Purpose: The jump to GameSettings::IsHost (0x470e00) as the net thread
 // calls it, with the session in ECX.
-S3RE_FUNCTION(0x00470e00, CNetSession_IsTimeServer);
-std::uint32_t CNetSession_IsTimeServer(net::NetSession*) { return g_gameSettings->IsHost(); }
+S3RE_METHOD(0x00470e00, net::NetSession::IsTimeServer);
+std::uint32_t net::NetSession::IsTimeServer() { return g_gameSettings->IsHost(); }
 
 // Purpose: NetPlayerOfId (0x471590) as the net thread calls it, with the
 // session in ECX.
-framework::CPlayer* CNetSession_PlayerOfId(net::NetSession*, std::uint32_t id) { return NetPlayerOfId(id); }
+framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) { return NetPlayerOfId(id); }
 
 // Purpose: The session's own player.
-framework::CLocalPlayer* CNetSession_LocalPlayer(net::NetSession* self) { return self->local_player; }
+framework::CLocalPlayer* net::NetSession::LocalPlayer() { return local_player; }
 
 // Purpose: Marks our game as the session's host.
 void GameSettings_SetIsHost(GameSettings* self, std::uint32_t) { self->is_host = 1; }
@@ -367,16 +366,6 @@ s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source
     return self;
 }
 
-// Purpose: Removes one entry of a Watcom pointer vector and returns it.
-void Net_PtrVectorRemoveAt(watcom::PtrVector* vector, std::int32_t index) {
-    for (std::int32_t i = index; i < static_cast<std::int32_t>(vector->length) - 1; ++i) {
-        void** const entries = static_cast<void**>(vector->data);  // re-read each step, as the original
-        entries[i] = entries[i + 1];
-    }
-    --vector->length;
-    --vector->filled;
-}
-
 // ---------------------------------------------------------------------------
 // Menus::CNetThread and the FTP thread
 // ---------------------------------------------------------------------------
@@ -384,7 +373,7 @@ void Net_PtrVectorRemoveAt(watcom::PtrVector* vector, std::int32_t index) {
 void menus::CNetThread::OnExit() {
     waits.ClearAndDestroy();
     Win32_CTimer_Stop(timer);
-    DirectX_CGameThread_OnExit(this);
+    framework::CGameThread::OnExit();
 }
 
 // Purpose: Leaves the network session for the menus (net state 6).
@@ -474,7 +463,6 @@ S3RE_FUNCTION(0x00470440, Net_IsLocalPlayerId);
 S3RE_FUNCTION(0x00470160, Net_CallSession5bb910);
 S3RE_FUNCTION(0x00473110, Net_IsvListFirst0c);
 S3RE_FUNCTION(0x00473270, Net_LinkInit);
-S3RE_FUNCTION(0x004730c0, Net_PtrVectorRemoveAt);
 S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);
 S3RE_METHOD(0x004653a0, menus::CFTPThread::Position);
 S3RE_METHOD(0x004653c0, menus::CFTPThread::IsDone);

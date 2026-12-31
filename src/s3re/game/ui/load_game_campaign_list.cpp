@@ -20,7 +20,6 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "watcom/vector_base.h"
 #include "game/texts.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -65,24 +64,14 @@ constexpr Campaign kCampaigns[] = {
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };
 
-void ClearMissionVector(CLoadGameDialog* self) {
-    const std::int32_t field110 = self->indices.filled;
-    const std::int32_t kept = field110 >= 0 ? 0 : field110;
-    msvc6::GameOperatorDelete(self->indices.data);
-    self->indices.filled = kept;
-    self->indices.data = nullptr;
-    self->indices.capacity = 0;
-    self->indices.length = 0;
-}
-
-void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) {
+void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t mission) {
     self->list.AddLine(kAppendRow, 0u);
-    watcom::IntVectorOf(&self->indices)->AppendFrom(mission);
+    self->indices.Append(mission);
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
     for (const Campaign& c : kCampaigns) {
-        if (*mission < c.end) {
+        if (mission < c.end) {
             const char* const name = self->graphics->TextAddress(c.text, kAnyRace);
-            msvc6::Sprintf(label, texts::kMissionLabelFormat.c_str(), *mission - c.first + 1, name);
+            msvc6::Sprintf(label, texts::kMissionLabelFormat.c_str(), mission - c.first + 1, name);
             break;
         }
     }
@@ -101,7 +90,7 @@ void CLoadGameDialog::FillCampaignList() {
     std::int32_t missions = kMissionsBase;
     list.Clear();
     list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
-    ClearMissionVector(this);
+    indices.Clear();
     if ((g_config.get().HasMissionCD() & 0xff) != 0) {
         missions = kMissionsWithCd;
     }
@@ -113,7 +102,7 @@ void CLoadGameDialog::FillCampaignList() {
     for (; mission < missions; ++mission) {
         if ((g_config.get().HasCampaignId(mission) & 0xff) != 0) {
             ++row;
-            AddMission(this, row, &mission);
+            AddMission(this, row, mission);
         }
     }
 }

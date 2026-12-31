@@ -22,7 +22,7 @@
 //     FTPConnect(host, 21, 0, 0, 0), both into a temporary: session (+0x18)
 //     = it (0x6187c0), session +0x10 = its +0x10, ~CInternetHandle 0x618560;
 //     DebugLog("FTP: Session opened");
-//     for i < files.length (+0x64, unsigned):
+//     for i < files.size() (+0x64, unsigned):
 //       progress (+0x88) += session +0x10 (0x49f4d0);
 //       file = owner == 0 ? files[i] (IndexCheck 0x428c80) : "Banner.png";
 //       a log text "FTP: FTPing from " + path + files[i] + " to " +
@@ -72,8 +72,6 @@
 #include "system/handles.h"
 #include "system/program.h"
 #include "system/registry.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "msvc6/format.h"
 #include "system/compiler.h"
 
@@ -103,8 +101,6 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
 namespace s3re::game {
 
 namespace {
-
-using watcom::VectorBase;
 
 constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
 constexpr std::uint32_t kThreadPriorityAboveNormal = 1;
@@ -194,7 +190,7 @@ void DownloadFiles(CFTPThread* t) {
         Connect(t, nullptr, nullptr);
     }
     DebugLog(texts::kFtpSessionOpened);
-    for (std::uint32_t i = 0; i < t->files.length; ++i) {
+    for (std::uint32_t i = 0; i < t->files.size(); ++i) {
         t->progress += CFTPSession_BytesReceived(&t->session);
         const std::string file = patches ? t->files[i] : std::string(texts::kBannerFileName.c_str());
         const std::string local = folder + texts::kBackslash.c_str() + file;
@@ -202,7 +198,7 @@ void DownloadFiles(CFTPThread* t) {
         t->session.GetFile(remote.c_str(), local.c_str(), 0, kFileAttributesNormal, kGetFileFlags);
         DebugLog(texts::kFtpFileReceived);
         if (patches) {
-            RegisterPatch(file, t->versions.Checked(static_cast<std::int32_t>(i)));
+            RegisterPatch(file, t->versions.At(static_cast<std::int32_t>(i)));
         }
     }
     t->session.Close();

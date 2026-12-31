@@ -33,7 +33,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/skip_list_pairs.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstring>

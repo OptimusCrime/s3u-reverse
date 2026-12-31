@@ -35,9 +35,9 @@
 //   +0x3250 cleared, the iterator and the list destroyed (inline; state 60).
 //   Unwinding: funcinfo of 0x63e988 (61 states, below).
 
+#include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "watcom/value_vectors.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -73,8 +73,8 @@ const char* Text(CGameSetupDialog* self, std::uint32_t id) { return self->graphi
 void Enable(ui::CControl* control, bool enable) { control->SetEnabled(enable ? 1 : 0); }
 
 // The variants of the chosen kind of team setup.
-watcom::WCValOrderedVector<std::string> Variants(CGameSetupDialog* self) {
-    watcom::WCValOrderedVector<std::string> items;
+containers::Vector<std::string> Variants(CGameSetupDialog* self) {
+    containers::Vector<std::string> items;
     const auto append = [&](const auto& ids) {
         for (const std::uint32_t id : ids) {
             items.Append(std::string(Text(self, id)));
@@ -104,14 +104,14 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
         list->AddLine(kLineHeight, 0u);
     }
     list->SetCellFrame(Row(self, team), 0u, kFrameCell, static_cast<std::uint32_t>(team * 2), 0u);
-    const int humans = self->humans_per_team.Checked(team);
+    const int humans = self->humans_per_team.At(team);
     list->SetCellUpDown(Row(self, team), 1u, 1u, self->max_players, humans);
     Enable(list->GetCellUpDown(Row(self, team), 1u), self->humans_locked == 0);
 
     // In a single player game the first team has the one human, all others are computers.
     const int most = humans - (team == 0 ? 1 : 0);
     list->SetCellUpDown(Row(self, team), 2u, self->single_player != 0 ? most : 0, most,
-                        self->computers_per_team.Checked(team));
+                        self->computers_per_team.At(team));
     Enable(list->GetCellUpDown(Row(self, team), 2u), self->computers_locked == 0);
 }
 
@@ -133,7 +133,7 @@ std::uint32_t CGameSetupDialog::UpdateControls() {
 
     // 0x48973e: the dropdowns and up-downs.
     const bool locked = teams_locked != 0;
-    team_variant_dropdown.SetItems(Variants(this).Plain());
+    team_variant_dropdown.SetItems(Variants(this));
     Enable(&goods_dropdown, !locked);
     team_setup_dropdown.SetSelection(team_setup);
     Enable(&team_setup_dropdown, teams_locked == 0);

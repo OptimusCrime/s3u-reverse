@@ -45,8 +45,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/threads.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstring>
@@ -65,8 +63,6 @@ namespace s3re::game {
 void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text);
 
 namespace {
-
-using watcom::VectorBase;
 
 // Text ids: group << 16 | entry (CGraphicsData's text table).
 constexpr std::uint32_t TextId(std::uint32_t group, std::uint32_t entry) { return group << 16 | entry; }
@@ -94,12 +90,12 @@ void ShowCopy(CDrawer* self, void* surface, const std::string* message) {
 
 // (Fetches the ids again for each use, as the original's loop condition and
 // body do.)
-bool HasPlayer(std::uint32_t index) { return index < Settings()->SortedPlayerIdsOfType1().length; }
+bool HasPlayer(std::uint32_t index) { return index < Settings()->SortedPlayerIdsOfType1().size(); }
 
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
 void AppendPlayerName(std::string* message, std::uint32_t index) {
     const auto id =
-        static_cast<std::uint32_t>(Settings()->SortedPlayerIdsOfType1().Checked(static_cast<std::int32_t>(index)));
+        static_cast<std::uint32_t>(Settings()->SortedPlayerIdsOfType1().At(static_cast<std::int32_t>(index)));
     const DirkPlayer* const setup = Settings()->PlayerSetupById(id);
     std::string name = setup->Name();
     std::string line = name + texts::kNewline.c_str();

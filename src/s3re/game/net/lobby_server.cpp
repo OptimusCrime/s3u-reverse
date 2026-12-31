@@ -38,15 +38,12 @@ namespace s3re::game {
 
 using framework::CLobbyServer;
 
-S3RE_METHOD(0x005c4830, framework::CLobbyServer::Less);
+S3RE_METHOD(0x005c4830, framework::CLobbyServer::operator<);
 
 // Purpose: the order of the Watcom container of lobby servers: by the
 // second string, then by the first.
-std::uint32_t framework::CLobbyServer::Less(const s3re::game::framework::CLobbyServer* other) {
-    if (name != other->name) {
-        return name < other->name ? 1 : 0;
-    }
-    return address < other->address ? 1 : 0;
+bool framework::CLobbyServer::operator<(const CLobbyServer& other) const {
+    return name != other.name ? name < other.name : address < other.address;
 }
 
 }  // namespace s3re::game

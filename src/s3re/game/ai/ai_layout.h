@@ -132,9 +132,6 @@ struct BlackBoardNote {
     void ReportToRequester(std::uint32_t result, std::uint32_t value);
     void ResetLinks();
     std::uint32_t SetFlags(std::uint32_t bits);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, flags) == 0x04);
@@ -455,9 +452,6 @@ struct ComputerPlayer : framework::CObject {
     void UpdateBlackboard();
     void WorkOnNextActiveNote();
     void WorkOnNote(const BlackBoardNote* noteAddress);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, root_notes) == 0x004);
 static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, root_note_count) == 0x0cc);
@@ -610,9 +604,6 @@ struct EconomyAgent : BlackBoardAgent {  // kind 8
     void DemolishSurplusResidence();
     void PromoteSoldiers();
     void UpdateMaterialShortages();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, race) == 0x08);
@@ -724,9 +715,6 @@ struct AiGroupOrders {
     void SendHunter(std::uint32_t player, std::uint32_t prey);
 
     void AttackEnemyCatapults(std::uint32_t player);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(offsetof(AiGroupOrders, group_flags) == 0x320);
 static_assert(offsetof(AiGroupOrders, group_targets) == 0x3e8);
@@ -920,9 +908,6 @@ struct AiLandEvaluation {
     void ResetGrid();
     void SumAllCells();
     void UpdateNextCells();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, areas_changed) == 0x0f0);
 static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, width) == 0x140);
@@ -972,9 +957,6 @@ struct AiCommandSender {
     void SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
 
     void InitBattleSpellSlots();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(offsetof(AiCommandSender, message) == 0x0c);
 static_assert(sizeof(AiCommandSender) == 0x18);
@@ -1000,9 +982,6 @@ struct WrappedPos {
     void Step(std::uint32_t direction);
     void Wrap();
     std::uint32_t WrapCoords(std::int16_t* x, std::int16_t* y);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(WrappedPos) == 16);
 
@@ -1030,9 +1009,6 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     void Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
     std::uint32_t NextSpiralPosition();
     std::uint32_t PlaceBuilding();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, spiral) == 0x2c);
@@ -1124,9 +1100,6 @@ struct SiteTree {
     SiteTreeNode** clear();
     SiteTreeNode** erase(SiteTreeNode** out, SiteTreeNode* where);
     SiteTreeNode** erase_range(SiteTreeNode** out, SiteTreeNode* first, SiteTreeNode* last);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(SiteTree, head) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(SiteTree, multi) == 0x08);
@@ -1256,13 +1229,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CentrumCheckAgent, forester_steps) 
 static_assert(sizeof(void*) != 4 || sizeof(CentrumCheckAgent) == 0x28);
 
 }  // namespace s3re::game::ai
-
-#include "game/ai/ai_site_tree_methods.h"
-#include "game/ai/ai_wrapped_pos_methods.h"
-#include "game/ai/ai_land_evaluation_methods.h"
-#include "game/ai/ai_group_orders_methods.h"
-#include "game/ai/ai_command_sender_methods.h"
-#include "game/ai/computer_player_methods.h"
-#include "game/ai/black_board_note_methods.h"
-#include "game/ai/house_ground_request_note_methods.h"
-#include "game/ai/economy_agent_methods.h"

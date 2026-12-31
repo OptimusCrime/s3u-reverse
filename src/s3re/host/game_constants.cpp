@@ -11,7 +11,7 @@
 #include "game/layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/ui/game_settings_layout.h"
-#include "watcom/value_vectors.h"
+#include "containers/vector.h"
 #include "game/tables.h"
 #include "host/our_data.h"
 #include "host/widen.h"
@@ -182,8 +182,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_guidNull_storage[kConstantMargin + sizeof(de
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_guidNull.get())) <= 5060, "g_guidNull overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_protocolIdleSteps_storage[kConstantMargin + sizeof(decltype(g_protocolIdleSteps.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_protocolIdleSteps.get())) <= 28, "g_protocolIdleSteps overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_messageResendDelays_storage[kConstantMargin + sizeof(decltype(g_messageResendDelays.get())) + 1736];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageResendDelays.get())) <= 1736, "g_messageResendDelays overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_messageResendDelays_storage[kConstantMargin + sizeof(decltype(g_messageResendDelays.get())) + 8192];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageResendDelays.get())) <= 231948, "g_messageResendDelays overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_applicationGuid_storage[kConstantMargin + sizeof(decltype(g_applicationGuid.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_applicationGuid.get())) <= 16, "g_applicationGuid overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_serialBlacklist_storage[kConstantMargin + sizeof(decltype(g_serialBlacklist.get())) + 804];

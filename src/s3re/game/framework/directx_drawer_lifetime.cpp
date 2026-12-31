@@ -1,8 +1,8 @@
 // DirectX::CGameDrawer's constructor and shutdown, and
-// CDirectDrawDevice::IsEqual (DirectX\Gamebase.cpp). Layout:
+// CDirectDrawDevice::operator== (DirectX\Gamebase.cpp). Layout:
 // framework::CGameDrawer (framework_layout.h).
 //
-// CDirectDrawDevice::IsEqual (0x005b69c0): (other) ret 4: the 16-byte
+// CDirectDrawDevice::operator== (0x005b69c0): (other) ret 4: the 16-byte
 //   GUIDs at +0 are equal (repe cmpsd; EAX 1 / 0).
 // CGameDrawer::CGameDrawer (0x005b6c80): (directDraw) ret 4:
 //   CDirectDraw's constructor (0x5bead0) with the argument; +0xc = 0; the
@@ -30,7 +30,6 @@
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -55,12 +54,12 @@ using Link = watcom::SLink;
 
 }  // namespace
 
-S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::IsEqual);
+S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::operator==);
 S3RE_METHOD(0x005b6c80, framework::CGameDrawer::CGameDrawer);
 
 // Purpose: whether two DirectDraw devices are the same (by their GUID).
-std::uint32_t framework::DirectDrawDevice::IsEqual(const framework::DirectDrawDevice* other) const {
-    return std::memcmp(this, other, sizeof(framework::Guid)) == 0 ? 1 : 0;
+bool framework::DirectDrawDevice::operator==(const DirectDrawDevice& other) const {
+    return std::memcmp(guid, other.guid, sizeof(guid)) == 0;
 }
 
 // Purpose: constructor of the framework drawer: its surface and palette
@@ -70,7 +69,6 @@ framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(othe
     surfacesMade = 0;
     surfaces.exceptions = kAllExceptions;
     palettes.exceptions = kAllExceptions;
-    devices.exceptions = kAllExceptions;
     g_drawer = this;
 }
 

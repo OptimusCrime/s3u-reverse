@@ -44,8 +44,6 @@ framework::CRunTimeError::CRunTimeError(const CRunTimeError& other) : CException
 // The same function for the callers that hold the exception's base class (the
 // caught object is a CHResult, or another class with its code there).
 // Purpose: returns the error code of a caught exception.
-std::uint32_t CException_GetCode(const framework::CException* self) {
-    return static_cast<const framework::CHResult*>(self)->code;
-}
+std::uint32_t framework::CException::GetCode() const { return static_cast<const framework::CHResult*>(this)->code; }
 
 }  // namespace s3re::game

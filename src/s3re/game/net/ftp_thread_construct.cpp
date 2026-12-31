@@ -27,6 +27,7 @@
 // The strings and vectors
 // aren't destroyed when a callee throws (no unwinding; known difference).
 
+#include "containers/vector.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/framework/framework_layout.h"
@@ -38,9 +39,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -48,25 +46,11 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::game {
-std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self,
-                                                   std::int32_t index);  // game/ui/ui_list_vectors.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
-                                    const std::string* value);  // watcom/string_vector.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
 constexpr std::uint32_t kSchemeLength = 6;  // "ftp://"
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
 
 using menus::CFTPThread;
 
@@ -92,8 +76,8 @@ namespace menus {
 // Purpose: Sets up the lobby's FTP download thread for one file given by
 // its full ftp:// address (the lobby banner): host, directory and file
 // name are split off the address.
-CFTPThread::CFTPThread(const std::string* url, const VectorBase* filesToLoad, const VectorBase* sizes,
-                       std::uint32_t threadOwner)
+CFTPThread::CFTPThread(const std::string* url, const containers::Vector<std::string>& filesToLoad,
+                       const containers::Vector<std::uint32_t>& sizes, std::uint32_t threadOwner)
     : CThread(0, 0),
       CMessageQueue(0u),
       CMessagedThread(0, 0),
@@ -101,20 +85,14 @@ CFTPThread::CFTPThread(const std::string* url, const VectorBase* filesToLoad, co
       owner(threadOwner),
       host(),
       path(),
-      files(kVectorCapacity, kVectorGrow),
-      versions(0, 0),
+      files(filesToLoad),
+      versions(sizes),
       progress(0),
       done(0),
       error(0),
       status() {
-    watcom::IntVectorOf(&versions)->Assign(sizes);
     status = texts::kFtpNoProblems.c_str();
     SplitUrl(this, url);
-    for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
-        const std::uint32_t index = WCValOrderedVector_String_IndexCheck(const_cast<VectorBase*>(filesToLoad), i);
-        watcom::StringVector_InsertAt(files.Plain(), files.length,
-                                      static_cast<const std::string*>(filesToLoad->data) + index);
-    }
 }
 
 CFTPThread::CFTPThread(const std::string* url, std::uint32_t value, std::uint32_t threadOwner)
@@ -125,8 +103,6 @@ CFTPThread::CFTPThread(const std::string* url, std::uint32_t value, std::uint32_
       owner(threadOwner),
       host(),
       path(),
-      files(kVectorCapacity, kVectorGrow),
-      versions(kVectorCapacity, kVectorGrow),
       progress(0),
       done(0),
       error(0),
@@ -134,16 +110,15 @@ CFTPThread::CFTPThread(const std::string* url, std::uint32_t value, std::uint32_
     status = texts::kFtpNoProblems.c_str();
     std::string directory;
     std::string file;
-    watcom::IntVectorOf(&versions)->InsertAt(versions.length, &value);
+    versions.Append(value);
     SplitUrl(this, url);
     // The file: what follows the path's last slash.
     file = path;
     file = file.substr(file.rfind('/') + 1);
     path = path.substr(0, path.size() - file.size());
     DebugLog(texts::kFtpStartDownloading, url->c_str());
-    watcom::StringVector_InsertAt(files.Plain(), files.length, &file);
-    const auto* const first = files.data + WCValOrderedVector_String_IndexCheck(files.Plain(), 0);
-    DebugLog(texts::kFtpThreeStrings, host.c_str(), path.c_str(), first->c_str());
+    files.Append(file);
+    DebugLog(texts::kFtpThreeStrings, host.c_str(), path.c_str(), files.At(0).c_str());
     // `file` destroyed: erase, then _Tidy(true) inlined.
 }
 

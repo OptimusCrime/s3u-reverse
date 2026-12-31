@@ -78,9 +78,6 @@
 //   the element's background (+4) = -1; the up and down buttons' listeners
 //   (+0xf0, +0x170) = the callback, their elements added to the group.
 
-#include "game/ui/list_view_methods.h"
-#include "game/ui/scroll_bar_methods.h"
-#include "game/ui/up_down_methods.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"

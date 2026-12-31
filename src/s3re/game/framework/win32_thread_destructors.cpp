@@ -50,9 +50,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // framework/framework_helpers.cpp
-
 namespace {
 
 constexpr std::uint8_t kThreadRunning = 4;  // CThread +0x18 bit 2
@@ -67,7 +64,7 @@ Object* ObjectOf(framework::CWin32Handle* self) {
 
 }  // namespace
 
-framework::CWin32Handle::~CWin32Handle() noexcept(false) { Win32_CWin32Handle_Close(this); }
+framework::CWin32Handle::~CWin32Handle() noexcept(false) { framework::CWin32Handle::Close(); }
 
 framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
     if (bag != nullptr) {

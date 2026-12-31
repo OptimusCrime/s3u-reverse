@@ -77,8 +77,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/program.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "watcom/except.h"
 

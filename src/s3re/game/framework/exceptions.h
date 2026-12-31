@@ -34,9 +34,7 @@ struct CException : CObject, virtual CTrace {
 
     std::string message;  // +0x08 (the virtual-base pointer is at +0x04)
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetCode() const;
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CException) == 0x18);
 
@@ -131,5 +129,3 @@ struct CAppNotActiveException : CRunTimeError {
 static_assert(sizeof(void*) != 4 || sizeof(CAppNotActiveException) == 0x18);
 
 }  // namespace s3re::game::framework
-
-#include "game/framework/exception_methods.h"

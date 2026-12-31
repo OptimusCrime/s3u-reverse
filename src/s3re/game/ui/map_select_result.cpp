@@ -30,6 +30,8 @@
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
+#include <utility>
+#include <memory>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -57,13 +59,11 @@ std::int32_t Selection(CDropdown* combo) { return static_cast<std::int32_t>(CDro
 // Purpose: Hands the map chosen in the map selection dialog (directory,
 // name, its type and the map file, with the random-map settings added for
 // a random map) back to the game setup dialog.
-void CMapSelectDialog::GetSelectedMap(std::string* directory, std::string* name, std::uint8_t* isType1,
-                                      fileformats::CMapFile** map) {
+std::unique_ptr<fileformats::CMapFile> CMapSelectDialog::GetSelectedMap(std::string* directory, std::string* name,
+                                                                        std::uint8_t* isType1) {
     auto* dialog = this;
     if (dialog->use_map2654 != 0) {
-        *map = dialog->map2654;
-        dialog->map2654 = nullptr;
-        return;
+        return std::move(dialog->map2654);
     }
     *directory = dialog->directory;
     *name = dialog->map_name;
@@ -83,8 +83,7 @@ void CMapSelectDialog::GetSelectedMap(std::string* directory, std::string* name,
         dialog->map_file->AddChunk(kSetupChunk, 0, &dialog->map_info);
     }
     *isType1 = dialog->map_info.kind == kMapTypeTyped1 ? 1 : 0;
-    *map = dialog->map_file;
-    dialog->map_file = nullptr;
+    return std::move(dialog->map_file);
 }
 
 S3RE_METHOD(0x00481e90, CMapSelectDialog::GetSelectedMap);

@@ -70,8 +70,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "tooling/wrapped.h"
 
@@ -96,8 +94,6 @@ struct TypeDescriptor;
 namespace s3re::game {
 
 namespace {
-
-using watcom::VectorBase;
 
 constexpr int kPlayers = 20;
 constexpr std::uint32_t kAckDumpPlayers = 11;  // the NoAck log shows players 0..10
@@ -132,50 +128,35 @@ using PendingVector = net::AnnounceVector;
 // 0x46e38d..0x46e41b: the packets the leaving player was the last to
 // acknowledge are done.
 void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
-    PendingVector* const pending = &thread->pending;
-    for (std::uint32_t i = 0; i < pending->length;) {
-        net::CAnnounceType* const packet = pending->At(pending->Plain()->Index(i));
+    PendingVector& pending = thread->pending;
+    for (std::uint32_t i = 0; i < pending.size();) {
+        net::CAnnounceType* const packet = pending[i];
         if (!Flag(packet->Acknowledge(p))) {
             ++i;
             continue;
         }
-        // The inlined removeAt(i).
-        if (pending->length == 0) {
-            watcom::ErrorHook(pending);
-            continue;
-        }
-        std::int32_t j = static_cast<std::int32_t>(pending->Plain()->Index(i));
-        void** const data = pending->Elements();
-        net::CAnnounceType* const removed = pending->At(j);
-        for (; j < static_cast<std::int32_t>(pending->length - 1); ++j) {
-            data[j] = data[j + 1];
-        }
-        --pending->length;
-        --pending->filled;
-        if (removed != nullptr) {
-            removed->FreeData();
-            msvc6::GameOperatorDelete(removed);
-        }
+        pending.RemoveAt(static_cast<std::int32_t>(i));
+        packet->FreeData();
+        msvc6::GameOperatorDelete(packet);
     }
 }
 
 // 0x46e421..0x46ea5a: the debug log of the packets still pending.
 void LogPendingPackets(net::NetThread* thread) {
-    PendingVector* const pending = &thread->pending;
-    DebugLog(texts::kNetNowAnnouncesPending, pending->length);
-    if (pending->length != 0) {
-        const net::CAnnounceType* const first = pending->At(pending->Plain()->Index(0));
+    const PendingVector& pending = thread->pending;
+    DebugLog(texts::kNetNowAnnouncesPending, pending.size());
+    if (pending.size() != 0) {
+        const net::CAnnounceType* const first = pending[0];
         std::uint32_t step = 0;
         std::memcpy(&step, first->data + 6, 4);
         DebugLog(texts::kNetFirstForStep, step);
     }
-    for (std::uint32_t i = 0; i < pending->length; ++i) {
-        const std::uint32_t checked = pending->Plain()->Index(i);  // (the inlined copies are in range)
+    for (std::uint32_t i = 0; i < pending.size(); ++i) {
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0
-            acks[k] = pending->At(k == kAckDumpPlayers - 1 ? checked : i)->IsAcknowledged(k) & 0xff;
+            acks[k] = pending[i]->IsAcknowledged(k) & 0xff;
         }
-        const std::uint8_t* const data = pending->At(i)->data;
+        const std::uint8_t* const data = pending[i]->data;
         DebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]), acks[0],
                  acks[1], acks[2], acks[3], acks[4], acks[5], acks[6], acks[7], acks[8], acks[9], acks[10]);
     }
@@ -184,7 +165,7 @@ void LogPendingPackets(net::NetThread* thread) {
 // 0x46e33d..0x46eb77: player p has left.
 void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     DebugLog(texts::kNetPlayerHasLeft, p);
-    DebugLog(texts::kNetAnnouncesPending, thread->pending.length);
+    DebugLog(texts::kNetAnnouncesPending, thread->pending.size());
     AcknowledgeForLeavingPlayer(thread, p);
     if (thread->debug_log != 0) {
         LogPendingPackets(thread);
@@ -224,7 +205,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
 // 0x46eb9f..0x46ec82: no time server: maybe we become it.
 void TakeOverAsHost(net::NetThread* thread) {
     DebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
-    if (!Flag(CNetSession_IsTimeServer(thread->session))) {
+    if (!Flag(thread->session->IsTimeServer())) {
         return;
     }
     DebugLog(texts::kNetNewTimeServer);

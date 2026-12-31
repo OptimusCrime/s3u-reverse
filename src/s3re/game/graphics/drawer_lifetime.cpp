@@ -36,6 +36,7 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
+#include "game/graphics/text_surface.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,8 +75,6 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
     // The original leaves it unset (DrawLabel in frame_drawer.cpp says what
     // that did); the builds compared with the original do too.
     label_text = kNoLabelText;
-    graphics = nullptr;
-    sound = nullptr;
     primary_surface = nullptr;
     back_surface = nullptr;
     draw_surface = nullptr;
@@ -85,19 +84,14 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
     software_cursor = 0;
     mouse_surface = nullptr;
     cursor_id = kNoCursor;
-    text_surface = nullptr;
     flip_callback = nullptr;
     landscape_blit = nullptr;
-    graphics = new gfx::CGraphicsData();
-    sound = new sound::CSoundData();
+    graphics = std::make_unique<gfx::CGraphicsData>();
+    sound = std::make_unique<sound::CSoundData>();
     ApplyScreenLayout();
 }
 
-// Purpose: destructor of the in-game drawer: deletes its sound and
-// graphics data, then the framework part.
-CDrawer::~CDrawer() noexcept(false) {
-    delete sound;
-    delete graphics;
-}
+// Purpose: destructor of the in-game drawer: its sound and graphics data go, then the framework part.
+CDrawer::~CDrawer() noexcept(false) {}
 
 }  // namespace s3re::game

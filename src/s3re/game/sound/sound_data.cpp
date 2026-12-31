@@ -97,6 +97,7 @@
 //   local strings and the folder vector, ours leak them (only on the way to a
 //   fatal error: missing SND files, no memory).
 
+#include "containers/vector.h"
 #include "game/framework/virtuals.h"
 #include "game/sound/sound_layout.h"
 #include "game/framework/thread_layout.h"
@@ -120,11 +121,8 @@
 #include "game/framework/exceptions.h"
 #include "game/replacements.h"
 #include "system/program.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -160,7 +158,6 @@ constexpr std::uint32_t kDictMaxLevels = 8;
 constexpr std::int32_t kNoValue = -1;
 
 // Source lines (Dirk\SoundData.cpp).
-constexpr std::uint32_t kLineNewMapping = 21;
 constexpr std::uint32_t kLineSaveDirectory = 86;
 constexpr std::uint32_t kLineRestoreDirectory = 92;
 constexpr std::uint32_t kLineFoundDirectory = 102;
@@ -184,8 +181,6 @@ constexpr std::uint32_t kPlayLooping = 1;   // DSBPLAY_LOOPING
 // The group names "00" and "01" (g_gfxGroupNames runs from "61" down to "00").
 constexpr std::size_t kName00 = kGfxGroupNameCount - 1;
 constexpr std::size_t kName01 = kGfxGroupNameCount - 2;
-
-using watcom::StringVector;
 
 // The primary buffer's IDirectSoundBuffer.
 framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) { return sound->primary->buffer; }
@@ -292,7 +287,7 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
         return;
     }
     const bool setFormat = TryPriorityLevel(sound, window);
-    sound->primary = new framework::CPrimaryBuffer();
+    sound->primary = std::make_unique<framework::CPrimaryBuffer>();
     sound->primary->Create();
     if (setFormat) {
         TrySetPrimaryFormat(sound);
@@ -317,16 +312,10 @@ S3RE_METHOD(0x005fdb60, sound::CSoundData::CSoundData);
 
 sound::CSoundData::CSoundData()
     : enabled(0), folder(), effects(kDictProbability, kDictMaxLevels), lastUse(kDictProbability, kDictMaxLevels) {
-    primary = nullptr;
     createdTime = Milliseconds();
     unk148 = kNoValue;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         fileSizes[file] = 0;
-        framework::CFileMapping* const mapping = new framework::CFileMapping();
-        mappings[file] = mapping;
-        if (mapping == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpMapping, texts::kSoundDataFile, kLineNewMapping);
-        }
         views[file] = nullptr;
     }
 }
@@ -338,9 +327,6 @@ S3RE_METHOD(0x005fdc90, sound::CSoundData::~CSoundData);
 sound::CSoundData::~CSoundData() noexcept(false) {
     if (views[0] != nullptr) {
         Close();
-    }
-    for (framework::CFileMapping* const mapping : mappings) {
-        delete mapping;
     }
 }
 
@@ -354,9 +340,9 @@ void sound::CSoundData::Close() {
     if (sound->views[0] != nullptr) {
         for (std::size_t file = 0; file < sound::kFiles; ++file) {
             if (sound->views[file] != nullptr) {
-                framework::CFileMapping* const mapping = sound->mappings[file];
-                mapping->UnmapView(sound->views[file]);
-                mapping->Close();
+                framework::CFileMapping& mapping = sound->mappings[file];
+                mapping.UnmapView(sound->views[file]);
+                mapping.Close();
             }
             sound->views[file] = nullptr;
             sound->tables[file] = nullptr;
@@ -365,8 +351,7 @@ void sound::CSoundData::Close() {
     if (sound->sound != nullptr) {
         Disconnect();
     }
-    delete sound->primary;
-    sound->primary = nullptr;
+    sound->primary.reset();
 }
 
 S3RE_METHOD(0x005fde20, sound::CSoundData::ReleaseBuffers);
@@ -487,7 +472,7 @@ S3RE_METHOD(0x005fdfc0, sound::CSoundData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds the SND
 // files: the game can run from the install folder or the CD.
-std::string sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOrderedVector<std::string>& folders,
+std::string sound::CSoundData::FindDirectoryContainingFile(const containers::Vector<std::string>& folders,
                                                            const std::string& file) {
     std::string found;
     char saved[kPathBuffer];
@@ -514,7 +499,7 @@ std::string sound::CSoundData::FindDirectoryContainingFile(const watcom::WCValOr
             }
         }
         ++index;
-    } while (index < folders.length && found.empty());
+    } while (index < folders.size() && found.empty());
     if (SetWorkingFolder(saved) == 0) {
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
@@ -539,7 +524,7 @@ void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, s
 
     // The file to search for and the folders to look in.
     const std::string firstFile = SndFileName(groups[0]);
-    watcom::WCValOrderedVector<std::string> folders;
+    containers::Vector<std::string> folders;
     folders.Append(std::string(texts::kFullStop.c_str()));
     folders.Append(*basePath + texts::kSndFolder.c_str());
     folders.Append(std::string(texts::kDotSndFolder.c_str()));
@@ -565,7 +550,7 @@ void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, s
                          static_cast<std::uint32_t>(kFileShareRead), nullptr,
                          static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
         sound->fileSizes[index] = Win32_CFile_GetSize(fileObject, nullptr);
-        framework::CFileMapping* const mapping = sound->mappings[index];
+        framework::CFileMapping* const mapping = &sound->mappings[index];
         mapping->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
         std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);
         sound->views[index] = view;

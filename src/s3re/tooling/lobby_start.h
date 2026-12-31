@@ -4,11 +4,10 @@
 // --lobby-password (S3RE_LOBBY_SERVER, S3RE_LOBBY_LOGON,
 // S3RE_LOBBY_PASSWORD).
 
-#include <cstdint>
+#include "containers/vector.h"
 
-namespace s3re::watcom {
-struct VectorBase;
-}
+#include <cstdint>
+#include <string>
 
 namespace s3re::game::menus {
 struct CDrawThread;
@@ -21,7 +20,7 @@ namespace s3re::tooling {
 // ("host:port") in as its only entry, with the game's own vector and string
 // code, the way GameConfig::ReadSettings 0x40d700 fills it from the
 // registry.
-void ReplaceIndexServers(watcom::VectorBase* servers, const char* server);
+void ReplaceIndexServers(containers::Vector<std::string>& servers, const char* server);
 
 // Called by the menu thread's Update (savegame_start.cpp) before each
 // Menus::CDrawThread::Update: with --lobby-logon, clicks through the menus

@@ -67,9 +67,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);  // game/framework/framework_helpers.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -132,8 +130,8 @@ void* lobby::SocketAddress::CopySockAddr(void* result) {
 }
 
 // Purpose: The socket address's virtual slot 0: tells whether two
-// addresses are the same (Equal, 0x5ed220).
-std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) { return Equal(a); }
+// addresses are the same (operator==, 0x5ed220).
+std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) { return *this == *a; }
 
 // Purpose: Constructor of a lobby group description (an empty address,
 // a null GUID).
@@ -202,35 +200,25 @@ void Lobby_AppendSizedBlock(framework::CLMGeneric* self, const void* bytes, std:
 // Purpose: Reads a game player's status record (0x18 bytes) from a lobby
 // message.
 void* Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void* result) {
-    std::uint32_t status[kGamePlayerStatusBytes / 4];
-    Lobby_CGamePlayerStatus_Construct(status);
-    self->Read(status, kGamePlayerStatusBytes,
+    lobby::GamePlayerStatus status;
+    self->Read(&status, kGamePlayerStatusBytes,
                nullptr);  // ret 0xc
-    std::memcpy(result, status, kGamePlayerStatusBytes);
+    std::memcpy(result, &status, kGamePlayerStatusBytes);
     return result;
 }
 
 // Purpose: Compares two lobby image descriptions (their two ids).
-std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, const lobby::ImageDescription* other) {
-    return self->id == other->id && self->second == other->second ? 1 : 0;
-}
-
-// Purpose: Compares two lobby game-player status records (all six values).
-std::uint32_t Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerStatus* self, const lobby::GamePlayerStatus* other) {
-    return self->player == other->player && self->lobbyId == other->lobbyId && self->team == other->team &&
-                   self->race == other->race && self->unk10 == other->unk10 && self->flags == other->flags
-               ? 1
-               : 0;
+bool lobby::ImageDescription::operator==(const ImageDescription& other) const {
+    return id == other.id && second == other.second;
 }
 
 // Purpose: Orders lobby game-player status records (by the first value,
 // then the second; the sorted vector of statuses).
-std::uint32_t Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self, const lobby::GamePlayerStatus* other) {
-    if (self->player != other->player) {
-        const std::uint32_t upper = self->player & 0xFFFFFF00u;  // EAX held this->+0
-        return upper | (static_cast<std::int32_t>(self->player) < static_cast<std::int32_t>(other->player) ? 1u : 0u);
+bool lobby::GamePlayerStatus::operator<(const GamePlayerStatus& other) const {
+    if (player != other.player) {
+        return static_cast<std::int32_t>(player) < static_cast<std::int32_t>(other.player);
     }
-    return static_cast<std::int32_t>(self->lobbyId) < static_cast<std::int32_t>(other->lobbyId) ? 1u : 0u;
+    return static_cast<std::int32_t>(lobbyId) < static_cast<std::int32_t>(other.lobbyId);
 }
 
 S3RE_METHOD(0x005ec9f0, lobby::SocketAddress::SocketAddress);
@@ -248,8 +236,7 @@ S3RE_METHOD(0x005eb180, framework::CLMGeneric::DwordAt8);
 S3RE_METHOD(0x005eb1a0, framework::CLMGeneric::DwordAt12);
 S3RE_FUNCTION(0x005e3c90, Lobby_AppendSizedBlock);
 S3RE_FUNCTION(0x005ebf10, Lobby_ReadGamePlayerStatus);
-S3RE_FUNCTION(0x005ebfd0, Lobby_CImageDescription_Equal);
-S3RE_FUNCTION(0x005ec200, Lobby_CGamePlayerStatus_Equal);
-S3RE_FUNCTION(0x005ec250, Lobby_CGamePlayerStatus_Less);
+S3RE_METHOD(0x005ebfd0, lobby::ImageDescription::operator==);
+S3RE_METHOD(0x005ec250, lobby::GamePlayerStatus::operator<);
 
 }  // namespace s3re::game

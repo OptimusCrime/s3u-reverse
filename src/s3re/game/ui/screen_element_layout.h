@@ -14,14 +14,12 @@
 // of its virtual functions get as "this". The classes below them are still
 // built and destroyed by hand (dialog_builder.h, group_control_construction.h).
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/ui/functors.h"
 #include "game/ui/ui_message.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/value_slist.h"
-#include "watcom/value_vector.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -108,9 +106,6 @@ struct CScreenElement {
     std::uint32_t TrackMouse(Message message);
 
     PixelRect* IntersectRects(PixelRect* out, const PixelRect* a, const PixelRect* b);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CScreenElement) == 0x20);
 static_assert(sizeof(void*) != 4 || offsetof(CScreenElement, background) == 0x04);
@@ -152,9 +147,6 @@ struct CStaticText : CStaticControl {
     void SetFormat(std::uint32_t format);
     void SetHighlight(std::uint32_t highlight);
     void SetTextId(std::uint32_t textId);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CStaticText, text_colour) == 0x24);
 static_assert(sizeof(void*) != 4 || offsetof(CStaticText, text) == 0x28);
@@ -163,10 +155,9 @@ static_assert(sizeof(void*) != 4 || offsetof(CStaticText, format) == 0x3c);
 static_assert(sizeof(void*) != 4 || offsetof(CStaticText, font_type) == 0x40);
 static_assert(sizeof(void*) != 4 || sizeof(CStaticText) == 0x44);
 
-using ChildVector = watcom::WCValOrderedVector<CScreenElement*>;
+using ChildVector = containers::Vector<CScreenElement*>;
 // The mode some of the UI's searches for a child pass (an ordered vector
 // ignores it and finds the first equal one from the index on).
-inline constexpr watcom::FindMode kFindChildMode{1};
 
 // CScreenGroup (the container of child elements; RTTI: virtual base
 // CScreenElement at +0x80 in a plain CScreenGroup): vtable 0x655b70 (2
@@ -207,13 +198,9 @@ struct CScreenGroup : virtual CScreenElement {
     void PopModal(CScreenElement* child);
     void PushModal(CScreenElement* element);
     std::uint32_t ShowChild(std::uint32_t show, CScreenElement* child);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, only_inside) == 0x80 - 0x78);
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, children) == 0x80 - 0x74);
-static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, children) + offsetof(ChildVector, length) == 0x80 - 0x60);
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, focus) == 0x80 - 0x58);
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, captured) == 0x80 - 0x50);
 static_assert(sizeof(void*) != 4 || sizeof(CScreenGroup) == 0xa0);
@@ -235,9 +222,6 @@ struct CScreen : CScreenGroup {
     std::uint32_t HasQueuedMessages() const;
     void* InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
     void ProcessQueuedMessage();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CScreen) == 0xb8);
 
@@ -276,9 +260,6 @@ struct CControl : virtual CScreenElement {
     void DeleteTooltip();
     void SetTooltipTextId(std::uint32_t textId);
     void ShowTooltip();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CControl, timer_functor) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(CControl, disabled) == 0x0c);
@@ -317,9 +298,6 @@ struct CGroupControl : CControl, CScreenGroup {
     std::uint32_t SetEnabled(std::uint32_t enabled) override;  // the control's own slot 0: 0x41a680
 
     using CControl::Element;  // both parts lead to the same element
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CGroupControl) == 0xd8);
 
@@ -406,10 +384,3 @@ CScreenElement& CompleteElement(Object& object) {
 }
 
 }  // namespace s3re::game::ui
-
-#include "game/ui/control_methods.h"
-#include "game/ui/group_control_methods.h"
-#include "game/ui/screen_element_methods.h"
-#include "game/ui/screen_group_methods.h"
-#include "game/ui/static_text_methods.h"
-#include "game/ui/screen_methods.h"

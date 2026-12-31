@@ -1343,8 +1343,6 @@ address,name,type,status,notes
 0x006907b0,throw_info::kBadCast,_ThrowInfo,identified,Throw info of bad_cast (libs-r12). Declared in src/s3re/game/vtables.h; used by crt_rtti.cpp.
 0x00690770,throw_info::kBadTypeid,_ThrowInfo,identified,Throw info of bad_typeid (libs-r12). Declared in src/s3re/game/vtables.h; used by crt_rtti.cpp.
 0x007e95cc,g_crtNewMode,int32_t,identified,The C runtime's _newmode (malloc 0x621784 passes it to _nh_malloc 0x621796; non-zero: call the new handler when the heap is full; libs-r12). Declared in src/s3re/game/globals.h; used by crt_heap.cpp.
-0x0065db60,texts::kStdStringTooLong,char[],identified,"String ""string too long"", std::_Xlen's length_error message (libs-r12). Declared in src/s3re/game/texts.h; used by std_xthrow.cpp."
-0x0065db70,texts::kStdInvalidStringPosition,char[],identified,"String ""invalid string position"", std::_Xran's out_of_range message (libs-r12). Declared in src/s3re/game/texts.h; used by std_xthrow.cpp."
 0x0073358c,texts::kPaintlibDecoderError,char[],identified,"String ""Decoder error: %s\n"", PaintLib's CPicDecoder::raiseError message format (libs-r13). Declared in src/s3re/game/texts.h; used by paintlib_errors.cpp."
 0x007335b4,texts::kPaintlibTraceMode,char[],identified,"String ""a+t"", the fopen mode of PaintLib's trace file (libs-r13). Declared in src/s3re/game/texts.h; used by paintlib_errors.cpp."
 0x007335d4,texts::kPngLibpngVersion,char[],identified,"String ""1.0.2"", libpng 1.0.2's png_libpng_ver (png_create_read_struct 0x5a5030 compares the first character of the caller's version; s4). Declared in src/s3re/game/texts.h; used by thirdparty/png_create_read.cpp."

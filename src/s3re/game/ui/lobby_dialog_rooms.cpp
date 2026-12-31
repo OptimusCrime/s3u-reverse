@@ -82,7 +82,7 @@ void CLobbyDialog::OnLeaveButton(ui::CScreenElement*) {
 void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
-        const game::lobby::Group zone = zones.Nearest(static_cast<std::int32_t>(index));
+        const game::lobby::Group zone = zones.ValueAt(static_cast<std::int32_t>(index));
         const std::string noPassword;
         shared->lobby_manager->JoinStateGroup(&zone, &noPassword);
     }
@@ -92,7 +92,7 @@ void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
 void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
-        const game::lobby::Group subject = groups.Nearest(static_cast<std::int32_t>(index));
+        const game::lobby::Group subject = groups.ValueAt(static_cast<std::int32_t>(index));
         const std::string noPassword;
         shared->lobby_manager->JoinStateGroup(&subject, &noPassword);
     }
@@ -104,7 +104,7 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index
     if (index == kNone) {
         return 0;
     }
-    const game::lobby::Group room = channels.Nearest(static_cast<std::int32_t>(index));
+    const game::lobby::Group room = channels.ValueAt(static_cast<std::int32_t>(index));
     if ((room.settings80 & 1) != 0) {
         ShowMessage(*this, TextOf(*this, kTextRoomFull));
         return 0;
@@ -118,7 +118,7 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index
     }
     const GameLock locked(shared->GetLock());
     // (the list may have changed while the password was typed)
-    const game::lobby::Group now = channels.Nearest(static_cast<std::int32_t>(index));
+    const game::lobby::Group now = channels.ValueAt(static_cast<std::int32_t>(index));
     shared->lobby_manager->ChangeState(LobbyState::kChat, &now, &password);
     return 0;
 }

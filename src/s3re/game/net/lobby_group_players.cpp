@@ -72,27 +72,24 @@ void HandlePlayerToGroup(LobbySession* session, const lobby::SocketAddress* send
 
 // Purpose: the lobby server added a player to a group: the session's copy
 // of the group gets the player.
-void LobbyClient_CLobbySession_OnAddPlayerToGroup(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                                  framework::CLMGeneric* message) {
-    HandlePlayerToGroup(SessionOf(self), sender, message, kAddPlayer);
+void lobby::LobbySession::OnMessage12(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandlePlayerToGroup(SessionOf(this), sender, message, kAddPlayer);
 }
 
 // Purpose: probably the lobby server's full player record for a group
 // (message 37: a player with two texts and a count) added to the session's
 // copy of the group.
-void LobbyClient_CLobbySession_OnMessage37(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                           framework::CLMGeneric* message) {
-    HandlePlayerToGroup(SessionOf(self), sender, message, kMessage37);
+void lobby::LobbySession::OnMessage37(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandlePlayerToGroup(SessionOf(this), sender, message, kMessage37);
 }
 
 // Purpose: as message 37 with one more count (message 38).
-void LobbyClient_CLobbySession_OnMessage38(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                           framework::CLMGeneric* message) {
-    HandlePlayerToGroup(SessionOf(self), sender, message, kMessage38);
+void lobby::LobbySession::OnMessage38(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandlePlayerToGroup(SessionOf(this), sender, message, kMessage38);
 }
 
-S3RE_FUNCTION(0x005d5990, LobbyClient_CLobbySession_OnAddPlayerToGroup);
-S3RE_FUNCTION(0x005d5f60, LobbyClient_CLobbySession_OnMessage37);
-S3RE_FUNCTION(0x005d6520, LobbyClient_CLobbySession_OnMessage38);
+S3RE_METHOD(0x005d5990, lobby::LobbySession::OnMessage12);
+S3RE_METHOD(0x005d5f60, lobby::LobbySession::OnMessage37);
+S3RE_METHOD(0x005d6520, lobby::LobbySession::OnMessage38);
 
 }  // namespace s3re::game

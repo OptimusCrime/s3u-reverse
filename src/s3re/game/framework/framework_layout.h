@@ -9,6 +9,7 @@
 // evidence); the other structs end after the last known field.
 //
 
+#include "containers/vector.h"
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
 #include "game/framework/directdraw_device_layout.h"
@@ -18,8 +19,6 @@
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "system/windowing.h"
-#include "watcom/value_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,7 +41,7 @@ struct CSurface;
 // WCOrderedVectorBase::base_find_from 0x499da0). The mapping's constructor
 // turns all of the container's exceptions on (0x7f; never read by the
 // mapping code).
-using ViewVector = watcom::WCValOrderedVector<void*>;
+using ViewVector = containers::Vector<void*>;
 static_assert(sizeof(void*) != 4 || sizeof(ViewVector) == 0x1c);
 
 // Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
@@ -60,9 +59,6 @@ struct CFileMapping : CWin32Handle {
                  const char* name);
     std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
     std::uint32_t UnmapView(std::uint8_t* view);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CFileMapping, file) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(CFileMapping, views) == 0x10);
@@ -80,9 +76,7 @@ struct CWindowBase : CObject {
     std::uint32_t QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     void Show();
 
-    // <generated methods: python tools/class_methods.py gen>
     s3re::WindowHandle GetHandle() const;
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CWindowBase, window) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CWindowBase) == 0x08);
@@ -98,9 +92,6 @@ struct CWindow : CWindowBase {
                                       std::uintptr_t lParam);
 
     SystemWindow* CreateEx(const void* createStruct);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // Win32::CMainWindow: closing it ends the program.
@@ -111,9 +102,6 @@ struct CMainWindow : CWindow {
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                               std::uintptr_t lParam) override;
     virtual std::uint32_t OnDestroy(SystemWindow* hwnd);  // slot 4: 0x6100d0
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // DirectX::CDirectXMainWindow: tells the application when it is activated.
@@ -125,9 +113,6 @@ struct CDirectXMainWindow : CMainWindow {
                               std::uintptr_t lParam) override;
     // slot 5: 0x5b9000
     virtual std::uint32_t OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // DirectX::CGameMainWindow: a topmost window over the whole screen.
@@ -149,9 +134,6 @@ struct CGameMainWindow : CDirectXMainWindow {
                                       std::uint32_t message);
     // slot 10: 0x5b5e50
     virtual std::uint32_t OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(CGameMainWindow) == sizeof(CWindowBase));
 
@@ -190,9 +172,7 @@ struct CRegistryKey {
     std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
     std::uint32_t ValueExists(const char* name);
 
-    // <generated methods: python tools/class_methods.py gen>
     s3re::RegistryKeyHandle GetHandle() const;
-    // </generated methods>
 };
 
 static_assert(sizeof(void*) != 4 || offsetof(CRegistryKey, key) == 0x04);
@@ -258,9 +238,6 @@ struct CSimpleSurface : CObject {
     ddraw::Surface* GetInterface();
     std::uint32_t Lock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
     void SetDirectDraw(CDirectDraw* owner);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CSimpleSurface) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CSimpleSurface, owner) == 0x0c);
@@ -286,9 +263,6 @@ struct CSurface : CSimpleSurface {
     void SetCaps(std::uint32_t caps);
     void SetPixelFormat(const void* format);
     void UseOwnInterfaceForDrawing();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CSurface, caps) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CSurface, pixelFormat) == 0x18);
@@ -307,9 +281,6 @@ struct COffscreenSurface : CSurface {
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
 
     void Create(std::uint32_t width, std::uint32_t height);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(COffscreenSurface) == 0x50);
 
@@ -320,9 +291,6 @@ struct COverlaySurface : CSurface {
     std::uint32_t DDUpdateOverlay(void* sourceRect, CSurface* destination, void* destinationRect, std::uint32_t flags,
                                   void* fx);
     std::uint32_t Hide(CSurface* destination);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(COverlaySurface) == 0x4c);
 
@@ -384,16 +352,13 @@ struct CDirectDraw : CObject {
     std::uint32_t DDGetDisplayMode(ddraw::SurfaceDesc* desc);
     std::uint32_t DDRestoreDisplayMode();
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDirectDraw, owns) == 8);
 static_assert(sizeof(void*) != 4 || sizeof(CDirectDraw) == 0x0c);
 
 // CGameDrawer's devices and display modes.
-using DeviceVector = watcom::WCValOrderedVector<DirectDrawDevice>;
-using ModeVector = watcom::WCValOrderedVector<ddraw::SurfaceDesc>;
+using DeviceVector = containers::Vector<DirectDrawDevice>;
+using ModeVector = containers::Vector<ddraw::SurfaceDesc>;
 
 // DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
 // with (CDrawer derives from it); registered in g_drawer.
@@ -422,9 +387,6 @@ struct CGameDrawer : CDirectDraw {
     void AddSurface(void* surface);
     CSurface* RemoveSurface(void* surface);
     void SetPrimarySurface(CPrimarySurface* primary);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameDrawer, surfaces) == 0x10);
 static_assert(sizeof(void*) != 4 || offsetof(CGameDrawer, palettes) == 0x28);
@@ -501,9 +463,6 @@ struct CDirectSound {
     std::uint32_t Connect(const void* device);
     std::uint32_t DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
     void Disconnect();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDirectSound, sound) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CDirectSound) == 8);
@@ -530,9 +489,6 @@ struct CDirectSoundBuffer {
     std::int32_t DSGetVolume(std::int32_t* volume);
     void Destroy();
     void SetCreateFlags(std::uint32_t flags);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDirectSoundBuffer, buffer) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CDirectSoundBuffer) == 12);
@@ -544,9 +500,6 @@ struct CPrimaryBuffer : CDirectSoundBuffer {
     CPrimaryBuffer();  // 0x5c2180
 
     DirectSoundBuffer* Create();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CPrimaryBuffer) == 12);
 
@@ -557,9 +510,6 @@ struct CSecondaryBuffer : CDirectSoundBuffer {
     CSecondaryBuffer& operator=(const CSecondaryBuffer& other) = default;
 
     DirectSoundBuffer* Create(WaveFormat* format, std::uint32_t bytes);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CSecondaryBuffer) == 12);
 
@@ -573,9 +523,6 @@ struct CSoundEffectBuffer : CSecondaryBuffer {
 
     CSoundEffect* DuplicateInto(CSoundEffectBuffer* dest);
     std::uint32_t Restore();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CSoundEffectBuffer, effect) == 0x0c);
 static_assert(sizeof(void*) != 4 || sizeof(CSoundEffectBuffer) == 0x10);
@@ -625,9 +572,6 @@ struct CDirectPlay {
     std::uint32_t DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags);
     std::uint32_t DPSetSessionDesc(const SessionDescription* description, std::uint32_t flags);
     void Disconnect();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CDirectPlay) == 0x10);
 
@@ -649,15 +593,12 @@ struct CPlayer {
     std::string name0c;       // +0x0c probably the player name
     std::string name1c;       // +0x1c probably the computer name
 
-    std::uint32_t Equals(const CPlayer* other);
+    bool operator==(const CPlayer& other) const;
+    bool operator<(const CPlayer& other) const;
     std::uint32_t GetDirectPlayVersion();
     const std::string* GetName();
-    std::uint32_t Less(const CPlayer* other);
     void SetDirectPlay(CDirectPlay* directPlay);
     void SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CPlayer) == 0x2c);
 static_assert(sizeof(void*) != 4 || offsetof(CPlayer, name0c) == 0x0c);
@@ -676,6 +617,8 @@ namespace s3re::game::lobby {
 struct ServerData {
     std::string address;  // +0x00 "host:port" (LogonToServer connects to it)
     std::string name;     // +0x10 the name the player chooses it by
+
+    bool operator==(const ServerData& other) const;  // 0x5e1cb0
 };
 static_assert(sizeof(void*) != 4 || sizeof(ServerData) == 0x20);
 
@@ -687,10 +630,7 @@ namespace s3re::game::framework {
 // the Watcom container it sits in): two strings, ordered by +0x10 first
 // (operator< 0x5c4830).
 struct CLobbyServer : lobby::ServerData {
-    std::uint32_t Less(const CLobbyServer* other);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
+    bool operator<(const CLobbyServer& other) const;
 };
 static_assert(sizeof(void*) != 4 || sizeof(CLobbyServer) == 0x20);
 
@@ -715,15 +655,13 @@ struct CMemoryBlock {
     CMemoryBlock* Assign(const CMemoryBlock* other);
     std::uint8_t* At(std::uint32_t index);
     CMemoryBlock* Copy(const CMemoryBlock* other);
-    std::uint32_t Equal(const CMemoryBlock* other);
+    bool operator==(const CMemoryBlock& other) const;
     std::uint32_t Reserve(std::uint32_t n);
 
     std::uint8_t* CheckedAt(std::uint32_t index);
     std::uint32_t Size();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint8_t* GetData() const;
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CMemoryBlock) == 0x10);
 
@@ -736,17 +674,20 @@ struct CLMGeneric {
     explicit CLMGeneric(std::uint32_t id);                                   // 0x601e80
     CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize);  // 0x601ef0
     CLMGeneric(const CLMGeneric& other);                                     // 0x6045a0
-    CLMGeneric& operator=(const CLMGeneric&) = delete;                       // (inlined: the block's Assign)
+    CLMGeneric& operator=(const CLMGeneric& other) {
+        block = other.block;
+        return *this;
+    }
     virtual ~CLMGeneric() noexcept(false);  // slot 0 (0x601e60, the messages' 0x49cb50); 0x602190
     // (the vptr)                             // +0x00
     CMemoryBlock block;  // +0x04
 
-    std::uint32_t Equal(const CLMGeneric* other);
+    bool operator==(const CLMGeneric& other) const;
     std::uint32_t GetDwordPayload();
     std::uint32_t ReadDword(std::int32_t* offset);
-    watcom::WCValSortedVector<std::uint32_t> ReadDwordList();
+    containers::SortedVector<std::uint32_t> ReadDwordList();
     std::string ReadString(std::int32_t* offset);
-    watcom::WCValOrderedVector<std::string> ReadTextList(std::int32_t* cursor);
+    containers::Vector<std::string> ReadTextList(std::int32_t* cursor);
     void SetHeader(std::uint32_t header);
     std::uint32_t WriteDword(std::uint32_t value);
     std::uint32_t WriteString(const std::string* s);
@@ -762,9 +703,6 @@ struct CLMGeneric {
     std::uint32_t FirstDword();
     std::uint32_t DwordAt4();
     std::uint32_t DwordAt8();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CLMGeneric) == 0x14);
 
@@ -784,6 +722,9 @@ struct CLMMessageBlock {
     std::uint32_t resendAt;     // +0x1c the time of the next resend
     std::int32_t resends;       // +0x20 resends so far (stops counting at 4)
 
+    // The same block, not one with the same bytes (0x609ce0).
+    bool operator==(const CLMMessageBlock& other) const { return block.data == other.block.data; }
+
     // Shared member (game/net/lobby_group_access.h).
     lobby::SocketAddress* GetAddress();
 
@@ -793,14 +734,11 @@ struct CLMMessageBlock {
     std::uint32_t Clear();
     CLMMessageBlock* Copy(const CLMMessageBlock* other);
     std::uint32_t FirstMessageId();
-    watcom::WCValOrderedVector<CLMGeneric> GetMessages();
+    containers::Vector<CLMGeneric> GetMessages();
     std::uint32_t GetSize();
     void SetSent(std::uint32_t time);
 
     void Destroy();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLMMessageBlock, key) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CLMMessageBlock, resends) == 0x20);
@@ -816,9 +754,6 @@ struct LobbyIdObject {
     std::uint32_t id;      // +0x04 after it
     std::string unk08;     // +0x08
     std::string unk18;     // +0x18
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(offsetof(LobbyIdObject, id) == sizeof(void*));
 static_assert(sizeof(void*) != 4 || offsetof(LobbyIdObject, unk18) == 0x18);
@@ -853,29 +788,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CTimer, resolution) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 
 }  // namespace s3re::game::framework
-
-#include "game/framework/simple_surface_methods.h"
-#include "game/framework/surface_methods.h"
-#include "game/net/lobby_generic_message_methods.h"
-#include "game/net/lobby_message_block_methods.h"
-#include "game/framework/registry_key_methods.h"
-#include "game/framework/game_drawer_methods.h"
-#include "game/framework/directplay_player_methods.h"
-#include "game/framework/sound_buffer_methods.h"
-#include "game/framework/primary_buffer_methods.h"
-#include "game/framework/secondary_buffer_methods.h"
-#include "game/framework/sound_effect_buffer_methods.h"
-#include "game/framework/directdraw_methods.h"
-#include "game/framework/directplay_methods.h"
-#include "game/framework/memory_block_methods.h"
-#include "game/framework/file_mapping_methods.h"
-#include "game/framework/lobby_server_methods.h"
-#include "game/framework/directsound_methods.h"
-#include "game/framework/offscreen_surface_methods.h"
-#include "game/framework/overlay_surface_methods.h"
-#include "game/framework/window_base_methods.h"
-#include "game/framework/window_methods.h"
-#include "game/framework/win32_main_window_methods.h"
-#include "game/framework/directx_main_window_methods.h"
-#include "game/framework/game_main_window_methods.h"
-#include "game/framework/lobby_id_object_methods.h"

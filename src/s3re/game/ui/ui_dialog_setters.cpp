@@ -146,7 +146,7 @@ std::uint8_t CButton::IsChecked() { return checked; }
 framework::CSurface* ui::CStaticSurface::GetSurface() { return surface; }
 
 // Purpose: The item strings of a list box.
-watcom::StringVector* ui::CListBox::GetItems() { return watcom::StringVectorOf(&items); }
+ui::CListBox::ItemVector& ui::CListBox::GetItems() { return items; }
 
 // Purpose: The selected item of a list box (-1: none).
 std::uint32_t ui::CListBox::GetSelection() { return static_cast<std::uint32_t>(selection); }
@@ -160,7 +160,7 @@ std::uint32_t CDropdown_GetSelection(CDropdown* self) { return self->list.GetSel
 std::uint32_t ui::CListView::GetFullyVisibleLineCount() { return static_cast<std::uint32_t>(fully_visible_lines); }
 
 // Purpose: The number of lines of a list view.
-std::uint32_t ui::CListView::GetLineCount() { return lines.length; }
+std::uint32_t ui::CListView::GetLineCount() { return lines.size(); }
 
 // Purpose: The line height a list view uses when a line is added without one.
 std::uint32_t ui::CListView::GetDefaultLineHeight() { return default_line_height; }
@@ -314,7 +314,7 @@ std::uint32_t ui::CListView::OnResized(const PixelRect* /*rect*/, const std::int
 }
 
 void RemoveLines(ui::CListView* self) {
-    for (auto line = static_cast<std::int32_t>(self->lines.length - 1); line >= 0; --line) {
+    for (auto line = static_cast<std::int32_t>(self->lines.size() - 1); line >= 0; --line) {
         self->RemoveLine(static_cast<std::uint32_t>(line));
     }
     self->top_line = 0;
@@ -323,7 +323,7 @@ void RemoveLines(ui::CListView* self) {
 
 // Purpose: Removes every column and line of a list view.
 std::uint32_t ui::CListView::Clear() {
-    for (auto column = static_cast<std::int32_t>(columns.length - 1); column >= 0; --column) {
+    for (auto column = static_cast<std::int32_t>(columns.size() - 1); column >= 0; --column) {
         RemoveColumn(static_cast<std::uint32_t>(column));
     }
     RemoveLines(this);
@@ -343,30 +343,11 @@ ui::CScreenElement* ui::CListView::GetCell(std::uint32_t line, std::uint32_t col
     return ui::list_view::LookUpCell(this, ui::list_view::CellKey(line, column));
 }
 
-template <typename Vector, typename BareResize>
-std::uint32_t ResizeAndClamp(Vector* vector, BareResize bareResize, std::uint32_t size) {
-    const std::uint32_t result = bareResize(vector, size);
-    if (result != 0 && vector->length > size) {
-        vector->length = size;
-    }
-    return result;
-}
-
 // The list box's ScrollTo: the same code as the text view's (the scroll bar
 // lies at the same offset), folded into one function by the linker.
 std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
     return self->Element()->Invalidate();
-}
-
-// Purpose: Resizes a list view's column vector.
-std::uint32_t WCValOrderedVector_CColumn_resize(ColumnVector* self, std::uint32_t size) {
-    return ResizeAndClamp(self, &WCBareVectorBase_CColumn_resize, size);
-}
-
-// Purpose: Resizes a list view's line vector.
-std::uint32_t WCValOrderedVector_CLine_resize(LineVector* self, std::uint32_t size) {
-    return ResizeAndClamp(self, &WCBareVectorBase_CLine_resize, size);
 }
 
 // Purpose: Allocates a link of a list of bools.
@@ -437,8 +418,6 @@ S3RE_METHOD(0x004268c0, ui::CListView::OnResized);
 S3RE_METHOD(0x00423a20, ui::CListView::Clear);
 S3RE_METHOD(0x00423a70, ui::CListView::RemoveAllLines);
 S3RE_METHOD(0x00424e60, ui::CListView::GetCell);
-S3RE_FUNCTION(0x00429940, WCValOrderedVector_CColumn_resize);
-S3RE_FUNCTION(0x00429960, WCValOrderedVector_CLine_resize);
 S3RE_FUNCTION(0x004298d0, WCValSList_bool_NewLink);
 S3RE_METHOD(0x00419ae0, framework::CSurface::DDGetDC);
 S3RE_METHOD(0x00416080, ui::CScreenElement::ReleaseDC);

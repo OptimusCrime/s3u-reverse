@@ -128,8 +128,6 @@ void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
 
 }  // namespace
 
-BannerImage::BannerImage() : ImageDescription{} {}
-
 // Purpose: Builds the online lobby's main screen: its seven pages (status,
 // side menu, rooms, chat, games with their filters, private chats) with
 // all their controls, the lobby's lists and the button handlers, then

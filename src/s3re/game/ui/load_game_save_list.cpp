@@ -49,7 +49,6 @@
 #include "game/fileformats/map_file.h"
 #include "msvc6/dates.h"
 #include "system/c_library.h"
-#include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
@@ -58,7 +57,6 @@
 #include "game/ui/inline_message_kit.h"
 #include "registration.h"
 
-#include "watcom/vector_base.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "msvc6/format.h"
 
@@ -68,24 +66,12 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::watcom {
-// watcom/lobby_record_vectors.cpp
-std::uint32_t GameChunkVector_FixIndex(VectorBase* self, std::uint32_t index);
-// watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const std::string* value);
-std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
-// watcom/vector_insert.cpp
-std::uint32_t ChunkDescriptionBareResize(VectorBase* self, std::uint32_t n);
-std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
 using namespace ui::dialog;
 namespace msg = ui::message;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kTextBytes = 0x800;
 constexpr std::uint32_t kOpenMode = 5;
@@ -112,7 +98,6 @@ constexpr Campaign kCampaigns[] = {
     {32, 0x9011f, 24}, {40, 0x90120, 32}, {48, 0x90121, 40},  // II.
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };
-constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inlined
 
 // The inline string from `text` passed to `use`, then erased (the held and
 // copy strings constructed or assigned as given).
@@ -128,18 +113,7 @@ void WithInlineString(const char* text, Use use) {
 using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
-    const std::uint32_t index = watcom::GameChunkVector_FixIndex(self->chunks.Plain(), i);
-    return self->chunks[index];
-}
-
-// The inlined check: in range nothing is called.
-const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
-    const auto& headers = self->chunks;
-    const std::int32_t index = static_cast<std::int32_t>(i);
-    if (index >= 0 && index <= static_cast<std::int32_t>(headers.length) - 1) {
-        return headers[i];
-    }
-    return Header(self, i);
+    return self->chunks.At(static_cast<std::int32_t>(i));
 }
 
 // One save file: its header chunk and its name kept when the version fits.
@@ -150,12 +124,8 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::
     if (chunk != nullptr) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
-            auto* headers = self->chunks.Plain();
-            watcom::ChunkDescriptionInsertAt(headers, static_cast<std::int32_t>(headers->length), chunk);
-            auto* names = self->names.Plain();
-            WithInlineString(fileName, [&](std::string* name) {
-                watcom::StringVector_InsertAt(names, static_cast<std::int32_t>(names->length), name);
-            });
+            self->chunks.Append(*chunk);
+            WithInlineString(fileName, [&](const std::string* name) { self->names.Append(*name); });
         }
     }
     mapFile->Close();
@@ -167,18 +137,7 @@ void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, con
 
 // Cell 1's mission label into `buffer` (unchanged from mission 72 on).
 void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
-    for (std::size_t c = 0; c < sizeof(kCampaigns) / sizeof(kCampaigns[0]); ++c) {
-        const Campaign& campaign = kCampaigns[c];
-        if (c == kInlinedCheckCampaign) {
-            if (Header(self, row).mission_minus_one >= campaign.end) {
-                return;
-            }
-            const SaveHeaderChunk& header = HeaderInlined(self, row);
-            const char* const name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
-            msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1,
-                           name);
-            return;
-        }
+    for (const Campaign& campaign : kCampaigns) {
         if (Header(self, row).mission_minus_one < campaign.end) {
             const SaveHeaderChunk& header = Header(self, row);
             const char* const name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
@@ -219,12 +178,8 @@ void CLoadGameDialog::FillSaveGameList() {
     fileformats::CMapFile mapFile(0u);
     FoundFile found;
     char buffer[kTextBytes];
-    auto* names = this->names.Plain();
-    watcom::StringVector_Resize(names, 0u);
-    names->length = 0;
-    auto* headers = chunks.Plain();
-    watcom::ChunkDescriptionBareResize(headers, 0u);
-    headers->length = 0;
+    names.Clear();
+    chunks.Clear();
     const char* patternText = pattern.c_str();
     void* const search = FindFirst(patternText, &found);
     if (search != NoFile()) {
@@ -237,7 +192,7 @@ void CLoadGameDialog::FillSaveGameList() {
     list->Clear();
     list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
     list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
-    for (std::uint32_t row = 0; row < headers->length; ++row) {
+    for (std::uint32_t row = 0; row < chunks.size(); ++row) {
         FillRow(this, row, buffer);
     }
     list->ScrollTo(0u);

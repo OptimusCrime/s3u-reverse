@@ -91,8 +91,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "msvc6/virtual_class.h"
 
@@ -103,12 +101,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
-                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
-                                            std::int32_t index);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
 namespace s3re::game {
 lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self,
                                                       std::uint32_t t);            // game/net/protocol_players.cpp
@@ -117,15 +109,11 @@ std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self,
                                      std::uint32_t t);  // game/net/protocol_players.cpp
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self,
                                    std::uint32_t t);  // game/net/protocol_players.cpp
-std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
-                                                std::uint32_t x);  // game/net/protocol_players.cpp
 std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
                                             // game/net/protocol_index.cpp
                                             s3re::game::framework::CLMMessageBlock* value);
-s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(
-    const s3re::watcom::SkipListIterBase* self,
-    // game/net/protocol_index.cpp
-    s3re::game::framework::CLMMessageBlock* result);
+// game/net/protocol_index.cpp
+framework::CLMMessageBlock Lobby_MessageBlockIterator_Value(const watcom::SkipListIterBase* iterator);
 }  // namespace s3re::game
 namespace s3re::game {
 
@@ -182,13 +170,11 @@ S3RE_FUNCTION(0x00608080, Lobby_MessagesHaveOnlyIds0And1);
 // default timeout.
 void lobby_protocol::PlayerProtocol::Reset() {
     PlayerProtocol* const p = this;
-    watcom::LobbyMessageVector_BareResize(p->sendQueue.Plain(), 0);
-    p->sendQueue.length = 0;
+    p->sendQueue.Clear();
     p->sentBlocks.Clear();
     p->sends.Clear();
     for (lobby_protocol::IdVector* ids : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
-        ids->Plain()->Resize(0);
-        ids->length = 0;
+        ids->Clear();
     }
     p->nextReceived = 0;
     p->acknowledgedInOrder = 0;
@@ -220,45 +206,7 @@ void lobby_protocol::PlayerProtocol::Reset() {
     p->randomId = static_cast<std::uint32_t>(random % kRandomIdRange + 1);
 }
 
-namespace {
-
-// The inlined WCValOrderedVector<CLMGeneric>::insertAt(index, message).
-void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index, const framework::CLMGeneric* message) {
-    if (index < 0) {
-        index = 0;
-    }
-    if (queue->length == queue->capacity) {
-        if (queue->grow == 0) {
-            return;
-        }
-        const std::uint32_t n = queue->capacity + queue->grow;
-        if (watcom::LobbyMessageVector_BareResize(queue->Plain(), n) == 0) {
-            return;
-        }
-        if (queue->length > n) {
-            queue->length = n;
-        }
-    }
-    const auto element = [queue](std::uint32_t i) { return queue->Elements() + i; };
-    if (static_cast<std::uint32_t>(index) == queue->length) {
-        if (element(index) != nullptr) {
-            ::new (element(index)) framework::CLMGeneric(*message);
-        }
-    } else {
-        framework::CLMGeneric* const end = element(queue->length);
-        if (end != nullptr) {
-            ::new (end) framework::CLMGeneric(*(end - 1));
-        }
-        for (std::int32_t k = static_cast<std::int32_t>(queue->length) - 2; k >= index; --k) {
-            element(k + 1)->block.Assign(&element(k)->block);
-        }
-        element(index)->block.Assign(&message->block);
-    }
-    ++queue->length;
-    ++queue->filled;
-}
-
-}  // namespace
+namespace {}  // namespace
 
 // Purpose: Opens the connection to a player: resets the state and queues
 // the "open connection" message with the player's random id.
@@ -267,8 +215,7 @@ void lobby_protocol::PlayerProtocol::Open() {
     Reset();
     p->unk29c = 1;
     lobby::CLMOpenConnection message(p->randomId);
-    auto* const built = &message;
-    InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
+    p->sendQueue.Append(message);
     p->state = kStateOpening;
 }
 
@@ -286,8 +233,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::Close() {
         return static_cast<std::uint32_t>(p->state);
     }
     lobby::CLMCloseConnection message;
-    auto* const built = &message;
-    InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
+    p->sendQueue.Append(message);
     const std::int32_t state = p->state;
     if (state == kStateOpen) {
         p->state = kStateCloseMe;
@@ -382,8 +328,7 @@ void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept, std::uint32_t 
     }
     p->unk2a4 = value;
     lobby::CLMOpenConnection message(p->randomId);
-    auto* const built = &message;
-    InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
+    p->sendQueue.Append(message);
     p->state = kStateAnswered;
 }
 
@@ -391,28 +336,19 @@ void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept, std::uint32_t 
 // (probably) and naming the next id expected.
 void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
     PlayerProtocol* const p = this;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;   // Lobby::CLMMessageBlock
-    msvc6::ObjectBytes<framework::CLMGeneric> acknowledge;  // Lobby::CLMAcknowledgeMessages
-    msvc6::ObjectBytes<framework::CLMGeneric> minMissing;   // Lobby::CLMMinMissingAcknowledge
-    ::new (block.get()) framework::CLMMessageBlock(p->key, 0);
-    ::new (acknowledge.get()) lobby::CLMAcknowledgeMessages();
-    ::new (minMissing.get()) lobby::CLMMinMissingAcknowledge(0);
-    block->AppendMessageId(p->unk274);
-    lobby_protocol::IdVector* const pending = &p->pending;
-    if (pending->length != 0) {
-        for (std::uint32_t i = 0; i < pending->length; ++i) {
-            const std::uint32_t at = watcom::CheckedIndex(pending->Plain(), static_cast<std::int32_t>(i),
-                                                          [pending] { return pending->Plain()->Resize(1); });
-            acknowledge->WriteDword((*pending)[at]);
+    framework::CLMMessageBlock block(p->key, 0);
+    lobby::CLMAcknowledgeMessages acknowledge;
+    lobby::CLMMinMissingAcknowledge minMissing(0);
+    block.AppendMessageId(p->unk274);
+    if (!p->pending.empty()) {
+        for (const std::uint32_t id : p->pending) {
+            acknowledge.WriteDword(id);
         }
-        block->AppendMessage(acknowledge.get());
+        block.AppendMessage(&acknowledge);
     }
-    minMissing->WriteDword(p->acknowledgedInOrder + 1);
-    block->AppendMessage(minMissing.get());
-    p->connection->Send(block.get());
-    minMissing->Destroy();
-    acknowledge->Destroy();
-    block->Destroy();
+    minMissing.WriteDword(p->acknowledgedInOrder + 1);
+    block.AppendMessage(&minMissing);
+    p->connection->Send(&block);
 }
 
 // Purpose: Packs the queued messages into one numbered block, keeps the
@@ -423,19 +359,10 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
     ++p->unk274;
     block.AppendMessageId(p->unk274);
     block.SetSent(value);
-    lobby_protocol::MessageVector* const queue = &p->sendQueue;
-    if (queue->length != 0) {
-        for (std::uint32_t i = 0; i < queue->length; ++i) {
-            const std::uint32_t checked = watcom::LobbyMessageVector_IndexCheck(queue->Plain(), i);
-            (*queue)[checked].GetId();
-            const std::uint32_t at = watcom::CheckedIndex(queue->Plain(), static_cast<std::int32_t>(i), [queue] {
-                return Lobby_MessageVector_Resize_60b1c0(queue->Plain(), 1);
-            });
-            block.AppendMessage(&(*queue)[at]);
-        }
+    for (framework::CLMGeneric& message : p->sendQueue) {
+        block.AppendMessage(&message);
     }
-    watcom::LobbyMessageVector_BareResize(queue->Plain(), 0);
-    queue->length = 0;
+    p->sendQueue.Clear();
     lobby_protocol::MessageBlockPair sent;
     sent.key = p->unk274;
     sent.value->Copy(&block);
@@ -497,9 +424,8 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framewor
         key = it.Entry().key;
     }
     if (p->nextReceived >= key) {
-        msvc6::ObjectBytes<framework::CLMMessageBlock> value;
-        out->Assign(Lobby_MessageBlockIterator_Value(it.Plain(), value.get()));
-        value->Destroy();
+        framework::CLMMessageBlock value = Lobby_MessageBlockIterator_Value(it.Plain());
+        out->Assign(&value);
         taken = 1;
         std::uint32_t* const removeKey = &p->blocks.last.key;
         *removeKey = out->FirstMessageId();
@@ -514,19 +440,12 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framewor
 // Purpose: Whether every message of a list has the id 0 or 1 (probably:
 // only connection messages).
 std::uint32_t Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, s3re::game::lobby_protocol::MessageVector* messages) {
-    auto* const list = messages;
-    std::uint8_t result = 1;
-    const auto resizeOne = [list] { return watcom::LobbyMessageVector_BareResize(list->Plain(), 1); };
-    const auto idAt = [list, &resizeOne](std::uint32_t i) {
-        const std::uint32_t at = watcom::CheckedIndex(list->Plain(), static_cast<std::int32_t>(i), resizeOne);
-        return Al((*list)[at].GetId());
-    };
-    for (std::uint32_t i = 0; i < list->length; ++i) {
-        if (idAt(i) != 1 && idAt(i) != 0) {
-            result = 0;
+    for (framework::CLMGeneric& message : *messages) {
+        if (const std::uint8_t id = Al(message.GetId()); id != 0 && id != 1) {
+            return 0;
         }
     }
-    return result;
+    return 1;
 }
 
 }  // namespace s3re::game

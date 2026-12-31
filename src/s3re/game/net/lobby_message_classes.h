@@ -9,7 +9,6 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <string>
@@ -91,7 +90,7 @@ struct CLMUpdateGroup : framework::CLMGeneric {
 };
 // Lobby::CLMGameStatus: a game's status with its players.
 struct CLMGameStatus : framework::CLMGeneric {
-    CLMGameStatus(std::uint32_t a, const std::string* text, watcom::VectorBase* players, std::uint32_t b,
+    CLMGameStatus(std::uint32_t a, const std::string* text, const GameStatuses& players, std::uint32_t b,
                   std::uint32_t c, std::uint32_t d);  // 0x5ec280
 };
 // Lobby::CLMGetTextMessage: asks for a text message.

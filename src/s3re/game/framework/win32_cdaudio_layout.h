@@ -24,6 +24,7 @@ struct CCDAudio {
     std::uint32_t notified;  // +0x14 the last MM_MCINOTIFY wParam
 
     std::uint32_t Close();
+    void CloseDevice();
     void CreateCallbackWindow();
     void DoPlay(std::uint32_t from, std::uint32_t to);
     void DoStop();
@@ -33,16 +34,8 @@ struct CCDAudio {
     std::uint32_t Play(std::uint32_t from, std::uint32_t to);
     std::uint32_t SetTimeFormatTMSF();
     void Stop();
-
-    void* Construct();
-    void Destroy();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, instance) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CCDAudio) == 0x18);
 
 }  // namespace s3re::game::framework
-
-#include "game/framework/cd_audio_methods.h"

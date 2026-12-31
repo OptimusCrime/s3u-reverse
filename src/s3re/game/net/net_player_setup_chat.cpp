@@ -43,6 +43,7 @@
 //   without a network player the SEH chain head read at entry, not attached
 //   that value with its low byte replaced by the flag byte (0).
 
+#include "containers/vector.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -52,7 +53,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -62,8 +62,6 @@
 namespace s3re::game {
 
 namespace {
-
-using watcom::VectorBase;
 
 constexpr char16_t kKeyClear = 0;
 constexpr char16_t kKeyBackspace = 8;
@@ -107,8 +105,8 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
 
 // Purpose: Hands over the keys typed since the last call (to send them to
 // the other players) and empties the setup's list.
-watcom::WCValOrderedVector<unsigned short> DirkPlayer::TakeTypedKeys() {
-    watcom::WCValOrderedVector<unsigned short> taken(keys);
+containers::Vector<unsigned short> DirkPlayer::TakeTypedKeys() {
+    containers::Vector<unsigned short> taken(keys);
     keys.Clear();
     return taken;
 }

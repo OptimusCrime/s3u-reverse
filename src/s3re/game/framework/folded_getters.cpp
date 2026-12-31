@@ -1,39 +1,5 @@
-// Member getters that the linker shares between classes (identical code is
-// folded into one function, so the names are by field offset).
-//
-// GetMemberDword64 (0x0049f510): thiscall () -> dword at this+0x64 (mov
-//   eax, [ecx+0x64]; ret). Callers use it on the config object 0x7a7af0
-//   (NotifyLocalPlayer: the notification level setting, probably), on the
-//   game settings and on menu/network objects.
-// GameConfig::GetByte189 (0x00414030): thiscall () -> byte at this+0x189 in AL
-//   (mov al, [ecx+0x189]; ret; the rest of EAX is the caller's, but every
-//   caller uses only AL; ours returns the byte zero-extended). Callers:
-//   MinerJobDig 0x4fa220 and UpdateSoldier 0x50e9f0 on the config object
-//   (next to the campaign mission number), menu code 0x474010, 0x475640.
-// GetMemberDword10 (0x0049f4d0), GetMemberDword14 (0x0049f590),
-// GetMemberDword5C (0x0049f350): thiscall () -> the dword at +0x10, +0x14,
-//   +0x5c (session 55). On a DirkPlayer: +0x10, the party +0x14 and the
-//   type +0x5c (GameSettings::SaveSetup's getters); +0x10 is also the error
-//   code of a CMapFile stream (CMapFile::GetError tail-jumps to 0x49f4d0),
-//   and network and menu objects use them.
-// GetMemberDword70 (0x0049dec0, was Net_sub_49dec0; wip/logic-r4): thiscall
-//   () -> the dword at +0x70. On the config object the screen layout
-//   setting (Render_sub_4c6d40 passes it to SetScreenLayout); network and
-//   menu code use it on their objects.
-// GetMemberByte68 (0x0049f580): thiscall () -> the byte at +0x68 in AL (the
-//   rest of EAX is the caller's; all three callers, 0x4336ac, 0x47199c,
-//   0x48df64, use only AL; ours zero-extends). On a DirkPlayer: the
-//   race byte.
-// Dirk::CPlayer::SavedValues (0x0049fed0): thiscall (a*, b*, c*) ret 0xc:
-//   *a = +0xa8, *b = +0xac, *c = +0xb0. EAX ends as the dword at +0xb0;
-//   its three callers (0x4336c8, 0x471a0b, 0x48dfc3) don't read it, ours
-//   returns the same value anyway.
-// LobbyIdObject::GetId (0x00618250, Win32\Registry.cpp's unit; wip/console-r13):
-//   thiscall () -> the dword at +4 (132 direct call sites, e.g. a CFile's
-//   handle (CWin32Handle +4); also slot 1 of PaintLib's CTextException
-//   vtable and the target of the adjustor thunks 0x5dc1b0 / 0x601500).
-// All bodies are followed by nop padding, which Detours uses (CLAUDE.md,
-// "Detours and tiny functions").
+// Getters of several classes, which the original's linker shares: identical code is one function there, so an address
+// can stand for getters of other classes, too (0x618250: the field at +4, 132 calls; 0x49dec0: +0x70).
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -91,26 +57,24 @@ std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b, std::u
     return saved_values[2];
 }
 
-// The same function (0x618250) as the handle getters of the classes whose
-// +4 is a handle or a pointer (the methods
-// GetHandle / GetData of class_methods.py's SHARED_GETTERS):
+// All 0x618250:
 // Purpose: A window's handle (CWindowBase +4).
-WindowHandle CWindowBase_GetHandle(const framework::CWindowBase* self) { return self->window; }
+s3re::WindowHandle framework::CWindowBase::GetHandle() const { return window; }
 
 // Purpose: The Windows handle of a handle object (a file, an event, a thread).
-framework::Win32Handle CWin32Handle_GetHandle(const framework::CWin32Handle* self) { return self->handle; }
+s3re::game::framework::Win32Handle framework::CWin32Handle::GetHandle() const { return handle; }
 
 // Purpose: The open registry key (null: none).
-RegistryKeyHandle CRegistryKey_GetHandle(const framework::CRegistryKey* self) { return self->key; }
+s3re::RegistryKeyHandle framework::CRegistryKey::GetHandle() const { return key; }
 
 // Purpose: The WinINet handle of an internet handle object.
-void* CInternetHandle_GetHandle(const framework::CInternetHandle* self) { return self->handle; }
+void* framework::CInternetHandle::GetHandle() const { return handle; }
 
 // Purpose: The bytes of a memory block (the lobby's buffers).
-std::uint8_t* CMemoryBlock_GetData(const framework::CMemoryBlock* self) { return self->data; }
+std::uint8_t* framework::CMemoryBlock::GetData() const { return data; }
 
 // Purpose: The second id of a player setup ("SLOT: Ids").
-std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self) { return self->id04; }
+std::uint32_t DirkPlayer::NetPlayerId() const { return id04; }
 
 // The other getters under the types of their other callers:
 // Purpose: How much the game's configuration wants to be told (0x4fec10).
@@ -123,10 +87,10 @@ std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self) { re
 std::uint32_t CRequestType_GetValue(const net::CRequestType* self) { return self->value; }
 
 // Purpose: The screen layout of the game's configuration.
-std::uint32_t GameConfig_ScreenLayout(const GameConfig* self) { return self->screen_layout; }
+std::uint32_t GameConfig::GetScreenLayout() const { return screen_layout; }
 
 // Purpose: The last step in the header of a recorded game's event file.
-std::uint32_t CEventFile_GetLastStep(const net::CEventFile* self) { return self->header[1]; }
+std::uint32_t net::CEventFile::GetLastStep() const { return header[1]; }
 
 S3RE_FUNCTION(0x0049f4d0, GetMemberDword10);
 S3RE_FUNCTION(0x0049f590, GetMemberDword14);

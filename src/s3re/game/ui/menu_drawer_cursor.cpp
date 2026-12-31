@@ -106,7 +106,7 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
 }  // namespace
 
 // Purpose: The surface the menus are drawn into.
-framework::CSurface* MenuDrawer_BackSurface(const menus::CDrawer* self) { return self->back; }
+s3re::game::framework::CSurface* menus::CDrawer::GetBackSurface() const { return back; }
 
 // Purpose: changes the mouse cursor in the menus (hidden while a video
 // plays, the pointer, the wait cursor): drawn into the software cursor's

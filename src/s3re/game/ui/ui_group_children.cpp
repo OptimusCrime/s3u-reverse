@@ -40,10 +40,8 @@
 
 #include "watcom/isv_slist.h"
 #include "game/call.h"
-#include "watcom/ptr_vector.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -60,11 +58,6 @@ namespace s3re::game {
 watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, const std::uint8_t* value);
 
 namespace {
-
-std::uint32_t FindChild(ui::CScreenGroup* group, ui::CScreenElement* const* child, watcom::FindMode mode,
-                        std::int32_t* index) {
-    return group->children.Find(child, mode, index);
-}
 
 // WCPtrSList<CScreenElement>'s NewLink: folded with every pointer list's.
 watcom::SLink* ElementList_NewLink(watcom::IsvSList* self, ui::CScreenElement* const* element) {
@@ -88,44 +81,7 @@ void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) { Push(stack, WCValSLi
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
 std::uint32_t ui::CScreenGroup::AddChild(ui::CScreenElement* child) {
-    ui::ChildVector& children = this->children;
-    auto index = static_cast<std::int32_t>(children.length);
-    if (index < 0) {
-        index = 0;
-    }
-    bool room = true;
-    if (children.length == children.capacity) {
-        room = false;
-        if (children.grow != 0) {
-            const std::uint32_t capacity = children.capacity + children.grow;
-            if (children.Plain()->Resize(capacity) != 0) {
-                if (children.length > capacity) {
-                    children.length = capacity;
-                }
-                room = true;
-            }
-        }
-    }
-    if (room) {
-        const auto at = static_cast<std::uint32_t>(index);
-        ui::CScreenElement** const data = children.Elements();
-        if (at == children.length) {
-            if (data + at != nullptr) {
-                data[at] = child;
-            }
-        } else {
-            ui::CScreenElement** const end = data + children.length;
-            if (end != nullptr) {
-                end[0] = end[-1];
-            }
-            for (std::int32_t k = static_cast<std::int32_t>(children.length) - 2; k >= index; --k) {
-                data[k + 1] = data[k];
-            }
-            data[at] = child;
-        }
-        ++children.length;
-        ++children.filled;
-    }
+    children.Append(child);
     child->SetParent(this);
     return Element()->Invalidate();
 }
@@ -137,15 +93,8 @@ std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
         child->KillFocus();
         Element()->SetFocus(nullptr);
     }
-    ui::ChildVector& children = this->children;
-    std::int32_t index = 0;
-    if (children.length != 0 && FindChild(this, &child, ui::kFindChildMode, &index) != 0) {
-        // The inlined removeAt(index).
-        for (std::int32_t i = index; i < static_cast<std::int32_t>(children.length - 1); ++i) {
-            children[static_cast<std::uint32_t>(i)] = children[static_cast<std::uint32_t>(i + 1)];
-        }
-        --children.length;
-        --children.filled;
+    if (const std::int32_t index = children.IndexOf(child); index >= 0) {
+        children.RemoveAt(index);
     }
     child->SetParent(0);
     return Element()->Invalidate();
@@ -156,10 +105,8 @@ std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
 void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
     PushElement(this->saved_focus, focus);
     PushElement(this->saved_captured, captured);
-    const ui::ChildVector& children = this->children;
-    std::int32_t index = 0;
     std::uint8_t added;
-    if (children.length != 0 && FindChild(this, &element, watcom::FindMode::First, &index) != 0) {
+    if (children.Contains(element)) {
         added = 0;
     } else {
         AddChild(element);

@@ -647,9 +647,6 @@ struct MapEffect {             // constructors 0x543830 / 0x543880 (argument a<i
 
     std::uint32_t IsExpired(std::uint32_t tick);
     std::uint32_t Reset();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(MapEffect) == 0x4c);
 static_assert(offsetof(MapEffect, duration) == 0x04);
@@ -722,9 +719,6 @@ struct MapEffectTable {               // records 1..4999 (0 unused)
 
     std::uint32_t Add(const MapEffect* effect);
     std::uint32_t Unlink(std::uint32_t slot);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(MapEffectTable) == 0x668bc);
 static_assert(offsetof(MapEffectTable, cell_heads) == 0x5cc60);
@@ -1166,9 +1160,6 @@ struct CGameData : layout::CGameDataFields {
     void TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY);
     std::uint32_t TileScreenX(std::uint32_t x, std::uint32_t y);
     std::uint32_t TileScreenY(std::uint32_t x, std::uint32_t y);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 static_assert(sizeof(void*) != 4 || sizeof(CGameData) == 0x153a128, "size passed to operator new in OnStart");

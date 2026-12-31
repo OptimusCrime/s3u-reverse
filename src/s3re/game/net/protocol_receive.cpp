@@ -122,7 +122,6 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -136,20 +135,12 @@ namespace s3re::game {
 std::uint32_t Lobby_MessagesHaveOnlyIds0And1(
     void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
-                                            std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
-                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
 using lobby_protocol::IdVector;
 using lobby_protocol::MessageVector;
-using watcom::VectorBase;
 
 using lobby_protocol::LobbyProtocol;
 
@@ -177,8 +168,7 @@ bool KnowsPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key)
 
 // &vMsgs[i]: the index check, then the element (the block re-read).
 framework::CLMGeneric* MessageAt(MessageVector* messages, std::uint32_t i) {
-    const std::uint32_t index = watcom::LobbyMessageVector_IndexCheck(messages->Plain(), i);
-    return &(*messages)[index];
+    return &messages->At(static_cast<std::int32_t>(i));
 }
 
 std::uint8_t IdAt(MessageVector* messages, std::uint32_t i) {
@@ -209,7 +199,7 @@ void lobby_protocol::LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::Socke
         protocol::CheckFailed(texts::kFilterMessageBegin, kLineFilterBegin);
     }
     TakeMessages(msg, messages);
-    for (std::uint32_t i = 0; i < messages->length; ++i) {
+    for (std::uint32_t i = 0; i < messages->size(); ++i) {
         if (!KnowsPlayer(this, key)) {
             // 0x6085c9..0x608882: ids 0 and 3 need the player's protocol
             // (the id is fetched again for every test, as the original does).
@@ -239,14 +229,6 @@ namespace {
 // 0x607a07..0x607a51: vMsgs = msg->GetMessages().
 void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) { *messages = msg->GetMessages(); }
 
-// 0x607b88..0x607c03: the dispatch's own checked index of vMsgs[*i].
-framework::CLMGeneric* DispatchedMessage(MessageVector* messages, std::uint32_t i) {
-    const std::uint32_t index = watcom::CheckedIndex(messages->Plain(), static_cast<std::int32_t>(i), [messages] {
-        return watcom::LobbyMessageVector_BareResize(messages->Plain(), 1);
-    });
-    return &(*messages)[index];
-}
-
 }  // namespace
 
 // Purpose: Hands the messages of a block received from a lobby player to
@@ -266,7 +248,7 @@ void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::Socke
         CopyMessages(msg, messages);
     }
     const std::uint32_t firstId = msg->FirstMessageId();
-    for (*index = 0; *index < messages->length; ++*index) {
+    for (*index = 0; *index < messages->size(); ++*index) {
         switch (IdAt(messages, *index)) {
         case kIdMinMissing:
             OnMinMissingAcknowledge(key, MessageAt(messages, *index));
@@ -298,7 +280,7 @@ void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::Socke
             break;
         default:
             if (delivering) {
-                p->listener->Dispatch(msg, DispatchedMessage(messages, *index));
+                p->listener->Dispatch(msg, MessageAt(messages, *index));
             }
             break;
         }
@@ -317,8 +299,6 @@ S3RE_METHOD(0x006079d0, lobby_protocol::LobbyProtocol::HandleBlockMessages);
 
 namespace {
 
-constexpr std::uint32_t kMessagesCapacity = 10;  // vMsgs' inlined constructor
-constexpr std::uint32_t kMessagesGrow = 5;
 // CPlayerProtocol::GetState(): still opening, not closed on errors
 constexpr std::int32_t kStateOpening = 1;
 constexpr std::uint32_t kWithPort = 1;
@@ -423,7 +403,7 @@ bool ReceivePass(ReceiveFrame* f) {
 // the block back or closes it, and a reparse request runs it again.
 void lobby_protocol::LobbyProtocol::ReceiveData(s3re::game::lobby::SocketAddress* key, const void* data,
                                                 std::uint32_t size) {
-    MessageVector messages(kMessagesCapacity, kMessagesGrow);
+    MessageVector messages;
     framework::CLMMessageBlock block(key, data, size);
     framework::CLMMessageBlock held(nullptr, 0);
     ReceiveFrame frame{this, key, &messages, &block, &held, 0, false};

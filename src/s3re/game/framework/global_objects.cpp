@@ -4,6 +4,7 @@
 // destroy it, and the table's entry that calls the first two): 3,675 objects, of which 3,493 have no reader. These
 // are the others (re/dropped_functions.txt lists the functions).
 
+#include "containers/vector.h"
 #include "game/framework/global_objects.h"
 
 #include "game/ai/ai_layout.h"
@@ -12,27 +13,17 @@
 #include "game/tables.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/random.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
 
-namespace s3re::watcom {
-SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, std::uint32_t probability,
-                                            std::uint32_t levels);  // watcom/skiplist_base.cpp
-std::uint32_t SkipListDestructor_616050(SkipNonTempBase* self);     // watcom/skiplist_dicts.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 ai::AiAgentData* AI_Census_Construct(ai::AiAgentData* self);     // ai/ai_census.cpp
 ai::AiGroupOrders* AI_Army_Army(ai::AiGroupOrders* self);        // ai/ai_army_groups.cpp
 ai::AiArmyState* AI_ArmyState_ArmyState(ai::AiArmyState* self);  // ai/ai_army_groups.cpp
-namespace credits {
-void* Credits_FontCache_Destroy(TextStyle** self);  // ui/credits_layout.cpp
-}  // namespace credits
 
 namespace {
 
@@ -217,8 +208,6 @@ void DestroyComputerPlayersObjects() {
     }
 }
 
-using FontHandles = watcom::WCValOrderedVector<void*>;
-
 }  // namespace
 
 // Purpose: Constructs the game's global objects, before WinMain.
@@ -226,27 +215,20 @@ void CreateGlobalObjects() {
     CreateTexts();
     ::new (&g_config.get()) GameConfig();
     ::new (&g_gameSettings.get()) GameSettings();
-    g_cdAudio->Construct();
-    ::new (&g_dialogFontHandles.get()) FontHandles();
     for (PlayerInfo& player : g_playerInfo.get()) {
         ::new (&player.name) std::string;
     }
     CreateComputerPlayersObjects();
-    g_creditsFontCache = nullptr;
     g_skipListRandomBits = msvc6::Rand();
-    watcom::SkipDictConstructor_616020(g_cdAudioWindows->get(), 3, 8);
 }
 
 // Purpose: Destroys the game's global objects at the end of the program.
 void DestroyGlobalObjects() {
-    watcom::SkipListDestructor_616050(g_cdAudioWindows->get());
-    credits::Credits_FontCache_Destroy(&g_creditsFontCache);
     DestroyComputerPlayersObjects();
     for (PlayerInfo& player : g_playerInfo.get()) {
         std::destroy_at(&player.name);
     }
-    g_dialogFontHandles->~FontHandles();
-    g_cdAudio->Destroy();
+    g_cdAudio.CloseDevice();
     g_gameSettings->~GameSettings();
     g_config->~GameConfig();
     DestroyTexts();

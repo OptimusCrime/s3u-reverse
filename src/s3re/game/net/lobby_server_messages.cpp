@@ -10,7 +10,6 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/value_vector.h"
 
 #include <cstdint>
 
@@ -53,7 +52,7 @@ void HideGroup(lobby::Group* parent, std::uint32_t id) {
     if (group == nullptr) {
         FailWithSyncError(texts::kVisibleGroupsContains, kVisibleLine);
     }
-    parent->groups.RemoveAt(static_cast<std::int32_t>(group - parent->groups.data));
+    parent->groups.RemoveAt(static_cast<std::int32_t>(group - parent->groups.data()));
 }
 
 // How the two "update group" messages differ.
@@ -152,9 +151,8 @@ void lobby::Group::AddVisibleGroup(lobby::Group* group) {
 // Purpose: receives the lobby server's answer to a text-message request
 // (GetTextMessage): when it is the text asked for, keeps its text and
 // arguments for GetTextMessage to hand out.
-void LobbyClient_CLobbySession_OnText(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                      framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage21(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kTextLine);
     if (message->FirstDword() != session->textId) {
         return;
@@ -166,9 +164,8 @@ void LobbyClient_CLobbySession_OnText(lobby::CLMMessageHandler* self, lobby::Soc
 
 // Purpose: probably the lobby server's numbers (players, games, ...) for the
 // groups that show them (flag bit 7).
-void LobbyClient_CLobbySession_OnServerNumbers(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                               framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage27(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kServerNumbersLine);
     for (lobby::Group& group : session->groups) {
         if ((group.flags & kShowsServerNumbers) != 0) {
@@ -181,9 +178,8 @@ void LobbyClient_CLobbySession_OnServerNumbers(lobby::CLMMessageHandler* self, l
 
 // Purpose: the ids of a group's texts: stored in the session's copy of that
 // group.
-void LobbyClient_CLobbySession_OnGroupTextIds(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                              framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage20(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kGroupTextIdsLine);
     lobby::Group* const group = FindGroup(session, message->FirstDword(), kGroupTextIdsFoundLine);
     group->text_ids = Lobby_CLMIdList_GetIds(message);
@@ -191,9 +187,8 @@ void LobbyClient_CLobbySession_OnGroupTextIds(lobby::CLMMessageHandler* self, lo
 
 // Purpose: probably the lobby server's image list of a group: stored in
 // the session's copy of that group.
-void LobbyClient_CLobbySession_OnGroupImages(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                             framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage28(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kGroupImagesLine);
     lobby::Group* const group = FindGroup(session, message->FirstDword(), kGroupImagesFoundLine);
     group->images = Lobby_CLMImageList_GetImageList(message);
@@ -201,23 +196,20 @@ void LobbyClient_CLobbySession_OnGroupImages(lobby::CLMMessageHandler* self, lob
 
 // Purpose: probably the lobby server's update of a group: every group that
 // shows it among its visible groups gets the new data.
-void LobbyClient_CLobbySession_OnUpdateGroup(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                             framework::CLMGeneric* message) {
-    HandleUpdateGroup(SessionOf(self), sender, message, kUpdateGroup);
+void lobby::LobbySession::OnMessage25(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleUpdateGroup(SessionOf(this), sender, message, kUpdateGroup);
 }
 
 // Purpose: the same for the message's second form (message 33), whose group
 // entry has flags and a league.
-void LobbyClient_CLobbySession_OnUpdateGroup2(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                              framework::CLMGeneric* message) {
-    HandleUpdateGroup(SessionOf(self), sender, message, kUpdateGroup2);
+void lobby::LobbySession::OnMessage33(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleUpdateGroup(SessionOf(this), sender, message, kUpdateGroup2);
 }
 
 // Purpose: the lobby server's new player counts of a group: applied in
 // every group that shows it among its visible groups.
-void LobbyClient_CLobbySession_OnPlayerCounts(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                              framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage26(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kPlayerCountsLine);
     for (lobby::Group& parent : session->groups) {
         if (lobby::Group* const group = FindInside(parent, message->FirstDword()); group != nullptr) {
@@ -228,9 +220,8 @@ void LobbyClient_CLobbySession_OnPlayerCounts(lobby::CLMMessageHandler* self, lo
 
 // Purpose: the lobby server removed a group from another group: the parent
 // group (in the session's list) forgets it.
-void LobbyClient_CLobbySession_OnRemoveGroup(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                             framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage16(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kRemoveGroupLine);
     const std::uint32_t parent = Lobby_CLMRemoveGroupFromGroup_GetDword4(message);
     lobby::Group* const group = FindGroup(session, parent, kRemoveGroupFoundLine);
@@ -241,9 +232,8 @@ void LobbyClient_CLobbySession_OnRemoveGroup(lobby::CLMMessageHandler* self, lob
 
 // Purpose: the list of lobby servers GetLobbyServer asked for: stores them
 // and updates the protocol's players.
-void LobbyClient_CLobbySession_OnServerList(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                            framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage06(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kServerListLine);
     AssertAnswerAwaited(session, kServerListLine + 1);
     auto* const connection = session->connection;
@@ -258,9 +248,8 @@ void LobbyClient_CLobbySession_OnServerList(lobby::CLMMessageHandler* self, lobb
 
 // Purpose: the index server's answer to GetPatchInfos: stores its lists,
 // makes the sender the session's server and updates the protocol's players.
-void LobbyClient_CLobbySession_OnPatchInfos(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                            framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     if (session->indexServer == 0) {
         FailWithDataError(texts::kIndexServer, kPatchInfosLine);
     }
@@ -287,9 +276,8 @@ void LobbyClient_CLobbySession_OnPatchInfos(lobby::CLMMessageHandler* self, lobb
 
 // Purpose: the lobby server's chat response: each of its texts becomes a
 // chat message for the session (and is logged).
-void LobbyClient_CLobbySession_OnChatResponse(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                              framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage35(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kChatResponseLine);
     for (const std::string& text : Lobby_CLMMessage35_GetTexts(message)) {
         lobby::ChatMessage line(message->FirstDword(), 0, &text, 0);
@@ -298,16 +286,16 @@ void LobbyClient_CLobbySession_OnChatResponse(lobby::CLMMessageHandler* self, lo
     }
 }
 
-S3RE_FUNCTION(0x005ccc50, LobbyClient_CLobbySession_OnPatchInfos);
-S3RE_FUNCTION(0x005cd310, LobbyClient_CLobbySession_OnServerList);
-S3RE_FUNCTION(0x005d2420, LobbyClient_CLobbySession_OnChatResponse);
-S3RE_FUNCTION(0x005d4e50, LobbyClient_CLobbySession_OnGroupImages);
-S3RE_FUNCTION(0x005d5360, LobbyClient_CLobbySession_OnRemoveGroup);
-S3RE_FUNCTION(0x005d7d60, LobbyClient_CLobbySession_OnGroupTextIds);
-S3RE_FUNCTION(0x005d8270, LobbyClient_CLobbySession_OnText);
-S3RE_FUNCTION(0x005d8580, LobbyClient_CLobbySession_OnPlayerCounts);
-S3RE_FUNCTION(0x005d8a50, LobbyClient_CLobbySession_OnUpdateGroup);
-S3RE_FUNCTION(0x005d9090, LobbyClient_CLobbySession_OnUpdateGroup2);
-S3RE_FUNCTION(0x005d96b0, LobbyClient_CLobbySession_OnServerNumbers);
+S3RE_METHOD(0x005ccc50, lobby::LobbySession::OnMessage18);
+S3RE_METHOD(0x005cd310, lobby::LobbySession::OnMessage06);
+S3RE_METHOD(0x005d2420, lobby::LobbySession::OnMessage35);
+S3RE_METHOD(0x005d4e50, lobby::LobbySession::OnMessage28);
+S3RE_METHOD(0x005d5360, lobby::LobbySession::OnMessage16);
+S3RE_METHOD(0x005d7d60, lobby::LobbySession::OnMessage20);
+S3RE_METHOD(0x005d8270, lobby::LobbySession::OnMessage21);
+S3RE_METHOD(0x005d8580, lobby::LobbySession::OnMessage26);
+S3RE_METHOD(0x005d8a50, lobby::LobbySession::OnMessage25);
+S3RE_METHOD(0x005d9090, lobby::LobbySession::OnMessage33);
+S3RE_METHOD(0x005d96b0, lobby::LobbySession::OnMessage27);
 
 }  // namespace s3re::game

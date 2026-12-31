@@ -5,8 +5,8 @@
 // game), the chat lines and the game's option texts. Constructor 0x4506c0;
 // field notes in re/ui_classes.md.
 
+#include "containers/vector.h"
 #include "game/net/lobby_client_layout.h"
-#include "watcom/value_vector.h"
 
 #include <cstdint>
 #include <map>
@@ -64,11 +64,11 @@ struct CLobbyManager {
     lobby::Group last_chat_group;
     std::string last_chat_password;  // the password last_chat_group was joined with
     lobby::ChatMessages chat_messages;
-    std::uint32_t language = 0;                        // 0..6: picks the message themes' names (Update)
-    watcom::WCValSortedVector<std::uint32_t> entries;  // the ids of the page's texts
-    std::int32_t selected_index = -1;                  // -1 = none
-    std::map<std::uint32_t, Entry> texts;              // the texts received, by their ids
-    std::int32_t selected_key = -1;                    // the text to select once it arrives; -1 = none
+    std::uint32_t language = 0;                       // 0..6: picks the message themes' names (Update)
+    containers::SortedVector<std::uint32_t> entries;  // the ids of the page's texts
+    std::int32_t selected_index = -1;                 // -1 = none
+    std::map<std::uint32_t, Entry> texts;             // the texts received, by their ids
+    std::int32_t selected_key = -1;                   // the text to select once it arrives; -1 = none
     std::uint8_t selection_changed = 0;
 
     bool CanStartGame();
@@ -96,8 +96,8 @@ struct CLobbyManager {
     void ReleaseGroup(lobby::Group* group);
     void ResetSelection();
     const Entry* SelectedEntry();
-    void SendGameStatus(const std::string* map, watcom::VectorBase* players, std::uint32_t flags, std::uint32_t winner,
-                        std::uint32_t tick);
+    void SendGameStatus(const std::string* map, const lobby::GameStatuses& players, std::uint32_t flags,
+                        std::uint32_t winner, std::uint32_t tick);
     void SendGroupChat(const std::string* text);
     void SetGroup(lobby::Group* group, const lobby::Group* newGroup, const std::string* password);
     void SetOption(bool on, std::uint32_t id);

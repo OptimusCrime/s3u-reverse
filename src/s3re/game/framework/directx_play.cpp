@@ -129,10 +129,6 @@ std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, con
 
 }  // namespace
 
-std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
-std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data, std::uint32_t* size,
-                                            std::uint32_t flags);
-
 // ---------------------------------------------------------------------------
 // CDirectPlay
 // ---------------------------------------------------------------------------
@@ -349,7 +345,7 @@ framework::CPlayer::CPlayer(std::uint32_t playerId, std::string& playerName, std
 
 framework::CPlayer::~CPlayer() noexcept(false) {
     if (id != 0) {
-        DirectX_CPlayer_Clear(this);
+        framework::CPlayer::Clear();
     }
 }
 
@@ -363,18 +359,13 @@ void framework::CPlayer::SetDirectPlay(s3re::game::framework::CDirectPlay* direc
 // Purpose: the player's name (the string at +0xc).
 const std::string* framework::CPlayer::GetName() { return &name0c; }
 
-S3RE_FUNCTION(0x005c0f30, DirectX_CPlayer_GetPlayerData);
+S3RE_METHOD(0x005c0f30, framework::CPlayer::GetPlayerData);
 
 std::uint32_t framework::CPlayer::GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) {
     return directPlay->DPGetPlayerData(id, data, size, flags);
 }
 
 // Purpose: reads the data DirectPlay keeps for this player.
-std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data, std::uint32_t* size,
-                                            std::uint32_t flags) {
-    return self->CPlayer::GetPlayerData(data, size, flags);
-}
-
 S3RE_METHOD(0x005c0f50, framework::CPlayer::SetPlayerData);
 
 // Purpose: stores data with this player in DirectPlay.
@@ -389,15 +380,11 @@ S3RE_METHOD(0x005c0f70, framework::CPlayer::GetDirectPlayVersion);
 // session (CDirectPlay +0xc, 4 once connected).
 std::uint32_t framework::CPlayer::GetDirectPlayVersion() { return directPlay->version; }
 
-S3RE_METHOD(0x005c0f80, framework::CPlayer::Equals);
+S3RE_METHOD(0x005c0f80, framework::CPlayer::operator==);
 
 // Purpose: two player records are the same player when their DirectPlay
 // ids match (the Watcom sorted vector of players).
-std::uint32_t framework::CPlayer::Equals(const s3re::game::framework::CPlayer* other) {
-    const std::uint32_t id = this->id;
-    const bool equal = id == other->id;
-    return (id & 0xffffff00u) | (equal ? 1u : 0u);
-}
+bool framework::CPlayer::operator==(const CPlayer& other) const { return id == other.id; }
 
 namespace {
 
@@ -409,21 +396,13 @@ bool NameLess(const std::string* mine, const std::string* theirs) {
 
 }  // namespace
 
-S3RE_METHOD(0x005c0fa0, framework::CPlayer::Less);
+S3RE_METHOD(0x005c0fa0, framework::CPlayer::operator<);
 
 // Purpose: the order of the Watcom sorted vector of players: by name
 // (ignoring case), then by the second name, then by DirectPlay id (true
 // as soon as one step says less; the steps don't test "greater").
-std::uint32_t framework::CPlayer::Less(const s3re::game::framework::CPlayer* other) {
-    const CPlayer* const mine = this;
-    const CPlayer* const theirs = other;
-    if (NameLess(&mine->name0c, &theirs->name0c)) {
-        return 1;
-    }
-    if (NameLess(&mine->name1c, &theirs->name1c)) {
-        return 1;
-    }
-    return mine->id < theirs->id ? 1u : 0u;
+bool framework::CPlayer::operator<(const CPlayer& other) const {
+    return NameLess(&name0c, &other.name0c) || NameLess(&name1c, &other.name1c) || id < other.id;
 }
 
 }  // namespace s3re::game

@@ -55,7 +55,7 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 7. Member functions without `__fastcall` and its unused second argument; addresses only in comments that help.
    **Begun 2026-12-29:** 20,599 calls by address (`S3RE_CALL(address, function)(...)`) are plain calls, 3,262 address constants gone; the
    machine code is the same. The unused second argument is gone (15,500 places); about 1,670 functions are member functions of their classes, the
-   controls' callbacks take one (`ui::On<&CMessageBox::OnOk>`); no call goes by an address. `tools/class_methods.py` keeps the declarations.
+   controls' callbacks take one (`ui::On<&CMessageBox::OnOk>`); no call goes by an address.
 8. Watcom's containers and Microsoft's 1998 string: the standard library's. (Order of iteration and of equal
    elements is part of the simulation: compare before swapping.)
 9. libpng 1.0.2, zlib 1.1.3, PaintLib: one current library.

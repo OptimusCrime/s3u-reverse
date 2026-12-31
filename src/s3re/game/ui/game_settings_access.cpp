@@ -100,7 +100,7 @@ std::uint32_t GameSettings::LocalPlayerId() {
 // Purpose: How many teams the game being set up has.
 std::uint32_t GameSettings::TeamCount() {
     GameLock lock(&this->lock);
-    return teams.length;
+    return teams.size();
 }
 
 // Purpose: Stores a value the console thread hands over at startup
@@ -119,7 +119,7 @@ void GameSettings::RequestSlotInfos() {
 // CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED,
 // game/call.h; the method GameSettings::AreSlotInfosRequested):
 // Purpose: Whether the slot infos were asked for again (+0x8c).
-std::uint8_t GameSettings_AreSlotInfosRequested(const GameSettings* self) { return self->slot_infos_requested; }
+std::uint8_t GameSettings::AreSlotInfosRequested() const { return slot_infos_requested; }
 
 // Random-map chunk 5 (the same layout as in game_settings.cpp).
 constexpr std::uint32_t kRandomMapChunkType = 5;
@@ -157,7 +157,7 @@ std::uint32_t GameSettings::ValueC8() { return valueC8; }
 std::uint32_t GameSettings::FirstSetupHasParty() {
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(&this->lock);
-    return player_setups.length != 0 && player_setups[0].Party() != kNoParty ? 1 : 0;
+    return player_setups.size() != 0 && player_setups[0].Party() != kNoParty ? 1 : 0;
 }
 
 S3RE_METHOD(0x00437050, GameSettings::GetRandomSeed);

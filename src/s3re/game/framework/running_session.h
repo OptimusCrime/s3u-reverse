@@ -40,10 +40,7 @@ struct CConnectionShortcut {
 
     Guid* GetServiceProvider();
     std::string* GetShortName();
-    bool SameConnection(const CConnectionShortcut& other) const;
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
+    bool operator==(const CConnectionShortcut& other) const;  // the same address data
 };
 static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, connection) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, shortName) == 0x1c);
@@ -106,15 +103,10 @@ struct CRunningSession {
     SessionDescription desc = {};  // +0x00
     std::string name;              // +0x50
 
-    bool Equals(const CRunningSession* other);
+    bool operator==(const CRunningSession& other) const;
+    bool operator<(const CRunningSession& other) const;
     const void* GetInstance();
-    bool Less(const CRunningSession* other);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRunningSession) == 0x60);
 
 }  // namespace s3re::game::framework
-#include "game/framework/connection_shortcut_methods.h"
-#include "game/framework/running_session_methods.h"

@@ -2,7 +2,7 @@
 
 // The small members of the lobby client's records and vectors that the
 // original shares between classes (functions with the same code folded into
-// one): written by hand, the rest is generated (tools/class_methods.py).
+// one).
 // Included by game/net/lobby_client_layout.h.
 
 #include "game/call.h"
@@ -15,23 +15,14 @@
 
 namespace s3re::game {
 // Getters whose code the linker shared with another class's (// net/lobby_client_records.cpp).
-s3re::game::lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(const s3re::game::framework::CLMMessageBlock* self);
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
-// The same function as the comparison of the records that compare by their
-// id (net/lobby_client_records.cpp). Only AL is defined.
-std::uint32_t LobbyClient_CPlayer_IsSame(const s3re::game::lobby::Player* self, const s3re::game::lobby::Player* other);
-// net/lobby_socket_address.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);
 s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);
 }  // namespace s3re::game
 
 // A message block's address (its +0x14; a shared getter).
-inline s3re::game::lobby::SocketAddress* s3re::game::framework::CLMMessageBlock::GetAddress() {
-    return s3re::game::Lobby_CLMMessageBlock_GetAddress(this);
-}
-
 namespace s3re::game::lobby {
 
 // The address of +0x4 (the same code as CConnectionShortcut's getter).

@@ -22,8 +22,8 @@ constexpr std::int32_t kIndexFoundLine = 1981;
 void ClosePartnerChats(LobbySession* session, std::uint32_t groupId, std::uint32_t playerId) {
     auto& chats = session->privateChats;
     std::uint32_t i = 0;
-    while (i < chats.length) {
-        const lobby::PrivateChat& chat = chats.data[i];
+    while (i < chats.size()) {
+        const lobby::PrivateChat& chat = chats[i];
         if (chat.group.id == groupId && chat.partner.id == playerId) {
             DebugLog(texts::kLogChatPartnerLeftGroup, groupId, playerId);
             chats.RemoveAt(static_cast<std::int32_t>(i));
@@ -40,8 +40,8 @@ void DropOwnGroup(LobbySession* session, std::uint32_t index) {
     session->groups.RemoveAt(static_cast<std::int32_t>(index));
     auto& chats = session->privateChats;
     std::uint32_t i = 0;
-    while (i < chats.length) {
-        if (chats.data[i].group.id == GroupAt(session, index)->id) {
+    while (i < chats.size()) {
+        if (chats[i].group.id == GroupAt(session, index)->id) {
             chats.RemoveAt(static_cast<std::int32_t>(i));
         } else {
             ++i;
@@ -55,9 +55,8 @@ void DropOwnGroup(LobbySession* session, std::uint32_t index) {
 // copy of the group loses the player, private chats with that player in
 // the group are closed, and when the player is us, the group and all its
 // private chats are dropped.
-void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                                       framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage13(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kFromServerLine);
     const std::uint32_t groupId = Lobby_CLMRemovePlayerFromGroup_GetDword4(message);
     const std::uint32_t playerId = Lobby_CLMRemovePlayerFromGroup_GetDword8(message);
@@ -66,10 +65,10 @@ void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(lobby::CLMMessageHandler*
     group->RemovePlayer(&player);
     ClosePartnerChats(session, groupId, playerId);
     if (playerId == session->ownPlayer->id) {
-        DropOwnGroup(session, static_cast<std::uint32_t>(group - session->groups.data));
+        DropOwnGroup(session, static_cast<std::uint32_t>(group - session->groups.data()));
     }
 }
 
-S3RE_FUNCTION(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup);
+S3RE_METHOD(0x005d6af0, lobby::LobbySession::OnMessage13);
 
 }  // namespace s3re::game

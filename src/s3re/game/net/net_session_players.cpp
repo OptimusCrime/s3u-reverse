@@ -53,9 +53,6 @@ framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint
 
 }  // namespace
 
-void DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self,
-                                             // game/framework/directx_netsession_game.cpp
-                                             const std::uint32_t* message);
 std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message);
 std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message);
 
@@ -81,7 +78,7 @@ std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint3
             g_gameSettings->DestroyPlayer(index, (has & 0xffffff00u) | self->closed);
         }
     }
-    DirectX_CGameNetSession_OnDestroyPlayer(self, message);
+    self->framework::CGameNetSession::OnDestroyPlayer(message);
     self->sync_list.last.key = *leaving;
     if (self->sync_list.Plain()->BaseFind(&self->sync_list.last.key) == nullptr) {
         return 0;

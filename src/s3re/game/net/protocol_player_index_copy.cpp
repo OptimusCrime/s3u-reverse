@@ -41,9 +41,7 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -51,12 +49,6 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-void* Lobby_MessageVector_CopyContents_60a350(
-    // game/net/protocol_lists.cpp
-    s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);
-}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -66,23 +58,13 @@ using lobby_protocol::PlayerProtocol;
 
 }  // namespace
 
-namespace {
-
-// The library's assignments the copy constructors go through.
-void CopyMessages(watcom::VectorBase* to, const watcom::VectorBase* from) {
-    Lobby_MessageVector_CopyContents_60a350(to, from);
-}
-void AssignIds(watcom::VectorBase* to, const watcom::VectorBase* from) { watcom::IntVectorOf(to)->Assign(from); }
-
-}  // namespace
-
 // The copy constructor (the original's is inlined in both functions below).
 lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
-    : sendQueue(other.sendQueue, &CopyMessages),
+    : sendQueue(other.sendQueue),
       sentBlocks(other.sentBlocks),
       sends(other.sends),
-      acknowledgedAhead(other.acknowledgedAhead, &AssignIds),
-      receivedAhead(other.receivedAhead, &AssignIds),
+      acknowledgedAhead(other.acknowledgedAhead),
+      receivedAhead(other.receivedAhead),
       pending(other.pending),
       nextReceived(other.nextReceived),
       acknowledgedInOrder(other.acknowledgedInOrder),
@@ -118,19 +100,14 @@ lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
 
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
 // player's protocol state and clones the other entry's.
-s3re::game::lobby_protocol::PlayerIndex* lobby_protocol::PlayerIndex::Assign(
-    const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
-    const auto* other = otherPtr;
-    key = other->key;
+lobby_protocol::PlayerIndex& lobby_protocol::PlayerIndex::operator=(const PlayerIndex& other) {
+    key = other.key;
     delete protocol;
-    if (other->protocol == 0) {
-        return this;
-    }
-    protocol = new PlayerProtocol(*other->protocol);
-    return this;
+    protocol = other.protocol != nullptr ? new PlayerProtocol(*other.protocol) : nullptr;
+    return *this;
 }
 
-S3RE_METHOD(0x00606ae0, lobby_protocol::PlayerIndex::Assign);
+S3RE_METHOD(0x00606ae0, lobby_protocol::PlayerIndex::operator=);
 
 S3RE_METHOD(0x00606630, lobby_protocol::PlayerIndex::Copy);
 

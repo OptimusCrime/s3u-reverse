@@ -24,10 +24,7 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "watcom/value_vectors.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -44,7 +41,7 @@ std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help
 namespace s3re::watcom {
 template <>
 void ClassValue<game::net::ExecuteTypes>::Construct(game::net::ExecuteTypes* value) {
-    ::new (static_cast<void*>(value)) game::net::ExecuteTypes(10, 5);
+    ::new (static_cast<void*>(value)) game::net::ExecuteTypes();
 }
 template <>
 void ClassValue<game::net::ExecuteTypes>::CopyIntoNode(game::net::ExecuteTypes* to, const game::net::ExecuteTypes& from,
@@ -74,12 +71,6 @@ using net::ExecuteTypes;
 // The map entry of `key` (find, else insert); null when both fail.
 ExecuteTypes* Entry(net::NetThread* thread, std::uint32_t key) { return thread->execute_types.ValueOf(key); }
 
-// vector[index] through the bounds check.
-net::CExecuteType* Element(ExecuteTypes* v, std::uint32_t index) {
-    const std::uint32_t at = v->Plain()->Index(index);
-    return v->At(at);
-}
-
 }  // namespace
 
 void CNetThread_OnLogicCurrentStep(net::NetThread* self, const TickMessage* message);
@@ -104,25 +95,23 @@ void CNetThread_OnLogicCurrentStep(net::NetThread* self, const TickMessage* mess
             // 0x46c21d: pass each stored message on.
             for (std::uint32_t j = 0;; ++j) {
                 ExecuteTypes* const v = Entry(self, tick + 1);
-                if (j >= v->length) {
+                if (j >= v->size()) {
                     break;
                 }
-                const net::CExecuteType* const first = Element(Entry(self, tick + 1), j);
-                const net::CExecuteType* const second = Element(Entry(self, tick + 1), j);
+                const net::CExecuteType* const first = (*Entry(self, tick + 1))[j];
+                const net::CExecuteType* const second = (*Entry(self, tick + 1))[j];
                 const std::uint32_t dwords = static_cast<std::uint32_t>(first->block[kBlockSize]) >> 2;
                 Push(self->from_net_queue, second->block, dwords, 0);
             }
             // 0x46c2e7: delete them and forget the tick.
             ExecuteTypes* const v = Entry(self, tick + 1);
-            for (std::uint32_t k = 0; k < v->length; ++k) {
-                net::CExecuteType* const object = v->At(k);
+            for (net::CExecuteType* const object : *v) {
                 if (object != nullptr) {
                     CExecuteType_Destroy(object);
                     msvc6::GameOperatorDelete(object);
                 }
             }
-            v->Plain()->Resize(0);
-            v->length = 0;
+            v->Clear();
             self->execute_types.last.key = tick + 1;
             self->execute_types.Plain()->BaseRemove(&self->execute_types.last.key);
         }

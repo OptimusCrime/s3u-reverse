@@ -100,29 +100,18 @@
 #include "system/environment_variables.h"
 #include "tooling/lan_start.h"
 
-#include "game/framework/connection_shortcut_methods.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
-#include "game/ui/connection_dialog_methods.h"
-#include "game/ui/dirk_player_methods.h"
-#include "game/ui/game_launch_dialog_methods.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/game_settings_methods.h"
-#include "game/ui/game_setup_dialog_methods.h"
-#include "game/ui/list_box_methods.h"
-#include "game/ui/list_view_methods.h"
-#include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "game/ui/up_down_methods.h"
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_inject.h"
 #include "tooling/menu_controls.h"
 #include "tooling/screen_hash.h"
-#include "watcom/vector_base.h"
 
 #include <atomic>
 #include <cstdint>
@@ -225,10 +214,8 @@ std::string EnvironmentText(const char* name) {
 
 // Index of the DirectPlay TCP/IP provider in the shared data's list, or -1.
 int FindTcpIpProvider(game::MenuSharedData* shared) {
-    const watcom::VectorBase& providers = *shared->shortcuts.Plain();
-    auto* const shortcuts = static_cast<game::framework::CConnectionShortcut*>(providers.data);
-    for (std::uint32_t i = 0; i < providers.length; ++i) {
-        if (std::memcmp(shortcuts[i].GetServiceProvider(), game::g_dpspGuidTcpip.get(), 16) == 0) {
+    for (std::uint32_t i = 0; i < shared->shortcuts.size(); ++i) {
+        if (std::memcmp(shared->shortcuts[i].GetServiceProvider(), game::g_dpspGuidTcpip.get(), 16) == 0) {
             return static_cast<int>(i);
         }
     }
@@ -237,7 +224,7 @@ int FindTcpIpProvider(game::MenuSharedData* shared) {
 
 game::GameSettings& Settings() { return game::g_gameSettings.get(); }
 
-std::uint32_t PlayerCount() { return Settings().player_setups.length; }
+std::uint32_t PlayerCount() { return Settings().player_setups.size(); }
 
 void LogSettings(const char* role) {
     const game::GameSettings& settings = game::g_gameSettings.get();
@@ -669,7 +656,7 @@ constexpr std::uint32_t kHeartbeatMilliseconds = 10000;
 
 bool Busy(const game::MenuSharedData* shared) { return shared->busy != 0; }
 
-std::uint32_t SessionCount(const game::MenuSharedData* shared) { return shared->sessions.Plain()->length; }
+std::uint32_t SessionCount(const game::MenuSharedData* shared) { return shared->sessions.size(); }
 
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
     const std::string screenClass = ClassNameOf(thread->current_screen);
@@ -699,7 +686,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
     game::MenuSharedData* const shared = dialog->shared;
     s.shared = shared;
-    const std::uint32_t providers = shared->shortcuts.Plain()->length;
+    const std::uint32_t providers = shared->shortcuts.size();
     const std::uint32_t sessions = SessionCount(shared);
     const bool busy = Busy(shared);
     switch (s.step) {
@@ -717,8 +704,8 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
                  s.name.c_str(), s.role == Role::Join ? s.address.c_str() : "");
         dialog->provider_list->SetSelection(static_cast<std::uint32_t>(index), 1);
         dialog->OnProviderSelected(0, index);  // (the sender, the list, is not read)
-        SetEditText(dialog->name_edit, s.name);
-        SetEditText(dialog->address_edit, s.role == Role::Join ? s.address : std::string());
+        SetEditText(dialog->name_edit.get(), s.name);
+        SetEditText(dialog->address_edit.get(), s.role == Role::Join ? s.address : std::string());
         s.step = s.role == Role::Host ? Step::HostNewGame : Step::JoinSearch;
         return;
     }
@@ -728,7 +715,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         }
         S3RE_LOG("lan: host: clicking New Game (net state %u)", static_cast<std::uint32_t>(shared->net_state));
         s.step = Step::HostSetupOk;
-        Click(dialog->new_game_button);
+        Click(dialog->new_game_button.get());
         return;
     case Step::JoinSearch:
         if (busy) {
@@ -736,7 +723,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         }
         S3RE_LOG("lan: join: clicking Search for games (net state %u)", static_cast<std::uint32_t>(shared->net_state));
         s.step = Step::JoinSelect;
-        Click(dialog->search_button);
+        Click(dialog->search_button.get());
         return;
     case Step::JoinSelect: {
         if (sessions == 0 || busy) {
@@ -754,7 +741,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         }
         S3RE_LOG("lan: join: clicking Join Game (net state %u)", static_cast<std::uint32_t>(shared->net_state));
         s.step = Step::Waiting;
-        Click(dialog->join_button);
+        Click(dialog->join_button.get());
         S3RE_LOG("lan: join: the Join Game click returned (net state %u)",
                  static_cast<std::uint32_t>(shared->net_state));
         return;
@@ -786,7 +773,7 @@ void ClickControlMiddle(const char* what, const Control& control) {
 void LogSetupTeams(const game::CGameSetupDialog* dialog) {
     const game::ui::CListBox& list = dialog->team_setup_dropdown.list;
     S3RE_LOG("lan: host: setup teams: team count %u, list items %u, selection %d, list disabled %u",
-             static_cast<std::uint32_t>(dialog->shown_team_count), list.items.length, list.selection, list.disabled);
+             static_cast<std::uint32_t>(dialog->shown_team_count), list.items.size(), list.selection, list.disabled);
 }
 
 bool DriveSetupTeams(LanState& s, game::menus::CDrawThread* thread, game::CGameSetupDialog* dialog) {

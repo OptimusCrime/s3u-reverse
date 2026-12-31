@@ -24,12 +24,7 @@ struct CObject {
     CObject(const CObject& other);  // 0x610800
     CObject& operator=(const CObject&) = delete;
     virtual ~CObject() noexcept(false);  // 0x610330; slot 0: 0x60bfc0
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CObject) == 4);
 
 }  // namespace s3re::game::framework
-
-#include "game/framework/object_methods.h"

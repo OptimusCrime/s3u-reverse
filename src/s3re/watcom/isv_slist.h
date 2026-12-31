@@ -59,11 +59,9 @@ struct IsvSList : IsvListBase {
     std::int32_t IndexCheck(std::int32_t index);
     SLink* Next(SLink* link, std::uint32_t reset);
 
-    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
     std::uint32_t Insert(s3re::watcom::SLink* node);
     s3re::watcom::SLink* Find(std::uint32_t index);
-    // </generated methods>
 };
 
 // WCListIterBase (vtable 0x65cb44): walks a list. Slot 0, the destructor, is
@@ -85,9 +83,6 @@ struct IsvSListIter : WCIterExcept {
     std::uint32_t state;  // +0x10 bit 0: before the first, bit 1: past the end
 
     SLink* Advance(std::int32_t steps);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 inline IsvSListIter::~IsvSListIter() noexcept(false) {}
 static_assert(sizeof(void*) != 4 || sizeof(SLink) == 8);
@@ -98,4 +93,3 @@ static_assert(sizeof(void*) != 4 || (sizeof(IsvSListIter) == 0x14 && offsetof(Is
 }  // namespace s3re::watcom
 
 #include "watcom/isv_slist_methods.h"
-#include "watcom/isv_slist_iter_methods.h"

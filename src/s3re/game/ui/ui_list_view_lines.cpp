@@ -50,15 +50,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-// The functions called here.
-namespace s3re::game {
-struct ListLine;
-// 0x4276d0
-s3re::game::ListLine* CListView_CLine_CLine(s3re::game::ListLine* self, std::uint32_t index, std::uint32_t height,
-                                            std::uint32_t hidden);
-std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n);  // 0x429b50
-}  // namespace s3re::game
+#include <utility>
 
 namespace s3re::game {
 
@@ -92,10 +84,10 @@ std::uint32_t ui::CListView::LayoutLines() {
 
     PixelRect r{0, 0, 0, 0};
     const auto topLine = [&] { return static_cast<std::uint32_t>(top_line); };
-    for (std::uint32_t line = 0; line < (topLine() < lines.length ? topLine() : lines.length); ++line) {
-        LineChecked(this, line).y = r.top;
-        LineChecked(this, line).cells->Element()->SetRect(&r);
-        ShowLine(this, 0, LineOrdered(this, line));
+    for (std::uint32_t line = 0; line < (topLine() < lines.size() ? topLine() : lines.size()); ++line) {
+        LineAt(this, line).y = r.top;
+        LineAt(this, line).cells->Element()->SetRect(&r);
+        ShowLine(this, 0, LineAt(this, line));
     }
 
     std::uint32_t line = topLine();
@@ -103,13 +95,13 @@ std::uint32_t ui::CListView::LayoutLines() {
     auto& visible = visible_lines;
     visible = 0;
     if (client.top <= client.bottom) {
-        while (line < lines.length) {
+        while (line < lines.size()) {
             r.top = r.bottom;
-            r.bottom = LineOrdered(this, line).height + r.top;
-            LineOrdered(this, line).y = r.top;
-            LineOrdered(this, line).cells->Element()->SetRect(&r);
-            const bool hidden = LineOrdered(this, line).hidden != 0;
-            ShowLine(this, hidden ? 0 : 1, LineBare(this, line));
+            r.bottom = LineAt(this, line).height + r.top;
+            LineAt(this, line).y = r.top;
+            LineAt(this, line).cells->Element()->SetRect(&r);
+            const bool hidden = LineAt(this, line).hidden != 0;
+            ShowLine(this, hidden ? 0 : 1, LineAt(this, line));
             ++visible;
             ++line;
             if (r.bottom > client.bottom) {
@@ -117,8 +109,8 @@ std::uint32_t ui::CListView::LayoutLines() {
             }
         }
     }
-    for (; line < lines.length; ++line) {
-        ShowLine(this, 0, LineBare(this, line));
+    for (; line < lines.size(); ++line) {
+        ShowLine(this, 0, LineAt(this, line));
     }
 
     const std::int32_t bottom = client.bottom;
@@ -141,49 +133,9 @@ void ui::CListView::AddLine(std::uint32_t height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
         height = default_line_height;
     }
-    const std::uint32_t newLine = this->lines.length;
-    ListLine temporary;  // built by CLine's constructor
-    ListLine* const added = &temporary;
-    CListView_CLine_CLine(added, newLine, height, flag);
-
-    LineVector& lines = this->lines;
-    auto index = static_cast<std::int32_t>(lines.length);
-    if (index < 0) {
-        index = 0;
-    }
-    bool room = true;
-    if (lines.length == lines.capacity) {
-        const std::uint32_t step = this->lines.grow;
-        const std::uint32_t capacity = step + lines.capacity;
-        room = step != 0 && WCBareVectorBase_CLine_resize(&lines, capacity) != 0;
-        if (room && lines.length > capacity) {
-            lines.length = capacity;
-        }
-    }
-    if (room) {
-        const std::uint32_t count = lines.length;
-        const auto entry = [&](std::uint32_t k) { return lines.Elements() + k; };
-        if (static_cast<std::uint32_t>(index) == count) {
-            ListLine* const at = entry(static_cast<std::uint32_t>(index));
-            if (at != nullptr) {
-                at->CopyConstruct(added);
-            }
-        } else {
-            ListLine* const end = entry(count);
-            if (end != nullptr) {
-                end->CopyConstruct(end - 1);
-            }
-            for (auto k = static_cast<std::int32_t>(lines.length - 2); k >= index; --k) {
-                ListLine* const at = entry(static_cast<std::uint32_t>(k));
-                (at + 1)->Assign(at);
-            }
-            entry(static_cast<std::uint32_t>(index))->Assign(added);
-        }
-        ++lines.length;
-        ++lines.filled;
-    }
-    added->Destroy();
-    for (std::uint32_t column = 0; column < columns.length; ++column) {
+    const std::uint32_t newLine = this->lines.size();
+    lines.Append(ListLine(newLine, height, flag));
+    for (std::uint32_t column = 0; column < columns.size(); ++column) {
         CreateCell(newLine, column);
     }
     LayoutLines();

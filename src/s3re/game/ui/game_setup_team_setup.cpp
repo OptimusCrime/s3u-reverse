@@ -18,8 +18,8 @@
 // Unwinding (funcinfo 0x678f78): state 1 ~WCValOrderedVector 0x409d50,
 // states 0, 2, 3 ~WCBareVectorBase 0x423a10.
 
+#include "containers/vector.h"
 #include "game/call.h"
-#include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
@@ -47,7 +47,7 @@ S3RE_METHOD(0x00486ea0, CGameSetupDialog::OnTeamSetupSelected);
 // dropdown, applies the team setup and refreshes the controls (not while
 // the dialog is locked).
 std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t) {
-    watcom::WCValOrderedVector<std::string> unused;
+    containers::Vector<std::string> unused;
     if (updating == 0) {
         ReadControls();
         if (element == team_setup_dropdown.Element()) {

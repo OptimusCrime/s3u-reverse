@@ -47,6 +47,7 @@
 // Other exceptions than CDirectPlayException don't
 // destroy L, V and D (no unwinding; known difference).
 
+#include "containers/vector.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
@@ -61,10 +62,7 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "game/framework/running_session.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -76,15 +74,13 @@ namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
 constexpr std::uint32_t kEnumFlags = 0x11;  // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_ASYNC
 constexpr std::int32_t kSessionLost = static_cast<std::int32_t>(0x88770136u);  // DPERR_SESSIONLOST
 constexpr std::uint32_t kStatusSessionsListed = 0x90013;                       // raw-ok: text id
 constexpr std::uint32_t kStatusSessionLost = 0x90012;                          // raw-ok: text id
 
-using SessionVector = watcom::WCValSortedVector<framework::CRunningSession>;
-using PlayerVector = watcom::WCPtrSortedVector<framework::CPlayer>;
+using SessionVector = containers::SortedVector<framework::CRunningSession>;
+using PlayerVector = containers::SortedPointerVector<framework::CPlayer>;
 
 using framework::CRunningSession;
 using framework::SessionDescription;
@@ -186,11 +182,7 @@ void menus::CNetThread::RefreshSessionLists() {
         const std::int32_t state = shared->net_state;
         if (state >= static_cast<std::int32_t>(MenuNetState::kSessionSelected) && shared->error_flag == 0) {
             if (state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
-                std::int32_t index = 0;
-                bool found = false;
-                if (shared->sessions.length != 0) {
-                    found = shared->sessions.Find(&shared->session, watcom::FindMode::First, &index) != 0;
-                }
+                const bool found = shared->sessions.Contains(shared->session);
                 if (found) {
                     selected = true;
                     if (hr < 0) {

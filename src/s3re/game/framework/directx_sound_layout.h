@@ -58,9 +58,6 @@ struct CMemorySoundFile : CSoundFile {
     std::uint32_t mode;        // +0x34 1 copy, 2 16 -> 8 bit, 4 16 -> 8 bit and half the rate
 
     void Rewind();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CMemorySoundFile, format) == 0x14);
@@ -97,9 +94,6 @@ struct CSoundEffect {
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();
     std::uint32_t Restore();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, duplicates) == 0x04);
@@ -123,5 +117,3 @@ struct CDirectSoundException : CRunTimeError {
 static_assert(sizeof(void*) != 4 || sizeof(CDirectSoundException) == 0x20);
 
 }  // namespace s3re::game::framework
-#include "game/framework/sound_effect_methods.h"
-#include "game/framework/memory_sound_file_methods.h"

@@ -48,11 +48,11 @@
 // erased (t1: the temporaries were not unwound before; the in-process
 // test's throwing cases found it).
 
+#include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/dates.h"
 #include "system/c_library.h"
 #include "system/program.h"
-#include "watcom/value_vectors.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -95,8 +95,8 @@ std::string FilePattern(const CMapSelectDialog* self) {
     return g_gameFolder.get() + self->directory + texts::kSaveFilePattern.c_str();
 }
 
-watcom::WCValSortedVector<std::string> FindFiles(const std::string& pattern) {
-    watcom::WCValSortedVector<std::string> found;
+containers::SortedVector<std::string> FindFiles(const std::string& pattern) {
+    containers::SortedVector<std::string> found;
     FoundFile file;
     void* const search = FindFirst(pattern.c_str(), &file);
     if (search == NoFile()) {

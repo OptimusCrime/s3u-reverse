@@ -213,57 +213,45 @@ CRequestType::~CRequestType() noexcept(false) {
 }  // namespace net
 
 // Purpose: Request keys are equal when both packet bytes are.
-std::uint32_t net::CRequestType::Equal(s3re::game::net::CRequestType* other) {
-    const CRequestType* const a = this;
-    const CRequestType* const b = other;
-    return a->byte4 == b->byte4 && a->byte5 == b->byte5 ? 1 : 0;
+bool net::CRequestType::operator==(const CRequestType& other) const {
+    return byte4 == other.byte4 && byte5 == other.byte5;
 }
 
 // Purpose: Ordering of the announcement list (by the dword, then the two
 // bytes; unsigned).
-std::uint32_t net::CAnnounceType::Less(s3re::game::net::CAnnounceType* other) {
+bool net::CAnnounceType::operator<(const CAnnounceType& other) const {
     const std::uint8_t* const a = data;
-    const std::uint8_t* const b = other->data;
+    const std::uint8_t* const b = other.data;
     if (PacketStep(a) != PacketStep(b)) {
-        return PacketStep(a) < PacketStep(b) ? 1 : 0;
+        return PacketStep(a) < PacketStep(b);
     }
     if (a[kPacketSender] != b[kPacketSender]) {
-        return a[kPacketSender] < b[kPacketSender] ? 1 : 0;
+        return a[kPacketSender] < b[kPacketSender];
     }
-    return a[kPacketSequence] < b[kPacketSequence] ? 1 : 0;
+    return a[kPacketSequence] < b[kPacketSequence];
 }
 
 // Purpose: Equality of the announcement list's entries.
-std::uint32_t net::CAnnounceType::Equal(s3re::game::net::CAnnounceType* other) {
+bool net::CAnnounceType::operator==(const CAnnounceType& other) const {
     const std::uint8_t* const a = data;
-    const std::uint8_t* const b = other->data;
+    const std::uint8_t* const b = other.data;
     return PacketStep(a) == PacketStep(b) && a[kPacketSender] == b[kPacketSender] &&
-                   a[kPacketSequence] == b[kPacketSequence]
-               ? 1
-               : 0;
+           a[kPacketSequence] == b[kPacketSequence];
 }
 
 // Purpose: Equality and ordering (signed) of the execution list's keys.
-std::uint32_t net::CExecuteType::Equal(s3re::game::net::CExecuteType* other) {
-    const CExecuteType* const a = this;
-    const CExecuteType* const b = other;
-    return a->sender == b->sender && a->sequence == b->sequence ? 1 : 0;
+bool net::CExecuteType::operator==(const CExecuteType& other) const {
+    return sender == other.sender && sequence == other.sequence;
 }
-std::uint32_t net::CExecuteType::Less(s3re::game::net::CExecuteType* other) {
-    const CExecuteType* const a = this;
-    const CExecuteType* const b = other;
-    if (a->sender != b->sender) {
-        return a->sender < b->sender ? 1 : 0;
-    }
-    return a->sequence < b->sequence ? 1 : 0;
+bool net::CExecuteType::operator<(const CExecuteType& other) const {
+    return sender != other.sender ? sender < other.sender : sequence < other.sequence;
 }
 
 // Purpose: Equality of the acknowledgement list's entries (two bytes).
-std::uint32_t CAcknowledgeType_Equal(s3re::game::net::CAcknowledgeType* self,
-                                     s3re::game::net::CAcknowledgeType* other) {
-    const std::uint8_t* const a = self->block;
-    const std::uint8_t* const b = other->block;
-    return a[kPacketSender] == b[kPacketSender] && a[kPacketSequence] == b[kPacketSequence] ? 1 : 0;
+bool net::CAcknowledgeType::operator==(const CAcknowledgeType& other) const {
+    const std::uint8_t* const a = block;
+    const std::uint8_t* const b = other.block;
+    return a[kPacketSender] == b[kPacketSender] && a[kPacketSequence] == b[kPacketSequence];
 }
 
 // Purpose: The destructor of CExecuteType and CAcknowledgeType (folded):
@@ -325,7 +313,7 @@ std::uint32_t net::CAnnounceType::GetSentTime() const { return sent_time; }
 
 // The same function under its other callers' types:
 // Purpose: The configuration's detach flags.
-std::uint32_t GameConfig_DetachFlags(const GameConfig* self) { return self->dword2c; }
+std::uint32_t GameConfig::GetDetachFlags() const { return dword2c; }
 
 // ---------------------------------------------------------------------------
 // CEventFile
@@ -351,12 +339,12 @@ S3RE_FUNCTION(0x0049cc20, CLMPlayerdata_Text);
 S3RE_METHOD(0x0049d760, net::CRequestType::CRequestType);
 S3RE_METHOD(0x0049d7b0, net::CRequestType::CRequestType);
 S3RE_METHOD(0x0049d7d0, CRequestType::~CRequestType);
-S3RE_METHOD(0x0049d7f0, net::CRequestType::Equal);
-S3RE_METHOD(0x0049d900, net::CAnnounceType::Less);
-S3RE_METHOD(0x0049d940, net::CAnnounceType::Equal);
-S3RE_METHOD(0x0049d990, net::CExecuteType::Equal);
-S3RE_METHOD(0x0049d9c0, net::CExecuteType::Less);
-S3RE_FUNCTION(0x0049d9f0, CAcknowledgeType_Equal);
+S3RE_METHOD(0x0049d7f0, net::CRequestType::operator==);
+S3RE_METHOD(0x0049d900, net::CAnnounceType::operator<);
+S3RE_METHOD(0x0049d940, net::CAnnounceType::operator==);
+S3RE_METHOD(0x0049d990, net::CExecuteType::operator==);
+S3RE_METHOD(0x0049d9c0, net::CExecuteType::operator<);
+S3RE_METHOD(0x0049d9f0, net::CAcknowledgeType::operator==);
 S3RE_FUNCTION(0x0049d980, CExecuteType_Destroy);
 S3RE_METHOD(0x0049d820, net::CAnnounceType::CAnnounceType);
 S3RE_METHOD(0x0049d870, net::CAnnounceType::FreeData);

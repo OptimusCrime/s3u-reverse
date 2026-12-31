@@ -59,10 +59,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self);  // game/framework/game_config_fields.cpp
-}  // namespace s3re::game
-
-namespace s3re::game {
 
 namespace {
 
@@ -165,7 +161,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
     std::memcpy(packet->random_map, values, sizeof(values));
     packet->player_count = g_gameSettings->PlayerCount();
     std::strcpy(packet->map_name, g_gameSettings->MapName().c_str());
-    packet->map_checksum = GameSettings_MapFile(&g_gameSettings.get())->GetChecksum();
+    packet->map_checksum = g_gameSettings->GetMapFile()->GetChecksum();
     const std::uint8_t savegame = g_gameSettings->IsSavegame() & 1;
     std::uint32_t guid[4];
     std::memcpy(packet->game_guid, g_gameSettings->GameGuid(guid), sizeof(packet->game_guid));
@@ -180,34 +176,25 @@ void BuildGameSetup(GameSetupPacket* packet) {
 
 }  // namespace
 
-std::uint32_t DirectX_CGameNetSession_OnCreatePlayer(
-    // game/framework/directx_netsession_game.cpp
-    framework::CGameNetSession* self, const framework::CreatePlayerMessage* message);
-std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self, const framework::CreatePlayerMessage* message);
-
-S3RE_FUNCTION(0x00470490, CNetSession_OnCreatePlayer);
-
-std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessage* message) {
-    return CNetSession_OnCreatePlayer(this, message);
-}
+S3RE_METHOD(0x00470490, net::NetSession::OnCreatePlayer);
 
 // Purpose: A player has joined the network session. While the game is
 // starting the host throws the newcomer out again; otherwise the client
 // gives the player its slot, and the host adds the player to the game
 // settings and sends it the game setup (map, options), or throws it out
 // when the game is full.
-std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self, const framework::CreatePlayerMessage* message) {
+std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessage* message) {
     const std::uint32_t id = message->id;
-    if (self->closed != 0) {
+    if (closed != 0) {
         if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) != 0) {
-            DirectX_CGameNetSession_OnCreatePlayer(self, message);
+            framework::CGameNetSession::OnCreatePlayer(message);
             DebugLog(texts::kNetKillPlayerDuringGameStart);
-            KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
+            KillJoiningPlayer(this, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
         DebugLog(texts::kNetOnAddPlayer, id);
-        DirectX_CGameNetSession_OnCreatePlayer(self, message);
-        net::SyncInfoDictionary* const sync = &self->sync_list;
+        framework::CGameNetSession::OnCreatePlayer(message);
+        net::SyncInfoDictionary* const sync = &sync_list;
         sync->last.key = id;
         if (sync->Plain()->BaseFind(&sync->last.key) != nullptr) {
             sync->last.key = id;
@@ -215,15 +202,15 @@ std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self, const framework:
             DebugLog(texts::kNetDeletingAddSync, id);
         }
         if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) == 0) {
-            AttachPlayerGuarded(self, id);
-        } else if (AddPlayerGuarded(self, id) == 0) {
+            AttachPlayerGuarded(this, id);
+        } else if (AddPlayerGuarded(this, id) == 0) {
             DebugLog(texts::kNetKillPlayerGameFull);
-            KillJoiningPlayer(self, id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
+            KillJoiningPlayer(this, id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
         } else {
             GameSetupPacket packet;
             BuildGameSetup(&packet);
             DebugLog(texts::kNetSendingGameSetup);
-            SendSetupGuarded(self, id, &packet);
+            SendSetupGuarded(this, id, &packet);
         }
     }
     DebugLog(texts::kNetLeavingOnAddPlayer);

@@ -67,7 +67,7 @@
 // the CDialog part and (most derived) the element, as the C++ compiler does
 // for ours. The map file itself stays.
 
-#include "game/ui/map_select_dialog_methods.h"
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/tables.h"
@@ -80,9 +80,9 @@
 #include "msvc6/random.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 #include <initializer_list>
 #include <string>
@@ -113,12 +113,6 @@ struct NumberText {
     explicit NumberText(std::int32_t number) { msvc6::Sprintf(chars, texts::kIntFormat.c_str(), number); }
     char chars[32];
 };
-
-// 0x4808d0: the map file; the ASSERT "lpMap".
-fileformats::CMapFile* NewMapFile() {
-    auto* const map = new fileformats::CMapFile(0);
-    return map;
-}
 
 // 0x480927: the controls' functors.
 void SetUpControls(CMapSelectDialog* dialog) {
@@ -163,21 +157,20 @@ void SetUpSavedPage(CMapSelectDialog* dialog) {
 }
 
 // 0x480c46: the drop-down lists' entries.
-void FillDropdowns(CMapSelectDialog* dialog, watcom::WCValOrderedVector<std::string>& items) {
-    watcom::StringVector& strings = *watcom::StringVectorOf(&items);
-    strings.Clear();
+void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<std::string>& items) {
+    items.Clear();
     for (const std::uint32_t text : g_randomMapSymmetryTexts.get()) {
-        strings.Append(TextCopy(dialog->graphics->TextAddress(text, kAnyVariant)).get());
+        items.Append(*TextCopy(dialog->graphics->TextAddress(text, kAnyVariant)).get());
     }
-    dialog->symmetry_dropdown.SetItems(&strings);
-    strings.Clear();
-    strings.Append(TextCopy(dialog->graphics->TextAddress(kDetailText, kAnyVariant)).get());
-    dialog->detail_dropdown.SetItems(&strings);
-    strings.Clear();
+    dialog->symmetry_dropdown.SetItems(items);
+    items.Clear();
+    items.Append(*TextCopy(dialog->graphics->TextAddress(kDetailText, kAnyVariant)).get());
+    dialog->detail_dropdown.SetItems(items);
+    items.Clear();
     for (std::int32_t size = kMinMapSize; size <= kMaxMapSize; size += kMapSizeStep) {
-        strings.Append(TextCopy(NumberText(size).chars).get());
+        items.Append(*TextCopy(NumberText(size).chars).get());
     }
-    dialog->size_dropdown.SetItems(&strings);
+    dialog->size_dropdown.SetItems(items);
 }
 
 }  // namespace
@@ -224,11 +217,9 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_name(),
       unk263c(0),
       opened_name(),
-      map_file(nullptr),
-      map2654(nullptr),
       use_map2654(0) {
-    watcom::WCValOrderedVector<std::string> items;
-    map_file = NewMapFile();
+    containers::Vector<std::string> items;
+    map_file = std::make_unique<fileformats::CMapFile>(0);
     SetUpControls(this);
     SetUpRandomPage(this);
     SetUpSavedPage(this);

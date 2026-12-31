@@ -12,6 +12,7 @@
 // settler_groups.h) to use the
 // fields.
 
+#include "containers/vector.h"
 #include "game/graphics/span_types.h"
 #include "game/class_types.h"
 #include "game/framework/guid.h"
@@ -21,11 +22,11 @@
 #include "system/handles.h"
 #include "watcom/skip_list.h"
 #include "system/geometry.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace s3re::game {
 
@@ -128,7 +129,7 @@ struct GameConfig {
     std::uint8_t has_direct_input = 0;  // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
                                         //       by CConsoleThread::OnStart)
     std::uint8_t winsock_works = 0;     // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
-    watcom::WCValOrderedVector<std::string>
+    containers::Vector<std::string>
         index_servers;  // +0x3c a WCValOrderedVector<string>: registry "IndexServer0"..: the lobby's
                         //       index servers (ReadIndexServers; address from 0x412110; was object3c)
     std::uint8_t bytes58[8] = {0, 1, 1, 1,
@@ -175,11 +176,11 @@ struct GameConfig {
     std::uint8_t byte15a = 0;      // +0x15a (0x414020)
     std::uint8_t unk15b;
     std::string start_map;  // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
-    watcom::WCValSortedVector<int> campaign_ids;  // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
-                                                  //       SetCampaignId 0x413f20; probably the campaign missions done)
-    std::uint8_t campaign_ids_changed = 0;        // +0x188 set by SetCampaignId
-    std::uint8_t unk189 = 0;                      // +0x189 registry "Newbie"; weakens computer players in campaigns
-                                                  //       (GameConfig::GetByte189; set by 0x414040)
+    containers::SortedVector<int> campaign_ids;  // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
+                                                 //       SetCampaignId 0x413f20; probably the campaign missions done)
+    std::uint8_t campaign_ids_changed = 0;       // +0x188 set by SetCampaignId
+    std::uint8_t unk189 = 0;                     // +0x189 registry "Newbie"; weakens computer players in campaigns
+                                                 //       (GameConfig::GetByte189; set by 0x414040)
 
     std::uint32_t BuildHelp() const;
     std::uint32_t Byte15A() const;
@@ -208,7 +209,7 @@ struct GameConfig {
     std::uint32_t HasMissionCD() const;
     std::uint32_t IsValidSerial(const std::string* serial);
     std::uint32_t LobbyValue68() const;
-    const watcom::WCValOrderedVector<std::string>& IndexServers() const;
+    const containers::Vector<std::string>& IndexServers() const;
     void ParseCommandLine(const std::string* line);
     std::int32_t PathIndexForFileKind(std::int32_t kind) const;
     const std::string& PathString(std::uint32_t index) const;
@@ -248,12 +249,13 @@ struct GameConfig {
     std::uint32_t GetDisplayWidth() const;
     std::uint32_t GetDisplayHeight() const;
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetDetachFlags() const;
+
     std::uint32_t GetScreenLayout() const;
+
     std::uint32_t GetByte60() const;
+
     std::uint32_t GetSoundFormat() const;
-    // </generated methods>
 };
 
 // A colour as three uint32 channels (g_playerColours).
@@ -458,7 +460,7 @@ S3RE_GLOBAL_MEMBER(g_installedCd, 0x7a7c18, g_config, offsetof(GameConfig, cd_co
 // 0x5b6730); null before it exists.
 S3RE_GLOBAL(g_drawThread, 0x7e8bec, framework::CGameDrawThread*);
 // The CD audio player (Win32::CCDAudio, Play 0x615ea0 / Stop 0x615f70).
-S3RE_GLOBAL(g_cdAudio, 0x7a7a00, framework::CCDAudio);
+extern framework::CCDAudio g_cdAudio;  // framework/win32_cdaudio.cpp
 // The folder the game's files are found in (a prefix of "Save\" and
 // "Save\Multi"; empty or ending in a backslash). CLogicThread::SaveGame
 // builds its paths from it; the tests point it at a temporary folder.
@@ -541,17 +543,13 @@ S3RE_GLOBAL(g_dialogFonts, 0x7a809c, void* [14]);                  // font table
 S3RE_GLOBAL(g_dialogGraphicsData, 0x7a8238, gfx::CGraphicsData*);  // texts, GUI images
 S3RE_GLOBAL(g_dialogSurface, 0x7a823c, framework::CSurface*);      // the DirectDraw surface used for GDI
 S3RE_GLOBAL(g_dialogPen, 0x7a8240, void*);                         // HPEN (cursor and frames)
-// wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
-// pointer vector that Dialog::Shutdown deletes.
-S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, watcom::WCValOrderedVector<void*>);
+// The fonts Dialog_Init created, which Dialog_Shutdown deletes.
+extern std::vector<void*> g_dialogFontHandles;  // ui/ui_dialog_init.cpp
 }  // namespace s3re::game
 namespace s3re::game::credits {
 struct TextStyle;
 }  // namespace s3re::game::credits
 namespace s3re::game {
-// The credits text's font cache (libs-r11): a list of TextStyles with their
-// HFONTs (ui/credits_text.h; FontCache::Add 0x5a1df0, ~FontCache 0x5a1a60).
-S3RE_GLOBAL(g_creditsFontCache, 0x7e8630, credits::TextStyle*);
 
 // ------------------------------------------------------------ computer players
 // The AI code reaches the game through globals set before each player's
@@ -897,12 +895,6 @@ S3RE_GLOBAL(g_languageValueName, 0x7a7cf8, std::string);          // "Language"
 S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, std::string);
 // The index server used when that key lists none.
 S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, std::string);  // "siedler3svr.bluebyte.de:3344"
-// The key the CD callback window's procedure looks its CCDAudio up with
-// (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
-S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, void*);
-// The CD audio players by their window: a WCValSkipListDict<HWND, CCDAudio*>
-// (watcom/skiplist_base.cpp; CCDAudio::CallbackWindowProc 0x615bd0).
-S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, msvc6::ObjectBytes<watcom::SkipNonTempBase>);
 // (end of console-r12)
 // framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
 // hex; the inlined "<< hex" of CStructuredException::Describe).
@@ -965,5 +957,3 @@ S3RE_GLOBAL(g_ftpFileNameValueName, 0x7a9148, std::string);   // "FileName" (a s
 S3RE_GLOBAL(g_ftpInstalledValueName, 0x7a9138, std::string);  // "Installed" (a dword value)
 S3RE_GLOBAL(g_ftpVersionValueName, 0x7a9108, std::string);    // "Version" (a dword value)
 }  // namespace s3re::game
-
-#include "game/framework/game_config_methods.h"

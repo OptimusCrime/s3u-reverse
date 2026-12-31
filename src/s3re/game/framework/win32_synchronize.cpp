@@ -131,8 +131,6 @@ void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttribute
                               std::uint32_t maximum, const char* name);
 void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initialOwner,
                          const char* name);
-std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, std::uint32_t timeout,
-                                        std::uint32_t throwOnTimeout);
 
 S3RE_METHOD(0x0042cf80, framework::CEvent::Set);
 
@@ -196,15 +194,10 @@ void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* se
     KeepHandle(self, handle, texts::kVerifyMutex, kLineCreateMutex);
 }
 
-S3RE_FUNCTION(0x0060c060, Win32_CWin32Waitable_Wait);
+S3RE_METHOD(0x0060c060, framework::CWin32Waitable::Wait);
 
 // Purpose: waits for an event, thread or other handle; a timeout either
 // throws CTimeout or returns false.
-std::uint32_t Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, std::uint32_t timeout,
-                                        std::uint32_t throwOnTimeout) {
-    return self->CWin32Waitable::Wait(timeout, throwOnTimeout);
-}
-
 std::uint32_t framework::CWin32Waitable::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     const std::uint32_t result = WaitForObject(handle, timeout);
     if (result == kWaitTimeout) {
@@ -293,13 +286,11 @@ constexpr std::uint32_t kLineThreadStart = 85;  // Win32\Classes.cpp
 
 }  // namespace
 
-void DirectX_CGameThread_OnExit(framework::CGameThread* self);
-
 S3RE_METHOD(0x0060e060, framework::CThread::Start);
 S3RE_METHOD(0x0060fe40, framework::CWindowBase::Show);
 S3RE_METHOD(0x0060d9e0, framework::CMessageQueue::HasPendingMessage);
 S3RE_METHOD(0x0060d650, framework::CCriticalSection::CCriticalSection);
-S3RE_FUNCTION(0x005b6470, DirectX_CGameThread_OnExit);
+S3RE_METHOD(0x005b6470, framework::CGameThread::OnExit);
 
 // Purpose: starts a framework thread (the game's logic, draw and network
 // threads): creates it suspended, keeps its handle, then lets it run.
@@ -330,8 +321,6 @@ std::uint32_t framework::CMessageQueue::HasPendingMessage() const {
 framework::CCriticalSection::CCriticalSection() { MakeLock(this); }
 
 // Purpose: end of a DirectX game thread: undoes its COM initialization.
-void DirectX_CGameThread_OnExit(framework::CGameThread* self) { self->CGameThread::OnExit(); }
-
 void framework::CGameThread::OnExit() {
     StopComponents();
     --com_count;

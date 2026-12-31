@@ -4,9 +4,7 @@
 // (menu_script.cpp, lan_start.cpp, lobby_start.cpp, lobby_script.cpp):
 // typed, through the game's own functions.
 
-#include "game/ui/button_methods.h"
 #include "game/ui/controls_layout.h"
-#include "game/ui/edit_control_methods.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/ui_message.h"

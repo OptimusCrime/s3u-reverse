@@ -34,7 +34,6 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
-#include "game/world_methods.h"
 #include "log.h"
 #include "system/environment_variables.h"
 #include "tooling/spell_test.h"

@@ -34,10 +34,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game {
-// Types of the declarations below.
-}  // namespace s3re::game
-
 namespace s3re::game::ai {
 // Types of the declarations below.
 struct ComputerPlayer;

@@ -73,14 +73,13 @@
 //   local strings, ours leak them (only on the way to a fatal error).
 
 #include "game/strings.h"
+#include "containers/vector.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "msvc6/format.h"
 #include "system/files.h"
 #include "system/memory.h"
 #include "system/program.h"
-#include "watcom/vector_base.h"
-#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/file_view.h"
@@ -103,15 +102,6 @@
 namespace s3re::msvc6 {
 // Our replacements called here.
 }  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const std::string* value);
-// watcom/vectors_values.cpp
-VectorBase* VectorConstructor_5fda00(VectorBase* self, std::uint32_t capacity, std::uint32_t grow);
-std::uint32_t StringVectorDestructor_409d50(VectorBase* self);  // watcom/string_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -146,8 +136,6 @@ constexpr std::uint32_t kBlueMask = 0x1f;
 
 constexpr std::uint32_t kPathBuffer = 0x400;       // the folder buffers (MAX_PATH would do)
 constexpr std::uint32_t kBadHeaderMagic = 0x1404;  // "Falsche Gfx-Datei" (wrong graphics file)
-constexpr std::uint32_t kFolderVectorCapacity = 10;
-constexpr std::uint32_t kFolderVectorGrowth = 5;
 
 // Source lines (Dirk\graphicsdata.cpp).
 constexpr std::uint32_t kLineNewMapping = 278;
@@ -181,8 +169,6 @@ struct GfxFileHeader {
 };
 static_assert(offsetof(GfxFileHeader, textTable) == 0x34);
 static_assert(offsetof(GfxFileHeader, paletteTable) == 0x50);
-
-using watcom::StringVector;
 
 // VERIFY failed in graphicsdata.cpp: ThrowWin32Error with an empty
 // message.
@@ -239,10 +225,6 @@ std::string GroupFileName(const std::string& group, const std::string& format) {
     return texts::kSiedler3Prefix.c_str() + group + texts::kFullStop.c_str() + format + texts::kDatExtension.c_str();
 }
 
-void AppendFolder(StringVector* folders, const std::string* folder) {
-    watcom::StringVector_InsertAt(folders, static_cast<std::int32_t>(folders->length), folder);
-}
-
 }  // namespace
 
 S3RE_METHOD(0x005f67c0, gfx::CGraphicsData::CGraphicsData);
@@ -280,7 +262,8 @@ S3RE_METHOD(0x005f6a10, gfx::CGraphicsData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds a
 // graphics file: the game can run from the install folder or the CD.
-std::string gfx::CGraphicsData::FindDirectoryContainingFile(StringVector* folders, const std::string* file) {
+std::string gfx::CGraphicsData::FindDirectoryContainingFile(containers::Vector<std::string>& folders,
+                                                            const std::string* file) {
     std::string found;
     char saved[kPathBuffer];
     if (WorkingFolder(kPathBuffer, saved) == 0) {
@@ -289,7 +272,7 @@ std::string gfx::CGraphicsData::FindDirectoryContainingFile(StringVector* folder
     std::uint32_t index = 0;
     do {
         RestoreSavedDirectoryGuarded(saved);
-        if (SetWorkingFolder(folders->At(index)->c_str()) != 0) {
+        if (SetWorkingFolder(folders.At(static_cast<std::int32_t>(index)).c_str()) != 0) {
             FoundFile data;
             void* const search = FindFirst(file->c_str(), &data);
             if (search != NoFile()) {
@@ -304,7 +287,7 @@ std::string gfx::CGraphicsData::FindDirectoryContainingFile(StringVector* folder
             }
         }
         ++index;
-    } while (index < folders->length && found.empty());
+    } while (index < folders.size() && found.empty());
     SetWorkingFolder(saved);
     if (found.empty()) {
         ThrowFileNotFound(file->c_str());
@@ -352,8 +335,7 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         names[group] = OrEmpty(GroupNameText(group));
     }
-    StringVector folders;
-    watcom::VectorConstructor_5fda00(&folders, kFolderVectorCapacity, kFolderVectorGrowth);
+    containers::Vector<std::string> folders;
 
     // The installed content: groups left out by groupSet and g_config.
     constexpr std::size_t kGroupExtra = 60;
@@ -383,17 +365,17 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
     // The folders to look in.
     {
         std::string folder = texts::kFullStop.c_str();
-        AppendFolder(&folders, &folder);
+        folders.Append(folder);
         folder = *basePath + texts::kGfxFolder.c_str();
-        AppendFolder(&folders, &folder);
+        folders.Append(folder);
         folder = texts::kDotGfxFolder.c_str();
-        AppendFolder(&folders, &folder);
-        AppendFolder(&folders, basePath);
+        folders.Append(folder);
+        folders.Append(*basePath);
         folder = *basePath + texts::kParentFolder.c_str();
-        AppendFolder(&folders, &folder);
+        folders.Append(folder);
     }
     {
-        gfx->name = FindDirectoryContainingFile(&folders, &file);
+        gfx->name = FindDirectoryContainingFile(folders, &file);
     }
 
     bool detach = false;
@@ -477,7 +459,6 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
     SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], 0);
 
     // The locals' destructors, in the original's order.
-    watcom::StringVectorDestructor_409d50(&folders);
 }
 
 }  // namespace s3re::game

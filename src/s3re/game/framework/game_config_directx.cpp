@@ -53,8 +53,8 @@ void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
 
 void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
     try {
-        DirectX_CDirectDraw_Connect(draw, nullptr);
-        DirectX_CDirectDraw_Disconnect(draw);
+        draw->framework::CDirectDraw::Connect(nullptr);
+        draw->framework::CDirectDraw::Disconnect();
         self->has_direct_draw = 1;
     } catch (framework::CDirectDrawException* exception) {
         delete exception;

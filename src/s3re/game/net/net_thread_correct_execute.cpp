@@ -36,6 +36,7 @@
 // execute-type vector (2, ~WCPtrSortedVector<CExecuteType> 0x4721c0); ours:
 // framework::UndoOnUnwind per state (c5).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
@@ -43,14 +44,10 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
 #include "watcom/value_skip_list.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -67,24 +64,17 @@ namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
 constexpr std::uint8_t kMessageExecuteTo = 0x11;
 constexpr std::uint8_t kMessageBytes = 8;
 
 // The CNetThread members used here.
 using net::ExecuteToMessage;
 
-// The same for the requests.
-net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
-    return vector->At(vector->Plain()->Index(i));
-}
-
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
 // vector; the dictionary's own vector is left as it is).
 void DeleteExecuteTypes(const net::ExecuteTypes& types) {
-    for (std::uint32_t i = 0; i < types.length; ++i) {
-        delete types.At(i);
+    for (const net::CExecuteType* const type : types) {
+        delete type;
     }
 }
 
@@ -110,28 +100,27 @@ std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) 
     acknowledge_vector.Clear();
 
     // The steps after the corrected one are dropped; the host announces them anew.
-    watcom::WCValSortedVector<watcom::UnsignedLong> later_steps;
+    containers::SortedVector<std::uint32_t> later_steps;
     for (net::ExecuteTypesIterator walk(execute_types); ++walk != 0;) {
         if (walk.Entry().key > message->step) {
             DeleteExecuteTypes(*walk.Entry().Value());
             later_steps.Insert(walk.Entry().key);
         }
     }
-    for (const watcom::UnsignedLong step : later_steps) {
+    for (const std::uint32_t step : later_steps) {
         execute_types.last.key = step;
         execute_types.Plain()->BaseRemove(&execute_types.last.key);
     }
-    DebugLog(texts::kNetRequestsRetransmitted, requests_sorted.length);
+    DebugLog(texts::kNetRequestsRetransmitted, requests_sorted.size());
     // 0x46da44: the queued requests handled here or sent again.
     if (is_host != 0) {
-        for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {
-            const net::CRequestType* const request = RequestAt(&requests_sorted, i);
+        for (std::uint32_t i = 0; i < requests_sorted.size(); ++i) {
+            const net::CRequestType* const request = requests_sorted[i];
             tooling::OnNetRequestWithTooling(this, request->packet, local_index);
         }
     } else {
-        for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {
-            net::CRequestType* const request = RequestAt(&requests_sorted, i);
-            outgoing.Plain()->InsertAt(outgoing.length, &request);
+        for (net::CRequestType* const request : requests_sorted) {
+            outgoing.Append(request);
         }
     }
     requests_sorted.Clear();

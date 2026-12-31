@@ -102,23 +102,16 @@
 
 #include "tooling/screen_hash.h"
 
-#include "game/framework/critical_section_methods.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_client_methods.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/net/menu_shared_methods.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/ui/create_group_dialog_methods.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "game/ui/lobby_dialog_methods.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "game/ui/static_surface_methods.h"
 #include "log.h"
 #include "tooling/tool_time.h"
-#include "watcom/vector_base.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -133,8 +126,6 @@
 namespace s3re::tooling {
 
 namespace {
-
-using watcom::VectorBase;
 
 constexpr std::uint32_t kStateLobby = 7;  // menu state of the lobby dialog
 
@@ -171,17 +162,6 @@ constexpr std::uint32_t kOptionBoxCount = 9;
 constexpr std::uint32_t kStepMillis = 1500;
 constexpr std::uint32_t kOptionalBoxMillis = 4000;
 constexpr int kSettleFrames = 3;  // the lobby's menu frames come about twice a second
-
-// Record sizes.
-constexpr std::uint32_t kPlayerBytes = sizeof(game::lobby::Player);
-constexpr std::uint32_t kGroupBytes = sizeof(game::lobby::Group);
-constexpr std::uint32_t kChatBytes = sizeof(game::lobby::ChatMessage);
-constexpr std::uint32_t kPrivateChatBytes = sizeof(game::lobby::PrivateChat);
-
-template <typename T>
-const T& Element(const VectorBase& v, std::uint32_t i, std::uint32_t size) {
-    return *reinterpret_cast<const T*>(reinterpret_cast<std::uintptr_t>(v.data) + i * size);
-}
 
 constexpr unsigned char kFirstPrintable = 32;  // ' '
 constexpr unsigned char kLastPrintable = 126;  // '~'
@@ -238,9 +218,9 @@ std::string AddressText(const game::lobby::SocketAddress& a) {
 
 // The member NAME's index in the dialog's player list (-1: none).
 int PlayerIndex(const game::CLobbyDialog* dialog, const std::string& name) {
-    const VectorBase& players = *dialog->players.Plain();
-    for (std::uint32_t i = 0; i < players.length; ++i) {
-        if (PlayerName(Element<game::lobby::Player>(players, i, kPlayerBytes)) == name) {
+    const auto& players = dialog->players;
+    for (std::uint32_t i = 0; i < players.size(); ++i) {
+        if (PlayerName(players[i]) == name) {
             return static_cast<int>(i);
         }
     }
@@ -281,62 +261,60 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
     if (!deep) {
         return;
     }
-    const VectorBase& ids = *g.text_ids.Plain();
-    if (ids.length > 0) {
-        S3RE_LOG("lobby-dump: %s  ids=%s", indent,
-                 Dwords(static_cast<const std::uint32_t*>(ids.data), ids.length).c_str());
+    const auto& ids = g.text_ids;
+    if (ids.size() > 0) {
+        S3RE_LOG("lobby-dump: %s  ids=%s", indent, Dwords(ids.data(), ids.size()).c_str());
     }
-    const VectorBase& images = *g.images.Plain();
-    for (std::uint32_t i = 0; i < images.length; ++i) {
-        const auto& image = Element<game::lobby::ImageDescription>(images, i, sizeof(game::lobby::ImageDescription));
+    const auto& images = g.images;
+    for (std::uint32_t i = 0; i < images.size(); ++i) {
+        const auto& image = images[i];
         S3RE_LOG("lobby-dump: %s  image %u %u %s", indent, image.id, image.second, Quote(image.name).c_str());
     }
-    const VectorBase& players = *g.players.Plain();
-    for (std::uint32_t i = 0; i < players.length; ++i) {
-        DumpPlayer("  ", Element<game::lobby::Player>(players, i, kPlayerBytes));
+    const auto& players = g.players;
+    for (std::uint32_t i = 0; i < players.size(); ++i) {
+        DumpPlayer("  ", players[i]);
     }
-    const VectorBase& subgroups = *g.groups.Plain();
-    for (std::uint32_t i = 0; i < subgroups.length; ++i) {
-        DumpGroup("  sub", Element<game::lobby::Group>(subgroups, i, kGroupBytes), false);
+    const auto& subgroups = g.groups;
+    for (std::uint32_t i = 0; i < subgroups.size(); ++i) {
+        DumpGroup("  sub", subgroups[i], false);
     }
 }
 
 void DumpSession(game::lobby::LobbySession* session) {
-    const VectorBase& chat = *session->chatMessages.Plain();
-    S3RE_LOG("lobby-dump: chat lines %u", chat.length);
-    if (g_script.chatDumped > chat.length) {
+    const auto& chat = session->chatMessages;
+    S3RE_LOG("lobby-dump: chat lines %u", chat.size());
+    if (g_script.chatDumped > chat.size()) {
         g_script.chatDumped = 0;
     }
-    for (std::uint32_t i = g_script.chatDumped; i < chat.length; ++i) {
-        const auto& line = Element<game::lobby::ChatMessage>(chat, i, kChatBytes);
+    for (std::uint32_t i = g_script.chatDumped; i < chat.size(); ++i) {
+        const auto& line = chat[i];
         S3RE_LOG("lobby-dump: chat %u group=%u from=%u flags=%u %s", i, line.unk04, line.unk08, line.unk1c,
                  Quote(line.text).c_str());
     }
-    g_script.chatDumped = chat.length;
+    g_script.chatDumped = chat.size();
     // The backlog: the formatted lines (CChatMessage) the chat log gets;
     // the new ones since the last dump (it is emptied into the file when
     // the log is switched on).
-    const VectorBase& backlog = *session->chatBacklog.Plain();
-    S3RE_LOG("lobby-dump: chat log %s, backlog %u", session->chatLogEnabled ? "on" : "off", backlog.length);
-    if (g_script.backlogDumped > backlog.length) {
+    const auto& backlog = session->chatBacklog;
+    S3RE_LOG("lobby-dump: chat log %s, backlog %u", session->chatLogEnabled ? "on" : "off", backlog.size());
+    if (g_script.backlogDumped > backlog.size()) {
         g_script.backlogDumped = 0;
     }
-    for (std::uint32_t i = g_script.backlogDumped; i < backlog.length; ++i) {
-        const auto& line = Element<game::lobby::ChatMessage>(backlog, i, kChatBytes);
+    for (std::uint32_t i = g_script.backlogDumped; i < backlog.size(); ++i) {
+        const auto& line = backlog[i];
         S3RE_LOG("lobby-dump: backlog %u group=%u from=%u flags=%u %s", i, line.unk04, line.unk08, line.unk1c,
                  Quote(line.text).c_str());
     }
-    g_script.backlogDumped = backlog.length;
-    const VectorBase& groups = *session->groups.Plain();
-    for (std::uint32_t i = 0; i < groups.length; ++i) {
-        DumpGroup("", Element<game::lobby::Group>(groups, i, kGroupBytes), true);
+    g_script.backlogDumped = backlog.size();
+    const auto& groups = session->groups;
+    for (std::uint32_t i = 0; i < groups.size(); ++i) {
+        DumpGroup("", groups[i], true);
     }
-    const VectorBase& ignored = *session->ignoredPlayers.Plain();
-    S3RE_LOG("lobby-dump: ignored [%s]",
-             Dwords(static_cast<const std::uint32_t*>(ignored.data), ignored.length).c_str());
-    const VectorBase& chats = *session->privateChats.Plain();
-    for (std::uint32_t i = 0; i < chats.length; ++i) {
-        const auto& c = Element<game::lobby::PrivateChat>(chats, i, kPrivateChatBytes);
+    const auto& ignored = session->ignoredPlayers;
+    S3RE_LOG("lobby-dump: ignored [%s]", Dwords(ignored.data(), ignored.size()).c_str());
+    const auto& chats = session->privateChats;
+    for (std::uint32_t i = 0; i < chats.size(); ++i) {
+        const auto& c = chats[i];
         S3RE_LOG("lobby-dump: private chat with %u %s in group %u accepted=%u flag175=%u", c.partner.id,
                  Quote(c.partner.name).c_str(), c.group.id, c.flag174, c.flag175);
     }
@@ -347,23 +325,23 @@ void DumpDialog(const game::CLobbyDialog* dialog) {
     S3RE_LOG(
         "lobby-dump: dialog %s rooms=%u channels=%u games=%u players=%u chats=%u selected=%d slots=%d,%d,%d "
         "slotflags=%u,%u,%u requests=%u",
-        Quote(dialog->group_name).c_str(), dialog->zones.Plain()->length, dialog->channels.Plain()->length,
-        dialog->games.Plain()->length, dialog->players.Plain()->length, dialog->private_chats.Plain()->length,
-        static_cast<std::int32_t>(dialog->selected), static_cast<std::int32_t>(dialog->slot_ids[0]),
-        static_cast<std::int32_t>(dialog->slot_ids[1]), static_cast<std::int32_t>(dialog->slot_ids[2]),
-        dialog->slot_flags[0], dialog->slot_flags[1], dialog->slot_flags[2], dialog->messages.Plain()->length);
-    const VectorBase& players = *dialog->players.Plain();
-    for (std::uint32_t i = 0; i < players.length; ++i) {
-        DumpPlayer("list ", Element<game::lobby::Player>(players, i, kPlayerBytes));
+        Quote(dialog->group_name).c_str(), dialog->zones.size(), dialog->channels.size(), dialog->games.size(),
+        dialog->players.size(), dialog->private_chats.size(), static_cast<std::int32_t>(dialog->selected),
+        static_cast<std::int32_t>(dialog->slot_ids[0]), static_cast<std::int32_t>(dialog->slot_ids[1]),
+        static_cast<std::int32_t>(dialog->slot_ids[2]), dialog->slot_flags[0], dialog->slot_flags[1],
+        dialog->slot_flags[2], dialog->messages.size());
+    const auto& players = dialog->players;
+    for (std::uint32_t i = 0; i < players.size(); ++i) {
+        DumpPlayer("list ", players[i]);
     }
-    const VectorBase& games = *dialog->games.Plain();
-    for (std::uint32_t i = 0; i < games.length; ++i) {
-        DumpGroup("list ", Element<game::lobby::Group>(games, i, kGroupBytes), false);
+    const auto& games = dialog->games;
+    for (std::uint32_t i = 0; i < games.size(); ++i) {
+        DumpGroup("list ", games[i], false);
     }
-    const VectorBase& themes = *dialog->groups.Plain();
-    S3RE_LOG("lobby-dump: group page: %u group(s), move mask %u", themes.length, dialog->selection_position);
-    for (std::uint32_t i = 0; i < themes.length; ++i) {
-        DumpGroup("page ", Element<game::lobby::Group>(themes, i, kGroupBytes), false);
+    const auto& themes = dialog->groups;
+    S3RE_LOG("lobby-dump: group page: %u group(s), move mask %u", themes.size(), dialog->selection_position);
+    for (std::uint32_t i = 0; i < themes.size(); ++i) {
+        DumpGroup("page ", themes[i], false);
     }
 }
 
@@ -435,8 +413,7 @@ void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
         S3RE_LOG("lobby-script: no member '%s' in the list", name.c_str());
         return;
     }
-    const std::uint32_t id =
-        Element<game::lobby::Player>(*dialog->players.Plain(), static_cast<std::uint32_t>(index), kPlayerBytes).id;
+    const std::uint32_t id = dialog->players[static_cast<std::uint32_t>(index)].id;
     game::MenuSharedData* const shared = dialog->shared;
     game::framework::CLock lock{};
     lock.Lock(shared->GetLock());
@@ -512,8 +489,7 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
             return;
         }
         if (word == "pick") {
-            const auto& player =
-                Element<game::lobby::Player>(*dialog->players.Plain(), static_cast<std::uint32_t>(index), kPlayerBytes);
+            const auto& player = dialog->players[static_cast<std::uint32_t>(index)];
             dialog->selected = player.id;
             return;
         }
@@ -537,7 +513,7 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
     } else if (word == "gcell") {
         // The group page's list cell functor for entry N (only when shown).
         const std::uint32_t n = static_cast<std::uint32_t>(std::atoi(rest.c_str()));
-        if (n >= dialog->groups.Plain()->length) {
+        if (n >= dialog->groups.size()) {
             S3RE_LOG("lobby-script: the group page has no entry %u", n);
             return;
         }

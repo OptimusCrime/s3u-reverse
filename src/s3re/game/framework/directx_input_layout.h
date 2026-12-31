@@ -72,9 +72,6 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
 
     std::int32_t DIAcquire();
     std::int32_t DIUnacquire();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 // (the CWin32Waitable part is at +0x04)
 static_assert(sizeof(void*) != 4 || offsetof(CDirectInputDevice, handle) == 0x0c);
@@ -92,14 +89,8 @@ struct CDIMouse : CDirectInputDevice {
     std::uint32_t HasBufferedData();
     std::uint32_t Initialize();
     std::uint32_t ReadBufferedData(DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDIMouse, event) == 0x20);
 static_assert(sizeof(void*) != 4 || sizeof(CDIMouse) == 0x24);
 
 }  // namespace s3re::game::framework
-
-#include "game/framework/direct_input_device_methods.h"
-#include "game/framework/direct_input_mouse_methods.h"

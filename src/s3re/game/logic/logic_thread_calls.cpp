@@ -35,14 +35,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::watcom {
-// Types of the declarations below.
-}  // namespace s3re::watcom
-
-namespace s3re::game {
-// Types of the declarations below.
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 // Types of the declarations below.
 struct CTimer;
@@ -54,7 +46,6 @@ namespace s3re::game {
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
 // framework/win32_synchronize.cpp
 std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);
-void DirectX_CGameThread_OnExit(framework::CGameThread* self);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -91,7 +82,7 @@ void CLogicThread::OnExit() {
     this->StopMusic();
     Win32_CTimer_Stop(timer);
     Win32_CSemaphore_Release(g_graphicsDataLock.get(), kReleaseOne);
-    DirectX_CGameThread_OnExit(this);
+    framework::CGameThread::OnExit();
     delete draw_data;
     draw_data = nullptr;
     for (ai::ComputerPlayer*& player : computer_players) {

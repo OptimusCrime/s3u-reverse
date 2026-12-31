@@ -49,7 +49,6 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "watcom/ptr_vector.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
@@ -62,19 +61,6 @@
 #include <cstring>
 #include <memory>
 #include <string>
-
-// The functions called here.
-namespace s3re::watcom {
-struct PtrVector;
-struct VectorBase;
-void StringVector_BaseCopy(s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* from);  // 0x40a380
-std::uint32_t StringVector_RemoveAt(s3re::watcom::PtrVector* self, std::int32_t index);            // 0x429750
-}  // namespace s3re::watcom
-
-namespace s3re::watcom {
-// watcom/string_vector.cpp
-std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const std::string* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -94,66 +80,27 @@ constexpr std::uint32_t kLineHeightFont = 2;  // CScreenElement::GetLineHeight's
 constexpr std::uint32_t kEmptyListLines = 3;  // the drop list's height without items
 constexpr std::size_t kTextBufferSize = 1024;
 
-std::string* ItemAt(const watcom::VectorBase& items, std::uint32_t index) {
-    return static_cast<std::string*>(items.data) + index;
-}
-
-// removeAt's index 0 through the inlined clamp: length - 1 when that is
-// negative (a length of 2^31 + 1 or more), else 0.
-std::uint32_t FirstIndex(std::uint32_t length) {
-    const auto last = static_cast<std::int32_t>(length - 1);
-    return last < 0 ? static_cast<std::uint32_t>(last) : 0u;
-}
-
 // Unless the range is fixed, the range follows the item count; then the
 // scroll bar's SetRange.
 void UpdateRange(ui::CListBox* self, std::uint32_t position) {
     if (self->fixed_range == 0) {
-        self->range = static_cast<std::int32_t>(self->items.length);
+        self->range = static_cast<std::int32_t>(self->items.size());
     }
     self->scroll_bar.SetRange(static_cast<std::int32_t>(position), self->range, self->visible);
-}
-
-// The string vector's operator= (WCValOrderedVector<String>, inlined).
-void AssignItems(watcom::VectorBase& vector, const watcom::VectorBase& source) {
-    if (watcom::StringVector_Resize(&vector, 0) != 0 && vector.length > 0) {
-        vector.length = 0;
-    }
-    watcom::StringVector_BaseCopy(&vector, &source);
-    vector.grow = source.grow;
-    vector.length = vector.data != 0 ? source.length : 0;
-}
-
-// removeAt(0), inlined in AddItem (0x41f290..0x41f304).
-void RemoveFirstItem(watcom::VectorBase& items) {
-    if (items.length == 0) {
-        return;  // the library's error hook only
-    }
-    const auto first = static_cast<std::int32_t>(FirstIndex(items.length));
-    for (std::int32_t i = first; i < static_cast<std::int32_t>(items.length - 1); ++i) {
-        std::string* const item = ItemAt(items, static_cast<std::uint32_t>(i));
-        *item = *(item + 1);
-    }
-    std::destroy_at(ItemAt(items, items.length - 1));
-    --items.length;
-    --items.filled;
 }
 
 }  // namespace
 
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
-void ui::CListBox::SetItems(const s3re::watcom::VectorBase* items) {
-    watcom::VectorBase& own = *this->items.Plain();
+void ui::CListBox::SetItems(const ItemVector& items) {
     selection = static_cast<std::int32_t>(kNoSelection);
-    if (&own != items) {
-        AssignItems(own, *items);
+    if (&this->items != &items) {
+        this->items = items;
     }
     if (max_items != kNoMaximum) {
-        while (own.length > max_items) {
-            if (own.length != 0) {
-                watcom::StringVector_RemoveAt(&own, static_cast<std::int32_t>(FirstIndex(own.length)));
-            }
+        while (this->items.size() > max_items) {
+            this->items.RemoveAt(0);
         }
     }
     UpdateRange(this, 0);
@@ -163,11 +110,11 @@ void ui::CListBox::SetItems(const s3re::watcom::VectorBase* items) {
 // Purpose: Appends an item to a list box (chat lines, messages), dropping
 // the oldest beyond its maximum, and optionally scrolls it into view.
 void ui::CListBox::AddItem(const std::string* item, std::uint32_t scrollTo) {
-    auto index = static_cast<std::int32_t>(items.length);
-    watcom::StringVector_InsertAt(items.Plain(), static_cast<std::uint32_t>(index), item);
+    auto index = static_cast<std::int32_t>(items.size());
+    items.Append(*item);
     const std::uint32_t maximum = max_items;
-    if (maximum != kNoMaximum && items.length > maximum) {
-        RemoveFirstItem(*this->items.Plain());
+    if (maximum != kNoMaximum && items.size() > maximum) {
+        items.RemoveAt(0);
         --index;
     }
     UpdateRange(this, static_cast<std::uint32_t>(first_visible));
@@ -190,25 +137,19 @@ void ui::CListBox::AddItem(const std::string* item, std::uint32_t scrollTo) {
 // in its field.
 void CDropdown::SetSelection(std::uint32_t index) {
     list.SetSelection(index, 1);
-    const std::uint32_t selection = list.GetSelection();
-    auto& items = *this->list.GetItems();
-    const std::uint32_t i =
-        InlineIndex(items, static_cast<std::int32_t>(selection), &watcom::StringVector_Resize, Resize::kBare);
-    edit.SetText(ItemAt(items, i));
+    edit.SetText(&list.GetItems().At(static_cast<std::int32_t>(list.GetSelection())));
 }
 
 // Purpose: Fills a dropdown's list and shows its first entry (or nothing).
-void CDropdown::SetItems(watcom::VectorBase* items) {
+void CDropdown::SetItems(const ui::CListBox::ItemVector& items) {
     list.SetItems(items);
     list.listener = &list_callback;
     arrow.click_functor = &arrow_callback;
-    watcom::VectorBase& entries = *items;
-    const std::uint32_t count = entries.length;
+    const std::uint32_t count = items.size();
     if (count != 0) {
         const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
         list_height = static_cast<std::int32_t>(height * count);
-        const std::uint32_t first = InlineIndex(entries, 0, &watcom::StringVector_Resize, Resize::kBare);
-        edit.SetText(ItemAt(entries, first));
+        edit.SetText(&items[0]);
         list.SetSelection(0, 1);
         return;
     }

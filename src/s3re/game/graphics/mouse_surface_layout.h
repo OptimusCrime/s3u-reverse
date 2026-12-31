@@ -34,9 +34,6 @@ struct CMouseSurface : framework::COverlaySurface {
     void SetHotspot(std::int32_t x, std::int32_t y);
     void SetPosition(std::int32_t x, std::int32_t y);
     void Show();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, lock) == 0x4c);
 static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, target) == 0x64);
@@ -48,5 +45,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, overlay_fx) == 0x8c)
 static_assert(sizeof(void*) != 4 || sizeof(CMouseSurface) == 0xc4);
 
 }  // namespace s3re::game::gfx
-
-#include "game/graphics/mouse_surface_methods.h"

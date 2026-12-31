@@ -42,9 +42,6 @@ struct GfxDword {
     const std::uint8_t* TextureExtraBytes();
     std::uint32_t TextureExtraCount();
     const std::uint16_t* TextureRleData();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // Two 16-bit values: a point or a size.
@@ -55,9 +52,6 @@ struct Point16 {
     Point16* Add(Point16* out, const Point16* other);
     Point16* Construct(std::uint32_t x, std::uint32_t y);
     Point16* Negate(Point16* out);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // A frame record of a sequence (24 bytes in the file), what a SequenceFrame
@@ -89,14 +83,7 @@ struct SequenceFrame {
     GfxDword* ShadowImage(GfxDword* out);
     std::uint32_t SoundHighByte();
     std::uint32_t SoundId();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(SequenceFrame) == 0x14);
 
 }  // namespace s3re::game::gfx
-
-#include "game/graphics/gfx_dword_methods.h"
-#include "game/graphics/sequence_frame_methods.h"
-#include "game/graphics/point16_methods.h"

@@ -32,9 +32,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/compiler.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -55,10 +52,7 @@ namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
 using lobby::SocketAddress;
-using Senders = watcom::PointerVector<SocketAddress>;
 
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kSocketError = 0xffffffffu;

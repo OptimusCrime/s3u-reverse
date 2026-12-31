@@ -266,9 +266,9 @@ struct Drawing {
     std::uint32_t Race() const { return Render_Entry204(self, owner); }
     std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
 
-    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id); }
-    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics, id); }
-    gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics, id); }
+    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics.get(), id); }
+    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics.get(), id); }
+    gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics.get(), id); }
     static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImage(list, frame); }
     // Frame 0 when out of range.
     static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) {
@@ -405,7 +405,7 @@ void QueueNumberLabel(const Drawing& d, bool checkRace) {
     d.self->ClearTextRect(left, drawer.number_label.top, d.x + 5 - left,
                           drawer.number_label.bottom - drawer.number_label.top);
     TextRect result;
-    CTextSurface_DrawTextF(drawer.text_surface, &result, kLabelFont, &drawer.number_label, kLabelFlags,
+    CTextSurface_DrawTextF(drawer.text_surface.get(), &result, kLabelFont, &drawer.number_label, kLabelFlags,
                            texts::kFormatUnsigned, d.cell->settler_slot);
     // (the rect is read back after the drawing)
     d.self->BlitTextRect(drawer.number_label.left, drawer.number_label.top,

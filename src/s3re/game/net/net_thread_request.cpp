@@ -30,8 +30,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -49,14 +47,12 @@ namespace s3re::game {
 namespace {
 
 using net::NetThread;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kLineNew = 1155;
 constexpr std::uint8_t kMessageAnnounce = 0x12;
 constexpr std::uint32_t kAnnounceExtra = 4;    // the announce is 4 bytes longer (the step)
 constexpr std::uint32_t kAnnounceHeader = 12;  // bytes before the copied payload
 constexpr std::uint32_t kRequestPayload = 8;   // the request's payload offset
-constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
@@ -88,13 +84,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     const std::int32_t payload = static_cast<std::int32_t>(bytes[2]) - static_cast<std::int32_t>(kAnnounceHeader);
     std::memcpy(bytes + kAnnounceHeader, message + kRequestPayload, static_cast<std::size_t>(payload));
-    std::int32_t pos = 0;
-    void* const value = new net::CAnnounceType(bytes, self->now, self->player_active);
-    net::AnnounceVector* const announces = &view->pending;
-    if (announces->length != 0) {
-        announces->Find(&value, kModeInsert, &pos);
-    }
-    watcom::IntVectorOf(announces->Plain())->InsertAt(static_cast<std::uint32_t>(pos), &value);
+    view->pending.Insert(new net::CAnnounceType(bytes, self->now, self->player_active));
     Hooked_CNetThread_OnNetAnnounce(self, bytes);
     self->step_changed = 1;
 }
@@ -123,13 +113,13 @@ std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* messa
     }
     ++view->requests;
     std::uint32_t i = 0;
-    for (; i < view->pending.length; ++i) {
-        const std::uint8_t* const data = view->pending.At(i)->data;
+    for (; i < view->pending.size(); ++i) {
+        const std::uint8_t* const data = view->pending[i]->data;
         if (data[4] == message[4] && data[5] == message[5]) {
             break;
         }
     }
-    if (i != view->pending.length) {
+    if (i != view->pending.size()) {
         ++view->duplicates;
         return 0;
     }

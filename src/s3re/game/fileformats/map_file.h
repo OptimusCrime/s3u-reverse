@@ -11,6 +11,7 @@
 //
 // The layouts below mirror the original objects (packed, offsets asserted).
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/virtual_class.h"
@@ -42,9 +43,6 @@ struct CMapFileStream {
     std::int32_t Read(void* buffer, std::uint32_t size);
     std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
     std::int32_t Write(const void* buffer, std::uint32_t size);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, file) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, error) == 0x10);
@@ -74,8 +72,8 @@ struct CMapFile {
     std::uint32_t GetChecksum();
     std::uint32_t GetError();
     void Open(const std::string* path, std::uint32_t mode);
-    std::uint32_t ReadPartySetup(std::uint32_t subIndex, watcom::VectorBase* parties, watcom::VectorBase* computers,
-                                 std::uint8_t* hasComputer);
+    std::uint32_t ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
+                                 containers::Vector<int>& computers, std::uint8_t* hasComputer);
     void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk);
     void WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
     void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk,
@@ -85,9 +83,6 @@ struct CMapFile {
     ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapFile, memory_only) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CMapFile, stream) == 0x08);
@@ -201,7 +196,3 @@ inline constexpr std::uint32_t ChecksumStep(std::uint32_t checksum, std::uint32_
 }
 
 }  // namespace s3re::game::fileformats
-
-#include "game/fileformats/map_file_methods.h"
-
-#include "game/fileformats/map_file_stream_methods.h"

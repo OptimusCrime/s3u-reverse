@@ -15,6 +15,7 @@
 // The original never checks the group number, so code indexes the arrays
 // with any group (the same address arithmetic as the original).
 
+#include "containers/vector.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
@@ -128,11 +129,8 @@ struct CGraphicsData : framework::CObject {
 
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);
 
-    std::string FindDirectoryContainingFile(watcom::StringVector* folders, const std::string* file);
+    std::string FindDirectoryContainingFile(containers::Vector<std::string>& folders, const std::string* file);
     void SetShadowMethod(std::uint32_t method);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 
 // The image or list `offset` bytes into a mapped file, as GfxDword::image
@@ -157,5 +155,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, language) == 0xc40);
 static_assert(sizeof(void*) != 4 || sizeof(CGraphicsData) == 0xc44);
 
 }  // namespace s3re::game::gfx
-
-#include "game/graphics/graphics_data_methods.h"

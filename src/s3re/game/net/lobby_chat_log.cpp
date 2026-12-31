@@ -105,7 +105,7 @@ void lobby::LobbySession::AddChatMessage(lobby::ChatMessage* message) {
         return;
     }
     chatBacklog.Append(*message);
-    while (chatBacklog.length > kBacklogLines) {
+    while (chatBacklog.size() > kBacklogLines) {
         chatBacklog.RemoveAt(0);
     }
 }
@@ -121,7 +121,7 @@ void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
     }
     chatLogEnabled = 1;
     OpenIfClosed(chatLog);
-    if (chatBacklog.length != 0) {
+    if (chatBacklog.size() != 0) {
         LineNames names;
         FlushBacklog(this, names);
     }

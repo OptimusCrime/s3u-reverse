@@ -35,10 +35,10 @@
 // while its constructor runs, the strings by ~string 0x401b60 or _Tidy
 // 0x401d20 as the map gives them. Ours the same in __finally blocks.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_layout.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -47,7 +47,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
@@ -67,10 +66,9 @@ namespace {
 constexpr std::int32_t kLineNewMap = 1235;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
-constexpr std::uint32_t kCommandNoCd = 1;                                // PostCommand(1, 0): no CD, back
-constexpr std::uint32_t kCommandStartMission = 2;                        // PostCommand(2, 0): the mission is set up
-constexpr std::uint32_t kNewGameLast = 60;                               // NewGame's 13th argument
-static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
+constexpr std::uint32_t kCommandNoCd = 1;          // PostCommand(1, 0): no CD, back
+constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mission is set up
+constexpr std::uint32_t kNewGameLast = 60;         // NewGame's 13th argument
 
 void PostToElement(CCampaignDialog* dialog, std::uint32_t command) { dialog->Element()->PostCommand(command, 0); }
 
@@ -93,15 +91,15 @@ void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
     map->Open(&path, kOpenMode);
 }
 
-void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA,
-               watcom::VectorBase* listB) {
+void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, containers::Vector<int>& listA,
+               containers::Vector<int>& listB) {
     const std::string name(MissionMapName(mission));
     const std::uint32_t race = (&g_config.get())->HasAmazons();
     tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, map, &name, 0, 0, 0, race, 0,
                                              kNewGameLast);
 }
 
-void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
+void StartMission(CCampaignDialog* self, containers::Vector<int>& listA, containers::Vector<int>& listB) {
     CCampaignDialog* const dialog = self;
     GameSettings* settings = &g_gameSettings.get();
     if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
@@ -129,9 +127,9 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
 // start button is pressed: checks for the mission's CD, opens the mission
 // map and sets up a new game with it.
 std::uint32_t CCampaignDialog::OnStartMission(ui::CScreenElement* /*sender*/) {
-    watcom::WCValOrderedVector<int> listA;
-    watcom::WCValOrderedVector<int> listB;
-    StartMission(this, listA.Plain(), listB.Plain());
+    containers::Vector<int> listA;
+    containers::Vector<int> listB;
+    StartMission(this, listA, listB);
     return 0;
 }
 

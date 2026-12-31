@@ -5,7 +5,6 @@
 
 #include "msvc6/game_heap.h"
 #include "watcom/skip_list.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <string>
@@ -26,10 +25,5 @@ struct SkipListDict : SkipNonTempBase {
 // 0x49a070, 0x4581a0, 0x499470 in game/framework/string_members.cpp).
 struct StringKeyVal : KeyValue<std::string> {};
 static_assert(sizeof(void*) != 4 || sizeof(StringKeyVal) == 0x14);
-
-// WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>: the pair
-// of the menus' dictionary of lists of texts (constructor 0x4582b0).
-struct KeyedStringVector : KeyValue<VectorBase> {};
-static_assert(sizeof(void*) != 4 || sizeof(KeyedStringVector) == 0x20);
 
 }  // namespace s3re::watcom

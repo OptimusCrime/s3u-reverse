@@ -4,18 +4,17 @@
 // CScreenElement virtual base; the constructors are described in
 // *_dialog_construct.cpp.
 
+#include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/running_session.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
-#include "watcom/value_vectors.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 #include <string>
 
@@ -99,7 +98,7 @@ struct CGameSetupDialog : ui::CDialog {
     ui::CDefaultFunctor<CGameSetupDialog> cancel_functor;      // 0x3168
     ui::CDefaultFunctor<CGameSetupDialog> per_team_functor;    // 0x3180
     ui::CDefaultFunctor<CGameSetupDialog> game_type_functor;   // 0x3198
-    s3re::game::fileformats::CMapFile* map_file;               // 0x31b0 of the chosen map
+    std::unique_ptr<fileformats::CMapFile> map_file;           // 0x31b0 of the chosen map
     std::uint8_t teams_locked;                                 // 0x31b4 settings fixed by the map or the host
     std::uint8_t humans_locked;                                // 0x31b5 the players-per-team up-down disabled
     std::uint8_t computers_locked;                             // 0x31b6 the computers-per-team up-down disabled
@@ -120,13 +119,13 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t map_needs_s3;        // 0x31e1
     std::uint8_t goods_objective;     // 0x31e2 GameSettings +0xcd
     std::uint8_t unk31e3[0x1];
-    std::uint32_t ngo_minutes;                           // 0x31e4 the goods objective's time-out
-    watcom::WCValOrderedVector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
-    watcom::WCValOrderedVector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
-    std::string map_folder;                              // 0x3220
-    std::string map_name;                                // 0x3230
-    std::string game_name;                               // 0x3240
-    std::uint8_t updating;                               // 0x3250 UpdateControls runs: ignore the controls' messages
+    std::uint32_t ngo_minutes;                   // 0x31e4 the goods objective's time-out
+    containers::Vector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
+    containers::Vector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
+    std::string map_folder;                      // 0x3220
+    std::string map_name;                        // 0x3230
+    std::string game_name;                       // 0x3240
+    std::uint8_t updating;                       // 0x3250 UpdateControls runs: ignore the controls' messages
     std::uint8_t unk3251[0x3];
     watcom::WCValSkipListDict<int, std::string> team_setups;  // 0x3254 the map's own setups
 
@@ -145,9 +144,6 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t OnTeamCountChanged(ui::CScreenElement* arg1);
     std::uint32_t OnTeamListChanged(ui::CScreenElement* arg1, std::uint32_t arg2, std::uint32_t arg3);
     std::uint32_t OnTeamSetupSelected(ui::CScreenElement* element, std::uint32_t arg2);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, map_label) == 0x1e4);
 static_assert(sizeof(void*) != 4 || offsetof(CGameSetupDialog, folder_label) == 0x2a8);
@@ -208,9 +204,9 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CStaticText saved_text2;       // 0x208c
     ui::CStaticText saved_caption3;    // 0x20d0
     std::uint8_t unk2114[0x4];
-    ui::CListBox player_list;                             // 0x2118
-    watcom::WCValOrderedVector<std::string> file_names;   // 0x257c
-    watcom::WCValOrderedVector<std::string> shown_names;  // 0x2598
+    ui::CListBox player_list;                     // 0x2118
+    containers::Vector<std::string> file_names;   // 0x257c
+    containers::Vector<std::string> shown_names;  // 0x2598
     std::uint8_t unk25b4[0x4];
     ui::CDefaultFunctor<CMapSelectDialog> tab_functor;     // 0x25b8
     ui::CDefaultFunctor<CMapSelectDialog> ok_functor;      // 0x25d0
@@ -221,28 +217,28 @@ struct CMapSelectDialog : ui::CDialog {
     std::string map_name;   // 0x262c
     std::uint8_t unk263c;   // 0x263c
     std::uint8_t unk263d[0x3];
-    std::string opened_name;                      // 0x2640 the map_name map_file was opened for
-    s3re::game::fileformats::CMapFile* map_file;  // 0x2650
+    std::string opened_name;                          // 0x2640 the map_name map_file was opened for
+    std::unique_ptr<fileformats::CMapFile> map_file;  // 0x2650
     // 0x2654 the map the dialog was opened on (SetCurrentMap), handed back on Cancel
-    s3re::game::fileformats::CMapFile* map2654;
+    std::unique_ptr<fileformats::CMapFile> map2654;
     fileformats::MapInfoChunk map_info;        // 0x2658 the map's chunk 1
     fileformats::RandomMapChunk random_chunk;  // 0x2678 the settings of the random-map page
     std::uint8_t use_map2654;                  // 0x2690 set by Cancel: hand back map2654, the map before
     std::uint8_t unk2691[0x7];
 
     void FillMapList();
-    void GetSelectedMap(std::string* directory, std::string* name, std::uint8_t* isType1, fileformats::CMapFile** map);
+    // The chosen map, which is the caller's from now on.
+    std::unique_ptr<fileformats::CMapFile> GetSelectedMap(std::string* directory, std::string* name,
+                                                          std::uint8_t* isType1);
     std::uint32_t OpenSelectedMap();
-    void SetCurrentMap(const std::string* directory, const std::string* name, fileformats::CMapFile* map);
+    void SetCurrentMap(const std::string* directory, const std::string* name,
+                       std::unique_ptr<fileformats::CMapFile> map);
     void UpdateMapTypeTabs();
 
     void OnCancel(ui::CScreenElement* arg1);
     void OnMapSelected(ui::CScreenElement* arg1, std::uint32_t index);
     void OnOk(ui::CScreenElement* arg1);
     std::uint32_t OnTabButton(ui::CScreenElement* sender);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_single) == 0x15c);
 static_assert(sizeof(void*) != 4 || offsetof(CMapSelectDialog, tab_multi) == 0x1f0);
@@ -321,9 +317,6 @@ struct CGameLaunchDialog : ui::CDialog {
     void OnStartGame(ui::CScreenElement* arg1);
     void OnTeamCell(ui::CScreenElement* column, std::uint32_t row, std::uint32_t c);
     void OnWarp(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, player_list) == 0xd0);
 static_assert(sizeof(void*) != 4 || offsetof(CGameLaunchDialog, race_button0) == 0x68c);
@@ -343,31 +336,40 @@ struct CConnectionDialog : ui::CDialog {
     CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData);
     virtual ~CConnectionDialog() noexcept(false);  // 0x47d7a0
 
-    s3re::game::MenuSharedData* shared;            // 0x00c0
-    s3re::game::menus::CDrawThread* draw_thread;   // 0x00c4 constructor argument 2
-    s3re::game::gfx::CGraphicsData* graphics;      // 0x00c8
-    ui::CStaticImage background;                   // 0x00cc
-    ui::CStaticText title;                         // 0x00f0
-    s3re::game::ui::CTextButton* search_button;    // 0x0134
-    s3re::game::ui::CTextButton* new_game_button;  // 0x0138
-    s3re::game::ui::CTextButton* join_button;      // 0x013c
-    s3re::game::ui::CTextButton* cancel_button;    // 0x0140
-    s3re::game::ui::CListBox* provider_list;       // 0x0144
-    s3re::game::ui::CListBox* game_list;           // 0x0148
-    s3re::game::ui::CListBox* player_list;         // 0x014c
-    s3re::game::ui::CEditControl* name_edit;       // 0x0150
-    s3re::game::ui::CEditControl* address_edit;    // 0x0154
-    s3re::game::ui::CStaticText* captions[4];      // 0x0158
-    s3re::game::ui::CStaticText* address_label;    // 0x0168
-    s3re::game::ui::CStaticText* status_text;      // 0x016c
+    s3re::game::MenuSharedData* shared;           // 0x00c0
+    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c4 constructor argument 2
+    s3re::game::gfx::CGraphicsData* graphics;     // 0x00c8
+    ui::CStaticImage background;                  // 0x00cc
+    ui::CStaticText title;                        // 0x00f0
     ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog> provider_functor;  // 0x0170
     ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog> game_functor;      // 0x0188
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> idle_functor;                    // 0x01a0
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> search_functor;                  // 0x01b8
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> new_game_functor;                // 0x01d0
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> join_functor;                    // 0x01e8
-    watcom::WCValSortedVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
+    containers::SortedVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
     std::uint8_t unk021c[0x4];
+
+    // Tells the net thread at the end that nobody waits for a game any more: after the controls are gone.
+    struct NetThreadRelease {
+        MenuSharedData* shared;
+        ~NetThreadRelease();
+    };
+    NetThreadRelease net_thread_release;
+
+    // The controls made by the constructor (in this order: the last is destroyed first).
+    std::unique_ptr<ui::CStaticText> status_text;
+    std::unique_ptr<ui::CStaticText> address_label;
+    std::unique_ptr<ui::CStaticText> captions[4];
+    std::unique_ptr<ui::CTextButton> cancel_button;
+    std::unique_ptr<ui::CTextButton> join_button;
+    std::unique_ptr<ui::CTextButton> new_game_button;
+    std::unique_ptr<ui::CListBox> player_list;
+    std::unique_ptr<ui::CListBox> game_list;
+    std::unique_ptr<ui::CTextButton> search_button;
+    std::unique_ptr<ui::CListBox> provider_list;
+    std::unique_ptr<ui::CEditControl> name_edit;
+    std::unique_ptr<ui::CEditControl> address_edit;
 
     std::uint32_t OnGameSelected(ui::CScreenElement* arg1, std::uint32_t index);
     std::uint32_t OnIdle(ui::CScreenElement* arg1);
@@ -375,9 +377,6 @@ struct CConnectionDialog : ui::CDialog {
     void OnNewGame(ui::CScreenElement* arg1);
     void OnProviderSelected(ui::CScreenElement* sender, std::int32_t index);
     void OnSearchGames(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CConnectionDialog) == 0x244);
 
@@ -386,12 +385,12 @@ struct CLoadGameDialog : ui::CDialog {
     CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x47a320
     virtual ~CLoadGameDialog() noexcept(false);                                         // 0x49b650
 
-    s3re::game::menus::CDrawThread* draw_thread;                      // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;                         // 0x00c4
-    watcom::WCValOrderedVector<std::string> names;                    // 0x00c8
-    watcom::WCValOrderedVector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 (the original's GameChunkDescription)
-    watcom::WCValOrderedVector<int> indices;                          // 0x0100 the campaign numbers
-    std::uint8_t campaign_tab;                                        // 0x011c the campaigns are shown
+    s3re::game::menus::CDrawThread* draw_thread;              // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;                 // 0x00c4
+    containers::Vector<std::string> names;                    // 0x00c8
+    containers::Vector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 (the original's GameChunkDescription)
+    containers::Vector<int> indices;                          // 0x0100 the campaign numbers
+    std::uint8_t campaign_tab;                                // 0x011c the campaigns are shown
     std::uint8_t unk011d[0x3];
     ui::CListView list;                  // 0x0120
     ui::CTextButton load_button;         // 0x06dc
@@ -408,9 +407,6 @@ struct CLoadGameDialog : ui::CDialog {
 
     std::uint32_t OnEntryChosen(ui::CScreenElement* arg1, std::int32_t index);
     void OnTabButton(ui::CScreenElement* sender);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, list) == 0x120);
 static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, load_button) == 0x6dc);
@@ -420,9 +416,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, select_functor) ==
 static_assert(sizeof(void*) != 4 || sizeof(CLoadGameDialog) == 0x934);
 
 }  // namespace s3re::game
-
-#include "game/ui/game_setup_dialog_methods.h"
-#include "game/ui/map_select_dialog_methods.h"
-#include "game/ui/game_launch_dialog_methods.h"
-#include "game/ui/connection_dialog_methods.h"
-#include "game/ui/load_game_dialog_methods.h"

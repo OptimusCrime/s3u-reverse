@@ -3,22 +3,21 @@
 // which holds every player's connection, and Lobby::priv::CPlayerProtocol,
 // one player's connection. Constructors: protocol_lifetime.cpp.
 
+#include "containers/vector.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/message_handler.h"
 #include "watcom/skip_list.h"
 #include "game/net/skip_list_pair.h"
 #include "watcom/skip_list_nodes.h"
 #include "watcom/value_skip_list.h"
-#include "watcom/value_vector.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game::lobby_protocol {
 
-using MessageVector = watcom::WCValOrderedVector<framework::CLMGeneric>;
-using IdVector = watcom::WCValSortedVector<unsigned>;
+using MessageVector = containers::Vector<framework::CLMGeneric>;
+using IdVector = containers::SortedVector<unsigned>;
 using CountDict = watcom::WCValSkipListDict<unsigned, int>;
 static_assert(sizeof(void*) != 4 || sizeof(CountDict) == 0x80);
 using MessageBlockDict = watcom::WCValSkipListDict<unsigned, framework::CLMMessageBlock>;
@@ -122,9 +121,6 @@ struct PlayerProtocol {
     std::uint32_t TakeInSequence(std::uint32_t msgid);
     std::uint32_t TakeNextBlock(framework::CLMMessageBlock* out);
     void Update(std::uint32_t now);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, sendQueue) == 0x4);
 static_assert(sizeof(void*) != 4 || offsetof(PlayerProtocol, sentBlocks) == 0x20);
@@ -150,23 +146,21 @@ static_assert(sizeof(void*) != 4 || sizeof(PlayerProtocol) == 0x2ac);
 
 // Lobby::priv::CPlayerIndex (12 bytes): an entry of CLobbyProtocol's players.
 struct PlayerIndex {
-    explicit PlayerIndex(lobby::SocketAddress* key);      // 0x6065f0
-    PlayerIndex(const PlayerIndex& other);                // 0x606630 (clones the protocol)
-    PlayerIndex& operator=(const PlayerIndex&) = delete;  // Assign 0x606ae0
-    virtual ~PlayerIndex() noexcept(false);               // slot 0 (0x606610); 0x606950
+    explicit PlayerIndex(lobby::SocketAddress* key = nullptr);  // 0x6065f0
+    PlayerIndex(const PlayerIndex& other);                      // 0x606630 (clones the protocol)
+    PlayerIndex& operator=(const PlayerIndex& other);           // 0x606ae0 (clones it, too)
+    virtual ~PlayerIndex() noexcept(false);                     // slot 0 (0x606610); 0x606950
     // (the vptr)            // +0
     lobby::SocketAddress* key;  // +4 the player's address (a sender of the UDP session); the order is by pointer
     PlayerProtocol* protocol;   // +8 the player's CPlayerProtocol (owned)
 
-    PlayerIndex* Assign(const PlayerIndex* otherPtr);
-    PlayerIndex* Copy(const PlayerIndex* otherPtr);
+    bool operator==(const PlayerIndex& other) const { return key == other.key; }
 
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
+    PlayerIndex* Copy(const PlayerIndex* otherPtr);
 };
 static_assert(sizeof(void*) != 4 || sizeof(PlayerIndex) == 12);
 
-using PlayerIndexVector = watcom::WCValOrderedVector<PlayerIndex>;
+using PlayerIndexVector = containers::Vector<PlayerIndex>;
 
 constexpr std::size_t kMessageIds = 256;
 
@@ -210,9 +204,6 @@ struct LobbyProtocol : framework::CObject {
     void UpdatePlayers();
     void Update_608ea0(lobby::SocketAddress* key);
     void Update_608ec0(lobby::SocketAddress* key);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, players) == 0x20);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, listener) == 0x3c);
@@ -222,7 +213,4 @@ static_assert(sizeof(void*) != 4 || sizeof(LobbyProtocol) == 0x854);
 
 }  // namespace s3re::game::lobby_protocol
 
-#include "game/net/player_protocol_methods.h"
-#include "game/net/lobby_protocol_methods.h"
-#include "game/net/player_index_methods.h"
 #include "msvc6/virtual_class.h"

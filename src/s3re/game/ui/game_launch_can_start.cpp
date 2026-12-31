@@ -29,8 +29,6 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,7 +40,6 @@ namespace {
 
 using namespace ui::dialog;
 namespace msg = ui::message;
-using watcom::VectorBase;
 
 constexpr std::uint32_t kTextNotSynchronized = 0x900af;  // raw-ok: text ids
 constexpr std::uint32_t kTextNotReady = 0x900ae;         // raw-ok

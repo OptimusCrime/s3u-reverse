@@ -37,9 +37,6 @@ struct CDrawThread : framework::CGameDrawThread {
                         framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                         std::uint32_t lobby);
     void SignalFrameDone();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer_arg) == 0x54);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, frame_done) == 0x64);
@@ -47,5 +44,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, start_wparam) == 0x6c)
 static_assert(sizeof(void*) != 4 || sizeof(CDrawThread) == 0x74);
 
 }  // namespace s3re::game::gfx
-
-#include "game/graphics/draw_thread_methods.h"

@@ -67,6 +67,7 @@
 //   `flag`, else 0x49fbc0's result with the low byte 0.
 // Dirk::CPlayer::Clan (0x004a01b0): () -> EAX = +0xb8.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
@@ -77,9 +78,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <string>
@@ -87,8 +85,6 @@
 namespace s3re::game {
 
 namespace {
-
-using watcom::VectorBase;
 
 constexpr std::uint32_t kHuman = 0;        // Dirk::CPlayer::type
 constexpr std::uint32_t kLocalPlayer = 1;  // set by SetupLocalPlayer, reset by SetType
@@ -118,11 +114,11 @@ S3RE_METHOD(0x0049f190, DirkPlayer::AttachNetPlayer);
 // local player (the net player object, if any, is attached to it).
 void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t clan) {
     const GameLock locked(&this->lock);
-    const auto count = static_cast<std::int32_t>(player_setups.length);
+    const auto count = static_cast<std::int32_t>(player_setups.size());
     std::int32_t slot = 0;
     if (is_savegame != 0) {
         DebugLog(texts::kSearchingForNetId, local_net_id);
-        while (slot < count && static_cast<std::uint32_t>(net_ids.Checked(slot)) != local_net_id) {
+        while (slot < count && static_cast<std::uint32_t>(net_ids.At(slot)) != local_net_id) {
             ++slot;
         }
     } else if (by_clan == 0) {
@@ -137,7 +133,7 @@ void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t
     }
     const std::uint32_t id = LowestFreeNetId();
     local_player_id = id;
-    DirkPlayer& setup = player_setups.Checked(slot);  // (none found: the last one)
+    DirkPlayer& setup = player_setups.At(slot);  // (none found: the last one)
     setup.SetType(kLocalPlayer);
     setup.AttachNetPlayer(id, netPlayer != nullptr ? netPlayer->id : 0, netPlayer, 1);
     for (const DirkPlayer& each : player_setups) {
@@ -149,14 +145,14 @@ void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t
 // local player).
 std::uint32_t GameSettings::LowestFreeNetId() {
     const GameLock locked(&this->lock);
-    watcom::WCValSortedVector<int> ids;
+    containers::SortedVector<int> ids;
     for (const DirkPlayer& setup : player_setups) {
         if (setup.value10 != kNoNetId) {
             ids.Insert(static_cast<int>(setup.value10));
         }
     }
     std::uint32_t free = 0;
-    while (free < ids.length && static_cast<std::uint32_t>(ids[free]) == free) {
+    while (free < ids.size() && static_cast<std::uint32_t>(ids[free]) == free) {
         ++free;
     }
     return free;
@@ -171,7 +167,7 @@ std::uint32_t GameSettings::FindTeamForClan(std::uint32_t clan) {
             return setup.party;
         }
     }
-    for (std::uint32_t team = 0; team < teams.length; ++team) {
+    for (std::uint32_t team = 0; team < teams.size(); ++team) {
         if (teams[team].FirstClan() == 0) {
             return team;
         }

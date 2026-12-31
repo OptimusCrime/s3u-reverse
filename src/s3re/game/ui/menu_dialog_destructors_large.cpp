@@ -64,7 +64,6 @@
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
@@ -100,15 +99,9 @@ CCampaignDialog::~CCampaignDialog() noexcept(false) {
     }
 }
 
-CMapSelectDialog::~CMapSelectDialog() noexcept(false) {
-    delete map_file;
-    delete map2654;
-}
+CMapSelectDialog::~CMapSelectDialog() noexcept(false) {}
 
-CGameSetupDialog::~CGameSetupDialog() noexcept(false) {
-    delete map_file;
-    map_file = nullptr;
-}
+CGameSetupDialog::~CGameSetupDialog() noexcept(false) {}
 
 CMainMenu::~CMainMenu() noexcept(false) {}
 
@@ -116,37 +109,17 @@ CNationSelectDialog::~CNationSelectDialog() noexcept(false) {}
 
 CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {}
 
-namespace {
-
 // Under the shared data's lock: a dialog closed before joining or hosting
 // sends the net thread back to idle, then wakes it.
-void ReleaseNetThread(MenuSharedData& shared) {
-    const GameLock lock(shared.GetLock());
-    if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
-        shared.requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
-        shared.requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+CConnectionDialog::NetThreadRelease::~NetThreadRelease() {
+    const GameLock lock(shared->GetLock());
+    if (shared->net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
+        shared->requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
+        shared->requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     }
-    shared.net_to_event->Pulse();
+    shared->net_to_event->Pulse();
 }
 
-}  // namespace
-
-CConnectionDialog::~CConnectionDialog() noexcept(false) {
-    delete address_edit;
-    delete name_edit;
-    delete provider_list;
-    delete search_button;
-    delete game_list;
-    delete player_list;
-    delete new_game_button;
-    delete join_button;
-    delete cancel_button;
-    for (int k = 3; k >= 0; --k) {
-        delete captions[k];
-    }
-    delete address_label;
-    delete status_text;
-    ReleaseNetThread(*shared);
-}
+CConnectionDialog::~CConnectionDialog() noexcept(false) {}
 
 }  // namespace s3re::game

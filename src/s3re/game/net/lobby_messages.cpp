@@ -59,23 +59,12 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/net/socket_address.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
 
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <iterator>
 #include <string>
-
-// Our replacements called here.
-namespace s3re::watcom {
-std::uint32_t GamePlayerStatusIndex(::s3re::watcom::VectorBase* self,
-                                    std::int32_t index);  // watcom/vector_insert.cpp
-// watcom/vector_insert.cpp
-std::uint32_t GamePlayerStatusResize(::s3re::watcom::VectorBase* self, std::uint32_t n);
-// watcom/vector_insert.cpp
-std::uint32_t GamePlayerStatusBareResize(::s3re::watcom::VectorBase* self, std::uint32_t n);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -274,49 +263,25 @@ lobby::CLMUpdateGroup::CLMUpdateGroup(std::uint32_t a, std::uint32_t b, const st
     AppendField(this, data, size);
 }
 
-namespace {
-
-using watcom::VectorBase;
-
-const GamePlayerStatus& PlayerAt(const VectorBase* players, std::uint32_t index) {
-    return static_cast<const GamePlayerStatus*>(players->data)[index];
-}
-
-std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) { return watcom::GamePlayerStatusIndex(players, i); }
-
-// (the original's two inlined copies call different resizes)
-using ResizeFn = decltype(&watcom::GamePlayerStatusResize);
-std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, ResizeFn resize) {
-    return watcom::CheckedIndex(players, static_cast<std::int32_t>(i), [&] { return resize(players, 1); });
-}
-
-}  // namespace
-
 // Purpose: Builds the lobby's game status message: three values, the
 // game's text and, per player, six values of its status (probably sent by
 // the host of a lobby game).
-lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const std::string* text, VectorBase* players, std::uint32_t b,
-                                    std::uint32_t c, std::uint32_t d)
+lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const std::string* text, const GameStatuses& players,
+                                    std::uint32_t b, std::uint32_t c, std::uint32_t d)
     : CLMGeneric(kIdGameStatus) {
     AppendDword(this, a);
     AppendDword(this, b);
     AppendDword(this, c);
     AppendDword(this, d);
     AppendString(this, text);
-    AppendDword(this, players->length);
-    for (std::uint32_t i = 0; i < players->length; ++i) {
-        std::uint32_t at = CalledIndex(players, i);
-        AppendDword(this, PlayerAt(players, at).flags);
-        at = CalledIndex(players, i);
-        AppendDword(this, PlayerAt(players, at).lobbyId);
-        at = InlinedIndex(players, i, &watcom::GamePlayerStatusResize);
-        AppendDword(this, PlayerAt(players, at).race);
-        at = InlinedIndex(players, i, &watcom::GamePlayerStatusResize);
-        AppendDword(this, PlayerAt(players, at).unk10);
-        at = InlinedIndex(players, i, &watcom::GamePlayerStatusBareResize);
-        AppendDword(this, PlayerAt(players, at).player);
-        at = InlinedIndex(players, i, &watcom::GamePlayerStatusBareResize);
-        AppendDword(this, PlayerAt(players, at).team);
+    AppendDword(this, players.size());
+    for (const GamePlayerStatus& player : players) {
+        AppendDword(this, player.flags);
+        AppendDword(this, player.lobbyId);
+        AppendDword(this, player.race);
+        AppendDword(this, player.unk10);
+        AppendDword(this, player.player);
+        AppendDword(this, player.team);
     }
 }
 

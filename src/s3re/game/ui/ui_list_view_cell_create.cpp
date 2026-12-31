@@ -79,7 +79,7 @@ constexpr std::uint32_t kTextButtonStyle = 0x20001;
 ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui::SenderCallback*& listener,
                                   std::uint32_t column) {
     listener = &self->cell_callback;
-    control->SetTooltipTextId(ColumnOrdered(self, column).tooltip_text);
+    control->SetTooltipTextId(ColumnAt(self, column).tooltip_text);
     return control == nullptr ? nullptr : control->Element();
 }
 
@@ -93,23 +93,23 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     if (column == 0) {
         rect.left = client.left;
     } else {
-        const ListColumn& previous = ColumnChecked(this, column - 1);
-        rect.left = ColumnChecked(this, column - 1).width + previous.x;
+        const ListColumn& previous = ColumnAt(this, column - 1);
+        rect.left = ColumnAt(this, column - 1).width + previous.x;
     }
-    rect.right = ColumnChecked(this, column).width + rect.left;
+    rect.right = ColumnAt(this, column).width + rect.left;
     if (line == 0) {
         rect.top = client.top;
     } else {
-        const ListLine& previous = LineChecked(this, line - 1);
-        rect.top = LineChecked(this, line - 1).height + previous.y;
+        const ListLine& previous = LineAt(this, line - 1);
+        rect.top = LineAt(this, line - 1).height + previous.y;
     }
-    rect.bottom = LineChecked(this, line).height + rect.top;
+    rect.bottom = LineAt(this, line).height + rect.top;
 
     ui::CScreenElement* cell = nullptr;
-    switch (ColumnChecked(this, column).type) {
+    switch (ColumnAt(this, column).type) {
     case kStaticTextColumn: {
         const std::string caption;
-        cell = new ui::CStaticText(&rect, &caption, ColumnChecked(this, column).image);
+        cell = new ui::CStaticText(&rect, &caption, ColumnAt(this, column).image);
         break;
     }
     case kStaticImageColumn:
@@ -124,13 +124,13 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         break;
     }
     case kImageButtonColumn: {
-        auto* const button = new ui::CImageButton(&rect, ColumnOrdered(this, column).image, kNone, 0, 1, kNone);
+        auto* const button = new ui::CImageButton(&rect, ColumnAt(this, column).image, kNone, 0, 1, kNone);
         cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
     case kTextImageButtonColumn: {
         const std::string caption;
-        auto* const button = new ui::CTextButton(&rect, &caption, ColumnOrdered(this, column).image, kTextButtonStyle);
+        auto* const button = new ui::CTextButton(&rect, &caption, ColumnAt(this, column).image, kTextButtonStyle);
         cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
@@ -141,7 +141,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     case kUpDownColumn: {
         auto* const upDown = new CUpDown(&rect, 0, 0);
         upDown->listener = &cell_callback;
-        upDown->SetTooltipTextId(ColumnBare(this, column).tooltip_text);
+        upDown->SetTooltipTextId(ColumnAt(this, column).tooltip_text);
         cell = upDown->Element();
         cell->SetFlag1F(1);
         break;
@@ -158,7 +158,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     }
 
     *static_cast<ui::CScreenElement* volatile*>(CellSlot(this, CellKey(line, column))) = cell;
-    LineBare(this, line).cells->AddChild(cell);
+    LineAt(this, line).cells->AddChild(cell);
 }
 
 S3RE_METHOD(0x00425ca0, ui::CListView::CreateCell);

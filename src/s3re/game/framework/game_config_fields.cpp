@@ -35,6 +35,7 @@
 //   OnStart, FindCD itself (for each CD of a group) and App_sub_409270. Was
 //   App_sub_4131b0.
 
+#include "containers/vector.h"
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/graphics/text_surface.h"
@@ -70,12 +71,12 @@ std::uint32_t GameConfig::ColorBits() const { return color_bits; }
 //:
 // Purpose: The configuration's sound format (registry "SoundFormat": 1, 2 or
 // 4, GameConfig::ReadSettings; CSoundData::Open's format).
-std::uint32_t GameConfig_SoundFormat(const GameConfig* self) {
-    return self->sound_format;  // +0x84
+std::uint32_t GameConfig::GetSoundFormat() const {
+    return sound_format;  // +0x84
 }
 
 // Purpose: The map or savegame the game settings start.
-fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self) { return self->map_file; }
+s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const { return map_file; }
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
@@ -91,10 +92,10 @@ std::uint32_t GameConfig::GetDisplayHeight() const {
 
 // 0x412350 and 0x412360 under the types of their other callers:
 // Purpose: The bytes per row of a text surface.
-std::uint32_t CTextSurface_GetPitch(const CTextSurface* self) { return self->pitch; }
+std::uint32_t CTextSurface::GetPitch() const { return pitch; }
 
 // Purpose: The code of the error an FTP thread caught.
-std::uint32_t CFTPThread_GetError(const menus::CFTPThread* self) { return self->error; }
+std::uint32_t menus::CFTPThread::GetError() const { return error; }
 
 // Purpose: Stores a dword setting of the game's configuration (meaning not known yet).
 void GameConfig::SetDword28(std::uint32_t value) { dword28 = value; }
@@ -109,11 +110,11 @@ std::uint32_t GameConfig::HasDirectDraw() const { return has_direct_draw; }
 // game/call.h; the method CSiedlerMainWindow::IsRightButtonHeld):
 // Purpose: Whether the right mouse button is held with the cursor clipped
 // (+0x30).
-std::uint32_t CSiedlerMainWindow_IsRightButtonHeld(const CSiedlerMainWindow* self) { return self->unk30; }
+std::uint32_t CSiedlerMainWindow::IsRightButtonHeld() const { return unk30; }
 
 // DirkPlayer::Byte60 (0x49f4c0) under the configuration's type (// the method GameConfig::GetByte60):
 // Purpose: The configuration's "Intro" setting (+0x60, a byte).
-std::uint32_t GameConfig_Byte60(const GameConfig* self) { return self->unk060[0]; }
+std::uint32_t GameConfig::GetByte60() const { return unk060[0]; }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t GameConfig::HasDirectInput() const { return has_direct_input; }
@@ -161,7 +162,7 @@ void GameConfig::SetByte24(std::uint32_t value) { clan_flag = static_cast<std::u
 void GameConfig::SetByte189(std::uint32_t value) { unk189 = static_cast<std::uint8_t>(value); }
 
 // Purpose: The addresses of the lobby's index servers.
-const watcom::WCValOrderedVector<std::string>& GameConfig::IndexServers() const { return index_servers; }
+const containers::Vector<std::string>& GameConfig::IndexServers() const { return index_servers; }
 
 // Purpose: Gives the address of the configuration's string at +0x14.
 const std::string* GameConfig::String14() const { return &player_name; }

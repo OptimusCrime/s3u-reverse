@@ -56,7 +56,6 @@
 //   EH states: the new blocks of CRequestType / CExecuteType / the pair
 //   are deleted when their constructors throw (as ours).
 
-#include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
@@ -65,9 +64,7 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
-#include "watcom/value_vectors.h"
 #include "game/framework/virtuals.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -100,9 +97,6 @@ constexpr std::uint32_t kAnnounceHeader = 12;  // the packet's payload starts he
 constexpr std::uint32_t kCommandHeader = 4;    // the logic's command block's payload starts here
 constexpr std::uint8_t kCommandMessage = 1;    // the command block's type byte
 constexpr std::uint8_t kAcknowledgeMessage = 0x13;
-constexpr auto kFindExact = static_cast<watcom::FindMode>(1);      // the sent requests: find by value
-constexpr auto kFindRepeat = static_cast<watcom::FindMode>(0);     // the step's list: a repeat of the message
-constexpr auto kFindInsertPosition = watcom::FindMode::AfterLast;  // the step's list: where it goes
 constexpr std::uint32_t kLineCommand = 1250;
 constexpr std::uint32_t kLineAcknowledge = 1289;
 
@@ -116,55 +110,6 @@ constexpr std::size_t kPacketStep = 6;  // unaligned dword
 [[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
     Win32_ThrowOutOfMemory(what.c_str(), texts::kNetCppFile.c_str(), line);
     S3RE_UNREACHABLE();
-}
-
-// 0x46ccc9..0x46cd16: the entry at `index` taken out of the vector.
-net::CRequestType* RemoveAt(net::RequestVector* v, std::int32_t index) {
-    net::CRequestType* const entry = v->At(index);
-    for (std::int32_t k = index; k < static_cast<std::int32_t>(v->length - 1); ++k) {
-        (*v)[k] = (*v)[k + 1];
-    }
-    --v->length;
-    --v->filled;
-    return entry;
-}
-
-// The inlined WCValOrderedVector<T*>::insertAt after its index checks: when
-// full, the error hook and a growth by `grow` (none: nothing inserted); the
-// value stored at the end or the tail moved up one.
-template <class Vector>
-void InsertAt(Vector* v, std::int32_t index, void* value) {
-    if (v->length == v->capacity) {
-        watcom::ErrorHook(v);
-        if (v->grow == 0) {
-            return;
-        }
-        const std::uint32_t size = v->capacity + v->grow;
-        if (v->Plain()->Resize(size) == 0) {
-            return;
-        }
-        if (v->length > size) {
-            v->length = size;
-        }
-    }
-    const auto length = static_cast<std::int32_t>(v->length);
-    if (index == length) {
-        void** const slot = v->Elements() + index;
-        if (slot != nullptr) {
-            *slot = value;
-        }
-    } else {
-        void** const end = v->Elements() + length;
-        if (end != nullptr) {
-            *end = end[-1];
-        }
-        for (std::int32_t k = length - 2; k >= index; --k) {
-            (*v)[k + 1] = (*v)[k];
-        }
-        (*v)[index] = value;
-    }
-    ++v->length;
-    ++v->filled;
 }
 
 // The list of the commands for `step` (the skip list's entry, which lies
@@ -182,18 +127,15 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uint8_t* packet) {
     net::CRequestType* const request = new net::CRequestType(packet[kPacketSender], packet[kPacketSequence]);
     net::CRequestType* entry = nullptr;
-    std::int32_t index = 0;
-    if (view->outgoing.length > 0) {
-        void* value = request;
-        if (view->outgoing.Find(&value, kFindExact, &index) != 0) {
-            entry = RemoveAt(&view->outgoing, index);
-        }
+    if (const std::int32_t index = view->outgoing.IndexOf(request); index >= 0) {
+        entry = view->outgoing[static_cast<std::uint32_t>(index)];
+        view->outgoing.RemoveAt(index);
     }
     bool missed = false;
     if (entry != nullptr) {
         const std::uint32_t sent = CRequestType_GetValue(entry);
         self->OnPingTimeReceived(self->host_index, self->now - sent);
-        view->requests_sorted.Plain()->InsertAt(view->requests_sorted.length, &entry);
+        view->requests_sorted.Append(entry);
     } else {
         missed = true;
         ++view->misses;
@@ -244,10 +186,8 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
     std::uint8_t* const command = NewCommandBlock(packet);
     auto* const message = new net::CExecuteType{command, packet[kPacketSender], packet[kPacketSequence]};
 
-    net::ExecuteTypes* list = StepList(view, ExecuteStepOf(packet));
-    std::int32_t index = 0;
-    void* value = message;
-    if (list->length != 0 && list->Find(&value, kFindRepeat, &index) != 0) {
+    const net::ExecuteTypes* const list = StepList(view, ExecuteStepOf(packet));
+    if (list->Contains(message)) {
         if (message != nullptr) {
             CExecuteType_Destroy(message);
             msvc6::GameOperatorDelete(message);
@@ -269,19 +209,7 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
         self->event_file->WriteEvent(packet);
     }
 
-    list = StepList(view, ExecuteStepOf(packet));
-    index = 0;
-    if (list->length > 0) {
-        list->Find(&value, kFindInsertPosition, &index);
-    }
-    if (index > static_cast<std::int32_t>(list->length)) {
-        watcom::ErrorHook(list);
-        index = static_cast<std::int32_t>(list->length);
-    } else if (index < 0) {
-        watcom::ErrorHook(list);
-        index = 0;
-    }
-    InsertAt(list, index, value);
+    StepList(view, ExecuteStepOf(packet))->Insert(message);
 
     auto* const acknowledge = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kAcknowledgeBytes));
     if (acknowledge == nullptr) {
@@ -297,13 +225,7 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
         return msvc6::GameOperatorDelete(acknowledge);
     }
     const std::uint32_t step = ExecuteStepOf(packet);
-    auto* const pair = new net::CAcknowledgeType{acknowledge, step};
-    auto at = static_cast<std::int32_t>(view->acknowledge_vector.length);
-    if (at < 0) {
-        watcom::ErrorHook(&view->acknowledge_vector);
-        at = 0;
-    }
-    InsertAt(&view->acknowledge_vector, at, pair);
+    view->acknowledge_vector.Append(new net::CAcknowledgeType{acknowledge, step});
     self->step_changed = 1;
     return 0;
 }

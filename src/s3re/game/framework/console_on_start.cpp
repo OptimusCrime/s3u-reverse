@@ -72,7 +72,6 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self,
                                          // framework/win32_thread_members.cpp
                                          std::uint32_t all);
 // framework/directx_game_app.cpp
-void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self);
 std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);  // framework/win32_app_start.cpp
 
 namespace {
@@ -127,29 +126,26 @@ void LogVersion() {
 // finds the game folder, logs the version, raises the thread priority,
 // runs the console's own setup steps, detaches from the CD if configured,
 // then starts the DirectX application.
-void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part) {
-    CConsoleThread* const thread = framework::ObjectFromThread(part);
-    CreateSynchronization(thread);
+void CConsoleThread::OnStart() {
+    CreateSynchronization(this);
     tooling::GameConfig_ReadSettingsWithTooling(&g_config.get());
     SetGameFolder();
-    ParseCommandLines(thread);
+    ParseCommandLines(this);
     LogVersion();
 
-    thread->SetPriority(kThreadPriority);
-    thread->InstallMissionCDGraphics();
-    thread->RenameOldMultiplayerMaps();
-    thread->RunPatches();
+    SetPriority(kThreadPriority);
+    InstallMissionCDGraphics();
+    RenameOldMultiplayerMaps();
+    RunPatches();
 
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
-        Win32_CApplication_DetachFromMedium(thread, all);
+        Win32_CApplication_DetachFromMedium(this, all);
     }
-    DirectX_CGameAppDraw_OnStart(framework::ThreadOverridePlace<framework::CGameAppDraw>(thread));
+    framework::CGameAppDraw::OnStart();
 }
 
-S3RE_FUNCTION(0x0040b3f0, CConsoleThread_OnStart);
-
-void CConsoleThread::OnStart() { CConsoleThread_OnStart(framework::ThreadOverridePlace(this)); }
+S3RE_METHOD(0x0040b3f0, CConsoleThread::OnStart);
 
 }  // namespace s3re::game

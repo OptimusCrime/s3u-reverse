@@ -138,6 +138,7 @@
 // The steps log as "lobby-chat: ...". A screen that is not the lobby
 // dialog, or a manager error, stops them.
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/lobby_start.h"
@@ -150,18 +151,14 @@
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "game/ui/lobby_dialog_methods.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "log.h"
 #include "tooling/tool_time.h"
-#include "watcom/vector_base.h"
 #include "tooling/wrapped.h"
-#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -198,7 +195,7 @@ std::string EnvironmentText(const char* name) {
 
 }  // namespace
 
-void ReplaceIndexServers(watcom::WCValOrderedVector<std::string>& servers, const char* server) {
+void ReplaceIndexServers(containers::Vector<std::string>& servers, const char* server) {
     servers.Clear();
     servers.Append(std::string(server));
 }
@@ -213,7 +210,7 @@ void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
         S3RE_LOG(
             "lobby-server: index server list (%u entries from the registry or the default) "
             "replaced by %s",
-            servers.length, server.c_str());
+            servers.size(), server.c_str());
         ReplaceIndexServers(servers, server.c_str());
     }
 }
@@ -274,10 +271,10 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         return;
     }
     auto* const dialog = static_cast<game::CLobbyDialog*>(thread->current_screen);
-    const std::uint32_t rooms = dialog->zones.Plain()->length;
-    const std::uint32_t channels = dialog->channels.Plain()->length;
-    const std::uint32_t games = dialog->games.Plain()->length;
-    const std::uint32_t players = dialog->players.Plain()->length;
+    const std::uint32_t rooms = dialog->zones.size();
+    const std::uint32_t channels = dialog->channels.size();
+    const std::uint32_t games = dialog->games.size();
+    const std::uint32_t players = dialog->players.size();
     const std::uint32_t managerState = dialog->shared->lobby_manager->state;
     bool ready = false;
     switch (s.step) {

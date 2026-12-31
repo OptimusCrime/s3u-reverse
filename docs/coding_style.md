@@ -134,25 +134,11 @@ The category fields of `layout.h` have their enum types: `settler.art`
 - Formatting: clang-format's (`.clang-format`: 4 spaces, 120 columns; the body of every `if`, `else` and loop in braces, also a single line), by
   `python tools/format.py`; `--check` runs after every push. A comment too long to stand behind its line goes above it.
 
-**Calling a member function of the game** (2026-12-15): as a method,
-`world->AddTileTraffic(x, y)`, `g_gameSettings->IsHost()`, for the classes
-in `tools/class_methods.py` (CLASSES). After adding or renaming a
-replacement of such a class: `python tools/class_methods.py gen`
-(`inventory.py check` tells). Constructors, destructors and the other
-classes: the function by its name.
-
-**Folded functions with several types** (user decision 2026-12-19): when
-the linker merged identical code (`NoOp`, `NoOp_retN`, the jump and
-adjustor thunks, the shared field getters such as 0x412340), each
-signature gets a typed alias, a function of its own with the trivial body
-the shared code amounts to, and is called by its own name, without
-a cast at the call; its comment names the address. The Watcom containers' exception hook is
-`watcom::ErrorHook(&container)`; a shared getter of a class in
-`class_methods.py` gets an alias per class (`GameConfig_SoundFormat`,
-`GameSettings_MapFile`) named in `SHARED_GETTERS`. DebugLog's bare `ret`
-(0x428720), which also serves as an empty destructor, is
-`EmptyDestructor(object)` (or
-`EmptyCleanup`, game/debug_log.h).
+**Member functions** are methods of their class, declared in it by hand: `world->AddTileTraffic(x, y)`,
+`g_gameSettings->IsHost()`; `S3RE_METHOD(address, Class::Method)` says which function of S3.EXE one is. Nothing only
+passes a call on: a function that did is its callee's name at the call (a base class's version:
+`CGameThread::OnStart()`). Getters that the original's linker shares between classes are a method of each. The Watcom
+containers' exception hook is `watcom::ErrorHook(&container)`.
 
 - **Sizes of controls and dialogs:** `sizeof(CSomeDialog)` leaves out the
   virtual base (the `CScreenElement` at the end), so a heap allocation or a

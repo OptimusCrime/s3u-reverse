@@ -74,7 +74,7 @@ S3RE_METHOD(0x005cb000, lobby::LobbySession::SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
 void lobby::LobbySession::SendGameStatus(const s3re::game::lobby::Group* group, const std::string* a2,
-                                         s3re::watcom::VectorBase* a3, std::uint32_t a4, std::uint32_t a5,
+                                         const lobby::GameStatuses& a3, std::uint32_t a4, std::uint32_t a5,
                                          std::uint32_t a6) {
     SendLocked(this, [&] { return lobby::CLMGameStatus(group->GetId(), a2, a3, a4, a5, a6); });
 }

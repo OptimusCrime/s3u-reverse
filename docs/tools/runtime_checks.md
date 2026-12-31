@@ -28,8 +28,10 @@ found: `docs/history/runtime_checks_until_2026-12.md`.
 After every push GitHub checks the formatting and the inventory, builds for Linux and macOS and runs the unit tests there
 (`.github/workflows/checks.yml`). It has no game, so it can't say whether the program behaves as the original.
 
-On Linux the same scripts run on a screen of their own (`tools/virtual_screen.py`); build with `tools/wsl_build.sh`, language and
-time zone as on this PC (`docs/portable_plan.md`).
+**Without the PC's screen:** menus, pictures and network games also run on Linux in WSL, several at once, each on a screen of its own
+(`tools/virtual_screen.py`), without the game lock: `tools/wsl_checks.sh build`, then `all` (every menu script, all 38 sets of pictures and a network
+game in about 20 minutes) or single ones; its head says how. Use it first, above all with several agents: on 2026-12-31 twelve checks
+waited in line for the one screen. The lobby check needs Windows, and one run of the menus there before a milestone is still worth it.
 
 ## Rules
 

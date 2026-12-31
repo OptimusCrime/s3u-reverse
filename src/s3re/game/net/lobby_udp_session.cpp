@@ -68,9 +68,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
-#include "watcom/value_vector.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstring>
@@ -194,8 +191,8 @@ lobby::CUDPSession::~CUDPSession() noexcept(false) {
     if (static_cast<std::int32_t>(Lobby_Winsock_WSACleanup()) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineCleanup, LastError());
     }
-    for (std::uint32_t i = 0; i < senders.length; ++i) {
-        delete senders.At(i);
+    for (const SocketAddress* const sender : senders) {
+        delete sender;
     }
 }
 
@@ -256,16 +253,11 @@ std::int32_t lobby::CUDPSession::SendTo(s3re::game::lobby::SocketAddress* to, co
 // Purpose: Forgets an address in the list of addresses the UDP socket has
 // received from (when that player or server leaves, probably).
 void lobby::CUDPSession::RemoveSender(s3re::game::lobby::SocketAddress* address) {
-    auto& senders = this->senders;
-    if (senders.length == 0) {
+    const std::int32_t index = senders.IndexOf(address);
+    if (index < 0) {
         return;
     }
-    void* const wanted = address;
-    std::int32_t index = 0;
-    if (senders.Find(&wanted, watcom::FindMode::Any, &index) == 0) {
-        return;
-    }
-    delete senders.At(index);
+    delete senders[static_cast<std::uint32_t>(index)];
     senders.RemoveAt(index);
 }
 

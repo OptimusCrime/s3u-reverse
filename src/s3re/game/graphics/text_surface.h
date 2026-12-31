@@ -38,9 +38,7 @@ struct CTextSurface : framework::CObject {
     std::uint8_t* Lock();
     void Unlock();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetPitch() const;
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, fonts) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bitmap) == 0x84);
@@ -56,4 +54,3 @@ TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int3
                                  std::uint32_t flags, const char* format, ...);
 
 }  // namespace s3re::game
-#include "game/graphics/text_surface_methods.h"

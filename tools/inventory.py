@@ -274,8 +274,6 @@ def check() -> int:
     import windows_names  # no Windows names in the finished folders (docs/windows_free_plan.md)
     errors.extend(windows_names.findings(windows_names.survey()))
 
-    import class_methods  # the classes' methods (game/world_methods.h, ...) from the replacements
-    errors.extend(class_methods.errors())
     import game_texts  # game/texts.h against S3.EXE
     errors.extend(game_texts.findings())
     import game_variables  # the direct build's variables (S3RE_GLOBAL, game/global_access.h)

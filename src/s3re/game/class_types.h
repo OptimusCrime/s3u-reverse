@@ -1,7 +1,7 @@
 #pragma once
 
 // Forward declarations of the structs that the methods of our classes take
-// (tools/class_methods.py, TYPES there), for the headers that declare them.
+// for the headers that declare them.
 
 #include "system/geometry.h"
 #include "system/handles.h"
@@ -11,17 +11,11 @@
 // SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
 
 namespace s3re::watcom {
-struct IntVector;
 struct StringKeyVal;
-struct StringVector;
 struct IsvSList;
 struct IsvSListIter;
 struct SLink;
-struct PtrVector;
-template <typename T>
-struct PointerVector;
 struct SkipNonTempBase;
-struct VectorBase;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -77,12 +71,6 @@ struct SiteTree;
 struct SiteTreeNode;
 struct WrappedPos;
 }  // namespace ai
-namespace credits {
-struct CreditsView;
-struct FileData;
-struct TextLayout;
-struct TextStyle;
-}  // namespace credits
 namespace ddraw {
 struct Surface;
 struct SurfaceDesc;
@@ -165,17 +153,6 @@ struct DirectSoundBuffer;
 struct SoundBufferDescription;
 struct DirectPlayLobby3;
 struct DirectPlayName;
-// The "this" of the destructors of an application class Object (the place
-// of its CThread part's CWin32Handle; ThreadPlace, thread_layout.h).
-template <typename Object>
-struct ThreadThis;
-// The "this" of an application or messaged-thread class Object's overrides
-// of CThread's and of CMessageQueue's virtual functions (thread_layout.h,
-// framework_layout.h).
-template <typename Object>
-struct ThreadOverrideThis;
-template <typename Object>
-struct QueueOverrideThis;
 struct CApplication;
 struct CWindowedApp;
 struct CDirectXApplication;

@@ -57,7 +57,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/menus_layout.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
 #include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -66,13 +65,9 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_scene_stubs.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,8 +77,6 @@
 namespace s3re::game {
 // framework/wait_times.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);
-// ui/ui_list_vectors.cpp
-std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, std::string text);
 }  // namespace s3re::game
@@ -94,8 +87,6 @@ using namespace ui;
 void Lobby_ClearSerial(CLogonStatusDialog*);
 
 namespace {
-
-using watcom::VectorBase;
 
 namespace poll {
 // CLogonStatusDialog::state.
@@ -239,7 +230,7 @@ void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
 // 0x43b49c..0x43b5f2: the try block of state 2.
 void ListServers(CLogonStatusDialog* self) {
     self->servers = Client(self)->GetLobbyServerNames();
-    if (self->servers.length == 0) {
+    if (self->servers.size() == 0) {
         return;
     }
     self->state = poll::kConnecting;
@@ -263,8 +254,7 @@ void TryListServers(CLogonStatusDialog* self) {
 
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
-    const std::uint32_t index = WCValOrderedVector_String_IndexCheck(self->servers.Plain(), 0);
-    const std::string* const server = static_cast<const std::string*>(self->servers.Plain()->data) + index;
+    const std::string* const server = &self->servers.At(0);
     const std::uint8_t newPlayer = self->new_player;
     const std::uint32_t result = Client(self)->LogonToServer(server, newPlayer, self->remember);
     std::uint32_t id = 0;

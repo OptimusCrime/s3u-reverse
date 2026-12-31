@@ -45,8 +45,6 @@
 #include "msvc6/random.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>

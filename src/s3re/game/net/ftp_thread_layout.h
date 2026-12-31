@@ -3,10 +3,10 @@
 // Menus::priv::CFTPThread: the thread that fetches a file by FTP: the
 // game's patches, or the lobby's banner (net/ftp_thread_*.cpp).
 
+#include "containers/vector.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -24,21 +24,22 @@ static_assert(sizeof(InternetHandle) == 0x14);
 struct CFTPThread : framework::CMessagedThread {
     // For a list of files on one server (url: its folder), and for one file
     // given by its full address.
-    CFTPThread(const std::string* url, const watcom::VectorBase* filesToLoad, const watcom::VectorBase* sizes,
+    CFTPThread(const std::string* url, const containers::Vector<std::string>& filesToLoad,
+               const containers::Vector<std::uint32_t>& sizes,
                std::uint32_t threadOwner);                                               // 0x464a10
     CFTPThread(const std::string* url, std::uint32_t value, std::uint32_t threadOwner);  // 0x464df0
     virtual ~CFTPThread() noexcept(false);                                               // 0x466280; slot 0: 0x466240
     std::uint32_t Main() override;                                                       // slot 5: 0x465520
 
-    framework::CInternetConnection connection;      // +0x08
-    framework::CFTPSession session;                 // +0x18
-    std::uint32_t owner;                            // +0x2c (0: patches; otherwise the lobby banner)
-    std::string host;                               // +0x30
-    std::string path;                               // +0x40
-    watcom::WCValOrderedVector<std::string> files;  // +0x50
-    watcom::WCValOrderedVector<unsigned> versions;  // +0x6c the files' versions (registered with patches)
-    std::uint32_t progress;                         // +0x88
-    std::uint8_t done;                              // +0x8c
+    framework::CInternetConnection connection;  // +0x08
+    framework::CFTPSession session;             // +0x18
+    std::uint32_t owner;                        // +0x2c (0: patches; otherwise the lobby banner)
+    std::string host;                           // +0x30
+    std::string path;                           // +0x40
+    containers::Vector<std::string> files;      // +0x50
+    containers::Vector<unsigned> versions;      // +0x6c the files' versions (registered with patches)
+    std::uint32_t progress;                     // +0x88
+    std::uint8_t done;                          // +0x8c
     std::uint8_t unk08d[3];
     std::uint32_t error;  // +0x90 the caught error's code
     std::string status;   // +0x94
@@ -53,9 +54,7 @@ struct CFTPThread : framework::CMessagedThread {
 
     std::uint8_t IsDone();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetError() const;
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, session) == 0x18);
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, owner) == 0x2c);
@@ -65,9 +64,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, progress) == 0x88);
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, done) == 0x8c);
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, status) == 0x94);
 static_assert(sizeof(void*) != 4 || sizeof(CFTPThread) == 0xd8);
-static_assert(sizeof(void*) != 4 ||
-              // noqa-style: offsets
-              (framework::kThreadPlace<CFTPThread> == 0xa8 && framework::kQueuePlace<CFTPThread> == 0xd0));
 
 }  // namespace s3re::game::menus
 
@@ -78,4 +74,3 @@ namespace s3re::game {
 // virtual bases too.
 
 }  // namespace s3re::game
-#include "game/net/ftp_thread_methods.h"

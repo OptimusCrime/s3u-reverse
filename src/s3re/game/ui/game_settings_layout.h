@@ -7,10 +7,9 @@
 // GameSettings::LoadSaveGame 0x432b00 fill it; CLogicThread::OnStart and the
 // savegame code read it. Only the fields our code uses are named.
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
-#include "watcom/value_vectors.h"
-#include "watcom/value_vector.h"
 
 namespace s3re::game::framework {
 struct CPlayer;
@@ -57,9 +56,9 @@ struct DirkPlayer {
     std::uint32_t party = kUnset;    // +0x14 Set's third argument (getter 0x49f590)
     std::string text18;              // +0x18 the network player's name (AttachNetPlayer; "NET: Reading name %i %s")
     std::u16string wtext28;  // +0x28 a 16-bit string, reset to the text at 0x7a8248 by SetType / AttachNetPlayer
-    watcom::WCValOrderedVector<unsigned short> keys;  // +0x38 the keys typed since they were last sent
-    std::uint8_t flag54 = 0;                          // +0x54
-    std::uint32_t value58 = 0;                        // +0x58
+    containers::Vector<unsigned short> keys;  // +0x38 the keys typed since they were last sent
+    std::uint8_t flag54 = 0;                  // +0x54
+    std::uint32_t value58 = 0;                // +0x58
     std::uint32_t type = 0;   // +0x5c 0 human, 1 the local player (SetupLocalPlayer), 2 computer, 3 (unknown)
                               //       (Set's first argument; getter 0x49f350; SetType 0x49f360)
     std::uint8_t byte60 = 0;  // +0x60 Set's second argument
@@ -80,6 +79,8 @@ struct DirkPlayer {
     std::uint32_t colour = kUnset;
     std::uint32_t clan = 0;  // +0xb8 "Clan" in the SLOT log line (0x4a01c0; getter Clan 0x4a01b0)
     std::string textBC;      // +0xbc the text that log line ends with (probably the player's name)
+
+    bool operator==(const DirkPlayer& other) const { return value10 == other.value10; }
 
     // The getters the linker folded with other classes' (GetMemberDwordNN,
     // framework/folded_getters.cpp), and the name's, folded with
@@ -116,14 +117,13 @@ struct DirkPlayer {
     void SetType(std::uint32_t type);
     void SetValue58(std::uint32_t value);
     void TakePlayer(DirkPlayer* other);
-    watcom::WCValOrderedVector<unsigned short> TakeTypedKeys();
+    containers::Vector<unsigned short> TakeTypedKeys();
     void TypeChatKey(std::uint32_t ch);
     std::uint32_t Value58();
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint8_t IsLocal() const;
+
     std::uint32_t GetRequestStamp() const;
-    // </generated methods>
 
 private:
     void CopyFields(const DirkPlayer& from);
@@ -132,7 +132,7 @@ private:
 // The player setups of the game settings (their element access is inlined into
 // GameSettings::PlayerSetup 0x4351e0 and SaveSetup 0x433490,
 // game_settings_players.cpp) and a team's waiting players.
-using PlayerSetupVector = watcom::WCValOrderedVector<DirkPlayer>;
+using PlayerSetupVector = containers::Vector<DirkPlayer>;
 
 // Dirk::CTeam (RTTI name; 0x40 bytes): one team of the game setup, in a
 // WCValSortedVector<Dirk::CTeam> of the game settings (members in
@@ -140,9 +140,12 @@ using PlayerSetupVector = watcom::WCValOrderedVector<DirkPlayer>;
 struct CTeam {
     explicit CTeam(std::int32_t teamId = -1) : id(teamId) {}  // 0x4a0200, 0x4a02d0
 
-    std::int32_t id;                            // +0x00 the sort key
-    watcom::WCValSortedVector<int> player_ids;  // +0x08 the numbers of the team's player setups
-    PlayerSetupVector players;                  // +0x24 the players waiting for a slot (AddWaitingPlayer)
+    std::int32_t id;                           // +0x00 the sort key
+    containers::SortedVector<int> player_ids;  // +0x08 the numbers of the team's player setups
+    PlayerSetupVector players;                 // +0x24 the players waiting for a slot (AddWaitingPlayer)
+
+    bool operator==(const CTeam& other) const { return id == other.id; }
+    bool operator<(const CTeam& other) const { return id < other.id; }
 
     void AddPlayerId(std::int32_t player);
     void AddWaitingPlayer(const DirkPlayer* player);
@@ -151,13 +154,10 @@ struct CTeam {
                           std::int32_t maxComputers);
     std::int32_t MissingFreeSlots();
     void PlaceWaitingPlayers();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(offsetof(CTeam, player_ids) == 0x08);
 
-using TeamVector = watcom::WCValSortedVector<CTeam>;  // sorted by id
+using TeamVector = containers::SortedVector<CTeam>;  // sorted by id
 
 struct GameSettings {
     GameSettings();  // 0x431780 (the destructor: 0x40cf10)
@@ -188,10 +188,10 @@ struct GameSettings {
     // +0x84 the map or savegame being started (a random map: a memory file
     fileformats::CMapFile* map_file = nullptr;
     //       with chunk 5, re/game_setup.md)
-    std::uint16_t seed = 0;                   // +0x88 the game's random seed (CGameData::SeedRandom; re/globals.csv)
-    std::uint8_t slot_infos_requested = 0;    // +0x8c set by GameSettings::RequestSlotInfos 0x437060 ("NET:
-                                              //       SendSlotInfos requested")
-    watcom::WCValOrderedVector<int> net_ids;  // +0x90 (length +0xa4): the network
+    std::uint16_t seed = 0;                 // +0x88 the game's random seed (CGameData::SeedRandom; re/globals.csv)
+    std::uint8_t slot_infos_requested = 0;  // +0x8c set by GameSettings::RequestSlotInfos 0x437060 ("NET:
+                                            //       SendSlotInfos requested")
+    containers::Vector<int> net_ids;        // +0x90 (length +0xa4): the network
     //       id of each player slot (LoadSaveGame fills it from chunk 0x14 +4 and
     //       logs "NET: Mapping %i to %i")
     std::uint32_t local_net_id = 0;      // +0xac the local player's network id: a savegame's chunk 0x1a +8 (the saved
@@ -253,7 +253,7 @@ struct GameSettings {
     void SetValue80(net::NetSession* value);
     void SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t clan);
     std::int32_t SetupIndexOf(std::uint32_t id);  // the setup with this network id, -1: none
-    watcom::WCValSortedVector<int> SortedPlayerIdsOfType1();
+    containers::SortedVector<int> SortedPlayerIdsOfType1();
     CTeam* TeamAt(std::int32_t index);
     std::uint32_t StartGoods() const;
     std::string* String18();
@@ -266,7 +266,7 @@ struct GameSettings {
     std::uint32_t IsMultiplayer();
     std::uint32_t LoadSaveGame(const std::string* path, std::uint32_t multiplayer);
     void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
-                 watcom::VectorBase* playersPerParty, watcom::VectorBase* computersPerParty,
+                 const containers::Vector<int>& playersPerParty, const containers::Vector<int>& computersPerParty,
                  fileformats::CMapFile* mapFile, const std::string* mapName, std::int32_t setupIndex,
                  std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
                  std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
@@ -275,10 +275,9 @@ struct GameSettings {
     void AttachNetPlayerToSlot(framework::CPlayer* player);
     std::uint32_t NetIdOfPlayer(std::uint32_t id);
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::fileformats::CMapFile* GetMapFile() const;
+    fileformats::CMapFile* GetMapFile() const;
+
     std::uint8_t AreSlotInfosRequested() const;
-    // </generated methods>
 };
 
 // The slot message's data as the caller copies it onto the stack: the
@@ -303,16 +302,11 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 
 }  // namespace s3re::game
 
-#include "game/ui/game_settings_methods.h"
-
 namespace s3re::game {}  // namespace s3re::game
-
-#include "game/ui/dirk_player_methods.h"
 
 namespace s3re::game {
 
 // framework/folded_getters.cpp, net/lobby_group.cpp
-std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self);  // the folded 0x618250
 std::uint32_t GetMemberDword10(const DirkPlayer* self);
 std::uint32_t GetMemberDword14(const DirkPlayer* self);
 std::uint32_t GetMemberDword5C(const DirkPlayer* self);
@@ -320,7 +314,6 @@ std::uint32_t GetMemberDword64(const DirkPlayer* self);
 std::uint8_t GetMemberByte68(const DirkPlayer* self);
 std::uint32_t GetMemberDword70(const DirkPlayer* self);
 
-inline std::uint32_t DirkPlayer::NetPlayerId() const { return DirkPlayer_NetPlayerId(this); }
 inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this); }
 inline std::uint32_t DirkPlayer::Party() const { return GetMemberDword14(this); }
 inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this); }
@@ -328,8 +321,6 @@ inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this); }
 inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this); }
 inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this); }
 inline const std::string& DirkPlayer::Name() const { return text18; }
-inline std::uint32_t GameSettings::PlayerCount() { return player_setups.length; }
+inline std::uint32_t GameSettings::PlayerCount() { return player_setups.size(); }
 
 }  // namespace s3re::game
-
-#include "game/ui/team_methods.h"

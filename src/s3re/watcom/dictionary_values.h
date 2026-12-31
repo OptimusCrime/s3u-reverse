@@ -5,16 +5,19 @@
 // declared here, so that no file can miss one; each is defined by the file
 // that converts its dictionary (docs/history/virtual_containers_plan.md).
 
-#include "watcom/element_classes.h"
+#include "containers/vector.h"
 
 #include <string>
+#include <type_traits>
 
+namespace s3re::game::framework {
+struct CLMMessageBlock;
+struct CSoundEffectBuffer;
+}  // namespace s3re::game::framework
+namespace s3re::game::net {
+struct CExecuteType;
+}  // namespace s3re::game::net
 namespace s3re::watcom {
-
-template <typename T>
-struct WCValOrderedVector;
-template <typename T>
-struct WCPtrSortedVector;
 
 // Numbers, pointers and plain structs: a new dictionary's last value stays
 // as the memory was.
@@ -47,9 +50,9 @@ struct DictionaryValue<game::framework::CLMMessageBlock> : ClassValue<game::fram
 template <>
 struct DictionaryValue<game::framework::CSoundEffectBuffer> : ClassValue<game::framework::CSoundEffectBuffer> {};
 template <>
-struct DictionaryValue<WCValOrderedVector<std::string>> : ClassValue<WCValOrderedVector<std::string>> {};
+struct DictionaryValue<containers::Vector<std::string>> : ClassValue<containers::Vector<std::string>> {};
 template <>
-struct DictionaryValue<WCPtrSortedVector<game::net::CExecuteType>>
-    : ClassValue<WCPtrSortedVector<game::net::CExecuteType>> {};
+struct DictionaryValue<containers::SortedPointerVector<game::net::CExecuteType>>
+    : ClassValue<containers::SortedPointerVector<game::net::CExecuteType>> {};
 
 }  // namespace s3re::watcom

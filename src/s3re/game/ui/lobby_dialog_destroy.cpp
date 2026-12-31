@@ -51,7 +51,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>

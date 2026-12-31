@@ -82,6 +82,7 @@
 // when the exception unwinds (the original's frame frees it), as in the
 // other throwers (win32_errors.cpp).
 
+#include "containers/vector.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/app_not_active.h"
@@ -97,14 +98,10 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/skip_list_values.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/except.h"
-#include "watcom/value_vector.h"
 #include "system/compiler.h"
 
 #include <cstdint>
@@ -139,16 +136,10 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(
-    watcom::SkipListIterBase* self,
-    // framework/directx_sound_effect.cpp
-    s3re::game::framework::CSoundEffectBuffer* result);
 // framework/directx_gamebase.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();
 // framework/directx_com_start.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
-framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self,
-                                                      const std::int32_t* key);  // framework/directx_sound_effect.cpp
 
 namespace {
 
@@ -165,14 +156,10 @@ constexpr std::uint32_t kStaticBuffer = 8;     // DSBCAPS_STATIC
 constexpr std::uint32_t kLineLoadBlock = 787;  // Dsound.cpp lines of the ThrowOutOfMemory calls
 constexpr std::uint32_t kLineRestoreBlock = 827;
 constexpr std::uint32_t kPurgeInterval = 2500;  // ms between duplicate purges
-constexpr std::uint32_t kKeyVectorCapacity = 10;
-constexpr std::uint32_t kKeyVectorGrowth = 5;
 constexpr std::int32_t kNewKey = -1;
 std::int32_t CheckResult(framework::CDirectSoundBuffer* buffer, std::int32_t hr, const char* where) {
     return buffer->CheckResult(hr, where);
 }
-
-void DestroyBuffer(framework::CSoundEffectBuffer* buffer) { buffer->Destroy(); }
 
 bool IsPlaying(framework::CSoundEffectBuffer* buffer) { return buffer->DSGetStatus() != 0; }
 
@@ -218,23 +205,8 @@ void StartIterator(SkipListIterBase* iter, CSoundEffect* effect) {
 
 bool Next(SkipListIterBase* iter) { return watcom::SkipListIter_Increment(iter) != 0; }
 
-void CurrentBuffer(SkipListIterBase* iter, CSoundEffectBuffer* copy) { EffectBufferDictIter_Value(iter, copy); }
-
-// A copy of the iterator's current duplicate, destroyed at the end of its
-// scope, also when a DirectSound call throws (the original's frames destroy
-// their copies while the exception unwinds them, which releases the copy's
-// reference).
-class CurrentCopy {
-public:
-    explicit CurrentCopy(SkipListIterBase* iter) { CurrentBuffer(iter, buffer_.get()); }
-    ~CurrentCopy() { DestroyBuffer(buffer_.get()); }
-    CurrentCopy(const CurrentCopy&) = delete;
-    CurrentCopy& operator=(const CurrentCopy&) = delete;
-    CSoundEffectBuffer* get() { return buffer_.get(); }
-
-private:
-    msvc6::ObjectBytes<CSoundEffectBuffer> buffer_;  // (built by CurrentBuffer)
-};
+// The duplicate the iterator is at.
+CSoundEffectBuffer* CurrentBuffer(const SkipListIterBase& iter) { return Node::Of(iter.current)->pair.Value(); }
 
 // The key of the iterator's node (0 and the error hook without one).
 std::int32_t CurrentKey(SkipListIterBase* iter) {
@@ -245,11 +217,8 @@ std::int32_t CurrentKey(SkipListIterBase* iter) {
     return static_cast<std::int32_t>(Node::Of(iter->current)->pair.key);
 }
 
-// Whether the iterator's duplicate has stopped (checked on a copy).
-bool CurrentStopped(SkipListIterBase* iter) {
-    CurrentCopy copy(iter);
-    return !IsPlaying(copy.get());
-}
+// Whether the iterator's duplicate has stopped.
+bool CurrentStopped(const SkipListIterBase& iter) { return !IsPlaying(CurrentBuffer(iter)); }
 
 void SetPan(framework::CSoundEffectBuffer* buffer, std::int32_t pan) {
     CheckResult(buffer, buffer->buffer->SetPan(pan), texts::kDSSetPan);
@@ -278,10 +247,6 @@ bool ApplicationActive() {
 }
 
 }  // namespace
-
-framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self, const std::int32_t* key);
-s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(
-    watcom::SkipListIterBase* self, s3re::game::framework::CSoundEffectBuffer* result);
 
 // ---------------------------------------------------------------------------
 // CSoundEffect
@@ -346,18 +311,11 @@ std::uint32_t framework::CSoundEffect::Restore() {
     CopyIntoParts(parts, block);
     UnlockBuffer(&effect->master, parts);
     while (Next(&iter)) {
-        {
-            CurrentCopy copy(&iter);
-            copy.get()->DSRestore();
-        }
-        const std::uint32_t bytes = effect->bytes;
-        {
-            CurrentCopy copy(&iter);
-            LockBuffer(copy.get(), bytes, &parts);
-        }
+        CSoundEffectBuffer* const duplicate = CurrentBuffer(iter);
+        duplicate->DSRestore();
+        LockBuffer(duplicate, effect->bytes, &parts);
         CopyIntoParts(parts, block);
-        CurrentCopy copy(&iter);
-        UnlockBuffer(copy.get(), parts);
+        UnlockBuffer(duplicate, parts);
     }
     msvc6::GameOperatorDelete(block);
     return 0;  // callers ignore EAX
@@ -381,7 +339,7 @@ std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan
         PlayBuffer(&effect->master, flags);
     } else {
         while (Next(&iter)) {
-            if (CurrentStopped(&iter)) {
+            if (CurrentStopped(iter)) {
                 key = CurrentKey(&iter);
             }
         }
@@ -392,7 +350,7 @@ std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan
         }
         SetPan(dict.ValueOf(key), pan);
         SetVolume(dict.ValueOf(key), volume);
-        PlayBuffer(EffectBufferDict_Index(dict.Plain(), &key), flags);
+        PlayBuffer(dict.ValueOf(key), flags);
     }
     effect->PurgeStoppedDuplicates();
     return key;
@@ -408,20 +366,18 @@ std::uint32_t framework::CSoundEffect::PurgeStoppedDuplicates() {
     EffectBufferDict& dict = effect->duplicates;
     SkipListIterBase iter;
     StartIterator(&iter, effect);
-    watcom::WCValOrderedVector<int> stopped(kKeyVectorCapacity, kKeyVectorGrowth);
-    watcom::IntVector& keys = *watcom::IntVectorOf(&stopped);
+    containers::Vector<int> keys;
     std::uint8_t idle = 0;
     const std::uint32_t now = Milliseconds();
     if (now - effect->lastPurge >= kPurgeInterval) {
         effect->lastPurge = now;
         while (Next(&iter)) {
-            if (CurrentStopped(&iter)) {
-                std::int32_t key = CurrentKey(&iter);
-                keys.AppendFrom(&key);
+            if (CurrentStopped(iter)) {
+                keys.Append(CurrentKey(&iter));
             }
         }
-        for (std::uint32_t i = 0; i < keys.length; ++i) {
-            dict.last.key = keys.At(static_cast<std::int32_t>(i));
+        for (const int key : keys) {
+            dict.last.key = key;
             dict.Plain()->BaseRemove(&dict.last);
         }
     }
@@ -470,30 +426,6 @@ framework::CSoundEffect* framework::CSoundEffectBuffer::DuplicateInto(s3re::game
     g_directSound.get()->DSDuplicateSoundBuffer(buffer, &dest->buffer);
     dest->effect = effect;
     return effect;
-}
-
-// ---------------------------------------------------------------------------
-// WCValSkipListDict<int, CSoundEffectBuffer>
-// ---------------------------------------------------------------------------
-
-S3RE_FUNCTION(0x005c3600, EffectBufferDict_Index);
-
-// Purpose: the duplicate buffer of a key (inserted if missing).
-framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self, const std::int32_t* key) {
-    return watcom::DictionaryOf<int, CSoundEffectBuffer>(self)->ValueOf(*key);
-}
-
-S3RE_FUNCTION(0x005c3640, EffectBufferDictIter_Value);
-
-// Purpose: a copy of the iterator's current duplicate buffer.
-s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(
-    SkipListIterBase* iter, s3re::game::framework::CSoundEffectBuffer* result) {
-    if (iter->current == 0) {
-        watcom::ErrorHook(iter);
-        const CSoundEffectBuffer empty(nullptr);
-        return ::new (result) CSoundEffectBuffer(empty);
-    }
-    return ::new (result) CSoundEffectBuffer(*Node::Of(iter->current)->pair.Value());
 }
 
 }  // namespace s3re::game

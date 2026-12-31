@@ -10,7 +10,7 @@
 #include "game/layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/ui/game_settings_layout.h"
-#include "watcom/value_vectors.h"
+#include "containers/vector.h"
 #include "game/tables.h"
 #include "host/our_data.h"
 #include "host/widen.h"
@@ -66,7 +66,6 @@ constinit const GameVariable<std::string> g_patchFileValueName{0x7a7798};  // ra
 constinit const GameVariable<std::string> g_patchesKeyPath{0x7a7808};  // raw-ok
 constinit const GameVariable<std::string> g_patchBaseKey{0x7a7838};  // raw-ok
 constinit const GameVariable<std::string> g_appMutexName{0x7a7870};  // raw-ok
-constinit const GameVariable<framework::CCDAudio> g_cdAudio{0x7a7a00};  // raw-ok
 constinit const GameVariable<GameSettings> g_gameSettings{0x7a7a18};  // raw-ok
 constinit const GameVariable<GameConfig> g_config{0x7a7af0};  // raw-ok
 constinit const GameVariable<std::string> g_gameFolder{0x7a7c80};  // raw-ok
@@ -121,7 +120,6 @@ constinit const GameVariable<sound::CSoundData*> g_soundData{0x7a8014};  // raw-
 constinit const GameVariable<std::uint8_t> g_optionDemo{0x7a8018};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionNoPatch{0x7a8019};  // raw-ok
 constinit const GameVariable<std::uint32_t[8]> g_dialogPixelFormat{0x7a8020};  // raw-ok
-constinit const GameVariable<watcom::WCValOrderedVector<void*>> g_dialogFontHandles{0x7a8048};  // raw-ok
 constinit const GameVariable<std::uint32_t[14]> g_dialogColors{0x7a8064};  // raw-ok
 constinit const GameVariable<void* [14]> g_dialogFonts{0x7a809c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_dialogGraphicsData{0x7a8238};  // raw-ok
@@ -235,7 +233,6 @@ constinit const GameVariable<std::uint32_t> g_aiUnk7e7ccc{0x7e7ccc};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiUnk7e7cd0{0x7e7cd0};  // raw-ok
 constinit const GameVariable<ai::SiteTreeNode*> g_aiFieldMapNil{0x7e80a8};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiFieldMapNilRefs{0x7e80ac};  // raw-ok
-constinit const GameVariable<credits::TextStyle*> g_creditsFontCache{0x7e8630};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_isWindowsNT{0x7e8bc0};  // raw-ok
 constinit const GameVariable<framework::CGameMainWindow*> g_gameMainWindow{0x7e8be8};  // raw-ok
 constinit const GameVariable<framework::CGameDrawThread*> g_drawThread{0x7e8bec};  // raw-ok
@@ -261,8 +258,6 @@ constinit const GameVariable<std::uint32_t> g_debugSwitch{0x7e916c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_windowObjectOffset{0x7e9170};  // raw-ok
 constinit const GameVariable<framework::CWindow*> g_windowBeingCreated{0x7e9174};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_emptyTextWord{0x7e9178};  // raw-ok
-constinit const GameVariable<msvc6::ObjectBytes<watcom::SkipNonTempBase>> g_cdAudioWindows{0x7e9180};  // raw-ok
-constinit const GameVariable<void*> g_cdAudioWindowKey{0x7e91f8};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetSetStatusCallback{0x7e9208};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetOpenA{0x7e920c};  // raw-ok
@@ -326,8 +321,7 @@ static_assert(sizeof(void*) != 4 || 0x7a7788 + sizeof(decltype(g_patchDoneValueN
 static_assert(sizeof(void*) != 4 || 0x7a7798 + sizeof(decltype(g_patchFileValueName.get())) <= 0x7a7808, "g_patchFileValueName overlaps g_patchesKeyPath");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7808 + sizeof(decltype(g_patchesKeyPath.get())) <= 0x7a7838, "g_patchesKeyPath overlaps g_patchBaseKey");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7838 + sizeof(decltype(g_patchBaseKey.get())) <= 0x7a7870, "g_patchBaseKey overlaps g_appMutexName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a00, "g_appMutexName overlaps g_cdAudio");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7a00 + sizeof(decltype(g_cdAudio.get())) <= 0x7a7a18, "g_cdAudio overlaps g_gameSettings");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a18, "g_appMutexName overlaps g_gameSettings");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c90, "g_gameFolder overlaps g_mouseTypeChanged");  // raw-ok
@@ -381,8 +375,7 @@ static_assert(sizeof(void*) != 4 || 0x7a8010 + sizeof(decltype(g_gfxData.get()))
 static_assert(sizeof(void*) != 4 || 0x7a8014 + sizeof(decltype(g_soundData.get())) <= 0x7a8018, "g_soundData overlaps g_optionDemo");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8018 + sizeof(decltype(g_optionDemo.get())) <= 0x7a8019, "g_optionDemo overlaps g_optionNoPatch");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8019 + sizeof(decltype(g_optionNoPatch.get())) <= 0x7a8020, "g_optionNoPatch overlaps g_dialogPixelFormat");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a8020 + sizeof(decltype(g_dialogPixelFormat.get())) <= 0x7a8048, "g_dialogPixelFormat overlaps g_dialogFontHandles");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a8048 + sizeof(decltype(g_dialogFontHandles.get())) <= 0x7a8064, "g_dialogFontHandles overlaps g_dialogColors");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8020 + sizeof(decltype(g_dialogPixelFormat.get())) <= 0x7a8064, "g_dialogPixelFormat overlaps g_dialogColors");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8064 + sizeof(decltype(g_dialogColors.get())) <= 0x7a809c, "g_dialogColors overlaps g_dialogFonts");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a809c + sizeof(decltype(g_dialogFonts.get())) <= 0x7a8238, "g_dialogFonts overlaps g_dialogGraphicsData");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8238 + sizeof(decltype(g_dialogGraphicsData.get())) <= 0x7a823c, "g_dialogGraphicsData overlaps g_dialogSurface");  // raw-ok
@@ -495,8 +488,7 @@ static_assert(sizeof(void*) != 4 || 0x7e7cc9 + sizeof(decltype(g_aiSkipMilitaryR
 static_assert(sizeof(void*) != 4 || 0x7e7ccc + sizeof(decltype(g_aiUnk7e7ccc.get())) <= 0x7e7cd0, "g_aiUnk7e7ccc overlaps g_aiUnk7e7cd0");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e80a8, "g_aiUnk7e7cd0 overlaps g_aiFieldMapNil");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8630, "g_aiFieldMapNilRefs overlaps g_creditsFontCache");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8630 + sizeof(decltype(g_creditsFontCache.get())) <= 0x7e8bc0, "g_creditsFontCache overlaps g_isWindowsNT");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8bc0, "g_aiFieldMapNilRefs overlaps g_isWindowsNT");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bc0 + sizeof(decltype(g_isWindowsNT.get())) <= 0x7e8be8, "g_isWindowsNT overlaps g_gameMainWindow");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8be8 + sizeof(decltype(g_gameMainWindow.get())) <= 0x7e8bec, "g_gameMainWindow overlaps g_drawThread");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bec + sizeof(decltype(g_drawThread.get())) <= 0x7e8bf0, "g_drawThread overlaps g_drawer");  // raw-ok
@@ -521,9 +513,7 @@ static_assert(sizeof(void*) != 4 || 0x7e9168 + sizeof(decltype(g_app.get())) <= 
 static_assert(sizeof(void*) != 4 || 0x7e916c + sizeof(decltype(g_debugSwitch.get())) <= 0x7e9170, "g_debugSwitch overlaps g_windowObjectOffset");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9170 + sizeof(decltype(g_windowObjectOffset.get())) <= 0x7e9174, "g_windowObjectOffset overlaps g_windowBeingCreated");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9174 + sizeof(decltype(g_windowBeingCreated.get())) <= 0x7e9178, "g_windowBeingCreated overlaps g_emptyTextWord");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9178 + sizeof(decltype(g_emptyTextWord.get())) <= 0x7e9180, "g_emptyTextWord overlaps g_cdAudioWindows");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e9180 + sizeof(decltype(g_cdAudioWindows.get())) <= 0x7e91f8, "g_cdAudioWindows overlaps g_cdAudioWindowKey");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e91f8 + sizeof(decltype(g_cdAudioWindowKey.get())) <= 0x7e9204, "g_cdAudioWindowKey overlaps g_wininetInternetGetLastResponseInfoA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9178 + sizeof(decltype(g_emptyTextWord.get())) <= 0x7e9204, "g_emptyTextWord overlaps g_wininetInternetGetLastResponseInfoA");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9204 + sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())) <= 0x7e9208, "g_wininetInternetGetLastResponseInfoA overlaps g_wininetInternetSetStatusCallback");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9208 + sizeof(decltype(g_wininetInternetSetStatusCallback.get())) <= 0x7e920c, "g_wininetInternetSetStatusCallback overlaps g_wininetInternetOpenA");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e920c + sizeof(decltype(g_wininetInternetOpenA.get())) <= 0x7e9210, "g_wininetInternetOpenA overlaps g_wininetFtpGetFileA");  // raw-ok
@@ -556,7 +546,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchFileValueName.get()))
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchesKeyPath.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchBaseKey.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_appMutexName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cdAudio.get())) == 24);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameSettings.get())) == 212);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_config.get())) == 394);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameFolder.get())) == 16);
@@ -602,7 +591,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settingsBaseKey.get())) ==
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_graphicsDataLock.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gfxData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_soundData.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFontHandles.get())) == 28);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFonts.get())) == 56);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogGraphicsData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogSurface.get())) == 4);
@@ -636,7 +624,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMilitaryQueue.get())) ==
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiCatapultVectors.get())) == 320);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMapWorld.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiFieldMapNil.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_creditsFontCache.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameMainWindow.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawThread.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawer.get())) == 4);
@@ -705,7 +692,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_patchesKeyPath", g_patchesKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_patchesKeyPath.address()), sizeof(decltype(g_patchesKeyPath.get())), 16, WidenOf<decltype(g_patchesKeyPath.get())>()},
         {"g_patchBaseKey", g_patchBaseKey.original(), reinterpret_cast<std::uint8_t*>(g_patchBaseKey.address()), sizeof(decltype(g_patchBaseKey.get())), 16, WidenOf<decltype(g_patchBaseKey.get())>()},
         {"g_appMutexName", g_appMutexName.original(), reinterpret_cast<std::uint8_t*>(g_appMutexName.address()), sizeof(decltype(g_appMutexName.get())), 16, WidenOf<decltype(g_appMutexName.get())>()},
-        {"g_cdAudio", g_cdAudio.original(), reinterpret_cast<std::uint8_t*>(g_cdAudio.address()), sizeof(decltype(g_cdAudio.get())), 24, WidenOf<decltype(g_cdAudio.get())>()},
         {"g_gameSettings", g_gameSettings.original(), reinterpret_cast<std::uint8_t*>(g_gameSettings.address()), sizeof(decltype(g_gameSettings.get())), 212, WidenOf<decltype(g_gameSettings.get())>()},
         {"g_config", g_config.original(), reinterpret_cast<std::uint8_t*>(g_config.address()), sizeof(decltype(g_config.get())), 394, WidenOf<decltype(g_config.get())>()},
         {"g_gameFolder", g_gameFolder.original(), reinterpret_cast<std::uint8_t*>(g_gameFolder.address()), sizeof(decltype(g_gameFolder.get())), 16, WidenOf<decltype(g_gameFolder.get())>()},
@@ -760,7 +746,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_optionDemo", g_optionDemo.original(), reinterpret_cast<std::uint8_t*>(g_optionDemo.address()), sizeof(decltype(g_optionDemo.get())), sizeof(decltype(g_optionDemo.get())), nullptr},
         {"g_optionNoPatch", g_optionNoPatch.original(), reinterpret_cast<std::uint8_t*>(g_optionNoPatch.address()), sizeof(decltype(g_optionNoPatch.get())), sizeof(decltype(g_optionNoPatch.get())), nullptr},
         {"g_dialogPixelFormat", g_dialogPixelFormat.original(), reinterpret_cast<std::uint8_t*>(g_dialogPixelFormat.address()), sizeof(decltype(g_dialogPixelFormat.get())), sizeof(decltype(g_dialogPixelFormat.get())), nullptr},
-        {"g_dialogFontHandles", g_dialogFontHandles.original(), reinterpret_cast<std::uint8_t*>(g_dialogFontHandles.address()), sizeof(decltype(g_dialogFontHandles.get())), 28, WidenOf<decltype(g_dialogFontHandles.get())>()},
         {"g_dialogColors", g_dialogColors.original(), reinterpret_cast<std::uint8_t*>(g_dialogColors.address()), sizeof(decltype(g_dialogColors.get())), sizeof(decltype(g_dialogColors.get())), nullptr},
         {"g_dialogFonts", g_dialogFonts.original(), reinterpret_cast<std::uint8_t*>(g_dialogFonts.address()), sizeof(decltype(g_dialogFonts.get())), 56, WidenOf<decltype(g_dialogFonts.get())>()},
         {"g_dialogGraphicsData", g_dialogGraphicsData.original(), reinterpret_cast<std::uint8_t*>(g_dialogGraphicsData.address()), sizeof(decltype(g_dialogGraphicsData.get())), 4, WidenOf<decltype(g_dialogGraphicsData.get())>()},
@@ -874,7 +859,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_aiUnk7e7cd0", g_aiUnk7e7cd0.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e7cd0.address()), sizeof(decltype(g_aiUnk7e7cd0.get())), sizeof(decltype(g_aiUnk7e7cd0.get())), nullptr},
         {"g_aiFieldMapNil", g_aiFieldMapNil.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNil.address()), sizeof(decltype(g_aiFieldMapNil.get())), 4, WidenOf<decltype(g_aiFieldMapNil.get())>()},
         {"g_aiFieldMapNilRefs", g_aiFieldMapNilRefs.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNilRefs.address()), sizeof(decltype(g_aiFieldMapNilRefs.get())), sizeof(decltype(g_aiFieldMapNilRefs.get())), nullptr},
-        {"g_creditsFontCache", g_creditsFontCache.original(), reinterpret_cast<std::uint8_t*>(g_creditsFontCache.address()), sizeof(decltype(g_creditsFontCache.get())), 4, WidenOf<decltype(g_creditsFontCache.get())>()},
         {"g_isWindowsNT", g_isWindowsNT.original(), reinterpret_cast<std::uint8_t*>(g_isWindowsNT.address()), sizeof(decltype(g_isWindowsNT.get())), sizeof(decltype(g_isWindowsNT.get())), nullptr},
         {"g_gameMainWindow", g_gameMainWindow.original(), reinterpret_cast<std::uint8_t*>(g_gameMainWindow.address()), sizeof(decltype(g_gameMainWindow.get())), 4, WidenOf<decltype(g_gameMainWindow.get())>()},
         {"g_drawThread", g_drawThread.original(), reinterpret_cast<std::uint8_t*>(g_drawThread.address()), sizeof(decltype(g_drawThread.get())), 4, WidenOf<decltype(g_drawThread.get())>()},
@@ -900,8 +884,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_windowObjectOffset", g_windowObjectOffset.original(), reinterpret_cast<std::uint8_t*>(g_windowObjectOffset.address()), sizeof(decltype(g_windowObjectOffset.get())), sizeof(decltype(g_windowObjectOffset.get())), nullptr},
         {"g_windowBeingCreated", g_windowBeingCreated.original(), reinterpret_cast<std::uint8_t*>(g_windowBeingCreated.address()), sizeof(decltype(g_windowBeingCreated.get())), 4, WidenOf<decltype(g_windowBeingCreated.get())>()},
         {"g_emptyTextWord", g_emptyTextWord.original(), reinterpret_cast<std::uint8_t*>(g_emptyTextWord.address()), sizeof(decltype(g_emptyTextWord.get())), sizeof(decltype(g_emptyTextWord.get())), nullptr},
-        {"g_cdAudioWindows", g_cdAudioWindows.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioWindows.address()), sizeof(decltype(g_cdAudioWindows.get())), sizeof(decltype(g_cdAudioWindows.get())), nullptr},
-        {"g_cdAudioWindowKey", g_cdAudioWindowKey.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioWindowKey.address()), sizeof(decltype(g_cdAudioWindowKey.get())), sizeof(decltype(g_cdAudioWindowKey.get())), nullptr},
         {"g_wininetInternetGetLastResponseInfoA", g_wininetInternetGetLastResponseInfoA.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetGetLastResponseInfoA.address()), sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())), 4, WidenOf<decltype(g_wininetInternetGetLastResponseInfoA.get())>()},
         {"g_wininetInternetSetStatusCallback", g_wininetInternetSetStatusCallback.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetSetStatusCallback.address()), sizeof(decltype(g_wininetInternetSetStatusCallback.get())), 4, WidenOf<decltype(g_wininetInternetSetStatusCallback.get())>()},
         {"g_wininetInternetOpenA", g_wininetInternetOpenA.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetOpenA.address()), sizeof(decltype(g_wininetInternetOpenA.get())), 4, WidenOf<decltype(g_wininetInternetOpenA.get())>()},

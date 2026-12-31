@@ -105,15 +105,14 @@ namespace s3re::game {
 // Our replacements called here.
 std::uint32_t App_WaitTime(std::uint32_t kind);                                             // framework/wait_times.cpp
 void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
-void NoOp();                                                                                // ai/ai_constant_slots.cpp
 
 namespace {
 
 constexpr std::uint32_t kStartStateReady = 250;        // g_logicStartState: the first step of a built game
 constexpr std::int32_t kCameraNotDrawn = 10000000;     // camera_drawn_x/y: forces the draw thread to redraw
 constexpr std::uint32_t kStartFinishInitialising = 1;  // start_state
-constexpr std::uint32_t kStartNoOp = 2;
-constexpr std::uint32_t kStartAfterNoOp = 3;
+constexpr std::uint32_t kStartWaiting = 2;
+constexpr std::uint32_t kStartWaited = 3;
 constexpr std::uint32_t kPausePaused = 1;  // pause_state
 constexpr std::uint32_t kPauseOneTick = 2;
 constexpr std::uint32_t kWaitGraphicsLock = 7;  // App::WaitTime kinds
@@ -415,9 +414,8 @@ void CLogicThread_Step_Impl(CLogicThread* self) {
         self->start_state = 0;
         self->mouse_x = 1;
         self->mouse_y = 1;
-    } else if (self->start_state == kStartNoOp) {
-        NoOp();  // 0x59f200 is a bare `ret` (shared by many callers); the original passes the world in ECX
-        self->start_state = kStartAfterNoOp;
+    } else if (self->start_state == kStartWaiting) {
+        self->start_state = kStartWaited;
     }
     if (self->start_state != 0) {
         return;

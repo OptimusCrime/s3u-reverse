@@ -44,18 +44,16 @@ void SetOwnPlayer(LobbySession* session, std::uint32_t id, std::uint32_t clan, c
 
 // Purpose: probably the lobby server's logon answer with the own player's
 // id: the session creates its own player record.
-void LobbyClient_CLobbySession_OnMessage14(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                           framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage14(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     CheckNoPlayerYet(session, sender, kMessage14);
     SetOwnPlayer(session, Lobby_CLMMessage14_GetDword4(message), 0, std::string(), kMessage14);
 }
 
 // Purpose: the clan server's logon answer: logged, and the session creates
 // its own player record with the id and name from the message.
-void LobbyClient_CLobbySession_OnClanLogon(lobby::CLMMessageHandler* self, lobby::SocketAddress* sender,
-                                           framework::CLMGeneric* message) {
-    LobbySession* const session = SessionOf(self);
+void lobby::LobbySession::OnMessage36(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    LobbySession* const session = SessionOf(this);
     CheckNoPlayerYet(session, sender, kClanLogon);
     std::string text = Lobby_CLMMessage36_GetText(message);
     const std::uint32_t clan = message->DwordAt4();
@@ -63,7 +61,7 @@ void LobbyClient_CLobbySession_OnClanLogon(lobby::CLMMessageHandler* self, lobby
     SetOwnPlayer(session, message->FirstDword(), clan, text, kClanLogon);
 }
 
-S3RE_FUNCTION(0x005d7300, LobbyClient_CLobbySession_OnMessage14);
-S3RE_FUNCTION(0x005d7830, LobbyClient_CLobbySession_OnClanLogon);
+S3RE_METHOD(0x005d7300, lobby::LobbySession::OnMessage14);
+S3RE_METHOD(0x005d7830, lobby::LobbySession::OnMessage36);
 
 }  // namespace s3re::game

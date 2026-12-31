@@ -5,14 +5,13 @@
 // our code uses (net_small.cpp, net_thread_step.cpp). Moved out of
 // net_small.cpp in wip/net-r15.
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/skip_list_pair.h"
 #include "watcom/skip_list.h"
 #include "watcom/skip_list_nodes.h"
 #include "watcom/value_skip_list.h"
-#include "watcom/value_vector.h"
-#include "watcom/value_vectors.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -36,13 +35,13 @@ struct PingInfoMessage;
 
 // The commands of one ExecuteStep, and all of them by step:
 // WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>.
-using ExecuteTypes = watcom::WCPtrSortedVector<CExecuteType>;
-using ExecuteTypesDict = watcom::WCValSkipListDict<watcom::UnsignedLong, ExecuteTypes>;
+using ExecuteTypes = containers::SortedPointerVector<CExecuteType>;
+using ExecuteTypesDict = watcom::WCValSkipListDict<std::uint32_t, ExecuteTypes>;
 using ExecuteTypesPair = ExecuteTypesDict::Pair;
-using ExecuteTypesIterator = watcom::WCValSkipListDictIter<watcom::UnsignedLong, ExecuteTypes>;
-using RequestVector = watcom::WCPtrOrderedVector<CRequestType>;
-using AnnounceVector = watcom::WCPtrSortedVector<CAnnounceType>;
-using AcknowledgeVector = watcom::WCPtrOrderedVector<CAcknowledgeType>;
+using ExecuteTypesIterator = watcom::WCValSkipListDictIter<std::uint32_t, ExecuteTypes>;
+using RequestVector = containers::PointerVector<CRequestType>;
+using AnnounceVector = containers::SortedPointerVector<CAnnounceType>;
+using AcknowledgeVector = containers::PointerVector<CAcknowledgeType>;
 
 // CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
 // the derived threads' constructors can declare its constructor).
@@ -166,9 +165,6 @@ struct NetThread : NetThreadBase {
     void UpdatePlayerPresence();
 
     std::uint32_t MinActivePlayerStep();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, to_net_queue) == 0x48);
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, packets_received) == 0x54);
@@ -273,5 +269,3 @@ union BundlePacket {
 static_assert(offsetof(NetMessageHead, players) == 8);
 
 }  // namespace s3re::game::net
-
-#include "game/net/net_thread_methods.h"

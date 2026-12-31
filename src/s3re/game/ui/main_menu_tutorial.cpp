@@ -29,10 +29,10 @@
 //   freed while its constructor runs, the temporaries through ~string
 //   0x401b60 (or _Tidy 0x401d20 while they are being erased).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_layout.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -41,7 +41,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
@@ -64,7 +63,6 @@ constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandStartGame = 0x17;  // the command PostCommand sends (probably "start the game")
 constexpr std::uint32_t kNewGameLast = 60;         // NewGame's 13th argument
-static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
 // The static string "Tutorial\t1.map" (0x7a9648).
 std::string* TutorialMapName() { return &g_tutorialMapName.get(); }
@@ -80,7 +78,7 @@ void OpenTutorialMap(fileformats::CMapFile* map) {
     map->Open(&path, kOpenMode);
 }
 
-void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
+void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::Vector<int>& listB) {
     GameSettings* settings = &g_gameSettings.get();
     if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
         return;
@@ -110,9 +108,9 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
 // Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
 // pressed (after the CD and serial number checks).
 void CMainMenu::OnTutorialButton(ui::CScreenElement* /*sender*/) {
-    watcom::WCValOrderedVector<int> listA;
-    watcom::WCValOrderedVector<int> listB;
-    StartTutorial(this, listA.Plain(), listB.Plain());
+    containers::Vector<int> listA;
+    containers::Vector<int> listB;
+    StartTutorial(this, listA, listB);
 }
 
 S3RE_METHOD(0x004753c0, CMainMenu::OnTutorialButton);

@@ -53,7 +53,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -62,7 +61,6 @@
 #include "game/framework/critical_section.h"
 #include "registration.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>

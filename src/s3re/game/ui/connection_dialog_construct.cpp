@@ -46,7 +46,6 @@
 // the CDialog part and (most derived) the element, as the C++ compiler does
 // for ours. The controls already on the heap stay there.
 
-#include "game/ui/connection_dialog_methods.h"
 #include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/thread_layout.h"
@@ -61,6 +60,7 @@
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 
 namespace s3re::game {
@@ -82,12 +82,13 @@ constexpr std::uint32_t kNameLength = 32;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // A button or label with one of the game's texts; null without memory.
-ui::CTextButton* NewButton(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
-    return new ui::CTextButton(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(), 0,
-                               kButtonStyle);
+std::unique_ptr<ui::CTextButton> NewButton(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
+    return std::make_unique<ui::CTextButton>(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(),
+                                             0, kButtonStyle);
 }
-ui::CStaticText* NewLabel(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
-    return new ui::CStaticText(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(), kFont);
+std::unique_ptr<ui::CStaticText> NewLabel(gfx::CGraphicsData* graphics, std::uint32_t textId, PixelRect place) {
+    return std::make_unique<ui::CStaticText>(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(),
+                                             kFont);
 }
 
 // 0x47d5d4: under the shared data's lock: a net thread that does nothing yet
@@ -118,32 +119,25 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
       graphics(graphicsData),
       background(Place{Scaled(0, 0, 200, 150)}, kPicture),
       title(Place{Scaled(78, 7, 129, 13)}, kTitleText, kTitleFont),
-      search_button(nullptr),
-      new_game_button(nullptr),
-      join_button(nullptr),
-      cancel_button(nullptr),
-      provider_list(nullptr),
-      game_list(nullptr),
-      player_list(nullptr),
-      status_text(nullptr),
       provider_functor(this, ui::On<&CConnectionDialog::OnProviderSelected>),
       game_functor(this, ui::On<&CConnectionDialog::OnGameSelected>),
       idle_functor(this, ui::On<&CConnectionDialog::OnIdle>),
       search_functor(this, ui::On<&CConnectionDialog::OnSearchGames>),
       new_game_functor(this, ui::On<&CConnectionDialog::OnNewGame>),
-      join_functor(this, ui::On<&CConnectionDialog::OnJoinGame>) {
+      join_functor(this, ui::On<&CConnectionDialog::OnJoinGame>),
+      net_thread_release{sharedData} {
     title.SetFontType(7);
 
     // 0x47c194: the children on the heap.
-    provider_list = new ui::CListBox(Scaled(32, 30, 98, 55), 0);
+    provider_list = std::make_unique<ui::CListBox>(Scaled(32, 30, 98, 55), 0);
     search_button = NewButton(graphics, 0x90005, Scaled(32, 57, 57, 63));
-    game_list = new ui::CListBox(Scaled(32, 79, 98, 110), 0);
-    player_list = new ui::CListBox(Scaled(114, 79, 180, 110), kPlayerListFlags);
+    game_list = std::make_unique<ui::CListBox>(Scaled(32, 79, 98, 110), 0);
+    player_list = std::make_unique<ui::CListBox>(Scaled(114, 79, 180, 110), kPlayerListFlags);
     new_game_button = NewButton(graphics, 0x90006, Scaled(170, 139, 195, 145));
     join_button = NewButton(graphics, 0x90007, Scaled(140, 139, 165, 145));
     cancel_button = NewButton(graphics, 0x90008, Scaled(110, 139, 135, 145));
-    name_edit = new ui::CEditControl(Scaled(114, 30, 180, 36), g_config.get().String14());
-    address_edit = new ui::CEditControl(Scaled(114, 49, 180, 55), &kNoCaption);
+    name_edit = std::make_unique<ui::CEditControl>(Scaled(114, 30, 180, 36), g_config.get().String14());
+    address_edit = std::make_unique<ui::CEditControl>(Scaled(114, 49, 180, 55), &kNoCaption);
     captions[0] = NewLabel(graphics, 0x90009, Scaled(32, 22, 98, 28));
     captions[1] = NewLabel(graphics, 0x9000a, Scaled(32, 71, 98, 77));
     captions[2] = NewLabel(graphics, 0x9000b, Scaled(114, 71, 180, 77));
@@ -176,10 +170,10 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
     CScreenGroup::AddChild(new_game_button->Element());
     CScreenGroup::AddChild(join_button->Element());
     CScreenGroup::AddChild(cancel_button->Element());
-    for (ui::CStaticText* const caption : captions) {
-        CScreenGroup::AddChild(caption);
+    for (const std::unique_ptr<ui::CStaticText>& caption : captions) {
+        CScreenGroup::AddChild(caption.get());
     }
-    CScreenGroup::AddChild(status_text);
+    CScreenGroup::AddChild(status_text.get());
     CScreenGroup::AddChild(name_edit->Element());
     WakeNetThread(this);
 }

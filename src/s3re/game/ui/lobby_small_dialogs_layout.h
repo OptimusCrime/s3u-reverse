@@ -4,8 +4,8 @@
 // CScreenElement virtual base; the constructors are described in
 // lobby_*_dialog.cpp.
 
+#include "containers/vector.h"
 #include "game/ui/controls_layout.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,9 +61,6 @@ struct CLogonDialog : ui::CDialog {
     void LogOn(ui::CScreenElement* sender);
     void OnCancel(ui::CScreenElement* arg1);
     void OnPoll(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, name) == 0xd0);
 static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, title) == 0xf0);
@@ -82,14 +79,14 @@ struct CLogonStatusDialog : ui::CDialog {
                        std::uint32_t rememberLogin);  // 0x43a5a0
     virtual ~CLogonStatusDialog() noexcept(false);    // 0x44f780
 
-    s3re::game::MenuSharedData* shared;              // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;        // 0x00c4
-    s3re::game::menus::CDrawThread* draw_thread;     // 0x00c8
-    std::uint32_t state;                             // 0x00cc OnPoll's step
-    std::uint32_t state_time;                        // 0x00d0 timeGetTime() when the step began
-    watcom::WCValSortedVector<std::string> servers;  // 0x00d4 the lobby servers' names
-    std::uint8_t new_player;                         // 0x00f0
-    std::uint8_t remember;                           // 0x00f1
+    s3re::game::MenuSharedData* shared;             // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;       // 0x00c4
+    s3re::game::menus::CDrawThread* draw_thread;    // 0x00c8
+    std::uint32_t state;                            // 0x00cc OnPoll's step
+    std::uint32_t state_time;                       // 0x00d0 timeGetTime() when the step began
+    containers::SortedVector<std::string> servers;  // 0x00d4 the lobby servers' names
+    std::uint8_t new_player;                        // 0x00f0
+    std::uint8_t remember;                          // 0x00f1
     std::uint8_t unk00f2[0x2];
     std::string name;                                // 0x00f4
     std::string password;                            // 0x0104
@@ -103,9 +100,6 @@ struct CLogonStatusDialog : ui::CDialog {
     void OnCancel(ui::CScreenElement* arg1);
     std::uint32_t OnPoll(ui::CScreenElement* unused);
     void RunDownloadDialog();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, servers) == 0xd4);
 static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, name) == 0xf4);
@@ -131,9 +125,6 @@ struct CDownloadDialog : ui::CDialog {
 
     std::uint32_t Cancel(ui::CScreenElement* arg1);
     std::uint32_t OnPoll(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDownloadDialog, poll_functor) == 0xd8);
 static_assert(sizeof(void*) != 4 || sizeof(CDownloadDialog) == 0x12c);
@@ -159,9 +150,6 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint32_t GetTexts(std::string* name, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
     void SetNameText(const std::string* text);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, password_edit) == 0x158);
 static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, repeat_edit) == 0x1e8);
@@ -192,9 +180,6 @@ struct CCreateGroupDialog : ui::CDialog {
     std::uint32_t GetTexts(std::string* name, std::string* description, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
     const gfx::GfxDword* OnThirdButton(ui::CScreenElement* arg1);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, description_edit) == 0x158);
 static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, password_edit) == 0x1e8);
@@ -205,10 +190,3 @@ static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, ok_functor) == 
 static_assert(sizeof(void*) != 4 || sizeof(CCreateGroupDialog) == 0x554);
 
 }  // namespace s3re::game
-
-#include "game/ui/logon_dialog_methods.h"
-#include "game/ui/logon_status_dialog_methods.h"
-#include "game/ui/download_dialog_methods.h"
-#include "game/ui/create_player_dialog_methods.h"
-#include "game/ui/create_group_dialog_methods.h"
-#include "watcom/value_vector.h"

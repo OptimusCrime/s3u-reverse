@@ -10,8 +10,6 @@
 #include "game/net/lobby_message_fields.h"
 #include "game/texts.h"
 #include "system/compiler.h"
-#include "watcom/value_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <string>
@@ -22,7 +20,6 @@ void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std:
 }  // namespace s3re::game
 namespace s3re::game::ui {}  // namespace s3re::game::ui
 namespace s3re::watcom {
-std::uint32_t LobbyGroupVector_FixIndex(VectorBase* self, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self,
                                 game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
@@ -30,7 +27,6 @@ std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self,
 namespace s3re::game::lobby_handlers {
 
 using lobby::LobbySession;
-using watcom::VectorBase;
 
 // A failed ASSERT of Dirk\lobbyclient.cpp: the message is wrong ...
 [[noreturn]] inline void FailWithDataError(const GameText& condition, std::int32_t line) {
@@ -59,11 +55,8 @@ inline void AssertFromServer(const LobbySession* session, const lobby::SocketAdd
 // null.
 template <class Vector, class T>
 T* FindSame(Vector& vector, const T& key) {
-    std::int32_t index = 0;
-    if (vector.length == 0 || vector.Find(&key, watcom::FindMode::Any, &index) == 0) {
-        return nullptr;
-    }
-    return vector.data + index;
+    const std::int32_t index = vector.IndexOf(key);
+    return index >= 0 ? &vector[static_cast<std::uint32_t>(index)] : nullptr;
 }
 
 inline lobby::Group* FindGroup(LobbySession* session, std::uint32_t id) {
@@ -87,7 +80,7 @@ inline lobby::PrivateChat* FindPrivateChat(LobbySession* session, std::uint32_t 
 // Group `index`; outside the list the first or last one, in an empty list a
 // new empty group.
 inline lobby::Group* GroupAt(LobbySession* session, std::uint32_t index) {
-    return &session->groups.data[watcom::LobbyGroupVector_FixIndex(session->groups.Plain(), index)];
+    return &session->groups.At(static_cast<std::int32_t>(index));
 }
 
 inline void AppendStatus(LobbySession* session, std::uint32_t kind, std::uint32_t value, std::uint32_t id) {

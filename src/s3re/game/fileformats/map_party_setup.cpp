@@ -31,13 +31,11 @@
 // loop starts at length - 1 and stops at 0, so it is written as a plain
 // read (each read with the original's 32-bit address wrap).
 
-#include "watcom/ptr_vector.h"
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstring>
@@ -46,7 +44,6 @@
 namespace s3re::game {
 
 using fileformats::CMapFile;
-using watcom::VectorBase;
 
 namespace {
 
@@ -55,42 +52,6 @@ constexpr std::uint32_t kPartySetupChunk = 3;  // the team setups (one per subIn
 constexpr std::uint8_t kNoParty = 0xff;
 constexpr std::uint8_t kComputerSlot = 2;
 
-std::int32_t& Entry(const VectorBase& vector, std::uint32_t index) {
-    return static_cast<std::int32_t*>(vector.data)[index];
-}
-
-// operator[] with the library's index check (0x428ee0), then the entry.
-std::int32_t& CheckedEntry(VectorBase* vector, std::int32_t index) {
-    const std::uint32_t at = vector->Index(index);
-    return Entry(*vector, at);
-}
-
-// 0x4a6931..0x4a6a0d: the inlined resize(n) with the length clamp.
-void ResizeInline(VectorBase* vector, std::uint32_t n) {
-    const std::int32_t keep =
-        vector->filled < static_cast<std::int32_t>(n) ? vector->filled : static_cast<std::int32_t>(n);
-    std::int32_t* block = nullptr;
-    if (n != 0) {
-        block = static_cast<std::int32_t*>(msvc6::GameOperatorNew(n * 4));
-        if (block == nullptr) {
-            return;  // (the original calls the library's empty error hook 0x59f200)
-        }
-        for (std::int32_t k = 0; k < keep; ++k) {
-            std::int32_t* const to = block + k;
-            if (to != nullptr) {  // placement new's null check
-                *to = Entry(*vector, static_cast<std::uint32_t>(k));
-            }
-        }
-    }
-    msvc6::GameOperatorDelete(vector->data);
-    vector->filled = keep;
-    vector->data = block;
-    vector->capacity = n;
-    if (vector->length > n) {
-        vector->length = n;
-    }
-}
-
 }  // namespace
 
 S3RE_METHOD(0x004a67c0, fileformats::CMapFile::ReadPartySetup);
@@ -98,8 +59,8 @@ S3RE_METHOD(0x004a67c0, fileformats::CMapFile::ReadPartySetup);
 // Purpose: Reads a map's team setup: how many player slots each party has
 // and how many of them are computer players, so the game setup can show
 // and fill the teams.
-std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, VectorBase* parties, VectorBase* computers,
-                                                    std::uint8_t* hasComputer) {
+std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
+                                                    containers::Vector<int>& computers, std::uint8_t* hasComputer) {
     const auto* const header = static_cast<const fileformats::MapInfoChunk*>(this->GetChunk(kHeaderChunk, 0));
     const auto slotCount = static_cast<std::int32_t>(header->slot_count);
     this->ReleaseChunk(kHeaderChunk, 0);
@@ -107,13 +68,11 @@ std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, Vect
         static_cast<const fileformats::MapTeamSetupChunk*>(this->GetChunk(kPartySetupChunk, subIndex));
 
     // Step 3: one zero per slot in both vectors.
-    parties->Resize(0);
-    parties->length = 0;
-    computers->Resize(0);
-    computers->length = 0;
+    parties.Clear();
+    computers.Clear();
     for (std::int32_t k = 0; k < slotCount; ++k) {
-        watcom::IntVectorOf(parties)->Append(0);
-        watcom::IntVectorOf(computers)->Append(0);
+        parties.Append(0);
+        computers.Append(0);
     }
 
     // Step 4: count the slots of each party.
@@ -123,21 +82,20 @@ std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, Vect
         if (party == kNoParty) {
             continue;
         }
-        ++CheckedEntry(parties, party);
+        ++parties.At(party);
         if (type == kComputerSlot) {
-            ++CheckedEntry(computers, party);
+            ++computers.At(party);
             *hasComputer = 1;
         }
     }
 
     // Step 5: cut the empty parties at the end.
-    std::int32_t last = static_cast<std::int32_t>(parties->length) - 1;
-    while (last >= 0 && Entry(*parties, static_cast<std::uint32_t>(last)) == 0) {
-        --last;
+    std::uint32_t used = parties.size();
+    while (used > 0 && parties[used - 1] == 0) {
+        --used;
     }
-    const auto used = static_cast<std::uint32_t>(last + 1);
-    ResizeInline(parties, used);
-    ResizeInline(computers, used);
+    parties.Shorten(used);
+    computers.Shorten(used);
 
     const std::uint32_t released = this->ReleaseChunk(kPartySetupChunk, subIndex);
     return (released & 0xFFFFFF00u) | 1;  // AL = true

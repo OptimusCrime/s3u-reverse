@@ -2,14 +2,11 @@
 
 // The game's functions that our tooling wraps: callers use these instead of the function itself.
 
+#include "containers/vector.h"
 #include "game/framework/framework_layout.h"
 
 #include <cstdint>
 #include <string>
-
-namespace s3re::watcom {
-struct VectorBase;
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 struct CLogicThread;
@@ -38,8 +35,8 @@ namespace s3re::tooling {
 
 // GameSettings::NewGame (0x431ab0) with --random-map and the races (random_map_start.cpp).
 void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a,
-                                     std::uint32_t byClan, watcom::VectorBase* playersPerParty,
-                                     watcom::VectorBase* computersPerParty, game::fileformats::CMapFile* mapFile,
+                                     std::uint32_t byClan, containers::Vector<int>& playersPerParty,
+                                     containers::Vector<int>& computersPerParty, game::fileformats::CMapFile* mapFile,
                                      const std::string* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
                                      std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
                                      std::uint32_t goodsObjective, std::uint32_t ngoTimeout);

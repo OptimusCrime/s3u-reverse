@@ -53,6 +53,7 @@
 #include "watcom/skip_list.h"
 
 #include <cstddef>
+#include <utility>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -139,9 +140,9 @@ S3RE_METHOD(0x004878b0, CGameSetupDialog::OnChooseMap);
 std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     ReadControls();
     CMapSelectDialog* const dialog = NewMapSelectDialog(this);
-    dialog->SetCurrentMap(&map_folder, &map_name, map_file);
+    dialog->SetCurrentMap(&map_folder, &map_name, std::move(map_file));
     const std::uint32_t result = draw_thread->RunModalDialog(dialog);
-    dialog->GetSelectedMap(&map_folder, &map_name, &teams_locked, &map_file);
+    map_file = dialog->GetSelectedMap(&map_folder, &map_name, &teams_locked);
     if (result == kResultOk) {
         if (IsSavedMultiFolder(this)) {
             OnOk(Element());

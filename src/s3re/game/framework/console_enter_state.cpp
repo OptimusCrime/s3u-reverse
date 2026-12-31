@@ -58,6 +58,7 @@
 // title string and its temporaries (freed before the function returns;
 // ours 0).
 
+#include "containers/vector.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/framework/framework_layout.h"
@@ -71,7 +72,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/windowing.h"
-#include "watcom/vector_base.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"
@@ -82,12 +82,12 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/error_hook.h"
 #include "game/net/lobby_client_layout.h"
 #include "system/compiler.h"
 
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -104,8 +104,6 @@ void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self,
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
-
-using watcom::VectorBase;
 
 constexpr std::uint32_t kConsoleQueueBytes = sizeof(MessageQueue);  // 0x34
 static_assert(sizeof(void*) != 4 || kConsoleQueueBytes == 0x34);
@@ -155,10 +153,10 @@ void CheckDevices(CConsoleThread* self) {
 
 // 0x404bf3..0x404c43.
 void CreateConsoleQueue(CConsoleThread* self) {
-    if (self->console_queue != 0) {
+    if (self->console_queue != nullptr) {
         return;
     }
-    self->console_queue = new MessageQueue(kConsoleQueueSize);
+    self->console_queue = std::make_unique<MessageQueue>(kConsoleQueueSize);
 }
 
 // 0x404c9c..0x404db8: the window's slot 1 with the title "S3".
@@ -169,14 +167,14 @@ void CreateWindowWithTitle(CConsoleThread* self) {
 
 // 0x404c48..0x404dd4.
 void CreateMainWindowBody(CConsoleThread* self) {
-    if (self->main_window != 0) {
+    if (self->main_window != nullptr) {
         return;
     }
-    self->main_window = new CSiedlerMainWindow(self, self->console_queue);
+    self->main_window = std::make_unique<CSiedlerMainWindow>(self, self->console_queue.get());
     CreateWindowWithTitle(self);
     void* const cdArgument = self->instance;
     const WindowHandle window = self->main_window->GetHandle();
-    g_cdAudio->Init(cdArgument, window);
+    g_cdAudio.Init(cdArgument, window);
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
@@ -186,10 +184,10 @@ void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
 
 // 0x404dd7..0x404f04.
 void CreateDirectDraw(CConsoleThread* self) {
-    if (self->direct_draw != 0) {
+    if (self->direct_draw != nullptr) {
         return;
     }
-    self->direct_draw = new framework::CDirectDraw(nullptr);
+    self->direct_draw = std::make_unique<framework::CDirectDraw>(nullptr);
     self->direct_draw->Connect(nullptr);
     const WindowHandle window = self->main_window->GetHandle();
     const auto directDraw = [self] { return self->direct_draw->directDraw; };
@@ -211,20 +209,20 @@ void TryAcquire(CConsoleThread* self) {
 
 // 0x404f09..0x404fc4.
 void CreateMouse(CConsoleThread* self) {
-    if (self->mouse != 0) {
+    if (self->mouse != nullptr) {
         return;
     }
     framework::DirectInputNumber bufferSize{
         {sizeof(framework::DirectInputNumber), sizeof(framework::DirectInputPropertyHeader), 0,
          framework::kPropertyOfWholeDevice},
         kMouseBufferEvents};
-    self->mouse = new framework::CDIMouse();
+    self->mouse = std::make_unique<framework::CDIMouse>();
     self->mouse->Initialize();
     const WindowHandle window = self->main_window->GetHandle();
     self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
     self->mouse->DISetProperty(framework::BufferSizeProperty(), &bufferSize.header);
     TryAcquire(self);
-    CSiedlerMainWindow_SetMouse(self->main_window, self->mouse);
+    CSiedlerMainWindow_SetMouse(self->main_window.get(), self->mouse.get());
 }
 
 }  // namespace
@@ -233,21 +231,21 @@ namespace {
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
 void CreateLobby(CConsoleThread* self) {
-    watcom::WCValOrderedVector<std::string> servers(g_config->IndexServers());
+    containers::Vector<std::string> servers(g_config->IndexServers());
     if (self->lobby == nullptr) {
-        self->lobby = new lobby::LobbyClient(servers, &g_applicationGuid.get());
+        self->lobby = std::make_unique<lobby::LobbyClient>(servers, &g_applicationGuid.get());
     }
-    if (self->lobby_manager == 0) {
-        self->lobby_manager = new CLobbyManager(self->lobby);
+    if (self->lobby_manager == nullptr) {
+        self->lobby_manager = std::make_unique<CLobbyManager>(self->lobby.get());
     }
 }
 
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(CConsoleThread* self) {
-    self->net_session = new net::NetSession();
+    self->net_session = std::make_unique<net::NetSession>();
     self->net_session->Startup();
     const auto connected = static_cast<std::uint8_t>(self->net_session->IsLobbyConnected());
-    g_gameSettings.get().SetValue80(self->net_session);
+    g_gameSettings.get().SetValue80(self->net_session.get());
     return connected;
 }
 
@@ -269,7 +267,7 @@ void CConsoleThread::EnterState() {
         if (winsock_b3 != 0) {
             CreateLobby(this);
         }
-        if (network_b2 != 0 && net_session == 0) {
+        if (network_b2 != 0 && net_session == nullptr) {
             lobbyConnected = CreateNetSession(this);
         }
     }

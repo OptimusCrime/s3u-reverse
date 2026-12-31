@@ -103,7 +103,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "tooling/random_map_start.h"
-#include "watcom/vector_lifetime.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -228,11 +227,11 @@ S3RE_METHOD(0x00435390, GameSettings::PlayerSetupById);
 // Purpose: One player's setup by its number (outside the list the nearest).
 DirkPlayer* GameSettings::PlayerSetup(std::int32_t index) {
     const GameLock locked(&this->lock);
-    return &player_setups.Checked(index);
+    return &player_setups.At(index);
 }
 
 std::int32_t GameSettings::SetupIndexOf(std::uint32_t id) {
-    for (std::uint32_t i = 0; i < player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < player_setups.size(); ++i) {
         if (player_setups[i].value10 == id) {
             return static_cast<std::int32_t>(i);
         }
@@ -244,7 +243,7 @@ std::int32_t GameSettings::SetupIndexOf(std::uint32_t id) {
 // setup when there is none).
 DirkPlayer* GameSettings::PlayerSetupById(std::uint32_t id) {
     const GameLock locked(&this->lock);
-    return &player_setups.Checked(SetupIndexOf(id));
+    return &player_setups.At(SetupIndexOf(id));
 }
 
 // Purpose: Whether a player with this network id is in the game setup.
@@ -260,8 +259,8 @@ void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick, std::uint32_t s
     fileformats::SaveSetupPlayersChunk players;
     std::memset(&players, 0, sizeof(players));
     InitChunkHeader(players, SaveChunk::SetupPlayers);
-    players.count = player_setups.length;
-    for (std::uint32_t i = 0; i < std::min<std::uint32_t>(player_setups.length, fileformats::kSavedPlayerSetups); ++i) {
+    players.count = player_setups.size();
+    for (std::uint32_t i = 0; i < std::min<std::uint32_t>(player_setups.size(), fileformats::kSavedPlayerSetups); ++i) {
         FillSavedPlayer(players.players[i], player_setups[i], i);
     }
     WriteChunk(file, SaveChunk::SetupPlayers, &players);

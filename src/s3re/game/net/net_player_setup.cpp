@@ -279,14 +279,14 @@ S3RE_METHOD(0x0049f4c0, DirkPlayer::Byte60);
 
 // Getters of other classes that the linker folded with DirkPlayer's offsets,
 // under DirkPlayer's type (the methods
-// DirkPlayer::IsLocal / GetRequestStamp of class_methods.py's SHARED_GETTERS):
+// DirkPlayer::IsLocal / GetRequestStamp):
 // Purpose: Whether the setup is this computer's player (+0x0c; the code of
 // CSoundData::IsEnabled 0x5ff4d0).
-std::uint8_t DirkPlayer_IsLocal(const DirkPlayer* self) { return self->is_local; }
+std::uint8_t DirkPlayer::IsLocal() const { return is_local; }
 
 // Purpose: The stamp of the setup's pending request (+0x74, 0: none; the
 // code of GameSettings::StartGoods 0x412300).
-std::uint32_t DirkPlayer_GetRequestStamp(const DirkPlayer* self) { return self->request74; }
+std::uint32_t DirkPlayer::GetRequestStamp() const { return request74; }
 S3RE_METHOD(0x0049f4e0, DirkPlayer::Value58);
 S3RE_METHOD(0x0049f540, DirkPlayer::RequestedRace);
 S3RE_METHOD(0x0049f600, DirkPlayer::Flag54);

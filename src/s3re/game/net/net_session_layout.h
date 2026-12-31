@@ -3,6 +3,7 @@
 // CNetSession, the game's DirectPlay session (a DirectX::CGameNetSession).
 // Merged from what its functions in net_session_*.cpp showed.
 
+#include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/netsession_layout.h"
 #include "watcom/skip_list.h"
@@ -30,9 +31,9 @@ struct SyncInfo {
     std::uint32_t flags;
     std::uint32_t unk04;
 };
-using SyncInfoDictionary = watcom::WCValSkipListDict<watcom::UnsignedLong, SyncInfo>;
+using SyncInfoDictionary = watcom::WCValSkipListDict<std::uint32_t, SyncInfo>;
 static_assert(sizeof(void*) != 4 || sizeof(SyncInfoDictionary) == 0x84);
-using SyncInfoIterator = watcom::WCValSkipListDictIter<watcom::UnsignedLong, SyncInfo>;
+using SyncInfoIterator = watcom::WCValSkipListDictIter<std::uint32_t, SyncInfo>;
 // A node: the player's key and its flags.
 using SyncInfoNode = watcom::SkipNode<watcom::KeyValue<SyncInfo>>;
 static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<SyncInfo>>) == 0x0c);  // the links' place
@@ -75,7 +76,7 @@ struct NetSession : framework::CGameNetSession {
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
     framework::CLocalPlayer* CreateLocalPlayer(const std::string* name, std::uint32_t clan, std::string* text);
-    watcom::WCValOrderedVector<framework::CConnectionShortcut> GetUsableConnections();
+    containers::Vector<framework::CConnectionShortcut> GetUsableConnections();
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
     std::uint32_t OpenGame(framework::CRunningSession* session, const std::string* name, const std::string* password,
                            std::uint32_t isPrivate);
@@ -86,13 +87,11 @@ struct NetSession : framework::CGameNetSession {
     void SendAliveToPlayers();
     void SendKillPlayer(framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
     void SendPlayerSetups(std::uint32_t closed);
-    void SendTypedKeys(const watcom::VectorBase* keys);
+    void SendTypedKeys(const containers::Vector<unsigned short>& keys);
     void SetMaxPlayers(std::uint32_t count);
     void SyncPlayerList(const std::uint8_t* records);
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t IsTimeServer();
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, local_player) == 0xf8);
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, closed) == 0x100);
@@ -104,26 +103,19 @@ static_assert(sizeof(void*) != 4 || offsetof(NetSession, sync_list) + offsetof(S
 
 }  // namespace s3re::game::net
 
-#include "game/net/net_session_methods.h"
-
 namespace s3re::game {
 
 // Two queries of the game settings (the game calls them with the session in
 // ECX, which they don't read): are we the host, is a player in the game.
 // Typed aliases (net_small.cpp). Only AL is defined.
-std::uint32_t CNetSession_IsTimeServer(net::NetSession* self);                   // 0x470e00
 std::uint32_t CNetSession_IsNetPlayer(net::NetSession* self, std::uint32_t id);  // 0x470440
 
 // The player with a network id (NetPlayerOfId 0x471590, which doesn't read
 // the session either) and our own player (the getter of +0xf8, folded with
 // CListView::GetLineCount 0x424580).
-framework::CPlayer* CNetSession_PlayerOfId(net::NetSession* self, std::uint32_t id);
-framework::CLocalPlayer* CNetSession_LocalPlayer(net::NetSession* self);
 
 // The game settings' "we are the host" = 1 (0x5b7160, folded with a flag
 // setter of the drawers; the argument is ignored).
 void GameSettings_SetIsHost(GameSettings* self, std::uint32_t unused);
 
-inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) { return CNetSession_PlayerOfId(this, id); }
-inline framework::CLocalPlayer* net::NetSession::LocalPlayer() { return CNetSession_LocalPlayer(this); }
 }  // namespace s3re::game

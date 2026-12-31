@@ -57,8 +57,7 @@ void lobby::Group::Clear() { *this = Group(); }
 // Purpose: removes a player from the group's player list (probably when
 // the server reports that the player left the group).
 void lobby::Group::RemovePlayer(lobby::Player* player) {
-    std::int32_t index = 0;
-    if (players.length != 0 && players.Find(player, watcom::FindMode::Any, &index) != 0) {
+    if (const std::int32_t index = players.IndexOf(*player); index >= 0) {
         players.RemoveAt(index);
     }
 }

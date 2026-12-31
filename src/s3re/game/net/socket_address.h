@@ -67,14 +67,11 @@ struct SocketAddress : CAddress, CWinsockLoader {
     SocketAddress* Assign(const SocketAddress* x);
     SocketAddress* Copy(const SocketAddress* other);
     void* CopySockAddr(void* result);
-    std::uint32_t Equal(const SocketAddress* other);
+    bool operator==(const SocketAddress& other) const;
     void* GetSockAddr();
     std::string GetText(std::uint32_t withPort);
-    std::uint32_t Less(const SocketAddress* other);
+    bool operator<(const SocketAddress& other) const;
     void Resolve();
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 // The 16 bytes of the sockaddr_in are sent in lobby messages.
 static_assert(offsetof(SocketAddress, family) == sizeof(CAddress));
@@ -85,5 +82,3 @@ static_assert(sizeof(SocketAddress) == offsetof(SocketAddress, host) + sizeof(st
 static_assert(sizeof(void*) != 4 || sizeof(SocketAddress) == 0x24);
 
 }  // namespace s3re::game::lobby
-
-#include "game/net/socket_address_methods.h"

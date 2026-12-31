@@ -1,68 +1,17 @@
-// The credits text's fonts and drawing (Blue Byte's Credits\
-// cpp_exo_text__diverses.h; libs-r11). Structures in ui/credits_text.h;
-// thiscall unless noted.
-//
-//   0x005a1aa0 TextStyle::CreateFont(TextStyle*) stdcall: a new(4) holder
-//              (+0x10), then CreateFontA(height, 0, 0, 0, bold ? 700 : 400,
-//              italic, underline, 0, 0, 0, 0, NONANTIALIASED_QUALITY,
-//              VARIABLE_PITCH, face); a holder that already holds a font
-//              ("font nicht nochmal belegbar!", never: it was just cleared)
-//              or a failed CreateFontA ("kein font?!") throws a
-//              cmy::exceptions::Exception.
-//   0x005a1df0 FontCache::Add(const TextStyle*) ret 4 (on the head
-//              0x7e8630): a new entry (TextStyle ctor 0x5a0960, then the 6
-//              dwords copied), CreateFont, linked at the front; the owner
-//              pointer's release is an operator delete(0). EAX = the entry.
-//   0x005a1cc0 TextStueck::Measure(HDC) ret 4: the cache entry with the same
-//              font (TextStyle::SameFont 0x5a1dc0) or a new one; its holder
-//              becomes the piece's; SelectObject, GetTextExtentPoint32A
-//              (width, height) and GetTextMetricsA (ascent); a failed call
-//              throws ("windows streikt").
-//   0x005a1930 TextStueck::Draw(HDC, HGDIOBJ* current) ret 8: selects the
-//              piece's font unless it is *current (then *current = it),
-//              transparent background, its colour, TextOutA at (x, y).
-//   0x005a1bf0 _t_Scroller::Draw(HDC, const int rect[4] {x, y, w, h}) ret 8:
-//              remembers the DC's font (GetCurrentObject OBJ_FONT), shifts
-//              every piece by the scroll offset (_ftol: truncation) while it
-//              draws the ones overlapping the rectangle, and selects the
-//              remembered font back (if any).
-// EAX of Draw and Scroller::Draw is not used by their callers.
+// The credits text's fonts and drawing (Blue Byte's Credits\cpp_exo_text__diverses.h); classes in ui/credits_text.h.
 
-#include "game/call.h"
-#include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
-#include "msvc6/truncate.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "system/compiler.h"
 #include "system/drawing.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-
-namespace s3re::game {
-// framework/framework_helpers.cpp
-credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
-// ui/credits_debug.cpp
-void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
-}  // namespace s3re::game
-
-namespace s3re::game::credits {
-// ui/credits_fonts.cpp
-TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style);
-void Credits_TextStueck_Draw(TextPiece* self, void* dc, void** current);
-void Credits_TextStyle_CreateFont(TextStyle* style);
-// ui/credits_layout.cpp
-std::uint32_t Credits_TextStyle_SameFont(const TextStyle* self, const TextStyle* other);
-}  // namespace s3re::game::credits
 
 namespace s3re::game::credits {
 
 namespace {
 
-constexpr std::uint32_t kLineFontTaken = 0x123;
+// The source lines of the original's reports.
 constexpr std::uint32_t kLineNoFont = 0x133;
 constexpr std::uint32_t kLineTextExtent = 0x16f;
 constexpr std::uint32_t kLineTextMetrics = 0x170;
@@ -74,11 +23,6 @@ constexpr std::uint32_t kVariablePitch = 2;
 constexpr std::int32_t kTransparent = 1;  // SetBkMode
 constexpr std::int32_t kObjFont = 6;      // GetCurrentObject
 
-[[noreturn]] void ThrowCmyException(const char* message, std::uint32_t line) {
-    Credits_ReportCreatingException(message, texts::kCreditsTextSource.c_str(), line);
-    throw CreditsError{};
-}
-
 struct Size {
     std::int32_t cx, cy;
 };
@@ -89,114 +33,83 @@ struct TextMetrics {  // TEXTMETRICA (only the start is read)
 };
 static_assert(sizeof(TextMetrics) == 0x38);
 
+FontCache g_fonts;
+
+[[noreturn]] void Throw(const GameText& message, std::uint32_t line) {
+    ThrowCreditsError(message.c_str(), texts::kCreditsTextSource.c_str(), line);
+}
+
+std::int32_t Length(const std::string& text) { return static_cast<std::int32_t>(text.size()); }
+
 }  // namespace
 
-void Credits_TextStyle_CreateFont(TextStyle* style);
-TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style);
-void Credits_TextStueck_Measure(TextPiece* self, void* dc);
-void Credits_TextStueck_Draw(TextPiece* self, void* dc, void** current);
-void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect);
+S3RE_METHOD(0x005a1a60, FontCache::~FontCache);
+S3RE_METHOD(0x005a1df0, FontCache::FontOf);
+S3RE_METHOD(0x005a1cc0, TextPiece::Measure);
+S3RE_METHOD(0x005a1930, TextPiece::Draw);
+S3RE_METHOD(0x005a1bf0, Scroller::Draw);
 
-S3RE_FUNCTION(0x005a1aa0, Credits_TextStyle_CreateFont);
-S3RE_FUNCTION(0x005a1df0, Credits_FontCache_Add);
-S3RE_FUNCTION(0x005a1cc0, Credits_TextStueck_Measure);
-S3RE_FUNCTION(0x005a1930, Credits_TextStueck_Draw);
-S3RE_FUNCTION(0x005a1bf0, Credits_Scroller_Draw);
-
-// Purpose: Creates the GDI font of a credits text style (bold, italic,
-// underline from its flags).
-void Credits_TextStyle_CreateFont(TextStyle* style) {
-    void** holder = static_cast<void**>(msvc6::GameOperatorNew(sizeof(void*)));
-    if (holder != nullptr) {
-        *holder = nullptr;
-    }
-    style->font = holder;
-    if (*holder != nullptr) {
-        ThrowCmyException(texts::kFontTakenTwice.c_str(), kLineFontTaken);
-    }
-    const std::uint32_t flags = style->flags;
-    *style->font = NewFont(style->height, 0, 0, 0, (flags & kBold) != 0 ? kWeightBold : kWeightNormal, flags & kItalic,
-                           flags & kUnderline, 0, 0, 0, 0, kNonAntialiasedQuality, kVariablePitch, style->face);
-    if (*style->font == nullptr) {
-        ThrowCmyException(texts::kNoFont.c_str(), kLineNoFont);
+FontCache::~FontCache() {
+    for (const Entry& entry : entries_) {
+        DropDrawingObject(entry.font);
     }
 }
 
-// Purpose: Adds a font to the credits' font cache: a copy of the style
-// with its own GDI font, at the front of the list.
-TextStyle* Credits_FontCache_Add(TextStyle** head, const TextStyle* style) {
-    TextStyle* entry = static_cast<TextStyle*>(msvc6::GameOperatorNew(sizeof(TextStyle)));
-    if (entry != nullptr) {
-        Credits_TextStyle_Construct(entry);
+// Purpose: The font of a credits text style (bold, italic, underline from its flags).
+void* FontCache::FontOf(const TextStyle& style) {
+    for (const Entry& entry : entries_) {
+        if (entry.style.SameFont(style)) {
+            return entry.font;
+        }
     }
-    *entry = *style;
-    try {
-        Credits_TextStyle_CreateFont(entry);
-    } catch (...) {
-        msvc6::GameOperatorDelete(entry);  // the owner (unwind funclet 0x6456c0)
-        throw;
+    void* const font =
+        NewFont(style.height, 0, 0, 0, (style.flags & kBold) != 0 ? kWeightBold : kWeightNormal, style.flags & kItalic,
+                style.flags & kUnderline, 0, 0, 0, 0, kNonAntialiasedQuality, kVariablePitch, style.face);
+    if (font == nullptr) {
+        Throw(texts::kNoFont, kLineNoFont);
     }
-    entry->next = *head;
-    *head = entry;
-    msvc6::GameOperatorDelete(nullptr);  // the owner, released
-    return entry;
+    entries_.push_back({style, font});
+    return font;
 }
 
-// Purpose: Measures a piece of the credits text in its font (width,
-// height, ascent), creating the font on first use.
-void Credits_TextStueck_Measure(TextPiece* self, void* dc) {
-    TextStyle** const cache = &g_creditsFontCache.get();
-    TextStyle* entry = *cache;
-    while (entry != nullptr && (Credits_TextStyle_SameFont(entry, &self->style) & 0xFF) == 0) {
-        entry = entry->next;
-    }
-    if (entry == nullptr) {
-        entry = Credits_FontCache_Add(cache, &self->style);
-    }
-    self->style.font = entry->font;
-    UseForDrawing(dc, *self->style.font);
+// Purpose: Measures a piece of the credits text in its font (width, height, ascent).
+void TextPiece::Measure(void* dc) {
+    font = g_fonts.FontOf(style);
+    UseForDrawing(dc, font);
     Size size;
-    if (MeasureText(dc, self->text, static_cast<std::int32_t>(std::strlen(self->text)), &size) == 0) {
-        ThrowCmyException(texts::kWindowsRefuses.c_str(), kLineTextExtent);
+    if (MeasureText(dc, text.c_str(), Length(text), &size) == 0) {
+        Throw(texts::kWindowsRefuses, kLineTextExtent);
     }
     TextMetrics metrics;
     if (MeasureFont(dc, &metrics) == 0) {
-        ThrowCmyException(texts::kWindowsRefuses.c_str(), kLineTextMetrics);
+        Throw(texts::kWindowsRefuses, kLineTextMetrics);
     }
-    self->width = size.cx;
-    self->height = size.cy;
-    self->ascent = metrics.ascent;
+    width = size.cx;
+    height = size.cy;
+    ascent = metrics.ascent;
 }
 
 // Purpose: Draws a piece of the credits text (font, colour, transparent).
-void Credits_TextStueck_Draw(TextPiece* self, void* dc, void** current) {
-    void* const font = *self->style.font;
+void TextPiece::Draw(void* dc, std::int32_t scrolled, void** current) const {
     if (font != *current) {
         UseForDrawing(dc, font);
         *current = font;
     }
-    const std::int32_t y = self->y;
-    const std::uint32_t colour = self->style.color;
-    const std::int32_t x = self->x;
-    const char* const text = self->text;
     SetPaperMode(dc, kTransparent);
-    SetTextColour(dc, colour);
-    DrawTextAt(dc, x, y, text, static_cast<std::int32_t>(std::strlen(text)));
+    SetTextColour(dc, style.color);
+    DrawTextAt(dc, x, y + scrolled, text.c_str(), Length(text));
 }
 
-// Purpose: Draws the credits text at its scroll position into a rectangle
-// of the screen (only the pieces that overlap it).
-void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect) {
+// Purpose: Draws the credits text at its scroll position (only the pieces that can be seen).
+void Scroller::Draw(void* dc, std::int32_t width, std::int32_t height) const {
     void* const previous = UsedForDrawing(dc, kObjFont);
     void* current = previous;
-    for (TextPiece* piece = self->layout->head->next; piece != nullptr; piece = piece->next) {
-        piece->y += msvc6::Truncated(self->offset);
-        const std::int32_t left = rect[0], top = rect[1], width = rect[2], height = rect[3];
-        if (piece->x < width + left - 1 && left < piece->width + piece->x - 1 && piece->y < height + top - 1 &&
-            top < piece->height + piece->y - 1) {
-            Credits_TextStueck_Draw(piece, dc, &current);
+    const auto scrolled = static_cast<std::int32_t>(offset_);
+    for (const TextPiece& piece : layout_->Pieces()) {
+        const std::int32_t top = piece.y + scrolled;
+        if (piece.x < width - 1 && 0 < piece.width + piece.x - 1 && top < height - 1 && 0 < piece.height + top - 1) {
+            piece.Draw(dc, scrolled, &current);
         }
-        piece->y -= msvc6::Truncated(self->offset);
     }
     if (previous != nullptr) {
         UseForDrawing(dc, previous);

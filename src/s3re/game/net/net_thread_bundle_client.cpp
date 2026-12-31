@@ -26,8 +26,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -48,13 +46,10 @@ using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t 
 // A packet: byte 2 its size, byte 3 counts how often it was sent.
 // acknowledge_vector[index]'s packet (a CAcknowledgeType's block).
 std::uint8_t* RepeatedPacket(const net::NetThread* thread, std::uint32_t index) {
-    return thread->acknowledge_vector.At(index)->block;
+    return thread->acknowledge_vector[index]->block;
 }
-// outgoing[index]'s packet (a CRequestType's), through IndexCheck.
-std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
-    const std::uint32_t at = thread->outgoing.Plain()->Index(index);
-    return thread->outgoing.At(at)->packet;
-}
+// outgoing[index]'s packet (a CRequestType's).
+std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) { return thread->outgoing[index]->packet; }
 
 }  // namespace
 
@@ -76,7 +71,7 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
 
     // 0x46b9d1: the outgoing packets.
     std::uint32_t index = 0;
-    for (; index < outgoing.length; ++index) {
+    for (; index < outgoing.size(); ++index) {
         if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
             break;
         }
@@ -86,11 +81,11 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
         std::memcpy(packet.bytes + 4 * count, source, sizePacket[2]);
         count += OutgoingPacket(this, index)[2] >> 2;
     }
-    if (debug_log != 0 && index < outgoing.length) {
-        DebugLog(texts::kNetUnsentAnnounces, outgoing.length - index);
+    if (debug_log != 0 && index < outgoing.size()) {
+        DebugLog(texts::kNetUnsentAnnounces, outgoing.size() - index);
     }
     // 0x46baab: the packets to repeat, all of them.
-    for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
+    for (std::uint32_t i = 0; i < acknowledge_vector.size(); ++i) {
         ++RepeatedPacket(this, i)[3];
         const std::uint8_t* const repeated = RepeatedPacket(this, i);
         std::memcpy(packet.bytes + 4 * count, repeated, repeated[2]);

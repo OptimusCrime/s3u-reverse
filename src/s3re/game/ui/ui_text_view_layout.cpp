@@ -119,7 +119,7 @@ std::uint32_t ui::CListBox::OnLButtonDown(Message message) {
     }
     std::int32_t& selection = this->selection;
     selection = (y - text_rect.top) / static_cast<std::int32_t>(line_height) + first_visible;
-    if (static_cast<std::uint32_t>(selection) >= items.length) {
+    if (static_cast<std::uint32_t>(selection) >= items.size()) {
         selection = -1;
     }
     if (listener != nullptr) {

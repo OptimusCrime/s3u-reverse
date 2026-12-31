@@ -148,34 +148,31 @@ void WaitForMouse(CConsoleThread* thread) { thread->mouse->MsgWaitFor(kWaitForev
 // passes the buffered DirectInput mouse events to the window and handles
 // the window messages; otherwise it empties the mouse buffer and waits for
 // the next message. Returns the WM_QUIT exit code.
-std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>* part) {
-    CConsoleThread* const thread = framework::ObjectFromThread(part);
+std::uint32_t CConsoleThread::Main() {
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1
     for (;;) {
-        if (AlOf(thread->main_window->IsRightButtonHeld())) {
-            WaitForMouse(thread);
-            GuardedMouseEvents(thread, events, true);
-            thread->main_window->FlushMouseDelta();
-            while (AlOf(QueueOf(thread)->HasPendingMessage())) {
-                if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
-                    thread->main_window->ReleaseCursorClip();
+        if (AlOf(main_window->IsRightButtonHeld())) {
+            WaitForMouse(this);
+            GuardedMouseEvents(this, events, true);
+            main_window->FlushMouseDelta();
+            while (AlOf(QueueOf(this)->HasPendingMessage())) {
+                if (QueueOf(this)->ProcessMessage(&code) == kQuitMessage) {
+                    main_window->ReleaseCursorClip();
                     PostQuit(static_cast<std::int32_t>(code));
                 }
             }
             continue;
         }
-        if (AlOf(DirectX_CApplication_IsActive(thread))) {
-            GuardedMouseEvents(thread, events, false);
+        if (AlOf(DirectX_CApplication_IsActive(this))) {
+            GuardedMouseEvents(this, events, false);
         }
-        if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
+        if (QueueOf(this)->ProcessMessage(&code) == kQuitMessage) {
             return code;
         }
     }
 }
 
-S3RE_FUNCTION(0x00404860, CConsoleThread_Main);
-
-std::uint32_t CConsoleThread::Main() { return CConsoleThread_Main(framework::ThreadOverridePlace(this)); }
+S3RE_METHOD(0x00404860, CConsoleThread::Main);
 
 }  // namespace s3re::game

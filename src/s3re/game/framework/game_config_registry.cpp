@@ -117,6 +117,7 @@
 // the key (__finally blocks in place of the original's unwind maps; the
 // key's destructor closes it, which the tests see).
 
+#include "containers/vector.h"
 #include "game/framework/game_config_registry.h"
 #include "msvc6/random.h"
 #include "system/registry.h"
@@ -348,7 +349,7 @@ namespace {
 // (rand's low byte) whose bit (m & 7) says whether the id (m + base) is in
 // the list; a byte that comes out 0 is drawn again. Then the original looks
 // the id up once more (its result unused).
-void EncodeMissionBits(const watcom::WCValSortedVector<int>& ids, CampaignValue* value, std::int32_t base) {
+void EncodeMissionBits(const containers::SortedVector<int>& ids, CampaignValue* value, std::int32_t base) {
     for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
         std::uint8_t& slot = value->bytes[(mission * 7) % static_cast<std::int32_t>(kCampaignCodedBytes)];
         const auto bit = static_cast<std::uint8_t>(1 << (mission & 7));

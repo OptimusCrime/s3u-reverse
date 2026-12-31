@@ -77,7 +77,6 @@
 #include "game/call.h"
 #include "system/files.h"
 #include "system/program.h"
-#include "watcom/ptr_vector.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
 
@@ -99,7 +98,6 @@ using framework::ViewVector;
 constexpr std::uint32_t kInvalidSize = 0xffffffff;  // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
 constexpr std::uint32_t kErrorFileNotFound = 2;
 constexpr std::uint32_t kErrorPathNotFound = 3;
-constexpr std::int32_t kAllExceptions = 0x7f;  // of the view list
 
 // Source lines of the VERIFY checks (Win32\Mapping.cpp).
 constexpr std::uint32_t kLineOpen = 46;
@@ -145,7 +143,6 @@ std::uint32_t Win32_CFile_Write(s3re::game::framework::CFile* self, const void* 
 std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t low, std::int32_t* high,
                                std::uint32_t method);
 std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);
-std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self);  // framework/framework_helpers.cpp
 
 S3RE_FUNCTION(0x00619610, Win32_CFile_Open);
 
@@ -213,7 +210,7 @@ S3RE_METHOD(0x0061a3a0, framework::CFileMapping::CFileMapping);
 
 // Purpose: constructor of a file mapping (no mapping object yet, an empty
 // list of views).
-framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) { views.exceptions = kAllExceptions; }
+framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) {}
 
 S3RE_METHOD(0x0061a460, framework::CFileMapping::~CFileMapping);
 
@@ -229,8 +226,8 @@ std::uint32_t framework::CFileMapping::Close() {
     if (file == nullptr) {
         return 0;
     }
-    Win32_CWin32Handle_Close(this);  // the base class's
-    delete file;                     // (EAX: what it returns)
+    framework::CWin32Handle::Close();  // the base class's
+    delete file;                       // (EAX: what it returns)
     file = nullptr;
     return 0;
 }
@@ -274,13 +271,13 @@ S3RE_METHOD(0x0061aa40, framework::CFileMapping::UnmapView);
 // Purpose: unmaps a view and forgets it.
 std::uint32_t framework::CFileMapping::UnmapView(std::uint8_t* view) {
     CloseFileView(view);
-    for (std::uint32_t i = 0; i < views.length; ++i) {
+    for (std::uint32_t i = 0; i < views.size(); ++i) {
         if (views[i] == view) {
             views.RemoveAt(i);
             break;
         }
     }
-    return views.length;
+    return views.size();
 }
 
 }  // namespace s3re::game

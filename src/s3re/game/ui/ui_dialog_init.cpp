@@ -33,15 +33,12 @@
 #include "game/call.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
-#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
-#include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -53,7 +50,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, ThrowVerify, ComMethod
-using watcom::VectorBase;
 
 constexpr int kLogPixelsY = 90;        // GetDeviceCaps(LOGPIXELSY)
 constexpr std::int32_t kPenSolid = 0;  // CreatePen(PS_SOLID)
@@ -91,13 +87,15 @@ void* CreateFont(const FontDescription* font, void* defaultFont, Append append) 
     return handle;
 }
 
-void AppendFont(void* font) { g_dialogFontHandles->Append(font); }
+void AppendFont(void* font) { g_dialogFontHandles.push_back(font); }
 
 std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
     return static_cast<std::int32_t>(size * static_cast<std::uint32_t>(scale)) / kScaleBase;
 }
 
 }  // namespace
+
+std::vector<void*> g_dialogFontHandles;
 
 // Purpose: Sets up the dialog system's drawing resources when the UI
 // starts: the surface the dialogs draw on (and its pixel format), the four

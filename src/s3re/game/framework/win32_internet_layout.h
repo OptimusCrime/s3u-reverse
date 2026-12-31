@@ -34,9 +34,7 @@ struct CInternetHandle : CWininetLoader {
     std::uint32_t Attach(void* handle, std::uint32_t owns);
     std::uint32_t Close();
 
-    // <generated methods: python tools/class_methods.py gen>
     void* GetHandle() const;
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CInternetHandle, handle) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CInternetHandle, lastStatus) == 0x0c);
@@ -60,13 +58,7 @@ struct CFTPSession : CInternetHandle {
 
     std::uint32_t GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes,
                           std::uint32_t flags);
-
-    // <generated methods: python tools/class_methods.py gen>
-    // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CFTPSession, bytesReceived) == 0x10);
 
 }  // namespace s3re::game::framework
-
-#include "game/framework/internet_handle_methods.h"
-#include "game/framework/ftp_session_methods.h"

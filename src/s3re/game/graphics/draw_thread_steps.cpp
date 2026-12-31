@@ -67,7 +67,6 @@
 #include <vector>
 
 namespace s3re::game {
-void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 // Types of the declarations below.
 struct DrawDataView;
 }  // namespace s3re::game
@@ -128,7 +127,7 @@ std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent*
 void gfx::CDrawThread::OnExit() {
     delete draw_data;
     draw_data = nullptr;
-    DirectX_CGameDrawThread_OnExit(this);
+    framework::CGameDrawThread::OnExit();
 }
 
 framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {

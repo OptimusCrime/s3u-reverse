@@ -27,18 +27,13 @@
 #include "game/strings.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
 
-namespace {
-
-constexpr std::int32_t kGroupExceptions = 110;  // which errors of the children vector would throw; set last
-
-}  // namespace
+namespace {}  // namespace
 
 // Builds a group: no children yet, room for ten, placed at `place`. Each
 // part is destroyed again when a later one throws (EH states 1..4).
@@ -48,7 +43,6 @@ ui::CScreenGroup::CScreenGroup(const PixelRect* place) : CScreenElement(place) {
     unk2c = 0;
     captured = nullptr;
     SetRect(place);
-    children.exceptions = kGroupExceptions;
 }
 
 S3RE_METHOD(0x00416c70, ui::CScreenGroup::CScreenGroup);

@@ -46,7 +46,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <cstring>
@@ -92,17 +91,12 @@ void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     }
 }
 
-S3RE_METHOD(0x005dc460, lobby::ChatMessage::Equal);
+S3RE_METHOD(0x005dc460, lobby::ChatMessage::operator==);
 
 // Purpose: whether two lobby chat messages are the same (sender, kind and
 // text).
-std::uint32_t lobby::ChatMessage::Equal(const s3re::game::lobby::ChatMessage* other) {
-    const auto* const a = this;
-    const auto* const b = other;
-    if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
-        return 0;
-    }
-    return a->text == b->text ? 1 : 0;
+bool lobby::ChatMessage::operator==(const ChatMessage& other) const {
+    return unk04 == other.unk04 && unk08 == other.unk08 && text == other.text;
 }
 
 S3RE_METHOD(0x005dcbd0, lobby::LobbyClient::NewSession);
@@ -121,7 +115,16 @@ void lobby::LobbyClient::NewSession() {
     if (client->session == 0) {
         Win32_ThrowOutOfMemory(texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
-    client->session->SetVector60(client->indexServerAddresses.Plain());
+    client->session->SetIndexServers(client->indexServerAddresses);
+}
+
+S3RE_METHOD(0x005c5040, lobby::LobbySession::SetIndexServers);
+
+// Purpose: The index servers of a session, unless its connection is lost.
+void lobby::LobbySession::SetIndexServers(const SocketAddressVector& addresses) {
+    if (static_cast<std::uint8_t>(IsConnectionLost()) == 0) {
+        indexServerAddresses = addresses;
+    }
 }
 
 }  // namespace s3re::game

@@ -82,14 +82,6 @@
 #include <string>
 
 namespace s3re::game {
-// Types of the declarations below.
-}  // namespace s3re::game
-
-namespace s3re::watcom {
-// Types of the declarations below.
-}  // namespace s3re::watcom
-
-namespace s3re::game {
 
 // Our replacements called here.
 // framework/win32_throwers.cpp

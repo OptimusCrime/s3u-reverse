@@ -39,6 +39,7 @@
 // throws, the original's frame destroys the locals; ours leaks their
 // blocks (fatal paths only).
 
+#include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
@@ -50,10 +51,7 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
-#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -68,37 +66,21 @@ void GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::f
                                 std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
 // game/net/net_small.cpp
 const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self);
-std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
-                                                std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
-constexpr std::uint32_t kCapacity = 10;
-constexpr std::uint32_t kGrow = 5;
-constexpr auto kModeExact = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kSyncAdd = 1;
 constexpr std::uint32_t kSyncDelete = 2;
 constexpr std::size_t kRecordBytes = 24;
 
 // (The tests' view of a dictionary entry.)
 
-using IdVector = watcom::WCValSortedVector<watcom::UnsignedLong>;
+using IdVector = containers::SortedVector<std::uint32_t>;
 
 using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-
-// find (mode 3) on a non-empty vector, then insertAt.
-void InsertSorted(IdVector* vector, watcom::UnsignedLong value) {
-    std::int32_t pos = 0;
-    if (vector->length != 0) {
-        vector->Find(&value, watcom::FindMode::AfterLast, &pos);
-    }
-    watcom::IntVectorOf(vector->Plain())->InsertAt(static_cast<std::uint32_t>(pos), &value);
-}
 
 // The sync dictionary: true when `key` is there (the key goes through +0x9a0).
 bool SyncHas(net::NetSession* session, std::uint32_t key) {
@@ -137,11 +119,11 @@ S3RE_METHOD(0x00471a60, net::NetSession::SyncPlayerList);
 // player list: players that joined get an "add" entry, players that left
 // a "delete" entry, and each settings record learns its session player.
 void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
-    IdVector gone(kCapacity, kGrow);
-    IdVector seen(kCapacity, kGrow);
+    IdVector gone;
+    IdVector seen;
     ClearSyncList(this);
     for (const framework::SessionPlayerIndex& entry : playerIndex) {
-        InsertSorted(&gone, entry.id);
+        gone.Insert(entry.id);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
@@ -150,14 +132,11 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
         std::memcpy(&id, entry, sizeof(id));
         framework::CPlayer* player = nullptr;
         if (id != 0) {
-            InsertSorted(&seen, id);
+            seen.Insert(id);
             std::int32_t at = 0;
             if (FindIndex(id, &at)) {
-                std::int32_t goneAt = 0;
-                const watcom::UnsignedLong left = id;
-                IdVector* const ids = &gone;
-                if (ids->length != 0 && ids->Find(&left, kModeExact, &goneAt) != 0) {
-                    Lobby_DwordVector_RemoveAt_60b1e0(gone.Plain(), static_cast<std::uint32_t>(goneAt));
+                if (const std::int32_t left = gone.IndexOf(id); left >= 0) {
+                    gone.RemoveAt(left);
                 }
                 player = GetPlayer(id);
             } else if (!SyncHas(this, id)) {
@@ -169,13 +148,13 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
         std::memcpy(&record, entry, sizeof(record));
         GameSettings_ApplySlotInfo(&g_gameSettings.get(), record, player, player == local_player ? 1 : 0);
     }
-    for (std::uint32_t i = 0; i < gone.length; ++i) {
+    for (std::uint32_t i = 0; i < gone.size(); ++i) {
         if (SyncHas(this, id)) {
             continue;
         }
-        DebugLog(texts::kNetAddingDelSync, static_cast<std::uint32_t>(gone[gone.Plain()->Index(i)]));
+        DebugLog(texts::kNetAddingDelSync, static_cast<std::uint32_t>(gone[i]));
         const std::uint32_t time = Milliseconds();
-        AddSync(this, gone[gone.Plain()->Index(i)], kSyncDelete, time);
+        AddSync(this, gone[i], kSyncDelete, time);
     }
 }
 

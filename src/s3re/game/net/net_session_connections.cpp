@@ -39,6 +39,7 @@
 // is copied (2, 0x472b10) and, while the local is destroyed, the built
 // result (0, 0x4627b0); ours: framework::UndoOnUnwind per state (c5).
 
+#include "containers/vector.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "game/framework/directx_sound.h"
@@ -48,9 +49,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -90,10 +89,10 @@ S3RE_METHOD(0x0046fca0, net::NetSession::GetUsableConnections);
 // multiplayer menu offers: the system's list without modem and serial
 // connections and, without DirectPlay 4's own protocol, without providers
 // that can't send guaranteed messages.
-watcom::WCValOrderedVector<framework::CConnectionShortcut> net::NetSession::GetUsableConnections() {
-    watcom::WCValOrderedVector<framework::CConnectionShortcut> list = GetConnections();
+containers::Vector<framework::CConnectionShortcut> net::NetSession::GetUsableConnections() {
+    containers::Vector<framework::CConnectionShortcut> list = GetConnections();
     // 0x46fd0f: no modem or serial connections.
-    for (std::uint32_t i = 0; i < list.length;) {
+    for (std::uint32_t i = 0; i < list.size();) {
         if (IsProvider(list[i], &g_dpspGuidModem) || IsProvider(list[i], &g_dpspGuidSerial)) {
             list.RemoveAt(static_cast<std::int32_t>(i));
         } else {
@@ -106,7 +105,7 @@ watcom::WCValOrderedVector<framework::CConnectionShortcut> net::NetSession::GetU
         if (connected) {
             DPConnect();
         }
-        for (std::uint32_t i = 0; i < list.length;) {
+        for (std::uint32_t i = 0; i < list.size();) {
             Connect(list[i]);
             DpCaps caps{};
             caps.size = kCapsBytes;

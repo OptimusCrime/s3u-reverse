@@ -49,32 +49,14 @@ set(S3RE_SOURCES
     msvc6/system_c.h
 
     # watcom/: Watcom container library code
-    watcom/vectors_values.cpp
-    watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
-    watcom/lobby_record_vectors.cpp
-    watcom/lobby_vector_members.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
     watcom/skiplist_dicts.cpp
     watcom/skiplist_nodes.cpp
     watcom/skiplist_nodes2.cpp
     watcom/skiplist_ops.cpp
-    watcom/ptr_vector.cpp
-    watcom/string_vector.cpp
-    watcom/ushort_vector.cpp
-    watcom/vector_callbacks.cpp
-    watcom/vector_index.cpp
-    watcom/vector_elements.cpp
-    watcom/vector_init.cpp
-    watcom/vector_insert.cpp
-    watcom/vector_copies.cpp
-    watcom/protocol_vectors.cpp
-    watcom/server_data_vector.cpp
-    watcom/record8_vector.cpp
-    watcom/running_session_vector.cpp
-    watcom/lobby_pair_vectors.cpp
 
 
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
@@ -344,7 +326,6 @@ set(S3RE_SOURCES
     game/ui/screen_group.cpp
     game/ui/text_button.cpp
     game/ui/ui_constant_slots.cpp
-    game/ui/credits_debug.cpp
     game/ui/credits_fonts.cpp
     game/ui/credits_layout.cpp
     game/ui/credits_view.cpp
@@ -407,7 +388,6 @@ set(S3RE_SOURCES
     game/ui/ui_text_view_layout.cpp
     game/ui/ui_control_input.cpp
     game/ui/ui_dropdown_text.cpp
-    game/ui/ui_list_vectors.cpp
     game/ui/ui_group_children.cpp
     game/ui/ui_image_draws.cpp
     game/ui/ui_list_parts.cpp
@@ -576,7 +556,6 @@ set(S3RE_SOURCES
     game/net/lobby_session_chats.cpp
     game/net/lobby_session_lifetime.cpp
     game/net/lobby_session_send.cpp
-    game/net/lobby_session_slots.cpp
     game/net/lobby_socket_address.cpp
     game/net/lobby_winsock.cpp
     game/net/menu_shared_construct.cpp
@@ -625,7 +604,6 @@ set(S3RE_SOURCES
     game/net/net_thread_bundle_client.cpp
     game/net/menu_net_thread_enter.cpp
     game/net/menu_net_thread_leave.cpp
-    game/net/lobby_chat_vector_insert.cpp
     game/net/net_help_types.cpp
     game/net/protocol_lists.cpp
     game/net/protocol_messages.cpp

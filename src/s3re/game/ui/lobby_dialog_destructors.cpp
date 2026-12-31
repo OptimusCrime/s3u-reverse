@@ -55,7 +55,6 @@
 #include "registration.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/dictionary_lifetime.h"
-#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>

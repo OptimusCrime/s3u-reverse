@@ -184,7 +184,7 @@ void net::NetSession::SetMaxPlayers(std::uint32_t count) {
     if (desc->max_players == count) {
         return;
     }
-    const std::uint32_t floor = playerIndex.length;
+    const std::uint32_t floor = playerIndex.size();
     desc->max_players = floor > count ? floor : count;
     DPSetSessionDesc(&buffer.desc, 0);
 }
@@ -223,8 +223,6 @@ void net::NetSession::CloseJoining() {
 }
 
 std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, const std::uint32_t* message);
-framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, std::uint32_t id,
-                                                   const framework::DirectPlayName* data);
 
 constexpr std::size_t kMessagePlayerId = 2;  // DPMSG_SETPLAYERORGROUPDATA: the DirectPlay id (+8)
 
@@ -252,19 +250,14 @@ std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, const std::uint32
     return 0;
 }
 
-framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const framework::DirectPlayName* name) {
-    return CNetSession_CreateRemotePlayer(this, id, name);
-}
-
 // Purpose: Creates the record of a player who joined the session.
-framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, std::uint32_t id,
-                                                   const framework::DirectPlayName* data) {
+framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const framework::DirectPlayName* data) {
     DebugLog(texts::kNetCreateRemotePlayer, id);
     framework::CPlayer* const player = new framework::CGameRemotePlayer(id, data);
     if (player == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile, kLineRemotePlayer);
     }
-    player->SetDirectPlay(self);
+    player->SetDirectPlay(this);
     return player;
 }
 
@@ -286,7 +279,7 @@ S3RE_METHOD(0x00471850, net::NetSession::SetMaxPlayers);
 S3RE_METHOD(0x004700e0, net::NetSession::ReadConnectionSettings);
 S3RE_METHOD(0x00471510, net::NetSession::CloseJoining);
 S3RE_FUNCTION(0x00470aa0, CNetSession_SetPlayerData);
-S3RE_FUNCTION(0x00470d50, CNetSession_CreateRemotePlayer);
+S3RE_METHOD(0x00470d50, net::NetSession::CreateRemotePlayer);
 S3RE_METHOD(0x00471df0, net::NetSession::CombinedSyncFlags);
 using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
 
