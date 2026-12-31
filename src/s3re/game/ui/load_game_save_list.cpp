@@ -107,7 +107,6 @@ constexpr std::uint32_t kColumnDate = 0x900e5;     // raw-ok
 constexpr std::uint32_t kColumnName = 0x900e6;     // raw-ok
 constexpr std::uint32_t kColumnWidth = 200;
 constexpr std::uint32_t kAppendRow = 0xffffffffu;
-constexpr std::uint32_t kAllChars = 0xffffffffu;
 
 // The campaigns: the first mission index after each, its name's text id
 // and the number of its first mission minus one (as in FillCampaignList).
@@ -122,14 +121,6 @@ constexpr Campaign kCampaigns[] = {
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };
 constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inlined
-
-// The two joined paths' temporaries: `joined` = left + right (operator+;
-// nothing to undo when it throws), then target = string(joined, 0, -1)
-// with joined destroyed (~string) on unwinding (EH states 0 and 4).
-void JoinInto(String* target, String* joined, const String* left, const char* right) {
-    *joined = *left + *right;
-    *target = *joined;
-}
 
 // The inline string from `text` passed to `use`, then erased (the held and
 // copy strings constructed or assigned as given).
@@ -161,9 +152,7 @@ const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
 
 // One save file: its header chunk and its name kept when the version fits.
 void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const String* folder, const char* fileName) {
-    // The path temporary (folder + name): ~string while the file is opened
-    // (state 9), _Tidy_free while erased (state 10).
-    String path = *folder + *fileName;
+    const String path = *folder + fileName;
     mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
@@ -235,15 +224,11 @@ S3RE_METHOD(0x0047b1d0, CLoadGameDialog::FillSaveGameList);
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
 void CLoadGameDialog::FillSaveGameList() {
-    String folder;
-    String pattern;
-    String joinedFolder;
-    String joinedPattern;
+    const String folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
+    const String pattern = g_gameFolder.get() + texts::kSaveGamePattern.c_str();
     fileformats::CMapFile mapFile(0u);
     msvc6::Msvc6FindData findData;
     char buffer[kTextBytes];
-    JoinInto(&folder, &joinedFolder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-    JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
     auto* names = this->names.Plain();
     watcom::StringVector_Resize(names, 0u);
     names->length = 0;

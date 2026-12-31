@@ -28,6 +28,7 @@
 // get whatever byte the original copies there, sometimes the low byte of an
 // unrelated stack slot; we copy the same byte.
 
+#include "game/strings.h"
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
@@ -117,7 +118,7 @@ S3RE_METHOD(0x005b6790, framework::DirectDrawDevice::DirectDrawDevice);
 // (CGameDrawer::EnumDevicesCallback): the GUID defaults to GUID_NULL, null
 // names stay empty.
 framework::DirectDrawDevice::DirectDrawDevice(const void* guid, const char* description, const char* name)
-    : description(description), name(name) {
+    : description(OrEmpty(description)), name(OrEmpty(name)) {
     if (guid != nullptr) {
         std::memcpy(this->guid, guid, sizeof(this->guid));
     }
