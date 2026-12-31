@@ -80,14 +80,6 @@
 #include <cstring>
 #include <new>
 
-namespace s3re::game {
-// Types of the declarations below.
-}  // namespace s3re::game
-
-namespace s3re::watcom {
-// Types of the declarations below.
-}  // namespace s3re::watcom
-
 namespace s3re::msvc6 {
 // Our replacements called here.
 std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args);  // msvc6/crt_format.cpp

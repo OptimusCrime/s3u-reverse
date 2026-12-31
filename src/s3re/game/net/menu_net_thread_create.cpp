@@ -102,21 +102,12 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
-// 0x46138c: the catch block's message (built, never logged).
-void DropDescription(framework::CException* caught) {
-    String described;
-    String message;
-    const msvc6::String* const text = caught->Describe(&described);
-    msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
-}
-
 // 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
 std::int32_t OpenGame(const menus::CNetThread* thread) {
     try {
         thread->session->OpenGame(0, &thread->game_name, &thread->password, thread->in_session);
         return 0;
     } catch (framework::CDirectPlayException* caught) {
-        DropDescription(caught);
         const auto hr = static_cast<std::int32_t>(caught->GetCode());
         delete caught;
         return hr;

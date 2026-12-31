@@ -57,14 +57,6 @@ namespace s3re::game::framework {
 struct CTimer;
 }  // namespace s3re::game::framework
 
-namespace s3re::msvc6 {
-// Types of the declarations below.
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Types of the declarations below.
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {}  // namespace

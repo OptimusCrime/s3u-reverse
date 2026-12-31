@@ -65,7 +65,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_scene_stubs.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"

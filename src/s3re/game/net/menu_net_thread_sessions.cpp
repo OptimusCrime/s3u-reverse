@@ -95,14 +95,6 @@ using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t 
 
 std::uint32_t HResultOf(framework::CException* caught) { return caught->GetCode(); }
 
-// 0x4620a2: the first catch block's message (built, never logged).
-void DropDescription(framework::CException* caught) {
-    String described;
-    String message;
-    const String* const text = caught->Describe(&described);
-    msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
-}
-
 // 0x461fe4..0x46209d: the enumeration (the try block); hr from the catch.
 std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescription* desc, SessionVector* list) {
     std::memset(desc, 0, sizeof(*desc));
@@ -113,7 +105,6 @@ std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescripti
         *list = thread->session->EnumSessions(*desc, kEnumFlags);
         return 0;
     } catch (framework::CDirectPlayException* caught) {
-        DropDescription(caught);
         const auto hr = static_cast<std::int32_t>(HResultOf(caught));
         delete caught;
         return hr;

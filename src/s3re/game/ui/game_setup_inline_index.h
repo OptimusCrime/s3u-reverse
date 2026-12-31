@@ -15,17 +15,6 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-// Our replacements called here.
-// ai/ai_constant_slots.cpp
-void NoOp();
-}  // namespace s3re::game
-
-namespace s3re::watcom {
-// Our replacements called here.
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game::ui::setup {
 
 // resize_437fe0 (clamps the length itself) or resize followed by an

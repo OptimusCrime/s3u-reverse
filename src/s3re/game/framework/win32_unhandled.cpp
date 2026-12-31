@@ -91,15 +91,6 @@ const char* TextOf(const String* s) { return s->ptr != nullptr ? s->ptr : g_stri
 
 void ShowErrorBox(const char* text) { AskUser(nullptr, text, texts::kErrorTitle.c_str(), kErrorBoxStyle); }
 
-// 0x60e636: "CThread::HandleUnhandledException: " + the description, built
-// and freed without being used (its log call was compiled out).
-void BuildUnusedLogLine(void* exception) {
-    String described;
-    const String* const description = Describe(exception, &described);
-    String line;
-    msvc6::Join(&line, texts::kThreadUnhandledPrefix.c_str(), description);
-}
-
 // The thread to tell about the exception (0x60e6a1): the parent if it is a
 // messaged thread, else the application's messaged-thread part, else none.
 framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread) {
@@ -159,9 +150,7 @@ S3RE_METHOD(0x0060f010, framework::CApplication::HandleUnhandledException);
 // game.
 void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
     String message;
-    if (kind == kKindException || kind == kKindStructured) {
-        BuildUnusedLogLine(exception);
-    } else {
+    if (kind != kKindException && kind != kKindStructured) {
         DebugLog(texts::kThreadUnknownException);
     }
 

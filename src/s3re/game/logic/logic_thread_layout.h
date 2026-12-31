@@ -115,7 +115,7 @@ struct CLogicThread : framework::CGameThread {
     CGameData* world;  // +0x3a0 the world (CGameData)
     std::uint8_t unk3a4[4];
     std::uint32_t setup_3a8;  // +0x3a8 Setup argument 8 (meaning unknown)
-    // +0x3ac Step: 1 = FinishInitialising due (then 0), 2 = NoOp then 3; no tick while non-zero
+    // +0x3ac Step: 1 = FinishInitialising due (then 0), 2 = one step without a tick, then 3; no tick while non-zero
     std::uint32_t start_state;
     std::uint32_t step;          // +0x3b0 the lockstep step the logic runs next (0 before the first)
     std::uint32_t granted_step;  // +0x3b4 the last step the network allowed (StepGrant message)

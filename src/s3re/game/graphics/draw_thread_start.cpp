@@ -42,8 +42,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-
 namespace {
 
 constexpr std::uint32_t kMessageThreadStarted = 0x800;  // to the application's message thread

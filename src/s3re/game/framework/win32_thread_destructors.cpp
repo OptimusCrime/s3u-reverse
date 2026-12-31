@@ -50,8 +50,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-
 namespace {
 
 constexpr std::uint8_t kThreadRunning = 4;  // CThread +0x18 bit 2

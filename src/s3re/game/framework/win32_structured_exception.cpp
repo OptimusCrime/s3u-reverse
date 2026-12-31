@@ -79,8 +79,6 @@ int Win32_RecordExceptionInfo(const ExceptionPointers* data,
 
 namespace s3re::game {
 
-// Our replacements called here.
-
 namespace {
 
 using framework::CStructuredException;

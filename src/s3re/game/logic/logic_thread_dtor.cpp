@@ -41,10 +41,6 @@
 #include <initializer_list>
 #include <vector>
 
-namespace s3re::watcom {
-// Types of the declarations below.
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {}  // namespace

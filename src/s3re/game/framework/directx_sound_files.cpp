@@ -78,8 +78,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-
 namespace {
 
 using framework::CDirectSoundException;
