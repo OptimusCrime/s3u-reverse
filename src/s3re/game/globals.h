@@ -26,6 +26,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace s3re::game {
 
@@ -464,7 +465,7 @@ S3RE_GLOBAL_MEMBER(g_installedCd, 0x7a7c18, g_config, offsetof(GameConfig, cd_co
 // 0x5b6730); null before it exists.
 S3RE_GLOBAL(g_drawThread, 0x7e8bec, framework::CGameDrawThread*);
 // The CD audio player (Win32::CCDAudio, Play 0x615ea0 / Stop 0x615f70).
-S3RE_GLOBAL(g_cdAudio, 0x7a7a00, framework::CCDAudio);
+extern framework::CCDAudio g_cdAudio;  // framework/win32_cdaudio.cpp
 // The folder the game's files are found in (a prefix of "Save\" and
 // "Save\Multi"; empty or ending in a backslash). CLogicThread::SaveGame
 // builds its paths from it; the tests point it at a temporary folder.
@@ -547,9 +548,8 @@ S3RE_GLOBAL(g_dialogFonts, 0x7a809c, void* [14]);                  // font table
 S3RE_GLOBAL(g_dialogGraphicsData, 0x7a8238, gfx::CGraphicsData*);  // texts, GUI images
 S3RE_GLOBAL(g_dialogSurface, 0x7a823c, framework::CSurface*);      // the DirectDraw surface used for GDI
 S3RE_GLOBAL(g_dialogPen, 0x7a8240, void*);                         // HPEN (cursor and frames)
-// wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
-// pointer vector that Dialog::Shutdown deletes.
-S3RE_GLOBAL(g_dialogFontHandles, 0x7a8048, watcom::WCValOrderedVector<void*>);
+// The fonts Dialog_Init created, which Dialog_Shutdown deletes.
+extern std::vector<void*> g_dialogFontHandles;  // ui/ui_dialog_init.cpp
 }  // namespace s3re::game
 namespace s3re::game::credits {
 struct TextStyle;

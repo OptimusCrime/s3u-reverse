@@ -62,7 +62,7 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     // 0x492556: the credits music.
     const bool group61 = (g_config.get().GfxGroup61() & 0xff) != 0;
     const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
-    g_cdAudio.get().Play(track, track);
+    g_cdAudio.Play(track, track);
 }
 
 S3RE_METHOD(0x004923d0, CCreditsDialog::CCreditsDialog);

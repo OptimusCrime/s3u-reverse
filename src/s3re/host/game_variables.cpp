@@ -90,7 +90,6 @@ constinit const GameVariable<msvc6::String> g_patchFileValueName{0x7a7798};  // 
 constinit const GameVariable<msvc6::String> g_patchesKeyPath{0x7a7808};  // raw-ok
 constinit const GameVariable<msvc6::String> g_patchBaseKey{0x7a7838};  // raw-ok
 constinit const GameVariable<msvc6::String> g_appMutexName{0x7a7870};  // raw-ok
-constinit const GameVariable<framework::CCDAudio> g_cdAudio{0x7a7a00};  // raw-ok
 constinit const GameVariable<GameSettings> g_gameSettings{0x7a7a18};  // raw-ok
 constinit const GameVariable<GameConfig> g_config{0x7a7af0};  // raw-ok
 constinit const GameVariable<msvc6::String> g_gameFolder{0x7a7c80};  // raw-ok
@@ -145,7 +144,6 @@ constinit const GameVariable<sound::CSoundData*> g_soundData{0x7a8014};  // raw-
 constinit const GameVariable<std::uint8_t> g_optionDemo{0x7a8018};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionNoPatch{0x7a8019};  // raw-ok
 constinit const GameVariable<std::uint32_t[8]> g_dialogPixelFormat{0x7a8020};  // raw-ok
-constinit const GameVariable<watcom::WCValOrderedVector<void*>> g_dialogFontHandles{0x7a8048};  // raw-ok
 constinit const GameVariable<std::uint32_t[14]> g_dialogColors{0x7a8064};  // raw-ok
 constinit const GameVariable<void* [14]> g_dialogFonts{0x7a809c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_dialogGraphicsData{0x7a8238};  // raw-ok
@@ -387,8 +385,7 @@ static_assert(sizeof(void*) != 4 || 0x7a7788 + sizeof(decltype(g_patchDoneValueN
 static_assert(sizeof(void*) != 4 || 0x7a7798 + sizeof(decltype(g_patchFileValueName.get())) <= 0x7a7808, "g_patchFileValueName overlaps g_patchesKeyPath");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7808 + sizeof(decltype(g_patchesKeyPath.get())) <= 0x7a7838, "g_patchesKeyPath overlaps g_patchBaseKey");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7838 + sizeof(decltype(g_patchBaseKey.get())) <= 0x7a7870, "g_patchBaseKey overlaps g_appMutexName");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a00, "g_appMutexName overlaps g_cdAudio");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a7a00 + sizeof(decltype(g_cdAudio.get())) <= 0x7a7a18, "g_cdAudio overlaps g_gameSettings");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a18, "g_appMutexName overlaps g_gameSettings");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c90, "g_gameFolder overlaps g_mouseTypeChanged");  // raw-ok
@@ -442,8 +439,7 @@ static_assert(sizeof(void*) != 4 || 0x7a8010 + sizeof(decltype(g_gfxData.get()))
 static_assert(sizeof(void*) != 4 || 0x7a8014 + sizeof(decltype(g_soundData.get())) <= 0x7a8018, "g_soundData overlaps g_optionDemo");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8018 + sizeof(decltype(g_optionDemo.get())) <= 0x7a8019, "g_optionDemo overlaps g_optionNoPatch");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8019 + sizeof(decltype(g_optionNoPatch.get())) <= 0x7a8020, "g_optionNoPatch overlaps g_dialogPixelFormat");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a8020 + sizeof(decltype(g_dialogPixelFormat.get())) <= 0x7a8048, "g_dialogPixelFormat overlaps g_dialogFontHandles");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7a8048 + sizeof(decltype(g_dialogFontHandles.get())) <= 0x7a8064, "g_dialogFontHandles overlaps g_dialogColors");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8020 + sizeof(decltype(g_dialogPixelFormat.get())) <= 0x7a8064, "g_dialogPixelFormat overlaps g_dialogColors");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8064 + sizeof(decltype(g_dialogColors.get())) <= 0x7a809c, "g_dialogColors overlaps g_dialogFonts");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a809c + sizeof(decltype(g_dialogFonts.get())) <= 0x7a8238, "g_dialogFonts overlaps g_dialogGraphicsData");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7a8238 + sizeof(decltype(g_dialogGraphicsData.get())) <= 0x7a823c, "g_dialogGraphicsData overlaps g_dialogSurface");  // raw-ok
@@ -647,7 +643,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchFileValueName.get()))
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchesKeyPath.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchBaseKey.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_appMutexName.get())) == 16);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cdAudio.get())) == 24);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameSettings.get())) == 212);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_config.get())) == 394);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameFolder.get())) == 16);
@@ -693,7 +688,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settingsBaseKey.get())) ==
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_graphicsDataLock.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gfxData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_soundData.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFontHandles.get())) == 28);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFonts.get())) == 56);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogGraphicsData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogSurface.get())) == 4);
@@ -821,7 +815,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_patchesKeyPath", g_patchesKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_patchesKeyPath.address()), sizeof(decltype(g_patchesKeyPath.get())), 16, WidenOf<decltype(g_patchesKeyPath.get())>()},
         {"g_patchBaseKey", g_patchBaseKey.original(), reinterpret_cast<std::uint8_t*>(g_patchBaseKey.address()), sizeof(decltype(g_patchBaseKey.get())), 16, WidenOf<decltype(g_patchBaseKey.get())>()},
         {"g_appMutexName", g_appMutexName.original(), reinterpret_cast<std::uint8_t*>(g_appMutexName.address()), sizeof(decltype(g_appMutexName.get())), 16, WidenOf<decltype(g_appMutexName.get())>()},
-        {"g_cdAudio", g_cdAudio.original(), reinterpret_cast<std::uint8_t*>(g_cdAudio.address()), sizeof(decltype(g_cdAudio.get())), 24, WidenOf<decltype(g_cdAudio.get())>()},
         {"g_gameSettings", g_gameSettings.original(), reinterpret_cast<std::uint8_t*>(g_gameSettings.address()), sizeof(decltype(g_gameSettings.get())), 212, WidenOf<decltype(g_gameSettings.get())>()},
         {"g_config", g_config.original(), reinterpret_cast<std::uint8_t*>(g_config.address()), sizeof(decltype(g_config.get())), 394, WidenOf<decltype(g_config.get())>()},
         {"g_gameFolder", g_gameFolder.original(), reinterpret_cast<std::uint8_t*>(g_gameFolder.address()), sizeof(decltype(g_gameFolder.get())), 16, WidenOf<decltype(g_gameFolder.get())>()},
@@ -876,7 +869,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_optionDemo", g_optionDemo.original(), reinterpret_cast<std::uint8_t*>(g_optionDemo.address()), sizeof(decltype(g_optionDemo.get())), sizeof(decltype(g_optionDemo.get())), nullptr},
         {"g_optionNoPatch", g_optionNoPatch.original(), reinterpret_cast<std::uint8_t*>(g_optionNoPatch.address()), sizeof(decltype(g_optionNoPatch.get())), sizeof(decltype(g_optionNoPatch.get())), nullptr},
         {"g_dialogPixelFormat", g_dialogPixelFormat.original(), reinterpret_cast<std::uint8_t*>(g_dialogPixelFormat.address()), sizeof(decltype(g_dialogPixelFormat.get())), sizeof(decltype(g_dialogPixelFormat.get())), nullptr},
-        {"g_dialogFontHandles", g_dialogFontHandles.original(), reinterpret_cast<std::uint8_t*>(g_dialogFontHandles.address()), sizeof(decltype(g_dialogFontHandles.get())), 28, WidenOf<decltype(g_dialogFontHandles.get())>()},
         {"g_dialogColors", g_dialogColors.original(), reinterpret_cast<std::uint8_t*>(g_dialogColors.address()), sizeof(decltype(g_dialogColors.get())), sizeof(decltype(g_dialogColors.get())), nullptr},
         {"g_dialogFonts", g_dialogFonts.original(), reinterpret_cast<std::uint8_t*>(g_dialogFonts.address()), sizeof(decltype(g_dialogFonts.get())), 56, WidenOf<decltype(g_dialogFonts.get())>()},
         {"g_dialogGraphicsData", g_dialogGraphicsData.original(), reinterpret_cast<std::uint8_t*>(g_dialogGraphicsData.address()), sizeof(decltype(g_dialogGraphicsData.get())), 4, WidenOf<decltype(g_dialogGraphicsData.get())>()},

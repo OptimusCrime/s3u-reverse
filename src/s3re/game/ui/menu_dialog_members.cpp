@@ -88,7 +88,7 @@ static_assert(sizeof(void*) != 4 || offsetof(MenuSharedDataFields, lobby_manager
 std::uint32_t CCreditsDialog::OnMessage20(ui::Message) {
     const std::uint32_t track =
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0 ? kCreditsTrack : kCreditsTrackGroup61;
-    const std::uint32_t played = g_cdAudio.get().Play(track, track);
+    const std::uint32_t played = g_cdAudio.Play(track, track);
     return (played & 0xffffff00u) | 1;
 }
 

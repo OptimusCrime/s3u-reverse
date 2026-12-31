@@ -212,8 +212,6 @@ void DestroyComputerPlayersObjects() {
     }
 }
 
-using FontHandles = watcom::WCValOrderedVector<void*>;
-
 }  // namespace
 
 // Purpose: Constructs the game's global objects, before WinMain.
@@ -221,8 +219,6 @@ void CreateGlobalObjects() {
     CreateTexts();
     ::new (&g_config.get()) GameConfig();
     ::new (&g_gameSettings.get()) GameSettings();
-    g_cdAudio->Construct();
-    ::new (&g_dialogFontHandles.get()) FontHandles();
     for (PlayerInfo& player : g_playerInfo.get()) {
         player.name.Default();
     }
@@ -236,8 +232,7 @@ void DestroyGlobalObjects() {
     for (PlayerInfo& player : g_playerInfo.get()) {
         player.name.Destroy();
     }
-    g_dialogFontHandles->~FontHandles();
-    g_cdAudio->Destroy();
+    g_cdAudio.CloseDevice();
     g_gameSettings->~GameSettings();
     g_config->~GameConfig();
     DestroyTexts();

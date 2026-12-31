@@ -93,13 +93,15 @@ void* CreateFont(const FontDescription* font, void* defaultFont, Append append) 
     return handle;
 }
 
-void AppendFont(void* font) { g_dialogFontHandles->Append(font); }
+void AppendFont(void* font) { g_dialogFontHandles.push_back(font); }
 
 std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
     return static_cast<std::int32_t>(size * static_cast<std::uint32_t>(scale)) / kScaleBase;
 }
 
 }  // namespace
+
+std::vector<void*> g_dialogFontHandles;
 
 // Purpose: Sets up the dialog system's drawing resources when the UI
 // starts: the surface the dialogs draw on (and its pixel format), the four

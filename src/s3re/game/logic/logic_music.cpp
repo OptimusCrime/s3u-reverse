@@ -35,10 +35,6 @@
 #include <vector>
 
 namespace s3re::game {
-// Types of the declarations below.
-}  // namespace s3re::game
-
-namespace s3re::game {
 
 namespace {
 
@@ -72,9 +68,9 @@ MusicCd MusicCdFor(std::int32_t installed) {
 
 bool MusicEnabled() { return (g_config->Byte5E() & 0xff) != 0; }
 
-void CdPlay(std::int32_t from, std::int32_t to) { g_cdAudio.get().Play(from, to); }
+void CdPlay(std::int32_t from, std::int32_t to) { g_cdAudio.Play(from, to); }
 
-void CdStop() { g_cdAudio.get().Stop(); }
+void CdStop() { g_cdAudio.Stop(); }
 
 void CallPlayNextMusicTrack(CLogicThread* thread) { thread->PlayNextMusicTrack(); }
 

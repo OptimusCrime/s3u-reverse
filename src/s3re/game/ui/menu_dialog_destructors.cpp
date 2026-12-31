@@ -101,7 +101,7 @@ CMessageBox::~CMessageBox() noexcept(false) {
     delete ok_button;
 }
 
-CCreditsDialog::~CCreditsDialog() noexcept(false) { g_cdAudio.get().Stop(); }
+CCreditsDialog::~CCreditsDialog() noexcept(false) { g_cdAudio.Stop(); }
 
 CGameStatsDialog::~CGameStatsDialog() noexcept(false) {}
 
