@@ -79,7 +79,7 @@ bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
 void ShowAddressControls(CConnectionDialog* self, bool show) {
     const std::uint32_t flag = show ? 1u : 0u;
     self->ShowChild(flag, self->address_edit == nullptr ? nullptr : self->address_edit->Element());
-    self->ShowChild(flag, self->address_label);
+    self->ShowChild(flag, self->address_label.get());
 }
 
 // The part under the lock (0x47dcca..0x47df40).

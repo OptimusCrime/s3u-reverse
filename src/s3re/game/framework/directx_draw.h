@@ -26,10 +26,7 @@ std::int32_t DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* se
                                          std::uint32_t flags);
 
 // ---- DirectX::CPrimarySurface / CPrimaryFlipSurface
-s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self);
 void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self);
-s3re::game::framework::CPrimaryFlipSurface* DirectX_CPrimaryFlipSurface_Construct(
-    s3re::game::framework::CPrimaryFlipSurface* self, std::uint32_t backBuffers);
 void* DirectX_CPrimaryFlipSurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags);
 void DirectX_CPrimaryFlipSurface_Destroy(void* base);
 std::uint32_t DirectX_CPrimaryFlipSurface_Create(s3re::game::framework::CPrimaryFlipSurface* self);

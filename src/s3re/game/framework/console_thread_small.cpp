@@ -146,6 +146,8 @@
 #include "game/ui/menus_layout.h"
 #include "game/net/net_bounce_thread_layout.h"
 #include "msvc6/virtual_class.h"
+#include "game/framework/directx_input_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 
 #include <cstdint>
 #include <cstring>
@@ -185,7 +187,7 @@ constexpr std::uint32_t kStateOne = 1;
 // "false" flag (meaning unknown).
 CSiedlerMainWindow* CConsoleThread::vf06(std::uint8_t* out) const {
     *out = 0;
-    return main_window;
+    return main_window.get();
 }
 
 // Purpose: A console-thread virtual returning one of two values by the
@@ -287,14 +289,8 @@ void CConsoleThread::LeaveGame() {
         DeleteWaitable(graphicsLock);
     }
     graphicsLock = nullptr;
-    if (object4c != 0) {
-        DeleteWaitable(object4c);
-    }
-    object4c = 0;
-    if (object50 != 0) {
-        DeleteWaitable(object50);
-    }
-    object50 = 0;
+    object4c.reset();
+    object50.reset();
     delete object60;
     object60 = 0;
     // (through pointers: the original calls both through their vtables)
@@ -312,8 +308,7 @@ void CConsoleThread::LeaveGame() {
 // Purpose: Tears down the menus when the console thread leaves them.
 void CConsoleThread::LeaveMenus() {
     framework::CGameAppDraw::Shutdown();
-    delete menu_shared;
-    menu_shared = nullptr;
+    menu_shared.reset();
 }
 
 namespace {
@@ -339,10 +334,11 @@ void CConsoleThread::EnterMenus(std::uint32_t flag) {
     if (network_b2 != 0 && (flag & 0xff) != 0) {
         net_session->ReadConnectionSettings();
     }
-    menu_shared = new MenuSharedData(lobby, lobby_manager);
-    menu_draw_thread = new menus::CDrawThread(console_queue, direct_draw, menu_shared, flag, value_bc);
+    menu_shared = std::make_unique<MenuSharedData>(lobby.get(), lobby_manager.get());
+    menu_draw_thread =
+        new menus::CDrawThread(console_queue.get(), direct_draw.get(), menu_shared.get(), flag, value_bc);
     if (network_b2 != 0) {
-        menu_net = new menus::CNetThread(net_session, menu_shared, flag);
+        menu_net = new menus::CNetThread(net_session.get(), menu_shared.get(), flag);
         menu_net->Start();
         DirectX_CGameApp_AddThread(this, menu_net);
     }
@@ -381,8 +377,8 @@ void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
 void CConsoleThread::EnterGame() {
     steps_b4 = 1;
     ++step_key_b8;
-    object4c = new MessageQueue(kQueueSize);
-    object50 = new MessageQueue(kQueueSize);
+    object4c = std::make_unique<MessageQueue>(kQueueSize);
+    object50 = std::make_unique<MessageQueue>(kQueueSize);
     event78.Create(0, 0, 1, 0);
     event64.Create(0, 0, 0, 0);
     const std::uint32_t localPlayer = g_gameSettings.get().LocalPlayerId() & 0xff;
@@ -398,20 +394,20 @@ void CConsoleThread::EnterGame() {
         netThread = new net::BounceThread;
     }
     net_thread = netThread;
-    CNetThreadBase_SetConnections(netThread, net_session, object4c, object50, step_key_b8);
+    CNetThreadBase_SetConnections(netThread, net_session.get(), object4c.get(), object50.get(), step_key_b8);
     StartAndAdd(this, net_thread);
     draw_thread = new gfx::CDrawThread;
     if (draw_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpDrawThread, kDrawThreadLine);
     }
     const bool lobby = this->lobby != nullptr && (this->lobby->IsLoggedIn() & 0xff) != 0;
-    draw_thread->Setup(&object60, &event64, &event78, direct_draw, g_drawSetupByte.get(), step_key_b8,
+    draw_thread->Setup(&object60, &event64, &event78, direct_draw.get(), g_drawSetupByte.get(), step_key_b8,
                        static_cast<std::uint32_t>(lobby ? 1 : 0));
     framework::CGameAppDraw::Initialize();
     logic_90 = new CLogicThread;
     const std::uint32_t localPlayerSlot = static_cast<std::uint8_t>(localPlayer);
-    logic_90->Setup(console_queue, object4c, object50, localPlayerSlot, &object60, &event64, &event78, step_key_b8,
-                    this->lobby, lobby_manager);
+    logic_90->Setup(console_queue.get(), object4c.get(), object50.get(), localPlayerSlot, &object60, &event64, &event78,
+                    step_key_b8, this->lobby.get(), lobby_manager.get());
     StartAndAdd(this, logic_90);
     DebugLog(texts::kConsoleInitDone);
 }

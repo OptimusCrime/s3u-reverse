@@ -233,7 +233,7 @@ void DrawGameText(CDrawer* drawer, std::uint32_t id, std::uint32_t font, std::ui
     ClearPanelRect(drawer);
     const char* const format = GameText(drawer, id);
     TextRect drawn;
-    CTextSurface_DrawTextF(drawer->text_surface, &drawn, font, PanelRect(drawer), flags, format);
+    CTextSurface_DrawTextF(drawer->text_surface.get(), &drawn, font, PanelRect(drawer), flags, format);
     BlitPanelRect(drawer);
 }
 
@@ -242,7 +242,7 @@ void DrawGameTextWith(CDrawer* drawer, std::uint32_t id, std::uint32_t argument,
     ClearPanelRect(drawer);
     const char* const format = GameText(drawer, id);
     TextRect drawn;
-    CTextSurface_DrawTextF(drawer->text_surface, &drawn, font, PanelRect(drawer), flags, format, argument);
+    CTextSurface_DrawTextF(drawer->text_surface.get(), &drawn, font, PanelRect(drawer), flags, format, argument);
     BlitPanelRect(drawer);
 }
 
@@ -256,7 +256,7 @@ void SetNumberRect(CDrawer* drawer, std::int32_t column, std::int32_t row, std::
 void DrawFormatted(CDrawer* drawer, const char* format, std::uint32_t value) {
     ClearPanelRect(drawer);
     TextRect drawn;
-    CTextSurface_DrawTextF(drawer->text_surface, &drawn, kFont1, PanelRect(drawer), kCentered, format, value);
+    CTextSurface_DrawTextF(drawer->text_surface.get(), &drawn, kFont1, PanelRect(drawer), kCentered, format, value);
     BlitPanelRect(drawer);
 }
 
@@ -344,7 +344,7 @@ void CDrawer::RenderMessageTexts(const DrawDataView* data) {
                       static_cast<std::uint32_t>(headerRect.right - headerRect.left),
                       static_cast<std::uint32_t>(headerRect.bottom - headerRect.top));
         TextRect drawn;
-        CTextSurface_DrawWideText(text_surface, &drawn, 0, &headerRect, kOneLine, &data->message_header.text);
+        CTextSurface_DrawWideText(text_surface.get(), &drawn, 0, &headerRect, kOneLine, &data->message_header.text);
         cell = CellSize();
     }
     for (std::size_t k = 0; k < kDrawMessageLines; ++k) {
@@ -362,7 +362,7 @@ void CDrawer::RenderMessageTexts(const DrawDataView* data) {
                       (line(2) - line(0)) * cell, kMessageLineCells * cell);
         if (message.lifetime != 0) {
             TextRect drawn;
-            CTextSurface_DrawWideText(text_surface, &drawn, 0, &rect, kOneLine, &message.text);
+            CTextSurface_DrawWideText(text_surface.get(), &drawn, 0, &rect, kOneLine, &message.text);
         }
         cell = CellSize();
     }
@@ -393,7 +393,7 @@ gfx::GfxDword FirstImage(gfx::GfxDword list) { return {list.image + gfx::RecordO
 
 // A sprite icon: image 0 of the animation by DrawSprite.
 void DrawIconSprite(CDrawer* drawer, std::uint32_t animation, std::uint32_t x, std::uint32_t y, const TextRect* clip) {
-    gfx::GfxDword image = FirstImage(gfx::Animation(drawer->graphics, animation));
+    gfx::GfxDword image = FirstImage(gfx::Animation(drawer->graphics.get(), animation));
     const gfx::Point16 position = gfx::MakePoint(x, y);
     image.DrawSprite(&drawer->surface_descriptor, &position, clip, kFullBrightness, kWholeSprite);
 }
@@ -438,7 +438,7 @@ void CDrawer::BlitMessageTexts(const DrawDataView* data) {
             const auto iconX = [&] { return (line(0) - 2) * CellSize(); };
             const auto iconY = [&] { return (line(1) - up + 3) * CellSize() + bottomEdge(); };
             if (kind < kColourIconKinds) {
-                colourList = gfx::ColourAnimation(graphics, kLineColourIcons);
+                colourList = gfx::ColourAnimation(graphics.get(), kLineColourIcons);
                 colourImage = gfx::ListImage(colourList, 0);
                 const std::uint16_t* const palette = graphics->PalettePointer(kindBits + kIconPalettes, kAnyPalette);
                 const std::uint32_t y = iconY();
@@ -449,7 +449,7 @@ void CDrawer::BlitMessageTexts(const DrawDataView* data) {
                 const std::uint32_t animation = kindBits == kKindFd   ? kIconSpriteFd
                                                 : kindBits == kKindFe ? kIconSpriteFe
                                                                       : kIconSpriteFc;
-                gfx::GfxDword image = FirstImage(gfx::Animation(graphics, animation));
+                gfx::GfxDword image = FirstImage(gfx::Animation(graphics.get(), animation));
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX() + (kindBits == kKindFc ? 8u : 0u);
                 const gfx::Point16 position = gfx::MakePoint(x, y);
@@ -649,7 +649,7 @@ std::uint32_t CDrawer::PanelHundredths(std::uint32_t font, std::int32_t x, std::
     SetPanelRect(this, OriginX() + across - 20, top, OriginX() + across + 19, top + 4 * CellSize());
     ClearPanelRect(this);
     TextRect drawn;
-    CTextSurface_DrawTextF(text_surface, &drawn, font, PanelRect(this), kCentered, buffer);
+    CTextSurface_DrawTextF(text_surface.get(), &drawn, font, PanelRect(this), kCentered, buffer);
     BlitPanelRect(this);
     return static_cast<std::uint32_t>(count);
 }
@@ -661,7 +661,7 @@ void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, St
     SetPanelRect(self, OriginX() + Cells(3) + Cells(12), top, OriginX() + Cells(kPanelCells), top + 4 * Cells(lines));
     ClearPanelRect(self);
     TextRect drawn;
-    CTextSurface_DrawText(self->text_surface, &drawn, kFont1, PanelRect(self), kPlain, &text);
+    CTextSurface_DrawText(self->text_surface.get(), &drawn, kFont1, PanelRect(self), kPlain, &text);
     BlitPanelRect(self);
     DestroyString(&text);
 }
@@ -676,7 +676,7 @@ void CDrawer::PanelCaption(std::int32_t row, const char* text) {
         AssignThroughTemporaries(&caption, text);
     }
     TextRect drawn;
-    CTextSurface_DrawText(text_surface, &drawn, kFont1, PanelRect(this), kCaptionFlags, &caption);
+    CTextSurface_DrawText(text_surface.get(), &drawn, kFont1, PanelRect(this), kCaptionFlags, &caption);
     DestroyString(&caption);
     BlitPanelRect(this);
 }

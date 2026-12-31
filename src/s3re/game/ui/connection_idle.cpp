@@ -132,8 +132,8 @@ void FillConnections(CConnectionDialog* self) {
         return;
     }
     // 0x47e524: the address controls, then the first TCP/IP connection.
-    self->AddChild(ElementOf(self->address_edit));
-    self->AddChild(self->address_label);
+    self->AddChild(ElementOf(self->address_edit.get()));
+    self->AddChild(self->address_label.get());
     self->provider_list->SetSelection(kNone, kSelect);
     for (std::uint32_t i = 0; i < shared->shortcuts.length; ++i) {
         if (IsTcpIp(shared->shortcuts[i])) {
@@ -182,7 +182,7 @@ void FillPlayers(CConnectionDialog* self) {
         self->player_list->AddItem(self->shared->players.At(i)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
-    CStaticText_SetText(self->status_text, text != nullptr ? String(text) : String());
+    CStaticText_SetText(self->status_text.get(), text != nullptr ? String(text) : String());
 }
 
 }  // namespace

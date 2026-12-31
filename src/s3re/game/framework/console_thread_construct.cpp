@@ -30,6 +30,13 @@
 #include "game/framework/exception_strings.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
+#include "game/framework/directx_input_layout.h"
+#include "game/framework/main_window_layout.h"
+#include "game/logic/logic_thread_layout.h"
+#include "game/net/net_session_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/lobby_manager_layout.h"
+#include "game/net/menu_shared_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -55,20 +62,11 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
       CMessageQueue(nullptr),
       CGameAppDraw(programInstance, programCommandLine, show),
       game_state(0),
-      console_queue(nullptr),
-      object4c(nullptr),
-      object50(nullptr),
-      main_window(nullptr),
-      direct_draw(nullptr),
-      mouse(nullptr),
       object60(nullptr),
       draw_thread(nullptr),
       logic_90(nullptr),
       menu_draw_thread(nullptr),
-      net_session(nullptr),
       net_thread(nullptr),
-      lobby(nullptr),
-      lobby_manager(nullptr),
       ready_b0(0),
       exiting_b1(0),
       network_b2(0),

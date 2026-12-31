@@ -87,12 +87,12 @@ void PanelDrawer::Gui(std::uint32_t id, std::uint32_t x, std::uint32_t y, std::u
 }
 
 void PanelDrawer::SelectSpriteInline(std::uint32_t animation, std::int32_t index) {
-    list_ = gfx::Animation(self_->graphics, animation);
+    list_ = gfx::Animation(self_->graphics.get(), animation);
     sprite_ = gfx::FrameOf(list_, index);
 }
 
 void PanelDrawer::SelectSprite(std::uint32_t animation, std::int32_t index) {
-    list_ = gfx::Animation(self_->graphics, animation);
+    list_ = gfx::Animation(self_->graphics.get(), animation);
     sprite_ = gfx::ListImageChecked_4b19c0(list_, static_cast<std::uint32_t>(index));
 }
 
@@ -124,7 +124,7 @@ void PanelDrawer::ClearPanelText() {
 
 void PanelDrawer::DrawTextFormat(const Rect& rect, const char* format, std::uint32_t value) {
     Rect result{};
-    CTextSurface_DrawTextF(self_->text_surface, &result, kFont1, &rect, kCentered, format, value);
+    CTextSurface_DrawTextF(self_->text_surface.get(), &result, kFont1, &rect, kCentered, format, value);
 }
 
 void PanelDrawer::TextInRect(const Rect& rect, const char* format, std::uint32_t value) {
@@ -298,7 +298,7 @@ void PanelDrawer::DrawPlayers() {
         // The player's colour (0x4c20f0..0x4c2199).
         const std::uint16_t* const palette =
             self_->graphics->PalettePointer(kPlayerColours + g_playerColourIndex[player], kAnyPalette);
-        gfx::GfxDword figure = gfx::ListImage(gfx::ColourAnimation(self_->graphics, kPlayerFigure), 0);
+        gfx::GfxDword figure = gfx::ListImage(gfx::ColourAnimation(self_->graphics.get(), kPlayerFigure), 0);
         const gfx::Point16 position = gfx::MakePoint(X(3), Y(row + 35));
         figure.DrawColorIndexed(&self_->surface_descriptor, &position, &screen_, palette);
         SelectSprite(kPlayerIcons, entry.icon * 2);

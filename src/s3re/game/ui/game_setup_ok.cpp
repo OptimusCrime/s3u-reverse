@@ -85,7 +85,7 @@ void StartNewGame(CGameSetupDialog& dialog) {
     const String path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;
     tooling::GameSettings_NewGameWithTooling(
         &g_gameSettings.get(), dialog.single_player == 0 ? 1 : 0, dialog.ladder, dialog.by_clan,
-        dialog.humans_per_team.Plain(), dialog.computers_per_team.Plain(), dialog.map_file, &path, setup,
+        dialog.humans_per_team.Plain(), dialog.computers_per_team.Plain(), dialog.map_file.get(), &path, setup,
         dialog.goods_choice, dialog.timeout_choice, dialog.random_amazons, dialog.goods_objective, dialog.ngo_minutes);
 }
 
@@ -124,7 +124,7 @@ void CGameSetupDialog::OnOk(ui::CScreenElement*) {
         StartNewGame(*this);
     }
     if (static_cast<std::uint8_t>(g_gameSettings.get().IsSavegame()) == 0) {
-        map_file = nullptr;  // (the settings own it now)
+        map_file.release();  // (the settings own it now)
     }
     if (single_player == 0) {
         CreateSession(*this);

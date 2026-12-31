@@ -128,33 +128,18 @@ void CConsoleThread::LeaveState() {
     if (exiting_b1 == 0) {
         return;
     }
-    if (mouse != 0) {
+    if (mouse != nullptr) {
         mouse->DIUnacquire();
     }
-    if (mouse != 0) {
-        delete mouse;
-    }
-    if (direct_draw != 0) {
+    mouse.reset();
+    if (direct_draw != nullptr) {
         thread->ReleaseDirectDraw();
     }
-    if (lobby_manager != 0) {
-        delete lobby_manager;
-    }
-    lobby_manager = 0;
-    if (lobby != nullptr) {
-        delete lobby;
-    }
-    lobby = nullptr;
-    delete main_window;
-    main_window = 0;
-    if (console_queue != 0) {
-        delete console_queue;
-    }
-    console_queue = 0;
-    if (net_session != 0) {
-        delete net_session;
-    }
-    net_session = 0;
+    lobby_manager.reset();
+    lobby.reset();
+    main_window.reset();
+    console_queue.reset();
+    net_session.reset();
 }
 
 std::uint32_t CConsoleThread::Shutdown() {
@@ -166,16 +151,15 @@ std::uint32_t CConsoleThread::Shutdown() {
 // and normal cooperation) and destroys the DirectDraw object.
 void CConsoleThread::ReleaseDirectDraw() {
     WindowHandle window = nullptr;
-    if (main_window != 0) {
+    if (main_window != nullptr) {
         window = main_window->GetHandle();
     }
-    RestoreDisplayMode(direct_draw);
+    RestoreDisplayMode(direct_draw.get());
     const std::int32_t hr = direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }
-    delete direct_draw;
-    direct_draw = 0;
+    direct_draw.reset();
 }
 
 // Purpose: Switches the screen to the resolution of a screen layout (0:

@@ -161,7 +161,6 @@ constexpr std::uint32_t kDictMaxLevels = 8;
 constexpr std::int32_t kNoValue = -1;
 
 // Source lines (Dirk\SoundData.cpp).
-constexpr std::uint32_t kLineNewMapping = 21;
 constexpr std::uint32_t kLineSaveDirectory = 86;
 constexpr std::uint32_t kLineRestoreDirectory = 92;
 constexpr std::uint32_t kLineFoundDirectory = 102;
@@ -293,7 +292,7 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
         return;
     }
     const bool setFormat = TryPriorityLevel(sound, window);
-    sound->primary = new framework::CPrimaryBuffer();
+    sound->primary = std::make_unique<framework::CPrimaryBuffer>();
     sound->primary->Create();
     if (setFormat) {
         TrySetPrimaryFormat(sound);
@@ -318,16 +317,10 @@ S3RE_METHOD(0x005fdb60, sound::CSoundData::CSoundData);
 
 sound::CSoundData::CSoundData()
     : enabled(0), folder(), effects(kDictProbability, kDictMaxLevels), lastUse(kDictProbability, kDictMaxLevels) {
-    primary = nullptr;
     createdTime = Milliseconds();
     unk148 = kNoValue;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         fileSizes[file] = 0;
-        framework::CFileMapping* const mapping = new framework::CFileMapping();
-        mappings[file] = mapping;
-        if (mapping == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpMapping, texts::kSoundDataFile, kLineNewMapping);
-        }
         views[file] = nullptr;
     }
 }
@@ -339,9 +332,6 @@ S3RE_METHOD(0x005fdc90, sound::CSoundData::~CSoundData);
 sound::CSoundData::~CSoundData() noexcept(false) {
     if (views[0] != nullptr) {
         Close();
-    }
-    for (framework::CFileMapping* const mapping : mappings) {
-        delete mapping;
     }
 }
 
@@ -355,9 +345,9 @@ void sound::CSoundData::Close() {
     if (sound->views[0] != nullptr) {
         for (std::size_t file = 0; file < sound::kFiles; ++file) {
             if (sound->views[file] != nullptr) {
-                framework::CFileMapping* const mapping = sound->mappings[file];
-                mapping->UnmapView(sound->views[file]);
-                mapping->Close();
+                framework::CFileMapping& mapping = sound->mappings[file];
+                mapping.UnmapView(sound->views[file]);
+                mapping.Close();
             }
             sound->views[file] = nullptr;
             sound->tables[file] = nullptr;
@@ -366,8 +356,7 @@ void sound::CSoundData::Close() {
     if (sound->sound != nullptr) {
         Disconnect();
     }
-    delete sound->primary;
-    sound->primary = nullptr;
+    sound->primary.reset();
 }
 
 S3RE_METHOD(0x005fde20, sound::CSoundData::ReleaseBuffers);
@@ -566,7 +555,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath, std::u
                          static_cast<std::uint32_t>(kFileShareRead), nullptr,
                          static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
         sound->fileSizes[index] = Win32_CFile_GetSize(fileObject, nullptr);
-        framework::CFileMapping* const mapping = sound->mappings[index];
+        framework::CFileMapping* const mapping = &sound->mappings[index];
         mapping->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
         std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);
         sound->views[index] = view;

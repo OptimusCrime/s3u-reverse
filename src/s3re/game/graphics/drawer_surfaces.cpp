@@ -97,7 +97,7 @@ void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, con
 
 // 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.
 std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
-    gfx::GfxDword image = gfx::FrameOf(gfx::Animation(self->graphics, kCursorAnimation), id);
+    gfx::GfxDword image = gfx::FrameOf(gfx::Animation(self->graphics.get(), kCursorAnimation), id);
     const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
     const auto y = static_cast<std::int16_t>(offset.y);
@@ -158,8 +158,7 @@ std::uint32_t CDrawer::RestoreSurfaces() {
 // at the end), and with them the graphics data unless they are kept.
 void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageSurfacesReleased, 0, 0);
-    delete text_surface;
-    text_surface = nullptr;
+    text_surface.reset();
     framework::CGameDrawer::ReleaseSurfaces(keepGraphics);
     surface_5f6cc = nullptr;
     draw_surface = nullptr;

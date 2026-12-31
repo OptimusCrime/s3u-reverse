@@ -12,6 +12,7 @@
 #include "game/framework/directx_game_app_layout.h"
 
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 
 namespace s3re::game {
@@ -46,18 +47,22 @@ struct CConsoleThread : framework::CGameAppDraw {
     // slot 2: 0x405c20
     std::uint32_t OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;
 
-    std::uint32_t game_state;              // +0x44 0, 1 or 2 (vf07, SetGameState; -demo sets 1)
-    MessageQueue* console_queue;           // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
-                                           //       passed to the menu draw thread (EnterMenus) and CLogicThread::Setup;
-                                           //       LeaveState deletes it through its +4 subobject
-    MessageQueue* object4c;                // +0x4c the queue to the network thread (EnterGame; deleted by LeaveGame
-                                           //       through its +4 subobject's vtable)
-    MessageQueue* object50;                // +0x50 the queue from the network thread (the same)
-    CSiedlerMainWindow* main_window;       // +0x54 "lpMainWindow": the CSiedlerMainWindow (0xc8 bytes, vf04 0x404c53;
-                                           //       vf06 returns it; Lobby_sub_45ae60, PostMessage)
-    framework::CDirectDraw* direct_draw;   // +0x58 the DirectX::CDirectDraw (0xc bytes, vf04 0x404de2; its +4 the
-                                           //       IDirectDraw); passed to the menu draw thread (EnterMenus)
-    framework::CDIMouse* mouse;            // +0x5c "lpMouse": a DirectX::CDirectInputDevice (0x24 bytes, vf04 0x404f16)
+    std::uint32_t game_state;  // +0x44 0, 1 or 2 (vf07, SetGameState; -demo sets 1)
+    std::unique_ptr<MessageQueue>
+        console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
+                        //       passed to the menu draw thread (EnterMenus) and CLogicThread::Setup;
+                        //       LeaveState deletes it through its +4 subobject
+    std::unique_ptr<MessageQueue> object4c;  // +0x4c the queue to the network thread (EnterGame; deleted by LeaveGame
+                                             //       through its +4 subobject's vtable)
+    std::unique_ptr<MessageQueue> object50;  // +0x50 the queue from the network thread (the same)
+    std::unique_ptr<CSiedlerMainWindow>
+        main_window;  // +0x54 "lpMainWindow": the CSiedlerMainWindow (0xc8 bytes, vf04 0x404c53;
+                      //       vf06 returns it; Lobby_sub_45ae60, PostMessage)
+    std::unique_ptr<framework::CDirectDraw>
+        direct_draw;  // +0x58 the DirectX::CDirectDraw (0xc bytes, vf04 0x404de2; its +4 the
+                      //       IDirectDraw); passed to the menu draw thread (EnterMenus)
+    std::unique_ptr<framework::CDIMouse>
+        mouse;                             // +0x5c "lpMouse": a DirectX::CDirectInputDevice (0x24 bytes, vf04 0x404f16)
     DrawDataView* object60;                // +0x60 the draw data (DrawData, EnterGame passes its address); destroyed by
                                            //       DrawData::~DrawData 0x405a50 and freed by LeaveGame
     framework::CEvent event64;             // +0x64 the draw event (a Win32::CEvent; EnterGame)
@@ -67,25 +72,27 @@ struct CConsoleThread : framework::CGameAppDraw {
     menus::CDrawThread* menu_draw_thread;  // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)
     // +0x98 the menu net thread (EnterMenus, with a network session)
     s3re::game::framework::CGameThread* menu_net;
-    net::NetSession* net_session;  // +0x9c "lpNetSession" (0x9ac bytes, vf04 0x405258 with +0xb2); passed to
-                                   //       Net_sub_470170 by LeaveGame
+    std::unique_ptr<net::NetSession>
+        net_session;  // +0x9c "lpNetSession" (0x9ac bytes, vf04 0x405258 with +0xb2); passed to
+                      //       Net_sub_470170 by LeaveGame
     // +0xa0 the network (CNetThread) or echo (CNetBounceThread) thread (EnterGame),
     framework::CGameThread* net_thread;
     //       both CNetThreadBase
-    s3re::game::MenuSharedData* menu_shared;  // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)
+    std::unique_ptr<MenuSharedData> menu_shared;  // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)
     // +0xa8 "lpLobby" (0xb4 bytes, vf04 0x405093); CMenuSharedData's constructor
-    s3re::game::lobby::LobbyClient* lobby;
+    std::unique_ptr<lobby::LobbyClient> lobby;
     //       arguments (EnterMenus) with +0xac
-    CLobbyManager* lobby_manager;  // +0xac "lpLobbyManager" (0xf30 bytes, vf04 0x4050f8, made from +0xa8)
-    std::uint8_t ready_b0;         // +0xb0 set when CountStartupStep reaches 4, cleared by LeaveGame
-    std::uint8_t exiting_b1;       // +0xb1 set by OnExit; LeaveState then also destroys the objects vf04 made
-    std::uint8_t network_b2;       // +0xb2 a network session (EnterMenus starts the menu net thread)
-    std::uint8_t winsock_b3;       // +0xb3 WinSock works (EnterState: GameConfig::Byte39); the lobby objects need it
-    std::uint32_t steps_b4;        // +0xb4 CountStartupStep's counter
-    std::uint32_t step_key_b8;     // +0xb8 the value CountStartupStep counts
-    std::uint32_t value_bc;        // +0xbc 14 or 15 (SetGameState from state 1)
-    framework::CMutex mutex_c0;    // +0xc0
-                                   // (+0xd4 the virtual bases follow)
+    std::unique_ptr<CLobbyManager>
+        lobby_manager;           // +0xac "lpLobbyManager" (0xf30 bytes, vf04 0x4050f8, made from +0xa8)
+    std::uint8_t ready_b0;       // +0xb0 set when CountStartupStep reaches 4, cleared by LeaveGame
+    std::uint8_t exiting_b1;     // +0xb1 set by OnExit; LeaveState then also destroys the objects vf04 made
+    std::uint8_t network_b2;     // +0xb2 a network session (EnterMenus starts the menu net thread)
+    std::uint8_t winsock_b3;     // +0xb3 WinSock works (EnterState: GameConfig::Byte39); the lobby objects need it
+    std::uint32_t steps_b4;      // +0xb4 CountStartupStep's counter
+    std::uint32_t step_key_b8;   // +0xb8 the value CountStartupStep counts
+    std::uint32_t value_bc;      // +0xbc 14 or 15 (SetGameState from state 1)
+    framework::CMutex mutex_c0;  // +0xc0
+                                 // (+0xd4 the virtual bases follow)
 
     std::uint32_t CountStartupStep(std::uint32_t value);
     void EnterGame();

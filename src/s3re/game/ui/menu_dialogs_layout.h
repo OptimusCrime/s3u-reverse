@@ -17,6 +17,7 @@
 #include "watcom/vector_base.h"
 
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 
 namespace s3re::game::menus {
@@ -99,7 +100,7 @@ struct CGameSetupDialog : ui::CDialog {
     ui::CDefaultFunctor<CGameSetupDialog> cancel_functor;      // 0x3168
     ui::CDefaultFunctor<CGameSetupDialog> per_team_functor;    // 0x3180
     ui::CDefaultFunctor<CGameSetupDialog> game_type_functor;   // 0x3198
-    s3re::game::fileformats::CMapFile* map_file;               // 0x31b0 of the chosen map
+    std::unique_ptr<fileformats::CMapFile> map_file;           // 0x31b0 of the chosen map
     std::uint8_t teams_locked;                                 // 0x31b4 settings fixed by the map or the host
     std::uint8_t humans_locked;                                // 0x31b5 the players-per-team up-down disabled
     std::uint8_t computers_locked;                             // 0x31b6 the computers-per-team up-down disabled
@@ -218,20 +219,22 @@ struct CMapSelectDialog : ui::CDialog {
     msvc6::String map_name;   // 0x262c
     std::uint8_t unk263c;     // 0x263c
     std::uint8_t unk263d[0x3];
-    msvc6::String opened_name;                    // 0x2640 the map_name map_file was opened for
-    s3re::game::fileformats::CMapFile* map_file;  // 0x2650
+    msvc6::String opened_name;                        // 0x2640 the map_name map_file was opened for
+    std::unique_ptr<fileformats::CMapFile> map_file;  // 0x2650
     // 0x2654 the map the dialog was opened on (SetCurrentMap), handed back on Cancel
-    s3re::game::fileformats::CMapFile* map2654;
+    std::unique_ptr<fileformats::CMapFile> map2654;
     fileformats::MapInfoChunk map_info;        // 0x2658 the map's chunk 1
     fileformats::RandomMapChunk random_chunk;  // 0x2678 the settings of the random-map page
     std::uint8_t use_map2654;                  // 0x2690 set by Cancel: hand back map2654, the map before
     std::uint8_t unk2691[0x7];
 
     void FillMapList();
-    void GetSelectedMap(msvc6::String* directory, msvc6::String* name, std::uint8_t* isType1,
-                        fileformats::CMapFile** map);
+    // The chosen map, which is the caller's from now on.
+    std::unique_ptr<fileformats::CMapFile> GetSelectedMap(msvc6::String* directory, msvc6::String* name,
+                                                          std::uint8_t* isType1);
     std::uint32_t OpenSelectedMap();
-    void SetCurrentMap(const msvc6::String* directory, const msvc6::String* name, fileformats::CMapFile* map);
+    void SetCurrentMap(const msvc6::String* directory, const msvc6::String* name,
+                       std::unique_ptr<fileformats::CMapFile> map);
     void UpdateMapTypeTabs();
 
     void OnCancel(ui::CScreenElement* arg1);
@@ -335,23 +338,11 @@ struct CConnectionDialog : ui::CDialog {
     CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData);
     virtual ~CConnectionDialog() noexcept(false);  // 0x47d7a0
 
-    s3re::game::MenuSharedData* shared;            // 0x00c0
-    s3re::game::menus::CDrawThread* draw_thread;   // 0x00c4 constructor argument 2
-    s3re::game::gfx::CGraphicsData* graphics;      // 0x00c8
-    ui::CStaticImage background;                   // 0x00cc
-    ui::CStaticText title;                         // 0x00f0
-    s3re::game::ui::CTextButton* search_button;    // 0x0134
-    s3re::game::ui::CTextButton* new_game_button;  // 0x0138
-    s3re::game::ui::CTextButton* join_button;      // 0x013c
-    s3re::game::ui::CTextButton* cancel_button;    // 0x0140
-    s3re::game::ui::CListBox* provider_list;       // 0x0144
-    s3re::game::ui::CListBox* game_list;           // 0x0148
-    s3re::game::ui::CListBox* player_list;         // 0x014c
-    s3re::game::ui::CEditControl* name_edit;       // 0x0150
-    s3re::game::ui::CEditControl* address_edit;    // 0x0154
-    s3re::game::ui::CStaticText* captions[4];      // 0x0158
-    s3re::game::ui::CStaticText* address_label;    // 0x0168
-    s3re::game::ui::CStaticText* status_text;      // 0x016c
+    s3re::game::MenuSharedData* shared;           // 0x00c0
+    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c4 constructor argument 2
+    s3re::game::gfx::CGraphicsData* graphics;     // 0x00c8
+    ui::CStaticImage background;                  // 0x00cc
+    ui::CStaticText title;                        // 0x00f0
     ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog> provider_functor;  // 0x0170
     ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog> game_functor;      // 0x0188
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> idle_functor;                    // 0x01a0
@@ -360,6 +351,27 @@ struct CConnectionDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> join_functor;                    // 0x01e8
     watcom::WCValSortedVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
     std::uint8_t unk021c[0x4];
+
+    // Tells the net thread at the end that nobody waits for a game any more: after the controls are gone.
+    struct NetThreadRelease {
+        MenuSharedData* shared;
+        ~NetThreadRelease();
+    };
+    NetThreadRelease net_thread_release;
+
+    // The controls made by the constructor (in this order: the last is destroyed first).
+    std::unique_ptr<ui::CStaticText> status_text;
+    std::unique_ptr<ui::CStaticText> address_label;
+    std::unique_ptr<ui::CStaticText> captions[4];
+    std::unique_ptr<ui::CTextButton> cancel_button;
+    std::unique_ptr<ui::CTextButton> join_button;
+    std::unique_ptr<ui::CTextButton> new_game_button;
+    std::unique_ptr<ui::CListBox> player_list;
+    std::unique_ptr<ui::CListBox> game_list;
+    std::unique_ptr<ui::CTextButton> search_button;
+    std::unique_ptr<ui::CListBox> provider_list;
+    std::unique_ptr<ui::CEditControl> name_edit;
+    std::unique_ptr<ui::CEditControl> address_edit;
 
     std::uint32_t OnGameSelected(ui::CScreenElement* arg1, std::uint32_t index);
     std::uint32_t OnIdle(ui::CScreenElement* arg1);

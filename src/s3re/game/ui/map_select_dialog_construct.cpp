@@ -81,6 +81,7 @@
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 #include <initializer_list>
 
@@ -116,12 +117,6 @@ struct NumberText {
     explicit NumberText(std::int32_t number) { msvc6::Crt_sprintf(chars, texts::kIntFormat.c_str(), number); }
     char chars[32];
 };
-
-// 0x4808d0: the map file; the ASSERT "lpMap".
-fileformats::CMapFile* NewMapFile() {
-    auto* const map = new fileformats::CMapFile(0);
-    return map;
-}
 
 // 0x480927: the controls' functors.
 void SetUpControls(CMapSelectDialog* dialog) {
@@ -227,11 +222,9 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_name(),
       unk263c(0),
       opened_name(),
-      map_file(nullptr),
-      map2654(nullptr),
       use_map2654(0) {
     watcom::WCValOrderedVector<msvc6::String> items;
-    map_file = NewMapFile();
+    map_file = std::make_unique<fileformats::CMapFile>(0);
     SetUpControls(this);
     SetUpRandomPage(this);
     SetUpSavedPage(this);

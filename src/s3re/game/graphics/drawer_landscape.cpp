@@ -134,9 +134,9 @@ struct Drawing {
 
     // --- callees (through their S3.EXE addresses) ---
     std::uint32_t Race(std::uint32_t owner) const { return Render_Entry204(self, owner); }
-    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id); }
-    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics, id); }
-    gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics, id); }
+    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics.get(), id); }
+    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics.get(), id); }
+    gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics.get(), id); }
     static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImage(list, frame); }
     // Frame 0 when out of range.
     static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) {

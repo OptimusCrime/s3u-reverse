@@ -590,12 +590,7 @@ std::int32_t DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self
 // DirectX::CPrimarySurface / DirectX::CPrimaryFlipSurface
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005bf790, DirectX_CPrimarySurface_Construct);
-
-// Purpose: Constructor of the primary (visible screen) surface wrapper.
-s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(framework::CPrimarySurface* primary) {
-    return ::new (static_cast<void*>(primary)) framework::CPrimarySurface();
-}
+S3RE_METHOD(0x005bf790, framework::CPrimarySurface::CPrimarySurface);
 
 framework::CPrimarySurface::CPrimarySurface() {}
 
@@ -614,14 +609,7 @@ void DirectX_CPrimarySurface_Create(framework::CPrimarySurface* self) {
     base->DDGetSurfaceDesc();
 }
 
-S3RE_FUNCTION(0x005bf890, DirectX_CPrimaryFlipSurface_Construct);
-
-// Purpose: Constructor of the full-screen flip surface (primary surface with
-// attached back buffers).
-s3re::game::framework::CPrimaryFlipSurface* DirectX_CPrimaryFlipSurface_Construct(
-    framework::CPrimaryFlipSurface* object, std::uint32_t backBuffers) {
-    return ::new (static_cast<void*>(object)) framework::CPrimaryFlipSurface(backBuffers);
-}
+S3RE_METHOD(0x005bf890, framework::CPrimaryFlipSurface::CPrimaryFlipSurface);
 
 framework::CPrimaryFlipSurface::CPrimaryFlipSurface(std::uint32_t backBuffers) : CFlipSurface(backBuffers) {}
 

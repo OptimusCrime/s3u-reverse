@@ -67,6 +67,7 @@
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
+#include <memory>
 #include <cstdint>
 #include <initializer_list>
 
@@ -101,7 +102,7 @@ void AppendGameSuffix(msvc6::String* name) {
 }
 
 // 0x4851f9: the map file; the ASSERT "lpMapFile".
-void MakeMapFile(CGameSetupDialog* dialog) { dialog->map_file = new fileformats::CMapFile(0); }
+void MakeMapFile(CGameSetupDialog* dialog) { dialog->map_file = std::make_unique<fileformats::CMapFile>(0); }
 
 // One drop-down list's entries, by text id (0x485353 and on). `items` was
 // emptied, unless it is new.
@@ -252,7 +253,6 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       cancel_functor(this, ui::On<&CGameSetupDialog::OnCancel>),
       per_team_functor(this, ui::On<&CGameSetupDialog::OnPlayersPerTeamChanged>),
       game_type_functor(this, ui::On<&CGameSetupDialog::OnGameTypeButton>),
-      map_file(nullptr),
       teams_locked(0),
       humans_locked(0),
       computers_locked(static_cast<std::uint8_t>(singlePlayer)),

@@ -111,6 +111,8 @@
 #include "system/windowing.h"
 
 #include <cstddef>
+#include <utility>
+#include <memory>
 #include <cstdint>
 #include <cstring>
 
@@ -124,14 +126,9 @@ namespace s3re::game::gfx {
 using ddraw::SurfaceDesc;
 }  // namespace s3re::game::gfx
 
-namespace s3re::msvc6::rtti {
-// Types of the declarations below.
-}  // namespace s3re::msvc6::rtti
-
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // framework/directx_surface_copy.cpp
 framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);
 // graphics/landscape_surface.cpp
@@ -151,33 +148,6 @@ using msvc6::String;
 
 using SetupRect = gfx::ClipRect;
 
-// GameConfig members (ECX = &g_config).
-// The drawer and its helpers.
-// Surfaces.
-// Graphics and sound data.
-// Runtime.
-
-constexpr std::uint32_t kPrimaryBytes = sizeof(framework::CPrimarySurface);  // 0x50
-static_assert(sizeof(void*) != 4 || kPrimaryBytes == 0x50);
-constexpr std::uint32_t kOffscreenBytes = sizeof(framework::COffscreenSurface);  // 0x50
-static_assert(sizeof(void*) != 4 || kOffscreenBytes == 0x50);
-constexpr std::uint32_t kFlipBytes = sizeof(framework::CPrimaryFlipSurface);  // 0x60
-static_assert(sizeof(void*) != 4 || kFlipBytes == 0x60);
-constexpr std::uint32_t kMouseBytes = sizeof(gfx::CMouseSurface);  // 0xc4
-static_assert(sizeof(void*) != 4 || kMouseBytes == 0xc4);
-constexpr std::uint32_t kLandscapeBytes = sizeof(framework::CLandscapeSurface);  // 0xa8
-static_assert(sizeof(void*) != 4 || kLandscapeBytes == 0xa8);
-constexpr std::uint32_t kTextBytes = sizeof(CTextSurface);  // 0x94
-static_assert(sizeof(void*) != 4 || kTextBytes == 0x94);
-// Source lines of the out-of-memory checks (DrawInitSurfaces.cpp).
-constexpr std::uint32_t kLinePrimary = 96;
-constexpr std::uint32_t kLineBack = 102;
-constexpr std::uint32_t kLinePrimaryNoCaps = 114;
-constexpr std::uint32_t kLineBackNoCaps = 120;
-constexpr std::uint32_t kLineFlipPrimary = 130;
-constexpr std::uint32_t kLineMouseSurface = 283;
-constexpr std::uint32_t kLineLandscape = 380;
-constexpr std::uint32_t kLineTextSurface = 428;
 constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
 
 constexpr std::uint32_t kSystemMemoryCaps = 0x800;  // SetCaps(DDSCAPS_SYSTEMMEMORY)
@@ -206,15 +176,6 @@ GameConfig* Config() { return &g_config.get(); }
 // A one-byte GameConfig getter (only AL is its result).
 using ConfigByteFn = std::uint32_t (GameConfig::*)() const;
 std::uint32_t ConfigByte(ConfigByteFn getter) { return (Config()->*getter)() & 0xff; }
-void* New(std::uint32_t size) { return msvc6::Crt_OperatorNew(size); }
-void OutOfMemory(const GameText& name, std::uint32_t line) {
-    Win32_ThrowOutOfMemory(name.c_str(), texts::kDrawInitSurfacesFile.c_str(), line);
-}
-
-// dynamic_cast<COffscreenSurface*>(CSimpleSurface*) through the CRT.
-framework::COffscreenSurface* AsOffscreen(framework::CSimpleSurface* surface) {
-    return dynamic_cast<framework::COffscreenSurface*>(surface);
-}
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.
 void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc) {
@@ -238,6 +199,11 @@ struct Setup {
     std::uint8_t maySetCaps;  // [ebp-11h]
     bool reopen;              // [ebp-12h]
     std::uint32_t loadingImage;
+    // The surfaces until the drawer's list owns them (AddSurface), so that a failure frees them.
+    std::unique_ptr<framework::CPrimarySurface> primary;  // (or the flip chain)
+    std::unique_ptr<framework::COffscreenSurface> back;
+    std::unique_ptr<framework::CLandscapeSurface> landscape;
+    std::unique_ptr<gfx::CMouseSurface> mouse;
     std::int32_t displayWidth;
     std::int32_t displayHeight;
     ddraw::SurfaceDesc desc;
@@ -249,38 +215,24 @@ void CreateMainSurfaces(Setup& s) {
     const bool withCaps = ConfigByte(&GameConfig::Byte5B) != 0;
     if (withCaps || ConfigByte(&GameConfig::Byte5A) != 0) {
         s.maySetCaps = withCaps ? 1 : 0;
-        void* const primaryMemory = New(kPrimaryBytes);
-        self->back_surface =
-            primaryMemory != nullptr
-                ? DirectX_CPrimarySurface_Construct(static_cast<framework::CPrimarySurface*>(primaryMemory))
-                : nullptr;
-        if (self->back_surface == nullptr) {
-            OutOfMemory(texts::kLpPrimary, withCaps ? kLinePrimary : kLinePrimaryNoCaps);
-        }
+        s.primary = std::make_unique<framework::CPrimarySurface>();
+        self->back_surface = s.primary.get();
         self->back_surface->SetDirectDraw(self);
         DirectX_CPrimarySurface_Create(self->back_surface);
-        void* const backMemory = New(kOffscreenBytes);
-        self->draw_surface = backMemory != nullptr ? ::new (backMemory) framework::COffscreenSurface() : nullptr;
-        if (self->draw_surface == nullptr) {
-            OutOfMemory(texts::kLpBack, withCaps ? kLineBack : kLineBackNoCaps);
-        }
-        AsOffscreen(self->draw_surface)->SetDirectDraw(self);
+        s.back = std::make_unique<framework::COffscreenSurface>();
+        self->draw_surface = s.back.get();
+        s.back->SetDirectDraw(self);
         if (withCaps) {
-            AsOffscreen(self->draw_surface)->SetCaps(kSystemMemoryCaps);
+            s.back->SetCaps(kSystemMemoryCaps);
         }
-        AsOffscreen(self->draw_surface)
-            ->Create(static_cast<std::uint32_t>(g_displayWidth.get()),
-                     static_cast<std::uint32_t>(g_displayHeight.get()));
+        s.back->Create(static_cast<std::uint32_t>(g_displayWidth.get()),
+                       static_cast<std::uint32_t>(g_displayHeight.get()));
         self->flipping = 0;
         return;
     }
-    void* const flipMemory = New(kFlipBytes);
-    self->primary_surface = flipMemory != nullptr ? DirectX_CPrimaryFlipSurface_Construct(
-                                                        static_cast<framework::CPrimaryFlipSurface*>(flipMemory), 1)
-                                                  : nullptr;
-    if (self->primary_surface == nullptr) {
-        OutOfMemory(texts::kLpFlipPrimary, kLineFlipPrimary);
-    }
+    auto flip = std::make_unique<framework::CPrimaryFlipSurface>(1);
+    self->primary_surface = flip.get();
+    s.primary = std::move(flip);
     self->primary_surface->SetDirectDraw(self);
     DirectX_CPrimaryFlipSurface_Create(self->primary_surface);
     self->back_surface = self->primary_surface;
@@ -291,7 +243,7 @@ void CreateMainSurfaces(Setup& s) {
 
 // 0x42e8e5..0x42e9a3: the graphics files opened.
 void OpenGraphics(Setup& s) {
-    gfx::CGraphicsData* const graphics = s.self->graphics;
+    gfx::CGraphicsData* const graphics = s.self->graphics.get();
     DebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
     graphics->Open(&s.desc.pixel_format, &g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     DebugLog(texts::kDrawOpen1);
@@ -358,7 +310,7 @@ void ShowLoadingScreen(Setup& s) {
         DrawLoadingImage(s, s.loadingImage);
         self->DoFlip();
     }
-    self->ShowPeerConnectionMessages(self->draw_surface, self->graphics);
+    self->ShowPeerConnectionMessages(self->draw_surface, self->graphics.get());
 }
 
 // 0x42ed1f..0x42edc2: detached from the medium, the sound data.
@@ -380,7 +332,7 @@ void OpenSound(Setup& s) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         self->sound->DetachFromMedium((flag & 0xffffff00u) | (flag == kDetachAlways ? 1 : 0));
     }
-    g_soundData.get() = self->sound;
+    g_soundData.get() = self->sound.get();
 }
 
 // catch (CDirectDrawException* e) of the mouse surface's set-up
@@ -389,7 +341,7 @@ void DropMouseSurface(framework::CException* caught, Setup& s) {
     CDrawer* const self = s.self;
     delete caught;
     self->mouse_surface->Hide();
-    delete self->mouse_surface;
+    s.mouse.reset();
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
 }
@@ -414,17 +366,14 @@ void CreateMouseSurface(Setup& s) {
     if (self->software_cursor == 0) {
         return;
     }
-    void* const memory = New(kMouseBytes);
-    self->mouse_surface = memory != nullptr ? ::new (memory) gfx::CMouseSurface() : nullptr;
-    if (self->mouse_surface == nullptr) {
-        OutOfMemory(texts::kLpMouseSurface, kLineMouseSurface);
-    }
+    s.mouse = std::make_unique<gfx::CMouseSurface>();
+    self->mouse_surface = s.mouse.get();
     self->mouse_surface->SetDirectDraw(self);
     if ((self->mouse_surface->IsOverlaySupported() & 0xff) != 0) {
         TryMouseSurface(s);
         return;
     }
-    delete self->mouse_surface;
+    s.mouse.reset();
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
 }
@@ -443,11 +392,8 @@ bool PitchMatchesWidth(const ddraw::SurfaceDesc& desc) {
 // 0x42efb0..0x42f263: the landscape surface, 16 bits per pixel without padding.
 void CreateLandscapeSurface(Setup& s) {
     CDrawer* const self = s.self;
-    void* const memory = New(kLandscapeBytes);
-    self->surface_5f6cc = memory != nullptr ? ::new (memory) framework::CLandscapeSurface(self->graphics) : nullptr;
-    if (self->surface_5f6cc == nullptr) {
-        OutOfMemory(texts::kLpLandscape, kLineLandscape);
-    }
+    s.landscape = std::make_unique<framework::CLandscapeSurface>(self->graphics.get());
+    self->surface_5f6cc = s.landscape.get();
     if (s.maySetCaps != 0) {
         self->surface_5f6cc->SetCaps(kSystemMemoryCaps);
     }
@@ -539,11 +485,7 @@ void BuildSurfaces(Setup& s) {
         self->draw_thread->SetPriority(kPriorityNormal);
     }
     CLandscapeSurface_SetBlitFunction(self->surface_5f6cc, self->landscape_blit);
-    void* const textMemory = New(kTextBytes);
-    self->text_surface = textMemory != nullptr ? ::new (textMemory) CTextSurface() : nullptr;
-    if (self->text_surface == nullptr) {
-        OutOfMemory(texts::kLpTextSurface, kLineTextSurface);
-    }
+    self->text_surface = std::make_unique<CTextSurface>();
     self->text_surface->Create(static_cast<std::uint32_t>(g_displayWidth.get()),
                                static_cast<std::uint32_t>(g_displayHeight.get()));
     self->SetMouseCursor(static_cast<std::uint32_t>(kCursorArrow));
@@ -553,26 +495,18 @@ void BuildSurfaces(Setup& s) {
 }
 
 // catch (...) { clean up; throw; } (0x42f7de..0x42f8b0).
-void CleanUpOnException(CDrawer* self) {
+void CleanUpOnException(Setup& s) {
+    CDrawer* const self = s.self;
     DebugLog(texts::kDrawCreationError);
     PostToWindow(self->window, kMessageSurfacesChanged, 0, 0);
-    delete self->mouse_surface;
+    s.mouse.reset();
     self->mouse_surface = nullptr;
-    delete self->text_surface;
-    self->text_surface = nullptr;
-    delete self->surface_5f6cc;
+    self->text_surface.reset();
+    s.landscape.reset();
     self->surface_5f6cc = nullptr;
     self->graphics->Close();
-    if (self->flipping != 0) {
-        if (self->primary_surface != nullptr) {
-            delete self->primary_surface;
-        }
-    } else {
-        if (self->back_surface != nullptr) {
-            delete self->back_surface;
-        }
-        delete self->draw_surface;
-    }
+    s.primary.reset();
+    s.back.reset();
     self->back_surface = nullptr;
     self->primary_surface = nullptr;
     self->draw_surface = nullptr;
@@ -582,7 +516,7 @@ void BuildSurfacesProtected(Setup& s) {
     try {
         BuildSurfaces(s);
     } catch (...) {
-        CleanUpOnException(s.self);
+        CleanUpOnException(s);
         throw;
     }
 }
@@ -607,15 +541,13 @@ std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     SetMemberByte7CToOne(this, keepGraphics);
     LogConfigFlags();
     BuildSurfacesProtected(s);
-    if (flipping != 0) {
-        SetPrimarySurface(primary_surface);
-    } else {
-        SetPrimarySurface(back_surface);
-        AddSurface(AsOffscreen(draw_surface));
+    SetPrimarySurface(s.primary.release());
+    if (flipping == 0) {
+        AddSurface(s.back.release());
     }
-    AddSurface(surface_5f6cc);
+    AddSurface(s.landscape.release());
     if (software_cursor != 0) {
-        AddSurface(mouse_surface);
+        AddSurface(s.mouse.release());
     }
     InitPanelFonts();
     const RuleNumbers& rules = g_ruleNumbers.get();

@@ -34,6 +34,8 @@
 #include "msvc6/string.h"
 
 #include <cstddef>
+#include <utility>
+#include <memory>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -75,13 +77,13 @@ S3RE_METHOD(0x00481ae0, CMapSelectDialog::SetCurrentMap);
 // the map's directory, shows the map's stored settings (from its chunk 5)
 // in the controls, fills the map list and selects the map in it.
 void CMapSelectDialog::SetCurrentMap(const String* directory, const String* name,
-                                     s3re::game::fileformats::CMapFile* map) {
+                                     std::unique_ptr<fileformats::CMapFile> map) {
     unk263c = 1;
     map_type = MapType(*directory);
     this->directory = *directory;
     map_name = *name;
-    map2654 = map;
-    const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(map->GetChunk(kChunkId, 0));
+    map2654 = std::move(map);
+    const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(map2654->GetChunk(kChunkId, 0));
     if (chunk != nullptr) {
         random_chunk = *chunk;
     }

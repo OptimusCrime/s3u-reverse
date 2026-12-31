@@ -360,7 +360,7 @@ void PanelDrawer::DrawTradePage() {
             Rect result{};
             if (count == kTradeArrow) {
                 msvc6::String arrow(texts::kArrow.c_str());
-                game::CTextSurface_DrawText(self_->text_surface, &result, 1, &rect, kCentered, &arrow);
+                game::CTextSurface_DrawText(self_->text_surface.get(), &result, 1, &rect, kCentered, &arrow);
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));
             }

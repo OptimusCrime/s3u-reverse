@@ -712,8 +712,8 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
                  s.name.c_str(), s.role == Role::Join ? s.address.c_str() : "");
         dialog->provider_list->SetSelection(static_cast<std::uint32_t>(index), 1);
         dialog->OnProviderSelected(0, index);  // (the sender, the list, is not read)
-        SetEditText(dialog->name_edit, s.name);
-        SetEditText(dialog->address_edit, s.role == Role::Join ? s.address : std::string());
+        SetEditText(dialog->name_edit.get(), s.name);
+        SetEditText(dialog->address_edit.get(), s.role == Role::Join ? s.address : std::string());
         s.step = s.role == Role::Host ? Step::HostNewGame : Step::JoinSearch;
         return;
     }
@@ -723,7 +723,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         }
         S3RE_LOG("lan: host: clicking New Game (net state %u)", static_cast<std::uint32_t>(shared->net_state));
         s.step = Step::HostSetupOk;
-        Click(dialog->new_game_button);
+        Click(dialog->new_game_button.get());
         return;
     case Step::JoinSearch:
         if (busy) {
@@ -731,7 +731,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         }
         S3RE_LOG("lan: join: clicking Search for games (net state %u)", static_cast<std::uint32_t>(shared->net_state));
         s.step = Step::JoinSelect;
-        Click(dialog->search_button);
+        Click(dialog->search_button.get());
         return;
     case Step::JoinSelect: {
         if (sessions == 0 || busy) {
@@ -749,7 +749,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         }
         S3RE_LOG("lan: join: clicking Join Game (net state %u)", static_cast<std::uint32_t>(shared->net_state));
         s.step = Step::Waiting;
-        Click(dialog->join_button);
+        Click(dialog->join_button.get());
         S3RE_LOG("lan: join: the Join Game click returned (net state %u)",
                  static_cast<std::uint32_t>(shared->net_state));
         return;
