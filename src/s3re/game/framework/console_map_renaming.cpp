@@ -35,14 +35,10 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
+#include "system/files.h"
 
 #include <cstdint>
 #include <string>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::int32_t HostCrt_Rename(const char* oldName, const char* newName);  // ../msvc6/host_crt_files.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -68,7 +64,7 @@ void RenamePair(const std::string& folder, const char* from, const char* to) {
     DebugLog(texts::kCheckFileLog, from);
     const std::string oldPath = folder + from;
     const std::string newPath = folder + to;
-    const int result = msvc6::HostCrt_Rename(oldPath.c_str(), newPath.c_str());
+    const int result = MoveFileTo(oldPath.c_str(), newPath.c_str()) != 0 ? 0 : -1;
     if (result == 0) {
         DebugLog(texts::kRenameOkLog);
     } else {  // (the original has texts for other results, but rename only gives -1)

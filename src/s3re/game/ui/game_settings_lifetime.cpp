@@ -41,6 +41,8 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "msvc6/dates.h"
+#include "msvc6/random.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
@@ -50,18 +52,6 @@
 #include <cstring>
 #include <new>
 #include <string>
-
-namespace s3re::msvc6 {
-// msvc6/crt_random.cpp
-void Crt_srand(std::uint32_t seed);
-}  // namespace s3re::msvc6
-
-namespace s3re::msvc6 {
-// msvc6/crt_random.cpp
-void Crt_srand(std::uint32_t seed);
-// msvc6/host_crt_time.cpp
-std::int32_t HostCrt_Time(std::int32_t* timer);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -102,7 +92,7 @@ void GameSettings::Reset() {
 // Purpose: Builds the global game settings object at program start.
 GameSettings::GameSettings() {
     Reset();
-    msvc6::Crt_srand(static_cast<std::uint32_t>(msvc6::HostCrt_Time(nullptr)));
+    msvc6::SeedRand(static_cast<std::uint32_t>(msvc6::SecondsNow()));
 }
 
 S3RE_METHOD(0x00433810, GameSettings::Reset);

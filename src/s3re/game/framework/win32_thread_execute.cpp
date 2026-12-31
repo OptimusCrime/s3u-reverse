@@ -60,6 +60,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
+
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
 
@@ -67,6 +68,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 
 namespace s3re::game {
 

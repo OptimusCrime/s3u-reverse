@@ -98,12 +98,6 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // ../msvc6/crt_convert.cpp
-char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 // win32_errors.cpp
@@ -115,7 +109,6 @@ using framework::CHResult;
 
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
-constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 // Object sizes the throwers allocate.
 constexpr std::uint32_t kCodeExceptionBytes = sizeof(framework::CMMException);  // 0x1c, CMCIException's too
@@ -133,9 +126,6 @@ constexpr std::uint32_t kLineEndLength = 2;            // the CR LF FormatMessag
 
 constexpr std::uint32_t kDescribeBufferBytes = 0x1000;  // CHResult::Describe's sprintf buffer
 constexpr std::uint32_t kMciTextBytes = 0x400;          // CMCIException::Describe's text buffer
-
-// _ultoa(value, digits, 10).
-char* Number(std::uint32_t value, char* digits) { return msvc6::Crt_ultoa(value, digits, kDecimal); }
 
 }  // namespace
 
@@ -182,14 +172,13 @@ std::string framework::CHResult::Describe() {
     char* systemText = nullptr;  // uninitialized in the original (see the header)
     if ((code & kFacilityMask) == kFacilityWin32) {
         if (FormatSystemMessage(code & kWin32CodeMask, &systemText) == 0) {
-            msvc6::Crt_sprintf(buffer, texts::kWindowsError.c_str(), code, message.c_str());
+            msvc6::Sprintf(buffer, texts::kWindowsError.c_str(), code, message.c_str());
             return buffer;
         }
     } else {
         FormatSystemMessage(code, &systemText);  // result not checked
     }
-    msvc6::Crt_sprintf(buffer, texts::kWindowsErrorText.c_str(), code, WithoutLineEnd(systemText).c_str(),
-                       message.c_str());
+    msvc6::Sprintf(buffer, texts::kWindowsErrorText.c_str(), code, WithoutLineEnd(systemText).c_str(), message.c_str());
     FreeSystemMemory(systemText);
     return buffer;
 }
@@ -256,8 +245,7 @@ S3RE_METHOD(0x00613cd0, framework::CMMException::Describe);
 // Purpose: the text of a multimedia error: "Multimedia Error #<code> at
 // <where>".
 std::string framework::CMMException::Describe() {
-    char digits[16];
-    return std::string(texts::kMultimediaError.c_str()) + Number(code, digits) + texts::kSpaceAt.c_str() + message;
+    return std::string(texts::kMultimediaError.c_str()) + std::to_string(code) + texts::kSpaceAt.c_str() + message;
 }
 
 S3RE_FUNCTION(0x006112a0, Win32_ThrowMMError);
@@ -281,8 +269,7 @@ S3RE_METHOD(0x00614250, framework::CMCIException::Describe);
 std::string framework::CMCIException::Describe() {
     char mciText[kMciTextBytes] = {};
     PlayerErrorText(code, mciText, kMciTextBytes);  // result not checked
-    char digits[16];
-    return std::string(texts::kMciError.c_str()) + Number(code, digits) + texts::kOpenParenthesis.c_str() + mciText +
+    return std::string(texts::kMciError.c_str()) + std::to_string(code) + texts::kOpenParenthesis.c_str() + mciText +
            texts::kCloseParenthesisAt.c_str() + message;
 }
 

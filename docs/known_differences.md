@@ -35,6 +35,12 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
 - **Choosing a team by clan (`FindTeamForClan`, clean-up, 2026-12-29):** when a player of the same clan has no team
   yet, the original never leaves its loop (the game hangs); ours goes on to the free teams.
 
+- **The lobby's banner (`banner_picture.cpp`, clean-up, 2026-12-31):** read with stb_image, no longer with our copies of PaintLib, libpng
+  1.0.2 and zlib 1.1.3. 355 generated files of every colour type, depth and interlacing gave the same colours, and 1,779 damaged ones are
+  refused by both. Differences: a file whose chunks have right checksums but whose compressed data is wrong inside (its own checksum,
+  bytes after the end) is shown, where the original leaves the banner as it was; grey pictures of 16 bits are shown (our copy of the old
+  decoder wrote beyond its row there and could crash); a picture that can't be opened no longer changes Windows' error mode.
+
 - **Lists of the lobby and of the network menu (clean-up, 2026-12-29):** the original's list grows by an empty entry when
   an empty list is read at some index; most of ours read an empty value and leave the list as it is.
 
@@ -105,9 +111,7 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
     handlers' local CGroup / CPlayer / CPrivateChat (zero-filled before
     their constructors; status messages in reused frame slots in the
     original: only their addresses reach the callees), the PrioritizeSite
-    exception above, libpng / zlib (huft_build 0x5b2410's entry bytes 2..3,
-    png_handle_tIME 0x5ae970's mod_time[7], png_read_finish_row 0x5afe20's
-    zstream.next_out into its own frame).
+    exception above.
   - Locals read before they are written (each on a path a real game
     doesn't take, or with only UI effects): CLobbyManager::MoveSelection
     0x457330 (an impossible move: key 0, the lobby list's selection
@@ -157,11 +161,7 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
   emulator specs compare it).
 
 - **Original bugs not reproduced (unreachable from valid data or a real
-  game):** png_chunk_warning / png_chunk_error 0x5a9f80 / 0x5a9ea0
-  (libpng 1.0.2's 0x50-byte buffer gets up to 82 bytes for a non-letter
-  chunk name, overwriting the return address; ours has room),
-  png_do_read_interlace 0x5af7f0 (an 8-byte pixel buffer; ours 32),
-  CGameData::PushUiFeedback with world +0x15394ac outside 0..10 (the
+  game):** CGameData::PushUiFeedback with world +0x15394ac outside 0..10 (the
   original faults at 0x4febef), ProcessEvents' CountMilitaryBuildings with
   an owner >= 20 (writes into the chat buffer), CNetSession::SendTypedKeys
   with more than 1022 keys (overflows the original's frame; ours copies
@@ -172,10 +172,7 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
 - **Kept as the original has them (no difference, for reference):**
   ReadSettings 0x40d700 reads "CDAudio" twice and has an impossible
   ScrollSpeed check; RenameOldMultiplayerMaps 0x406420's "other error"
-  branch is unreachable (rename returns 0 or -1); WideToNarrowString's
-  quirks (each wcstombs piece replaces the text; a remaining text that
-  starts with a zero character loops for ever; an unconvertible character
-  leaves the buffer unterminated); OnPrivateChatButton 0x444f50 opens a
+  branch is unreachable (rename returns 0 or -1); OnPrivateChatButton 0x444f50 opens a
   chat only when the last slot is not -1; the inlined Watcom appends and
   index checks of ApplyTeamSetup / UpdateControls go through the
   equivalent insertAt 0x428d10 / PtrVector_Index (the empty error hook
@@ -183,6 +180,13 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
   constant texts are left out (CMainMenu, CFTPThread::Main,
   CCampaignDialog).
 
+- **The C runtime of 2000** (2026-12-31): its functions are the standard library's now, or small ones of ours (`msvc6/format.h`,
+  `random.h`, `dates.h`, `characters.h`, `truncate.h`), compared with the old ones before those went. What differs, none of it
+  in a game's own texts: a date before 1970 is an empty text (the original crashed on it); a letter after a % that the
+  game's formats do not use (e, g, n, p, S...) writes nothing (`%n` wrote to memory); a text with a zero character inside
+  is converted up to it for an edit field (the original looped for ever); no double-byte code pages (never reached: the
+  portable program always has 1252); hundredths above a billion may round differently in the last digit (2 of 20 million; all up
+  to 10 million are the same); the character 0xFFFF can be typed into an edit field (no keyboard sends it).
 
 - **Windows' exceptions through our real classes** (found 2026-12-22): MSVC 6's frames destroy bases and members on every exception
   that passes, access violations included; ours only on C++ exceptions. It matters only after a fault that is caught

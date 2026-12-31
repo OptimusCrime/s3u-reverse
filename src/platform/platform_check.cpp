@@ -26,9 +26,6 @@ namespace {
 
 void Formats() {
     std::printf("date %s\ntime %s\ndecimals %s\n", DatePattern().c_str(), TimePattern().c_str(), DecimalSign().c_str());
-    const Zone zone = LocalZone();
-    std::printf("zone %ld west, summer %d by %ld\nzone names '%s' '%s'\n", zone.secondsWest, zone.hasDaylight,
-                zone.daylightBias, zone.names[0].c_str(), zone.names[1].c_str());
     constexpr std::int64_t kHalfHour = 1800;
     constexpr std::int64_t kYear = 365 * 24 * 3600;
     for (std::int64_t year = 0; year < 67; ++year) {  // (1970 to 2036: the game does not start later)

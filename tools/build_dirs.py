@@ -1,5 +1,5 @@
-"""Where a build's binaries are: `--build x64/Release` is build/x64/bin/Release (the program with Windows'
-own functions; also what `Release` alone means), `--build x64-clang-undefined/` one of tools/build_clang.py's.
+"""Where a build's binaries are: `--build portable/` is build/portable/bin (tools/build_clang.py; the default),
+`--build portable-address/` the one with that check built in.
 S3.EXE itself is run by the launcher and DLL kept in evidence/programs (tools/evidence.py), whose sources
 ended with the 32-bit build (docs/cleanup_plan.md, step 5)."""
 
@@ -44,7 +44,7 @@ def checkouts():
 def bin_dir(build):
     """The folder of our program, with the launcher in it."""
     preset, _, config = build.rpartition("/")
-    folder = os.path.normpath(os.path.join(ROOT, "build", preset or "x64", "bin", config))
+    folder = os.path.normpath(os.path.join(ROOT, "build", preset or "portable", "bin", config))
     if os.path.isdir(folder):
         _keep_copy(folder, "s3re_launcher.exe")
     return folder

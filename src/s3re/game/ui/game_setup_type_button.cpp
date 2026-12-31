@@ -50,11 +50,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::msvc6 {
-// msvc6/crt_misc.cpp
-std::int32_t Crt_atoi(const char* text);
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -131,7 +126,7 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
 void AskNgoMinutes(CGameSetupDialog* self, std::string* value) {
     ShowText(self, kTextNgoQuestion, value);
     const char* digits = value->c_str();
-    const std::uint32_t minutes = static_cast<std::uint32_t>(msvc6::Crt_atoi(digits));
+    const std::uint32_t minutes = static_cast<std::uint32_t>(msvc6::NumberOf(digits));
     self->ngo_minutes = minutes;
     if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {
         self->ngo_minutes = kDefaultMinutes;

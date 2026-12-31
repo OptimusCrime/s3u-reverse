@@ -43,7 +43,7 @@ import virtual_screen  # noqa: E402
 
 WINDOWS = sys.platform == "win32"
 # Elsewhere the portable program (tools/wsl_build.sh), started by tools/portable_launcher.py.
-DEFAULT_PROGRAM = (os.path.join(ROOT, "build", "x64", "bin", "Release", "s3re.exe") if WINDOWS else
+DEFAULT_PROGRAM = (os.path.join(ROOT, "build", "portable", "bin", "s3re.exe") if WINDOWS else
                    os.path.join(ROOT, "build", "macos", "bin", "s3re") if sys.platform == "darwin" else
                    os.path.expanduser("~/s3re/build/linux/bin/s3re"))
 
@@ -97,7 +97,7 @@ FINDINGS = collections.Counter()
 
 
 # What every allocation goes through: says nothing about who lost the memory.
-ALLOCATORS = re.compile(r"(calloc|malloc|operator new|HeapAllocate|s3re::msvc6::(HostCrt_\w*|String_\w+)|Game(Operator)?New)\b")
+ALLOCATORS = re.compile(r"(calloc|malloc|operator new|HeapAllocate|s3re::msvc6::String_\w+|Game(Operator)?New)\b")
 
 
 def frames(lines, count, skip=None):
@@ -137,12 +137,13 @@ def read_findings(lines):
 
 
 def remove(folder):
-    """The run's folder; Windows may hold a program that has just ended for a moment longer."""
+    """Deletes a run's folder. Windows may hold a program's file for a moment after its end (the virus scanner)."""
     for _ in range(20):
         shutil.rmtree(folder, ignore_errors=True)
         if not os.path.exists(folder):
             return
         time.sleep(0.5)
+    print(f"  not deleted: {folder}", file=sys.stderr)
 
 
 def check(args, run):
@@ -153,7 +154,7 @@ def check(args, run):
     if WINDOWS:
         shutil.copyfile(args.program, os.path.join(folder, "s3re.exe"))
         launcher = [os.path.join(folder, "s3re_launcher.exe")]
-        shutil.copyfile(os.path.join(build_dirs.original_bin_dir("x64/Release"), "s3re_launcher.exe"), launcher[0])
+        shutil.copyfile(os.path.join(build_dirs.original_bin_dir(), "s3re_launcher.exe"), launcher[0])
     else:
         program = os.path.join(folder, "s3re")
         shutil.copy(args.program, program)

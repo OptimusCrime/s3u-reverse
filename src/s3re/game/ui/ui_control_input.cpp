@@ -32,6 +32,7 @@
 #include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
+#include "msvc6/truncate.h"
 #include "registration.h"
 
 #include <cstddef>
@@ -57,15 +58,6 @@ std::uint32_t WithAlOne(std::uint32_t eax) {
     return (eax & 0xffffff00u) | 1;  // mov al, 1
 }
 
-// The CRT's _ftol (0x61fe98): truncation through a 64-bit integer; EAX is
-// the low dword (NaN and values outside the int64 range: 0).
-std::uint32_t Ftol(double value) {
-    if (!(value > -9223372036854775808.0 && value < 9223372036854775808.0)) {
-        return 0;
-    }
-    return static_cast<std::uint32_t>(static_cast<std::int64_t>(value));
-}
-
 }  // namespace
 
 // Purpose: Jumps a scroll bar to where its track was clicked and tells the listener.
@@ -85,7 +77,7 @@ std::uint32_t CVScrollBar::OnLButtonDown(Message message) {
     const std::int32_t page = this->page;
     // fild / fidiv / fimul: the int operands exactly, each result rounded to double.
     const double fraction = static_cast<double>(y - track.top) / static_cast<double>(track.bottom - track.top);
-    auto position = static_cast<std::int32_t>(Ftol(fraction * static_cast<double>(range)));
+    auto position = static_cast<std::int32_t>(msvc6::Truncated(fraction * static_cast<double>(range)));
     position -= page / 2;
     if (position >= range - page) {
         position = range - page;

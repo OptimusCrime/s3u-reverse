@@ -6,17 +6,11 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
+#include "msvc6/dates.h"
 #include "msvc6/format.h"
 #include "registration.h"
 
 #include <cstdint>
-
-namespace s3re::msvc6 {
-struct Msvc6Tm;
-std::int32_t HostCrt_Time(std::int32_t* timer);         // msvc6/host_crt_time.cpp
-Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // msvc6/host_crt_time.cpp
-char* HostCrt_Asctime(const Msvc6Tm* time);             // msvc6/host_crt_time.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -65,7 +59,7 @@ struct LineNames {
 };
 
 void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, const LineNames& names) {
-    const std::string stamp = msvc6::HostCrt_Asctime(msvc6::HostCrt_Localtime(&now));
+    const std::string stamp = msvc6::PlainDateAndTime(now);
     const bool whispered = (line.unk1c & kWhispered) != 0;
     log << stamp.substr(0, kStampChars).c_str() << texts::kSpaceBracket << names.group.c_str() << texts::kBracketSpace
         << names.sender.c_str() << (whispered ? texts::kWhispered : texts::kColonSpace) << line.text.c_str();
@@ -74,8 +68,7 @@ void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, 
 
 void FlushBacklog(LobbySession* session, LineNames& names) {
     GameFile& log = session->chatLog;
-    std::int32_t now = 0;  // a time_t: all lines get the time of the switch
-    msvc6::HostCrt_Time(&now);
+    const std::int32_t now = msvc6::SecondsNow();
     log << texts::kBacklogStart;
     log.EndLine();
     for (const lobby::ChatMessage& line : session->chatBacklog) {
@@ -107,8 +100,7 @@ void lobby::LobbySession::AddChatMessage(lobby::ChatMessage* message) {
         LineNames names;
         names.Resolve(this, *message, false);
         OpenIfClosed(chatLog);
-        std::int32_t now = 0;  // a time_t
-        msvc6::HostCrt_Time(&now);
+        const std::int32_t now = msvc6::SecondsNow();
         WriteLine(chatLog, *message, now, names);
         return;
     }

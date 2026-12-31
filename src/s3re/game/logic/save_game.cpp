@@ -43,19 +43,15 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
+#include "msvc6/dates.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
+#include "system/files.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-std::int32_t HostCrt_Mkdir(const char* path);    // msvc6/host_crt_files.cpp
-std::int32_t HostCrt_Time(std::int32_t* timer);  // msvc6/host_crt_time.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -153,7 +149,7 @@ void CopyText(char* target, const char* text) {
 // 0x509a9a..0x509b79); the temporary string is destroyed right after.
 void MakeFolder(const GameText& folder) {
     std::string path = g_gameFolder.get() + OrEmpty(folder.c_str());
-    msvc6::HostCrt_Mkdir(path.c_str());
+    CreateFolder(path.c_str(), nullptr);
 }
 
 // 0x509b79..0x509e26: opens g_gameFolder + "Save\" + name for writing.
@@ -173,7 +169,7 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->build_info[1] = g_buildInfo[1];
     header->mission_minus_one = g_campaignMission - 1;
     header->local_race = Value(world->players[world->local_player].race);
-    header->save_time = msvc6::HostCrt_Time(nullptr);
+    header->save_time = msvc6::SecondsNow();
     std::string mapName = g_gameSettings->MapName();
     CopyText(header->map_name, mapName.c_str());
     WriteChunk(file, SaveChunk::Header, header);

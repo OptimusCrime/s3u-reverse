@@ -13,7 +13,6 @@
 // and --save-at (tooling/save_at.cpp). The step itself: CLogicThread_Step_Impl
 // (logic_step.cpp).
 
-#include "crash_log.h"
 #include "game/globals.h"
 #include "game/logic/logic_step.h"
 #include "game/logic/logic_thread_layout.h"
@@ -31,7 +30,6 @@
 #include "tooling/tutorial_walk.h"
 #include "tooling/replay/command_log.h"
 #include "tooling/trace/determinism.h"
-#include "tooling/windowed.h"
 #include "tooling/wrapped.h"
 
 #include <atomic>
@@ -110,9 +108,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self) {
     LogX87ControlWord(first);
     const std::uint32_t base = ExitTickBase(g_gameTick);
     tooling::InjectScriptedInput(self);  // --input-script: before the step, which handles it
-#ifdef S3RE_PORTABLE
     tooling::DragMouseIfDue(self);
-#endif
     CLogicThread_Step_Impl(self);
     // The tooling first, then the trace: a tooling step that changes the
     // world (the spell test's priests and catapults draw random numbers)
@@ -124,7 +120,6 @@ void Hooked_CLogicThread_Step(CLogicThread* self) {
     tooling::TutorialWalkIfDue(self);
     tooling::TradeTestIfDue(self);
     tooling::WorkshopTestIfDue(self);
-    tooling::FocusLossIfDue();
     tooling::SaveIfDue(self);
     trace::OnLogicStep(self);
 

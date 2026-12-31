@@ -92,9 +92,9 @@
         },
         {
           "title": "Network games with the original",
-          "status": "current",
+          "status": "done",
           "tab": "overview",
-          "summary": "Our network layer also speaks DirectPlay's format, so that the 64-bit, Linux and Mac versions can play against the original game (docs/original_network_plan.md). The original and our program play one game on one computer, tick for tick the same; two computers are next."
+          "summary": "Our network layer spoke DirectPlay's format too, and S3.EXE and our program played one game, tick for tick the same: the proof that our network code is right. Taken out again on 2026-12-31, as nobody needs to play across versions."
         }
       ]
     },

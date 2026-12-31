@@ -42,17 +42,13 @@
 #include "game/enums/job_ids.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -150,7 +146,7 @@ void ai::AiGroupOrders::PruneHunters(std::uint32_t player) {
         }
         const std::uint32_t hunter = entry->hunter;
         if (hunter >= kOrderBits) {
-            msvc6::Bitset_Xran_596570(settlers_with_orders);
+            msvc6::ThrowBitsetPosition();
         }
         settlers_with_orders[hunter >> 5] &= ~(1u << (hunter & 31));
         // The vector's erase(entry): the rest moves down one place.

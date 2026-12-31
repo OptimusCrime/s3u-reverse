@@ -36,6 +36,7 @@
 // EAX of Draw and FileData is not used by the callers; Load's AL neither
 // (CreditsView::Init).
 
+#include "game/framework/game_file.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/layout.h"
@@ -45,7 +46,6 @@
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
 #include "registration.h"
-#include "msvc6/crt_file.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
 #include "system/compiler.h"
@@ -77,24 +77,9 @@ std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void
 s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name);
 }  // namespace s3re::game::credits
 
-namespace s3re::msvc6 {
-// msvc6/crt_heap.cpp
-void* Crt_Malloc(std::uint32_t size);
-// msvc6/host_crt_heap.cpp
-void HostCrt_Free(void* block);
-// msvc6/host_crt_stdio.cpp
-struct Msvc6File;
-Msvc6File* HostCrt_Fopen(const char* name, const char* mode);
-std::int32_t HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin);
-std::int32_t HostCrt_Ftell(Msvc6File* file);
-std::uint32_t HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file);
-std::int32_t HostCrt_Fclose(Msvc6File* file);
-}  // namespace s3re::msvc6
-
 namespace s3re::game::credits {
 
 using framework::CSurface;
-using msvc6::Msvc6File;
 
 namespace {
 
@@ -130,9 +115,6 @@ void Credits_CreditsView_Draw(CreditsView* self) {
 
 namespace {
 
-constexpr std::int32_t kSeekSet = 0;
-constexpr std::int32_t kSeekEnd = 2;
-constexpr std::int32_t kStreamError = 0x20;  // FILE::_flag _IOERR
 constexpr std::uint32_t kObjFont = 6;
 constexpr std::uint32_t kLineFileMissing = 0x15;
 constexpr std::uint32_t kLineOutOfMemory = 0x9f;
@@ -142,25 +124,6 @@ constexpr std::uint32_t kLineTokenize = 0x1ad;
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
     Credits_ReportCreatingException(message, file, line);
     throw CreditsError{};
-}
-
-void Fclose(Msvc6File* file) { msvc6::HostCrt_Fclose(file); }
-void Free(char* block) { msvc6::HostCrt_Free(block); }
-
-// The file read by FileData's constructor while the handle is owned.
-void ReadFileData(FileData* self, Msvc6File* file) {
-    msvc6::HostCrt_Fseek(file, 0, kSeekEnd);
-    const std::int32_t size = msvc6::HostCrt_Ftell(file);
-    msvc6::HostCrt_Fseek(file, 0, kSeekSet);
-    self->bytes = static_cast<char*>(msvc6::Crt_Malloc(size));
-    if (self->bytes == nullptr) {
-        ThrowCmyException(texts::kOutOfMemoryText.c_str(), texts::kCreditsOwnersSource.c_str(), kLineOutOfMemory);
-    }
-    self->size =
-        static_cast<std::int32_t>(msvc6::HostCrt_Fread(self->bytes, 1, static_cast<std::uint32_t>(size), file));
-    if ((file->flag & kStreamError) != 0) {
-        ThrowCmyException(texts::kFileStuckReadError.c_str(), texts::kCreditsScanningSource.c_str(), kLineReadError);
-    }
 }
 
 // The try block of Load (states 1..3): the scanner and the font restorer.
@@ -200,14 +163,14 @@ void RestoreFont(void* dc, LoadState& state) {
 void FreeScanner(LoadState& state) {
     state.scannerBuilt = false;
     if (FileData* const data = state.scanner.data) {
-        Free(data->bytes);
+        msvc6::GameOperatorDelete(data->bytes);
         msvc6::GameOperatorDelete(data);
     }
 }
 
 void FreeOwner(FileData* owner) {
     if (owner != nullptr) {
-        Free(owner->bytes);
+        msvc6::GameOperatorDelete(owner->bytes);
         msvc6::GameOperatorDelete(owner);
     }
 }
@@ -216,17 +179,20 @@ void FreeOwner(FileData* owner) {
 
 // Purpose: Reads a whole file into memory (the credits text).
 s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name) {
-    Msvc6File* const file = msvc6::HostCrt_Fopen(name, texts::kReadMode.c_str());
-    if (file == nullptr) {
+    framework::GameFile file;
+    if (!file.Open(name, framework::GameFile::Mode::kRead, true)) {
         ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(), kLineFileMissing);
     }
-    try {
-        ReadFileData(self, file);
-    } catch (...) {
-        Fclose(file);
-        throw;
+    const auto size = static_cast<std::uint32_t>(file.Size());
+    file.MoveTo(0);
+    self->bytes = static_cast<char*>(msvc6::GameOperatorNew(size));
+    if (self->bytes == nullptr) {
+        ThrowCmyException(texts::kOutOfMemoryText.c_str(), texts::kCreditsOwnersSource.c_str(), kLineOutOfMemory);
     }
-    Fclose(file);
+    self->size = file.Read(self->bytes, size);
+    if (self->size == 0 && size != 0) {
+        ThrowCmyException(texts::kFileStuckReadError.c_str(), texts::kCreditsScanningSource.c_str(), kLineReadError);
+    }
     return self;
 }
 

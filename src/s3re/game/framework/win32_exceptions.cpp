@@ -50,6 +50,7 @@
 #include "game/net/lobby_errors_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
@@ -64,17 +65,10 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);     // ../msvc6/crt_convert.cpp
-std::int32_t Crt_vsprintf(char* buffer, const char* format, va_list args);  // ../msvc6/crt_format.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kDecimal = 10;             // _itoa's radix
 constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer (about 0xff8 bytes)
 
 using framework::CException;
@@ -105,9 +99,7 @@ namespace {
 
 // text + ", file " + file + ", line " + line.
 std::string PlaceMessage(const std::string& text, const std::string& file, std::int32_t line) {
-    char digits[16];
-    return text + texts::kCommaFile.c_str() + file + texts::kCommaLine.c_str() +
-           msvc6::Crt_itoa(line, digits, kDecimal);
+    return text + texts::kCommaFile.c_str() + file + texts::kCommaLine.c_str() + std::to_string(line);
 }
 
 // Both throwers: a new Exception with the place in its message.
@@ -143,7 +135,7 @@ void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* f
     char buffer[kFormatBufferBytes];
     va_list arguments;
     va_start(arguments, format);
-    msvc6::Crt_vsprintf(buffer, format, arguments);
+    msvc6::FormatText(buffer, format, arguments);
     va_end(arguments);
     DebugLog(buffer);
     ThrowWithLocation<lobby::CDataError>(text, file, line);

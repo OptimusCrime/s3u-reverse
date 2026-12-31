@@ -59,7 +59,6 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here.
 namespace s3re::game {
 
 namespace {

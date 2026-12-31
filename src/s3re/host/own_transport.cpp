@@ -1,5 +1,4 @@
-// Our own way of carrying a DirectPlay session, over TCP/IP. It does not talk to Windows' DirectPlay
-// (directplay_transport.cpp does):
+// Our own way of carrying a DirectPlay session, over TCP/IP. It does not talk to Windows' DirectPlay:
 //   - Every computer of a session has a TCP connection to every other one, as
 //     DirectPlay's peer-to-peer sessions do. Messages of one sender arrive in
 //     their order; all are guaranteed.

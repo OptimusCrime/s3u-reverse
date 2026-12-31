@@ -13,8 +13,7 @@ const Char* OrEmpty(const Char* text) {
     return text != nullptr ? text : kEmpty;
 }
 
-// Between 8-bit and 16-bit texts, as the C library converts them (framework/wide_strings.cpp). A 0 character inside a
-// text would never end.
+// Between 8-bit and 16-bit texts, up to a 0 character (framework/wide_strings.cpp).
 std::string WideToNarrowString(const std::u16string& source);
 std::u16string NarrowToWideString(const std::string& source);
 

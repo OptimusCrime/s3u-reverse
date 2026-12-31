@@ -50,11 +50,6 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::int32_t Crt_isdigit(std::int32_t c);  // ../msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -163,7 +158,7 @@ std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
     std::int32_t separator = -1;
     for (std::int32_t i = 0; text[i] != 0; ++i) {
         const int c = static_cast<signed char>(text[i]);
-        if (msvc6::Crt_isdigit(c) != 0 && i != separator) {
+        if (c >= '0' && c <= '9' && i != separator) {
             // The character code, not the digit, indexes the row (reads
             // past the position table; reproduced).
             const std::int32_t permuted = SerialTable(g_serialPermute.get(), (i % kSerialPositions) * kSerialRow + c);

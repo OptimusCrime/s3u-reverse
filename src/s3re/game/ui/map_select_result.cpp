@@ -25,6 +25,7 @@
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/menu_dialogs_layout.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 
@@ -32,11 +33,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-
-namespace s3re::msvc6 {
-// msvc6/crt_misc.cpp
-std::int32_t Crt_atoi(const char* text);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
@@ -79,7 +75,7 @@ void CMapSelectDialog::GetSelectedMap(std::string* directory, std::string* name,
         chunk.field0c = Selection(&dialog->detail_dropdown);
         chunk.symmetry = Selection(&dialog->symmetry_dropdown);
         std::string text = dialog->seed_edit.GetText();
-        chunk.seed = msvc6::Crt_atoi(text.c_str());
+        chunk.seed = msvc6::NumberOf(text.c_str());
         dialog->map_file->AddChunk(kRandomMapChunk, 0, &chunk);
         const std::uint32_t edge = chunk.map_size - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;

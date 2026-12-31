@@ -7,11 +7,6 @@
 // Layout: structured_exception.h (0x338 bytes: CRunTimeError, +0x18 code,
 // +0x1c ExceptionRecord, +0x6c CONTEXT).
 //
-// Win32::TranslateStructuredException (0x00610380): the _set_se_translator
-//   callback, cdecl (code, ExceptionPointers*), installed per thread by
-//   CThread::OnStart 0x610370: constructs CStructuredException(code,
-//   pointers, 1) on its stack and throws it by value (throw info 0x68e880).
-//   Never returns.
 // Win32::CStructuredException::CStructuredException (0x00614610): (code,
 //   pointers, mostDerived) ret 0xc: if mostDerived, +4 = vbtable 0x65d74c; a
 //   message "could not be specified" (0x7a4868; built with _Tidy + assign
@@ -70,12 +65,6 @@
 #include <type_traits>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::thirdparty {
-int Win32_RecordExceptionInfo(const ExceptionPointers* data,
-                              const char* message);  // ../thirdparty/exception_report.cpp
-}  // namespace s3re::thirdparty
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -102,34 +91,22 @@ const char* CodeText(std::uint32_t code) {
 
 }  // namespace
 
-void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
-
 // The constructors under their second names, with the most-derived flag
-S3RE_FUNCTION(0x00610380, Win32_TranslateStructuredException);
 S3RE_METHOD(0x00614610, framework::CStructuredException::CStructuredException);
 S3RE_METHOD(0x006103c0, framework::CStructuredException::CStructuredException);
 S3RE_METHOD(0x00614870, framework::CStructuredException::Describe);
 S3RE_METHOD(0x00610800, framework::CObject::CObject);
 
-// Purpose: the framework threads' translator of Windows structured
-// exceptions: throws them as a C++ CStructuredException (with the record and
-// the context), which the thread's catch blocks report.
-void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers) {
-    throw framework::CStructuredException(code, pointers);
-}
-
 // Purpose: builds the exception object for a structured exception: message
 // "could not be specified", the code, copies of the record and the context;
-// also writes the crash report (errorlog.txt).
+// the original also wrote a crash report here (errorlog.txt), ours writes none.
 // Purpose: copies a structured exception (the compiler's copy for a catch
 // by value: the message, the code, the record and the context).
 framework::CStructuredException::CStructuredException(std::uint32_t code_, const ExceptionPointers* pointers)
     : CRunTimeError(texts::kCouldNotBeSpecified.c_str()),
       code(code_),
       record(*pointers->record),
-      context(*pointers->state) {
-    thirdparty::Win32_RecordExceptionInfo(pointers, texts::kStructuredExceptionTitle.c_str());
-}
+      context(*pointers->state) {}
 
 framework::CStructuredException::CStructuredException(const CStructuredException& other)
     : CRunTimeError(other), code(other.code), record(other.record), context(other.context) {}

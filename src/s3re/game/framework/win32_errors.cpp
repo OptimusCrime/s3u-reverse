@@ -58,12 +58,6 @@
 #include <cstring>
 #include <string>
 
-// Our replacements called here.
-namespace s3re::msvc6 {
-char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // ../msvc6/crt_convert.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -71,7 +65,6 @@ namespace {
 // Sizes of the exception objects these throw helpers allocate.
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
-constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 using framework::CAssertmentFailed;
 using framework::CException;
@@ -89,10 +82,8 @@ S3RE_METHOD(0x00612e80, framework::CAssertmentFailed::Describe);
 // Purpose: The text of a failed assertion for the error report:
 // "Assertment failed: <expression>, file <file>, line <line>" and a newline.
 std::string framework::CAssertmentFailed::Describe() {
-    char digits[16];
     return std::string(texts::kAssertmentFailed.c_str()) + OrEmpty(expression) + texts::kCommaFile.c_str() +
-           OrEmpty(file) + texts::kCommaLine.c_str() + msvc6::Crt_ultoa(line, digits, kDecimal) +
-           texts::kNewline.c_str();
+           OrEmpty(file) + texts::kCommaLine.c_str() + std::to_string(line) + texts::kNewline.c_str();
 }
 
 S3RE_METHOD(0x00612a20, framework::CAssertmentFailed::CAssertmentFailed);
@@ -120,9 +111,8 @@ framework::COutOfMemory::COutOfMemory(const std::string& text) : CRunTimeError(t
 // _itoa(line) (0x610960..0x610b23; the same code begins ThrowWin32Error,
 // ThrowHResult, ThrowTimeout and ThrowMMError, win32_throwers.cpp).
 std::string Win32_PlaceMessage(const char* text, const char* file, std::int32_t line) {
-    char digits[16];
     return std::string(OrEmpty(text)) + texts::kCommaFile.c_str() + OrEmpty(file) + texts::kCommaLine.c_str() +
-           msvc6::Crt_itoa(line, digits, kDecimal);
+           std::to_string(line);
 }
 
 S3RE_FUNCTION(0x00610960, Win32_ThrowOutOfMemory);

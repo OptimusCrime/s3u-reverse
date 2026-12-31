@@ -10,14 +10,6 @@
 
 // SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
 
-namespace s3re::thirdparty {
-struct CBmp;
-struct CDataSource;
-struct CFileSource;
-struct CPicDecoder;
-struct CTextException;
-}  // namespace s3re::thirdparty
-
 namespace s3re::watcom {
 struct IntVector;
 struct StringKeyVal;

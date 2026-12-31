@@ -24,6 +24,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/screen_dialogs_layout.h"
+#include "msvc6/start_program.h"
 #include "registration.h"
 #include "system/program.h"
 
@@ -32,17 +33,11 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::msvc6 {
-// msvc6/host_crt_files.cpp
-std::intptr_t HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
 
 constexpr std::uint32_t kErrorNoAssociation = 0x483;  // ERROR_NO_ASSOCIATION
-constexpr std::int32_t kSpawnNoWait = 1;              // _P_NOWAIT
 constexpr std::uint32_t kMaskNoUi = 0x400;            // SEE_MASK_FLAG_NO_UI (shellapi.h)
 
 struct ShellInfo {  // Windows' SHELLEXECUTEINFOA as the original fills it
@@ -90,7 +85,7 @@ void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
     info.show = kShowDefault;
     if (OpenForUser(&info) == 0 && LastSystemError() == kErrorNoAssociation) {
         const char* program = viewer.c_str();
-        msvc6::HostCrt_Spawnl(kSpawnNoWait, program, program, page.c_str(), nullptr);
+        msvc6::StartProgram(program, {program, page.c_str()});
     }
 }
 

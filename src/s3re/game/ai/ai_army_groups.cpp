@@ -119,6 +119,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
+#include "msvc6/range_errors.h"
 #include "registration.h"
 #include "system/program.h"
 #include "msvc6/format.h"
@@ -129,11 +130,6 @@
 #include <iterator>
 #include <string>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -179,7 +175,7 @@ std::uint16_t* ListMembers(CGameData* world, std::uint32_t index) {
 // emulator it is probed and returns).
 std::uint32_t& OrderWord(std::uint32_t* bits, std::uint32_t settler) {
     if (settler >= kOrderBits) {
-        msvc6::Bitset_Xran_596570(bits);
+        msvc6::ThrowBitsetPosition();
     }
     return bits[settler >> 5];
 }

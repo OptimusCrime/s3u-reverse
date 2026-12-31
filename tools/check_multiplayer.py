@@ -58,13 +58,12 @@ join (from <build>-guest, <build>-guest2, ...); each guest's trace is
 compared with the host's.
 
 Usage: python tools/check_multiplayer.py [--against-original | --original] [--lobby] [--players N]
-       [--mixed] [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
+       [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
        [--dump-tick N[,N...]] [--computers N]
-       [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build x64/Release]
-       [--standalone] [--own-network] [--relay] [--s3lobby]
+       [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build portable/]
+       [--standalone] [--relay] [--s3lobby]
 
---relay: our network layer through a relay (docs/network_layer.md): needs --own-network or the 64-bit
-build. --s3lobby (with --lobby): the server for real players instead of the test equipment. Both run
+--relay: our network layer through a relay (docs/network_layer.md). --s3lobby (with --lobby): the server for real players instead of the test equipment. Both run
 tools/lobby_server/cmd/s3lobby on this computer (tools/s3lobby.py).
 
 --portable PROGRAM: our instances are the portable program (docs/portable_plan.md), each from a folder of its
@@ -99,19 +98,7 @@ import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map", "s3re_host.exe", "s3re.exe")  # the host for --standalone
 WINDOWS = sys.platform == "win32"
-LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|network:|host: our own DirectPlay|NET:|determinism trace:|exit-after)")
-
-
-def search_port_users():
-    """The programs that hold port 47624 (Windows' dplaysvr.exe keeps it for a while after a session)."""
-    out = subprocess.run(["netstat", "-ano", "-p", "UDP"], capture_output=True, text=True, errors="replace").stdout
-    return re.findall(r":47624\s+\S+\s+(\d+)", out)
-
-
-def wait_for_search_port(seconds=120):
-    end = time.time() + seconds
-    while search_port_users() and time.time() < end:
-        time.sleep(1)
+LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|network:|NET:|determinism trace:|exit-after)")
 
 
 def game_pids():
@@ -193,21 +180,10 @@ def provide_portable(program, folder):
         f.write(simulate.SETTINGS)
 
 
-def sides_of(mode):
-    """Whose code the host and the guests run: "ours" or "original" each (a mixed pair: "original-ours")."""
-    host, _, guests = mode.partition("-")
-    return host, guests or host
-
-
 def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     """Runs the host and its guests once; returns {role: (log copy, trace copy or None)}."""
-    host_side, guest_side = sides_of(mode)
-
-    def flags(side):
-        return ["--original"] if side == "original" else ["--host"] if args.standalone else []
-
-    def portable(side):
-        return args.portable if side == "ours" else None
+    flags = ["--original"] if mode == "original" else ["--host"] if args.standalone else []
+    portable = args.portable if mode == "ours" else None
 
     common = ["--stay-active", "--seed", str(args.seed), "--trace-determinism", "--trace-skip-local-view",
               "--exit-after-ticks", str(args.ticks)]
@@ -220,17 +196,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     # Our own network layer (host/direct_play.cpp; always in the 64-bit build): everything on
     # this computer, so that Windows' firewall has nothing to ask about.
     environment = dict(os.environ)
-    if args.directplay and WINDOWS:  # (dplaysvr.exe of a game before keeps the port for searches for a while)
-        wait_for_search_port()
-    if "ours" in (host_side, guest_side):  # (the original's instances don't look at these)
-        if mode == "ours" or not args.directplay:  # (Windows would take our ports again: direct_play_tests.cpp)
-            environment["S3RE_NETWORK_LOOPBACK"] = "1"
-        if args.own_network:
-            environment["S3RE_OWN_NETWORK"] = "1"
-        if args.directplay:
-            environment["S3RE_NETWORK_PROTOCOL"] = "directplay"
-        if args.loss:
-            environment["S3RE_NETWORK_LOSS"] = str(args.loss)
+    if mode == "ours":  # (the original's instances don't look at this)
+        environment["S3RE_NETWORK_LOOPBACK"] = "1"
     server = None
     real_server = None
     if (args.relay and mode == "ours") or args.s3lobby:
@@ -267,7 +234,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
                        for i, a in enumerate(common)]
     else:
         common_host = common
-    host = launcher(host_dir, portable(host_side)) + flags(host_side) + common_host + [
+    host = launcher(host_dir, portable) + flags + common_host + [
         "--window-pos", "0,0", "--window-title", f"S3 host ({mode})"] + host_role + [
         "--exit-after-seconds", str(args.seconds)]
     if args.computers:
@@ -290,7 +257,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     for k, (role, folder) in enumerate(zip(roles, guest_dirs), start=1):
         name = "Guest" if k == 1 else f"Guest{k}"
         x = k * args.guest_x // len(roles)
-        guests.append(launcher(folder, portable(guest_side)) + flags(guest_side) + common + [
+        guests.append(launcher(folder, portable) + flags + common + [
             "--window-pos", f"{x},{40 * (k - 1)}", "--window-title", f"S3 {role} ({mode})"] + guest_role(name))
         if args.give_up and k == 1:
             guests[-1] += ["--give-up-at", str(args.give_up)]
@@ -484,9 +451,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     which = parser.add_mutually_exclusive_group()
     which.add_argument("--original", action="store_true", help="run only the original pair")
-    which.add_argument("--mixed", action="store_true",
-                       help="one instance of ours with the original's: ours as guest(s), then as host; all four "
-                            "traces must be the same. (Injected build: both over Windows' DirectPlay)")
     which.add_argument("--against-original", action="store_true",
                        help="run our pair and the original pair and compare them too")
     parser.add_argument("--ticks", type=int, default=1500, help="--exit-after-ticks (default 1500)")
@@ -567,17 +531,8 @@ def main():
                              "docs/history/standalone_plan.md); no call counts are merged")
     parser.add_argument("--relay", action="store_true", help="our network layer through a relay on this computer")
     parser.add_argument("--s3lobby", action="store_true", help="with --lobby: the server for real players")
-    parser.add_argument("--own-network", action="store_true",
-                        help="our instances use our own DirectPlay (host/direct_play.cpp) in a 32-bit direct build "
-                             "too (the 64-bit build has no other)")
-    parser.add_argument("--mixed-host", default="original,ours", choices=["original,ours", "original", "ours"],
-                        help="with --mixed: whose code hosts (default: both, one after the other)")
-    parser.add_argument("--directplay", action="store_true",
-                        help="our own network layer speaks as Windows' DirectPlay does (docs/original_network_plan.md)")
-    parser.add_argument("--loss", type=int, default=0, metavar="PERCENT",
-                        help="with --directplay: of our messages without guarantee, lose, double and delay so many each")
-    parser.add_argument("--build", default="x64/Release")
-    parser.add_argument("--portable", metavar="PROGRAM", default=None if WINDOWS else simulate.DEFAULT_PROGRAM,
+    parser.add_argument("--build", default="portable/")
+    parser.add_argument("--portable", metavar="PROGRAM", default=simulate.DEFAULT_PROGRAM,
                         help="our instances are this portable program (docs/portable_plan.md)")
     parser.add_argument("--reference", metavar="TRACE",
                         help="compare our host's trace with this one too (the original's, from an earlier run)")
@@ -597,7 +552,7 @@ def main():
         host_dirs["ours"] = os.path.join(out_dir, "host")
         guest_dirs["ours"] = [os.path.join(out_dir, role) for role in guest_roles(args)]
     os.makedirs(out_dir, exist_ok=True)
-    modes = ["original"] if args.original else [f"{side}-{'original' if side == 'ours' else 'ours'}" for side in args.mixed_host.split(",")] if args.mixed else ["ours", "original"] if args.against_original else ["ours"]
+    modes = ["original"] if args.original else ["ours", "original"] if args.against_original else ["ours"]
 
     results = {}
     # One lock for both instances of each pair: the owner starts and waits for both.
@@ -615,8 +570,7 @@ def main():
                     if os.path.exists(os.path.join(host_dir, name)):
                         shutil.copy2(os.path.join(host_dir, name), folder)
         for mode in modes:
-            host_side, guest_side = sides_of(mode)
-            results[mode] = run_pair(mode, host_dirs[host_side], guest_dirs[guest_side], out_dir, args)
+            results[mode] = run_pair(mode, host_dir=host_dirs[mode], guest_dirs=guest_dirs[mode], out_dir=out_dir, args=args)
 
     ok = True
     if args.kick:
@@ -634,10 +588,6 @@ def main():
             ok &= compare(f"{mode}: host vs {role}", results[mode]["host"][1], results[mode][role][1], args)
     if args.reference:
         ok &= compare("ours vs the reference (host)", results["ours"]["host"][1], args.reference, args)
-    # (With computer players or a player who gives up the two games differ anyway, see below.)
-    if len(modes) == 2 and args.mixed and not args.kick and not args.kill and (args.fixed_delay or not (args.computers or args.give_up)):
-        ok &= compare("original-ours vs ours-original (host)", results[modes[0]]["host"][1],
-                      results[modes[1]]["host"][1], args)
     if args.against_original and not args.kick:
         same = compare("ours vs original (host)", results["ours"]["host"][1], results["original"]["host"][1], args)
         if args.computers and not args.fixed_delay:

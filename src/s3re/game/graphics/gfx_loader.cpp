@@ -75,6 +75,7 @@
 #include "game/strings.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
+#include "msvc6/format.h"
 #include "system/files.h"
 #include "system/memory.h"
 #include "system/program.h"
@@ -101,7 +102,6 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here.
-char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -232,13 +232,6 @@ const char* GroupNameText(std::size_t group) {
         }
     }
     return nullptr;
-}
-
-// itoa(value, 16).
-std::string HexString(std::uint32_t value) {
-    char buffer[36];
-    msvc6::Crt_ltoa(value, buffer, 16);
-    return buffer;
 }
 
 // file = "siedler3_" + group + "." + format + ".dat".
@@ -380,8 +373,9 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
 
     // The pixel format and its name (the R, G and B masks in hex).
     std::memcpy(&gfx->pixelFormat, format, sizeof(gfx->pixelFormat));
-    const std::string formatName = HexString(gfx->pixelFormat.red_mask) + HexString(gfx->pixelFormat.green_mask) +
-                                   HexString(gfx->pixelFormat.blue_mask);
+    const std::string formatName = msvc6::HexText(gfx->pixelFormat.red_mask) +
+                                   msvc6::HexText(gfx->pixelFormat.green_mask) +
+                                   msvc6::HexText(gfx->pixelFormat.blue_mask);
 
     // The file to search for: group 0's.
     file = GroupFileName(names[0], formatName);

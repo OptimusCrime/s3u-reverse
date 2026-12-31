@@ -119,11 +119,6 @@ namespace s3re::game::gfx {
 using ddraw::SurfaceDesc;
 }  // namespace s3re::game::gfx
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-std::size_t Crt_wcslen(const char16_t* text);  // msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -600,13 +595,13 @@ std::uint32_t CDrawer::PanelHundredths(std::uint32_t font, std::int32_t x, std::
     char buffer[kHundredthsBuffer];
     int count;
     if (value % 100 == 0) {
-        count = msvc6::Crt_sprintf(buffer, texts::kFormatUnsigned, value / 100);
+        count = msvc6::Sprintf(buffer, texts::kFormatUnsigned, value / 100);
     } else {
         // fild qword (value, 0); fmul dword 0.01f; fstp qword: the exact
         // product rounded to double once.
         const double hundredths = static_cast<double>(value) * static_cast<double>(kHundredth);
-        count = msvc6::Crt_sprintf(buffer, value % 10 != 0 ? texts::kFormatTwoDecimals : texts::kFormatOneDecimal,
-                                   hundredths);
+        count =
+            msvc6::Sprintf(buffer, value % 10 != 0 ? texts::kFormatTwoDecimals : texts::kFormatOneDecimal, hundredths);
     }
     const std::uint32_t top = OriginY() + static_cast<std::uint32_t>(y) - 2;
     const auto across = static_cast<std::uint32_t>(x);

@@ -42,6 +42,8 @@
 // Known differences: the original's EH state around the timer link's
 // constructor (0x473270, which cannot throw) is not reproduced.
 
+#include "msvc6/dates.h"
+#include "msvc6/random.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -67,18 +69,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::msvc6 {
-// msvc6/crt_random.cpp
-void Crt_srand(std::uint32_t seed);
-}  // namespace s3re::msvc6
-
-namespace s3re::msvc6 {
-// msvc6/crt_random.cpp
-void Crt_srand(std::uint32_t seed);
-// msvc6/host_crt_time.cpp
-std::int32_t HostCrt_Time(std::int32_t* timer);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
@@ -169,7 +159,7 @@ void AddWaitables(CDrawThread* thread) {
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
 void menus::CDrawThread::OnStart() {
-    msvc6::Crt_srand(msvc6::HostCrt_Time(nullptr));
+    msvc6::SeedRand(msvc6::SecondsNow());
     this->graphics = new gfx::CGraphicsData();
     VerifyThere(this->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
     this->sound = new sound::CSoundData();

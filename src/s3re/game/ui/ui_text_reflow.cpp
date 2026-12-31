@@ -29,11 +29,6 @@
 #include <cstdint>
 #include <string>
 
-namespace s3re::msvc6 {
-// msvc6/crt_strings.cpp
-void* Crt_memmove(void* to, const void* from, std::size_t n);
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 // ui/screen_element.cpp

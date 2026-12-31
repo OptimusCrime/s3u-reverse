@@ -64,6 +64,7 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "msvc6/start_program.h"
 #include "registration.h"
 #include "system/files.h"
 #include "system/handles.h"
@@ -81,12 +82,6 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::int32_t Crt_atoi(const char* text);                               // ../msvc6/crt_misc.cpp
-std::intptr_t HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
@@ -166,7 +161,7 @@ void ReadPatchSettings(Runner* r) {
     ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
     if (r->convertValue != texts::kZeroText.c_str()) {
         r->converting = true;
-        r->convertNumber = msvc6::Crt_atoi(r->convertValue.c_str());
+        r->convertNumber = msvc6::NumberOf(r->convertValue.c_str());
         DebugLog(texts::kPatchRunLog, r->convertNumber);
     }
 }
@@ -234,7 +229,7 @@ void FindPendingPatch(Runner* r) {
         if (!AlOf(r->patches.EnumKey(i, name, &size, nullptr, nullptr, nullptr))) {
             continue;
         }
-        const auto number = static_cast<std::uint32_t>(msvc6::Crt_atoi(name));
+        const auto number = static_cast<std::uint32_t>(msvc6::NumberOf(name));
         r->patch = r->patches.GetSubKey(static_cast<std::uint32_t>(i));
         TryCHResult([&] { ConsiderSubKey(r, number, name); });
     }
@@ -281,8 +276,8 @@ std::string QuotedPath(const std::string* folder, const std::string* name) {
     const std::string game = QuotedPath(&r->folder, &g_s3ExeName.get());
     const std::string update = QuotedPath(&r->folder, &g_updateExeName.get());
     std::string program = r->folder + g_updateExeName.get();
-    msvc6::HostCrt_Execl(program.c_str(), update.c_str(), game.c_str(), fileConvert.c_str(), mode,
-                         texts::kConvertMode565to555.c_str(), number, nullptr);
+    msvc6::ReplaceProgram(program.c_str(), {update.c_str(), game.c_str(), fileConvert.c_str(), mode,
+                                            texts::kConvertMode565to555.c_str(), number});
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }
@@ -304,7 +299,7 @@ std::string QuotedPath(const std::string* folder, const std::string* name) {
     const std::string game = QuotedPath(&r->folder, &g_s3ExeName.get());
     const std::string update = QuotedPath(&r->folder, &g_updateExeName.get());
     std::string program = r->folder + g_updateExeName.get();
-    msvc6::HostCrt_Execl(program.c_str(), update.c_str(), game.c_str(), file.c_str(), number, nullptr);
+    msvc6::ReplaceProgram(program.c_str(), {update.c_str(), game.c_str(), file.c_str(), number});
     AskUser(nullptr, texts::kUpdateStartError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }

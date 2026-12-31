@@ -37,6 +37,7 @@
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "system/files.h"
 #include "system/handles.h"
@@ -45,11 +46,6 @@
 
 #include <cstdint>
 #include <string>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::int32_t Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -109,7 +105,7 @@ void WalkSubKeys(framework::CRegistryKey* key) {
             ++index;
             continue;
         }
-        const int number = msvc6::Crt_atoi(text);
+        const int number = msvc6::NumberOf(text);
         sub = key->GetSubKey(static_cast<std::uint32_t>(index));
         index = TryHandleSubKey(key, &sub, index, number, text);
     }

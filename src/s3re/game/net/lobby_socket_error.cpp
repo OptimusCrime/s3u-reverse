@@ -62,18 +62,12 @@ namespace s3re::game {
 const lobby::HostEnt* Lobby_Winsock_gethostbyname(const char* name);  // game/net/lobby_winsock.cpp
 std::uint32_t Lobby_Winsock_WSAGetLastError();                        // game/net/lobby_winsock.cpp
 }  // namespace s3re::game
-namespace s3re::msvc6 {
-char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
-char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);   // msvc6/crt_convert.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
 
 using lobby::CSocketError;
 
-constexpr std::int32_t kDecimal = 10;
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
 
 using lobby::SocketAddress;
@@ -96,17 +90,15 @@ lobby::CSocketError::CSocketError(const std::string& text, std::int32_t code_) :
 // Purpose: The error report's text of the lobby's WinSock exception:
 // "Winsock Error #<code> at <message>".
 std::string lobby::CSocketError::Describe() {
-    char digits[16];
-    return std::string(texts::kWinsockError.c_str()) +
-           msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal) + texts::kSpaceAt.c_str() + message;
+    return std::string(texts::kWinsockError.c_str()) + std::to_string(static_cast<std::uint32_t>(code)) +
+           texts::kSpaceAt.c_str() + message;
 }
 
 // Purpose: Throws the lobby's WinSock exception with a message naming the
 // failed condition, the source file and line, and the WinSock error code.
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code) {
-    char digits[16];
     throw new lobby::CSocketError(std::string(OrEmpty(condition)) + texts::kCommaFile.c_str() + OrEmpty(file) +
-                                      texts::kCommaLine.c_str() + msvc6::Crt_itoa(line, digits, kDecimal),
+                                      texts::kCommaLine.c_str() + std::to_string(line),
                                   code);
 }
 

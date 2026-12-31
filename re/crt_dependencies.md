@@ -1,5 +1,20 @@
 # C runtime: what the game depends on
 
+**2026-12-31: history.** The rewritten C runtime (`msvc6/crt_*`, `host_crt_*`) is deleted. The game calls the C++ standard
+library, and where 1998's behaviour shows, small functions of ours (`src/s3re/msvc6/`, tests in `src/tests/runtime_tests.cpp`):
+
+| Behaviour | Where |
+|---|---|
+| rand's sequence, one per thread | `random.h` |
+| sprintf's formats, decimal sign of the user, "(null)"; sscanf "%d" and atoi wrap at 32 bits | `format.h` |
+| dates by the user's pattern, asctime without its line end | `dates.h` |
+| code page 1252, upper case, what a key may type | `characters.h` |
+| _ftol: truncation through 64 bits | `truncate.h` |
+| operator new: zeroed, null instead of an exception | `game_heap.h` |
+| starting a program and ending | `start_program.h` |
+
+Below: what was decided and verified before, with the file names of then.
+
 User decision 2026-11-26 (CLAUDE.md "Library and compiler code"): the
 statically linked MSVC 6 C runtime is not rewritten wholesale. CRT
 functions whose behaviour the game (or one of our replacements) depends on

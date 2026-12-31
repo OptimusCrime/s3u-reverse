@@ -362,7 +362,7 @@ void AppendHunter(AiHunterVector& hunters, const HunterEntry& entry) {
     std::int32_t capacity = static_cast<std::int32_t>(grow + (begin == nullptr ? 0 : size));
     const std::int32_t allocated = capacity < 0 ? 0 : capacity;
     auto* const block =
-        static_cast<HunterEntry*>(msvc6::Crt_OperatorNew(static_cast<std::uint32_t>(allocated) * sizeof(HunterEntry)));
+        static_cast<HunterEntry*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(allocated) * sizeof(HunterEntry)));
     HunterEntry* out = block;
     for (const HunterEntry* in = begin; in != end; ++in, ++out) {
         if (out != nullptr) {

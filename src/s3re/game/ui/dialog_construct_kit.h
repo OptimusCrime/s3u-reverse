@@ -12,12 +12,6 @@
 #include <cstdint>
 #include <type_traits>
 
-namespace s3re::msvc6 {
-// Our replacements called here.
-// msvc6/crt_heap.cpp
-void* Crt_OperatorNew(std::uint32_t size);
-}  // namespace s3re::msvc6
-
 namespace s3re::game::ui::dialog {
 
 // The element of a control that may be null.

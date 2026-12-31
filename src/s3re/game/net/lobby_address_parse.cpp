@@ -22,6 +22,7 @@
 //   the map chains them (c5; states in the comments).
 
 #include "game/strings.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
@@ -31,11 +32,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::int32_t Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -59,7 +55,7 @@ lobby::SocketAddress::SocketAddress(const std::string* text) {
     std::string portText = text->substr(colon + 1);
     family = kAfInet;
     port =
-        static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(msvc6::Crt_atoi(portText.c_str()))));
+        static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(msvc6::NumberOf(portText.c_str()))));
     address = Lobby_Winsock_inet_addr(hostText.c_str());
     if (address == kInaddrNone) {
         host = hostText;  // (resolved when it is needed)

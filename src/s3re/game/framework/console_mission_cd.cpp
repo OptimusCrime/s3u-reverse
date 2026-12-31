@@ -51,6 +51,7 @@
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "msvc6/start_program.h"
 #include "registration.h"
 #include "system/files.h"
 #include "system/program.h"
@@ -71,11 +72,6 @@
 namespace s3re::host {
 void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
-
-// Our replacements called here.
-namespace s3re::msvc6 {
-std::intptr_t HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -199,8 +195,8 @@ std::string QuotedPath(const std::string& name) {
     const std::string game = QuotedPath(g_s3ExeName.get());
     const std::string update = QuotedPath(g_updateExeName.get());
     const std::string program = g_gameFolder.get() + g_updateExeName.get();
-    msvc6::HostCrt_Execl(program.c_str(), update.c_str(), game.c_str(), fileConvert.c_str(), mode,
-                         texts::kConvertMode565to555.c_str(), number, nullptr);
+    msvc6::ReplaceProgram(program.c_str(), {update.c_str(), game.c_str(), fileConvert.c_str(), mode,
+                                            texts::kConvertMode565to555.c_str(), number});
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }

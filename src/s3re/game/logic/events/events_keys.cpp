@@ -44,6 +44,7 @@
 #include "msvc6/format.h"
 #include "tooling/wrapped.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
@@ -58,12 +59,6 @@ void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int3
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const std::string* location);
 }  // namespace s3re::game
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-char16_t* Crt_wcscpy(char16_t* to, const char16_t* from);  // msvc6/crt_misc.cpp
-std::size_t Crt_wcslen(const char16_t* text);              // msvc6/crt_misc.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game::events {
 
@@ -102,7 +97,6 @@ constexpr std::int32_t kCheatOn = 9;  // g_cheatMode after the sequence
 constexpr std::uint32_t kLastCampaignMission = 72;
 constexpr std::uint8_t kChatMessageType = 6;          // NetMessage::InGameChat
 constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
-constexpr std::uint32_t kWholeString = 0xffffffff;
 
 // Callees by address.
 
@@ -181,7 +175,7 @@ void ChatEnter(Run& run) {
         message.recipients = recipients;
         message.length = static_cast<std::uint8_t>(chat->size());
         const char16_t* const text = chat->c_str();
-        msvc6::Crt_wcscpy(message.text, text);
+        std::copy_n(text, std::char_traits<char16_t>::length(text) + 1, message.text);
         replay::Hooked_MessageQueue_Push(thread->toNet, &message, message.size >> 2, 1);
         // 0x5256bd: show it here too.
         std::u16string copy = *chat;

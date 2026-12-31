@@ -70,6 +70,29 @@
       },
       "files": 978,
       "filesLeft": 679
+    },
+    {
+      "date": "2026-12-31",
+      "gameLines": 196722,
+      "scaffolding": {
+        "tests": 37,
+        "hooks": 39,
+        "generated": 2678,
+        "tooling": 9397,
+        "emulator": 0,
+        "libraries": 9183
+      },
+      "habits": {
+        "conventions": 0,
+        "casts": 336,
+        "addresses": 2792,
+        "hooks": 0,
+        "unknown": 689,
+        "ownership": 265,
+        "layout": 1212
+      },
+      "files": 982,
+      "filesLeft": 676
     }
   ],
   "steps": [
@@ -139,9 +162,9 @@
     {
       "name": "Picture libraries of 1998",
       "what": "One current library instead of libpng 1.0.2, zlib 1.1.3 and PaintLib.",
-      "when": "now",
-      "status": "in progress",
-      "result": null
+      "when": "done",
+      "status": "done",
+      "result": "2026-12-31: libpng, zlib and PaintLib replaced by stb_image, the C runtime of 1998 by the standard library: 155 files"
     },
     {
       "name": "Memory with owners",
@@ -176,20 +199,20 @@
     {
       "name": "game/ui",
       "files": 259,
-      "left": 187,
-      "places": 1039
+      "left": 186,
+      "places": 1017
     },
     {
       "name": "game/net",
-      "files": 182,
+      "files": 180,
       "left": 143,
-      "places": 933
+      "places": 931
     },
     {
       "name": "game/framework",
       "files": 179,
       "left": 101,
-      "places": 890
+      "places": 883
     },
     {
       "name": "game/ai",
@@ -205,9 +228,9 @@
     },
     {
       "name": "host",
-      "files": 44,
-      "left": 15,
-      "places": 357
+      "files": 37,
+      "left": 10,
+      "places": 305
     },
     {
       "name": "game/logic",
@@ -289,9 +312,9 @@
     },
     {
       "name": "system",
-      "files": 8,
-      "left": 2,
-      "places": 4
+      "files": 21,
+      "left": 5,
+      "places": 7
     },
     {
       "name": "game/enums",
@@ -307,7 +330,7 @@
       "generated": "Generated tables and stubs of the original's compiler",
       "tooling": "Recording, replay and traces",
       "emulator": "Emulator specs",
-      "libraries": "Copies of 1998's libraries (Microsoft's, Watcom's, libpng, zlib)"
+      "libraries": "Copies of 1998's libraries (Microsoft's, Watcom's)"
     },
     "habits": {
       "conventions": "Calling conventions of the original",
