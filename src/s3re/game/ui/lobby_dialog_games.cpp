@@ -1,5 +1,4 @@
-// The lobby dialog's lists of games (CLobbyDialog, Dirk\LobbyDialogs.cpp):
-// the page with all games of the chosen options and the chat room's list.
+// The lobby dialog's lists of games: the page with all games of the chosen options and the chat room's list.
 
 #include "game/net/lobby_game_description.h"
 #include "game/net/lobby_message_classes.h"
@@ -13,8 +12,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacement called here.
 
 using namespace ui;
 using namespace ui::lobby_pages;
@@ -44,7 +41,7 @@ constexpr std::uint32_t kAllOptions = 0x1ff;
 bool SameVersion(const game::lobby::GroupRecord& game) { return net::SameNetworkBuild(game.build); }
 
 void SetCell(CListView& list, std::uint32_t line, std::uint32_t column, const std::string& text) {
-    list.SetCellText(line, column, &text);
+    list.SetCellText(line, column, text);
 }
 
 void AddGame(CLobbyDialog& dialog, CListView& list, std::uint32_t line, game::lobby::Group& game) {
@@ -100,8 +97,7 @@ S3RE_METHOD(0x004435f0, CLobbyDialog::OnJoinGame);
 S3RE_METHOD(0x00444b40, CLobbyDialog::OnOptionBox);
 S3RE_METHOD(0x0044aeb0, CLobbyDialog::FillGameList);
 
-// Purpose: Fills a list of games: name, map, teams, players and league;
-// keeps the place it is scrolled to.
+// Fills a list of games: name, map, teams, players and league; keeps the place it is scrolled to.
 void CLobbyDialog::FillGameList(ui::CListView* list) {
     const auto oldTop = static_cast<std::int32_t>(list->scroll_bar.GetPosition());
     list->RemoveAllLines();
@@ -120,8 +116,7 @@ void CLobbyDialog::FillGameList(ui::CListView* list) {
     list->ScrollTo(static_cast<std::uint32_t>(std::max(std::min(oldTop, lastTop), 0)));
 }
 
-// Purpose: A click on a game in one of the lists: joins it, or says why
-// not; asks for the CD first.
+// A click on a game in one of the lists: joins it, or says why not; asks for the CD first.
 void CLobbyDialog::OnJoinGame(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone || games.empty()) {
         return;
@@ -144,13 +139,12 @@ void CLobbyDialog::OnJoinGame(ui::CScreenElement*, std::uint32_t index) {
     }
 }
 
-// Purpose: The game page's options (which games are listed), with the
-// buttons that set all or none.
+// The game page's options (which games are listed), with the buttons that set all or none.
 void CLobbyDialog::OnOptionBox(ui::CScreenElement* element) {
     const auto checkAll = [this](bool checked) {
         option_mask = checked ? kAllOptions : 0;
         for (auto& box : filter_buttons) {
-            box.SetChecked(checked ? 1 : 0);
+            box.SetChecked(checked);
         }
     };
     if (element == none_button.Element()) {
@@ -161,7 +155,7 @@ void CLobbyDialog::OnOptionBox(ui::CScreenElement* element) {
         for (int k = 0; k < kOptions; ++k) {
             if (element == filter_buttons[k].Element()) {
                 const std::uint32_t option = 1u << k;
-                option_mask = filter_buttons[k].IsChecked() != 0 ? option_mask | option : option_mask & ~option;
+                option_mask = filter_buttons[k].IsChecked() ? option_mask | option : option_mask & ~option;
                 break;
             }
         }

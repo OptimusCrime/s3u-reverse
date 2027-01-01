@@ -210,15 +210,15 @@ struct SaveTimeoutChunk : ChunkHeader {  // chunk 0x1f
 // The game setup chunks GameSettings::SaveSetup writes ("unwritten": always 0).
 inline constexpr std::uint32_t kSavedPlayerSetups = 20;
 
-struct SavedPlayerSetup {    // 0x18 bytes, one per DirkPlayer
-    std::uint32_t zero;      // always 0
-    std::uint8_t value10;    // DirkPlayer +0x10
-    std::uint8_t index;      // the record's index in the vector
-    std::uint8_t party;      // +0x14
-    std::uint8_t type;       // +0x5c
-    std::uint8_t race;       // +0x64
-    std::uint8_t race_byte;  // +0x68
-    std::uint8_t zero_a;     // always 0
+struct SavedPlayerSetup {      // 0x18 bytes, one per DirkPlayer
+    std::uint32_t zero;        // always 0
+    std::uint8_t player_id;    // DirkPlayer +0x10
+    std::uint8_t index;        // the record's index in the vector
+    std::uint8_t party;        // +0x14
+    std::uint8_t type;         // +0x5c
+    std::uint8_t race;         // +0x64
+    std::uint8_t race_locked;  // +0x68
+    std::uint8_t zero_a;       // always 0
     std::uint8_t unwritten_b;
     std::uint32_t saved_values[3];  // DirkPlayer +0xa8, +0xac, +0xb0
 };
@@ -240,7 +240,7 @@ struct SaveSetup1AChunk : ChunkHeader {  // chunk 0x1a, 0x24 bytes
 static_assert(sizeof(SaveSetup1AChunk) == 0x24);
 
 struct SaveSetup1BChunk : ChunkHeader {  // chunk 0x1b, 0x10 bytes
-    std::uint32_t valueC8;               // GameSettings +0xc8
+    std::uint32_t silence_choice;        // GameSettings +0xc8
     std::uint32_t start_goods;           // GameSettings +0x74
 };
 static_assert(sizeof(SaveSetup1BChunk) == 0x10);

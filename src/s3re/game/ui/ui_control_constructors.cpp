@@ -1,84 +1,7 @@
-// Constructors of CDialog, CProgressBar, CUpDown and CListView (Dirk\
-// control.cpp, wip/listview-r10). All thiscall, EAX = this. The classes
-// derive from CGroupControl (CControl at +0, CScreenGroup at +0x38) and
-// virtually from CScreenElement; only the most derived constructor builds
-// the virtual base and stores the vbtables (+4 and the group part's +0x3c).
-// At the end each stores its vtables (+0, +0x38, the element's) and the
-// vtordisp before the virtual base (vbtable[1] - (class size - 4)).
-// Layouts in re/ui_classes.md.
-//
-// All are real C++ classes: the compiler builds and unwinds their bases and
-// members in the original's order. The states of the string temporaries that
-// make the empty captions are left out: only "string too long" could throw
-// there, which these empty strings never reach.
-//
-// CDialog::CDialog (0x00427850): (RECT by value, background image, most
-//   derived) ret 0x18: most derived: vbtables 0x6569f4 / 0x6569ec,
-//   CScreenElement() 0x415610 on +0xc4 (unwind: ~CScreenElement 0x4156b0).
-//   CGroupControl(rect, 0) 0x41a5a0; +0xb4 = the image, default and cancel
-//   buttons (+0xb8, +0xbc) = 0; vtables 0x6569e8 / 0x6569dc / 0x656958,
-//   vtordisp - 0xc0.
-// CProgressBar::CProgressBar (0x00422ef0): (const RECT*, most derived) ret 8:
-//   virtual base on +0x10c (vbtables 0x656804 / 0x6567fc); CGroupControl
-//   (*rect, 0) (unwind: ~CGroupControl 0x41e210 on +0xb8); the caption; its number, a
-//   CStaticText (0x41c3e0) on +0xb4 at the rect inset by 2 with font 0x24
-//   (unwind: the caption, then ~CStaticText 0x41c580); the caption
-//   destroyed; bar colour +0xf8 = 0xe67800, background +0xfc = 0xc82828,
-//   value and maximum (+0x100, +0x104) = 0; vtables 0x6567f8 / 0x6567ec /
-//   0x656768, vtordisp - 0x108; CScreenGroup::SetFlag1F 0x417be0(1) with
-//   ECX = +0xb8 (the group part as the original computes it), the text's
-//   slot 6 (SetFlag1F) with 1, the text added to the group (+0x38,
-//   AddChild 0x416f10).
-// CUpDown::CUpDown (0x00422830): (const RECT*, min, max, most derived) ret
-//   0x10: virtual base on +0x224 (vbtables 0x65675c / 0x656754);
-//   CGroupControl(*rect, 0); listener +0xb4 = 0; the caption;
-// the number, a CStaticText on +0xb8 at {left, top,
-//   right - 12, bottom} with font 0x26; the up and down CImageButtons
-//   (0x41abe0) on +0xfc / +0x17c at {right - 12, top, right, middle} /
-//   {right - 12, middle, right, bottom} (middle = (top + bottom) / 2,
-//   signed, rounded toward 0), images 0x2000a / 0x2000b, frames (0, 1, -1),
-//   most derived (unwind: their virtual-base destructors 0x41e270); min
-//   +0x1fc, value +0x204 = min, max +0x200; the buttons' callback (+0x208:
-//   vtable 0x656750, this, CUpDown::OnButtonClicked 0x422e50, 0, 0) set as
-//   both buttons' listener (+0x38); vtables 0x656748 / 0x65673c / 0x6566b8,
-//   vtordisp - 0x220; the text and both buttons' elements added to the
-//   group; UpdateText 0x422c20.
-// CListView::CListView (0x00423540): (const RECT*, flags, line height, most
-//   derived) ret 0x10: virtual base on +0x59c (vbtables 0x656900 /
-//   0x6568f8); CGroupControl(*rect, 0); the listeners +0xb4..+0xc4 = 0; the
-//   column vector +0xc8 (WCBareVectorBase(10) 0x429080, length 0, step 5,
-//   vtable 0x6568e8; unwind 0x427fe0), the line vector +0xe4 (0x429410(10),
-//   vtable 0x6568d4; unwind 0x428070), the cells +0x100 (WCSkipNonTempBase
-//   (3, 8, 0) 0x60b9f0, vtable 0x6568b8; unwind 0x428120); header height 0,
-//   line height +0x184, top line 0, selection -1; the scroll bar +0x198
-//   (CVScrollBar(&{right - 12, top, right, bottom}, 0, 1) 0x41df70; unwind
-//   0x41eff0); the scroll and cell callbacks (+0x4b0: vtable 0x6568b0, this,
-//   OnScrollBarMoved 0x4271e0; +0x4c8: vtable 0x6568a8, this, OnCellClicked
-//   0x427240; the member pointers' other dwords 0); scroll bar shown +0x4f0
-//   = 0, no-highlight +0x4f1 = flags bit 0, headers +0x4f2 = flags bit 2; the
-//   header group +0x4f4 (CScreenGroup(&*rect, 1) 0x416c70; unwind 0x423850);
-//   vtables 0x6568a0 / 0x656894 / 0x656810, vtordisp - 0x598. A line height
-//   of -1 becomes CScreenElement::GetLineHeight 0x4168d0(1) of the element; with
-//   headers, the header height = GetLineHeight(5) and the scroll bar's
-//   element SetRect 0x4156e0 to {right - 12, top + header, right, bottom}.
-//   The header group's element (behind its vbptr) added to the group, the
-//   scroll bar's element slot 6 with 1, the scroll bar's functor (+0x24c) =
-//   the scroll callback, LayoutLines 0x4252c0.
-// CVScrollBar::CVScrollBar (0x0041df70): (const RECT*, unused, most
-//   derived) ret 0xc: virtual base on +0x2f4 (vbtables 0x656494 /
-//   0x65648c); CGroupControl(*rect, 0); +0xb4 = 0; four CImageButtons
-//   (frames 0, 1, -1, most derived): up +0xb8 {left, top, right, top + 12}
-//   image 0x20006, down +0x138 {left, bottom - 12, right, bottom} 0x20005,
-//   +0x1b8 and +0x238 {left, bottom, right, bottom} 0x20007 / 0x20008
-//   (probably the thumb's parts; each unwinds through its virtual-base
-//   destructor 0x41e270); the buttons' callback (+0x2b8: vtable 0x656488,
-//   this, 0x41e410); the track rect +0x2d0 = {left, top + 12, right, bottom
-//   - 12}, page +0x2e8 = 1, +0x2ec = 0x1111, range and position (+0x2e0,
-//   +0x2e4) = 0; vtables 0x656480 / 0x656474 / 0x6563f0, vtordisp - 0x2f0;
-//   the element's background (+4) = -1; the up and down buttons' listeners
-//   (+0xf0, +0x170) = the callback, their elements added to the group.
+// Constructors of CDialog, CProgressBar, CUpDown, CListView and CVScrollBar.
 
 #include "game/ui/controls_layout.h"
+#include "game/ui/wrapping.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -93,6 +16,9 @@
 
 namespace s3re::game {
 
+using ui::Minus;
+using ui::Plus;
+
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
@@ -100,15 +26,7 @@ using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 constexpr std::int32_t kSideButtonWidth = 12;  // the up-down buttons' and the scroll bar's width
 constexpr std::int32_t kProgressInset = 2;
 
-// 32-bit wrapping arithmetic on coordinates (as the original's registers).
-std::int32_t Plus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
-std::int32_t Minus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
-}
-
-// The middle between top and bottom, rounded toward 0 (cdq; sub; sar).
+// The middle between top and bottom, rounded toward 0.
 std::int32_t Middle(const PixelRect& rect) { return Plus(rect.top, rect.bottom) / 2; }
 
 // CProgressBar's.
@@ -139,38 +57,32 @@ constexpr std::uint32_t kNoBackground = 0xffffffffu;
 
 }  // namespace
 
-// Purpose: Builds a control (the base of the menu dialogs) with an optional
-// background image and no default or cancel button.
+// Builds a control (the base of the menu dialogs) with an optional background image and no default or cancel button.
 ui::CDialog::CDialog(PixelRect place, gfx::GfxDword image)
     : CGroupControl(place), background{image}, default_button(nullptr), cancel_button(nullptr) {}
 
-// A member that throws is not there yet: the compiler destroys the members
-// built before it, then the bases, as the original's unwinding does.
-ui::CProgressBar::CProgressBar(const PixelRect* place)
-    : CGroupControl(*place),
-      text(Place{{Plus(place->left, kProgressInset), Plus(place->top, kProgressInset),
-                  Minus(place->right, kProgressInset), Minus(place->bottom, kProgressInset)}},
-           &kNoCaption, kProgressFont),
+ui::CProgressBar::CProgressBar(const PixelRect& place)
+    : CGroupControl(place),
+      text({Plus(place.left, kProgressInset), Plus(place.top, kProgressInset), Minus(place.right, kProgressInset),
+            Minus(place.bottom, kProgressInset)},
+           kNoCaption, kProgressFont),
       bar_colour(kBarColour),
       back_colour(kBackColour),
       value(0),
       maximum(0) {
-    CScreenGroup::SetFlag1F(1);
-    text.SetFlag1F(1);
+    CScreenGroup::MakeTransparent();
+    text.MakeTransparent();
     CScreenGroup::AddChild(&text);
 }
 
-// Purpose: Builds a number spinner (a text and up / down buttons) with its
-// range; the value starts at the minimum.
-CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t maximum)
-    : CGroupControl(*place),
+// Builds a number spinner (a text and up / down buttons) with its range; the value starts at the minimum.
+CUpDown::CUpDown(const PixelRect& place, std::uint32_t minimum, std::uint32_t maximum)
+    : CGroupControl(place),
       listener(nullptr),
-      text(Place{{place->left, place->top, Minus(place->right, kSideButtonWidth), place->bottom}}, &kNoCaption,
-           kUpDownFont),
-      up(Place{{Minus(place->right, kSideButtonWidth), place->top, place->right, Middle(*place)}}, 0, kUpImage, 0, 1,
-         kNoFrame),
-      down(Place{{Minus(place->right, kSideButtonWidth), Middle(*place), place->right, place->bottom}}, 0, kDownImage,
-           0, 1, kNoFrame),
+      text({place.left, place.top, Minus(place.right, kSideButtonWidth), place.bottom}, kNoCaption, kUpDownFont),
+      up({Minus(place.right, kSideButtonWidth), place.top, place.right, Middle(place)}, 0, kUpImage, 0, 1, kNoFrame),
+      down({Minus(place.right, kSideButtonWidth), Middle(place), place.right, place.bottom}, 0, kDownImage, 0, 1,
+           kNoFrame),
       min(static_cast<std::int32_t>(minimum)),
       max(static_cast<std::int32_t>(maximum)),
       value(static_cast<std::int32_t>(minimum)),
@@ -183,10 +95,9 @@ CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t ma
     UpdateText();
 }
 
-// Purpose: Builds a list view (a table of typed cells with a header row and
-// a scroll bar); no columns or lines yet.
-ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint32_t lineHeight)
-    : CGroupControl(*place),
+// Builds a list view (a table of typed cells with a header row and a scroll bar); no columns or lines yet.
+ui::CListView::CListView(const PixelRect& place, std::uint32_t flags, std::uint32_t lineHeight)
+    : CGroupControl(place),
       selection_listener(nullptr),
       activate_listener(nullptr),
       scroll_listener(nullptr),
@@ -196,45 +107,42 @@ ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint3
       default_line_height(lineHeight),
       top_line(0),
       selection(kNoLine),
-      scroll_bar(Place{{Minus(place->right, kSideButtonWidth), place->top, place->right, place->bottom}}, 0),
+      scroll_bar({Minus(place.right, kSideButtonWidth), place.top, place.right, place.bottom}),
       scroll_callback(this, ui::On<&ui::CListView::OnScrollBarMoved>),
       cell_callback(this, ui::On<&ui::CListView::OnCellClicked>),
       scroll_bar_shown(0),
       no_highlight(static_cast<std::uint8_t>(flags & kNoHighlightFlag)),
       headers_shown(static_cast<std::uint8_t>((flags & kHeadersFlag) != 0)),
-      header_group(Place{*place}) {
+      header_group(place) {
     if (default_line_height == kNoLineHeight) {
         default_line_height = GetLineHeight(kTextLineHeight);
     }
     if (headers_shown != 0) {
         const std::uint32_t header = GetLineHeight(kHeaderLineHeight);
         header_height = header;
-        const PixelRect placed{Minus(place->right, kSideButtonWidth),
-                               Plus(place->top, static_cast<std::int32_t>(header)), place->right, place->bottom};
-        scroll_bar.Element()->SetRect(&placed);
+        const PixelRect placed{Minus(place.right, kSideButtonWidth), Plus(place.top, static_cast<std::int32_t>(header)),
+                               place.right, place.bottom};
+        scroll_bar.Element()->SetRect(placed);
     }
     CScreenGroup::AddChild(header_group.Element());
-    scroll_bar.Element()->SetFlag1F(1);
+    scroll_bar.Element()->MakeTransparent();
     scroll_bar.scroll_functor = &scroll_callback;
     LayoutLines();
 }
 
-// Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
-// track between them); no range yet.
-CVScrollBar::CVScrollBar(const PixelRect* place, std::uint32_t /*unused*/)
-    : CGroupControl(*place),
+// Builds a vertical scroll bar (up and down buttons, a thumb, the track between them); no range yet.
+CVScrollBar::CVScrollBar(const PixelRect& place)
+    : CGroupControl(place),
       scroll_functor(nullptr),
       buttons{
-          {ui::CImageButton(Place{{place->left, place->top, place->right, Plus(place->top, kSideButtonWidth)}}, 0,
-                            kScrollUpImage, 0, 1, kNoFrame)},
-          {ui::CImageButton(Place{{place->left, Minus(place->bottom, kSideButtonWidth), place->right, place->bottom}},
-                            0, kScrollDownImage, 0, 1, kNoFrame)},
-          {ui::CImageButton(Place{{place->left, place->bottom, place->right, place->bottom}}, 0, kScrollImage3, 0, 1,
-                            kNoFrame)},
-          {ui::CImageButton(Place{{place->left, place->bottom, place->right, place->bottom}}, 0, kScrollImage4, 0, 1,
-                            kNoFrame)}},
+          {ui::CImageButton({place.left, place.top, place.right, Plus(place.top, kSideButtonWidth)}, 0, kScrollUpImage,
+                            0, 1, kNoFrame)},
+          {ui::CImageButton({place.left, Minus(place.bottom, kSideButtonWidth), place.right, place.bottom}, 0,
+                            kScrollDownImage, 0, 1, kNoFrame)},
+          {ui::CImageButton({place.left, place.bottom, place.right, place.bottom}, 0, kScrollImage3, 0, 1, kNoFrame)},
+          {ui::CImageButton({place.left, place.bottom, place.right, place.bottom}, 0, kScrollImage4, 0, 1, kNoFrame)}},
       button_callback(this, ui::On<&CVScrollBar::OnButtonClicked>),
-      track{place->left, Plus(place->top, kSideButtonWidth), place->right, Minus(place->bottom, kSideButtonWidth)},
+      track{place.left, Plus(place.top, kSideButtonWidth), place.right, Minus(place.bottom, kSideButtonWidth)},
       range(0),
       position(0),
       page(1),

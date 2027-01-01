@@ -167,26 +167,26 @@ void CopyScalars(const Frame& f) {
     world->minimap_ready = 0;
     draw->redraw_panel = world->refresh_ui;
     world->refresh_ui = 0;
-    draw->unk044 = world->draw_flag_2d280;
+    draw->full_redraw = world->draw_flag_2d280;
     world->draw_flag_2d280 = 0;
     world->redraw = 1;
     draw->clock = static_cast<std::uint32_t>(world->command_attempts);
-    draw->unk060 = world->ui_selection_mode;
-    draw->unk064 = world->ui_selection_param1;
-    draw->unk068 = world->ui_selection_param2;
-    draw->unk06c = world->ui_2d290[0];
+    draw->panel_menu = world->ui_selection_mode;
+    draw->build_page = world->ui_selection_param1;
+    draw->build_item = world->ui_selection_param2;
+    draw->statistics_page = world->ui_2d290[0];
     draw->unk070 = world->ui_2d290[1];
-    draw->unk074 = static_cast<std::uint32_t>(world->ui_special_menu);
-    draw->unk078 = world->ui_2d29c;
-    draw->unk07c = world->ui_2d2a0;
-    draw->unk080 = world->ui_2d2a4[0];
-    draw->unk084 = world->ui_2d2a4[1];
-    draw->unk094 = Value(LocalPlayer(world).race);
+    draw->menu_page = static_cast<std::uint32_t>(world->ui_special_menu);
+    draw->soldier_bars_hidden = world->ui_2d29c;
+    draw->settlers_page = world->ui_2d2a0;
+    draw->statistics_marked_slot = world->ui_2d2a4[0];
+    draw->building_marked_slot = world->ui_2d2a4[1];
+    draw->build_race = Value(LocalPlayer(world).race);
     draw->local_mission_state = LocalPlayer(world).mission_state;
     draw->local_player = world->local_player;
     draw->cursor = static_cast<std::int32_t>(self->group_selection_changed);
     draw->panel_buttons_drawn = static_cast<std::uint32_t>(world->notification_blink);
-    draw->unk090 = world->notification_icon;
+    draw->notice_text = world->notification_icon;
     // 0x51f772: one bit per notification list with an entry, while bit 5 of
     // the command attempts is set (blinking).
     world->notification_blink = 0;
@@ -277,11 +277,11 @@ void CopyTeamsAndPanelRedraw(const Frame& f) {
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         draw->player_team[p] = world->players[p].team;
     }
-    draw->unk4fe = world->objectives_enabled;
-    draw->unk4ff = world->counters_disabled;
+    draw->objectives_enabled = world->objectives_enabled;
+    draw->counters_disabled = world->counters_disabled;
     const std::uint32_t last = g_lastDrawnTick;
     if (((last ^ g_gameTick.get()) & ~kHalfRedrawTicks) != 0) {
-        const std::int32_t menu = draw->unk060;
+        const std::int32_t menu = draw->panel_menu;
         if (menu == kMenuGoods || menu == kMenuSettlers || menu == kMenuBuilding || menu == kMenuGroup ||
             menu == kMenuObjectives) {
             draw->redraw_panel = 1;
@@ -417,8 +417,8 @@ void BuildMenuValues(const Frame& f) {
         v[i] = 0;
     }
     std::int32_t types[12] = {};
-    const std::int32_t page = f.draw->unk064;
-    const std::int32_t race = f.draw->unk094;
+    const std::int32_t page = f.draw->build_page;
+    const std::int32_t race = f.draw->build_race;
     auto set = [&types](std::initializer_list<B> list) {
         std::int32_t j = 0;
         for (B type : list) {
@@ -823,7 +823,7 @@ void GoodsMenuValues(const Frame& f, std::uint32_t area) {
     CLogicThread* self = f.thread;
     std::int32_t* v = f.values();
     const layout::Area& a = world->areas[area];
-    const std::int32_t page = f.draw->unk06c;
+    const std::int32_t page = f.draw->statistics_page;
     if (page == 1) {
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(kPanelGoods); ++i) {
             v[i] = LocalPlayer(world).goods[PanelGood(i)];
@@ -833,7 +833,7 @@ void GoodsMenuValues(const Frame& f, std::uint32_t area) {
         }
         self->panel_value_count = 72;
     }
-    if (f.draw->unk06c == 2) {
+    if (f.draw->statistics_page == 2) {
         for (std::int32_t k = 0; k < 10; ++k) {
             v[3 + k] = a.goods_ordered[kSettingsGoods[k]];
         }
@@ -842,7 +842,7 @@ void GoodsMenuValues(const Frame& f, std::uint32_t area) {
         }
         self->panel_value_count = 23;
     }
-    if (f.draw->unk06c == 3 && self->area_in_view != 0) {
+    if (f.draw->statistics_page == 3 && self->area_in_view != 0) {
         v[3] = world->ui_2d2a4[2];
         for (std::int32_t k = 0; k < 6; ++k) {
             const std::int32_t consumer = world->ui_2d2a4[3 + k];
@@ -855,7 +855,7 @@ void GoodsMenuValues(const Frame& f, std::uint32_t area) {
         }
         self->panel_value_count = 16;
     }
-    if (f.draw->unk06c == 4) {
+    if (f.draw->statistics_page == 4) {
         for (std::uint32_t i = 0; i < layout::kGoodsTypes; ++i) {
             v[3 + i] = a.transport_rank[i];
             v[39 + i] = a.goods_stored[i];
@@ -1047,21 +1047,21 @@ void SettlersMenuValues(const Frame& f, std::uint32_t area) {
     CGameData* world = f.world;
     CLogicThread* self = f.thread;
     std::int32_t* v = f.values();
-    if (f.draw->unk07c == 1) {
+    if (f.draw->settlers_page == 1) {
         SettlerCensus(f);
     }
-    if (f.draw->unk07c == 2 && self->area_in_view != 0) {
+    if (f.draw->settlers_page == 2 && self->area_in_view != 0) {
         const layout::Area& a = world->areas[area];
         v[3] = a.settings_extra[0];
         v[4] = a.settings_extra[1];
         v[5] = a.settings_extra[2];
         self->panel_value_count = 6;
     }
-    if (f.draw->unk07c == 3 && self->area_in_view != 0) {
+    if (f.draw->settlers_page == 3 && self->area_in_view != 0) {
         SoldierValues(f, area);
     }
-    if (f.draw->unk07c == 4) {
-        f.draw->unk044 = 1;
+    if (f.draw->settlers_page == 4) {
+        f.draw->full_redraw = 1;
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(kPanelGoods); ++i) {
             v[i] = AllowedForLocalRace(world, i);
         }
@@ -1117,8 +1117,8 @@ void ComputePanelValues(const Frame& f) {
     CLogicThread* self = f.thread;
     DrawDataView* draw = f.draw;
     self->panel_value_count = 0;
-    const std::int32_t menu = draw->unk060;
-    if (menu == kMenuOptions && draw->unk074 == 0) {
+    const std::int32_t menu = draw->panel_menu;
+    if (menu == kMenuOptions && draw->menu_page == 0) {
         OptionsMenuValues(f);
     }
     if (menu == kMenuPlayers) {
@@ -1152,24 +1152,24 @@ void ComputePanelValues(const Frame& f) {
 void UpdateChart(const Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    if (draw->unk044 == 0 && f.thread->chart_shown == 0) {
+    if (draw->full_redraw == 0 && f.thread->chart_shown == 0) {
         return;
     }
-    draw->unk2ec = static_cast<std::uint32_t>(world->chart_selection);
-    f.thread->chart_shown = static_cast<std::uint32_t>(draw->unk044);
-    draw->unk044 = 0;
+    draw->chart_good = static_cast<std::uint32_t>(world->chart_selection);
+    f.thread->chart_shown = static_cast<std::uint32_t>(draw->full_redraw);
+    draw->full_redraw = 0;
     if (world->chart_selection == 0) {
         return;
     }
     world->BuildStatisticsChart(static_cast<std::uint32_t>(world->local_player),
                                 static_cast<std::uint32_t>(PanelGood(world->chart_selection - 1)));
     for (std::size_t i = 0; i < 256; ++i) {
-        draw->unk2f0[i] = world->chart[i];
+        draw->chart_values[i] = world->chart[i];
     }
-    draw->unk4f0 = world->chart_max;
-    draw->unk4f4 = static_cast<std::uint16_t>(world->chart_axis[0]);
+    draw->chart_scale = world->chart_max;
+    draw->chart_base_mark = static_cast<std::uint16_t>(world->chart_axis[0]);
     for (std::size_t i = 0; i < 4; ++i) {
-        draw->unk4f6[i] = static_cast<std::uint16_t>(world->chart_axis[1 + i]);
+        draw->chart_marks[i] = static_cast<std::uint16_t>(world->chart_axis[1 + i]);
     }
 }
 
@@ -1178,7 +1178,7 @@ void PublishPanelValues(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    std::int32_t* const panel = &draw->unk0a4;
+    std::int32_t* const panel = &draw->building_type;
     const std::uint32_t count = self->panel_value_count != 0 ? self->panel_value_count : self->published_panel_values;
     for (std::uint32_t i = 0; i < count; ++i) {
         panel[i] = self->panel_values[i];

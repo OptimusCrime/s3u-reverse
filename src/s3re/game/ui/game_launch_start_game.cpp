@@ -1,26 +1,3 @@
-// Menus::priv::CGameLaunchDialog::OnStartGame (0x0048c590; Dirk\netdialogs.cpp,
-// b3-part2). thiscall (sender) ret 4: the functor of the launch dialog's
-// start button (+0xa34, text 0x90051).
-//
-//   Unless CanStartGame 0x4912d0 (EAX: its): the CD the game needs:
-//   multiplayer (GameSettings::IsMultiplayer 0x4318d0) -> 11; otherwise
-//   13 (the Amazons add-on) if any player's race (GameSettings::PlayerSetup
-//   0x4351e0 (i), its folded getter +0x64 0x49f510) is Amazon (3), or random
-//   (0xff) while the configuration has the Amazons (GameConfig::HasAmazons
-//   0x413bd0 on 0x7a7af0; asked only for random races); else 10. The
-//   player count (folded getter 0x49f540 on GameSettings) is re-read on
-//   every pass and the loop never stops early.
-//   DebugLog("DLG: Requiring CD %i", cd) 0x428720;
-//   answer = CDrawThread::PromptForCD(&answer, cd, 1) 0x497040 (on +0xc0);
-//   go = answer.compare("") != 0 (inlined, against the shared empty text
-//   0x7a7868); the answer erased (erase(0, npos), inlined like 0x407b10)
-//   and released inline (EH state 1: _Tidy_free 0x401d20 on a throw).
-//   Without an answer EAX is that release's. Otherwise: a lobby game
-//   (byte +0xcc) -> the element (vbptr +4) PostCommand(10, 0) 0x416140
-//   (EAX: its); else under the shared data's lock (+0xc4, GetLock 0x4672d0,
-//   CLock 0x60da00) its net state +0xc = 6, ~CLock 0x60da20 (EAX: its; the
-//   lock has no EH state).
-
 #include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/net/menu_shared_layout.h"
@@ -30,7 +7,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -55,9 +32,9 @@ constexpr std::uint32_t kPromptRetry = 1;  // PromptForCD's third argument
 constexpr std::uint32_t kCommandStartGame = 10;
 constexpr std::int32_t kNetStateStartGame = 6;
 
-// The CD to ask for (see the header).
+// The CD to ask for.
 std::uint32_t RequiredCd() {
-    if ((g_gameSettings.get().IsMultiplayer() & 0xff) != 0) {
+    if (g_gameSettings.get().IsMultiplayer()) {
         return kCdMultiplayer;
     }
     bool amazons = false;
@@ -76,12 +53,10 @@ std::uint32_t RequiredCd() {
 
 S3RE_METHOD(0x0048c590, CGameLaunchDialog::OnStartGame);
 
-// Purpose: The game launch dialog's start button: when every player is
-// ready, asks for the CD the game needs (the Amazons add-on's when an
-// Amazon may play) and starts the game unless the player cancels.
+// The game launch dialog's start button: when every player is ready, asks for the CD the game needs (the Amazons
+// add-on's when an Amazon may play) and starts the game unless the player cancels.
 void CGameLaunchDialog::OnStartGame(ui::CScreenElement*) {
-    const std::uint32_t canStart = CanStartGame();
-    if ((canStart & 0xff) == 0) {
+    if (!CanStartGame()) {
         return;
     }
     const std::uint32_t cd = RequiredCd();

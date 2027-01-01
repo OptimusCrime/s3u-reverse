@@ -1,51 +1,11 @@
-// The landscape renderer (Volker\landscape.cpp): draws the terrain of the
-// visible map cells as textured, shaded triangles into the landscape
-// surface (CLandscapeSurface, fields in game/framework/framework_layout.h).
+// The landscape renderer: draws the terrain of the visible map cells as textured, shaded triangles into the landscape
+// surface, which wraps around (vertically at its height - 40).
 //
-// CLandscapeSurface::RenderTerrain (0x0054cbd0; was Render_sub_54cbd0):
-//   (DrawDataView* data) thiscall, ret 4; called by the frame drawer
-//   0x4b26c0 on drawer +0x5f6cc. EAX not used.
-//   - Locks the surface (CSurface::Lock 0x5bf050: no rect, DDLOCK flags
-//     0x20) and sets the scroll position (+0x68 = grid_x + scroll_add_x,
-//     +0x6c = grid_y + scroll_add_y). The surface wraps vertically at
-//     height - 40: grid_y is taken into that range (once + (height - 40)
-//     when negative, then - (height - 40) while at least that, unsigned).
-//   - What to redraw: everything when the view didn't move; when it moved
-//     horizontally by less than the screen width - 64, only the newly
-//     visible columns; vertically by less than the screen height + 14
-//     (up) or width + 14 (down; the width, a quirk kept), only the newly
-//     visible rows (by the triangles' screen rows); larger moves: all.
-//     Triangles of cells with bit 7 of +0x05 (changed) are drawn when in
-//     the view at all.
-//   - Rows r = 0 .. visible_rows - 11 of cell rows 2.., each with
-//     2 * visible_columns - 18 (- 19 in display mode 2) triangles 8 pixels
-//     apart, alternating a lower triangle (cells [c][r], [c][r+1],
-//     [c+1][r+1]) and an upper one ([c][r], [c+1][r], [c+1][r+1]); the
-//     first column c is 3 + r / 2, every second row starts half a triangle
-//     later. The base screen row is +0x64 + 9 r, a vertex sits `lift`
-//     pixels higher (8 more for the lower row of cells).
-//   - A triangle's texture: one terrain -> its texture (table94 by terrain,
-//     a tile of it chosen by the map position for types 1, 2 and 5); two
-//     terrains -> the transition texture of the pair (single, doubled);
-//     three -> some neighbouring terrains are merged first (0x60..0x63,
-//     0x10/0x30, 0x19..0x1b), then as two (when the three still differ,
-//     the pair of the previous triangle that had one: kept from the
-//     original's locals). Transition textures have a second set +0x301
-//     for odd positions, and the piece by which vertices share a terrain.
-//   - Rasterizing: 8.8 fixed point edges from the apex (the lower
-//     triangle's top, the upper one's bottom; rows up or down, wrapping at
-//     height - 40), texture coordinates u, v (0..0xf00, 4 times that for
-//     type 5) and the shade (light * shading * 4) per edge, interpolated
-//     per row; the pixel is shades[texel * 128 + shade / 256] (the
-//     surface's +0xa4). A triangle with two vertices at the same height
-//     makes DebugLog("Division durch 0 bei %u %u") and then divides by 0
-//     as the original (the exception propagates).
-//   - Unlocks (IDirectDrawSurface::Unlock with the locked pointer through
-//     CSurface::CheckResult 0x5bf2e0, again on DDERR_SURFACELOST), also when
-//     an exception leaves the drawing (the original: catch (...) { unlock;
-//     throw; }; ours: __finally).
+// Redrawn is what scrolled into view and the triangles of changed cells; after a big step, or without one, everything.
+// A triangle with one terrain has its texture; two terrains have a transition texture, with a piece for each way the
+// vertices can share them; of three, neighbouring ones are merged first. Edges, texture coordinates and shade run in
+// 8.8 fixed point from the apex.
 
-#include "game/graphics/landscape_render.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -176,8 +136,8 @@ void MergeTerrains(Terrains& t, std::uint32_t p, std::uint32_t q) {
 // Kept across triangles like the original's locals (read when three
 // merged terrains still differ).
 struct PairChoice {
-    std::uint32_t doubled = 0;  // [ebp-0x78]
-    std::uint32_t single = 0;   // [ebp-0x64]
+    std::uint32_t doubled = 0;
+    std::uint32_t single = 0;
 };
 
 void ChoosePair(const Terrains& t, PairChoice& pair) {
@@ -619,31 +579,28 @@ void DrawRowsUnlockingOnException(const Frame& f) {
 
 }  // namespace
 
-void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, const DrawDataView* data);
+S3RE_METHOD(0x0054cbd0, framework::CLandscapeSurface::RenderTerrain);
 
-S3RE_FUNCTION(0x0054cbd0, CLandscapeSurface_RenderTerrain);
-
-// Purpose: draws the map's terrain (textured, lit triangles between the
-// cell heights) into the landscape surface: the parts that scrolled into
-// view and the cells that changed.
-void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, const DrawDataView* data) {
+// Draws the map's terrain (textured, lit triangles between the cell heights) into the landscape surface: the parts that
+// scrolled into view and the cells that changed.
+void framework::CLandscapeSurface::RenderTerrain(const DrawDataView* data) {
     ddraw::SurfaceDesc desc;
     desc.size = sizeof(desc);
-    self->Lock(nullptr, &desc, kLockFlags);
-    Frame f{self, data, static_cast<std::uint16_t*>(desc.surface), desc.pitch, 0};
-    const auto rows = static_cast<std::uint32_t>(self->height - kHiddenBand);
+    Lock(nullptr, &desc, kLockFlags);
+    Frame f{this, data, static_cast<std::uint16_t*>(desc.surface), desc.pitch, 0};
+    const auto rows = static_cast<std::uint32_t>(height - kHiddenBand);
     std::uint32_t gridY = static_cast<std::uint32_t>(data->grid_y);
     if (data->grid_y < 0) {
-        gridY = gridY - kHiddenBand + static_cast<std::uint32_t>(self->height);
+        gridY = gridY - kHiddenBand + static_cast<std::uint32_t>(height);
     }
     while (gridY >= rows) {
-        gridY += static_cast<std::uint32_t>(kHiddenBand - self->height);
+        gridY += static_cast<std::uint32_t>(kHiddenBand - height);
     }
     f.wrappedGridY = gridY;
-    self->scroll_x = data->scroll_add_x + data->grid_x;
-    self->scroll_y = data->scroll_add_y + data->grid_y;
+    scroll_x = data->scroll_add_x + data->grid_x;
+    scroll_y = data->scroll_add_y + data->grid_y;
     DrawRowsUnlockingOnException(f);
-    Unlock(self, desc.surface);
+    Unlock(this, desc.surface);
 }
 
 }  // namespace s3re::game

@@ -8,7 +8,7 @@
 
 namespace s3re::game {
 
-void Menus_PlayBriefingAudio(const std::string* file);
-void Menus_StopBriefingAudio(menus::CDrawThread*);
+void Menus_PlayBriefingAudio(const std::string& file);
+void Menus_StopBriefingAudio();
 
 }  // namespace s3re::game

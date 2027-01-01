@@ -1,24 +1,7 @@
-// A text view's text: replacing it and appending a line (Dirk\dialog.cpp,
-// wip/dialog-r12). Both thiscall; layout in re/ui_classes.md (CTextView:
-// scroll bar +0xc0, first shown line +0x400, shown lines +0x404, line count
-// +0x408, text +0x410).
-//
-// CTextView::SetText (0x00420890): (const std::string&) ret 4: text =
-//   argument (operator=, i.e. assign(x, 0, npos) 0x401d60 inlined; ours
-//   calls it), Reflow 0x420eb0, the scroll bar SetRange 0x41e380(first,
-//   count, shown); when count - 3 < first or count >= first + shown (signed,
-//   wrapped sums): ScrollTo 0x420d60(max(0, count - shown + 4)); then
-//   UpdateLayout 0x420d90. EAX = UpdateLayout's.
-// CTextView::AppendLine (0x00420a40): (const std::string& line, bool
-//   scroll) ret 8: whether the end was shown before (count - first <
-//   shown, signed); text = text + line + '\n' (string_concat_string
-//   0x4077f0, string_concat_char 0x420cb0 with 10, assign 0x401d60; both
-//   temporaries' destructors inlined as ~string 0x401b60), Reflow, SetRange
-//   as above; when asked and the end was shown: when count - first < 3 or
-//   count >= first + shown, ScrollTo as above; UpdateLayout. EAX = its.
-//   (The lobby chat.)
+// A text view's text: replacing it and appending a line.
 
 #include "game/ui/controls_layout.h"
+#include "game/ui/wrapping.h"
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "registration.h"
@@ -31,6 +14,9 @@
 
 namespace s3re::game {
 
+using ui::Minus;
+using ui::Plus;
+
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, CallAt, Thiscall0..3
@@ -38,13 +24,6 @@ using namespace ui::list_view;  // NOLINT: Field, CallAt, Thiscall0..3
 constexpr char kLineSeparator = '\n';
 constexpr std::int32_t kEndMargin = 3;    // the last lines that count as "at the end"
 constexpr std::int32_t kScrollExtra = 4;  // lines past the end scrolled to
-
-std::int32_t Wrapped(std::int32_t a, std::int32_t b) {  // a + b as the original's 32-bit add
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
-std::int32_t WrappedSub(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
-}
 
 // Reflow and the scroll bar's range.
 void ReflowAndRange(ui::CTextView* self) {
@@ -54,35 +33,33 @@ void ReflowAndRange(ui::CTextView* self) {
 
 // ScrollTo(max(0, count - shown + 4)).
 void ScrollToEnd(ui::CTextView* self) {
-    const std::int32_t target = Wrapped(WrappedSub(self->line_count, self->visible_lines), kScrollExtra);
+    const std::int32_t target = Plus(Minus(self->line_count, self->visible_lines), kScrollExtra);
     self->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
-bool PastShownLines(ui::CTextView* self) { return self->line_count >= Wrapped(self->first_line, self->visible_lines); }
+bool PastShownLines(ui::CTextView* self) { return self->line_count >= Plus(self->first_line, self->visible_lines); }
 
 }  // namespace
 
-// Purpose: Replaces a text view's text (briefings, descriptions) and shows
-// its end when that is out of view.
-std::uint32_t ui::CTextView::SetText(const std::string* text) {
-    this->text = *text;
+// Replaces a text view's text (briefings, descriptions) and shows its end when that is out of view.
+void ui::CTextView::SetText(const std::string& text) {
+    this->text = text;
     ReflowAndRange(this);
-    if (WrappedSub(line_count, kEndMargin) < first_line || PastShownLines(this)) {
+    if (Minus(line_count, kEndMargin) < first_line || PastShownLines(this)) {
         ScrollToEnd(this);
     }
-    return UpdateLayout();
+    UpdateLayout();
 }
 
-// Purpose: Appends a line to a text view (the lobby chat) and keeps
-// following the end when it was shown.
-void ui::CTextView::AppendLine(const std::string* line, std::uint32_t scroll) {
-    const bool endShown = WrappedSub(line_count, first_line) < visible_lines;
+// Appends a line to a text view (the lobby chat) and keeps following the end when it was shown.
+void ui::CTextView::AppendLine(const std::string& line, std::uint32_t scroll) {
+    const bool endShown = Minus(line_count, first_line) < visible_lines;
     std::string& text = this->text;
-    text += *line;
+    text += line;
     text += static_cast<char>(kLineSeparator);
     ReflowAndRange(this);
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {
-        if (WrappedSub(line_count, first_line) < kEndMargin || PastShownLines(this)) {
+        if (Minus(line_count, first_line) < kEndMargin || PastShownLines(this)) {
             ScrollToEnd(this);
         }
     }

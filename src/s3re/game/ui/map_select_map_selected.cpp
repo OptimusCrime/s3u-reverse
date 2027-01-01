@@ -1,27 +1,10 @@
-// CMapSelectDialog::OnMapSelected (0x004833a0; Dirk\netdialogs.cpp; a
-// start Ghidra missed, wip/b1-part3: re/extra_functions.tsv). thiscall
-// (a, index) ret 8: the functor of the map select dialog's map list.
-//
-// The map name string +0x262c = the list's name `index` (the dialog's
-// WCValOrderedVector<String> +0x257c, IndexCheck 0x428c80, 16-byte
-// entries; assign_substr 0x401d60(x, 0, npos)), or "" for index -1 (by a
-// temporary: _Tidy(false), assign_cstr_n 0x4021c0, assign_substr, then
-// _Tidy(true); _Tidy_free 0x401d20 on unwinding). Then OpenSelectedMap
-// 0x483760:
-// - 1 (probably "the map can't be read"): the text 0x9009c, 2 (probably
-//   "the map is too large / not allowed"): the text 0x90156, each in a
-//   message box (TextAddress 0x5faaa0 on +0xc4 (id, -1), ShowMessageBox
-//   0x496d50 on +0xc0 (&message, 1); built and destroyed inline,
-//   inline_message_kit.h), then the name = "" again as above: EAX = the
-//   temporary's _Tidy(true);
-// - otherwise EAX = OpenSelectedMap's.
-
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 
@@ -41,11 +24,10 @@ constexpr std::uint32_t kOpenRefused = 2;
 constexpr std::uint32_t kTextUnreadable = 0x9009c;  // raw-ok: a text id
 constexpr std::uint32_t kTextRefused = 0x90156;     // raw-ok: a text id
 
-// The name = "" through a temporary;
 void ClearName(CMapSelectDialog* self) { self->map_name = texts::kEmpty.c_str(); }
 
 void Refuse(CMapSelectDialog* self, std::uint32_t textId) {
-    ui::message::ShowTextMessage(self->graphics, self->owner, textId);
+    self->owner->ShowText(textId);
     ClearName(self);
 }
 
@@ -53,9 +35,8 @@ void Refuse(CMapSelectDialog* self, std::uint32_t textId) {
 
 S3RE_METHOD(0x004833a0, CMapSelectDialog::OnMapSelected);
 
-// Purpose: A map chosen in the map select dialog's list: remembers its name
-// and opens it; when it can't be used a message says why and the choice is
-// cleared.
+// A map chosen in the map select dialog's list: remembers its name and opens it; when it can't be used a message says
+// why and the choice is cleared.
 void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNoMap) {
         ClearName(this);

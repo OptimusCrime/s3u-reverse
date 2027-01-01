@@ -104,7 +104,7 @@ void PublishJoined(menus::CNetThread* thread, NetworkError error) {
     thread->shared->status_text = kStatusJoined;
     if (thread->shared->online != 0) {
         std::string text(texts::kEmpty.c_str());
-        thread->shared->lobby_manager->ChangeState(kLobbyStateJoined, &thread->shared->lobby_group, &text);
+        thread->shared->lobby_manager->ChangeState(kLobbyStateJoined, thread->shared->lobby_group, text);
     }
     DebugLog(texts::kNetOpenSessionStep7);
 }

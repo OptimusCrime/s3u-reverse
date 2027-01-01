@@ -1,17 +1,4 @@
-// Small GameSettings members the network code uses, and the team vector's
-// resize (Dirk\GameParams.cpp's neighbourhood, before LobbyDialogs.cpp;
-// wip/netdialogs-r15). thiscall; layout in game_settings_layout.h.
-//
-// GameSettings::ClearSlotInfosRequested (0x004373b0; was Net_sub_4373b0):
-//   slot_infos_requested (+0x8c) = 0 (Net_sub_4718b0 after sending them).
-//   EAX: the caller's.
-// GameSettings::LocalNetId (0x004373f0; was Net_sub_4373f0): +0xac.
-// GameSettings::SavedTickAndSeed (0x00437430; was Net_sub_437430): (dword*
-//   tick, word* seed) ret 8: *tick = +0xc0, *seed = +0xc4 (CNetSession::OnCreatePlayer 0x470490).
-//   EAX: the low word is the seed, the rest from the tick.
-// TeamVector_ResizeClampLength (0x004382a0; was GameSetup_sub_4382a0): (n) ret 4: the
-//   Watcom vector's base resize 0x437d00(n); when it succeeds, a length
-//   (+0x14) above n (unsigned) is clamped to n. EAX: the base resize's.
+// Small members of the game settings that the network code uses.
 
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
@@ -22,24 +9,13 @@
 
 namespace s3re::game {
 
-// Purpose: Clears the "slot infos requested" flag after they were sent.
+// Clears the "slot infos requested" flag after they were sent.
 void GameSettings::ClearSlotInfosRequested() { slot_infos_requested = 0; }
 
-// Purpose: The local player's network id.
+// The local player's network id.
 std::uint32_t GameSettings::LocalNetId() { return local_net_id; }
-
-// Purpose: A loaded savegame's tick and random word, for the network
-// session's start.
-void GameSettings::SavedTickAndSeed(std::uint32_t* tick, std::uint16_t* seed) {
-    const GameSettings* const settings = this;
-    const std::uint32_t savedTick = settings->saved_tick;
-    *tick = savedTick;
-    const std::uint16_t savedSeed = settings->saved_seed;
-    *seed = savedSeed;
-}
 
 S3RE_METHOD(0x004373b0, GameSettings::ClearSlotInfosRequested);
 S3RE_METHOD(0x004373f0, GameSettings::LocalNetId);
-S3RE_METHOD(0x00437430, GameSettings::SavedTickAndSeed);
 
 }  // namespace s3re::game

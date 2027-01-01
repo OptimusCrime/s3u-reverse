@@ -1,5 +1,4 @@
-// Dirk::CTeam (Dirk\GameParams.cpp): a team of the game setup, the numbers
-// of its player setups and the players waiting for one of its slots.
+// CTeam: a team of the game setup, the numbers of its player setups and the players waiting for one of its slots.
 
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
@@ -8,8 +7,7 @@
 
 namespace s3re::game {
 
-// Purpose: Adds a player setup's number to a team's sorted list (the game
-// settings when they build the teams).
+// Adds a player setup's number to a team's sorted list (the game settings when they build the teams).
 void CTeam::AddPlayerId(std::int32_t player) { player_ids.Insert(player); }
 
 S3RE_METHOD(0x004a0200, CTeam::CTeam);

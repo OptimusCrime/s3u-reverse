@@ -1,35 +1,4 @@
-// Destructors of the grouped controls (Dirk\dialog.cpp), now that
-// CScreenGroup::~CScreenGroup (ui_group_members.cpp) is ours. They are the
-// compiler's chains of member and base destructors; "this" is the address
-// the virtual base's thunks pass (the fields are relative to it).
-//
-// The CGroupControl part (CControl at -0xb8, CScreenGroup's element at
-// "this") ends every chain: ~CScreenGroup 0x416da0(this; 0x80 for an object
-// at address 0xb8, the compiler's null check of the base pointer), then
-// ~CControl 0x4180a0(this - 0x7c). EAX = ~CControl's.
-//
-// CGroupControl::~CGroupControl (0x0041e210): the CGroupControl part.
-// CDialog::~CDialog (0x0042a0a0): the CGroupControl part at this - 0xc.
-// CScreen::~CScreen (0x0042a750): its message list (this-0x1c,
-//   WCValListBase<MsgConsole> 0x656a4c -> WCIsvSListBase<MsgConsole>
-//   0x656a40: with entries (+8) the exception hook NoOp 0x59f200 and
-//   clearAndDestroy 0x60b560, then ~WCIsvListBase 0x60b5a0), then
-//   ~CScreenGroup(this - 0x18). EAX = its.
-// CVScrollBar::~CVScrollBar (0x0041f010): its four buttons (elements at
-//   this-0x5c, -0xdc, -0x15c, -0x1dc: ~CButton 0x41a900 on element-0x10,
-//   then ~CScreenElement 0x4156b0 on the element), then the CGroupControl
-//   part at this-0x23c.
-// CProgressBar::~CProgressBar (0x00429c70): its CStaticText (this-0x58:
-//   the text's ~string inlined, then ~CScreenElement), then the
-//   CGroupControl part at this-0x54.
-// CUpDown::~CUpDown (0x0042b100): the up and down buttons (elements at
-//   this-0x48, this-0xc8), the CStaticText at this-0x16c (~string,
-//   ~CScreenElement), then the CGroupControl part at this-0x16c.
-// CTextView::~CTextView (0x0042a380): its text (std::string at this-0x24,
-//   ~string inlined), its scroll bar (~CVScrollBar inlined with this-0x80,
-//   followed by ~CScreenElement on this-0x80), then the CGroupControl part
-//   at this-0x37c.
-// The inlined ~string is the one of 0x401b60 (split, erase, release).
+// Destructors of the grouped controls.
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -48,20 +17,27 @@ namespace s3re::game {
 using namespace ui;
 
 // The group part, then the control part, by their destructors.
+// 0x41e210
 ui::CGroupControl::~CGroupControl() noexcept(false) = default;
 
 // The control, by its destructor.
+// 0x42a0a0
 ui::CDialog::~CDialog() noexcept(false) = default;
 
 // The queued messages; then the container, by its destructor.
+// 0x42a750
 ui::CScreen::~CScreen() noexcept(false) = default;
 
 // The members (the buttons from the last to the first), then the control, by
 // their destructors.
+// 0x41f010
 CVScrollBar::~CVScrollBar() noexcept(false) = default;
+// 0x429c70
 ui::CProgressBar::~CProgressBar() noexcept(false) = default;
+// 0x42b100
 CUpDown::~CUpDown() noexcept(false) = default;
 
+// 0x42a380
 ui::CTextView::~CTextView() noexcept(false) = default;
 
 }  // namespace s3re::game

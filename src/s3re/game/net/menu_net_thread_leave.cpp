@@ -61,7 +61,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state, bool setRequest) {
         if (shared->online != 0 && shared->lobby_manager->GetState() == kManagerInGame) {
             std::string text(texts::kEmpty.c_str());
             const lobby::Group none;
-            shared->lobby_manager->ChangeState(kNoState, &none, &text);
+            shared->lobby_manager->ChangeState(kNoState, none, text);
         }
     }
     session->CloseSession();

@@ -1,27 +1,3 @@
-// What the map selection dialog hands back (Dirk\netdialogs.cpp;
-// netdialogs-r17).
-//
-// Menus::priv::CMapSelectDialog::GetSelectedMap (0x00481e90): (String*
-//   directory, String* name, bool* isType1, CMapFile** map) ret 0x10,
-//   thiscall; called by CGameSetupDialog::OnChooseMap 0x4878b0 after the
-//   dialog closed.
-//   - With +0x2690 set: *map = +0x2654, which is cleared; nothing else.
-//   - Otherwise: directory = +0x261c (assign(x, 0, npos) 0x401d60); name =
-//     +0x262c (the same assign inlined; its "name is the member" path calls
-//     erase 0x407b10 twice, as the out-of-line one does). For the random
-//     map type (+0x2660 == 2) the random-map chunk at +0x2678 is filled
-//     (id 5, 0, size 0x18; map size (selection of the combo +0xa20 + 6)
-//     << 6, the selections of +0x10f0 and +0x17c0, the seed atoi(text of
-//     the edit control +0x1e90) with the text's temporary destroyed inline)
-//     and added to the CMapFile +0x2650 (CMapFile::AddChunk 0x4a63f0 (5,
-//     0, chunk)); then +0x2664 = min(((size - 32)^2 >> 14) + 1, 20) and
-//     chunk 1 (+0x2658) is added. Then *isType1 = (+0x2660 == 1), *map =
-//     +0x2650, which is cleared.
-//   The combo selections come from 0x422110 (an adjustor thunk: +0x1c8,
-//   then 0x41f3a0). No result: the callers (CGameSetupDialog 0x487988,
-//   0x487cb9) write EAX before they read it.
-
-#include "game/ui/ui_dialog_setters.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -52,38 +28,36 @@ constexpr std::uint32_t kMinSize = 32;
 constexpr std::uint32_t kAreaShift = 14;
 constexpr std::uint32_t kMaxSlots = 20;
 
-std::int32_t Selection(CDropdown* combo) { return static_cast<std::int32_t>(CDropdown_GetSelection(combo)); }
+std::int32_t Selection(CDropdown* combo) { return static_cast<std::int32_t>(combo->GetSelection()); }
 
 }  // namespace
 
-// Purpose: Hands the map chosen in the map selection dialog (directory,
-// name, its type and the map file, with the random-map settings added for
-// a random map) back to the game setup dialog.
-std::unique_ptr<fileformats::CMapFile> CMapSelectDialog::GetSelectedMap(std::string* directory, std::string* name,
-                                                                        std::uint8_t* isType1) {
-    auto* dialog = this;
-    if (dialog->use_map2654 != 0) {
-        return std::move(dialog->map2654);
+// Hands the map chosen in the map selection dialog (directory, name, its type and the map file, with the random-map
+// settings added for a random map) back to the game setup dialog.
+std::unique_ptr<fileformats::CMapFile> CMapSelectDialog::GetSelectedMap(std::string& folder, std::string& name,
+                                                                        std::uint8_t& isType1) {
+    if (use_map2654 != 0) {
+        return std::move(map2654);
     }
-    *directory = dialog->directory;
-    *name = dialog->map_name;
-    if (dialog->map_info.kind == kMapTypeRandom) {
-        fileformats::RandomMapChunk& chunk = dialog->random_chunk;
+    folder = directory;
+    name = map_name;
+    if (map_info.kind == kMapTypeRandom) {
+        fileformats::RandomMapChunk& chunk = random_chunk;
         chunk.key = kRandomMapChunk;  // index 0
         chunk.size = kRandomMapChunkSize;
-        chunk.map_size = static_cast<std::uint32_t>(Selection(&dialog->size_dropdown) + kSizeBase) << kSizeShift;
-        chunk.field0c = Selection(&dialog->detail_dropdown);
-        chunk.symmetry = Selection(&dialog->symmetry_dropdown);
-        std::string text = dialog->seed_edit.GetText();
+        chunk.map_size = static_cast<std::uint32_t>(Selection(&size_dropdown) + kSizeBase) << kSizeShift;
+        chunk.field0c = Selection(&detail_dropdown);
+        chunk.symmetry = Selection(&symmetry_dropdown);
+        std::string text = seed_edit.GetText();
         chunk.seed = msvc6::NumberOf(text.c_str());
-        dialog->map_file->AddChunk(kRandomMapChunk, 0, &chunk);
+        map_file->AddChunk(kRandomMapChunk, 0, &chunk);
         const std::uint32_t edge = chunk.map_size - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;
-        dialog->map_info.slot_count = value < kMaxSlots ? value : kMaxSlots;
-        dialog->map_file->AddChunk(kSetupChunk, 0, &dialog->map_info);
+        map_info.slot_count = value < kMaxSlots ? value : kMaxSlots;
+        map_file->AddChunk(kSetupChunk, 0, &map_info);
     }
-    *isType1 = dialog->map_info.kind == kMapTypeTyped1 ? 1 : 0;
-    return std::move(dialog->map_file);
+    isType1 = map_info.kind == kMapTypeTyped1 ? 1 : 0;
+    return std::move(map_file);
 }
 
 S3RE_METHOD(0x00481e90, CMapSelectDialog::GetSelectedMap);

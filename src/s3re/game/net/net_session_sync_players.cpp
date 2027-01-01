@@ -1,6 +1,5 @@
 // The session's list of players to synchronise (Dirk\Net.cpp).
 
-#include "game/ui/game_settings_slot_info.h"
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -68,7 +67,7 @@ void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
         }
         SlotInfo record;
         std::memcpy(&record, entry, sizeof(record));
-        GameSettings_ApplySlotInfo(&g_gameSettings.get(), record, player, player == local_player ? 1 : 0);
+        g_gameSettings.get().ApplySlotInfo(record, player, player == local_player ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.size(); ++i) {
         if (sync_list.Contains(id)) {

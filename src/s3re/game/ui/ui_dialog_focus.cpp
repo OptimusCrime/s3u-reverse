@@ -1,43 +1,4 @@
-// Enabling a group of controls and the dialog's Tab / Enter / Escape keys
-// (Dirk\dialog.cpp, wip/dialog-r12). Layouts in re/ui_classes.md.
-//
-// Both walk a CScreenGroup's children (WCValOrderedVector<CScreenElement*>,
-// +0x44 of the group: data +8, capacity +0xc, filled +0x10, length +0x14)
-// through two inlined variants of its checked operator[] (the library's
-// error hook calls of the empty 0x59f200 are left out):
-// - "called resize": as list_view_access.h's bare variant, with the pointer
-//   vector's resize 0x429a00;
-// - "inlined resize": the same, except that an empty vector without
-//   capacity is resized inline: n = filled clamped to at most 1 (signed),
-//   operator new(4) (null: index 0 at once, no slot call), the first n
-//   pointers copied, operator delete(old data), filled = n, data = the
-//   block, capacity = 1, a length above 1 clamped to 1 (dead: the vector is
-//   empty here); then the vector's slot 1 with 0, length 1, index 0.
-//
-// CGroupControl::SetEnabled (0x0041a680; vtable 0x655e64 slot 0): thiscall
-//   (bool, as a dword) ret 4: CControl::SetEnabled 0x418810, then for each
-//   child (index i < length, re-read, unsigned): when dynamic_cast<CControl*>
-//   (__RTDynamicCast 0x61f9f0 from CScreenElement 0x6976a0 to CControl
-//   0x697cb8) of child [i] ("called resize") is not null, the cast is made
-//   again on child [i] ("inlined resize") and that control's slot 0
-//   (SetEnabled) gets the dword. EAX: left over, the callers are virtual
-//   calls that ignore it.
-// CDialog::OnKeyDown (0x00427940; slot 17 through CDialog::vf17_subc4_thunk;
-//   this = the dialog + 0xc4): (message by value, 5 dwords) ret 14h; the key
-//   is the byte at +4. Escape (0x1b) clicks the cancel button (this - 8,
-//   CButton::Click 0x41a9b0) and Enter (0x0d) the default button (this -
-//   0xc) when there is one; AL = 1. Tab (9): with children (length this -
-//   0x6c), the focused child's index: when there is a focused child (this -
-//   0x64) the vector's slot 3 (find: &focus pointer, 1, &index) gives it
-//   (0 from it: -1), otherwise -1. Then from that start, forwards (the
-//   message's byte +1 bit 0 clear) or backwards, index = (index + 1) or
-//   (length + index - 1), modulo the length (unsigned; the length re-read
-//   each step); reaching the last index with a start of -1 makes the start
-//   0. Each child [index] ("called resize") is asked by its slot 5 (accepts
-//   the focus, AL); the first that does gets the focus (slot 3 with 0) on
-//   child [index] ("inlined resize") unless it is the start; back at the
-//   start without one, nothing. AL = 1 for Tab, Enter and Escape, 0 for any
-//   other key (upper bytes left over: mask 0xff).
+// Enabling a group of controls, and the dialog's Tab, Enter and Escape keys.
 
 #include "game/call.h"
 #include "game/ui/controls_layout.h"
@@ -68,24 +29,19 @@ ui::CControl* AsControl(ui::CScreenElement* element) { return dynamic_cast<ui::C
 
 }  // namespace
 
-// Purpose: Enables or disables a control group (a list, a dropdown) together
-// with every control in it.
-std::uint32_t ui::CGroupControl::SetEnabled(std::uint32_t enabled) {
+// Enables or disables a control group (a list, a dropdown) together with every control in it.
+void ui::CGroupControl::SetEnabled(bool enabled) {
     CControl::SetEnabled(enabled);
     for (std::uint32_t i = 0; i < children.size(); ++i) {
         if (AsControl(ChildAt(this->children, i)) != nullptr) {
             AsControl(ChildAt(this->children, i))->SetEnabled(enabled);
         }
     }
-    return 0;
 }
-
-// ui::Message: game/ui/ui_message.h.
 
 namespace {
 
-// Tab: the focus to the next (or previous) child that takes it
-// (0x427989..0x427b74).
+// Tab: the focus to the next (or previous) child that takes it.
 void MoveFocus(ui::CDialog* self, bool backwards) {
     ui::ChildVector& children = self->children;
     if (children.empty()) {
@@ -102,7 +58,7 @@ void MoveFocus(ui::CDialog* self, bool backwards) {
         if (index == count - 1 && start == 0xffffffffu) {
             start = 0;
         }
-        if (static_cast<std::uint8_t>(ChildAt(children, index)->AcceptsFocus()) != 0) {
+        if (ChildAt(children, index)->AcceptsFocus()) {
             break;
         }
         if (index == start) {
@@ -123,15 +79,14 @@ void ClickIfSet(CButton* button) {
 
 }  // namespace
 
-// Purpose: A dialog's keys: Tab moves the focus between its controls (Shift
-// probably backwards), Enter presses the default button, Escape the cancel
-// button.
-std::uint32_t ui::CDialog::OnKeyDown(ui::Message message) {
+// A dialog's keys: Tab moves the focus between its controls (Shift probably backwards), Enter presses the default
+// button, Escape the cancel button.
+bool ui::CDialog::OnKeyDown(ui::Message message) {
     switch (message.key) {
-    case kKeyTab: MoveFocus(this, (message.flags & 1) != 0); return 1;
-    case kKeyEnter: ClickIfSet(default_button); return 1;
-    case kKeyEscape: ClickIfSet(cancel_button); return 1;
-    default: return 0;
+    case kKeyTab: MoveFocus(this, (message.flags & 1) != 0); return true;
+    case kKeyEnter: ClickIfSet(default_button); return true;
+    case kKeyEscape: ClickIfSet(cancel_button); return true;
+    default: return false;
     }
 }
 

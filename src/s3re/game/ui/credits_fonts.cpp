@@ -55,7 +55,7 @@ FontCache::~FontCache() {
     }
 }
 
-// Purpose: The font of a credits text style (bold, italic, underline from its flags).
+// The font of a credits text style (bold, italic, underline from its flags).
 void* FontCache::FontOf(const TextStyle& style) {
     for (const Entry& entry : entries_) {
         if (entry.style.SameFont(style)) {
@@ -72,7 +72,7 @@ void* FontCache::FontOf(const TextStyle& style) {
     return font;
 }
 
-// Purpose: Measures a piece of the credits text in its font (width, height, ascent).
+// Measures a piece of the credits text in its font (width, height, ascent).
 void TextPiece::Measure(void* dc) {
     font = g_fonts.FontOf(style);
     UseForDrawing(dc, font);
@@ -89,7 +89,7 @@ void TextPiece::Measure(void* dc) {
     ascent = metrics.ascent;
 }
 
-// Purpose: Draws a piece of the credits text (font, colour, transparent).
+// Draws a piece of the credits text (font, colour, transparent).
 void TextPiece::Draw(void* dc, std::int32_t scrolled, void** current) const {
     if (font != *current) {
         UseForDrawing(dc, font);
@@ -100,7 +100,7 @@ void TextPiece::Draw(void* dc, std::int32_t scrolled, void** current) const {
     DrawTextAt(dc, x, y + scrolled, text.c_str(), Length(text));
 }
 
-// Purpose: Draws the credits text at its scroll position (only the pieces that can be seen).
+// Draws the credits text at its scroll position (only the pieces that can be seen).
 void Scroller::Draw(void* dc, std::int32_t width, std::int32_t height) const {
     void* const previous = UsedForDrawing(dc, kObjFont);
     void* current = previous;

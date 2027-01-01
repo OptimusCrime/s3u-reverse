@@ -1,76 +1,5 @@
-// CListView cell setters, selection, hit tests, cell layout and removal
-// (Dirk\dialog.cpp, wip/listview-r10). All thiscall; `self` is the list
-// view's start unless said otherwise. Field names and the operator[]
-// variants ("checked" = the called IndexCheck, "bare", "ordered"):
-// game/ui/list_view_access.h. A cell is the dictionary entry of key
-// (line << 16) + column, looked up as CListView::GetCell 0x424e60 does
-// (inlined) and dynamic_cast from CScreenElement to the cell's class.
-// EAX is not used by any caller unless given.
-//
-// CListView::SetCellText (0x004245c0): (line, col, const string& text) ret
-//   0xc: column type (checked) 4: CTextButton::SetText 0x41b810(text); else
-//   type (ordered) 2: CEditControl::SetText 0x418b40(text); else the cell as
-//   CStaticText gets CStaticText::SetText 0x41c810 with a copy of text by
-//   value (an empty string, then assign(text, 0, npos) 0x401d60).
-// CListView::SetCellImage (0x004248e0): (line, col, image) ret 0xc: type
-//   (checked) 1: CStaticImage::SetImage 0x41d7c0(image); else type (bare) 3
-//   or (bare again) 4: CImageButton::SetGfxFile 0x41acb0(image).
-// CListView::SetCellFrame (0x00424ab0): (line, col, a, b, c) ret 0x14: type
-//   (ordered) 5: CStaticFrame::SetFrame 0x41d9c0(a, b); else type (bare) 8:
-//   CStaticColorIndexedFrame::SetFrame 0x41dbc0(a, b, c).
-// CListView::SetSelection (0x00426f60): (line) ret 4: with a selection
-//   (+0x194 != -1) every column of type (checked) 0 gets its cell of the
-//   selected line SetHighlight(0) (0x41ca20). A line (not -1) whose hidden
-//   byte (+0xc; ordered) is set becomes -1. +0x194 = line; unless the
-//   no-highlight byte +0x4f1 is set or the line is -1, every column of type
-//   (bare) 0 gets SetHighlight(1). Then the selection listener (+0xb4) with
-//   (the element, the selection). Column counts and +0x194 re-read.
-// CListView::OnCellClicked (0x00427240): (cell) ret 4: the callback of the
-//   cells. A WCValSkipListDictIter over the cells (built inline: vtable
-//   0x656950, dictionary, current 0) finds the entry whose value is the
-//   cell (operator++ 0x499df0); line = its key >> 16 (signed), column = key
-//   & 0xffff; none found: both -1. The cell-click listener (+0xc0), then the
-//   column's listener (+0x18; tested through the checked index, called
-//   through the ordered one) with (the element, line, column). The
-//   iterator's unwind action (it has a trivial destructor) is left out.
-// CListView::LayoutCells (0x004258f0): every line (count re-read) and
-//   column: CScreenElement::SetRect 0x4156e0 of the cell to {column x
-//   (+0x14; ordered), line y (+8; checked), x (ordered) + width (+8; bare),
-//   y + height (+4; checked)}. EAX = the line count last read.
-// CListView::OnLButtonDown (0x004268d0) and OnMessage13 (0x00426bb0, probably
-//   the double click): `this` is the CScreenElement virtual base (list view
-//   + 0x59c); the message (5 dwords by value, ret 0x14) has the mouse point
-//   at +8 (x, y words). First the base handler (OnLButtonDown:
-//   CControl::OnLButtonDown 0x418380 on this - 0x560; OnMessage13:
-//   CScreenElement::vf12 0x415c80 on the element behind the vbptr). Outside
-//   the client area (this - 0xbc; PtInRect): AL 0. The line under the
-//   point: the first line with y >= its y and y < its y + height (signed;
-//   all checked). OnLButtonDown: none: SetSelection(-1), AL 0. The column:
-//   the first with x >= its x (checked) and x < x + width (OnLButtonDown:
-//   x checked, width ordered; OnMessage13: both ordered). OnLButtonDown
-//   selects the line; AL = 1 if a column was hit and its type (bare) is 0,
-//   or (bare again) 1. OnMessage13: the same AL, and the activate listener
-//   (+0xb8) with (the element, line or -1). Only AL counts (EAX's upper
-//   bytes are leftovers in the original).
-// CListView::RemoveColumn (0x004242a0): (col) ret 4: for every line (count
-//   re-read) the cell (key (line << 16) + col) is deleted (its slot 0, the
-//   scalar deleting destructor, with 1; a null cell not) and its entry
-//   removed (base_remove 0x60be20). Then the column removed from the vector
-//   (WCValOrderedVector::removeAt inlined: nothing if empty; the index
-//   clamped to 0..length - 1; the following entries assigned one down
-//   (CColumn::operator= 0x427600; length and data re-read), the last one
-//   destroyed (~CColumn 0x4275e0), length and filled count - 1), then
-//   LayoutColumns 0x425150 and LayoutCells 0x4258f0.
-// CListView::RemoveLine (0x004243b0): (line) ret 4: the same for the line's
-//   cells (key (line << 16) + col, every column); a top line (+0x190) equal
-//   to the line moves up one (not below 0); a selection at or after it
-//   (signed) becomes -1; the line's group (bare; +0x10) element (behind its
-//   vbptr, null stays null) is removed from the rows group (+0x38, slot 1);
-//   the line removed as above (CLine::operator= 0x427800, ~CLine 0x4277d0);
-//   then LayoutLines 0x4252c0 and LayoutCells.
+// List view: cell contents, selection, clicks, cell layout, removal of columns and lines.
 
-#include "game/ui/ui_constant_slots.h"
-#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message.h"
@@ -99,9 +28,6 @@ void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) 
     CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column))->SetHighlight(on);
 }
 
-// The cell (if any) and its dictionary entry.
-void DeleteCell(ui::CListView* self, std::uint32_t key) { self->cells.Remove(static_cast<std::int32_t>(key)); }
-
 // The first line under y (the line count if none).
 std::uint32_t LineUnder(ui::CListView* self, std::int32_t y) {
     std::uint32_t line = 0;
@@ -119,18 +45,17 @@ std::uint32_t LineUnder(ui::CListView* self, std::int32_t y) {
 }
 
 // Whether the hit column's type (bare, twice) is 0 or 1.
-std::uint32_t IsStaticColumn(ui::CListView* self, std::uint32_t column) {
+bool IsStaticColumn(ui::CListView* self, std::uint32_t column) {
     if (ColumnAt(self, column).type == kStaticTextColumn) {
-        return 1;
+        return true;
     }
-    return ColumnAt(self, column).type == kStaticImageColumn ? 1 : 0;
+    return ColumnAt(self, column).type == kStaticImageColumn;
 }
 
 }  // namespace
 
-// Purpose: Sets the text of a list view cell (a text button, an edit field
-// or a text label, by the column's type).
-void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const std::string* text) {
+// Sets the text of a list view cell (a text button, an edit field or a text label, by the column's type).
+void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const std::string& text) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnAt(this, column).type == kTextImageButtonColumn) {
         CellAs<ui::CTextButton>(this, key)->SetText(text);
@@ -141,11 +66,11 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const 
         return;
     }
     auto* label = CellAs<ui::CStaticText>(this, key);
-    std::string copy = *text;
-    CStaticText_SetText(label, copy);
+    std::string copy = text;
+    label->SetText(copy);
 }
 
-// Purpose: Sets the image of a list view cell (an image or an image button).
+// Sets the image of a list view cell (an image or an image button).
 void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column, std::uint32_t image) {
     const std::uint32_t key = CellKey(line, column);
     if (ColumnAt(this, column).type == kStaticImageColumn) {
@@ -157,7 +82,7 @@ void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column, std::
     }
 }
 
-// Purpose: Sets the frame (probably its colours) of a frame cell of a list view.
+// Sets the frame (probably its colours) of a frame cell of a list view.
 void ui::CListView::SetCellFrame(std::uint32_t line, std::uint32_t column, std::uint32_t a, std::uint32_t b,
                                  std::uint32_t c) {
     const std::uint32_t key = CellKey(line, column);
@@ -170,8 +95,7 @@ void ui::CListView::SetCellFrame(std::uint32_t line, std::uint32_t column, std::
     }
 }
 
-// Purpose: Selects a list view line (highlights its text cells) and tells
-// the selection listener.
+// Selects a list view line (highlights its text cells) and tells the selection listener.
 void ui::CListView::SetSelection(std::uint32_t line) {
     if (static_cast<std::uint32_t>(selection) != kNoLine) {
         for (std::uint32_t column = 0; column < columns.size(); ++column) {
@@ -197,8 +121,8 @@ void ui::CListView::SetSelection(std::uint32_t line) {
     }
 }
 
-// Purpose: Called when a cell of a list view is clicked: tells the list
-// view's and the column's click listeners which line and column it was.
+// Called when a cell of a list view is clicked: tells the list view's and the column's click listeners which line and
+// column it was.
 void ui::CListView::OnCellClicked(ui::CScreenElement* cell) {
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
@@ -218,8 +142,8 @@ void ui::CListView::OnCellClicked(ui::CScreenElement* cell) {
     }
 }
 
-// Purpose: Places every cell of a list view at its column and line.
-std::uint32_t ui::CListView::LayoutCells() {
+// Places every cell of a list view at its column and line.
+void ui::CListView::LayoutCells() {
     for (std::uint32_t line = 0; line < lines.size(); ++line) {
         PixelRect rect;
         rect.top = LineAt(this, line).y;
@@ -228,25 +152,24 @@ std::uint32_t ui::CListView::LayoutCells() {
         for (std::uint32_t column = 0; column < columns.size(); ++column) {
             rect.left = ColumnAt(this, column).x;
             rect.right = ColumnAt(this, column).width + ColumnAt(this, column).x;
-            LookUpCell(this, CellKey(line, column))->SetRect(&rect);
+            LookUpCell(this, CellKey(line, column))->SetRect(rect);
         }
     }
-    return lines.size();
+    lines.size();
 }
 
-// Purpose: Handles a left click on a list view: selects the line under the
-// mouse; true if a text or image cell was hit.
-std::uint32_t ui::CListView::OnLButtonDown(ui::Message message) {
+// Handles a left click on a list view: selects the line under the mouse; true if a text or image cell was hit.
+bool ui::CListView::OnLButtonDown(ui::Message message) {
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     CControl::OnLButtonDown(message);
     if (!PointInside(client, PixelPoint{x, y})) {
-        return 0;
+        return false;
     }
     const std::uint32_t line = LineUnder(this, y);
     if (line >= lines.size()) {
         SetSelection(kNoLine);
-        return 0;
+        return false;
     }
     std::uint32_t column = 0;
     for (; column < columns.size(); ++column) {
@@ -260,19 +183,17 @@ std::uint32_t ui::CListView::OnLButtonDown(ui::Message message) {
     }
     SetSelection(line);
     if (column >= columns.size()) {
-        return 0;
+        return false;
     }
     return IsStaticColumn(this, column);
 }
 
-// Purpose: Probably handles a double click on a list view: tells the
-// activate listener which line (or -1) it was; true if a text or image cell
-// was hit.
-std::uint32_t ui::CListView::OnMessage13(ui::Message message) {
+// Handles a right click on a list view: tells the activate listener which line (or -1) it was; true if a text
+// or image cell was hit.
+bool ui::CListView::OnRButtonDown(ui::Message message) {
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
-    std::uint32_t result = 0;
-    CScreenElement_OnLButtonDown(Element(), message);
+    bool result = false;
     if (!PointInside(client, PixelPoint{x, y})) {
         return result;
     }
@@ -303,24 +224,22 @@ std::uint32_t ui::CListView::OnMessage13(ui::Message message) {
     return result;
 }
 
-// Purpose: Removes a column from a list view (its cells too) and lays the
-// rest out again.
+// Removes a column from a list view (its cells too) and lays the rest out again.
 void ui::CListView::RemoveColumn(std::uint32_t column) {
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < lines.size(); ++line, key += kNextLineKey) {
-        DeleteCell(this, key);
+        cells.Remove(static_cast<std::int32_t>(key));
     }
     columns.RemoveAt(static_cast<std::int32_t>(column));
     LayoutColumns();
     LayoutCells();
 }
 
-// Purpose: Removes a line from a list view (its cells too), fixes the top
-// line and the selection, and lays the rest out again.
+// Removes a line from a list view (its cells too), fixes the top line and the selection, and lays the rest out again.
 void ui::CListView::RemoveLine(std::uint32_t line) {
     std::uint32_t key = line << 16;
     for (std::uint32_t column = 0; column < columns.size(); ++column, ++key) {
-        DeleteCell(this, key);
+        cells.Remove(static_cast<std::int32_t>(key));
     }
     auto& top = top_line;
     if (top == static_cast<std::int32_t>(line)) {
@@ -344,7 +263,7 @@ S3RE_METHOD(0x00426f60, ui::CListView::SetSelection);
 S3RE_METHOD(0x00427240, ui::CListView::OnCellClicked);
 S3RE_METHOD(0x004258f0, ui::CListView::LayoutCells);
 S3RE_METHOD(0x004268d0, ui::CListView::OnLButtonDown);
-S3RE_METHOD(0x00426bb0, ui::CListView::OnMessage13);
+S3RE_METHOD(0x00426bb0, ui::CListView::OnRButtonDown);
 S3RE_METHOD(0x004242a0, ui::CListView::RemoveColumn);
 S3RE_METHOD(0x004243b0, ui::CListView::RemoveLine);
 

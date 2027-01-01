@@ -256,8 +256,8 @@ build run the same script.
    - **Waiting room:** the tooling logs the settings (map, seed, host,
      local player, player count), clicks Ready on the local player's row
      (OnReadyCell 0x48d930), and the host clicks Start (+0xa34, OnStartGame
-     0x48c590) when every player passes CanStartGame's checks (Value58 0,
-     Flag54 set, which is 1 for every non-local player, slot filled +0x5c)
+     0x48c590) when every player passes CanStartGame's checks (SyncFlags 0,
+     IsReady set, which is 1 for every non-local player, slot filled +0x5c)
      and there are two players; the per-player states are logged while it
      waits. The map is the setup dialog's default (logged; to fix a small
      map, drive CGameSetupDialog::OnChooseMap 0x4878b0 next if the default

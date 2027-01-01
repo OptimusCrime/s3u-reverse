@@ -1,74 +1,5 @@
-// Setting up a new game in the game settings (Dirk\GameParams.cpp):
-// GameSettings::NewGame, which the free-game dialog's result 0x488300, the
-// -map start (Menus::CDrawThread::Update 0x493880) and two lobby places call
-// on g_gameSettings (0x7a7a18) before the game threads start. Layout in
-// game_settings_layout.h, the arguments in re/game_setup.md.
-//
-// GameSettings::NewGame (0x00431ab0): (multiplayer, option2a, byClan,
-//   playersPerParty, computersPerParty, mapFile, mapName, setupIndex,
-//   startGoods, valueC8, randomRaceAmazons, goodsObjective, ngoTimeout) ret
-//   0x34, thiscall, void. Under the settings' lock (Win32::CLock):
-//   1. A local WCValSortedVector<int> of the start positions taken
-//      (WCValVector_int(10, 5) 0x4376b0, then the vtable 0x655a0c), the
-//      number of start positions 20; DebugLog "GAMEPARAM: GameSetup".
-//   2. +0x7c = 1, +0x84 = mapFile, +0x29 = multiplayer (low byte), the map
-//      name +0x2c = *mapName (assign 0x401d60 with npos), +0x2a/+0x2b =
-//      option2a/byClan (low bytes), +0x74 = startGoods, +0xc8 = valueC8,
-//      the dword +0x88 = rand(), the GUID +0xb0 (CreateGameGuid, line 171),
-//      +0xcc/+0xcd = the low bytes of randomRaceAmazons/goodsObjective,
-//      +0xd0 = ngoTimeout.
-//   3. total = the sum of playersPerParty's entries (index check 0x428ee0
-//      per entry). Chunk 1 of the map file (GetChunk(1, 0)): the number of
-//      start positions = +0xc, and +0x10 the start goods if +0x74 is 0;
-//      released. Chunk 2 (the start positions, 0x2d bytes each: +8 race,
-//      +0xc, +0x10) and, unless setupIndex is -1, chunk 3 entry setupIndex
-//      (2 bytes per player slot at +0x29: party, type) are kept.
-//   4. For each party p (0..playersPerParty.size()-1, re-read per round): a
-//      local Dirk::CTeam(p) (0x4a02d0); the slot search starts at 0. While
-//      the player index i is below playersPerParty[p] (0x428ee0, re-read
-//      per round), a local DirkPlayer (0x49e8f0):
-//      - the type: -1 if multiplayer and chunk 3 is there; otherwise 2
-//        (computer) when i >= players[p] - computers[p] (both through the
-//        inlined operator[] of the int vectors, the growth through
-//        0x437fe0), else 0 (human);
-//      - without chunk 2: race 0xff, the three values -1, colour = the
-//        number of player setups (+0x6c);
-//      - with chunk 3: the next slot from the search position (below
-//        total) whose party byte is p (or total when none), the type from
-//        its type byte when it is still -1 (2 for 2, else 0); race and the
-//        values from chunk 2's entry of that slot, colour = the slot; the
-//        search goes on after it;
-//      - otherwise a random start position: rand() % the number of start
-//        positions until the local vector doesn't hold it (its virtual
-//        find, slot 3, mode 0), inserted sorted (find mode 3, insertAt
-//        0x428d10); race and the values from its chunk 2 entry, colour = the
-//        position;
-//      - Dirk::CPlayer::Set(type, 0, p, race, race != 0xff, the slot or
-//        position or -1, value +0xc, value +0x10, colour), appended to the
-//        player setups (insertAt 0x4379e0 at +0x6c), the team gets the new
-//        setup's index (AddPlayerId 0x4a06d0), ~DirkPlayer.
-//      Then the team is inserted into the sorted team vector +0x3c (the
-//      inlined insert: the position from its virtual find, slot 3 mode 3,
-//      for a non-empty vector, clamped to 0..length; a full vector grows
-//      through resize 0x437d00 by its step +0x18, none with step 0 or a
-//      failed resize, the length clamped to the new capacity; copy
-//      constructor 0x4a03a0 at the end, or the last element copied one up,
-//      the rest moved up with operator= 0x4a05c0 and the team assigned;
-//      length and filled grow by one) and ~CTeam.
-//   5. Chunks 2 and 3 released (ReleaseChunk(2, 0) and (3, 0): sub-index
-//      0, not setupIndex); in single player SetupLocalPlayer(0, 0)
-//      0x433e50; the local vector's block freed.
-//
-// Status: in-process test GameSettings_NewGame_* (game_settings_new_game_tests
-// in this file) and the emulator spec GameSettings::NewGame.
-//
-// Known differences:
-
-//  - Set's fifth argument (race != 0xff) is pushed with whatever EDX held
-//    in its upper bytes; ours passes 0 or 1 (Set reads the low byte only).
-//  - No exception frames: a throw from a callee (out of memory, the GUID
-//    failure) doesn't run the locals' destructors (on the way to a fatal
-//    error only).
+// Setting up a new game in the game settings before the game threads start: from the game setup dialog, the campaign
+// and tutorial buttons and the -map option. The arguments are described in re/game_setup.md.
 
 #include "containers/vector.h"
 #include "game/call.h"
@@ -108,8 +39,6 @@ constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkStartPositions = 2;
 constexpr std::uint32_t kChunkSetups = 3;
 
-std::int32_t CrtRand() { return msvc6::Rand(); }
-
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t subIndex) {
     return static_cast<const Chunk*>(file->GetChunk(type, subIndex));
@@ -142,26 +71,24 @@ struct NewGameState {
     containers::SortedVector<int> taken;           // the start positions taken so far (sorted)
 };
 
-// The type of party p's player i from the two vectors (0x431e27..0x431f1a).
-// Both indexes first, then both entries, as the original reads them.
+// The type of party p's player i from the two vectors.
 std::uint32_t TypeFromCounts(NewGameState& s, std::int32_t party, std::int32_t player) {
     const std::int32_t players = s.players.ValueAt(party);
     const std::int32_t computers = s.computers.ValueAt(party);
     return player >= players - computers ? kComputer : kHuman;
 }
 
-// A random start position nobody has taken yet, then taken
-// (0x431f8c..0x43201e).
+// A random start position nobody has taken yet, then taken.
 std::uint32_t TakeRandomStartPosition(NewGameState& s) {
     int position = 0;
     do {
-        position = CrtRand() % static_cast<std::int32_t>(s.startPositions);
+        position = msvc6::Rand() % static_cast<std::int32_t>(s.startPositions);
     } while (s.taken.Contains(position));
     s.taken.Insert(position);
     return static_cast<std::uint32_t>(position);
 }
 
-// The next chunk-3 slot of `party` from `search` on (0x431f2e..0x431f4a).
+// The next chunk-3 slot of `party` from `search` on.
 std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int32_t party) {
     while (search < s.total && s.setups->slots[search].party != party) {
         ++search;
@@ -169,7 +96,7 @@ std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int3
     return search;
 }
 
-// One player of a party (0x431df4..0x4320a1).
+// One player of a party.
 void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t player, std::int32_t& search) {
     GameSettings* self = s.self;
     DirkPlayer setup;
@@ -199,10 +126,10 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
     team.AddPlayerId(static_cast<std::int32_t>(self->player_setups.size() - 1));
 }
 
-// Step 2's stores (0x431b30..0x431cf4).
+// The game's settings.
 void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                   std::unique_ptr<CMapFile> mapFile, const std::string* mapName, std::uint32_t startGoods,
-                  std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
+                  std::uint32_t silenceChoice, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                   std::uint32_t ngoTimeout) {
     self->is_host = 1;
     self->map_file = std::move(mapFile);
@@ -211,9 +138,9 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
     self->option2a = static_cast<std::uint8_t>(option2a);
     self->by_clan = static_cast<std::uint8_t>(byClan);
     self->start_goods = startGoods;
-    self->valueC8 = valueC8;
-    const std::int32_t seed = CrtRand();
-    std::memcpy(&self->seed, &seed, sizeof(seed));  // a dword store over the seed word and the two bytes after it
+    self->silence_choice = silenceChoice;
+    const std::int32_t seed = msvc6::Rand();
+    std::memcpy(&self->seed, &seed, sizeof(seed));  // the seed and the two bytes after it, as the original
     CreateGameGuid(self, kGuidErrorLine);
     self->randomRaceAmazons = static_cast<std::uint8_t>(randomRaceAmazons);
     self->goods_objective = static_cast<std::uint8_t>(goodsObjective);
@@ -222,20 +149,18 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
 
 }  // namespace
 
-// Purpose: Sets up the game about to start from the menus' choices: the map,
-// the options, and one player setup per player of each party (human or
-// computer, start position from the map or a random free one), grouped into
-// teams.
+// Sets up the game about to start from the menus' choices: the map, the options, and one player setup per player of
+// each party (human or computer, start position from the map or a random free one), grouped into teams.
 void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                            const containers::Vector<int>& playersPerParty,
                            const containers::Vector<int>& computersPerParty, std::unique_ptr<CMapFile> mapFile,
                            const std::string* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
-                           std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
+                           std::uint32_t silenceChoice, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                            std::uint32_t ngoTimeout) {
     GameLock lock(&this->lock);
     NewGameState s{this, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
     DebugLog(texts::kGameParamGameSetup);
-    StoreOptions(this, multiplayer, option2a, byClan, std::move(mapFile), mapName, startGoods, valueC8,
+    StoreOptions(this, multiplayer, option2a, byClan, std::move(mapFile), mapName, startGoods, silenceChoice,
                  randomRaceAmazons, goodsObjective, ngoTimeout);
 
     for (const int players : playersPerParty) {

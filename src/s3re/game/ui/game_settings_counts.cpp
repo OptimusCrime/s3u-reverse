@@ -1,43 +1,4 @@
-// Player counts and team access of the game settings (g_gameSettings,
-// game_settings_layout.h; Dirk\GameParams.cpp). All thiscall, under the
-// settings' lock (Win32::CLock), with the inlined vector operator[] of
-// game_settings_vector_access.h.
-//
-// GameSettings::HumanPlayerCount (0x00435ac0): () -> how many player setups
-//   (0..length-1, the length re-read per round) have type 0 or 1 (getter
-//   0x49f350; human or local). Callers: CNetThread::vf09, the menus and
-//   the network code. Was GameSetup_sub_435ac0.
-// GameSettings::ComputerPlayerCount (0x00435ca0): () -> the same for type 2
-//   (computer). Callers: the game launch dialog and Menu_sub_461410. Was
-//   GameSetup_sub_435ca0.
-// GameSettings::TeamAt (0x00435680): (index) ret 4 -> Dirk::CTeam*: the
-//   team vector's (+0x3c) element through the inlined operator[] (CTeam's
-//   copy constructor 0x4a03a0 and destructor 0x4a04d0 in its growth).
-//   Caller: CGameLaunchDialog::PlayerIdForRow. Was GameSetup_sub_435680.
-// GameSettings::TeamLayoutKind (0x00436b90): () -> a bit naming the shape
-//   of the teams, without the lock. Each test is
-//   Dirk::CTeam::FitsPlayerCounts 0x4a0950 on a team (minimum and maximum
-//   humans and computers; game_team_slots.cpp). With exactly two teams, for
-//   each team i (the index check 0x437e20 picks it): the tests (1, 1, 0, 0),
-//   (2, 2, 0, 0), (3, 4, 0, 0), (5, -1, 0, 0), and (1, -1, 0, 0) on team 0
-//   when i is 0 or (0, 0, 1, -1) on team 1 when i is 1 (inlined operator[],
-//   growth through 0x4382a0). The first test passing for both gives 1 when
-//   Option2A 0x435aa0 is set, else 4; then 8, 0x10, 0x20 for the next
-//   three, 0x80 for the pair, else 0x100. Otherwise: no teams gives 2;
-//   else each team (inlined operator[], growth through resize 0x437d00) is
-//   tested with (1, 1, 0, 0) and (1, -1, 0, 0): all passing the first gives
-//   2, all passing the second 0x40, else 0x100. Callers: SetPlayerType,
-//   Menu_sub_461410, CMenuSharedData::UnlinkFromLobbyGame,
-//   CGameLaunchDialog::OnWarp. Was GameSetup_sub_436b90.
-// GameSettings::SetPlayerType (0x004347f0): (index, type) ret 8, under the
-//   lock: when the setup's type differs (the setup through the inlined
-//   operator[] with growth through resize 0x437820, before each use):
-//   leaving type 1 (the local player) first calls Net_sub_4717e0 on the
-//   object +0x80 with the setup's network id (getter 0x49f4d0; network
-//   code, called as original code); then Dirk::CPlayer::SetType 0x49f360.
-//   In both cases, unless TeamLayoutKind is 1, the bytes +0x2a and +0x2b are
-//   cleared. Callers: the game launch dialog's remove-player and
-//   close-slot cells. Was GameSetup_sub_4347f0.
+// Player counts and the teams of the game settings (g_gameSettings).
 
 #include "game/call.h"
 #include "game/framework/critical_section.h"
@@ -76,8 +37,8 @@ constexpr std::uint32_t kOther = 0x100;
 
 }  // namespace
 
-// Purpose: Classifies how the players are split into teams (probably which
-// team modes the game launch dialog and the lobby can offer).
+// Classifies how the players are split into teams (probably which team modes the game launch dialog and the lobby can
+// offer).
 std::uint32_t GameSettings::TeamLayoutKind() {
     // Whether every team has as many people as given, and no computer player.
     const auto everyTeam = [this](std::int32_t least, std::int32_t most) {
@@ -89,7 +50,7 @@ std::uint32_t GameSettings::TeamLayoutKind() {
     }
     if (teams.size() == 2) {
         if (everyTeam(1, 1)) {
-            return Option2A() != 0 ? team_layout::kPairsWithOption : team_layout::kPairs;
+            return Option2A() ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
         if (everyTeam(2, 2)) {
             return team_layout::kTwoTwo;
@@ -111,9 +72,8 @@ std::uint32_t GameSettings::TeamLayoutKind() {
     return everyTeam(1, kNoMaximum) ? team_layout::kAllOneUp : team_layout::kOther;
 }
 
-// Purpose: Changes the type of one player slot (human, computer, open...)
-// from the game launch dialog, telling the network code when the local
-// player leaves its slot.
+// Changes the type of one player slot (human, computer, open...) from the game launch dialog, telling the network code
+// when the local player leaves its slot.
 void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     constexpr std::uint32_t kLocal = 1;
     GameLock lock(&this->lock);
@@ -121,7 +81,7 @@ void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     if (current != type) {
         if (current == kLocal) {
             const std::uint32_t netId = player_setups.At(index).PlayerId();
-            (value80)->KillPlayer(netId, 0);
+            net_session->KillPlayer(netId, 0);
         }
         player_setups.At(index).SetType(type);
     }
@@ -131,8 +91,7 @@ void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     }
 }
 
-// Purpose: How many human players (the local one included) the game being
-// set up has.
+// How many human players (the local one included) the game being set up has.
 std::uint32_t GameSettings::HumanPlayerCount() {
     const GameLock locked(&this->lock);
     return static_cast<std::uint32_t>(std::count_if(
@@ -140,7 +99,7 @@ std::uint32_t GameSettings::HumanPlayerCount() {
         [](const DirkPlayer& setup) { return setup.Type() == kTypeHuman || setup.Type() == kTypeLocal; }));
 }
 
-// Purpose: How many computer players the game being set up has.
+// How many computer players the game being set up has.
 std::uint32_t GameSettings::ComputerPlayerCount() {
     const GameLock locked(&this->lock);
     return static_cast<std::uint32_t>(
@@ -148,8 +107,7 @@ std::uint32_t GameSettings::ComputerPlayerCount() {
                       [](const DirkPlayer& setup) { return setup.Type() == kTypeComputer; }));
 }
 
-// Purpose: Gives one team of the game being set up (the game launch
-// dialog's player rows).
+// Gives one team of the game being set up (the game launch dialog's player rows).
 CTeam* GameSettings::TeamAt(std::int32_t index) {
     const GameLock locked(&this->lock);
     return &teams.At(index);

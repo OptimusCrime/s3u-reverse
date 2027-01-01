@@ -1,25 +1,4 @@
-// The frame drawer's surface set-up (Dirk\DrawInitSurfaces.cpp; source
-// file names from the asserts): CDrawer::ShowTextScreen.
-//
-// CDrawer::ShowTextScreen (0x0042dbb0): thiscall (CSurface* surface,
-//   std::string text by value) ret 14h: the surface's DC
-//   (IDirectDrawSurface::GetDC, COM slot 0x44 of +8, repeated until it
-//   returns DD_OK: DDERR_WASSTILLDRAWING at once, other results after
-//   CSurface::CheckResult(hr, "CSurface::DDGetDC") 0x5bf2e0, which restores
-//   lost surfaces and throws for failures); SetBkMode(dc, TRANSPARENT)
-//   (VERIFY "SetBkMode (hDC, TRANSPARENT)", DrawInitSurfaces.cpp line 28:
-//   Win32::ThrowWin32Error 0x610de0 with GetLastError() and an empty
-//   message whose allocator byte is the low byte of `surface`);
-//   DrawTextA(dc, the text (or the static empty one), -1, (0, 0,
-//   g_displayWidth, g_displayHeight), DT_WORDBREAK); ReleaseDC (slot 0x68)
-//   through CheckResult("CSurface::DDReleaseDC"), once more when that says
-//   DDERR_SURFACELOST; DoFlip (0x42cd70); the text destroyed (split, erase,
-//   then the buffer freed or its count decremented, the fields left as they
-//   are: the parameter dies). EAX: 0 without a buffer, the buffer pointer
-//   when only the count was decremented, else operator delete's.
-
 #include "game/framework/win32_throwers.h"
-#include "game/graphics/drawer_init_surfaces.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -38,7 +17,6 @@
 #include <vector>
 
 namespace s3re::game {
-// Types of the declarations below.
 struct CDrawer;
 }  // namespace s3re::game
 
@@ -52,13 +30,11 @@ constexpr std::uint32_t kLineSetBkMode = 28;  // DrawInitSurfaces.cpp
 
 }  // namespace
 
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text);
+S3RE_METHOD(0x0042dbb0, CDrawer::ShowTextScreen);
 
-S3RE_FUNCTION(0x0042dbb0, CDrawer_ShowTextScreen);
-
-// Purpose: shows a full-screen text (probably the start-up and network
-// status messages) on a surface through GDI and flips it to the screen.
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text) {
+// Shows a full-screen text (probably the start-up and network status messages) on a surface through GDI and flips it to
+// the screen.
+void CDrawer::ShowTextScreen(framework::CSurface* surface, const std::string& text) {
     PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
@@ -70,7 +46,7 @@ void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surf
     }
     DrawTextInside(dc, text.c_str(), -1, &rect, kWordBreak);
     ddraw::ReleaseDCChecked(surface, dc);
-    self->DoFlip();
+    DoFlip();
 }
 
 }  // namespace s3re::game

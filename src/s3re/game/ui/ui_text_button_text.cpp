@@ -1,10 +1,3 @@
-// CTextButton::SetText (0x0041b810; Dirk\dialog.cpp, wip/dialog-r11):
-// thiscall (const std::string& text) ret 4: the button's text (+0x5c) =
-// text, as std::string::assign(x, 0, npos) inlined (the npos read from
-// 0x655390; String::AssignSubstr, ours for 0x401d60, is the same code), then
-// Invalidate (the element's slot 7, the element behind the vbptr at +4).
-// EAX: Invalidate's.
-
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "registration.h"
@@ -23,11 +16,11 @@ using namespace ui::list_view;  // NOLINT: Field, ElementOf, Slot, Thiscall0
 
 }  // namespace
 
-// Purpose: Changes a text button's caption and redraws it.
-std::uint32_t ui::CTextButton::SetText(const std::string* text) {
-    this->text = *text;
+// Changes a text button's caption and redraws it.
+void ui::CTextButton::SetText(const std::string& text) {
+    this->text = text;
     ui::CScreenElement* const element = Element();
-    return element->Invalidate();
+    element->Invalidate();
 }
 
 S3RE_METHOD(0x0041b810, ui::CTextButton::SetText);

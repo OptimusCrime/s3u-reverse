@@ -16,7 +16,6 @@ namespace s3re::game {
 // "" as the message (NewGame line 171, LoadSaveGame line 495).
 void CreateGameGuid(GameSettings* self, std::uint32_t line);
 
-// thiscall, 13 stack arguments (ret 0x34); the arguments in
-// game_settings_new_game.cpp and re/game_setup.md.
+// The arguments are described in re/game_setup.md.
 
 }  // namespace s3re::game

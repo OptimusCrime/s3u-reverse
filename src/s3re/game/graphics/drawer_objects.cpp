@@ -1,32 +1,3 @@
-// Queueing the animated objects of the draw data's cells (the unnamed object
-// file 0x4d3050..0x4d65e0 between Volker\DrawBuilding.cpp and
-// GameDataSave.cpp; called twice by the frame drawer 0x4b26c0).
-//
-// CDrawer::QueueCellObject (0x004d5a50; was Logic_sub_4d5a50): (DrawData*
-//   data, column, row, x, y) thiscall, ret 0x14. The cell is the 48-byte
-//   record [column][row] of the 130 x 130 grid at DrawData +0x500
-//   (DrawCell, draw_data_layout.h). Four GfxDword locals are constructed with 0
-//   (0x5fc540). Nothing more if the frame count (the low 7 bits of the word
-//   +0xa) is 0. Otherwise, with owner = byte +0x4 (0xff -> 0), type = bits
-//   7..14 of the word (masked to a byte) and k = Render::Entry204(owner)
-//   0x4c7ab0 (probably the owner's race):
-//   - the shadow: CGraphicsData::ShadowAnimationPointer(id) 0x5fabb0 with
-//     id = g_cellObjectAnimations[type * 8 + k] into the `data` argument's
-//     stack slot, then its frame (count - 1) as GfxDword::ListImageChecked
-//     0x5fcce0 (the animation pointer in a local as `this`, the result
-//     again into the `data` slot), queued by CDrawer::QueueShadow 0x4d7c90
-//     (row 2 * row, x, y - byte +0x0, image);
-//   - the sprite: Render::Entry204(owner) again (the owner in the `row`
-//     slot, 0 for 0xff), CGraphicsData::AnimationPointer(id) 0x5faaf0 with
-//     id = g_cellObjectAnimations[type * 8 + 4 + k] into that slot, the
-//     frame's image inlined: frame (count - 1) if below the animation's
-//     byte +7, else frame 0, the dword +8 + 4 * frame added to the
-//     animation's address; queued by CDrawer::QueueSprite 0x4d7e10 (row
-//     2 * row - 1, x, y - byte +0x0, image, 4 * (byte +0x5 & 0x3f)).
-//   The table index is 32-bit arithmetic, as the original's.
-//   The second call site passes only 4 arguments; the fifth (y) is then
-//   whatever its caller's stack holds there (ours reads the same slot).
-
 #include "game/graphics/graphics_helpers.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
@@ -52,19 +23,16 @@ constexpr std::uint32_t kFrameMask = 0x7f;
 constexpr std::uint32_t kAnimationsPerType = 8;  // 4 shadows, then 4 sprites (by Entry204's value)
 constexpr std::uint32_t kSpriteAnimations = 4;
 
-std::uint32_t AnimationId(std::uint32_t index) {
-    return (&g_cellObjectAnimations[0])[index];  // 32-bit index, as the original
-}
+std::uint32_t AnimationId(std::uint32_t index) { return g_cellObjectAnimations.get()[index]; }
 
 }  // namespace
 
 S3RE_METHOD(0x004d5a50, CDrawer::QueueCellObject);
 
-// Purpose: Queues the shadow and the sprite of an animated object of a map
-// cell (from the draw data) for drawing in the frame.
+// Queues the shadow and the sprite of an animated object of a map cell (from the draw data) for drawing in the frame.
 void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
                               std::uint32_t y) {
-    // The draw data's cell (32-bit index, as the original).
+    // The draw data's cell.
     const DrawCell& cell = (&data->cells[0][0])[column * kDrawCellRows + row];
     const std::uint32_t frames = cell.pile_or_building & kFrameMask;
     if (frames == 0) {
@@ -80,14 +48,14 @@ void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column, st
     const std::uint32_t screenY = y - cell.lift;
 
     // The shadow.
-    const std::uint32_t k = Render_Entry204(this, owner);
-    const gfx::GfxDword shadows = gfx::ShadowAnimation(graphics.get(), AnimationId(typeBase + k));
-    const gfx::GfxDword shadow = gfx::ListImageChecked(shadows, static_cast<std::uint32_t>(frame));
+    const std::uint32_t k = RaceOfPlayer(owner);
+    const gfx::GfxDword shadows = graphics->ShadowAnimationPointer(AnimationId(typeBase + k));
+    const gfx::GfxDword shadow = shadows.ListImageChecked(static_cast<std::uint32_t>(frame));
     QueueShadow(2 * row, x, screenY, shadow);
 
-    // The sprite (the frame's image inlined).
-    const std::uint32_t k2 = Render_Entry204(this, owner);
-    const gfx::GfxDword sprites = gfx::Animation(graphics.get(), AnimationId(typeBase + kSpriteAnimations + k2));
+    // The sprite.
+    const std::uint32_t k2 = RaceOfPlayer(owner);
+    const gfx::GfxDword sprites = graphics->AnimationPointer(AnimationId(typeBase + kSpriteAnimations + k2));
     QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame), param);
 }
 

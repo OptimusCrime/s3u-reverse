@@ -1,54 +1,5 @@
-// Filling the list controls: a list box's items, a dropdown's items and
-// selection, a progress bar's value (Dirk\dialog.cpp, wip/dialog-r12). All
-// thiscall; layouts in re/ui_classes.md. The item vector is a
-// WCValOrderedVector<String> (16-byte MSVC 6 strings).
-//
-// CListBox::SetItems (0x0041f0f0): (const string vector&) ret 4: selection
-//   (+0x418) = -1; unless the vector is the list's own (+0x420), the
-//   vector's operator= inlined: resize(0) 0x40a580 (when it succeeds, a
-//   length above 0 becomes 0), base_copy 0x40a380, the grow step (+0x18)
-//   copied, length = the source's when the data pointer is set, else 0.
-//   Then, with a maximum item count (+0x41c, -1: none), while the count
-//   (+0x434, the vector's length) is above it (unsigned; the maximum
-//   re-read): removeAt 0x429750 of index 0 (the inlined clamp gives length
-//   - 1 when that is negative; an empty vector cannot exceed it). Unless
-//   the fixed-range flag (+0x3f0) is set, the scroll range (+0x40c) = the
-//   count; the scroll bar (+0xc0) SetRange 0x41e380(0, range, page
-//   +0x414); UpdateLayout 0x41f550. EAX = UpdateLayout's.
-// CListBox::AddItem (0x0041f250): (const string&, bool scrollTo) ret 8:
-//   insertAt 0x4148a0(count, item); the new item's index is the old count.
-//   Above the maximum (as above, tested once): the first item removed with
-//   removeAt inlined (index 0, clamped as above; each later item assigned
-//   one down (assign(x, 0, npos) 0x401d60; length, data and npos re-read),
-//   the last destroyed (~string 0x401b60), length and filled count - 1;
-//   an empty vector only calls the library's error hook) and the index one
-//   less. The range as above; SetRange(position +0x410, range, page). When
-//   asked and the index is outside [position, position + page) (signed;
-//   the sum wraps): ScrollTo 0x420d60(max(0, index - min(page, 2))) (the
-//   sign of the wrapped difference decides). UpdateLayout; EAX = its.
-// CDropdown::SetSelection (0x00422120): (index) ret 4: the list box
-//   (+0x1c8) SetSelection 0x41f3b0(index, 1); its selection (0x41f3a0) and
-//   items (0x41f240); the edit field (+0xb8) SetText 0x418b40 with that
-//   item (the vector's operator[] check inlined, "bare" variant with the
-//   string vector's resize 0x40a580; list_view_access.h). EAX = SetText's.
-// CDropdown::SetItems (0x004221d0): (const string vector&) ret 4: the list
-//   box SetItems; +0x27c = this + 0x648 and +0x180 = this + 0x630 (the
-//   drop list's rectangles, probably restored). With items: the list height
-//   (+0x664) = CScreenElement::GetLineHeight 0x4168d0(element, 2) * count, the edit
-//   field's text = item 0 (operator[] inlined as above, except that a
-//   failed resize gives index 0 at once, as the bare variant does), the
-//   list box SetSelection(0, 1); EAX = its. Without: the edit text = an
-//   empty string (string("") 0x7a7868 built as CUpDown::UpdateText builds
-//   its argument: _Tidy(false), a temporary, a copy, assigned), its
-//   destructor (inlined, as 0x401b60), then the height = line height * 3;
-//   EAX = GetLineHeight's.
-// CProgressBar::SetProgress (0x00423160): (maximum, value) ret 8: +0x100 =
-//   value, +0x104 = maximum, sprintf(buffer[1024], "%i", value) and the
-//   label (+0xb4) CStaticText::SetText 0x41c810 with it by value (built as
-//   CUpDown::UpdateText does, ui_updown.cpp). EAX = SetText's.
+// Filling the list controls: a list box's items, a dropdown's items and selection, a progress bar's value.
 
-#include "game/ui/ui_dialog_setters.h"
-#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -88,8 +39,7 @@ void UpdateRange(ui::CListBox* self, std::uint32_t position) {
 
 }  // namespace
 
-// Purpose: Replaces a list box's items (map lists, player lists), dropping
-// the oldest beyond its maximum; clears the selection.
+// Replaces a list box's items (map lists, player lists), dropping the oldest beyond its maximum; clears the selection.
 void ui::CListBox::SetItems(const ItemVector& items) {
     selection = static_cast<std::int32_t>(kNoSelection);
     if (&this->items != &items) {
@@ -104,11 +54,11 @@ void ui::CListBox::SetItems(const ItemVector& items) {
     UpdateLayout();
 }
 
-// Purpose: Appends an item to a list box (chat lines, messages), dropping
-// the oldest beyond its maximum, and optionally scrolls it into view.
-void ui::CListBox::AddItem(const std::string* item, std::uint32_t scrollTo) {
+// Appends an item to a list box (chat lines, messages), dropping the oldest beyond its maximum, and optionally scrolls
+// it into view.
+void ui::CListBox::AddItem(const std::string& item, std::uint32_t scrollTo) {
     auto index = static_cast<std::int32_t>(items.size());
-    items.Append(*item);
+    items.Append(item);
     const std::uint32_t maximum = max_items;
     if (maximum != kNoMaximum && items.size() > maximum) {
         items.RemoveAt(0);
@@ -124,20 +74,19 @@ void ui::CListBox::AddItem(const std::string* item, std::uint32_t scrollTo) {
             const std::int32_t margin = page > kScrollMargin ? kScrollMargin : page;
             const auto target =
                 static_cast<std::int32_t>(static_cast<std::uint32_t>(index) - static_cast<std::uint32_t>(margin));
-            CListBox_ScrollTo(this, target < 0 ? 0u : static_cast<std::uint32_t>(target));
+            ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
         }
     }
     UpdateLayout();
 }
 
-// Purpose: Selects an entry of a dropdown (map size, race, ...) and shows it
-// in its field.
+// Selects an entry of a dropdown (map size, race, ...) and shows it in its field.
 void CDropdown::SetSelection(std::uint32_t index) {
     list.SetSelection(index, 1);
-    edit.SetText(&list.GetItems().At(static_cast<std::int32_t>(list.GetSelection())));
+    edit.SetText(list.GetItems().At(static_cast<std::int32_t>(list.GetSelection())));
 }
 
-// Purpose: Fills a dropdown's list and shows its first entry (or nothing).
+// Fills a dropdown's list and shows its first entry (or nothing).
 void CDropdown::SetItems(const ui::CListBox::ItemVector& items) {
     list.SetItems(items);
     list.listener = &list_callback;
@@ -146,25 +95,24 @@ void CDropdown::SetItems(const ui::CListBox::ItemVector& items) {
     if (count != 0) {
         const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
         list_height = static_cast<std::int32_t>(height * count);
-        edit.SetText(&items[0]);
+        edit.SetText(items[0]);
         list.SetSelection(0, 1);
         return;
     }
     const std::string empty = texts::kEmpty.c_str();
-    edit.SetText(&empty);
+    edit.SetText(empty);
     const std::uint32_t height = Element()->GetLineHeight(kLineHeightFont);
     list_height = static_cast<std::int32_t>(height * kEmptyListLines);
 }
 
-// Purpose: Shows a progress bar's value (and its number); the bar fills
-// value / maximum.
+// Shows a progress bar's value (and its number); the bar fills value / maximum.
 void ui::CProgressBar::SetProgress(std::uint32_t maximum, std::uint32_t value) {
     this->value = value;
     this->maximum = maximum;
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), value);
     const std::string argument = buffer;
-    CStaticText_SetText(&text, argument);
+    text.SetText(argument);
 }
 
 S3RE_METHOD(0x0041f0f0, ui::CListBox::SetItems);

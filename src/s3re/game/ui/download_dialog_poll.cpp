@@ -1,36 +1,3 @@
-// CDownloadDialog::OnPoll (0x0043d1e0, was Lobby_sub_43d1e0)
-// (Dirk\LobbyDialogs.cpp; r18-part1).
-//
-// (sender) ret 4, thiscall; the dialog's poll while the lobby downloads an
-// update by FTP. Fields: +0x04 vbptr (the element), +0xc0 the menu thread,
-// +0xc4 the shared menu data (CMenuSharedData), +0xc8 CGraphicsData, +0xcc
-// the FTP thread, +0xd0 the progress line (a CStaticText*).
-// - Under the shared data's lock (CMenuSharedData::GetLock 0x4672d0,
-//   Win32::CLock 0x60da00 / ~CLock 0x60da20, a local): the progress line
-//   sprintf(buffer, "%s %i %s %i %s", text 0x90075, the FTP position
-//   (CFTPThread::Position 0x4653a0), text 0x90076, the shared data's +0x2d8,
-//   text 0x90077) (texts through CGraphicsData::TextAddress 0x5faaa0, -1;
-//   asked in the order 0x90077, 0x90076, position, 0x90075) is set
-//   (CStaticText::SetText 0x41c810 with a string by value: emptied, then a
-//   copy of the buffer through string(const char*, alloc) 0x407a50 and
-//   string(x, 0, -1, alloc) 0x4078a0, assign(x, 0, npos) 0x401d60).
-// - When the transfer has ended (CFTPThread::IsDone 0x4653c0, AL): error code
-//   0 (GameConfig::GetDisplayHeight 0x412360 on the FTP thread; called again for every
-//   comparison) -> PostCommand(2, 0) 0x416140 to the element. Otherwise a
-//   message by code: 0x80072efd and 0x80072eef text 0x900bb, 0x80072eff
-//   text 0x900be, 0x80072ee2 text 0x900bf (each copied through a local
-//   emptied by _Tidy(false) and assign(s, n) 0x4021c0); 0x80072eee and
-//   0x80072eed text 0x900bd, 0x80072f4f text 0x900be, 0x8007007e text
-//   0x900f1 (each through string(const char*, alloc)); a missing text: ""
-//   (assign(s, n)). 0x80072ee3: text 0x900bc + the FTP response
-//   (CFTPThread::ResponseText 0x4653f0 into a local; operator+(const char*,
-//   const string&) 0x43d8e0); other codes: the FTP response alone. The
-//   message is shown (ShowMessageBox 0x496d50 (&text, 1) on the menu
-//   thread), then PostCommand(1, 0).
-// - The lock released; the message destroyed (erase(0, npos) 0x407b10,
-//   _Tidy(true) 0x402170, whose EAX is the function's).
-
-#include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
@@ -55,8 +22,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kShowFlag = 1;
 constexpr std::uint32_t kDoneCommand = 2;    // PostCommand(2, 0): downloaded
 constexpr std::uint32_t kFailedCommand = 1;  // PostCommand(1, 0): after the error message
 constexpr std::size_t kLineBytes = 0x400;
@@ -83,23 +48,22 @@ constexpr std::uint32_t kErrorExtended = 0x80072ee3;           // ERROR_INTERNET
 constexpr std::uint32_t kErrorFtpDropped = 0x80072f4f;         // ERROR_FTP_DROPPED
 constexpr std::uint32_t kErrorModNotFound = 0x8007007e;        // ERROR_MOD_NOT_FOUND
 
-const char* Text(CDownloadDialog* dialog, std::uint32_t id) { return dialog->graphics->TextAddress(id, kAllVariants); }
 std::uint32_t Error(CDownloadDialog* dialog) { return dialog->thread->GetError(); }
 
 void SetProgressLine(CDownloadDialog* dialog) {
-    const char* unit = Text(dialog, kTextUnit);
+    const char* unit = dialog->graphics->TextAddress(kTextUnit);
     const std::uint32_t total = dialog->shared->patch_offered;  // probably the download's size
-    const char* of = Text(dialog, kTextOf);
+    const char* of = dialog->graphics->TextAddress(kTextOf);
     const std::uint32_t position = dialog->thread->Position();
-    const char* progress = Text(dialog, kTextProgress);
+    const char* progress = dialog->graphics->TextAddress(kTextProgress);
     char line[kLineBytes];
     msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress, position, of, total, unit);
     std::string argument = static_cast<const char*>(line);
-    CStaticText_SetText(dialog->text.get(), argument);
+    dialog->text->SetText(argument);
 }
 
-// The error message for the FTP thread's error code into `message`.
-void BuildErrorMessage(CDownloadDialog* dialog, std::string* message) {
+// The error message for the FTP thread's error code.
+std::string ErrorMessage(CDownloadDialog* dialog) {
     struct ByChars {
         std::uint32_t code;
         std::uint32_t text;
@@ -110,35 +74,29 @@ void BuildErrorMessage(CDownloadDialog* dialog, std::string* message) {
                                            {kErrorLoginFailure, kTextCannotConnect}};
     for (const ByChars& entry : kByChars) {
         if (Error(dialog) == entry.code) {
-            const char* text = Text(dialog, entry.text);
-            *message = OrEmpty(text);
-            return;
+            return dialog->graphics->Text(entry.text);
         }
     }
-    std::uint32_t constructed = 0;
+    std::uint32_t text = 0;
     if (Error(dialog) == kErrorIncorrectPassword || Error(dialog) == kErrorIncorrectUser) {
-        constructed = kTextTimeout;
+        text = kTextTimeout;
     } else if (Error(dialog) == kErrorExtended) {
-        *message = OrEmpty(Text(dialog, kTextResponse)) + dialog->thread->ResponseText();
-        return;
+        return dialog->graphics->Text(kTextResponse) + dialog->thread->ResponseText();
     } else if (Error(dialog) == kErrorFtpDropped) {
-        constructed = kTextConnectionLost;
+        text = kTextConnectionLost;
     } else if (Error(dialog) == kErrorModNotFound) {
-        constructed = kTextModuleNotFound;
+        text = kTextModuleNotFound;
     } else {
-        *message = dialog->thread->ResponseText();
-        return;
+        return dialog->thread->ResponseText();
     }
-    const char* text = Text(dialog, constructed);
-    *message = OrEmpty(text);
+    return dialog->graphics->Text(text);
 }
 
 }  // namespace
 
-// Purpose: Updates the lobby's update-download dialog: shows the progress
-// and, when the download has ended, closes the dialog (on an error after
-// showing a message for it).
-std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
+// Updates the lobby's update-download dialog: shows the progress and, when the download has ended, closes the dialog
+// (on an error after showing a message for it).
+void CDownloadDialog::OnPoll(ui::CScreenElement*) {
     std::string message;
     framework::CLock lock{};
     lock.Lock(shared->GetLock());
@@ -147,25 +105,23 @@ std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
         if (Error(this) == 0) {
             Element()->PostCommand(kDoneCommand, 0u);
         } else {
-            BuildErrorMessage(this, &message);
-            draw_thread->ShowMessageBox(&message, kShowFlag);
+            message = ErrorMessage(this);
+            draw_thread->ShowMessageBox(message);
             Element()->PostCommand(kFailedCommand, 0u);
         }
     }
     lock.Unlock();
-    return 0;  // the original leaves _Tidy's EAX; the only caller, CControl::OnTimer, ignores it
 }
 
 S3RE_METHOD(0x0043d1e0, CDownloadDialog::OnPoll);
 S3RE_METHOD(0x0043d1a0, CDownloadDialog::Cancel);
 
-// Purpose: Cancels the download dialog: closes the FTP transfer if it is
-// still open and posts the cancel command to the dialog.
-std::uint32_t CDownloadDialog::Cancel(ui::CScreenElement*) {
+// Cancels the download dialog: closes the FTP transfer if it is still open and posts the cancel command to the dialog.
+void CDownloadDialog::Cancel(ui::CScreenElement*) {
     if (static_cast<std::uint8_t>(thread->IsDone()) == 0) {
         thread->CloseConnection();
     }
-    return Element()->PostCommand(1u /* cancel */, 0u);
+    Element()->PostCommand(1u /* cancel */, 0u);
 }
 
 }  // namespace s3re::game

@@ -651,23 +651,23 @@ copy constructor 0x49eaf0, operator= 0x49edf0, destructor 0x49ec80
 | +0x08 | "Version" in the LogSlot line | S |
 | +0x10 | dword, saved as a byte in chunk 0x14 (getter 0x49f4d0); the first "Ids" value (probably the network id) | V |
 | +0x14 | party (Set argument 3; getter 0x49f590) | M |
-| +0x18 | std::string | V |
-| +0x28 | 16-bit string (MSVC6 basic_string<unsigned short>) | V |
+| +0x18 | `name`: std::string, the player's name | V |
+| +0x28 | `chat_line`: 16-bit string, what the player typed in the setup chat (MSVC6 basic_string<unsigned short>) | V |
 | +0x38 | `keys`: WCValOrderedVector<unsigned short> (vtable 0x657410, capacity 10 on construction; not copied by the copy functions); the keys the player types in the setup chat (net_player_setup_chat.cpp) | V |
 | +0x5C | type: 0 human, 2 computer (getter 0x49f350) | M |
 | +0x64 | race, 0xFF random (getter 0x49f510) | M |
 | +0x68 | byte, Set argument 5 (getter 0x49f580) | V |
 | +0x00 | the network player object (getter NetPlayer 0x49fbb0) | V (net-r14) |
-| +0x54 | byte flag (SetFlag54 0x49f610; read for the local player by 0x49f600, else 1) | S |
-| +0x58 | dword (SetValue58 0x49f4f0, getter 0x49f4e0) | S |
-| +0x60 | byte (getter 0x49f4c0) | S |
+| +0x54 | `ready`: the player pressed "Ready" (SetReady 0x49f610; IsReady 0x49f600 reads it for the local player, every other counts as ready; CanStartGame) | M |
+| +0x58 | `sync_flags`: CNetSession's combined flags, 0 = synchronized; else the launch dialog shows a state picture, by bit 0 (SetSyncFlags 0x49f4f0, SyncFlags 0x49f4e0) | M |
+| +0x60 | `slot_locked`: the host can't open this computer player's slot (Set argument 2, 1 for a savegame's computer players; SlotLocked 0x49f4c0) | M |
 | +0x6C, +0x70 | set from Set's arguments 4 and 3 only while -1; +0x6C the requested race (SetRequestedRace 0x49f550, getter 0x49f540; -1 blocks SetRace 0x49f520), +0x70 the requested party (RequestParty 0x49f5a0; -1: none) | M |
 | +0x74 | the party request's stamp (GameSetup_sub_435e90), 0 without a request | S (net-r14) |
 | +0x78 / +0x7C / +0xA4 | ping history: count (at most 10), ring of 10 ping times in ms, next slot (AddPing 0x49fae0; PingBars 0x49fb20 maps the average to 0..7) | V (net-r14) |
 | +0xA8..+0xB0 | three values saved in chunk 0x14 (getter Dirk::CPlayer::SavedValues 0x49fed0) | V |
 | +0xB4 | colour index (getter 0x49fec0) | V |
 | +0xB8 | "Clan" in the LogSlot line | S |
-| +0xBC | std::string, the text LogSlot ends with (probably the player's name) | V |
+| +0xBC | std::string, `clan_text`: the text LogSlot ends with, after "Clan" | V |
 
 The copy constructor and operator= copy +0x00..+0x0c, byte +0x0c,
 +0x10..+0x17, byte +0x54, +0x58..+0x60, byte +0x60, +0x64..+0x67, byte

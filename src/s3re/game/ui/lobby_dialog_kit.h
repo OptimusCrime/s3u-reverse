@@ -25,9 +25,7 @@ constexpr std::uint32_t kBoxCancel = 2;  // probably
 constexpr std::uint32_t kBoxYesNo = 3;   // probably
 constexpr std::uint32_t kAnswerYes = 1;
 
-inline const char* TextOf(const CLobbyDialog& dialog, std::uint32_t id) {
-    return dialog.graphics->TextAddress(id, 0xffffffffu);
-}
+inline const char* TextOf(const CLobbyDialog& dialog, std::uint32_t id) { return dialog.graphics->TextAddress(id); }
 
 inline std::string TextOf(CEditControl& edit) {
     std::string text = edit.GetText();
@@ -35,7 +33,7 @@ inline std::string TextOf(CEditControl& edit) {
 }
 
 inline std::uint32_t ShowMessage(CLobbyDialog& dialog, const std::string& text, std::uint32_t buttons = kBoxOk) {
-    return dialog.menu_thread->ShowMessageBox(&text, buttons);
+    return dialog.menu_thread->ShowMessageBox(text, buttons);
 }
 
 inline std::int32_t PlayerIndex(CLobbyDialog& dialog, std::uint32_t id) {

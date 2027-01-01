@@ -1,43 +1,5 @@
-// CSoundData's effect cache (Dirk\SoundData.cpp): GetEffect, which
-// creates a DirectX::CSoundEffect from a mapped sample on first use, and
-// PurgeEffects, which deletes effects that have stopped playing. Format:
-// re/sound_formats.md; layout: sound_layout.h.
-//
-// CSoundData::GetEffect (0x005ff4f0): (id, variant) ret 8. id = file << 16
-//   | index. Disabled: EAX = 0. The sound is tables[file]->sounds[index] +
-//   views[file]; variant -1 picks rand() % its variant count (the CRT's
-//   rand 0x61f802, unsigned division). The cache key is id << 24 | variant
-//   (only the index's low byte survives: a quirk, kept). If `effects` has no
-//   entry for the key: new CSoundEffect (0xc0, constructor 0x5c2aa0; null:
-//   ThrowOutOfMemory("lpEffectBuffer", line 457)), new CMemorySoundFile
-//   (0x38, constructor 0x5c24e0 with (format = sample + 4, data = sample +
-//   0x16, bytes = size - 0x16, CSoundData +8); null passes null),
-//   CSoundEffect::Load(file, 1) (0x5c2ba0), effects[key] = effect. Then
-//   effect = effects[key], lastUse[key] = timeGetTime(), PurgeEffects(-1,
-//   -1, key); EAX = effect. The dictionaries' operator[] is inlined in the
-//   original (find 0x60bab0, else insert 0x60bbe0 with the key/value pair at
-//   +0x78; a failed insert writes through a null pointer, kept). The whole
-//   body is inside `try { } catch (...) { DebugLog("Exception during
-//   CSoundData::GetEffect (%x)", n); throw; }`, where n is the id until the
-//   key is computed and the key afterwards (the original reuses the
-//   argument's stack slot). VC6's catch (...) also sees structured
-//   exceptions (e.g. a division by zero for a sound without variants).
-// CSoundData::PurgeEffects (0x005ff700, was
-//   WCVectorBase_unsigned_int::WCVectorBase_unsigned_int): (id, variant,
-//   keep) ret 0Ch. now = timeGetTime(); id -1 only once more than 60 s
-//   (signed) after +0x144, which becomes now. The keys to delete are
-//   collected in a WCValOrderedVector<unsigned int> (10, 5):
-//   - id -1: for every effect whose
-//     CSoundEffect::PurgeStoppedDuplicates (0x5c3210) returns true, its key
-//     unless now - lastUse[key] is exactly 300,000 ms (a `!=` where `>` was
-//     probably meant: every stopped effect is purged; kept);
-//   - else: for each variant v of the sound (all if variant is -1, the
-//     count re-read every round), key = id << 24 | v, if
-//     PurgeStoppedDuplicates(effects[key]) is true (id >> 16 is a signed
-//     shift here).
-//   Then for every collected key other than `keep`: ~CSoundEffect and
-//   operator delete of effects[key] (if not null), remove the key from both
-//   dictionaries (0x60be20).
+// The cache of sound effects: made from a mapped sample on first use, deleted when they have stopped playing. Format:
+// re/sound_formats.md.
 
 #include "containers/vector.h"
 #include "game/sound/sound_layout.h"
@@ -95,7 +57,7 @@ void CollectStoppedEffects(CSoundData* sound, containers::Vector<unsigned>* keys
 // The collection pass over one sound's variants.
 void CollectStoppedVariants(CSoundData* sound, containers::Vector<unsigned>* keys, std::uint32_t id,
                             std::uint32_t variant) {
-    const std::int32_t file = static_cast<std::int32_t>(id) >> 16;  // sar in this function
+    const std::int32_t file = static_cast<std::int32_t>(id) >> 16;
     const SndSound* const entry = SoundOf(sound, static_cast<std::uint32_t>(file), id & 0xffff);
     for (std::uint32_t v = 0; v < entry->count; ++v) {
         if (variant != kAnyVariant && variant != v) {
@@ -113,9 +75,8 @@ void CollectStoppedVariants(CSoundData* sound, containers::Vector<unsigned>* key
 
 S3RE_METHOD(0x005ff700, sound::CSoundData::PurgeEffects);
 
-// Purpose: deletes sound effects that have stopped playing (all of them
-// about once a minute, or the variants of one sound), to free the memory of
-// their DirectSound buffers.
+// Deletes sound effects that have stopped playing (all of them about once a minute, or the variants of one sound), to
+// free the memory of their DirectSound buffers.
 void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep) {
     CSoundData* const sound = this;
     const std::uint32_t now = Milliseconds();
@@ -140,8 +101,7 @@ void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, st
 
 namespace {
 
-// The body of GetEffect (inside the original's try block). `logged` is the
-// value the catch block would log.
+// GetEffect without its error report. `logged` is the value the report shows.
 CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, std::uint32_t* logged) {
     if (sound->enabled == 0) {
         return nullptr;
@@ -173,8 +133,7 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
 
 S3RE_METHOD(0x005ff4f0, sound::CSoundData::GetEffect);
 
-// Purpose: the sound effect object of a sound (and variant) for playing,
-// created from the SND file on first use and cached.
+// The sound effect object of a sound (and variant) for playing, created from the SND file on first use and cached.
 framework::CSoundEffect* sound::CSoundData::GetEffect(std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
     try {

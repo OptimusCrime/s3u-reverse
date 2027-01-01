@@ -1,62 +1,6 @@
-// Menus::priv::CLobbyDialog::CLobbyDialog (0x0043e800; Dirk\LobbyDialogs.cpp;
-// r20-part1): the constructor of the online lobby's main screen. thiscall
-// (graphics, owner, shared, mostDerived) ret 0x10; EAX = this. The object
-// is 0x60bc bytes before its CScreenElement virtual base; its destructor
-// is ~CLobbyDialog 0x441850 (lobby_dialog_destroy.cpp), whose "this" is
-// object + 0x60bc.
-//
-// The screen has seven pages (CScreenGroups at +0xcc..+0x48c, each filled
-// with its controls): +0xcc the status page (a background image, a status
-// surface, a text view and a 3-column list), +0x16c the side menu (five
-// text buttons), +0x20c the room list (two list views and a "join"
-// button with three captions), +0x2ac the chat (a list view, a text view,
-// an edit line, buttons and "Help" / "Whisper" / "Ignore" with their
-// tooltip texts), +0x34c the game list (filters as image buttons whose
-// checked states come from the lobby option mask), +0x3ec the private
-// chats; +0x48c is constructed but gets no children here. In order:
-//
-//   1. most derived: vbptrs +4 = 0x6570a4, +0x3c = 0x65709c, the virtual
-//      base CScreenElement() 0x415610 at +0x60bc;
-//   2. CDialog(rect {0, 0, 800, 600}, background, 0) 0x427850 with the
-//      background GuiImagePointer(0x20013) of `graphics` (its result
-//      written into the mostDerived argument's slot); +0xc0 = owner,
-//      +0xc4 = graphics, +0xc8 = shared (the CMenuSharedData);
-//   3. the controls (kControls, each with its rectangle
-//      ScaledBy4(local, l, t, r, b)), with three string
-//      passes: the captions "Help", "Whisper", "Ignore" (CTextButton
-//      0x41b470 with a std::string built from the text the way the
-//      inlined string(const char*) does it, freed by an inlined erase and
-//      _Tidy(1)) and an empty CStaticText caption (0x41c3e0, freed by an
-//      inlined erase and an inlined free);
-//   4. the lobby lists (inlined WCValVector constructors: four of
-//      CGroup (10 * 0x11c bytes), CPlayer (10 * 0x54), CPrivateChat
-//      (10 * 0x17c), CStatusMessage (10 * 0xc)), the string +0x5e38
-//      (inlined default constructor: its allocator byte is a copy of the
-//      original's spilled vector pointer, the low byte of this + 0x5e18),
-//      the fields +0x5e3c..+0x5e50, Lobby::CImageDescription::CImageDescription on +0x5e54, the
-//      fields +0x5e6c..+0x5e78, +0x5e9c = GameConfig::GameZoneSelection (the
-//      option mask), +0x5ea0 = 0, +0x5ea4 = 0;
-//   5. the 22 member functors (+0x5ea8..+0x60a0, 0x18 apart, each
-//      {vtable, this, handler, 0, 0}), the object's vtables and vtordisp,
-//      +8 = the first functor;
-//   6. the pages' children, list columns and lines, cell texts (texts
-//      0x900b4..0x900b8 of `graphics`), tooltips, the button actions (the
-//      functors) and flags, in the original's order (kept as code below);
-//   7. under the shared data's lock CLobbyManager::SetOptionMask(the
-//      option mask) on [shared + 0x164];
-//   8. GameConfig::GetBannerIds(+0x5e54, +0x5e58), Lobby_sub_4489d0.
-//
-// The original's exception handling (funcinfo 0x63515f, states 0..0x86)
-// destroys what was built when a callee throws, as the C++ compiler does
-// for ours.
-//
-// Differences from the original (docs/known_differences.md): the
-// labels take their allocator bytes from stack addresses
-// (ui_static_text.cpp); those of the local strings (copies of whatever the
-// original's argument slot [esp+0x78] holds at that point) are 0 in ours;
-// they reach no member (+0x5e38's is mirrored). CButton::SetChecked
-// receives a bool in the low byte; the original pushes a whole register
-// whose upper bytes are leftovers, ours pushes 0 / 1.
+// The constructor of the online lobby's main screen. Its pages, each a group with its controls: status (message of the
+// day, server numbers), side menu, rooms, chat, games with their filters, private chats, and the columns beside the
+// chat.
 
 #include "game/class_types.h"
 #include "game/call.h"
@@ -93,7 +37,7 @@ constexpr std::uint32_t kCloseGfx = 0x2001b;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kFont = 0x24;
 
-// The game list's five columns (0x440eac..0x440f58, 0x4413bf..0x441465).
+// The game list's five columns.
 void AddGameColumns(ui::CListView& list) {
     list.AddColumnWithTextId(0x900dcu, 0u, 0xc8u, 0x20u, nullptr);
     list.AddColumnWithTextId(0x900ddu, 0u, 0xc8u, 0x20u, nullptr);
@@ -105,13 +49,13 @@ void AddGameColumns(ui::CListView& list) {
     }
 }
 
-// Step 6, the status list's texts (0x4404de..0x4408c6).
+// The status list's texts.
 void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
     static constexpr struct {
         std::uint32_t id, row, column;
     } kTitles[] = {{0x900b4, 0, 1}, {0x900b5, 0, 2}, {0x900b6, 2, 0}, {0x900b7, 4, 0}, {0x900b8, 5, 0}};
     for (const auto& title : kTitles) {
-        list.SetCellText(title.row, title.column, TextCopy(graphics->TextAddress(title.id, kAll)).get());
+        list.SetCellText(title.row, title.column, graphics->Text(title.id));
     }
     static constexpr std::uint32_t kFormatted[][2] = {{0, 1}, {0, 2}, {2, 1}, {2, 2}, {4, 1}, {4, 2}, {5, 1}, {5, 2}};
     for (const auto& cell : kFormatted) {
@@ -119,94 +63,88 @@ void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
     }
 }
 
-void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
-    button.tooltip_text = *TextCopy(tip.c_str()).get();
-}
+void SetTooltipText(ui::CTextButton& button, const GameText& tip) { button.tooltip_text = tip; }
 
 }  // namespace
 
-// Purpose: Builds the online lobby's main screen: its seven pages (status,
-// side menu, rooms, chat, games with their filters, private chats) with
-// all their controls, the lobby's lists and the button handlers, then
-// passes the stored lobby options on to the lobby manager.
+// Builds the online lobby's main screen: its seven pages (status, side menu, rooms, chat, games with their filters,
+// private chats) with all their controls, the lobby's lists and the button handlers, then passes the stored lobby
+// options on to the lobby manager.
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
-    : CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(PixelRect{0, 0, 800, 600}, graphicsData->GuiImagePointer(kBackground)),
       menu_thread(owner),
       graphics(graphicsData),
       shared(sharedData),
-      status_page(Place{Scaled(25, 0, 200, 150)}),
-      menu_page(Place{Scaled(0, 0, 25, 150)}),
-      room_page(Place{Scaled(25, 0, 200, 150)}),
-      chat_page(Place{Scaled(25, 0, 200, 150)}),
-      game_page(Place{Scaled(25, 0, 200, 150)}),
-      private_page(Place{Scaled(25, 0, 200, 150)}),
-      spare_page(Place{Scaled(25, 75, 200, 150)}),
-      status_image(Place{Scaled(25, 0, 200, 150)}, 0x20015),
-      banner(Place{Scaled(30, 5, 195, 30)}),
-      message_view(Place{Scaled(30, 35, 115, 135)}, 0),
-      server_list(Place{Scaled(125, 110, 195, 135)}, 0, 0x10),
-      menu_image(Place{Scaled(0, 0, 25, 150)}, 0x20014),
-      zone_buttons{{Place{Scaled(0, 0, 25, 12)}, 0x90097, 0, kMenuStyle},
-                   {Place{Scaled(0, 12, 25, 24)}, 0x90098, 0, kMenuStyle},
-                   {Place{Scaled(0, 24, 25, 36)}, 0x90099, 0, kMenuStyle},
-                   {Place{Scaled(0, 36, 25, 48)}, 0x9009a, 0, kMenuStyle}},
-      exit_button(Place{Scaled(0, 138, 25, 150)}, 0x9009b, 0, 0x2002c),
-      room_image(Place{Scaled(25, 0, 200, 150)}, 0x20016),
-      zone_list(Place{Scaled(30, 11, 195, 37)}, 0, kAll),
-      channel_list(Place{Scaled(30, 50, 195, 135)}, 0, kAll),
-      create_group_button(Place{Scaled(165, 139, 195, 145)}, 0x90049, 0, kStyle),
-      zones_caption(Place{Scaled(30, 5, 80, 11)}, 0x9004a, kFont),
-      channels_caption(Place{Scaled(30, 44, 80, 50)}, 0x9004b, kFont),
-      channel_caption2(Place{Scaled(86, 44, 195, 50)}, 0x9004c, kFont),
-      chat_image(Place{Scaled(25, 0, 200, 150)}, 0x20017),
-      room_game_list(Place{Scaled(30, 0, 195, 24)}, 4, kAll),
-      room_message_button(Place{Scaled(5, 139, 30, 145)}, 0x90056, 0, kStyle),
-      chat_view(Place{Scaled(30, 15, 145, 129)}, 0),
-      chat_edit(Scaled(30, 129, 129, 135), &kNoCaption),
-      chat_send_button(Place{Scaled(129, 129, 135, 135)}, 0, kSendGfx, 0, 1, kAll),
-      player_list(Place{Scaled(145, 15, 195, 129)}, 0, kAll),
-      hidden_button(Place{Scaled(189, 139, 195, 145)}, 0, kAll, 0, 1, kAll),
-      private_chat_button(Place{Scaled(169, 139, 175, 145)}, 0, 0x2001a, 0, 1, kAll),
-      private_button(Place{Scaled(179, 139, 185, 145)}, 1, 0x20000, 0x20001, kAll, kAll),
-      title(Place{Scaled(5, 5, 195, 11)}, 0x90087, kFont),
-      splitter_h(Place{Scaled(1, 2, 3, 4)}, 0x20001),
-      splitter_v(Place{Scaled(1, 2, 3, 4)}, 0x20000),
-      help_button(Place{Scaled(145, 129, 161, 135)}, TextCopy(texts::kLobbyHelp.c_str()).get(), 0, kButtonGfx),
-      whisper_button(Place{Scaled(162, 129, 178, 135)}, TextCopy(texts::kLobbyWhisper.c_str()).get(), 0, kButtonGfx),
-      ignore_button(Place{Scaled(179, 129, 195, 135)}, TextCopy(texts::kLobbyIgnore.c_str()).get(), 0, kButtonGfx),
-      private_view0(Place{Scaled(30, 80, 80, 134)}, 0),
-      private_view1(Place{Scaled(87, 80, 137, 134)}, 0),
-      private_view2(Place{Scaled(145, 80, 195, 134)}, 0),
-      private_edits{{Scaled(30, 134, 74, 140), &kNoCaption},
-                    {Scaled(87, 134, 131, 140), &kNoCaption},
-                    {Scaled(145, 134, 189, 140), &kNoCaption}},
-      private_send_buttons{{Place{Scaled(74, 134, 80, 140)}, 0, kSendGfx, 0, 1, kAll},
-                           {Place{Scaled(131, 134, 137, 140)}, 0, kSendGfx, 0, 1, kAll},
-                           {Place{Scaled(189, 134, 195, 140)}, 0, kSendGfx, 0, 1, kAll}},
-      private_close_buttons{{Place{Scaled(25, 75, 31, 81)}, 0, kCloseGfx, 0, 1, kAll},
-                            {Place{Scaled(25, 75, 31, 81)}, 0, kCloseGfx, 0, 1, kAll},
-                            {Place{Scaled(25, 75, 31, 81)}, 0, kCloseGfx, 0, 1, kAll}},
-      game_image(Place{Scaled(25, 0, 200, 150)}, 0x20018),
-      game_list(Place{Scaled(30, 22, 195, 135)}, 4, kAll),
-      game_message_button(Place{Scaled(165, 139, 195, 145)}, 0x90056, 0, kStyle),
-      filter_buttons{{Place{Scaled(30, 5, 42, 17)}, 1, 0x20020, 0, 1, kAll},
-                     {Place{Scaled(42, 5, 54, 17)}, 1, 0x20021, 0, 1, kAll},
-                     {Place{Scaled(54, 5, 66, 17)}, 1, 0x20022, 0, 1, kAll},
-                     {Place{Scaled(66, 5, 78, 17)}, 1, 0x20023, 0, 1, kAll},
-                     {Place{Scaled(78, 5, 90, 17)}, 1, 0x20024, 0, 1, kAll},
-                     {Place{Scaled(90, 5, 102, 17)}, 1, 0x20025, 0, 1, kAll},
-                     {Place{Scaled(102, 5, 114, 17)}, 1, 0x20026, 0, 1, kAll},
-                     {Place{Scaled(114, 5, 126, 17)}, 1, 0x20027, 0, 1, kAll},
-                     {Place{Scaled(126, 5, 138, 17)}, 1, 0x20028, 0, 1, kAll}},
-      none_button(Place{Scaled(183, 5, 195, 17)}, 0, 0x2002a, 0, 1, kAll),
-      all_button(Place{Scaled(171, 5, 183, 17)}, 0, 0x20029, 0, 1, kAll),
-      private_image(Place{Scaled(25, 0, 200, 150)}, 0x20019),
+      status_page(Scaled(25, 0, 200, 150)),
+      menu_page(Scaled(0, 0, 25, 150)),
+      room_page(Scaled(25, 0, 200, 150)),
+      chat_page(Scaled(25, 0, 200, 150)),
+      game_page(Scaled(25, 0, 200, 150)),
+      private_page(Scaled(25, 0, 200, 150)),
+      spare_page(Scaled(25, 75, 200, 150)),
+      status_image(Scaled(25, 0, 200, 150), 0x20015),
+      banner(Scaled(30, 5, 195, 30)),
+      message_view(Scaled(30, 35, 115, 135), 0),
+      server_list(Scaled(125, 110, 195, 135), 0, 0x10),
+      menu_image(Scaled(0, 0, 25, 150), 0x20014),
+      zone_buttons{{Scaled(0, 0, 25, 12), 0x90097, 0, kMenuStyle},
+                   {Scaled(0, 12, 25, 24), 0x90098, 0, kMenuStyle},
+                   {Scaled(0, 24, 25, 36), 0x90099, 0, kMenuStyle},
+                   {Scaled(0, 36, 25, 48), 0x9009a, 0, kMenuStyle}},
+      exit_button(Scaled(0, 138, 25, 150), 0x9009b, 0, 0x2002c),
+      room_image(Scaled(25, 0, 200, 150), 0x20016),
+      zone_list(Scaled(30, 11, 195, 37), 0, kAll),
+      channel_list(Scaled(30, 50, 195, 135), 0, kAll),
+      create_group_button(Scaled(165, 139, 195, 145), 0x90049, 0, kStyle),
+      zones_caption(Scaled(30, 5, 80, 11), 0x9004a, kFont),
+      channels_caption(Scaled(30, 44, 80, 50), 0x9004b, kFont),
+      channel_caption2(Scaled(86, 44, 195, 50), 0x9004c, kFont),
+      chat_image(Scaled(25, 0, 200, 150), 0x20017),
+      room_game_list(Scaled(30, 0, 195, 24), 4, kAll),
+      room_message_button(Scaled(5, 139, 30, 145), 0x90056, 0, kStyle),
+      chat_view(Scaled(30, 15, 145, 129), 0),
+      chat_edit(Scaled(30, 129, 129, 135), kNoCaption),
+      chat_send_button(Scaled(129, 129, 135, 135), 0, kSendGfx, 0, 1, kAll),
+      player_list(Scaled(145, 15, 195, 129), 0, kAll),
+      hidden_button(Scaled(189, 139, 195, 145), 0, kAll, 0, 1, kAll),
+      private_chat_button(Scaled(169, 139, 175, 145), 0, 0x2001a, 0, 1, kAll),
+      private_button(Scaled(179, 139, 185, 145), 1, 0x20000, 0x20001, kAll, kAll),
+      title(Scaled(5, 5, 195, 11), 0x90087, kFont),
+      splitter_h(Scaled(1, 2, 3, 4), 0x20001),
+      splitter_v(Scaled(1, 2, 3, 4), 0x20000),
+      help_button(Scaled(145, 129, 161, 135), OrEmpty(texts::kLobbyHelp.c_str()), 0, kButtonGfx),
+      whisper_button(Scaled(162, 129, 178, 135), OrEmpty(texts::kLobbyWhisper.c_str()), 0, kButtonGfx),
+      ignore_button(Scaled(179, 129, 195, 135), OrEmpty(texts::kLobbyIgnore.c_str()), 0, kButtonGfx),
+      private_view0(Scaled(30, 80, 80, 134), 0),
+      private_view1(Scaled(87, 80, 137, 134), 0),
+      private_view2(Scaled(145, 80, 195, 134), 0),
+      private_edits{{Scaled(30, 134, 74, 140), kNoCaption},
+                    {Scaled(87, 134, 131, 140), kNoCaption},
+                    {Scaled(145, 134, 189, 140), kNoCaption}},
+      private_send_buttons{{Scaled(74, 134, 80, 140), 0, kSendGfx, 0, 1, kAll},
+                           {Scaled(131, 134, 137, 140), 0, kSendGfx, 0, 1, kAll},
+                           {Scaled(189, 134, 195, 140), 0, kSendGfx, 0, 1, kAll}},
+      private_close_buttons{{Scaled(25, 75, 31, 81), 0, kCloseGfx, 0, 1, kAll},
+                            {Scaled(25, 75, 31, 81), 0, kCloseGfx, 0, 1, kAll},
+                            {Scaled(25, 75, 31, 81), 0, kCloseGfx, 0, 1, kAll}},
+      game_image(Scaled(25, 0, 200, 150), 0x20018),
+      game_list(Scaled(30, 22, 195, 135), 4, kAll),
+      game_message_button(Scaled(165, 139, 195, 145), 0x90056, 0, kStyle),
+      filter_buttons{
+          {Scaled(30, 5, 42, 17), 1, 0x20020, 0, 1, kAll},   {Scaled(42, 5, 54, 17), 1, 0x20021, 0, 1, kAll},
+          {Scaled(54, 5, 66, 17), 1, 0x20022, 0, 1, kAll},   {Scaled(66, 5, 78, 17), 1, 0x20023, 0, 1, kAll},
+          {Scaled(78, 5, 90, 17), 1, 0x20024, 0, 1, kAll},   {Scaled(90, 5, 102, 17), 1, 0x20025, 0, 1, kAll},
+          {Scaled(102, 5, 114, 17), 1, 0x20026, 0, 1, kAll}, {Scaled(114, 5, 126, 17), 1, 0x20027, 0, 1, kAll},
+          {Scaled(126, 5, 138, 17), 1, 0x20028, 0, 1, kAll}},
+      none_button(Scaled(183, 5, 195, 17), 0, 0x2002a, 0, 1, kAll),
+      all_button(Scaled(171, 5, 183, 17), 0, 0x20029, 0, 1, kAll),
+      private_image(Scaled(25, 0, 200, 150), 0x20019),
       group_list(Scaled(30, 5, 80, 35), 0),
-      info_view(Place{Scaled(30, 40, 195, 135)}, 0),
-      next_button(Place{Scaled(140, 15, 165, 25)}, 0x9004e, 0, kPageButtonGfx),
-      previous_button(Place{Scaled(110, 15, 135, 25)}, 0x9004d, 0, kPageButtonGfx),
-      last_button(Place{Scaled(170, 15, 195, 25)}, 0x9004f, 0, kPageButtonGfx),
-      info_caption(Place{Scaled(110, 29, 195, 35)}, TextCopy(texts::kEmpty.c_str()).get(), kFont),
+      info_view(Scaled(30, 40, 195, 135), 0),
+      next_button(Scaled(140, 15, 165, 25), 0x9004e, 0, kPageButtonGfx),
+      previous_button(Scaled(110, 15, 135, 25), 0x9004d, 0, kPageButtonGfx),
+      last_button(Scaled(170, 15, 195, 25), 0x9004f, 0, kPageButtonGfx),
+      info_caption(Scaled(110, 29, 195, 35), OrEmpty(texts::kEmpty.c_str()), kFont),
       group_name(),
       selected(kAll),
       first_shown(kAll),
@@ -240,9 +178,9 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       chat_command_functor(this, ui::On<&CLobbyDialog::OnChatCommandButton>) {
     timer_functor = &idle_functor;
 
-    // Step 6: the status page (0x440443..0x4409cd).
-    message_view.Element()->SetFlag1F(1);
-    server_list.Element()->SetFlag1F(1);
+    // The status page.
+    message_view.Element()->MakeTransparent();
+    server_list.Element()->MakeTransparent();
     server_list.AddColumn(0u, 0x78u, 0x20u, nullptr);
     server_list.AddColumn(0u, 0x50u, 0x20u, nullptr);
     server_list.AddColumn(0u, 0x50u, 0x20u, nullptr);
@@ -258,7 +196,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     status_page.AddChild(message_view.Element());
     status_page.AddChild(server_list.Element());
 
-    // The side menu (0x4409cf..0x440a89).
+    // The side menu.
     menu_page.AddChild(&menu_image);
     menu_page.AddChild(zone_buttons[0].Element());
     menu_page.AddChild(zone_buttons[1].Element());
@@ -270,7 +208,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     }
     exit_button.click_functor = &exit_functor;
 
-    // The room page (0x440abd..0x440bfe).
+    // The room page.
     room_page.AddChild(&room_image);
     room_page.AddChild(zone_list.Element());
     room_page.AddChild(channel_list.Element());
@@ -285,13 +223,13 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     channel_list.AddColumn(0u, 0x18u, 0x20u, nullptr);
     channel_list.AddColumn(0u, 0x1b4u, 0x20u, nullptr);
     channel_list.SetTooltipTextId(0x90114u);
-    zone_list.Element()->SetFlag1F(1);
-    channel_list.Element()->SetFlag1F(1);
+    zone_list.Element()->MakeTransparent();
+    channel_list.Element()->MakeTransparent();
     zone_list.selection_listener = &room_cell_functor;
     channel_list.selection_listener = &join_group_functor;
     create_group_button.click_functor = &create_group_functor;
 
-    // The chat page (0x440c2b..0x440f87).
+    // The chat page.
     chat_page.AddChild(&chat_image);
     chat_page.AddChild(room_message_button.Element());
     chat_page.AddChild(chat_view.Element());
@@ -302,10 +240,10 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     chat_page.AddChild(whisper_button.Element());
     chat_page.AddChild(ignore_button.Element());
     chat_page.AddChild(&title);
-    chat_view.Element()->SetFlag1F(1);
-    chat_edit.Element()->SetFlag1F(1);
-    player_list.Element()->SetFlag1F(1);
-    room_game_list.Element()->SetFlag1F(1);
+    chat_view.Element()->MakeTransparent();
+    chat_edit.Element()->MakeTransparent();
+    player_list.Element()->MakeTransparent();
+    room_game_list.Element()->MakeTransparent();
     title.SetFormat(0x25u);
     title.SetFontType(7u);
     chat_view.SetMaxLines(100u);
@@ -314,7 +252,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     SetTooltipText(help_button, texts::kLobbyHelpTip);
     SetTooltipText(whisper_button, texts::kLobbyWhisperTip);
     SetTooltipText(ignore_button, texts::kLobbyIgnoreTip);
-    room_game_list.Element()->SetFlag1F(1);
+    room_game_list.Element()->MakeTransparent();
     AddGameColumns(room_game_list);
     player_list.AddColumn(0u, 0x8cu, 0x20u, nullptr);
     player_list.AddColumn(0u, 0x3cu, 0x20u, nullptr);
@@ -336,7 +274,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
         edit.SetMaxLength(255u);
     }
 
-    // The game page (0x441050..0x4414e0).
+    // The game page.
     for (auto& control : private_send_buttons) {
         control.click_functor = &private_chat_send_functor;
     }
@@ -356,7 +294,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     static constexpr std::uint32_t kFilterBits[] = {0, 0, 2, 3, 4, 5, 6, 7, 8};
     for (std::size_t k = 0; k < std::size(kFilterBits); ++k) {
         const bool checked = ((option_mask >> kFilterBits[k]) & 1) != 0;
-        filter_buttons[k].SetChecked(static_cast<std::uint32_t>(checked));
+        filter_buttons[k].SetChecked(checked);
     }
     for (std::size_t k = 0; k < std::size(kFilterBits); ++k) {
         filter_buttons[k].SetTooltipTextId(static_cast<std::uint32_t>(0x90102 + k));
@@ -364,7 +302,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     all_button.SetTooltipTextId(0x9010bu);
     none_button.SetTooltipTextId(0x9010cu);
     AddGameColumns(game_list);
-    game_list.Element()->SetFlag1F(1);
+    game_list.Element()->MakeTransparent();
     game_message_button.click_functor = &show_message_functor;
     game_list.selection_listener = &join_game_functor;
     for (auto& filter : filter_buttons) {
@@ -373,10 +311,9 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     all_button.click_functor = &option_functor;
     none_button.click_functor = &option_functor;
 
-    // Step 7 (0x4414e6..0x44151b).
     WithSharedLock(shared, [this] { shared->lobby_manager->SetOptionMask(option_mask); });
 
-    // The private chat page (0x441520..0x44162e).
+    // The private chat page.
     private_page.AddChild(&private_image);
     private_page.AddChild(group_list.Element());
     private_page.AddChild(info_view.Element());
@@ -384,15 +321,14 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     private_page.AddChild(next_button.Element());
     private_page.AddChild(last_button.Element());
     private_page.AddChild(&info_caption);
-    group_list.Element()->SetFlag1F(1);
+    group_list.Element()->MakeTransparent();
     group_list.SetTooltipTextId(0x9010fu);
-    info_view.Element()->SetFlag1F(1);
+    info_view.Element()->MakeTransparent();
     previous_button.click_functor = &move_selection_functor;
     next_button.click_functor = &move_selection_functor;
     last_button.click_functor = &move_selection_functor;
     group_list.listener = &group_cell_functor;
 
-    // Step 8.
     g_config.get().GetBannerIds(&banner_image.id, &banner_image.second);
     LoadBanner();
 }

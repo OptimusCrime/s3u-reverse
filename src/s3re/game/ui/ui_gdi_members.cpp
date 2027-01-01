@@ -1,55 +1,4 @@
-// UI members that draw through DirectDraw blits and GDI text measuring
-// (Dirk\dialog.cpp; layouts in re/ui_classes.md). All thiscall. As in
-// ui_control_members.cpp, "this" of the slot-10/11 members is a subobject
-// whose own fields sit before it (offsets relative to it).
-//
-// CStaticSurface::Draw (0x0041df40; this = the element, a CStaticControl):
-//   (surface, a, b) ret 0xc: DDBltFast 0x5bf130 on `surface` of the image
-//   surface (+0x20) at the element's top-left (CScreenElement::Rect
-//   0x4156d0 called twice, top first), no source rect, flags 0. EAX = its.
-// CTextView::FillBackground (0x00421a20): (surface, rect) ret 8: the element
-//   (vbptr this-0x430) transparent (flag1f): nothing, EAX = the vbtable
-//   pointer with the flag byte in AL. Otherwise the area = IntersectRect(
-//   rect, client rect this-0x44), the group (this-0x37c) CScreenGroup::
-//   FillBackground 0x417460(surface, rect), then the area colour-filled
-//   with the dword at this-0x37c (CSurface::DDBlt 0x5bf0c0(area, 0, 0,
-//   DDBLT_COLORFILL, fx); only fx.dwSize = 0x64 and dwFillColor set). EAX =
-//   DDBlt's.
-// CListBox::FillBackground (0x00420340): the same with the vbptr at
-//   this-0x440, the client rect this-0x48, the group this-0x38c and the
-//   colour this-0x388; the transparency is ignored when the element's
-//   parent (+0x18) is a CDropdown part (typeid(*parent) == CDropdown:
-//   __RTtypeid 0x61f911 and type_info::operator== 0x61f00c, the CRT's), so
-//   a dropdown's list is always filled. Skipped: EAX = vbtable[1].
-// CProgressBar::Draw (0x004232f0): (surface, clip, b) ret 0xc: the element
-//   rect (vbptr this-0x108), the two colours (this-0x10 background,
-//   this-0x14 bar; bytes R, G, B) packed for the screen's pixel format
-//   (Dialog::PixelFormat 0x416880: masks 0xf800/0x7e0/0x1f give RGB565,
-//   anything else RGB555); the rect inset by (2, 1, 2, 1) and clipped
-//   (IntersectRect) is filled with the background if not empty; inset by 1
-//   more, its width scaled by value (this-0xc) / max (this-8, unless 0;
-//   32-bit signed imul/idiv) and clipped, it is filled with the bar colour
-//   if not empty; then CScreenGroup::Draw 0x417480 of the group (this-0x54)
-//   with (surface, clip, b). EAX = Draw's.
-// CControl::ShowTooltip (0x00418550; this = the control): with no tooltip
-//   (+0x20) and a non-empty tooltip text (+0x10, compared with ""
-//   through std::string::compare 0x40a140): the root screen (element slot
-//   30), its rect; the text measured on the DirectDraw surface's DC
-//   (Dialog::Surface 0x416870; IDirectDrawSurface::GetDC, COM slot 0x44,
-//   until DD_OK: DDERR_WASSTILLDRAWING retries at once, other results go
-//   through CSurface::CheckResult 0x5bf2e0 "CSurface::DDGetDC", which
-//   restores a lost surface or throws, and retry while it returns non-zero;
-//   SelectObject of Dialog::Font(12) (the old font is not put back),
-//   GetTextExtentPoint32A; ReleaseDC, COM slot 0x68, checked with
-//   "CSurface::DDReleaseDC" and repeated once if that gives
-//   DDERR_SURFACELOST); the mouse position (+0x28/+0x2c) saved at
-//   +0x30/+0x34; the box {x, y, x + cx + 5, y + cy} with x = min(mouse x,
-//   screen right - (cx + 5)) and y = min(screen bottom - cy, mouse y + 30),
-//   both at least 0 (signed); new CStaticText(box, text, font 0x20) (0x44
-//   bytes; out of memory: Win32::ThrowOutOfMemory "lpTooltip", dialog.cpp
-//   line 0x42d), style 0xc (CStaticText::SetFontType 0x41ca60), added to the
-//   screen (group slot 0). EAX = AddChild's; an existing tooltip: EAX = it;
-//   an empty text: 0.
+// Backgrounds filled by colour, the progress bar, and the tooltip that is sized to its text.
 
 #include "game/ui/screen_element.h"
 #include "game/framework/surface_access.h"
@@ -103,14 +52,14 @@ constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0, kBlue565 = 0x1f;
 
 // A COM method of the IDirectDrawSurface (`slot` is the byte offset).
 // The colour-fill blit both FillBackgrounds end with.
-std::uint32_t ColourFill(framework::CSurface* surface, const PixelRect* area, std::uint32_t colour) {
+void ColourFill(framework::CSurface* surface, const PixelRect* area, std::uint32_t colour) {
     BltFx fx;
     fx.size = sizeof(BltFx);
     fx.fill_colour = colour;
-    return surface->DDBlt(area, nullptr, nullptr, kBltColourFill, &fx);
+    surface->DDBlt(area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
-// 0x423368..0x4233fc: an RGB dword (R in the low byte) as a 16-bit pixel.
+// An RGB colour (red in the low byte) as a 16-bit pixel.
 std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
     const std::uint32_t r = rgb & 0xff, g = (rgb >> 8) & 0xff, b = (rgb >> 16) & 0xff;
     if (rgb565) {
@@ -121,49 +70,40 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 
 }  // namespace
 
-// Purpose: Draws a static image control: blits its surface to the screen
-// surface at the control's position.
-std::uint32_t ui::CStaticSurface::Draw(framework::CSurface* surface, const PixelRect* /*rectA*/,
-                                       const PixelRect* /*rectB*/) {
-    ui::CScreenElement* const element = this;
-    const std::uint32_t y = element->Rect()->top;
-    const std::uint32_t x = element->Rect()->left;
-    return surface->DDBltFast(x, y, this->surface.get(), nullptr, 0);
+// Draws a static image control: blits its surface to the screen surface at the control's position.
+void ui::CStaticSurface::Draw(framework::CSurface* surface, const PixelRect& /*rectA*/, const PixelRect& /*rectB*/) {
+    surface->DDBltFast(rect.left, rect.top, this->surface.get(), nullptr, 0);
 }
 
-// Purpose: Fills a text view's background in its colour (nothing for a
-// transparent one), after its children's group.
-std::uint32_t ui::CTextView::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
-    if (Element()->flag1f != 0) {
-        // (EAX left over: mov eax, vbptr; mov al, flag)
-        return Element()->flag1f;
+// Fills a text view's background in its colour (nothing for a transparent one), after its children's group.
+void ui::CTextView::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
+    if (Element()->transparent != 0) {
+        return;
     }
     PixelRect area;
-    Intersect(&area, *rect, client);
+    Intersect(&area, rect, client);
     CScreenGroup::FillBackground(surface, rect);
-    return ColourFill(surface, &area, background_colour);
+    ColourFill(surface, &area, background_colour);
 }
 
-// Purpose: Fills a list box's background in its colour; a transparent list
-// box is filled anyway when it is a dropdown's list.
-std::uint32_t ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+// Fills a list box's background in its colour; a transparent list box is filled anyway when it is a dropdown's list.
+void ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect& rect) {
     const ui::CScreenElement* const element = Element();
     bool inDropdown = false;
     if (element->parent != nullptr) {
         inDropdown = typeid(*element->parent) == typeid(CDropdown);
     }
-    if (!inDropdown && element->flag1f != 0) {
-        return 0;
+    if (!inDropdown && element->transparent != 0) {
+        return;
     }
     PixelRect area;
-    Intersect(&area, *rect, text_rect);
+    Intersect(&area, rect, text_rect);
     CScreenGroup::FillBackground(surface, rect);
-    return ColourFill(surface, &area, background_colour);
+    ColourFill(surface, &area, background_colour);
 }
 
-// Purpose: Draws a progress bar: the background, the filled part for the
-// current value, then its children.
-std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
+// Draws a progress bar: the background, the filled part for the current value, then its children.
+void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     PixelRect box = Element()->rect;
     ScreenPixelFormat format;
     Dialog_PixelFormat(&format);
@@ -176,7 +116,7 @@ std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRe
     box.top += 1;
     box.right -= 2;
     box.bottom -= 1;
-    Intersect(&box, box, *clip);
+    Intersect(&box, box, clip);
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = background;
@@ -188,21 +128,21 @@ std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRe
     box.bottom -= 1;
     const std::int32_t maximum = static_cast<std::int32_t>(this->maximum);
     if (maximum != 0) {
-        // imul (32 bits, wrapping) then idiv, as the original.
+        // (the product wraps around at 32 bits)
         const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(box.right - box.left) * value);
         box.right = box.left + scaled / maximum;
     }
-    Intersect(&box, box, *clip);
+    Intersect(&box, box, clip);
     if (box.right - box.left > 0) {
         fx.size = sizeof(BltFx);
         fx.fill_colour = bar;
         surface->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
     }
-    return CScreenGroup::Draw(surface, clip, b);
+    CScreenGroup::Draw(surface, clip, b);
 }
 
-// Purpose: Opens a control's tooltip: a text box below the mouse, sized to
-// the text and kept on the screen, added to the root screen.
+// Opens a control's tooltip: a text box below the mouse, sized to the text and kept on the screen, added to the root
+// screen.
 void ui::CControl::ShowTooltip() {
     if (tooltip != nullptr) {
         return;
@@ -211,7 +151,7 @@ void ui::CControl::ShowTooltip() {
         return;
     }
     auto* const screen = Element()->GetScreen();
-    const PixelRect screenRect = *screen->Element()->Rect();
+    const PixelRect screenRect = screen->Element()->rect;
 
     // Measure the text on the screen surface's DC.
     framework::CSurface* surface = Dialog_Surface();
@@ -240,7 +180,7 @@ void ui::CControl::ShowTooltip() {
     }
     const PixelRect box{x, y, x + width, y + size.height};
 
-    tooltip = std::make_unique<ui::CStaticText>(&box, &tooltip_text, kTooltipTextFont);
+    tooltip = std::make_unique<ui::CStaticText>(box, tooltip_text, kTooltipTextFont);
     tooltip->SetFontType(kTooltipStyle);
     auto* const root = Element()->GetScreen();
     root->AddChild(tooltip.get());

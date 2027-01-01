@@ -1,31 +1,5 @@
-// The menus' mouse cursor (Dirk\netdialogs.cpp; re/ui_classes.md,
-// "Menus::priv::CDrawer"). The in-game drawer's counterpart is
-// CDrawer::SetMouseCursor 0x42cb60 (graphics/drawer_surfaces.cpp).
-//
-// Menus::priv::CDrawer::SetCursor (0x004986b0): (cursor) thiscall, ret 4.
-//   Unlike the in-game one it does not skip the current cursor.
-//   - with a mouse surface (+0x94, a Dirk::CMouseSurface): cursor -1 hides
-//     it (CMouseSurface::Hide 0x469190). Otherwise, when the current cursor
-//     (+0xa0) is -1, it is shown first (CMouseSurface::Show 0x469160); the
-//     cursor animation 0x20014 (CGraphicsData::AnimationPointer 0x5faaf0 of
-//     +0x98, into a local) gives frame `cursor` (frame 0 when negative or
-//     not below the list's count, a byte at +7); the frame's drawing offset
-//     (two int16 at +8) negated is the hotspot (CMouseSurface::SetHotspot
-//     0x469130 (-x, -y)); the surface is cleared (CMouseSurface::Clear
-//     0x469310) and locked (CSurface::Lock 0x5bf050 (0, &desc, 0)); the
-//     frame is drawn with GfxDword::DrawSprite 0x5fadb0 (desc, the negated
-//     offset (Point16::Negate 0x5fdad0), clip (0, 0, 32, 32), brightness
-//     255, fraction 0x10000); then IDirectDrawSurface::Unlock(lpSurface)
-//     (COM slot 0x80 of the surface's +8) checked by
-//     CSurface::CheckResult(hr, "CSurface::DDUnlock") 0x5bf2e0, both once
-//     more when that returns DDERR_SURFACELOST. Negate and DrawSprite are
-//     inside `try {} catch (...) { unlock as above; throw; }`.
-//   - without: PostMessageA(window +0xc, 0x802, resource, 0), the resource
-//     -1 for cursor -1, else from the table 0x6577ac (pairs (cursor,
-//     resource), 9 of them; an unlisted cursor reads the dword after it,
-//     0x70001; kept).
-//   Then +0xa0 = cursor. EAX = the last call's (Hide's, the last
-//   CheckResult's or PostMessageA's).
+// The menus' mouse cursor. The in-game drawer's: CDrawer::SetMouseCursor (graphics/drawer_surfaces.cpp); unlike that
+// one this draws the cursor again when it is the current one.
 
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/mouse_surface_layout.h"
@@ -56,26 +30,25 @@ constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fractio
 constexpr std::int32_t kNoCursor = -1;
 constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the window: wParam = cursor resource
 
-// 0x49877c..0x4987c3, the try block: the image drawn at its negated offset.
+// The try block: the image drawn at its negated offset.
 void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
-    gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
-    gfx::Point16 negated{};
+    const gfx::Point16 position = gfx::RecordOf<gfx::SpriteStart>(*image)->offset.Negate();
     try {
-        image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
+        image->DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
     } catch (...) {
         ddraw::UnlockChecked(self->mouse_surface, desc->surface);
         throw;
     }
 }
 
-// 0x4986fe..0x498814: frame `cursor` drawn into the mouse surface.
-std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
+// Frame `cursor` drawn into the mouse surface.
+void DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     gfx::CMouseSurface* const mouse = self->mouse_surface;
     if (self->cursor == kNoCursor) {
         mouse->Show();
     }
-    const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
+    const gfx::GfxDword cursors = self->graphics->AnimationPointer(kCursorAnimation);
     gfx::GfxDword image = gfx::FrameOf(cursors, cursor);
     const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
@@ -85,11 +58,11 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     ddraw::SurfaceDesc desc;
     mouse->Lock(nullptr, &desc, 0);
     DrawCursorImage(self, &image, &desc);
-    return ddraw::UnlockChecked(mouse, desc.surface);
+    ddraw::UnlockChecked(mouse, desc.surface);
 }
 
-// 0x49886b..0x4988a8: the Windows cursor, set by the window's thread.
-std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
+// The Windows cursor, set by the window's thread.
+void PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
     std::uint32_t resource = static_cast<std::uint32_t>(cursor);
     if (cursor != kNoCursor) {
         const CursorResource* const table = g_menuCursorResources.get();
@@ -97,31 +70,27 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
         while (index < kCursorResourceCount && table[index].cursor != cursor) {
             ++index;
         }
-        resource = table[index].resource;  // (index 9 when not found: the dword after the table; kept)
+        resource = table[index].resource;  // (index 9 when not found: reads past the table, kept)
     }
-    return static_cast<std::uint32_t>(
-        PostToWindow(static_cast<WindowHandle>(self->window), kMessageSetCursor, resource, 0));
+    PostToWindow(static_cast<WindowHandle>(self->window), kMessageSetCursor, resource, 0);
 }
 
 }  // namespace
 
-// Purpose: The surface the menus are drawn into.
+// The surface the menus are drawn into.
 s3re::game::framework::CSurface* menus::CDrawer::GetBackSurface() const { return back; }
 
-// Purpose: changes the mouse cursor in the menus (hidden while a video
-// plays, the pointer, the wait cursor): drawn into the software cursor's
-// surface, or posted to the window as a Windows cursor.
-std::uint32_t menus::CDrawer::SetCursor(std::int32_t cursor) {
-    std::uint32_t result = 0;
+// Changes the mouse cursor in the menus (hidden while a video plays, the pointer, the wait cursor): drawn into the
+// software cursor's surface, or posted to the window as a Windows cursor.
+void menus::CDrawer::SetCursor(std::int32_t cursor) {
     if (mouse_surface == nullptr) {
-        result = PostWindowsCursor(this, cursor);
+        PostWindowsCursor(this, cursor);
     } else if (cursor == kNoCursor) {
         mouse_surface->Hide();
     } else {
-        result = DrawSoftwareCursor(this, cursor);
+        DrawSoftwareCursor(this, cursor);
     }
     this->cursor = cursor;
-    return result;
 }
 
 S3RE_METHOD(0x004986b0, menus::CDrawer::SetCursor);

@@ -1,63 +1,6 @@
-// Queueing the landscape objects of the draw data's cells: trees, stones,
-// fields, markers, the water animation, the selection and cell markers
-// (the unnamed object file 0x4d3050..0x4d65e0 between Volker\DrawBuilding.cpp
-// and GameDataSave.cpp; called three times by the frame drawer 0x4b26c0).
-//
-// CDrawer::QueueLandscapeObject (0x004d3050; was Logic_sub_4d3050):
-//   (DrawData* data, column, row, x, y, object) thiscall, ret 0x18. The
-//   cell is data->cells[column][row] (draw_data_layout.h); `object` is the
-//   cell's object byte (0xfe for an object 0 with direction bit 0x40 and
-//   bits 0xf0 of +0x2), the low byte of an object seen under the fog, or 0.
-//   Every sprite is queued at (x, y - cell.lift) with the parameter
-//   param = 4 * (cell.direction & 0x3f); the screen row of the queues is
-//   2 * row unless said otherwise. "Shadow s, sprite a, frame f" below
-//   means: CGraphicsData::ShadowAnimationPointer(s) 0x5fabb0, its image f
-//   by GfxDword::ListImageChecked 0x5fcce0, CDrawer::QueueShadow 0x4d7c90;
-//   then CGraphicsData::AnimationPointer(a) 0x5faaf0 and its frame f
-//   (inlined: frame 0 when f is out of range), CDrawer::QueueSprite
-//   0x4d7e10. The phase p(k) = (data->clock >> k) + origin_row +
-//   origin_column + column + row (32-bit).
-//   - 0xff: the race (Render::Entry204 0x4c7ab0 of the owner byte, called
-//     before each of the three lookups) picks g_raceAnimations slots 12..14:
-//     shadow frame p(1) % 12 at row `row` (not doubled), a colour layer
-//     (CGraphicsData::ColorIndexedAnimationPointer 0x5fab50, image by
-//     GfxDword::ListImage 0x5fc5a0, palette CGraphicsData::PalettePointer
-//     0x5fac10(g_playerColourIndex[owner] + 0x10000, param),
-//     CDrawer::QueueColourLayer 0x4d8170) and the sprite with that layer
-//     (CDrawer::QueueSpriteWithColour 0x4d8050), both at row 2 * row - 1.
-//   - 0xfe: the same with slots 15..17, frame 0, all at row 2 * row.
-//   - trees 0x44..0x51: g_treeAnimations, frame p(3) & 31 mirrored above 16.
-//   - 0x54, 0x70, 0x71, 0xe8..0xf2: fixed ids, frame 0 or 1 (table below);
-//     0x55..0x5d, 0x5e..0x66, 0x67..0x6f: fields, ids 0x10017 / 0x10019 /
-//     0x10018 with frames from tables; 0x72: only a sprite (0x10070) at row 2.
-//   - 0x80..0xe7: g_growingTreeAnimations[object & 7], frame
-//     (object - 0x80) / 8; objects 0xb8..0xcf queue the sprite at row
-//     2 * row - 15.
-//   - 0xf3..0xf6: sprite 0xd003b frame p(2) % 24, no shadow; frame 0 plays
-//     sound 0x5c when Render::IsNearView 0x4c7b50 and CSoundData::IsEnabled.
-//   - 0xf7..0xfd: shadow 0x6000b frame 0, sprite g_objectF7Animations
-//     frame p(3) & 31; from 0xf8, when the drawer counted ambient sources of
-//     kind 16 and rand() > 30500, sound 0x75 at
-//     CDrawer::AmbientSoundVolume(16, 1, 100, -800) /
-//     AmbientSoundPan(16).
-//   - stones 0x73..0x7f, 0x23..0x43, 1..0x14, 0x15..0x1c, 0x1d..0x22:
-//     one shadow/sprite id pair each, frame object - first (1..0x14: 36 -
-//     object for 13..16 when cell.terrain <= 7).
-//   - 0: the water animations: with cell.terrain == 0x50 one of six time
-//     windows of a hash of the map position, lift and p-clock
-//     (WaterWindow below, ids 0x1006a..0x1006c, sound 0x48); then with
-//     terrain 2..7 and no animation word, a window of a second hash per level
-//     (unk0c) and sprite 0x60007 at row 2 * row - 10 (sound 0x4f).
-//   Then the tail: in UI mode 4 (data->unk060) a marker (0x1005b, frame
-//   marker - 1) at row 3; in mode 1 with a group/item (+0x64/+0x68) and a
-//   marker 1..0x20: the selection sprites (on the selected cell or for
-//   markers above 0x10; g_raceAnimations slot from the group/item table)
-//   and the cell marker (0x40006 frame marker - 1 (mod 16), 0x10086 /
-//   0x10087 for 9 / 10) at row 0xf9, and CDrawer::AddHitArea 0x4d8240(0xff,
-//   x, y, map column, map row).
-//   Quirks kept: marker values 11..16 (and 27..32) queue the cell marker
-//   with whatever sprite was queued last in this call (0 when none: the
-//   original's local keeps it); the hit area's column/row are words.
+// Queueing the landscape objects of the draw data's cells: trees, stones, fields, markers, the water animation, the
+// selection and cell markers. A sprite's brightness is four times the cell's light; animations run on the draw data's
+// clock plus the cell's map position, so that neighbours differ.
 
 #include "game/graphics/drawer_queues.h"
 #include "game/graphics/graphics_helpers.h"
@@ -124,18 +67,14 @@ struct Drawing {
         return (data->clock >> shift) + data->origin_row + data->origin_column + column + row;
     }
 
-    // --- callees (through their S3.EXE addresses) ---
-    std::uint32_t Race(std::uint32_t owner) const { return Render_Entry204(self, owner); }
-    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics.get(), id); }
-    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics.get(), id); }
-    gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics.get(), id); }
-    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImage(list, frame); }
+    std::uint32_t Race(std::uint32_t owner) const { return self->RaceOfPlayer(owner); }
+    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return self->graphics->ShadowAnimationPointer(id); }
+    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return self->graphics->ColorIndexedAnimationPointer(id); }
+    gfx::GfxDword Animation(std::uint32_t id) const { return self->graphics->AnimationPointer(id); }
+    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return list.ListImage(frame); }
     // Frame 0 when out of range.
-    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) {
-        return gfx::ListImageChecked(list, frame);
-    }
-    // The frame's image of an animation, inlined in the original: frame 0
-    // when out of range.
+    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) { return list.ListImageChecked(frame); }
+    // The frame's image of an animation, frame 0 when out of range.
     static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::int32_t frame) { return gfx::FrameOf(animation, frame); }
 
     void QueueShadow(std::uint32_t queueRow, gfx::GfxDword image) const {
@@ -145,11 +84,11 @@ struct Drawing {
         lastSprite = image;
         self->QueueSprite(queueRow, x, ScreenY(), image, parameter);
     }
-    bool SoundEnabled() const { return self->sound->IsEnabled() != 0; }
-    bool NearView() const { return Render_IsNearView(x, ScreenY()) != 0; }
+    bool SoundEnabled() const { return self->sound->IsEnabled(); }
+    bool NearView() const { return Render_IsNearView(x, ScreenY()); }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
         framework::CSoundEffect* const effect = self->sound->GetEffect(id, kAnyVariant);
-        (effect)->Play(volume, pan, 0);
+        effect->Play(volume, pan, 0);
     }
 
     // The common shape: shadow s (image `shadowFrame`), then sprite a
@@ -162,7 +101,7 @@ struct Drawing {
     }
 };
 
-// --- 0xff / 0xfe (0x4d30d8..0x4d3408): a race's marker with its player colour.
+// --- 0xff / 0xfe: a race's marker with its player colour.
 void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::uint32_t shadowRow, std::uint32_t row) {
     const std::uint32_t owner = d.cell->owner;
     const gfx::GfxDword shadowAnimation = d.ShadowAnimation(g_raceAnimations[slot][d.Race(owner)]);
@@ -178,7 +117,7 @@ void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::u
     d.self->QueueSpriteWithColour(row, d.x, d.ScreenY(), sprite, d.param, layer);
 }
 
-// --- object 0 (0x4d4829..0x4d52cc): the water animations.
+// --- object 0: the water animations.
 // Six time windows of the 0x50 animation: window start, which of the two
 // lengths (12 or 14 frames) it has.
 constexpr std::int32_t kWaterWindowLengths[2] = {12, 14};
@@ -313,7 +252,7 @@ bool In(std::uint32_t type, std::uint32_t first, std::uint32_t last) {
            static_cast<std::int32_t>(type) <= static_cast<std::int32_t>(last);
 }
 
-// The object itself (0x4d30c9..0x4d52cc).
+// The object itself.
 void QueueObject(Drawing& d, std::uint32_t object) {
     if (object == 0xff) {
         QueueRaceMarker(d, kMarkerSlot, d.Phase(1) % 12, d.row, d.Row2() - 1);
@@ -394,7 +333,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
     }
 }
 
-// --- the tail (0x4d52cc..0x4d5a42).
+// --- the tail.
 constexpr std::int32_t kModePlacing = 4;
 constexpr std::int32_t kModeSelection = 1;
 constexpr std::int32_t kMarkerTypes[] = {0x22, 0x21, 2, 3, 0x1e, 5, 0xe, 0x19, 0x24, 0x18, 0x33};
@@ -408,9 +347,9 @@ struct SelectionSprite {
 };
 
 SelectionSprite SelectionSpriteOf(const DrawDataView& data) {
-    const std::int32_t group = data.unk064;
-    const std::int32_t item = data.unk068;
-    const std::int32_t variant = data.unk094;
+    const std::int32_t group = data.build_page;
+    const std::int32_t item = data.build_item;
+    const std::int32_t variant = data.build_race;
     // Per variant 0..3; 0 keeps the slot chosen so far.
     auto byVariant = [variant](std::uint32_t current, std::uint32_t v0, std::uint32_t v1, std::uint32_t v2,
                                std::uint32_t v3) {
@@ -487,23 +426,11 @@ void QueueSelection(Drawing& d) {
     const DrawDataView& data = *d.data;
     const SelectionSprite s = SelectionSpriteOf(data);
     const gfx::GfxDword animation = d.Animation(g_raceAnimations[s.slot][d.Race(d.cell->owner)]);
-    // (the selected cell is checked again per frame, as the original)
-    auto selected = [&] {
-        return data.selected_column == static_cast<std::int32_t>(d.column) &&
-               data.selected_row == static_cast<std::int32_t>(d.row);
-    };
-    if (s.frames == 1) {
-        const gfx::GfxDword sprite = Drawing::FrameOf(animation, 0);
-        if (selected()) {
-            d.QueueSprite(kRowSelected, sprite, kParamSelected);
-        } else {
-            d.QueueSprite(d.Row2(), sprite, kParamSelection);
-        }
-        return;
-    }
+    const bool selected = data.selected_column == static_cast<std::int32_t>(d.column) &&
+                          data.selected_row == static_cast<std::int32_t>(d.row);
     for (std::uint32_t frame = 0; frame < s.frames; ++frame) {
         const gfx::GfxDword sprite = Drawing::FrameOf(animation, static_cast<std::int32_t>(frame));
-        if (selected()) {
+        if (selected) {
             d.QueueSprite(kRowSelected, sprite, kParamSelected);
         } else {
             d.QueueSprite(d.Row2(), sprite, kParamSelection);
@@ -514,16 +441,17 @@ void QueueSelection(Drawing& d) {
 void QueueMarkers(Drawing& d) {
     const DrawDataView& data = *d.data;
     const std::uint8_t marker = d.cell->marker;
-    if (data.unk060 == kModePlacing && data.unk074 >= 2 && data.unk074 <= 13) {
+    if (data.panel_menu == kModePlacing && data.menu_page >= 2 && data.menu_page <= 13) {
         bool listed = false;
         for (const std::int32_t type : kMarkerTypes) {
-            listed |= data.unk0a4 == type;
+            listed |= data.building_type == type;
         }
         if (listed && marker >= 1 && marker <= 4) {
             d.QueueSprite(kRowObjectMarker, Drawing::FrameOf(d.Animation(0x1005b), marker - 1), d.param);
         }
     }
-    if (data.unk060 != kModeSelection || data.unk064 == 0 || data.unk068 == 0 || marker < 1 || marker > kMarkerMax) {
+    if (data.panel_menu != kModeSelection || data.build_page == 0 || data.build_item == 0 || marker < 1 ||
+        marker > kMarkerMax) {
         return;
     }
     if (marker >= kMarkerAlways || (data.selected_column == static_cast<std::int32_t>(d.column) &&
@@ -547,19 +475,17 @@ void QueueMarkers(Drawing& d) {
     const std::uint16_t mapColumn =
         static_cast<std::uint16_t>(data.origin_column + static_cast<std::int32_t>(d.column));
     const std::uint16_t mapRow = static_cast<std::uint16_t>(data.origin_row + static_cast<std::int32_t>(d.row));
-    CDrawer_AddHitArea(0xff, d.x, d.ScreenY(), mapColumn, mapRow);
+    AddHitArea(0xff, d.x, d.ScreenY(), mapColumn, mapRow);
 }
 
 }  // namespace
 
 S3RE_METHOD(0x004d3050, CDrawer::QueueLandscapeObject);
 
-// Purpose: Queues the landscape object of a visible map cell (trees,
-// stones, fields, the water animation) and the markers drawn on the cell,
-// with their sounds, for drawing in the frame.
+// Queues the landscape object of a visible map cell (trees, stones, fields, the water animation) and the markers drawn
+// on the cell, with their sounds, for drawing in the frame.
 void CDrawer::QueueLandscapeObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
                                    std::uint32_t y, std::uint32_t object) {
-    // 32-bit cell address arithmetic, as the original.
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     Drawing d{this,   data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kNoParamMask) * 4,
               nullptr};

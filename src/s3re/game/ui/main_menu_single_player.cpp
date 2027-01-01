@@ -1,13 +1,3 @@
-// The main menu's "Single Player" button (Dirk\netdialogs.cpp; r19-part4).
-//
-// Menus::priv::CMainMenu::OnSinglePlayerButton (0x00475e40; was
-//   Unknown_sub_475e40; our name): (sender) ret 4, thiscall, the button
-//   functor (re/ui_classes.md). CheckSerialNumber 0x476920; true:
-//   PostCommand(6, 0) 0x416140 on the menu's CScreenElement virtual base
-//   (vbptr +4). EAX: PostCommand's, or CheckSerialNumber's (AL 0).
-//   (The Ghidra function list also gives this start 0x423 instructions:
-//   those belong to the LAN button's functor 0x475e70, which follows.)
-
 #include "game/call.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -25,14 +15,12 @@ constexpr std::uint32_t kCommandSinglePlayer = 6;  // probably the dialog result
 
 }  // namespace
 
-// Purpose: Opens the single player menu from the main menu once the serial
-// number has been checked.
-std::uint32_t CMainMenu::OnSinglePlayerButton(ui::CScreenElement* /*sender*/) {
-    const std::uint32_t serial = CheckSerialNumber();
-    if (static_cast<std::uint8_t>(serial) == 0) {
-        return serial;
+// Opens the single player menu from the main menu once the serial number has been checked.
+void CMainMenu::OnSinglePlayerButton(ui::CScreenElement* /*sender*/) {
+    if (!CheckSerialNumber()) {
+        return;
     }
-    return Element()->PostCommand(kCommandSinglePlayer, 0);
+    Element()->PostCommand(kCommandSinglePlayer, 0);
 }
 
 S3RE_METHOD(0x00475e40, CMainMenu::OnSinglePlayerButton);

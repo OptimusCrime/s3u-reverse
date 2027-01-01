@@ -21,9 +21,8 @@ static_assert(sizeof(TextRect) == 16);
 struct CTextSurface : framework::CObject {
     CTextSurface();  // 0x4a77c0
     CTextSurface(const CTextSurface&) = delete;
-    ~CTextSurface() noexcept(false) override;  // 0x4a7860; slot 0: 0x4a7840
+    ~CTextSurface() noexcept(false) override;  // 0x4a7860
 
-    // vptr +0x00 (CObject's; vtable 0x6587f0)
     containers::Dictionary<std::int32_t, SystemFont*> fonts;  // +0x04 font id -> HFONT
     void* bitmap;                                             // +0x84 HBITMAP of the DIB section (0x4a78f0 creates it)
     std::uint8_t* bits;   // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes
@@ -34,17 +33,13 @@ struct CTextSurface : framework::CObject {
                  std::uint32_t italic);
     void Create(std::int32_t width, std::int32_t height);
     void DestroyBitmapAndFonts();
+    void DrawText(std::int32_t font, const TextRect& rect, std::uint32_t flags, const std::string& text);
+    void DrawTextF(std::int32_t font, const TextRect& rect, std::uint32_t flags, const char* format, ...);
+    void DrawWideText(std::int32_t font, const TextRect& rect, std::uint32_t flags, const std::u16string& text);
     std::uint8_t* Lock();
     void Unlock();
 
     std::uint32_t GetPitch() const;
 };
-
-TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                std::uint32_t flags, const std::string* text);
-TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                    std::uint32_t flags, const std::u16string* text);
-TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                 std::uint32_t flags, const char* format, ...);
 
 }  // namespace s3re::game

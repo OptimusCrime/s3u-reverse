@@ -1,48 +1,6 @@
-// Menus::priv::CMapSelectDialog::OpenSelectedMap (0x00483760;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (), no arguments; EAX = the
-// result: 0 done (or nothing to do), 1 the map can't be read, 2 it needs
-// the Amazons (not installed).
-//
-// The dialog: the map type +0x2618 (0 random, 4 saved multiplayer game,
-// else a map folder), the folder +0x261c and name +0x262c, the name of the
-// map opened last +0x2640, the map file +0x2650 (Dirk::CMapFile), the map
-// information +0x2658 (8 dwords, chunk 1 of a map) and the random map's
-// settings +0x2678..+0x268c; the static texts +0x2004 (map name) and
-// +0x208c (date), the list box +0x2118 (players of a saved game).
-//
-//   two local WCValVector<int> (capacity 10, step 5; 0x4376b0, then the
-//     WCValOrderedVector<int> vtable 0x656b58; EH states 0, 1), only
-//     filled on the random path and destroyed at the end;
-//   nothing more without a map file or when +0x262c equals +0x2640
-//     (compare 0x40a140);
-//   random (0): CMapFile::Close 0x4a5f40, SetMemoryOnly 0x4a60c0; the
-//     vectors get {1, 1} and {0, 1} (insertAt 0x428d10); the random map
-//     settings: words 1, 0, 0x20, 2, 8, four 0, words 5, 0, 0x94, 0x180,
-//     0, 0, +0x268c = rand(); +0x2640 = "";
-//   saved game (4): +0x2640 = name; Close; for a name: Open 0x4a5c80
-//     (game folder + "Save\Multi\" + name, 1); chunks 0x14 (players),
-//     0x1a, 0x1e (Amazons flag +8), 0 (the map name +0x20)
-//     and 1 (player names, 0x134 apart from +0x40) (GetChunk 0x4a60f0;
-//     0x1a is only required, the save time is chunk 0's +0x1c);
-//     without 0x14, 0x1a, 0 or 1: result 1; Amazons needed but not
-//     installed (GameConfig::HasAmazons 0x413bd0): 2; else the name
-//     text = the map name, the date text = strftime("%c", localtime(save
-//     time)) (each SetText 0x41c810 of a string by value), the list box
-//     cleared and each player whose kind (byte +0x13, 0x18 apart) is not
-//     4 added (AddItem 0x41f250); the chunks released (ReleaseChunk
-//     0x4a6310);
-//   other folders: +0x2640 = name; Close; for a name (compare_cstr
-//     0x40a0e0): Open(game folder + "Map\" + folder + "\" + name, 1);
-//     DebugLog "MAP: %s %u" (folder\name, GetChecksum 0x4a6a30);
-//     CheckMapChecksum 0x45dff0 (folder\name, checksum, 0); when it
-//     accepts: chunks 1 (map info), 2 (players, 0x2d apart from +8: kind
-//     3 = Amazons) and 0x41: without 1 or 2, or with 0x41: result 1; an
-//     Amazons player without the Amazons: 2; the map info copied to
-//     +0x2658; the chunks released; not accepted: result 1.
-//     Unwinding: funcinfo of 0x63dd31 (35 states, below).
+// Opening the map chosen in the map selection dialog.
 
 #include "game/ui/map_checksum_check.h"
-#include "game/ui/ui_static_text.h"
 #include "game/debug_log.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/dates.h"
@@ -60,8 +18,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-
-namespace s3re::game::ui {}  // namespace s3re::game::ui
 
 namespace s3re::game {
 
@@ -92,8 +48,6 @@ template <typename T>
 const T* Chunk(CMapSelectDialog* self, std::uint32_t id) {
     return static_cast<const T*>(self->map_file->GetChunk(id, 0u));
 }
-void Release(CMapSelectDialog* self, std::uint32_t id) { self->map_file->ReleaseChunk(id, 0u); }
-
 bool AmazonsInstalled() { return static_cast<std::uint8_t>(g_config.get().HasAmazons()) != 0; }
 
 // The random map tab: a map in memory with the generator's settings.
@@ -107,7 +61,6 @@ void OpenRandom(CMapSelectDialog* self) {
     self->random_chunk.field0c = 0;
     self->random_chunk.symmetry = 0;
     self->random_chunk.seed = msvc6::Rand();
-    // 0x48391e: the opened name "" (through a temporary).
     self->opened_name = std::string();
 }
 
@@ -132,30 +85,30 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
     } else if (amazons != nullptr && amazons->random_race_amazons != 0 && !AmazonsInstalled()) {
         result = kResultNeedsAmazons;
     } else {
-        CStaticText_SetText(&self->saved_text1, header->map_name);
-        CStaticText_SetText(&self->saved_text2, msvc6::DateAndTime(header->save_time));
+        self->saved_text1.SetText(header->map_name);
+        self->saved_text2.SetText(msvc6::DateAndTime(header->save_time));
         self->player_list.Clear();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
             if (players->players[i].type != kPlayerKindNone) {
                 const std::string name(general->players[i].name);
-                self->player_list.AddItem(&name, 0u);
+                self->player_list.AddItem(name, 0u);
             }
         }
     }
     if (players != nullptr) {
-        Release(self, kChunkSavePlayers);
+        self->map_file->ReleaseChunk(kChunkSavePlayers, 0u);
     }
     if (setup != nullptr) {
-        Release(self, kChunkSaveTime);
+        self->map_file->ReleaseChunk(kChunkSaveTime, 0u);
     }
     if (amazons != nullptr) {
-        Release(self, kChunkSaveAmazons);
+        self->map_file->ReleaseChunk(kChunkSaveAmazons, 0u);
     }
     if (header != nullptr) {
-        Release(self, kChunkSaveMapName);
+        self->map_file->ReleaseChunk(kChunkSaveMapName, 0u);
     }
     if (general != nullptr) {
-        Release(self, kChunkSavePlayerNames);
+        self->map_file->ReleaseChunk(kChunkSavePlayerNames, 0u);
     }
     return result;
 }
@@ -172,7 +125,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
     self->map_file->Open(&path, kReadOnly);
     const std::uint32_t checksum = self->map_file->GetChecksum();
     DebugLog(texts::kMapLogFormat.c_str(), name.c_str(), checksum);
-    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(nullptr, &name, checksum, 0u)) != 0;
+    const bool accepted = game::ui::CheckMapChecksum(name, checksum, 0u);
     if (!accepted) {
         return kResultUnreadable;
     }
@@ -192,13 +145,13 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
         result = kResultUnreadable;
     }
     if (info != nullptr) {
-        Release(self, kChunkMapInfo);
+        self->map_file->ReleaseChunk(kChunkMapInfo, 0u);
     }
     if (players != nullptr) {
-        Release(self, kChunkPlayers);
+        self->map_file->ReleaseChunk(kChunkPlayers, 0u);
     }
     if (extra != nullptr) {
-        Release(self, kChunkMapExtra);
+        self->map_file->ReleaseChunk(kChunkMapExtra, 0u);
     }
     return result;
 }
@@ -207,10 +160,9 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
 
 S3RE_METHOD(0x00483760, CMapSelectDialog::OpenSelectedMap);
 
-// Purpose: Opens the map (or saved multiplayer game) chosen in the map
-// selection dialog to show its details: its name, date and players, or the
-// map's information; reports a map that can't be read or needs the
-// Amazons. The random map gets default settings and a new seed.
+// Opens the map (or saved multiplayer game) chosen in the map selection dialog to show its details: its name, date and
+// players, or the map's information; reports a map that can't be read or needs the Amazons. The random map gets default
+// settings and a new seed.
 std::uint32_t CMapSelectDialog::OpenSelectedMap() {
     if (map_file == nullptr || map_name == opened_name) {
         return kResultDone;

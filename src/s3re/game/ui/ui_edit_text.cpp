@@ -1,77 +1,4 @@
-// The edit control's keyboard handling (Dirk\dialog.cpp, wip/dialog-r10).
-// The text is a std::wstring. VERIFY checks and DC
-// helpers: ui_dialog_gdi.h.
-//
-// CEditControl::OnKeyDown (0x00418fe0; vtable slot 17, message type 1; this
-//   = the element part, the control's fields before it, the control at
-//   this - 0x70): (message by value: type byte, key byte at +4) ret 14h.
-//   By the key (signed byte): VK_END (0x23) and VK_HOME (0x24) put the
-//   cursor (this - 0x10) at the end (text length) / start, VK_LEFT (0x25)
-//   one back (not below 0), VK_RIGHT (0x27) one on (not past the end,
-//   unsigned), all four only when cursor keys are on (byte this - 0x2c).
-//   VK_DELETE (0x2e), unless disabled (byte this - 0x64): with the "clear on
-//   delete" byte (this - 0x28) the cursor goes to 0 and the text becomes
-//   L"" (0x7a8248: assign(s, wcslen) inlined: _Grow(n, true), the copy loop
-//   0x418fb0, _Eos); otherwise, with the cursor before the end, the
-//   character at the cursor is removed (tail = substr(cursor + 1), head =
-//   substr(0, cursor), text = head + tail; the temporaries' destructors
-//   inlined; their allocator byte is the message's type byte, the head lies
-//   in the message's stack slot). After a change the change functor (this -
-//   0x38, if any) slot 0 with the element. Every handled key (and a delete
-//   that removes nothing) ends with ScrollToCursor 0x419630 (this - 0x70)
-//   and the element's Invalidate: AL = 1 over Invalidate's EAX. Other keys:
-//   AL = 0 over (key - 0x23).
-// CEditControl::OnChar (0x00419280; slot 19, message type 3; this as in
-//   OnKeyDown): (message by value; the character is the dword at +6, of
-//   which the CRT reads the low word) ret 14h. Disabled: nothing but the
-//   refresh below (AL = 0). A printable character (iswctype 0x61fe44 with
-//   0x157, and not with _CONTROL 0x20): with the "ASCII only" byte (this -
-//   0x2b) a non-ASCII one (iswascii 0x61fe38) is rejected; without the "any
-//   character" byte (this - 0x2a) a non-ASCII one is rejected unless
-//   MB_CUR_MAX (0x7a5808) is 1; a rejected one goes to CEditControl::
-//   NotifyRejectedChar 0x41a570 (this - 0x70), AL = 0. Accepted (AL = 1):
-//   below the maximum length (this - 8, unsigned) it is inserted at the
-//   cursor (head + character + tail; temporaries destroyed with _Tidy(true);
-//   their allocator byte 1) and the cursor moves on. Backspace (the byte at
-//   +4 is 8) with the cursor after the start (signed): the character before
-//   it is removed (temporaries destroyed inline; allocator bytes 0) and the
-//   cursor moves back (AL = 1); at the start nothing (AL = 0, no functor).
-//   After an accepted character (inserted or not) or a removal: the change
-//   functor. Then ScrollToCursor and Invalidate; AL over Invalidate's EAX.
-//   Any other character: AL = 0 over the last iswctype's result, nothing
-//   else.
-// CEditControl::ScrollToCursor (0x00419630; this = the control): the dialog
-//   surface's DC (DirectX::CSurface::DDGetDC 0x419ae0 until it returns 0),
-//   Dialog font 1 (VERIFY line 0x528; that message's allocator byte is 1),
-//   then the first visible character (+0x5c): after the cursor (+0x60,
-//   signed) it goes to max(cursor - 3, 0); with an empty text (+0x54) to 0.
-//   Otherwise, repeatedly: the visible part (substr(first) of the text
-//   +0x4c, narrowed by WideToNarrowString 0x60b6a0 and copied), how many of
-//   its characters fit the element's width (GetTextExtentExPointA, line
-//   0x539; 0 for an empty part); while |cursor - first| (signed) is more
-//   than that, first moves 3 towards the cursor (not past it, not below 0).
-//   The temporaries are destroyed as in the original (the wide one inline);
-//   should the VERIFY throw, the live ones are destroyed while unwinding
-//   (as the original's unwind actions probably do: its unwind table was not
-//   decoded). Then ReleaseDC (inlined, on a
-//   second Dialog::Surface()). EAX = CheckResult's.
-// CEditControl::Draw (0x00419b80; slot 10; this as in OnKeyDown): (surface,
-//   const RECT* area, b) ret 0Ch: the visible text = substr(first visible)
-//   of the text, as a narrow string
-//  : WideToNarrowString, or for a
-//   password field (byte this - 0x29) as many '*' (assign(n, '*'), through a
-//   temporary). CControl::Draw 0x4187d0 (this - 0x34) with the arguments;
-//   GetClippedDC(surface, *area) of the element (vbptr this - 0x6c); Dialog
-//   font 1 (VERIFY 0x56b), colour 1 (0x56c), TRANSPARENT (0x56f), DrawTextA
-//   of the narrow text in `area` with DT_VCENTER | DT_SINGLELINE. With the
-//   focus (the element's byte +0x1c): the width of the first cursor - first
-//   characters (a substr of them; GetTextExtentPoint32A with that count,
-//   0x577), the dialog pen (Dialog::Pen 0x416c50, "hPen != NULL" 0x57a;
-//   SelectObject 0x57b), the cursor line from (left + cx + 2, top) to
-//   (left + cx + 2, bottom) (MoveToEx 0x57e, LineTo 0x581; that message is
-//   string("", allocator 0xff)). Then CScreenElement::ReleaseDC, ~string of the
-//   narrow text, _Tidy(true) of the wide one (EAX = its leftover EAX). The
-//   two texts are destroyed while unwinding should a VERIFY throw.
+// The edit field's keyboard handling, scrolling and drawing.
 
 #include "game/ui/screen_element.h"
 #include "game/strings.h"
@@ -91,8 +18,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::msvc6 {}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -106,31 +31,15 @@ constexpr std::int32_t kKeyLeft = 0x25;
 constexpr std::int32_t kKeyRight = 0x27;
 constexpr std::int32_t kKeyDelete = 0x2e;
 
-// 0x4190e5..0x419202: removes the character at the cursor.
-void RemoveAtCursor(std::u16string* text, std::uint32_t cursor) { text->erase(cursor, 1); }
-
-// 0x41933f..0x419475: inserts `c` at the cursor.
-void InsertAtCursor(std::u16string* text, std::uint32_t& cursor, std::uint32_t c) {
-    text->insert(cursor, std::u16string(1, static_cast<char16_t>(c)));
-    ++cursor;
-}
-
-// 0x41949b..0x4195c7: removes the character before the cursor.
-void RemoveBeforeCursor(std::u16string* text, std::uint32_t& cursor) {
-    text->erase(cursor - 1, 1);
-    cursor = cursor - 1;
-}
-
 void NotifyChange(ui::CEditControl* self) {
     if (self->change_functor != nullptr) {
         self->change_functor->Invoke(self->Element());
     }
 }
 
-// ScrollToCursor and Invalidate; Invalidate's EAX.
-std::uint32_t Refresh(ui::CEditControl* self) {
+void Refresh(ui::CEditControl* self) {
     self->ScrollToCursor();
-    return self->Element()->Invalidate();
+    self->Element()->Invalidate();
 }
 
 constexpr std::uint32_t kLineDrawFont = 0x56b;
@@ -150,7 +59,7 @@ constexpr std::uint32_t kLineEditFont = 0x528;
 constexpr std::uint32_t kLineExtent = 0x539;
 constexpr std::int32_t kScrollStep = 3;  // characters per step
 
-// How many characters of text[first..] fit the width (0x4197c8..0x41998d).
+// How many characters of text[first..] fit the width.
 std::int32_t FittingChars(DeviceContext dc, const std::u16string& text, std::int32_t width, std::uint32_t first) {
     const std::u16string visible = text.substr(first);
     const std::string draw = WideToNarrowString(visible);
@@ -159,8 +68,8 @@ std::int32_t FittingChars(DeviceContext dc, const std::u16string& text, std::int
     }
     std::int32_t fit = 0;
     PixelSize size;
-    if (MeasureTextThatFits(dc, ui::gdi::Chars(draw), static_cast<std::int32_t>(draw.size()), width, &fit, nullptr,
-                            &size) == 0) {
+    if (MeasureTextThatFits(dc, draw.c_str(), static_cast<std::int32_t>(draw.size()), width, &fit, nullptr, &size) ==
+        0) {
         ui::gdi::ThrowVerify(texts::kGetTextExtentExPoint, kLineExtent);
     }
     return fit;
@@ -168,15 +77,14 @@ std::int32_t FittingChars(DeviceContext dc, const std::u16string& text, std::int
 
 }  // namespace
 
-// Purpose: Scrolls the edit control's text so that the cursor is visible,
-// in steps of three characters.
+// Scrolls the edit control's text so that the cursor is visible, in steps of three characters.
 void ui::CEditControl::ScrollToCursor() {
     using namespace ui::gdi;
     DeviceContext dc = nullptr;
     framework::CSurface* surface = Dialog_Surface();
     while (surface->DDGetDC(&dc) != 0) {
     }
-    if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
+    if (UseForDrawing(dc, Dialog_Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont);
     }
     std::int32_t& first = first_visible;
@@ -206,29 +114,29 @@ void ui::CEditControl::ScrollToCursor() {
             }
         }
     }
-    SurfaceReleaseDC(Dialog_Surface(), dc);
+    ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
 }
 
-// Purpose: Draws an edit control: its frame, the visible part of its text
-// (as '*' for a password), and the cursor line while it has the focus.
-std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect* area, const PixelRect* b) {
+// Draws an edit control: its frame, the visible part of its text (as '*' for a password), and the cursor line while it
+// has the focus.
+void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area, const PixelRect& b) {
     using namespace ui::gdi;
     const std::u16string visible = text.substr(static_cast<std::uint32_t>(first_visible));
     const std::string shown = password == 0 ? WideToNarrowString(visible) : std::string(visible.size(), kPasswordChar);
 
     CControl::Draw(surface, area, b);
     ui::CScreenElement* const element = Element();
-    const DeviceContext dc = ui::gdi::GetClippedDC(element, surface, *area);
-    if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
+    const DeviceContext dc = ui::gdi::GetClippedDC(element, surface, area);
+    if (UseForDrawing(dc, Dialog_Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont);
     }
-    if (SetTextColour(dc, Color(kEditFont)) == kClrInvalid) {
+    if (SetTextColour(dc, Dialog_Color(kEditFont)) == kClrInvalid) {
         ThrowVerify(texts::kEditTextColor, kLineDrawColour);
     }
     if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDrawBkMode);
     }
-    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.size()), const_cast<PixelRect*>(area),
+    DrawTextInside(dc, shown.c_str(), static_cast<std::int32_t>(shown.size()), const_cast<PixelRect*>(&area),
                    kEditFormat);
 
     if (Element()->has_focus != 0) {
@@ -236,7 +144,7 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
         std::string head = shown.substr(0, before);
         PixelSize extent;
         const std::uint32_t count = cursor - first_visible;
-        const int measured = MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
+        const int measured = MeasureText(dc, head.c_str(), static_cast<std::int32_t>(count), &extent);
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent);
         }
@@ -247,24 +155,21 @@ std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRe
         if (UseForDrawing(dc, pen) == nullptr) {
             ThrowVerify(texts::kSelectPen, kLineSelectPen);
         }
-        const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(area->left) +
+        const auto x = static_cast<std::int32_t>(static_cast<std::uint32_t>(area.left) +
                                                  static_cast<std::uint32_t>(extent.width) + kCursorGap);
-        if (MovePen(dc, x, area->top, nullptr) == 0) {
+        if (MovePen(dc, x, area.top, nullptr) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineMoveTo);
         }
-        if (DrawLineTo(dc, x, area->bottom) == 0) {
+        if (DrawLineTo(dc, x, area.bottom) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineLineTo);
         }
     }
     element->ReleaseDC(surface, dc);
-    return 0;
 }
 
-// ui::Message: game/ui/ui_message.h.
-
-// Purpose: Moves the edit control's cursor with End/Home/Left/Right and
-// deletes the character under it (or the whole text) with Delete.
-std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
+// Moves the edit control's cursor with End/Home/Left/Right and deletes the character under it (or the whole text) with
+// Delete.
+bool ui::CEditControl::OnKeyDown(ui::Message message) {
     const std::int32_t key = static_cast<std::int8_t>(message.key);
     auto& cursor = this->cursor;
     auto* text = &this->text;
@@ -299,51 +204,52 @@ std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
             cursor = 0;
             *text = std::u16string();
         } else if (cursor < text->size()) {
-            RemoveAtCursor(text, cursor);
+            text->erase(cursor, 1);
         } else {
             break;
         }
         NotifyChange(this);
         break;
-    default: return static_cast<std::uint32_t>(key - kKeyEnd) & 0xffffff00u;
+    default: return false;
     }
-    return (Refresh(this) & 0xffffff00u) | 1;
+    Refresh(this);
+    return true;
 }
 
-// Purpose: Types a character into the edit control at the cursor (if the
-// control accepts it and there is room), or removes the one before the
-// cursor on Backspace.
-std::uint32_t ui::CEditControl::OnChar(ui::Message message) {
-    std::uint8_t handled = 0;
+// Types a character into the edit control at the cursor (if the control accepts it and there is room), or removes the
+// one before the cursor on Backspace.
+bool ui::CEditControl::OnChar(ui::Message message) {
+    bool handled = false;
     if (disabled == 0) {
-        // The dword at +6 of the message (a character message keeps its code there).
+        // The 32 bits at +6 of the message (a character message keeps its code there).
         const std::uint32_t c = message.unk05[1] | static_cast<std::uint32_t>(message.unk05[2]) << 8 |
                                 static_cast<std::uint32_t>(message.x) << 16;
-        auto& cursor = this->cursor;
-        auto* text = &this->text;
         const auto typed = static_cast<char16_t>(c);
         if (msvc6::IsPrintable(typed)) {
             if (ascii_only != 0 && typed >= kFirstNonAscii) {
                 NotifyRejectedChar();
             } else {
-                handled = 1;
-                if (text->size() < max_length) {
-                    InsertAtCursor(text, cursor, c);
+                handled = true;
+                if (text.size() < max_length) {
+                    text.insert(cursor, 1, typed);
+                    ++cursor;
                 }
                 NotifyChange(this);
             }
         } else {
-            if (static_cast<std::uint8_t>(static_cast<std::int8_t>(message.key)) != kBackspace) {
-                return 0;
+            if (message.key != kBackspace) {
+                return false;
             }
             if (static_cast<std::int32_t>(cursor) > 0) {
-                RemoveBeforeCursor(text, cursor);
-                handled = 1;
+                --cursor;
+                text.erase(cursor, 1);
+                handled = true;
                 NotifyChange(this);
             }
         }
     }
-    return (Refresh(this) & 0xffffff00u) | handled;
+    Refresh(this);
+    return handled;
 }
 
 S3RE_METHOD(0x00419b80, ui::CEditControl::Draw);

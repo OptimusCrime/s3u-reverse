@@ -1,53 +1,5 @@
-// The lobby dialog's column layout (Menus::priv::CLobbyDialog,
-// Dirk\LobbyDialogs.cpp; r19-part2). Thiscall, no arguments. Called once,
-// at the end of Lobby_sub_44bb50. EAX: the last ShowChild's.
-//
-//   0x0044c020 CLobbyDialog::LayoutColumns (was Lobby_sub_44c020):
-//              - count = how many of the three dwords +0x5e70, +0x5e74,
-//                +0x5e78 are not -1 (probably the ids of up to three lists
-//                shown side by side);
-//              - count != 0: the column width w = (56 - count) * 3 / count
-//                (signed division); column k (k = 1..3) consists of four
-//                parts (+0x3500/+0x4204/+0x43b4/+0x4534 for column 1,
-//                +0x3958/+0x4294/+0x4434/+0x45b4 for 2, +0x3db0/+0x4324/
-//                +0x44b4/+0x4634 for 3), each a control whose element is a
-//                virtual base (vbptr at +4); the group +0x48c shows each
-//                part's element when count >= k (CScreenGroup::ShowChild
-//                0x417090 (show, element), the element 0 for a null part);
-//                then the first three parts of each column get their
-//                rectangles (ScaledBy4 on this into a local,
-//                CScreenElement::SetRect 0x4156e0):
-//                  part 1: (w*(k-1)+33 (30 for k=1), 75, w*k+30, 139)
-//                  part 2: (w*(k-1)+33 (30 for k=1), 139, w*k+24, 145)
-//                  part 3: (w*k+24, 139, w*k+30, 145)
-//              - always: the group +0x38 ShowChild(count, element of +0x48c).
-//
-//   0x0044bb50 CLobbyDialog::LayoutChatZone (was Lobby_sub_44bb50): called
-//              by Lobby_sub_449b40. EAX: SetDefaultButton's, or 0.
-//              - the zone group +0x2ac shows the elements of +0x2608 (the
-//                chat view), +0x2a5c (the chat input), +0x2aec, +0x2b70,
-//                +0x2574 and the plain elements +0x32b4, +0x331c; hides
-//                +0x312c, +0x31ac, +0x322c;
-//              - the list +0x1fb8 (CListView) with n = +0x5dd8 entries: n = 0
-//                hides it and the element +0x32f8 (top = 0); otherwise
-//                shows both, s = (min(n, 5) * line height (0x4245b0) +
-//                header height (0x424590) + 11) / 4 (unsigned), top = s + 4,
-//                the list at (30, 15, 195, s + 15), +0x32f8 at (30, s + 15,
-//                195, s + 19);
-//              - y = top + 15, bottom = 70 when +0x5e2c is set, else 135,
-//                bar = bottom - 6; rectangles (ScaledBy4,
-//                CScreenElement::SetRect 0x4156e0): +0x331c (145, y, 150,
-//                bottom), +0x32b4 (30, 5, 195, 11), +0x2608 (30, y, 145,
-//                bar), +0x2a5c (30, bar, 139, bottom), +0x2aec (139, bar,
-//                145, bottom), +0x2b70 (150, y, 195, bar), +0x3340 (150,
-//                bar, 165, bottom), +0x33d4 (165, bar, 180, bottom), +0x3468
-//                (180, bar, 195, bottom), +0x312c (189, bar, 195, bottom),
-//                +0x31ac (169, bar, 175, bottom), +0x322c (189, bar, 185,
-//                bottom), +0x2574 (165, 139, 195, 145) (the parts with a
-//                virtual-base element through their vbptr +4, the plain
-//                elements directly);
-//              - LayoutColumns 0x44c020; then, when +0x5ea0 is set,
-//                CDialog::SetDefaultButton 0x427920 (+0x5ea0).
+// The layout of the lobby dialog's chat page: the players on top, the chat room and beside it a column for each private
+// chat.
 
 #include "game/framework/framework_small.h"
 #include "game/ui/controls_layout.h"
@@ -60,8 +12,6 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
-
-namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;
@@ -83,10 +33,9 @@ namespace chat {
 constexpr std::uint32_t kMaxRows = 5;
 }  // namespace chat
 
-// One part's rectangle (0x44c259..0x44c40c), in the lobby's units of 4.
+// One part's rectangle, in the lobby's units of 4.
 void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
-    const PixelRect rect = ScaledBy4(left, top, right, bottom);
-    part->SetRect(&rect);
+    part->SetRect(PixelRect{left * 4, top * 4, right * 4, bottom * 4});
 }
 
 // The parts of a private chat's column.
@@ -105,9 +54,8 @@ ColumnParts PartsOf(CLobbyDialog* self, std::int32_t column) {
 
 }  // namespace
 
-// Purpose: Lays out the lobby dialog's side-by-side columns (probably the
-// game setup's lists): shows as many columns as lists are set, splits the
-// width among them and places each column's parts.
+// Lays out the lobby dialog's side-by-side columns (probably the game setup's lists): shows as many columns as lists
+// are set, splits the width among them and places each column's parts.
 void CLobbyDialog::LayoutColumns() {
     std::int32_t count = 0;
     for (const std::uint32_t id : slot_ids) {
@@ -135,14 +83,13 @@ void CLobbyDialog::LayoutColumns() {
             PlacePart(parts.send_button, barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
-    ShowChild(static_cast<std::uint32_t>(count), spare_page.Element());
+    ShowChild(count, spare_page.Element());
 }
 
 S3RE_METHOD(0x0044c020, CLobbyDialog::LayoutColumns);
 
-// Purpose: Lays out the lobby dialog's chat zone: the optional list on top
-// (up to five lines high), the chat view, the input line and the buttons
-// beside it, then the side-by-side columns.
+// Lays out the lobby dialog's chat zone: the optional list on top (up to five lines high), the chat view, the input
+// line and the buttons beside it, then the side-by-side columns.
 void CLobbyDialog::LayoutChatZone() {
     auto* group = &chat_page;
     auto show = [&](std::uint32_t visible, ui::CScreenElement* element) { group->ShowChild(visible, element); };
@@ -157,7 +104,7 @@ void CLobbyDialog::LayoutChatZone() {
     show(1, &title);
     show(1, &splitter_v);
 
-    // 0x44bc9f..0x44bd9d: the list on top.
+    // The list on top.
     std::uint32_t top = 0;
     const std::uint32_t count = games.size();
     if (count == 0) {
@@ -174,7 +121,7 @@ void CLobbyDialog::LayoutChatZone() {
         PlacePart(&splitter_h, 30, static_cast<std::int32_t>(size + 15), 195, static_cast<std::int32_t>(top + 15));
     }
 
-    // 0x44bda2..0x44bff9: the chat area.
+    // The chat area.
     const std::int32_t y = static_cast<std::int32_t>(top + 15);
     const std::int32_t bottom = !private_chats.empty() ? 70 : 135;
     const std::int32_t bar = bottom - 6;

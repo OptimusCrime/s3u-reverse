@@ -25,8 +25,7 @@ struct CFTPThread;
 
 namespace s3re::game {
 
-// The dialog's picture: built and destroyed inline by its constructor and
-// destructor.
+// The dialog's picture.
 struct BannerImage : lobby::ImageDescription {
     BannerImage() = default;
     ~BannerImage();
@@ -158,31 +157,31 @@ struct CLobbyDialog : ui::CDialog {
     void CloseDownloadDialog();
     void CreateGroup(ui::CScreenElement* unused);
     void FillGameList(ui::CListView* list);
-    std::uint32_t JoinGroupAt(ui::CScreenElement* unused, std::uint32_t index);
+    void JoinGroupAt(ui::CScreenElement* unused, std::uint32_t index);
     void LayoutChatZone();
     void LayoutColumns();
     void LoadBanner();
-    std::uint32_t OnChatCommandButton(ui::CScreenElement* sender);
-    std::uint32_t OnChatPlayerCell(ui::CScreenElement* a, std::uint32_t index);
-    std::uint32_t OnChatPlayerSelected(ui::CScreenElement* arg1, std::uint32_t index);
+    void OnChatCommandButton(ui::CScreenElement* sender);
+    void OnChatPlayerCell(ui::CScreenElement* a, std::uint32_t index);
+    void OnChatPlayerSelected(ui::CScreenElement* arg1, std::uint32_t index);
     void OnChatPlayerSelection(ui::CScreenElement* arg1, std::uint32_t index);
     void OnClosePrivateChat(ui::CScreenElement* sender);
     const void* OnEditActivated(ui::CScreenElement* sender);
-    std::uint32_t OnExitButton(ui::CScreenElement* arg1);
+    void OnExitButton(ui::CScreenElement* arg1);
     void OnGroupListCell(ui::CScreenElement* arg1, std::uint32_t index);
-    std::uint32_t OnIdle(ui::CScreenElement* arg1);
+    void OnIdle(ui::CScreenElement* arg1);
     void OnJoinGame(ui::CScreenElement* arg1, std::uint32_t index);
     void OnLeaveButton(ui::CScreenElement* button);
     void OnMoveSelectionButton(ui::CScreenElement* sender);
     void OnOptionBox(ui::CScreenElement* element);
     void OnPrivateChatButton(ui::CScreenElement* arg1);
     void OnPrivateChatInvite(ui::CScreenElement* arg1);
-    std::uint32_t OnPrivateChatSend(ui::CScreenElement* sender);
+    void OnPrivateChatSend(ui::CScreenElement* sender);
     void OnRoomListCell(ui::CScreenElement* arg1, std::uint32_t index);
     void OnSendChat(ui::CScreenElement* arg1);
     void OnZoneButton(ui::CScreenElement* button);
     void OpenPrivateChat(std::uint32_t player, std::uint32_t waiting);
-    std::uint32_t ProcessStatusMessages();
+    bool ProcessStatusMessages();
     void Refresh(const lobby::ChatMessages& received);
     void SetZone(std::uint32_t zone);
     void ShowLobbyMessage(ui::CScreenElement* unused);

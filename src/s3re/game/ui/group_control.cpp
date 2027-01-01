@@ -1,25 +1,5 @@
-// CGroupControl's construction and periodic tick (Dirk\dialog.cpp; layouts
-// in re/ui_classes.md and screen_element_layout.h).
-// All thiscall; a real C++ class with the virtual base CScreenElement
-// (msvc6/virtual_base.h).
-//
-// CGroupControl::CGroupControl (0x0041a5a0): (RECT by value, most derived)
-//   ret 0x14: most derived: vbptrs +4 = 0x655e70 and +0x3c (the group
-//   part's) = 0x655e68, CScreenElement(rect) on +0xb8. CControl(rect, 0),
-//   CScreenGroup(&rect, 0) on +0x38; vtables 0x655e64 (+0), 0x655e58
-//   (+0x38), 0x655dd4 (the element), vtordisp vbtable[1] - 0xb4. EAX =
-//   this.
-// CGroupControl::OnTimer (0x00429f10, this = the group part's element; the
-//   control's at this - 0x7c, the group's vbptr at this - 0xb4): OnTimer on
-//   the control, then the group's slot 5 (0x416180, `xor al, al`) on its
-//   virtual base; EAX = the group's vbtable address with AL = 0.
-//
-// Unwinding (b2-part4): when a callee throws, the original's EH frames
-// destroy what was built, newest first, and the virtual base (~CScreenElement
-// 0x4156b0) only when this constructor built it (most derived). Here: the
-// CControl part (~CControl) around CScreenGroup's constructor.
+// CGroupControl, a control with children: construction and periodic tick.
 
-#include "game/ui/ui_constant_slots.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -35,16 +15,12 @@
 namespace s3re::game {
 
 // Builds a control that is also a group.
-ui::CGroupControl::CGroupControl(PixelRect place) : CScreenElement(&place), CControl(place), CScreenGroup(&place) {}
+ui::CGroupControl::CGroupControl(PixelRect place) : CScreenElement(place), CControl(place), CScreenGroup(place) {}
 
-// Purpose: The periodic tick of a control that is also a group (list boxes,
-// dropdowns, scroll bars): the control's tick, then the group's slot 5.
-std::uint32_t ui::CGroupControl::OnTimer() {
+// The periodic tick of a control that is also a group (list boxes, dropdowns, scroll bars): the control's.
+bool ui::CGroupControl::OnTimer() {
     CControl::OnTimer();
-    CScreenElement_AcceptsFocus(Element());
-    // Slot 5 only clears AL; the rest of EAX is the vbtable address the
-    // original loaded last.
-    return 0;
+    return false;
 }
 
 S3RE_METHOD(0x0041a5a0, ui::CGroupControl::CGroupControl);

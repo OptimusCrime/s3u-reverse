@@ -1,45 +1,4 @@
-// Menus::priv::CGameSetupDialog::Validate (0x0048abd0; Dirk\netdialogs.cpp,
-// b3-part7). thiscall, no arguments; AL = the settings may be used. Only
-// caller OnOk 0x488300 (tests AL).
-//
-//   ReadControls 0x488ac0 first; ok = 1. Each failed check shows a game
-//   text in a message box (inline_message_kit.h ShowTextMessage:
-//   TextAddress (id, -1) on +0xc8, ShowMessageBox (&message, 1) on +0xc0,
-//   the text's temporary and its copy constructed (0x407a50, 0x4078a0),
-//   erase and _Tidy(true)) and clears ok:
-//   - byte +0x31e1 set and +0x31e0 clear: 0x9016f (the map needs
-//     Settlers III);
-//   - dwords +0x31b8 and +0x32c8 both 0: 0x90095 (no team setups);
-//   - the game name (string +0x3240) equal to "" (compare 0x40a0e0) or to
-//     the text 0x90035 (compare 0x40a0e0; without that text compare(0,
-//     size, "", 0) 0x40a140): 0x9002b;
-//   - sumA = the sum of the int vector +0x31e8 (data +0x31f0, length
-//     +0x31fc; each index through IndexCheck 0x428ee0, the length re-read)
-//     greater than +0x31c0 (signed): 0x9002a and return 0 at once.
-//   Then nothing more unless ok. sumB = the same sum over +0x3204 (length
-//   +0x3218); byte +0x31b7 set and sumB != sumA - 1: ThrowAssertmentFailed
-//   ("Falsche Computerzahl", netdialogs.cpp, 3764) 0x6119b0.
-//   Ladder rules (byte +0x31c4 set and +0x31b7 clear) unless the map folder
-//   (string +0x3220) equals the saved-game folder "Save\Multi" (0x7a9658,
-//   compare 0x40a140 against its buffer, the null buffer 0x6553a0 without
-//   one):
-//   - folder + "\" + file (string +0x3230; 0x401c70, 0x4077f0) != "\Random"
-//     (the two temporaries erased and _Tidy(true)): built again (the
-//     temporaries' places swapped) and CheckMapChecksum 0x45dff0 (that
-//     path, CMapFile::GetChecksum 0x4a6a30 on +0x31b0, kind 1) fails:
-//     0x90134;
-//   - else the first of: length A != 2: 0x90135; A[0] != A[1]: 0x90136;
-//     B[0] + B[1] != 0: 0x90137; byte +0x31c5 set and A[0] < 2: 0x90153;
-//     byte +0x31e2 set: 0x90167. (These five messages start with the
-//     string(allocator) constructor 0x407880 instead of the inline
-//     _Tidy(false): the same effect.) Element pointers are taken before
-//     the second IndexCheck and read after it, as in the original.
-//   Economic War (byte +0x31e2 set, +0x31b7 clear): if ok and length A ==
-//   2, A[0] == A[1], B[0] + B[1] == 0 and byte +0x31c4 clear: nothing;
-//   otherwise ok = 0 and the text 0x9016a in a message box (string(text,
-//   -1) 0x401a10, ~string 0x401b60).
-// EAX above AL is not reproduced (it is whatever the last callee left in
-// the original; the only caller tests AL).
+// The checks behind the game setup dialog's OK button.
 
 #include "game/framework/win32_errors.h"
 #include "game/ui/map_checksum_check.h"
@@ -50,7 +9,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
@@ -61,15 +19,11 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game::ui {}  // namespace s3re::game::ui
-
 namespace s3re::game {
 
 namespace {
 
 using namespace ui::dialog;
-namespace msg = ui::message;
-
 constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;      // raw-ok: text ids
 constexpr std::uint32_t kTextNoTeamSetups = 0x90095;    // raw-ok
 constexpr std::uint32_t kTextDefaultName = 0x90035;     // raw-ok
@@ -90,16 +44,12 @@ constexpr std::uint32_t kKnownMapKind = 1;  // CheckMapChecksum's kind: the know
 
 std::int32_t Sum(const containers::Vector<int>& values) { return std::accumulate(values.begin(), values.end(), 0); }
 
-void Show(CGameSetupDialog* self, std::uint32_t textId) {
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId);
-}
-
 bool HasNoGameName(CGameSetupDialog* self) {
     const std::string& name = self->game_name;
     if (name == texts::kEmpty.c_str()) {
         return true;
     }
-    const char* defaultName = self->graphics->TextAddress(kTextDefaultName, msg::kAnyRace);
+    const char* defaultName = self->graphics->TextAddress(kTextDefaultName);
     if (defaultName != nullptr) {
         return name == defaultName;
     }
@@ -117,11 +67,11 @@ bool LadderMapRejected(CGameSetupDialog* self) {
         return false;
     }
     const std::uint32_t checksum = self->map_file->GetChecksum();
-    std::uint32_t unusedThis = 0;
-    return (game::ui::CheckMapChecksum(&unusedThis, &path, checksum, kKnownMapKind) & 0xff) == 0;
+    return !game::ui::CheckMapChecksum(path, checksum, kKnownMapKind);
 }
 
-// The ladder rules (see the header); false after a message.
+// The ladder rules: two teams of equal size without computer players (with the Option flag at least 2 players each), no
+// economic war, and a known or random map. False after a message.
 bool CheckLadder(CGameSetupDialog* self) {
     const std::string& saved = g_mapDirSavedMulti;
     if (self->map_folder == saved) {
@@ -153,11 +103,11 @@ bool CheckLadder(CGameSetupDialog* self) {
             }
         }
     }
-    Show(self, text);
+    self->draw_thread->ShowText(text);
     return false;
 }
 
-// The Economic War rule's conditions for an ok game (see the header).
+// Whether an economic war is allowed: two equal teams without computer players, and no ladder game.
 bool EconomicWarAllowed(CGameSetupDialog* self) {
     containers::Vector<int>& humans = self->humans_per_team;
     containers::Vector<int>& computers = self->computers_per_team;
@@ -181,32 +131,31 @@ bool EconomicWarAllowed(CGameSetupDialog* self) {
 
 S3RE_METHOD(0x0048abd0, CGameSetupDialog::Validate);
 
-// Purpose: Checks the multiplayer game settings before the host opens the
-// game (map available, a team setup, a game name, the player limit, the
-// ladder and Economic War rules) and explains each problem in a message
-// box; the OK button only goes on when it returns true.
-std::uint32_t CGameSetupDialog::Validate() {
+// Checks the multiplayer game settings before the host opens the game (map available, a team setup, a game name, the
+// player limit, the ladder and Economic War rules) and explains each problem in a message box; the OK button only goes
+// on when it returns true.
+bool CGameSetupDialog::Validate() {
     bool ok = true;
     ReadControls();
     if (map_needs_s3 != 0 && random_amazons == 0) {
-        Show(this, kTextMapNeedsS3);
+        draw_thread->ShowText(kTextMapNeedsS3);
         ok = false;
     }
     if (team_setup == 0 && team_setups.empty()) {
-        Show(this, kTextNoTeamSetups);
+        draw_thread->ShowText(kTextNoTeamSetups);
         ok = false;
     }
     if (HasNoGameName(this)) {
-        Show(this, kTextNoGameName);
+        draw_thread->ShowText(kTextNoGameName);
         ok = false;
     }
     const std::int32_t humans = Sum(humans_per_team);
     if (humans > static_cast<std::int32_t>(max_players)) {
-        Show(this, kTextTooManyPlayers);
-        return 0;
+        draw_thread->ShowText(kTextTooManyPlayers);
+        return false;
     }
     if (!ok) {
-        return 0;
+        return false;
     }
     const std::int32_t computers = Sum(computers_per_team);
     if (single_player != 0 && computers != humans - 1) {
@@ -221,10 +170,10 @@ std::uint32_t CGameSetupDialog::Validate() {
     if (goods_objective != 0 && single_player == 0) {
         if (!ok || !EconomicWarAllowed(this)) {
             ok = false;
-            Show(this, kTextEconomicWar);
+            draw_thread->ShowText(kTextEconomicWar);
         }
     }
-    return ok ? 1u : 0u;
+    return ok;
 }
 
 }  // namespace s3re::game

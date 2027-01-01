@@ -176,10 +176,6 @@ constinit const GameVariable<std::uint32_t> g_cpuHasMmx{0x7e8c20};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_winsockLoadTried{0x7e8c28};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_winsockLoadFailed{0x7e8c29};  // raw-ok
 constinit const GameVariable<void* [17]> g_winsockEntryPoints{0x7e8c2c};  // raw-ok
-constinit const GameVariable<MaskedSpanFn> g_maskedSpan{0x7e8c70};  // raw-ok
-constinit const GameVariable<ShadeSpanFn> g_shadeSpan{0x7e8c74};  // raw-ok
-constinit const GameVariable<ShadeMasks> g_shadeMasks{0x7e8dd8};  // raw-ok
-constinit const GameVariable<ShadowSpanState> g_shadowSpan{0x7e8e08};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_skipListRandomBits{0x7e8e24};  // raw-ok
 constinit const GameVariable<framework::CApplication*> g_app{0x7e9168};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_debugSwitch{0x7e916c};  // raw-ok
@@ -360,11 +356,7 @@ static_assert(sizeof(void*) != 4 || 0x7e8c1c + sizeof(decltype(g_cpuIsPentiumII.
 static_assert(sizeof(void*) != 4 || 0x7e8c20 + sizeof(decltype(g_cpuHasMmx.get())) <= 0x7e8c28, "g_cpuHasMmx overlaps g_winsockLoadTried");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8c28 + sizeof(decltype(g_winsockLoadTried.get())) <= 0x7e8c29, "g_winsockLoadTried overlaps g_winsockLoadFailed");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8c29 + sizeof(decltype(g_winsockLoadFailed.get())) <= 0x7e8c2c, "g_winsockLoadFailed overlaps g_winsockEntryPoints");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8c2c + sizeof(decltype(g_winsockEntryPoints.get())) <= 0x7e8c70, "g_winsockEntryPoints overlaps g_maskedSpan");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8c70 + sizeof(decltype(g_maskedSpan.get())) <= 0x7e8c74, "g_maskedSpan overlaps g_shadeSpan");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8c74 + sizeof(decltype(g_shadeSpan.get())) <= 0x7e8dd8, "g_shadeSpan overlaps g_shadeMasks");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8dd8 + sizeof(decltype(g_shadeMasks.get())) <= 0x7e8e08, "g_shadeMasks overlaps g_shadowSpan");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e8e08 + sizeof(decltype(g_shadowSpan.get())) <= 0x7e8e24, "g_shadowSpan overlaps g_skipListRandomBits");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c2c + sizeof(decltype(g_winsockEntryPoints.get())) <= 0x7e8e24, "g_winsockEntryPoints overlaps g_skipListRandomBits");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8e24 + sizeof(decltype(g_skipListRandomBits.get())) <= 0x7e9168, "g_skipListRandomBits overlaps g_app");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e9168 + sizeof(decltype(g_app.get())) <= 0x7e916c, "g_app overlaps g_debugSwitch");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e916c + sizeof(decltype(g_debugSwitch.get())) <= 0x7e9170, "g_debugSwitch overlaps g_windowObjectOffset");  // raw-ok
@@ -419,9 +411,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawThread.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawer.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_directSound.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_winsockEntryPoints.get())) == 68);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_maskedSpan.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_shadeSpan.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_shadowSpan.get())) == 28);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_app.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_windowBeingCreated.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())) == 4);
@@ -593,10 +582,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_winsockLoadTried", g_winsockLoadTried.original(), reinterpret_cast<std::uint8_t*>(g_winsockLoadTried.address()), sizeof(decltype(g_winsockLoadTried.get())), sizeof(decltype(g_winsockLoadTried.get())), nullptr},
         {"g_winsockLoadFailed", g_winsockLoadFailed.original(), reinterpret_cast<std::uint8_t*>(g_winsockLoadFailed.address()), sizeof(decltype(g_winsockLoadFailed.get())), sizeof(decltype(g_winsockLoadFailed.get())), nullptr},
         {"g_winsockEntryPoints", g_winsockEntryPoints.original(), reinterpret_cast<std::uint8_t*>(g_winsockEntryPoints.address()), sizeof(decltype(g_winsockEntryPoints.get())), 68, WidenOf<decltype(g_winsockEntryPoints.get())>()},
-        {"g_maskedSpan", g_maskedSpan.original(), reinterpret_cast<std::uint8_t*>(g_maskedSpan.address()), sizeof(decltype(g_maskedSpan.get())), 4, WidenOf<decltype(g_maskedSpan.get())>()},
-        {"g_shadeSpan", g_shadeSpan.original(), reinterpret_cast<std::uint8_t*>(g_shadeSpan.address()), sizeof(decltype(g_shadeSpan.get())), 4, WidenOf<decltype(g_shadeSpan.get())>()},
-        {"g_shadeMasks", g_shadeMasks.original(), reinterpret_cast<std::uint8_t*>(g_shadeMasks.address()), sizeof(decltype(g_shadeMasks.get())), sizeof(decltype(g_shadeMasks.get())), nullptr},
-        {"g_shadowSpan", g_shadowSpan.original(), reinterpret_cast<std::uint8_t*>(g_shadowSpan.address()), sizeof(decltype(g_shadowSpan.get())), 28, WidenOf<decltype(g_shadowSpan.get())>()},
         {"g_skipListRandomBits", g_skipListRandomBits.original(), reinterpret_cast<std::uint8_t*>(g_skipListRandomBits.address()), sizeof(decltype(g_skipListRandomBits.get())), sizeof(decltype(g_skipListRandomBits.get())), nullptr},
         {"g_app", g_app.original(), reinterpret_cast<std::uint8_t*>(g_app.address()), sizeof(decltype(g_app.get())), 4, WidenOf<decltype(g_app.get())>()},
         {"g_debugSwitch", g_debugSwitch.original(), reinterpret_cast<std::uint8_t*>(g_debugSwitch.address()), sizeof(decltype(g_debugSwitch.get())), sizeof(decltype(g_debugSwitch.get())), nullptr},

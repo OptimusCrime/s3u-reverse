@@ -732,7 +732,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return;
     }
     if (a == "open-save-list") {
-        const bool multiplayer = (game::g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
+        const bool multiplayer = game::g_gameSettings.get().IsMultiplayer();
         if (world == nullptr || menu != kMenuSaveLoad || world->ui_special_menu != 0 || multiplayer) {
             Bad(line, "open-save-list needs a single-player game with menu 7's first page open");
             return;

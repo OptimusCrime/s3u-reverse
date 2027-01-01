@@ -1,81 +1,6 @@
-// CDrawer::DrawFrame (0x004b26c0, Volker\DrawBuilding.cpp; was
-// Render_sub_4b26c0): the in-game frame. thiscall (const DrawDataView*
-// data, fullRedraw) ret 8; called by CDrawThread::Draw 0x42c710 (which
-// ignores EAX). Fields: drawer_layout.h (CDrawer), draw_data_layout.h.
-//
-// In order:
-//   1. CDrawThread::SignalFrameDone (0x42c810) on +0x5f6d0; drawer +0x204 =
-//      data +0x50. fullRedraw: data +0x3c / +0x40 / +0x44 = 1 and the drawn
-//      view position = 10,000,000 (everything is drawn again).
-//      CDrawer::ChangeDisplayMode(data) (0x4c7490): true -> return at once.
-//   2. Build marks: the cells [3 + r/2 + k][2 + r] (r = 0..rows - 10, k =
-//      0..columns - 9, one less in display mode 2) with light * 4 <= 0x48
-//      get terrain 0x1c when bit 2 of byte +0x09 (seen_object bit 10) is
-//      set, else 0x1c becomes 0x10.
-//   3. CLandscapeSurface::RenderTerrain (0x54cbd0) and BlitVisibleArea
-//      (0x54c9d0) on +0x5f6cc; the draw surface +0x5f6c8 locked
-//      (CSurface::Lock 0x5bf050 (no rect, the descriptor +0x80 zeroed with
-//      dwSize 0x6c, flags 0)); +0xec = +0xa4 (its pixels). From here a
-//      catch (...) unlocks and rethrows (ours: __finally).
-//   4. The sound volume (CSoundData::SetVolume 0x5ff9f0 on a change, kept
-//      in +0x5f6b4), CDrawer::RenderMessageTexts (0x4d82b0).
-//   5. The side panel caption (text id +0x274 unless -1): ClearTextRect of
-//      the panel rect (+0x5f654), then with +0x284 == 0 the text
-//      (CGraphicsData::TextAddress 0x5faaa0 (id, -1)) through the
-//      original's inlined std::string copies into CTextSurface::DrawText
-//      (0x4a8090; font 0, flags 9), the string erased and destroyed; else
-//      DrawTextF (0x4a87d0; font 0, flags 0) with it as the format and the
-//      three values +0x288. (Not blitted here.)
-//   6. The mouse cursor (+0x26c; SetMouseCursor 0x42cb60 on a change from
-//      +0xf0).
-//   7. The minimap (g_minimapWidth square, data +0x4c, drawn as a rhombus:
-//      row r shifted right by (width - 1 - r) / 2, at (g_minimapLeft,
-//      g_minimapTop)): all of it when data +0x3c is 1 (and +0xf4 = 1) or
-//      once more after that frame (+0xf4 = 0); otherwise the 64 slices
-//      whose g_minimapSliceDirty counter is set (slice i: every 8th pixel
-//      from a bit-shuffled start), each counter going 1, 2, 0.
-//   8. The draw queues reset, g_hitAreaDrawCount = 0, CDrawer::DrawPanel
-//      (0x4b4d00), the ambient sound sources cleared.
-//   9. The cells: rows 0..+0x34, columns firstColumn..firstColumn + +0x30
-//      (unsigned), 16 pixels apart, rows 9 apart (every other row 8 pixels
-//      right and one column further): ambient sources by the terrain's high
-//      nibble (left/right by the 40-pixel screen slice), objects 0xf8..0xfd
-//      as kind 16; the wave sprite 0x1001a on every fourth water cell; then
-//      for lit cells (light * 4 > 0x48) the landscape object (0xfe for a
-//      bare cell with direction bit 6 and terrain >= 0x10), the cell object
-//      (animation >= 0x8000, CDrawer::QueueCellObject 0x4d5a50), the
-//      building (1..0x7fff, QueueBuilding 0x4a9960) and the settler (not on
-//      the border cells, QueueSettler 0x4c85a0); for dark cells what the
-//      fog remembers (seen_object: 0x1800 a landscape object; 0x1000 a cell
-//      object, 0x800 a building, written into the cell first).
-//  10. The extra sprites (+0xc690c, +0xc771c of them): queued with or
-//      without a colour layer when their param is above 0x48; their sound.
-//  11. The queues drawn row by row: shadows (GfxDword::DrawShadow
-//      0x5fcdc0), sprites (DrawSprite 0x5fadb0) each after its colour
-//      layer (DrawColorIndexed 0x5fc5f0), clipped to the view.
-//  12. The minimap's rows below the side panel, the frame sprites 0x40001
-//      and 0x40003 (by display mode), the minimap's view rect: the old one
-//      (+0x5f6a4..) painted back from the minimap, the new one (scaled by
-//      width * 256 / map size) drawn white; the selection rectangle
-//      (g_dragSelecting: corners 0x7dfb9c/0x7dfb98 and 0x7dfd38/0x7dfd3c).
-//  13. The label (text id +0x270 kept in +0x208, at +0x27c/+0x280 into the
-//      rect +0x5f674 clamped to the display) when +0x278 is set.
-//  14. g_hitAreaReadHalf toggled, g_hitAreaReadCount = the drawn count; the
-//      ambient counts summed, PlayAmbientSounds (0x4c7730); the play time
-//      (g_gameTick * 64 / 1000 seconds as "HH:MM:SS") when
-//      g_victoryProtectActive; the game outcome text (0x80113, 0x80115 or
-//      0x8015c from g_gfxData) when g_gameOutcome is not -1 (with data
-//      +0x4fe and +0x4ff set: g_revealMap = 1).
-//  15. BlitMessageTexts (0x4d8400), the draw surface unlocked (through
-//      CheckResult, again on DDERR_SURFACELOST), DoFlip (0x42cd70).
-//   EAX: DoFlip's (ChangeDisplayMode's on the early return).
-//
-// Known differences: the catch (...) runs as a __finally (during the
-// unwinding, as the original's); the original's unwind actions for the
-// caption's string temporaries are left out.
+// CDrawer::DrawFrame: one in-game frame from the draw data of the logic thread, in the numbered steps below. Fields:
+// drawer_layout.h, draw_data_layout.h.
 
-#include "game/graphics/landscape_blit.h"
-#include "game/graphics/landscape_render.h"
 #include "game/strings.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
@@ -105,7 +30,6 @@
 #include <string>
 
 namespace s3re::game::framework {
-// Types of the declarations below.
 struct CLandscapeSurface;
 }  // namespace s3re::game::framework
 
@@ -137,12 +61,6 @@ constexpr std::int32_t kSliceWidth = 40;
 constexpr std::uint32_t kOutcomeTexts[3] = {0x80113, 0x80115, 0x8015c};
 
 // --- small accessors ----------------------------------------------------------
-
-gfx::GfxDword Animation(const CDrawer* self, std::uint32_t id) { return gfx::Animation(self->graphics.get(), id); }
-
-const char* TextAddress(gfx::CGraphicsData* graphics, std::uint32_t id) {
-    return graphics->TextAddress(id, kAnyVariant);
-}
 
 void ClearTextRect(CDrawer* self, const TextRect& r) {
     self->ClearTextRect(static_cast<std::uint32_t>(r.left), static_cast<std::uint32_t>(r.top),
@@ -185,19 +103,18 @@ void MarkBuildSites(DrawDataView* data) {
 void DrawCaption(CDrawer* self, const DrawDataView* data) {
     const TextRect rect = self->panel;
     ClearTextRect(self, rect);
-    TextRect result;
     if (data->caption_format != 0) {
-        const char* const format = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(data->caption_text));
-        CTextSurface_DrawTextF(self->text_surface.get(), &result, kCaptionFont, &rect, 0, format, data->caption_args[0],
-                               data->caption_args[1], data->caption_args[2]);
+        const char* const format = self->graphics->TextAddress(static_cast<std::uint32_t>(data->caption_text));
+        self->text_surface->DrawTextF(kCaptionFont, rect, 0, format, data->caption_args[0], data->caption_args[1],
+                                      data->caption_args[2]);
         return;
     }
-    const char* const text = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(data->caption_text));
+    const char* const text = self->graphics->TextAddress(static_cast<std::uint32_t>(data->caption_text));
     std::string caption;
     if (text != nullptr) {
         caption = OrEmpty(text);
     }
-    CTextSurface_DrawText(self->text_surface.get(), &result, kCaptionFont, &rect, kCaptionFlags, &caption);
+    self->text_surface->DrawText(kCaptionFont, rect, kCaptionFlags, caption);
 }
 
 // --- 7. the minimap -------------------------------------------------------------
@@ -311,7 +228,8 @@ void QueueWave(const CellPass& p, const DrawCell& cell, std::uint32_t column, st
     const std::uint32_t frame = ((d->clock >> 3) + static_cast<std::uint32_t>(d->origin_row) +
                                  static_cast<std::uint32_t>(d->origin_column) + column + row) &
                                 31;
-    const gfx::GfxDword image = gfx::FrameOf(Animation(p.self, kWaveAnimation), static_cast<std::int32_t>(frame));
+    const gfx::GfxDword image =
+        gfx::FrameOf(p.self->graphics->AnimationPointer(kWaveAnimation), static_cast<std::int32_t>(frame));
     p.self->QueueSprite(1, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y - cell.lift), image, light);
 }
 
@@ -403,19 +321,19 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
             if (e.colour != kNoColour) {
                 const std::uint16_t* const palette =
                     self->graphics->PalettePointer(e.colour + kPaletteGroup, static_cast<std::uint32_t>(e.param));
-                const gfx::GfxDword list = gfx::ColourAnimation(self->graphics.get(), e.animation);
-                const gfx::GfxDword layer = gfx::ListImage(list, static_cast<std::uint32_t>(e.frame));
+                const gfx::GfxDword list = self->graphics->ColorIndexedAnimationPointer(e.animation);
+                const gfx::GfxDword layer = list.ListImage(static_cast<std::uint32_t>(e.frame));
                 const std::uint32_t record = self->QueueColourLayer(queueRow, x, y, layer, palette);
                 self->QueueSpriteWithColour(queueRow, x, y, gfx::GfxDword{}, static_cast<std::uint32_t>(e.param),
                                             record);
             } else {
-                const gfx::GfxDword image = gfx::FrameOf(Animation(self, e.animation), e.frame);
+                const gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(e.animation), e.frame);
                 self->QueueSpriteWithColour(queueRow, x, y, image, static_cast<std::uint32_t>(e.param), 0);
             }
         }
-        if (e.sound != 0xffffffffu && self->sound->IsEnabled() != 0) {
+        if (e.sound != 0xffffffffu && self->sound->IsEnabled()) {
             framework::CSoundEffect* const effect = self->sound->GetEffect(e.sound, kAnyVariant);
-            (effect)->Play(0, 0, 0);
+            effect->Play(0, 0, 0);
         }
     }
 }
@@ -452,7 +370,7 @@ void DrawQueues(CDrawer* self, const DrawDataView* data, const Clip& clip) {
                 layer.DrawColorIndexed(desc, &pos, &clip, c.palette);
             }
             gfx::GfxDword image = r.sprite;
-            if (static_cast<std::uint8_t>(image.IsValid()) != 0) {
+            if (image.IsValid()) {
                 const gfx::Point16 pos = Point(r.x, r.y);
                 image.DrawSprite(desc, &pos, &clip, r.param, r.fraction);
             }
@@ -477,7 +395,7 @@ void DrawMinimapBesidePanel(CDrawer* self, const DrawDataView* data) {
 }
 
 void DrawFrameSprite(CDrawer* self, std::uint32_t id, std::int32_t y, const Clip& display) {
-    gfx::GfxDword image = gfx::FrameOf(Animation(self, id), g_displayMode - 1);
+    gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(id), g_displayMode - 1);
     const gfx::Point16 pos = Point(g_sidebarWidth, y);
     image.DrawSprite(&self->surface_descriptor, &pos, &display, kFrameBrightness, kWhole);
 }
@@ -488,7 +406,7 @@ bool InMinimap(std::int32_t column, std::int32_t row) {
 
 // Paints the previous view rect (its four edges) back from the minimap.
 void RestoreMinimapViewRect(CDrawer* self, const DrawDataView* data) {
-    const std::int32_t* const old = &self->unk05f694[4];  // x, y, width, height
+    const std::int32_t* const old = &self->minimap_view_rects[4];  // x, y, width, height
     if (old[2] == 0 || old[3] == 0) {
         return;
     }
@@ -557,7 +475,7 @@ void DrawMinimapViewRect(CDrawer* self, const DrawDataView* data) {
             Pixels(self)[(baseY + i) * HalfPitch(self) + width + baseX - 1] = kWhite;
         }
     }
-    std::int32_t* const rect = self->unk05f694;
+    std::int32_t* const rect = self->minimap_view_rects;
     rect[4] = rect[0];
     rect[5] = rect[1];
     rect[6] = rect[2];
@@ -638,19 +556,16 @@ void DrawLabel(CDrawer* self, const DrawDataView* data) {
     if (data->label_shown == 0) {
         return;
     }
-    // The text's number is in one frame's data only, "shown" in the later
-    // ones too. When the drawing thread skips that frame for the game's first
-    // tooltip, the original draws with a number nobody set: with 0 (fresh
-    // memory) that is a landscape picture's pixels as a format string, which
-    // overrun DrawTextF's 4096 bytes on the stack (seen 2026-12-24).
+    // The text's number is in one frame's data only, "shown" in the later ones too. When the drawing thread skips that
+    // frame for the game's first tooltip, the original draws with a number nobody set, possibly a picture's pixels as a
+    // format string, which overrun DrawTextF's 4096 bytes (seen 2026-12-24).
     if (self->label_text == kNoLabelText) {
         return;
     }
-    const TextRect* const rect = &self->number_label;
-    ClearTextRect(self, *rect);
-    const char* const text = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(self->label_text));
-    TextRect result;
-    CTextSurface_DrawTextF(self->text_surface.get(), &result, kLabelFont, rect, kLabelFlags, text);
+    const TextRect& rect = self->number_label;
+    ClearTextRect(self, rect);
+    const char* const text = self->graphics->TextAddress(static_cast<std::uint32_t>(self->label_text));
+    self->text_surface->DrawTextF(kLabelFont, rect, kLabelFlags, text);
     BlitTextRect(self, self->number_label);
 }
 
@@ -682,8 +597,7 @@ void DrawPlayTime(CDrawer* self) {
     text[8] = 0;
     const TextRect rect{g_displayWidth - 80, g_displayHeight - 20, g_displayWidth, g_displayHeight};
     ClearTextRect(self, rect);
-    TextRect result;
-    CTextSurface_DrawTextF(self->text_surface.get(), &result, kLabelFont, &rect, kLabelFlags, text);
+    self->text_surface->DrawTextF(kLabelFont, rect, kLabelFlags, text);
     BlitTextRect(self, rect);
 }
 
@@ -692,11 +606,10 @@ void DrawOutcome(CDrawer* self, const DrawDataView* data) {
     const TextRect rect{g_displayWidth - g_layout730f20, 20, g_displayWidth, 47};
     ClearTextRect(self, rect);
     if (outcome >= 0 && outcome <= 2) {
-        const char* const text = TextAddress(g_gfxData.get(), kOutcomeTexts[outcome]);
-        TextRect result;
-        CTextSurface_DrawTextF(self->text_surface.get(), &result, kCaptionFont, &rect, kCaptionFlags, text);
+        const char* const text = g_gfxData.get()->TextAddress(kOutcomeTexts[outcome]);
+        self->text_surface->DrawTextF(kCaptionFont, rect, kCaptionFlags, text);
     }
-    if (data->unk4fe != 0 && data->unk4ff != 0) {
+    if (data->objectives_enabled != 0 && data->counters_disabled != 0) {
         g_revealMap = 1;
     }
     BlitTextRect(self, rect);
@@ -708,19 +621,18 @@ void UnlockDrawSurface(CDrawer* self) { ddraw::UnlockChecked(self->draw_surface,
 
 // --- the locked part -----------------------------------------------------------------
 
-// 0x4b27fd..0x4b4234 (inside the original's try block).
 void DrawLocked(CDrawer* self, DrawDataView* data) {
     self->pixels_ec = static_cast<std::uint16_t*>(self->surface_descriptor.surface);
-    if (static_cast<std::int32_t>(data->sound_volume) != self->unk05f6b4) {
-        (self->sound)->SetVolume(data->sound_volume);
-        self->unk05f6b4 = static_cast<std::int32_t>(data->sound_volume);
+    if (static_cast<std::int32_t>(data->sound_volume) != self->sound_volume_set) {
+        self->sound->SetVolume(data->sound_volume);
+        self->sound_volume_set = static_cast<std::int32_t>(data->sound_volume);
     }
     self->RenderMessageTexts(data);
     if (data->caption_text != -1) {
         DrawCaption(self, data);
     }
-    if (data->cursor != self->unk0f0) {
-        self->unk0f0 = data->cursor;
+    if (data->cursor != self->shown_cursor) {
+        self->shown_cursor = data->cursor;
         self->SetMouseCursor(static_cast<std::uint32_t>(data->cursor));
     }
     DrawMinimap(self, data);
@@ -773,16 +685,15 @@ void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data) {
 
 S3RE_METHOD(0x004b26c0, CDrawer::DrawFrame);
 
-// Purpose: draws one in-game frame: the terrain, the minimap, the side
-// panel, every object, building and settler of the visible cells, texts,
-// the play time, and shows it.
+// Draws one in-game frame: the terrain, the minimap, the side panel, every object, building and settler of the visible
+// cells, texts, the play time, and shows it.
 std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
     draw_thread->SignalFrameDone();
     race_table = data->race_table;
     if (fullRedraw != 0) {
         data->redraw_minimap = 1;
         data->redraw_panel = 1;
-        data->unk044 = 1;
+        data->full_redraw = 1;
         data->drawn_view_x = kFullRedrawPosition;
         data->drawn_view_y = kFullRedrawPosition;
     }
@@ -791,8 +702,8 @@ std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
         return changed;
     }
     MarkBuildSites(data);
-    CLandscapeSurface_RenderTerrain(surface_5f6cc, data);
-    CLandscapeSurface_BlitVisibleArea(surface_5f6cc);
+    landscape->RenderTerrain(data);
+    landscape->BlitVisibleArea();
     std::memset(&surface_descriptor, 0, sizeof(surface_descriptor));
     surface_descriptor.size = sizeof(surface_descriptor);
     draw_surface->Lock(nullptr, &surface_descriptor, 0);

@@ -16,7 +16,7 @@ public:
     DrawDataSlot& operator=(const DrawDataSlot&) = delete;
     ~DrawDataSlot() { Exchange(nullptr); }
 
-    // Purpose: puts `next` into the slot and returns the draw data that was there.
+    // Puts `next` into the slot and returns the draw data that was there.
     std::unique_ptr<DrawDataView> Exchange(std::unique_ptr<DrawDataView> next) noexcept {
         return std::unique_ptr<DrawDataView>(data_.exchange(next.release()));
     }

@@ -1,16 +1,10 @@
 #pragma once
 
-// Internal to the side panel drawer CDrawer::DrawPanel (0x004b4d00,
-// panel_drawer*.cpp): the drawing state the original keeps in its 4 KB
-// stack frame, and the primitives every menu uses. See panel_drawer.cpp
-// for the overview.
+// Internal to the side panel drawer CDrawer::DrawPanel (panel_*.cpp): its drawing state and the primitives every menu
+// uses. panel_drawer.cpp has the overview.
 //
-// Positions are in "cells" of g_uiCellSize pixels from the drawing origin
-// (g_drawOriginX / Y). Everything the original computes for a Point16 is
-// cut to 16 bits by Point16::Point16 (0x5fdab0), so the order of the
-// additions and multiplications does not matter; values passed to other
-// functions are computed in 32-bit unsigned arithmetic as the original
-// does.
+// Positions are in "cells" of g_uiCellSize pixels from the drawing origin (g_drawOriginX / Y). A Point16 cuts them to
+// 16 bits.
 
 #include "game/graphics/gfx_records.h"
 #include "game/globals.h"
@@ -44,8 +38,8 @@ constexpr std::uint32_t kNoImage = 0xffffffff;   // an empty slot of an image ta
 using Rect = gfx::ClipRect;
 static_assert(sizeof(Rect) == 16);
 
-// The image of a slot (1..36) of the goods grid; slot 0 reads the dword
-// before the table, as the original does (0x6a5714).
+// The image of a slot (1..36) of the goods grid; slot 0 reads the entry before the table (0x6a5714), as the original
+// does.
 inline std::uint32_t GoodsGridImage(std::int32_t slot) {
     const std::uint32_t* images = g_goodsGridImages.get();
     return images[slot - 1];
@@ -61,7 +55,7 @@ public:
     PanelDrawer(CDrawer* self, DrawDataView* data);
 
     // --- the parts (one per menu; panel_drawer*.cpp) ---
-    void DrawFrame();         // 0x4b4de3..0x4b5449 (panel_drawer.cpp)
+    void DrawFrame();         // panel_drawer.cpp
     void DrawStatistics();    // menu 2 (panel_statistics.cpp)
     void DrawSettlerMenus();  // menu 3 (panel_settlers.cpp)
     void DrawBuildMenu();     // menu 1 (panel_build_menu.cpp)
@@ -71,7 +65,7 @@ public:
     void DrawMessageMenus();  // menus 8, 9, 10, 12 (panel_drawer.cpp)
     void DrawBuildingInfo();  // menu 4 (panel_building_info.cpp)
     void DrawMenu11();        // menu 11 (panel_drawer.cpp)
-    void DrawButtonRow();     // 0x4c5eca..0x4c62fe (panel_drawer.cpp)
+    void DrawButtonRow();     // panel_drawer.cpp
 
     // --- parts of the menus ---
     void DrawShares();  // panel_statistics.cpp
@@ -99,14 +93,12 @@ public:
     // GuiImagePointerAt(id, display mode - 1), Point16(x, y), DrawGuiImage
     // with the screen as the clip.
     void Gui(std::uint32_t id, std::uint32_t x, std::uint32_t y, std::uint32_t brightness = kFullBrightness);
-    // An animation's image for the display mode (the inlined
-    // GfxDword::ListImageChecked: image mode - 1 if the list has it, else 0),
-    // drawn by DrawSprite.
+    // An animation's image for the display mode (image mode - 1 if the list has it, else 0).
     void SpriteForMode(std::uint32_t animation, std::uint32_t x, std::uint32_t y, const Rect* clip);
     // AnimationPointer(animation) into list_; the out-of-line
     // GfxDword::ListImageChecked 0x4b19c0 (index) into sprite_.
     void SelectSprite(std::uint32_t animation, std::int32_t index);
-    // The inlined form of the same check (index < 0 or past the list: image 0).
+    // Selects an image of the animation, image 0 when out of range.
     void SelectSpriteInline(std::uint32_t animation, std::int32_t index);
     // DrawSprite of sprite_ at (x, y).
     void DrawSprite(std::uint32_t x, std::uint32_t y, const Rect* clip, std::uint32_t brightness);
@@ -126,7 +118,7 @@ public:
     void PanelPercent(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     std::uint32_t PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void PanelCaption(std::int32_t row, const char* text);
-    void PanelString(std::int32_t row, std::int32_t lines, std::string text);  // the callee frees text
+    void PanelString(std::int32_t row, std::int32_t lines, std::string text);
     void DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     void DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                       std::uint32_t value, std::uint32_t limit);
@@ -143,17 +135,17 @@ public:
 
     // Draw-data values of the panel (meaning per menu).
     std::int32_t Value(std::uint32_t offset) const;
-    std::int32_t Race() const { return data_->unk094; }
+    std::int32_t Race() const { return data_->build_race; }
     // The drawer's panel area +0x5f654 (the clip of some sprites).
     const Rect* PanelArea() const { return &self_->panel; }
 
     CDrawer* self_;
     DrawDataView* data_;
-    Rect screen_;             // [esp+0x14] (0, 0, display width, display height): the clip of the GUI images
-    Rect textRect_;           // [esp+0x78] the rect of the number texts, first the panel area +0x5f654
-    gfx::GfxDword list_{};    // [esp+0x58] the image list of the last animation
-    gfx::GfxDword sprite_{};  // [esp+0x4c] the image DrawSprite draws
-    std::string name_;        // [esp+0xbc] the player name of menu 6
+    Rect screen_;             // (0, 0, display width, display height): the clip of the GUI images
+    Rect textRect_;           // the rect of the number texts, first the panel area +0x5f654
+    gfx::GfxDword list_{};    // the image list of the last animation
+    gfx::GfxDword sprite_{};  // the image DrawSprite draws
+    std::string name_;        // the player name of menu 6
 };
 
 }  // namespace s3re::game::panel

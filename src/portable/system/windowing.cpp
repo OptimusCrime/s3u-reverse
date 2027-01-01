@@ -231,14 +231,7 @@ std::intptr_t SetWindowValue(void* window, std::int32_t index, std::intptr_t val
     return before;
 }
 
-std::int32_t InsideOfWindow(void*, void* rect) {
-    const PixelSize size = GameScreen();
-    *static_cast<PixelRect*>(rect) = {0, 0, size.width, size.height};
-    return 1;
-}
-
-std::int32_t PointOnScreen(void*, void*) { return 1; }  // (the same)
-std::int32_t PlaceWindow(void*, std::int32_t, std::int32_t, std::int32_t, std::int32_t, std::int32_t) { return 1; }
+std::int32_t PointOnScreen(void*, void*) { return 1; }  // (the window fills the screen)
 int ChangeWindowShow(void*, std::int32_t) { return 1; }
 
 // The platform keeps the picture: there is nothing to paint.

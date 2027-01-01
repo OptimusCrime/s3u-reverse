@@ -13,19 +13,13 @@
 
 namespace s3re::game {
 
-namespace {
-
-std::uint32_t DeleteGdiObject(void* handle) { return static_cast<std::uint32_t>(DropDrawingObject(handle)); }
-
-}  // namespace
-
-// Purpose: Frees the dialog fonts and the pen when the UI shuts down.
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* /*element*/) {
+// Frees the dialog fonts and the pen when the UI shuts down.
+void Dialog_Shutdown() {
     for (void* const font : g_dialogFontHandles) {
-        DeleteGdiObject(font);
+        DropDrawingObject(font);
     }
     g_dialogFontHandles.clear();
-    return DeleteGdiObject(g_dialogPen);
+    DropDrawingObject(g_dialogPen);
 }
 
 S3RE_FUNCTION(0x00416760, Dialog_Shutdown);

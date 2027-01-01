@@ -17,23 +17,11 @@ namespace s3re::tooling {
 
 inline std::string TextOf(const std::string& s) { return s; }
 
-// A game string holding `text`.
-class GameText {
-public:
-    explicit GameText(const std::string& text) : text_(text) {}
-    GameText(const GameText&) = delete;
-    GameText& operator=(const GameText&) = delete;
-    const std::string* get() const { return &text_; }
-
-private:
-    std::string text_;
-};
-
 inline void Click(game::CButton* button) { button->Click(); }
 
 inline void SetEditText(game::ui::CEditControl* edit, const std::string& text) {
     if (edit != nullptr) {
-        edit->SetText(GameText(text).get());
+        edit->SetText(text);
     }
 }
 
@@ -48,7 +36,7 @@ inline bool TypeInto(game::ui::CEditControl* edit, unsigned char c) {
     message.key = c;
     const std::uint16_t wide = c;
     std::memcpy(message.unk05 + 1, &wide, sizeof(wide));
-    return (edit->Element()->OnChar(message) & 0xff) != 0;
+    return edit->Element()->OnChar(message);
 }
 
 // The text a message box shows ("" without one).

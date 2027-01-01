@@ -115,15 +115,10 @@ void* NewWindow(std::uint32_t exStyle, const char* className, const char* title,
 int DropWindow(void* handle);
 // Shows, hides, shrinks it.
 int ChangeWindowShow(void* window, std::int32_t show);
-// Its place and size.
-std::int32_t PlaceWindow(void* window, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height,
-                         std::int32_t repaint);
 // One of the values a window keeps, by number.
 std::intptr_t WindowValue(void* window, std::int32_t index);
 // Changes it.
 std::intptr_t SetWindowValue(void* window, std::int32_t index, std::intptr_t value);
-// The size of its inside.
-std::int32_t InsideOfWindow(void* window, void* rect);
 // A point inside it, as a point on the screen.
 std::int32_t PointOnScreen(void* window, void* point);
 // Starts repainting it.

@@ -1,66 +1,6 @@
-// Loading a savegame's setup into the game settings (Dirk\GameParams.cpp):
-// GameSettings::LoadSaveGame, the first step of loading a game (the load
-// dialogs call it; CLogicThread::OnStart then loads the world from the same
-// file, LoadSaveGame in game/logic/). Layout in game_settings_layout.h,
-// chunks in fileformats/savegame_chunks.h (written by GameSettings::SaveSetup
-// 0x433490, game_settings_players.cpp); tests in game_settings_load_tests.cpp.
-//
-// GameSettings::LoadSaveGame (0x00432b00): (const std::string* path, bool
-//   multiplayer) ret 8, thiscall on g_gameSettings. EAX 0 loaded, 1 the
-//   file or a needed chunk is missing, 2 the savegame needs the Amazons and
-//   they are not installed.
-//   1. +0x28 = 1 (loading a savegame); +0x84 = a new Dirk::CMapFile
-//      (operator new 0x134, constructor 0x4a5a70 with 0; null: ThrowOutOfMemory
-//      "lpMapFile", GameParams.cpp line 442), opened for reading (0x4a5c80);
-//      GetError < 0: result 1.
-//   2. +0x78 = -1, +0x29 = multiplayer, +0x7c = 1, +0x2a = +0x2b = 0; the
-//      team, player and net-id vectors emptied (resize(0) 0x437d00,
-//      0x437820, 0x429a00; each length 0), +0xac = -1.
-//   3. Chunk 0 (the header; missing: result 1): the map name +0x2c = its
-//      text +0x20 (through a local string: assign 0x4021c0, assign(x, 0,
-//      npos) 0x401d60); released. Chunks 0x14 (players; missing: result 1),
-//      0x1a, 0x1b, 0x1e are fetched (GetChunk 0x4a60f0).
-//   4. Chunk 0x1e with +8 set while GameConfig +0x158 (getter 0x413bd0) is
-//      0: result 2.
-//   5. 0x1a: +0xac = +8, the GUID +0xb0 = +0xc, +0xc0 = +0x1c (DebugLog "CFG:
-//      Counter %i"), word +0xc4 = +0x20; without it +0xac = 0 and a new GUID
-//      (CoCreateGuid; a failure throws through ThrowHResult "error check",
-//      line 495, with a copy of "" as the third argument). 0x1b: +0xc8 = +8,
-//      +0x74 = +0xc, else 0. 0x1e: bytes +0xcc/+0xcd = +8/+9, else 0.
-//   6. For each of chunk 0x14's `count` records: a default DirkPlayer
-//      (0x49e8f0) appended (InsertAt 0x4379e0 at the length) and destroyed.
-//      Then per record (copied to a local first; bytes +4 net id, +5 slot,
-//      +6 party, +7 type, +8 race, +0xa colour, dwords +0xc..+0x14):
-//      teams appended while the party is not below the team count (a
-//      CTeam_id(count) 0x4a02d0 inserted at the position of the vector's
-//      virtual find, slot 3 mode 3, or 0 for an empty vector; InsertAt
-//      0x438090; ~CTeam), the net id appended to +0x90 (InsertAt 0x428d10),
-//      AddPlayerId(slot) 0x4a06d0 on the party's team, Dirk::CPlayer::Set
-//      0x49f120 on the slot's setup with (type 1 -> 0, 3 -> 2, else as saved;
-//      type == 2; party; race; 1; the three dwords; colour), LogSlot 0x4a01c0.
-//   7. The chunks released; in single player SetupLocalPlayer(0, 0) 0x433e50.
-//   On a result 1 or 2 the file is closed (0x4a5f40), deleted (vtable slot
-//   0 with 1) and +0x84 = 0. Last, on every path, DebugLog("NET: Mapping %i
-//   to %i", id, i) for each entry of +0x90.
-//   The vector accesses are the Watcom index checks (game_settings_vectors.h).
-//
-// Status of LoadSaveGame: verified (in-process test on every savegame and
-// synthetic ones; emulator spec, every live block, wip/logic-r4).
-//
-// GameConfig::HasAmazons (0x00413bd0; on g_config 0x7a7af0): () -> AL
-//   = +0x158 (whether the Amazons are installed; the -map start passes it as
-//   NewGame's argument 11).
-//
-// GameSettings::IsHost (0x004318a0) and GameSettings::IsMultiplayer
-//   (0x004318d0): () -> AL = byte +0x7c / +0x29, read under the settings'
-//   lock (Win32::CLock, the game's functions called). The rest of EAX is
-//   whatever the lock's destructor left (callers test AL only).
-//
-// Known differences:
-
-//  - The GUID failure path's string is passed to ThrowHResult like the
-//    original does; the string is not freed when ThrowHResult throws (the
-//    original's unwind would free it; it holds no buffer).
+// Loading a savegame's setup into the game settings: the first step of loading a game (CLogicThread::OnStart then loads
+// the world from the same file). The chunks are described in fileformats/savegame_chunks.h; GameSettings::SaveSetup
+// writes them.
 
 #include "game/framework/win32_throwers.h"
 #include "game/framework/virtuals.h"
@@ -112,8 +52,7 @@ void ReleaseChunk(CMapFile* file, SaveChunk type) { file->ReleaseChunk(static_ca
 
 }  // namespace
 
-// Step 5 without chunk 0x1a: a new GUID; a failure throws (0x432e36..0x432f37;
-// NewGame's 0x431b80..0x431c89 is the same code).
+// Without chunk 0x1a: a new GUID; a failure throws (as in NewGame).
 void CreateGameGuid(GameSettings* self, std::uint32_t line) {
     if (NewUniqueNumber(&self->game_guid) >= 0) {
         return;
@@ -125,7 +64,7 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
 
 namespace {
 
-// Step 5: chunks 0x1a, 0x1b and 0x1e.
+// Chunks 0x1a, 0x1b and 0x1e.
 void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* game,
                     const fileformats::SaveSetup1BChunk* options, const fileformats::SaveSetup1EChunk* objectives) {
     if (game == nullptr) {
@@ -141,10 +80,10 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
         DebugLog(texts::kCfgCounter, game->tick);
     }
     if (options != nullptr) {
-        self->valueC8 = options->valueC8;
+        self->silence_choice = options->silence_choice;
         self->start_goods = options->start_goods;
     } else {
-        self->valueC8 = 0;
+        self->silence_choice = 0;
         self->start_goods = 0;
     }
     if (objectives != nullptr) {
@@ -156,10 +95,10 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
     }
 }
 
-// Step 6, one record of chunk 0x14.
+// One record of chunk 0x14.
 void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& stored) {
     const fileformats::SavedPlayerSetup record = stored;
-    const std::uint32_t netId = record.value10;
+    const std::uint32_t netId = record.player_id;
     const std::uint32_t slot = record.index;
     const std::uint32_t party = record.party;
     const std::uint8_t savedType = record.type;
@@ -181,7 +120,6 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     setup.LogSlot();
 }
 
-// Step 6.
 void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* chunk) {
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
         self->player_setups.Append(DirkPlayer());
@@ -191,7 +129,7 @@ void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* c
     }
 }
 
-// The loading proper (steps 2..7); the result.
+// The loading proper; the result.
 std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     CMapFile* file = self->map_file.get();
     self->local_player_id = kNoValue;
@@ -240,19 +178,16 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
 
 }  // namespace
 
-// GameConfig::HasAmazons 0x413bd0 is hooked in framework/game_config.cpp.
-
 S3RE_METHOD(0x00432b00, GameSettings::LoadSaveGame);
 S3RE_METHOD(0x004318a0, GameSettings::IsHost);
 S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 
-// Purpose: The first step of loading a savegame: opens the file and takes
-// the game's setup from it (map name, players, teams, network ids, options),
-// so that the game can then be started from it.
-std::uint32_t GameSettings::LoadSaveGame(const std::string* path, std::uint32_t multiplayer) {
+// The first step of loading a savegame: opens the file and takes the game's setup from it (map name, players, teams,
+// network ids, options), so that the game can then be started from it.
+std::uint32_t GameSettings::LoadSaveGame(const std::string& path, std::uint32_t multiplayer) {
     is_savegame = 1;
     map_file = std::make_unique<CMapFile>(0);
-    map_file->Open(path, fileformats::kOpenRead);
+    map_file->Open(&path, fileformats::kOpenRead);
     std::uint32_t result = kUnreadable;
     if (static_cast<std::int32_t>(map_file->GetError()) >= 0) {
         result = ReadSetup(this, multiplayer);
@@ -268,15 +203,14 @@ std::uint32_t GameSettings::LoadSaveGame(const std::string* path, std::uint32_t 
     return result;
 }
 
-// Purpose: Whether this computer hosts the game being set up (savegames
-// loaded here are always hosted).
+// Whether this computer hosts the game being set up (savegames loaded here are always hosted).
 bool GameSettings::IsHost() {
     GameLock lock(&this->lock);
     return is_host != 0;
 }
 
-// Purpose: Whether the game being set up is a multiplayer game (single
-// player allows F12 fast-forward and names the local player "you").
+// Whether the game being set up is a multiplayer game (single player allows F12 fast-forward and names the local player
+// "you").
 bool GameSettings::IsMultiplayer() {
     GameLock lock(&this->lock);
     return multiplayer != 0;

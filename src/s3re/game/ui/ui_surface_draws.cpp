@@ -1,38 +1,7 @@
-// The two control draws that lock the dialog surface and draw GUI images
-// into it (Dirk\dialog.cpp, wip/dialog-r11). `this` is the control's
-// CScreenElement part (the virtual base; the vtable thunks pass it), its
-// own fields lie before it.
-//
-// CVScrollBar::Draw (0x0041e580): vtable slot 10, (surface, clip rect*,
-//   rect*) ret 0xc. The thumb: with range (this-0x14) 0 the whole track
-//   (this-0x24); otherwise visible = min(page (this-0xc), range - position
-//   (this-0x10)), signed, and in x87 code (here in double, CLAUDE.md
-//   "Floating point"; the order is the original's): height = _ftol(visible
-//   / range * track height + 0.5), top = _ftol(position / range * track
-//   height + track top + 0.5); thumb = track rect ∩ {left, top, right, top +
-//   height} (IntersectRect). Then CScreenGroup::Draw 0x417480 (the buttons;
-//   group part at this-0x23c) with the three arguments; the surface locked
-//   (CSurface::Lock 0x5bf050, no rect, a DDSURFACEDESC of 0x6c bytes,
-//   zeroed but dwSize); the thumb in three GUI images clipped to the clip
-//   rect, each drawn at its own top-left (Point16 0x5fdab0,
-//   Dialog::GraphicsData 0x4168c0, GuiImagePointer 0x5fac70, DrawGuiImage
-//   0x5f64c0 with alpha 0xff): 0x20002 the top {top, min(top + 8,
-//   bottom)}, 0x20003 the middle {min(top + 8, bottom), max(bottom - 8,
-//   top)}, 0x20004 the bottom {max(bottom - 8, top), bottom}. Unlocked
-//   through IDirectDrawSurface::Unlock (slot 0x80, the descriptor's
-//   lpSurface) checked by CSurface::CheckResult 0x5bf2e0 ("CSurface::
-//   DDUnlock"), once more on DDERR_SURFACELOST. EAX = CheckResult's last.
-// CDialog::FillBackground (0x00427b80): vtable slot 11, (surface, clip
-//   rect*) ret 8. The background image (GfxDword at this-0x10) valid
-//   (IsValid 0x5f6460): lock, DrawGuiImage at the element's top-left (the
-//   element behind the vbptr at this-0xc0: CScreenElement::Rect 0x4156d0,
-//   called twice) clipped to the clip rect, unlock as above (EAX: the last
-//   CheckResult). Otherwise CScreenGroup::FillBackground 0x417460 on
-//   this-0xc (EAX: its).
-//
-// Both wrap the drawing in catch (...) { unlock; throw; }.
+// The scroll bar's and the dialog's drawing of GUI images on the locked surface.
 
 #include "game/ui/screen_element.h"
+#include "game/ui/wrapping.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -52,6 +21,9 @@
 
 namespace s3re::game {
 
+using ui::Minus;
+using ui::Plus;
+
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
@@ -65,37 +37,23 @@ constexpr std::int32_t kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
 
-std::int32_t Plus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
-std::int32_t Minus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
-}
-
 void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
     std::memset(desc, 0, sizeof(*desc));
     desc->size = sizeof(*desc);
     surface->Lock(nullptr, desc, 0);
 }
 
-std::int32_t Unlock(framework::CSurface* surface, const SurfaceDesc& desc) {
-    return ddraw::UnlockChecked(surface, desc.surface);
-}
-
-gfx::ClipRect AsClip(const PixelRect& rect) { return {rect.left, rect.top, rect.right, rect.bottom}; }
+void Unlock(framework::CSurface* surface, const SurfaceDesc& desc) { ddraw::UnlockChecked(surface, desc.surface); }
 
 // One GUI image at `part`'s top-left, clipped to `clip`.
-void DrawPart(SurfaceDesc* desc, const PixelRect* clip, const PixelRect& part, std::uint32_t image) {
-    PixelRect clipped;
-    Intersect(&clipped, *clip, part);
+void DrawPart(SurfaceDesc* desc, const PixelRect& clip, const PixelRect& part, std::uint32_t image) {
     const gfx::Point16 point =
         gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
-    gfx::GfxDword found{};  // GuiImagePointer's out value (unused here)
-    gfx::GfxDword* const picture = Dialog_GraphicsData()->GuiImagePointer(&found, image);
-    picture->DrawGuiImage(desc, point, AsClip(clipped), kOpaque);
+    Dialog_GraphicsData()->GuiImagePointer(image).DrawGuiImage(desc, point, Overlap(clip, part), kOpaque);
 }
 
-// The thumb rect (see the header): x87 code done in double.
+// The scroll bar's thumb: the whole track when there is nothing to scroll, else as high and as far down as the visible
+// part.
 PixelRect ThumbRect(const CVScrollBar& bar) {
     const PixelRect& track = bar.track;
     const std::int32_t range = bar.range;
@@ -115,18 +73,14 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
     const double thumbTop =
         static_cast<double>(position) / static_cast<double>(range) * height + static_cast<double>(top) + 0.5;
     const std::int32_t thumbStart = msvc6::Truncated(thumbTop);
-    const PixelRect thumb{track.left, thumbStart, track.right, Plus(thumbSize, thumbStart)};
-    PixelRect clipped;
-    Intersect(&clipped, track, thumb);
-    return clipped;
+    return Overlap(track, {track.left, thumbStart, track.right, Plus(thumbSize, thumbStart)});
 }
 
 }  // namespace
 
-// Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
-// middle and bottom images) sized and placed by the visible part of the
-// range.
-std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* rect) {
+// Draws a vertical scroll bar: its buttons, then the thumb (top, middle and bottom images) sized and placed by the
+// visible part of the range.
+void CVScrollBar::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& rect) {
     const PixelRect thumb = ThumbRect(*this);
     CScreenGroup::Draw(surface, clip, rect);
     SurfaceDesc desc;
@@ -147,28 +101,29 @@ std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* c
         Unlock(surface, desc);
         throw;
     }
-    return static_cast<std::uint32_t>(Unlock(surface, desc));
+    Unlock(surface, desc);
 }
 
-// Purpose: Fills a dialog's background: its background image at the
-// dialog's top-left when it has one, else the group's plain fill.
-std::uint32_t ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect* clip) {
-    const std::int32_t top = Element()->Rect()->top;
-    const std::int32_t left = Element()->Rect()->left;
+// Fills a dialog's background: its background image at the dialog's top-left when it has one, else the group's plain
+// fill.
+void ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect& clip) {
+    const std::int32_t top = Element()->rect.top;
+    const std::int32_t left = Element()->rect.left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
     gfx::GfxDword* const image = &background;
-    if (static_cast<std::uint8_t>(image->IsValid()) == 0) {
-        return CScreenGroup::FillBackground(surface, clip);
+    if (!image->IsValid()) {
+        CScreenGroup::FillBackground(surface, clip);
+        return;
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
     try {
-        image->DrawGuiImage(&desc, point, AsClip(*clip), kOpaque);
+        image->DrawGuiImage(&desc, point, clip, kOpaque);
     } catch (...) {
         Unlock(surface, desc);
         throw;
     }
-    return static_cast<std::uint32_t>(Unlock(surface, desc));
+    Unlock(surface, desc);
 }
 
 S3RE_METHOD(0x0041e580, CVScrollBar::Draw);

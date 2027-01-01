@@ -81,7 +81,7 @@ void OpenEventFile(NetThread* thread) {
 }
 
 std::uint32_t SilenceTimeout() {
-    switch (g_gameSettings->ValueC8()) {
+    switch (g_gameSettings->SilenceChoice()) {
     case 1: return kTimeout1;
     case 2: return kTimeout2;
     default: return kTimeoutDefault;

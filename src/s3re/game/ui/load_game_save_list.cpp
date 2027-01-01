@@ -1,48 +1,3 @@
-// Menus::priv::CLoadGameDialog::FillSaveGameList (0x0047b1d0;
-// Dirk\netdialogs.cpp, b3-part7). thiscall, no arguments; EAX = the last
-// string _Tidy's. The sibling of FillCampaignList 0x47ad90
-// (load_game_campaign_list.cpp).
-//
-//   Locals: folder = string(game folder 0x7a7c80 + "Save\") and pattern =
-//   string(game folder + "Save\*.sav") (operator+ 0x401c70 into a
-//   temporary, string(tmp, 0, -1) 0x4078a0, the temporary erased and
-//   _Tidy(true)); a Dirk::CMapFile (0x4a5a70 (0), ~ 0x4a5b50 at the end);
-//   a _finddata_t and a 2 KB text buffer.
-//   The name vector +0xc8 (strings: resize 0x40a580 (0), length +0xdc = 0)
-//   and the header vector +0xe4 (0x120-byte GameChunkDescription records:
-//   resize 0x499790 (0), length +0xf8 = 0) are emptied.
-//   Every "Save\*.sav" (_findfirst 0x6210de on the pattern's buffer, the
-//   null buffer 0x6553a0 without one; _findnext 0x6211ab; _findclose
-//   0x621273): the map file opened (Open 0x4a5c80 (folder + name, 5)), its
-//   chunk (0, 0) fetched (0x4a60f0); with a chunk whose version (+8) is
-//   150 .. g_versionNumber 0x6970f0: the chunk inserted at the headers'
-//   end (0x499980), the file name (a string built inline,
-//   inline_message_kit.h, held and copy constructed) inserted at the
-//   names' end (0x4148a0), then erased and _Tidy(true); the file closed
-//   (0x4a5f40).
-//   The list view +0x120: Clear 0x423a20, columns 0x900e5 and 0x900e6
-//   (200 wide) 0x423d30. For each header i (+0xf8 re-read; elements
-//   through base_index_check 0x499840): a row (0x4240f0 (-1, 0)); cell 0
-//   strftime(buffer, 2048, "%c", localtime(&time +0x1c)) (0x62082c,
-//   0x61f547); cell 1: the mission (+0x14) -1: the save's name (+0x20);
-//   98: the text 0x900ef; otherwise "%i. %s" (number in its campaign,
-//   campaign name; sprintf 0x61f27e) as in FillCampaignList (mission 72
-//   and above: the buffer keeps the date). The cells' strings are built
-//   inline (the mission label: held and copy assigned) and set with
-//   SetCellText 0x4245c0 (row, column, &string), then erased and
-//   _Tidy(true). Last ScrollTo(0) 0x425110, the map file destroyed, the
-//   pattern and the folder erased and _Tidy(true).
-// The last campaign's element check is inlined in the original (in range
-// it does nothing; i < length always holds here, the out-of-range path
-// calls 0x499840 instead).
-// Unwinding follows the EH map 0x6777c8 (handler 0x63c7f9, 45 states):
-// the folder and the pattern (~string from their construction to their
-// final erase, _Tidy_free during it), the map file, the joined
-// temporaries and the path (~string while used, _Tidy_free while erased),
-// the cell strings (inline_message_kit.h). t1: the path and the joined
-// temporaries were _Tidy_free'd instead of destroyed (the in-process
-// test's throwing cases found it).
-
 #include "game/ui/controls_layout.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/call.h"
@@ -51,10 +6,12 @@
 #include "system/c_library.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/strings.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "registration.h"
 
 #include "game/ui/menu_dialogs_layout.h"
@@ -71,8 +28,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-namespace msg = ui::message;
-
 constexpr std::uint32_t kTextBytes = 0x800;
 constexpr std::uint32_t kOpenMode = 5;
 constexpr std::uint32_t kHeaderChunk = 0;
@@ -99,17 +54,6 @@ constexpr Campaign kCampaigns[] = {
     {60, 0x9015b, 48}, {72, 0x9015c, 60},                     // Amazon, 3 Gods
 };
 
-// The inline string from `text` passed to `use`, then erased (the held and
-// copy strings constructed or assigned as given).
-template <typename Use>
-void WithInlineString(const char* text, Use use) {
-    std::string s;
-    if (text != nullptr) {
-        s = text;
-    }
-    use(&s);
-}
-
 using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
@@ -117,22 +61,22 @@ const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
 }
 
 // One save file: its header chunk and its name kept when the version fits.
-void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::string* folder, const char* fileName) {
-    const std::string path = *folder + fileName;
+void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::string& folder, const char* fileName) {
+    const std::string path = folder + fileName;
     mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             self->chunks.Append(*chunk);
-            WithInlineString(fileName, [&](const std::string* name) { self->names.Append(*name); });
+            self->names.Append(fileName);
         }
     }
     mapFile->Close();
 }
 
 void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
-    WithInlineString(text, [&](std::string* cell) { self->list.SetCellText(row, column, cell); });
+    self->list.SetCellText(row, column, OrEmpty(text));
 }
 
 // Cell 1's mission label into `buffer` (unchanged from mission 72 on).
@@ -140,7 +84,7 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     for (const Campaign& campaign : kCampaigns) {
         if (Header(self, row).mission_minus_one < campaign.end) {
             const SaveHeaderChunk& header = Header(self, row);
-            const char* const name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
+            const char* const name = self->graphics->TextAddress(campaign.text);
             msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1,
                            name);
             return;
@@ -157,7 +101,7 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
         return;
     }
     if (Header(self, row).mission_minus_one == kMission98) {
-        const char* text = self->graphics->TextAddress(kTextMission98, msg::kAnyRace);
+        const char* text = self->graphics->TextAddress(kTextMission98);
         SetCell(self, row, 1, text);
         return;
     }
@@ -169,9 +113,8 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 S3RE_METHOD(0x0047b1d0, CLoadGameDialog::FillSaveGameList);
 
-// Purpose: Fills the load dialog's list with the savegames in "Save\":
-// their date and, for campaign saves, the mission, for free games the
-// save's name; keeps each save's header and file name for loading.
+// Fills the load dialog's list with the savegames in "Save\": their date and, for campaign saves, the mission, for free
+// games the save's name; keeps each save's header and file name for loading.
 void CLoadGameDialog::FillSaveGameList() {
     const std::string folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
     const std::string pattern = g_gameFolder.get() + texts::kSaveGamePattern.c_str();
@@ -184,7 +127,7 @@ void CLoadGameDialog::FillSaveGameList() {
     void* const search = FindFirst(patternText, &found);
     if (search != NoFile()) {
         do {
-            ReadSave(this, &mapFile, &folder, found.name);
+            ReadSave(this, &mapFile, folder, found.name);
         } while (FindNextFileLike(search, &found));
         FindEnd(search);
     }

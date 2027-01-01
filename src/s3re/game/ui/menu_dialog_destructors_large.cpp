@@ -1,60 +1,4 @@
-// Destructors of the bigger menu dialogs (Dirk\netdialogs.cpp;
-// wip/netdialogs-r16): the compiler's chains of member and base destructors,
-// like the smaller dialogs' in menu_dialog_destructors.cpp. "this" is the
-// address the virtual base's thunks pass; every member lies below it (the
-// offsets below are this - X).
-//
-// All of them are real C++ classes: the compiler destroys their members and
-// bases. The chain ends with the dialog's CGroupControl part: either the
-// inlined ~CScreenGroup 0x416da0 (on the part, or 0x80 for a part at address
-// 0xb8: the compiler's null check) and ~CControl 0x4180a0, or a call of
-// ~CGroupControl 0x41e210. EAX = that last destructor's, used by nobody.
-// A dialog with a destructor of its own first restores its vtables: the
-// dialog's, its CScreenGroup part's, the element's and its displacement
-// correction.
-//
-// Menus::priv::CCampaignDialog::~CCampaignDialog (0x004797e0; A = 0xaec):
-//   the briefing's audio stopped (Menus::StopBriefingAudio 0x4979e0, ECX =
-//   [this - 0xa2c]) when the mission [this - 0xa24] is in 0..23, again
-//   when it is in 48..71; text buttons (erased) at 0x40 and 0xd4, the
-//   element 0x170, text views 0x190 and 0x5e8; the group control at 0xa34.
-// Menus::priv::CMapSelectDialog::~CMapSelectDialog (0x004816f0; A =
-//   0x269c): the objects at 0x4c and 0x48 deleted (slot 0 with 1) when set;
-//   strings erased at 0x5c, 0x70, 0x80; the two String vectors (0x104:
-//   WCOrderedVectorBase<String> vtable, then 0x44cf50; 0x120:
-//   WCValOrderedVector<String> vtable, then 0x40a280); then the controls
-//   in reverse order; ~CTextButton's vbase destructor on 0x25d4,
-//   ~CGroupControl on 0x25e4.
-// Menus::priv::CGameSetupDialog::~CGameSetupDialog (0x00486950; A =
-//   0x32e4): the object at 0x134 deleted when set, then 0 stored; the
-//   skip-list dictionary at 0x90 (its vtable, ~string on its +0x7c, the
-//   base destructor 0x499290); strings erased at 0xa4, 0xb4, 0xc4; two
-//   <int> vectors at 0xe0 and 0xfc (WCValOrderedVector<int> vtable, then
-//   0x499630); the controls in reverse order; ~CGroupControl on 0x322c.
-// Menus::priv::CMainMenu::~CMainMenu (0x0049a7e0): the controls
-//   in reverse order, then the inlined group control at 0x8b4.
-// Menus::priv::CNationSelectDialog::~CNationSelectDialog (0x0049ad10): the
-//   controls in reverse order, ~CGroupControl on 0xb28.
-// Menus::priv::CGameLaunchDialog::~CGameLaunchDialog (0x0049bcf0): the
-//   controls in reverse order, then the inlined group control at 0xc44.
-// Menus::priv::CConnectionDialog::~CConnectionDialog (0x0047d7a0; A =
-//   0x224): nine owned dialogs deleted through their elements (vbptr at +4;
-//   kConnectionDialogs order) and six owned objects through their own
-//   vtables (kConnectionObjects), each when set; then, holding the shared
-//   data's lock (CMenuSharedData::GetLock 0x4672d0 on [this - 0x164], a
-//   local Win32::CLock 0x60da00 / ~CLock 0x60da20): unless the net thread
-//   is or is asked to go past "session selected" (net state or request >
-//   3), the request becomes "idle" (1); then the net thread's event
-//   (net_to_event, its handle at +8) is pulsed, the framework's VERIFY
-//   inlined (failing: an empty message built from "" 0x7a7868 through
-//   string(text) 0x407a50, string(that, 0, -1) 0x4078a0 and assign 0x401d60,
-//   Win32::ThrowWin32Error 0x610de0 with "PulseEvent (hHandle)",
-//   "Win32\synchronize.ipp", line 289 and GetLastError(); the message
-//   erased and freed should it return). Then the session list at 0x24
-//   (WCBareVectorBase<CRunningSession> vtable; a block: the containers' hook
-//   0x59f200, ~string on +0x50 of each of the `filled` 0x60-byte sessions,
-//   operator delete; then the WCExcept vtable), the erased static text at
-//   0x134, the element 0x158, the inlined group control at 0x16c.
+// Destructors of the bigger menu dialogs: what they do besides freeing their controls.
 
 #include "game/ui/briefing_audio.h"
 #include "game/ui/controls_layout.h"
@@ -86,23 +30,29 @@ constexpr std::int32_t kSecondCampaignStart = 48;
 
 }  // namespace
 
+// 0x4797e0
 CCampaignDialog::~CCampaignDialog() noexcept(false) {
     if (mission >= 0 && mission < kFirstCampaignMissions) {
-        Menus_StopBriefingAudio(draw_thread);
+        Menus_StopBriefingAudio();
     }
     if (mission >= kSecondCampaignStart && mission < kSecondCampaignStart + kFirstCampaignMissions) {
-        Menus_StopBriefingAudio(draw_thread);
+        Menus_StopBriefingAudio();
     }
 }
 
+// 0x4816f0
 CMapSelectDialog::~CMapSelectDialog() noexcept(false) = default;
 
+// 0x486950
 CGameSetupDialog::~CGameSetupDialog() noexcept(false) = default;
 
+// 0x49a7e0
 CMainMenu::~CMainMenu() noexcept(false) = default;
 
+// 0x49ad10
 CNationSelectDialog::~CNationSelectDialog() noexcept(false) = default;
 
+// 0x49bcf0
 CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) = default;
 
 // Under the shared data's lock: a dialog closed before joining or hosting
@@ -116,6 +66,7 @@ CConnectionDialog::NetThreadRelease::~NetThreadRelease() {
     shared->net_to_event->Pulse();
 }
 
+// 0x47d7a0
 CConnectionDialog::~CConnectionDialog() noexcept(false) = default;
 
 }  // namespace s3re::game

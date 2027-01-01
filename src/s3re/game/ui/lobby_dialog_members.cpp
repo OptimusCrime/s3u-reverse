@@ -1,51 +1,6 @@
-// Members of the lobby screens (Dirk\LobbyDialogs.cpp; lobbydialogs-r16).
-// All thiscall unless noted.
-//
-// Lobby helpers:
-//   0x0043abc0 Lobby_ClearSerial () (ECX unused): GameConfig::SetSerial
-//              (0x411bc0) on g_config with an empty string (a local built
-//              from "" through two empty temporaries: no allocations; its
-//              allocator byte an uninitialized stack byte, never read), the
-//              local destroyed. Called by 0x43b6ec. EAX: what the local's
-//              _Tidy left (unused).
-//
-// CLogonStatusDialog (constructor 0x43a5a0; the lobby log-on progress):
-//   0x0043aa30 Close (command) ret 4: +0xcc = -1, CMenuSharedData::
-//              DisconnectFromLobby (0x467890) on +0xc0, DebugLog("Survived"),
-//              PostCommand(command, 0) (0x416140) to the element (the virtual
-//              base: this + 4 + vbtable[1]), then the static text +0x114 shows
-//              text 0x9005f (CGraphicsData::TextAddress 0x5faaa0 on +0xc4, -1):
-//              CStaticText::SetText (0x41c810) with a string by value, a copy
-//              of the text or empty when there is none. The original builds
-//              that copy through two temporaries that share one buffer (one
-//              allocation, count 0 at the end, as ours); the allocator bytes
-//              of its temporaries and of the argument are uninitialized stack
-//              (never read; ours 0). EAX unused.
-//   0x0043bed0 RunDownloadDialog (): a CDownloadDialog (0x12c bytes, operator
-//              new; constructor 0x43cad0(+0xc4, +0xc8, +0xc0, 1)), null:
-//              Win32::ThrowOutOfMemory("lpDialog", LobbyDialogs.cpp, 0x237);
-//              CDrawThread::RunModalDialog (0x496cd0) on +0xc8; Close(11 when it
-//              returned 2, else 1); the dialog deleted through its virtual
-//              base's slot 0 (1). The constructor throwing frees the block
-//              (the original's unwind, ours a __finally). EAX unused.
-//
-// CCreatePlayerDialog (constructor 0x43bf90):
-//   0x0043c460 GetTexts (name*, password*) ret 8: the two edit controls' texts
-//              (+0xc8 and +0x158, CEditControl::GetText 0x418a10 into a local
-//              each) copied into the caller's strings: the name with
-//              assign(local, 0, npos) (0x401d60), the password with the same
-//              assign inlined (npos from 0x655390, the self-assignment branch
-//              dead: the source is a local); each local destroyed (_Split
-//              0x4020a0, erase, _Tidy(true)). EAX: what the last _Tidy left
-//              (the only caller, 0x43a130, ignores it).
-//
-// CCreateGroupDialog (constructor 0x43d9a0):
-//   0x0043e2c0 GetTexts (a*, b*, c*) ret 0xc: the same for three edit controls
-//              (+0xc8, +0x158, +0x1e8), each assign(local, 0, npos) through
-//              0x401d60. EAX unused (the only caller is 0x442fb0).
+// Small members of the lobby's dialogs.
 
 #include "game/ui/lobby_dialog_members.h"
-#include "game/ui/ui_static_text.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/menus_layout.h"
@@ -65,8 +20,6 @@
 #include <string>
 #include <memory>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 using namespace ui;
 
@@ -79,67 +32,42 @@ constexpr std::uint32_t kCommandAfterResult2 = 11;
 constexpr std::uint32_t kCommandOtherwise = 1;
 }  // namespace logon_status
 
-// result = the edit control's text (a local copy, assigned, destroyed).
-void CopyEditText(ui::CEditControl& edit, std::string* result) { *result = edit.GetText(); }
-
 }  // namespace
 
-// Purpose: Ends the lobby log-on status dialog: disconnects from the lobby,
-// passes the result on as a command and shows the closing text.
-std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
+// Ends the lobby log-on status dialog: disconnects from the lobby, passes the result on as a command and shows the
+// closing text.
+void CLogonStatusDialog::Close(std::uint32_t command) {
     state = -1;
     shared->DisconnectFromLobby();
     DebugLog(texts::kSurvived);
     Element()->PostCommand(command, 0u);
-    const auto text = graphics->TextAddress(logon_status::kClosedTextId, 0xffffffffu);
+    const auto text = graphics->TextAddress(logon_status::kClosedTextId);
     std::string argument;
     if (text != nullptr) {
         argument = text;
     }
-    CStaticText_SetText(&status_text, argument);
-    return 0;  // EAX unused
+    status_text.SetText(argument);
 }
 
-// Purpose: Shows the download dialog (probably an update offered by the
-// lobby) modally, then ends the status dialog with its outcome.
+// Shows the download dialog (probably an update offered by the lobby) modally, then ends the status dialog with its
+// outcome.
 void CLogonStatusDialog::RunDownloadDialog() {
     const auto dialog = std::make_unique<CDownloadDialog>(graphics, draw_thread, shared);
     const std::uint32_t result = draw_thread->RunModalDialog(dialog.get());
     Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2 : logon_status::kCommandOtherwise);
 }
 
-// Purpose: Reads the player name and password typed into the dialog that
-// creates a lobby player account.
-std::uint32_t CCreatePlayerDialog::GetTexts(std::string* name, std::string* password) {
-    CopyEditText(name_edit, name);
-    // (The original inlines this assign; the same steps.)
-    CopyEditText(password_edit, password);
-    return 0;  // EAX unused by the caller
-}
-
-// Purpose: Forgets the serial number stored in the game's configuration
-// (probably after the lobby server rejected it).
-void Lobby_ClearSerial(CLogonStatusDialog*) {
-    std::string serial;
+// Forgets the serial number stored in the game's configuration (probably after the lobby server rejected it).
+void Lobby_ClearSerial() {
+    const std::string serial;
     g_config->SetSerial(&serial);
 }
 
-// Purpose: Reads the three texts typed into the dialog that creates a lobby
-// group: its name, description and password.
-std::uint32_t CCreateGroupDialog::GetTexts(std::string* name, std::string* description, std::string* password) {
-    CopyEditText(name_edit, name);
-    CopyEditText(description_edit, description);
-    CopyEditText(password_edit, password);
-    return 0;  // EAX unused
-}
-
-S3RE_METHOD(0x0043c460, CCreatePlayerDialog::GetTexts);
 S3RE_METHOD(0x0043c440, CCreatePlayerDialog::SetNameText);
 
-// Purpose: Puts a text into the "create player" dialog's name field.
-void CCreatePlayerDialog::SetNameText(const std::string* text) { name_edit.SetText(text); }
+// Puts a text into the "create player" dialog's name field.
+void CCreatePlayerDialog::SetNameText(const std::string& text) { name_edit.SetText(text); }
 
-S3RE_METHOD(0x0043e2c0, CCreateGroupDialog::GetTexts);
 S3RE_METHOD(0x0043aa30, CLogonStatusDialog::Close);
 S3RE_METHOD(0x0043bed0, CLogonStatusDialog::RunDownloadDialog);
 S3RE_FUNCTION(0x0043abc0, Lobby_ClearSerial);

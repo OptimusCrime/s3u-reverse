@@ -1,9 +1,6 @@
 #pragma once
 
-// Helpers for the reimplemented dialog constructors and handlers of
-// Dirk\netdialogs.cpp: the virtual-base element of a control that may be
-// null and what the unwinding of a handler does with its strings. The calls
-// by address and the access by offset are for the tests' scenes only.
+// Helpers of the dialog constructors and handlers.
 
 #include "game/call.h"
 #include "game/ui/screen_element_layout.h"
@@ -19,7 +16,5 @@ template <typename Control>
 inline ui::CScreenElement* ElementOf(const Control* control) {
     return control == nullptr ? nullptr : control->Element();
 }
-
-// The game's operator new 0x61efb9 / operator delete 0x61e4ef.
 
 }  // namespace s3re::game::ui::dialog

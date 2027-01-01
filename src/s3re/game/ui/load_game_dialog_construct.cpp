@@ -1,45 +1,3 @@
-// Menus::priv::CLoadGameDialog::CLoadGameDialog (0x0047a320;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (graphicsData, drawThread,
-// mostDerived) ret 0xc. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x657e90, +0x3c = 0x657e88, the virtual base
-//     CScreenElement() 0x415610 at +0x914 (EH state 0 with the base flag);
-//   CDialog(ScaleBy4(0, 0, 200, 150), background, 0) 0x427850, the
-//     background CGraphicsData::GuiImagePointer 0x5fac70 (0x20012) on
-//     graphicsData (the result in mostDerived's argument slot in the
-//     original, a local in ours); +0xc4 = graphicsData, +0xc0 = drawThread
-//     (state 1);
-//   three inlined Watcom vectors, capacity 10, grow 5: +0xc8
-//     WCValOrderedVector<String> (16-byte elements; states 2/3), +0xe4
-//     WCValOrderedVector<GameChunkDescription> (0x120; states 4/5), +0x100
-//     WCValOrderedVector<int> (4; states 6/7); +0x11c (campaign tab) = 0;
-//   CListView +0x120 (ScaleBy4(50, 25, 150, 135), 4, -1, 1) 0x423540
-//     (state 8); CTextButton +0x6dc (ScaleBy4(170, 139, 195, 145), 0x900d6,
-//     0, 0x20001, 1) 0x41b640 (9); CStaticText +0x770 (ScaleBy4(78, 7, 130,
-//     13), 0x900e8, 0x24) 0x41c680 (10); CTextButtons +0x7b4 "Saved Games"
-//     (ScaleBy4(160, 25, 185, 31), 0x90125, 1, 0x20001, 1; 11) and +0x848
-//     "Campaigns" (ScaleBy4(160, 35, 185, 41), 0x90124, 1, ...; 12);
-//   functors: +0x8e0 CSelectFunctor<CLoadGameDialog> (OnEntryChosen
-//     0x47a860), +0x8f8 CDefaultFunctor<CLoadGameDialog> (OnTabButton
-//     0x47a7d0), each {vtable, this, member pointer, 0, 0};
-//   the vtables (+0 0x657e54, +0x38 0x657e48, element 0x657dc4) and the
-//     vtordisp (displacement - 0x910);
-//   +0x720 = 1 (button +0x6dc's result); the list's columns 0x900e5 and
-//     0x900e6 (AddColumnWithTextId(id, 0, 200, 0, 0) 0x423d30), its tooltip
-//     0x9010e (0x418330), its select functor +0x1d4 = +0x8e0, its element's
-//     slot 6 (+0x18) with 1; the static text SetFontType(7) 0x41ca60 and
-//     SetFormat(0x25) 0x41ca50; both tab buttons' functors (+0x7ec, +0x880)
-//     = +0x8f8; SetChecked 0x41aa20 +0x7b4 (!campaign), +0x848 (campaign);
-//   AddChild 0x416f10 on the group part: the elements of +0x7b4 and
-//     +0x848, the static text +0x770 itself (not its element), the
-//     elements of the list and of +0x6dc; then FillList 0x47a7b0.
-// The SetChecked arguments are bytes (`sete al` / `mov cl`) whose upper
-// bytes are register leftovers; SetChecked reads only the low byte, ours
-// passes 0 above it.
-// Unwinding (funcinfo 0x677618): the members in reverse order (a vector
-// whose block's allocation throws: its bare base), the CDialog part and
-// (most derived) the element, as the C++ compiler does for ours.
-
 #include "game/call.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
@@ -72,18 +30,18 @@ constexpr std::uint32_t kDefaultLineHeight = 0xffffffffu;
 
 }  // namespace
 
-// Purpose: Builds the "load game" screen: a list of savegames or campaigns
-// with two tab buttons to switch between them and a load button.
+// Builds the "load game" screen: a list of savegames or campaigns with two tab buttons to switch between them and a
+// load button.
 CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CDialog(Scaled(0, 0, 200, 150), build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(Scaled(0, 0, 200, 150), graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       campaign_tab(0),
-      list(Place{Scaled(50, 25, 150, 135)}, kListFlags, kDefaultLineHeight),
-      load_button(Place{Scaled(170, 139, 195, 145)}, kLoadText, 0, kButtonStyle),
-      title(Place{Scaled(78, 7, 130, 13)}, kTitleText, kTitleFont),
-      saved_games_button(Place{Scaled(160, 25, 185, 31)}, kSavedGamesText, 1, kButtonStyle),
-      campaigns_button(Place{Scaled(160, 35, 185, 41)}, kCampaignsText, 1, kButtonStyle),
+      list(Scaled(50, 25, 150, 135), kListFlags, kDefaultLineHeight),
+      load_button(Scaled(170, 139, 195, 145), kLoadText, 0, kButtonStyle),
+      title(Scaled(78, 7, 130, 13), kTitleText, kTitleFont),
+      saved_games_button(Scaled(160, 25, 185, 31), kSavedGamesText, 1, kButtonStyle),
+      campaigns_button(Scaled(160, 35, 185, 41), kCampaignsText, 1, kButtonStyle),
       select_functor(this, ui::On<&CLoadGameDialog::OnEntryChosen>),
       tab_functor(this, ui::On<&CLoadGameDialog::OnTabButton>) {
     load_button.command_id = kLoadResult;
@@ -91,12 +49,12 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, nullptr);
     list.SetTooltipTextId(kListTooltip);
     list.selection_listener = &select_functor;
-    list.Element()->SetFlag1F(1);
+    list.Element()->MakeTransparent();
     title.SetFontType(7);
     title.SetFormat(0x25);
     saved_games_button.click_functor = &tab_functor;
     campaigns_button.click_functor = &tab_functor;
-    saved_games_button.SetChecked(campaign_tab == 0 ? 1 : 0);
+    saved_games_button.SetChecked(campaign_tab == 0);
     campaigns_button.SetChecked(campaign_tab);
     CScreenGroup::AddChild(saved_games_button.Element());
     CScreenGroup::AddChild(campaigns_button.Element());

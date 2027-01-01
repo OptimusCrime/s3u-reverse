@@ -24,15 +24,15 @@ std::uint32_t DirkPlayer::Race() const { return race; }
 // The setting "Newbie".
 std::uint8_t GameConfig::IsNewbie() const { return newbie; }
 
-std::uint32_t DirkPlayer::PlayerId() const { return value10; }
+std::uint32_t DirkPlayer::PlayerId() const { return player_id; }
 
 std::uint32_t DirkPlayer::Party() const { return party; }
 
 std::uint32_t DirkPlayer::Type() const { return type; }
 
-std::uint32_t DirkPlayer::RequestedParty() const { return party70; }
+std::uint32_t DirkPlayer::RequestedParty() const { return requested_party; }
 
-std::uint8_t DirkPlayer::RaceLocked() const { return race_byte; }
+bool DirkPlayer::RaceLocked() const { return race_locked; }
 
 // Gives three values of a player setup that the savegame and the setup dialogs store (probably start-position data from
 // the map).

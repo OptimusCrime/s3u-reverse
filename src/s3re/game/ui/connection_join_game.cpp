@@ -1,43 +1,3 @@
-// CConnectionDialog::OnJoinGame (0x0047f480; Dirk\netdialogs.cpp;
-// b3-part8): thiscall (sender) ret 4, the functor (+0x1e8) of the "Join
-// Game" button (+0x13c).
-//
-// The dialog: the shared data (CMenuSharedData) +0xc0, the draw thread
-// +0xc4, the graphics data +0xc8, the game list +0x148 (CListBox*), the
-// player name edit +0x150 (CEditControl*).
-// A local CRunningSession (0x5bb040; 0x60 bytes: the description, its name
-// string +0x50) lives through the whole function.
-// - The configuration's player name (g_config, GameConfig::SetPlayerName
-//   0x412130) = the name edit's text (GetText 0x418a10; erased 0x407b10,
-//   _Tidy(true)).
-// - busy (shared +0x14): the text 0x900b3 in a message box (the messages:
-//   inline_message_kit.h, text and copy by their constructors 0x407a50 /
-//   0x4078a0, erase and _Tidy(true)).
-// - Under the shared data's lock (GetLock 0x4672d0, CLock 0x60da00): the
-//   local session = the shared data's (+0xcc, 0x50 bytes copied, its name
-//   +0x11c assigned 0x401d60); the shared data's player name +0x13c = the
-//   name edit's text (a second GetText). ~CLock.
-// - No game selected (CListBox::GetSelection 0x41f3a0 on +0x148 == -1): the
-//   text 0x90019 (race argument: the selection, -1).
-// - Unless g_debugSwitch: the session's build values (+0x40, +0x44) must
-//   be g_buildInfo (ours: net::OwnNetworkBuild), else the text 0x9001a ("other patch level").
-// - An Amazons game (the session's flags +0x4c bit 0) without the Amazons
-//   installed (GameConfig::HasAmazons 0x413bd0): the text 0x9015d.
-// - An empty player name (a third GetText, compare_cstr 0x40a0e0 with ""):
-//   the text 0x90070.
-// - PromptForCD 0x497040 on the draw thread (CD 8, or 9 for an Amazons
-//   game; 0) into a temporary; when it is not "" (compare 0x40a0e0): under
-//   the lock again: requested state +0xc = 4 (join); the shared data's game
-//   name +0x12c = the session's name (+0x30, char*; through a temporary
-//   string(chars) 0x407a50, or "" assigned by assign(ptr, n) 0x4021c0 for a
-//   null name); CEvent::Pulse 0x47fc80 on lpNetToEvent; PostCommand(9, 0)
-//   on the dialog's element (vbptr +4); ~CLock.
-// Then the session's name erased and freed (_Tidy(true): EAX).
-// Unwinding (funcinfo 0x678068, 38 states): the session (~CRunningSession
-// 0x45f060, state 0), each text by ~string 0x401b60 while used, _Tidy_free
-// 0x401d20 while built or erased, the messages as the kit does, the locks
-// (~CLock 0x60da20). The session's name _Tidy_free while erased (37).
-
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -47,7 +7,7 @@
 #include "game/texts.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -79,10 +39,6 @@ constexpr std::uint32_t kCdAmazons = 9;
 constexpr std::int32_t kRequestJoin = 4;   // the requested net state: join a game
 constexpr std::uint32_t kCommandJoin = 9;  // PostCommand's command (probably "continue to the game launch")
 
-void ShowText(CConnectionDialog* self, std::uint32_t textId) {
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId);
-}
-
 // The name edit's text.
 std::string Name(CConnectionDialog* self) {
     std::string text = self->name_edit->GetText();
@@ -91,7 +47,7 @@ std::string Name(CConnectionDialog* self) {
 
 bool AmazonsGame(const CRunningSession& session) { return (session.options & kFlagAmazons) != 0; }
 
-// The local session = the shared data's (0x47f5f7..0x47f630), the player name stored.
+// The local session = the shared data's, the player name stored.
 void TakeSession(CConnectionDialog* self, CRunningSession& session) {
     session = self->shared->session;
     self->shared->player_name = Name(self);
@@ -101,7 +57,7 @@ bool CdPresent(CConnectionDialog* self, const CRunningSession& session) {
     return !self->draw_thread->PromptForCD(AmazonsGame(session) ? kCdAmazons : kCdNormal, 0u).empty();
 }
 
-// The join request (0x47fb6c..0x47fc16), under the lock.
+// The join request, under the lock.
 void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
     MenuSharedData& shared = *self->shared;
     shared.requested_state = kRequestJoin;
@@ -115,7 +71,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
     const std::string name = Name(self);
     g_config->SetPlayerName(&name);
     if (self->shared->busy != 0) {
-        ShowText(self, kTextBusy);
+        self->draw_thread->ShowText(kTextBusy);
         return;
     }
     {
@@ -124,19 +80,19 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
     }
     const std::uint32_t selection = self->game_list->GetSelection();
     if (selection == kNoSelection) {
-        ShowText(self, kTextNoGame);
+        self->draw_thread->ShowText(kTextNoGame);
         return;
     }
     if (g_debugSwitch.get() == 0 && !net::SameNetworkBuild(session.build)) {
-        ShowText(self, kTextOtherBuild);
+        self->draw_thread->ShowText(kTextOtherBuild);
         return;
     }
     if (AmazonsGame(session) && (g_config.get().HasAmazons() & 0xff) == 0) {
-        ShowText(self, kTextNoAmazons);
+        self->draw_thread->ShowText(kTextNoAmazons);
         return;
     }
     if (Name(self) == texts::kEmpty.c_str()) {
-        ShowText(self, kTextNoName);
+        self->draw_thread->ShowText(kTextNoName);
         return;
     }
     if (!CdPresent(self, session)) {
@@ -148,10 +104,9 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
 
 }  // namespace
 
-// Purpose: The connection dialog's "Join Game" button: stores the player
-// name, takes the selected game's session and, if the game can be joined
-// (same build, the Amazons if the game uses them, a player name, the CD),
-// asks the menu's net thread to join it.
+// The connection dialog's "Join Game" button: stores the player name, takes the selected game's session and, if the
+// game can be joined (same build, the Amazons if the game uses them, a player name, the CD), asks the menu's net thread
+// to join it.
 void CConnectionDialog::OnJoinGame(ui::CScreenElement* /*sender*/) {
     CRunningSession session;
     JoinGame(this, session);

@@ -22,7 +22,6 @@ set(S3RE_SOURCES
     host/films/film_picture.cpp
     host/films/film_picture.h
     host/films/film_player.cpp
-    host/films/film_player.h
     host/films/indeo5.cpp
     host/films/indeo5.h
     host/films/indeo5_tables.h
@@ -31,7 +30,6 @@ set(S3RE_SOURCES
     host/game_texts.cpp
     host/game_variables.cpp
     host/data_relocation.cpp
-    host/code_targets.cpp
     host/data_pointers.cpp
 
     # system/: the game's own declarations of what it takes from the system
@@ -311,7 +309,6 @@ set(S3RE_SOURCES
     game/ui/screen.cpp
     game/ui/screen_group.cpp
     game/ui/text_button.cpp
-    game/ui/ui_constant_slots.cpp
     game/ui/credits_fonts.cpp
     game/ui/credits_layout.cpp
     game/ui/credits_view.cpp
@@ -493,7 +490,6 @@ set(S3RE_SOURCES
     game/graphics/gfx_files.cpp
     game/graphics/gfx_images.cpp
     game/graphics/gfx_loader.cpp
-    game/graphics/gfx_rle.cpp
     game/graphics/gfx_spans.cpp
     game/graphics/graphics_helpers.cpp
     game/graphics/panel_build_menu.cpp

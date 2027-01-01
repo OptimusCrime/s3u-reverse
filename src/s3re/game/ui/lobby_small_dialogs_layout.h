@@ -32,8 +32,8 @@ namespace s3re::game {
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog : ui::CDialog {
     CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                 std::uint32_t unknown, std::uint32_t fillIn, const std::string* nameText,
-                 const std::string* passwordText, std::uint32_t remember);  // 0x438d70
+                 std::uint32_t unknown, std::uint32_t fillIn, const std::string& nameText,
+                 const std::string& passwordText, std::uint32_t remember);  // 0x438d70
     ~CLogonDialog() noexcept(false) override;                               // 0x44f340
 
     s3re::game::MenuSharedData* shared;           // 0x00c0
@@ -62,12 +62,15 @@ struct CLogonDialog : ui::CDialog {
     void LogOn(ui::CScreenElement* sender);
     void OnCancel(ui::CScreenElement* arg1);
     void OnPoll(ui::CScreenElement* arg1);
+    std::string AskSerial();
+    void ForgetLogin(bool close);
+    void OnRejectedCharacter(ui::CScreenElement* sender);
 };
 
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
     CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                       const std::string* nameText, const std::string* passwordText, std::uint32_t newPlayer,
+                       const std::string& nameText, const std::string& passwordText, std::uint32_t newPlayer,
                        std::uint32_t rememberLogin);  // 0x43a5a0
     ~CLogonStatusDialog() noexcept(false) override;   // 0x44f780
 
@@ -88,9 +91,9 @@ struct CLogonStatusDialog : ui::CDialog {
     ui::CDefaultFunctor<CLogonStatusDialog> poll_functor;    // 0x01f0
     ui::CDefaultFunctor<CLogonStatusDialog> cancel_functor;  // 0x0208
 
-    std::uint32_t Close(std::uint32_t command);
+    void Close(std::uint32_t command);
     void OnCancel(ui::CScreenElement* arg1);
-    std::uint32_t OnPoll(ui::CScreenElement* unused);
+    void OnPoll(ui::CScreenElement* unused);
     void RunDownloadDialog();
 };
 
@@ -109,8 +112,8 @@ struct CDownloadDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> poll_functor;    // 0x00d8
     ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> cancel_functor;  // 0x00f0
 
-    std::uint32_t Cancel(ui::CScreenElement* arg1);
-    std::uint32_t OnPoll(ui::CScreenElement* arg1);
+    void Cancel(ui::CScreenElement* arg1);
+    void OnPoll(ui::CScreenElement* arg1);
 };
 
 // CCreatePlayerDialog: a new lobby player.
@@ -131,9 +134,8 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint8_t unk046c[0x4];
     ui::CDefaultFunctor<CCreatePlayerDialog> ok_functor;  // 0x0470
 
-    std::uint32_t GetTexts(std::string* name, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
-    void SetNameText(const std::string* text);
+    void SetNameText(const std::string& text);
 };
 
 // CCreateGroupDialog: a new room.
@@ -155,9 +157,8 @@ struct CCreateGroupDialog : ui::CDialog {
     ui::CDefaultFunctor<CCreateGroupDialog> ok_functor;     // 0x0500
     ui::CDefaultFunctor<CCreateGroupDialog> third_functor;  // 0x0518
 
-    std::uint32_t GetTexts(std::string* name, std::string* description, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
-    const gfx::GfxDword* OnThirdButton(ui::CScreenElement* arg1);
+    void OnThirdButton(ui::CScreenElement* arg1);
 };
 
 }  // namespace s3re::game

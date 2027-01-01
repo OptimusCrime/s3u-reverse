@@ -29,29 +29,29 @@ S3RE_METHOD(0x0049f9d0, DirkPlayer::TakeTypedKeys);
 S3RE_METHOD(0x0049fdf0, DirkPlayer::SendSetup);
 
 // A copy of the chat line the player is typing (the game launch dialog shows it in the player list and the chat cell).
-std::u16string DirkPlayer::ChatLine() { return wtext28; }
+std::u16string DirkPlayer::ChatLine() { return chat_line; }
 
 // A key typed into the chat line of the game launch dialog: clear, backspace or a character; an attached player also
 // collects the keys to send them to the others. The line keeps its last 100 characters.
 void DirkPlayer::TypeChatKey(std::uint32_t ch) {
     const auto key = static_cast<char16_t>(ch);
     if (key == kKeyClear) {
-        wtext28 = &g_setupWideText.get()[0];
+        chat_line = &g_setupWideText.get()[0];
         if (IsLocal() != 0) {
             keys.Clear();
         }
     } else if (key == kKeyBackspace) {
-        if (!wtext28.empty()) {
-            wtext28.pop_back();
+        if (!chat_line.empty()) {
+            chat_line.pop_back();
         }
     } else {
-        wtext28 += static_cast<char16_t>(key);
+        chat_line += static_cast<char16_t>(key);
     }
     if (IsLocal() != 0) {
         keys.Append(key);
     }
-    if (wtext28.size() > kMaxChatChars) {  // only the last characters are kept
-        wtext28 = wtext28.substr(wtext28.size() - kMaxChatChars);
+    if (chat_line.size() > kMaxChatChars) {  // only the last characters are kept
+        chat_line = chat_line.substr(chat_line.size() - kMaxChatChars);
     }
 }
 
@@ -71,9 +71,9 @@ void DirkPlayer::SendSetup() {
     if (setup->is_local == 0) {
         return;
     }
-    const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    lobby::CLMPlayerdata message(flag, setup->value58, setup->race6c, setup->party70, setup->request74,
-                                 net::kPlayerDataVersion, setup->clan, &setup->textBC);
+    const std::uint32_t flag = (setup->requested_party & 0xffffff00u) | setup->ready;  // (see the header)
+    lobby::CLMPlayerdata message(flag, setup->sync_flags, setup->requested_race, setup->requested_party,
+                                 setup->request_stamp, net::kPlayerDataVersion, setup->clan, &setup->clan_text);
     setup->net_player->SetPlayerData({message.GetData()->GetData(), message.GetSize()});
 }
 

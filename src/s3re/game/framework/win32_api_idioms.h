@@ -51,12 +51,6 @@ __forceinline std::intptr_t MessageParameterOf(const void* object) noexcept {
     return reinterpret_cast<std::intptr_t>(object);
 }
 
-// The window of an MCI video device: `status <alias> window handle` answers with the handle as a decimal number in a
-// text.
-__forceinline void* WindowOfMciAnswer(std::int32_t number) noexcept {
-    return reinterpret_cast<void*>(static_cast<std::intptr_t>(number));
-}
-
 // The object pointer given to timeSetEvent for its callback: the API declares the user value as a number (DWORD_PTR).
 __forceinline std::uintptr_t TimerUserValueOf(const void* object) noexcept {
     return reinterpret_cast<std::uintptr_t>(object);

@@ -1,36 +1,4 @@
-// Layout of the text view and clicks on a list box (Dirk\dialog.cpp,
-// wip/dialog-r8). All thiscall; layouts in re/ui_classes.md.
-//
-// CTextView::UpdateLayout (0x00420d90; this = the text view's start, vbptr
-//   +4 to the element): with more lines (+0x408) than fit (+0x404; signed)
-//   the client rect (+0x3f0) = the element's rect inset by 4 with right -
-//   16 and the scroll bar (+0xc0, its element through vbptr +0xc4) shown
-//   (CScreenGroup::ShowChild 0x417090 on +0x38 with (1, bar)); otherwise
-//   inset by 4 on all sides and the bar hidden (0, bar). (The bar is a
-//   member, so its null test is dead.) Then Reflow 0x420eb0, the bar's
-//   CVScrollBar::SetRange 0x41e380(first line +0x400, lines, fitting), and
-//   Invalidate. The rect is read and the client rect written in the
-//   original's order. EAX = Invalidate's.
-// CTextView::OnResized (0x00421bb0; slot 29 through a thunk; this = the
-//   text view + 0x434): (rect*, size delta) ret 8: whether the view showed
-//   its end before (lines - first < fitting, signed); client top = rect top
-//   + 2, bottom = rect bottom - 2, fitting = (bottom - top - 1) / line
-//   height (+0x40c; signed division); the bar placed at {right - 12, top,
-//   right, bottom} of `rect` (SetRect 0x4156e0); its range set; UpdateLayout
-//   0x420d90; if it showed its end and (lines - first < 3 or lines >= first
-//   + fitting), ScrollTo 0x420d60(max(0, lines - fitting + 4)). EAX = the
-//   ScrollTo's, the line count when it doesn't scroll, UpdateLayout's when it
-//   didn't show its end.
-// CListBox::OnLButtonDown (0x004203f0; slot 12; this = the list box's
-//   element part, its fields before it): (message by value) ret 0x14:
-//   CControl::OnLButtonDown 0x418380 (this - 0x408) with the message;
-//   disabled (byte this - 0x438): AL = 0 over that call's EAX. Otherwise, if
-//   the click (x, y: the words at message + 8 / + 10) is inside the item
-//   rect (this - 0x48; PtInRect): the selection (this - 0x2c) = (y - item
-//   top) / line height (this - 0x50) + first visible (this - 0x34), -1 if
-//   not below the item count (this - 0x10, unsigned); the listener (this -
-//   0x390) slot 0 with (the element (vbptr this - 0x440), selection);
-//   Invalidate; AL = 1 over Invalidate's EAX. Outside: EAX = 0.
+// The layout of the text view, and clicks on a list box.
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -54,10 +22,6 @@ constexpr std::int32_t kResizeInset = 2;   // OnResized's client top/bottom inse
 constexpr std::int32_t kEndMargin = 3;     // fewer lines below the first than this: scroll to the end
 constexpr std::int32_t kEndOvershoot = 4;  // the end scroll leaves this many lines of room
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
-using Thiscall2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-
-// The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
 void SetScrollRange(ui::CTextView* view) {
@@ -66,56 +30,54 @@ void SetScrollRange(ui::CTextView* view) {
 
 }  // namespace
 
-// Purpose: Fits a text view's client area and scroll bar to its rectangle
-// (the bar only when the text is longer than the view) and rewraps the text.
-std::uint32_t ui::CTextView::UpdateLayout() {
-    // (the element is looked up for every field, as in the original)
+// Fits a text view's client area and scroll bar to its rectangle (the bar only when the text is longer than the view)
+// and rewraps the text.
+void ui::CTextView::UpdateLayout() {
     const bool showBar = line_count > visible_lines;
-    PixelRect& client = this->client;
-    client.left = Element()->rect.left + kClientInset;
-    client.top = Element()->rect.top + kClientInset;
-    client.right = Element()->rect.right - (showBar ? kClientRightWithBar : kClientInset);
-    client.bottom = Element()->rect.bottom - kClientInset;
-    ShowChild(showBar ? 1 : 0, scroll_bar.Element());
+    const PixelRect& rect = Element()->rect;
+    client.left = rect.left + kClientInset;
+    client.top = rect.top + kClientInset;
+    client.right = rect.right - (showBar ? kClientRightWithBar : kClientInset);
+    client.bottom = rect.bottom - kClientInset;
+    ShowChild(showBar, scroll_bar.Element());
     Reflow();
     SetScrollRange(this);
-    return Element()->Invalidate();
+    Element()->Invalidate();
 }
 
-// Purpose: Lays a text view out for its new size; a view that showed the
-// end of its text (a chat) keeps showing it.
-std::uint32_t ui::CTextView::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
+// Lays a text view out for its new size; a view that showed the end of its text (a chat) keeps showing it.
+void ui::CTextView::OnResized(const PixelRect& rect) {
     const bool showedEnd = line_count - first_line < visible_lines;
     PixelRect& client = this->client;
-    client.top = rect->top + kResizeInset;
-    client.bottom = rect->bottom - kResizeInset;
+    client.top = rect.top + kResizeInset;
+    client.bottom = rect.bottom - kResizeInset;
     visible_lines = (client.bottom - client.top - 1) / line_height;
-    const PixelRect bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
-    scroll_bar.Element()->SetRect(&bar);
+    const PixelRect bar{rect.right - kScrollBarWidth, rect.top, rect.right, rect.bottom};
+    scroll_bar.Element()->SetRect(bar);
     SetScrollRange(this);
-    const std::uint32_t laidOut = UpdateLayout();
+    UpdateLayout();
     if (!showedEnd) {
-        return laidOut;
+        return;
     }
     const std::int32_t lines = line_count;
     const std::int32_t first = first_line;
     if (lines - first >= kEndMargin && lines < visible_lines + first) {
-        return static_cast<std::uint32_t>(lines);
+        return;
     }
     const std::int32_t target = lines - visible_lines + kEndOvershoot;
-    return ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
+    ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
-// Purpose: Selects the list box item that was clicked and tells the listener.
-std::uint32_t ui::CListBox::OnLButtonDown(Message message) {
+// Selects the list box item that was clicked and tells the listener.
+bool ui::CListBox::OnLButtonDown(Message message) {
     const auto x = static_cast<std::int32_t>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);
-    const std::uint32_t handled = CControl::OnLButtonDown(message);
+    CControl::OnLButtonDown(message);
     if (disabled != 0) {
-        return handled & 0xffffff00u;  // xor al, al over the handler's EAX
+        return false;
     }
     if (!PointInside(text_rect, PixelPoint{x, y})) {
-        return 0;
+        return false;
     }
     std::int32_t& selection = this->selection;
     selection = (y - text_rect.top) / static_cast<std::int32_t>(line_height) + first_visible;
@@ -125,7 +87,8 @@ std::uint32_t ui::CListBox::OnLButtonDown(Message message) {
     if (listener != nullptr) {
         listener->Invoke(Element(), static_cast<std::uint32_t>(selection));
     }
-    return (Element()->Invalidate() & 0xffffff00u) | 1;
+    Element()->Invalidate();
+    return true;
 }
 
 S3RE_METHOD(0x00420d90, ui::CTextView::UpdateLayout);

@@ -1,51 +1,4 @@
-// The in-game drawer's surfaces and its mouse cursor (Dirk\Draw.cpp;
-// re/ui_classes.md, "CDrawer").
-//
-// CDrawer::SetMouseCursor (0x0042cb60): (id) thiscall, ret 4. Nothing
-//   happens when `id` is the current cursor (+0x5f6dc; EAX = it). Else it
-//   becomes the current one, and:
-//   - software cursor (+0x5f6d5 set): the cursor animation 0x20014 (GFX
-//     group 2, list 0x14; CGraphicsData::AnimationPointer 0x5faaf0 into the
-//     argument's stack slot) gives frame `id` (frame 0 when id is negative
-//     or not below the list's count, a byte at +7); the frame's drawing
-//     offset (two int16 at +8) negated is the hotspot of the mouse surface
-//     +0x5f6d8 (CMouseSurface::SetHotspot 0x469130 (-x, -y)); the surface
-//     is cleared (CMouseSurface::Clear 0x469310) and locked
-//     (CSurface::Lock 0x5bf050 (0, &desc, 0)); the frame is drawn with
-//     GfxDword::DrawSprite 0x5fadb0 (desc, the negated offset
-//     (Point16::Negate 0x5fdad0), clip (0, 0, 32, 32), brightness 255,
-//     fraction 0x10000) at (0, 0), the offset cancelling the one DrawSprite
-//     adds; then IDirectDrawSurface::Unlock(lpSurface) (COM slot 0x80 of the
-//     surface's +8) checked by CSurface::CheckResult(hr,
-//     "CSurface::DDUnlock") 0x5bf2e0, both once more when that returns
-//     DDERR_SURFACELOST. EAX = the last CheckResult's. Negate and DrawSprite
-//     are inside `try { } catch (...) { unlock as above; throw; }`.
-//   - Windows cursor: the resource id of `id` from the table 0x656a58
-//     (pairs (cursor, resource), 9 of them; when `id` is none of them, the
-//     dword after the table is read: 0x42c310, the start of the next
-//     vtable; kept) is posted to the game window (+0xc) as message 0x802
-//     (wParam the resource, lParam 0). EAX = PostMessageA's.
-// CDrawer::RestoreSurfaces (0x0042cb30): vtable slot 4, thiscall ():
-//   DirectX::CGameDrawer::RestoreSurfaces 0x5b72e0, then the current cursor
-//   (if not -1) is applied again (+0x5f6dc set to -1 first, so
-//   SetMouseCursor does not skip it). EAX: the cursor id when it is -1,
-//   else SetMouseCursor's.
-// CDrawer::ReleaseSurfaces (0x0042caa0): vtable slot 5, (keepGraphics)
-//   thiscall, ret 4: posts message 0x803 (0, 0) to the game window; deletes
-//   the text surface +0x5f6e0 (slot 0 with 1, if any) and clears it;
-//   DirectX::CGameDrawer::ReleaseSurfaces 0x5b7170 (keepGraphics); forgets
-//   the four surfaces +0x5f6c0..+0x5f6cc and the mouse surface. Without
-//   keepGraphics (its low byte 0) it waits for the graphics data lock
-//   (g_graphicsDataLock 0x7a800c, slot 0 Wait(5000, 1)), closes the
-//   graphics data (CGraphicsData::Close 0x5fa690 on +0x5f6b8) and clears
-//   g_gfxData. EAX is a leftover (the base's or Close's), no result:
-//   the slot's callers (0x42cec9, 0x498986, 0x5bec57) and those of the
-//   base's (here and in 0x498640) don't read it.
-// CDrawer::CreateSurfaces (0x0042ca90): vtable slot 11, (flag) thiscall,
-//   ret 4: calls slot 12 (InitSurfaces) with the flag. EAX = slot 12's.
-// CDrawer::SetConfiguredDisplayMode (0x0042ca70): vtable slot 10,
-//   thiscall (): SetDisplayMode(g_displayWidth, g_displayHeight,
-//   g_displayBitsPerPixel, 0, 0) (0x42ce90). EAX = SetDisplayMode's.
+// The in-game drawer's surfaces and its mouse cursor.
 
 #include "game/graphics/text_surface.h"
 #include "game/graphics/gfx_lookup.h"
@@ -83,22 +36,21 @@ constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the game window: wPara
 constexpr std::uint32_t kMessageSurfacesReleased = 0x803;
 constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
 
-// 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
+// The try block: the image drawn at the negated offset.
 void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
-    gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
-    gfx::Point16 negated{};
+    const gfx::Point16 position = gfx::RecordOf<gfx::SpriteStart>(*image)->offset.Negate();
     try {
-        image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
+        image->DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
     } catch (...) {
         ddraw::UnlockChecked(mouseSurface, desc->surface);
         throw;
     }
 }
 
-// 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.
-std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
-    gfx::GfxDword image = gfx::FrameOf(gfx::Animation(self->graphics.get(), kCursorAnimation), id);
+// The cursor image drawn into the mouse surface.
+void DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
+    gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(kCursorAnimation), id);
     const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
     const auto y = static_cast<std::int16_t>(offset.y);
@@ -107,18 +59,18 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     ddraw::SurfaceDesc desc;
     self->mouse_surface->Lock(nullptr, &desc, 0);
     DrawCursorImage(self->mouse_surface, &image, &desc);
-    return ddraw::UnlockChecked(self->mouse_surface, desc.surface);
+    ddraw::UnlockChecked(self->mouse_surface, desc.surface);
 }
 
-// 0x42cd20..0x42cd48: the Windows cursor of `id`, set by the window thread.
-std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t id) {
+// The Windows cursor of `id`, set by the window thread.
+void PostWindowsCursor(CDrawer* self, std::int32_t id) {
     const CursorResource* const table = g_cursorResources.get();
     std::size_t index = 0;
     while (index < kCursorResourceCount && table[index].cursor != id) {
         ++index;
     }
-    // (index 9 when not found: the dword after the table is read; kept)
-    return static_cast<std::uint32_t>(PostToWindow(self->window, kMessageSetCursor, table[index].resource, 0));
+    // (index 9 when not found: reads past the table, kept)
+    PostToWindow(self->window, kMessageSetCursor, table[index].resource, 0);
 }
 
 }  // namespace
@@ -129,39 +81,39 @@ S3RE_METHOD(0x0042caa0, CDrawer::ReleaseSurfaces);
 S3RE_METHOD(0x0042ca90, CDrawer::CreateSurfaces);
 S3RE_METHOD(0x0042ca70, CDrawer::SetConfiguredDisplayMode);
 
-// Purpose: changes the mouse cursor (pointer, wait, building placement,
-// ...): drawn into the software cursor's surface, or as the Windows cursor
-// the game window's thread sets.
-std::uint32_t CDrawer::SetMouseCursor(std::int32_t id) {
+// Changes the mouse cursor (pointer, wait, building placement, ...): drawn into the software cursor's surface, or as
+// the Windows cursor the game window's thread sets.
+void CDrawer::SetMouseCursor(std::int32_t id) {
     if (cursor_id == id) {
-        return static_cast<std::uint32_t>(id);
+        return;
     }
     cursor_id = id;
     if (software_cursor != 0) {
-        return DrawSoftwareCursor(this, id);
+        DrawSoftwareCursor(this, id);
+        return;
     }
-    return PostWindowsCursor(this, id);
+    PostWindowsCursor(this, id);
 }
 
-// Purpose: after the surfaces were lost (e.g. the game was switched away
-// from), restores them and draws the current cursor again.
+// After the surfaces were lost (e.g. the game was switched away from), restores them and draws the current cursor
+// again.
 std::uint32_t CDrawer::RestoreSurfaces() {
     framework::CGameDrawer::RestoreSurfaces();
     const std::int32_t cursor = cursor_id;
-    if (cursor == kNoCursor) {
-        return static_cast<std::uint32_t>(cursor);
+    if (cursor != kNoCursor) {
+        cursor_id = kNoCursor;
+        SetMouseCursor(cursor);
     }
-    cursor_id = kNoCursor;
-    return SetMouseCursor(static_cast<std::uint32_t>(cursor));
+    return 0;
 }
 
-// Purpose: releases the drawing surfaces (before a display mode change or
-// at the end), and with them the graphics data unless they are kept.
+// Releases the drawing surfaces (before a display mode change or at the end), and with them the graphics data unless
+// they are kept.
 void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageSurfacesReleased, 0, 0);
     text_surface.reset();
     framework::CGameDrawer::ReleaseSurfaces(keepGraphics);
-    surface_5f6cc = nullptr;
+    landscape = nullptr;
     draw_surface = nullptr;
     back_surface = nullptr;
     primary_surface = nullptr;
@@ -174,11 +126,10 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     g_gfxData = nullptr;
 }
 
-// Purpose: creates the drawing surfaces (slot 11 forwards to CDrawer's
-// InitSurfaces).
+// Creates the drawing surfaces.
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) { return InitSurfaces(keepGraphics); }
 
-// Purpose: switches to the display mode of the game's settings.
+// Switches to the display mode of the game's settings.
 std::uint32_t CDrawer::SetConfiguredDisplayMode() {
     return SetDisplayMode(static_cast<std::uint32_t>(g_displayWidth.get()),
                           static_cast<std::uint32_t>(g_displayHeight.get()),

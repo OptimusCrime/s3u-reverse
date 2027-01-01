@@ -43,10 +43,10 @@
 //      OnReadyCell 0x48d930 (column, row, 0) for the row whose player
 //      (PlayerIdForRow 0x4916d0, GameSettings::PlayerSetup 0x4351e0, owner
 //      +0x10 DirkPlayer::PlayerId 0x49f4d0) is GameSettings::LocalPlayerId
-//      0x434cb0, until the own ready flag (Dirk::CPlayer::Flag54 0x49f600)
+//      0x434cb0, until the own ready flag (Dirk::CPlayer::IsReady 0x49f600)
 //      is set (OnReadyCell only toggles in shared net state 4 or 5);
 //   5. host: once every player passes CanStartGame's checks (0x4912d0, in
-//      its order: Value58 0x49f4e0 == 0 synchronized, Flag54 ready (1 for
+//      its order: SyncFlags 0x49f4e0 == 0 synchronized, IsReady ready (1 for
 //      every player but the local one), DirkPlayer::Type 0x49f350 != 0 slot
 //      filled) and there are at least two players, Click on the start
 //      button (+0xa34, its functor OnStartGame 0x48c590). CanStartGame
@@ -232,7 +232,7 @@ int LocalPlayerRow(game::CGameLaunchDialog* dialog) {
         if (player == kNoPlayer) {
             continue;
         }
-        if (Settings().PlayerSetup(player)->value10 == local) {
+        if (Settings().PlayerSetup(player)->player_id == local) {
             return static_cast<int>(row);
         }
     }
@@ -245,7 +245,7 @@ std::vector<LanPlayerState> PlayerStates() {
     const std::uint32_t count = PlayerCount();
     for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
         game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<std::int32_t>(i));
-        players.push_back({setup->Value58(), static_cast<std::uint8_t>(setup->Flag54()), setup->type});
+        players.push_back({setup->SyncFlags(), static_cast<std::uint8_t>(setup->IsReady() ? 1 : 0), setup->type});
     }
     return players;
 }
@@ -258,8 +258,8 @@ bool LocalPlayerReady() {
     const std::uint32_t count = PlayerCount();
     for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
         game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<std::int32_t>(i));
-        if (setup->value10 == local) {
-            return static_cast<std::uint8_t>(setup->Flag54()) != 0;
+        if (setup->player_id == local) {
+            return setup->IsReady();
         }
     }
     return false;
@@ -520,7 +520,7 @@ bool HostKick(LanState& s, game::CGameLaunchDialog* dialog) {
         for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
             const std::int32_t player = dialog->PlayerIdForRow(row);
             if (player == kNoPlayer || static_cast<int>(row) == own || players[player].filled == 0 ||
-                players[player].value58 != 0) {
+                players[player].sync_flags != 0) {
                 continue;
             }
             LogSlotTypes(dialog, "before the kick");
@@ -601,7 +601,7 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
         for (const LanPlayerState& p : players) {
             open |= p.filled == 0;
             filled += p.filled != 0 ? 1 : 0;
-            allReady &= p.filled == 0 || (p.ready != 0 && p.value58 == 0);
+            allReady &= p.filled == 0 || (p.ready != 0 && p.sync_flags == 0);
         }
         if (open && allReady && filled >= static_cast<std::size_t>(s.humansWanted)) {
             for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
@@ -620,8 +620,8 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
         if (s.launchRounds++ % 10 == 0) {
             S3RE_LOG("lan: host: not starting yet: %s", StartBlockerText(blocker));
             for (std::size_t i = 0; i < players.size(); ++i) {
-                S3RE_LOG("lan: host:   player %u: value58 %u, ready %u, filled %u", static_cast<unsigned>(i),
-                         players[i].value58, players[i].ready, players[i].filled);
+                S3RE_LOG("lan: host:   player %u: sync_flags %u, ready %u, filled %u", static_cast<unsigned>(i),
+                         players[i].sync_flags, players[i].ready, players[i].filled);
             }
         }
         return;
@@ -650,7 +650,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
         S3RE_LOG(
             "lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u; connection dialog: "
             "net state %u, busy %u, sessions %u",
-            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134,
+            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->message_box_shown,
             static_cast<std::uint32_t>(shared->net_state), static_cast<unsigned>(Busy(shared)), SessionCount(shared));
         return;
     }
@@ -658,13 +658,14 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
         S3RE_LOG(
             "lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen %s; "
             "net state %d, request %d, processing %d, busy %u, error flag %u",
-            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, screenClass.c_str(),
-            s.shared->net_state, s.shared->requested_state, s.shared->processing_request,
+            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->message_box_shown,
+            screenClass.c_str(), s.shared->net_state, s.shared->requested_state, s.shared->processing_request,
             static_cast<unsigned>(Busy(s.shared)), s.shared->error_flag);
         return;
     }
     S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen %s",
-             static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, screenClass.c_str());
+             static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->message_box_shown,
+             screenClass.c_str());
 }
 
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
@@ -850,7 +851,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (s.step == Step::Done) {
         return;
     }
-    const bool messageBox = thread->unk134 != 0 && thread->message_box != nullptr;
+    const bool messageBox = thread->message_box_shown != 0 && thread->message_box != nullptr;
     if (messageBox && s.inKick) {
         // "Really kick this player?": yes.
         const game::CMessageBox* const box = thread->message_box;
@@ -1021,8 +1022,8 @@ const char* StartBlockerText(StartBlocker blocker) {
     switch (blocker) {
     case StartBlocker::None: return "none";
     case StartBlocker::TooFewPlayers: return "fewer than two players";
-    case StartBlocker::NotSynchronized: return "a player is not synchronized (Value58)";
-    case StartBlocker::NotReady: return "a player is not ready (Flag54)";
+    case StartBlocker::NotSynchronized: return "a player is not synchronized (SyncFlags)";
+    case StartBlocker::NotReady: return "a player is not ready (IsReady)";
     case StartBlocker::SlotOpen: return "a slot is not filled (+0x5c)";
     }
     return "?";
@@ -1033,7 +1034,7 @@ StartBlocker FirstStartBlocker(const LanPlayerState* players, std::size_t count)
         return StartBlocker::TooFewPlayers;
     }
     for (std::size_t i = 0; i < count; ++i) {
-        if (players[i].value58 != 0) {
+        if (players[i].sync_flags != 0) {
             return StartBlocker::NotSynchronized;
         }
         if (players[i].ready == 0) {

@@ -1,50 +1,4 @@
-// CDrawThread (Dirk\Draw.cpp; re/ui_classes.md, "CDrawThread"): the
-// in-game draw thread, a DirectX::CGameDrawThread (directx_draw_thread.cpp)
-// that takes the draw data the logic thread prepares and draws it with its
-// CDrawer.
-//
-// Layout (the full object): the CGameDrawThread part (0x54 bytes; +0x44
-// the drawer), then +0x54 the CDirectDraw the drawer is built on (passed to
-// CGameDrawer's constructor), +0x58 the
-// shared draw-data slot (exchanged with InterlockedExchange), +0x5c the
-// thread's own draw data, +0x60 the waitable the logic thread signals
-// (slot 0: Wait(timeout, flag)), +0x64 the "frame taken" event, +0x68 no
-// drawer (a debug switch from byte 0x7a8008), +0x69 initialized, +0x6c the
-// wParam of the start message, +0x70 the lobby flag.
-//
-// CDrawThread::CDrawThread (0x0042c2d0): CGameDrawThread's constructor
-//   (0x5b6530), vtables 0x656ab0 / 0x656aa4, +0x54..+0x64 = 0, the bytes
-//   +0x68 / +0x69 / +0x70 = 0, CGameThread's +0x29 = 1. EAX = this.
-// CDrawThread::Setup (0x0042c350): (slot, producer, frameDone, drawerArg,
-//   noDrawer, startWParam, lobby) ret 1Ch: stores them (+0x58, +0x60, +0x64,
-//   +0x54, byte +0x68, +0x6c, byte +0x70). EAX: frameDone with its low byte
-//   replaced by lobby's (the registers it moved through).
-// CDrawThread::OnExit (0x0042c670): vtable slot 6: the own draw data (if
-//   any) destroyed (0x405a50) and freed (game operator delete), +0x5c = 0,
-//   then CGameDrawThread::OnExit (0x5b6670). EAX = its.
-// CDrawThread::CreateDrawer (0x0042c6a0): vtable slot 12: a CDrawer
-//   (operator new 0x5f700, CDrawer::CDrawer 0x42c820 (thread, +0x54, the
-//   lobby byte: pushed as ECX after `mov cl`, so its upper bytes are what
-//   operator new left in ECX; the constructor reads only the byte; ours
-//   passes zeros)) into +0x44, 0 when new fails; when the constructor
-//   throws, the block is freed (the original's unwind action 0x633040).
-//   EAX = the drawer.
-// CDrawThread::Draw (0x0042c710): vtable slot 13, (fullRedraw) ret 4: slot
-//   4 (OnStart) first if not initialized; with a drawer: FetchDrawData, then
-//   the drawer's frame (0x4b26c0 (data, fullRedraw)) if there is draw data,
-//   else DebugLog "DRAW: Kein Daten %i %i" (g_unk7dfd28, g_pathPhase);
-//   without one (the debug switch): FetchDrawData, SignalFrameDone
-//   (0x42c810), Sleep(60). EAX is not used (CGameDrawThread::Step returns
-//   it, CGameThread::Main ignores it); ours: 0x4b26c0's, else 0.
-// CDrawThread::FetchDrawData (0x0042c780): inside `try {} catch
-//   (Win32::CTimeout* e) { DebugLog "DRAW: Kein Daten %i %i"; delete e
-//   (slot 0 with 1, if not null); }`: waits on +0x60 (slot 0 (App::WaitTime
-//   (3), 1)), then swaps its draw data with the shared slot
-//   (InterlockedExchange(+0x58, +0x5c) into +0x5c). EAX: the exchange's;
-//   after a timeout the continuation address 0x42c7cf.
-//
-// Known difference: CreateDrawer's unwind runs as a __finally (during the
-// unwinding, as the original's).
+// The in-game draw thread: takes the draw data the logic thread prepares and draws it with its CDrawer.
 
 #include "game/framework/wait_times.h"
 #include "game/graphics/draw_thread_layout.h"
@@ -70,10 +24,6 @@
 #include <memory>
 
 namespace s3re::game {
-// Types of the declarations below.
-}  // namespace s3re::game
-
-namespace s3re::game {
 
 namespace {
 
@@ -90,7 +40,7 @@ S3RE_METHOD(0x0042c670, gfx::CDrawThread::OnExit);
 S3RE_METHOD(0x0042c710, gfx::CDrawThread::Draw);
 S3RE_METHOD(0x0042c780, gfx::CDrawThread::FetchDrawData);
 
-// Purpose: constructor of the in-game draw thread.
+// Constructor of the in-game draw thread.
 gfx::CDrawThread::CDrawThread()
     : drawer_arg(nullptr),
       shared_slot(nullptr),
@@ -102,8 +52,8 @@ gfx::CDrawThread::CDrawThread()
     wait_inactive = 1;
 }
 
-// Purpose: hands the draw thread the objects it shares with the logic
-// thread (the draw-data slot and the two events) and its options.
+// Hands the draw thread the objects it shares with the logic thread (the draw-data slot and the two events) and its
+// options.
 std::uint32_t gfx::CDrawThread::Setup(DrawDataSlot* slot, s3re::game::framework::CEvent* producer,
                                       s3re::game::framework::CEvent* frameDone,
                                       s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
@@ -118,20 +68,19 @@ std::uint32_t gfx::CDrawThread::Setup(DrawDataSlot* slot, s3re::game::framework:
     return this->lobby;
 }
 
-// Purpose: the draw thread's shutdown: frees its draw data, then the
-// framework part's shutdown (the drawer).
+// The draw thread's shutdown: frees its draw data, then the framework part's shutdown (the drawer).
 void gfx::CDrawThread::OnExit() {
     draw_data.reset();
     framework::CGameDrawThread::OnExit();
 }
 
+// 0x42c6a0
 framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {
     drawer = std::make_unique<CDrawer>(this, drawer_arg, lobby);
     return drawer.get();
 }
 
-// Purpose: one frame of the draw thread: takes the newest draw data and
-// draws it (or, without a drawer, only takes it).
+// One frame of the draw thread: takes the newest draw data and draws it (or, without a drawer, only takes it).
 std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
     if (initialized == 0) {
         OnStart();
@@ -150,8 +99,8 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
     return 0;
 }
 
-// Purpose: waits (with a timeout) for the logic thread's next draw data
-// and takes it, leaving the old one in the shared slot for refilling.
+// Waits (with a timeout) for the logic thread's next draw data and takes it, leaving the old one in the shared slot for
+// refilling.
 void gfx::CDrawThread::FetchDrawData() {
     try {
         producer->Wait(App_WaitTime(kDrawDataWaitKind), 1);

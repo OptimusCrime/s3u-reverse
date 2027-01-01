@@ -8,14 +8,11 @@
 // filled from S3.EXE's (host/our_data.cpp); once the host knows our
 // functions, each listed word in them is rewritten:
 //   - the address of a variable, table or text of ours: where that is;
-//   - an address in .text: our function for it (host::CodeTarget); one we
-//     don't provide (S3.EXE's C runtime startup) keeps S3.EXE's address, and
-//     calling it would fault;
+//   - an address in .text stays as it is: nothing of ours calls a function through one;
 //   - any other address in .rdata or .data: a string only tables point to
 //     (map lists, error names, day names), which gets storage of its own.
 
 #include "host/data_relocation.h"
-#include "host/host_mode.h"
 
 #include "game/global_access.h"
 #include "host/our_data.h"
@@ -51,9 +48,8 @@ namespace {
 
 struct RelocationCounts {
     unsigned toData = 0;
-    unsigned toCode = 0;
     unsigned toStrings = 0;
-    unsigned kept = 0;
+    unsigned toCode = 0;
 };
 RelocationCounts g_counts;
 
@@ -66,9 +62,8 @@ std::uintptr_t RelocatedPointer(std::uint32_t value) {
         return ours;
     }
     if (InCode(value)) {
-        const std::uintptr_t target = CodeTarget(value);
-        ++(target != 0 ? g_counts.toCode : g_counts.kept);
-        return target != 0 ? target : value;
+        ++g_counts.toCode;
+        return value;
     }
     if (InImageData(value)) {
         if (const char* const text = ImageString(value)) {
@@ -92,10 +87,8 @@ bool RelocateOurData() {
             ok = false;
         }
     }
-    S3RE_LOG(
-        "host: pointers in our data relocated: %u to data, %u to our functions (%u to functions we do not "
-        "provide kept), %u strings added",
-        g_counts.toData, g_counts.toCode, g_counts.kept, g_counts.toStrings);
+    S3RE_LOG("host: pointers in our data relocated: %u to data, %u strings added; %u to functions kept",
+             g_counts.toData, g_counts.toStrings, g_counts.toCode);
     return ok;
 }
 

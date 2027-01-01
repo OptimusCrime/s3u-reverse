@@ -1,43 +1,4 @@
-// Destructors of the list controls (Dirk\dialog.cpp, wip/dialog-r12): the
-// compiler's chains of member and base destructors, as in
-// ui_control_destructors.cpp. "this" is the CScreenElement virtual base
-// (what the deleting destructors' thunks pass); every field is relative to
-// it. The CGroupControl part at the end: ~CScreenGroup 0x416da0 (on base +
-// 0x80 - 0x80, 0x80 for an object at address 0xb8: the compiler's null
-// check), then ~CControl 0x4180a0(base - 0x7c). EAX = ~CControl's.
-//
-// CListBox::~CListBox (0x00421fc0): the item vector (this - 0x24,
-//   WCValOrderedVector<String>: vtable WCBareVectorBase<String>; with data
-//   (+8) the library's exception hook (empty 0x59f200), ~string 0x401b60 on
-//   each of the filled count (+0x10, signed, re-read) entries (16 bytes,
-//   data re-read), operator delete(data); then vtable WCExcept), the scroll
-//   bar at this - 0x90 (~CVScrollBar inlined: its button elements at -0x5c,
-//   -0xdc, -0x15c, -0x1dc (~CButton 0x41a900 on element - 0x10, then
-//   ~CScreenElement 0x4156b0), ~CGroupControl 0x41e210 on -0x23c (called),
-//   ~CScreenElement on the bar), then the CGroupControl part at this - 0x38c.
-// CDropdown::~CDropdown (0x0042b380): the list box member's element is at
-//   this - 0x60: its item vector (this - 0x84) gets vtable
-//   WCValOrderedVector<String> and its destructor 0x40a280, its scroll bar
-//   (this - 0xf0) ~CVScrollBar 0x41f010 and ~CScreenElement, its
-//   CGroupControl part (this - 0x3ec), its element; the arrow button
-//   (element this - 0x4c4); the edit field (this - 0x5b4): its wide text's
-//   _Tidy(true) inlined (+0x50: a count byte of 0 or 0xff frees the block at
-//   buffer - 2, otherwise the count is decremented; the fields zeroed),
-//   ~CControl on +0x3c, ~CScreenElement on +0x70; then the dropdown's
-//   CGroupControl part at this - 0x5b4.
-// CListView::~CListView (0x00423870): the vtables of the complete object
-//   (this - 0x59c: CListView, +0x38 its group part, the element behind the
-//   vbptr at +4) and the vtordisp before the element (element - 4 =
-//   displacement - 0x598; the vbtable read again); CListView::Clear 0x423a20
-//   on the object; the rows group (this - 0x28: ~CScreenGroup,
-//   ~CScreenElement); the scroll bar (this - 0x110: one button as above at
-//   -0x5c, then CImageButton's vbase destructor 0x41e270 on -0x13c, -0x1bc,
-//   -0x23c, ~CGroupControl on -0x23c, ~CScreenElement on the bar); the cell
-//   dictionary (this - 0x49c: vtable WCSkipListBase<int, CScreenElement*>;
-//   with entries (+0x74) the exception hook; clear 0x60bd80; vtable
-//   WCExcept); the line and column vectors (this - 0x4b8 / - 0x4d4: vtable
-//   WCVectorBase<CLine> / <CColumn>, then their destructors 0x429480 /
-//   0x4290f0); then the CGroupControl part at this - 0x4e4.
+// Destructors of the list controls.
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -56,14 +17,17 @@ namespace s3re::game {
 using namespace ui;
 
 // Its items; then the scroll bar and the control, by their destructors.
+// 0x421fc0
 ui::CListBox::~CListBox() noexcept(false) = default;
 
 // The list box, the arrow button, the edit field, then the control, by their
 // destructors.
+// 0x42b380
 CDropdown::~CDropdown() noexcept(false) = default;
 
 // Its cells; then the header group, the scroll bar, the cell dictionary, the
 // line and column vectors and the control, by their destructors.
+// 0x423870
 ui::CListView::~CListView() noexcept(false) { Clear(); }
 
 }  // namespace s3re::game

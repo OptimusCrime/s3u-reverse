@@ -1,55 +1,4 @@
-// The menus' drawer surface set-up (Dirk\netdialogs.cpp; re/ui_classes.md,
-// "Menus::priv::CDrawer"). The in-game counterpart is CDrawer::InitSurfaces
-// 0x42e430 (graphics/drawer_surface_setup.cpp), whose helpers this follows.
-//
-// Menus::priv::CDrawer::InitSurfaces (0x00497ef0; with its tail 0x49859c,
-//   a false start): vtable slot 11, (flag) thiscall, ret 4.
-//   - noSoftwareCursor = GameConfig::UsesGdiMouse 0x4122a0; MarkSurfacesMade
-//     0x5b7160 (flag).
-//   - +0x8c = new CPrimarySurface(1) (0x50 bytes, 0x5bf790); null:
-//     ThrowOutOfMemory("lpPrimary", line 6409). SetDirectDraw 0x5bf2b0
-//     (this) on its virtual base, CPrimarySurface::Create 0x5bf800,
-//     CGameDrawer::SetPrimarySurface 0x5b7040. On the virtual base:
-//     DDBlt 0x5bf0c0 (0, 0, 0, DDBLT_COLORFILL, fx: only dwSize 100 and
-//     dwFillColor 0 are set (0x497fc5, 0x497fd1), the other bytes stay
-//     unset in ours too, as in CLandscapeSurface::Create; DirectDraw reads
-//     only dwFillColor for a colour fill),
-//     Lock 0x5bf050 (0, &desc, 0) and the checked Unlock (once more when
-//     the surface was lost): desc gives the screen size and pixel format.
-//   - +0x90 = new COffscreenSurface (0x50 bytes, 0x5bfab0); null:
-//     ThrowOutOfMemory("lpBack", line 6420). SetDirectDraw(this),
-//     COffscreenSurface::Create 0x5bfaf0 (width, height),
-//     CGameDrawer::AddSurface 0x5b7000.
-//   - CGraphicsData::Open 0x5f6fd0 of +0x98 (the pixel format, the game
-//     folder 0x7a7c80, the config's +0x2c, g_gfxGroupSet); CSoundData::Open
-//     0x5fe760 of +0x9c (window, game folder, the config's +0x2c and +0x84).
-//     language = CSoundData::GetSetNumber 0x5ff4e0; -1 or not below
-//     CGraphicsData::LanguageCount: 0. GameConfig::SetLanguage (language),
-//     CGraphicsData::SetLanguage (language), CSoundData::Close 0x5ff1c0.
-//   - With noSoftwareCursor: PostMessageA(window, 0x803, 0, 0), the
-//     g_mouseTypeChanged object's slot 0 (5000, 1), SetCursor(6) 0x4986b0.
-//   - Otherwise +0x94 = new Dirk::CMouseSurface (0xc4 bytes, 0x468fe0);
-//     null: ThrowOutOfMemory("lpMouse", line 6451); SetDirectDraw(this).
-//     Without overlay support (IsOverlaySupported 0x469470): deleted (slot
-//     0 with 1), +0x94 = 0, then as without a software cursor. With it,
-//     inside try { } catch (DirectX::CDirectDrawException* e) { delete e;
-//     CMouseSurface::Hide; delete the surface; +0x94 = 0; then as without a
-//     software cursor }: SetPixelFormat 0x5bf3e0 (the pixel format),
-//     CMouseSurface::Create 0x4690c0 (primary, 32, 32, 10, 10), Clear
-//     0x469310, Lock (0, &desc, 0); frame 0 of the cursor animation 0x20014
-//     drawn with GfxDword::DrawSprite 0x5fadb0 (desc, Point16(10, 10)
-//     0x5fdab0, clip (0, 0, 32, 32), 255, 0x10000) inside catch (...)
-//     { unlock; throw; }; the checked
-//     unlock; VERIFY(::GetCursorPos (&pCursor)) (line 6471: ThrowWin32Error
-//     with GetLastError and a location built from "");
-//     CMouseSurface::SetPosition 0x4691e0 (x, y); SetCursor(6). Then
-//     AddSurface(mouse surface), PostMessageA(window, 0x803, 0, mouse
-//     surface), slot 0 (5000, 1) of g_mouseTypeChanged, SetCursor(6) again.
-//   EAX: the last SetCursor's.
-//
-// Known differences: the original's EH states that free a block whose
-// constructor throws are reproduced (NewObject); the frees of the VERIFY
-// location's temporaries when their construction throws are not.
+// The menus' drawing surfaces. The in-game drawer's: graphics/drawer_surface_setup.cpp.
 
 #include "game/framework/directx_draw.h"
 #include "game/class_types.h"
@@ -100,8 +49,7 @@ constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation l
 constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 
-GameConfig* Config() { return &g_config.get(); }
-// 0x497f36..0x4980c7: the primary surface (cleared, its description read)
+// The primary surface (cleared, its description read)
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto* const primary = new framework::CPrimarySurface();
@@ -124,29 +72,28 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     self->CGameDrawer::AddSurface(back);
 }
 
-// 0x4980c7..0x49815e: the graphics and sound data, the language.
+// The graphics and sound data, the language.
 void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
-    self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(), g_config.get().GetDetachFlags(),
-                         g_gfxGroupSet.get());
+    self->graphics->Open(&desc->pixel_format, g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
-    self->sound->Open(static_cast<WindowHandle>(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
+    self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder.get(), g_config.get().GetDetachFlags(),
                       soundFormat);
     std::uint32_t language = self->sound->GetSetNumber();
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(self->graphics->LanguageCount())) {
         language = 0;
     }
-    Config()->SetLanguage(language);
+    g_config->SetLanguage(language);
     self->graphics->SetLanguage(language);
     self->sound->Close();
 }
 
-// 0x498223..0x49828b, the inner try: frame 0 of the cursor images at (10, 10).
+// The inner try: frame 0 of the cursor images at (10, 10).
 void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, static_cast<std::int32_t>(kMouseSurfaceSize),
                              static_cast<std::int32_t>(kMouseSurfaceSize)};
     try {
-        const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
+        const gfx::GfxDword cursors = self->graphics->AnimationPointer(kCursorAnimation);
         gfx::GfxDword image{cursors.image + gfx::RecordOf<gfx::ImageList>(cursors)->offsets[0]};
         const gfx::Point16 position = gfx::MakePoint(kMouseHotspot, kMouseHotspot);
         image.DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
@@ -156,7 +103,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     }
 }
 
-// 0x4982ed..0x4983ed: VERIFY(::GetCursorPos (&pCursor)) failed.
+// VERIFY(::GetCursorPos (&pCursor)) failed.
 [[noreturn]] void ThrowGetCursorPosFailed() {
     std::string location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
@@ -165,7 +112,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     S3RE_UNREACHABLE();
 }
 
-// 0x4981cf..0x4984f6, the outer try: the mouse surface set up and placed.
+// The outer try: the mouse surface set up and placed.
 void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     gfx::CMouseSurface* const mouse = self->mouse_surface;
     mouse->SetPixelFormat(&desc->pixel_format);
@@ -195,12 +142,12 @@ bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     return true;
 }
 
-// 0x498169..0x4984fb: the software cursor's surface; false without one.
+// The software cursor's surface; false without one.
 bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto mouse = std::make_unique<gfx::CMouseSurface>();
     self->mouse_surface = mouse.get();
     mouse->SetDirectDraw(self);
-    if ((mouse->IsOverlaySupported() & 0xff) == 0 || !TryMouseSurface(self, desc)) {
+    if (!mouse->IsOverlaySupported() || !TryMouseSurface(self, desc)) {
         self->mouse_surface = nullptr;
         return false;
     }
@@ -212,11 +159,10 @@ void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, 1); }
 
 }  // namespace
 
-// Purpose: creates the menus' drawing surfaces (the screen, the back buffer
-// the menus are drawn into, the software mouse cursor), opens the graphics
-// and sound data and shows the wait cursor.
+// Creates the menus' drawing surfaces (the screen, the back buffer the menus are drawn into, the software mouse
+// cursor), opens the graphics and sound data and shows the wait cursor.
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
-    const bool noSoftwareCursor = (Config()->UsesGdiMouse() & 0xff) != 0;
+    const bool noSoftwareCursor = (g_config->UsesGdiMouse() & 0xff) != 0;
     MarkSurfacesMade();
     ddraw::SurfaceDesc desc;
     CreateMainSurfaces(this, &desc);
@@ -226,11 +172,12 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
         PostToWindow(window, kMessageSurfacesChanged, 0,
                      static_cast<std::uintptr_t>(framework::MessageParameterOf(mouse_surface)));
     } else {
-        // 0x4985a7..: no software cursor.
+        // No software cursor.
         PostToWindow(window, kMessageSurfacesChanged, 0, 0);
     }
     WaitForMouseType();
-    return SetCursor(static_cast<std::uint32_t>(kCursorWait));
+    SetCursor(kCursorWait);
+    return 0;
 }
 
 S3RE_METHOD(0x00497ef0, CDrawer::CreateSurfaces);

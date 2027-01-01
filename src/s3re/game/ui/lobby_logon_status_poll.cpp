@@ -1,57 +1,7 @@
-// Menus::priv::CLogonStatusDialog::OnPoll (0x0043adb0; Dirk\LobbyDialogs.cpp,
-// r20-part1), with the code after its two catch blocks that Ghidra took for
-// functions (0x43b488, 0x43b6ec; re/false_starts.tsv). thiscall (unused)
-// ret 4. The log-on dialog's periodic step, a small state machine in +0xcc
-// (1 logging on, 2 asking for the servers, 3 connecting, 4 connected, -1
-// closed by Close 0x43aa30).
-//
-//   locals: a WCValSortedVector<String> (0x414510(10, 5), vtable 0x656d04),
-//     a WCValOrderedVector<String> (the same, vtable 0x655440), a
-//     WCValOrderedVector<unsigned int> (0x44ce10(10, 5), vtable 0x656d44),
-//     then a Win32::CLock 0x60da00 on CMenuSharedData::GetLock 0x4672d0
-//     (+0xc0); at the end (and when an exception leaves) destroyed in
-//     reverse order (0x60da20, 0x44caa0, 0x409d50, 0x44c980; EAX: the last);
-//   timeout (states 1..3): timeGetTime - (+0xd0) > App::WaitTime(8)
-//     0x40d0e0: message text 0x90062, in state 3 CLobbyClient::Logout
-//     0x5dd380 (shared +0x160), Close(1);
-//   state 1 (try block, catch (CLobbyClientError*)): CLobbyClient::GetPatchInfos
-//     0x5dcc70 (g_versionNumber, the dword at 0x7a7ff8, GameConfig::Language
-//     0x4120a0, &the three vectors, &result); true: result 0 -> state 2,
-//     status text 0x90061; else message 0x90064 with buttons (kind 3), yes
-//     (1): the vectors copied into shared +0x284, +0x2a0 (0x44e340(0),
-//     0x44cf10), +0x2bc (0x437fe0(0), 0x463ab0), result into shared +0x2d8,
-//     RunDownloadDialog 0x43bed0; no: Close(1). The catch: error code (+0x18,
-//     0x613900) 10 / 6 / 7: the error deleted (slot 0 (1)), message 0x90065
-//     / 0x90066 / 0x900b2, Close(1); other codes rethrown;
-//   state 2 (try block, catch (CLobbyClientError*)): GetLobbyServerNames
-//     0x5dccb0(15000) assigned to +0xd4 (resize(0), assign) and the
-//     temporary destroyed (vtable 0x656d2c, 0x44cf50); servers listed: state
-//     3, SetTexts 0x5dce50 (GameConfig::SerialNumber 0x411a90, +0xf4 name,
-//     +0x104 password), status text 0x90063. The catch: code 0x1e: deleted,
-//     message 0x90062, Close(1); other codes swallowed (not deleted);
-//   state 3: 0x5dd090 (the first server +0xd4[IndexCheck(0)], the bytes
-//     +0xf0, +0xf1): 0 -> state 4, PostCommand(2, 0) to the element, status
-//     text 0x90068; 3 -> nothing; 4 / 5 -> message 0x9009f (+0xf0 set) or
-//     0x90069; 8 -> 0x90017 and Lobby_ClearSerial 0x43abc0; 7 / 9 / 10 / 11
-//     / 12 -> 0x9009d / 0x9009e / 0x900ee / 0x900f3 / 0x90139; other ->
-//     DebugLog("LogonResult %u") and string(text 0x9006a, npos) 0x401a10;
-//     each message followed by Close(1).
-//
-// A message: a string (empty, then the text through two temporaries:
-// string(text) 0x407a50, string(that, 0, npos) 0x4078a0, assign 0x401d60),
-// CDrawThread::ShowMessageBox 0x496d50 (+0xc8, &string, kind), erase
-// 0x407b10, _Tidy(true). A status text: the same string built as the
-// by-value argument of CStaticText::SetText 0x41c810 (+0x114).
-//
-// Differences from the original (docs/known_differences.md): the
-// strings' allocator bytes and Login's result are uninitialized stack in
-// the original (ours 0; never read); the unwinding of the message strings
-// when a callee inside a try block throws is not mirrored (the locals of
-// the whole function and the serial number string around SetTexts are).
+// The log-on dialog's periodic step, a small state machine: logging on, asking for the servers, connecting.
 
 #include "game/framework/wait_times.h"
 #include "game/ui/lobby_dialog_members.h"
-#include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -78,8 +28,6 @@
 #include <string>
 #include <memory>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 using namespace ui;
 
@@ -95,7 +43,6 @@ constexpr std::uint32_t kBoxYesNo = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 constexpr std::uint32_t kCloseCommand = 1;
 constexpr std::uint32_t kConnectedCommand = 2;
-constexpr std::uint32_t kAllChars = 0xffffffffu;
 // Text ids (CGraphicsData::TextAddress).
 constexpr std::uint32_t kTextTimeout = 0x90062;        // raw-ok: a text id
 constexpr std::uint32_t kTextLoggedOn = 0x90061;       // raw-ok: a text id
@@ -123,28 +70,17 @@ constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 
-const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
-    return self->graphics->TextAddress(id, poll::kAllChars);
-}
-
 // A message box with text `id`. Returns the answer.
 std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint32_t kind) {
-    const std::string message = OrEmpty(Text(self, id));
-    return self->draw_thread->ShowMessageBox(&message, kind);
+    return self->draw_thread->ShowText(id, kind);
 }
 
 // The status text shows text `id` (a string by value).
-void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) {
-    CStaticText_SetText(&self->status_text, OrEmpty(Text(self, id)));
-}
+void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) { self->status_text.SetText(self->graphics->Text(id)); }
 
 std::int32_t State(const CLogonStatusDialog* self) { return static_cast<std::int32_t>(self->state); }
 
-void Close(CLogonStatusDialog* self) { self->Close(poll::kCloseCommand); }
-
 // --- the catch blocks ---
-
-std::uint32_t ErrorCode(framework::CException* error) { return error->GetCode(); }
 
 // The codes state 1 handles; an error with another one goes on.
 bool IsLogonCode(std::uint32_t code) {
@@ -153,7 +89,7 @@ bool IsLogonCode(std::uint32_t code) {
 
 // --- the states ---
 
-// 0x43ae41..0x43af55: the log-on timed out.
+// The log-on timed out.
 void CheckTimeout(CLogonStatusDialog* self) {
     const std::int32_t state = State(self);
     if (state != poll::kListingServers && state != poll::kConnecting && state != poll::kLoggingOn) {
@@ -167,10 +103,10 @@ void CheckTimeout(CLogonStatusDialog* self) {
     if (State(self) == poll::kConnecting) {
         Client(self)->Logout();
     }
-    Close(self);
+    self->Close(poll::kCloseCommand);
 }
 
-// 0x43b128..0x43b1bf: the download the lobby offered was accepted.
+// The download the lobby offered was accepted.
 void AcceptDownload(CLogonStatusDialog* self, const lobby::PatchInfos& infos) {
     MenuSharedData* const shared = self->shared;
     shared->patch_servers.Clear();
@@ -183,7 +119,7 @@ void AcceptDownload(CLogonStatusDialog* self, const lobby::PatchInfos& infos) {
     self->RunDownloadDialog();
 }
 
-// 0x43af6c..0x43b1cd: the try block of state 1.
+// The try block of state 1.
 void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     const lobby::GameVersion version{static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(),
                                      g_config.get().Language()};
@@ -198,24 +134,24 @@ void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     if (ShowMessage(self, poll::kTextDownload, poll::kBoxYesNo) == poll::kAnswerYes) {
         AcceptDownload(self, infos);
     } else {
-        Close(self);
+        self->Close(poll::kCloseCommand);
     }
 }
 
-// 0x43b1d2..0x43b484: state 1's catch block.
+// State 1's catch block.
 void LogOnFailed(CLogonStatusDialog* self, std::uint32_t code) {
     const std::uint32_t id = code == poll::kErrorCode10  ? poll::kTextError10
                              : code == poll::kErrorCode6 ? poll::kTextError6
                                                          : poll::kTextError7;
     ShowMessage(self, id, poll::kBoxOk);
-    Close(self);
+    self->Close(poll::kCloseCommand);
 }
 
 void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     try {
         LogOn(self, infos);
     } catch (lobby::CLobbyClientError* error) {
-        const std::uint32_t code = ErrorCode(error);
+        const std::uint32_t code = error->GetCode();
         if (!IsLogonCode(code)) {
             throw;
         }
@@ -224,7 +160,7 @@ void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     }
 }
 
-// 0x43b49c..0x43b5f2: the try block of state 2.
+// The try block of state 2.
 void ListServers(CLogonStatusDialog* self) {
     self->servers = Client(self)->GetLobbyServerNames();
     if (self->servers.empty()) {
@@ -239,17 +175,17 @@ void TryListServers(CLogonStatusDialog* self) {
     try {
         ListServers(self);
     } catch (lobby::CLobbyClientError* error) {
-        // 0x43b600..0x43b6e8: only this code says something, the others are swallowed.
-        const bool timedOut = ErrorCode(error) == poll::kErrorCodeServerList;
+        // Only this code says something, the others are swallowed.
+        const bool timedOut = error->GetCode() == poll::kErrorCodeServerList;
         const std::unique_ptr<lobby::CLobbyClientError> owned(error);  // (the original frees only the first kind)
         if (timedOut) {
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
-            Close(self);
+            self->Close(poll::kCloseCommand);
         }
     }
 }
 
-// 0x43b700..0x43be7d: state 3, connecting to the first server.
+// State 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
     const std::string* const server = &self->servers.At(0);
     const std::uint8_t newPlayer = self->new_player;
@@ -267,8 +203,8 @@ void Connect(CLogonStatusDialog* self) {
     case 5: id = newPlayer != 0 ? poll::kTextRefusedNew : poll::kTextRefused; break;
     case 8:
         ShowMessage(self, poll::kTextResult8, poll::kBoxOk);
-        Lobby_ClearSerial(self);
-        Close(self);
+        Lobby_ClearSerial();
+        self->Close(poll::kCloseCommand);
         return;
     case 7: id = poll::kTextResult7; break;
     case 9: id = poll::kTextResult9; break;
@@ -278,12 +214,12 @@ void Connect(CLogonStatusDialog* self) {
     default: {
         DebugLog(texts::kLogonResult, result);
         ShowMessage(self, poll::kTextOtherResult, poll::kBoxOk);
-        Close(self);
+        self->Close(poll::kCloseCommand);
         return;
     }
     }
     ShowMessage(self, id, poll::kBoxOk);
-    Close(self);
+    self->Close(poll::kCloseCommand);
 }
 
 void PollStates(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
@@ -301,15 +237,12 @@ void PollStates(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
 
 }  // namespace
 
-// Purpose: Advances the lobby log-on dialog: logs on (offering a download
-// when the lobby has one), fetches the server list, connects to the first
-// server, and shows a message and closes the dialog on errors or when it
-// takes too long.
-std::uint32_t CLogonStatusDialog::OnPoll(ui::CScreenElement* /*unused*/) {
+// Advances the lobby log-on dialog: logs on (offering a download when the lobby has one), fetches the server list,
+// connects to the first server, and shows a message and closes the dialog on errors or when it takes too long.
+void CLogonStatusDialog::OnPoll(ui::CScreenElement* /*unused*/) {
     lobby::PatchInfos infos;
     const GameLock locked(shared->GetLock());
     PollStates(this, infos);
-    return 0;
 }
 
 S3RE_METHOD(0x0043adb0, CLogonStatusDialog::OnPoll);

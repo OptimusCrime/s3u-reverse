@@ -44,7 +44,7 @@ struct GameSetupPacket {
     std::uint8_t game_guid[16];
     std::uint32_t saved_tick;
     std::uint16_t saved_seed;
-    std::uint8_t flags;  // bit 0 savegame, 1 random race amazons, 2 goods objective, 3.. ValueC8
+    std::uint8_t flags;  // bit 0 savegame, 1 random race amazons, 2 goods objective, 3.. SilenceChoice
     std::uint8_t ngo_timeout;
 };
 #pragma pack(pop)
@@ -103,8 +103,7 @@ void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPa
 // The game setup from the settings (0x470610).
 void BuildGameSetup(GameSetupPacket* packet) {
     std::memset(packet, 0, sizeof(*packet));
-    std::uint32_t values[5] = {};
-    g_gameSettings->RandomMapParams(&values[0], &values[1], &values[2], &values[3], &values[4]);
+    const RandomMapValues values = g_gameSettings->RandomMapParams();
     packet->type = kPacketGameSetup;
     packet->to = kToEveryone;
     if (g_gameSettings->Option2A() != 0) {
@@ -114,15 +113,16 @@ void BuildGameSetup(GameSetupPacket* packet) {
     }
     packet->team_count = static_cast<std::uint8_t>(g_gameSettings->TeamCount());
     packet->start_goods = static_cast<std::uint8_t>(g_gameSettings->StartGoods());
-    std::memcpy(packet->random_map, values, sizeof(values));
+    std::memcpy(packet->random_map, &values, sizeof(values));
     packet->player_count = g_gameSettings->PlayerCount();
     std::strcpy(packet->map_name, g_gameSettings->MapName().c_str());
     packet->map_checksum = g_gameSettings->GetMapFile()->GetChecksum();
     const std::uint8_t savegame = g_gameSettings->IsSavegame() ? 1 : 0;
-    std::memcpy(packet->game_guid, g_gameSettings->GameGuid(), sizeof(packet->game_guid));
-    g_gameSettings->SavedTickAndSeed(&packet->saved_tick, &packet->saved_seed);
+    std::memcpy(packet->game_guid, g_gameSettings->game_guid, sizeof(packet->game_guid));
+    packet->saved_tick = g_gameSettings->saved_tick;
+    packet->saved_seed = g_gameSettings->saved_seed;
     std::uint8_t flags =
-        static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->ValueC8()) << 3) | savegame;
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->SilenceChoice()) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((g_gameSettings->RandomRaceAmazons() & 1) << 1));
     flags = static_cast<std::uint8_t>((flags & ~0x04) | ((g_gameSettings->GoodsObjective() & 1) << 2));
     packet->flags = flags;

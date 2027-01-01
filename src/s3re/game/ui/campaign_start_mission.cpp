@@ -1,40 +1,3 @@
-// The campaign dialog's "start mission" button (Dirk\netdialogs.cpp; b3-part8).
-//
-// Menus::priv::CCampaignDialog::OnStartMission (0x00479a30): (sender) ret 4,
-//   thiscall, the CDefaultFunctor<CCampaignDialog> of the constructor
-//   0x478b90 (+0xad0, the button +0x9a4). Like CMainMenu::OnTutorialButton
-//   0x4753c0 (main_menu_tutorial.cpp), with the mission's map:
-//   Two local WCValOrderedVector<int> (ctor 0x4376b0 (10, 5), then the vtable
-//   0x656b58), the two party-setup lists. When
-//   GameSettings::FirstSetupHasParty 0x431900 says no:
-//   - PromptForCD 0x497040 on [this+0xc0] into a temporary string
-//     (GameConfig::CampaignMissionCD 0x413bf0 of the mission +0xc8, 1); the
-//     CD is there when that string differs from "" (compare 0x40a0e0; the
-//     inlined null check of the constant "" is dead); the temporary erased
-//     0x407b10 and freed 0x402170.
-//   - No CD: PostCommand(1, 0) on the dialog's CScreenElement virtual base
-//     (vbptr +4), done.
-//   - Otherwise new CMapFile (0x134 bytes, ctor 0x4a5a70 (0)); null ->
-//     Win32::ThrowOutOfMemory("lpMap", netdialogs.cpp, 1235). Path =
-//     GameConfig::PathString 0x412b00 (PathIndexForFileKind 0x414050 of the
-//     mission's CD) + g_missionMapNames[mission] (ConcatChars2 0x437480);
-//     Open(path, 1); both temporaries erased and freed (the path first).
-//     ReadPartySetup(0, &listA, &listB, &flag); the map name string:
-//     allocator byte = flag, _Tidy(false), and when the table entry is not
-//     null (never) string(string(chars)) assigned to it (string(chars)
-//     0x407a50, string(copy, 0, -1) 0x4078a0, assign 0x401d60, both freed
-//     by _Tidy(true)). GameSettings::NewGame with 13 arguments (0, 0, 0,
-//     &listA, &listB, map, &name, 0, 0, 0, GameConfig::HasAmazons(), 0,
-//     60); the name erased and freed; NoOp 0x59f200 on the settings;
-//     PostCommand(2, 0).
-//   Then listB destroyed (vtable 0x656b98, ~WCBareVectorBase 0x4145f0) and
-//   listA (vtable 0x656b58 stored again, 0x499630). EAX: the last
-//   destructor's.
-// Unwinding (funcinfo 0x677538, 14 states): the lists by
-// ~WCValOrderedVector<int> 0x437570 (listB first), the CMapFile block freed
-// while its constructor runs, the strings by ~string 0x401b60 or _Tidy
-// 0x401d20 as the map gives them. Ours the same in __finally blocks.
-
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -78,7 +41,7 @@ bool CdPresent(const CCampaignDialog* dialog) {
     return !dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).empty();
 }
 
-const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.get()[0])[mission]; }
+const char* MissionMapName(std::int32_t mission) { return g_missionMapNames.get()[mission]; }
 
 // map->Open(PathString(mission's CD) + g_missionMapNames[mission], 1).
 void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
@@ -99,7 +62,7 @@ void StartGame(GameSettings* settings, std::unique_ptr<fileformats::CMapFile> ma
 void StartMission(CCampaignDialog* self, containers::Vector<int>& listA, containers::Vector<int>& listB) {
     CCampaignDialog* const dialog = self;
     GameSettings* settings = &g_gameSettings.get();
-    if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
+    if (settings->FirstSetupHasParty()) {
         return;
     }
     if (!CdPresent(dialog)) {
@@ -116,14 +79,12 @@ void StartMission(CCampaignDialog* self, containers::Vector<int>& listA, contain
 
 }  // namespace
 
-// Purpose: Starts the selected campaign mission when the campaign dialog's
-// start button is pressed: checks for the mission's CD, opens the mission
-// map and sets up a new game with it.
-std::uint32_t CCampaignDialog::OnStartMission(ui::CScreenElement* /*sender*/) {
+// Starts the selected campaign mission when the campaign dialog's start button is pressed: checks for the mission's CD,
+// opens the mission map and sets up a new game with it.
+void CCampaignDialog::OnStartMission(ui::CScreenElement* /*sender*/) {
     containers::Vector<int> listA;
     containers::Vector<int> listB;
     StartMission(this, listA, listB);
-    return 0;
 }
 
 S3RE_METHOD(0x00479a30, CCampaignDialog::OnStartMission);

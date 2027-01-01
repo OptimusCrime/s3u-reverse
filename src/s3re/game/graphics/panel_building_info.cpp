@@ -1,20 +1,14 @@
-// CDrawer::DrawPanel (0x004b4d00, panel_drawer.cpp), menu 4: the selected
-// building (0x4c25df..0x4c5b90), drawn when +0xa4 (its type) is not 0.
-// The page data->unk074:
-//   0, 3    the building (its construction picture, name), for the types
-//           15, 16, 18 of the local player (+0x98 == +0xa8, +0xb0 == 0) a
-//           panel of eight pictures, three counts and two rows of goods;
-//           buttons; its input goods (+0xb4..+0xc0) or, when +0xb0 is set,
-//           a text and two goods; then more buttons
-//   1, 2    the building with texts
-//   4, 5    the trade grid: 36 goods with their counts (+0xb0 + 4 trade
-//           good), the chosen one (+0x84) marked
-//   6..13   a text
-//   14, 15  a building with race pictures by the low byte of +0xc0 and
-//           its input goods
-//   18      the goods grid with ticks (+0x140..), the chosen good +0xac
-// Fields: +0xa8 the owner, +0xac the race of its pictures, +0x98 the local
-// player.
+// The side panel's menu 4, the selected building, drawn when +0xa4 (its type) is not 0. +0xa8 is its owner, +0xac the
+// race of its pictures, +0x98 the local player.
+//
+// The page is data->menu_page:
+// - 0, 3: the building with its name, input goods (+0xb4..+0xc0) and buttons; for the types 15, 16, 18 of the local
+//   player a panel of eight pictures, three counts and two rows of goods; with +0xb0 set a text and two goods
+// - 1, 2: the building with texts
+// - 4, 5: the trade grid: 36 goods with their counts (+0xb0 + 4 trade good), the chosen one (+0x84) marked
+// - 6..13: a text
+// - 14, 15: a building with race pictures by the low byte of +0xc0 and its input goods
+// - 18: the goods grid with ticks (+0x140..), the chosen good +0xac
 
 #include "game/call.h"
 #include "game/graphics/panel_drawer.h"
@@ -77,11 +71,11 @@ bool HasStockPanel(std::int32_t type) { return type == 15 || type == 16 || type 
 }  // namespace
 
 void PanelDrawer::DrawBuildingInfo() {
-    if (data_->unk060 != kMenuBuilding || data_->unk0a4 == 0) {
+    if (data_->panel_menu != kMenuBuilding || data_->building_type == 0) {
         return;
     }
-    const std::int32_t type = data_->unk0a4;
-    const std::uint32_t page = data_->unk074;
+    const std::int32_t type = data_->building_type;
+    const std::uint32_t page = data_->menu_page;
     if (page == 0 || page == 3) {
         DrawBuildingPage(type);
     } else if (page == 1) {
@@ -122,13 +116,13 @@ void PanelDrawer::DrawBuildingPicture(std::int32_t type, std::uint32_t x, std::u
 
 // The name over the picture, unless the stock panel replaces it.
 void PanelDrawer::BuildingName() {
-    const std::int32_t type = data_->unk0a4;
+    const std::int32_t type = data_->building_type;
     if (!HasStockPanel(type) || Value(0xb0) != 0 || Value(0x98) != Value(0xa8)) {
         PanelText(39, 2, g_buildingNameTexts[type]);
     }
 }
 
-// Pages 0 and 3 (0x4c469c..0x4c5b8b).
+// Pages 0 and 3.
 void PanelDrawer::DrawBuildingPage(std::int32_t type) {
     const std::uint32_t slot = BuildingAnimationSlot(static_cast<std::uint32_t>(type));
     const auto owner = static_cast<std::uint32_t>(Value(0xa8));
@@ -136,12 +130,12 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
     SelectSprite(animations[4 + slot * 4 + static_cast<std::uint32_t>(Value(0xac))], 0);
     DrawSprite(X(20), Y(65), PanelArea(), kFullBrightness);
     BuildingName();
-    if (HasStockPanel(data_->unk0a4) && Value(0xb0) == 0 && Value(0x98) == Value(0xa8)) {
+    if (HasStockPanel(data_->building_type) && Value(0xb0) == 0 && Value(0x98) == Value(0xa8)) {
         DrawStockPanel(owner);
     }
 
-    // The building's picture button (0x4c4f10..0x4c50a7).
-    const std::int32_t kind = data_->unk0a4;
+    // The building's picture button.
+    const std::int32_t kind = data_->building_type;
     if (IsOneOf(kind, {2, 30, 14, 25, 36, 5, 24, 3, 51})) {
         if (Value(0x98) == Value(0xa8)) {
             Gui(Img(kPanelGui, 201), X(17), Y(23));
@@ -150,12 +144,12 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
         Gui(Img(kPanelGui, 213), X(17), Y(23));
     }
 
-    // Two more buttons (0x4c50ac..0x4c5337): the first for buildings that
+    // Two more buttons: the first for buildings that
     // work or when +0xb0 is set (pressed by bit 0 of +0xc4).
     if (Value(0x98) == Value(0xa8)) {
         if (Value(0xb0) != 0 ||
-            IsOneOf(data_->unk0a4, {2,  3,  4,  5,  7,  8,  9,  10, 11, 12, 13, 14, 17, 20, 21, 22, 23, 24,
-                                    25, 29, 30, 31, 36, 37, 38, 39, 40, 47, 48, 49, 19, 50, 51, 52, 53, 56})) {
+            IsOneOf(data_->building_type, {2,  3,  4,  5,  7,  8,  9,  10, 11, 12, 13, 14, 17, 20, 21, 22, 23, 24,
+                                           25, 29, 30, 31, 36, 37, 38, 39, 40, 47, 48, 49, 19, 50, 51, 52, 53, 56})) {
             Gui((Value(0xc4) & 1) != 0 ? Img(kPanelGui, 393) : Img(kPanelGui, 192), X(1), Y(23));
         }
         Gui(Img(kPanelGui, 198), X(33), Y(23));
@@ -165,7 +159,7 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
         DrawInputGoods();
     }
 
-    // The last button (0x4c5805..0x4c5b8b).
+    // The last button.
     if (Value(0x98) != Value(0xa8)) {
         return;
     }
@@ -178,7 +172,7 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
         Gui((flags & 0x1e) != 0 ? Img(kPanelGui, 378) : Img(kPanelGui, 195), X(8), Y(23));
         return;
     }
-    switch (data_->unk0a4) {
+    switch (data_->building_type) {
     case 19: Gui(Img(RaceGui(0), 111), X(17), Y(23)); break;
     case 12: Gui(Img(kPanelGui, 126), X(17), Y(23)); break;
     case 13: Gui(Img(RaceGui(0), 111), X(17), Y(23)); break;
@@ -188,27 +182,24 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
     case 31:
     case 47:
     case 48:
-    case 50: data_->unk074 = 14; break;
+    case 50: data_->menu_page = 14; break;
     default: break;
     }
 }
 
-// The stock panel of types 15, 16, 18 (0x4c47b4..0x4c4f0a): eight
-// pictures, three counts (+0xcc..+0xd4), four places (+0xf0..) and a 3 x 2
-// grid of places (+0xd8 + 4 column + 12 row). A place shows an empty or
-// locked mark, nothing (0) or the owner race's picture of its good; for
-// any other value the previous place's picture again. The first place
-// starts from the previous Point16 (0x4c4bff: the original's register
-// still holds that point; any non-zero value is drawn as an image id).
+// The stock panel of types 15, 16, 18: eight pictures, three counts (+0xcc..+0xd4), four places
+// (+0xf0..) and a 3 x 2 grid of places (+0xd8 + 4 column + 12 row). A place shows an empty or locked mark, nothing (0)
+// or the owner race's picture of its good; for any other value the previous place's picture again. The first place
+// starts from a point (any non-zero value is drawn as an image id), as the original does.
 void PanelDrawer::DrawStockPanel(std::uint32_t owner) {
-    PanelText(25, 1, g_buildingNameTexts[data_->unk0a4]);
+    PanelText(25, 1, g_buildingNameTexts[data_->building_type]);
     static constexpr std::uint32_t kPictures[2][4] = {{39, 27, 21, 24}, {42, 36, 30, 33}};
     for (std::uint32_t row = 0; row < 2; ++row) {
         for (std::uint32_t i = 0; i < 4; ++i) {
             Gui(Img(kPanelGui, kPictures[row][i]), X(2 + 10 * i), Y(74 + 12 * row));
         }
     }
-    // The register the original reuses: the last Point16 (X(32), Y(86)).
+    // The last point drawn at, X(32), Y(86).
     std::uint32_t image = (X(32) & 0xffff) | (Y(86) << 16);
     PanelNumber(15, 83, static_cast<std::uint32_t>(Value(0xcc)));
     PanelNumber(25, 83, static_cast<std::uint32_t>(Value(0xd0)));
@@ -249,7 +240,7 @@ void PanelDrawer::DrawStockPanel(std::uint32_t owner) {
     }
 }
 
-// The input goods (0x4c533c..0x4c5800): up to four goods of the type
+// The input goods: up to four goods of the type
 // (g_buildingPanelGoods) with their counts +0xb4..+0xc0, spread over the
 // row by how many there are; with +0xb0 set a text and the goods 1 and 2.
 // Each shown good and its column go to g_panelInputGoods / Columns.
@@ -266,10 +257,10 @@ void PanelDrawer::DrawInputGoods() {
         columns[0] = 15;
         columns[1] = 25;
     } else {
-        if (IsOneOf(data_->unk0a4, {7, 9, 8, 29, 37, 56})) {
+        if (IsOneOf(data_->building_type, {7, 9, 8, 29, 37, 56})) {
             PanelTextArg(80, 2, Txt(261), static_cast<std::uint32_t>(Value(0xcc)));
         }
-        const std::int32_t* inputs = g_buildingPanelGoods[data_->unk0a4];
+        const std::int32_t* inputs = g_buildingPanelGoods[data_->building_type];
         for (int i = 0; i < 4; ++i) {
             goods[i] = inputs[i];
         }
@@ -290,7 +281,7 @@ void PanelDrawer::DrawInputGoods() {
     }
 }
 
-// 0x4c53f2..0x4c54ed: the columns of the four places by which are used.
+// The columns of the four places by which are used.
 void PanelDrawer::SpreadInputColumns(const std::int32_t* goods, std::uint32_t* columns) {
     const bool g0 = goods[0] != 0, g1 = goods[1] != 0, g2 = goods[2] != 0, g3 = goods[3] != 0;
     columns[0] = 6;
@@ -324,10 +315,10 @@ void PanelDrawer::SpreadInputColumns(const std::int32_t* goods, std::uint32_t* c
     }
 }
 
-// Pages 4 and 5 (0x4c2a2d..0x4c2f3a): the trade grid.
+// Pages 4 and 5: the trade grid.
 void PanelDrawer::DrawTradePage() {
     ClearPanelText();
-    if ((data_->unk074 & 1) == 0) {
+    if ((data_->menu_page & 1) == 0) {
         PanelText(25, 1, Txt(263));
         Gui(Img(kPanelGui, 372), X(4), Y(29));
     } else {
@@ -357,10 +348,9 @@ void PanelDrawer::DrawTradePage() {
             rect.left = static_cast<std::int32_t>(centreX - 6 * Cell());
             rect.right = static_cast<std::int32_t>(centreX + 6 * Cell());
             const std::int32_t count = Value(0xb0 + 4 * static_cast<std::uint32_t>(g_tradeMenuGoods[slot]));
-            Rect result{};
             if (count == kTradeArrow) {
                 std::string arrow(texts::kArrow.c_str());
-                game::CTextSurface_DrawText(self_->text_surface.get(), &result, 1, &rect, kCentered, &arrow);
+                self_->text_surface->DrawText(1, rect, kCentered, arrow);
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));
             }
@@ -368,7 +358,7 @@ void PanelDrawer::DrawTradePage() {
             const auto top = static_cast<std::uint32_t>(rect.top);
             BlitTextRect(left, top, static_cast<std::uint32_t>(rect.right) - left,
                          static_cast<std::uint32_t>(rect.bottom) - top);
-            if (static_cast<std::uint32_t>(data_->unk084) == slot) {
+            if (static_cast<std::uint32_t>(data_->building_marked_slot) == slot) {
                 Gui(Img(kPanelGui, 339), X(6 * column + 2), Y(9 * row + 34));
             }
         }
@@ -381,7 +371,7 @@ void PanelDrawer::DrawTradePage() {
     Gui(Img(kPanelGui, 222), X(33), Y(88));
 }
 
-// Pages 14 and 15 (0x4c3110..0x4c4134): a building of the race +0xac with
+// Pages 14 and 15: a building of the race +0xac with
 // two pictures chosen by the high nibble of +0xc0's low byte, and two or
 // three of its input goods.
 void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
@@ -390,7 +380,7 @@ void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
     const std::uint32_t* animations = &g_raceAnimations.get()[0][0];
     SelectSprite(animations[4 + slot * 4 + race], 0);
     DrawSprite(X(28), page14 ? Y(60) : Y(65), PanelArea(), kFullBrightness);
-    PanelText(32, 2, g_buildingNameTexts[data_->unk0a4]);
+    PanelText(32, 2, g_buildingNameTexts[data_->building_type]);
     Gui(Img(kPanelGui, 198), X(33), Y(23));
     const std::uint32_t state = static_cast<std::uint32_t>(Value(0xc0)) & 0xf0;
     if (page14) {
@@ -419,7 +409,7 @@ void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
         }
     }
     Gui(Img(kPanelGui, 366), X(1), Y(23));
-    const std::int32_t* inputs = g_buildingPanelGoods[data_->unk0a4];
+    const std::int32_t* inputs = g_buildingPanelGoods[data_->building_type];
     const std::int32_t second = inputs[1];
     const std::int32_t third = inputs[2];
     Gui(g_goodImages[inputs[0]], X(9), Y(84));
@@ -435,7 +425,7 @@ void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
     PanelText(81, 3, Txt(233));
 }
 
-// Page 18 (0x4c3e4a..0x4c4693): the goods grid; with +0xac = 0xff every
+// Page 18: the goods grid; with +0xac = 0xff every
 // available good gets its tick (on when +0x140 + 4 slot is 0... image 7,
 // else image 0); otherwise the chosen good +0xac is marked.
 void PanelDrawer::DrawGoodsChoicePage() {

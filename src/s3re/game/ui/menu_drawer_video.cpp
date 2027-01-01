@@ -1,144 +1,34 @@
-// The start of a menu video (Dirk\netdialogs.cpp; re/ui_classes.md,
-// "Menus::priv::CDrawer"). Its end is StopVideo 0x498d60
-// (drawer_stop_video.cpp).
-//
-// Menus::priv::CDrawer::PlayVideo (0x004988d0): (const string* file)
-//   thiscall, ret 4. A local String alias = "test" (string(text, al)
-//   0x407a50, string(that, 0, -1, al) 0x4078a0, alias.assign(copy, 0, npos)
-//   0x401d60, the temporaries freed second first). Then virtual slot 5
-//   (+0x14) (1) (the drawer releases its surfaces, keeping the graphics),
-//   SendMessageA(window +0xc, 0x804, 0, 0), SetCursor(-1) 0x4986b0 (the
-//   cursor hidden). Four MCI commands are formatted (wsprintfA, 0x400-byte
-//   buffers): "open AVIVideo!%s alias %s" (file, alias, and the window as
-//   an extra argument the format ignores), "window %s handle %u" (alias,
-//   window), "status %s window handle" (alias), "play %s window notify"
-//   (alias). mciSendStringA(open, 0, 0, 0); DebugLog("MCI: %i %s", result,
-//   file); a result with a non-zero low word ends it. mciSendStringA(status,
-//   into the open command's buffer, 0x400, 0); when that returns 0 the
-//   answer is the video window (atoi 0x61f39d): GetClientRect(window, local
-//   rectangle; not used), POINT p = (0, 0), VERIFY(::ClientToScreen
-//   (hMainWindow, &p)) (netdialogs.cpp line 6626; a failure throws through
-//   Win32::ThrowWin32Error 0x610de0 with GetLastError and a location string
-//   built from "": _Tidy + assign(text, n) 0x4021c0, string(that, 0, -1, al)
-//   0x4078a0, assign(copy, 0, npos)), and MoveWindow(video window, -p.x,
-//   -p.y, 640, 480, TRUE). Then mciSendStringA(window, a 0x80-byte answer,
-//   0x80, window), DebugLog as above, a non-zero low word ends it;
-//   mciSendStringA(play, the answer, 0x80, window), DebugLog. The alias is
-//   destroyed (erase(0, npos) and _Tidy(true), inlined). EAX = the last
-//   mciSendStringA's result.
-// The original's EH states also
-// free the location's temporaries when their construction throws (out of
-// memory); ours frees only the location and the alias then.
+// The start of a menu video. Its end is StopVideo (drawer_stop_video.cpp).
 
-#include "game/framework/win32_throwers.h"
-#include "game/framework/virtuals.h"
-#include "game/framework/win32_api_idioms.h"
-#include "game/call.h"
-#include "game/strings.h"
-#include "game/globals.h"
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
-#include "msvc6/format.h"
 #include "registration.h"
-#include "msvc6/virtual_class.h"
-#include "system/compiler.h"
 #include "system/media.h"
-#include "system/program.h"
-#include "system/text_format.h"
 #include "system/windowing.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstdlib>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {
 
 namespace {
 
-using menus::CDrawer;
-
 constexpr std::uint32_t kKeepGraphics = 1;
 constexpr std::uint32_t kMessageVideoStarts = 0x804;  // to the window thread
 constexpr std::int32_t kHiddenCursor = -1;
-constexpr std::uint32_t kCommandBytes = 0x400;  // each formatted MCI command
-constexpr std::uint32_t kAnswerBytes = 0x80;
-constexpr std::uint32_t kMciErrorMask = 0xffff;  // the low word: the MCI error code
-constexpr std::int32_t kVideoWidth = 640;
-constexpr std::int32_t kVideoHeight = 480;
-constexpr std::int32_t kRepaint = 1;
-constexpr std::uint32_t kLineClientToScreen = 6626;  // netdialogs.cpp, the VERIFY
-
-void* WindowOf(const CDrawer* self) { return self->window; }
-
-std::uint32_t SendLogged(const char* command, char* answer, std::uint32_t length, void* window,
-                         const std::string* file) {
-    const std::uint32_t result = SendPlayerText(command, answer, length, window);
-    DebugLog(texts::kMciResultLog, result, file->c_str());
-    return result;
-}
-
-bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
-
-// 0x498aec..0x498bc5: VERIFY(::ClientToScreen (hMainWindow, &p)) failed.
-[[noreturn]] void ThrowClientToScreenFailed() {
-    const std::string location;
-    const std::uint32_t error = LastSystemError();
-    Win32_ThrowWin32Error(texts::kVerifyClientToScreenMain.c_str(), texts::kNetdialogsFile.c_str(), kLineClientToScreen,
-                          error, &location);
-    S3RE_UNREACHABLE();
-}
-
-// 0x498aa9..0x498c1c: the video window placed over the menu window.
-void PlaceVideoWindow(CDrawer* self, const char* answer) {
-    void* const videoWindow = framework::WindowOfMciAnswer(msvc6::NumberOf(answer));
-    PixelRect client;
-    InsideOfWindow(WindowOf(self), &client);
-    PixelPoint point{0, 0};
-    if (PointOnScreen(WindowOf(self), &point) == 0) {
-        ThrowClientToScreenFailed();
-    }
-    PlaceWindow(videoWindow, -point.x, -point.y, kVideoWidth, kVideoHeight, kRepaint);
-}
 
 }  // namespace
 
-// Purpose: plays a video in the menus (the intro, the campaign videos):
-// releases the drawer's surfaces, hides the cursor, opens the AVI file
-// through MCI in a window placed over the menu window and starts it; the
-// window is notified when it ends (then StopVideo runs).
-std::uint32_t menus::CDrawer::PlayVideo(const std::string* file) {
-    const std::string alias = texts::kVideoAlias.c_str();
+// Plays a video in the menus (the intro, the campaign videos): releases the drawer's surfaces, hides the cursor and
+// starts the film; the window is notified when it ends (then StopVideo runs). 0, or the player's error.
+std::uint32_t menus::CDrawer::PlayVideo(const std::string& file) {
     ReleaseSurfaces(kKeepGraphics);
-    SendToWindow(WindowOf(this), kMessageVideoStarts, 0, 0);
+    SendToWindow(window, kMessageVideoStarts, 0, 0);
     SetCursor(kHiddenCursor);
-
-    char openCommand[kCommandBytes];
-    char windowCommand[kCommandBytes];
-    char statusCommand[kCommandBytes];
-    char playCommand[kCommandBytes];
-    const char* const aliasText = alias.c_str();
-    FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), file->c_str(), aliasText, window);
-    FormatShortText(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, window);
-    FormatShortText(statusCommand, texts::kMciStatusWindowHandle.c_str(), aliasText);
-    FormatShortText(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);
-
-    std::uint32_t result = SendLogged(openCommand, nullptr, 0, nullptr, file);
-    if (Failed(result)) {
-        return result;
-    }
-    // The status answer goes into the open command's buffer.
-    if (SendPlayerText(statusCommand, openCommand, kCommandBytes, nullptr) == 0) {
-        PlaceVideoWindow(this, openCommand);
-    }
-    char answer[kAnswerBytes];
-    result = SendLogged(windowCommand, answer, kAnswerBytes, WindowOf(this), file);
-    if (Failed(result)) {
-        return result;
-    }
-    return SendLogged(playCommand, answer, kAnswerBytes, WindowOf(this), file);
+    const std::uint32_t result = PlayFilm(file, window);
+    DebugLog(texts::kMciResultLog, result, file.c_str());
+    return result;
 }
 
 S3RE_METHOD(0x004988d0, menus::CDrawer::PlayVideo);

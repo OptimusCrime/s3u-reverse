@@ -44,7 +44,7 @@ HABITS = {
 }
 PATTERNS = {key: re.compile(pattern) for key, (_, pattern) in HABITS.items()}
 
-GENERATED = re.compile(r"s3re/(msvc6/(static_stub|static_init|class_data|vtable_tables|thunks_)|host/(code_targets|data_pointers))")
+GENERATED = re.compile(r"s3re/(msvc6/(static_stub|static_init|class_data|vtable_tables|thunks_)|host/data_pointers)")
 SCAFFOLDING = {
     "tests": "Tests that call the original function beside ours",
     "hooks": "Hooks, launcher and host of the build that runs inside S3.EXE",

@@ -62,12 +62,12 @@
 //              above the thumb: CVScrollBar::OnLButtonDown 0x41e470 /
 //              OnButtonClicked / ScrollBy), the game setup's type buttons
 //              (the goods objective asks for its minutes in a message box
-//              with an edit field: ShowMessageBox3 0x496f20), the screen
+//              with an edit field: AskInMessageBox 0x496f20), the screen
 //              after a campaign's last mission (CCampaignEndDialog
 //              0x476d60, shown with SetActualScreen as OnGameEnded does
 //              after every eighth mission of the Mission CD), the credits
 //              with the end of their music (MM_MCINOTIFY to the game
-//              window: CCreditsDialog::OnMessage20 0x492750), quit.
+//              window: CCreditsDialog::OnMciNotify 0x492750), quit.
 //   game-end   for a game started with `-map` and --give-up-at: when the
 //              game is over the menus open with the statistics
 //              (CGameStatsDialog, state 14 or 15): screen, its button +0x6c4
@@ -757,7 +757,7 @@ void ChooseMission(game::menus::CDrawThread* thread) {
         S3RE_LOG("menu-script: no mission (S3RE_MENU_MISSION '%s'); the dialog stays", text.c_str());
         return;
     }
-    thread->unk144 = static_cast<std::int32_t>(mission - 1);
+    thread->campaign_mission = static_cast<std::int32_t>(mission - 1);
     thread->SetActualScreen(kStateCampaign);
     S3RE_LOG("menu-script: mission %lu: campaign dialog of index %lu (menu state %u)", mission, mission - 1,
              thread->menuState);
@@ -767,7 +767,7 @@ void ChooseMission(game::menus::CDrawThread* thread) {
 // each), as OnGameEnded shows it: the mission index already at the next one.
 void ShowCampaignEnd(game::menus::CDrawThread* thread, std::uint32_t campaign) {
     constexpr std::int32_t kMissionsPerCampaign = 8;
-    thread->unk144 = static_cast<std::int32_t>(campaign + 1) * kMissionsPerCampaign;
+    thread->campaign_mission = static_cast<std::int32_t>(campaign + 1) * kMissionsPerCampaign;
     thread->SetActualScreen(kStateCampaignEnd);
     S3RE_LOG("menu-script: the end of campaign %u (menu state %u)", campaign, thread->menuState);
 }
@@ -853,7 +853,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
     if (s.steps == nullptr || s.next >= s.steps->size()) {
         return;
     }
-    const bool box = thread->unk134 != 0 && thread->message_box != nullptr;
+    const bool box = thread->message_box_shown != 0 && thread->message_box != nullptr;
     const std::string screen = ClassNameOf(thread->current_screen.get());
     if (thread->menuState != s.lastState || screen != s.lastScreen || box != s.lastBox) {
         S3RE_LOG("menu-script: menu state %u, screen %s%s", thread->menuState, screen.c_str(),

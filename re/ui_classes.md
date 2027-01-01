@@ -30,7 +30,7 @@ their implementations:
 | 1 | 0x04 | SetParent | verified |
 | 2 | 0x08 | OnMessage | CScreen 0x417e70 first drains its queue |
 | 3/4 | 0x0c/0x10 | SetFocus / KillFocus | |
-| 6 | 0x18 | SetFlag1F | |
+| 6 | 0x18 | MakeTransparent | |
 | 7 | 0x1c | Invalidate | |
 | 8/9 | | WantsMessage / RouteMessage | |
 | 10 | 0x28 | **Draw** (surface, rectA, rectB) | every control's override draws |
@@ -166,7 +166,7 @@ These come from the verified code (screen_element.cpp) and are confirmed by
 the implementations in this range:
 - slot 1 SetParent, 3 SetFocus, 4 KillFocus, 5 "accepts focus" (CDialog's Tab
   handler skips children whose slot 5 returns 0; CScreenElement::vf05 returns
-  0, the CControl version 0x418800 returns 1), 6 SetFlag1F, 7 Invalidate,
+  0, the CControl version 0x418800 returns 1), 6 MakeTransparent, 7 Invalidate,
   10 Draw, 11 FillBackground.
 - slots 12..22 are the message handlers by type (RouteMessage): 12 = 0x10
   (OnMessage10, probably mouse down), 14 = 0x13 (probably a double click:
@@ -241,7 +241,7 @@ Combo box: +0xb4 listener (selection changed: (dropdown, index)),
 callback objects for the arrow and the list, +0x660 byte list open,
 +0x664 list height. SetItems, SetSelection, OnArrowClicked (open/close),
 OnListSelect, OnFocusChanged and Draw (close when another dropdown is open),
-OnResized, SetFlag1F.
+OnResized, MakeTransparent.
 
 #### CUpDown (vbase +0x224), constructor 0x422830
 Number spinner: CStaticText display (+0xb8, font 0x26), up/down image buttons

@@ -1,76 +1,5 @@
-// The graphics loader (Dirk\graphicsdata.cpp): CGraphicsData's
-// constructor and destructor, the folder search, Open (maps every GFX
-// file and finds its tables) and DetachFromMedium. File format and call
-// tree: re/graphics_formats.md; layout: gfx_layout.h.
-//
-// CGraphicsData::CGraphicsData (0x005f67c0): () CObject (0x610320); the
-//   name string empty;
-//   languageCount = language = 0; vtable 0x65d3e4; for each of the 70
-//   groups a new Win32::CFileMapping (operator new 0x2c, constructor
-//   0x61a3a0; null: ThrowOutOfMemory("lpMapping [i]", line 278)) and view
-//   = 0. File sizes and tables stay uninitialized. EAX = this.
-// CGraphicsData::~CGraphicsData (0x005f68b0): vtable 0x65d3e4; Close
-//   (0x5fa690) if group 0 has a view; every mapping's slot 0 (scalar
-//   deleting destructor) with 1; the name's destructor (inlined erase +
-//   _Tidy, the same as 0x401b60); ~CObject (0x610330).
-// CGraphicsData::scalar_deleting_destructor (0x005f6890): (flags) ret 4.
-//
-// CGraphicsData::FindDirectoryContainingFile (0x005f6a10): thiscall (this
-//   unused; result string*, WCValOrderedVector<string>* folders, const
-//   string* file) ret 0Ch. Saves the current directory
-//   (GetCurrentDirectoryA, VERIFY line 309); then for each folder, while
-//   nothing is found: restores the saved directory (VERIFY "bResult" line
-//   317, inside `try {} catch (Win32::CHResult* e) { delete e; }`, so a
-//   failure is swallowed), takes the folder (the vector's index check
-//   0x428c80, which can grow an empty vector), and if SetCurrentDirectoryA
-//   succeeds and FindFirstFileA finds the file, the found folder is the
-//   then current directory (GetCurrentDirectoryA, line 334) and the find
-//   handle is closed (FindClose, line 338). Afterwards the saved directory
-//   is restored (unchecked). Nothing found: throws new
-//   Win32::CFileNotFound(file, 1). Result = found + '\\'. EAX = result.
-// CGraphicsData::DetachFromMedium (0x005fa7c0): (otherwise) ret 4: if
-//   IsPathOnRemovableDrive(name, otherwise): DebugLog("GFX: Detaching DAT
-//   files from medium ..."), then DetachMemory(view, file size) for every
-//   group with a view (a negative result, which DetachMemory never
-//   returns, would throw ThrowHResult("error check", line 691)). EAX: the
-//   check's result, or the address after the views array when it detached.
-//
-// CGraphicsData::Open (0x005f6fd0): (const DDPIXELFORMAT* format, const
-//   string* basePath, detachMode, groupSet) ret 10h. Step by step:
-//   - 70 group names: "00".."17", "20".."27", "30".."37", "40".."48",
-//     "60", "61" at their group numbers, the others empty. groupSet 0, 1
-//     or 3 empties group 60; groupSet other than 1, 3 and 4 empties 40..49;
-//     group 61 is emptied unless g_config's byte +0x159 is set (getter
-//     0x413be0).
-//   - The pixel format (32 bytes) is copied to +4; its R, G and B masks as
-//     _itoa(mask, 16) make the format name ("f8007e01f" = RGB565).
-//   - The file searched for is "siedler3_" + group 0's name + "." + format
-//     + ".dat" (a "siedler3_??." pattern is built first and overwritten),
-//     in the folders ".", basePath + "Gfx", ".\Gfx", basePath and
-//     basePath + ".." (FindDirectoryContainingFile); the folder found
-//     (with a trailing '\') becomes the name (+0x24).
-//   - detachMode 2: detach; 3: detach if the folder is on a removable or
-//     CD drive; else not. Detaching logs "GFX: Preparing DAT files for
-//     detach" and maps copy-on-write (PAGE_WRITECOPY / FILE_MAP_COPY)
-//     instead of read-only (PAGE_READONLY / FILE_MAP_READ).
-//   - Every group with a name: new CFile (0xc; null:
-//     ThrowOutOfMemory("lpFile", line 441)), Open(name + "siedler3_NN." +
-//     format + ".dat", GENERIC_READ, FILE_SHARE_READ, no security,
-//     OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN),
-//     file size, the group's mapping Create(file, ...) and MapView. A view
-//     whose first dword is 0x1404 logs "Falsche Gfx-Datei %i" and asserts
-//     (line 476). The eight tables are view + the header's offsets
-//     (re/graphics_formats.md); the first text table with a language
-//     count sets languageCount.
-//   - The shading masks (g_shadeMasks) for RGB565 or RGB555 (any other
-//     format asserts, line 585), then SetShadowSpan(masks, method 0).
-//   Strings: the original builds every name and path through a chain of
-//   std::string temporaries; ours makes the same string calls in the same
-//   order, so the game's heap sees the same allocations (the emulator
-//   compares them).
-//   Known difference: when a call throws (a missing GFX file:
-//   CFileNotFound; a full heap), the original's exception frame frees the
-//   local strings, ours leak them (only on the way to a fatal error).
+// Loading the graphics: the folder search, mapping every GFX file and finding its tables, and copying the files into
+// memory so that the CD can be taken out. Formats: re/graphics_formats.md.
 
 #include "game/framework/win32_detach.h"
 #include "game/framework/thread_layout.h"
@@ -105,10 +34,6 @@
 #include <string>
 #include <utility>
 #include <memory>
-
-namespace s3re::msvc6 {
-// Our replacements called here.
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -165,9 +90,7 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
                           static_cast<std::uint32_t>(error), &message);
 }
 
-// ---------------------------------------------------------------------------
-// FindDirectoryContainingFile's try block
-// ---------------------------------------------------------------------------
+// ---- FindDirectoryContainingFile's try block ----
 
 // The try block: restore the saved directory, VERIFY'd.
 void RestoreSavedDirectory(const char* saved) {
@@ -186,9 +109,7 @@ void RestoreSavedDirectoryGuarded(const char* saved) {
 
 [[noreturn]] void ThrowFileNotFound(const char* name) { throw new framework::CFileNotFound(name); }
 
-// ---------------------------------------------------------------------------
-// Open's strings
-// ---------------------------------------------------------------------------
+// ---- Open's strings ----
 
 // The group names, by group (null: no group; "" then).
 const char* GroupNameText(std::size_t group) {
@@ -225,7 +146,7 @@ gfx::CGraphicsData::CGraphicsData() {
 
 S3RE_METHOD(0x005f68b0, gfx::CGraphicsData::~CGraphicsData);
 
-// Purpose: destructor of the graphics data: unmaps the files.
+// Destructor of the graphics data: unmaps the files.
 gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
     if (views[0] != nullptr) {
         Close();
@@ -234,8 +155,8 @@ gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
 
 S3RE_METHOD(0x005f6a10, gfx::CGraphicsData::FindDirectoryContainingFile);
 
-// Purpose: finds the folder (of a list of candidates) that holds a
-// graphics file: the game can run from the install folder or the CD.
+// Finds the folder (of a list of candidates) that holds a graphics file: the game can run from the install folder or
+// the CD.
 std::string gfx::CGraphicsData::FindDirectoryContainingFile(containers::Vector<std::string>& folders,
                                                             const std::string* file) {
     std::string found;
@@ -271,12 +192,11 @@ std::string gfx::CGraphicsData::FindDirectoryContainingFile(containers::Vector<s
 
 S3RE_METHOD(0x005fa7c0, gfx::CGraphicsData::DetachFromMedium);
 
-// Purpose: when the graphics come from a CD (or removable drive), copies
-// all mapped files into memory so the CD can be taken out.
-void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
+// When the graphics come from a CD (or a removable drive, or always), copies all mapped files into memory so the CD can be taken
+// out.
+void gfx::CGraphicsData::DetachFromMedium(bool always) {
     CGraphicsData* const gfx = this;
-    const std::uint32_t removable = IsPathOnRemovableDrive(this, &gfx->name, otherwise);
-    if ((removable & 0xff) == 0) {
+    if (!always && !IsPathOnRemovableDrive(gfx->name)) {
         return;
     }
     DebugLog(texts::kGfxDetaching);
@@ -296,10 +216,9 @@ void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
 
 S3RE_METHOD(0x005f6fd0, gfx::CGraphicsData::Open);
 
-// Purpose: loads the graphics: finds the GFX folder, maps every graphics
-// file of the screen's pixel format into memory and records where its
-// tables are.
-void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, std::uint32_t detachMode,
+// Loads the graphics: finds the GFX folder, maps every graphics file of the screen's pixel format into memory and
+// records where its tables are.
+void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, std::uint32_t detachMode,
                               std::uint32_t groupSet) {
     CGraphicsData* const gfx = this;
 
@@ -340,12 +259,12 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
     {
         std::string folder = texts::kFullStop.c_str();
         folders.Append(folder);
-        folder = *basePath + texts::kGfxFolder.c_str();
+        folder = basePath + texts::kGfxFolder.c_str();
         folders.Append(folder);
         folder = texts::kDotGfxFolder.c_str();
         folders.Append(folder);
-        folders.Append(*basePath);
-        folder = *basePath + texts::kParentFolder.c_str();
+        folders.Append(basePath);
+        folder = basePath + texts::kParentFolder.c_str();
         folders.Append(folder);
     }
     {
@@ -356,7 +275,7 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(this, &gfx->name, 0) & 0xff) != 0;
+        detach = IsPathOnRemovableDrive(gfx->name);
     }
     if (detach) {
         DebugLog(texts::kGfxPreparingDetach);
@@ -384,7 +303,6 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
             DebugLog(texts::kWrongGfxFile, group);
             Win32_ThrowAssertmentFailed(texts::kGfxHeaderAssert, texts::kGraphicsDataFile, kLineBadHeader);
         }
-        // The tables, in the original's order (each adds the view read again).
         gfx->textTables[group] = AtFileOffset<gfx::TextTable>(gfx->views[group], header->textTable);
         gfx->animationTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->animationTable);
         gfx->colorIndexedTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->colorIndexedTable);
@@ -402,38 +320,14 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
     // The shading masks of the pixel format.
     if (gfx->pixelFormat.red_mask == kRed565 && gfx->pixelFormat.green_mask == kGreen565 &&
         gfx->pixelFormat.blue_mask == kBlueMask) {
-        g_shadeMasks->pixel[0] = 0x7bef;
-        g_shadeMasks->pixel[1] = 0x39e7;
-        g_shadeMasks->pixel[2] = 0x18e3;
-        g_shadeMasks->pixel[3] = 0x861;
-        g_shadeMasks->pixel[4] = 0x20;
-        g_shadeMasks->pair[0] = 0x7bef7bef;
-        g_shadeMasks->pair[1] = 0x39e739e7;
-        g_shadeMasks->pair[2] = 0x18e318e3;
-        g_shadeMasks->pair[3] = 0x8610861;
-        g_shadeMasks->pair[4] = 0x200020;
-        g_shadeMasks->shadow[0] = 0x7bef7bef;
-        g_shadeMasks->shadow[1] = 0x7bef7bef;
+        SetShadeMasks(kShadeMasks565);
     } else if (gfx->pixelFormat.red_mask == kRed555 && gfx->pixelFormat.green_mask == kGreen555 &&
                gfx->pixelFormat.blue_mask == kBlueMask) {
-        g_shadeMasks->pixel[0] = 0x3def;
-        g_shadeMasks->pixel[1] = 0x1ce7;
-        g_shadeMasks->pixel[2] = 0xc63;
-        g_shadeMasks->pixel[3] = 0x421;
-        g_shadeMasks->pixel[4] = 0;
-        g_shadeMasks->pair[0] = 0x3def3def;
-        g_shadeMasks->pair[1] = 0x1ce71ce7;
-        g_shadeMasks->pair[2] = 0xc630c63;
-        g_shadeMasks->pair[3] = 0x4210421;
-        g_shadeMasks->pair[4] = 0;
-        g_shadeMasks->shadow[0] = 0x3def3def;
-        g_shadeMasks->shadow[1] = 0x3def3def;
+        SetShadeMasks(kShadeMasks555);
     } else {
         Win32_ThrowAssertmentFailed(texts::kGfxPixelFormatAssert, texts::kGraphicsDataFile, kLinePixelFormat);
     }
-    SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], 0);
-
-    // The locals' destructors, in the original's order.
+    SetDitheredShadows(false);
 }
 
 }  // namespace s3re::game

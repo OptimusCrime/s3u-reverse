@@ -1,28 +1,3 @@
-// CGameLaunchDialog::OnRaceButton (0x0048ddf0; Dirk\netdialogs.cpp; a
-// start Ghidra missed, wip/b1-part3: re/extra_functions.tsv). thiscall
-// (sender) ret 4: the functor of the race buttons of the game launch
-// dialog.
-//
-// Only when GameSettings::FirstSetupHasParty 0x431900 (on g_gameSettings;
-// else EAX = its). Unless +0xcc is set, the shared data's (+0xc4) state
-// +8 is read under its lock (GetLock 0x4672d0, CLock 0x60da00 / ~CLock
-// 0x60da20; no unwinding state). With +0xcc set or the state 4 or 5, the
-// sender is compared with the race buttons' elements (control +0x68c: 0xff
-// (random), +0x70c: 0, +0x78c: 1, +0x80c: 2, +0x88c: 3; null checks on the
-// controls' addresses); otherwise, or for another sender, the "race" is the
-// sender value itself. Then FirstSetupHasParty again (false: EAX = its);
-// the local player's setup (LocalPlayerId 0x434cb0, PlayerSetupById
-// 0x435390):
-// - its byte +0x68 clear (DirkPlayer::RaceLocked 0x49f580; probably "ready" or
-//   "fixed"): SetRequestedRace 0x49f550 (race); EAX = its;
-// - otherwise the text 0x900ac (TextAddress 0x5faaa0 on +0xc8, (id, -1))
-//   in a message box (ShowMessageBox 0x496d50 on +0xc0, (&message, 1)),
-//   the message built and destroyed inline; then DirkPlayer::Race 0x49f510 of the
-//   setup: EAX = its.
-// Unwinding (funcinfo 0x6799b0): the message (_Tidy_free 0x401d20 while
-// built or destroyed, ~string 0x401b60 around the message box), the
-// temporaries (_Tidy_free).
-
 #include "game/enums/races.h"
 #include "game/call.h"
 #include "game/framework/win32_api_idioms.h"
@@ -33,7 +8,8 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 
@@ -68,8 +44,6 @@ std::array<RaceButton, 5> RaceButtons(CGameLaunchDialog* self) {
     }};
 }
 
-GameSettings* Settings() { return &g_gameSettings.get(); }
-
 std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) {
     std::int32_t state = 0;
     if (self->in_lobby == 0) {
@@ -90,35 +64,27 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) 
     return static_cast<std::uint32_t>(framework::MessageParameterOf(sender));  // x64-ok: no race, as in the original
 }
 
-// The message 0x900ac (0x48df94..0x48e148).
-void ShowRaceLocked(CGameLaunchDialog* self) {
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked);
-}
-
 }  // namespace
 
 S3RE_METHOD(0x0048ddf0, CGameLaunchDialog::OnRaceButton);
 
-// Purpose: A race button of the game launch dialog: the local player asks
-// for that race (or a random one), unless the player's choice is locked;
-// then a message says so.
+// A race button of the game launch dialog: the local player asks for that race (or a random one), unless the player's
+// choice is locked; then a message says so.
 void CGameLaunchDialog::OnRaceButton(ui::CScreenElement* sender) {
-    const std::uint32_t party = Settings()->FirstSetupHasParty();
-    if ((party & 0xff) == 0) {
+    if (!g_gameSettings->FirstSetupHasParty()) {
         return;
     }
     const std::uint32_t race = RaceOf(this, sender);
-    const std::uint32_t again = Settings()->FirstSetupHasParty();
-    if ((again & 0xff) == 0) {
+    if (!g_gameSettings->FirstSetupHasParty()) {
         return;
     }
-    const std::uint32_t local = Settings()->LocalPlayerId();
-    if ((Settings()->PlayerSetupById(local)->RaceLocked() & 0xff) == 0) {
-        Settings()->PlayerSetupById(local)->SetRequestedRace(race);
+    const std::uint32_t local = g_gameSettings->LocalPlayerId();
+    if (!g_gameSettings->PlayerSetupById(local)->RaceLocked()) {
+        g_gameSettings->PlayerSetupById(local)->SetRequestedRace(race);
         return;
     }
-    ShowRaceLocked(this);
-    Settings()->PlayerSetupById(local)->Race();
+    draw_thread->ShowText(kTextRaceLocked);
+    g_gameSettings->PlayerSetupById(local)->Race();
 }
 
 }  // namespace s3re::game

@@ -1,23 +1,3 @@
-// Menus::priv::CGameSetupDialog::OnTeamSetupSelected (0x00486ea0;
-// Dirk\netdialogs.cpp, r20-part4): the dialog's functor for its dropdowns
-// (the team setup +0x14c8 among them). thiscall (element, unused) ret 8;
-// EAX unused (ours 0).
-//
-//   a local WCValOrderedVector<String> of capacity 10 (the inlined
-//     constructor: operator new(0xa0), capacity 0 when that fails; vtables
-//     WCBareVectorBase 0x655454, then WCValOrderedVector 0x655440; EH
-//     states 0, 1), never used;
-//   unless the dialog is locked (byte +0x3250):
-//     ReadControls 0x488ac0;
-//     for the team setup's element: +0x31bc = 1 when byte +0x31b7 is set
-//       and +0x31b8 is 1, else 0;
-//     ApplyTeamSetup 0x48a150, UpdateControls 0x488dc0;
-//   the vector destroyed inline (vtable back to 0x655454, state 2 or 3;
-//     with a buffer: the empty virtual 0x59f200 called non-virtually, each
-//     of its `count` strings ~string 0x401b60, operator delete).
-// Unwinding (funcinfo 0x678f78): state 1 ~WCValOrderedVector 0x409d50,
-// states 0, 2, 3 ~WCBareVectorBase 0x423a10.
-
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -40,12 +20,9 @@ using namespace ui::dialog;
 
 S3RE_METHOD(0x00486ea0, CGameSetupDialog::OnTeamSetupSelected);
 
-// Purpose: A dropdown of the game setup dialog changed: reads the
-// controls into the settings, switches the team mode for the team setup
-// dropdown, applies the team setup and refreshes the controls (not while
-// the dialog is locked).
-std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t) {
-    containers::Vector<std::string> unused;
+// A dropdown of the game setup dialog changed: reads the controls into the settings, switches the team mode for the
+// team setup dropdown, applies the team setup and refreshes the controls (not while the dialog is locked).
+void CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t) {
     if (updating == 0) {
         ReadControls();
         if (element == team_setup_dropdown.Element()) {
@@ -57,7 +34,6 @@ std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenEleme
         ApplyTeamSetup();
         UpdateControls();
     }
-    return 0;
 }
 
 }  // namespace s3re::game

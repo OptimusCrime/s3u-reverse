@@ -1,8 +1,7 @@
-// CLobbyDialog::OnIdle (0x4465e0, Dirk\LobbyDialogs.cpp): the lobby dialog's
-// work while it is open: takes what the lobby manager collected and shows it
-// on the page of the lobby's state.
+// The lobby dialog's work while it is open: takes what the lobby manager collected and shows it on the page of the
+// lobby's state.
 
-#include "game/ui/ui_static_text.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/app_thread.h"
 #include "game/net/ftp_thread_layout.h"
@@ -14,8 +13,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacement called here.
 
 using namespace ui;
 using namespace ui::lobby_pages;
@@ -45,8 +42,7 @@ struct News {
     game::lobby::TextVector lines;
     bool textReceived = false;
     bool textChanged = false;
-    std::uint32_t textIndex = 0;
-    std::uint32_t textCount = 0;
+    CLobbyManager::Selection selection{};
     std::uint32_t serverNumbers[6]{};
     game::lobby::ImageDescription banner{};
     bool subjectChosen = false;
@@ -93,7 +89,7 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
         news.subjectChosen = manager.GetStateGroup(kGroupSecond).IsValid();
         TakeText(manager, news);
         dialog.selection_position = manager.GetSelectionPosition();
-        manager.GetSelection(&news.textIndex, &news.textCount);
+        news.selection = manager.GetSelection();
         break;
     default: break;
     }
@@ -103,7 +99,7 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
 
 void ShowLines(CTextView& view, const game::lobby::TextVector& lines) {
     for (const std::string& line : lines) {
-        view.AppendLine(&line, 1);
+        view.AppendLine(line, 1);
     }
     view.ScrollTo(0);
 }
@@ -122,7 +118,7 @@ void ShowServerNumbers(CLobbyDialog& dialog, const std::uint32_t (&numbers)[6]) 
             msvc6::Sprintf(buffer, texts::kDash.c_str());
         }
         const std::string text = buffer;
-        dialog.server_list.SetCellText(kCells[k].line, kCells[k].column, &text);
+        dialog.server_list.SetCellText(kCells[k].line, kCells[k].column, text);
     }
 }
 
@@ -148,7 +144,7 @@ void ShowWelcomePage(CLobbyDialog& dialog, News& news) {
     if (!news.textReceived) {
         view.Clear();
         const std::string loading = texts::kLoadingMessage.c_str();
-        view.AppendLine(&loading, 1);
+        view.AppendLine(loading, 1);
     } else if (news.textChanged) {
         view.Clear();
         if (news.title.empty() && news.lines.empty()) {
@@ -170,8 +166,8 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
     std::uint32_t line = 0;
     for (const game::lobby::Group& zone : dialog.zones) {
         zones.AddLine(kNone, 0);
-        zones.SetCellText(line, 0, &zone.name);
-        zones.SetCellText(line, 1, &zone.description);
+        zones.SetCellText(line, 0, zone.name);
+        zones.SetCellText(line, 1, zone.description);
         ++line;
     }
     zones.SelectLine(static_cast<std::uint32_t>(dialog.zones.IndexOf(chosen)), 1);
@@ -184,9 +180,9 @@ void ShowZonesPage(CLobbyDialog& dialog, const game::lobby::Group& chosen) {
         msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), room.GetPlayerCount());
         const std::string players = buffer;
         rooms.AddLine(kNone, 0);
-        rooms.SetCellText(line, 0, &room.name);
-        rooms.SetCellText(line, 1, &players);
-        rooms.SetCellText(line, 2, &room.description);
+        rooms.SetCellText(line, 0, room.name);
+        rooms.SetCellText(line, 1, players);
+        rooms.SetCellText(line, 2, room.description);
         if ((room.settings80 & 1) != 0) {
             for (std::uint32_t column = 0; column < 3; ++column) {
                 rooms.SetCellTextColor(line, column, kRed);
@@ -209,7 +205,7 @@ void FillSubjects(CListBox& list, const game::lobby::Groups& subjects) {
     std::uint32_t line = 0;
     std::uint32_t selectedLine = kNone;
     for (const game::lobby::Group& subject : subjects) {
-        list.AddItem(&subject.name, 0);
+        list.AddItem(subject.name, 0);
         if (selectedLine == kNone && subject.name == selected) {
             selectedLine = line;
         }
@@ -221,9 +217,7 @@ void FillSubjects(CListBox& list, const game::lobby::Groups& subjects) {
 void ShowInfoPage(CLobbyDialog& dialog, News& news) {
     FillSubjects(dialog.group_list, dialog.groups);
     CTextView& view = dialog.info_view;
-    const auto setCaption = [&dialog](const char* text) {
-        CStaticText_SetText(&dialog.info_caption, std::string(text));
-    };
+    const auto setCaption = [&dialog](const char* text) { dialog.info_caption.SetText(std::string(text)); };
     if (!news.subjectChosen || !news.textReceived) {
         view.Clear();
         setCaption(TextOf(dialog, news.subjectChosen ? kTextLoading : kTextNoSubject));
@@ -238,7 +232,7 @@ void ShowInfoPage(CLobbyDialog& dialog, News& news) {
     } else {
         char caption[1024];
         msvc6::Sprintf(caption, texts::kDownloadProgressFormat.c_str(), TextOf(dialog, kTextPosition1),
-                       news.textIndex + 1, TextOf(dialog, kTextPosition2), news.textCount,
+                       news.selection.index + 1, TextOf(dialog, kTextPosition2), news.selection.count,
                        TextOf(dialog, kTextPosition3));
         setCaption(caption);
         news.lines.InsertAt(0, news.title);
@@ -251,11 +245,10 @@ void ShowInfoPage(CLobbyDialog& dialog, News& news) {
 
 S3RE_METHOD(0x004465e0, CLobbyDialog::OnIdle);
 
-// Purpose: Keeps the lobby dialog up to date while it is open: takes what
-// the lobby manager collected (server info, zones and rooms, chat messages
-// and players, games, info texts), reports a lobby error, and refreshes the
-// page of the current lobby state.
-std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
+// Keeps the lobby dialog up to date while it is open: takes what the lobby manager collected (server info, zones and
+// rooms, chat messages and players, games, info texts), reports a lobby error, and refreshes the page of the current
+// lobby state.
+void CLobbyDialog::OnIdle(ui::CScreenElement*) {
     News news;
     {
         const GameLock locked(shared->GetLock());
@@ -270,8 +263,8 @@ std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
         shared->lobby_manager->ClearSuspended();
     }
     SetZone(news.state);
-    if ((ProcessStatusMessages() & 0xff) == 0) {  // the lobby was left
-        return 0;
+    if (!ProcessStatusMessages()) {  // the lobby was left
+        return;
     }
     CloseDownloadDialog();
     switch (news.state) {
@@ -283,7 +276,6 @@ std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
     default: break;
     }
     Element()->Invalidate();
-    return 0;
 }
 
 }  // namespace s3re::game

@@ -1,33 +1,3 @@
-// Menus::priv::CNationSelectDialog::CNationSelectDialog (0x00476f10;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (graphicsData, unused, mode,
-// mostDerived) ret 0x10. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x657c60, +0x3c = 0x657c58, the virtual base
-//     CScreenElement() 0x415610 at +0xbe0 (flag bit 0, EH state 0);
-//   CDialog({0, 0, 800, 600}, 0, 0) 0x427850 (1); +0xc0 = mode;
-//   all members embedded: CButtons 0x41a830 (rect by value, 0, 1) +0xc4,
-//     +0x134, +0x1a4 (2..4); CTextButtons by text id 0x41b640 +0x214
-//     0x9002d, +0x2a8 0x9002e, +0x33c 0x9002f (5..7); CImageButtons 0x41abe0
-//     (rect, 0, image, -1, a, b, 1) +0x3d0, +0x450, +0x4d0, +0x550, +0x5d0
-//     (8..12); eight CStaticTexts 0x41c3e0 (rect, &text, 0x24) with the text
-//     string(string("")),
-//     destroyed after each by an inlined erase(0, npos) and _Tidy(true):
-//     +0x650, +0x694, +0x6d8, +0x71c, +0x760, +0x7a4, CButtons +0x7e8, +0x858,
-//     +0x8c8, then +0x938, +0x97c, CButtons +0x9c0, +0xa30; CStaticTexts by
-//     text id 0x41c680 (rect, 0x900e7, 0x24) +0xaa0, +0xae4, +0xb28; the
-//     close CButton +0xb6c (77); the vtables (+0 0x657c54, +0x38 0x657c48,
-//     element 0x657bc4, vtordisp displacement - 0xbdc); +0xbb0 = 1;
-//   by `mode` (0 = race choice, 1 / 2 the other two pages, probably):
-//     the background (+0xb4, GuiImagePointer 0x20007 / 0x3c0004 /
-//     0x300001), the image numbers of some buttons, the caption's format
-//     (0x25) and font (7), texts (text ids, or strings set by value through
-//     CStaticText::SetText 0x41c810 with format 0x11; states 78..92) and
-//     the group's children (AddChild 0x416f10); any other mode adds none;
-//   CDialog::SetCancelButton 0x427930 (+0xb6c).
-// Unwinding (funcinfo 0x63c0db): the local strings, the members in reverse
-// order, the CDialog part and (most derived) the element, as the C++ compiler
-// does for ours.
-
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -49,7 +19,6 @@ namespace {
 using ui::CScreenElement;
 using ui::CStaticText;
 
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 constexpr std::uint32_t kCaptionText = 0x900e7;  // raw-ok: a text id
 constexpr std::uint32_t kFont = 0x24;
@@ -93,7 +62,7 @@ void SetText(CStaticText& label, const char* text) {
 
 // 0x4780e1: mode 0.
 void SetUpRaces(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
-    dialog->background = gfx::GuiImage(graphics, 0x20007);
+    dialog->background = graphics->GuiImagePointer(0x20007);
     dialog->race_picture0.command_id = 14;
     dialog->race_picture1.command_id = 15;
     dialog->race_button1.command_id = 15;
@@ -112,7 +81,7 @@ void SetUpRaces(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 // 0x4782c7: mode 1.
 void SetUpMissionCd(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
-    dialog->background = gfx::GuiImage(graphics, 0x3c0004);
+    dialog->background = graphics->GuiImagePointer(0x3c0004);
     dialog->campaign_button1.command_id = 18;
     dialog->mission_cd_picture1.command_id = 18;
     dialog->campaign_button0.command_id = 17;
@@ -132,14 +101,14 @@ void SetUpMissionCd(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 // 0x4787f7: mode 2.
 void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
-    dialog->background = gfx::GuiImage(graphics, 0x300001);
+    dialog->background = graphics->GuiImagePointer(0x300001);
     dialog->campaign_button3.command_id = 20;
     dialog->amazon_picture0.command_id = 20;
     dialog->campaign_button4.command_id = 21;
     dialog->amazon_picture1.command_id = 21;
     SetCaption(dialog->caption2);
-    SetText(dialog->amazon_text0, graphics->TextAddress(0x90164, kAnyVariant));
-    SetText(dialog->amazon_text1, graphics->TextAddress(0x90165, kAnyVariant));
+    SetText(dialog->amazon_text0, graphics->TextAddress(0x90164));
+    SetText(dialog->amazon_text1, graphics->TextAddress(0x90165));
     AddChildren(dialog, {dialog->close_button.Element(), dialog->campaign_button3.Element(),
                          dialog->campaign_button4.Element(), &dialog->amazon_text0, &dialog->amazon_text1,
                          dialog->amazon_picture0.Element(), dialog->amazon_picture1.Element(), &dialog->caption2});
@@ -147,40 +116,38 @@ void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 }  // namespace
 
-// Purpose: Builds the race selection screen (and, by `mode`, two related
-// pages of the same dialog): its buttons, picture buttons and texts, and
-// picks the background and the children shown for the page.
-CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* /*unused*/,
-                                         std::uint32_t page)
+// Builds the race selection screen (and, by `mode`, two related pages of the same dialog): its buttons, picture buttons
+// and texts, and picks the background and the children shown for the page.
+CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, std::uint32_t page)
     : CDialog(kScreen, gfx::GfxDword{}),
       mode(page),
       race_picture0(Scaled(81, 24, 118, 118), 0),
       race_picture1(Scaled(35, 24, 71, 91), 0),
       race_picture2(Scaled(124, 24, 161, 91), 0),
-      race_button0(Place{Scaled(60, 110, 86, 121)}, 0x9002d, 0, kButtonStyle),
-      race_button1(Place{Scaled(14, 41, 40, 52)}, 0x9002e, 0, kButtonStyle),
-      race_button2(Place{Scaled(166, 50, 192, 61)}, 0x9002f, 0, kButtonStyle),
-      campaign_button0(Place{{635, 174, 755, 365}}, 0, kMissionCdGfx, kNoFrame, 0, 0),
-      campaign_button1(Place{{70, 281, 278, 448}}, 0, kMissionCdGfx, kNoFrame, 1, 1),
-      campaign_button2(Place{{419, 35, 521, 235}}, 0, kMissionCdGfx, kNoFrame, 2, 2),
-      campaign_button3(Place{{46, 104, 209, 387}}, 0, kAmazonGfx, kNoFrame, 1, 1),
-      campaign_button4(Place{{381, 416, 589, 597}}, 0, kAmazonGfx, kNoFrame, 0, 0),
-      race_label0(Place{Scaled(83, 126, 115, 136)}, &kNoCaption, kFont),
-      race_label1(Place{Scaled(27, 89, 59, 99)}, &kNoCaption, kFont),
-      race_label2(Place{Scaled(146, 89, 178, 99)}, &kNoCaption, kFont),
-      mission_cd_text0(Place{kMissionCdText0}, &kNoCaption, kFont),
-      mission_cd_text1(Place{kMissionCdText1}, &kNoCaption, kFont),
-      mission_cd_text2(Place{kMissionCdText2}, &kNoCaption, kFont),
+      race_button0(Scaled(60, 110, 86, 121), 0x9002d, 0, kButtonStyle),
+      race_button1(Scaled(14, 41, 40, 52), 0x9002e, 0, kButtonStyle),
+      race_button2(Scaled(166, 50, 192, 61), 0x9002f, 0, kButtonStyle),
+      campaign_button0({635, 174, 755, 365}, 0, kMissionCdGfx, kNoFrame, 0, 0),
+      campaign_button1({70, 281, 278, 448}, 0, kMissionCdGfx, kNoFrame, 1, 1),
+      campaign_button2({419, 35, 521, 235}, 0, kMissionCdGfx, kNoFrame, 2, 2),
+      campaign_button3({46, 104, 209, 387}, 0, kAmazonGfx, kNoFrame, 1, 1),
+      campaign_button4({381, 416, 589, 597}, 0, kAmazonGfx, kNoFrame, 0, 0),
+      race_label0(Scaled(83, 126, 115, 136), kNoCaption, kFont),
+      race_label1(Scaled(27, 89, 59, 99), kNoCaption, kFont),
+      race_label2(Scaled(146, 89, 178, 99), kNoCaption, kFont),
+      mission_cd_text0(kMissionCdText0, kNoCaption, kFont),
+      mission_cd_text1(kMissionCdText1, kNoCaption, kFont),
+      mission_cd_text2(kMissionCdText2, kNoCaption, kFont),
       mission_cd_picture0(kMissionCdText0, 0),
       mission_cd_picture1(kMissionCdText1, 0),
       mission_cd_picture2(kMissionCdText2, 0),
-      amazon_text0(Place{kAmazonText0}, &kNoCaption, kFont),
-      amazon_text1(Place{kAmazonText1}, &kNoCaption, kFont),
+      amazon_text0(kAmazonText0, kNoCaption, kFont),
+      amazon_text1(kAmazonText1, kNoCaption, kFont),
       amazon_picture0(kAmazonText0, 0),
       amazon_picture1(kAmazonText1, 0),
-      caption0(Place{Scaled(72, 9, 130, 15)}, kCaptionText, kFont),
-      caption1(Place{{285, 534, 512, 564}}, kCaptionText, kFont),
-      caption2(Place{{284, 24, 515, 64}}, kCaptionText, kFont),
+      caption0(Scaled(72, 9, 130, 15), kCaptionText, kFont),
+      caption1({285, 534, 512, 564}, kCaptionText, kFont),
+      caption2({284, 24, 515, 64}, kCaptionText, kFont),
       close_button(Scaled(0, 0, 1, 1), 0) {
     close_button.command_id = kCloseResult;
     switch (mode) {

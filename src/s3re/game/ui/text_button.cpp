@@ -1,29 +1,3 @@
-// CTextButton's construction and destruction (Dirk\dialog.cpp; layouts in
-// re/ui_classes.md and controls_layout.h).
-// All thiscall; a real C++ class with the virtual base CScreenElement
-// (msvc6/virtual_base.h).
-//
-// CTextButton::CTextButton (0x0041b470): (const RECT*, const string& text,
-//   toggle, GFX file, most derived) ret 0x14, and the text-id variant
-//   (0x0041b640, a text id instead of the string): most derived: vbptr =
-//   0x6560cc and CScreenElement() on +0x74. CImageButton(rect, toggle,
-//   file, frames 0, 1, -1, 0); the text (+0x5c, its allocator byte = the
-//   low byte of "most derived") = text (an inlined assign(text, 0, npos);
-//   the text-id variant: after the vtables, TextAddress(id, -1) of the
-//   element's graphics data or "", through a temporary as
-//   assign_cstr_or_empty 0x413d70 does); style (+0x6c) = 4; vtables
-//   0x6560c8 / 0x656044, vtordisp vbtable[1] - 0x70. EAX = this.
-// CTextButton::~CTextButton (0x0042ab70, this = +0x74): the text's
-//   ~string inlined, then ~CButton (this - 0x24). EAX unused.
-//
-// Unwinding (b2-part4): when a callee throws, the original's EH frames
-// destroy what was built, newest first, and the virtual base (~CScreenElement
-// 0x4156b0) only when this constructor built it (most derived). Here: the
-// CImageButton part (thunk 0x41b630), the text-id variant also the text
-// (~string) around GraphicsData / TextAddress (its last state, a temporary
-// inside the text assignment, is not mirrored: that assignment throws only
-// when an allocation fails).
-
 #include "game/strings.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
@@ -46,22 +20,23 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 }  // namespace
 
-// Purpose: Builds a button labelled with a text from the game's text table.
-// Purpose: Builds a button with a text label (most menu buttons).
-ui::CTextButton::CTextButton(const PixelRect* place, const std::string* label, std::uint32_t isToggle,
+// Builds a button labelled with a text from the game's text table. Builds a button with a text label (most menu
+// buttons).
+ui::CTextButton::CTextButton(const PixelRect& place, const std::string& label, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
-    text = *label;
+    text = label;
     style = kTextButtonStyle;
 }
 
-ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle,
+ui::CTextButton::CTextButton(const PixelRect& place, std::uint32_t textId, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     style = kTextButtonStyle;
-    text = OrEmpty(TextById(textId));
+    text = TextById(textId);
 }
 
+// 0x42ab70
 ui::CTextButton::~CTextButton() noexcept(false) = default;
 
 S3RE_METHOD(0x0041b470, ui::CTextButton::CTextButton);

@@ -39,7 +39,7 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t mul
                                      std::uint32_t byClan, containers::Vector<int>& playersPerParty,
                                      containers::Vector<int>& computersPerParty,
                                      std::unique_ptr<game::fileformats::CMapFile> mapFile, const std::string* mapName,
-                                     std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t valueC8,
+                                     std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t silenceChoice,
                                      std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                                      std::uint32_t ngoTimeout);
 
@@ -57,7 +57,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self);
 int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand);
 
 // Menus::CDrawThread::Update (0x493880) with the menu scripts and --load-save (savegame_start.cpp).
-std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw);
+void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw);
 
 // CNetThread::OnNetAnnounce (0x46cbd0) with the log of commands (net/net_thread.cpp).
 std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet);

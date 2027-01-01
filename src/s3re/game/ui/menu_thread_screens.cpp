@@ -1,34 +1,5 @@
-// The menu thread's screen switching (Menus::CDrawThread, Dirk\netdialogs.cpp;
-// backlog round b3). thiscall, `this` the thread (layout in menus_layout.h)
-// unless noted.
-//
-// OnResultMessage (0x00494260, CScreenElement slot 22; ECX = the element,
-//   thread + 0x150; the thunk 0x49a450 forwards to it): a dialog ended
-//   (message type 0x40, sent by 0x416140). The message (5 dwords, by value,
-//   ret 0x14) goes on to the thread's result handler: slot 19
-//   (OnMessageBoxResult) while a message box is shown (byte +0x134), slot 26
-//   (OnModalDialogResult) while a modal dialog runs (+0x13c), otherwise the
-//   handler of the menu state +0x104 (table below). EAX: the handler's; state
-//   1: 1; a state without a handler: the state with AL = 0.
-// SetActualScreen (0x00494550): (state, screen) ret 8: +0x104 = state; the
-//   current screen (+0x100) is removed from the CScreen (+0x54, its slot 1
-//   with the screen's element or 0) and deleted (its element's slot 0 with
-//   1). Without a screen one is made for the state: 0 CMainMenu, 16 the
-//   campaign (CCampaignDialog when the mission's CD prompt (PromptForCD
-//   0x497040) gives a non-empty text, else state 0 and CMainMenu), 18
-//   CLoadGameDialog, 19 CCreditsDialog, 22 CCampaignEndDialog; any other
-//   state: assertion "No default for this state" (line 5473). +0x100 = the
-//   screen; none: Win32::ThrowOutOfMemory("lpActualScreen", line 5478).
-//   Then the CScreen's slot 0 with the new screen's element. EAX: slot 0's.
-// OnGameLaunchResult (0x004955b0, slot 21; the result message by value, ret
-//   0x14): code 1: back to where the launch dialog came from (+0x10c: 0 the
-//   main menu in state 0, 2 a new CConnectionDialog in state 2, else a new
-//   CLobbyDialog in state 7); code 13: a new CMainMenu, in state 2 (sic);
-//   code 10: start the game: in single player a map with a briefing (chunk
-//   11) gets a CBriefingDialog (state 21) with the texts of chunks 11 and 12
-//   (or "" without chunk 12); otherwise (multiplayer, no briefing) when the
-//   CD of g_installedCdCopy0 is present: state 4 and ExitMenus(1). AL = 1; any
-//   other code: AL = 0 (the rest of EAX is code - 13).
+// The menu thread's screens: who gets a dialog's result, switching to another screen, and the results of the main menu
+// and the game launch dialog.
 
 #include "game/framework/win32_errors.h"
 #include "game/ui/ui_dialog_globals.h"
@@ -41,6 +12,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/menu_states.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -61,46 +33,31 @@ namespace s3re::game {
 namespace {
 
 using menus::CDrawThread;
+using namespace menus;  // NOLINT: the menu states
 
 constexpr std::uint32_t kNoDefaultLine = 5473;  // 0x1561
 constexpr std::uint32_t kNoScreenLine = 5478;   // 0x1566
 
-// Menu states (+0x104), as in menu_thread_members.cpp.
-enum MenuState : std::uint32_t {
-    kStateMainMenu = 0,
-    kStateQuit = 1,
-    kStateConnection = 2,
-    kStateGameLaunch = 3,
-    kStateStartGame = 4,
-    kStateLobby = 7,
-    kStateCampaign = 16,
-    kStateLoadGame = 18,
-    kStateCredits = 19,
-    kStateBriefing = 21,
-    kStateCampaignEnd = 22,
-};
-
 // OnResultMessage's table (0x4944f4): the handler that gets the result in each
 // menu state 0..22.
-std::uint32_t ResultOfState(CDrawThread* self, std::uint32_t state, std::uint32_t m0, std::uint32_t m1,
-                            std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) {
+bool ResultOfState(CDrawThread* self, std::uint32_t state, std::uint32_t code, std::uint32_t argument) {
     switch (state) {
-    case kStateMainMenu: return self->OnMainMenuResult(m0, m1, m2, m3, m4);
-    case kStateConnection: return self->OnConnectionResult(m0, m1, m2, m3, m4);
-    case kStateGameLaunch: return self->OnGameLaunchResult(m0, m1, m2, m3, m4);
-    case 6: return self->OnLogonResult(m0, m1, m2, m3, m4);
-    case kStateLobby: return self->OnLobbyResult(m0, m1, m2, m3, m4);
-    case 8: return self->OnScreen8Result(m0, m1, m2, m3, m4);
-    case 9: return self->OnGameSetupResult(m0, m1, m2, m3, m4);
-    case 14:
-    case 15: return self->OnGameEnded(m0, m1, m2, m3, m4);
-    case kStateCampaign: return self->OnCampaignResult(m0, m1, m2, m3, m4);
-    case 17: return self->OnCampaignSelectResult(m0, m1, m2, m3, m4);
-    case kStateLoadGame: return self->OnLoadGameResult(m0, m1, m2, m3, m4);
-    case kStateCredits: return self->OnCreditsResult(m0, m1, m2, m3, m4);
-    case kStateBriefing: return self->OnBriefingResult(m0, m1, m2, m3, m4);
-    case kStateCampaignEnd: return self->OnCampaignEndResult(m0, m1, m2, m3, m4);
-    default: return state & 0xffffff00u;  // (no handler)
+    case kStateMainMenu: return self->OnMainMenuResult(code, argument);
+    case kStateConnection: return self->OnConnectionResult(code, argument);
+    case kStateGameLaunch: return self->OnGameLaunchResult(code, argument);
+    case kStateLogon: return self->OnLogonResult(code, argument);
+    case kStateLobby: return self->OnLobbyResult(code, argument);
+    case 8: return self->OnScreen8Result(code, argument);
+    case kStateGameSetup: return self->OnGameSetupResult(code, argument);
+    case kStateGameEnded:
+    case kStateCampaignGameEnded: return self->OnGameEnded(code, argument);
+    case kStateCampaign: return self->OnCampaignResult(code, argument);
+    case kStateNationSelect: return self->OnCampaignSelectResult(code, argument);
+    case kStateLoadGame: return self->OnLoadGameResult(code, argument);
+    case kStateCredits: return self->OnCreditsResult(code, argument);
+    case kStateBriefing: return self->OnBriefingResult(code, argument);
+    case kStateCampaignEnd: return self->OnCampaignEndResult(code, argument);
+    default: return false;  // (no handler)
     }
 }
 
@@ -116,20 +73,14 @@ constexpr std::uint32_t kOriginConnection = 2;
 constexpr std::uint32_t kChunkBriefing = 11;
 constexpr std::uint32_t kChunkBriefingExtra = 12;
 
-// Dialog sizes (operator new).
-
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-using Member5 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
-                                  std::uint32_t e);
+// Dialog sizes.
 
 std::unique_ptr<ui::CDialog> NewMainMenu(CDrawThread* self) { return NewScreen<CMainMenu>(self->graphics.get(), self); }
 
 // The campaign screen (state 16): the campaign dialog when the mission's CD
 // prompt gives a text (0x4945e1), else the main menu in state 0.
 std::unique_ptr<ui::CDialog> NewCampaignScreen(CDrawThread* self) {
-    const auto mission = static_cast<std::uint32_t>(self->unk144);
+    const auto mission = static_cast<std::uint32_t>(self->campaign_mission);
     if (!self->PromptForCD(g_config.get().CampaignMissionCD(mission), 1).empty()) {
         return NewScreen<CCampaignDialog>(self->graphics.get(), self, mission);
     }
@@ -146,7 +97,8 @@ std::unique_ptr<ui::CDialog> DefaultScreen(CDrawThread* self) {
     case kStateLoadGame: return NewScreen<CLoadGameDialog>(self->graphics.get(), self);
     case kStateCredits: return NewScreen<CCreditsDialog>(self->graphics.get());
     case kStateCampaignEnd:
-        return NewScreen<CCampaignEndDialog>(self->graphics.get(), self, static_cast<std::uint32_t>(self->unk144));
+        return NewScreen<CCampaignEndDialog>(self->graphics.get(), self,
+                                             static_cast<std::uint32_t>(self->campaign_mission));
     default:
         Win32_ThrowAssertmentFailed(texts::kNoDefaultForState.c_str(), texts::kNetdialogsFile.c_str(), kNoDefaultLine);
         return nullptr;
@@ -160,7 +112,7 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
     const std::string briefing = briefingChunk->text;
     const std::string extra = extraChunk != nullptr ? extraChunk->text : texts::kEmpty.c_str();
     self->SetActualScreen(kStateBriefing,
-                          std::make_unique<CBriefingDialog>(self->graphics.get(), self, &briefing, &extra));
+                          std::make_unique<CBriefingDialog>(self->graphics.get(), self, briefing, extra));
     if (extraChunk != nullptr) {
         map->ReleaseChunk(kChunkBriefingExtra, 0);
     }
@@ -169,30 +121,26 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
 
 }  // namespace
 
-// Purpose: A dialog of the menus ended: passes its result to the handler of
-// the screen being shown (or of the message box / modal dialog on top).
-std::uint32_t menus::CDrawThread::OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2,
-                                                  std::uint32_t m3, std::uint32_t m4) {
-    if (unk134 != 0) {
-        return OnMessageBoxResult(m0, m1, m2, m3, m4);
+// A dialog of the menus ended: passes its result to the handler of the screen being shown (or of the message box /
+// modal dialog on top).
+bool menus::CDrawThread::OnCommand(ui::Message message) {
+    const std::uint32_t code = message.command;
+    const std::uint32_t argument = message.argument;
+    if (message_box_shown != 0) {
+        return OnMessageBoxResult(code, argument);
     }
     if (modal_depth != 0) {
-        return OnModalDialogResult(m0, m1, m2, m3, m4);
+        return OnModalDialogResult(code, argument);
     }
     const std::uint32_t state = menuState;
     if (state == kStateQuit) {
-        return 1;  // EAX still holds the state, 1
+        return true;
     }
-    return ResultOfState(this, state, m0, m1, m2, m3, m4);
+    return ResultOfState(this, state, code, argument);
 }
 
-std::uint32_t menus::CDrawThread::OnCommand(ui::Message message) {
-    const auto dwords = std::bit_cast<std::array<std::uint32_t, 5>>(message);
-    return this->OnResultMessage(dwords[0], dwords[1], dwords[2], dwords[3], dwords[4]);
-}
-
-// Purpose: Switches the menus to another screen: closes the current one and
-// shows the given one (or the default screen of the new menu state).
+// Switches the menus to another screen: closes the current one and shows the given one (or the default screen of the
+// new menu state).
 void menus::CDrawThread::SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen) {
     menuState = state;
     RemoveChild(ui::ElementOrNull(current_screen.get()));
@@ -207,10 +155,9 @@ void menus::CDrawThread::SetActualScreen(std::uint32_t state, std::unique_ptr<ui
     AddChild(ui::ElementOrNull(current_screen.get()));
 }
 
-// Purpose: The game launch dialog closed: back to where it came from, to the
-// main menu, or start the game (through the map's briefing if it has one).
-std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                     std::uint32_t) {
+// The game launch dialog closed: back to where it came from, to the main menu, or start the game (through the map's
+// briefing if it has one).
+bool menus::CDrawThread::OnGameLaunchResult(std::uint32_t code, std::uint32_t) {
     switch (code) {
     case kResultBack:
         if (lobby_origin == kOriginMainMenu) {
@@ -220,71 +167,34 @@ std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t, std::uint32_
         } else {
             SetActualScreen(kStateLobby, NewScreen<CLobbyDialog>(graphics.get(), this, shared));
         }
-        return 1;
+        return true;
     case kResultMainMenu:
         SetActualScreen(kStateConnection,
                         NewMainMenu(this));  // state 2, as the original
-        return 1;
+        return true;
     case kResultStart: {
-        if (static_cast<std::uint8_t>(g_gameSettings.get().IsMultiplayer()) == 0) {
+        if (!g_gameSettings.get().IsMultiplayer()) {
             fileformats::CMapFile* const map = g_gameSettings.get().GetMapFile();
             const auto* const briefingChunk =
                 static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefing, 0));
             if (briefingChunk != nullptr) {
                 ShowBriefing(this, map, briefingChunk);
-                return 1;
+                return true;
             }
         }
-        if (static_cast<std::uint8_t>(IsCDPresent(static_cast<std::uint32_t>(g_installedCdCopy0))) != 0) {
+        if (IsCDPresent(static_cast<std::uint32_t>(g_installedCdCopy0))) {
             menuState = kStateStartGame;
             ExitMenus(1);
         }
-        return 1;
+        return true;
     }
-    default: return (code - kResultMainMenu) & 0xffffff00u;
+    default: return false;
     }
 }
 
-// ---------------------------------------------------------------------------
-// OnMainMenuResult (0x00494990, slot 14; the result message by value, ret
-// 0x14): the main menu's buttons (jump table 0x4950dc, index table
-// 0x49510c, by code - 1):
-//   1 quit: state 1, ExitMenus(2).
-//   3 / 4 a new CNationSelectDialog(resources, this, 0 / 1, 1) in state 17.
-//   5 the Amazons' intro video: +0x108 = 17, state 10, Dialog::Shutdown on
-//     the CScreen's element, CDrawer::PlayVideo(GetCDVideoDirectory(3) +
-//     g_amazonsCampaignVideos[0]) on dynamic_cast<CDrawer>(+0x44); an error
-//     code (its low word) gives OnVideoFinished and a message box
-//     sprintf(text 0x900da, "%s (Error code %i)").
-//   6 +0x144 = -1, lobby_origin = 0, a new CGameSetupDialog(resources,
-//     this, +0xf0, 1, 1) in state 9.
-//   7 +0x144 = -1, a new CConnectionDialog(resources, this, +0xf0, 1) in
-//     state 2.
-//   8 +0x144 = -1, a new CLogonDialog(resources, this, +0xf0,
-//     GameConfig::FirstLogon, 0, "", "", 0, 1) in state 6.
-//   10 (a savegame loaded): when the CD (g_installedCdCopy1 & g_installedCdCopy3) |
-//     g_installedCdCopy4 is present: +0x144 = -1, state 4, ExitMenus(1).
-//   22 +0x144 = -1, SetActualScreen(18) (load game).
-//   23 when the CD g_installedCd & g_installedCdCopy4 is present: +0x144 = 98, state
-//     4, ExitMenus(1).
-//   24 SetActualScreen(19) (credits).
-//   AL = 1; other codes AL = 0 (the rest of EAX: code - 1).
-// Known differences: code 8 passes FirstLogon as a dword whose upper bytes are
-// frame leftovers in the original (0 in ours); the original's
-// exception-handling frame destroys its
-// local strings when a callee throws; ours leaks them then (a path where
-// the game reports a fatal error).
-// ---------------------------------------------------------------------------
-
 namespace {
 
-constexpr std::uint32_t kStateLogon = 6;
-constexpr std::uint32_t kStateGameSetup = 9;
-constexpr std::uint32_t kStateVideo = 10;
-constexpr std::uint32_t kStateNationSelect = 17;
-constexpr std::uint32_t kAmazonsVideos = 3;         // GetCDVideoDirectory's argument
-constexpr std::uint32_t kVideoErrorText = 0x900da;  // raw-ok: a text id
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
+constexpr std::uint32_t kAmazonsVideos = 3;  // GetCDVideoDirectory's argument
 constexpr std::int32_t kNoMission = -1;
 constexpr std::int32_t kAmazonsCampaignMission = 98;
 
@@ -303,92 +213,75 @@ enum MainMenuResult : std::uint32_t {
     kMainCredits = 24,
 };
 
-// Code 5 (0x494a76): the Amazons' intro video.
-void PlayAmazonsIntro(CDrawThread* self) {
-    self->unk108 = kStateNationSelect;
-    self->menuState = kStateVideo;
-    Dialog_Shutdown(self->Element());
-    const std::string file = g_config.get().GetCDVideoDirectory(kAmazonsVideos) + g_amazonsCampaignVideos.get()[0];
-    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(&file);
-    if (static_cast<std::uint16_t>(code) == 0) {
-        return;
-    }
-    self->OnVideoFinished();
-    char text[0x800];
-    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
-                   code);
-    const std::string message(text);
-    self->ShowMessageBox(&message, 1);
-}
-
 // Code 8 (0x494e5d): the lobby logon.
 void ShowLogon(CDrawThread* self) {
-    self->unk144 = kNoMission;
+    self->campaign_mission = kNoMission;
     const std::uint32_t flag = g_config.get().FirstLogon() & 0xff;
     const std::string none;
-    self->SetActualScreen(kStateLogon, std::make_unique<CLogonDialog>(self->graphics.get(), self, self->shared, flag, 0,
-                                                                      &none, &none, 0));
+    self->SetActualScreen(
+        kStateLogon, std::make_unique<CLogonDialog>(self->graphics.get(), self, self->shared, flag, 0, none, none, 0));
 }
 
 // Codes 10 / 23: start the game when its CD is present.
 void StartIfCD(CDrawThread* self, std::uint32_t cd, std::int32_t mission) {
-    if (static_cast<std::uint8_t>(self->IsCDPresent(cd)) == 0) {
+    if (!self->IsCDPresent(cd)) {
         return;
     }
-    self->unk144 = mission;
+    self->campaign_mission = mission;
     self->menuState = kStateStartGame;
     self->ExitMenus(1);
 }
 
 }  // namespace
 
-// Purpose: A main menu button was chosen: quit, the campaigns, the intro
-// video, a new game, network play, loading a game or the credits.
-std::uint32_t menus::CDrawThread::OnMainMenuResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                   std::uint32_t) {
+// A main menu button was chosen: quit, the campaigns, the intro video, a new game, network play, loading a game or the
+// credits.
+bool menus::CDrawThread::OnMainMenuResult(std::uint32_t code, std::uint32_t) {
     switch (code) {
     case kMainQuit:
         menuState = kStateQuit;
         ExitMenus(2);
-        return 1;
+        return true;
     case kMainNewCampaign:
     case kMainNewCampaignAlt: {
         const std::uint32_t variant = code == kMainNewCampaignAlt ? 1 : 0;
-        SetActualScreen(kStateNationSelect, NewScreen<CNationSelectDialog>(graphics.get(), this, variant));
-        return 1;
+        SetActualScreen(kStateNationSelect, NewScreen<CNationSelectDialog>(graphics.get(), variant));
+        return true;
     }
-    case kMainAmazonsIntro: PlayAmazonsIntro(this); return 1;
+    case kMainAmazonsIntro:
+        PlayCDVideo(kAmazonsVideos, g_amazonsCampaignVideos.get()[0], kStateNationSelect);
+        return true;
     case kMainGameSetup: {
-        unk144 = kNoMission;
+        campaign_mission = kNoMission;
         lobby_origin = kOriginMainMenu;
         SetActualScreen(kStateGameSetup, NewScreen<CGameSetupDialog>(graphics.get(), this, shared, 1));
-        return 1;
+        return true;
     }
     case kMainConnection: {
-        unk144 = kNoMission;
+        campaign_mission = kNoMission;
         SetActualScreen(kStateConnection, NewScreen<CConnectionDialog>(graphics.get(), this, shared));
-        return 1;
+        return true;
     }
-    case kMainLogon: ShowLogon(this); return 1;
+    case kMainLogon: ShowLogon(this); return true;
     case kMainSavegameLoaded:
         StartIfCD(this, static_cast<std::uint32_t>((g_installedCdCopy1 & g_installedCdCopy3) | g_installedCdCopy4),
                   kNoMission);
-        return 1;
+        return true;
     case kMainLoadGame:
-        unk144 = kNoMission;
+        campaign_mission = kNoMission;
         SetActualScreen(kStateLoadGame, nullptr);
-        return 1;
+        return true;
     case kMainAmazonsCampaign:
         StartIfCD(this, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4), kAmazonsCampaignMission);
-        return 1;
-    case kMainCredits: SetActualScreen(kStateCredits, nullptr); return 1;
-    default: return (code - 1) & 0xffffff00u;
+        return true;
+    case kMainCredits: SetActualScreen(kStateCredits, nullptr); return true;
+    default: return false;
     }
 }
 
 S3RE_METHOD(0x00494990, menus::CDrawThread::OnMainMenuResult);
 
-S3RE_METHOD(0x00494260, menus::CDrawThread::OnResultMessage);
+S3RE_METHOD(0x00494260, menus::CDrawThread::OnCommand);
 S3RE_METHOD(0x00494550, menus::CDrawThread::SetActualScreen);
 S3RE_METHOD(0x004955b0, menus::CDrawThread::OnGameLaunchResult);
 

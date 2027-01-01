@@ -592,7 +592,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     if (!LobbyScriptGiven()) {
         return false;
     }
-    const bool messageBox = thread->unk134 != 0 && thread->message_box != nullptr;
+    const bool messageBox = thread->message_box_shown != 0 && thread->message_box != nullptr;
     const bool idle = !messageBox && thread->modal_depth == 0 && thread->current_screen != nullptr;
     const bool lastDone = s.next >= s.steps.size();
     const bool wantsBox = !lastDone && s.steps[s.next].rfind("box", 0) == 0;

@@ -1,101 +1,6 @@
-// The sound loader (Dirk\SoundData.cpp): CSoundData's constructor and
-// destructors, Close, the folder search, Open (creates the DirectSound
-// object and the primary buffer, maps both SND files), DetachFromMedium,
-// ReleaseBuffers, Restore and the master volume. File format and call tree:
-// re/sound_formats.md; layout: sound_layout.h. The graphics loader
-// (graphics/gfx_loader.cpp) is the same code for the GFX files.
-//
-// CSoundData::CSoundData (0x005fdb60): CDirectSound() (0x5c1cc0, which
-//   registers the object in g_directSound); enabled = 0; the folder string
-//   empty; the two dictionaries (WCSkipNonTempBase 0x60b9f0
-//   with probability 3, 8 levels, no duplicates; vtables 0x65d41c, 0x65d400);
-//   primary = 0; createdTime = timeGetTime(); unk148 = -1; vtable 0x65d3ec;
-//   for both files fileSizes = 0, a new Win32::CFileMapping (0x2c; null:
-//   ThrowOutOfMemory("lpMapping [i]", line 21)), views = 0. Tables stay
-//   uninitialized. EAX = this.
-// CSoundData::~CSoundData (0x005fdc90): vtable; Close if views[0] is set;
-//   both mappings' slot 0 with 1; the dictionaries (vtable 0x65d454 /
-//   0x65d438, a no-op 0x59f200 if they still count entries, clear 0x60bd80,
-//   WCExcept's vtable), lastUse first; the folder's destructor (inlined erase
-//   + _Tidy); ~CDirectSound. EAX: ~CDirectSound's.
-// CSoundData::scalar_deleting_destructor (0x005fdc70): (flags) ret 4.
-// CSoundData::Close (0x005ff1c0): enabled = 0; if views[0] is set, for both
-//   files with a view: CFileMapping::UnmapView(view) and the mapping's slot
-//   1 (Close), then view = table = 0 (both, also without a view);
-//   Disconnect (0x5c1da0) if the DirectSound interface is set; the primary
-//   buffer's slot 0 with 1 (delete) if any; primary = 0.
-// CSoundData::ReleaseBuffers (0x005fde20, vtable slot 2, called by
-//   Disconnect): deletes every effect of `effects` (~CSoundEffect 0x5c2b00,
-//   operator delete; null values skipped) while walking the dictionary with
-//   an inlined iterator, clears it (0x60bd80), then the primary buffer's
-//   slot 1 (Release) if there is one.
-// CSoundData::Restore (0x005fdef0, vtable slot 3): CSoundEffect::Restore
-//   (0x5c2d20) on every effect (not checked for null) inside
-//   try {} catch (DirectX::CDirectSoundException* e) { delete e;
-//   DebugLog("DSOUND: Cannot restore DSound object"); enabled = 0; }.
-// CSoundData::SetVolume (0x005ff9f0): (volume) ret 4: if enabled and there
-//   is a primary buffer: IDirectSoundBuffer::SetVolume (COM 0x3c),
-//   CDirectSoundBuffer::CheckResult("...DSSetVolume"). EAX not used.
-// CSoundData::GetVolume (0x005ffa30): if enabled and there is a primary
-//   buffer: DSGetVolume (0x5c2150) into a local that starts at 0; EAX = it
-//   (0 otherwise).
-// CSoundData::IsEnabled (0x005ff4d0): AL = enabled (+0xc; the rest of EAX
-//   is the caller's, every caller tests AL; ours zero-extends).
-// CSoundData::GetSetNumber (0x005ff4e0, was Sound_sub_5ff4e0): EAX = +0x148
-//   (header +0x14 of the first SND file where it isn't -1; read by the
-//   lobby code 0x498120 and 0x4c6f83, which compares it with 4).
-// CSoundData::DetachFromMedium (0x005ff230): (otherwise) ret 4: only when
-//   enabled; if IsPathOnRemovableDrive(folder, otherwise) (0x5fa750):
-//   DebugLog("SND: Detaching DAT files from medium ..."), DetachMemory(view,
-//   file size) for both files with a view (a negative result, which never
-//   happens, would ThrowHResult("error check", line 377)). The callers don't
-//   use EAX (the original returns the SEH chain head when disabled).
-//
-// CSoundData::FindDirectoryContainingFile (0x005fdfc0): the same search as
-//   CGraphicsData's (gfx_loader.cpp) with every Win32 call VERIFY'd (lines
-//   86, 92, 102, 106, 115): restoring the saved directory has no catch here,
-//   and the final restore is checked too. Not found (0x444710: found ==
-//   ""): throw new Win32::CFileNotFound(file, 1).
-//
-// CSoundData::Open (0x005fe760, with its continuations 0x5fe948, 0x5fe9d8,
-//   0x5feb05): (HWND window, const string* basePath, detachMode, format)
-//   ret 10h. Step by step:
-//   - names "00" and "01" (the GFX group name literals), the folder vector
-//     (WCValOrderedVector<string>(10, 5): 0x457ea0 and vtable 0x655440);
-//     format = the 4th argument.
-//   - try { Connect(null) } catch (CDirectSoundException* e): codes
-//     DSERR_ALLOCATED (0x8878000a), DSERR_NODRIVER (0x88780078) and E_FAIL
-//     are handled (delete e, DebugLog "DSOUND: Cannot create DSound object",
-//     no sound), others rethrown.
-//   - With sound: try { SetCooperativeLevel(window, DSSCL_PRIORITY) checked }
-//     catch: DSERR_ALLOCATED handled (DebugLog "...Cannot optain priority
-//     coop level", SetCooperativeLevel(window, DSSCL_NORMAL) checked, no
-//     primary format), others rethrown. Then new CPrimaryBuffer (0xc; null:
-//     ThrowOutOfMemory("lpPrimary", line 179)), Create; unless the format
-//     step was skipped: try { SetFormat(g_primaryFormats[format 1, 2, 4];
-//     another format: ThrowAssertmentFailed("Invalid soundformat", line 199))
-//     checked by the buffer's CheckResult } catch: DSERR_BADFORMAT
-//     (0x88780064) only logs "DSOUND: PrimaryBuffer is not capable of
-//     requested format", others rethrown. Play(0, 0, DSBPLAY_LOOPING)
-//     checked; enabled = 1.
-//   - file = "siedler3_00.dat" (names[0]); folders ".", basePath + "Snd",
-//     ".\Snd", basePath, basePath + ".."; folder = FindDirectoryContainingFile.
-//   - detachMode 2: detach; 3: if on a removable or CD drive; detaching logs
-//     "SND: Preparing DAT files for detach" and maps copy-on-write.
-//   - For each file with a name: new Win32::CFile (0xc; null:
-//     ThrowOutOfMemory("lpFile", line 250)), Open(folder +
-//     "siedler3_NN.dat", GENERIC_READ, FILE_SHARE_READ, null, OPEN_EXISTING,
-//     FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, null), the size, the
-//     mapping's Create and MapView; unk148 = the header's +0x14 if that is
-//     not -1 and unk148 still is; table = view + header.table.
-//   - the locals' destructors.
-//   Strings
-//   are built through the same chain of temporaries as the original (the
-//   emulator compares the heap calls); their allocator bytes come from
-//   uninitialized locals there, ours are 0 (none survives the call).
-//   Known difference: when a call throws, the original's frame frees its
-//   local strings and the folder vector, ours leak them (only on the way to a
-//   fatal error: missing SND files, no memory).
+// The sound files: the folder search, opening (the DirectSound object, its primary buffer, both SND files mapped),
+// copying them into memory so that the CD can be taken out, closing, and the master volume. The same for the graphics:
+// graphics/gfx_loader.cpp. Formats: re/sound_formats.md.
 
 #include "game/framework/win32_detach.h"
 #include "game/framework/win32_throwers.h"
@@ -170,9 +75,7 @@ constexpr std::size_t kName01 = kGfxGroupNameCount - 2;
 // The primary buffer's IDirectSoundBuffer.
 framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) { return sound->primary->buffer; }
 
-// ---------------------------------------------------------------------------
-// Errors
-// ---------------------------------------------------------------------------
+// ---- Errors ----
 
 // VERIFY failed in SoundData.cpp: ThrowWin32Error with an empty message.
 void ThrowWin32Error(const char* expression, std::uint32_t line) {
@@ -183,9 +86,7 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
 
 std::int32_t ExceptionCode(framework::CException* exception) { return static_cast<std::int32_t>(exception->GetCode()); }
 
-// ---------------------------------------------------------------------------
-// Open's DirectSound part (three try blocks; no C++ objects in these frames)
-// ---------------------------------------------------------------------------
+// ---- Open's DirectSound part (three try blocks; no C++ objects in these frames) ----
 
 // try { Connect(null) } catch: the sound card is missing or busy.
 bool TryConnect(CSoundData* sound) {
@@ -268,11 +169,9 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
     sound->enabled = 1;
 }
 
-// ---------------------------------------------------------------------------
-// Open's strings
-// ---------------------------------------------------------------------------
+// ---- Open's strings ----
 
-// file = "siedler3_" + name + ".dat", built like the original.
+// "siedler3_" + name + ".dat".
 std::string SndFileName(const char* group) {
     return std::string(texts::kSiedler3Prefix.c_str()) + group + texts::kDatExtension.c_str();
 }
@@ -283,7 +182,7 @@ S3RE_METHOD(0x005fdb60, sound::CSoundData::CSoundData);
 
 sound::CSoundData::CSoundData() : enabled(0), folder() {
     createdTime = Milliseconds();
-    unk148 = kNoValue;
+    set_number = kNoValue;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         fileSizes[file] = 0;
         views[file] = nullptr;
@@ -292,8 +191,7 @@ sound::CSoundData::CSoundData() : enabled(0), folder() {
 
 S3RE_METHOD(0x005fdc90, sound::CSoundData::~CSoundData);
 
-// Purpose: destructor of the sound data: closes everything and deletes the
-// mapping objects.
+// Destructor of the sound data: closes everything and deletes the mapping objects.
 sound::CSoundData::~CSoundData() noexcept(false) {
     if (views[0] != nullptr) {
         Close();
@@ -302,8 +200,7 @@ sound::CSoundData::~CSoundData() noexcept(false) {
 
 S3RE_METHOD(0x005ff1c0, sound::CSoundData::Close);
 
-// Purpose: switches the sound off: unmaps the SND files and releases the
-// DirectSound objects.
+// Switches the sound off: unmaps the SND files and releases the DirectSound objects.
 void sound::CSoundData::Close() {
     CSoundData* const sound = this;
     sound->enabled = 0;
@@ -326,8 +223,7 @@ void sound::CSoundData::Close() {
 
 S3RE_METHOD(0x005fde20, sound::CSoundData::ReleaseBuffers);
 
-// Purpose: deletes all sound effects and releases the primary buffer
-// (before the DirectSound object goes away).
+// Deletes all sound effects and releases the primary buffer (before the DirectSound object goes away).
 void sound::CSoundData::ReleaseBuffers() {
     CSoundData* const sound = this;
     sound->effects.Clear();
@@ -348,9 +244,8 @@ void RestoreEffects(CSoundData* sound) {
 
 S3RE_METHOD(0x005fdef0, sound::CSoundData::Restore);
 
-// Purpose: after DirectSound lost its buffers (another program took the
-// sound card), reloads every sound effect; if that fails, the sound stays
-// off.
+// After DirectSound lost its buffers (another program took the sound card), reloads every sound effect; if that fails,
+// the sound stays off.
 std::uint32_t sound::CSoundData::Restore() {
     CSoundData* const sound = this;
     try {
@@ -366,8 +261,7 @@ std::uint32_t sound::CSoundData::Restore() {
 
 S3RE_METHOD(0x005ff9f0, sound::CSoundData::SetVolume);
 
-// Purpose: sets the master volume of the sound effects (the primary
-// buffer's volume).
+// Sets the master volume of the sound effects (the primary buffer's volume).
 void sound::CSoundData::SetVolume(std::int32_t volume) {
     CSoundData* const sound = this;
     if (sound->enabled == 0 || sound->primary == nullptr) {
@@ -379,7 +273,7 @@ void sound::CSoundData::SetVolume(std::int32_t volume) {
 
 S3RE_METHOD(0x005ffa30, sound::CSoundData::GetVolume);
 
-// Purpose: the master volume of the sound effects (0 when the sound is off).
+// The master volume of the sound effects (0 when the sound is off).
 std::int32_t sound::CSoundData::GetVolume() {
     CSoundData* const sound = this;
     std::int32_t volume = 0;
@@ -391,27 +285,24 @@ std::int32_t sound::CSoundData::GetVolume() {
 
 S3RE_METHOD(0x005ff4d0, sound::CSoundData::IsEnabled);
 
-// Purpose: whether sound effects are on (the drawing code asks before it
-// plays a settler's or building's sound).
-std::uint8_t sound::CSoundData::IsEnabled() { return enabled; }
+// Whether sound effects are on (the drawing code asks before it plays a settler's or building's sound).
+bool sound::CSoundData::IsEnabled() { return enabled; }
 
 S3RE_METHOD(0x005ff4e0, sound::CSoundData::GetSetNumber);
 
-// Purpose: the number from the SND files' headers (+0x14; probably a sound
-// set or language number).
-std::uint32_t sound::CSoundData::GetSetNumber() { return static_cast<std::uint32_t>(unk148); }
+// The number from the SND files' headers (+0x14; probably a sound set or language number).
+std::uint32_t sound::CSoundData::GetSetNumber() { return static_cast<std::uint32_t>(set_number); }
 
 S3RE_METHOD(0x005ff230, sound::CSoundData::DetachFromMedium);
 
-// Purpose: when the sounds come from a CD (or removable drive), copies the
-// mapped SND files into memory so the CD can be taken out.
-void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
+// When the sounds come from a CD (or a removable drive, or always), copies the mapped SND files into memory so the CD can be taken
+// out.
+void sound::CSoundData::DetachFromMedium(bool always) {
     CSoundData* const sound = this;
     if (sound->enabled == 0) {
         return;
     }
-    const std::uint32_t removable = IsPathOnRemovableDrive(this, &sound->folder, otherwise);
-    if ((removable & 0xff) == 0) {
+    if (!always && !IsPathOnRemovableDrive(sound->folder)) {
         return;
     }
     DebugLog(texts::kSndDetaching);
@@ -431,8 +322,8 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
 
 S3RE_METHOD(0x005fdfc0, sound::CSoundData::FindDirectoryContainingFile);
 
-// Purpose: finds the folder (of a list of candidates) that holds the SND
-// files: the game can run from the install folder or the CD.
+// Finds the folder (of a list of candidates) that holds the SND files: the game can run from the install folder or the
+// CD.
 std::string sound::CSoundData::FindDirectoryContainingFile(const containers::Vector<std::string>& folders,
                                                            const std::string& file) {
     std::string found;
@@ -472,10 +363,9 @@ std::string sound::CSoundData::FindDirectoryContainingFile(const containers::Vec
 
 S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
 
-// Purpose: starts the sound: creates the DirectSound object and the
-// primary buffer (looping, so the card keeps running) and maps the SND
-// files into memory.
-void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, std::uint32_t detachMode,
+// Starts the sound: creates the DirectSound object and the primary buffer (looping, so the card keeps running) and maps
+// the SND files into memory.
+void sound::CSoundData::Open(WindowHandle window, const std::string& basePath, std::uint32_t detachMode,
                              std::uint32_t format) {
     CSoundData* const sound = this;
     const char* const groups[sound::kFiles] = {g_gfxGroupNames[kName00], g_gfxGroupNames[kName01]};
@@ -487,17 +377,17 @@ void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, s
     const std::string firstFile = SndFileName(groups[0]);
     containers::Vector<std::string> folders;
     folders.Append(std::string(texts::kFullStop.c_str()));
-    folders.Append(*basePath + texts::kSndFolder.c_str());
+    folders.Append(basePath + texts::kSndFolder.c_str());
     folders.Append(std::string(texts::kDotSndFolder.c_str()));
-    folders.Append(*basePath);
-    folders.Append(*basePath + texts::kParentFolder.c_str());
+    folders.Append(basePath);
+    folders.Append(basePath + texts::kParentFolder.c_str());
     sound->folder = FindDirectoryContainingFile(folders, firstFile);
 
     bool detach = false;
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(this, &sound->folder, 0) & 0xff) != 0;
+        detach = IsPathOnRemovableDrive(sound->folder);
     }
     if (detach) {
         DebugLog(texts::kSndPreparingDetach);
@@ -516,8 +406,8 @@ void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, s
         std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);
         sound->views[index] = view;
         const auto* const header = AtFileOffset<SndFileHeader>(view, 0);
-        if (header->unk14 != kNoValue && sound->unk148 == kNoValue) {
-            sound->unk148 = header->unk14;
+        if (header->set_number != kNoValue && sound->set_number == kNoValue) {
+            sound->set_number = header->set_number;
         }
         sound->tables[index] = AtFileOffset<sound::SndTable>(sound->views[index], header->table);
     }

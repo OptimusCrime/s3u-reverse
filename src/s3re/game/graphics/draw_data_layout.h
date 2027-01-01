@@ -1,11 +1,8 @@
 #pragma once
 
-// The draw-data buffer (DrawData, 0xc7720 bytes, filled by
-// CLogicThread::PrepareDrawData 0x51f110) as the drawing code reads it: the fields the
-// drawer functions use, and the 130 x 130 grid of 48-byte cells at +0x500
-// (the visible part of the map, [column][row]). Only the fields our code
-// reads are named; meanings without evidence are left as unkXXX with how
-// they are used.
+// The draw data (DrawData, 0xc7720 bytes, filled by CLogicThread::PrepareDrawData 0x51f110): what the drawing code uses
+// of it, and the grid of 130 x 130 cells, the visible part of the map ([column][row]). Fields without a known meaning
+// are unkXXX, with how they are used.
 
 #include "game/enums/races.h"
 #include "game/logic/message_line.h"
@@ -139,32 +136,32 @@ struct DrawDataView {
     std::uint32_t map_size;      // +0x02c the map's width in cells (the minimap's view rect is scaled by it)
     // +0x030 the renderer draws 2 * this - 18 triangles per row (- 19 in display mode 2)
     std::int32_t visible_columns;
-    std::int32_t visible_rows;     // +0x034 and this - 10 rows
-    std::int32_t world_redraw;     // +0x038 the world's redraw flag (+0x2d264) before PrepareDrawData sets it to 1
-    std::int32_t redraw_minimap;   // +0x03c 1: the whole minimap is copied (also the next frame)
-    std::int32_t redraw_panel;     // +0x040 1: the side panel is drawn this frame (CDrawer::DrawPanel 0x4b4d00
-                                   //        then also draws it in the next frame)
-    std::int32_t unk044;           // +0x044 set to 1 with +0x3c/+0x40 on a full redraw
-    std::uint32_t clock;           // +0x048 the animation clock (cycling animations are phased by it)
-    const std::uint16_t* minimap;  // +0x04c the minimap pixels (g_minimapWidth squared)
-    const Race* race_table;        // +0x050 copied to drawer +0x204 (Render::Entry204's table)
-    std::int32_t unk054;           // +0x054 CLogicThread +0x68 (PrepareDrawData)
-    std::int32_t unk058;           // +0x058 CLogicThread +0x6c
-    std::int32_t sound_level;      // +0x05c -1: no settler sounds; else a settler's work sound plays when its
-                                   //        high byte is <= this (CDrawer::QueueSettler 0x4c85a0)
-    std::int32_t unk060;           // +0x060 a UI mode (1 and 4 draw markers in QueueLandscapeObject); the
-                                   //        side panel's menu 1..12 (DrawPanel)
-    std::int32_t unk064;           // +0x064 in mode 1: a group 1..4 of the selection sprites (the build
-                                   //        menu's page)
-    std::int32_t unk068;           // +0x068 in mode 1: an item of that group
-    std::int32_t unk06c;           // +0x06c in menu 2: its page 1..4 (DrawPanel)
-    std::int32_t unk070;           // +0x070 the world's +0x2d294
-    std::uint32_t unk074;          // +0x074 in mode 4: 2..13 draw the marker; in menus 4, 5 and 7 the
-                                   //        page (DrawPanel)
-    std::int32_t unk078;           // +0x078 in menu 5, page 1: 0 draws the bars (DrawPanel)
-    std::int32_t unk07c;           // +0x07c in menu 3: its page 1..4 (DrawPanel)
-    std::int32_t unk080;           // +0x080 in menu 2 page 4: the marked slot (DrawPanel)
-    std::int32_t unk084;           // +0x084 in menu 4 pages 4/5: the marked slot (DrawPanel)
+    std::int32_t visible_rows;         // +0x034 and this - 10 rows
+    std::int32_t world_redraw;         // +0x038 the world's redraw flag (+0x2d264) before PrepareDrawData sets it to 1
+    std::int32_t redraw_minimap;       // +0x03c 1: the whole minimap is copied (also the next frame)
+    std::int32_t redraw_panel;         // +0x040 1: the side panel is drawn this frame (CDrawer::DrawPanel 0x4b4d00
+                                       //        then also draws it in the next frame)
+    std::int32_t full_redraw;          // +0x044 set to 1 with +0x3c/+0x40 on a full redraw
+    std::uint32_t clock;               // +0x048 the animation clock (cycling animations are phased by it)
+    const std::uint16_t* minimap;      // +0x04c the minimap pixels (g_minimapWidth squared)
+    const Race* race_table;            // +0x050 copied to drawer +0x204 (Render::Entry204's table)
+    std::int32_t unk054;               // +0x054 CLogicThread +0x68 (PrepareDrawData)
+    std::int32_t unk058;               // +0x058 CLogicThread +0x6c
+    std::int32_t sound_level;          // +0x05c -1: no settler sounds; else a settler's work sound plays when its
+                                       //        high byte is <= this (CDrawer::QueueSettler 0x4c85a0)
+    std::int32_t panel_menu;           // +0x060 a UI mode (1 and 4 draw markers in QueueLandscapeObject); the
+                                       //        side panel's menu 1..12 (DrawPanel)
+    std::int32_t build_page;           // +0x064 in mode 1: a group 1..4 of the selection sprites (the build
+                                       //        menu's page)
+    std::int32_t build_item;           // +0x068 in mode 1: an item of that group
+    std::int32_t statistics_page;      // +0x06c in menu 2: its page 1..4 (DrawPanel)
+    std::int32_t unk070;               // +0x070 the world's +0x2d294
+    std::uint32_t menu_page;           // +0x074 in mode 4: 2..13 draw the marker; in menus 4, 5 and 7 the
+                                       //        page (DrawPanel)
+    std::int32_t soldier_bars_hidden;  // +0x078 in menu 5, page 1: 0 draws the bars (DrawPanel)
+    std::int32_t settlers_page;        // +0x07c in menu 3: its page 1..4 (DrawPanel)
+    std::int32_t statistics_marked_slot;  // +0x080 in menu 2 page 4: the marked slot (DrawPanel)
+    std::int32_t building_marked_slot;    // +0x084 in menu 4 pages 4/5: the marked slot (DrawPanel)
     union {
         // The side panel's values from +0x088 (DrawPanel), indexed by
         // (offset - 0x88) / 4; what each holds depends on the menu.
@@ -173,13 +170,13 @@ struct DrawDataView {
             std::uint32_t panel_buttons;        // +0x088 bits 0..3: the four buttons below the panel are pressed
             std::uint32_t panel_buttons_drawn;  // +0x08c the buttons as last drawn (DrawPanel sets -1 when
                                                 //        it draws the panel, so they are drawn again)
-            std::int32_t unk090;                // +0x090 in menu 8: a text id (DrawPanel)
-            std::int32_t unk094;                // +0x094 a variant 0..3 of some selection sprites (probably the race)
+            std::int32_t notice_text;           // +0x090 in menu 8: a text id (DrawPanel)
+            std::int32_t build_race;            // +0x094 a variant 0..3 of some selection sprites (probably the race)
             std::int32_t local_player;         // +0x098 the player whose settlers get hit areas (CDrawer::QueueSettler)
             std::int32_t local_mission_state;  // +0x09c the local player's mission_state (Player +0x134)
             std::uint32_t logic_start_state;   // +0x0a0 g_logicStartState
             // +0x0a4..: the logic thread's panel values (CLogicThread +0x88, PrepareDrawData 0x5220a6).
-            std::int32_t unk0a4;  // +0x0a4 in mode 4: one of 11 values draws the marker
+            std::int32_t building_type;  // +0x0a4 in mode 4: one of 11 values draws the marker
             std::uint8_t unk0a8[0x238 - 0xa8];
             std::uint32_t ui_feedback[10];    // +0x238 the world's ui_feedback (+0x1539484), copied by PrepareDrawData
             std::uint32_t ui_feedback_count;  // +0x260
@@ -202,13 +199,14 @@ struct DrawDataView {
     std::int32_t player_team[20];  // +0x294 per player: a thief of another team is drawn as a carrier
                                    //        (CDrawer::QueueSettler; indexed by any owner byte)
     std::uint8_t unk2e4[0x2ec - 0x2e4];
-    std::uint32_t unk2ec;                       // +0x2ec in menu 3 page 4: the chosen good 1..36 (DrawPanel)
-    std::uint16_t unk2f0[(0x4f0 - 0x2f0) / 2];  // +0x2f0 in menu 3 page 4: the history of the chosen good (DrawPanel)
-    std::uint32_t unk4f0;                       // +0x4f0 in menu 3 page 4: the history's scale (DrawPanel)
-    std::uint16_t unk4f4;                       // +0x4f4
-    std::uint16_t unk4f6[4];  // +0x4f6 in menu 3 page 4: four marks of the history's scale (DrawPanel)
-    std::uint8_t unk4fe;      // +0x4fe
-    std::uint8_t unk4ff;      // +0x4ff in menu 11: a flag (DrawPanel)
+    std::uint32_t chart_good;  // +0x2ec in menu 3 page 4: the chosen good 1..36 (DrawPanel)
+    std::uint16_t
+        chart_values[(0x4f0 - 0x2f0) / 2];  // +0x2f0 in menu 3 page 4: the history of the chosen good (DrawPanel)
+    std::uint32_t chart_scale;              // +0x4f0 in menu 3 page 4: the history's scale (DrawPanel)
+    std::uint16_t chart_base_mark;          // +0x4f4
+    std::uint16_t chart_marks[4];           // +0x4f6 in menu 3 page 4: four marks of the history's scale (DrawPanel)
+    std::uint8_t objectives_enabled;        // +0x4fe
+    std::uint8_t counters_disabled;         // +0x4ff in menu 11: a flag (DrawPanel)
     DrawCell cells[kDrawCellRows][kDrawCellRows];  // +0x500 [column][row]
     std::string panel_captions[8][2];              // +0xc65c0 in menu 7 page 2: eight pairs of lines (DrawPanel)
     DrawMessageHeader message_header;              // +0xc66c0 the line above the messages

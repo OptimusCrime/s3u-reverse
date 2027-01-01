@@ -1,11 +1,9 @@
-// CDrawer::DrawPanel (0x004b4d00, panel_drawer.cpp), menu 5: the soldiers
-// (0x4c013e..0x4c1f9d). Unless data->unk074 is 1: three groups of three
-// ranks (+0xa4..+0xc4) with their totals, four more kinds (+0xc8..+0xd4)
-// and a ninth (+0xd8) with up to six rank sprites (+0xdc..); a kind with
-// nothing is drawn at half brightness. Then a text by the page
-// data->unk074; page 1 (when +0xc8 is set and data->unk078 is 0) shows the
-// race's eight pictures with eight value bars (+0xc4 down to +0xa8, the
-// limit +0xa4).
+// The side panel's menu 5, the soldiers.
+//
+// Unless data->menu_page is 1: three groups of three ranks (+0xa4..+0xc4) with their totals, four more kinds
+// (+0xc8..+0xd4) and a ninth (+0xd8) with up to six rank sprites (+0xdc..); a kind with nothing is drawn at half
+// brightness. Then a text by the page data->menu_page; page 1 (when +0xc8 is set and data->soldier_bars_hidden is 0) shows the race's
+// eight pictures with eight value bars (+0xc4 down to +0xa8, the limit +0xa4).
 
 #include "game/graphics/panel_drawer.h"
 
@@ -41,14 +39,14 @@ constexpr std::uint16_t kRacePictures[4][8] = {
 }  // namespace
 
 void PanelDrawer::DrawSoldiers() {
-    if (data_->unk060 != kMenuSoldiers) {
+    if (data_->panel_menu != kMenuSoldiers) {
         return;
     }
-    if (data_->unk074 != 1) {
+    if (data_->menu_page != 1) {
         DrawSoldierCounts();
     }
-    switch (data_->unk074) {
-    case 0: PanelTextArg(90, 1, Txt(283), static_cast<std::uint32_t>(data_->unk0a4)); break;
+    switch (data_->menu_page) {
+    case 0: PanelTextArg(90, 1, Txt(283), static_cast<std::uint32_t>(Value(0xa4))); break;
     case 2:
         PanelText(25, 3, Txt(269));
         PanelText(90, 1, Txt(270));
@@ -66,7 +64,7 @@ void PanelDrawer::DrawSoldiers() {
         if (Value(0xc8) == 0) {
             break;
         }
-        if (data_->unk078 != 0) {
+        if (data_->soldier_bars_hidden != 0) {
             PanelText(40, 3, Txt(266));
             PanelText(83, 3, Txt(268));
             break;
@@ -85,20 +83,19 @@ void PanelDrawer::DrawSoldiers() {
                 }
             }
         }
-        // The bars (0x4c1f2b..0x4c1f8f).
+        // The bars.
         for (std::uint32_t i = 0; i < 8; ++i) {
             DrawValueBar(17 * Cell(), (30 + 8 * i) * Cell(), 38 * Cell(), (34 + 8 * i) * Cell(),
-                         static_cast<std::uint32_t>(Value(0xc4 - 4 * i)), static_cast<std::uint32_t>(data_->unk0a4));
+                         static_cast<std::uint32_t>(Value(0xc4 - 4 * i)), static_cast<std::uint32_t>(Value(0xa4)));
         }
         break;
     default: break;
     }
 }
 
-// 0x4c0148..0x4c1c9d.
 void PanelDrawer::DrawSoldierCounts() {
-    if (Value(0xb8) + Value(0xb0) + data_->unk0a4 + Value(0xbc) + Value(0xc0) + Value(0xac) + Value(0xa8) +
-            Value(0xb4) + Value(0xc4) !=
+    if (Value(0xb8) + Value(0xb0) + Value(0xa4) + Value(0xbc) + Value(0xc0) + Value(0xac) + Value(0xa8) + Value(0xb4) +
+            Value(0xc4) !=
         0) {
         PanelTextArg(25, 1, Txt(246), static_cast<std::uint32_t>(Value(0xf4)));
     }
@@ -136,7 +133,7 @@ void PanelDrawer::DrawSoldierCounts() {
             PanelNumber(kind.numberColumn, kind.row + 14, static_cast<std::uint32_t>(count));
         }
     }
-    // The ninth kind and its ranks (0x4c18cf..0x4c1c9d): two rows of three
+    // The ninth kind and its ranks: two rows of three
     // sprites, one per unit (at most six); a unit's rank r > 0 shows image
     // r - 1 of the race's rank animation, rank 0 image 5 dimmed.
     const auto units = static_cast<std::uint32_t>(Value(0xd8));

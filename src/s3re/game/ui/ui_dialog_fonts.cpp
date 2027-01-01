@@ -1,13 +1,3 @@
-// The dialog fonts (Dirk\dialog.cpp, wip/dialog-r10). VERIFY checks and DC
-// helpers: ui_dialog_gdi.h.
-//
-// CScreenElement::GetLineHeight (0x004168d0): thiscall (`this` unused; one unused
-//   argument) ret 4: the dialog surface's DC (Dialog::Surface 0x416870, the
-//   GetDC retry loop), SelectObject of Dialog::Font(2) (VERIFY line 0x25e;
-//   the old font is not put back), GetTextMetricsA (0x260), ReleaseDC on a
-//   second Dialog::Surface() (repeated once on DDERR_SURFACELOST). EAX =
-//   tmAscent + tmDescent + tmExternalLeading.
-
 #include "game/ui/screen_element.h"
 #include "game/call.h"
 #include "game/ui/ui_dialog_gdi.h"
@@ -27,16 +17,13 @@ constexpr std::uint32_t kLineHeightFont = 2;  // the list box font (iFontTypeLis
 constexpr std::uint32_t kLineSelectListBoxFont = 0x25e;
 constexpr std::uint32_t kLineTextMetrics = 0x260;
 
-framework::CSurface* DialogSurface() { return Dialog_Surface(); }
-
 }  // namespace
 
-// Purpose: The height of one line of list box text (rows of text views,
-// list views and the game launch dialog).
+// The height of one line of list box text (rows of text views, list views and the game launch dialog).
 std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
     DeviceContext dc = nullptr;
-    SurfaceGetDC(DialogSurface(), &dc);
-    if (UseForDrawing(dc, Font(kLineHeightFont)) == nullptr) {
+    ddraw::GetDCChecked(Dialog_Surface(), &dc);
+    if (UseForDrawing(dc, Dialog_Font(kLineHeightFont)) == nullptr) {
         ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont);
     }
     FontMetrics metrics;
@@ -44,7 +31,7 @@ std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
         ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics);
     }
     const std::int32_t height = metrics.external_leading + metrics.descent + metrics.ascent;
-    SurfaceReleaseDC(DialogSurface(), dc);
+    ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
     return height;
 }
 

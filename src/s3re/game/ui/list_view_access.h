@@ -1,23 +1,9 @@
 #pragma once
 
-// Shared access to a CListView's fields for the list view members of
-// wip/listview-r10 (Dirk\dialog.cpp). Layout in re/ui_classes.md
-// ("CListView (vbase +0x59c)"); `self` is the list view's start, its
-// CScreenElement virtual base behind the vbptr at +4.
+// Access to a CListView's columns, lines and cells for its members. Layout in re/ui_classes.md.
 //
-// The column vector (+0xc8, WCValOrderedVector<CColumn>, 0x20-byte entries)
-// and the line vector (+0xe4, WCValOrderedVector<CLine>, 0x14-byte entries)
-// are read through the Watcom checked operator[], which the original either
-// calls (IndexCheck 0x429180 / 0x429510) or inlines in one of two variants
-// (the library's error hooks are the empty function 0x59f200; ours leaves
-// their calls out):
-// - "bare": in range (0 <= i <= length - 1, signed) i; a non-empty vector 0
-//   or length - 1; an empty one: with capacity 0 the bare vector's resize(1)
-//   (CColumn 0x429a80, CLine 0x429b50; on failure index 0 at once), then a
-//   length above 1 (unsigned) clamped to 1; then / else the vector's slot 1
-//   with 0, length = 1, index 0. (The same code as IndexCheck.)
-// - "ordered": the same, except that the resize is the ordered vector's
-//   (CColumn 0x429940, CLine 0x429960) and the clamp to 1 is missing.
+// An index out of range is brought into it: below 0 it becomes 0, past the end the last entry; in an empty vector an
+// entry is made.
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -30,8 +16,6 @@
 #include <memory>
 
 namespace s3re::game::ui::list_view {
-
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;  // __RTDynamicCast (CRT)
 
 constexpr std::uint32_t kNoLine = 0xffffffffu;  // the selection / a hit test's "none"
 
@@ -57,7 +41,7 @@ inline ListLine& LineAt(CListView* view, std::uint32_t index) {
 
 inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }
 
-// The cell's place in the dictionary (CListView::GetCell 0x424e60 inlined); a missing one is made, without a cell.
+// The cell's place in the dictionary; a missing one is made, without a cell.
 inline std::unique_ptr<CScreenElement>& CellSlot(CListView* view, std::uint32_t key) {
     return view->cells.ValueOf(static_cast<std::int32_t>(key));
 }

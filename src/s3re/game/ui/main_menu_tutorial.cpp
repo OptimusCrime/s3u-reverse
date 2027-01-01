@@ -1,34 +1,3 @@
-// The main menu's "Tutorial" button (Dirk\netdialogs.cpp; r19-part4).
-//
-// Menus::priv::CMainMenu::OnTutorialButton (0x004753c0; was UI_sub_4753c0):
-//   (sender) ret 4, thiscall, the button functor (re/ui_classes.md).
-//   Two local WCValOrderedVector<int> (ctor 0x4376b0 (10, 5), then the
-//   vtable 0x656b58), the two party-setup lists. When
-//   GameSettings::FirstSetupHasParty 0x431900 says no (a game is not set up
-//   already):
-//   - Menus::CDrawThread::PromptForCD 0x497040 on [this+0xc0] into a
-//     temporary string (2, 1); the CD is there when that string differs
-//     from "" (compare 0x40a0e0; the original's inlined null check of the
-//     constant text is dead); the temporary erased 0x407b10 and freed
-//     0x402170.
-//   - CD there and CheckSerialNumber 0x476920 true: new CMapFile (0x134
-//     bytes, ctor 0x4a5a70 (0)); null -> Win32::ThrowOutOfMemory("lpMap",
-//     netdialogs.cpp, 626) (never returns). Path = g_gameFolder + "\Map\"
-//     (0x401c70) + the tutorial map name "Tutorial\t1.map" (static string
-//     0x7a9648; 0x4077f0); Open(path, 1); both temporaries erased and freed
-//     (the second first). ReadPartySetup(0, &listA, &listB, &flag) (flag a
-//     byte the original never reads back), then GameSettings::NewGame with
-//     13 arguments (0, 0, 0, &listA, &listB, map, &tutorialName, 0, 0, 0,
-//     GameConfig::HasAmazons(), 0, 60), NoOp 0x59f200 on the
-//     settings and PostCommand(0x17, 0) on the menu's CScreenElement
-//     virtual base (vbptr +4).
-//   Then listB and listA destroyed (vtable 0x6559f8, ~WCBareVectorBase
-//   0x414590). EAX: the last destructor's.
-//   Unwinding (the original's EH states): the two lists through
-//   ~WCValOrderedVector<int> 0x437570 (listB first), the CMapFile block
-//   freed while its constructor runs, the temporaries through ~string
-//   0x401b60 (or _Tidy 0x401d20 while they are being erased).
-
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -74,18 +43,18 @@ void OpenTutorialMap(fileformats::CMapFile* map) {
 
 void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::Vector<int>& listB) {
     GameSettings* settings = &g_gameSettings.get();
-    if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
+    if (settings->FirstSetupHasParty()) {
         return;
     }
     if (!CdPresent(self)) {
         return;
     }
-    if (static_cast<std::uint8_t>(self->CheckSerialNumber()) == 0) {
+    if (!self->CheckSerialNumber()) {
         return;
     }
     auto map = std::make_unique<fileformats::CMapFile>(0);
     OpenTutorialMap(map.get());
-    std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)
+    std::uint8_t flag = 0;  // never read back
     map->ReadPartySetup(0, listA, listB, &flag);
     const std::uint32_t race = (&g_config.get())->HasAmazons();
     tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0, listA, listB, std::move(map), &g_tutorialMapName, 0, 0,
@@ -95,8 +64,7 @@ void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::
 
 }  // namespace
 
-// Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
-// pressed (after the CD and serial number checks).
+// Starts the tutorial map when the main menu's "Tutorial" button is pressed (after the CD and serial number checks).
 void CMainMenu::OnTutorialButton(ui::CScreenElement* /*sender*/) {
     containers::Vector<int> listA;
     containers::Vector<int> listB;

@@ -58,22 +58,23 @@ struct CMainMenu : ui::CDialog {
     ui::CDefaultFunctor<CMainMenu> internet_functor;       // 0x0938
     ui::CDefaultFunctor<CMainMenu> quit_functor;           // 0x0950
 
-    std::uint32_t CheckSerialNumber();
+    bool CheckSerialNumber();
 
     void OnCampaignButton(ui::CScreenElement* sender);
-    std::uint32_t OnCredits(ui::CScreenElement* arg1);
+    void OnCredits(ui::CScreenElement* arg1);
     void OnHelpButton(ui::CScreenElement* sender);
     void OnInternetButton(ui::CScreenElement* sender);
-    std::uint32_t OnLanButton(ui::CScreenElement* sender);
+    void OnLanButton(ui::CScreenElement* sender);
     void OnOptionButton(ui::CScreenElement* sender);
-    std::uint32_t OnSinglePlayerButton(ui::CScreenElement* sender);
+    void OnSinglePlayerButton(ui::CScreenElement* sender);
     void OnTutorialButton(ui::CScreenElement* sender);
+    void OnQuitButton(ui::CScreenElement* sender);
 };
 
 // CNationSelectDialog: the choice of a race or of a campaign, as pictures.
 struct CNationSelectDialog : ui::CDialog {
     // 0x476f10
-    CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused, std::uint32_t page);
+    CNationSelectDialog(gfx::CGraphicsData* graphicsData, std::uint32_t page);
     ~CNationSelectDialog() noexcept(false) override;  // 0x49ad10
 
     std::uint32_t mode;                 // 0x00c0 0 a race, 1 and 2 a campaign
@@ -126,16 +127,16 @@ struct CCampaignDialog : ui::CDialog {
     std::uint8_t unk0acc[0x4];
     ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
-    std::uint32_t OnStartMission(ui::CScreenElement* sender);
+    void OnStartMission(ui::CScreenElement* sender);
 };
 
 // CBriefingDialog: the briefing of a map.
 struct CBriefingDialog : ui::CDialog {
-    CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const std::string* text,
-                    const std::string* title);    // 0x479de0
+    CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const std::string& text,
+                    const std::string& title);    // 0x479de0
     ~CBriefingDialog() noexcept(false) override;  // 0x49b1c0
-    // slot 10: 0x47a0c0
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
+    // 0x47a0c0
+    void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
@@ -173,9 +174,9 @@ struct CCampaignEndDialog : ui::CDialog {
 struct CCreditsDialog : ui::CDialog {
     explicit CCreditsDialog(gfx::CGraphicsData* graphics);  // 0x4923d0
     ~CCreditsDialog() noexcept(false) override;             // 0x492620
-    // slot 10: 0x492790
-    std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
-    std::uint32_t OnMessage20(ui::Message message) override;  // slot 20: 0x492750
+    // 0x492790
+    void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
+    bool OnMciNotify(ui::Message message) override;  // 0x492750
 
     credits::CreditsView view;  // 0x00c0
     CButton close_button;       // 0x0134 the whole screen
@@ -183,7 +184,7 @@ struct CCreditsDialog : ui::CDialog {
 
 // CMessageBox: a text with OK and Cancel, or an input field.
 struct CMessageBox : ui::CDialog {
-    CMessageBox(gfx::CGraphicsData* graphics, const std::string* title, std::string* callersText,
+    CMessageBox(gfx::CGraphicsData* graphics, const std::string& title, std::string* callersText,
                 std::uint32_t flags);         // 0x4927e0
     ~CMessageBox() noexcept(false) override;  // 0x492c50
 

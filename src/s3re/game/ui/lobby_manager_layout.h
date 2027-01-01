@@ -73,22 +73,26 @@ struct CLobbyManager {
 
     bool CanStartGame();
     bool CanToggleGameFlag();
-    void ChangeState(std::uint32_t state, const lobby::Group* group, const std::string* password);
+    void ChangeState(std::uint32_t state, const lobby::Group& group, const std::string& password);
     void ClearSuspended();
-    void CreateChatGroup(const std::string* name, const std::string* description, const std::string* password);
-    void EnterState(std::uint32_t state, const lobby::Group* group, const std::string* password);
+    void CreateChatGroup(const std::string& name, const std::string& description, const std::string& password);
+    void EnterState(std::uint32_t state, const lobby::Group& group, const std::string& password);
     std::int32_t FindEntry(std::uint32_t key);
     bool FindSelectedEntry();
     bool FetchText(std::uint32_t key);
     lobby::TextVector GetSelectedStrings();
     std::string GetSelectedText();
-    void GetSelection(std::uint32_t* index, std::uint32_t* count);
+    struct Selection {
+        std::uint32_t index;  // -1: none
+        std::uint32_t count;
+    };
+    Selection GetSelection() const;
     std::uint32_t GetSelectionPosition();
     lobby::Group GetStateGroup(std::uint32_t which);
-    void HostGame(std::uint32_t optionMask, const std::string* name, const framework::Guid* guid,
-                  const std::string* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
+    void HostGame(std::uint32_t optionMask, const std::string& name, const framework::Guid* guid,
+                  const std::string& map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
                   std::uint32_t mode, bool amazons);
-    void JoinStateGroup(const lobby::Group* group, const std::string* password);
+    void JoinStateGroup(const lobby::Group& group, const std::string& password);
     void LeaveState(std::uint32_t state);
     lobby::Groups MergeGroupLists();
     void MoveSelection(std::uint32_t direction);
@@ -96,21 +100,21 @@ struct CLobbyManager {
     void ReleaseGroup(lobby::Group* group);
     void ResetSelection();
     const Entry* SelectedEntry();
-    void SendGameStatus(const std::string* map, const lobby::GameStatuses& players, std::uint32_t flags,
+    void SendGameStatus(const std::string& map, const lobby::GameStatuses& players, std::uint32_t flags,
                         std::uint32_t winner, std::uint32_t tick);
-    void SendGroupChat(const std::string* text);
-    void SetGroup(lobby::Group* group, const lobby::Group* newGroup, const std::string* password);
+    void SendGroupChat(const std::string& text);
+    void SetGroup(lobby::Group* group, const lobby::Group& newGroup, const std::string& password);
     void SetOption(bool on, std::uint32_t id);
     void SetOptionMask(std::uint32_t mask);
-    void Start(const std::string* playerName, std::uint32_t value, bool offline);
+    void Start(const std::string& playerName, std::uint32_t value, bool offline);
     void StartGame(std::uint32_t mask);
-    void SwitchGroup(const lobby::Group* newGroup, lobby::Group* group, const std::string* password);
+    void SwitchGroup(const lobby::Group& newGroup, lobby::Group* group, const std::string& password);
     lobby::ChatMessages TakeChatMessages();
     bool TakeSelectionChanged();
     bool TakeStatusMessage(lobby::StatusMessage* message);
     void UnlinkGameGroups();
     void Update();
-    void UpdateGameGroup(const std::string* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
+    void UpdateGameGroup(const std::string& map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
                          std::uint32_t ladder);
     void UpdateLobbyTexts();
     void UpdateMessageThemes(lobby::Groups& groups);

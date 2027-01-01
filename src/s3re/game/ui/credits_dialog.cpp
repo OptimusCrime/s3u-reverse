@@ -1,27 +1,3 @@
-// Menus::priv::CCreditsDialog::CCreditsDialog (0x004923d0;
-// Dirk\netdialogs.cpp, wip/r19-part5). thiscall (graphics, mostDerived)
-// ret 8. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x65831c, +0x3c = 0x658314, the virtual base
-//     CScreenElement() 0x415610 at +0x1a8 (EH state 0);
-//   background = *graphics->GuiImagePointer(0x2001d) (0x5fac70; group 2,
-//     frame 29), CDialog(rect {0, 0, 800, 600} (Lobby_ScaleBy4 0x44c450 of
-//     {0, 0, 200, 150}), background, not most derived) 0x427850 (state 1);
-//   CreditsView() 0x5a3fa0 at +0xc0 (state 2);
-//   CButton(rect {0, 0, 800, 600}, toggle 0, most derived 1) 0x41a830 at
-//     +0x134 (state 3): one button over the whole screen;
-//   the vtables (+0 0x658310, +0x38 0x658304, the element 0x658280) and the
-//     vtordisp before the element (displacement - 0x1a4);
-//   CreditsView::Init(the element's surface (Dialog::Surface 0x416870))
-//     0x5a3fc0; +0x178 = 1; SetDefaultButton / SetCancelButton (0x427920 /
-//     0x427930) with the button; the group part's AddChild (0x416f10) with
-//     the button's element (its vbptr +0x138, entry [1]; null for a null
-//     button, which can't happen). The credits view is not a child.
-//   Finally the CD audio plays track 10 (GameConfig::GfxGroup61 0x413be0
-//     set) or track 12 (CCDAudio::Play 0x615ea0, from = to).
-// Unwinding (funcinfo 0x67a2b8): the button, the view, the CDialog part and
-// (most derived) the element, as the C++ compiler does for ours.
-
 #include "game/ui/screen_element.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
@@ -49,11 +25,10 @@ constexpr std::uint32_t kTrackDefault = 12;
 
 }  // namespace
 
-// Purpose: Builds the credits screen: a full-screen background with the
-// scrolling credits view, one invisible button over the whole screen that
-// closes it, and starts the credits music on the CD audio.
+// Builds the credits screen: a full-screen background with the scrolling credits view, one invisible button over the
+// whole screen that closes it, and starts the credits music on the CD audio.
 CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
-    : CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)), close_button(kScreen, 0) {
+    : CDialog(kScreen, graphics->GuiImagePointer(kBackgroundImage)), close_button(kScreen, 0) {
     view.Init(Dialog_Surface());
     close_button.command_id = kCloseResult;
     SetDefaultButton(&close_button);

@@ -1,31 +1,3 @@
-// GameSettings::ApplySlotInfo (0x00437080; was Net_sub_437080) (between
-// Dirk\GameParams.cpp and Dirk\LobbyDialogs.cpp; r18-part1).
-//
-// (SlotInfo info (24 bytes by value), netPlayer, isLocal) ret 0x20,
-// thiscall on the game settings (g_gameSettings 0x7a7a18); called once by
-// the network code (0x471d11, with isLocal = whether the slot's player is
-// the local one, from a slot message), which ignores EAX. Steps:
-// - The slot's setup (the player vector +0x58, the out-of-line index check
-//   0x437950 with the slot) is asked for its party (DirkPlayer::Party
-//   0x49f590). When it has none (-1): while the info's party is not below
-//   the team count (+0x50, unsigned), a team with the next id (Dirk::CTeam
-//   (id) 0x4a02d0 on a local) is inserted where the team vector's virtual
-//   find (slot 3: (&team, 3, &index), index 0 first, only called when the
-//   vector is not empty) puts it (insertAt(index, &team) 0x438090), the
-//   local destroyed (~CTeam 0x4a04d0); then the team (the inlined
-//   operator[] growing through resize 0x4382a0) gets the slot
-//   (CTeam::AddPlayerId 0x4a06d0).
-// - The slot's setup (the inlined operator[] growing through resize
-//   0x438070) gets Set(type, 0, party, race, the dword at info+9 (the race
-//   byte with the next three bytes), a, b, c, colour) (0x49f120), then
-//   (again, the same way) AttachNetPlayer(id, netId, netPlayer, isLocal)
-//   (0x49f190), then (the inlined operator[] growing through resize
-//   0x437820, the length clamped to 1) LogSlot (0x4a01c0).
-// - With isLocal (low byte) the local player id (+0x78) = info's id.
-// The library's empty error hooks (NoOp 0x59f200) on the way are left out.
-// EAX: LogSlot's with the low byte replaced by isLocal's (unused).
-
-#include "game/ui/game_settings_slot_info.h"
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
@@ -51,23 +23,21 @@ void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
 
 }  // namespace
 
-// Purpose: Applies one player slot's settings received from the network
-// host to the game settings (team, type, race, colour, the net player),
-// probably while the multiplayer game setup is being negotiated.
-void GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
-                                std::uint32_t isLocal) {
-    DirkPlayer& setup = self->player_setups.At(info.slot);
+// Applies one player slot's settings received from the network host to the game settings (team, type, race, colour, the
+// net player), probably while the multiplayer game setup is being negotiated.
+void GameSettings::ApplySlotInfo(const SlotInfo& info, framework::CPlayer* netPlayer, std::uint32_t isLocal) {
+    DirkPlayer& setup = player_setups.At(info.slot);
     if (static_cast<std::int32_t>(setup.Party()) == kNoParty) {
-        JoinTeam(self, info.party, info.slot);
+        JoinTeam(this, info.party, info.slot);
     }
     setup.Set(info.type, 0, info.party, info.race, info.byte09, info.a, info.b, info.c, info.colour);
     setup.AttachNetPlayer(info.id, info.netId, netPlayer, isLocal);
     setup.LogSlot();
     if (static_cast<std::uint8_t>(isLocal) != 0) {
-        self->local_player_id = info.id;
+        local_player_id = info.id;
     }
 }
 
-S3RE_FUNCTION(0x00437080, GameSettings_ApplySlotInfo);
+S3RE_METHOD(0x00437080, GameSettings::ApplySlotInfo);
 
 }  // namespace s3re::game

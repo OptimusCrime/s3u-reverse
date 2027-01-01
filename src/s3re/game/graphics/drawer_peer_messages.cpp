@@ -1,39 +1,5 @@
-// CDrawer::ShowPeerConnectionMessages (0x0042de80; Dirk\DrawInitSurfaces.cpp):
-// the text screens CDrawer::InitSurfaces (0x42e430, ours) shows at the end
-// of its set-up while a network game starts. thiscall (CSurface* surface,
-// CGraphicsData* graphics) ret 8; EAX is not used by the caller.
-//
-// One message string grows from screen to screen; each screen is
-// ShowTextScreen(surface, a copy of it) (0x42dbb0, the copy passed by
-// value and destroyed by the callee):
-//   1. Network game (GameSettings::IsMultiplayer 0x4318d0 on g_gameSettings):
-//      message = text 0x9013a ("Initiating player2player communication",
-//      CGraphicsData::TextAddress(id, -1) 0x5faaa0; a null text gives "") +
-//      "\n"; shown. Then for i = 0, 1, ... while i < the length of
-//      SortedPlayerIdsOfType1 (0x434cd0; a new vector each time, destroyed
-//      at once): the vector is fetched again, its entry i (operator[]'s
-//      check 0x428ee0) is a network id, PlayerSetupById (0x435390) gives
-//      the setup, 0x5db260 its name; message += name + "\n"; shown;
-//      Sleep(250). The vectors get the vtable 0x655a0c before their
-//      destructor 0x42f8c0 runs.
-//   2. A lobby drawer (+0x5f6d4): Sleep(1000), then with Option2A
-//      (0x435aa0) message += "\n" + text 0x9013b + "\n" (null text: ""),
-//      else message += "\n" + string(text 0x90145, -1) + "\n" (0x401a10);
-//      shown.
-//   3. The message destroyed (0x401b60).
-// The string temporaries are built and destroyed as the original's: text
-// through the two constructed temporaries (0x407a50, 0x4078a0) and
-// assign(0, npos), operator+ helpers 0x401c70 / 0x408e50, the out-of-line
-// erase 0x407b10 + _Tidy(true), in branch 2b the destructor 0x401b60 for
-// two of them, append(x, 0, npos) (0x42f920).
-// None is ever read: the strings are freed or
-// handed to ShowTextScreen, which frees them.
-//
-// Known difference: an exception from ShowTextScreen (CSurface::CheckResult
-// throws for DirectDraw failures) unwinds through the original's frame,
-// which destroys the message and the live temporaries; ours leaks them.
+// The text screens shown at the end of the drawer's set-up while a network game starts.
 
-#include "game/graphics/drawer_init_surfaces.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "game/globals.h"
@@ -53,7 +19,6 @@
 #include <vector>
 
 namespace s3re::game {
-// Types of the declarations below.
 struct DirkPlayer;
 }  // namespace s3re::game
 
@@ -66,71 +31,50 @@ constexpr std::uint32_t TextId(std::uint32_t group, std::uint32_t entry) { retur
 constexpr std::uint32_t kTextInitiating = TextId(9, 314);  // 0x9013a "Initiating player2player communication"
 constexpr std::uint32_t kTextLobbyReady = TextId(9, 315);  // 0x9013b, shown with Option2A
 constexpr std::uint32_t kTextLobbyOther = TextId(9, 325);  // 0x90145, shown without it
-constexpr std::int32_t kAnyVariant = -1;                   // TextAddress's second argument
 constexpr std::uint32_t kPlayerPause = 250;                // ms between the player names
 constexpr std::uint32_t kLobbyPause = 1000;
 
-GameSettings* Settings() { return &g_gameSettings; }
+// (The players are asked for again each time, as in the original.)
+bool HasPlayer(std::uint32_t index) { return index < g_gameSettings->SortedPlayerIdsOfType1().size(); }
 
-const char* Text(gfx::CGraphicsData* graphics, std::uint32_t id) { return graphics->TextAddress(id, kAnyVariant); }
-
-// A screen: a copy of the message (string(message, 0, -1) with `make`),
-// shown and destroyed by ShowTextScreen.
-void Show(CDrawer* self, void* surface, const std::string& copy) {
-    CDrawer_ShowTextScreen(self, static_cast<s3re::game::framework::CSurface*>(surface), copy);
-}
-
-void ShowCopy(CDrawer* self, void* surface, const std::string* message) {
-    std::string copy = *message;
-    Show(self, surface, copy);
-}
-
-// (Fetches the ids again for each use, as the original's loop condition and
-// body do.)
-bool HasPlayer(std::uint32_t index) { return index < Settings()->SortedPlayerIdsOfType1().size(); }
-
-// 0x42e04d..0x42e119: message += the name of player `index` + "\n".
-void AppendPlayerName(std::string* message, std::uint32_t index) {
+// The name of the index-th human player.
+std::string HumanPlayerName(std::uint32_t index) {
     const auto id =
-        static_cast<std::uint32_t>(Settings()->SortedPlayerIdsOfType1().At(static_cast<std::int32_t>(index)));
-    const DirkPlayer* const setup = Settings()->PlayerSetupById(id);
-    std::string name = setup->Name();
-    std::string line = name + texts::kNewline.c_str();
-    *message += line;
+        static_cast<std::uint32_t>(g_gameSettings->SortedPlayerIdsOfType1().At(static_cast<std::int32_t>(index)));
+    const DirkPlayer* const setup = g_gameSettings->PlayerSetupById(id);
+    return setup->Name();
 }
 
 }  // namespace
 
 S3RE_METHOD(0x0042de80, CDrawer::ShowPeerConnectionMessages);
 
-// Purpose: While a network game starts, shows the connection progress on
-// the screen: "initiating player-to-player communication", then the name
-// of each player as it is listed, and in the lobby a closing message.
-void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics) {
+// While a network game starts, shows the connection progress on the screen: "initiating player-to-player
+// communication", then the name of each player as it is listed, and in the lobby a closing message.
+void CDrawer::ShowPeerConnectionMessages(framework::CSurface* surface, gfx::CGraphicsData* graphics) {
     std::string message;
-    if ((Settings()->IsMultiplayer() & 0xff) != 0) {
+    if (g_gameSettings->IsMultiplayer()) {
         // 1. The heading, then one line per player.
-        message = OrEmpty(Text(graphics, kTextInitiating)) + std::string(texts::kNewline.c_str());
-        ShowCopy(this, surface, &message);
+        message = graphics->Text(kTextInitiating) + std::string(texts::kNewline.c_str());
+        ShowTextScreen(surface, message);
         for (std::uint32_t i = 0; HasPlayer(i); ++i) {
-            AppendPlayerName(&message, i);
-            ShowCopy(this, surface, &message);
+            message += HumanPlayerName(i) + texts::kNewline.c_str();
+            ShowTextScreen(surface, message);
             PauseThread(kPlayerPause);
         }
     }
     if (lobby != 0) {
         // 2. The lobby's closing message.
-        if ((g_gameSettings->Option2A() & 0xff) != 0) {
+        if (g_gameSettings->Option2A()) {
             PauseThread(kLobbyPause);
-            const char* text = Text(graphics, kTextLobbyReady);
+            const char* text = graphics->TextAddress(kTextLobbyReady);
             message += std::string(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
-            ShowCopy(this, surface, &message);
+            ShowTextScreen(surface, message);
         } else {
             PauseThread(kLobbyPause);
-            const char* text = Text(graphics, kTextLobbyOther);
+            const char* text = graphics->TextAddress(kTextLobbyOther);
             message += std::string(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();
-            std::string copy = message;
-            Show(this, surface, copy);
+            ShowTextScreen(surface, message);
         }
     }
 }

@@ -1,33 +1,3 @@
-// Menus::priv::CBriefingDialog::CBriefingDialog (0x00479de0;
-// Dirk\netdialogs.cpp, r19-part4). thiscall (graphicsData, drawThread,
-// text, title, mostDerived) ret 0x14. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x657db8, +0x3c = 0x657db0, the virtual base
-//     CScreenElement() 0x415610 at +0xaa4 (EH state 0);
-//   CDialog(rect {0, 0, 800, 600}, background, not most derived) 0x427850,
-//     the background CGraphicsData::GuiImagePointer 0x5fac70 (on
-//     graphicsData; (&result, 0x20008), the result in the argument slot of
-//     mostDerived in the original, a local in ours) (state 1);
-//   +0xc4 = graphicsData, +0xc0 = drawThread;
-//   two CTextViews 0x420510 at +0xc8 (rect ScaleBy4(21, 15, 175, 72), 1, 1;
-//     state 2) and +0x520 (rect ScaleBy4(83, 83, 175, 135), 0, 1; state 3),
-//     the rects from Lobby_ScaleBy4 0x44c450 on the dialog into locals;
-//   two CTextButtons (text id) 0x41b640 at +0x974 (ScaleBy4(170, 139, 195,
-//     145), text 0x900d1, 0, 0x20001, 1; state 4) and +0xa08 (ScaleBy4(140,
-//     139, 165, 145), text 0x900d2, 0, 0x20001, 1; state 5);
-//   the vtables (+0 0x657dac, +0x38 0x657da0, the element 0x657d1c) and the
-//     vtordisp before the element (displacement - 0xaa0);
-//   each text view: SetText 0x420890 (text / title), ScrollTo(0) 0x420d60,
-//     then its element's virtual slot 6 (+0x18) with 1;
-//   +0xa4c = 1 and +0x9b8 = 2 (the two buttons' +0x44, probably their
-//     dialog results);
-//   the group part's AddChild 0x416f10 with the elements of text view 1,
-//     text view 2, button +0xa08, button +0x974 (each null for a null
-//     member, which can't happen); SetDefaultButton(+0x974) 0x427920,
-//     SetCancelButton(+0xa08) 0x427930.
-// Unwinding (funcinfo 0x6775c8): the members in reverse order, the CDialog
-// part and (most derived) the element, as the C++ compiler does for ours.
-
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
 #include "game/ui/control_building.h"
@@ -54,26 +24,25 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 namespace build = ui::build;
 
 // A text view's text, scrolled to the top, transparent.
-void FillView(ui::CTextView& view, const std::string* text) {
+void FillView(ui::CTextView& view, const std::string& text) {
     view.SetText(text);
     view.ScrollTo(0);
-    view.Element()->SetFlag1F(1);
+    view.Element()->MakeTransparent();
 }
 
 }  // namespace
 
-// Purpose: Builds the mission briefing screen: the briefing text and its
-// title in two text views over the briefing background, with two buttons
-// (start and back, probably).
+// Builds the mission briefing screen: the briefing text and its title in two text views over the briefing background,
+// with two buttons (start and back, probably).
 CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                 const std::string* text, const std::string* title)
-    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+                                 const std::string& text, const std::string& title)
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
-      text_view(Place{Scaled(21, 15, 175, 72)}, 1),
-      title_view(Place{Scaled(83, 83, 175, 135)}, 0),
-      ok_button(Place{Scaled(170, 139, 195, 145)}, kOkText, 0, kButtonStyle),
-      back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle) {
+      text_view(Scaled(21, 15, 175, 72), 1),
+      title_view(Scaled(83, 83, 175, 135), 0),
+      ok_button(Scaled(170, 139, 195, 145), kOkText, 0, kButtonStyle),
+      back_button(Scaled(140, 139, 165, 145), kBackText, 0, kButtonStyle) {
     FillView(text_view, text);
     FillView(title_view, title);
     back_button.command_id = kBackResult;

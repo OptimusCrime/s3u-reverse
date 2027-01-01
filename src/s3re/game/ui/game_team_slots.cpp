@@ -1,5 +1,4 @@
-// Dirk::CTeam's slots (Dirk\GameParams.cpp): how many players a team is
-// short of, whether it fits given numbers of players, and the players who
+// CTeam's slots: how many players a team is short of, whether it fits given numbers of players, and the players who
 // wait for one of its slots.
 
 #include "game/globals.h"
@@ -31,8 +30,8 @@ bool InRange(std::int32_t count, std::int32_t least, std::int32_t most) {
 
 }  // namespace
 
-// Purpose: How many players a team has too many (below 0: it has free
-// slots): the waiting ones and the taken slots against all slots.
+// How many players a team has too many (below 0: it has free slots): the waiting ones and the taken slots against all
+// slots.
 std::int32_t CTeam::MissingFreeSlots() {
     std::uint32_t count = players.size();
     for (const int id : player_ids) {
@@ -43,8 +42,8 @@ std::int32_t CTeam::MissingFreeSlots() {
     return static_cast<std::int32_t>(count - player_ids.size());
 }
 
-// Purpose: Whether a team's numbers of people and computer players are
-// within the given ranges (the game's team layouts, for the ladder).
+// Whether a team's numbers of people and computer players are within the given ranges (the game's team layouts, for the
+// ladder).
 bool CTeam::FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers,
                              std::int32_t maxComputers) {
     std::int32_t humans = 0;
@@ -60,10 +59,10 @@ bool CTeam::FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std
     return InRange(humans, minHumans, maxHumans) && InRange(computers, minComputers, maxComputers);
 }
 
-// Purpose: Lets a player who asked for this team wait for a slot.
+// Lets a player who asked for this team wait for a slot.
 void CTeam::AddWaitingPlayer(const DirkPlayer* player) { players.Append(*player); }
 
-// Purpose: Puts the waiting players into the team's open slots.
+// Puts the waiting players into the team's open slots.
 void CTeam::PlaceWaitingPlayers() {
     for (DirkPlayer& waiting : players) {
         std::int32_t slot = 0;

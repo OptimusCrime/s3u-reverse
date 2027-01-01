@@ -69,7 +69,7 @@ static_assert(offsetof(GameSetupView, start_goods) == 0x106);
 static_assert(offsetof(GameSetupView, player_count) == 0x11b);
 static_assert(offsetof(GameSetupView, saved_seed) == 0x137);
 static_assert(sizeof(GameSetupView) == 0x13b && sizeof(NetIdMessage) == 8);
-constexpr std::size_t kSetupFlags = 0x139;  // bit 0 savegame, 1 amazons, 2 goods objective, 3.. ValueC8
+constexpr std::size_t kSetupFlags = 0x139;  // bit 0 savegame, 1 amazons, 2 goods objective, 3.. SilenceChoice
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
 std::uint32_t PlayerIdOf(const framework::CPlayer* from) { return from->id; }
@@ -152,7 +152,7 @@ void UpdateWhileOpen(net::NetSession* self) {
         return;
     }
     const std::uint32_t flags = self->CombinedSyncFlags();
-    g_gameSettings->PlayerSetupById(g_gameSettings->LocalPlayerId())->SetValue58(flags);
+    g_gameSettings->PlayerSetupById(g_gameSettings->LocalPlayerId())->SetSyncFlags(flags);
 }
 
 }  // namespace

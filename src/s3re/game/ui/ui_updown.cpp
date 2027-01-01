@@ -1,32 +1,6 @@
-// CUpDown (RTTI name, Dirk\dialog.cpp; re/ui_classes.md "CUpDown"), the
-// number spinner of the menus (game setup: player count, resources...): a
-// CGroupControl with a CStaticText showing the value and two image buttons.
-// "this" of the members below is the object's start (the CControl part:
-// vbptr at +4, the CScreenElement virtual base behind it).
-//
-// CUpDown::GetValue (0x00422b80): () -> the value +0x204.
-// CUpDown::SetValue (0x00422b90): (value) ret 4: a value outside [min
-//   +0x1fc, max +0x200] becomes the bound it passed (below min -> min,
-//   above max -> max; with min > max every value below min becomes min,
-//   every other max). Unchanged: EAX = the clamped value. Otherwise stored,
-//   UpdateText, then the listener +0xb4 (when set) gets slot 0 (the
-//   up-down's element: this + vbtable[1] + 4). EAX = the listener's, or
-//   UpdateText's without one.
-// CUpDown::SetRange (0x00422bf0): (min, max) ret 8: min, then (the value
-//   read in between) max stored, then SetValue(value). EAX = its.
-// CUpDown::UpdateText (0x00422c20): sprintf(buffer[1024], "%i", value),
-//   then string temporaries (string(buffer); a copy; the argument as a
-//   copy of the copy, sharing the buffer) passed by value to the text
-//   label's CStaticText::SetText 0x41c810 (+0xb8). EAX = SetText's.
-// CUpDown::OnButtonClicked (0x00422e50): (button element) ret 4: the
-//   buttons' listener. The up button (+0xfc, its element through the vbptr
-//   at +0x100): SetValue(value + 1) below max; the down button (+0x17c,
-//   vbptr +0x180): SetValue(value - 1) above min; at the bound SetValue
-//   (value). Another sender: assert "Invalid sender" (dialog.cpp line 3075).
-//   EAX = SetValue's.
+// CUpDown, the number spinner of the menus: a text with the value and two buttons.
 
 #include "game/framework/win32_errors.h"
-#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -58,11 +32,10 @@ S3RE_METHOD(0x00422bf0, CUpDown::SetRange);
 S3RE_METHOD(0x00422c20, CUpDown::UpdateText);
 S3RE_METHOD(0x00422e50, CUpDown::OnButtonClicked);
 
-// Purpose: Returns the number a spinner shows.
+// Returns the number a spinner shows.
 std::int32_t CUpDown::GetValue() { return value; }
 
-// Purpose: Sets the number a spinner shows (kept within its range); on a
-// change the text is updated and the owner notified.
+// Sets the number a spinner shows (kept within its range); on a change the text is updated and the owner notified.
 void CUpDown::SetValue(std::int32_t value) {
     if (value < min) {
         value = min;
@@ -76,12 +49,11 @@ void CUpDown::SetValue(std::int32_t value) {
     UpdateText();
     ui::SenderCallback* listener = this->listener;
     if (listener != nullptr) {
-        // The original passes 0 for a null up-down (dead: this is never null).
         listener->Invoke(Element());
     }
 }
 
-// Purpose: Sets a spinner's range and re-clamps its value.
+// Sets a spinner's range and re-clamps its value.
 void CUpDown::SetRange(std::int32_t min, std::int32_t max) {
     this->min = min;
     const std::int32_t value = this->value;
@@ -89,18 +61,15 @@ void CUpDown::SetRange(std::int32_t min, std::int32_t max) {
     SetValue(value);
 }
 
-// Purpose: Shows a spinner's value as its text.
+// Shows a spinner's value as its text.
 void CUpDown::UpdateText() {
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat, value);
-    // The argument string first (its _Tidy(false)), then string(buffer),
-    // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
     const std::string argument = buffer;
-    CStaticText_SetText(&this->text, argument);
+    this->text.SetText(argument);
 }
 
-// Purpose: Reacts to a click on a spinner's up or down button: one step
-// up or down within the range.
+// Reacts to a click on a spinner's up or down button: one step up or down within the range.
 void CUpDown::OnButtonClicked(ui::CScreenElement* button) {
     std::int32_t value = this->value;
     if (button == up.Element()) {

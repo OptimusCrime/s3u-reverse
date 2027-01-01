@@ -1,7 +1,6 @@
 #pragma once
 
-// Dirk::CMouseSurface (0xc4 bytes, vtable 0x6574f8): the software cursor, a
-// DirectX::COverlaySurface.
+// Dirk::CMouseSurface: the software cursor, a DirectX::COverlaySurface.
 
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
@@ -14,7 +13,7 @@ namespace s3re::game::gfx {
 
 struct CMouseSurface : framework::COverlaySurface {
     CMouseSurface();                            // 0x468fe0
-    ~CMouseSurface() noexcept(false) override;  // 0x469070; slot 0: 0x469050
+    ~CMouseSurface() noexcept(false) override;  // 0x469070
 
     framework::CCriticalSection lock;    // +0x4c the section guarding the cursor
     framework::CPrimarySurface* target;  // +0x64 the surface the overlay is shown on
@@ -30,7 +29,7 @@ struct CMouseSurface : framework::COverlaySurface {
     void Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX,
                 std::int32_t hotY);
     void Hide();
-    std::uint8_t IsOverlaySupported();
+    bool IsOverlaySupported();
     void SetHotspot(std::int32_t x, std::int32_t y);
     void SetPosition(std::int32_t x, std::int32_t y);
     void Show();
