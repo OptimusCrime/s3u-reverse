@@ -72,7 +72,7 @@ for another one: that follows from the connection, not from a number in a messag
 a pair of connections per pair of computers instead of one per computer (28 pairs with 8
 players), and that a message to all is sent once per player, as without the relay.
 
-Frames as above: `[u32 length][u8 type][body]`, low byte first, texts and blocks with a u32
+Frames as above: `[u32 length][u8 type][body]` (the length counts the type and the body), low byte first, texts and blocks with a u32
 length. Every connection starts with `Hello`: u32 "S3R1", the key (text), u8 purpose:
 
 | Purpose | Then | Answer |
