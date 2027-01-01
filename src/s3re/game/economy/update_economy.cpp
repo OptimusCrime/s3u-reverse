@@ -11,7 +11,7 @@
 // consuming building types (0 = construction sites).
 //
 // Known differences (only reachable with unrealistic data):
-// - The "wanted" table of the harbour and the marketplace has 36 entries but is indexed with pile goods and the cursor +0x1b
+// - The "wanted" table of the harbour and the marketplace has 36 entries but is indexed with pile goods and the cursor
 //   up to 255; entries 36..255 are 0 here (see TradeWantedSlots).
 // - Phase 17's highest priority rank is set only for races 0..3; for another race the original keeps the previous area's
 //   value; ours starts at 0 (no ranks).
@@ -35,6 +35,7 @@
 #include "game/world.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -101,7 +102,7 @@ constexpr std::uint32_t kRingPiles = 6;
 
 Tile& DoorTile(CGameData* world, const Building& building) { return TileAt(world, building.door_x, building.door_y); }
 
-// The pile on the tile `delta` bytes from the door tile (tile word +0x2).
+// The pile on the tile `delta` bytes from the door tile.
 std::uint32_t PileNextToDoor(CGameData* world, const Building& building, std::uint32_t delta) {
     return TileAtOffset(world, TileOffset(building.door_x, building.door_y) + delta).object_number;
 }
@@ -111,30 +112,11 @@ constexpr std::uint32_t kStepY = kTileBytes;
 // Units in a pile that no carrier has taken yet.
 std::uint32_t Waiting(const Pile& pile) { return std::uint32_t{pile.amount} - std::uint32_t{pile.leaving}; }
 
-// Building bytes +0x19..+0x20: the per-kind views of layout::Building.
-std::uint8_t& Class1Coming(Building& b) { return b.military.class1_coming; }
-std::uint8_t& Class1Wanted(Building& b) { return b.military.class1_wanted; }
-std::uint8_t& Class2Coming(Building& b) { return b.military.class2_coming; }
-std::uint8_t& Class2Wanted(Building& b) { return b.military.class2_wanted; }
-std::uint8_t& Class3Coming(Building& b) { return b.military.class3_coming; }
-std::uint8_t& Class3Wanted(Building& b) { return b.military.class3_wanted; }
-std::uint8_t& SiteDiggers(Building& b) { return b.site.diggers; }
-std::uint8_t& SiteBuilders(Building& b) { return b.site.builders; }
-
-// --- callee wrappers ------------------------------------------------------
-
-std::uint32_t RequestSettler(CGameData* world, std::uint32_t building, SettlerType type) {
-    return world->RequestSettlerForBuilding(building, Value(type));
-}
-void AddRequest(CGameData* world, std::uint32_t building, Good good, std::uint32_t priority,
-                std::uint32_t consumerSlot) {
-    world->AddBuildingGoodsRequest(building, Value(good), priority, consumerSlot);
-}
 // --- shared building parts -------------------------------------------------
 
 // No worker yet: ask for one of `type`; he becomes the building's worker.
 void RequestWorker(CGameData* world, std::uint32_t n, SettlerType type) {
-    const std::uint32_t settler = RequestSettler(world, n, type);
+    const std::uint32_t settler = world->RequestSettlerForBuilding(n, Value(type));
     if (settler != 0) {
         BuildingAt(world, n).worker = static_cast<std::uint16_t>(settler);
     }
@@ -157,7 +139,8 @@ void RequestInput(CGameData* world, std::uint32_t n, std::uint32_t slot, const I
     const std::uint32_t amount = pile.amount;
     const std::uint32_t coming = pile.coming;
     if (amount + coming != input.full && (building.request_flags & kRequestInputs) != 0) {
-        AddRequest(world, n, input.good, world->GoodsRequestPriority(amount + input.add, coming), input.consumerSlot);
+        world->AddBuildingGoodsRequest(n, Value(input.good), world->GoodsRequestPriority(amount + input.add, coming),
+                                       input.consumerSlot);
     }
 }
 
@@ -170,11 +153,11 @@ void RequestInputBelow(CGameData* world, std::uint32_t n, std::uint32_t slot, Go
     const std::uint32_t coming = pile.coming;
     const std::uint32_t total = amount + coming;
     if (total != kPileCapacity && total < limit) {
-        AddRequest(world, n, good, world->GoodsRequestPriority(amount, coming), consumerSlot);
+        world->AddBuildingGoodsRequest(n, Value(good), world->GoodsRequestPriority(amount, coming), consumerSlot);
     }
 }
 
-// The output pile (+0xe) gets a carrier once five or more units wait in it.
+// The output pile gets a carrier once five or more units wait in it.
 void CollectOutput(CGameData* world, std::uint32_t n) {
     const std::uint32_t pile = BuildingAt(world, n).pile_ring;
     if (static_cast<std::int32_t>(Waiting(PileAt(world, pile))) >= static_cast<std::int32_t>(kUnitsWorthACarrier)) {
@@ -196,20 +179,20 @@ void Production(CGameData* world, std::uint32_t n, SettlerType worker, std::init
     CollectOutput(world, n);
 }
 
-// Carriers are sent to the piles next to the door once five units wait in
-// them together (smiths, laboratory).
-void CollectFromPiles(CGameData* world, const std::uint32_t* piles, std::uint32_t count) {
+// Carriers are sent to the piles next to the door, `deltas` bytes of the map away from it, once five units wait in them
+// together (smiths, laboratory).
+void CollectBesideDoor(CGameData* world, const Building& building, std::initializer_list<std::uint32_t> deltas) {
     std::uint32_t waiting = 0;
-    for (std::uint32_t k = 0; k < count; ++k) {
-        waiting += Waiting(PileAt(world, piles[k]));
+    for (const std::uint32_t delta : deltas) {
+        waiting += Waiting(PileAt(world, PileNextToDoor(world, building, delta)));
     }
     if (waiting < kUnitsWorthACarrier) {
         return;
     }
-    for (std::uint32_t k = 0; k < count; ++k) {
-        const Pile& pile = PileAt(world, piles[k]);
-        if (pile.amount != pile.leaving) {
-            world->DispatchPileCarrier(piles[k]);
+    for (const std::uint32_t delta : deltas) {
+        const std::uint32_t pile = PileNextToDoor(world, building, delta);
+        if (Waiting(PileAt(world, pile)) != 0) {
+            world->DispatchPileCarrier(pile);
         }
     }
 }
@@ -218,12 +201,12 @@ void CollectFromPiles(CGameData* world, const std::uint32_t* piles, std::uint32_
 
 // The site's slot bits `bits` (diggers or builders): for every slot below `count` whose bit is clear, a settler of `type` is
 // requested.
-void RequestSiteWorkers(CGameData* world, std::uint32_t n, std::uint8_t Building::* bits,
-                        std::uint8_t& (*count)(Building&), SettlerType type) {
+void RequestSiteWorkers(CGameData* world, std::uint32_t n, std::uint8_t Building::* bits, std::uint32_t count,
+                        SettlerType type) {
     Building& site = BuildingAt(world, n);
     for (std::uint32_t slot = 0; slot < 8; ++slot) {
         const auto bit = static_cast<std::uint8_t>(1u << slot);
-        if ((site.*bits & bit) == 0 && count(site) >= slot + 1 && RequestSettler(world, n, type) != 0) {
+        if ((site.*bits & bit) == 0 && slot < count && world->RequestSettlerForBuilding(n, Value(type)) != 0) {
             site.*bits = static_cast<std::uint8_t>(site.*bits + bit);
         }
     }
@@ -295,7 +278,7 @@ void RequestMaterial(CGameData* world, std::uint32_t n, std::uint32_t slot, std:
     }
     if ((PlayerAt(world, site.owner).settler_lists[counter] & kCounterHoldBack) == 0 ||
         (site.request_flags & forceFlag) != 0) {
-        AddRequest(world, n, material, site.work_y, consumerSlot);
+        world->AddBuildingGoodsRequest(n, Value(material), site.work_y, consumerSlot);
     }
 }
 
@@ -311,7 +294,7 @@ void UpdateConstructionSite(CGameData* world, std::uint32_t n) {
 
     if (((site.request_flags & kRequestForceDiggers) != 0 || playerCounter(kDiggersCounter) == 0) &&
         site.buildup == kSiteLevelling && wantsInputs()) {
-        RequestSiteWorkers(world, n, &Building::digger_slots, &SiteDiggers, SettlerType::Digger);
+        RequestSiteWorkers(world, n, &Building::digger_slots, site.site.diggers, SettlerType::Digger);
     }
     // Builders come once material lies there and the site is levelled (or,
     // early, while diggers work and work_x, unknown here, is below 40).
@@ -319,7 +302,7 @@ void UpdateConstructionSite(CGameData* world, std::uint32_t n) {
         std::uint32_t{PileAt(world, site.piles[1]).amount} + std::uint32_t{PileAt(world, site.piles[0]).amount};
     if (((site.request_flags & kRequestForceBuilders) != 0 || playerCounter(kBuildersCounter) == 0) && material != 0 &&
         (site.buildup >= kSiteLevelled || (site.work_x < 40 && site.site.diggers_at_work != 0)) && wantsInputs()) {
-        RequestSiteWorkers(world, n, &Building::builder_slots, &SiteBuilders, SettlerType::Builder);
+        RequestSiteWorkers(world, n, &Building::builder_slots, site.site.builders, SettlerType::Builder);
     }
     if (site.buildup == kSiteLevelled) {
         FinishLevelling(world, site);
@@ -381,8 +364,20 @@ bool EnemyNear(CGameData* world, const Building& building) {
         const Settler& settler = SettlerAt(world, other);
         const SettlerClass c = ClassOf(settler);
         if ((c == SettlerClass::Swordsman || c == SettlerClass::Pikeman) &&
-            PlayerAt(world, settler.owner).team != PlayerAt(world, building.owner).team) {
+            !OnSameTeam(world, settler.owner, building.owner)) {
             return true;
+        }
+    }
+    return false;
+}
+
+// Sends the nearest soldier of one of the types (the first one first) to a building, from within 20, 40 or 80 tiles.
+bool SendSoldierTo(CGameData* world, std::uint32_t building, const SettlerType (&types)[3]) {
+    for (const std::uint32_t distance : {20u, 40u, 80u}) {
+        for (const SettlerType type : types) {
+            if (world->SendNearestWorkerToBuilding(building, Value(type), distance) != 0) {
+                return true;
+            }
         }
     }
     return false;
@@ -423,39 +418,35 @@ void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
     }
     // Per class: its coming / wanted bytes and the soldier types asked for,
     // the best level first.
+    using Military = layout::BuildingMilitaryBytes;
     struct Wanted {
-        std::uint8_t& (*coming)(Building&);
-        std::uint8_t& (*wanted)(Building&);
+        std::uint8_t Military::* coming;
+        std::uint8_t Military::* wanted;
         SettlerType types[3];
     };
-    static const Wanted kWanted[kSoldierClasses] = {
-        {&Class1Coming, &Class1Wanted, {SettlerType::Swordsman3, SettlerType::Swordsman2, SettlerType::Swordsman1}},
-        {&Class2Coming, &Class2Wanted, {SettlerType::Bowman3, SettlerType::Bowman2, SettlerType::Bowman1}},
-        {&Class3Coming, &Class3Wanted, {SettlerType::Pikeman3, SettlerType::Pikeman2, SettlerType::Pikeman1}}};
+    static constexpr Wanted kWanted[kSoldierClasses] = {
+        {&Military::class1_coming,
+         &Military::class1_wanted,
+         {SettlerType::Swordsman3, SettlerType::Swordsman2, SettlerType::Swordsman1}},
+        {&Military::class2_coming,
+         &Military::class2_wanted,
+         {SettlerType::Bowman3, SettlerType::Bowman2, SettlerType::Bowman1}},
+        {&Military::class3_coming,
+         &Military::class3_wanted,
+         {SettlerType::Pikeman3, SettlerType::Pikeman2, SettlerType::Pikeman1}}};
     for (std::uint32_t c = 0; c < kSoldierClasses; ++c) {
         const Wanted& wanted = kWanted[c];
-        const std::uint32_t coming = wanted.coming(building);
-        const std::uint32_t target = wanted.wanted(building);
-        if (coming >= target || garrison[c + 1] >= target - coming) {
+        std::uint8_t& coming = building.military.*wanted.coming;
+        const std::uint8_t target = building.military.*wanted.wanted;
+        if (coming >= target || garrison[c + 1] >= static_cast<std::uint32_t>(target - coming)) {
             continue;
         }
-        // Only the first success sends a soldier.
-        bool sent = false;
-        for (const std::uint32_t distance : {20u, 40u, 80u}) {
-            for (const SettlerType type : wanted.types) {
-                if (!sent && world->SendNearestWorkerToBuilding(n, Value(type), distance) != 0) {
-                    sent = true;
-                }
-            }
-        }
-        if (sent) {
-            ++wanted.coming(building);
+        if (SendSoldierTo(world, n, wanted.types)) {
+            ++coming;
         }
     }
-    if (building.garrison == 0 && std::uint32_t{building.military.class2_coming} +
-                                          std::uint32_t{building.military.class3_coming} +
-                                          std::uint32_t{building.military.class1_coming} ==
-                                      0) {
+    if (building.garrison == 0 && building.military.class1_coming == 0 && building.military.class2_coming == 0 &&
+        building.military.class3_coming == 0) {
         world->NotifyLocalPlayer(building.owner, kNotifyBuildingUnmanned, building.x, building.y);
     }
 }
@@ -472,19 +463,11 @@ void UpdateSmith(CGameData* world, std::uint32_t n, std::uint32_t coalSlot, std:
     }
     if (sevenTiles) {
         // Door tile, (x-1, y), (x+1, y), (x-1, y-1), (x+1, y+1), (x, y-1), (x, y+1).
-        const std::uint32_t piles[7] = {PileNextToDoor(world, building, 0),
-                                        PileNextToDoor(world, building, 0 - kStepX),
-                                        PileNextToDoor(world, building, kStepX),
-                                        PileNextToDoor(world, building, 0 - kStepX - kStepY),
-                                        PileNextToDoor(world, building, kStepX + kStepY),
-                                        PileNextToDoor(world, building, 0 - kStepY),
-                                        PileNextToDoor(world, building, kStepY)};
-        CollectFromPiles(world, piles, 7);
+        CollectBesideDoor(world, building,
+                          {0, 0 - kStepX, kStepX, 0 - kStepX - kStepY, kStepX + kStepY, 0 - kStepY, kStepY});
     } else {
         // Door tile, (x-1, y), (x+1, y).
-        const std::uint32_t piles[3] = {PileNextToDoor(world, building, 0), PileNextToDoor(world, building, 0 - kStepX),
-                                        PileNextToDoor(world, building, kStepX)};
-        CollectFromPiles(world, piles, 3);
+        CollectBesideDoor(world, building, {0, 0 - kStepX, kStepX});
     }
 }
 
@@ -505,7 +488,7 @@ void UpdateBarracks(CGameData* world, std::uint32_t n) {
             if (!ordered || recruits >= PileAt(world, barracks.piles[slot]).amount) {
                 continue;
             }
-            const std::uint32_t carrier = RequestSettler(world, n, SettlerType::Carrier);
+            const std::uint32_t carrier = world->RequestSettlerForBuilding(n, Value(SettlerType::Carrier));
             if (carrier == 0) {
                 continue;
             }
@@ -526,12 +509,12 @@ void UpdateBarracks(CGameData* world, std::uint32_t n) {
         const std::uint32_t coming = pile.coming;
         if (amount + coming != g_ruleNumbers.get().smith_input_full &&
             (slot == 0 || (barracks.request_flags & kRequestInputs) != 0)) {
-            AddRequest(world, n, kWeapons[slot], world->GoodsRequestPriority(amount, coming), 0);
+            world->AddBuildingGoodsRequest(n, Value(kWeapons[slot]), world->GoodsRequestPriority(amount, coming), 0);
         }
     }
 }
 
-// A residence: sends out one new settler (a carrier) per counted birth (+0x19) while the player's population is within
+// A residence: sends out one new settler (a carrier) per counted birth while the player's population is within
 // its limit and the door is free.
 void UpdateResidence(CGameData* world, std::uint32_t n, std::uint32_t animation) {
     Building& house = BuildingAt(world, n);
@@ -552,8 +535,8 @@ void UpdateResidence(CGameData* world, std::uint32_t n, std::uint32_t animation)
 }
 
 // A war machine workshop (catapult, ballista and cannon workshops, the large gong; the shipyard is similar): once its
-// extra tiles are taken (TakeBuildingExtraTiles), its state +0x1f fixes how much of its three inputs it wants
-// (+0x1a..+0x1c, total in +0x20); requests inputs below that. (These are the bytes of Building::workshop, layout.h.)
+// extra tiles are taken (TakeBuildingExtraTiles), its state fixes how much of its three inputs it wants
+// (and their sum); requests inputs below that.
 struct WorkshopSpec {
     SettlerType worker;
     std::uint8_t stateA, wantA[3];  // state high nibble 0x10..0x40: the machine being built
@@ -600,8 +583,10 @@ void UpdateWorkshop(CGameData* world, std::uint32_t n, const WorkshopSpec& spec)
 }
 
 // The shipyard: like a workshop, but the wanted amounts of its two inputs (boards, iron) come from tables by the ship
-// being built (states
-// 0x30..0x33: trade ship, 0x40..0x43: ferry).
+// being built.
+constexpr int kTradeShipOrder =
+    3;  // BuildingWorkshopBytes::state, the high nibble; the low one is the ship's part, 0..3
+constexpr int kFerryOrder = 4;
 void UpdateShipyard(CGameData* world, std::uint32_t n) {
     Building& shipyard = BuildingAt(world, n);
     if (shipyard.worker == 0) {
@@ -611,15 +596,10 @@ void UpdateShipyard(CGameData* world, std::uint32_t n) {
     if (shipyard.workshop.state != 0 && shipyard.workshop.extra_tiles == kNoExtraTilesYet) {
         world->TakeBuildingExtraTiles(n);
         if (shipyard.workshop.extra_tiles == kExtraTilesTaken) {
-            const std::uint8_t state = shipyard.workshop.state;
-            int column = -1;
-            if (state >= 0x30 && state <= 0x33) {  // noqa-style: production states
-                column = 0;
-            } else if (state >= 0x40 && state <= 0x43) {  // noqa-style: production states
-                column = 1;
-            }
-            if (column >= 0) {
-                const ShipyardInputs& inputs = g_shipyardInputs[shipyard.workshop.state & 0xfu][column];
+            const int ship = shipyard.workshop.state >> 4;
+            const int part = shipyard.workshop.state & 0xf;
+            if ((ship == kTradeShipOrder || ship == kFerryOrder) && part < 4) {
+                const ShipyardInputs& inputs = g_shipyardInputs[part][ship == kFerryOrder ? 1 : 0];
                 shipyard.workshop.wanted[0] = static_cast<std::uint8_t>(inputs.first);
                 shipyard.workshop.wanted[1] = static_cast<std::uint8_t>(inputs.second);
                 shipyard.workshop.wanted[2] = static_cast<std::uint8_t>(inputs.third);
@@ -632,7 +612,7 @@ void UpdateShipyard(CGameData* world, std::uint32_t n) {
 }
 
 // The goods the ring of six piles of a harbour or marketplace can take: goods of piles with room are wanted; then each free
-// pile (good Empty) claims the next goods type at the cursor +0x1b (wrapping after 35) that nothing claims yet. `wanted` has
+// pile (good Empty) claims the next goods type at the cursor (wrapping after 35) that nothing claims yet. `wanted` has
 // 256 entries, more than goods, because the cursor and the goods are not range-checked.
 void TradeWantedSlots(CGameData* world, Building& building, std::uint32_t (&wanted)[256]) {
     std::uint32_t freePiles = 0;
@@ -711,7 +691,7 @@ void UpdateTradeBuilding(CGameData* world, std::uint32_t n, bool isMarketplace) 
     }
 }
 
-// A big temple (pyramid, large temple, large pagoda, Amazon large temple): every 250 visits one point (+0x19); with two
+// A big temple (pyramid, large temple, large pagoda, Amazon large temple): every 250 visits one point; with two
 // points and a free door it creates a mage, which raises the player's population limit base.
 void UpdateTemple(CGameData* world, std::uint32_t n) {
     Building& temple = BuildingAt(world, n);
@@ -770,20 +750,7 @@ void UpdateLaboratory(CGameData* world, std::uint32_t n) {
         RequestInput(world, n, 1, {Good::Sulfur, kPileCapacity, 0, 0});
     }
     // (x+1, y) and (x-1, y) of the door.
-    const std::uint32_t right = PileNextToDoor(world, laboratory, kStepX);
-    const std::uint32_t left = PileNextToDoor(world, laboratory, 0 - kStepX);
-    const std::uint32_t waiting =
-        std::uint32_t{PileAt(world, left).amount} - std::uint32_t{PileAt(world, left).leaving} -
-        std::uint32_t{PileAt(world, right).leaving} + std::uint32_t{PileAt(world, right).amount};
-    if (waiting < kUnitsWorthACarrier) {
-        return;
-    }
-    if (PileAt(world, right).amount != PileAt(world, right).leaving) {
-        world->DispatchPileCarrier(right);
-    }
-    if (PileAt(world, left).amount != PileAt(world, left).leaving) {
-        world->DispatchPileCarrier(left);
-    }
+    CollectBesideDoor(world, laboratory, {kStepX, 0 - kStepX});
 }
 
 const WorkshopSpec kCatapultWorkshop = {SettlerType::Smith,
@@ -1025,7 +992,7 @@ bool FitsConsumer(CGameData* world, std::uint32_t q, std::uint32_t requirement) 
 constexpr std::uint32_t kMaxCandidates = 100;
 
 // Which consumer slot of `good` gets the next unit: the one with the lowest
-// share (deliveries counted in +0x278, divided by its weight +0x245) that
+// share (deliveries so far, divided by its weight) that
 // has a requesting building. Returns its building type (kAnyConsumer if
 // none) and sets `chosenSlot`.
 std::uint32_t ChooseConsumer(CGameData* world, Area& area, std::uint32_t good, std::uint32_t& chosenSlot) {
@@ -1046,14 +1013,11 @@ std::uint32_t ChooseConsumer(CGameData* world, Area& area, std::uint32_t good, s
             continue;
         }
         const std::uint32_t wantedType = g_consumerBuildingType[slot];
-        bool found = false;
-        for (std::uint32_t q = area.requests_by_goods[good]; q != 0 && !found;) {
-            if (IsConsumerBuilding(world, q, wantedType)) {
-                found = true;
-            }
+        std::uint32_t q = area.requests_by_goods[good];
+        while (q != 0 && !IsConsumerBuilding(world, q, wantedType)) {
             q = world->NextBuildingWanting(q, good);
         }
-        if (found) {
+        if (q != 0) {
             best = share;
             requirement = wantedType;
             chosenSlot = slot;
@@ -1202,29 +1166,24 @@ void DistributeGoods(CGameData* world, std::uint32_t areaNumber, std::uint32_t g
             ++area.counters_278[chosenSlot];
         }
         // The chosen building leaves the candidates.
-        const std::uint32_t last = count - 1;
-        if (bestIndex != last && bestIndex <= count - 2) {
-            for (std::uint32_t k = bestIndex; k < count - 1; ++k) {
-                candidates[k] = candidates[k + 1];
-            }
-        }
-        count = last;
+        std::copy(candidates + bestIndex + 1, candidates + count, candidates + bestIndex);
+        --count;
     }
 }
 
-// The number of priority ranks (+0x1f6) a race's areas distribute.
+// The number of priority ranks a race's areas distribute.
 std::uint32_t PriorityRanks(Race race, std::uint32_t previous) {
     switch (race) {
     case Race::Roman: return 26;
     case Race::Egyptian: return 27;
     case Race::Asian:
     case Race::Amazon: return 29;
-    default: return previous;  // see the header
+    default: return previous;  // the number of the area before
     }
 }
 
 // Phase 17: goods distribution in every area (harbour and marketplace orders, then the goods by the area's priority
-// ranks +0x1f6).
+// ranks).
 void DistributeAreaGoods(CGameData* world) {
     std::uint32_t ranks = 0;
     for (std::uint32_t a = 1; a <= world->area_high_water; ++a) {
