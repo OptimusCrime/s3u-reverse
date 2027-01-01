@@ -652,7 +652,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
         S3RE_LOG(
             "lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u; connection dialog: "
             "net state %u, busy %u, sessions %u",
-            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134,
+            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->message_box_shown,
             static_cast<std::uint32_t>(shared->net_state), static_cast<unsigned>(Busy(shared)), SessionCount(shared));
         return;
     }
@@ -660,13 +660,14 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
         S3RE_LOG(
             "lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen %s; "
             "net state %d, request %d, processing %d, busy %u, error flag %u",
-            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, screenClass.c_str(),
-            s.shared->net_state, s.shared->requested_state, s.shared->processing_request,
+            static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->message_box_shown,
+            screenClass.c_str(), s.shared->net_state, s.shared->requested_state, s.shared->processing_request,
             static_cast<unsigned>(Busy(s.shared)), s.shared->error_flag);
         return;
     }
     S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen %s",
-             static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, screenClass.c_str());
+             static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->message_box_shown,
+             screenClass.c_str());
 }
 
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
@@ -852,7 +853,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (s.step == Step::Done) {
         return;
     }
-    const bool messageBox = thread->unk134 != 0 && thread->message_box != nullptr;
+    const bool messageBox = thread->message_box_shown != 0 && thread->message_box != nullptr;
     if (messageBox && s.inKick) {
         // "Really kick this player?": yes.
         const game::CMessageBox* const box = thread->message_box;

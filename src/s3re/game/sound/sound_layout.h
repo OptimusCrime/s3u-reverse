@@ -27,7 +27,7 @@ struct SndFileHeader {
     std::uint32_t unk08;       // +0x08 0
     std::uint32_t headerSize;  // +0x0c 0x1c
     std::uint32_t fileSize;    // +0x10
-    std::int32_t unk14;        // +0x14 -1 in file 00, 1 in file 01 (CSoundData +0x148)
+    std::int32_t set_number;   // +0x14 -1 in file 00, 1 in file 01 (CSoundData +0x148)
     std::uint32_t table;       // +0x18 file offset of the sound table (0x1c)
 };
 static_assert(sizeof(SndFileHeader) == 0x1c);
@@ -79,7 +79,7 @@ struct CSoundData : framework::CDirectSound {
     std::unique_ptr<framework::CPrimaryBuffer> primary;            // +0x140
     std::uint32_t createdTime;                                     // +0x144 timeGetTime at construction
     // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
-    std::int32_t unk148;
+    std::int32_t set_number;
 
     void Close();
     void DetachFromMedium(bool always);

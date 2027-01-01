@@ -119,7 +119,7 @@ void menus::CDrawThread::OnExit() {
     framework::CGameDrawThread::OnExit();
     sound.reset();
     graphics.reset();
-    g_campaignMission = unk144 + 1;
+    g_campaignMission = campaign_mission + 1;
 }
 
 // Creates the menus' drawer.
@@ -193,7 +193,7 @@ bool menus::CDrawThread::OnLoadGameResult(std::uint32_t code, std::uint32_t valu
     switch (code) {
     case kResultBack: SetActualScreen(kStateMainMenu, nullptr); return true;
     case kResultLoad:
-        unk144 = static_cast<std::int32_t>(value);
+        campaign_mission = static_cast<std::int32_t>(value);
         SetActualScreen(kStateCampaign, nullptr);
         return true;
     case kResultStartMission:
@@ -205,16 +205,16 @@ bool menus::CDrawThread::OnLoadGameResult(std::uint32_t code, std::uint32_t valu
 
 // The race chosen for a campaign (or back to the main screen).
 bool menus::CDrawThread::OnCampaignSelectResult(std::uint32_t code, std::uint32_t) {
-    unk144 = -1;
+    campaign_mission = -1;
     if (code == kResultBack) {
-        unk144 = -1;
+        campaign_mission = -1;
         SetActualScreen(kStateMainMenu, nullptr);
     } else if (code >= kResultFirstRace && code < kResultFirstRace + 8) {
-        unk144 = kFirstMission[code - kResultFirstRace];
+        campaign_mission = kFirstMission[code - kResultFirstRace];
     } else {
         return false;
     }
-    if (static_cast<std::uint32_t>(unk144) != kNoMission) {
+    if (static_cast<std::uint32_t>(campaign_mission) != kNoMission) {
         SetActualScreen(kStateCampaign, nullptr);
     }
     return true;
@@ -348,7 +348,7 @@ std::uint32_t RunMessageBox(CDrawThread* self, std::unique_ptr<CMessageBox> box)
     self->message_box = box.get();
     self->current_screen->PushModal(ui::ElementOrNull(box.get()));
     const std::uint32_t result = self->Main();
-    self->unk134 = 0;
+    self->message_box_shown = 0;
     self->current_screen->PopModal(ui::ElementOrNull(self->message_box));
     if (self->message_box == nullptr) {
         // Another box was shown and closed meanwhile: this one stays on the screen, as in the original.
@@ -363,14 +363,14 @@ std::uint32_t RunMessageBox(CDrawThread* self, std::unique_ptr<CMessageBox> box)
 // Shows a message box with a question and an input field, which starts with `answer` and ends in it; waits for it.
 std::uint32_t menus::CDrawThread::AskInMessageBox(const std::string& question, std::string& answer,
                                                   std::uint32_t kind) {
-    unk134 = 1;
+    message_box_shown = 1;
     return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), question, &answer, kind));
 }
 
 // Shows a message box with one text and waits for it.
 std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string& message, std::uint32_t kind) {
     std::string empty;
-    unk134 = 1;
+    message_box_shown = 1;
     return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), message, &empty, kind));
 }
 
@@ -389,10 +389,10 @@ void menus::CDrawThread::OnVideoFinished() {
     framework::CSurface* const surface = static_cast<menus::CDrawer*>(drawer.get())->GetBackSurface();
     InitDialogs(surface, graphics.get());
     std::unique_ptr<ui::CDialog> dialog;
-    if (unk108 == kStateNationSelect) {
+    if (after_video_state == kStateNationSelect) {
         dialog = NewScreen<CNationSelectDialog>(graphics.get(), this, 2u);
     }
-    SetActualScreen(unk108, std::move(dialog));
+    SetActualScreen(after_video_state, std::move(dialog));
     Element()->Invalidate();
 }
 

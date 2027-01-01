@@ -258,7 +258,7 @@ struct Drawing {
     // The hit areas are only for the local player's settlers, and not in
     // UI mode 1 with a group and item chosen.
     bool GetsHitAreas() const {
-        if (data->unk060 == 1 && data->unk064 != 0 && data->unk068 != 0) {
+        if (data->panel_menu == 1 && data->build_page != 0 && data->build_item != 0) {
             return false;
         }
         return static_cast<std::uint32_t>(data->local_player) == owner;

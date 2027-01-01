@@ -79,7 +79,7 @@ struct CDrawer : framework::CGameDrawer {
     ddraw::SurfaceDesc surface_descriptor;  // +0x080 of the locked draw surface; the GfxDword draw methods
                                             //        get it, the rest uses its pitch and surface (pixels)
     std::uint16_t* pixels_ec;               // +0x0ec another one (debug text glyphs)
-    std::int32_t unk0f0;                    // +0x0f0 set to -1 by ApplyScreenLayout 0x4c6d40; the cursor
+    std::int32_t shown_cursor;              // +0x0f0 set to -1 by ApplyScreenLayout 0x4c6d40; the cursor
                                             //        last set by the frame drawer 0x4b26c0
     // +0x0f4 1: the frame drawer copied the whole minimap last frame
     std::int32_t minimap_copied;
@@ -108,10 +108,10 @@ struct CDrawer : framework::CGameDrawer {
     gfx::ClipRect panel_text;                      // +0x05f684 the rect of the panel text being drawn (the
                                                    //   text helpers 0x4d6a30..0x4d78d0 set it, pass
                                                    //   it to DrawTextF and re-read it; text_panels.cpp)
-    std::int32_t unk05f694[8];                     // +0x05f694 cleared by InitPanelFonts; the frame drawer's
+    std::int32_t minimap_view_rects[8];            // +0x05f694 cleared by InitPanelFonts; the frame drawer's
                                                    //   minimap view rect (x, y, width, height) and at
                                                    //   [4..7] the one of the previous frame
-    std::int32_t unk05f6b4;                        // +0x05f6b4 set to -1 by the constructor 0x42c820
+    std::int32_t sound_volume_set;                 // +0x05f6b4 set to -1 by the constructor 0x42c820
     std::unique_ptr<gfx::CGraphicsData> graphics;  // +0x05f6b8 where the sprites come from
                                                    //           (CDrawer::QueueCellObject 0x4d5a50)
     // +0x05f6bc the CSoundData of the drawing's sound effects
@@ -122,7 +122,7 @@ struct CDrawer : framework::CGameDrawer {
     framework::CSimpleSurface* draw_surface;          // +0x05f6c8  ReleaseSurfaces 0x42caa0 forgets all four;
                                                       // the back buffer (CFlipSurface::GetBackBuffer) in flip mode,
                                                       // else a COffscreenSurface (re/structs.md "DirectX surfaces")
-    framework::CLandscapeSurface* surface_5f6cc;      // +0x05f6cc
+    framework::CLandscapeSurface* landscape;          // +0x05f6cc
     // +0x05f6d0 the CDrawThread that created it (constructor 0x42c820)
     gfx::CDrawThread* draw_thread;
     std::uint8_t lobby;  // +0x05f6d4 the constructor's lobby flag (CDrawThread +0x70)

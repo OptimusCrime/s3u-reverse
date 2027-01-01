@@ -48,7 +48,7 @@ S3RE_METHOD(0x00481ae0, CMapSelectDialog::SetCurrentMap);
 // (from its chunk 5) in the controls, fills the map list and selects the map in it.
 void CMapSelectDialog::SetCurrentMap(const std::string& directory, const std::string& name,
                                      std::unique_ptr<fileformats::CMapFile> map) {
-    unk263c = 1;
+    updating = 1;
     map_type = MapType(directory);
     this->directory = directory;
     map_name = name;
@@ -69,7 +69,7 @@ void CMapSelectDialog::SetCurrentMap(const std::string& directory, const std::st
     UpdateMapTypeTabs();
     map_list.SelectString(map_name, 1);
     OpenSelectedMap();
-    unk263c = 0;
+    updating = 0;
 }
 
 }  // namespace s3re::game

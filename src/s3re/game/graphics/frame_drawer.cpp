@@ -411,7 +411,7 @@ bool InMinimap(std::int32_t column, std::int32_t row) {
 
 // Paints the previous view rect (its four edges) back from the minimap.
 void RestoreMinimapViewRect(CDrawer* self, const DrawDataView* data) {
-    const std::int32_t* const old = &self->unk05f694[4];  // x, y, width, height
+    const std::int32_t* const old = &self->minimap_view_rects[4];  // x, y, width, height
     if (old[2] == 0 || old[3] == 0) {
         return;
     }
@@ -480,7 +480,7 @@ void DrawMinimapViewRect(CDrawer* self, const DrawDataView* data) {
             Pixels(self)[(baseY + i) * HalfPitch(self) + width + baseX - 1] = kWhite;
         }
     }
-    std::int32_t* const rect = self->unk05f694;
+    std::int32_t* const rect = self->minimap_view_rects;
     rect[4] = rect[0];
     rect[5] = rect[1];
     rect[6] = rect[2];
@@ -614,7 +614,7 @@ void DrawOutcome(CDrawer* self, const DrawDataView* data) {
         const char* const text = TextAddress(g_gfxData.get(), kOutcomeTexts[outcome]);
         self->text_surface->DrawTextF(kCaptionFont, rect, kCaptionFlags, text);
     }
-    if (data->unk4fe != 0 && data->unk4ff != 0) {
+    if (data->objectives_enabled != 0 && data->counters_disabled != 0) {
         g_revealMap = 1;
     }
     BlitTextRect(self, rect);
@@ -629,16 +629,16 @@ void UnlockDrawSurface(CDrawer* self) { ddraw::UnlockChecked(self->draw_surface,
 // 0x4b27fd..0x4b4234 (inside the original's try block).
 void DrawLocked(CDrawer* self, DrawDataView* data) {
     self->pixels_ec = static_cast<std::uint16_t*>(self->surface_descriptor.surface);
-    if (static_cast<std::int32_t>(data->sound_volume) != self->unk05f6b4) {
+    if (static_cast<std::int32_t>(data->sound_volume) != self->sound_volume_set) {
         (self->sound)->SetVolume(data->sound_volume);
-        self->unk05f6b4 = static_cast<std::int32_t>(data->sound_volume);
+        self->sound_volume_set = static_cast<std::int32_t>(data->sound_volume);
     }
     self->RenderMessageTexts(data);
     if (data->caption_text != -1) {
         DrawCaption(self, data);
     }
-    if (data->cursor != self->unk0f0) {
-        self->unk0f0 = data->cursor;
+    if (data->cursor != self->shown_cursor) {
+        self->shown_cursor = data->cursor;
         self->SetMouseCursor(static_cast<std::uint32_t>(data->cursor));
     }
     DrawMinimap(self, data);
@@ -699,7 +699,7 @@ std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
     if (fullRedraw != 0) {
         data->redraw_minimap = 1;
         data->redraw_panel = 1;
-        data->unk044 = 1;
+        data->full_redraw = 1;
         data->drawn_view_x = kFullRedrawPosition;
         data->drawn_view_y = kFullRedrawPosition;
     }
@@ -708,8 +708,8 @@ std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
         return changed;
     }
     MarkBuildSites(data);
-    surface_5f6cc->RenderTerrain(data);
-    surface_5f6cc->BlitVisibleArea();
+    landscape->RenderTerrain(data);
+    landscape->BlitVisibleArea();
     std::memset(&surface_descriptor, 0, sizeof(surface_descriptor));
     surface_descriptor.size = sizeof(surface_descriptor);
     draw_surface->Lock(nullptr, &surface_descriptor, 0);

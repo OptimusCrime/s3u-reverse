@@ -135,7 +135,7 @@ public:
 
     // Draw-data values of the panel (meaning per menu).
     std::int32_t Value(std::uint32_t offset) const;
-    std::int32_t Race() const { return data_->unk094; }
+    std::int32_t Race() const { return data_->build_race; }
     // The drawer's panel area +0x5f654 (the clip of some sprites).
     const Rect* PanelArea() const { return &self_->panel; }
 

@@ -114,7 +114,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     g_inStartupMapNewGame = false;
 
     if (special) {
-        self->unk144 = kSpecialMission;
+        self->campaign_mission = kSpecialMission;
         self->menuState = kStateStartGame;
         ExitMenus(self, kExitStart);
         g_installedCdCopy0 = -1;
@@ -124,7 +124,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
         g_installedCdCopy4 = -1;
         ClearStartMap();
     } else if (PromptForCD(self, kStartMapCD)) {
-        self->unk144 = kNoMission;
+        self->campaign_mission = kNoMission;
         self->menuState = kStateStartGame;
         ExitMenus(self, kExitStart);
         ClearStartMap();
@@ -146,7 +146,7 @@ void StartStartupMap(CDrawThread* self) {
 // 0x493d46..0x493f99: the intro video; an error code in a message box.
 void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
-    self->unk108 = 0;
+    self->after_video_state = 0;
     Dialog_Shutdown();
     const std::string file = g_config.get().GetCDVideoDirectory(kIntroVideoDirectory) + texts::kIntroVideoFile.c_str();
     const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(file);
@@ -241,10 +241,10 @@ std::uint32_t menus::CDrawThread::Draw(std::uint32_t fullRedraw) {
 }
 
 void MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
-    if (self->menuState == kStateStartupMap && self->unk134 == 0) {
+    if (self->menuState == kStateStartupMap && self->message_box_shown == 0) {
         StartStartupMap(self);
     }
-    if (self->menuState == kStateStartup && self->unk134 == 0) {
+    if (self->menuState == kStateStartup && self->message_box_shown == 0) {
         StartupVideo(self);
     }
 

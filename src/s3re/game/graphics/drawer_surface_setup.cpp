@@ -276,9 +276,9 @@ void CreateMouseSurface(Setup& s) {
 
 // Create(width, height, back, view rect) of the landscape surface.
 void CreateLandscape(CDrawer* self, std::uint32_t width, std::uint32_t height) {
-    self->surface_5f6cc->Create(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), self->draw_surface,
-                                self->landscape_view[0], self->landscape_view[1], self->landscape_view[2],
-                                self->landscape_view[3]);
+    self->landscape->Create(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), self->draw_surface,
+                            self->landscape_view[0], self->landscape_view[1], self->landscape_view[2],
+                            self->landscape_view[3]);
 }
 
 bool PitchMatchesWidth(const ddraw::SurfaceDesc& desc) {
@@ -289,28 +289,28 @@ bool PitchMatchesWidth(const ddraw::SurfaceDesc& desc) {
 void CreateLandscapeSurface(Setup& s) {
     CDrawer* const self = s.self;
     s.landscape = std::make_unique<framework::CLandscapeSurface>(self->graphics.get());
-    self->surface_5f6cc = s.landscape.get();
+    self->landscape = s.landscape.get();
     if (s.maySetCaps != 0) {
-        self->surface_5f6cc->SetCaps(kSystemMemoryCaps);
+        self->landscape->SetCaps(kSystemMemoryCaps);
     }
-    self->surface_5f6cc->SetDirectDraw(self);
+    self->landscape->SetDirectDraw(self);
     const auto width = static_cast<std::uint32_t>(g_landscapeExtraWidth.get()) + g_screenWidth.get();
     const auto height = static_cast<std::uint32_t>(g_landscapeExtraHeight.get()) + g_screenHeight.get();
     CreateLandscape(self, width, height);
-    ReadDescription(self->surface_5f6cc, &s.desc);
+    ReadDescription(self->landscape, &s.desc);
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    self->surface_5f6cc->Release();
+    self->landscape->Release();
     CreateLandscape(self, s.desc.pitch >> 1, s.desc.height);
-    ReadDescription(self->surface_5f6cc, &s.desc);
+    ReadDescription(self->landscape, &s.desc);
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    self->surface_5f6cc->Release();
-    self->surface_5f6cc->SetCaps(kSystemMemoryCaps);
+    self->landscape->Release();
+    self->landscape->SetCaps(kSystemMemoryCaps);
     CreateLandscape(self, width, height);
-    ReadDescription(self->surface_5f6cc, &s.desc);
+    ReadDescription(self->landscape, &s.desc);
 }
 
 // 0x42f327..0x42f70d: VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
@@ -370,10 +370,10 @@ void BuildSurfaces(Setup& s) {
     CreateLandscapeSurface(s);
     if (!s.keepGraphics) {
         self->draw_thread->SetPriority(kPriorityHigh);
-        self->landscape_blit = SurfaceCopy_SelectFastest(self->surface_5f6cc, self->draw_surface);
+        self->landscape_blit = SurfaceCopy_SelectFastest(self->landscape, self->draw_surface);
         self->draw_thread->SetPriority(kPriorityNormal);
     }
-    self->surface_5f6cc->SetBlitFunction(self->landscape_blit);
+    self->landscape->SetBlitFunction(self->landscape_blit);
     self->text_surface = std::make_unique<CTextSurface>();
     self->text_surface->Create(static_cast<std::uint32_t>(g_displayWidth.get()),
                                static_cast<std::uint32_t>(g_displayHeight.get()));
@@ -392,7 +392,7 @@ void CleanUpOnException(Setup& s) {
     self->mouse_surface = nullptr;
     self->text_surface.reset();
     s.landscape.reset();
-    self->surface_5f6cc = nullptr;
+    self->landscape = nullptr;
     self->graphics->Close();
     s.primary.reset();
     s.back.reset();

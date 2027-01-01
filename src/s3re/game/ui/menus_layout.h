@@ -82,20 +82,20 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     framework::CTimer timer;  // +0x0fc
     // +0x100 the screen being shown (modal dialogs become its children)
     std::unique_ptr<ui::CDialog> current_screen;
-    std::uint32_t menuState;     // +0x104 0x14: start the startup map, 4: start the game
-    std::uint32_t unk108;        // +0x108 the state the video started from (0x11: the nation selection)
-    std::uint32_t lobby_origin;  // +0x10c 2: the dialogs were opened from the connection dialog, 7: the lobby
+    std::uint32_t menuState;          // +0x104 0x14: start the startup map, 4: start the game
+    std::uint32_t after_video_state;  // +0x108 the state the video started from (0x11: the nation selection)
+    std::uint32_t lobby_origin;       // +0x10c 2: the dialogs were opened from the connection dialog, 7: the lobby
     // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
     framework::CWaitableBag waits;
     s3re::game::CMessageBox* message_box;  // +0x130 the one being shown (ShowMessageBox)
-    std::uint8_t unk134;                   // +0x134 1 while a message box is shown
+    std::uint8_t message_box_shown;        // +0x134 1 while a message box is shown
                                            //        startup map (checked by us)
     std::uint8_t unk135[0x13c - 0x135];
     std::int32_t modal_depth;  // +0x13c RunModalDialog's nesting
     std::uint8_t exiting;      // +0x140 ExitMenus posted its message
     std::uint8_t unk141[3];
-    std::int32_t unk144;  // +0x144 set to -1 when a loaded game starts; the campaign mission chosen
-    std::uint8_t unk148;  // +0x148
+    std::int32_t campaign_mission;    // +0x144 set to -1 when a loaded game starts; the campaign mission chosen
+    std::uint8_t amazons_cd_checked;  // +0x148
     std::uint8_t unk149[3];
 
     bool IsCDPresent(std::uint32_t value);

@@ -1,4 +1,4 @@
-// The side panel's menu 2, the statistics, page data->unk06c (2 to 4 only when +0xa4 is not 0). 0x4b5449..0x4b7c27
+// The side panel's menu 2, the statistics, page data->statistics_page (2 to 4 only when +0xa4 is not 0). 0x4b5449..0x4b7c27
 // - 1: the 6 x 6 goods grid with each good's count (dimmed when the flag +0x134 + 4 slot is 0)
 // - 2: ten counts with frames (+0xb0.., +0xcc..) and ten statistics bars (+0xd8..+0xfc), race pictures
 // - 3: six shares (+0xb4..+0xc8) as bars and percentages, rounded so that they add up to 100
@@ -23,11 +23,11 @@ constexpr std::uint32_t kPercentScale = 10000;
 }  // namespace
 
 void PanelDrawer::DrawStatistics() {
-    if (data_->unk060 != kMenuStatistics) {
+    if (data_->panel_menu != kMenuStatistics) {
         return;
     }
     // The page tabs (0x4b5453..0x4b56b2).
-    const std::int32_t page = data_->unk06c;
+    const std::int32_t page = data_->statistics_page;
     Gui(page == 1 ? Img(kPanelGui, 270) : Img(kPanelGui, 258), X(0), Y(12));
     Gui(page == 2 ? Img(kPanelGui, 273) : Img(kPanelGui, 261), X(10), Y(12));
     Gui(page == 3 ? Img(kPanelGui, 276) : Img(kPanelGui, 264), X(20), Y(12));
@@ -35,7 +35,7 @@ void PanelDrawer::DrawStatistics() {
 
     // Page 1 (0x4b56b8..0x4b58e1): the goods grid with the counts
     // (+0xa4 + 4 slot) centred below each picture.
-    if (data_->unk06c == 1) {
+    if (data_->statistics_page == 1) {
         ClearPanelText();
         PanelText(25, 1, Txt(254));
         for (std::int32_t row = 0; row < kGridSize; ++row) {
@@ -62,7 +62,7 @@ void PanelDrawer::DrawStatistics() {
     }
 
     // Page 2 (0x4b58e7..0x4b66de).
-    if (data_->unk06c == 2 && data_->unk0a4 != 0) {
+    if (data_->statistics_page == 2 && Value(0xa4) != 0) {
         static constexpr std::uint32_t kLabels[] = {126, 138, 129, 153, 177, 165, 141};
         for (std::uint32_t i = 0; i < 7; ++i) {
             Gui(Img(kPanelGui, kLabels[i]), X(2), Y(28 + 6 * i));
@@ -97,7 +97,7 @@ void PanelDrawer::DrawStatistics() {
     }
 
     // Page 3 (0x4b66e4..0x4b75a3).
-    if (data_->unk06c == 3 && data_->unk0a4 != 0) {
+    if (data_->statistics_page == 3 && Value(0xa4) != 0) {
         PanelText(25, 1, Txt(249));
         Gui(g_goodImages[5], X(2), Y(30));
         Gui(g_goodImages[11], X(2), Y(37));
@@ -121,7 +121,7 @@ void PanelDrawer::DrawStatistics() {
     }
 
     // Page 4 (0x4b75a9..0x4b7c21).
-    if (data_->unk06c == 4 && data_->unk0a4 != 0) {
+    if (data_->statistics_page == 4 && Value(0xa4) != 0) {
         DrawGoodsMap();
     }
 }
@@ -211,7 +211,7 @@ void PanelDrawer::DrawGoodsMap() {
         Gui(image, X(column), Y(row));
         SelectSpriteInline(kTicks, 7 - 7 * Value(0x140 + 4 * static_cast<std::uint32_t>(slot)));
         DrawSprite(X(column + 2), Y(row + 1), PanelArea(), kFullBrightness);
-        if (data_->unk080 == slot) {
+        if (data_->statistics_marked_slot == slot) {
             Gui(Img(kPanelGui, 339), X(column), Y(row));
         }
     }

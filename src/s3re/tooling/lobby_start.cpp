@@ -530,7 +530,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     if (s.step == Step::Done) {
         return;
     }
-    const bool messageBox = thread->unk134 != 0 && thread->message_box != nullptr;
+    const bool messageBox = thread->message_box_shown != 0 && thread->message_box != nullptr;
     const bool idle = !messageBox && thread->modal_depth == 0 && thread->current_screen != nullptr;
 
     if (thread->menuState == kStateVideo) {

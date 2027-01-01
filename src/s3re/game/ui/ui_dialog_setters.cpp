@@ -79,13 +79,13 @@ void ui::CDialog::SetCancelButton(s3re::game::CButton* button) { cancel_button =
 
 // Highlights a static text (a list view's selected line) or not.
 void ui::CStaticText::SetHighlight(bool highlight) {
-    unk38 = static_cast<std::uint8_t>(highlight);
+    highlighted = static_cast<std::uint8_t>(highlight);
     Invalidate();
 }
 
 // Gives a static text its own colour.
 void ui::CStaticText::SetColor(std::uint32_t colour) {
-    unk20 = 1;
+    has_text_colour = 1;
     text_colour = colour;
     Invalidate();
 }

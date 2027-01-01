@@ -183,7 +183,7 @@ S3RE_METHOD(0x005fdb60, sound::CSoundData::CSoundData);
 
 sound::CSoundData::CSoundData() : enabled(0), folder() {
     createdTime = Milliseconds();
-    unk148 = kNoValue;
+    set_number = kNoValue;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         fileSizes[file] = 0;
         views[file] = nullptr;
@@ -292,7 +292,7 @@ bool sound::CSoundData::IsEnabled() { return enabled; }
 S3RE_METHOD(0x005ff4e0, sound::CSoundData::GetSetNumber);
 
 // The number from the SND files' headers (+0x14; probably a sound set or language number).
-std::uint32_t sound::CSoundData::GetSetNumber() { return static_cast<std::uint32_t>(unk148); }
+std::uint32_t sound::CSoundData::GetSetNumber() { return static_cast<std::uint32_t>(set_number); }
 
 S3RE_METHOD(0x005ff230, sound::CSoundData::DetachFromMedium);
 
@@ -407,8 +407,8 @@ void sound::CSoundData::Open(WindowHandle window, const std::string& basePath, s
         std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);
         sound->views[index] = view;
         const auto* const header = AtFileOffset<SndFileHeader>(view, 0);
-        if (header->unk14 != kNoValue && sound->unk148 == kNoValue) {
-            sound->unk148 = header->unk14;
+        if (header->set_number != kNoValue && sound->set_number == kNoValue) {
+            sound->set_number = header->set_number;
         }
         sound->tables[index] = AtFileOffset<sound::SndTable>(sound->views[index], header->table);
     }

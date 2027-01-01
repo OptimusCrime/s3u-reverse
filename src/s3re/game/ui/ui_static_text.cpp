@@ -36,17 +36,17 @@ S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
 // tooltip's).
 ui::CStaticText::CStaticText(const PixelRect& place, const std::string& label, std::uint32_t font)
     : CStaticControl(place) {
-    unk20 = 0;
+    has_text_colour = 0;
     text = label;
-    unk38 = 0;
+    highlighted = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
     transparent = 1;
 }
 
 ui::CStaticText::CStaticText(const PixelRect& place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
-    unk20 = 0;
-    unk38 = 0;
+    has_text_colour = 0;
+    highlighted = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
     transparent = 1;

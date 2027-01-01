@@ -186,7 +186,7 @@ void CDrawer::InitPanelFonts() {
     unk05f670 = g_displayHeight;
     unk05f664 = g_sidebarWidth;
     unk05f66c = g_displayWidth;
-    for (std::int32_t& value : unk05f694) {
+    for (std::int32_t& value : minimap_view_rects) {
         value = 0;
     }
 }

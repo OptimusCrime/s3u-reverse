@@ -73,7 +73,7 @@ const char* AmazonsVideo(std::int32_t mission) {
 // After a campaign mission: the same one again when it was lost, else the
 // next one, with the campaign's video when one belongs there.
 void ContinueCampaign(menus::CDrawThread* self) {
-    if (self->PromptForCD(g_config.get().CampaignMissionCD(self->unk144), 1).empty()) {
+    if (self->PromptForCD(g_config.get().CampaignMissionCD(self->campaign_mission), 1).empty()) {
         self->SetActualScreen(kStateMainMenu, nullptr);
         return;
     }
@@ -81,22 +81,22 @@ void ContinueCampaign(menus::CDrawThread* self) {
         self->SetActualScreen(kStateCampaign, nullptr);
         return;
     }
-    const std::int32_t mission = self->unk144;
+    const std::int32_t mission = self->campaign_mission;
     if (mission >= 3 * kGroupSize) {
         return;
     }
-    const std::int32_t next = ++self->unk144;
+    const std::int32_t next = ++self->campaign_mission;
     if (mission < kGroupSize) {
         if (next % 2 != 0) {
             self->SetActualScreen(kStateCampaign, nullptr);
             return;
         }
-        self->unk108 = next % 8 == 0 ? 0 : kVideoOriginCampaign;
+        self->after_video_state = next % 8 == 0 ? 0 : kVideoOriginCampaign;
         PlayCampaignVideo(self, kSettlersVideos, g_campaignVideos.get()[next / 2 - 1]);
     } else if (mission < 2 * kGroupSize) {
         self->SetActualScreen(next % 8 != 0 ? kStateCampaign : kStateCampaignEnd, nullptr);
     } else if (const char* const video = AmazonsVideo(next); video != nullptr && *video != '\0') {
-        self->unk108 = next == 60 || next == 72 ? 0 : kVideoOriginCampaign;
+        self->after_video_state = next == 60 || next == 72 ? 0 : kVideoOriginCampaign;
         PlayCampaignVideo(self, kAmazonsVideos, video);
     } else {
         self->SetActualScreen(kStateCampaign, nullptr);
@@ -120,8 +120,9 @@ bool menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t) {
                                                        online, login, password, static_cast<std::uint32_t>(extra)));
     } else if (menuState != kStateCampaignGame) {
         SetActualScreen(kStateNotCampaign, nullptr);
-    } else if (unk144 == kNoMission || unk144 == kMissionSpecialB || unk144 == kMissionSpecialA) {
-        unk144 = kNoMission;
+    } else if (campaign_mission == kNoMission || campaign_mission == kMissionSpecialB ||
+               campaign_mission == kMissionSpecialA) {
+        campaign_mission = kNoMission;
         SetActualScreen(kStateMainMenu, std::make_unique<CMainMenu>(graphics.get(), this));
     } else {
         ContinueCampaign(this);

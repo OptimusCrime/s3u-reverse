@@ -145,7 +145,7 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_type(0),
       directory(),
       map_name(),
-      unk263c(0),
+      updating(0),
       opened_name(),
       use_map2654(0) {
     containers::Vector<std::string> items;

@@ -46,14 +46,14 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
     for (ColourRecord& record : colour_layers.records) {
         record.sprite = {nullptr};
     }
-    unk05f6b4 = -1;
+    sound_volume_set = -1;
     // The original leaves it unset (DrawLabel in frame_drawer.cpp says what
     // that did); the builds compared with the original do too.
     label_text = kNoLabelText;
     primary_surface = nullptr;
     back_surface = nullptr;
     draw_surface = nullptr;
-    surface_5f6cc = nullptr;
+    landscape = nullptr;
     draw_thread = thread;
     lobby = static_cast<std::uint8_t>(lobbyFlag);
     software_cursor = 0;

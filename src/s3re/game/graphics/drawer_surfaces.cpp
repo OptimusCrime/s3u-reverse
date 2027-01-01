@@ -111,7 +111,7 @@ void CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
     PostToWindow(window, kMessageSurfacesReleased, 0, 0);
     text_surface.reset();
     framework::CGameDrawer::ReleaseSurfaces(keepGraphics);
-    surface_5f6cc = nullptr;
+    landscape = nullptr;
     draw_surface = nullptr;
     back_surface = nullptr;
     primary_surface = nullptr;

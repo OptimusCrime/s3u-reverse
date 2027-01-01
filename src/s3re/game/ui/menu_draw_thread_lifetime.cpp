@@ -28,11 +28,11 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
       timer(0),
       menuState(firstState),
       message_box(nullptr),
-      unk134(0),
+      message_box_shown(0),
       modal_depth(0),
       exiting(0),
-      unk144(g_campaignMission.get() - 1),
-      unk148(0) {
+      campaign_mission(g_campaignMission.get() - 1),
+      amazons_cd_checked(0) {
     wait_inactive = 1;
 }
 

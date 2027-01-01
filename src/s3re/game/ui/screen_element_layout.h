@@ -100,11 +100,11 @@ struct CStaticText : CStaticControl {
     // 0x41ca70
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
-    std::uint8_t unk20;  // 0x20 set to 0; Draw: "has its own text colour" (+0x24)
+    std::uint8_t has_text_colour;  // 0x20 set to 0; Draw: "has its own text colour" (+0x24)
     std::uint8_t unk21[3];
-    std::uint32_t text_colour;  // 0x24 Draw's colour when unk20 is set (CStaticText::SetTextColor 0x41ca30)
+    std::uint32_t text_colour;  // 0x24 Draw's colour when has_text_colour is set (CStaticText::SetTextColor 0x41ca30)
     std::string text;           // 0x28
-    std::uint8_t unk38;         // 0x38 set to 0; highlighted (CStaticText::SetHighlight 0x41ca20)
+    std::uint8_t highlighted;   // 0x38 set to 0; highlighted (CStaticText::SetHighlight 0x41ca20)
     std::uint8_t unk39[3];
     // 0x3c the DrawTextA format of Draw (0x24 = DT_VCENTER | DT_SINGLELINE when 0 is passed).
     std::uint32_t format;

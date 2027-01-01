@@ -347,9 +347,9 @@ struct SelectionSprite {
 };
 
 SelectionSprite SelectionSpriteOf(const DrawDataView& data) {
-    const std::int32_t group = data.unk064;
-    const std::int32_t item = data.unk068;
-    const std::int32_t variant = data.unk094;
+    const std::int32_t group = data.build_page;
+    const std::int32_t item = data.build_item;
+    const std::int32_t variant = data.build_race;
     // Per variant 0..3; 0 keeps the slot chosen so far.
     auto byVariant = [variant](std::uint32_t current, std::uint32_t v0, std::uint32_t v1, std::uint32_t v2,
                                std::uint32_t v3) {
@@ -453,16 +453,17 @@ void QueueSelection(Drawing& d) {
 void QueueMarkers(Drawing& d) {
     const DrawDataView& data = *d.data;
     const std::uint8_t marker = d.cell->marker;
-    if (data.unk060 == kModePlacing && data.unk074 >= 2 && data.unk074 <= 13) {
+    if (data.panel_menu == kModePlacing && data.menu_page >= 2 && data.menu_page <= 13) {
         bool listed = false;
         for (const std::int32_t type : kMarkerTypes) {
-            listed |= data.unk0a4 == type;
+            listed |= data.building_type == type;
         }
         if (listed && marker >= 1 && marker <= 4) {
             d.QueueSprite(kRowObjectMarker, Drawing::FrameOf(d.Animation(0x1005b), marker - 1), d.param);
         }
     }
-    if (data.unk060 != kModeSelection || data.unk064 == 0 || data.unk068 == 0 || marker < 1 || marker > kMarkerMax) {
+    if (data.panel_menu != kModeSelection || data.build_page == 0 || data.build_item == 0 || marker < 1 ||
+        marker > kMarkerMax) {
         return;
     }
     if (marker >= kMarkerAlways || (data.selected_column == static_cast<std::int32_t>(d.column) &&

@@ -82,7 +82,7 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
         return;
     }
     S3RE_LOG("load-save: loaded %s; starting the game", path.c_str());
-    self->unk144 = -1;
+    self->campaign_mission = -1;
     self->menuState = kMenuStartGame;
     self->ExitMenus(1);
     g_config->ClearStartMap();
@@ -91,7 +91,7 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
 }  // namespace
 
 void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw) {
-    if (!g_handled && self->menuState == kMenuStartupMap && self->unk134 == 0) {
+    if (!g_handled && self->menuState == kMenuStartupMap && self->message_box_shown == 0) {
         g_handled = true;
         const std::string path = SaveToLoad();
         if (!path.empty()) {

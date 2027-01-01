@@ -1,5 +1,5 @@
 // The side panel of the game screen (CDrawer::DrawPanel): the minimap buttons, the menu tabs, the open menu
-// (data->unk060, 1..12) and the four buttons below the panel. The menus 1 to 5 have files of their own:
+// (data->panel_menu, 1..12) and the four buttons below the panel. The menus 1 to 5 have files of their own:
 // panel_build_menu.cpp, panel_statistics.cpp, panel_settlers.cpp, panel_building_info.cpp, panel_soldiers.cpp; 6 to 12
 // are here.
 //
@@ -164,7 +164,7 @@ namespace {
 constexpr std::uint32_t kPanelBackground = 0x40000;    // raw-ok: animation ids (group 4)
 constexpr std::uint32_t kMinimapBackground = 0x40002;  // raw-ok
 
-// Menu numbers (data->unk060).
+// Menu numbers (data->panel_menu).
 constexpr std::int32_t kMenuBuild = 1;
 constexpr std::int32_t kMenuStatistics = 2;
 constexpr std::int32_t kMenuSettlers = 3;
@@ -202,7 +202,7 @@ void PanelDrawer::DrawFrame() {
     SpriteForMode(kMinimapBackground, 0, static_cast<std::uint32_t>(g_minimapBottom.get()), &screen_);
 
     // The menu tabs (0x4b515c..0x4b5444).
-    const std::int32_t menu = data_->unk060;
+    const std::int32_t menu = data_->panel_menu;
     Gui(menu == kMenuBuild ? Img(kPanelGui, 60) : Img(kPanelGui, 51), X(0), Y(1));
     Gui(menu == kMenuStatistics ? Img(kPanelGui, 63) : Img(kPanelGui, 54), X(14), Y(1));
     Gui(menu == kMenuSettlers ? Img(kPanelGui, 66) : Img(kPanelGui, 57), X(28), Y(1));
@@ -225,7 +225,7 @@ constexpr std::uint32_t kTickOff = 7;
 }  // namespace
 
 void PanelDrawer::DrawPlayers() {
-    if (data_->unk060 != kMenuPlayers) {
+    if (data_->panel_menu != kMenuPlayers) {
         return;
     }
     PanelText(25, 1, Txt(255));
@@ -271,16 +271,16 @@ void PanelDrawer::DrawPlayers() {
     }
 }
 
-// ---- Menu 7 (0x4c23c7..0x4c24f5): pages of texts by data->unk074; page 2 lists eight pairs of caption lines from the draw data. ----
+// ---- Menu 7 (0x4c23c7..0x4c24f5): pages of texts by data->menu_page; page 2 lists eight pairs of caption lines from the draw data. ----
 
 void PanelDrawer::DrawMenu7() {
-    if (data_->unk060 != kMenu7) {
+    if (data_->panel_menu != kMenu7) {
         return;
     }
-    switch (data_->unk074) {
+    switch (data_->menu_page) {
     case 0:
         PanelText(25, 1, Txt(259));
-        if (data_->unk0a4 == 1) {
+        if (Value(0xa4) == 1) {
             PanelText(55, 1, Txt(368));
         }
         PanelText(90, 1, Txt(260));
@@ -308,18 +308,18 @@ void PanelDrawer::DrawMenu7() {
 // Menus 8, 9, 10 and 12 (0x4c24fc..0x4c25dc): one text each (menu 8's
 // from the draw data, with an image below).
 void PanelDrawer::DrawMessageMenus() {
-    const std::int32_t menu = data_->unk060;
+    const std::int32_t menu = data_->panel_menu;
     if (menu == kMenu8) {
-        PanelText(30, 10, static_cast<std::uint32_t>(data_->unk090));
+        PanelText(30, 10, static_cast<std::uint32_t>(data_->notice_text));
         Gui(Img(kPanelGui, 225), X(17), Y(84));
     }
-    if (data_->unk060 == kMenu9) {
+    if (data_->panel_menu == kMenu9) {
         PanelText(30, 10, Txt(290));
     }
-    if (data_->unk060 == kMenu10) {
+    if (data_->panel_menu == kMenu10) {
         PanelText(30, 10, Txt(292));
     }
-    if (data_->unk060 == kMenu12) {
+    if (data_->panel_menu == kMenu12) {
         PanelText(90, 1, Txt(260));
     }
 }
@@ -327,12 +327,12 @@ void PanelDrawer::DrawMessageMenus() {
 // ---- Menu 11 (0x4c5b90..0x4c5ec4): a comparison of seven goods (data +0xfc: their numbers, shown through the goods slot table): one or two columns of counts (+0xa4, and +0xc0 when +0xdc is set), and with +0x4ff a third column (+0xe0) and markers where the shown count is above or below it. ----
 
 void PanelDrawer::DrawMenu11() {
-    if (data_->unk060 != kMenu11) {
+    if (data_->panel_menu != kMenu11) {
         return;
     }
     const bool second = Value(0xdc) != 0;
     PanelText(25, 1, Txt(368));
-    const bool third = data_->unk4ff != 0;
+    const bool third = data_->counters_disabled != 0;
     PanelTextFont1(32, 1, third ? (second ? Txt(345) : Txt(344)) : (second ? Txt(346) : Txt(347)));
     constexpr std::uint32_t kRows = 7;
     for (std::uint32_t i = 0; i < kRows; ++i) {
@@ -341,7 +341,7 @@ void PanelDrawer::DrawMenu11() {
             Gui(image, X(2), Y(7 * i + 36));
         }
     }
-    if (data_->unk4ff != 0) {
+    if (data_->counters_disabled != 0) {
         const std::uint32_t markColumn = second ? 25 : 15;
         for (std::uint32_t i = 0; i < kRows; ++i) {
             const auto shown = static_cast<std::uint32_t>(second ? Value(0xc0 + 4 * i) : Value(0xa4 + 4 * i));
@@ -359,13 +359,13 @@ void PanelDrawer::DrawMenu11() {
         if (second) {
             PanelNumber(25, row, static_cast<std::uint32_t>(Value(0xc0 + 4 * i)));
         }
-        if (data_->unk4ff != 0) {
+        if (data_->counters_disabled != 0) {
             // The original draws the third column's number seven times
             // (0x4c5e79..0x4c5e98), and its row's text once more each time.
             for (int repeat = 0; repeat < 7; ++repeat) {
                 PanelNumber(35, row, static_cast<std::uint32_t>(Value(0xe0 + 4 * i)));
             }
-            if (data_->unk4ff != 0) {
+            if (data_->counters_disabled != 0) {
                 PanelText(90, 1, Txt(260));
             }
         }
@@ -410,7 +410,7 @@ void CDrawer::DrawPanel(DrawDataView* data) {
     }
     if (draw) {
         drawer.DrawFrame();
-        // Each menu checks data->unk060 itself, in this order (0x4b5449,
+        // Each menu checks data->panel_menu itself, in this order (0x4b5449,
         // 0x4b7c27, 0x4badf4, ...).
         drawer.DrawStatistics();
         drawer.DrawSettlerMenus();

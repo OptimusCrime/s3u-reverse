@@ -39,10 +39,10 @@ S3RE_METHOD(0x00482fb0, CMapSelectDialog::OnTabButton);
 // A map type tab of the map select dialog (single player, multi player, user maps, saved multi player games): switches
 // the directory the map list shows, refills the list and opens the selected map.
 void CMapSelectDialog::OnTabButton(s3re::game::ui::CScreenElement* sender) {
-    if (unk263c != 0) {
+    if (updating != 0) {
         return;
     }
-    unk263c = 1;
+    updating = 1;
     if (Is(sender, tab_single)) {
         SetDirectory(this, g_mapDirSingle, kTypeSingle);
     } else if (Is(sender, tab_multi)) {
@@ -58,7 +58,7 @@ void CMapSelectDialog::OnTabButton(s3re::game::ui::CScreenElement* sender) {
     UpdateMapTypeTabs();
     FillMapList();
     OpenSelectedMap();
-    unk263c = 0;
+    updating = 0;
 }
 
 }  // namespace s3re::game

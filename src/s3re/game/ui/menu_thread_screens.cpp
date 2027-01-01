@@ -93,7 +93,7 @@ std::unique_ptr<ui::CDialog> NewMainMenu(CDrawThread* self) { return NewScreen<C
 // The campaign screen (state 16): the campaign dialog when the mission's CD
 // prompt gives a text (0x4945e1), else the main menu in state 0.
 std::unique_ptr<ui::CDialog> NewCampaignScreen(CDrawThread* self) {
-    const auto mission = static_cast<std::uint32_t>(self->unk144);
+    const auto mission = static_cast<std::uint32_t>(self->campaign_mission);
     if (!self->PromptForCD(g_config.get().CampaignMissionCD(mission), 1).empty()) {
         return NewScreen<CCampaignDialog>(self->graphics.get(), self, mission);
     }
@@ -110,7 +110,8 @@ std::unique_ptr<ui::CDialog> DefaultScreen(CDrawThread* self) {
     case kStateLoadGame: return NewScreen<CLoadGameDialog>(self->graphics.get(), self);
     case kStateCredits: return NewScreen<CCreditsDialog>(self->graphics.get());
     case kStateCampaignEnd:
-        return NewScreen<CCampaignEndDialog>(self->graphics.get(), self, static_cast<std::uint32_t>(self->unk144));
+        return NewScreen<CCampaignEndDialog>(self->graphics.get(), self,
+                                             static_cast<std::uint32_t>(self->campaign_mission));
     default:
         Win32_ThrowAssertmentFailed(texts::kNoDefaultForState.c_str(), texts::kNetdialogsFile.c_str(), kNoDefaultLine);
         return nullptr;
@@ -138,7 +139,7 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
 bool menus::CDrawThread::OnCommand(ui::Message message) {
     const std::uint32_t code = message.command;
     const std::uint32_t argument = message.argument;
-    if (unk134 != 0) {
+    if (message_box_shown != 0) {
         return OnMessageBoxResult(code, argument);
     }
     if (modal_depth != 0) {
@@ -233,7 +234,7 @@ enum MainMenuResult : std::uint32_t {
 
 // Code 5 (0x494a76): the Amazons' intro video.
 void PlayAmazonsIntro(CDrawThread* self) {
-    self->unk108 = kStateNationSelect;
+    self->after_video_state = kStateNationSelect;
     self->menuState = kStateVideo;
     Dialog_Shutdown();
     const std::string file = g_config.get().GetCDVideoDirectory(kAmazonsVideos) + g_amazonsCampaignVideos.get()[0];
@@ -251,7 +252,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
 
 // Code 8 (0x494e5d): the lobby logon.
 void ShowLogon(CDrawThread* self) {
-    self->unk144 = kNoMission;
+    self->campaign_mission = kNoMission;
     const std::uint32_t flag = g_config.get().Byte6C() & 0xff;
     const std::string none;
     self->SetActualScreen(
@@ -263,7 +264,7 @@ void StartIfCD(CDrawThread* self, std::uint32_t cd, std::int32_t mission) {
     if (!self->IsCDPresent(cd)) {
         return;
     }
-    self->unk144 = mission;
+    self->campaign_mission = mission;
     self->menuState = kStateStartGame;
     self->ExitMenus(1);
 }
@@ -286,13 +287,13 @@ bool menus::CDrawThread::OnMainMenuResult(std::uint32_t code, std::uint32_t) {
     }
     case kMainAmazonsIntro: PlayAmazonsIntro(this); return true;
     case kMainGameSetup: {
-        unk144 = kNoMission;
+        campaign_mission = kNoMission;
         lobby_origin = kOriginMainMenu;
         SetActualScreen(kStateGameSetup, NewScreen<CGameSetupDialog>(graphics.get(), this, shared, 1));
         return true;
     }
     case kMainConnection: {
-        unk144 = kNoMission;
+        campaign_mission = kNoMission;
         SetActualScreen(kStateConnection, NewScreen<CConnectionDialog>(graphics.get(), this, shared));
         return true;
     }
@@ -302,7 +303,7 @@ bool menus::CDrawThread::OnMainMenuResult(std::uint32_t code, std::uint32_t) {
                   kNoMission);
         return true;
     case kMainLoadGame:
-        unk144 = kNoMission;
+        campaign_mission = kNoMission;
         SetActualScreen(kStateLoadGame, nullptr);
         return true;
     case kMainAmazonsCampaign:

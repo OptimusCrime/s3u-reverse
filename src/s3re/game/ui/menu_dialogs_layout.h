@@ -191,7 +191,7 @@ struct CMapSelectDialog : ui::CDialog {
     std::int32_t map_type;  // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
     std::string directory;  // 0x261c
     std::string map_name;   // 0x262c
-    std::uint8_t unk263c;   // 0x263c
+    std::uint8_t updating;  // 0x263c
     std::uint8_t unk263d[0x3];
     std::string opened_name;                          // 0x2640 the map_name map_file was opened for
     std::unique_ptr<fileformats::CMapFile> map_file;  // 0x2650

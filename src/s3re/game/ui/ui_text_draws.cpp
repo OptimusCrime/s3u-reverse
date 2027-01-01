@@ -121,7 +121,7 @@ void ui::CStaticText::Draw(framework::CSurface* surface, const PixelRect& clip, 
     }
 
     if (font_type == kFontStaticText) {
-        if (unk38 != 0) {
+        if (highlighted != 0) {
             SelectFontChecked(dc, Font(kFontStaticTextSelected), texts::kSelectStaticTextSelectedFont,
                               kLineHighlightFont);
             TextColourChecked(dc, Color(kFontStaticTextSelected), texts::kStaticTextSelectedColor,
@@ -147,7 +147,7 @@ void ui::CStaticText::Draw(framework::CSurface* surface, const PixelRect& clip, 
         TextColourChecked(dc, Color(font_type), texts::kFontTextColor, kLineTypeColour);
     }
 
-    if (unk20 != 0) {
+    if (has_text_colour != 0) {
         TextColourChecked(dc, text_colour, texts::kOwnTextColor, kLineOwnColour);
     }
     DrawLabelText(dc, this, &box);
