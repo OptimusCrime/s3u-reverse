@@ -71,18 +71,11 @@ using framework::CWin32Waitable;
 PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 
-S3RE_METHOD(0x00601470, framework::CLMMessageBlock::Copy);
+S3RE_METHOD(0x00601470, framework::CLMMessageBlock::CLMMessageBlock);
 
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
-s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Copy(
-    const s3re::game::framework::CLMMessageBlock* other) {
-    ::new (this) CLMMessageBlock(*other);
-    return this;
-}
-
-framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) {
-    block.Copy(&other.block);
+framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) : block(other.block) {
     key = other.key;
     firstSent = other.firstSent;
     resendAt = other.resendAt;

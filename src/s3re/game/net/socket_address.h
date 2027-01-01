@@ -44,9 +44,7 @@ static_assert(sizeof(CAddress) == sizeof(void*));
 // lobby_socket_address.cpp and lobby_address_parse.cpp. +0x04..+0x13 is a
 // sockaddr_in. The original's second base Lobby::CWinsockLoader (+0x04) is
 // empty: its constructor is called in ours. The original's destructor (not
-// virtual) only destroys `host`, which the code that owns an address does
-// itself. Code that builds one explicitly through the hooked functions holds
-// msvc6::ObjectBytes<SocketAddress>.
+// virtual) only destroys `host`, as ours does.
 struct SocketAddress : CAddress, CWinsockLoader {
     SocketAddress() : SocketAddress(0, 0) {}
     SocketAddress(std::uint32_t address, std::uint32_t port);  // 0x5ec9f0 (host order)
@@ -65,7 +63,6 @@ struct SocketAddress : CAddress, CWinsockLoader {
     std::string host;       // +0x14 the host name until resolved
 
     SocketAddress* Assign(const SocketAddress* x);
-    SocketAddress* Copy(const SocketAddress* other);
     void* CopySockAddr(void* result);
     bool operator==(const SocketAddress& other) const;
     void* GetSockAddr();

@@ -128,10 +128,6 @@ struct GroupRecord {
     std::uint32_t build[2]{};   // +0x38 as g_buildInfo
     std::uint32_t flags = 0;    // +0x40 (CGroupEntry) bit 0: probably running or full
     std::uint32_t league = 0;   // +0x44 (CGroupEntry) 0 none, 1 league, 2 clan league
-
-    // By hand (game/net/lobby_group_access.h).
-    const GroupRecord* ConstructEntry();  // Lobby::CGroupEntry's constructor
-    const GroupRecord* ConstructInfo();   // Lobby::CGroupInfo's (+0x40 and +0x44 untouched)
 };
 
 // CImageDescription: a picture the lobby server offers (its banner).
@@ -198,7 +194,6 @@ struct Group {
     ImageVector images{0};              // +0x100
 
     // Shared members (game/net/lobby_group_access.h).
-    const Group* ConstructDefault();  // Construct; the original passes its result on
     std::uint32_t IsValidEax() const;
     bool IsValid() const;
     std::uint32_t IsSameEax(const Group* other) const;

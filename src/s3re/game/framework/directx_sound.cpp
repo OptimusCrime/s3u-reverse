@@ -222,11 +222,9 @@ std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self) {
     return references;
 }
 
-S3RE_METHOD(0x005c1fe0, framework::CDirectSoundBuffer::Destroy);
+S3RE_METHOD(0x005c1fe0, framework::CDirectSoundBuffer::~CDirectSoundBuffer);
 
 // Purpose: destructor of a sound buffer wrapper: releases the buffer.
-void framework::CDirectSoundBuffer::Destroy() { this->CDirectSoundBuffer::~CDirectSoundBuffer(); }
-
 framework::CDirectSoundBuffer::~CDirectSoundBuffer() noexcept(false) {
     if (buffer != nullptr) {
         CDirectSoundBuffer::Release();

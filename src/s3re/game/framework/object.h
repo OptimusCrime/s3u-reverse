@@ -13,11 +13,7 @@
 namespace s3re::game::framework {
 
 // Win32::CObject: the root class (vtable only), a real C++ virtual class
-// (docs/history/virtual_classes_plan.md). The classes below it are converted one by
-// one: until then they are created in raw memory through their hooked
-// constructors, which store the vtable word themselves
-// (msvc6::StoreVtableWord), and are held by value only as
-// msvc6::ObjectBytes<X>. No copy assignment: C++ would leave the vtable word
+// (docs/history/virtual_classes_plan.md). No copy assignment: C++ would leave the vtable word
 // out where a struct copy took it along.
 struct CObject {
     CObject();                      // 0x610320

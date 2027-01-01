@@ -181,11 +181,9 @@ S3RE_METHOD(0x005c2aa0, framework::CSoundEffect::CSoundEffect);
 // Purpose: constructor of a sound effect (no sample loaded yet).
 framework::CSoundEffect::CSoundEffect() : master(this), bytes(0), lastPurge(0) {}
 
-S3RE_METHOD(0x005c2b00, framework::CSoundEffect::Destroy);
+S3RE_METHOD(0x005c2b00, framework::CSoundEffect::~CSoundEffect);
 
 // Purpose: destructor of a sound effect: releases its buffers and file.
-void framework::CSoundEffect::Destroy() { this->~CSoundEffect(); }
-
 framework::CSoundEffect::~CSoundEffect() noexcept(false) { CSoundEffect::Unload(); }
 
 S3RE_METHOD(0x005c2ce0, framework::CSoundEffect::Unload);

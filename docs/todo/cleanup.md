@@ -2,8 +2,6 @@
 
 What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2026-12-29).
 
-- **Raw storage** (`git grep "ObjectBytes<"`): the skip lists' nodes.
-- **New objects over old ones:** `SocketAddress::Copy` and the constructors of `GroupRecord` build one over an existing one, whose long text would leak: assignments instead.
 - **Protocol functions without unit tests** (`net/protocol_*.cpp`): acknowledgements, taking messages in sequence.
 - **Comments that name Watcom's containers:** `git grep "WC\(Val\|Ptr\|Isv\|Skip\|Queue\|Stack\)" src`.
 - **Start-up objects** (`framework/global_objects.cpp`): `g_config` and `g_gameSettings` are left, whose constructors read the game's data.

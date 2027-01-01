@@ -117,8 +117,6 @@ struct PlayerIndex {
     PlayerProtocol* protocol;   // +8 the player's CPlayerProtocol (owned)
 
     bool operator==(const PlayerIndex& other) const { return key == other.key; }
-
-    PlayerIndex* Copy(const PlayerIndex* otherPtr);
 };
 
 using PlayerIndexVector = containers::Vector<PlayerIndex>;

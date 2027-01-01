@@ -342,10 +342,7 @@ S3RE_METHOD(0x005fde20, sound::CSoundData::ReleaseBuffers);
 void sound::CSoundData::ReleaseBuffers() {
     CSoundData* const sound = this;
     for (const auto& [key, effect] : sound->effects) {
-        if (effect != nullptr) {
-            effect->Destroy();
-            msvc6::GameOperatorDelete(effect);
-        }
+        delete effect;
     }
     sound->effects.Clear();
     if (sound->primary != nullptr) {

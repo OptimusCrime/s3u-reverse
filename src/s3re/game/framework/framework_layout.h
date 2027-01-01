@@ -440,7 +440,6 @@ struct CDirectSoundBuffer {
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     std::uint32_t DSGetStatus();
     std::int32_t DSGetVolume(std::int32_t* volume);
-    void Destroy();
     void SetCreateFlags(std::uint32_t flags);
 };
 
@@ -595,7 +594,6 @@ struct CMemoryBlock {
     std::uint32_t AppendBytes(const void* p, std::uint32_t n);
     CMemoryBlock* Assign(const CMemoryBlock* other);
     std::uint8_t* At(std::uint32_t index);
-    CMemoryBlock* Copy(const CMemoryBlock* other);
     bool operator==(const CMemoryBlock& other) const;
     std::uint32_t Reserve(std::uint32_t n);
 
@@ -607,8 +605,6 @@ struct CMemoryBlock {
 
 // Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the
 // header). The message classes derive from it (game/net/lobby_message_classes.h).
-// `block` is built and destroyed through its hooked functions, which the
-// tests observe.
 struct CLMGeneric {
     CLMGeneric();                                                            // 0x601e40
     explicit CLMGeneric(std::uint32_t id);                                   // 0x601e80
@@ -630,7 +626,6 @@ struct CLMGeneric {
     std::uint32_t WriteString(const std::string* s);
     std::uint32_t DwordAt12();
 
-    void Destroy();
     CMemoryBlock* GetData();
     std::uint32_t* GetHeader(std::uint32_t* out);
     std::uint32_t GetId();
@@ -668,13 +663,10 @@ struct CLMMessageBlock {
     void AppendMessageId(std::uint32_t id);
     CLMMessageBlock* Assign(const CLMMessageBlock* other);
     std::uint32_t Clear();
-    CLMMessageBlock* Copy(const CLMMessageBlock* other);
     std::uint32_t FirstMessageId();
     containers::Vector<CLMGeneric> GetMessages();
     std::uint32_t GetSize();
     void SetSent(std::uint32_t time);
-
-    void Destroy();
 };
 
 // An unidentified lobby class (Dirk\lobbyclient.cpp, Dirk\protocol.cpp)

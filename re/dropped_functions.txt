@@ -14106,3 +14106,6 @@
 0x006103c0 Win32::CStructuredException::CStructuredException_copy
 0x00614610 Win32::CStructuredException::CStructuredException
 0x00614870 Win32::CStructuredException::Describe
+0x005e2d20 Lobby::CGroupInfo::CGroupInfo
+0x005e3aa0 Lobby::CGroupEntry::CGroupEntry
+0x005e3af0 Lobby::CGroupEntry::CGroupEntry_copy

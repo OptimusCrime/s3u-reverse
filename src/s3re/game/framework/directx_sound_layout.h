@@ -79,7 +79,6 @@ struct CSoundEffect {
     std::uint32_t bytes;        // +0xb8 the sample's size in the buffer
     std::uint32_t lastPurge;    // +0xbc timeGetTime of the last duplicate purge
 
-    void Destroy();
     void Load(CSoundFile* file, std::uint32_t unused);
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();

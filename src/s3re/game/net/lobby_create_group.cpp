@@ -22,7 +22,7 @@ void lobby::LobbySession::CreateGroup(const lobby::Group* group, const lobby::Gr
     }
     const std::string empty;
     lobby::GroupRecord info;
-    lobby::CLMAddGroupToGroup message(group->id, parent->id, &empty, &empty, &empty, 0, 0, info.ConstructInfo());
+    lobby::CLMAddGroupToGroup message(group->id, parent->id, &empty, &empty, &empty, 0, 0, &info);
     connection->SendProtocolMessage(server, &message, 0);
 }
 

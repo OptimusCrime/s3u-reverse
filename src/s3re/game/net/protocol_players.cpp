@@ -131,7 +131,7 @@ std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_
 S3RE_METHOD(0x006045a0, framework::CLMGeneric::CLMGeneric);
 
 // Purpose: Copy constructor of a protocol message.
-framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) { block.Copy(&other.block); }
+framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) : block(other.block) {}
 
 // --- CPlayerProtocol ----------------------------------------------------------
 
