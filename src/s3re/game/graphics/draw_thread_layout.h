@@ -4,6 +4,7 @@
 // their own, menus::CDrawThread): takes the draw data the logic thread
 // publishes and draws a frame from it. Constructor 0x42c2d0.
 
+#include "game/graphics/draw_data_layout.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 
