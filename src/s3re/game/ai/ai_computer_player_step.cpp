@@ -1,34 +1,4 @@
-// A computer player's step (the unnamed source file before
-// Rainer\Cevaland.cpp; re/computer_players.md "The per-step entry").
-//
-//   0x00550f80 CComputerPlayer::Step() thiscall, called once per computer
-//              player and logic step by CLogicThread::Step 0x53db30. With p
-//              = player (+0x76c, the whole dword in every comparison and
-//              index), the three step timers are staggered by p:
-//              ++steps; ++timer274 and, once it passes p + 14 (unsigned),
-//              timer274 = p and every node of CEvaLand::lists[p] lowers its
-//              57 candidate_values by one (not below 0; the loop re-reads
-//              the list head each round). Then the land evaluation's
-//              UpdateNextCells 0x5547a0 and ProcessPendingEvents 0x554980
-//              (through land_evaluation +0x774, re-read for each call);
-//              non-zero: done. A player without nodes (list count 0):
-//              SetCurrentPlayer 0x551a30 and agents[7] (T_ATTACK_AGENT)
-//              slot 8 (run), done. Otherwise the current node moves on:
-//              with area != 0xffffffff and areas_changed[p] == 0 to
-//              data->next (the head: its first node), else to the first
-//              node and areas_changed[p] = 0; area = the node's area word.
-//              SetCurrentPlayer; ++timer278 past p + 71: timer278 = p + 1,
-//              DiscountExploitedResources 0x59bc20 (ECX: p's low word, the
-//              upper half of p + 71's), SetForestersWorking 0x59c0f0
-//              (&area, &p as words in stack dwords whose upper halves are
-//              leftovers), done. Else UpdateBlackboard 0x5517d0,
-//              StartBestBuilding 0x551a70; ++timer27c past p + 844:
-//              timer27c = p + 4, OrderMissingTools 0x59bf70 (&p, &area),
-//              COMP_FoodForMines 0x5724e0 (&p, &area), CheckBasicEconomy
-//              0x5720c0 (&p, data). Last RaiseBuildPriorities 0x551b10 and
-//              ++data->steps_since_expansion (data re-read). EAX: the last
-//              callee's or ProcessPendingEvents' result; CLogicThread::Step
-//              doesn't use it (void here).
+// A computer player's step (re/computer_players.md "The per-step entry").
 
 #include "game/ai/ai_area_events.h"
 #include "game/ai/ai_building_orders.h"
@@ -76,8 +46,7 @@ void CountDownCandidates(const ComputerPlayer* self) {
     }
 }
 
-// 0x551052: the next record, round robin (the first one after a change of
-// the player's areas).
+// The next record, round robin (the first one after a change of the player's areas).
 void MoveToNextArea(ComputerPlayer* self) {
     AiLandEvaluation* land = LandOf(self);
     std::list<AiArea>& records = land->areas[self->player];
@@ -93,17 +62,17 @@ void MoveToNextArea(ComputerPlayer* self) {
     self->area = next->area;
 }
 
-// A word passed by address in a stack dword, as the original does.
+// The low word.
 std::uint32_t WordSlot(std::uint32_t value) { return value & 0xffff; }
 
 }  // namespace
 
 S3RE_METHOD(0x00550f80, ai::ComputerPlayer::Step);
 
-// Purpose: One logic step of a computer player: keeps its land evaluation
-// current, then works on one of its economy areas in turn (the blackboard
-// agents, the next building), with slower periodic checks (resources,
-// foresters, tools, mine food) staggered between the computer players.
+// 0x550f80: One logic step of a computer player: keeps its land evaluation current, then works on one of its economy
+// areas in turn (the blackboard agents, the next building), with slower periodic checks (building countdowns every 15
+// steps, resources and foresters every 71, tools, mine food and the basic economy every 841), staggered between the
+// computer players by their number.
 void ai::ComputerPlayer::Step() {
     ++steps;
     ++timer274;

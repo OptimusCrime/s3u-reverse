@@ -1,39 +1,5 @@
-// The computer players' global state: its set-up when a computer player is
-// made and its saving into the savegame (computer players, session 54;
-// re/computer_players.md).
-//
-//   0x00551b80 CComputerPlayer::InitAiGlobals() thiscall, from the
-//              constructor 0x550900: g_aiWorld = this->world (+0x75c),
-//              g_aiMapSizeX and g_aiMapSizeY = the low word of its map size
-//              (+0x2d2d0), g_aiPlayer = g_aiLandEvaluation = 0,
-//              AI::CEvaLand::ResetGlobals 0x553e00,
-//              g_aiMarkBuildingTypesPending = 1, g_aiPlayersTakingPart =
-//              AI::CountPlayersTakingPart 0x572370, g_aiUnk7e340c = 0. EAX =
-//              the count (the caller keeps EAX's upper bytes).
-//   0x00596330 AI::SaveState(CMapFile*) thiscall (Rainer\CompMapWorkerAgent.cpp),
-//              through the wrapper 0x551220 from the savegame writer
-//              0x509980: Dirk::CMapFile::WriteChunkData 0x4a66d0 (type, 0,
-//              size, data) for chunk 0x15 g_aiGroupOrders (0x20f8 bytes),
-//              0x16 g_aiCensus (0x1ad8) and 0x17 g_aiArmyState (0x51c). EAX:
-//              WriteChunkData's leftover, not used (the caller's loop
-//              overwrites it).
-//   0x00596380 AI::LoadState(CMapFile*) thiscall, through the wrapper
-//              0x551210 from CLogicThread::OnStart 0x53c9e0: chunk 0x15
-//              (Dirk::CMapFile::GetChunk 0x4a60f0) missing (a new game):
-//              g_aiSkipMilitaryReset = 0, AI::Army::Reset 0x591e00,
-//              AI::ArmyState_Reset 0x593f50, AI::ResetAgentData 0x55b770
-//              (the census), AI::InitBattleSpellSlots 0x590870; otherwise
-//              the three chunks' data (+8) are copied into g_aiGroupOrders,
-//              g_aiCensus and g_aiArmyState, each chunk released
-//              (ReleaseChunk 0x4a6310; chunks 0x16 / 0x17 not null-checked)
-//              and per player the catapult hunt steps and thief cursors
-//              cleared. Both: the 20 hunter and catapult vectors emptied
-//              (inlined vector::erase(begin, end): a copy loop over [end,
-//              end), then end = begin), g_aiRebuildSettlersPending =
-//              g_aiSkipMilitaryReset = 1. AL = 1; EAX's upper bytes: 0x100
-//              (loaded) or those of catapult vector 19's old end (new game).
-//   0x00551210 AI::LoadGlobals(CMapFile*) stdcall: LoadState; EAX its.
-//   0x00551220 AI::SaveGlobals(CMapFile*) stdcall: SaveState; EAX its.
+// The computer players' global state: its set-up when a computer player is made and its saving into the savegame (chunks
+// 0x15 to 0x17; re/computer_players.md).
 
 #include "game/ai/ai_agents.h"
 #include "game/ai/ai_area_records.h"
@@ -75,7 +41,7 @@ void WriteChunk(CMapFile* file, std::uint32_t type, std::uint32_t size, const vo
 constexpr std::uint32_t kChunkGroupOrders = 0x15;
 constexpr std::uint32_t kChunkCensus = 0x16;
 constexpr std::uint32_t kChunkArmyState = 0x17;
-// The sizes the original writes (the structs in ai_layout.h are these sizes).
+// The sizes in a savegame (the structs in ai_layout.h are these sizes).
 constexpr std::uint32_t kGroupOrdersBytes = 0x20f8;
 constexpr std::uint32_t kCensusBytes = 0x1ad8;
 constexpr std::uint32_t kArmyStateBytes = 0x51c;
@@ -87,9 +53,8 @@ std::uint32_t AI_SaveState(CMapFile* file);
 S3RE_METHOD(0x00551b80, ai::ComputerPlayer::InitAiGlobals);
 S3RE_FUNCTION(0x00596330, AI_SaveState);
 
-// Purpose: Points the computer players' globals at the game's world when a
-// computer player is made (map size, no current player or land evaluation
-// yet) and resets the shared land evaluation's bookkeeping.
+// 0x551b80: Points the computer players' globals at the game's world when a computer player is made (map size, no
+// current player or land evaluation yet) and resets the shared land evaluation's bookkeeping.
 void ai::ComputerPlayer::InitAiGlobals() {
     const auto* computer = this;
     g_aiWorld = computer->world;
@@ -105,15 +70,14 @@ void ai::ComputerPlayer::InitAiGlobals() {
     g_aiUnk7e340c = 0;
 }
 
-// Purpose: Writes the computer players' military orders, census and army
-// state into a savegame.
+// 0x596330: Writes the computer players' military orders, census and army state into a savegame.
 std::uint32_t AI_SaveState(CMapFile* file) {
     static_assert(sizeof(AiGroupOrders) == kGroupOrdersBytes && sizeof(AiAgentData) == kCensusBytes &&
                   sizeof(AiArmyState) == kArmyStateBytes);
     WriteChunk(file, kChunkGroupOrders, kGroupOrdersBytes, &g_aiGroupOrders.get());
     WriteChunk(file, kChunkCensus, kCensusBytes, &g_aiCensus.get());
     WriteChunk(file, kChunkArmyState, kArmyStateBytes, &g_aiArmyState.get());
-    return 0;  // EAX is left over in the original; the caller doesn't use it
+    return 0;
 }
 
 namespace {
@@ -143,8 +107,8 @@ S3RE_FUNCTION(0x00596380, AI_LoadState);
 S3RE_FUNCTION(0x00551210, AI_LoadGlobals);
 S3RE_FUNCTION(0x00551220, AI_SaveGlobals);
 
-// Purpose: Restores the computer players' military orders, census and
-// army state from a savegame, or resets them for a new game.
+// 0x596380: Restores the computer players' military orders, census and army state from a savegame, or resets them for a
+// new game.
 std::uint32_t AI_LoadState(CMapFile* file) {
     const fileformats::ChunkHeader* const chunk = file->GetChunk(kChunkGroupOrders, 0);
     if (chunk == nullptr) {
@@ -169,12 +133,10 @@ std::uint32_t AI_LoadState(CMapFile* file) {
     return 1;
 }
 
-// Purpose: Loads the computer players' global state at a game's start
-// (wrapper).
+// 0x551210: Loads the computer players' global state at a game's start (wrapper).
 std::uint32_t AI_LoadGlobals(ComputerPlayer* /*self*/, CMapFile* file) { return AI_LoadState(file); }
 
-// Purpose: Saves the computer players' global state into a savegame
-// (wrapper).
+// 0x551220: Saves the computer players' global state into a savegame (wrapper).
 std::uint32_t AI_SaveGlobals(ComputerPlayer* /*self*/, CMapFile* file) { return AI_SaveState(file); }
 
 }  // namespace s3re::game

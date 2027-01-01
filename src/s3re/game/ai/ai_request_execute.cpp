@@ -1,44 +1,6 @@
-// Carrying out a computer player's building request (computer players
-// session 55; re/computer_players.md "Requests"): the Execute chain of
-// the request agents (vtable slot 10, reached through
-// BLACK_BOARD_NOTE::ExecuteAtHandler 0x582510) from T_DO_BUILD_HOUSE over
-// HOUSE_REQUEST to HOUSE_GROUND_REQUEST, which places the building, and the
-// rule which buildings may be placed before the basic economy stands
-// (Rainer\compGlobs.cpp, Rainer\CompDoBuildHouseReq.cpp, CompHouseReq.cpp
-// and the unnamed file between them).
-//
-//   0x005721a0 AI::IsAllowedBeforeBasicEconomy(type) fastcall (CX; EDX is
-//              passed on unchanged to CheckBasicEconomy, which ignores it):
-//              1 when g_aiPlayerData->basic_economy is set or
-//              AI::CheckBasicEconomy 0x5720c0 (player g_aiPlayerNumber as a
-//              word, the data) says so; else only the first woodcutter or
-//              stonecutter (building_counts[type] == 0; for races 0..3,
-//              the race word of Player::race; another race: 0), a first
-//              sawmill / forester, or a small tower while there are fewer
-//              than 4. Other types: 0 (jump tables 0x572320 / 0x572334,
-//              0x572344, 0x572354; every race takes the same branch).
-//   0x00576430 HOUSE_GROUND_REQUEST_NOTE::PlaceBuilding() thiscall on the
-//              note: the tile at the spiral's position (+0x2c / +0x2e) must
-//              still be g_aiPlayerNumber's (AI::TileOwner, AX compared);
-//              for a military site (AI::SiteKindOf == 3) no small tower of
-//              the player within 16 (AI::NoSmallTowerNear); and
-//              IsAllowedBeforeBasicEconomy(type, AreaAlongRow(x, y)); then
-//              AI::OrderPlaceBuilding(&x, &y, &type byte, &player), AX of
-//              that (1). AX = 0 otherwise. The callers use AX only (the
-//              upper half: whatever the failing callee left; not
-//              reproduced).
-//   0x00576610 HOUSE_GROUND_REQUEST_AGENT::Execute(note), slot 10, ret 4:
-//              PlaceBuilding(note).
-//   0x005789b0 HOUSE_REQUEST_AGENT::Execute(note), slot 10, ret 4: the
-//              note's child of type 1 (BLACK_BOARD_NOTE::FindChildOfType
-//              0x5824d0); none: AX = 0 (EAX 0). Else EAX = 100 if its
-//              handler's Execute (ExecuteAtHandler 0x582510) gives a
-//              non-zero AX, else 0.
-//   0x005656e0 T_DO_BUILD_HOUSE_AGENT::Execute(note), slot 10, ret 4: the
-//              child of type 2; none: OutputDebugStringA "Kein ChildNote
-//              gefunden!" (no child note found) and AX = 0 (the upper half
-//              is the API's EAX; the caller 0x5655c0 tests AX). Else
-//              ExecuteAtHandler(child)'s EAX.
+// Carrying out a computer player's building request (re/computer_players.md "Requests"): from the build order over the
+// house request to the ground request, which places the building, and the rule which buildings may be placed before the
+// basic economy stands.
 
 #include "game/ai/ai_building_orders.h"
 #include "game/ai/ai_request_execute.h"
@@ -79,10 +41,8 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t e
 S3RE_FUNCTION(0x005721a0, AI_IsAllowedBeforeBasicEconomy);
 S3RE_METHOD(0x00576430, ai::HouseGroundRequestNote::PlaceBuilding);
 
-// Purpose: Whether a computer player may already place a building of this
-// type: anything once its basic economy stands; before that only its first
-// woodcutter, stonecutter, sawmill and forester and up to four small
-// towers.
+// 0x5721a0: Whether a computer player may already place a building of this type: anything once its basic economy
+// stands; before that only its first woodcutter, stonecutter, sawmill and forester and up to four small towers.
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /*edx*/) {
     AiArea* data = g_aiPlayerData;
     if (data->basic_economy != 0) {
@@ -98,7 +58,7 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
     switch (static_cast<std::uint16_t>(type)) {
     case Value(B::Woodcutter):
     case Value(B::Stonecutter):
-        // (a race above 3 falls out of the per-race jump table; all four races take the same test)
+        // (all four races take the same test)
         if (race > Value(Race::Amazon)) {
             return 0;
         }
@@ -110,9 +70,8 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
     }
 }
 
-// Purpose: Places the building a computer player has found ground for, if
-// the place is still its own, a military site has no small tower of its own
-// near, and the type is allowed yet; 1 if the order went out.
+// 0x576430: Places the building a computer player has found ground for, if the place is still its own, a military site
+// has no small tower of its own near, and the type is allowed yet; 1 if the order went out.
 std::uint32_t ai::HouseGroundRequestNote::PlaceBuilding() {
     const std::uint32_t x = static_cast<std::uint16_t>(spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(spiral.y);
@@ -160,7 +119,7 @@ std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
     BlackBoardNote* child = ChildOfType(note, kHouseRequestType);
     if (child == nullptr) {
         TellDebugger(texts::kAiNoChildNote.c_str());
-        return 0;  // AX (the upper half is the API's EAX; the caller tests AX)
+        return 0;
     }
     return ExecuteAtHandler(child);
 }

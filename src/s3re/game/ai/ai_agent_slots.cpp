@@ -1,30 +1,5 @@
-// Small virtual functions of the computer players' agents (computer players,
-// session 55; re/computer_players.md "Agents"; agent_slot in ai_layout.h):
-// the note types the request agents handle (slot 2), the ground request
-// agent's TakeNote (slot 3), the economy agent's slot 11 and the
-// BLACK_BOARD_AGENT destructors (slot 0).
-//
-//   0x005654c0 T_DO_BUILD_HOUSE_AGENT::GetNoteTypes(u16* types), ret 4:
-//              *types = 4 (T_DO_BUILD_HOUSE_NOTE); AX = 1 (the upper half is
-//              the pointer's: EAX held it).
-//   0x00576500 HOUSE_GROUND_REQUEST_AGENT::GetNoteTypes: the same, type 1.
-//   0x005787b0 HOUSE_REQUEST_AGENT::GetNoteTypes: type 2.
-//   0x0057ab60 LOCAL_WARE_REQUEST_AGENT::GetNoteTypes: type 0.
-//   0x00576510 HOUSE_GROUND_REQUEST_AGENT::TakeNote(note), ret 4 (also the
-//              LOCAL_WARE_REQUEST_AGENT's slot 3): note->handler = the
-//              agent's kind (+4), CComputerPlayer::ActivateNoteOf
-//              (g_aiPlayer, note); AX = 0 (the upper half is
-//              ActivateNoteOf's).
-//   0x00567870 T_ECONOMY_AGENT::vf11(arg), ret 4: calls the empty NoOp_ret4
-//              0x582530 (an inlined base call) with the argument, then
-//              clears dword +0x14; EAX = the argument.
-//   0x0056fac0 BLACK_BOARD_AGENT::~BLACK_BOARD_AGENT(): stores the base
-//              vtable 0x65a828 (EAX untouched).
-//   0x0056fad0 BLACK_BOARD_AGENT::subclass_scalar_deleting_destructor
-//              (flags), slot 0 of the ten derived agents: the base
-//              destructor, operator delete if bit 0; EAX = this.
-//   0x0056faa0 BLACK_BOARD_AGENT::scalar_deleting_destructor(flags): the
-//              same with the base destructor inlined.
+// Small virtual functions of the computer players' agents (re/computer_players.md "Agents"): which kind of note
+// a request agent handles, and how it takes one.
 
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -48,8 +23,7 @@ std::uint16_t WriteOneType(std::uint16_t* types, NoteType type) {
     return 1;
 }
 
-// A request agent takes a note: it becomes the note's handler, the note is
-// active. AX = 0 (the upper half is ActivateNoteOf's).
+// A request agent takes a note: it becomes the note's handler, and the note is active.
 std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) {
     note->handler = agent.kind;
     return g_aiPlayer->ActivateNoteOf(note) & 0xffff0000u;
@@ -62,11 +36,10 @@ S3RE_METHOD(0x0056fac0, BlackBoardAgent::~BlackBoardAgent);
 // ---------------------------------------------------------------- the classes
 
 BlackBoardAgent::BlackBoardAgent() = default;
-// Purpose: The computer-player agent base class's destructor (restores the
-// base vtable).
+// 0x56fac0: The computer-player agent base class's destructor.
 BlackBoardAgent::~BlackBoardAgent() noexcept(false) = default;
 
-// The base class's slots.
+// The base class's answers.
 std::uint32_t BlackBoardAgent::TakeNote(BlackBoardNote* /*note*/) { return 0; }
 std::uint32_t BlackBoardAgent::WorkOnNote(BlackBoardNote* /*note*/) { return 0; }
 std::uint32_t BlackBoardAgent::IsBusy() { return 0; }

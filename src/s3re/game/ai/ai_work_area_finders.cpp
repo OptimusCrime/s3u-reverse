@@ -1,51 +1,9 @@
-// The work-area finders of a computer player's new production buildings
-// (Rainer\CompMapWorkerAgent.cpp; re/computer_players.md "Work areas"):
-// each looks at the land evaluation grid cells (8 x 8 tiles) in square
-// rings around the building's cell and picks a cell centre as the
-// building's work area (*x, *y, EAX = 1; 0 if none). Dispatched by 0x573890
-// after a building is finished and by CCentrumCheckAgent's run 0x560e00.
+// The work-area finders of a computer player's new production buildings (Rainer\CompMapWorkerAgent.cpp;
+// re/computer_players.md "Work areas"): each looks at the land evaluation grid cells (8 x 8 tiles) in square rings around
+// the building's cell and picks a cell centre as the building's work area.
 //
-// The rings: ring r starts at (cell x + r, cell y - r) and walks four
-// sides of 2r cells each: -x, +y, +x, -y (jump tables 0x59b014, 0x59b420,
-// 0x59b76c, 0x59a708, 0x59ba80), visiting each cell before the step.
-// Cells outside the grid (g_aiMapSize / 8) are skipped (not by the
-// fishery, which has no bounds test).
-//
-//   0x0059ac50 AI::FindFarmWorkArea(const Building*, u16* x; stack u16* y)
-//              fastcall, ret 4: rings 1..3; score = the cell's grain land
-//              (CountResourceInOwnersLand 0x599a30, goods 9, low word) +
-//              8 * (1 - |dx| - |dy| - ring - penalty), penalty 4 for the
-//              cells straight below the building's cell, 2 for the cells
-//              below that, else 0 (dx, dy: the building's cell minus the
-//              cell; below = dy >= 0); TileCentre 0x554880 of the cell; a
-//              score > 0 whose centre isn't near another farm's work area
-//              (HasSameTypeWorkAreaNear 0x58e390, type 24, skipping the
-//              building at the farm's position, AI::BuildingAt 0x599510)
-//              goes into a std::map<u8 score, centre, greater<u8>> (unique
-//              keys: the first cell of a score stays; the key is the score's
-//              low byte). The map's first element (the highest key) is the
-//              result.
-//   0x0059b0a0 AI::FindRiceFarmWorkArea: the same with the score
-//              CountPlayersResourcesAround 0x599f50 (goods 27 rice, the 3 x
-//              3 cells around), used when its low word is not 0, no
-//              distance term; type 36.
-//   0x0059b430 AI::FindVineyardWorkArea: the same with
-//              CountResourceInOwnersLand goods 21 (wine land); type 14.
-//   0x0059a3a0 AI::FindWoodcutterWorkArea: rings 1..5; a cell counts when
-//              its CountResourceInOwnersLand(goods 3, trees) low word is not
-//              0. If the building's economy area (AI::BuildingRecordArea
-//              0x599670) stores more than 10 logs (AI_AreaGoodsAmount
-//              0x59dc10) the cells go into an AI::SiteTree (multiset,
-//              ordered by the count's low byte, ascending) and the result
-//              is its first element: the cell with the fewest trees (G:
-//              plenty of logs, so thin out a sparse spot); otherwise the
-//              first such cell is the result at once.
-//   0x0059a8d0 AI::FindStonecutterWorkArea: the same with goods 2
-//              (stones) for the count and the stock.
-//   0x0059b780 AI::FindFisheryWorkArea: rings 1..7 without bounds test,
-//              the first cell whose centre belongs to the building's owner
-//              (AI::CellCentreOwner 0x554850) and whose 3 x 3 fish sum
-//              (AiGridCell::resources_around[kGridFish]) is not 0.
+// Ring r starts at (cell x + r, cell y - r) and walks four sides of 2r cells each: -x, +y, +x, -y, visiting each cell
+// before the step. Cells outside the grid are skipped (not by the fishery, which has no bounds test).
 
 #include "game/ai/ai_cell_resources.h"
 #include "game/ai/ai_helpers.h"
@@ -170,7 +128,7 @@ FieldScore VineyardScore(const FieldCell& cell) {
     return {(wine & 0xffff) != 0, static_cast<std::uint8_t>(wine)};
 }
 
-// 0x59ac50 / 0x59b0a0 / 0x59b430: the farm-type finders.
+// 0x59ac50 / AI::FindRiceFarmWorkArea / AI::FindVineyardWorkArea: the farm-type finders.
 std::uint32_t FindFieldWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y,
                                 FieldScoreFn score, BuildingType type) {
     FieldCell cell{};
@@ -210,7 +168,7 @@ std::uint32_t FindFieldWorkArea(const layout::Building* building, std::uint16_t*
     return 1;
 }
 
-// 0x59a3a0 / 0x59a8d0: the woodcutter and stonecutter finders.
+// 0x59a3a0 / AI::FindStonecutterWorkArea: the woodcutter and stonecutter finders.
 std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y, Good goods) {
     const std::uint32_t owner = building->owner;
     SiteTree tree;
@@ -267,36 +225,35 @@ S3RE_FUNCTION(0x0059a3a0, AI_FindWoodcutterWorkArea);
 S3RE_FUNCTION(0x0059a8d0, AI_FindStonecutterWorkArea);
 S3RE_FUNCTION(0x0059b780, AI_FindFisheryWorkArea);
 
-// Purpose: Picks the work area (where the farmer sows) of a computer
-// player's new farm: the nearby cell with the most free grain land, not
-// overlapping another farm's.
+// 0x59ac50: Picks the work area (where the farmer sows) of a computer player's new farm: the nearby cell with the most
+// free grain land (and close, rather above than below the building), not overlapping another farm's. Cells are compared
+// by the low byte of their score; the first cell of a score stays.
 std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindFieldWorkArea(building, x, y, &FarmScore, BuildingType::Farm);
 }
 
-// Purpose: The same for a rice farm (the most rice land around the cell).
+// 0x59b0a0: The same for a rice farm (the most rice land around the cell; no distance term).
 std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindFieldWorkArea(building, x, y, &RiceFarmScore, BuildingType::RiceFarm);
 }
 
-// Purpose: The same for a vineyard (the most wine land).
+// 0x59b430: The same for a vineyard (the most wine land).
 std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindFieldWorkArea(building, x, y, &VineyardScore, BuildingType::Vineyard);
 }
 
-// Purpose: Picks a computer player's woodcutter's work area: a nearby cell
-// with trees on the player's land.
+// 0x59a3a0: Picks a computer player's woodcutter's work area: a nearby cell with trees on the player's land: the first
+// one, or with more than 10 logs in stock the one with the fewest trees.
 std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindCutterWorkArea(building, x, y, Good::Log);
 }
 
-// Purpose: The same for a stonecutter (a nearby cell with stones).
+// 0x59a8d0: The same for a stonecutter (a nearby cell with stones).
 std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     return FindCutterWorkArea(building, x, y, Good::Stone);
 }
 
-// Purpose: Picks a computer player's fishery's work area: the nearest cell
-// of the player's with fish around.
+// 0x59b780: Picks a computer player's fishery's work area: the nearest cell of the player's with fish around.
 std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     const std::uint16_t owner = building->owner;
     // 16-bit cell coordinates, sign-extended for the calls.

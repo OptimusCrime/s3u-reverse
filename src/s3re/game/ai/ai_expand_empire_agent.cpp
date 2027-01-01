@@ -1,64 +1,8 @@
-// GLOBAL_EXPAND_EMPIRE_AGENT (kind 3; Rainer\CompGExpand.cpp): the agent
-// that places small towers to expand the computer player's land
-// (computer players A6, session 56; re/computer_players.md "The expand
-// agent").
+// The agent that places small towers to expand the computer player's land (Rainer\CompGExpand.cpp; re/computer_players.md
+// "The expand agent").
 //
-//   0x0056cd20 GLOBAL_EXPAND_EMPIRE_AGENT::Run(), slot 8: only when a small
-//              tower was taken for building (g_aiPlayerData->best[57 + 15]
-//              .score, the candidate StartBestBuilding 0x551a70 moved
-//              there): clears that score, steps military_cursor (dword) to
-//              the next garrisoned military building of the player
-//              (AI::NextGarrisonedMilitaryBuilding 0x571ee0, & 0xffff;
-//              0xffff = none: stop) and calls MakeBuildOrders(its x, its y,
-//              AI::TerritoryRadius 0x58ed30 of its type). EAX is not used
-//              (CComputerPlayer::RunAgents 0x551590 ignores slot 8's).
-//   0x0056cd90 GLOBAL_EXPAND_EMPIRE_AGENT::MakeBuildOrders(x, y, radius),
-//              ret 0xc: decides where a small tower goes, from the building
-//              at (x, y) whose territory has `radius`:
-//              1. area = AI::AreaAlongRow(x, y) (0xffff: AX = 0), region =
-//                 the low byte of AI::WalkRegionAlongRow(x, y); a
-//                 WrappedPos on the AI's map at (x, y).
-//              2. If the area node's steps_since_expansion is above 4200:
-//                 for each direction 0..5 the position radius + 5 steps
-//                 away from (x, y) (WrappedPos::Advance; off the map:
-//                 next direction) is taken if its area (AreaInDirection
-//                 with direction 0xffff: no stepping) is another one than
-//                 `area`, its walk region is `region`, the tile is not
-//                 another player's (or AI::FewUnownedTilesNear says 0,
-//                 which it never does) and AI::HasForeignCellAround is
-//                 set. None: AX = 0.
-//              3. Otherwise one random direction (CGameData::Random % 6),
-//                 the same checks (AreaInDirection with that direction, no
-//                 owner test); failing: AX = 0. Then a random choice
-//                 between building the tower there at once and first
-//                 looking for resources: every kind of site the area has
-//                 none of (empty site trees: trees, stones, iron, coal,
-//                 gold, fish, water, farmland; by race vineyards, gems,
-//                 rice land and sulfur) is one more option (DebugLog per
-//                 kind); Random % options == 0 builds at once, unless
-//                 there are no tree or no stone sites. Looking for
-//                 resources walks the grid cells cx0 + i, cy0 + j (i, j in
-//                 -R..R, R = g_aiPlayerSetup +0xc2, cx0/cy0 the position's
-//                 cell) on the grid, with another area and the same walk
-//                 region at the cell centre, not another player's (see 2),
-//                 for the first cell with the wanted resource (trees > 10
-//                 when there are no tree sites, else stones > 10 when no
-//                 stone sites, else water, fish, by race rice land /
-//                 sulfur / gems / vineyard land, coal, iron, gold,
-//                 farmland). Found: the tower is built; none: DebugLog
-//                 with the area and AX = 0.
-//              Building the tower: unless a small tower note is within 24
-//              (AI::HasSiteNoteNear 0x571c40), a T_DO_BUILD_HOUSE_NOTE
-//              (small tower, the position, value 32) is added as a root
-//              note (CComputerPlayer::AddNote 0x551270, requester 0). AX =
-//              100. Out of memory: Win32::ThrowOutOfMemory("notePtr",
-//              CompGExpand.cpp, line 538).
-//
-// Quirks kept (re/computer_players.md): the resource search only decides
-// whether to build; the tower goes to the advanced position, not to the
-// cell found. The upper halves of the arguments the original pushes are
-// register leftovers; every callee reads only the low words (checked), so
-// ours pass the values.
+// Quirk kept: the search for a resource only decides whether to build; the tower goes to the position beyond the
+// territory, not to the cell found.
 
 #include "game/ai/ai_evaland_cells.h"
 #include "game/ai/ai_map_queries.h"
@@ -109,9 +53,8 @@ constexpr std::uint16_t kSomeResource = 3;
 constexpr std::uint8_t kSomeLand = 3;
 constexpr std::uint8_t kMuchFarmland = 20;
 
-// AiArea::site_trees by the kind of site they hold (the map worker's
-// T_MAP_WORKER_AGENT::MakeBuildOrders 0x57ce90 takes the sites of these
-// building types from them).
+// AiArea::site_trees by the kind of site they hold (the map worker's T_MAP_WORKER_AGENT::MakeBuildOrders takes the
+// sites of these building types from them).
 enum SiteKind : std::size_t {
     kTreeSites = 0,       // woodcutter
     kStoneSites = 1,      // stonecutter
@@ -149,9 +92,7 @@ std::uint16_t AreaInDirection(const WrappedPos& pos, std::uint16_t direction) {
 
 std::uint32_t Random() { return g_aiWorld->Random(); }
 
-// The tile owner is another player's (not free, not ours) and
-// FewUnownedTilesNear lets that pass (0x56ceab..0x56cee2, 0x56d2e6..0x56d315;
-// FewUnownedTilesNear always says 1, a bug kept in its replacement).
+// The tile owner is another player's (not free, not ours) and FewUnownedTilesNear lets that pass (it always does).
 bool BlockedByOtherOwner(std::uint16_t owner, std::uint16_t x, std::uint16_t y) {
     if (owner == kNoOwner || owner == g_aiPlayerNumber) {
         return false;
@@ -183,7 +124,7 @@ bool IsExpansionSite(const WrappedPos& pos, std::uint16_t direction, std::uint16
     return AskTile(&AI_HasForeignCellAround, x, y) != 0;
 }
 
-// What the resource search looks for (0x56cfc7..0x56d19d): the kinds of
+// What the resource search looks for: the kinds of
 // sites the area has none of.
 struct WantedResources {
     bool trees = false, stones = false, water = false, fish = false, farmland = false;
@@ -226,8 +167,7 @@ WantedResources FindMissingSites(const AiArea* data, std::uint16_t race) {
     return wanted;
 }
 
-// The resource the cell offers, as the original tests them (0x56d328..0x56d40c);
-// nullptr = none of the wanted ones.
+// The resource the cell offers, in the order they are tested; nullptr = none of the wanted ones.
 const GameText* ResourceFound(const AiGridCell& cell, const WantedResources& wanted, std::uint16_t race) {
     if (wanted.trees) {
         return cell.trees_around > kManyTrees ? &texts::kExpandTreesFound : nullptr;
@@ -283,7 +223,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
     const std::int32_t cellX0 = CellOf(pos.x);
     const std::int32_t cellY0 = CellOf(pos.y);
     // The radius word; the loops count in dwords and compare their low
-    // words, signed, with it (0x56d1f1..0x56d44f).
+    // words, signed, with it.
     const auto radius = static_cast<std::int16_t>(g_aiPlayerSetup.get()->expand_search_radius);
     const std::int32_t start = -static_cast<std::int32_t>(static_cast<std::uint16_t>(radius));
     auto* land = g_aiLandEvaluation.get();
@@ -342,9 +282,8 @@ void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, std::ui
 S3RE_METHOD(0x0056cd20, ExpandEmpireAgent::Run);
 S3RE_FUNCTION(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 
-// Purpose: When the computer player has taken a small tower for building,
-// the expand agent picks its next garrisoned military building and looks
-// for a place to expand beyond that building's territory.
+// 0x56cd20: When the computer player has taken a small tower for building, the expand agent picks its next garrisoned
+// military building and looks for a place to expand beyond that building's territory.
 void ExpandEmpireAgent::Run() {
     AiArea* data = g_aiPlayerData;
     AiCandidate& tower = data->best[kOrderedCandidates + Value(BuildingType::SmallTower)];
@@ -363,11 +302,10 @@ void ExpandEmpireAgent::Run() {
     GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(this, building->x, building->y, radius);
 }
 
-// Purpose: The expand agent's decision where to put a small tower beyond a
-// military building's territory: in a direction where the land is another
-// area of the same walkable region next to foreign land, after a long time
-// without expanding in any such direction, otherwise in a random one, and
-// then (randomly) only when a resource the player lacks sites for is near.
+// 0x56cd90: The expand agent's decision where to put a small tower beyond a military building's territory: in a
+// direction where the land is another area of the same walkable region next to foreign land. After a long time without
+// expanding in any such direction, otherwise in a random one. In the random case every kind of site the area has none
+// of adds an option to a second draw: 0 builds at once, anything else only when such a resource is near.
 void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, std::uint32_t x, std::uint32_t y,
                                                 std::uint32_t radius) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(x, y));

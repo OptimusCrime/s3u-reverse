@@ -1,51 +1,5 @@
-// Computer-player helpers around building sites, military buildings and
-// the CompMapWorkerAgent globals (computer players A2, batch 3;
-// re/computer_players.md).
-//
-//   0x00571d00 AI_HasSiteNoteInArea(type, area) fastcall (const u16*,
-//              const u16*): scans the current computer player's 300 notes
-//              (g_aiPlayer): 1 if a type-4 note (probably
-//              T_DO_BUILD_HOUSE_NOTE) is for that building type, or a
-//              type-2 note (probably HOUSE_GROUND_REQUEST_NOTE) for another
-//              type, and its position (+0x1e / +0x20) lies in that area
-//              (AI_AreaAlongRow); else 0.
-//   0x00571d90 AI_HasBuildingNear(type, x, y, distance, player) fastcall
-//              (CX, DX, three stack dwords, ret 0xc): 1 if one of the
-//              player's buildings of that type (any buildup) is at most
-//              `distance` steps (TileDistance) from (x, y); else 0.
-//   0x00571e30 AI_CountBuildingsNear(type, x, y, distance, player): the
-//              same, counting (type 0xffff: any type). AX = the count.
-//   0x00571ee0 AI_NextGarrisonedMilitaryBuilding(start, player) fastcall
-//              (CX, DL): round robin from start + 1 over the building ids
-//              (AI_BuildingIfUsed_58e1c0) for the player's small tower,
-//              large tower or castle with a garrison (+8 != 0). AX = its
-//              id, or 0xffff after a full round; EAX's upper half is that
-//              of the last lookup's result (reproduced).
-//   0x005720c0 AI_CheckBasicEconomy(player, data) thiscall-like (ECX =
-//              const u16* player, the node data on the stack, ret 4):
-//              AiArea::basic_economy = 1 if the node has a sawmill, a
-//              woodcutter and a small tower and the race's basics (Roman
-//              and Amazon: stonecutter and forester; Egyptian: stonecutter;
-//              Asian: forester), else 0 (also for a race above 3). EAX = it.
-//   0x00572420 AI_CountNodeBuildingsByType(const u16* player, const u16*
-//              area) fastcall: the player's AiArea of that area
-//              (CEvaLand list g_aiLandEvaluation->areas[player], node word
-//              +8); none: EAX = the list head. Otherwise its building_counts
-//              are cleared and refilled: per building id (AI_GetBuilding,
-//              until it reports the end) of that player whose door tile
-//              lies in the area (AI_BuildingArea) +1 for its type. *player
-//              and *area are re-read per building. EAX = GetBuilding's end
-//              flag. Callers CEvaLand::ProcessPendingEvents 0x554980,
-//              CEvaLand::AddArea 0x555260.
-//   0x005930f0 AI_ResetUnitGroup(player, group) stdcall: clears the
-//              group's entries of the census g_aiCensus (defending flag,
-//              target building), g_aiArmyState (attack delay) and
-//              g_aiGroupOrders (target, steal flag); index player * 10 +
-//              group, not range-checked.
-//   0x00593f50 AI_ArmyState_Reset() thiscall (on g_aiArmyState): the
-//              per-player arrays (25 * player, zeros, 2000000), group
-//              attack delays 1..9 = 10 + 2 * group, the scalars (300, 500,
-//              2000000) and g_aiCatapultHuntSteps = 0. EAX = this.
+// Computer-player helpers around building sites, military buildings and the military AI's groups
+// (re/computer_players.md).
 
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_site_queries.h"
@@ -75,11 +29,11 @@ namespace {
 constexpr std::uint16_t kNone = 0xffff;
 constexpr std::uint16_t kAnyType = 0xffff;
 
-// Note types of 0x571d00 (BlackBoardNote::type).
+// Note types of AI::HasSiteNoteInArea (BlackBoardNote::type).
 constexpr std::uint16_t kGroundRequestNote = 2;  // probably HOUSE_GROUND_REQUEST_NOTE
 constexpr std::uint16_t kBuildHouseNote = 4;     // probably T_DO_BUILD_HOUSE_NOTE
 
-// The notes 0x571d00 reads are RequestNotes (building type, x, y; ai_layout.h).
+// The notes AI::HasSiteNoteInArea reads are RequestNotes (building type, x, y; ai_layout.h).
 
 // AI_ArmyState_Reset's values.
 constexpr std::uint32_t kPlayerStep000 = 25;
@@ -117,9 +71,8 @@ S3RE_FUNCTION(0x00572420, AI_CountNodeBuildingsByType);
 S3RE_FUNCTION(0x005930f0, AI_ResetUnitGroup);
 S3RE_FUNCTION(0x00593f50, AI_ArmyState_Reset);
 
-// Purpose: Whether the computer player already has a building order for
-// this type (or a ground request for another type) in an economy area,
-// probably so that it doesn't plan the same site twice.
+// 0x571d00: Whether the computer player already has a building order for this type (or a ground request for another
+// type) in an economy area, probably so that it doesn't plan the same site twice.
 std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area) {
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
         const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id].get());
@@ -136,8 +89,8 @@ std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_
     return 0;
 }
 
-// Purpose: Whether the player has a building of a type within a distance
-// of a position (e.g. a tower near a planned site).
+// 0x571d90: Whether the player has a building of a type within a distance of a position (e.g. a tower near a planned
+// site).
 std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                                  std::uint32_t player) {
     std::uint32_t error = 0;
@@ -156,8 +109,7 @@ std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint3
     }
 }
 
-// Purpose: How many of the player's buildings of a type (0xffff: of any
-// type) lie within a distance of a position.
+// 0x571e30: How many of the player's buildings of a type (0xffff: of any type) lie within a distance of a position.
 std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                                     std::uint32_t player) {
     std::uint32_t error = 0;
@@ -177,9 +129,8 @@ std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::ui
     return (error & 0xffff0000u) | (count & 0xffff);
 }
 
-// Purpose: The player's next military building with soldiers inside,
-// going round the building ids (probably to pick the next one to take
-// soldiers from or to check).
+// 0x571ee0: The player's next military building with soldiers inside, going round the building ids from start + 1
+// (probably to pick the next one to take soldiers from or to check); 0xffff after a full round.
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg) {
     const auto player = static_cast<std::uint8_t>(playerArg);
     const auto last = static_cast<std::uint16_t>(g_aiWorld.get()->building_high_water);
@@ -193,7 +144,6 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
             start = 0;
         }
     }
-    // (AX: both callers, 0x56cd46 and 0x57e3ce, read the low word only)
     std::uint16_t id = start;
     for (;;) {
         const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
@@ -210,12 +160,11 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
     }
 }
 
-// Purpose: Whether a computer player's node has its basic economy (a
-// sawmill, woodcutters, a small tower and the race's stone and forestry
-// buildings), stored in the node.
+// 0x5720c0: Whether a computer player's node has its basic economy (a sawmill, woodcutters, a small tower and the
+// race's stone and forestry buildings), stored in the node.
 std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiArea* data) {
     const auto& counts = data->building_counts;
-    // The race is compared as a word (0x5720d0).
+    // The race is compared as a word.
     const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race);
     const bool sawmill = counts[Value(BuildingType::Sawmill)] != 0;
     const bool stone = counts[Value(BuildingType::Stonecutter)] != 0;
@@ -236,9 +185,8 @@ std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiArea* data) {
     return data->basic_economy;
 }
 
-// Purpose: Recounts the player's buildings per type in one of its economy
-// areas (the T_ECONOMY_AGENT's build decisions read these counts), when
-// the land evaluation adds or updates the area.
+// 0x572420: Recounts the player's buildings per type in one of its economy areas (the economy agent's build decisions
+// read these counts), when the land evaluation adds or updates the area.
 void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
     AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
     if (record == nullptr) {
@@ -254,15 +202,15 @@ void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_
         const auto* building = ai::BuildingOf(id, &error);
         if (building != nullptr && *player == building->owner &&
             *area == static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(id)))) {
-            ++(&record->building_counts[0])[Value(building->art)];  // not range-checked, as in the original
+            ++(&record->building_counts[0])[Value(building->art)];  // not range-checked
         }
     } while (error == 0);
 }
 
-// Purpose: Forgets what the computer players planned for one of a player's
-// unit groups (probably when the group is disbanded or re-formed).
+// 0x5930f0: Forgets what the computer players planned for one of a player's unit groups (probably when the group is
+// disbanded or re-formed).
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
-    // Flat index, not range-checked (like the original's address arithmetic).
+    // Flat index, not range-checked.
     const std::uint32_t index = player * kUnitGroups + group;
     AiAgentData& census = g_aiCensus;
     AiArmyState& army = g_aiArmyState;
@@ -278,8 +226,7 @@ std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     return index;
 }
 
-// Purpose: Resets the computer players' shared army state (at game start
-// and when the AI state is loaded).
+// 0x593f50: Resets the computer players' shared army state (at game start and when the AI state is loaded).
 s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self) {
     for (std::size_t p = 0; p < kPlayers; ++p) {
         self->military_steps[p] = kPlayerStep000 * static_cast<std::uint32_t>(p);
@@ -289,7 +236,7 @@ s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self) {
         self->mage_hunt_steps[p] = 0;
         g_aiCatapultHuntSteps[p] = 0;
         self->geologist_timers[p] = kFar;
-        // Groups 1..9 (the original's row pointer starts at +0x198).
+        // Groups 1..9.
         for (std::uint32_t group = 1; group < kUnitGroups; ++group) {
             self->attack_delays[p][group] = 10 + 2 * group;
         }

@@ -1,32 +1,4 @@
-// AI::SendPrioritizeSite (0x0058e510; computer players, round 13;
-// Rainer\CompMapWorkerAgent.cpp): the economy sender that the stone
-// emergency (COMP_EmergencyPowersActStone 0x573560) uses for its
-// stonecutters' construction sites. fastcall (const u32* building, const
-// u8* player), no stack arguments.
-//
-//   Only for a construction site (Building::buildup != 0) whose
-//   request_flags bit 0 is set, and while the player's open building
-//   requests (Player::settler_lists[2], +0x24) are below 10: an 8-byte
-//   PrioritizeSite (0xf5) command, building word high byte first in bytes
-//   4 and 5, pushed on the current computer player's queue if
-//   GameSettings::IsHost. The building is read as a dword (the record
-//   index uses all 32 bits), the player only for the request counter.
-//   EAX: the building dword when nothing is sent, otherwise IsHost's (not
-//   the host) or Push's; the caller ignores it.
-//
-// The original builds the message in its own frame (entry ESP - 0xfc) and
-// writes only bytes 0, 1, 2, 4 and 5. Bytes 3, 6 and 7 keep whatever an
-// earlier, deeper call left on the stack there, and byte 6 is the payload
-// byte the PrioritizeSite handler (ExecuteCommands 0x53a608) reads as the
-// player: the command does nothing unless it equals the site's owner. So
-// the command's effect depends on the stack leftovers (session 52;
-// re/computer_players.md). Ours reproduces exactly that: a naked thunk
-// reads the eight bytes at entry ESP - 0xfc before anything is pushed
-// (nothing between the caller and the thunk touches them: Detours enters
-// with a plain jmp, which is why the hook is S3RE_HOOK_NAKED, without the
-// counting thunk's frame) and the body starts the message from them. The
-// leftovers themselves come from the callers' frames, which differ
-// wherever a caller up the chain is ours (docs/known_differences.md).
+// The command with which a computer player gives a construction site priority (Rainer\CompMapWorkerAgent.cpp).
 
 #include "game/ai/ai_prioritize_site.h"
 #include "game/ai/ai_layout.h"
@@ -89,12 +61,10 @@ void SendPrioritizeSiteBody(const std::uint32_t* building, const std::uint8_t* p
     }
 }
 
-// Purpose: Lets a computer player give one of its construction sites
-// priority (its stonecutter sites during a stone emergency).
-// In 64 bits the original's stack leftovers don't exist: the unwritten
-// bytes are 0, what the original's messages held in the games observed
-// (docs/known_differences.md). So the command names player 0 and does
-// nothing for another player's site.
+// 0x58e510: Lets a computer player give one of its construction sites priority (its stonecutter sites during a stone
+// emergency), while fewer than 10 of its building requests are open. The command's player byte was never written by the
+// original; it is 0 here, as in the games observed (docs/known_differences.md), so the command does nothing for another
+// player's site.
 void AI_SendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
     const std::uint8_t leftovers[kMessageBytes] = {};
     SendPrioritizeSiteBody(building, player, leftovers);

@@ -1,34 +1,5 @@
-// Small computer-player helpers that give orders for buildings (computer
-// players, session 54; Rainer\CompMapWorkerAgent.cpp, re/computer_players.md).
-// The orders go out through the command senders of ai_commands.cpp, which
-// are called through their S3.EXE addresses with pointers to the values.
-//
-//   0x0058e200 AI::OrderPlaceBuilding(const u16* x, const u16* y, stack
-//              const u16* type, const u8* player) fastcall, ret 8: passes
-//              ECX, EDX and both stack arguments unchanged to
-//              AI::SendPlaceBuilding 0x58e6a0; EAX = 1. Caller
-//              HOUSE_GROUND_REQUEST_NOTE::PlaceBuilding 0x576430.
-//   0x0058ede0 AI::NoSmallTowerNear(x, y, player) fastcall (values; stack
-//              player), ret 4: 1 unless AI::HasBuildingNear 0x571d90 finds
-//              one of the player's small towers (type 15) within 16 of (x,
-//              y); else 0. Caller 0x576430.
-//   0x0058e930 AI::ClearToolGoodsSettings(const u16* building) fastcall:
-//              for the building's owner (Building::owner of record *building)
-//              and area (AI::BuildingArea 0x599610, the whole EAX stored as
-//              the area dword) sends AI::SendClearGoodsSetting 0x58e8b0 for
-//              the tools shovel, hammer, axe, pickaxe, saw, fishing rod and
-//              scythe (goods 12..17, 32); EAX = 1. Caller 0x573890.
-//   0x0059c0f0 AI::SetForestersWorking(const u16* area, const u16* player)
-//              fastcall, every 71 steps from CComputerPlayer::Step: the
-//              player's node of the area (AI::FindNode 0x573be0); none ->
-//              EAX = 0. Else working = the area's logs (AI::AreaGoodsAmount
-//              0x59dc10, asked first) / 5 < the node's woodcutter count
-//              (AiArea::building_counts[2]); every finished forester
-//              (type 5) whose area (BuildingArea) is the area gets
-//              AI::SendSetBuildingWorking 0x58eac0(player, id, working),
-//              except, for an Amazon player (race word 3), a forester with
-//              one of the player's apiaries (type 51) within 32. EAX =
-//              GetBuilding's end flag (1).
+// Small computer-player helpers that give orders for buildings (Rainer\CompMapWorkerAgent.cpp,
+// re/computer_players.md). The orders go out through the command senders of ai_commands.cpp.
 
 #include "game/ai/ai_building_orders.h"
 #include "game/ai/ai_commands.h"
@@ -72,22 +43,21 @@ S3RE_FUNCTION(0x0058ede0, AI_NoSmallTowerNear);
 S3RE_FUNCTION(0x0058e930, AI_ClearToolGoodsSettings);
 S3RE_FUNCTION(0x0059c0f0, AI_SetForestersWorking);
 
-// Purpose: Sends the command that places a computer player's building site
-// (the last step of a ground request).
+// 0x58e200: Sends the command that places a computer player's building site (the last step of a ground request).
 std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
     AI_SendPlaceBuilding(x, y, type, player);
     return 1;
 }
 
-// Purpose: Whether a place is at least 16 away from all of the computer
-// player's small towers (probably so that new towers spread out).
+// 0x58ede0: Whether a place is at least 16 away from all of the computer player's small towers (probably so that new
+// towers spread out).
 std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
     const std::uint32_t found = AI_HasBuildingNear(Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
     return found == 0 ? 1 : 0;
 }
 
-// Purpose: Clears the computer player's goods settings for the tools in a
-// building's area (probably so the toolsmith makes them on demand again).
+// 0x58e930: Clears the computer player's goods settings for the tools in a building's area (probably so the toolsmith
+// makes them on demand again).
 void AI_ClearToolGoodsSettings(const std::uint16_t* building) {
     const CGameData* world = g_aiWorld;
     const std::uint8_t owner = world->buildings[*building].owner;
@@ -100,9 +70,8 @@ void AI_ClearToolGoodsSettings(const std::uint16_t* building) {
     }
 }
 
-// Purpose: Lets a computer player's foresters in an area work only while
-// the area has few logs for its woodcutters (fewer than 5 per woodcutter);
-// an Amazon forester next to an apiary is left alone.
+// 0x59c0f0: Lets a computer player's foresters in an area work only while the area has few logs for its woodcutters
+// (fewer than 5 per woodcutter); an Amazon forester within 32 of an apiary is left alone. Every 71 steps.
 void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player) {
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[*player].race);

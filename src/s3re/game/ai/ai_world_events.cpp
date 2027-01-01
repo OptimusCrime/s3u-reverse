@@ -1,69 +1,6 @@
-// The military AI's reaction to the world's events (Rainer\CompMapWorkerAgent.cpp;
-// re/computer_players.md "Army"): AI::RunMilitary 0x58f990 calls
-// ProcessWorldEvents first every time. The events are the world's ring
-// CGameData::events (1000 entries, read / write index event_index; the
-// game adds them, only this function reads them). Changes the simulation
-// state (the ring's read index), so it is exact.
-//
-//   0x00590da0 AI::ProcessWorldEvents(): until the read index reaches the
-//              write index (wrapping at 1000), per event {type, a, b, c}:
-//    1, 5      a settler (a) of type b of player c is gone: its bit in
-//              the army's settler bitset is cleared (std::bitset<32000>,
-//              _Xran 0x596570 above), its entry as a hunter in player c's
-//              hunter vector is erased, the first hunter after it in every
-//              computer player's vector stops (target 0). A catapult (b =
-//              41) is erased from c's catapult vector (logged "Delete
-//              Catapult nr. ..." with the iterator, the vector's start and
-//              end and its size through OutputDebugStringA; every computer
-//              player's group 1..9 hunting it is reset, ResetUnitGroup
-//              0x5930f0; original quirk, kept: after an erase the walk
-//              still advances, so the moved-up entry is skipped). Any
-//              other settler: each empty group 1..highest group of c is
-//              reset and the highest group moved into it ("player: %d,
-//              Army %d ist killed", ResetUnitGroup, MoveLastGroupInto
-//              0x592240).
-//    2         a building (a) is gone: its bit in g_aiGarrisonedBuildings
-//              is cleared (_Xran 0x58b520 from 4000), and for every
-//              computer player's group 1..9: a group attacking it is reset;
-//              its home building and patrol buildings naming it become 0.
-//    3         a building (a) changed hands from b to c: b's groups 1..9
-//              drop it as home or patrol building. If c is a computer
-//              player: its garrison is asked for (QueueChangeGarrison
-//              0x590bb0, op 1); each of c's groups 0..9 that had it as
-//              target loses the target, steal flag and delay; the first of
-//              them, unless a group of c already patrols it, guards it
-//              (gather position = the building, patrol building 0 = it,
-//              home area = its door's area, home building = it), but only
-//              when no group 1..9 has that home area yet (else its patrol
-//              buildings become 0). Then every computer player's group
-//              1..9 that attacked it loses target, steal flag and delay.
-//    4         a building (a) of player b is attacked by c: if b is a
-//              computer player, with the enemy soldiers within 30 of it
-//              (CountEnemySoldiersNear 0x58a2c0) and CountSpareSoldiers
-//              0x592100 (unused): when b's towers and castles (census)
-//              exceed twice its highest group and c's soldiers three times
-//              b's, or those enemies exceed twice b's soldiers, every
-//              group 1..9 with members retreats into b's castle nearest
-//              to its start (MilitaryBuildingNearestStart 0x58b1a0; none:
-//              nothing; QueueChangeGarrison op 1; "Einigeln ...", defending,
-//              delay + 2800 - r % 700); otherwise the nearest groups
-//              (first members, TileDistance) among 1..highest group are
-//              picked until their members reach the enemies (at most 21
-//              rounds) and defend the building ("Defend Tower ...",
-//              defending, delay + 100 - r % 25). Both clear the gather
-//              building and countdown and the groups' patrols and steal
-//              flags and send them (SendMoveGroup 0x590c80).
-//    6         the areas changed: after the loop, every computer player's
-//              group 0..9 gets home area 0 without a home building, else
-//              the home building's door area.
-//    other     logged "WRONG EVENT ..." through DebugLog.
-//              The Random draws are logged "RANDOM_55 wert = %u" (DebugLog).
-//              EAX is not used by the caller.
-//   0x0058b1a0 AI::MilitaryBuildingNearestStart(player) thiscall (`this`
-//              unused), ret 4: the player's finished castle nearest
-//              (signed TileDistance from its start position, first on a
-//              tie) if any; else the nearest large tower, else the nearest
-//              small tower; 0 if none.
+// The military AI's reaction to the world's events (Rainer\CompMapWorkerAgent.cpp; re/computer_players.md "Army"). The
+// events are the world's ring CGameData::events; the game adds them, only ProcessWorldEvents reads them. It changes the
+// simulation's state (the ring's read index).
 
 #include "game/ai/ai_enemy_search.h"
 #include "game/ai/ai_site_queries.h"
@@ -95,7 +32,6 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-// Our replacements called here.
 std::int32_t AI_MilitaryBuildingNearestStart(void*, std::uint32_t player);  // below
 
 namespace {
@@ -113,7 +49,7 @@ constexpr std::uint32_t kDigInDelay = 2800;    // - up to 699
 constexpr std::uint32_t kDigInDelaySpread = 700;
 constexpr std::uint32_t kDefendDelay = 100;  // - up to 24
 constexpr std::uint32_t kDefendDelaySpread = 25;
-constexpr std::int32_t kDefendRounds = 20;  // the group picking runs at most 21 times
+constexpr std::int32_t kDefendRounds = 20;
 constexpr std::size_t kTextBytes = 256;
 
 enum EventType : std::int32_t {
@@ -244,7 +180,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
                     }
                 }
             }
-            // (The walk goes on at k + 1: the entry that moves up is skipped, as in the original.)
+            // (Original quirk, kept: the walk goes on at k + 1, so the entry that moves up is skipped.)
             catapults.erase(catapults.begin() + static_cast<std::ptrdiff_t>(k));
         }
         return;
@@ -373,8 +309,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
     }
 }
 
-// 0x59167d..0x591806: event 4, every group with members retreats into the
-// castle (or tower) nearest to the start.
+// Every group with members retreats into the castle (or tower) nearest to the start.
 void DigIn(std::uint32_t player) {
     const std::int32_t castle = AI_MilitaryBuildingNearestStart(&g_aiEnemySearch.get(), player);
     if (castle <= 0) {
@@ -404,8 +339,7 @@ void DigIn(std::uint32_t player) {
 
 // 0x59180b..0x591a65: event 4, the nearest groups defend the building.
 void DefendBuilding(std::uint32_t player, std::uint32_t building, std::int32_t enemies) {
-    // (indexed by group 1..highest group, which the army keeps at most 9;
-    // larger, the original's array would overlap other locals)
+    // (indexed by group 1..highest group, which the army keeps at most 9)
     bool chosen[2 * kUnitGroups] = {};
     std::int32_t members = 0;
     for (std::int32_t round = 0;; ++round) {
@@ -460,7 +394,7 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
     const layout::Building& record = BuildingAt(building);
     const std::int32_t enemies =
         AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), record.x, record.y, kThreatDistance, defender);
-    g_aiGroupOrders->CountSpareSoldiers(defender);  // (unused)
+    g_aiGroupOrders->CountSpareSoldiers(defender);
     const std::int32_t attackers = CensusSoldiers(attacker);
     const std::int32_t own = CensusSoldiers(defender);
     const std::int32_t highest = g_aiGroupOrders.get().highest_group[defender];
@@ -503,9 +437,8 @@ void AI_ProcessWorldEvents(void* ecx);
 S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
 S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);
 
-// Purpose: Lets the computer players react to what happened in the world
-// since their last turn: dead settlers and catapults, lost, captured and
-// attacked buildings, changed areas.
+// 0x590da0: Lets the computer players react to what happened in the world since their last turn: dead settlers and
+// catapults, lost, captured and attacked buildings, changed areas.
 void AI_ProcessWorldEvents(void* /*ecx*/) {
     bool areasChanged = false;
     while (g_aiMapWorld.get()->event_index.write != g_aiMapWorld.get()->event_index.read) {
@@ -544,9 +477,8 @@ void AI_ProcessWorldEvents(void* /*ecx*/) {
     }
 }
 
-// Purpose: The computer player's castle (else large, else small tower)
-// nearest to its start position: where its unit groups retreat when it is
-// attacked by a much stronger enemy.
+// 0x58b1a0: The computer player's castle (else large, else small tower) nearest to its start position: where its unit
+// groups retreat when it is attacked by a much stronger enemy.
 std::int32_t AI_MilitaryBuildingNearestStart(void* /*self*/, std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     const auto startX = static_cast<std::uint32_t>(record.start_x);

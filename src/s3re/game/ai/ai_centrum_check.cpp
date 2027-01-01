@@ -1,33 +1,13 @@
-// CCentrumCheckAgent::Run (0x00560e00; kind 10, vtable slot 8; computer
-// players, session 56): the agent that looks after the work areas of the
-// computer player's woodcutters, stonecutters and waterworks and tears down
-// used-up ones and failing mines. EAX is not used (RunAgents 0x551590).
+// The agent that looks after the work areas of the computer player's woodcutters, stonecutters and waterworks and tears
+// down used-up ones and failing mines.
 //
-// Five word counters at +0xa..+0x12 count up every run; every 42nd run
-// (+8, reset to 0) all buildings (AI::GetBuilding 0x58e170 until its error
-// flag) of g_aiPlayerNumber that are finished (+0x21 buildup 0) and have a
-// worker (+8) are checked by type (jump table 0x5611b0 / 0x5611c8):
-// - woodcutter: with more than 10 logs (goods 3) in its area
-//   (AI::AreaGoodsAmount), trees near own fields (AI::FindTreesNearOwnFields
-//   from its position) that no other woodcutter works
-//   (AI::HasSameTypeWorkAreaNear, its AL tested) become its work area.
-//   Otherwise, while its work cell has trees (AI::WorkCellHasTrees) nothing
-//   happens; else a new work area (AI::FindWoodcutterWorkArea), or, when
-//   there is none and the place is farm land (AI::IsFarmLand) without a
-//   forester within 30 (AI::HasBuildingNear), it is torn down. Each change
-//   first re-evaluates the land grid around the position
-//   (CEvaLand::ReevaluateAroundTile 0x5548b0) and is sent as SetWorkArea
-//   0x58e220 / DestroyBuilding 0x58e5c0.
-// - stonecutter: the same with stones (goods 2), FindStonesNearOwnFields,
-//   WorkCellHasStones, FindStonecutterWorkArea; without a new work area it
-//   is torn down at once.
-// - forester: counter +0x12 one more; above 60 back to 0 (nothing else).
-// - waterworks: counter +0xc one more; above 60: 0, and a found work area
-//   (AI::FindWaterworksWorkArea == 1) is sent.
-// - coal, gold, iron, sulfur and gem mines: torn down when
-//   AI::MineSuccessPercent is 1..6.
-// Pointer arguments the original passes point at its stack copies of words;
-// the callees read words.
+// - woodcutter: with more than 10 logs in its area, trees near own fields that no other woodcutter works become its work
+//   area. Otherwise, while its work cell has trees nothing happens; else a new work area, or, when there is none and the
+//   place is farm land without a forester within 30, it is torn down.
+// - stonecutter: the same with stones; without a new work area it is torn down at once.
+// - waterworks: a new work area every 61 checks.
+// - mines: torn down when 1 to 6 percent of their digs find something.
+// Each change first re-evaluates the land grid around the position.
 
 #include "game/ai/ai_building_queries.h"
 #include "game/ai/ai_cell_resources.h"
@@ -66,7 +46,7 @@ constexpr std::uint8_t kStones = 2;
 constexpr std::uint32_t kForesterDistance = 30;
 constexpr std::int32_t kWorstMinePercent = 6;  // a mine at 1..6 % is torn down
 
-// A building's position as the original keeps it (words, passed by address).
+// A building's position.
 struct Position {
     std::uint16_t x, y;
 };
@@ -106,7 +86,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
         if (FindNearOwnFields(woodcutter, at) != 0) {
             const std::uint8_t type = woodcutter ? Value(BuildingType::Woodcutter) : Value(BuildingType::Stonecutter);
             const std::uint32_t taken = AI_HasSameTypeWorkAreaNear(id, &type, PlayerNumber(), &at.x, &at.y);
-            if ((taken & 0xff) == 0) {  // (the original tests AL)
+            if ((taken & 0xff) == 0) {
                 SendWorkArea(id, at);
                 return;
             }
@@ -135,10 +115,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
 
 S3RE_METHOD(0x00560e00, CentrumCheckAgent::Run);
 
-// Purpose: Every 42nd run the computer player looks after its resource
-// buildings: woodcutters and stonecutters get new work areas or are torn
-// down when their surroundings are used up, waterworks get new work areas
-// now and then, and mines that hardly find anything are torn down.
+// 0x560e00: Every 42nd run the computer player looks after its resource buildings (see above).
 void CentrumCheckAgent::Run() {
     ++unk0a;
     ++waterworks_steps;
@@ -152,8 +129,7 @@ void CentrumCheckAgent::Run() {
     run_count = 0;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
-    // One position for the whole loop, like the original's stack slots: the
-    // waterworks' finder writes it when it finds a work area (returns 1).
+    // One position for the whole loop: the waterworks' finder writes it when it finds a work area.
     Position at{};
     do {
         ++id;

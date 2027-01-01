@@ -20,9 +20,8 @@ std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, 
 
 namespace s3re::game::ai {
 
-// The low word of a number as an argument: many of the shared functions take
-// their arguments by pointer and read only a word (or byte), while the caller
-// keeps the number in a wider local. Lives until the end of the call.
+// The low word of a number as an argument: many of the shared functions take their arguments by pointer and read only a
+// word (or byte). Lives until the end of the call.
 class LowWord {
 public:
     explicit LowWord(std::uint32_t value) : word_(static_cast<std::uint16_t>(value)) {}

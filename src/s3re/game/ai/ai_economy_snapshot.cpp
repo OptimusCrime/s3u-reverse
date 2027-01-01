@@ -1,21 +1,5 @@
-// The T_ECONOMY_AGENT's snapshot of its economy area (computer players A2;
-// re/computer_players.md "The economy agent"; EconomyAgent in ai_layout.h).
-//
-//   0x00567910 T_ECONOMY_AGENT::TakeAreaSnapshot() thiscall on the agent,
-//              first step of its run 0x567890: carriers (settlers of type 0
-//              in the area, AI_CountAreaSettlersOfType); the population
-//              (once the census has counted the settlers, the census's
-//              per-player figure, else AI::AreaPopulation); logs, boards,
-//              stones, coal, iron and sulfur on the area's piles
-//              (AI_AreaGoodsAmount); and the node's buildings per type
-//              (g_aiPlayerData->building_counts): the common ones, then by
-//              race the war machine workshop, the temples, the drink
-//              building and the race-only buildings (0 for the other
-//              races); a race above 3 leaves the race-specific fields as
-//              they are. EAX is not used by the caller.
-//   0x0059dcc0 AI::AreaPopulation(const u16* area) fastcall:
-//              CGameData::CountAreaSettlersOfClass0(g_aiWorld, *area)
-//              (0x50e750); EAX = its result.
+// The economy agent's snapshot of its economy area (re/computer_players.md "The economy agent"; EconomyAgent in
+// ai_layout.h).
 
 #include "game/ai/ai_economy_snapshot.h"
 #include "game/ai/ai_helpers.h"
@@ -51,8 +35,7 @@ std::uint16_t GoodsInArea(const Agent& agent, Good good) {
     return static_cast<std::uint16_t>(AI_AreaGoodsAmount(&goods, &agent.area));
 }
 
-// The node's buildings of a type (g_aiPlayerData is re-read each time, as
-// in the original).
+// The node's buildings of a type.
 std::uint16_t NodeCount(B type) { return g_aiPlayerData->building_counts[Value(type)]; }
 
 }  // namespace
@@ -63,12 +46,12 @@ std::uint32_t AI_AreaPopulation(const std::uint16_t* area);
 S3RE_FUNCTION(0x00567910, T_ECONOMY_AGENT_TakeAreaSnapshot);
 S3RE_FUNCTION(0x0059dcc0, AI_AreaPopulation);
 
-// Purpose: How many civilians the player has in an economy area (the
-// economy agent's population, and the land evaluation's).
+// 0x59dcc0: How many civilians the player has in an economy area (the economy agent's population, and the land
+// evaluation's).
 std::uint32_t AI_AreaPopulation(const std::uint16_t* area) { return g_aiWorld->CountAreaSettlersOfClass0(*area); }
 
-// Purpose: Before the economy agent decides what to build, it notes the
-// area's population, carriers, goods in stock and buildings per type.
+// 0x567910: Before the economy agent decides what to build, it notes the area's population, carriers, goods in stock
+// and buildings per type. A race above 3 leaves the race-specific fields as they are.
 std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent) {
     const std::uint8_t carrier = kCarrierType;
     agent->carriers = static_cast<std::uint16_t>(AI_CountAreaSettlersOfType(&carrier, &agent->area));
@@ -173,7 +156,7 @@ std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent) {
         break;
     default: break;
     }
-    return 0;  // EAX: not used by the caller (0x567890)
+    return 0;
 }
 
 }  // namespace s3re::game

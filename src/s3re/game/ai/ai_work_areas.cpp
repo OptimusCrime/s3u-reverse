@@ -1,35 +1,4 @@
-// Where a computer player's new building should work (computer players,
-// session 55; Rainer\CompMapWorkerAgent.cpp, re/computer_players.md "Work
-// areas"). The work-area finders are dispatched by 0x573890 after a
-// building is finished (farm, fishery, vineyard, rice farm, waterworks) and
-// by CCentrumCheckAgent's run 0x560e00; the result goes out as SetWorkArea.
-//
-//   0x0058e390 AI::HasSameTypeWorkAreaNear(skip, const u8* type; stack
-//              const u8* player, const u16* x, const u16* y) fastcall, ret
-//              0xc: the area of (x, y) (AI::AreaAlongRow; 0xffff: AL = 0);
-//              then over the buildings (AI_GetBuilding until its error
-//              flag) other than `skip` (low word): a finished building of
-//              the player and type in that area (AI_BuildingArea, words)
-//              whose work point is closer to (x, y) (TileDistance) than
-//              twice its type's work radius: AL = 1. The radius (jump
-//              tables 0x58e4e8 / 0x58e4d4): woodcutter and stonecutter 6,
-//              vineyard MapOffset[150].distance + 2, farm MapOffset[300]
-//              .distance + 2, rice farm MapOffset[400].distance / 4 (the
-//              map offsets of g_aiWorld). Any other type keeps the radius
-//              register's previous value: the x pointer's address before
-//              the first such building (an original quirk, reproduced; the
-//              callers only ask for the five types). AL = 0 at the end; the
-//              callers test AL.
-//   0x0059ba90 AI::FindWaterworksWorkArea(const Building*, u16* x; stack u16*
-//              y) fastcall, ret 4: rings 1..7 around the building's cell
-//              (position / 8): each starts one cell further by (+1, -1)
-//              and walks four sides of 2 * ring steps (-x, +y, +x, -y),
-//              checking each cell before the step. The first cell
-//              whose centre belongs to the building's owner
-//              (AI::CellCentreOwner 0x554850), with stream tiles
-//              (AiGridCell::stream_tiles) and owned water
-//              (AI::OwnersLandHasResource, goods 26): its centre
-//              (TileCentre 0x554880) goes to *x, *y, EAX = 1. Else 0.
+// Where a computer player's new building should work (Rainer\CompMapWorkerAgent.cpp, re/computer_players.md "Work areas").
 
 #include "game/ai/ai_cell_resources.h"
 #include "game/ai/ai_helpers.h"
@@ -78,9 +47,8 @@ std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::u
 S3RE_FUNCTION(0x0058e390, AI_HasSameTypeWorkAreaNear);
 S3RE_FUNCTION(0x0059ba90, AI_FindWaterworksWorkArea);
 
-// Purpose: Whether another finished building of the same type and player
-// already works near a place (its work area within twice the type's work
-// radius), so a new work area there would overlap.
+// 0x58e390: Whether another finished building of the same type and player already works near a place (its work area
+// within twice the type's work radius), so a new work area there would overlap.
 std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
                                          const std::uint16_t* x, const std::uint16_t* y) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(*x, *y));
@@ -88,8 +56,7 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
         return 0;
     }
     const CGameData* world = g_aiWorld;
-    // Until a building of a type with a radius comes, the original's register holds an address:
-    // more than any distance on the map.
+    // Original quirk, kept: until a building of a type with a radius comes, the radius is more than any distance on the map.
     std::int32_t radius = kAddressAsRadius;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
@@ -104,7 +71,7 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
         if (static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number))) != area) {
             continue;
         }
-        switch (building->art) {  // jump tables 0x58e4e8 / 0x58e4d4
+        switch (building->art) {  //
         case B::Woodcutter:
         case B::Stonecutter: radius = kCutterRadius; break;
         case B::Vineyard: radius = world->offsets[kVineyardOffset].distance + kRadiusMargin; break;
@@ -120,8 +87,7 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
     return 0;
 }
 
-// Purpose: Looks for owned land with water in the grid cells near a
-// computer player's waterworks, as its work area.
+// 0x59ba90: Looks for owned land with water in the grid cells near a computer player's waterworks, as its work area.
 std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
     const std::uint16_t owner = building->owner;
     auto cellX = static_cast<std::uint16_t>(building->x >> kCellShift);
@@ -131,7 +97,7 @@ std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::u
         ++cellX;
         --cellY;
         for (int side = 0; side < kWaterworksSides; ++side) {
-            constexpr std::int32_t kDx[kWaterworksSides] = {-1, 0, 1, 0};  // jump table 0x59bc0c
+            constexpr std::int32_t kDx[kWaterworksSides] = {-1, 0, 1, 0};  //
             constexpr std::int32_t kDy[kWaterworksSides] = {0, 1, 0, -1};
             for (std::int32_t step = 0; step < 2 * ring; ++step) {
                 const auto cx = static_cast<std::int32_t>(static_cast<std::int16_t>(cellX));

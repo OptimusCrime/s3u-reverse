@@ -1,37 +1,4 @@
-// Slot functions of the request agents and the COMPUTER_PLAYER_AGENT
-// (computer players, session 55; re/computer_players.md "Requests";
-// agent_slot in ai_layout.h).
-//
-//   0x005656a0 T_DO_BUILD_HOUSE_AGENT::NoteReported(parent, child, result,
-//              value), slot 9, ret 0x10: CComputerPlayer::ActivateNoteOf
-//              (g_aiPlayer, parent); then parent->state = 2 if the (word)
-//              result is 100, else 8 if bit 0 of value is set, else 4.
-//   0x00578920 HOUSE_REQUEST_AGENT::NoteReported(parent, child, result,
-//              value), slot 9, ret 0x10: by the child's type: a ware
-//              request (0) that succeeded (result word != 0) sets bit 1 of
-//              parent->state, a ground request (1) bit 0 and stores value
-//              in parent->site; both count in parent->reports. After two
-//              reports: BLACK_BOARD_NOTE::SetFlags(parent, 8) and
-//              ReportToRequester(parent, 100, site) if both succeeded
-//              (state 3), else (0, state).
-//   0x00576530 HOUSE_GROUND_REQUEST_AGENT::WorkOnNote(note), slot 4, ret 4:
-//              up to g_aiPlayerSetup->positions_per_turn spiral positions
-//              (re-read every step): unless skip_check (cleared instead),
-//              a position on the player's ground (AI::TileOwner, AX) that
-//              HOUSE_GROUND_REQUEST_NOTE::CheckAndImproveSite 0x575df0
-//              accepts ends the search: found = 1, DeactivateNoteOf,
-//              SetFlags(8), ReportToRequester(100, x | y << 16, both signed
-//              words added). Otherwise NextSpiralPosition 0x5763a0; when it
-//              runs out: SetFlags(8), ReportToRequester(0, 0). AX = 100.
-//   0x005846a0 COMPUTER_PLAYER_AGENT::Run(), slot 8: ++runs (word); when it
-//              exceeds g_aiPlayerSetup->small_tower_interval * 14 +
-//              g_aiPlayerNumber (signed): runs = 0 and
-//              AI::RecordBestCandidate(small tower, 20000, -1, -1). EAX:
-//              that call's, else the limit.
-//
-// The slot 9 results only reach the upper halves of the slot 4 results
-// (the reporters overwrite AX), which CComputerPlayer::WorkOnNote ignores;
-// so EAX of NoteReported is not used (the emulator specs leave it out).
+// How the request agents answer notes, and the agent that asks for small towers (re/computer_players.md "Requests").
 
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_small_helpers.h"
@@ -107,7 +74,7 @@ void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
         break;
     case Value(NoteType::HouseGroundRequest):
         if (static_cast<std::uint16_t>(result) != 0) {
-            parent->state |= kGroundOk;  // (a byte `or` in the original: the same)
+            parent->state |= kGroundOk;
         }
         ++parent->reports;
         parent->site = value;  // stored either way
@@ -125,9 +92,8 @@ void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
     }
 }
 
-// Purpose: The ground request agent's turn: checks the next few positions
-// of its spiral around the wanted place and reports the first acceptable
-// site (or that there is none) to the house request.
+// The ground request agent's turn: checks the next few positions of its spiral around the wanted place and reports the
+// first acceptable site (x | y << 16, or that there is none) to the house request.
 std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
     auto* const note = static_cast<HouseGroundRequestNote*>(activeNote);
     for (std::uint16_t step = 0; step < g_aiPlayerSetup.get()->positions_per_turn; ++step) {
@@ -151,14 +117,14 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
         if (note->NextSpiralPosition() == 0) {
             SetFlags(note, kNoteFlagReported);
             Report(note, 0, 0);
-            return kSucceeded;  // (AX 100 either way: the handler is done with the note)
+            return kSucceeded;
         }
     }
     return kSucceeded;
 }
 
-// Purpose: Every so many runs (by the player's setup, staggered by player
-// number) the computer player asks for a new small tower, to expand.
+// 0x5846a0: Every so many runs (by the player's setup, staggered by player number) the computer player asks for a new
+// small tower, to expand.
 void ComputerPlayerAgent::Run() {
     ++runs;
     const std::int32_t limit =
@@ -170,30 +136,7 @@ void ComputerPlayerAgent::Run() {
     AI_RecordBestCandidate(Value(BuildingType::SmallTower), kSmallTowerPriority, kAnyPlace, kAnyPlace);
 }
 
-// ---------------------------------------------------------------------------
-// Taking a note: the build agent and the house request agent (slot 3)
-// ---------------------------------------------------------------------------
-//
-//   0x005654d0 T_DO_BUILD_HOUSE_AGENT::TakeNote(note), ret 4: marks the
-//              note taken (BLACK_BOARD_NOTE::SetFlags(2), handler = the
-//              agent's kind), makes a HOUSE_REQUEST_NOTE (operator new
-//              0x2c, vtable 0x65a558, Init 0x578760 with the note's type,
-//              x, y and value words) and adds it under the note
-//              (CComputerPlayer::AddNoteUnder 0x551230). Out of memory:
-//              Win32::ThrowOutOfMemory(0x731b44, 0x731b4c, line 176). AX =
-//              100 (the upper half is AddNoteUnder's).
-//   0x005787c0 HOUSE_REQUEST_AGENT::TakeNote(note), ret 4: the same with
-//              two children: a HOUSE_GROUND_REQUEST_NOTE (0x4c bytes;
-//              vtable 0x65a56c, the WrappedPos constructor 0x597070 on
-//              +0x2c, vtable 0x65a598, Init 0x575d60 with type, x, y and
-//              the value word as the search radius; line 177) and a
-//              LOCAL_WARE_REQUEST_NOTE (0x24 bytes; vtable 0x65a5ac, Init
-//              0x57ab20 with type, x, y; line 182), each added under the
-//              note. The Init arguments are pushed as dwords whose upper
-//              halves are register or stack leftovers; every Init reads
-//              only the low words.
-// The SEH frames of the originals only delete the new note when its Init
-// throws (they don't).
+// ---------------------------------------------------------------- taking a note
 
 S3RE_METHOD(0x005787c0, HouseRequestAgent::TakeNote);
 
@@ -221,9 +164,8 @@ std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
     return (added & 0xffff0000u) | kSucceeded;
 }
 
-// Purpose: The house request agent takes a house request and asks for the
-// ground (a HOUSE_GROUND_REQUEST_NOTE) and the worker's tool (a
-// LOCAL_WARE_REQUEST_NOTE) under it.
+// 0x5787c0: The house request agent takes a house request and asks for the ground (a HOUSE_GROUND_REQUEST_NOTE) and the
+// worker's tool (a LOCAL_WARE_REQUEST_NOTE) under it.
 std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
     auto* const note = static_cast<HouseRequestNote*>(houseRequest);
     MarkTaken(this, note);
@@ -234,30 +176,7 @@ std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
     return (added & 0xffff0000u) | kSucceeded;
 }
 
-// ---------------------------------------------------------------------------
-// The build agent's turn on its order (slot 4)
-// ---------------------------------------------------------------------------
-//
-//   0x005655c0 T_DO_BUILD_HOUSE_AGENT::WorkOnNote(note), ret 4:
-//              CComputerPlayer::DeactivateNoteOf(g_aiPlayer, note) (EDX is
-//              the caller's in the original and only reaches the upper
-//              half of the id, of which the list search uses the word;
-//              ours passes 0); with state bit 2 (the
-//              house was placed, NoteReported 0x5656a0) the agent's own
-//              slot 10 (Execute, the note): AX != 0 is success. Otherwise,
-//              unless state bit 4 (no site), ++reports and while it is not
-//              5 the agent takes the note again (its slot 3) and returns AX
-//              = 100. Giving up (no site, or the fifth try): the area at
-//              the note's place (AI::AreaAlongRow 0x5996c0, x / y words)
-//              and in every node of g_aiLandEvaluation's list of
-//              g_aiPlayerNumber with that area (word compare)
-//              type_blocked[building type] = 0. Then (also after a success)
-//              DoomNoteOf(g_aiPlayer, note) and ReportToRequester(note,
-//              success ? 100 : 0, 0); AX = that result. (The upper halves
-//              of EAX come from the last callee; CComputerPlayer::WorkOnNote
-//              doesn't use EAX. The upper half of EDX that DoomNoteOf puts
-//              into the id is never stored: only the word goes into the
-//              list; ours passes 0.)
+// ---------------------------------------------------------------- the build agent's turn on its order
 
 S3RE_METHOD(0x005655c0, DoBuildHouseAgent::WorkOnNote);
 
@@ -278,10 +197,8 @@ void UnblockTypeInArea(const RequestNote* note) {
 
 }  // namespace
 
-// Purpose: The build agent's turn on a build order: carries it out once
-// the house request found and placed a site; else asks again (up to five
-// times) and finally gives the order up, letting the area try that
-// building type again.
+// The build agent's turn on a build order: carries it out once the house request found and placed a site; else asks
+// again (up to five times) and finally gives the order up, letting the area try that building type again.
 std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
     g_aiPlayer->DeactivateNoteOf(note);

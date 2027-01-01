@@ -1,60 +1,7 @@
-// Small helpers of the computer players (Rainer\*.cpp: Cevaland.cpp,
-// compGlobs.cpp, CompMapWorkerAgent.cpp and the unnamed file before them).
+// Small helpers of the computer players (Rainer\Cevaland.cpp, compGlobs.cpp, CompMapWorkerAgent.cpp).
 //
-// The AI code reaches the game through globals set before each player's turn
-// (AI_SetCurrentPlayer below and 0x551b80):
-//   0x7e3408  g_aiWorld: the world (CGameData), from computer player +0x75c
-//   0x7e3130  g_aiPlayer: the CComputerPlayer whose turn it is
-//   0x7e2eb8  g_aiPlayerNumber (byte): its player number, from +0x272
-//   0x7e2eb4  g_aiPlayerSetup: 0x731488 + index * 0x180, index from +0x770
-//             (probably the player's entry of a 0x180-byte settings table)
-//   0x7e2eb0  g_aiPlayerData: its working data, from +0x778
-//
-// Functions (calling conventions as in the original):
-//   0x00551a30 AI_SetCurrentPlayer(player) fastcall (ECX). Sets the four
-//              globals above; EAX = the value stored in g_aiPlayerData.
-//   0x00551970 AI_WordListInsert(value, list, count) stdcall: stores value in
-//              the first 0xffff slot of a word array; EAX = 1, or 0 if full.
-//   0x005519b0 AI_WordListRemove(value, list, count) stdcall: finds value
-//              before the first 0xffff, shifts the rest down and puts 0xffff
-//              into the last slot; EAX = 1, or 0 if not found.
-//   0x00572090 AI_IsOnMap(v) fastcall: 0 <= v < map size (AL only; the rest
-//              of EAX is whatever was there or the world pointer).
-//   0x00572050 AI_ClampToMap(int* x, int* y) fastcall: clamps both to
-//              0..map size (inclusive); EAX = map size.
-//   0x0059dc10 AI_AreaGoodsAmount(const u8* goods, const u16* area) fastcall:
-//              sums the amount (pile byte +1) over the area's pile list for
-//              that goods type (area +0xa + goods * 2, piles linked by +0xc);
-//              EAX = the sum & 0xffff.
-//   0x0058e170 AI_GetBuilding(id, int* error) fastcall: *error = 0; for an id
-//              above the building count *error = 1 and EAX = 0; otherwise the
-//              building record (world+0x1499e64 + id * 0x3a), or 0 if its
-//              byte +0 (player) is 0xff (free).
-//   0x0058ec50 AI_RecordBestCandidate(index, score, a, b) fastcall (ECX =
-//              index, EDX = score, a and b on the stack, ret 8): copies word
-//              0x7329d0[index] to g_aiPlayerData +0x2d2 + index * 2; if the
-//              word at +0x26 + index * 6 is below score, stores score there
-//              and a, b at +0x28 / +0x2a. EAX = index * 6, or index * 3 +
-//              0x15 after an update (address arithmetic left over).
-//   0x00554700 AI grid cell(x, y) thiscall: [this+0x158] + (y * [this+0x140]
-//              + x) * 0xc4 (cells of 0xc4 bytes). ret 8.
-//   0x00554040 AI grid free() thiscall: operator delete [this+0x158], then 0.
-//   0x0055ca60 AI record set word(value) thiscall: calls the empty function
-//              0x59f200 (an inlined empty base call), then word +4 = value.
-//              ret 4. Only AX is defined (callers don't use EAX).
-//   0x00599610 AI_BuildingArea(const u16* building) fastcall (ECX): the area
-//              word (+0x14) of the tile under building record *building
-//              (x/y words +0xa/+0xc), or 0xffff if x/y are not below the map
-//              size words 0x7e3414/0x7e3412 (16-bit compares). The upper half
-//              of EAX is left over from the address arithmetic (reproduced:
-//              one caller keeps the whole register).
-//   0x0058b480 AI_FreeTileArea(x, y) stdcall: -1 unless both pass AI_IsOnMap;
-//              else the area word of tile (x, y) of the world at 0x7e7b60 (a
-//              second copy of the AI's world pointer, set by 0x58fa7b),
-//              except that if the tile is blocked (bit 0 of byte +0xa) it
-//              walks to x+1, x+2, ... until a free tile or x = map size, and
-//              takes that tile's area (at x = map size, the tile just past
-//              the row, as the original reads it). EAX = the word.
+// The AI code reaches the game through globals set before each player's turn (AI_SetCurrentPlayer): g_aiWorld, g_aiPlayer,
+// g_aiPlayerNumber, g_aiPlayerSetup (the player's settings) and g_aiPlayerData (the record of its current economy area).
 
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
@@ -107,9 +54,8 @@ void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t
 
 S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
 
-// Purpose: Makes a computer player the current one before it takes its turn:
-// the AI code finds "its" player number, settings and working data through
-// globals.
+// 0x551a30: Makes a computer player the current one before it takes its turn: the AI code finds "its" player number,
+// settings and working data through globals.
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player) {
     const auto* computer = player;
     g_aiPlayer = player;
@@ -120,8 +66,8 @@ void AI_SetCurrentPlayer(ai::ComputerPlayer* player) {
 
 S3RE_FUNCTION(0x00551970, AI_WordListInsert);
 
-// Purpose: Adds an id (a note, building or settler id) to one of a
-// computer player's fixed-size lists, in the first free (kFreeSlot) slot.
+// 0x551970: Adds an id (a note, building or settler id) to one of a computer player's fixed-size lists, in the first
+// free (kFreeSlot) slot.
 std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count) {
     const auto n = static_cast<std::uint16_t>(count);
     for (std::uint16_t i = 0; i < n; ++i) {
@@ -135,8 +81,7 @@ std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::u
 
 S3RE_FUNCTION(0x005519b0, AI_WordListRemove);
 
-// Purpose: Removes a number from such a list, keeping the remaining entries
-// packed at the front.
+// 0x5519b0: Removes a number from such a list, keeping the remaining entries packed at the front.
 std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count) {
     const auto n = static_cast<std::uint16_t>(count);
     for (std::uint16_t i = 0; i < n; ++i) {
@@ -157,12 +102,12 @@ std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::u
 
 S3RE_FUNCTION(0x00572090, AI_IsOnMap);
 
-// Purpose: Whether a coordinate lies on the map, for the computer players.
+// 0x572090: Whether a coordinate lies on the map, for the computer players.
 bool AI_IsOnMap(std::int32_t v) { return v >= 0 && v < static_cast<std::int32_t>(g_aiWorld.get()->map_size); }
 
 S3RE_FUNCTION(0x00572050, AI_ClampToMap);
 
-// Purpose: Pulls a position a computer player computed back onto the map.
+// 0x572050: Pulls a position a computer player computed back onto the map.
 std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
     if (*x < 0) {
         *x = 0;
@@ -183,8 +128,7 @@ std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
 
 S3RE_FUNCTION(0x0059dc10, AI_AreaGoodsAmount);
 
-// Purpose: How many units of a goods type lie on the piles of an economy
-// area, as the computer players see it.
+// 0x59dc10: How many units of a goods type lie on the piles of an economy area, as the computer players see it.
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area) {
     CGameData* world = g_aiWorld.get();
     // Neither the area (word) nor the goods type (byte) is range-checked:
@@ -201,8 +145,8 @@ std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t*
 
 S3RE_FUNCTION(0x0058e170, AI_GetBuilding);
 
-// Purpose: Looks up a building record by number for the computer players;
-// null (with an error flag for a bad number) if there is no such building.
+// 0x58e170: Looks up a building record by number for the computer players; null (with an error flag for a bad number)
+// if there is no such building.
 s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error) {
     *error = 0;
     CGameData* world = g_aiWorld.get();
@@ -217,14 +161,12 @@ s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* er
 
 S3RE_FUNCTION(0x0058ec50, AI_RecordBestCandidate);
 
-// Purpose: Probably remembers, per building type, the best place a computer
-// player has found so far (score and position), after resetting a per-type
-// value to its default.
+// 0x58ec50: Remembers, per building type, the highest priority asked for so far and the place, after resetting the
+// type's countdown.
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b) {
     const std::uint32_t i = index & 0xffff;
     AiArea* data = g_aiPlayerData;
-    // (The index is not range-checked: the arrays are indexed past their
-    // declared ends like the original's address arithmetic.)
+    // (The index is not range-checked.)
     data->candidate_values[i] = g_aiCandidateDefaults[i];
     AiCandidate& candidate = data->best[i];
     if (candidate.score >= static_cast<std::uint16_t>(score)) {
@@ -232,33 +174,29 @@ std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, s
     }
     candidate.score = static_cast<std::uint16_t>(score);
     candidate.a = static_cast<std::uint16_t>(a);
-    candidate.b = static_cast<std::uint16_t>(b);  // the original addresses it as (i * 3 + 0x15) * 2
+    candidate.b = static_cast<std::uint16_t>(b);
     return i * 3 + 0x15;
 }
 
 S3RE_METHOD(0x00554700, ai::AiLandEvaluation::GridCell);
 
-// Purpose: The cell at (x, y) of a computer player's map evaluation grid
-// (Cevaland, "evaluate land").
+// 0x554700: The cell at (x, y) of a computer player's map evaluation grid (Cevaland, "evaluate land").
 s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCell(std::uint32_t x, std::uint32_t y) {
-    // The index wraps like the original's for any x, y (callers pass
-    // sign-extended coordinates left of or above the grid).
+    // The index wraps for any x, y (callers pass sign-extended coordinates left of or above the grid).
     const auto index = static_cast<std::int32_t>(y * width + x);
     return cells.data() + index;
 }
 
 S3RE_FUNCTION(0x0055ca60, BLACK_BOARD_AGENT_Init);
 
-// Purpose: Sets the tag of a computer player's record (probably its kind;
-// called by the records' constructors).
+// 0x55ca60: Sets the tag of a computer player's record (probably its kind; called by the records' constructors).
 void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value) {
     self->kind = static_cast<std::uint16_t>(value);
 }
 
 S3RE_FUNCTION(0x00599610, AI_BuildingArea);
 
-// Purpose: The economy area a building stands in, for the computer players
-// (0xffff for a position off the map).
+// 0x599610: The economy area a building stands in, for the computer players (0xffff for a position off the map).
 std::uint32_t AI_BuildingArea(const std::uint16_t* building) {
     CGameData* world = g_aiWorld.get();
     const std::uint32_t id = *building;
@@ -276,15 +214,14 @@ std::uint32_t AI_BuildingArea(const std::uint16_t* building) {
 
 S3RE_FUNCTION(0x0058b480, AI_FreeTileArea);
 
-// Purpose: The economy area at a map position for the computer players,
-// skipping blocked tiles in the +x direction; -1 off the map.
+// 0x58b480: The economy area at a map position for the computer players, skipping blocked tiles in the +x direction; -1
+// off the map.
 std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
     if (!AI_IsOnMap(x) || !AI_IsOnMap(y)) {
         return 0xffffffffu;
     }
     CGameData* world = g_aiMapWorld;
-    // At x = map size the tile is the one just past the row (32-bit offset
-    // arithmetic, as the original reads it).
+    // At x = map size the tile is the one just past the row.
     auto tile = [&](std::int32_t tx) -> layout::Tile& {
         return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(y)));
     };
@@ -297,46 +234,7 @@ std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
     return tile(x).area;
 }
 
-// ---------------------------------------------------------------------------
-// Batch 25
-// ---------------------------------------------------------------------------
-//
-//   0x0059dac0 AI_CountBuildings(player, type, area) fastcall (CL, DL, one
-//              stack word; ret 4): walks building ids 1, 2, ... through
-//              AI_GetBuilding until it reports an error; counts buildings
-//              of that player (byte +0) and type (byte +6) whose byte +0x21
-//              is 0, if their area (AI_BuildingArea) equals `area` or
-//              `area` is not 0 (sic: a non-zero area counts every such
-//              building). AX = the count; the upper half of EAX is the error
-//              flag's (0).
-//   0x005996c0 AI_AreaAlongRow(x, y) fastcall (CX, DX): 0xffff off the AI
-//              map (16-bit compares with 0x7e3414 / 0x7e3412); else the area
-//              word of tile (x, y), or, while that is 0, of x+1, x+2, ... (at
-//              most 16 steps, and only while x+k < map size x - 1). Only AX is
-//              used by callers; the upper half is reproduced (the last tile
-//              index * 3, or 0 after stopping at the edge) except off the
-//              map, where the original keeps its caller's.
-//   0x00551910 ComputerPlayer::DoomNote(id) thiscall, ret 4:
-//              AI_WordListInsert(id, doomed_notes (+0x200), 50); on success
-//              ++doomed_note_count (+0x264). EAX = the insert's result. Was
-//              AI_List32Add.
-//   0x00554730 AiLandEvaluation::GridCellWrapped(x, y) thiscall, ret 8: like AiLandEvaluation::GridCell
-//              with x mod width (+0x140) and y mod height (+0x144).
-//   0x00554530 AiLandEvaluation::GridSumAround(x, y) thiscall, ret 8: in cell (x, y) (low
-//              words) clears byte +0xf, words +0x10..+0x1c and bytes
-//              +0x1e..+0x20, then adds the 3x3 cells around it (16-bit
-//              coordinates x-1..x+1, y-1..y+1 that are on the grid): byte +4
-//              into byte +0xf, bytes +3 and +5..+0xa into the words; bytes
-//              +0xb/+0xc/+0xd are summed and stored as sum * 100 / 576 into
-//              bytes +0x1e/+0x1f/+0x20 (via the multiply 0x38e38e39 >> 39).
-//              EAX = the low half of the last multiplication.
-//   0x0055b770 AI_ResetAgentData() thiscall: zeroes a computer player's
-//              working data (dwords +0x18e4..+0x1ad4, +0x714 (0x474 dwords),
-//              +0x444 (0xb4), five arrays of 20 dwords at +0x2b4/+0x304/
-//              +0x354/+0x3a4/+0x3f4, bytes +0, +1, +2, +0x2ac, dwords +0x25c..
-//              (20), 20x10 words at +4 and 20x10 bytes at +0x194) and empties
-//              the 20 vectors at 0x7e7a24 (end = begin, 16-byte entries).
-//              EAX = 10.
+// ---------------------------------------------------------------- counts, areas, the land grid
 
 std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
@@ -344,8 +242,8 @@ std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);
 
 S3RE_FUNCTION(0x0059dac0, AI_CountBuildings);
 
-// Purpose: Counts a computer player's buildings of one type (probably "how
-// many sawmills do I have"), optionally restricted to an economy area.
+// 0x59dac0: Counts a computer player's finished buildings of one type in an economy area. Original quirk, kept: an area
+// other than 0 counts them everywhere.
 std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area) {
     std::uint32_t count = 0;
     std::uint32_t error = 0;
@@ -367,9 +265,8 @@ std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::u
 
 S3RE_FUNCTION(0x005996c0, AI_AreaAlongRow);
 
-// Purpose: The economy area at a map position for the computer players; on
-// a tile without an area it looks a few tiles further in +x (0xffff off the
-// map).
+// 0x5996c0: The economy area at a map position for the computer players; on a tile without an area it looks up to 16
+// tiles further in +x (0xffff off the map).
 std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y) {
     const std::uint16_t sizeX = g_aiMapSizeX;
     if (static_cast<std::uint16_t>(x) >= sizeX || static_cast<std::uint16_t>(y) >= g_aiMapSizeY) {
@@ -402,10 +299,8 @@ std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y) {
 
 S3RE_METHOD(0x00551910, ai::ComputerPlayer::DoomNote);
 
-// Purpose: Marks a blackboard note of a computer player for deletion: adds
-// its id to the player's doomed notes (+0x200, up to 50), which
-// CComputerPlayer::DeleteDoomedNotes (0x551790) deletes after the next
-// active note's turn, and counts it (+0x264).
+// 0x551910: Marks a blackboard note of a computer player for deletion: adds its id to the player's doomed notes (up to
+// 50), which DeleteDoomedNotes deletes after the next active note's turn.
 std::uint32_t ai::ComputerPlayer::DoomNote(std::uint32_t id) {
     auto* player = this;
     const std::uint32_t added = AI_WordListInsert(id, player->doomed_notes, kDoomedNoteSlots);
@@ -417,8 +312,7 @@ std::uint32_t ai::ComputerPlayer::DoomNote(std::uint32_t id) {
 
 S3RE_METHOD(0x00554730, ai::AiLandEvaluation::GridCellWrapped);
 
-// Purpose: A cell of a computer player's map evaluation grid, with the
-// coordinates wrapped around the grid size.
+// 0x554730: A cell of a computer player's map evaluation grid, with the coordinates wrapped around the grid size.
 s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellWrapped(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t row = y % height;
     const std::uint32_t column = x % width;
@@ -427,9 +321,8 @@ s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellWrapped(std::uint32_t 
 
 S3RE_METHOD(0x00554530, ai::AiLandEvaluation::GridSumAround);
 
-// Purpose: Sums the evaluation values of the 3x3 grid cells around a cell
-// into it (probably how good the surroundings of a place are for a
-// building), three of them scaled to percentages.
+// 0x554530: Sums the evaluation values of the 3x3 grid cells around a cell into it (probably how good the surroundings
+// of a place are for a building), three of them scaled to percentages.
 void ai::AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = this;
     auto* cell = static_cast<AiGridCell*>(GridCell(x & 0xffff, y & 0xffff));
@@ -475,8 +368,8 @@ void ai::AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
 
 S3RE_FUNCTION(0x0055b770, AI_ResetAgentData);
 
-// Purpose: Clears a computer player's working data (probably at the start
-// of a game or when it is created), and empties 20 shared vectors.
+// 0x55b770: Clears the computer players' census (at the start of a game or when it is created), and empties the
+// players' hunter vectors.
 std::uint32_t AI_ResetAgentData(AiAgentData* data) {
     for (std::uint32_t& value : data->dwords18e4) {
         value = 0;

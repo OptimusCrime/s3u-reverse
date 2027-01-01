@@ -1,123 +1,6 @@
-// The military AI's periodic attack work (Rainer\CompMapWorkerAgent.cpp;
-// re/computer_players.md "Army"): attack delays, catapult hunts, hunters
-// for enemy thieves and mages, and recruiting geologists and thieves. All
-// are called by AI::RunMilitary 0x58f990, each every so many steps. None
-// range-check the player or group.
-//
-//   0x00594000 AI::ArmyState::TickAttackDelays() thiscall (on
-//              g_aiArmyState): every positive attack delay (+0x194, players
-//              0..19, groups 1..9; signed) goes down by one; one that
-//              reaches 0 is logged ("RESET wegen abgelaufenem Attackdelay
-//              ...", sprintf 0x61f27e and OutputDebugStringA) and its group
-//              reset (AI::ResetUnitGroup 0x5930f0 on g_aiGroupOrders). EAX
-//              is not used by the caller.
-//   0x00593180 AI::Army::AttackEnemyCatapults(player) thiscall (on
-//              g_aiGroupOrders), ret 4: for every other playing player
-//              (Player::active != 0) of another team (Player::team) that is
-//              a human (active 1) or whose team has an active player
-//              (AI::TeamHasActivePlayer 0x593140, ECX = this), every
-//              catapult in its vector (g_aiCatapultVectors): one standing in
-//              an economy area of `player` is attacked by the group 1..9
-//              with at least two members (signed) that doesn't defend
-//              (census +0x194) whose first member is nearest (signed
-//              TileDistance, first on a tie): a CGameData::Random draw
-//              (its low word, logged "RANDOM_55 wert = %u" through sprintf
-//              and DebugLog) adds 70 - draw % 17 to the group's attack
-//              delay, the group's patrol buildings become 0, its prey the
-//              catapult (a word), its steal flag 0; logged ("Catapult fight
-//              ...", OutputDebugStringA) and sent (SendMoveGroup 0x590c80).
-//              A catapult elsewhere resets every group 1..9 of `player`
-//              whose prey it is (ResetUnitGroup). EAX is not used by the
-//              caller.
-//   0x00592e60 AI::RecruitGeologistsAndThieves() (no `this`): for every
-//              computer player (active 2), once the census has counted the
-//              buildings (census byte +1) and when the player has a
-//              residence (census buildings of types 26, 27 or 28 above 0,
-//              signed): wanted = other settlers (census +0x3a4) / 64 + 1
-//              (signed division); if the census geologists (+0x2b4) are
-//              below that, every economy area 1..area_high_water of the
-//              player whose carrier list (Area::settlers_by_type[0]) isn't
-//              empty gets a ConvertCarriers order for `wanted` geologists
-//              at its first carrier (AI::SendConvertCarriers 0x590c10, kind
-//              1) and the count goes up by `wanted` (no re-check per area);
-//              then the same for thieves (+0x304, kind 2). EAX is not used.
-//   0x005935b0 AI::Army::SendHunter(player, prey) thiscall (`this` unused),
-//              ret 8: sends a hunter after an enemy settler in the player's
-//              land. The player's hunter vector (g_aiHunterVectors,
-//              {hunter, target} pairs) is walked: a hunter already after the
-//              prey is sent to it again (SendMoveSettler 0x590a30) and the
-//              function ends; one after another target within 4 tiles of
-//              the prey (signed TileDistance) ends it too; of the free
-//              hunters (target 0) the nearest is kept (first on a tie).
-//              Then the groups 1..9 with at least two members (signed): a
-//              group whose first member is nearer than the best so far
-//              replaces it. A free hunter: its target becomes the prey and
-//              it is sent. A group: original bug, kept: its search loop
-//              (0x593840) tests the type of the group's LAST member eleven
-//              times instead of walking the members, so the hunter is the
-//              last member if it is a swordsman, pikeman or bowman (types 5,
-//              32, 35, 15, 31, 34, 8, 30, 33), else nobody; it leaves the
-//              group (length - 1), is sent and {hunter, prey} is appended
-//              to the vector (std::vector::insert at end: in place when the
-//              capacity, compared as a signed difference shifted then
-//              unsigned, allows; else a new block of size + max(size, 1)
-//              entries (1 if begin is null or size <= 1) from operator new
-//              0x61efb9, the entries copied, the old block freed with
-//              operator delete 0x61e4ef even when null). EAX is not used
-//              by the callers.
-//   0x00593ad0 AI::Army::HuntEnemyThieves(player) and
-//   0x00593bd0 AI::Army::HuntEnemyMages(player) thiscall, ret 4: for every
-//              other playing player of another team that is human or whose
-//              team has an active player (as AttackEnemyCatapults), each of
-//              its thieves (Player::settler_lists[23]) / mages ([36]) that
-//              stands in an economy area of `player` gets SendHunter (with
-//              this `this`). EAX is not used by the caller.
-//   0x00594080 AI::StartAttack(player ECX, float ratio), ret 4: in mission
-//              56 from tick 81000 on, Mission56FinalAssault 0x594d40 instead.
-//              Otherwise the first 31 calls only count (g_aiArmyState
-//              +0x190), and nothing happens while a gather building is set
-//              (+0x898) or fewer than 15 soldiers are counted (census
-//              soldiers, 9 kinds, 0 for an inactive player). The enemy is
-//              the other team's playing player with a tower, castle or
-//              barracks (census buildings) whose start position is in the
-//              same walk region (StartPositionWalkRegion 0x55b6e0) with the
-//              weakest team strength (census +0x25c, signed, first on a
-//              tie); a computer enemy whose team has no active player
-//              (TeamHasActivePlayer 0x593140) counts only on a Random draw
-//              below 200 (no draw in mission 70 for player 2, mission 72
-//              for player 1, and for humans). A group already attacking
-//              (target building, not defending) ends it. With an enemy
-//              with soldiers it attacks (x87, done in double: the soldiers
-//              times `ratio` (s, also kept as a float) times 0.75 above the
-//              enemy's soldiers, or the enemy's team strength times 2.2
-//              below its own times `ratio`, unordered counting as below;
-//              or more than 4 times the enemy's soldiers; or the mission 70
-//              / 72 exceptions): the target is the enemy's weakest frontier
-//              building in its walk region (0x58a7e0), dropped (0) when more
-//              than s (float) times 1.5 enemy soldiers are within 60 of it
-//              (CountEnemySoldiersNear 0x58a2c0); when the enemy has no
-//              towers or castles but barracks and the player at least as
-//              many spare groups (0x591fb0) as the enemy has barracks, the
-//              enemy's first finished barracks is the target. Then
-//              CountSpareGroups and CountSpareSoldiers run (results
-//              unused), the gather building is the nearest interior one to
-//              the target (0x58acd0; the gather countdown +0xa0 becomes
-//              15) and up to 50 spare groups (FindSpareGroup 0x5923e0,
-//              any delay) get the target (census +4), lose their patrol
-//              buildings and steal flag, add 2200 - r % 550 to their
-//              attack delay (Random, logged "RANDOM_55 wert = %u" through
-//              DebugLog) and go (logged "Start Attack ..." or "Start Gather
-//              ...", SendMoveGroup) to the target or the gather building.
-//              Otherwise (a steal), when its soldiers minus its towers and
-//              castles are above 10: the first finished military building
-//              (SiteKindOf 0x58ed70 == 3) of another team's playing player
-//              (a computer one only on a Random draw below 200) for which
-//              a spare group without delay exists whose first member is in
-//              the door's walk region, at most 120 tiles away, and whose
-//              tenth (unsigned) reaches the enemy soldiers within 60 of
-//              the building: that group gets it as target with the steal
-//              flag, 900 - r % 225 delay ("Start Steal ...") and goes there.
-//              EAX is not used by the caller.
+// The military AI's periodic attack work (Rainer\CompMapWorkerAgent.cpp; re/computer_players.md "Army"): attack delays,
+// catapult hunts, hunters for enemy thieves and mages, recruiting geologists and thieves, and the decision to attack. All
+// are called by AI::RunMilitary, each every so many steps. None range-check the player or group.
 
 #include "game/ai/ai_army_attack.h"
 #include "game/ai/ai_army_orders.h"
@@ -166,7 +49,7 @@ constexpr std::uint32_t kCatapultDelaySpread = 17;
 constexpr std::int32_t kSettlersPerRecruit = 64;  // one geologist / thief per 64 other settlers (+1)
 constexpr std::uint32_t kRecruitGeologists = 1;   // SendConvertCarriers kinds
 constexpr std::uint32_t kRecruitThieves = 2;
-constexpr std::size_t kTextBytes = 256;  // the original's stack buffers
+constexpr std::size_t kTextBytes = 256;
 
 // Callees, called through their S3.EXE addresses.
 // a hunter after a target this close to the prey: nothing to do
@@ -214,7 +97,7 @@ void Format(char* text, const GameText& format, Args... args) {
     msvc6::Sprintf(text, format.c_str(), args...);
 }
 
-// sprintf into a stack buffer and OutputDebugStringA, as the original logs.
+// Writes a line to the debug output.
 template <typename... Args>
 void LogDebugString(const GameText& format, Args... args) {
     char text[kTextBytes];
@@ -317,7 +200,7 @@ void SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t 
     g_aiCommandSender->SendMoveSettler(player, settler, x, y);
 }
 
-// The soldier types SendHunter takes from a group (0x593840..0x593862).
+// The soldier types SendHunter takes from a group.
 bool IsHunterType(SettlerType type) {
     switch (type) {
     case SettlerType::Swordsman1:
@@ -333,8 +216,7 @@ bool IsHunterType(SettlerType type) {
     }
 }
 
-// 0x593ad0 / 0x593bd0: the enemies' settlers of one list in the player's land
-// get hunters.
+// 0x593ad0 / AI::Army::HuntEnemyMages: the enemies' settlers of one list in the player's land get hunters.
 void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const layout::Player& record = g_aiMapWorld.get()->players[other];
@@ -356,8 +238,7 @@ void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
     }
 }
 
-// 0x5940e2..0x594172: the census soldiers of a player (0 if not playing),
-// summed as the original does (three kinds at a time, wrapping).
+// The census soldiers of a player (0 if not playing).
 std::int32_t CensusSoldiers(std::uint32_t player) {
     if (g_aiMapWorld.get()->players[player].active == 0) {
         return 0;
@@ -373,7 +254,7 @@ std::uint32_t CensusBuildings(std::uint32_t player, BuildingType type) {
     return g_aiCensus.get().buildings[player][Value(type)];
 }
 
-// Towers and castles of a player in the census (wrapping like the original).
+// Towers and castles of a player in the census.
 std::uint32_t CensusTowers(std::uint32_t player) {
     return CensusBuildings(player, BuildingType::Castle) + CensusBuildings(player, BuildingType::LargeTower) +
            CensusBuildings(player, BuildingType::SmallTower);
@@ -445,7 +326,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     const layout::Building& weakest = BuildingAt(g_aiMapWorld, target);
     const auto defenders =
         static_cast<std::int32_t>(CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player));
-    // 0x594479: x87 (fild, fld float, fmul float, fcompp); unordered counts as below
+    // (written so that an unordered comparison would count as below)
     if (!(static_cast<double>(strength) * static_cast<double>(kDefenderShare) >= static_cast<double>(defenders))) {
         target = 0;
     }
@@ -578,8 +459,8 @@ S3RE_METHOD(0x00593bd0, ai::AiGroupOrders::HuntEnemyMages);
 S3RE_FUNCTION(0x00594080, AI_StartAttack);
 S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
 
-// Purpose: Counts down the computer players' attack delays; a group whose
-// delay runs out gives up its attack (or hunt) and is reset.
+// 0x594000: Counts down the computer players' attack delays; a group whose delay runs out gives up its attack (or hunt)
+// and is reset.
 void AI_ArmyState_TickAttackDelays(AiArmyState* self) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
@@ -595,9 +476,8 @@ void AI_ArmyState_TickAttackDelays(AiArmyState* self) {
     }
 }
 
-// Purpose: Sends a computer player's nearest unit group after each enemy
-// catapult that stands in its land (and calls off the hunt for catapults
-// that left it).
+// 0x593180: Sends a computer player's nearest unit group (of at least two, not defending) after each enemy catapult
+// that stands in its land, and calls off the hunt for catapults that left it.
 void ai::AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const layout::Player& record = g_aiMapWorld.get()->players[other];
@@ -616,8 +496,8 @@ void ai::AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
     }
 }
 
-// Purpose: Has the computer players turn carriers into geologists and
-// thieves, one of each per 64 settlers, once they have residences.
+// 0x592e60: Has the computer players turn carriers into geologists and thieves, one of each per 64 settlers, once they
+// have residences.
 void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/) {
     AiAgentData& census = g_aiCensus.get();
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
@@ -635,8 +515,8 @@ void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/) {
     }
 }
 
-// Purpose: Sends a hunter (a free one, or a soldier taken from a unit
-// group) after an enemy thief or mage in a computer player's land.
+// 0x5935b0: Sends a hunter after an enemy thief or mage in a computer player's land: the hunter already after it, the
+// nearest free one, or a soldier taken from a nearer unit group; nobody while another hunter's prey is within 4 tiles.
 void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     std::vector<HunterEntry>& hunters = g_aiHunterVectors[player];
     std::int32_t nearest = kFarthest;
@@ -693,7 +573,7 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     std::int32_t& length = (&world->active_settler_counts[0][0])[index];
     const std::int32_t last = length - 1;
     std::uint16_t* members = &world->active_settlers[0][0][0] + index * kGroupSlots;
-    // Original bug: only the last member's type is tested (see the header).
+    // Original bug, kept: only the last member's type is tested, eleven times, instead of walking the members.
     if (!IsHunterType(SettlerAt(world, members[last]).art)) {
         return;
     }
@@ -704,16 +584,17 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     hunters.push_back(HunterEntry{hunter, prey});
 }
 
-// Purpose: Sends hunters after enemy thieves in a computer player's land.
+// 0x593ad0: Sends hunters after enemy thieves in a computer player's land.
 void ai::AiGroupOrders::HuntEnemyThieves(std::uint32_t player) { HuntEnemies(this, player, SettlerType::Thief); }
 
-// Purpose: Sends hunters after enemy mages in a computer player's land.
+// 0x593bd0: Sends hunters after enemy mages in a computer player's land.
 void ai::AiGroupOrders::HuntEnemyMages(std::uint32_t player) { HuntEnemies(this, player, SettlerType::Mage); }
 
-// Purpose: The computer player's decision to attack: picks the weakest
-// enemy within reach and, when strong enough, sends its spare unit groups
-// against the enemy's weakest frontier building (gathering first), or else
-// lets a group steal a weakly guarded enemy building.
+// 0x594080: The computer player's decision to attack. The enemy is the weakest playing team within walking reach;
+// strong enough (soldiers * ratio * 0.75 above the enemy's, or team strength * ratio above 2.2 times the enemy's, or
+// more than 4 times the soldiers), it sends its spare unit groups against the enemy's weakest frontier building,
+// gathering first. Else one group may steal a weakly guarded enemy building. The first 31 calls only count; missions
+// 56, 70 and 72 have rules of their own.
 void AI_StartAttack(std::uint32_t player, float ratio) {
     if (g_campaignMission == kFinalAssaultMission && g_gameTick >= kFinalAssaultTick) {
         AI_Mission56FinalAssault(nullptr);
@@ -739,7 +620,7 @@ void AI_StartAttack(std::uint32_t player, float ratio) {
         enemySoldiers = CensusSoldiers(e);
         enemyWithoutTowers = CensusTowers(e) == 0;
     }
-    // 0x594365..0x594392: a group already attacking: nothing new
+    // A group already attacking: nothing new.
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
         if ((&g_aiCensus.get().group_target_buildings[0][0])[index] != 0 &&
@@ -752,7 +633,7 @@ void AI_StartAttack(std::uint32_t player, float ratio) {
         return;
     }
     const auto e = static_cast<std::uint32_t>(enemy);
-    // 0x5943a5..0x5943f8: x87 (fild, fmul float, fst float, fmul float, fcompp), in double
+    // The comparisons are in the original's order, in double.
     const double strength = static_cast<double>(mySoldiers) * static_cast<double>(ratio);
     const auto strengthFloat = static_cast<float>(strength);
     const auto ownTeam = static_cast<std::int32_t>(g_aiCensus.get().team_strength[player]);

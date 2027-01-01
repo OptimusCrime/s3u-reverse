@@ -1,49 +1,4 @@
-// Small helpers of the computer players (Rainer\Cevaland.cpp, "land
-// evaluation", and Rainer\CompMapWorkerAgent.cpp; batch 26). Globals as in
-// ai_helpers.cpp: 0x7e3408 the world, 0x7e3412 / 0x7e3414 the map size (y /
-// x, uint16 copies).
-//
-// ComputerPlayer::DoomNoteId (0x00551780): (id) thiscall, ret 4:
-//   ComputerPlayer::DoomNote(id). EAX = its result. Was
-//   AI_List32AddValue_551780.
-// ComputerPlayer::DoomNoteOf (0x00551760): (note) thiscall, ret 4: passes
-//   the note's id (word +8) to 0x551780 (was AI_List32AddWord8_551760).
-//   The original loads it with `mov dx`, so the upper half of the pushed
-//   dword is the caller's EDX (ours gets it as the EDX parameter);
-//   AI_WordListInsert stores only the low word.
-//   EAX = 0x551780's result.
-// AiLandEvaluation::ResetGrid (0x00554070): () +0x140, +0x144, +0x148,
-//   +0x14c, +0x158 = 0 (grid width, height, two more sizes, grid pointer of
-//   the land evaluation, see AiLandEvaluation::GridCellWrapped); EAX = 0.
-// AI_TileCentre_554880 (0x00554880): (x, y, u16* outX, u16* outY) ret 0x10,
-//   ECX unused: *outX = x * 8 + 4, *outY = y * 8 + 4 (the centre of an
-//   8x8 block in tiles). EAX = y (the register keeps the last loaded
-//   argument).
-// AI_TileOwner (0x00599570): fastcall (ECX = const u16* x, EDX =
-//   const u16* y): if x < map size x (0x7e3414) and y < map size y
-//   (0x7e3412) (16-bit compares): AX = byte +8 of tile (x, y) (world +
-//   0x67444 + (x * 0x300 + y) * 24 + 8: Tile::owner, the player owning the
-//   ground, per re/structs.md; this comment once guessed terrain); else AX
-//   = 0xffff. Callers use AX. The upper half of EAX is (x * 0x300 + y) * 3
-//   >> 16 on the map and the caller's EAX off it (ours: 0 there).
-// AI_CellCentreOwner (0x00554850): (bx, by) ret 8, ECX unused:
-//   AI_TileOwner of (bx * 8 + 4, by * 8 + 4) (dwords stored over its own
-//   arguments). EAX as above, where the caller's EAX is bx * 8 + 4.
-// AiLandEvaluation::GridCellOfTile (0x00554770): (x, y) thiscall, ret 8:
-//   AiLandEvaluation::GridCellWrapped(x / 8, y / 8) (low words only). EAX = the cell.
-// AI_BuildingIfUsed_58e1c0 (0x0058e1c0): fastcall (ECX = id; low word): the
-//   building record (world + 0x1499e64 + id * 0x3a) if id <= the building
-//   count (+0x1499e60, unsigned) and its first byte is not 0xff (unused
-//   slot), else null.
-// AI_BlackBoardEmptyVirtual (0x0055ec00): (value) thiscall, ret 4: an empty
-//   virtual shared by the notes' vtables (slots 2 and 3) and the agents'
-//   (slots 11 and 12; identical code folded): calls NoOp_ret4 0x582530
-//   (value) with ECX unchanged. EAX = value (loaded for the push, kept by
-//   the no-op). Was StaticInitExpr_55ec00 (it is no static initializer).
-// BLACK_BOARD_AGENT_DeleteThis (0x0056faf0): () thiscall: slot 1 of every
-//   agent and note vtable: unless this is null, its slot 0 (the scalar
-//   deleting destructor) with 1. EAX: the destructor's (null: left over;
-//   nothing calls the slot).
+// Small helpers of the computer players (Rainer\Cevaland.cpp, "land evaluation", and Rainer\CompMapWorkerAgent.cpp).
 
 #include "game/ai/ai_small_helpers.h"
 #include "game/framework/virtuals.h"
@@ -86,20 +41,18 @@ s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);
 
 S3RE_METHOD(0x00551780, ai::ComputerPlayer::DoomNoteId);
 
-// Purpose: Marks a computer player's blackboard note for deletion by its id
-// (a thin wrapper of ComputerPlayer::DoomNote).
+// 0x551780: Marks a computer player's blackboard note for deletion by its id (a thin wrapper of
+// ComputerPlayer::DoomNote).
 void ai::ComputerPlayer::DoomNoteId(std::uint32_t id) { DoomNote(id); }
 
 S3RE_METHOD(0x00551760, ai::ComputerPlayer::DoomNoteOf);
 
-// Purpose: Marks a computer player's blackboard note for deletion (by the
-// note's id).
+// 0x551760: Marks a computer player's blackboard note for deletion (by the note's id).
 void ai::ComputerPlayer::DoomNoteOf(s3re::game::ai::BlackBoardNote* note) { DoomNoteId(note->id); }
 
 S3RE_FUNCTION(0x00554880, AI_TileCentre_554880);
 
-// Purpose: The tile in the middle of an 8x8 block of the computer players'
-// coarse map grid.
+// 0x554880: The tile in the middle of an 8x8 block of the computer players' coarse map grid.
 std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* /*self*/, std::uint32_t x, std::uint32_t y,
                                    std::uint16_t* outX, std::uint16_t* outY) {
     *outX = static_cast<std::uint16_t>(x * 8 + 4);
@@ -109,14 +62,12 @@ std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* /*self*/, std::uint32_t
 
 S3RE_FUNCTION(0x00599570, AI_TileOwner);
 
-// Purpose: The owner of a tile's ground for the computer players (tile byte
-// +8), or 0xffff off the map. Was AI_TileByte8_599570.
+// 0x599570: The owner of a tile's ground for the computer players, or 0xffff off the map.
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y) { return TileOwnerOrNone(*x, *y, 0); }
 
 S3RE_FUNCTION(0x00554850, AI_CellCentreOwner);
 
-// Purpose: The owner of the ground at the centre of a cell (8x8 tiles) of
-// the computer players' land grid. Was AI_BlockCentreByte8_554850.
+// 0x554850: The owner of the ground at the centre of a cell (8x8 tiles) of the computer players' land grid.
 std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* /*self*/, std::uint32_t bx, std::uint32_t by) {
     const std::uint32_t x = bx * 8 + 4;
     const std::uint32_t y = by * 8 + 4;
@@ -125,15 +76,15 @@ std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* /*self*/, std::uint32_t b
 
 S3RE_METHOD(0x00554770, ai::AiLandEvaluation::GridCellOfTile);
 
-// Purpose: The land evaluation grid cell (8x8 tiles) that contains a tile.
+// 0x554770: The land evaluation grid cell (8x8 tiles) that contains a tile.
 s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellOfTile(std::uint32_t x, std::uint32_t y) {
     return GridCellWrapped((x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 
 S3RE_FUNCTION(0x0058e1c0, AI_BuildingIfUsed_58e1c0);
 
-// Purpose: The record of a building for the computer players, or null for
-// an id past the building count or an unused slot.
+// 0x58e1c0: The record of a building for the computer players, or null for an id past the building count or an unused
+// slot.
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id) {
     CGameData* world = g_aiWorld.get();
     id &= 0xffff;

@@ -1,116 +1,8 @@
-// The military AI's unit-group bookkeeping on the army object
-// g_aiGroupOrders (Rainer\CompMapWorkerAgent.cpp; AiGroupOrders in
-// ai_layout.h, re/computer_players.md "Army"). A computer player's soldiers
-// are kept in the unit groups 1..9 of the world's settler lists
-// (CGameData::active_settlers / active_settler_counts, index player * 10 +
-// group); the army object holds per group its home area, target, gather
-// position and mage count, and the settler bitset of everyone with orders.
-// None of these range-check the player or group (flat indexes, as the
-// original).
-//
-//   0x00591c10 AI::Army::Army() thiscall: the constructor of g_aiGroupOrders
-//              (reached from a static-initializer stub): zeroes the settler
-//              bitset (+0xca8, 1000 dwords; std::bitset's constructor) and
-//              calls AI::Army::Reset 0x591e00. EAX = this.
-//   0x00593f40 AI::ArmyState::ArmyState() thiscall: the constructor of
-//              g_aiArmyState: calls AI::ArmyState_Reset 0x593f50. EAX = this.
-//   0x00591fb0 AI::Army::CountSpareGroups(player) thiscall, ret 4, and
-//   0x00592100 AI::Army::CountSpareSoldiers(player) thiscall, ret 4: both
-//              first pair the player's non-empty groups 1..9 by home area
-//              (+0): repeatedly the first unpicked group that isn't spare
-//              is picked, and of the later groups with the same home area
-//              every second one (the first, third, ...) becomes spare; this
-//              repeats until a pass picks nothing (FindSpareGroups below,
-//              0x591fca..0x5920a5 / 0x59211a..0x5921f5). Spare groups
-//              without a target building (census +4) then count:
-//              CountSpareGroups counts those with at least half the group
-//              size (+0x1d60, signed / 2 toward zero) members,
-//              CountSpareSoldiers sums their member counts.
-//   0x00592240 AI::Army::MoveLastGroupInto(player, group) thiscall, ret 8:
-//              shrinks the player's group size by 5 when the result stays
-//              at least 7; then, unless `group` is the highest group in
-//              use (+0x1d10; EAX = it), moves the highest group into slot
-//              `group`: its target building (census +4) and defending flag
-//              (census +0x194), its target (+0x3e8), its steal flag
-//              (+0x320) and its world settler list and length; the attack
-//              delays (g_aiArmyState +0x194) of both slots become 0, the
-//              moved-from slot's fields 0. Home area, gather position, mage
-//              count and +0x1c48 stay. The highest group goes down by one
-//              (EAX = the new value).
-//   0x005926e0 AI::Army::AssignMage(player, mage) thiscall, ret 8: unless
-//              the mage's bit is set (AL = 0), appends it to the group
-//              1..9 with 1..97 members (unsigned) that has the fewest mages
-//              (+0x988, signed, below 100; the first such on a tie), counts
-//              it there and sets its bit (AL = 1); no such group: AL = 0.
-//              The bitset index is checked (std::bitset::test/set: >= 32000
-//              calls _Xran 0x596570, which throws). EAX's upper bytes are
-//              left over (reproduced; the caller 0x593cd0 doesn't use EAX).
-//   0x00592820 AI::Army::AssignSoldier(player, soldier) thiscall, ret 8:
-//              unless the soldier's bit is set (AL = 0), appends it to the
-//              first group 1..9 whose length is below the group size
-//              (unsigned); when all nine are full, the size grows by 5 and
-//              the search starts again at group 1, unless the size passes
-//              100 (then it becomes 100, AL = 0). A group's first member
-//              sets its gather position (+0x1db0): the gather offset of the
-//              group (+0x20d0) added to the nearest (TileDistance 0x4ff320,
-//              signed, first on a tie) of the player's buildings found per
-//              owned economy area 1..area_high_water (the first military
-//              building of the area, 0x58b380, else its first building,
-//              0x58b410), whose area becomes the group's home area (+0); with
-//              none, to the soldier's own position (home area unchanged).
-//              Then the length goes up, the highest group (+0x1d10) follows
-//              and the bit is set (AL = 1). Dead code kept out: after a
-//              first member of group 1 the original tests the address of
-//              +0x1d10 against 0 (always non-zero), so its block 0x592aeb
-//              (NearestFreeInteriorMilitaryBuilding 0x58aa70, home area and
-//              the target of +0x190) never runs.
-//   0x00592bf0 AI::Army::DisbandWeakGroups() thiscall: for every computer
-//              player (Player::active == 2) and group 1..9: a non-empty
-//              group without a target building that has at most a quarter
-//              of the group size members (the length against the signed
-//              quarter, unsigned) is disbanded; then any non-empty group
-//              (also the one just moved into the slot) without a swordsman
-//              or pikeman (types 5, 15, 31, 32, 34, 35) is disbanded too.
-//              Disbanding clears the members' bits in g_aiGroupOrders'
-//              bitset, sets the length to 0 and calls MoveLastGroupInto
-//              0x592240 on g_aiGroupOrders; the group size is `this`'s.
-//              EAX = this + 0x1db0 (the loop's pointer past the group sizes;
-//              the caller 0x58f990 returns it).
-//   0x00592620 AI::Army::ReturnGroupHome(player, group) thiscall, ret 8: a
-//              group with more than one member (unsigned) whose first
-//              member has no enemy bowmen within 30 (0x58a610 on
-//              g_aiEnemySearch) is logged ("Center - player: %d, group: %d
-//              \n", sprintf 0x61f27e and OutputDebugStringA) and sent to
-//              its gather position (SendMoveGroup 0x590c80, x and y sign-
-//              extended). EAX = player * 5 (a leftover) for a small group,
-//              the bowmen count, or SendMoveGroup's.
-//   0x005923e0 AI::Army::FindSpareGroup(player, building, anyDelay)
-//              thiscall, ret 0xc: pairs the groups like CountSpareGroups,
-//              then among the spare groups 1..9 without a target building
-//              (census +4) that have at least half the group size members
-//              (signed): with building 0, the first whose attack delay
-//              (g_aiArmyState +0x194) is 0 is returned at once; otherwise
-//              the one whose first member is nearest (signed TileDistance,
-//              first on a tie) to the building: original quirk, kept,
-//              TileDistance gets the building's x as both x and y. The
-//              nearest one (or -1) becomes -1 when its attack delay is not
-//              0 and the byte `anyDelay` is 0 (for -1 that reads the dword
-//              before the player's group 0 delay; reproduced).
-//   0x00591c40 AI::Army::RebuildAssignedSettlers() thiscall: clears the
-//              settler bitset (+0xca8, 1000 dwords from the top down), then
-//              for every computer player (Player::active == 2) sets the bits
-//              of the members of groups 1..9 and counts the mages (type 36)
-//              per group (+0x988), and sets the bits of the hunters in the
-//              player's hunter vector (g_aiHunterVectors). Bitset indexes >=
-//              32000 call _Xran 0x596570. EAX is not used by the caller.
-//   0x00593cd0 AI::Army::AssignIdleUnits(player) thiscall, ret 4: walks the
-//              player's settler lists (Player::settler_lists, chains by
-//              Settler::next) of the nine soldier types in the order
-//              Swordsman1, Swordsman2, Swordsman3, Bowman1, Bowman2,
-//              Bowman3, Pikeman1, Pikeman2, Pikeman3 and of the mages in
-//              parallel, one settler of each per round: soldiers go to
-//              AssignSoldier 0x592820, mages to AssignMage 0x5926e0, until
-//              all ten chains ended. EAX is not used by the caller.
+// The military AI's unit-group bookkeeping on the army object g_aiGroupOrders (Rainer\CompMapWorkerAgent.cpp;
+// AiGroupOrders in ai_layout.h, re/computer_players.md "Army"). A computer player's soldiers are kept in the unit groups
+// 1..9 of the world's settler lists (CGameData::active_settlers / active_settler_counts, index player * 10 + group); the
+// army object holds per group its home area, target, gather position and mage count, and a bit for every settler with
+// orders. None of these range-check the player or group.
 
 #include "game/ai/ai_army.h"
 #include "game/ai/ai_army_groups.h"
@@ -156,7 +48,7 @@ constexpr std::int32_t kComputerControlled = 2;  // Player::active of a computer
 constexpr std::uint32_t kBowmenDistance = 30;    // ReturnGroupHome: enemy bowmen this close keep the group
 constexpr std::int32_t kNoArea = -1;
 constexpr std::int32_t kFarthest = 0x7fffffff;
-constexpr std::size_t kCenterTextBytes = 256;  // the original's stack buffer
+constexpr std::size_t kCenterTextBytes = 256;
 
 // A unit group's list length and members in the world (flat index player *
 // 10 + group, not range-checked).
@@ -178,10 +70,9 @@ std::uint32_t& OrderWord(std::uint32_t* bits, std::uint32_t settler) {
 
 std::uint32_t OrderMask(std::uint32_t settler) { return 1u << (settler & 31); }
 
-// 0x591fca..0x5920a5 (and 0x59211a..0x5921f5): the player's spare groups.
-// `unpicked` starts as "has members"; a pass picks the first unpicked group
-// that isn't spare (its home area becomes the pass's area) and marks every
-// second later unpicked group of that area spare; passes repeat while one
+// The player's spare groups, by pairing groups with the same home area. `unpicked` starts as "has members"; a pass picks
+// the first unpicked group that isn't spare (its home area becomes the pass's area) and marks every second later unpicked
+// group of that area spare; passes repeat while one picks or matches anything.
 // picks or matches anything.
 void FindSpareGroups(const AiGroupOrders* self, CGameData* world, std::uint32_t player, bool (&spare)[kUnitGroups]) {
     bool unpicked[kUnitGroups] = {};
@@ -221,8 +112,7 @@ void FindSpareGroups(const AiGroupOrders* self, CGameData* world, std::uint32_t 
 
 std::uint16_t& TargetBuilding(std::uint32_t index) { return (&g_aiCensus.get().group_target_buildings[0][0])[index]; }
 
-// 0x592c7c..0x592ce3 (twice): clears the members' bits in g_aiGroupOrders,
-// empties the list and moves the highest group into the slot.
+// Clears the members' order bits, empties the list and moves the highest group into the slot.
 void DisbandGroup(std::uint32_t player, std::uint32_t group) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     const std::uint32_t index = player * kUnitGroups + group;
@@ -236,8 +126,7 @@ void DisbandGroup(std::uint32_t player, std::uint32_t group) {
     orders.MoveLastGroupInto(player, group);
 }
 
-// A swordsman or pikeman of any level: a group without one is disbanded
-// (jump table 0x592e34 / 0x592e3c over the types 5..35).
+// A swordsman or pikeman of any level: a group without one is disbanded.
 bool IsMeleeSoldier(SettlerType type) {
     switch (type) {
     case SettlerType::Swordsman1:
@@ -268,7 +157,7 @@ S3RE_METHOD(0x00591c40, ai::AiGroupOrders::RebuildAssignedSettlers);
 S3RE_METHOD(0x00593cd0, ai::AiGroupOrders::AssignIdleUnits);
 S3RE_METHOD(0x00592620, ai::AiGroupOrders::ReturnGroupHome);
 
-// Purpose: Builds the computer players' army object at program start.
+// 0x591c10: Builds the computer players' army object at program start.
 AiGroupOrders* AI_Army_Army(AiGroupOrders* self) {
     for (std::uint32_t& bits : self->settlers_with_orders) {  // the bitset's constructor
         bits = 0;
@@ -277,16 +166,14 @@ AiGroupOrders* AI_Army_Army(AiGroupOrders* self) {
     return self;
 }
 
-// Purpose: Builds the computer players' attack timers object at program
-// start.
+// 0x593f40: Builds the computer players' attack timers object at program start.
 AiArmyState* AI_ArmyState_ArmyState(AiArmyState* self) {
     AI_ArmyState_Reset(self);
     return self;
 }
 
-// Purpose: How many of a computer player's unit groups could join an attack
-// (groups that share their home area with another group and are at least
-// half full), for the decision to start one.
+// 0x591fb0: How many of a computer player's unit groups could join an attack (groups that share their home area with
+// another group and are at least half full), for the decision to start one.
 std::uint32_t ai::AiGroupOrders::CountSpareGroups(std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
@@ -302,9 +189,8 @@ std::uint32_t ai::AiGroupOrders::CountSpareGroups(std::uint32_t player) {
     return count;
 }
 
-// Purpose: How many soldiers a computer player has in spare unit groups
-// (groups sharing their home area with another one, without a target), to
-// weigh an attack.
+// 0x592100: How many soldiers a computer player has in spare unit groups (groups sharing their home area with another
+// one, without a target), to weigh an attack.
 std::uint32_t ai::AiGroupOrders::CountSpareSoldiers(std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
@@ -319,9 +205,8 @@ std::uint32_t ai::AiGroupOrders::CountSpareSoldiers(std::uint32_t player) {
     return soldiers;
 }
 
-// Purpose: Fills the slot of a dissolved unit group with the computer
-// player's highest group, so that the groups in use stay numbered 1..n,
-// and lets new groups be a little smaller.
+// 0x592240: Fills the slot of a dissolved unit group with the computer player's highest group, so that the groups in
+// use stay numbered 1..n, and lets new groups be a little smaller. The home area, gather position and mage count stay.
 void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t group) {
     const std::int32_t smaller =
         static_cast<std::int32_t>(static_cast<std::uint32_t>(group_size[player]) - kGroupSizeStep);
@@ -354,7 +239,7 @@ void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t gr
     std::uint8_t* stealFlags = &group_flags[0][0];
     stealFlags[to] = stealFlags[from];
     stealFlags[from] = 0;
-    // 0x59236a..0x592394: the whole list of 100 slots, then the length.
+    // The whole list, then the length.
     for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
         ListMembers(g_aiMapWorld, to)[k] = ListMembers(g_aiMapWorld, from)[k];
     }
@@ -363,8 +248,8 @@ void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t gr
     highest_group[player] -= 1;
 }
 
-// Purpose: Puts a computer player's new mage into the unit group with the
-// fewest mages, so that every group gets magic support.
+// 0x5926e0: Puts a computer player's new mage into the unit group (1..97 members) with the fewest mages, so that every
+// group gets magic support. Returns whether it was put into one.
 std::uint32_t ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t mage) {
     std::uint32_t* bits = settlers_with_orders;
     const std::uint32_t mask = OrderMask(mage);
@@ -395,9 +280,8 @@ std::uint32_t ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t 
     return (word & 0xffffff00u) | 1;  // AL = 1 on the bitset dword's upper bytes
 }
 
-// Purpose: Puts a computer player's new soldier into the first unit group
-// with room (growing the groups when all are full); a new group's gather
-// point is set next to the player's nearest building.
+// 0x592820: Puts a computer player's new soldier into the first unit group with room (growing the groups when all are
+// full); a new group's gather point is set next to the player's nearest building. Returns whether it was put into one.
 std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldier) {
     std::uint32_t* bits = settlers_with_orders;
     const std::uint32_t mask = OrderMask(soldier);
@@ -408,8 +292,7 @@ std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32
     CGameData* world = g_aiMapWorld;
     std::int32_t& size = group_size[player];
     const std::uint32_t base = player * kUnitGroups;
-    // 0x59287d..0x5928d4: the first group below the size; when all are full
-    // the size grows and the search starts again at group 1.
+    // The first group below the size; when all are full the size grows and the search starts again at group 1.
     std::uint32_t group = kFirstGroup;
     while (static_cast<std::uint32_t>(ListLength(world, base + group)) >= static_cast<std::uint32_t>(size)) {
         if (group < kLastGroup) {
@@ -428,8 +311,7 @@ std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32
     ListMembers(world, index)[ListLength(world, index)] = static_cast<std::uint16_t>(soldier);
     world = g_aiMapWorld;
     if (ListLength(world, index) == 0) {
-        // 0x59290f..0x592ad0: the group's first member: gather near the
-        // nearest building of the player.
+        // The group's first member: gather near the nearest building of the player.
         std::int32_t nearestArea = kNoArea;
         std::int32_t nearest = kFarthest;
         std::uint16_t buildingX = 0;
@@ -468,7 +350,6 @@ std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32
             gather.x = static_cast<std::int16_t>(offset.x + settler.x);
             gather.y = static_cast<std::int16_t>(offset.y + settler.y);
         }
-        // (0x592ad4..0x592b8c: dead, see the file header.)
     }
     world = g_aiMapWorld;
     ListLength(world, index) += 1;
@@ -479,8 +360,8 @@ std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32
     return (wordOffset & 0xffffff00u) | 1;  // AL = 1 on the dword offset's upper bytes
 }
 
-// Purpose: Dissolves the computer players' unit groups that are too small
-// or have no melee soldiers left, so their members can be regrouped.
+// 0x592bf0: Dissolves the computer players' unit groups that are too small (at most a quarter of the group size,
+// without a target) or have no melee soldiers left, so their members can be regrouped.
 void ai::AiGroupOrders::DisbandWeakGroups() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (g_aiMapWorld.get()->players[player].active != kComputerControlled) {
@@ -509,8 +390,7 @@ void ai::AiGroupOrders::DisbandWeakGroups() {
     }
 }
 
-// Purpose: Sends a computer player's unit group back to its gather point
-// (unless enemy bowmen are close to it).
+// 0x592620: Sends a computer player's unit group back to its gather point (unless enemy bowmen are close to it).
 void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t group) {
     CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
@@ -530,9 +410,9 @@ void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t grou
     g_aiCommandSender->SendMoveGroup(player, group, gather.x, gather.y);
 }
 
-// Purpose: Picks a computer player's spare unit group for an attack: the
-// one nearest to the target building, or (without a building) the first
-// one ready to go.
+// 0x5923e0: Picks a computer player's spare unit group for an attack: the one nearest to the target building, or
+// (without a building) the first one ready to go; -1 if there is none. Original quirk, kept: the distance is measured
+// to the point (building x, building x).
 std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay) {
     bool spare[kUnitGroups];
     FindSpareGroups(this, g_aiMapWorld, player, spare);
@@ -564,9 +444,8 @@ std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32
     return result;
 }
 
-// Purpose: Rebuilds the bitset of settlers that have military orders from
-// the computer players' unit groups and hunters (and recounts the mages per
-// group), every so often.
+// 0x591c40: Rebuilds the bitset of settlers that have military orders from the computer players' unit groups and
+// hunters (and recounts the mages per group), every so often.
 void ai::AiGroupOrders::RebuildAssignedSettlers() {
     for (std::uint32_t& bits : settlers_with_orders) {
         bits = 0;
@@ -594,10 +473,10 @@ void ai::AiGroupOrders::RebuildAssignedSettlers() {
     }
 }
 
-// Purpose: Puts all of a computer player's soldiers and mages that are not
-// in a unit group yet into one, every so often.
+// 0x593cd0: Puts all of a computer player's soldiers and mages that are not in a unit group yet into one, every so
+// often.
 void ai::AiGroupOrders::AssignIdleUnits(std::uint32_t player) {
-    // 0x593cf0..0x593d62: the chains in the original's order.
+    // The order of the chains counts.
     constexpr SettlerType kSoldierTypes[] = {
         SettlerType::Swordsman1, SettlerType::Swordsman2, SettlerType::Swordsman3,
         SettlerType::Bowman1,    SettlerType::Bowman2,    SettlerType::Bowman3,

@@ -1,34 +1,4 @@
-// A computer player's construction (the unnamed source file before
-// Rainer\Cevaland.cpp; re/computer_players.md "Construction").
-//
-//   0x00550900 CComputerPlayer::CComputerPlayer(world, message queue,
-//              player, first) thiscall, ret 0x10: Win32::CObject's
-//              constructor 0x610320; world, message_queue, player from the
-//              arguments, steps, promotions, setup_index, land_evaluation,
-//              data 0; vtable 0x65a530; the first byte non-zero:
-//              InitAiGlobals 0x551b80; g_aiMilitaryResetRequest (0x7e3410)
-//              takes that byte if it is 0; then Init 0x550a30. EAX = this.
-//              (The original's SEH frame destroys the CObject base if Init
-//              throws, as the C++ constructor's does.)
-//   0x00550a30 CComputerPlayer::Init() thiscall: the step counters 0 and
-//              the player number word (+0x272, also clearing +0x273);
-//              SetCurrentPlayer 0x551a30; handlers and the four note lists
-//              0xffff, counts and cursor 0, notes and agents 0; one agent
-//              per kind of g_aiAgentKinds (0x7312b0, ends at 0xffff;
-//              AI::CreateAgent 0x56f6d0 gets the kind in CX, the upper half
-//              is the register's leftover: the table's second word, then
-//              `this`'s; AddAgent 0x551400); land_evaluation = CEvaLand::Acquire
-//              0x553d30; for every area 0..area_high_water the player owns
-//              (Area::player compared with the whole player dword): AddArea
-//              0x555260 (area, player's low word), SendToolSetting10
-//              (value 1), the race's transport orders
-//              (SendChangeTransportOrder 0x58ebc0: (3, 3), then Romans,
-//              Asians, Amazons (2, 3), (1, 3); Egyptians (1, 3), (2, 3)) and
-//              area conditions (SendSetAreaCondition 0x58ea30: Egyptians
-//              (25, 8), Asians (5, 8), (6, 8)), then for every race
-//              (2, 8); once per game (g_aiMarkBuildingTypesPending == 1)
-//              MarkBuildingTypesInLandGrid 0x5723a0 and the flag 0; area =
-//              0xffffffff. EAX: left over.
+// A computer player's construction (re/computer_players.md "Construction").
 
 #include "game/ai/ai_agent_factory.h"
 #include "game/ai/ai_area_records.h"
@@ -113,8 +83,7 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
 S3RE_METHOD(0x00550900, ai::ComputerPlayer::ComputerPlayer);
 S3RE_METHOD(0x00550a30, ai::ComputerPlayer::Init);
 
-// Purpose: Makes a computer player at the start of a game (or when a human
-// player drops out of a network game).
+// 0x550900: Makes a computer player at the start of a game (or when a human player drops out of a network game).
 ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number,
                                    std::uint32_t first) {
     world = gameData;
@@ -134,9 +103,8 @@ ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue
     Init();
 }
 
-// Purpose: Sets a computer player up: empty blackboard, its agents, the
-// shared land evaluation with a record per economy area it owns, and the
-// starting transport and production settings of those areas.
+// 0x550a30: Sets a computer player up: empty blackboard, its agents, the shared land evaluation with a record per
+// economy area it owns, and the starting transport and production settings of those areas.
 void ai::ComputerPlayer::Init() {
     const auto playerWord = static_cast<std::uint16_t>(player);
     timer274 = 0;

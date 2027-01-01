@@ -1,61 +1,6 @@
-// The computer players' map and world queries (computer players A2;
-// Rainer\CompMapWorkerAgent.cpp and CompHouseReq.cpp; re/computer_players.md).
-// They read the world through g_aiWorld (0x7e3408) or g_aiMapWorld
-// (0x7e7b60) and check positions against the AI's map size words
-// g_aiMapSizeX / g_aiMapSizeY (16-bit compares). Coordinates are passed
-// as pointers to words unless noted.
-//
-// Several of them return only AX: off the map the original sets AX on top
-// of whatever its caller left in EAX's upper half, which our C++ can't
-// reproduce (the callers compare AX); on the map the upper half is
-// address arithmetic, which we reproduce (some callers store all of EAX).
-//
-//   0x00599510 AI_BuildingAt(x, y) fastcall: the building on tile (x, y)
-//              (Tile::object_number with kTileHasBuilding), else 0xffff;
-//              AX = 0xffff off the map.
-//   0x005995c0 AI_AreaAt(x, y) fastcall: Tile::area of (x, y); AX =
-//              0xffff off the map. EAX's upper half: the tile's word index
-//              of the area field (x * 0x300 + y + 0x44d9).
-//   0x00599670 AI_BuildingRecordArea(building) fastcall: the same for the
-//              door tile of a building record (+0xa / +0xc).
-//   0x00599870 AI_WalkRegionAlongRow(x, y) fastcall, values (CX, DX): the
-//              walk region of (x, y), or while it is 0 of x+1, x+2, ... (at
-//              most 16 steps, while x+k < map size x - 1); AX = 0xffff off
-//              the map. EAX's upper half: the last x * 0x300 + y.
-//   0x00599910 AI_StoneAmountAt(x, y) fastcall, no bounds check: 0x7f -
-//              object for stone objects 0x73..0x7e (1..12 stones), else 0;
-//              the original subtracts a register whose upper half is the
-//              address arithmetic (reproduced).
-//   0x00599950 AI_IsTreeAt(x, y) fastcall, no bounds check: 1 for tree
-//              objects 0x44..0x53, else 0.
-//   0x00599990 AI_ResourceAmountAt(x, y) fastcall: Tile::resources & 0x0f;
-//              AX = 0 off the map.
-//   0x005999e0 AI_ResourceKindAt(x, y) fastcall: Tile::resources & 0xf0;
-//              AX = 0xffff off the map.
-//   0x0058ed30 AI_TerritoryRadius(type) fastcall (ECX = const u16*): for a
-//              small tower, large tower or castle the distance of the
-//              3500th / 4000th / 5000th nearest map offset (MapOffset::
-//              distance, sorted by distance: the radius of that many
-//              tiles), else of offset 0. AX only; EAX's upper half is the
-//              world pointer's (reproduced; the caller pushes EAX).
-//   0x0058ed70 AI_SiteKindOf(type) fastcall (CX): AL = the kind of site a
-//              building type needs (table 0x58edb0 + jump table 0x58ed9c):
-//              2 storehouse, 3 military, 4 mine, 5 field (vineyard, farm,
-//              rice farm), else 1.
-//   0x0058ecb0 AI_TakeBestCandidate(type) fastcall (CX): moves
-//              g_aiPlayerData->best[type] to best[57 + type] (the candidate
-//              taken for building) and clears it. EAX = g_aiPlayerData.
-//   0x0059dbb0 AI_CountSitesInArea(player, area) fastcall (const u8*,
-//              const u16*): construction sites (Building::buildup != 0) of
-//              the player whose area (AI_BuildingArea) is `area`, walking
-//              ids through AI_GetBuilding. AX = the count, the upper half
-//              the error flag's (0).
-//   0x0059dc70 AI_CountAreaSettlersOfType(type, area) fastcall (const u8*,
-//              const u16*): the length of the area's settler list of that
-//              type (Area::settlers_by_type, Settler::next).
-//   0x00593140 AI_TeamHasActivePlayer(player) stdcall: 1 if some player
-//              with Player::active == 1 is in the player's team (itself
-//              included), else 0 (g_aiMapWorld).
+// The computer players' map and world queries (Rainer\CompMapWorkerAgent.cpp and CompHouseReq.cpp;
+// re/computer_players.md). They read the world through g_aiWorld or g_aiMapWorld and check positions against the AI's map
+// size (16-bit compares).
 
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_map_queries.h"
@@ -94,13 +39,12 @@ constexpr std::uint32_t kStoneUnitsBase = 0x7f;  // units = 0x7f - object
 constexpr std::uint8_t kResourceAmountMask = 0x0f;
 constexpr std::uint8_t kResourceKindMask = 0xf0;
 
-// The map offsets whose distance is the territory radius per military
-// building (0x58ed30).
+// The map offsets whose distance is the territory radius per military building.
 constexpr std::size_t kSmallTowerOffsets = 3500;
 constexpr std::size_t kLargeTowerOffsets = 4000;
 constexpr std::size_t kCastleOffsets = 5000;
 
-// The kinds of site (0x58ed70).
+// The kinds of site.
 enum class SiteKind : std::uint8_t {
     Ordinary = 1,
     Storehouse = 2,
@@ -162,8 +106,7 @@ S3RE_FUNCTION(0x0059dbb0, AI_CountSitesInArea);
 S3RE_FUNCTION(0x0059dc70, AI_CountAreaSettlersOfType);
 S3RE_FUNCTION(0x00593140, AI_TeamHasActivePlayer);
 
-// Purpose: The building standing on a map position, for the computer
-// players (0xffff if none or off the map).
+// 0x599510: The building standing on a map position, for the computer players (0xffff if none or off the map).
 std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y) {
     if (!OnAiMap(*x, *y)) {
         return kNone;  // AX only
@@ -175,18 +118,16 @@ std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y) {
     return kNone;
 }
 
-// Purpose: The economy area of a map position, for the computer players.
+// 0x5995c0: The economy area of a map position, for the computer players.
 std::uint32_t AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y) { return AreaOfTile(*x, *y); }
 
-// Purpose: The economy area of a building (of its door tile), for the
-// computer players.
+// 0x599670: The economy area of a building (of its door tile), for the computer players.
 std::uint32_t AI_BuildingRecordArea(const layout::Building* building) {
     return AreaOfTile(building->door_x, building->door_y);
 }
 
-// Purpose: The walk region at a map position for the computer players; on
-// a tile without one it looks a few tiles further in +x (0xffff off the
-// map).
+// 0x599870: The walk region at a map position for the computer players; on a tile without one it looks a few tiles
+// further in +x (0xffff off the map).
 std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg) {
     auto x = static_cast<std::uint16_t>(xArg);
     const auto y = static_cast<std::uint16_t>(yArg);
@@ -205,8 +146,8 @@ std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg) {
     return (TileIndex(x, y) & 0xffff0000u) | AiTile(x, y).walk_region;
 }
 
-// Purpose: How many stones a stone object on a map position still holds
-// (0 if there is none), for the computer players.
+// 0x599910: How many stones a stone object on a map position still holds (0 if there is none), for the computer
+// players.
 std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y) {
     const std::uint8_t object = AiTile(*x, *y).object;
     if (object < kFirstStone || object > kLastStone) {
@@ -218,15 +159,14 @@ std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y) {
     return kStoneUnitsBase - reg;
 }
 
-// Purpose: Whether a tree stands on a map position, for the computer
-// players.
+// 0x599950: Whether a tree stands on a map position, for the computer players.
 std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y) {
     const std::uint8_t object = AiTile(*x, *y).object;
     return object >= kFirstTree && object <= kLastTree ? 1 : 0;
 }
 
-// Purpose: The amount of the resource (ore, coal, ... in the ground) on a
-// map position, for the computer players (0 off the map).
+// 0x599990: The amount of the resource (ore, coal,... in the ground) on a map position, for the computer players (0 off
+// the map).
 std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y) {
     if (!OnAiMap(*x, *y)) {
         return 0;  // AX only
@@ -234,8 +174,8 @@ std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y
     return AiTile(*x, *y).resources & kResourceAmountMask;
 }
 
-// Purpose: The kind of resource in the ground of a map position (high
-// nibble), for the computer players (0xffff off the map).
+// 0x5999e0: The kind of resource in the ground of a map position (high nibble), for the computer players (0xffff off
+// the map).
 std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y) {
     if (!OnAiMap(*x, *y)) {
         return kNone;  // AX only
@@ -243,9 +183,8 @@ std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y) 
     return AiTile(*x, *y).resources & kResourceKindMask;
 }
 
-// Purpose: The radius of the land a military building claims (the
-// distance within which its 3500 / 4000 / 5000 nearest tiles lie), for
-// the computer players' planning.
+// 0x58ed30: The radius of the land a military building claims (the distance within which its 3500 / 4000 / 5000 nearest
+// tiles lie), for the computer players' planning.
 std::uint32_t AI_TerritoryRadius(const std::uint16_t* type) {
     std::size_t offset = 0;
     switch (*type) {  // the whole word (never narrowed into the uint8 enum)
@@ -258,9 +197,8 @@ std::uint32_t AI_TerritoryRadius(const std::uint16_t* type) {
     return static_cast<std::uint16_t>(world->offsets[offset].distance);
 }
 
-// Purpose: What kind of building site a building type needs (a mine, a
-// field, a military building, a storehouse or an ordinary one), for the
-// computer players' site search.
+// 0x58ed70: What kind of building site a building type needs (a mine, a field, a military building, a storehouse or an
+// ordinary one), for the computer players' site search.
 std::uint32_t AI_SiteKindOf(std::uint32_t typeArg) {
     using B = BuildingType;
     SiteKind kind = SiteKind::Ordinary;
@@ -279,15 +217,15 @@ std::uint32_t AI_SiteKindOf(std::uint32_t typeArg) {
     case Value(B::RiceFarm): kind = SiteKind::Field; break;
     default: break;  // (types above 37 too: the table covers 1..37 only)
     }
-    return Value(kind);  // AL only
+    return Value(kind);
 }
 
-// Purpose: Takes the best place found for a building type for building
-// it: moves it to the "taken" candidates and clears it.
+// 0x58ecb0: Takes the best place found for a building type for building it: moves it to the "taken" candidates (57 +
+// type) and clears it.
 void AI_TakeBestCandidate(std::uint32_t typeArg) {
     const std::uint32_t type = typeArg & 0xffff;
     AiArea* data = g_aiPlayerData;
-    // (Not range-checked, like the original's address arithmetic.)
+    // (Not range-checked.)
     AiCandidate& best = data->best[type];
     AiCandidate& taken = data->best[kOrderedCandidates + type];
     taken.score = best.score;
@@ -298,8 +236,7 @@ void AI_TakeBestCandidate(std::uint32_t typeArg) {
     best.b = 0;
 }
 
-// Purpose: How many construction sites a player has in an economy area,
-// for the computer players.
+// 0x59dbb0: How many construction sites a player has in an economy area, for the computer players.
 std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area) {
     std::uint32_t error = 0;
     std::uint16_t count = 0;
@@ -317,12 +254,11 @@ std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_
     return (error & 0xffff0000u) | count;
 }
 
-// Purpose: How many settlers of a type an economy area has (the length of
-// its settler list for the type), for the computer players.
+// 0x59dc70: How many settlers of a type an economy area has (the length of its settler list for the type), for the
+// computer players.
 std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area) {
     const CGameData* world = g_aiWorld;
-    // Neither index is range-checked (indexes past the arrays read what lies
-    // there, like the original).
+    // (Neither index is range-checked.)
     std::uint32_t count = 0;
     for (std::uint16_t settler = world->areas[*area].settlers_by_type[*type]; settler != 0;
          settler = world->settlers[settler].next) {
@@ -331,9 +267,8 @@ std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::ui
     return count;
 }
 
-// Purpose: Whether a player's team still has a player taking part
-// (Player::active == 1; the player itself counts), for the computer
-// players.
+// 0x593140: Whether a player's team still has a player taking part (Player::active == 1; the player itself counts), for
+// the computer players.
 std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player) {
     const CGameData* world = g_aiMapWorld;
     const std::int32_t team = world->players[player].team;
@@ -345,21 +280,6 @@ std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player) {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// 0x599760 AI::AreaInDirection (session 55)
-// ---------------------------------------------------------------------------
-//
-//   0x00599760 AI_AreaInDirection(x, y, direction) fastcall (const u16* x,
-//              const u16* y, stack const u16* direction; ret 4): Tile::area
-//              of (x, y), or while it is 0 of the tile one step further in
-//              the direction (at most 10 steps; 0 x+1, 1 x+1 y+1, 2 y+1,
-//              3 x-1, 4 x-1 y-1, 5 y-1, others stay; jump table 0x599850;
-//              clamped to the map; the direction word is read again for
-//              every step). AX = 0xffff off the map (upper half the
-//              caller's); else EAX's upper half is that of the area word's
-//              index (x * 0x300 + y + 0x44d9). Its caller
-//              (GLOBAL_EXPAND_EMPIRE_AGENT::MakeBuildOrders 0x56cd90) uses AX.
-
 std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);
 
 S3RE_FUNCTION(0x00599760, AI_AreaInDirection);
@@ -368,7 +288,7 @@ namespace {
 
 constexpr int kDirectionSearchSteps = 10;
 
-// One step in a direction, clamped to the map (0x5997c4..0x599812).
+// One step in a direction, clamped to the map.
 void StepInDirection(std::uint16_t direction, std::uint32_t& x, std::uint32_t& y) {
     const std::uint32_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     const auto right = [&] { x = x + 1 == sizeX ? sizeX - 1 : x + 1; };
@@ -394,9 +314,8 @@ void StepInDirection(std::uint16_t direction, std::uint32_t& x, std::uint32_t& y
 
 }  // namespace
 
-// Purpose: The economy area at a map position for the computer players; on
-// a tile without an area it looks up to 10 tiles further in a direction
-// (probably towards where the empire should expand).
+// 0x599760: The economy area at a map position for the computer players; on a tile without an area it looks up to 10
+// tiles further in a direction (towards where the empire should expand).
 std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction) {
     if (!OnAiMap(*x, *y)) {
         return kNone;  // AX only (the upper half is the caller's)

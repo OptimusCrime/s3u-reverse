@@ -1,41 +1,5 @@
-// The request agents' constructors and the request notes' set-up and
-// destruction (computer players, package A3 batch 2; re/computer_players.md).
-// The request notes (HOUSE_REQUEST_NOTE, HOUSE_GROUND_REQUEST_NOTE,
-// LOCAL_WARE_REQUEST_NOTE, T_DO_BUILD_HOUSE_NOTE; RTTI) derive from
-// BLACK_BOARD_NOTE; each note type is handled by the request agent of the
-// same number (ai::NoteType, ai::AgentKind).
-//
-// Request agents (made by AI::CreateAgent 0x56f6d0, which stores the
-// vtable first): the constructor only sets the kind (BLACK_BOARD_AGENT_Init); EAX is
-// not used (the factory returns the object).
-//   0x57ab50 LOCAL_WARE_REQUEST_AGENT (kind 0), 0x5764f0
-//   HOUSE_GROUND_REQUEST_AGENT (1), 0x5787a0 HOUSE_REQUEST_AGENT (2),
-//   0x5654b0 T_DO_BUILD_HOUSE_AGENT (4).
-// Request note set-up (thiscall; the callers store the vtable first):
-//   0x57ab20 LOCAL_WARE_REQUEST_NOTE (type, x, y) ret 0xc: BLACK_BOARD_NOTE
-//     Init(0), +0x1c/+0x1e/+0x20 = the low words. EAX = the first argument's
-//     low word (left over from loading it).
-//   0x578760 HOUSE_REQUEST_NOTE (type, x, y, value) ret 0x10: Init(2), the
-//     four words at +0x1c..+0x22, +0x24 = +0x26 = 0. EAX = 0.
-//   0x565470 T_DO_BUILD_HOUSE_NOTE (the same with Init(4)).
-//   0x575d60 HOUSE_GROUND_REQUEST_NOTE (type, x, y, radius) ret 0x10 (session
-//     53): Init(1) (through 0x5823e0), +0x1c/+0x1e/+0x20 = the low words,
-//     +0x22..+0x26 = 0xffff; the spiral position +0x2c gets the AI's map
-//     size (WrappedPos::SetSize 0x5970f0 with g_aiMapSizeX, g_aiMapSizeY)
-//     and (x, y) (SetPosition 0x5970c0); +0x42 = radius, +0x3c = +0x28 = 0
-//     (words), +0x44 = 0; +0x48 = 1 if AI_SiteKindOf(type) (0x58ed70) is 3
-//     (a military site), else 0. EAX (AI_SiteKindOf's) is not used by the
-//     caller HOUSE_REQUEST_AGENT::TakeNote 0x5787c0.
-//   0x5801c0 T_DO_BUILD_HOUSE_NOTE::T_DO_BUILD_HOUSE_NOTE(type, x, y, value)
-//     ret 0x10: vtable 0x65a584, then 0x565470. EAX = this. (Its exception
-//     frame has nothing to unwind.)
-// BLACK_BOARD_NOTE:
-//   0x5801b0 constructor: vtable 0x65a56c; EAX = this.
-//   0x565590 destructor: vtable 0x65a56c (EAX: the caller's, unused).
-//   0x5655a0 scalar deleting destructor (flags) ret 4: vtable 0x65a56c,
-//     operator delete if bit 0; EAX = this.
-//   0x56f6b0 the request notes' scalar deleting destructor (flags): the
-//     same through 0x565590 (shared by all four subclasses' vtables).
+// The request agents' and request notes' constructors (re/computer_players.md). Each note type is handled by the request
+// agent of the same number (ai::NoteType, ai::AgentKind).
 
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
@@ -69,7 +33,7 @@ namespace {
 
 void SetKind(BlackBoardAgent* self, AgentKind kind) { BLACK_BOARD_AGENT_Init(self, Value(kind)); }
 
-// 0x578760 / 0x565470: the four words and two cleared ones after Init.
+// 0x578760 / T_DO_BUILD_HOUSE_NOTE::Init: the four words and two cleared ones after Init.
 void SetRequest(TrackedRequestNote* note, NoteType type, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
                 std::uint32_t value) {
     note->BlackBoardNote::Init(Value(type));
@@ -87,8 +51,7 @@ void SetRequest(TrackedRequestNote* note, NoteType type, std::uint32_t buildingT
 
 S3RE_FUNCTION(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Init);
 
-// Purpose: Sets up the agent that handles requests for goods at a
-// building site, probably (kind 0, handles LOCAL_WARE_REQUEST_NOTEs).
+// 0x57ab50: Sets up the agent that handles requests for goods at a building site, probably.
 std::uint32_t LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self) {
     SetKind(self, AgentKind::LocalWareRequest);
     return 0;
@@ -96,8 +59,7 @@ std::uint32_t LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self) {
 
 S3RE_FUNCTION(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Init);
 
-// Purpose: Sets up the agent that finds ground for a requested
-// building, probably (kind 1).
+// 0x5764f0: Sets up the agent that finds ground for a requested building, probably.
 std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self) {
     SetKind(self, AgentKind::HouseGroundRequest);
     return 0;
@@ -105,8 +67,7 @@ std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self)
 
 S3RE_FUNCTION(0x005787a0, HOUSE_REQUEST_AGENT_Init);
 
-// Purpose: Sets up the agent that handles building requests (kind 2;
-// it asks for ground and goods with sub-notes).
+// 0x5787a0: Sets up the agent that handles building requests (it asks for ground and goods with sub-notes).
 std::uint32_t HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self) {
     SetKind(self, AgentKind::HouseRequest);
     return 0;
@@ -114,15 +75,13 @@ std::uint32_t HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self) {
 
 S3RE_FUNCTION(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Init);
 
-// Purpose: Sets up the agent that carries out "build this house"
-// orders (kind 4; it turns them into building requests).
+// 0x5654b0: Sets up the agent that carries out "build this house" orders (it turns them into building requests).
 std::uint32_t T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self) {
     SetKind(self, AgentKind::DoBuildHouse);
     return 0;
 }
 
-// The agents' constructors, inlined in the factory AI::CreateAgent 0x56f6d0:
-// the vtable (over the base class's), then the agent's Init.
+// The agents' constructors.
 LocalWareRequestAgent::LocalWareRequestAgent() { LOCAL_WARE_REQUEST_AGENT_Init(this); }
 HouseGroundRequestAgent::HouseGroundRequestAgent() { HOUSE_GROUND_REQUEST_AGENT_Init(this); }
 HouseRequestAgent::HouseRequestAgent() { HOUSE_REQUEST_AGENT_Init(this); }
@@ -132,8 +91,7 @@ DoBuildHouseAgent::DoBuildHouseAgent() { T_DO_BUILD_HOUSE_AGENT_Init(this); }
 
 S3RE_FUNCTION(0x0057ab20, LOCAL_WARE_REQUEST_NOTE_Init);
 
-// Purpose: Sets up a request for goods for a building (made by the house
-// request agent's slot 3 from its house request).
+// 0x57ab20: Sets up a request for goods for a building (made by the house request agent from its house request).
 void LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, std::uint32_t buildingType, std::uint32_t x,
                                   std::uint32_t y) {
     self->BlackBoardNote::Init(Value(NoteType::LocalWareRequest));
@@ -144,8 +102,7 @@ void LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, std::uint32_t 
 
 S3RE_FUNCTION(0x00578760, HOUSE_REQUEST_NOTE_Init);
 
-// Purpose: Sets up a building request (made by the build-house agent's slot
-// 3 from its order).
+// 0x578760: Sets up a building request (made by the build-house agent from its order).
 void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
                              std::uint32_t value) {
     SetRequest(self, NoteType::HouseRequest, buildingType, x, y, value);
@@ -153,8 +110,7 @@ void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, std::uint32_t buildingT
 
 S3RE_FUNCTION(0x00565470, T_DO_BUILD_HOUSE_NOTE_Init);
 
-// Purpose: Sets up an order to build a house (e.g. a small tower to expand
-// the land, 0x56d510).
+// 0x565470: Sets up an order to build a house (e.g. a small tower to expand the land).
 void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, std::uint32_t buildingType, std::uint32_t x,
                                 std::uint32_t y, std::uint32_t value) {
     SetRequest(self, NoteType::DoBuildHouse, buildingType, x, y, value);
@@ -169,9 +125,8 @@ constexpr std::uint16_t kNoValue = 0xffff;
 
 S3RE_METHOD(0x00575d60, ai::HouseGroundRequestNote::Init);
 
-// Purpose: Sets up a request for ground for a building (made by the house
-// request agent's slot 3): where the search for a site starts, how far it
-// may go, and whether the building needs a military site.
+// 0x575d60: Sets up a request for ground for a building (made by the house request agent): where the search for a site
+// starts, how far it may go, and whether the building needs a military site.
 void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
                                       std::uint32_t radius) {
     BlackBoardNote::Init(Value(NoteType::HouseGroundRequest));
@@ -193,15 +148,12 @@ void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t 
 // ---------------------------------------------------------------- the note classes
 
 BlackBoardNote::BlackBoardNote() = default;
-// Purpose: The base notes' destructor (only the vtable).
 BlackBoardNote::~BlackBoardNote() noexcept(false) = default;
 
-// The slots.
 void BlackBoardNote::Unknown2(std::uint32_t /*value*/) {}
 void BlackBoardNote::Unknown3(std::uint32_t /*value*/) {}
 
-// The requests' constructors: the vtable, then the class's Init. All but
-// T_DO_BUILD_HOUSE_NOTE's 0x5801c0 are inlined where the notes are made.
+// The requests' constructors.
 LocalWareRequestNote::LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y) {
     LOCAL_WARE_REQUEST_NOTE_Init(this, buildingType, x, y);
 }
@@ -213,8 +165,6 @@ DoBuildHouseNote::DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, 
 }
 HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
                                                std::uint32_t radius) {
-    // The original stores the class's vtable after the member's constructor
-    // (0x57880f..0x57882d of HOUSE_REQUEST_AGENT::TakeNote): until then it is the base's.
     spiral.Construct();
     Init(buildingType, x, y, radius);
 }

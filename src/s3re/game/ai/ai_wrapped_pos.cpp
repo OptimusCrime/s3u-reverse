@@ -1,33 +1,5 @@
-// AI::WrappedPos (our name; Rainer\CompMapWorkerAgent.cpp): a position on a
-// width x height grid that wraps around at the edges, used by the computer
-// players' site searches (a spiral around a start position,
-// HOUSE_GROUND_REQUEST_NOTE::NextSpiralPosition 0x5763a0; MakeBuildOrders
-// 0x56cd90; 0x571c40, 0x571fa0). All thiscall.
-//
-//   0x00597070 WrappedPos() : SetSize(1, 1), SetPosition(0, 0). EAX = this.
-//   0x00597090 WrappedPos(x, y, width, height), ret 0x10: SetSize(width,
-//              height), SetPosition(x, y). EAX = this.
-//   0x005970c0 SetPosition(x, y), ret 8: words +0/+2, dwords +8/+0xc = 0,
-//              then Wrap. EAX = Wrap's.
-//   0x005970f0 SetSize(width, height), ret 8: words +4/+6, then Wrap.
-//   0x00597110 Step(direction), ret 4: one step with wrap-around: 0 x+1,
-//              1 x+1 and y+1, 2 y+1, 3 x-1, 4 x-1 and y-1, 5 y-1 (jump table
-//              0x5971d8); other directions do nothing. EAX is left over
-//              (the callers don't use it).
-//   0x005971f0 Distance(x, y), ret 8: |dx| + |dy| on the torus (a delta
-//              above half the size counts as size - delta; 16-bit signed
-//              compares). The upper half of EAX is left over (reproduced):
-//              that of the sign extension of dx and of `this`.
-//   0x00597250 Wrap(): WrapCoords(&x, &y) on its own fields.
-//   0x00597260 WrapCoords(s16* x, s16* y), ret 8: x into [0, width), y
-//              into [0, height): a value >= size by the remainder, a
-//              negative one as size - (-v mod size), 0 when that equals the
-//              size. EAX: the y step's quotient (y >= height) or y's new
-//              value, sign-extended.
-//   0x00597300 Advance(direction, count), ret 8: count steps in a
-//              direction (as Step) without wrapping; EAX = 0 if the
-//              position left the grid (the second coordinate isn't moved
-//              then), else 1 (also for other directions).
+// A position on a width x height grid that wraps around at the edges, used by the computer players' site searches
+// (Rainer\CompMapWorkerAgent.cpp).
 
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -43,8 +15,6 @@ using namespace ai;
 
 namespace {
 
-// Calls of the other replaced members through their S3.EXE addresses.
-
 // The directions of Step and Advance (jump tables 0x5971d8, 0x5973b8).
 enum class GridDirection : std::uint16_t {
     Right = 0,      // x + 1
@@ -55,8 +25,7 @@ enum class GridDirection : std::uint16_t {
     Up = 5,         // y - 1
 };
 
-// One coordinate of WrapCoords (0x597267..0x5972a8, 0x5972a8..0x5972f1).
-// Returns what the original leaves in EAX.
+// One coordinate of WrapCoords.
 std::uint32_t WrapCoordinate(std::int16_t& value, std::uint16_t size) {
     const std::int32_t v = value;
     const std::int32_t limit = size;
@@ -66,7 +35,6 @@ std::uint32_t WrapCoordinate(std::int16_t& value, std::uint16_t size) {
     }
     if (value < 0) {
         value = static_cast<std::int16_t>(size - (-v) % limit);
-        // EAX keeps the value from before this correction.
         const auto wrapped = static_cast<std::uint32_t>(static_cast<std::int32_t>(value));
         if (static_cast<std::int32_t>(value) == limit) {
             value = 0;
@@ -76,8 +44,7 @@ std::uint32_t WrapCoordinate(std::int16_t& value, std::uint16_t size) {
     return static_cast<std::uint32_t>(v);
 }
 
-// Advances a coordinate by one and wraps it to 0 at the size (equality
-// only, as the original compares).
+// Advances a coordinate by one and wraps it to 0 at the size (equality only).
 void StepUp(std::int16_t& value, std::uint16_t size) {
     ++value;
     if (static_cast<std::int32_t>(value) == static_cast<std::int32_t>(size)) {
@@ -92,7 +59,7 @@ void StepDown(std::int16_t& value, std::uint16_t size) {
     }
 }
 
-// |delta| of one axis, folded at half the size (0x5971f2..0x597218).
+// |delta| of one axis, folded at half the size.
 std::uint32_t FoldedDelta(std::int16_t delta, std::uint16_t size) {
     const auto magnitude = static_cast<std::uint32_t>(delta < 0 ? -static_cast<std::int32_t>(delta) : delta);
     const auto half = static_cast<std::uint16_t>(size >> 1);
@@ -114,23 +81,22 @@ S3RE_METHOD(0x00597250, ai::WrappedPos::Wrap);
 S3RE_METHOD(0x00597260, ai::WrappedPos::WrapCoords);
 S3RE_METHOD(0x00597300, ai::WrappedPos::Advance);
 
-// Purpose: Makes a 1 x 1 wrapping position at (0, 0) (a site search's
-// cursor before it gets its real size).
+// 0x597070: Makes a 1 x 1 wrapping position at (0, 0) (a site search's cursor before it gets its real size).
 WrappedPos* ai::WrappedPos::Construct() {
     SetSize(1, 1);
     SetPosition(0, 0);
     return this;
 }
 
-// Purpose: Makes a wrapping position on a grid of the given size (a site
-// search's cursor, starting at the search's centre).
+// 0x597090: Makes a wrapping position on a grid of the given size (a site search's cursor, starting at the search's
+// centre).
 WrappedPos* ai::WrappedPos::ConstructXywh(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
     SetSize(width, height);
     SetPosition(x, y);
     return this;
 }
 
-// Purpose: Moves a wrapping position to a new place (wrapped onto the grid).
+// 0x5970c0: Moves a wrapping position to a new place (wrapped onto the grid).
 void ai::WrappedPos::SetPosition(std::uint32_t x, std::uint32_t y) {
     this->x = static_cast<std::int16_t>(x);
     this->y = static_cast<std::int16_t>(y);
@@ -139,17 +105,16 @@ void ai::WrappedPos::SetPosition(std::uint32_t x, std::uint32_t y) {
     Wrap();
 }
 
-// Purpose: Sets the grid size a wrapping position lives on.
+// 0x5970f0: Sets the grid size a wrapping position lives on.
 void ai::WrappedPos::SetSize(std::uint32_t width, std::uint32_t height) {
     this->width = static_cast<std::uint16_t>(width);
     this->height = static_cast<std::uint16_t>(height);
     Wrap();
 }
 
-// Purpose: Moves a wrapping position one step in one of six directions
-// (the steps of a spiral search around a site).
+// 0x597110: Moves a wrapping position one step in one of six directions (the steps of a spiral search around a site).
 void ai::WrappedPos::Step(std::uint32_t direction) {
-    switch (static_cast<GridDirection>(static_cast<std::uint16_t>(direction))) {  // the low word, as the original
+    switch (static_cast<GridDirection>(static_cast<std::uint16_t>(direction))) {
     case GridDirection::Right: StepUp(x, width); break;
     case GridDirection::DownRight:
         StepUp(x, width);
@@ -166,27 +131,24 @@ void ai::WrappedPos::Step(std::uint32_t direction) {
     }
 }
 
-// Purpose: The walking distance (in grid steps, around the edges where that
-// is shorter) from a wrapping position to a point.
+// 0x5971f0: The walking distance (in grid steps, around the edges where that is shorter) from a wrapping position to a
+// point.
 std::uint16_t ai::WrappedPos::Distance(std::uint32_t x, std::uint32_t y) {
     const auto dx = static_cast<std::int16_t>(static_cast<std::uint16_t>(x) - this->x);
     const auto dy = static_cast<std::int16_t>(static_cast<std::uint16_t>(y) - this->y);
-    // (AX: the site search, 0x571ca5 and 0x571ccb, compares the low word only)
     return static_cast<std::uint16_t>(FoldedDelta(dx, width) + FoldedDelta(dy, height));
 }
 
-// Purpose: Wraps the position onto its grid.
+// 0x597250: Wraps the position onto its grid.
 void ai::WrappedPos::Wrap() { WrapCoords(&x, &y); }
 
-// Purpose: Wraps a pair of coordinates onto the position's grid.
+// 0x597260: Wraps a pair of coordinates onto the position's grid.
 std::uint32_t ai::WrappedPos::WrapCoords(std::int16_t* x, std::int16_t* y) {
     WrapCoordinate(*x, width);
     return WrapCoordinate(*y, height);
 }
 
-// Purpose: Moves a position several steps in one direction without
-// wrapping and tells whether it is still on the grid (e.g. whether a
-// building's other end fits on the map).
+// 0x597300: Moves a position several steps in one direction without wrapping and tells whether it is still on the grid.
 std::uint32_t ai::WrappedPos::Advance(std::uint32_t direction, std::uint32_t countArg) {
     const auto count = static_cast<std::int16_t>(countArg);
     const auto add = [count](std::int16_t& value) { value = static_cast<std::int16_t>(value + count); };
@@ -194,7 +156,7 @@ std::uint32_t ai::WrappedPos::Advance(std::uint32_t direction, std::uint32_t cou
     const auto below = [](std::int16_t value, std::uint16_t size) {
         return static_cast<std::int32_t>(value) < static_cast<std::int32_t>(size);
     };
-    switch (static_cast<GridDirection>(static_cast<std::uint16_t>(direction))) {  // the low word, as the original
+    switch (static_cast<GridDirection>(static_cast<std::uint16_t>(direction))) {
     case GridDirection::Right: add(x); return below(x, width) ? 1 : 0;
     case GridDirection::DownRight:
         add(x);

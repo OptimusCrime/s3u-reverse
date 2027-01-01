@@ -1,12 +1,4 @@
-// The computer players' agent factory (Rainer\compGlobs.cpp;
-// re/computer_players.md "Classes").
-//
-//   0x0056f6d0 AI::CreateAgent(kind) fastcall (ECX, low word; jump table
-//              0x56fa68): operator new of the agent's size, the vtable
-//              stored (the inlined constructor), the agent's Init called
-//              (thiscall; it stores the kind and the fields); null: Win32::ThrowOutOfMemory
-//              ("agentPtr", "E:\Siedler3\Rainer\compGlobs.cpp", the line of
-//              the kind). EAX = the agent; 0 for a kind above 10.
+// The computer players' agent factory (Rainer\compGlobs.cpp; re/computer_players.md "Classes").
 
 #include "game/ai/ai_agent_factory.h"
 #include "game/ai/ai_layout.h"
@@ -27,10 +19,9 @@ std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(std::uint32_t kind);
 
 S3RE_FUNCTION(0x0056f6d0, AI_CreateAgent);
 
-// Purpose: Makes a computer player's agent of a kind (economy, attack,
-// safety, map worker, the request handlers, ...).
+// 0x56f6d0: Makes a computer player's agent of a kind (economy, attack, safety, map worker, the request handlers,...).
 std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(std::uint32_t kind) {
-    switch (static_cast<AgentKind>(static_cast<std::uint16_t>(kind))) {  // jump table 0x56fa68
+    switch (static_cast<AgentKind>(static_cast<std::uint16_t>(kind))) {  //
     case AgentKind::LocalWareRequest: return std::make_unique<LocalWareRequestAgent>();
     case AgentKind::HouseGroundRequest: return std::make_unique<HouseGroundRequestAgent>();
     case AgentKind::HouseRequest: return std::make_unique<HouseRequestAgent>();

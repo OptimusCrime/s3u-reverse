@@ -1,72 +1,6 @@
-// A computer player's economy areas in the CEvaLand (Rainer\Cevaland.cpp,
-// Rainer\compGlobs.cpp; re/computer_players.md "The area site lists" and
-// "The AI event ring"): adding an area record, the mine food conditions
-// sent with it, and the world's AI event ring.
-//
-//   0x00554980 CEvaLand::ProcessPendingEvents() thiscall: drains the ring
-//              world+0x2f990 (types 1..8, see AiEvent and the handlers
-//              below); returns 1 right after a computer player's new site
-//              (event 2), else 0 once the ring is empty. Event 3's place is
-//              kept for the following 6 in two stack slots that are
-//              uninitialized until a 3 comes (ours 0; CrushBuilding always
-//              queues 3 then 6). The x of event 7's ReevaluateAroundTile
-//              has the world pointer's high word in the original (the
-//              callee uses the low word; ours 0).
-//   (Event 1 goes to AI::OnBuildingFinished 0x573890, ai_building_finished.cpp.)
-//
-//   0x00555260 CEvaLand::AddArea(area, player) thiscall, ret 8: builds a
-//              record on the stack (39 site trees constructed with pointers
-//              to two uninitialized stack bytes as comparator / allocator;
-//              area = the argument's low word; basic_economy,
-//              short_of_wood, short_of_stone, steps_since_expansion, sites 0;
-//              force_production 1; share_stage 0xff; every type's best[] and
-//              taken best[57 + type], countdown, count and blocked flag 0;
-//              the countdowns of the residences (26..28) from
-//              g_aiCandidateDefaults; the padding and site_tree_of_type
-//              left uninitialized), fills its site lists
-//              (FillAreaSiteLists 0x556630) and appends a copy to
-//              lists[player & 0xffff] (AreaList::insert 0x5594f0 before the
-//              head). Then, on the new node (the list's last):
-//              CountNodeBuildingsByType 0x572420 (&player, &area);
-//              CheckBasicEconomy 0x5720c0 and without the basic economy the
-//              countdowns of coal mine 400, iron mine and iron smelter 500;
-//              sites = CountSitesInArea 0x59dbb0 (player's low byte, area);
-//              COMP_FoodForMinesOptimum 0x572a30 (&player, &area); and
-//              site_tree_of_type[type] = &site_trees[kSiteTreeOfType[type]]
-//              for every type but 0 and the military ones (15, 16, 18),
-//              whose pointers keep the stack record's uninitialized values.
-//              So the copy constructor's verbatim pointers (they point into
-//              the stack record) are replaced here at once; std::list never
-//              moves its nodes, so they stay valid. Last the stack record is
-//              destroyed (its trees from the last to the first, as ~Area
-//              0x556080 does). EAX: left over.
-//   0x00572a30 COMP_FoodForMinesOptimum(const u16* player, const u16* area)
-//              fastcall: logs "COMP_FoodForMinesOptimum player: %u,
-//              ecosector %u" (sprintf 0x61f27e, OutputDebugStringA); finds
-//              the area's record in g_aiLandEvaluation's lists[*player] (none:
-//              logs "... EcoSector gehört nicht dem Spieler" and returns);
-//              reads the area's meat, fish, bread and rice
-//              (AI_AreaGoodsAmount 0x59dc10) and, per mine type the record
-//              counts (coal: bread, iron: meat, gold: fish, sulfur: rice,
-//              gems: fish), sends SetAreaCondition commands (0x58ea30;
-//              value 0 = off, 16 = on) for the food conditions: with the
-//              food in stock the mine's own condition goes off, without it
-//              on (and a log line "Brot / Fleisch / Fisch vorhanden" or
-//              "KEIN ..."). Details at FoodForMines. EAX: left over.
-//   0x005724e0 COMP_FoodForMines(const u16* player, const u16* area)
-//              fastcall (CComputerPlayer::Step 0x550f80, every 841 steps):
-//              finds the area's record like the above (none: logs "...
-//              EcoSector gehört nicht dem Spieler"); reads the area's coal
-//              (halved), iron ore and gold ore (AreaGoodsAmount), logs
-//              "entry". With force_production set and no coal or no iron ore
-//              (ForceProduction, logged): the gold mines' and gem mines'
-//              food conditions all go off. Otherwise each mine type the
-//              record counts (coal, iron, gold) gets 100 - its ore's share
-//              of the three in percent, normalized to a sum of 100; all
-//              three within 25 of each other: COMP_FoodForMinesOptimum;
-//              else each counted mine's three food conditions get its
-//              percentage * 16 / 100 (logged per mine). Integer division
-//              as the original's idiv; a sum of 0 ends it. EAX: left over.
+// A computer player's economy areas in the land evaluation (Rainer\Cevaland.cpp, Rainer\compGlobs.cpp;
+// re/computer_players.md "The area site lists" and "The AI event ring"): adding an area record, the food settings of its
+// mines, and the events in the world the land evaluation has to follow.
 
 #include "game/ai/ai_area_events.h"
 #include "game/ai/ai_building_finished.h"
@@ -114,7 +48,7 @@ constexpr std::uint8_t kResidenceTypes[] = {Value(B::SmallResidence), Value(B::M
 // Without the basic economy the mines and the iron smelter wait.
 constexpr std::uint16_t kCoalMineCountdown = 400;
 constexpr std::uint16_t kIronCountdown = 500;
-constexpr std::size_t kTextBytes = 0x100;  // the original's sprintf buffer (0x120 bytes of locals)
+constexpr std::size_t kTextBytes = 0x100;
 
 // SetAreaCondition values and the food conditions' kinds (the area's
 // condition_enabled index; meanings from the mine types below).
@@ -157,10 +91,9 @@ S3RE_FUNCTION(0x005724e0, COMP_FoodForMines);
 S3RE_FUNCTION(0x00572a30, COMP_FoodForMinesOptimum);
 S3RE_METHOD(0x00555260, ai::AiLandEvaluation::AddArea);
 
-// Purpose: Tells a computer player's economy area which mine food to
-// produce: the food a mine eats that isn't in stock gets its production
-// conditions switched on (probably "make bread / meat / fish for the
-// mines"), food in stock lets them go off.
+// 0x572a30: Tells a computer player's economy area which food its mines may get, by what is in stock (meat, fish,
+// bread, rice): with the food of a mine in stock the mine's own condition goes off, without it on (details at
+// FoodForMines).
 void COMP_FoodForMinesOptimum(const std::uint16_t* player, const std::uint16_t* area) {
     LogDebugString(texts::kFoodForMinesHeader, static_cast<std::uint32_t>(*player), static_cast<std::uint32_t>(*area));
     const AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
@@ -242,10 +175,10 @@ bool Within(std::int32_t a, std::int32_t b) { return a <= b + kOptimumSpread && 
 
 }  // namespace
 
-// Purpose: Shares a computer player's mine food between its coal, iron and
-// gold mines by how short each ore is (probably so that the mine whose ore
-// is scarcest gets most food); when the shares are about even it falls
-// back to the plain food settings (COMP_FoodForMinesOptimum).
+// 0x5724e0: Shares a computer player's mine food between its coal, iron and gold mines by how short each ore is: each
+// mine type the area has gets 100 minus its ore's share of the three in percent, scaled to a sum of 100, as 16ths. With
+// all three within 25 of each other it falls back to the plain settings (COMP_FoodForMinesOptimum). With forced
+// production and no coal or no iron ore, the gold and gem mines get no food at all. Every 841 steps.
 void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area) {
     const AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
     if (record == nullptr) {
@@ -331,10 +264,9 @@ void SetUpNewRecord(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
 
 }  // namespace
 
-// Purpose: Starts the land evaluation record of an economy area a computer
-// player now owns (at game start for each of its areas, and when an area
-// changes owner): its candidate places per building type and its building
-// counts; sends the mine food settings.
+// 0x555260: Starts the land evaluation record of an economy area a computer player now owns (at game start for each of
+// its areas, and when an area changes owner): its candidate places per building type and its building counts; without a
+// basic economy the coal mine, iron mine and iron smelter have to wait. Sends the mine food settings.
 void ai::AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t player) {
     AiArea record;
     record.area = static_cast<std::uint16_t>(area);
@@ -357,7 +289,7 @@ void ai::AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t player) {
 
 namespace {
 
-// The work-area finders (fastcall: building, u16* x; stack u16* y).
+// The work-area finders.
 
 constexpr std::int32_t kComputerControlled = 2;  // Player::active of a computer player
 constexpr std::uint32_t kPendingEvents = 1000;   // the ring's size
@@ -382,7 +314,7 @@ const layout::Building* BuildingIfUsed(std::uint32_t id) {
 }
 
 bool IsComputerPlayer(std::uint32_t player) {
-    // (not range-checked, as in the original)
+    // (not range-checked)
     return g_aiWorld.get()->players[player].active == kComputerControlled;
 }
 
@@ -394,7 +326,7 @@ AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_
 }
 
 // The cell's std::bitset<57> of the player's building types; a type above
-// 56 throws std::out_of_range (_Xran 0x559550, called with the bitset).
+// 56 throws std::out_of_range (_Xran, called with the bitset).
 std::uint32_t& BuildingTypeWord(AiGridCell* cell, std::uint32_t player, std::uint32_t type) {
     std::uint32_t* bits = (&cell->building_types[0])[player].words;  // (player not range-checked)
     if (type >= kBuildingTypeCount) {
@@ -602,8 +534,7 @@ void OnWorkerIdle(std::uint32_t id) {
     Reevaluate(x, y);
     switch (building->art) {
     case B::Woodcutter: SetWorkAreaWith(&AI_FindWoodcutterWorkArea, building, id, owner, x, y); break;
-    // The farm finder for a stonecutter (quirk kept; FindStonecutterWorkArea
-    // is 0x59a8d0).
+    // The farm finder for a stonecutter (quirk kept; FindStonecutterWorkArea is AI::FindStonecutterWorkArea).
     case B::Stonecutter: SetWorkAreaWith(&AI_FindFarmWorkArea, building, id, owner, x, y); break;
     case B::CoalMine:
     case B::GoldMine:
@@ -618,14 +549,12 @@ void OnWorkerIdle(std::uint32_t id) {
 
 S3RE_METHOD(0x00554980, ai::AiLandEvaluation::ProcessPendingEvents);
 
-// Purpose: Brings the computer players' land evaluation up to date with what
-// happened in the world since the last step (buildings finished, placed,
-// conquered or gone, areas changing owner); stops after a new site of a
-// computer player (returns 1) so that only one is handled per step.
+// 0x554980: Brings the computer players' land evaluation up to date with what happened in the world since the last step
+// (buildings finished, placed, conquered or gone, areas changing owner; AiEvent); stops after a new site of a computer
+// player (returns true) so that only one is handled per step.
 std::uint32_t ai::AiLandEvaluation::ProcessPendingEvents() {
     layout::Ring1000Indices& ring = g_aiWorld.get()->pending_event_index;
-    // Event 3's place for the following event 6 (uninitialized stack slots
-    // in the original until a 3 comes; CrushBuilding always queues 3 then 6).
+    // Event 3's place, for the event 6 that follows it (CrushBuilding always queues 3, then 6).
     std::uint32_t goneX = 0;
     std::uint32_t goneY = 0;
     for (std::uint32_t index = ring.read; g_aiWorld.get()->pending_event_index.write != index; index = ring.read) {

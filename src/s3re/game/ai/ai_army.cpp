@@ -1,41 +1,5 @@
-// The military AI's "army" object g_aiGroupOrders (Rainer\CompMapWorkerAgent.cpp;
-// AiGroupOrders in ai_layout.h, re/computer_players.md).
-//
-//   0x00591e00 AI::Army::Reset() thiscall (on g_aiGroupOrders): clears the
-//              settler bitset (+0xca8, 1000 dwords, from the top down);
-//              per player the highest group (+0x1d10), the gather building
-//              (+0x898), +0x8e8, the hunter vector (g_aiHunterVectors: end =
-//              begin; the original's inlined erase(begin, end) copies
-//              nothing) and per group the byte +0x1c48, the target
-//              (+0x3e8), the home area (+0), +0x190, the steal flag
-//              (+0x320) and the mage count (+0x988); the group size
-//              (+0x1d60) becomes 7. Then the gather offsets of groups 1..9
-//              (+0x20d4..+0x20f6; group 0's stays). EAX = this. Callers
-//              AI::RunMilitary 0x58f990 (reset request), AI::Army::Army
-//              0x591c10, AI::LoadState 0x596380.
-//   0x00593040 AI::Army::GroupFightingShareAbove(player, group, percent)
-//              thiscall (on g_aiGroupOrders, unused), ret 0xc: 1 if more
-//              than `percent` % of the unit group's members
-//              (CGameData::active_settlers of g_aiMapWorld, index player * 10
-//              + group, not range-checked) are fighting (job UnitFighting,
-//              142), else 0; for an empty group AL = 0 with the index's
-//              upper bytes in EAX (reproduced; the caller tests AL). The
-//              share is x87 code: the members counted as a float sum of
-//              1.0, divided by the length (as an unsigned 64-bit integer),
-//              times 100.0, compared with the integer percent. At the
-//              thread's default 53-bit precision every step is an IEEE
-//              double operation, so double arithmetic in the same order
-//              gives the same result. Was GroupJob142ShareAbove. Caller
-//              AI::RunMilitary 0x58f990 with 22 (before "Gathering").
-//   0x005934a0 AI::Army::PruneHunters(player) thiscall (on g_aiGroupOrders),
-//              ret 4: walks the player's {hunter, target} vector
-//              (g_aiHunterVectors) and erases each entry without a target
-//              or whose target settler stands on a tile whose economy area
-//              belongs to another player, clearing the hunter's bit in the
-//              settler bitset (+0xca8; an index >= 32000 calls the bitset's
-//              _Xran 0x596570 first). Original quirk, kept: after an erase
-//              the walk still advances, so the entry moved into the erased
-//              slot is skipped. EAX = the vector's end.
+// The military AI's "army" object g_aiGroupOrders (Rainer\CompMapWorkerAgent.cpp; AiGroupOrders in ai_layout.h,
+// re/computer_players.md "Army"): its reset, the share of a group that fights, and the hunters.
 
 #include "game/ai/ai_army.h"
 #include "game/ai/ai_layout.h"
@@ -65,8 +29,7 @@ constexpr std::uint32_t kGroupSlots = 100;   // settlers per unit group list (CG
 constexpr std::uint32_t kOrderBits = 32000;  // the settler bitset's size
 constexpr double kPercent = 100.0;
 
-// Where each group gathers relative to the gather position (0x591f13..
-// 0x591f9a): groups 1..9; group 0's entry is left as it is.
+// Where each group gathers relative to the gather position: groups 1..9; group 0's entry is left as it is.
 constexpr AiGroupPosition kGatherOffsets[kUnitGroups] = {
     {0, 0}, {0, 0}, {9, 18}, {-9, -18}, {-18, 0}, {18, 0}, {-9, 18}, {27, 18}, {-27, -18}, {18, -27},
 };
@@ -79,9 +42,8 @@ S3RE_FUNCTION(0x00591e00, AI_Army_Reset);
 S3RE_METHOD(0x00593040, ai::AiGroupOrders::GroupFightingShareAbove);
 S3RE_METHOD(0x005934a0, ai::AiGroupOrders::PruneHunters);
 
-// Purpose: Resets the computer players' military orders (unit groups,
-// targets, gather points, hunters) at game start, when the AI state is
-// loaded and when the military AI asks for a fresh start.
+// 0x591e00: Resets the computer players' military orders (unit groups, targets, gather points, hunters) at game start,
+// when the AI state is loaded and when the military AI asks for a fresh start.
 AiGroupOrders* AI_Army_Reset(AiGroupOrders* self) {
     for (std::uint32_t& bits : self->settlers_with_orders) {
         bits = 0;
@@ -107,8 +69,8 @@ AiGroupOrders* AI_Army_Reset(AiGroupOrders* self) {
     return self;
 }
 
-// Purpose: Whether more than a given share of a computer player's unit
-// group is fighting, for the military AI's decision to gather or attack.
+// 0x593040: Whether more than a given share of a computer player's unit group is fighting, for the military AI's
+// decision to gather or attack.
 std::uint32_t ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint32_t group,
                                                          std::int32_t percent) {
     const CGameData* world = g_aiMapWorld;
@@ -128,8 +90,8 @@ std::uint32_t ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, s
     return static_cast<double>(percent) < share ? 1 : 0;
 }
 
-// Purpose: Drops the hunters of a computer player whose prey is gone or
-// has left the player's land, so that they can get new orders.
+// 0x5934a0: Drops the hunters of a computer player whose prey is gone or has left the player's land, so that they can
+// get new orders. Original quirk, kept: after an erased entry the one that moves into its place is skipped.
 void ai::AiGroupOrders::PruneHunters(std::uint32_t player) {
     std::vector<HunterEntry>& hunters = g_aiHunterVectors[player];
     for (std::size_t k = 0; k < hunters.size(); ++k) {

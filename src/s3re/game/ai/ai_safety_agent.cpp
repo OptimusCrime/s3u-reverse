@@ -1,39 +1,5 @@
-// The T_SAFETY_AGENT (kind 9; vtable 0x65a5f8, constructor 0x586830): it
-// walks the land evaluation grid cell by cell and asks for a large tower
-// or a castle where the computer player has valuable buildings without
-// military protection (re/computer_players.md "Agents").
-//
-//   0x00586850 T_SAFETY_AGENT::Run() thiscall (agent slot 8): the run
-//              counter (word +8) goes up; once it reaches
-//              AiPlayerSetup::safety_interval (unsigned) it becomes 0 and
-//              CheckNextGridCell runs safety_cells_per_check times (both
-//              words of g_aiPlayerSetup, re-read per step). EAX is not
-//              used (CComputerPlayer ignores slot 8's result).
-//   0x005868a0 T_SAFETY_AGENT::CheckNextGridCell() thiscall: moves the
-//              cell cursor (words +0xa x, +0xc y) one cell on, row by row
-//              over the grid of g_aiLandEvaluation (width +0x140, height
-//              +0x144, compared as zero-extended words), wrapping at the
-//              end. If the cell's centre tile belongs to g_aiPlayerNumber
-//              (AI::CellCentreOwner 0x554850): over the 5 x 5 cells around
-//              it (cell coordinates as signed 16-bit values, kept inside
-//              the grid) the player's building-type bitset of each cell
-//              (AiGridCell +0x24) adds a 16-bit danger sum: -250 for a
-//              large tower, -350 for a castle, the setup's weights for
-//              storehouses, mines, smelters, smiths and harbours and, by
-//              the player's race (Player::race, word, 0..3), for its war
-//              workshop, temples and (Asians) rice farms. A sum of at
-//              least 100 (signed 16 bits) draws CGameData::Random: when
-//              its low word % 100 is below safety_skip_percent nothing
-//              happens; otherwise a sum above 200 draws again and asks for
-//              a castle (distance 64) when that low word % 100 is below
-//              castle_percent, else a large tower (distance 48). If fewer
-//              than 3 buildings of that type are within the distance of
-//              the cell centre (AI::TileCentre_554880; CountBuildingsNear
-//              0x571e30) and no site note of the type is there
-//              (HasSiteNoteNear 0x571c40), RecordBestCandidate 0x58ec50
-//              records it with priority 30000. The centre words are passed
-//              as dwords whose upper halves are uninitialized stack in the
-//              original (ours 0); the callees use only the low words.
+// The agent that walks the land evaluation grid cell by cell and asks for a large tower or a castle where the computer
+// player has valuable buildings without military protection (re/computer_players.md "Agents").
 
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_site_notes.h"
@@ -118,7 +84,7 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
     if (type(BuildingType::Harbour)) {
         add(setup.harbour_weight);
     }
-    // jump table 0x586cc0: the race's own buildings
+    //: the race's own buildings
     switch (race) {
     case Value(Race::Roman):
         if (type(BuildingType::CatapultWorkshop)) {
@@ -178,9 +144,10 @@ void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self);
 S3RE_FUNCTION(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell);
 S3RE_METHOD(0x00586850, SafetyAgent::Run);
 
-// Purpose: Checks the next cell of the land grid for valuable buildings of
-// the computer player that lack military protection, and asks for a large
-// tower or castle there.
+// 0x5868a0: Checks the next cell of the land grid for valuable buildings of the computer player that lack military
+// protection. Over the 5 x 5 cells around it each building type found adds its weight (the setup's, by race) to a
+// 16-bit danger sum, large towers and castles lower it. From 100 on, sometimes, a large tower is asked for, above 200
+// maybe a castle, unless three of them or an order for one are near.
 void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self) {
     const AiLandEvaluation& land = *g_aiLandEvaluation.get();
     const std::uint32_t width = land.width;
@@ -239,8 +206,8 @@ void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self) {
     AI_RecordBestCandidate(type, kSafetyPriority, centreX, centreY);
 }
 
-// Purpose: The safety agent's turn: every few turns it checks a number of
-// land grid cells for unprotected valuable buildings.
+// 0x586850: The safety agent's turn: every few turns it checks a number of land grid cells for unprotected valuable
+// buildings.
 void SafetyAgent::Run() {
     if (++run_count < g_aiPlayerSetup.get()->safety_interval) {
         return;

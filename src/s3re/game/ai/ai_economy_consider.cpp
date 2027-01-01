@@ -1,20 +1,5 @@
-// The T_ECONOMY_AGENT's round of building conditions (Rainer\
-// CompDoBuildHouseReq.cpp; re/computer_players.md "The economy agent"; the
-// conditions themselves are in ai_economy_conditions.cpp).
-//
-//   0x0056a1a0 T_ECONOMY_AGENT::ConsiderBuildings() thiscall: for each
-//              entry of a fixed list (kCommonConditions, then the list of
-//              the agent's race, +8; a race above 3, compared unsigned,
-//              has none) calls the entry's condition (thiscall on the
-//              agent, no arguments) unless one of its building types has a
-//              running countdown (g_aiPlayerData->candidate_values[type]
-//              != 0) or is blocked (type_blocked[type] != 0); the
-//              residences' entry needs all three types (26, 27, 28) free.
-//              g_aiPlayerData is re-read after every call. Some entries
-//              call NoOp 0x59f200 (types without a condition: the donkey
-//              farm, marketplace, shipyard, harbour, the war workshops,
-//              the Asian / Amazon / Egyptian temples' second slots, ...).
-//              EAX: left over (Run 0x567890 doesn't use it).
+// The economy agent's round of building conditions (Rainer\CompDoBuildHouseReq.cpp; re/computer_players.md "The economy
+// agent"); the conditions themselves are in ai_economy_conditions.cpp.
 
 #include "game/ai/ai_economy_conditions.h"
 #include "game/ai/ai_layout.h"
@@ -38,7 +23,7 @@ namespace {
 
 using B = BuildingType;
 
-// The types without a condition: the original calls the shared empty function.
+// For the types without a condition.
 void NoCondition(EconomyAgent* /*agent*/) {}
 
 using ConditionFn = decltype(&T_ECONOMY_AGENT_ConsiderResidences);
@@ -56,8 +41,7 @@ void Consider(EconomyAgent* agent, B type, ConditionFn condition) {
     }
 }
 
-// 0x56a1a8..0x56a510, in the original's order (the residences' entry
-// 0x56a228 is checked separately: it needs all three types free).
+// The order counts. (The residences' entry is checked separately: it needs all three types free.)
 void ConsiderCommonBeforeResidences(EconomyAgent* agent) {
     Consider(agent, B::Woodcutter, &T_ECONOMY_AGENT_ConsiderWoodcutter);
     Consider(agent, B::Stonecutter, &T_ECONOMY_AGENT_ConsiderStonecutter);
@@ -130,9 +114,8 @@ void ConsiderAmazon(EconomyAgent* agent) {
 
 S3RE_METHOD(0x0056a1a0, ai::EconomyAgent::ConsiderBuildings);
 
-// Purpose: The economy agent's look at every building type its race can
-// use: each type that isn't waiting (countdown) or blocked gets its
-// condition, which may ask for that building.
+// 0x56a1a0: The economy agent's look at every building type its race can use: each type that isn't waiting (countdown)
+// or blocked gets its condition, which may ask for that building.
 void ai::EconomyAgent::ConsiderBuildings() {
     ConsiderCommonBeforeResidences(this);
     bool residencesFree = true;

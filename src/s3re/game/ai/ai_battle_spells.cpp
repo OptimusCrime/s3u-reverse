@@ -1,87 +1,13 @@
-// The military AI's battle-spell casters (computer players A2, session 53;
-// Rainer\CompMapWorkerAgent.cpp; re/computer_players.md). AI::CastBattleSpells
-// (0x5953b0) calls one of them per mage of a computer player, with the number
-// of enemy soldiers near the mage (0x58a2c0) and a minimum. Each picks a
-// target and casts through AI::SendCastSpell (0x590990, thiscall on
-// g_aiCommandSender), with the battle-spell slot k of the player's race
-// (0 .. 2; AI::InitBattleSpellSlots 0x590870 maps it to the spell).
+// The military AI's battle-spell casters (Rainer\CompMapWorkerAgent.cpp; re/computer_players.md). AI_CastBattleSpells
+// calls one of them per mage of a computer player, with the number of enemy soldiers near the mage and a minimum. Each
+// picks a target and casts the battle-spell slot k (0..2) of the player's race; InitBattleSpellSlots maps it to the spell.
 //
-// All are stdcall (player, mage, enemies, minimum), ret 0x10. Callers ignore
-// EAX (CastBattleSpells reloads it right after each call, 0x595778), so ours
-// return nothing.
+// The "settler near the mage" is the first wanted one on the first 500 map offsets around the mage; the spell is cast at
+// its position.
 //
-// The "settler near the mage" search (the same code in seven casters): the
-// first 500 map offsets of g_aiMapWorld (offsets[i].dx, .dy) added to the
-// mage's position; both coordinates must pass AI::IsOnMap (0x572090, on
-// g_aiWorld's map size); the tile's settler (0 = none) must belong to the
-// player (own) or to anybody else (enemy) and be of the wanted types. The
-// first such settler is the target: the spell is cast at its position.
-// Soldiers are the types 5, 8, 15, 30..35 (swordsmen, bowmen, pikemen of the
-// three levels), bowmen the types 8, 30, 33.
-//
-//   0x005957c0 AI::CastRomanSpell10: not in campaign mission 67, enemies >
-//              minimum: an enemy soldier, slot 0.
-//   0x00595910 AI::CastRomanSpell11: not in campaign mission 67, enemies >= 5
-//              (minimum unused): an enemy soldier, slot 1.
-//   0x00595a60 AI::CastEgyptianSpell12: enemies > minimum: an own soldier,
-//              slot 0.
-//   0x00595bb0 AI::CastEgyptianSpell13: enemies >= 4 (minimum unused): a
-//              random map position, slot 1. Two CGameData::Random calls on
-//              g_aiMapWorld, each (value & 0xffff) % map size (signed): the
-//              first is y, the second x.
-//   0x00595c10 AI::CastEgyptianSpell15: enemies > minimum: an enemy bowman,
-//              slot 2.
-//   0x00595d30 AI::CastAsianSpell16: enemies > minimum: an own soldier,
-//              slot 0.
-//   0x00595e80 AI::CastAsianSpell17: enemies > minimum: an own soldier,
-//              slot 1.
-//   0x00595fd0 AI::CastAsianSpell14: enemies > minimum and the summed health
-//              (Settler::health) of the members of the player's unit groups
-//              1..9 (active_settlers; lengths <= 0 count nothing) is at most a
-//              third (signed, rounded toward zero) of their summed start
-//              health (g_settlerTypeStartHealth by type, not range-checked):
-//              slot 2 at the player's start position (Player::start_x/_y).
-//   0x005960d0 AI::CastAmazonSpell24: enemies >= 5 (minimum unused): an
-//              enemy soldier, slot 0.
-//   0x00596210 AI::CastAmazonSpell25: enemies > minimum: an enemy bowman,
-//              slot 1.
-//
-// The driver and the slot table:
-//
-//   0x005953b0 AI::CastBattleSpells(player) thiscall (on g_aiGroupOrders,
-//              passed on as the casters' unused ECX), ret 4: walks the
-//              player's mages (Player::settler_lists[Mage], linked through
-//              Settler::next). Per mage, by its own race (Settler::race):
-//              bit k set if the player's mana (Player::mana) is at least
-//              (unsigned) Player::spell_mana[battle_spells[race][k]] (slots
-//              0, 1 for Romans and Amazons, 0..2 for Egyptians and Asians).
-//              With any bit, the enemy soldiers within 20 of the mage
-//              (0x58a2c0 on g_aiEnemySearch), then the race's casters in a
-//              fixed order: a caster whose bit is set gets a
-//              CGameData::Random draw and runs (player, mage, enemies,
-//              minimum 0) if the draw's low word is above 25000; otherwise
-//              the next one is tried. Romans: bit 2 -> 11, bit 1 -> 10.
-//              Egyptians: 2 -> 13, 4 -> 15, 1 -> 12. Asians: 4 -> 14, 2 ->
-//              17, 1 -> 16. Amazons: 2 -> 24, 1 -> 25, an original bug
-//              (kept): the slot-1 mana check starts the caster of slot 0
-//              and the other way round. EAX: callers ignore it (RunMilitary
-//              0x58f990 passes it on to T_ATTACK_AGENT::Run, whose result
-//              RunAgents ignores). A mage of a race above 3 reads its bits
-//              from the original's stack (the return address, an argument,
-//              ...); at most that leads to a call of the side-effect-free
-//              enemy count and no cast, so ours skips such mages.
-//   0x00590870 AI::InitBattleSpellSlots() thiscall (on g_aiCommandSender):
-//              per race and battle spell the index of the spell in the
-//              race's row of g_raceSpells (0x658d64, 8 per race): byte 0, 1
-//              Roman spells 10, 11; 3, 4, 5 Egyptian 12, 13, 15; 6, 7, 8
-//              Asian 16, 17, 14; 9, 10 Amazon 24, 25. A spell not in the
-//              row leaves its byte alone (so do bytes 2 and 11). Callers
-//              (RunMilitary's reset, AI::LoadState) ignore EAX.
-//
-// Spell meanings (re/computer_players_naming.md): 10 enemy soldiers deal half
-// damage, 11 enemy units change sides, 12 own soldiers double damage, 13
-// teleports enemies, 14 gathers own units, 15 enemy bowmen become pioneers,
-// 16 own soldiers' damage * 3/4, 17 the strong hit.
+// Spell meanings (re/computer_players_naming.md): 10 enemy soldiers deal half damage, 11 enemy units change sides, 12 own
+// soldiers double damage, 13 teleports enemies, 14 gathers own units, 15 enemy bowmen become pioneers, 16 own soldiers'
+// damage * 3/4, 17 the strong hit.
 
 #include "game/ai/ai_battle_spells.h"
 #include "game/ai/ai_enemy_search.h"
@@ -110,7 +36,7 @@ namespace {
 
 constexpr std::int32_t kMissionWithoutRomanSpells = 67;  // campaign mission in which the Romans cast nothing
 constexpr std::size_t kSearchOffsets = 500;              // map offsets tried around the mage
-constexpr std::int32_t kManyEnemies = 5;                 // 0x595910, 0x5960d0: enemies needed
+constexpr std::int32_t kManyEnemies = 5;                 // 0x595910, AI::CastAmazonSpell24: enemies needed
 constexpr std::int32_t kTeleportEnemies = 4;             // 0x595bb0: enemies needed
 constexpr std::int32_t kHealthShareDivisor = 3;          // 0x595fd0: cast at a third of the health
 constexpr std::size_t kFirstGroup = 1;                   // 0x595fd0 sums the groups 1..9
@@ -218,8 +144,8 @@ S3RE_FUNCTION(0x00595fd0, AI_CastAsianSpell14);
 S3RE_FUNCTION(0x005960d0, AI_CastAmazonSpell24);
 S3RE_FUNCTION(0x00596210, AI_CastAmazonSpell25);
 
-// Purpose: A Roman computer player's mage weakens nearby enemy soldiers (they
-// deal half damage) when enough enemies are close.
+// 0x5957c0: A Roman computer player's mage weakens nearby enemy soldiers (they deal half damage) when enough enemies
+// are close.
 void AI_CastRomanSpell10(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                          std::int32_t minimum) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies <= minimum) {
@@ -228,8 +154,7 @@ void AI_CastRomanSpell10(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
     CastAtSettlerNear(player, mage, Side::Enemy, &IsSoldier, Slot::First);
 }
 
-// Purpose: A Roman computer player's mage turns nearby enemy units to its
-// side when at least five enemies are close.
+// 0x595910: A Roman computer player's mage turns nearby enemy units to its side when at least five enemies are close.
 void AI_CastRomanSpell11(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                          std::int32_t /*minimum*/) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies < kManyEnemies) {
@@ -238,8 +163,8 @@ void AI_CastRomanSpell11(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
     CastAtSettlerNear(player, mage, Side::Enemy, &IsSoldier, Slot::Second);
 }
 
-// Purpose: An Egyptian computer player's mage doubles the damage of its own
-// soldiers near it when enough enemies are close.
+// 0x595a60: An Egyptian computer player's mage doubles the damage of its own soldiers near it when enough enemies are
+// close.
 void AI_CastEgyptianSpell12(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                             std::int32_t minimum) {
     if (enemies <= minimum) {
@@ -248,15 +173,14 @@ void AI_CastEgyptianSpell12(AiGroupOrders* /*self*/, std::uint32_t player, std::
     CastAtSettlerNear(player, mage, Side::Own, &IsSoldier, Slot::First);
 }
 
-// Purpose: An Egyptian computer player's mage casts its teleport spell at a
-// random map position when at least four enemies are close (probably meant
-// to scatter them).
+// 0x595bb0: An Egyptian computer player's mage casts its teleport spell at a random map position when at least four
+// enemies are close (probably meant to scatter them).
 void AI_CastEgyptianSpell13(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                             std::int32_t /*minimum*/) {
     if (enemies < kTeleportEnemies) {
         return;
     }
-    // Each draw: (Random & 0xffff) % map size, signed (0x595bbd..0x595be6).
+    // Each draw: (Random & 0xffff) % map size, signed.
     const auto draw = [&] {
         const auto value = static_cast<std::int32_t>(g_aiMapWorld->Random() & 0xffff);
         return static_cast<std::uint32_t>(value % static_cast<std::int32_t>(g_aiMapWorld.get()->map_size));
@@ -266,8 +190,8 @@ void AI_CastEgyptianSpell13(AiGroupOrders* /*self*/, std::uint32_t player, std::
     CastAt(player, mage, Slot::Second, x, y);
 }
 
-// Purpose: An Egyptian computer player's mage turns a nearby enemy bowman
-// into a pioneer when enough enemies are close.
+// 0x595c10: An Egyptian computer player's mage turns a nearby enemy bowman into a pioneer when enough enemies are
+// close.
 void AI_CastEgyptianSpell15(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                             std::int32_t minimum) {
     if (enemies <= minimum) {
@@ -276,8 +200,7 @@ void AI_CastEgyptianSpell15(AiGroupOrders* /*self*/, std::uint32_t player, std::
     CastAtSettlerNear(player, mage, Side::Enemy, &IsBowman, Slot::Third);
 }
 
-// Purpose: An Asian computer player's mage strengthens its own soldiers near
-// it when enough enemies are close.
+// 0x595d30: An Asian computer player's mage strengthens its own soldiers near it when enough enemies are close.
 void AI_CastAsianSpell16(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                          std::int32_t minimum) {
     if (enemies <= minimum) {
@@ -286,8 +209,8 @@ void AI_CastAsianSpell16(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
     CastAtSettlerNear(player, mage, Side::Own, &IsSoldier, Slot::First);
 }
 
-// Purpose: An Asian computer player's mage gives its own soldiers near it the
-// strong hit when enough enemies are close.
+// 0x595e80: An Asian computer player's mage gives its own soldiers near it the strong hit when enough enemies are
+// close.
 void AI_CastAsianSpell17(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                          std::int32_t minimum) {
     if (enemies <= minimum) {
@@ -296,13 +219,12 @@ void AI_CastAsianSpell17(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
     CastAtSettlerNear(player, mage, Side::Own, &IsSoldier, Slot::Second);
 }
 
-// Purpose: An Asian computer player's mage gathers its units at the start
-// position when enough enemies are close and its unit groups have lost two
-// thirds of their health.
+// 0x595fd0: An Asian computer player's mage gathers its units at the start position when enough enemies are close and
+// its unit groups have lost two thirds of their health.
 void AI_CastAsianSpell14(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                          std::int32_t minimum) {
     const CGameData* world = g_aiMapWorld;
-    std::uint32_t startHealth = 0;  // (both sums wrap like the original's dwords)
+    std::uint32_t startHealth = 0;  // (both sums wrap)
     std::uint32_t health = 0;
     for (std::size_t group = kFirstGroup; group < kUnitGroups; ++group) {
         // (player not range-checked: the rows run on through the world)
@@ -323,8 +245,8 @@ void AI_CastAsianSpell14(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
            static_cast<std::uint32_t>(owner.start_y));
 }
 
-// Purpose: An Amazon computer player's mage casts its first battle spell at a
-// nearby enemy soldier when at least five enemies are close.
+// 0x5960d0: An Amazon computer player's mage casts its first battle spell at a nearby enemy soldier when at least five
+// enemies are close.
 void AI_CastAmazonSpell24(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                           std::int32_t /*minimum*/) {
     if (enemies < kManyEnemies) {
@@ -333,8 +255,8 @@ void AI_CastAmazonSpell24(AiGroupOrders* /*self*/, std::uint32_t player, std::ui
     CastAtSettlerNear(player, mage, Side::Enemy, &IsSoldier, Slot::First);
 }
 
-// Purpose: An Amazon computer player's mage casts its second battle spell at
-// a nearby enemy bowman when enough enemies are close.
+// 0x596210: An Amazon computer player's mage casts its second battle spell at a nearby enemy bowman when enough enemies
+// are close.
 void AI_CastAmazonSpell25(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                           std::int32_t minimum) {
     if (enemies <= minimum) {
@@ -381,14 +303,13 @@ struct CastOption {
     Caster caster;
 };
 
-// Per race, in the order tried (0x5955dc..0x595773).
+// Per race, in the order tried.
 constexpr CastOption kRomanOptions[] = {{2, Caster::RomanSpell11}, {1, Caster::RomanSpell10}};
 constexpr CastOption kEgyptianOptions[] = {
     {2, Caster::EgyptianSpell13}, {4, Caster::EgyptianSpell15}, {1, Caster::EgyptianSpell12}};
 constexpr CastOption kAsianOptions[] = {
     {4, Caster::AsianSpell14}, {2, Caster::AsianSpell17}, {1, Caster::AsianSpell16}};
-// Original bug, kept: the slot-1 bit starts the slot-0 caster and the other
-// way round (0x59572e..0x595773).
+// Original bug, kept: the mana check of slot 1 starts the caster of slot 0 and the other way round.
 constexpr CastOption kAmazonOptions[2] = {{2, Caster::AmazonSpell24}, {1, Caster::AmazonSpell25}};
 
 struct RaceOptions {
@@ -400,8 +321,7 @@ struct RaceOptions {
 constexpr RaceOptions kRaceOptions[kRaces] = {
     {kRomanOptions, 2, 2}, {kEgyptianOptions, 3, 3}, {kAsianOptions, 3, 3}, {kAmazonOptions, 2, 2}};
 
-// Bit k: the player's mana pays the spell of battle-spell slot k
-// (0x59543b..0x595596).
+// Bit k: the player's mana pays the spell of battle-spell slot k.
 std::uint32_t AffordableSlots(const layout::Player& owner, std::uint8_t race, std::size_t slots) {
     const AiCommandSender& sender = g_aiCommandSender;
     const auto mana = static_cast<std::uint32_t>(owner.mana);
@@ -416,14 +336,14 @@ std::uint32_t AffordableSlots(const layout::Player& owner, std::uint8_t race, st
     return bits;
 }
 
-// One mage's turn (0x5953e7..0x595773).
+// One mage's turn.
 void CastWithMage(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage) {
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];
     const std::uint32_t x = caster.x, y = caster.y;
     const std::uint8_t race = Value(caster.race);
     if (race >= kRaces) {
-        return;  // (the original reads stack leftovers here; see the file header)
+        return;
     }
     const RaceOptions& raceOptions = kRaceOptions[race];
     const std::uint32_t bits = AffordableSlots((&world->players[0])[player], race, raceOptions.slots);
@@ -437,7 +357,6 @@ void CastWithMage(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage)
             continue;
         }
         if (static_cast<std::uint16_t>(g_aiMapWorld->Random()) > kCastDrawAbove) {
-            // The casters ignore ECX; the original passes its own `this`.
             StartCaster(option.caster, self, player, mage, enemies, kNoMinimum);
             return;
         }
@@ -467,9 +386,8 @@ void AI_CastBattleSpells(AiGroupOrders* self, std::uint32_t player);
 S3RE_FUNCTION(0x005953b0, AI_CastBattleSpells);
 S3RE_METHOD(0x00590870, ai::AiCommandSender::InitBattleSpellSlots);
 
-// Purpose: Lets every mage of a computer player cast one of its race's battle
-// spells that the player can pay for, now and then (each try about one in
-// four), when enemies are near.
+// 0x5953b0: Lets every mage of a computer player cast one of its race's battle spells that the player can pay for, now
+// and then (each try about one in four), when enemies are near.
 void AI_CastBattleSpells(AiGroupOrders* self, std::uint32_t player) {
     const CGameData* world = g_aiMapWorld;
     std::uint32_t mage = (&world->players[0])[player].settler_lists[Value(SettlerType::Mage)];
@@ -480,9 +398,8 @@ void AI_CastBattleSpells(AiGroupOrders* self, std::uint32_t player) {
     }
 }
 
-// Purpose: Finds, per race, where its battle spells stand in the race's spell
-// list (the index the CastSpell command takes); run when the military AI
-// starts or loads its state.
+// 0x590870: Finds, per race, where its battle spells stand in the race's spell list (the index the CastSpell command
+// takes); run when the military AI starts or loads its state.
 void ai::AiCommandSender::InitBattleSpellSlots() {
     for (const SlotSpell& entry : kSlotSpells) {
         for (std::size_t i = 0; i < kSpellsPerRace; ++i) {

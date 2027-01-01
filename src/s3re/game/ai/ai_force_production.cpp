@@ -1,83 +1,7 @@
-// The computer players' "force production" and "emergency powers" in an
-// economy area, and the tools for their workers (computer players, session
-// 55; Rainer\compGlobs.cpp, CompMapWorkerAgent.cpp and CompHouseReq.cpp;
-// re/computer_players.md "Forced production"). Their original names come
-// from the DebugLog / OutputDebugStringA texts ("COMP_ForceProduction -
-// EcoSector gehoert nicht dem Spieler !?!": the economy sector doesn't
-// belong to the player).
-//
-// The per-area record (AiArea, found in g_aiLandEvaluation's list of
-// the player by its area word, inlined like AI::FindNode 0x573be0) holds
-// the flags; the changes reach the game as commands (ai_commands.cpp).
-//
-//   0x00572fc0 COMP_ForceProduction(const u16* player, const u16* area,
-//              stack const u8* on) fastcall, ret 4: sprintf + OutputDebugStringA
-//              "FORCEPRODUCTION AUS (sic: for on) / AN (for off) player: %u,
-//              ecosector %u"; the area's node, or OutputDebugStringA "...
-//              EcoSector gehoert nicht dem Spieler" and return;
-//              record->force_production = *on. Then SetAreaCondition
-//              commands (AI::SendSetAreaCondition 0x58ea30; kind, value):
-//              on: with less than 5 coal (AI_AreaGoodsAmount) (3, 16), with
-//              more than 3 iron (1, 4), Asians (5, 4) (6, 4), then (2, 4)
-//              (4, 8); then, with less than 3 iron, (7, 16) (9, 4) (8, 8)
-//              and per race (10 / 11 / 12 / 47, 4). Off: (4, 16) (8, 16)
-//              (1, 16) (2, 12) (3, 4) (7, 4) (9, 4) and per race Roman
-//              (10, 8), Egyptian (11, 8), Asian (12, 4) (5, 12) (6, 4),
-//              Amazon (47, 4). The race is the low word of
-//              Player::race (players not range-checked); other races send
-//              no race-specific command. EAX is not used by the callers.
-//   0x00573670 COMP_EmergencyPowersActWood(const u16* player, const u16*
-//              area, stack const u8* on) fastcall, ret 4: the area's node
-//              (else OutputDebugStringA "COMP_EmergencyPowersActWood -
-//              EcoSector ..." and return), record->short_of_wood = *on; then
-//              every construction site of the player (byte owner widened
-//              to a word) in the area (AI_BuildingArea) that still misses
-//              boards (BuildingSiteBytes::boards_missing), except
-//              stonecutters, woodcutters, sawmills, foresters and small
-//              towers, gets SetBuildingWorking (0x58eac0) with working =
-//              !*on (the wood goes to the wood industry). EAX not used.
-//   0x00573560 COMP_EmergencyPowersActStone(const u16* player, const u16*
-//              area, stack const u8* on) fastcall, ret 4 (round 13): the
-//              stone version (its own "...ActStone - EcoSector ..." text):
-//              record->short_of_stone = *on; then over the same construction
-//              sites a stonecutter site gets AI::SendPrioritizeSite
-//              (0x58e510, ai_prioritize_site.cpp; ECX = the id dword, EDX =
-//              the player byte), whatever *on is; woodcutters, sawmills,
-//              foresters and small towers are left alone; every other site
-//              still missing stones (BuildingSiteBytes::stones_missing) gets
-//              SetBuildingWorking with working = !*on. EAX not used.
-//   0x00573760 AI::EnsureGoodsSupply(const u8* goods, const u8* player,
-//              stack const u16* area) fastcall, ret 4: 1 if the area has the
-//              goods (AX of AI_AreaGoodsAmount); 0 if the area has no
-//              finished toolsmith (AI_CountBuildings, its area quirk
-//              included); 1 if Area::settings1[goods] is set already; else
-//              COMP_ForceProduction(on) and AI::SendRaiseGoodsPriority, 1.
-//   0x0059bf70 AI::OrderMissingTools(const u16* player, const u16* area)
-//              fastcall: over the buildings (AI_GetBuilding until the error
-//              flag): the player's (byte widened) finished buildings in the
-//              area (AI::AreaAlongRow of position x / y +2 / +4) without a
-//              worker (+8) whose worker needs a tool
-//              (g_aiBuildingToolAndWorker), with no idle worker of that
-//              settler type in the area (AI_CountAreaSettlersOfType), the
-//              tool not in stock and a finished toolsmith there: if
-//              settings1[tool] is 0, SendRaiseGoodsPriority for the tool
-//              and, unless forced already (AI::IsForceProduction),
-//              COMP_ForceProduction(on); either way it counts as needed.
-//              Nothing needed and forced: COMP_ForceProduction(off). EAX
-//              not used (its caller 0x550f80 overwrites AX and passes
-//              the dword to a word reader).
-//   0x0057abc0 LOCAL_WARE_REQUEST_AGENT::CheckWorkerOrTool(note) thiscall
-//              (`this` unused), ret 4: the note's building type (+0x1c):
-//              1 if it needs no tool, or a worker of its settler type is in
-//              the area of the note's position (AI::AreaAlongRow; the area
-//              dword is passed by address), or AI::EnsureGoodsSupply(tool,
-//              g_aiPlayerNumber, area) says 1; else OutputDebugStringA
-//              "KEIN PASSENDES WERKZEUG VORHANDEN" (no suitable tool) and 0.
-//   0x0057ab70 LOCAL_WARE_REQUEST_AGENT::WorkOnNote(note) thiscall, slot
-//              4, ret 4: CComputerPlayer::DeactivateNoteOf(g_aiPlayer,
-//              note), BLACK_BOARD_NOTE::SetFlags(note, 8), then
-//              ReportToRequester(note, 100 if CheckWorkerOrTool else 0, 0).
-//              AX = 100 (the upper half is a leftover, nobody reads it).
+// The computer players' "force production" and "emergency powers" in an economy area, and the tools for their workers
+// (Rainer\compGlobs.cpp, CompMapWorkerAgent.cpp and CompHouseReq.cpp; re/computer_players.md "Forced production"). The
+// names come from the game's own debug texts. The area's record (AiArea) holds the flags; the changes reach the game as
+// commands (ai_commands.cpp).
 
 #include "game/ai/ai_area_records.h"
 #include "game/ai/ai_commands.h"
@@ -109,12 +33,11 @@ namespace s3re::game {
 using namespace ai;
 using B = BuildingType;
 
-// Our replacements called here.
 void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // below
 
 namespace {
 
-constexpr std::size_t kTextBytes = 256;  // the original's stack buffer (0x11c bytes of locals)
+constexpr std::size_t kTextBytes = 256;
 constexpr std::uint32_t kEnoughCoal = 5;
 constexpr std::uint32_t kEnoughIron = 3;
 constexpr std::uint16_t kNoteFlagWorkedOn = 8;  // BLACK_BOARD_NOTE::SetFlags(8) before the report
@@ -203,7 +126,7 @@ void ForceOn(const std::uint16_t* player, const std::uint16_t* area) {
     set({7, 16});
     set({9, 4});
     set({8, 8});
-    switch (race) {  // jump table 0x573534
+    switch (race) {  //
     case Value(Race::Roman): set({10, 4}); break;
     case Value(Race::Egyptian): set({11, 4}); break;
     case Value(Race::Asian): set({12, 4}); break;
@@ -220,7 +143,7 @@ void ForceOff(std::uint8_t player, const std::uint16_t* area, std::uint16_t race
           AreaCondition{7, 4}, AreaCondition{9, 4}}) {
         set(condition);
     }
-    switch (race) {  // jump table 0x573544
+    switch (race) {  //
     case Value(Race::Roman): set({10, 8}); break;
     case Value(Race::Egyptian): set({11, 8}); break;
     case Value(Race::Asian):
@@ -235,10 +158,8 @@ void ForceOff(std::uint8_t player, const std::uint16_t* area, std::uint16_t race
 
 }  // namespace
 
-// Purpose: Switches "force production" of a computer player's economy area
-// on or off: records it in the area's node and sets the area's production
-// conditions (which ones depend on the coal and iron in stock and on the
-// race).
+// 0x572fc0: Switches "force production" of a computer player's economy area on or off: records it in the area's node
+// and sets the area's production conditions (which ones depend on the coal and iron in stock and on the race).
 void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
     char text[kTextBytes];
     // (the original logs "AUS" (off) when switching on and "AN" when off)
@@ -271,9 +192,8 @@ bool KeepsWorking(BuildingType art) {
 
 }  // namespace
 
-// Purpose: In a wood emergency of a computer player's economy area, stops
-// (or, when it is over, restarts) the construction sites still waiting for
-// boards, except those of the wood industry and small towers.
+// 0x573670: In a wood emergency of a computer player's economy area, stops (or, when it is over, restarts) the
+// construction sites still waiting for boards, except those of the wood industry and small towers.
 void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
     AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
     if (record == nullptr) {
@@ -313,10 +233,9 @@ bool KeepsStones(BuildingType art) {
 
 }  // namespace
 
-// Purpose: In a stone emergency of a computer player's economy area, gives
-// the stonecutter sites priority and stops (or, when it is over, restarts)
-// the other construction sites still waiting for stones, except those of the
-// wood industry and small towers.
+// 0x573560: In a stone emergency of a computer player's economy area, stops (or, when it is over, restarts) the
+// construction sites still waiting for stones, except those of the wood industry and small towers; the stonecutter
+// sites get priority, whether it starts or ends.
 void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
     AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
     if (record == nullptr) {
@@ -350,9 +269,8 @@ void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16
     } while (error == 0);
 }
 
-// Purpose: Makes sure an economy area of a computer player gets a goods
-// type (a tool): fine if it is in stock; impossible without a toolsmith;
-// otherwise forces production and raises the goods' priority.
+// 0x573760: Makes sure an economy area of a computer player gets a goods type (a tool): fine if it is in stock;
+// impossible without a toolsmith; otherwise forces production and raises the goods' priority.
 std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area) {
     if (static_cast<std::uint16_t>(GoodsInArea(*goods, area)) != 0) {
         return 1;
@@ -370,10 +288,8 @@ std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t
     return 1;
 }
 
-// Purpose: Gets tools made for a computer player's buildings that stand
-// without a worker for lack of a tool (raising the tool's priority and
-// forcing production), and stops the forced production when no tool is
-// missing any more.
+// 0x59bf70: Gets tools made for a computer player's buildings that stand without a worker for lack of a tool (raising
+// the tool's priority and forcing production), and stops the forced production when no tool is missing any more.
 void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area) {
     const CGameData* world = g_aiWorld;
     std::uint32_t error = 0;
@@ -411,9 +327,8 @@ void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area
     }
 }
 
-// Purpose: Checks whether the worker of a building a computer player wants
-// can start: no tool needed, a worker already waiting in the area, or the
-// tool can be had (EnsureGoodsSupply); logs "no suitable tool" otherwise.
+// 0x57abc0: Checks whether the worker of a building a computer player wants can start: no tool needed, a worker already
+// waiting in the area, or the tool can be had (EnsureGoodsSupply); logs "no suitable tool" otherwise.
 std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, RequestNote* note) {
     const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[note->building_type];  // (not range-checked)
     const std::uint16_t tool = entry.tool;

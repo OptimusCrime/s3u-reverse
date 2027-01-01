@@ -1,39 +1,5 @@
-// Computer-player queries about the land around a tile (computer players
-// A2, session 52; Rainer\compGlobs.cpp and CompMapWorkerAgent.cpp;
+// Computer-player queries about the land around a tile (Rainer\compGlobs.cpp and CompMapWorkerAgent.cpp;
 // re/computer_players.md).
-//
-//   0x00571f60 AI::ResourceAmountOfKindAt(x, y, kind) fastcall (CX, DX,
-//              stack word; ret 4): the resource amount of the tile
-//              (AI_ResourceAmountAt) if its resource kind
-//              (AI_ResourceKindAt) is `kind`, else 0. Both callees get
-//              pointers to local copies of x and y. EAX: the amount
-//              query's, or the kind query's with AX cleared (reproduced;
-//              off the map those callees leave their caller's upper half).
-//   0x00571fa0 AI::ResourceAmountNear(x, y, kind) fastcall (CX, DX, stack
-//              word; ret 4): ResourceAmountOfKindAt summed over the tile and
-//              the two hexagonal rings around it, walked with an
-//              AI::WrappedPos on the AI's map size (one step in direction 4
-//              to the next ring, then `ring` steps in each of the
-//              directions 0..5). AX = the sum; EAX's upper half is that of
-//              the last ResourceAmountOfKindAt (reproduced). Used by
-//              HOUSE_GROUND_REQUEST_NOTE::CheckSite 0x5760d0 for mines.
-//   0x0059a720 AI::IsFarmLand(player, x, y) fastcall (const u8* player,
-//              const u16* x, stack const u16* y; ret 4): the land
-//              evaluation cell of the tile (CEvaLand::GridCellOfTile on
-//              g_aiLandEvaluation): 1 if its grain_land_around is above 40 (G:
-//              grain land), or for a player of race word 0 (Roman) its
-//              wine_land_around is at least 10 (G: wine land), or for race word 2
-//              (Asian) its rice_land_percent is at least 10 (G: rice land; the raw
-//              value, not rice_land_around); else 0. Caller CCentrumCheckAgent's
-//              run 0x560e00 (before it tears down a woodcutter).
-//   0x0058a250 AI::NextSparseMapOffset(int* index, int* dx, int* dy)
-//              fastcall (ECX, stack; ret 8): for *index >= 20000 (signed)
-//              dx = dy = 0 and EAX = the dx pointer; else the map offset
-//              table entry (g_aiMapWorld->offsets) of *index, and *index
-//              grows by *index / 32 (signed, rounded toward zero), a search
-//              pattern that thins out with the distance. *index is re-read
-//              after each write (the pointers may alias). EAX = the new
-//              index. Caller AI::RandomPointNearSettler... 0x595050.
 
 #include "game/ai/ai_land_queries.h"
 #include "game/ai/ai_map_queries.h"
@@ -54,7 +20,6 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here.
 std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
 
 namespace {
@@ -87,9 +52,8 @@ S3RE_FUNCTION(0x00571fa0, AI_ResourceAmountNear);
 S3RE_FUNCTION(0x0059a720, AI_IsFarmLand);
 S3RE_FUNCTION(0x0058a250, AI_NextSparseMapOffset);
 
-// Purpose: How much of a given resource (coal, iron, gold, ...) lies in
-// the ground of a tile, for the computer players' mine planning (0 for
-// another resource).
+// 0x571f60: How much of a given resource (coal, iron, gold,...) lies in the ground of a tile, for the computer players'
+// mine planning (0 for another resource).
 std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind) {
     const auto x = static_cast<std::uint16_t>(xArg);
     const auto y = static_cast<std::uint16_t>(yArg);
@@ -100,8 +64,8 @@ std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, 
     return AI_ResourceAmountAt(&x, &y);
 }
 
-// Purpose: How much of a resource lies in the ground on and around a tile
-// (two rings), for the computer players' choice of a mine site.
+// 0x571fa0: How much of a resource lies in the ground on and around a tile (two rings), for the computer players'
+// choice of a mine site.
 std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {
     WrappedPos position;
     position.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
@@ -121,15 +85,13 @@ std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint3
     return (last & 0xffff0000u) | (total & 0xffff);  // AX: the sum
 }
 
-// Purpose: Whether the land around a tile is good farm land for the
-// player's race (grain; wine for the Romans, rice for the Asians), so that
-// the computer player keeps it free of a woodcutter (probably).
+// 0x59a720: Whether the land around a tile is good farm land for the player's race (grain; wine for the Romans, rice
+// for the Asians), so that the computer player keeps it free of a woodcutter (probably).
 std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y) {
     const AiGridCell* cell = g_aiLandEvaluation->GridCellOfTile(*x, *y);
     if (cell->grain_land_around > kGrainLandAbove) {
         return 1;
     }
-    // The race's low word, as the original compares it.
     const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race);
     switch (race) {
     case Value(Race::Roman): return cell->wine_land_around >= kWineLandFrom ? 1 : 0;
@@ -138,9 +100,8 @@ std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, 
     }
 }
 
-// Purpose: The next map offset of a search around a point that takes
-// fewer offsets the farther it gets, for the computer players' choice of
-// a random point near a settler.
+// 0x58a250: The next map offset of a search around a point that takes fewer offsets the farther it gets (*index grows
+// by a 32nd of itself), for the computer players' choice of a random point near a settler; (0, 0) at the end.
 void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t* dy) {
     if (*index >= kSparseOffsets) {
         *dx = 0;

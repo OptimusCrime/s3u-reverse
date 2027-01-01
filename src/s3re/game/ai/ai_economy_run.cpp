@@ -1,29 +1,4 @@
-// The economy agent's run (computer players, round 13;
-// Rainer\CompDoBuildHouseReq.cpp; re/computer_players.md). Both thiscall
-// on the T_ECONOMY_AGENT (ai_layout.h EconomyAgent), no arguments; EAX is
-// not used by their callers.
-//
-//   0x00567890 T_ECONOMY_AGENT::Run, vtable slot 8 (agent_slot::kRun,
-//              CComputerPlayer::RunAgents 0x551590): area = the current
-//              computer player's area (ComputerPlayer::area, low word), race
-//              = Player::race of g_aiPlayerNumber in g_aiWorld; then
-//              TakeAreaSnapshot 0x567910 and ConsiderBuildings 0x56a1a0.
-//              run_count + 1; once it is above the player number + 14 it
-//              goes back to 0 and DemolishSurplusResidence 0x56a000,
-//              PromoteSoldiers 0x56a0f0, AdjustSoldierShares 0x56a840 and
-//              UpdateMaterialShortages run (so player n's agent does that
-//              every n + 15th run).
-//   0x0056aa60 T_ECONOMY_AGENT::UpdateMaterialShortages: boards, then
-//              stones. The race's stage-1 entry of g_aiWantedWoodStock /
-//              g_aiWantedStoneStock (index race * 5 + 1, not range-checked)
-//              gives the limits: below entry / 8 in stock, with the area
-//              node (g_aiPlayerData) not short yet and the basic economy
-//              not established yet (AI::HasBasicEconomy 0x5720b0), the
-//              emergency starts (COMP_EmergencyPowersActWood 0x573670 /
-//              COMP_EmergencyPowersActStone 0x573560 with on = 1); otherwise
-//              above entry / 6 while short it ends (on = 0). The player
-//              argument points at g_aiPlayerNumber widened to a word, the
-//              area argument at the agent's area.
+// The economy agent's run (Rainer\CompDoBuildHouseReq.cpp; re/computer_players.md "The economy agent").
 
 #include "game/ai/ai_economy_snapshot.h"
 #include "game/ai/ai_force_production.h"
@@ -100,8 +75,9 @@ void EconomyAgent::Run() {
     UpdateMaterialShortages();
 }
 
-// Purpose: Starts or ends a computer player's wood and stone emergencies in
-// the current economy area, from its boards and stones in stock.
+// 0x56aa60: Starts or ends a computer player's wood and stone emergencies in the current economy area, from its boards
+// and stones in stock: below an eighth of what its race wants an emergency starts (unless the area has its basic
+// economy), above a sixth it ends.
 void ai::EconomyAgent::UpdateMaterialShortages() {
     UpdateShortage(this, boards, StockEntry(g_aiWantedWoodStock.get(), race), &AiArea::short_of_wood,
                    &COMP_EmergencyPowersActWood);

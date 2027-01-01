@@ -1,25 +1,4 @@
-// The military AI's enemy counts near a tile (computer players A2, session
-// 53; Rainer\CompMapWorkerAgent.cpp, re/computer_players.md). Both are
-// thiscall on g_aiEnemySearch (0x7e5de4) but never read `this`; they walk
-// the idle-settler lists of g_aiMapWorld's players (Player::settler_lists,
-// linked through Settler::next, a list ends at an id of 0).
-//
-//   0x0058a2c0 AI::CountEnemySoldiersNear(x, y, distance, player), ret 0x10:
-//              over the players 0..19 other than `player` and not of its
-//              team (Player::team; players[player] is not range-checked),
-//              the settlers of the nine soldier lists (types 5, 8, 15,
-//              30..35, in that order) with TileDistance(x, y, settler x, y)
-//              < distance (unsigned). EAX = the count. Callers
-//              AI::CastBattleSpells 0x5953b0 (distance 20) and 0x5935b0.
-//   0x0058a610 AI::CountEnemyBowmenOnTerritoryNear(x, y, distance, player),
-//              ret 0x10: the same over the three bowman lists (types 8, 30,
-//              33), counting only bowmen standing on a tile owned by
-//              `player` (Tile::owner) within the distance. EAX = the count.
-//              Callers AI::SendMoveGroup 0x590c80 (distance 30), 0x592620
-//              and 0x58f990.
-//
-// TileDistance (0x4ff320, stdcall) is called through its S3.EXE address, in
-// the original's order.
+// The military AI's enemy counts near a tile (Rainer\CompMapWorkerAgent.cpp, re/computer_players.md).
 
 #include "game/ai/ai_enemy_search.h"
 #include "game/call.h"
@@ -42,13 +21,13 @@ using layout::kPlayers;
 
 namespace {
 
-// The lists 0x58a2c0 walks, in its order.
+// The lists AI::CountEnemySoldiersNear walks, in its order.
 constexpr SettlerType kSoldierTypes[] = {
     SettlerType::Swordsman1, SettlerType::Bowman1,  SettlerType::Pikeman1,
     SettlerType::Bowman2,    SettlerType::Pikeman2, SettlerType::Swordsman2,
     SettlerType::Bowman3,    SettlerType::Pikeman3, SettlerType::Swordsman3,
 };
-// The lists 0x58a610 walks.
+// The lists AI::CountEnemyBowmenOnTerritoryNear walks.
 constexpr SettlerType kBowmanTypes[] = {SettlerType::Bowman1, SettlerType::Bowman2, SettlerType::Bowman3};
 
 const layout::Player& PlayerAt(const CGameData* world, std::uint32_t player) {
@@ -69,8 +48,8 @@ std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void* self, std::uint32_t x, std
 S3RE_FUNCTION(0x0058a2c0, AI_CountEnemySoldiersNear);
 S3RE_FUNCTION(0x0058a610, AI_CountEnemyBowmenOnTerritoryNear);
 
-// Purpose: How many enemy soldiers are near a tile; the military AI uses it
-// to decide whether a mage should cast a battle spell.
+// 0x58a2c0: How many enemy soldiers are near a tile; the military AI uses it to decide whether a mage should cast a
+// battle spell.
 std::int32_t AI_CountEnemySoldiersNear(void* /*self*/, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                                        std::uint32_t player) {
     std::int32_t count = 0;
@@ -94,8 +73,8 @@ std::int32_t AI_CountEnemySoldiersNear(void* /*self*/, std::uint32_t x, std::uin
     return count;
 }
 
-// Purpose: How many enemy bowmen stand on a player's own land near a tile; a
-// defending unit group of the military AI stays put while there are any.
+// 0x58a610: How many enemy bowmen stand on a player's own land near a tile; a defending unit group of the military AI
+// stays put while there are any.
 std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void* /*self*/, std::uint32_t x, std::uint32_t y,
                                                 std::uint32_t distance, std::uint32_t player) {
     std::int32_t count = 0;

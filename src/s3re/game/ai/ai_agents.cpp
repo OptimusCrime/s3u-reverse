@@ -1,24 +1,4 @@
-// The computer players' agents (BLACK_BOARD_AGENT subclasses, RTTI) and
-// small helpers around them (computer players, batch 1;
-// re/computer_players.md).
-//
-// The factory 0x56f6d0 (fastcall kind 0..10) allocates an agent, stores the
-// subclass vtable and then calls one of these constructors (thiscall, no
-// arguments). Each stores the kind with BLACK_BOARD_AGENT_Init (0x55ca60, word +4)
-// and clears the subclass's fields. EAX: not used (the factory returns the
-// object), so none of them is compared.
-//   0x0056cd00 GLOBAL_EXPAND_EMPIRE_AGENT  kind 3, dword +8 = 0
-//   0x00584680 COMPUTER_PLAYER_AGENT       kind 5, word +8 = 0
-//   0x0057cda0 T_MAP_WORKER_AGENT          kind 6, dwords +8, +0xc and word +0x10 = 0
-//   0x0055ebe0 T_ATTACK_AGENT              kind 7, dwords +8, +0xc = 0
-//   0x00567850 T_ECONOMY_AGENT             kind 8, dwords +0x10..+0x28 = 0 (+8..+0xf untouched)
-//   0x00586830 T_SAFETY_AGENT              kind 9, dwords +8..+0x18 = 0
-//   0x00560dd0 CCentrumCheckAgent          kind 10, dwords +8..+0x24 = 0, then word +8 = 140
-//
-// Helpers:
-//   AI_CountPlayersTakingPart (0x00572370): () the number of the 20 player
-//     records of g_aiWorld with Player::active != 0 (0x551b80 stores it in
-//     0x7e02f0).
+// The computer players' agents and their start values (re/computer_players.md "Classes").
 
 #include "game/ai/ai_agents.h"
 #include "game/ai/ai_helpers.h"
@@ -61,8 +41,7 @@ std::uint32_t AI_CountPlayersTakingPart();
 
 S3RE_FUNCTION(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Init);
 
-// Purpose: Sets up the agent that expands a computer player's land
-// (kind 3).
+// 0x56cd00: Sets up the agent that expands a computer player's land (kind 3).
 std::uint32_t GLOBAL_EXPAND_EMPIRE_AGENT_Init(ExpandEmpireAgent* self) {
     SetKind(self, AgentKind::GlobalExpandEmpire);
     self->military_cursor = 0;
@@ -71,7 +50,7 @@ std::uint32_t GLOBAL_EXPAND_EMPIRE_AGENT_Init(ExpandEmpireAgent* self) {
 
 S3RE_FUNCTION(0x00584680, COMPUTER_PLAYER_AGENT_Init);
 
-// Purpose: Sets up the computer player's general agent (kind 5).
+// 0x584680: Sets up the computer player's general agent (kind 5).
 std::uint32_t COMPUTER_PLAYER_AGENT_Init(ComputerPlayerAgent* self) {
     SetKind(self, AgentKind::ComputerPlayer);
     self->runs = 0;
@@ -80,10 +59,10 @@ std::uint32_t COMPUTER_PLAYER_AGENT_Init(ComputerPlayerAgent* self) {
 
 S3RE_FUNCTION(0x0057cda0, T_MAP_WORKER_AGENT_Init);
 
-// Purpose: Sets up the map worker agent (patrols, towers; kind 6).
+// 0x57cda0: Sets up the map worker agent (patrols, towers; kind 6).
 std::uint32_t T_MAP_WORKER_AGENT_Init(MapWorkerAgent* agent) {
     SetKind(agent, AgentKind::MapWorker);
-    agent->run_count = 0;  // (the original clears +0x08..+0x11 as two dwords and a word)
+    agent->run_count = 0;
     std::memset(agent->unk09, 0, sizeof(agent->unk09));
     agent->residence_cursor = 0;
     agent->unk10 = 0;
@@ -92,7 +71,7 @@ std::uint32_t T_MAP_WORKER_AGENT_Init(MapWorkerAgent* agent) {
 
 S3RE_FUNCTION(0x0055ebe0, T_ATTACK_AGENT_Init);
 
-// Purpose: Sets up the attack agent (kind 7).
+// 0x55ebe0: Sets up the attack agent (kind 7).
 std::uint32_t T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self) {
     SetKind(self, AgentKind::Attack);
     self->unk08 = 0;
@@ -102,7 +81,7 @@ std::uint32_t T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self) {
 
 S3RE_FUNCTION(0x00567850, T_ECONOMY_AGENT_Init);
 
-// Purpose: Sets up the economy agent (kind 8).
+// 0x567850: Sets up the economy agent (kind 8).
 std::uint32_t T_ECONOMY_AGENT_Init(EconomyAgent* agent) {
     SetKind(agent, AgentKind::Economy);
     // The seven dwords +0x10..+0x2b (EconomyAgent in ai_layout.h).
@@ -116,10 +95,9 @@ std::uint32_t T_ECONOMY_AGENT_Init(EconomyAgent* agent) {
 
 S3RE_FUNCTION(0x00586830, T_SAFETY_AGENT_Init);
 
-// Purpose: Sets up the safety (defence) agent (kind 9).
+// 0x586830: Sets up the safety (defence) agent (kind 9).
 std::uint32_t T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self) {
     SetKind(self, AgentKind::Safety);
-    // the original clears the five dwords +0x08..+0x1b
     self->run_count = 0;
     self->cell_x = 0;
     self->cell_y = 0;
@@ -129,11 +107,9 @@ std::uint32_t T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self) {
 
 S3RE_FUNCTION(0x00560dd0, CCentrumCheckAgent_Init);
 
-// Purpose: Sets up the agent that checks the computer player's
-// centre (kind 10; "Centrum", probably its castle).
+// 0x560dd0: Sets up the agent that checks the computer player's centre (kind 10; "Centrum", probably its castle).
 std::uint32_t CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self) {
     SetKind(self, AgentKind::CentrumCheck);
-    // the original clears the eight dwords from +8 (rep stos), then sets +8
     self->unk0a = 0;
     self->waterworks_steps = 0;
     self->unk0e = 0;
@@ -146,8 +122,7 @@ std::uint32_t CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self) {
     return 0;
 }
 
-// The agents' constructors, inlined in the factory AI::CreateAgent 0x56f6d0:
-// the vtable (over the base class's), then the agent's Init.
+// The constructors: the kind and the start values.
 ExpandEmpireAgent::ExpandEmpireAgent() { GLOBAL_EXPAND_EMPIRE_AGENT_Init(this); }
 ComputerPlayerAgent::ComputerPlayerAgent() { COMPUTER_PLAYER_AGENT_Init(this); }
 MapWorkerAgent::MapWorkerAgent() { T_MAP_WORKER_AGENT_Init(this); }
@@ -160,8 +135,8 @@ CentrumCheckAgent::CentrumCheckAgent() { CCentrumCheckAgent_Init(this); }
 
 S3RE_FUNCTION(0x00572370, AI_CountPlayersTakingPart);
 
-// Purpose: How many players take part in the game (set up once for the
-// computer players, 0x551b80).
+// 0x572370: How many players take part in the game (set up once for the computer players,
+// CComputerPlayer::InitAiGlobals).
 std::uint32_t AI_CountPlayersTakingPart() {
     const CGameData* world = g_aiWorld;
     std::uint32_t count = 0;

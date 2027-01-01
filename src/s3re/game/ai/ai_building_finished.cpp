@@ -1,26 +1,4 @@
-// AI::OnBuildingFinished (0x00573890; Rainer\compGlobs.cpp; computer
-// players, session 56): fastcall (building id), called by the land
-// evaluation's event processing 0x554980 when a building is finished. EAX is
-// not used (0x554980 overwrites it).
-//
-// A building that no longer exists (AI::BuildingIfUsed 0x58e1c0) only logs
-// "RAINER: Haus das fertig sein soll gibt es nicht mehr!". Otherwise, only
-// for computer players (Player::active == 2):
-// 1. Every node of the owner's area list (CEvaLand::lists) with the
-//    building's area (AI::BuildingArea 0x599610): type_blocked[type] = 0
-//    and one construction site less (AiArea::sites, not below 0).
-// 2. By type (jump table 0x573b8c / 0x573bb8):
-//    - farm, waterworks, fishery, rice farm, vineyard: the work area its
-//      finder (0x59ac50, 0x59ba90, 0x59b780, 0x59b0a0, 0x59b430) picks,
-//      starting from the building's position, is sent (AI::SendSetWorkArea
-//      0x58e220);
-//    - toolsmith: AI::ClearToolGoodsSettings 0x58e930;
-//    - medium residence: AI::EnsureGoodsSupply(13); large residence: (13),
-//      then (12);
-//    - large tower, castle: AI::SendChangeGarrison(player, building, 1);
-//    - gem mine: every gold mine and gold smelter of the owner is torn down
-//      (AI::SendDestroyBuilding 0x58e5c0; all buildings through
-//      AI::GetBuilding 0x58e170 until its error flag).
+// What a computer player does when one of its buildings is finished (Rainer\compGlobs.cpp).
 
 #include "game/ai/ai_building_finished.h"
 #include "game/ai/ai_building_orders.h"
@@ -84,7 +62,7 @@ void EnsureSupply(std::uint8_t goods, std::uint8_t owner, const std::uint32_t* a
     AI_EnsureGoodsSupply(&goods, &owner, ai::LowWord(*area));
 }
 
-// 0x573b38..0x573b83: the gem mine replaces the owner's gold industry.
+// The gem mine replaces the owner's gold industry.
 void DestroyGoldIndustry(std::uint8_t owner) {
     std::uint32_t error = 0;
     std::uint32_t id = 0;
@@ -104,10 +82,8 @@ void DestroyGoldIndustry(std::uint8_t owner) {
 void AI_OnBuildingFinished(std::uint32_t id);
 S3RE_FUNCTION(0x00573890, AI_OnBuildingFinished);
 
-// Purpose: A computer player's building was finished: its type may be
-// planned again in that area, and some types need a follow-up order (a work
-// area, tool settings, goods, a garrison, or tearing down the gold industry
-// for a gem mine).
+// 0x573890: A computer player's building was finished: its type may be planned again in that area, and some types need
+// a follow-up order (a work area, tool settings, goods, a garrison, or tearing down the gold industry for a gem mine).
 void AI_OnBuildingFinished(std::uint32_t id) {
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     if (building == nullptr) {

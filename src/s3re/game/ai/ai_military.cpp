@@ -1,82 +1,6 @@
-// The computer players' military AI, its entry (Rainer\CompMapWorkerAgent.cpp;
-// re/computer_players.md "Army"). T_ATTACK_AGENT::Run calls RunMilitary
-// once per turn of a computer player; each call does one task, chosen by
-// step counters (AiArmyState, g_aiCatapultHuntSteps).
-//
-//   0x0055ec10 T_ATTACK_AGENT::Run() thiscall (agent slot 8, `this`
-//              unused): RunMilitary(g_aiWorld, g_aiPlayerNumber,
-//              g_aiPlayer->message_queue, the reset byte 0x7e3410), then
-//              the reset byte is cleared. The original wraps the call in
-//              catch (...) { DebugLog("Marcus: FOE ATTACK EXCEPTION!");
-//              throw; }. EAX =
-//              RunMilitary's (not used by CComputerPlayer).
-//   0x0058f990 AI::RunMilitary(world ECX, player EDX, queue, reset byte)
-//              fastcall, ret 8. With the reset byte: unless
-//              g_aiSkipMilitaryReset is set (then it is cleared), the
-//              army, the army state and the census are reset
-//              (0x591e00, 0x593f50, 0x55b770), the battle-spell slots set
-//              (0x590870), all hunter and catapult vectors emptied and
-//              0x7e7ccc / 0x7e7cd0 cleared. Otherwise g_aiMapWorld = world,
-//              g_aiMilitaryQueue = queue, ProcessWorldEvents 0x590da0, then
-//              the first counter past its limit does its task and the call
-//              ends (each counter counts every call it is reached, and
-//              restarts at 0 when it fires): the player's catapult hunt
-//              (> 50, AttackEnemyCatapults), thief hunt (> 420), mage hunt
-//              (> 550); then the player's military steps (> 150) choose:
-//              the attack part (below) or the upkeep: PruneHunters, then
-//              the shared disband counter (> 1100, DisbandWeakGroups), the
-//              player's spell counter (> 75, CastBattleSpells), the shared
-//              rebuild counter (> 2000, or g_aiRebuildSettlersPending:
-//              RebuildAssignedSettlers and the flag cleared), the recruit
-//              counter (> 2800 and the census settlers counted:
-//              RecruitGeologistsAndThieves), the settler census counter
-//              (> 1900: CountSettlers; while the pass isn't done the
-//              counter becomes 1895 so that the next slice follows), the
-//              building census counter (> 700: CountBuildings), else
-//              ComputeTeamStrength once both counts and census byte +2 are
-//              set (then +2 = 0).
-//              The attack part: ratio = (float)(Player::soldier_strength /
-//              256) (x87 fild qword, fmul float 1/256, fstp float);
-//              TickAttackDelays; the gather countdown: at 0 the gather
-//              building is dropped, else the groups with members and a
-//              target are sent there again ("Gathering ..."). Only once the
-//              census team strengths are valid: CheckGroupTargets(ratio);
-//              without a gather building, groups with a target that steal
-//              or of which at most 22 % fight (GroupFightingShareAbove) are
-//              sent to it again ("Attack or Steal ..."); StartAttack(ratio);
-//              the garrison check of the player's finished military
-//              buildings (g_aiGarrisonedBuildings): one with a garrison, or
-//              soldiers on the way (bytes +0x19 / +0x1b / +0x1f), is
-//              marked; for one without, every group of at least two
-//              members whose first swordsman or bowman (a member of a
-//              group, in list order) is within 64 tiles asks for its
-//              garrison (QueueChangeGarrison op 5 for a swordsman, 3 for a
-//              bowman) and marks it; one still unmarked logs "Eine Turm ist
-//              nicht besetzt" and makes the patrols below prefer it.
-//              AssignIdleUnits; groups 1..9 with members and no target:
-//              patrol point 0 without point 1 is renewed (sent there when
-//              no enemy bowmen are within 30 of the first member,
-//              CountEnemyBowmenOnTerritoryNear 0x58a610), otherwise without
-//              a prey the group returns home (ReturnGroupHome);
-//              SendThieves; SendGeologists. Then the patrols of groups
-//              1..highest group (re-read) with members, no target and no
-//              delay, by the group's step counter (AiGroupOrders +0x1c48):
-//              while it runs, the group goes (bowmen check) to patrol point
-//              0 or 1 by its two low bits (logged "Next Step ...";
-//              original quirk, kept: the point-1 text names point 0) and the
-//              counter goes down, clearing both points when it reaches 0;
-//              at 0 the group's first member's tile area 0 sends it home
-//              (delay + 35 - (r & 7)) and ends the call; a missing point 0
-//              is set (the free interior building near an unmanned tower,
-//              else for groups above 1 on a Random draw below 5000
-//              FreeInteriorMilitaryBuildingNear_AlwaysNone, else
-//              NearestFreeInteriorMilitaryBuilding) and, when set, the delay
-//              grows (500 - r % 125 for a tower, else v - r2 % (v / 4) with
-//              v = 10 + r1 % 16) and the group goes there unless enemy
-//              bowmen are near ("New Patrouilie point 0 ..."), ending the
-//              call; a missing point 1 is set to the nearest free interior
-//              building and, when found, the counter becomes 5 + Random % 4
-//              (the only unlogged draw). EAX is not used by the caller.
+// The computer players' military AI, its entry (Rainer\CompMapWorkerAgent.cpp; re/computer_players.md "Army"). Each call does
+// one task, chosen by step counters (AiArmyState, g_aiCatapultHuntSteps): each counter counts every call it is reached,
+// and restarts at 0 when it fires.
 
 #include "game/ai/ai_army.h"
 #include "game/ai/ai_army_attack.h"
@@ -386,7 +310,7 @@ void RenewPatrols(std::uint32_t player) {
     }
 }
 
-// 0x590373..0x59046d: a group on patrol takes its next step.
+// A group on patrol takes its next step.
 void PatrolStep(std::uint32_t player, std::uint32_t group, std::uint8_t& steps) {
     const std::uint32_t index = player * kUnitGroups + group;
     const AiGroupTarget& target = GroupTarget(index);
@@ -415,15 +339,14 @@ void PatrolStep(std::uint32_t player, std::uint32_t group, std::uint8_t& steps) 
     }
 }
 
-// 0x59023b..0x590473 (and 0x5904bf, 0x59052d..0x5906b7) for a group whose
-// step counter is 0; true if the call ends here.
+// For a group whose patrol steps are 0; true if the call ends here.
 bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerTarget, std::uint8_t& steps) {
     const std::uint32_t index = player * kUnitGroups + group;
     const layout::Settler& first = SettlerAt(Member(index, 0));
     const std::uint32_t x = first.x;
     const std::uint32_t y = first.y;
     if ((&g_aiMapWorld.get()->tiles[0][0])[x * layout::kMapRowTiles + y].area == 0) {
-        // 0x5904bf: off its land, the group goes home
+        // Off its land, the group goes home.
         using HomeFn = std::uint32_t (*)(void*, std::uint32_t player, std::uint32_t group);
         Army()->ReturnGroupHome(player, group);
         const std::uint32_t draw = LoggedRandom();
@@ -473,7 +396,7 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
     return false;
 }
 
-// 0x590164..0x5904bc: the patrols of groups 1..highest group.
+// The patrols of groups 1..highest group.
 void Patrol(std::uint32_t player, bool unmanned) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     for (std::int32_t g = 1; g <= orders.highest_group[player]; ++g) {
@@ -504,7 +427,7 @@ void Patrol(std::uint32_t player, bool unmanned) {
 void AttackPart(std::uint32_t player) {
     AiArmyState& state = g_aiArmyState.get();
     state.military_steps[player] = 0;
-    // x87: fild qword (the strength as unsigned), fmul float, fstp float
+    // The strength / 256, rounded to a float.
     const auto ratio = static_cast<float>(static_cast<double>(g_aiMapWorld.get()->players[player].soldier_strength) *
                                           static_cast<double>(kStrengthScale));
     AI_ArmyState_TickAttackDelays(&state);
@@ -561,9 +484,8 @@ void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQ
 S3RE_FUNCTION(0x0058f990, AI_RunMilitary);
 S3RE_METHOD(0x0055ec10, AttackAgent::Run);
 
-// Purpose: The computer players' military turn: reacts to the world's
-// events, then does one military task (hunts, attacks, garrisons, patrols,
-// or upkeep such as counting the settlers), chosen by step counters.
+// 0x58f990: The computer players' military turn: reacts to the world's events, then does one military task (hunts,
+// attacks, garrisons, patrols, or upkeep such as counting the settlers), chosen by step counters.
 void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue, std::uint32_t reset) {
     if ((reset & 0xff) != 0) {
         ResetMilitary();
@@ -608,8 +530,7 @@ void RunMilitaryGuarded(MessageQueue* queue, std::uint32_t reset) {
 
 }  // namespace
 
-// Purpose: The attack agent's turn: runs the military AI for the current
-// computer player.
+// 0x55ec10: The attack agent's turn: runs the military AI for the current computer player.
 void AttackAgent::Run() {
     RunMilitaryGuarded(g_aiPlayer.get()->message_queue, g_aiMilitaryResetRequest);
     g_aiMilitaryResetRequest = 0;

@@ -1,51 +1,5 @@
-// HOUSE_GROUND_REQUEST_NOTE's site search (computer players, session 54;
-// the unnamed source file between Rainer\compGlobs.cpp and
-// CompHouseReq.cpp, re/computer_players.md). HOUSE_GROUND_REQUEST_AGENT::
-// WorkOnNote 0x576530 walks the note's spiral around the requested place
-// and, on each of the player's tiles, asks CheckAndImproveSite. All three
-// are thiscall on the note (HouseGroundRequestNote); the computer player's
-// globals g_aiPlayer, g_aiPlayerNumber and g_aiPlayerSetup are set.
-//
-//   0x005760d0 CheckSite(const u16* x, const u16* y), ret 8: AL = 0 unless
-//              the tile is the player's (AI::TileOwner 0x599570, 16-bit
-//              compare with g_aiPlayerNumber) and, by the note's building
-//              type (+0x1c; jump table 0x57635c):
-//              - mines (coal, gold, iron, sulfur, gems): AI::ResourceAmountNear
-//                0x571fa0 of the mine's resource (0x10, 0x30, 0x20, 0x50,
-//                0x40) is at least g_aiPlayerSetup->min_mine_resources;
-//              - fields: TileDistance 0x4ff320 from the request's place
-//                (+0x1e, +0x20) is at least a work radius: the distance of
-//                map offset 150 (vineyard), 300 + 5 (farm) or 400 + 3 (rice
-//                farm);
-//              then AL = CGameData::CheckBuildingSite 0x4d99e0(x, y, type,
-//              player, 0) on g_aiPlayer->world (0 = impossible); 0 if the
-//              player has a building of the type within g_aiSameTypeDistance
-//              [type] (if not 0; AI::HasBuildingNear 0x571d90); for all but
-//              mines (AI::SiteKindOf 0x58ed70 = 4), 0 if one of the
-//              player's finished field buildings (SiteKindOf 5, AI::
-//              GetBuilding 0x58e170 from id 1 to its end flag) has its work
-//              point closer than its work radius + 4 (offset 150 / 300 /
-//              400). Else AL = the site value. Only AL is meaningful (the
-//              caller tests AL; the upper bytes are the callees' leftovers).
-//   0x00575df0 CheckAndImproveSite(): v = CheckSite at the spiral position
-//              (+0x2c, +0x2e); 0 -> EAX = 0. Mines: among the first 100
-//              map offsets around it (on the map: unsigned < map size), the
-//              place where CheckBuildingSite(.., mode 0) is not 0 and the
-//              mine's resource summed over the first 64 offsets around it
-//              (Tile::resources kind == the mine's, amounts) is the largest
-//              (the first of equals); none above 0 -> EAX = 0 and nothing
-//              stored. A small tower, or v <= 2: the spiral position
-//              itself. Others: among the first 150 offsets, the first
-//              place whose CheckSite is 1 or 2, else the one with the
-//              lowest CheckSite value below v (the first of equals), else
-//              the spiral position. The place goes to +0x2c / +0x2e, EAX =
-//              1.
-//   0x005763a0 NextSpiralPosition(): moves the spiral (+0x2c, WrappedPos::
-//              Step 0x597110) on by one tile: the first call steps in
-//              direction 4 to ring 1; then along side +0x3e (0..5) of ring
-//              +0x3c, step +0x40; after 6 sides the next ring (again a
-//              step in direction 4); EAX = 0 (and no step) once the ring
-//              reaches +0x42 (the maximum radius), else 1.
+// A ground request's site search (re/computer_players.md): the ground request agent walks the note's spiral around the
+// requested place and, on each of the player's tiles, asks CheckAndImproveSite.
 
 #include "game/ai/ai_land_queries.h"
 #include "game/ai/ai_site_queries.h"
@@ -166,11 +120,9 @@ S3RE_METHOD(0x005760d0, ai::HouseGroundRequestNote::CheckSite);
 S3RE_METHOD(0x00575df0, ai::HouseGroundRequestNote::CheckAndImproveSite);
 S3RE_METHOD(0x005763a0, ai::HouseGroundRequestNote::NextSpiralPosition);
 
-// Purpose: Rates a tile as the place for the building a computer player
-// asked ground for: 0 if it can't go there (not the player's land, too few
-// resources for a mine, too close to its fields or to a building of the
-// same type), else how much earth would have to be moved (lower is
-// better).
+// 0x5760d0: Rates a tile as the place for the building a computer player asked ground for: 0 if it can't go there (not
+// the player's land, too few resources for a mine, too close to its fields or to a building of the same type, a field
+// building too close to the request's place), else how much earth would have to be moved (lower is better).
 std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg, const void* yArg) {
     const auto& note = *this;
     const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
@@ -271,10 +223,9 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
 
 }  // namespace
 
-// Purpose: Checks the computer player's current candidate place for a
-// requested building and looks around it for a better one (the richest
-// spot for a mine, a flatter one for other buildings); stores the place and
-// returns 1 if the building can go there.
+// 0x575df0: Checks the computer player's current candidate place for a requested building and looks around it for a
+// better one (the richest spot for a mine, a flatter one for other buildings); stores the place and returns 1 if the
+// building can go there.
 std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
     auto& note = *this;
     // CheckSite reads the words of these dwords
@@ -304,9 +255,8 @@ std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
     return 1;
 }
 
-// Purpose: Moves a ground request's search one tile further along its
-// spiral around the requested place; 0 when the spiral has reached its
-// maximum radius.
+// 0x5763a0: Moves a ground request's search one tile further along its spiral around the requested place (six sides per
+// ring); 0 when the spiral has reached its maximum radius.
 std::uint32_t ai::HouseGroundRequestNote::NextSpiralPosition() {
     auto& note = *this;
     const auto step = [&note](std::uint16_t direction) { note.spiral.Step(direction); };

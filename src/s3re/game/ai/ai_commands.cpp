@@ -1,106 +1,10 @@
-// The computer players' command senders (computer players A4, session 52;
-// Rainer\CompMapWorkerAgent.cpp; re/computer_players.md "How decisions
-// reach the simulation"). The AI changes the game like a human player: it
-// pushes 0x21 command messages (NetMessage::CommandRequest, byte 1 the
-// CommandId, byte 2 the size, the payload from byte 4) on the logic->net
-// queue with MessageQueue::Push (0x4309c0; thiscall (dwords, count,
-// signal 1), count = size / 4), but only if GameSettings::IsHost (0x4318a0,
-// g_gameSettings +0x7c) says this machine set up the game. EAX of the
-// senders without a fixed result is IsHost's (not the host) or Push's.
+// The computer players' command senders (Rainer\CompMapWorkerAgent.cpp; re/computer_players.md "How decisions reach the
+// simulation"). The AI changes the game like a human player: it puts command messages (NetMessage::CommandRequest) on
+// the queue to the network, but only on the machine that set up the game.
 //
-// Economy senders, fastcall with pointer arguments, push on the current
-// computer player's queue (g_aiPlayer->message_queue, read after IsHost).
-// They build the message in an uninitialized stack buffer: the bytes they
-// don't write (always header byte 3; payload bytes listed per function)
-// are stack leftovers in the original and 0 in ours, a known difference:
-// ExecuteCommands doesn't read them for these commands (its handlers read
-// only the payload bytes listed below), so it changes nothing.
-//
-//   0x0058e220 AI::SendSetWorkArea(const u16* building, const u8* player,
-//              stack const u16* x, const u16* y), ret 8, SetWorkArea (5),
-//              12 bytes: x, y, building (words), player; left out: 11. If
-//              the tile's area (AI_AreaAt) isn't the building's
-//              (AI_BuildingArea), the tile first moves to the nearest one in
-//              the building's area: map offsets 0..9899 of g_aiWorld added to
-//              (x, y), on the map (unsigned, against CGameData::map_size),
-//              area word equal; none found (or only at offset 9900): nothing
-//              is sent and EAX = 9901 (the loop counter).
-//   0x0058e5c0 AI::SendDestroyBuilding(const u16* building, const u8*
-//              player), DestroyBuilding (6), 8 bytes: building, player; left
-//              out: 7.
-//   0x0058e630 AI::SendChangeGarrison(op, building, stack class) values,
-//              ret 4, ChangeGarrison (12), 8 bytes: building (word, bits
-//              8..15 and 0..7 of the dword), op, the stack byte. (Used by
-//              0x573890 with the player as op? see the inventory.)
-//   0x0058e6a0 AI::SendPlaceBuilding(const u16* x, const u16* y, stack
-//              const u16* type, const u8* player), ret 8, PlaceBuilding (1),
-//              12 bytes: x, y, type, player; left out: 11. The type's high
-//              byte is always 0 (the original shifts the low byte right by 8).
-//              EAX = 1.
-//   0x0058e740 AI::SendChangeToolSettings(const u8* player, const u16* area,
-//              stack const u8* kind, const u8* value), ret 8,
-//              ChangeToolSettings (11), 12 bytes: kind, value, player, area;
-//              left out: 9..11.
-//   0x0058e7d0 AI::SendRaiseGoodsPriority(const u8* good, const u8* player,
-//              stack const u16* area), ret 4, ChangeGoodsPriority (7): good,
-//              1 (up), player, area; left out 9..11. EAX = 1.
-//   0x0058e850 AI::SendPromoteSoldiers(const u8* player, const u8* kind),
-//              PromoteSoldiers (24), 8 bytes: player, kind; left out 6, 7.
-//   0x0058e8b0 AI::SendClearGoodsSetting(const u8* good, const u8* player,
-//              stack const u16* area), ret 4, SetGoodsSetting (8): good, 0,
-//              player, area; left out 9..11.
-//   0x0058ea30 AI::SendSetAreaCondition(const u8* player, const u16* area,
-//              stack const u8* kind, const u8* value), ret 8,
-//              SetAreaCondition (17): kind, value, player, area; left out
-//              9..11. EAX = 1.
-//   0x0058eac0 AI::SendSetBuildingWorking(const u8* player, const u16*
-//              building, stack const u8* working), ret 4, SetBuildingWorking
-//              (4), 8 bytes: building, working, player. EAX = 1.
-//   0x0058eb40 AI::SendToolSetting10(const u8* player, const u16* area,
-//              stack const u8* value), ret 4, ChangeToolSettings (11) with
-//              kind 10: 10, value, player, area; left out 9..11. EAX = 1.
-//   0x0058ebc0 AI::SendChangeTransportOrder(const u8* player, const u16*
-//              area, stack const u8* good, const u8* op), ret 8,
-//              ChangeTransportOrder (10): good, op, player, area; left out
-//              9..11. EAX = 1.
-//   Not replaced: 0x0058e510 AI::SendPrioritizeSite. Its 8-byte message
-//              leaves payload byte 2 (message byte 6) unwritten, and the
-//              PrioritizeSite handler reads exactly that byte as the player
-//              and does nothing unless it is the site's owner: whether the
-//              command works depends on the original's stack leftovers,
-//              which our code can't reproduce (open question, see
-//              re/computer_players.md).
-//
-// Military senders, thiscall on g_aiCommandSender (0x7e5de8): the message
-// is built in its buffer +0xc and pushed from there on g_aiMilitaryQueue
-// (0x7e37c8). Bytes they don't write keep the previous command's values
-// (reproduced: ours leaves them alone too). Words are written high byte
-// first, from the low word of the dword arguments.
-//
-//   0x00590990 AI::SendCastSpell(player, priest, slot, x, y), ret 0x14,
-//              CastSpell (21), 12 bytes: player, the spell (battle_spells
-//              byte race * 3 + slot, race = the priest's Settler::race in
-//              g_aiMapWorld; neither range-checked), x, y, priest.
-//   0x00590a30 AI::SendMoveSettler(player, settler, x, y), ret 0x10: first
-//              SetSettlerGroup (3): player, group 0, count word 1, the
-//              settler; then MoveUnits (9): player, 0, x, y; bytes 10 and 11
-//              stay. Each is sent if IsHost.
-//   0x00590af0 AI::SendPatrolSettler: the same with MoveUnitsMode2 (14).
-//   0x00590bb0 AI::QueueChangeGarrison(player, building, op), ret 0xc,
-//              ChangeGarrison (12), 8 bytes: building, player, op.
-//   0x00590c10 AI::SendConvertCarriers(player, kind, count, x, y), ret
-//              0x14, ConvertCarriers (16), 12 bytes: kind, player, x, y,
-//              count.
-//   0x00590c80 AI::SendMoveGroup(player, group, x, y), ret 0x10: sends
-//              nothing for an empty unit group (active_settler_counts; EAX =
-//              the index player * 10 + group). Attack-move (MoveUnitsMode3,
-//              15) instead of MoveUnits (9) when the group has no target
-//              settler (AiGroupTarget::prey == 0) and either has the steal
-//              flag, no target building (census) or defends. A defending
-//              group asks AI::CountEnemyBowmenOnOwnLandNear 0x58a610 (on
-//              0x7e5de4: x, y of its first member, distance 30, player)
-//              and stays put while that is above 0 (EAX = the count). 12
-//              bytes: player, group, x, y.
+// The economy senders use the current computer player's queue, the military senders (AiCommandSender) a message buffer
+// and a queue of their own: bytes they don't write keep the previous command's values, and words are written high byte
+// first.
 
 #include "game/ai/ai_commands.h"
 #include "game/ai/ai_enemy_search.h"
@@ -192,8 +96,6 @@ void SendAreaCommand(CommandId id, std::uint8_t first, std::uint8_t second, std:
 
 }  // namespace
 
-// The hooks' types.
-
 void AI_SendSetWorkArea(const void* building, const void* player, const void* x, const void* y);
 void AI_SendDestroyBuilding(const void* building, const void* player);
 void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);
@@ -233,9 +135,9 @@ const std::uint16_t& Word(const void* p) { return *static_cast<const std::uint16
 
 }  // namespace
 
-// Purpose: Tells a production building where to work (a forester's or
-// woodcutter's work area), moved into the building's economy area first;
-// sent by the computer players.
+// 0x58e220: Tells a production building where to work (a forester's or woodcutter's work area); sent by the computer
+// players. A tile in another economy area than the building's moves to the nearest one in the building's area; without
+// one, nothing is sent.
 void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr) {
     std::uint32_t x = Word(xPtr);
     std::uint32_t y = Word(yPtr);
@@ -272,7 +174,7 @@ void AI_SendSetWorkArea(const void* building, const void* player, const void* xP
     SendFromPlayer(message);
 }
 
-// Purpose: Tears down a building of a computer player.
+// 0x58e5c0: Tears down a building of a computer player.
 void AI_SendDestroyBuilding(const void* building, const void* player) {
     Message message{};
     Header(message, CommandId::DestroyBuilding, kShortCommand);
@@ -281,8 +183,7 @@ void AI_SendDestroyBuilding(const void* building, const void* player) {
     SendFromPlayer(message);
 }
 
-// Purpose: Changes the soldiers a computer player wants in a tower or
-// castle (probably). Its caller AI::OnBuildingFinished 0x573890 passes
+// 0x58e630: Changes the soldiers a computer player wants in a tower or castle (probably). AI_OnBuildingFinished passes
 // (owner, building, 1) for a finished large tower or castle.
 void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third) {
     Message message{};
@@ -293,32 +194,29 @@ void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32
     SendFromPlayer(message);
 }
 
-// Purpose: Places a new building site for a computer player.
+// 0x58e6a0: Places a new building site for a computer player.
 void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
     Message message{};
     Header(message, CommandId::PlaceBuilding, kLongCommand);
     PutWord(&message[4], Word(x));
     PutWord(&message[6], Word(y));
-    message[8] = 0;  // the original shifts the type's low byte right by 8
+    message[8] = 0;  // the type's high byte is never sent
     message[9] = Byte(type);
     message[10] = Byte(player);
     SendFromPlayer(message);
 }
 
-// Purpose: Changes one of the tool-making settings of a computer player's
-// economy area.
+// 0x58e740: Changes one of the tool-making settings of a computer player's economy area.
 void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value) {
     SendAreaCommand(CommandId::ChangeToolSettings, Byte(kind), Byte(value), Byte(player), Word(area));
 }
 
-// Purpose: Raises the delivery priority of a good in a computer player's
-// economy area by one step.
+// 0x58e7d0: Raises the delivery priority of a good in a computer player's economy area by one step.
 void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area) {
     SendAreaCommand(CommandId::ChangeGoodsPriority, Byte(good), 1, Byte(player), Word(area));
 }
 
-// Purpose: Promotes a computer player's soldiers of a kind (paid with
-// mana).
+// 0x58e850: Promotes a computer player's soldiers of a kind (paid with mana).
 void AI_SendPromoteSoldiers(const void* player, const void* kind) {
     Message message{};
     Header(message, CommandId::PromoteSoldiers, kShortCommand);
@@ -327,19 +225,19 @@ void AI_SendPromoteSoldiers(const void* player, const void* kind) {
     SendFromPlayer(message);
 }
 
-// Purpose: Sets a goods setting of a computer player's economy area to 0
-// (probably: stops a good from being stored or produced there).
+// 0x58e8b0: Sets a goods setting of a computer player's economy area to 0 (probably: stops a good from being stored or
+// produced there).
 void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area) {
     SendAreaCommand(CommandId::SetGoodsSetting, Byte(good), 0, Byte(player), Word(area));
 }
 
-// Purpose: Switches an area condition of a computer player's economy area
-// (e.g. its "force production" switch, 0x572fc0).
+// 0x58ea30: Switches an area condition of a computer player's economy area (e.g. its "force production" switch,
+// COMP_ForceProduction).
 void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value) {
     SendAreaCommand(CommandId::SetAreaCondition, Byte(kind), Byte(value), Byte(player), Word(area));
 }
 
-// Purpose: Lets a computer player's building work or stop working.
+// 0x58eac0: Lets a computer player's building work or stop working.
 void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working) {
     Message message{};
     Header(message, CommandId::SetBuildingWorking, kShortCommand);
@@ -349,20 +247,17 @@ void AI_SendSetBuildingWorking(const void* player, const void* building, const v
     SendFromPlayer(message);
 }
 
-// Purpose: Sets the tool setting of kind 10 of a computer player's economy
-// area.
+// 0x58eb40: Sets the tool setting of kind 10 of a computer player's economy area.
 void AI_SendToolSetting10(const void* player, const void* area, const void* value) {
     SendAreaCommand(CommandId::ChangeToolSettings, kToolSetting10, Byte(value), Byte(player), Word(area));
 }
 
-// Purpose: Moves a good in the transport order of a computer player's
-// economy area.
+// 0x58ebc0: Moves a good in the transport order of a computer player's economy area.
 void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op) {
     SendAreaCommand(CommandId::ChangeTransportOrder, Byte(good), Byte(op), Byte(player), Word(area));
 }
 
-// Purpose: Has a computer player's priest cast one of its race's battle
-// spells at a place.
+// 0x590990: Has a computer player's priest cast one of its race's battle spells at a place.
 void ai::AiCommandSender::SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x,
                                         std::uint32_t y) {
     const std::uint32_t race = Value(g_aiMapWorld.get()->settlers[priest].race);  // (not range-checked)
@@ -378,9 +273,8 @@ void ai::AiCommandSender::SendCastSpell(std::uint32_t player, std::uint32_t prie
 
 namespace {
 
-// 0x590a30 / 0x590af0: puts one settler into the player's scratch unit
-// group 0 (SetSettlerGroup), then moves the group (`move`: MoveUnits or a
-// variant). Bytes 10 and 11 keep their earlier values.
+// Puts one settler into the player's scratch unit group 0 (SetSettlerGroup), then moves the group (`move`: MoveUnits or a
+// variant).
 void MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_t player, std::uint32_t settler, std::uint32_t x,
                     std::uint32_t y) {
     constexpr std::uint8_t kScratchGroup = 0;
@@ -401,22 +295,19 @@ void MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_t player,
 
 }  // namespace
 
-// Purpose: Sends a single settler of a computer player (e.g. a hunter
-// after an enemy thief) to a place.
+// 0x590a30: Sends a single settler of a computer player (e.g. a hunter after an enemy thief) to a place.
 void ai::AiCommandSender::SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x,
                                           std::uint32_t y) {
     MoveOneSettler(this, CommandId::MoveUnits, player, settler, x, y);
 }
 
-// Purpose: The same with the second movement mode (probably patrolling or
-// a forced march).
+// 0x590af0: The same with the second movement mode (probably patrolling or a forced march).
 void ai::AiCommandSender::SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x,
                                             std::uint32_t y) {
     MoveOneSettler(this, CommandId::MoveUnitsMode2, player, settler, x, y);
 }
 
-// Purpose: Changes the soldiers a computer player wants in a tower or
-// castle (from the military AI).
+// 0x590bb0: Changes the soldiers a computer player wants in a tower or castle (from the military AI).
 void ai::AiCommandSender::QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op) {
     std::uint8_t* message = this->message;
     Header(message, CommandId::ChangeGarrison, kShortCommand);
@@ -426,8 +317,7 @@ void ai::AiCommandSender::QueueChangeGarrison(std::uint32_t player, std::uint32_
     SendFromSender(this);
 }
 
-// Purpose: Turns some of a computer player's carriers into specialists
-// (geologists, thieves, pioneers) near a place.
+// 0x590c10: Turns some of a computer player's carriers into specialists (geologists, thieves, pioneers) near a place.
 void ai::AiCommandSender::SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count,
                                               std::uint32_t x, std::uint32_t y) {
     std::uint8_t* message = this->message;
@@ -440,9 +330,8 @@ void ai::AiCommandSender::SendConvertCarriers(std::uint32_t player, std::uint32_
     SendFromSender(this);
 }
 
-// Purpose: Sends a computer player's unit group to a place, attacking on
-// the way when it goes for a building (or defends); a defending group stays
-// while enemy bowmen are near.
+// 0x590c80: Sends a computer player's unit group to a place, attacking on the way when it goes for a building (or
+// defends); a defending group stays while enemy bowmen are near.
 void ai::AiCommandSender::SendMoveGroup(std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;  // (not range-checked)

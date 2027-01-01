@@ -1,39 +1,5 @@
-// The computer players' settler census (Rainer\Cevaland.cpp;
-// re/computer_players.md "Census"): AI::RunMilitary 0x58f990 calls it
+// The computer players' settler census (Rainer\Cevaland.cpp; re/computer_players.md "Census"): AI::RunMilitary calls it
 // every so many steps; it counts the settlers of every player in slices.
-//
-//   0x0055b880 AI::Census::CountSettlers() thiscall (on g_aiCensus): one
-//              step of a nine-step state machine (g_aiCensusStep 0x7e06e0;
-//              the slice cursor g_aiCensusCursor 0x7e0578; slice = (settler
-//              high-water mark + 1) / 8, unsigned):
-//              step 0 clears the counts (soldiers[20][9], other settlers,
-//              pioneers, geologists, thieves, all settlers) and empties the
-//              catapult vectors (g_aiCatapultVectors: end = begin), sets
-//              settlers_counted (+0) to 0 and goes to step 1 (no counting);
-//              step 1 counts settlers 1..slice, steps 2..7 the next slice
-//              each, step 8 the rest up to the high-water mark, then sets
-//              +2 and settlers_counted to 1 and goes back to step 0. A map
-//              with a high-water mark below 49 is counted in one go every
-//              time (clear, step 0, count all, +2 and +0 = 1). Counted are
-//              settlers whose owner is below 20: by type into the soldier
-//              kinds (Bowman1..3, Pikeman1..3, Swordsman1..3), geologists
-//              (22), thieves (23), pioneers (40) or the other settlers; a
-//              catapult (41) is appended to its owner's vector instead
-//              (std::vector<u32>::insert at the end, MSVC 6: in place when
-//              (capacity - end) >> 2, signed then unsigned, allows; else a
-//              new block of size + max(size, 1) entries from operator new
-//              0x61efb9, the old block freed with operator delete 0x61e4ef);
-//              every counted settler also counts in all_settlers. A step
-//              number above 8 (never written by the game) makes the
-//              original count a range from uninitialized stack values; ours
-//              counts nothing then (unless the small-map path applies,
-//              which is defined). EAX is not used by the caller.
-//   0x0055c020 AI::UninitializedFillPtrs(first, n, const u32* value)
-//              stdcall, ret 0xc: stores *value into n dwords from `first`
-//              (n unsigned, 0 does nothing: EAX = 0), skipping a store at
-//              address 0 (the check is per element, so a null range writes
-//              from address 4 on; std::uninitialized_fill_n). EAX = first +
-//              4 * n.
 
 #include "game/ai/ai_census_settlers.h"
 #include "game/ai/ai_layout.h"
@@ -119,9 +85,9 @@ std::uint32_t AI_Census_CountSettlers(AiAgentData* self);
 
 S3RE_FUNCTION(0x0055b880, AI_Census_CountSettlers);
 
-// Purpose: Counts the settlers of every player for the computer players
-// (soldiers by kind, geologists, thieves, pioneers, catapults), a slice of
-// the settler array per call.
+// 0x55b880: Counts the settlers of every player for the computer players (soldiers by kind, geologists, thieves,
+// pioneers, catapults), one step of nine per call: step 0 clears the counts, steps 1..7 count a slice of an eighth of
+// the settler array each, step 8 the rest and marks the counts as valid. A small map is counted in one go every time.
 std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
     const std::uint32_t slice = (g_aiMapWorld.get()->settler_high_water + 1) >> 3;
     std::uint32_t& step = g_aiCensusStep.get();
@@ -154,7 +120,7 @@ std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
             cursor = slice + cursor + 1;
             end = static_cast<std::int32_t>(cursor);
         } else {
-            defined = false;  // the original's range is uninitialized stack (see the header)
+            defined = false;
         }
         break;
     }

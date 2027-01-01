@@ -1,38 +1,9 @@
-// The site lists of the CEvaLand's area records (Rainer\Cevaland.cpp;
-// re/computer_players.md "The area site lists"): for every land grid cell
-// (8 x 8 tiles) of an economy area, candidate places per building type,
-// rated and kept in the record's site trees (AI::SiteTree, ordered by the
-// rating's low byte; kSiteTreeOfType gives each type's tree).
+// The site lists of the land evaluation's area records (Rainer\Cevaland.cpp; re/computer_players.md "The area site
+// lists"): for every land grid cell (8 x 8 tiles) of an economy area, candidate places per building type, rated and kept
+// in the record's site trees (ordered by the rating's low byte; kSiteTreeOfType gives each type's tree).
 //
-//   0x00556630 CEvaLand::FillAreaSiteLists(AiArea* record, player)
-//              thiscall, ret 8: empties all 39 trees (begin 0x559260 +
-//              erase(first, last) 0x5593a0, tree 0 to 38), then visits the
-//              grid cells (x outer, y inner, the grid's width / height read
-//              once) whose centre tile the player owns (CellCentreOwner
-//              0x554850, low words) and whose centre is in the record's
-//              area (TileCentre 0x554880, AreaAlongRow 0x5996c0, low words)
-//              and rates the cell's centre for every building type (see
-//              RateResources and RateFromNeighbours). EAX: left over.
-//   0x005579d0 CEvaLand::RefillAreaSiteList(player, area, type) thiscall,
-//              ret 0xc: the record of `area` in lists[player] (none: return
-//              at once); empties the type's tree (clear 0x5594d0 or begin +
-//              erase, per type; types 0, 6, 15, 16, 18, 26..28, 35 none) and
-//              rates the area's cells for that type only. It differs from
-//              FillAreaSiteLists (quirks kept, see RefillCell): the mines use
-//              CountPlayersResourcesAround instead of
-//              CountResourceInOwnersLand, the waterworks' key is the count
-//              instead of the stream tiles, a storehouse counts barracks
-//              four times instead of twice, the charcoal burner, powder
-//              maker and apiary are rated for every race, and the workshops
-//              (types 31, 47, 48, 50) are rated into tree 34 (the large
-//              temples') while tree 35 is the one emptied. EAX: left over.
-//
-// Both count, over the 3 x 3 cells around (inside the grid), the building
-// types in the cells' per-player bitsets (AiGridCell::building_types,
-// player & 0xffff); "military" = small towers + 2 * large towers + 3 *
-// castles. A rating > 0 is inserted with its low byte as the key and the
-// centre tile; the value's padding byte (+1) is an uninitialized stack
-// byte in the original (ours 0).
+// The ratings count the building types in the 3 x 3 cells around (inside the grid); "military" = small towers + 2 *
+// large towers + 3 * castles. A rating above 0 is inserted with its low byte as the key and the cell's centre tile.
 
 #include "game/ai/ai_cell_resources.h"
 #include "game/ai/ai_map_access.h"
@@ -71,7 +42,7 @@ SiteTree& TreeOf(AiArea& record, B type) { return record.site_trees[kSiteTreeOfT
 // A grid cell of the area being rated.
 struct CellScan {
     AiLandEvaluation* land;
-    std::uint32_t player;  // the argument as passed (CountResourceInOwnersLand gets all 32 bits)
+    std::uint32_t player;  // all 32 bits go to CountResourceInOwnersLand
     std::int32_t cellX, cellY;
     std::uint16_t x, y;  // the cell's centre tile
     const AiGridCell* cell;
@@ -293,8 +264,7 @@ void RateFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuildi
     }
 }
 
-// The cells of the record's area (0x556d89..0x5579b9): calls visit(scan)
-// for each, in the original's order and with its callee calls.
+// Calls visit(scan) for each cell of the record's area.
 template <typename Visit>
 void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t area, Visit visit) {
     const auto width = static_cast<std::int32_t>(land->width);
@@ -466,10 +436,8 @@ void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuil
 S3RE_METHOD(0x00556630, ai::AiLandEvaluation::FillAreaSiteLists);
 S3RE_METHOD(0x005579d0, ai::AiLandEvaluation::RefillAreaSiteList);
 
-// Purpose: Rates every land cell of a computer player's economy area as a
-// place for each building type and keeps the candidates per type, best
-// first, in the area record (for a new area, and when an area changes
-// owner).
+// 0x556630: Rates every land cell of a computer player's economy area as a place for each building type and keeps the
+// candidates per type, best first, in the area record (for a new area, and when an area changes owner).
 void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record, std::uint32_t player) {
     const std::uint16_t area = record->area;
     const std::uint16_t race = RaceOfPlayer(player);
@@ -482,9 +450,12 @@ void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record, std::uint32_t playe
     });
 }
 
-// Purpose: Re-rates the cells of one economy area for one building type
-// (after a building of a related type was placed there, the candidates
-// change).
+// 0x5579d0: Re-rates the cells of one economy area for one building type (after a building of a related type was placed
+// there, the candidates change). It differs from FillAreaSiteLists, quirks of the original kept (see RefillCell): the
+// mines use CountPlayersResourcesAround instead of CountResourceInOwnersLand, the waterworks' key is the count instead
+// of the stream tiles, a storehouse counts barracks four times instead of twice, the charcoal burner, powder maker and
+// apiary are rated for every race, and the workshops (types 31, 47, 48, 50) are rated into tree 34 (the large temples')
+// while tree 35 is the one emptied.
 void ai::AiLandEvaluation::RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type) {
     AiArea* const found = FindArea(player, area);
     if (found == nullptr) {
