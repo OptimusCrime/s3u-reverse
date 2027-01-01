@@ -32,9 +32,8 @@ struct SndFileHeader {
 };
 static_assert(sizeof(SndFileHeader) == 0x1c);
 
-// The sound table: like the GFX tables (re/graphics_formats.md), a dword
-// magic, a word size in bytes, a word count, then `count` file offsets of
-// the sounds.
+// The sound table: like the GFX tables (re/graphics_formats.md), a 32-bit magic, a 16-bit size in bytes, a 16-bit
+// count, then `count` file offsets of the sounds.
 struct SndTable {
     std::uint32_t magic;      // +0x00 0x00011f74
     std::uint16_t size;       // +0x04 8 + 4 * count
@@ -59,14 +58,12 @@ struct SndSample {
 #pragma pack(pop)
 static_assert(offsetof(SndSample, data) == 0x16);
 
-// CSoundData (operator new 0x14c bytes; vtable 0x65d3ec: 0 scalar deleting
-// destructor, 1 CDirectSound's restore-if-active 0x5c1dc0, 2 ReleaseBuffers
-// 0x5fde20, 3 Restore 0x5fdef0).
+// The loaded sounds.
 struct CSoundData : framework::CDirectSound {
     CSoundData();                            // 0x5fdb60
-    ~CSoundData() noexcept(false) override;  // slot 0 (0x5fdc70); 0x5fdc90
-    void ReleaseBuffers() override;          // slot 2 (0x5fde20)
-    std::uint32_t Restore() override;        // slot 3 (0x5fdef0)
+    ~CSoundData() noexcept(false) override;  // 0x5fdc70; 0x5fdc90
+    void ReleaseBuffers() override;          // 0x5fde20
+    std::uint32_t Restore() override;        // 0x5fdef0
 
     std::uint32_t format;                      // +0x008 Open's 4th argument: primary format 1, 2 or 4
     std::uint8_t enabled;                      // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
