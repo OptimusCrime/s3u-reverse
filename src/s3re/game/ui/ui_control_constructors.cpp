@@ -107,7 +107,7 @@ ui::CListView::CListView(const PixelRect& place, std::uint32_t flags, std::uint3
       default_line_height(lineHeight),
       top_line(0),
       selection(kNoLine),
-      scroll_bar({Minus(place.right, kSideButtonWidth), place.top, place.right, place.bottom}, 0),
+      scroll_bar({Minus(place.right, kSideButtonWidth), place.top, place.right, place.bottom}),
       scroll_callback(this, ui::On<&ui::CListView::OnScrollBarMoved>),
       cell_callback(this, ui::On<&ui::CListView::OnCellClicked>),
       scroll_bar_shown(0),
@@ -131,7 +131,7 @@ ui::CListView::CListView(const PixelRect& place, std::uint32_t flags, std::uint3
 }
 
 // Builds a vertical scroll bar (up and down buttons, a thumb, the track between them); no range yet.
-CVScrollBar::CVScrollBar(const PixelRect& place, std::uint32_t /*unused*/)
+CVScrollBar::CVScrollBar(const PixelRect& place)
     : CGroupControl(place),
       scroll_functor(nullptr),
       buttons{

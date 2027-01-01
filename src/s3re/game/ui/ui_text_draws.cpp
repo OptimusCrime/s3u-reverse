@@ -89,7 +89,7 @@ void TextColourChecked(DeviceContext dc, std::uint32_t colour, const char* expre
 
 void DrawLabelText(DeviceContext dc, const ui::CStaticText* label, PixelRect* box) {
     if (!label->text.empty()) {
-        DrawTextInside(dc, Chars(label->text), static_cast<std::int32_t>(label->text.size()), box, label->format);
+        DrawTextInside(dc, label->text.c_str(), static_cast<std::int32_t>(label->text.size()), box, label->format);
     }
 }
 
@@ -99,7 +99,7 @@ void DrawLabelText(DeviceContext dc, const ui::CStaticText* label, PixelRect* bo
 DeviceContext ui::CScreenElement::GetClippedDC(framework::CSurface* surface, std::int32_t left, std::int32_t top,
                                                std::int32_t right, std::int32_t bottom) {
     DeviceContext dc = nullptr;
-    SurfaceGetDC(surface, &dc);
+    ddraw::GetDCChecked(surface, &dc);
     void* region = NewDrawingArea(left, top, right, bottom);
     if (region == nullptr) {
         ThrowVerify(texts::kRegionNotNull, kLineClipRegion);
@@ -126,29 +126,31 @@ void ui::CStaticText::Draw(framework::CSurface* surface, const PixelRect& clip, 
 
     if (font_type == kFontStaticText) {
         if (highlighted != 0) {
-            SelectFontChecked(dc, Font(kFontStaticTextSelected), texts::kSelectStaticTextSelectedFont,
+            SelectFontChecked(dc, Dialog_Font(kFontStaticTextSelected), texts::kSelectStaticTextSelectedFont,
                               kLineHighlightFont);
-            TextColourChecked(dc, Color(kFontStaticTextSelected), texts::kStaticTextSelectedColor,
+            TextColourChecked(dc, Dialog_Color(kFontStaticTextSelected), texts::kStaticTextSelectedColor,
                               kLineHighlightColour);
         } else {
-            SelectFontChecked(dc, Font(kFontStaticText), texts::kSelectStaticTextFont, kLinePlainFont);
-            TextColourChecked(dc, Color(kFontStaticText), texts::kStaticTextColor, kLinePlainColour);
+            SelectFontChecked(dc, Dialog_Font(kFontStaticText), texts::kSelectStaticTextFont, kLinePlainFont);
+            TextColourChecked(dc, Dialog_Color(kFontStaticText), texts::kStaticTextColor, kLinePlainColour);
         }
     } else {
-        SelectFontChecked(dc, Font(font_type), texts::kSelectFontType, kLineTypeFont);
+        SelectFontChecked(dc, Dialog_Font(font_type), texts::kSelectFontType, kLineTypeFont);
         if (font_type == kFontHeader || font_type == kFontTooltip) {
             const bool header = font_type == kFontHeader;
             const std::int32_t down = header ? 2 : 1;
             PixelRect shadow{box.left + 1, box.top + down, box.right + 1, box.bottom + down};
             Intersect(&shadow, shadow, clip);
             if (header) {
-                TextColourChecked(dc, Color(kFontHeaderShadow), texts::kHeaderShadowTextColor, kLineHeaderShadow);
+                TextColourChecked(dc, Dialog_Color(kFontHeaderShadow), texts::kHeaderShadowTextColor,
+                                  kLineHeaderShadow);
             } else {
-                TextColourChecked(dc, Color(kFontTooltipShadow), texts::kTooltipShadowTextColor, kLineTooltipShadow);
+                TextColourChecked(dc, Dialog_Color(kFontTooltipShadow), texts::kTooltipShadowTextColor,
+                                  kLineTooltipShadow);
             }
             DrawLabelText(dc, this, &shadow);
         }
-        TextColourChecked(dc, Color(font_type), texts::kFontTextColor, kLineTypeColour);
+        TextColourChecked(dc, Dialog_Color(font_type), texts::kFontTextColor, kLineTypeColour);
     }
 
     if (has_text_colour != 0) {
@@ -170,14 +172,14 @@ void ui::CTextView::Draw(framework::CSurface* surface, const PixelRect& clip, co
         if (SetPaperMode(dc, kTransparent) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineViewBkMode);
         }
-        SelectFontChecked(dc, Font(kFontStaticText), texts::kSelectStaticTextFont, kLineViewFont);
-        TextColourChecked(dc, Color(kFontStaticText), texts::kStaticTextColor, kLineViewColour);
+        SelectFontChecked(dc, Dialog_Font(kFontStaticText), texts::kSelectStaticTextFont, kLineViewFont);
+        TextColourChecked(dc, Dialog_Color(kFontStaticText), texts::kStaticTextColor, kLineViewColour);
         const PixelRect& client = this->client;
         const std::uint32_t scrolled = static_cast<std::uint32_t>(first_line) * static_cast<std::uint32_t>(line_height);
         PixelRect area{client.left, static_cast<std::int32_t>(static_cast<std::uint32_t>(client.top) - scrolled),
                        client.right, client.bottom};
         const auto& text = this->text;
-        DrawTextInside(dc, Chars(text), kWholeText, &area, format);
+        DrawTextInside(dc, text.c_str(), kWholeText, &area, format);
     }
     element->ReleaseDC(surface, dc);
 }
@@ -220,15 +222,16 @@ void ui::CListBox::Draw(framework::CSurface* surface, const PixelRect& clip, con
                 break;
             }
             if (row == static_cast<std::uint32_t>(selection) - first) {
-                SelectFontChecked(dc, Font(kFontListBoxSelected), texts::kSelectListBoxSelectedFont, kLineSelectedFont);
-                TextColourChecked(dc, Color(kFontListBoxSelected), texts::kListBoxSelectedTextColor,
+                SelectFontChecked(dc, Dialog_Font(kFontListBoxSelected), texts::kSelectListBoxSelectedFont,
+                                  kLineSelectedFont);
+                TextColourChecked(dc, Dialog_Color(kFontListBoxSelected), texts::kListBoxSelectedTextColor,
                                   kLineSelectedColour);
             } else {
-                SelectFontChecked(dc, Font(kFontListBox), texts::kSelectListBoxFontNoScope, kLineItemFont);
-                TextColourChecked(dc, Color(kFontListBox), texts::kListBoxTextColor, kLineItemColour);
+                SelectFontChecked(dc, Dialog_Font(kFontListBox), texts::kSelectListBoxFontNoScope, kLineItemFont);
+                TextColourChecked(dc, Dialog_Color(kFontListBox), texts::kListBoxTextColor, kLineItemColour);
             }
             const std::uint32_t length = items.At(static_cast<std::int32_t>(first + row)).size();
-            const char* text = Chars(items.At(static_cast<std::int32_t>(first + row)));
+            const char* text = items.At(static_cast<std::int32_t>(first + row)).c_str();
             const PixelRect& itemRect = text_rect;
             const std::uint32_t y = line_height * row + static_cast<std::uint32_t>(itemRect.top);
             if (DrawTextAt(dc, itemRect.left, static_cast<std::int32_t>(y), text, static_cast<std::int32_t>(length)) ==
@@ -256,7 +259,7 @@ constexpr std::uint32_t kFontWithoutShadow = 10;  // a text button font drawn wi
 constexpr std::int32_t kPressedShift = 2;         // the text moves this far while pressed or checked
 
 void TextOutChecked(DeviceContext dc, std::int32_t x, std::int32_t y, const std::string& text, std::uint32_t line) {
-    if (DrawTextAt(dc, x, y, Chars(text), static_cast<std::int32_t>(text.size())) == 0) {
+    if (DrawTextAt(dc, x, y, text.c_str(), static_cast<std::int32_t>(text.size())) == 0) {
         ThrowVerify(texts::kVerifyRetval, line);
     }
 }
@@ -275,10 +278,10 @@ void ui::CTextButton::Draw(framework::CSurface* surface, const PixelRect& area, 
     if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonBkMode);
     }
-    SelectFontChecked(dc, Font(style), texts::kSelectFontId, kLineButtonFont);
+    SelectFontChecked(dc, Dialog_Font(style), texts::kSelectFontId, kLineButtonFont);
     const auto& text = this->text;
     PixelSize extent;
-    if (MeasureText(dc, Chars(text), static_cast<std::int32_t>(text.size()), &extent) == 0) {
+    if (MeasureText(dc, text.c_str(), static_cast<std::int32_t>(text.size()), &extent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineButtonExtent);
     }
     FontMetrics metrics;
@@ -296,10 +299,10 @@ void ui::CTextButton::Draw(framework::CSurface* surface, const PixelRect& area, 
         y += kPressedShift;
     }
     if (style != kFontWithoutShadow) {
-        TextColourChecked(dc, Color(kFontButtonShadow), texts::kButtonShadowTextColor, kLineButtonShadowColour);
+        TextColourChecked(dc, Dialog_Color(kFontButtonShadow), texts::kButtonShadowTextColor, kLineButtonShadowColour);
         TextOutChecked(dc, x + 1, y + 1, text, kLineButtonShadowText);
     }
-    TextColourChecked(dc, Color(style), texts::kFontIdTextColor, kLineButtonColour);
+    TextColourChecked(dc, Dialog_Color(style), texts::kFontIdTextColor, kLineButtonColour);
     TextOutChecked(dc, x, y, text, kLineButtonText);
     element->ReleaseDC(surface, dc);
 }

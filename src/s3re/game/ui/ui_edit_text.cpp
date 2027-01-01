@@ -68,8 +68,8 @@ std::int32_t FittingChars(DeviceContext dc, const std::u16string& text, std::int
     }
     std::int32_t fit = 0;
     PixelSize size;
-    if (MeasureTextThatFits(dc, ui::gdi::Chars(draw), static_cast<std::int32_t>(draw.size()), width, &fit, nullptr,
-                            &size) == 0) {
+    if (MeasureTextThatFits(dc, draw.c_str(), static_cast<std::int32_t>(draw.size()), width, &fit, nullptr, &size) ==
+        0) {
         ui::gdi::ThrowVerify(texts::kGetTextExtentExPoint, kLineExtent);
     }
     return fit;
@@ -84,7 +84,7 @@ void ui::CEditControl::ScrollToCursor() {
     framework::CSurface* surface = Dialog_Surface();
     while (surface->DDGetDC(&dc) != 0) {
     }
-    if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
+    if (UseForDrawing(dc, Dialog_Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont);
     }
     std::int32_t& first = first_visible;
@@ -114,7 +114,7 @@ void ui::CEditControl::ScrollToCursor() {
             }
         }
     }
-    SurfaceReleaseDC(Dialog_Surface(), dc);
+    ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
 }
 
 // Draws an edit control: its frame, the visible part of its text (as '*' for a password), and the cursor line while it
@@ -127,16 +127,16 @@ void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area,
     CControl::Draw(surface, area, b);
     ui::CScreenElement* const element = Element();
     const DeviceContext dc = ui::gdi::GetClippedDC(element, surface, area);
-    if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
+    if (UseForDrawing(dc, Dialog_Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont);
     }
-    if (SetTextColour(dc, Color(kEditFont)) == kClrInvalid) {
+    if (SetTextColour(dc, Dialog_Color(kEditFont)) == kClrInvalid) {
         ThrowVerify(texts::kEditTextColor, kLineDrawColour);
     }
     if (SetPaperMode(dc, kTransparent) == 0) {
         ThrowVerify(texts::kVerifyRetval, kLineDrawBkMode);
     }
-    DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.size()), const_cast<PixelRect*>(&area),
+    DrawTextInside(dc, shown.c_str(), static_cast<std::int32_t>(shown.size()), const_cast<PixelRect*>(&area),
                    kEditFormat);
 
     if (Element()->has_focus != 0) {
@@ -144,7 +144,7 @@ void ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect& area,
         std::string head = shown.substr(0, before);
         PixelSize extent;
         const std::uint32_t count = cursor - first_visible;
-        const int measured = MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
+        const int measured = MeasureText(dc, head.c_str(), static_cast<std::int32_t>(count), &extent);
         if (measured == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineCursorExtent);
         }

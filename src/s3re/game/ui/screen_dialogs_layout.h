@@ -74,7 +74,7 @@ struct CMainMenu : ui::CDialog {
 // CNationSelectDialog: the choice of a race or of a campaign, as pictures.
 struct CNationSelectDialog : ui::CDialog {
     // 0x476f10
-    CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused, std::uint32_t page);
+    CNationSelectDialog(gfx::CGraphicsData* graphicsData, std::uint32_t page);
     ~CNationSelectDialog() noexcept(false) override;  // 0x49ad10
 
     std::uint32_t mode;                 // 0x00c0 0 a race, 1 and 2 a campaign

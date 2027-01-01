@@ -37,7 +37,6 @@ void gfx::CGraphicsData::Close() {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
             if (gfx->views[group] != nullptr) {
                 gfx->mappings[group].UnmapView(gfx->views[group]);
-                // Read again: the mapping pointer after the call, as the original.
                 gfx->mappings[group].Close();
             }
             gfx->views[group] = nullptr;

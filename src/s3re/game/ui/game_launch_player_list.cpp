@@ -63,8 +63,6 @@ void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, c
     self->player_list.SetCellText(row, column, cell);
 }
 
-// The original asks for the kind again before each comparison (0x48fd26,
-// 0x49006d, 0x49019d, 0x4902f5).
 void SetNameCell(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t row) {
     if (player.Type() == kHuman) {
         if (self->in_lobby != 0) {

@@ -72,7 +72,6 @@ struct NewGameState {
 };
 
 // The type of party p's player i from the two vectors (0x431e27..0x431f1a).
-// Both indexes first, then both entries, as the original reads them.
 std::uint32_t TypeFromCounts(NewGameState& s, std::int32_t party, std::int32_t player) {
     const std::int32_t players = s.players.ValueAt(party);
     const std::int32_t computers = s.computers.ValueAt(party);

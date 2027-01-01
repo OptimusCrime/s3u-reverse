@@ -76,7 +76,6 @@ void StartStartupMap(CDrawThread* self) {
     mapFile->Open(&g_config->StartMap(), 1);
     std::uint8_t hasComputer = 0;
     mapFile->ReadPartySetup(0, players, computers, &hasComputer);
-    // (The original asks for this chunk after NewGame.)
     const bool special = mapFile->GetChunk(kSpecialChunk, 0) != nullptr;
     if (special) {
         mapFile->ReleaseChunk(kSpecialChunk, 0);

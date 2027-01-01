@@ -120,8 +120,8 @@ namespace s3re::game {
 
 // CVScrollBar: a vertical scroll bar.
 struct CVScrollBar : ui::CGroupControl {
-    CVScrollBar(const PixelRect& place, std::uint32_t unused);  // 0x41df70
-    ~CVScrollBar() noexcept(false) override;                    // 0x41f010
+    explicit CVScrollBar(const PixelRect& place);  // 0x41df70
+    ~CVScrollBar() noexcept(false) override;       // 0x41f010
     // 0x41e580
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
     bool OnLButtonDown(ui::Message message) override;                // 0x41e470

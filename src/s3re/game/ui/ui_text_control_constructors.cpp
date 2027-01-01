@@ -126,7 +126,7 @@ ui::CTextView::CTextView(const PixelRect& place, std::uint32_t flags)
     : CGroupControl(place),
       scroll_listener(nullptr),
       background_colour(0),
-      scroll_bar(ScrollBarPlace(place), 0),
+      scroll_bar(ScrollBarPlace(place)),
       scroll_callback(this, ui::On<&ui::CTextView::OnScrollBarMoved>),
       first_line(0),
       visible_lines(0),
@@ -151,7 +151,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
       listener(nullptr),
       scroll_listener(nullptr),
       background_colour(0),
-      scroll_bar(ScrollBarPlace(place), 0),
+      scroll_bar(ScrollBarPlace(place)),
       scroll_callback(this, ui::On<&ui::CListBox::OnScrollBarMoved>),
       fixed_range(static_cast<std::uint8_t>(flags & kFixedRangeFlag)),
       scroll_bar_allowed(static_cast<std::uint8_t>((flags & kNoScrollBarFlag) == 0)),
@@ -168,8 +168,8 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     scroll_bar.Element()->MakeTransparent();
 
     DeviceContext dc = nullptr;
-    SurfaceGetDC(Dialog_Surface(), &dc);
-    if (UseForDrawing(dc, Font(kListBoxFont)) == nullptr) {
+    ddraw::GetDCChecked(Dialog_Surface(), &dc);
+    if (UseForDrawing(dc, Dialog_Font(kListBoxFont)) == nullptr) {
         ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont);
     }
     FontMetrics metrics;
@@ -178,7 +178,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     }
     text_height = static_cast<std::uint32_t>(metrics.descent + metrics.ascent);
     line_height = static_cast<std::uint32_t>(metrics.external_leading) + text_height;
-    SurfaceReleaseDC(Dialog_Surface(), dc);
+    ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
 
     text_rect.bottom = Minus(place.bottom, kTextInset);
     text_rect.top = Plus(place.top, kTextInset);

@@ -24,7 +24,6 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 ui::CControl::CControl(PixelRect place) : CScreenElement(place) {
     timer_functor = nullptr;
     disabled = 0;
-    Milliseconds();  // (called twice; the first result is unused)
     last_move_time = Milliseconds();
     SetRect(place);
 }

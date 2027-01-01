@@ -42,13 +42,9 @@ std::uint32_t Statistic(PlayerInfo& info, std::int32_t k) {
     return static_cast<std::uint32_t>(info.stats.words()[2 + k]);
 }
 
-// The list's line height: GetLineHeight(1) + 4, at least 20 (the original
-// calls GetLineHeight again when it is above the minimum).
+// The list's line height.
 std::uint32_t LineHeight(ui::CScreenElement* element) {
-    if (element->GetLineHeight(1) + kLinePadding < kMinLineHeight) {
-        return kMinLineHeight;
-    }
-    return static_cast<std::uint32_t>(element->GetLineHeight(1) + kLinePadding);
+    return static_cast<std::uint32_t>(std::max(element->GetLineHeight(1) + kLinePadding, kMinLineHeight));
 }
 
 std::uint32_t OutcomeText(std::int32_t outcome) {

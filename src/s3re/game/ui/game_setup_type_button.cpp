@@ -15,7 +15,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {
@@ -33,31 +32,24 @@ constexpr std::uint32_t kAskValue = 5;               // AskInMessageBox's kind: 
 constexpr std::int32_t kMinMinutes = 15;
 constexpr std::int32_t kMaxMinutes = 120;
 constexpr std::uint32_t kDefaultMinutes = 60;
-constexpr std::uint32_t kPairTeams = 2;
+constexpr std::int32_t kPairTeams = 2;
 constexpr std::int32_t kMinPairSize = 2;
+constexpr std::int32_t kAnySize = 0;
 
 void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant) {
     self->team_setup = setup;
     self->team_variant = variant;
 }
 
-// The goods objective's team setup (0x487510..0x4875b6).
-void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
-    if (static_cast<std::uint32_t>(self->team_count) != kPairTeams) {
-        SetSetup(self, kSetupFixed, 0);
-        return;
+// Two teams of equal size (at least `minSize`) play without computers, as pairs; other teams keep their players.
+void ChoosePairsIfEqual(CGameSetupDialog* self, std::int32_t minSize) {
+    SetSetup(self, kSetupFixed, 0);
+    const containers::Vector<int>& humans = self->humans_per_team;
+    if (self->team_count == kPairTeams && humans.ValueAt(0) == humans.ValueAt(1) && humans.ValueAt(0) >= minSize) {
+        self->computers_per_team.At(0) = 0;
+        self->computers_per_team.At(1) = 0;
+        SetSetup(self, kSetupFixed, kVariantPairs);
     }
-    containers::Vector<int>& a = self->humans_per_team;
-    const int* first = &a.At(0);
-    const int second = a.At(1);  // the first entry is read after this check, as in the original
-    if (*first != second) {
-        SetSetup(self, kSetupFixed, 0);
-        return;
-    }
-    containers::Vector<int>& b = self->computers_per_team;
-    b.At(0) = 0;
-    b.At(1) = 0;
-    SetSetup(self, kSetupFixed, kVariantPairs);
 }
 
 // The goods objective's button: asks for its minutes.
@@ -70,33 +62,16 @@ void OnGoodsObjective(CGameSetupDialog* self) {
         self->ngo_minutes = kDefaultMinutes;
         self->draw_thread->ShowMessageBox(self->graphics->Text(kTextNgoRange));
     }
-    ChooseGoodsObjectiveTeams(self);
+    ChoosePairsIfEqual(self, kAnySize);
     self->ApplyTeamSetup();
     self->ladder = 0;
     self->by_clan = 0;
     self->goods_objective = 1;
 }
 
-// Two equal teams of at least two players (0x4876b3..0x487851).
+// Two equal teams of at least two players.
 void OnEvenTeams(CGameSetupDialog* self) {
-    if (static_cast<std::uint32_t>(self->team_count) != kPairTeams) {
-        SetSetup(self, kSetupFixed, 0);
-    } else {
-        containers::Vector<int>& a = self->humans_per_team;
-        const int* first = &a.At(0);
-        bool pairs = false;
-        const int second = a.At(1);  // read before the first, as in the original
-        if (*first == second && a.At(0) >= kMinPairSize) {
-            containers::Vector<int>& b = self->computers_per_team;
-            b.At(0) = 0;
-            b.At(1) = 0;
-            SetSetup(self, kSetupFixed, kVariantPairs);
-            pairs = true;
-        }
-        if (!pairs) {
-            SetSetup(self, kSetupFixed, 0);
-        }
-    }
+    ChoosePairsIfEqual(self, kMinPairSize);
     self->ApplyTeamSetup();
     self->ladder = 1;
     self->by_clan = 1;
@@ -115,7 +90,6 @@ S3RE_METHOD(0x004871f0, CGameSetupDialog::OnGameTypeButton);
 // One of the team setup buttons of the game setup dialog: sets the chosen setup; the goods objective's button first
 // asks for its minutes (15..120), even teams only become pairs when both teams are equal.
 void CGameSetupDialog::OnGameTypeButton(s3re::game::ui::CScreenElement* sender) {
-    const std::uint8_t updating = this->updating;
     if (updating != 0) {
         return;
     }

@@ -49,7 +49,6 @@ void CUpDown::SetValue(std::int32_t value) {
     UpdateText();
     ui::SenderCallback* listener = this->listener;
     if (listener != nullptr) {
-        // The original passes 0 for a null up-down (dead: this is never null).
         listener->Invoke(Element());
     }
 }

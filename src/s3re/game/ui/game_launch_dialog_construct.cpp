@@ -9,6 +9,7 @@
 #include "registration.h"
 #include "msvc6/virtual_class.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -30,13 +31,9 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 constexpr std::int32_t kMinLineHeight = 16;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
-// 0x48b98d: the player list's line height, at least 16 (the original calls
-// GetLineHeight again when it is).
+// The player list's line height.
 std::uint32_t LineHeight(ui::CScreenElement* element) {
-    if (element->GetLineHeight(1) < kMinLineHeight) {
-        return kMinLineHeight;
-    }
-    return static_cast<std::uint32_t>(element->GetLineHeight(1));
+    return static_cast<std::uint32_t>(std::max(element->GetLineHeight(1), kMinLineHeight));
 }
 
 // The place of a race's button.

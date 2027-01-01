@@ -245,7 +245,7 @@ bool menus::CDrawThread::OnMainMenuResult(std::uint32_t code, std::uint32_t) {
     case kMainNewCampaign:
     case kMainNewCampaignAlt: {
         const std::uint32_t variant = code == kMainNewCampaignAlt ? 1 : 0;
-        SetActualScreen(kStateNationSelect, NewScreen<CNationSelectDialog>(graphics.get(), this, variant));
+        SetActualScreen(kStateNationSelect, NewScreen<CNationSelectDialog>(graphics.get(), variant));
         return true;
     }
     case kMainAmazonsIntro:

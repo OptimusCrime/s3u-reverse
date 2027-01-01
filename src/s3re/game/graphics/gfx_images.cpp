@@ -199,7 +199,6 @@ const std::uint8_t* CheckedListPointer(const CGraphicsData* gfx, const gfx::Offs
     if (index >= tables[group]->count) {
         DebugLog(notFound, group, index);
     }
-    // Read again after the call, as the original does.
     return gfx::ImageAddress(gfx->views[group], tables[group]->offsets[index]);
 }
 

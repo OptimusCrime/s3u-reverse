@@ -303,7 +303,6 @@ void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, s
             DebugLog(texts::kWrongGfxFile, group);
             Win32_ThrowAssertmentFailed(texts::kGfxHeaderAssert, texts::kGraphicsDataFile, kLineBadHeader);
         }
-        // The tables, in the original's order (each adds the view read again).
         gfx->textTables[group] = AtFileOffset<gfx::TextTable>(gfx->views[group], header->textTable);
         gfx->animationTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->animationTable);
         gfx->colorIndexedTables[group] = AtFileOffset<gfx::OffsetTable>(gfx->views[group], header->colorIndexedTable);

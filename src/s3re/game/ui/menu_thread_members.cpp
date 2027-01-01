@@ -386,7 +386,7 @@ void menus::CDrawThread::OnVideoFinished() {
     InitDialogs(surface, graphics.get());
     std::unique_ptr<ui::CDialog> dialog;
     if (after_video_state == kStateNationSelect) {
-        dialog = NewScreen<CNationSelectDialog>(graphics.get(), this, 2u);
+        dialog = NewScreen<CNationSelectDialog>(graphics.get(), 2u);
     }
     SetActualScreen(after_video_state, std::move(dialog));
     Element()->Invalidate();

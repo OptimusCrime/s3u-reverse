@@ -23,7 +23,6 @@ S3RE_METHOD(0x00486ea0, CGameSetupDialog::OnTeamSetupSelected);
 // A dropdown of the game setup dialog changed: reads the controls into the settings, switches the team mode for the
 // team setup dropdown, applies the team setup and refreshes the controls (not while the dialog is locked).
 void CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t) {
-    containers::Vector<std::string> unused;
     if (updating == 0) {
         ReadControls();
         if (element == team_setup_dropdown.Element()) {

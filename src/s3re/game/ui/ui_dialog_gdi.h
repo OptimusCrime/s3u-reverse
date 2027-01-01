@@ -41,23 +41,8 @@ inline void ThrowVerify(const char* expression, std::uint32_t line) {
     Win32_ThrowWin32Error(expression, texts::kDialogFile, line, error, &message);
 }
 
-// Dialog::Font / Dialog::Color: the font table 0x7a809c, the colour table
-// 0x7a8064 (called as the original does).
-inline void* Font(std::uint32_t index) { return Dialog_Font(index); }
-inline std::uint32_t Color(std::uint32_t index) { return Dialog_Color(index); }
-
-// IDirectDrawSurface::GetDC until it works (ddraw::GetDCChecked).
-inline void SurfaceGetDC(CSurface* surface, DeviceContext* dc) { ddraw::GetDCChecked(surface, dc); }
-
-// ReleaseDC, checked.
-inline void SurfaceReleaseDC(CSurface* surface, DeviceContext dc) { ddraw::ReleaseDCChecked(surface, dc); }
-
 inline DeviceContext GetClippedDC(ui::CScreenElement* element, CSurface* surface, const PixelRect& clip) {
     return element->GetClippedDC(surface, clip.left, clip.top, clip.right, clip.bottom);
 }
-
-// A string's characters as the original passes them: its buffer, or the
-// shared empty buffer 0x6553a0 when it has none.
-inline const char* Chars(const std::string& text) { return text.c_str(); }
 
 }  // namespace s3re::game::ui::gdi

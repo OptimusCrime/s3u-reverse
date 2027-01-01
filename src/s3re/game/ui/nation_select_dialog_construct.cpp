@@ -118,8 +118,7 @@ void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 // Builds the race selection screen (and, by `mode`, two related pages of the same dialog): its buttons, picture buttons
 // and texts, and picks the background and the children shown for the page.
-CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* /*unused*/,
-                                         std::uint32_t page)
+CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, std::uint32_t page)
     : CDialog(kScreen, gfx::GfxDword{}),
       mode(page),
       race_picture0(Scaled(81, 24, 118, 118), 0),

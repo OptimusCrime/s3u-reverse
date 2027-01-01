@@ -31,7 +31,7 @@ void DropFirstLine(std::string& text) { text.erase(0, text.find('\n') + 1); }
 }  // namespace
 
 // Releases a surface's GDI device context (repeated once when the surface was lost).
-void framework::CSurface::ReleaseDC(DeviceContext dc) { SurfaceReleaseDC(this, dc); }
+void framework::CSurface::ReleaseDC(DeviceContext dc) { ddraw::ReleaseDCChecked(this, dc); }
 
 // Counts the lines of a text view's text at its width; with a line limit, drops the oldest lines until the text fits it
 // (a log window).
@@ -40,11 +40,11 @@ void ui::CTextView::Reflow() {
     auto* text = &this->text;
     for (;;) {
         DeviceContext dc = nullptr;
-        SurfaceGetDC(Dialog_Surface(), &dc);
-        if (UseForDrawing(dc, Font(kStaticTextFont)) == nullptr) {
+        ddraw::GetDCChecked(Dialog_Surface(), &dc);
+        if (UseForDrawing(dc, Dialog_Font(kStaticTextFont)) == nullptr) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont);
         }
-        const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box, format | kCalcRect);
+        const std::int32_t height = DrawTextInside(dc, text->c_str(), kWholeText, &box, format | kCalcRect);
         Dialog_Surface()->ReleaseDC(dc);
         const std::int32_t lineHeight = line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.

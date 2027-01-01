@@ -22,9 +22,8 @@ constexpr std::uint32_t kGlyphWidth = 8;
 
 bool IsDrawRow(std::int32_t row) { return row >= 0 && row < static_cast<std::int32_t>(kDrawRows); }
 
-// The row's empty last record gets filled by `fill` (in the original's field
-// order) and links to a fresh empty record. The caller checked the row and
-// the pool.
+// The row's empty last record gets filled by `fill` and links to a fresh empty record. The caller checked the row
+// and the pool.
 template <typename Queue, typename Fill>
 void Append(Queue& queue, std::int32_t row, Fill fill) {
     fill(queue.records[queue.tails[row]]);
@@ -109,7 +108,6 @@ void CDrawer::QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint
 std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                                         const std::uint16_t* palette) {
     auto& queue = colour_layers;
-    // (Read before the row check, as in the original.)
     const std::uint32_t record = queue.tails[row];
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ColourRecord& r) {

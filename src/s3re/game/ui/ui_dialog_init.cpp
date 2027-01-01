@@ -72,9 +72,9 @@ void Dialog_Init(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* g
     std::memcpy(&g_dialogPixelFormat, &desc.pixel_format, sizeof(desc.pixel_format));
 
     DeviceContext dc = nullptr;
-    SurfaceGetDC(dialogSurface, &dc);
+    ddraw::GetDCChecked(dialogSurface, &dc);
     DeviceProperty(dc, kLogPixelsY);
-    SurfaceReleaseDC(dialogSurface, dc);
+    ddraw::ReleaseDCChecked(dialogSurface, dc);
 
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {

@@ -429,7 +429,6 @@ void ui::CScreenGroup::Draw(framework::CSurface* surface, const PixelRect& rectA
         Child(this, i)->Draw(surface, visible, rectB);
     }
     Element()->needs_redraw = 0;
-    children.size();
 }
 
 S3RE_METHOD(0x00417130, ui::CScreenGroup::RouteMessage);
@@ -441,8 +440,7 @@ bool ui::CScreenGroup::RouteMessage(Message message) {
         if (!captured->WantsMessage(message)) {
             return false;
         }
-        // (re-read after the call, as in the original)
-        return this->captured->RouteMessage(message);
+        return captured->RouteMessage(message);
     }
     bool handled = Element()->CScreenElement::RouteMessage(message);
     if (handled) {
@@ -626,7 +624,6 @@ void ui::CScreenElement::FillBackground(framework::CSurface* surface, const Pixe
     if (transparent != 0) {
         return;
     }
-    // as the original builds it
     ddraw::BltFx fx = {};
     fx.size = sizeof(fx);
     fx.fill_colour = background;
