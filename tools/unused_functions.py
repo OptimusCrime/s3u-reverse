@@ -43,9 +43,12 @@ def main() -> int:
     symbols = sorted(unused)
     count = 0
     for symbol in symbols:
+        if re.match(r"\?(dtor|catch)\$", symbol):
+            continue  # (a part of a function: what an exception does in it)
         files = sorted(unused[symbol])
-        if symbol.startswith("??$") or "?$" in symbol.split("@")[0] or "@std@@" in symbol:
-            continue  # (a template of the standard library)
+        # (Only the function's own name, up to the first @@, says whose it is: std:: after it is a result's or parameter's.)
+        if symbol.startswith("??$") or "?$" in symbol.split("@")[0] or f"{symbol.split('@@')[0]}@".endswith("@std@"):
+            continue  # (a template, or a function of the standard library)
         text = f"{files[0]}{' +%d' % (len(files) - 1) if len(files) > 1 else ''}: {symbol}"
         if wanted in text:
             print(text)
