@@ -58,7 +58,6 @@
 //
 // The panel values per menu and page are listed at the helpers below.
 
-#include "game/environment/map_effect_queries.h"
 #include "game/logic/message_lines.h"
 #include "game/world/player_queries.h"
 #include "game/call.h"
@@ -295,8 +294,8 @@ void CollectEffects(const Frame& f) {
     const std::int32_t bottom = Add(f.view_y, static_cast<std::int32_t>(g_screenHeight.get()));
     const std::int32_t right = Add(f.view_x, static_cast<std::int32_t>(g_screenWidth.get()));
     f.draw->extra_count = static_cast<std::uint32_t>(
-        MapEffects_CollectVisible(&world->map_effects, world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x,
-                                  f.view_y, right, bottom, f.draw->extras, kEffectsInView));
+        world->map_effects.CollectVisible(world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x, f.view_y, right,
+                                          bottom, f.draw->extras, kEffectsInView));
 }
 
 // 0x51f990..0x51fad2: the part of the map in view. Rows are 9 pixels

@@ -7,13 +7,14 @@
 #include "game/enums/terrain.h"
 #include "game/environment/map_effects.h"
 #include "game/globals.h"
+#include "game/graphics/draw_data_layout.h"
 #include "game/world.h"
 #include "tests/empty_world.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <iterator>
+#include <utility>
 
 namespace s3re::game {
 
@@ -175,6 +176,31 @@ TEST(MapEffects, APictureStaysAndASoundHasNone) {
     const layout::MapEffect sound = EffectSound(5, place, 96);
     EXPECT_EQ(96u, sound.sound);
     EXPECT_EQ(0xffffffffu, sound.graphic);
+}
+
+// A stone thrown from (100, 200) to (200, 100), 50 pixels up at the highest, in 10 ticks.
+TEST(MapEffects, FlyInAnArcAndCountFrames) {
+    layout::MapEffect stone = EffectPicture(5, 10, {100, 200, 10, 20}, 7);
+    SetEffectEnd(stone, {200, 100, 20, 10}, 50);
+    const auto at = [&](std::int32_t tick) {
+        const layout::Point point = stone.PositionAt(tick);
+        return std::pair(point.x, point.y);
+    };
+    EXPECT_EQ(std::pair(100, 200), at(5));
+    EXPECT_EQ(std::pair(150, 150 - 50), at(10));
+    EXPECT_EQ(std::pair(180, 120 - 20), at(13));
+    EXPECT_EQ(std::pair(200, 100), at(15));
+    EXPECT_EQ(15, stone.TileAt(10).x);
+    EXPECT_EQ(15, stone.TileAt(10).y);
+
+    stone.anim_period = 4;
+    stone.frame_count = 8;
+    stone.first_frame = 3;
+    const DrawExtraSprite drawn = stone.DrawRecordAt(5 + 6, 36);  // half way through the second round of 4 ticks
+    EXPECT_EQ(3 + 4, drawn.frame);
+    EXPECT_EQ(36, drawn.param);
+    EXPECT_EQ(7u, drawn.animation);
+    EXPECT_EQ(0xffffffffu, drawn.sound);
 }
 
 // The colours of some tiles in a picture of 5, 6 and 5 bits, one pixel per tile.

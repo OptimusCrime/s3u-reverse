@@ -9,6 +9,7 @@
 #include "game/texts.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstdint>
 
 namespace s3re::game {
@@ -156,38 +157,16 @@ std::int32_t MulDiv32(std::int32_t a, std::int32_t b, std::int32_t c) {
 
 S3RE_METHOD(0x00544210, layout::MapEffect::PositionAt);
 
-// 0x544210: Where a moving map effect is at a given tick. The outputs may alias the record: every field is read again after a
-// store.
-void layout::MapEffect::PositionAt(std::int32_t tick, std::int32_t* x, std::int32_t* y) {
-    const auto elapsed = [&]() { return static_cast<std::int32_t>(static_cast<std::uint32_t>(tick) - start_tick); };
-    const std::int32_t x0 = start_x;
-    *x = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(
-            MulDiv32(static_cast<std::int32_t>(static_cast<std::uint32_t>(end_x) - static_cast<std::uint32_t>(x0)),
-                     elapsed(), this->duration)) +
-        static_cast<std::uint32_t>(x0));
-    const std::int32_t y0 = start_y;
-    std::int32_t yy = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(
-            MulDiv32(static_cast<std::int32_t>(static_cast<std::uint32_t>(end_y) - static_cast<std::uint32_t>(y0)),
-                     elapsed(), this->duration)) +
-        static_cast<std::uint32_t>(y0));
-    *y = yy;
-    const std::int16_t arc = this->arc;
+// 0x544210: Where a moving map effect is at a given tick, in pixels: on the line between its two ends, and above it while it
+// flies (the arc: up until halfway, then down again).
+layout::Point layout::MapEffect::PositionAt(std::int32_t tick) {
+    const std::int32_t elapsed = tick - static_cast<std::int32_t>(start_tick);
+    Point at{start_x + MulDiv32(end_x - start_x, elapsed, duration),
+             start_y + MulDiv32(end_y - start_y, elapsed, duration)};
     if (arc != 0) {
-        const std::int32_t duration = this->duration;
-        const std::uint32_t start = start_tick;
-        std::int32_t a = static_cast<std::int32_t>(static_cast<std::uint32_t>(tick) - start);
-        const std::int32_t b =
-            static_cast<std::int32_t>(static_cast<std::uint32_t>(duration) - static_cast<std::uint32_t>(tick) + start);
-        if (a >= b) {
-            a = b;
-        }
-        const std::uint32_t product = static_cast<std::uint32_t>(arc) * static_cast<std::uint32_t>(a) * 2u;
-        yy = static_cast<std::int32_t>(static_cast<std::uint32_t>(yy) -
-                                       static_cast<std::uint32_t>(static_cast<std::int32_t>(product) / duration));
-        *y = yy;
+        at.y -= arc * std::min(elapsed, duration - elapsed) * 2 / duration;
     }
+    return at;
 }
 
 S3RE_METHOD(0x00544320, layout::MapEffectTable::SetMapSize);

@@ -40,6 +40,8 @@
 
 namespace s3re::game {
 
+struct DrawExtraSprite;  // graphics/draw_data_layout.h
+
 // Record types and constants live in the nested namespace `layout`, so they
 // don't clash with local helpers; converted files bring in the names they
 // use (`using layout::Tile;`). The world itself is s3re::game::CGameData
@@ -629,11 +631,16 @@ struct EffectPlace {
 // What MapEffectTable::SpawnWorkshopFire shows.
 enum class WorkshopFire : std::uint8_t { Toolsmith = 0, Weaponsmith = 1, Baker = 2, CharcoalBurner = 3 };
 
+// A position in map pixels or tiles.
+struct Point {
+    std::int32_t x, y;
+};
+
 struct MapEffect {             // made by EffectPicture and EffectSound (environment/map_effects.h)
     std::uint32_t start_tick;  // 0x00 a1; 0 = free record
     std::int16_t duration;     // 0x04 (ticks, signed in PositionAt)
     // 0x06 ticks per animation cycle (MakeDrawRecord: frame = first_frame + elapsed % period * frame_count / period)
-    std::uint16_t anim_period;
+    std::int16_t anim_period;
     std::int32_t start_x;        // 0x08 (pixels)
     std::int32_t start_y;        // 0x0c
     std::int32_t end_x;          // 0x10 (gives the block list)
@@ -645,8 +652,8 @@ struct MapEffect {             // made by EffectPicture and EffectSound (environ
     std::int16_t arc;            // 0x28 hop height (PositionAt)
     std::uint8_t pad2a[2];       // 0x2a never written (copied garbage)
     std::uint32_t graphic;       // 0x2c graphics id (-1 default: none, MakeDrawRecord draws frame 0)
-    std::uint16_t first_frame;   // 0x30 (left alone by the default ctor)
-    std::uint16_t frame_count;   // 0x32 a17
+    std::int16_t first_frame;    // 0x30 (left alone by the default ctor)
+    std::int16_t frame_count;    // 0x32 a17
     std::uint32_t sound;         // 0x34 the sound effect it plays (-1: none)
     std::uint8_t colour;         // 0x38 the palette of its colour layer (0xff: no colour layer)
     std::uint8_t brightness;     // 0x39 non-zero: overrides the fog brightness in the draw record
@@ -660,9 +667,10 @@ struct MapEffect {             // made by EffectPicture and EffectSound (environ
 
     void DefaultConstruct();
     bool IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-    void PositionAt(std::int32_t tick, std::int32_t* x, std::int32_t* y);
+    DrawExtraSprite DrawRecordAt(std::int32_t tick, std::uint32_t light);
+    Point PositionAt(std::int32_t tick);
     void SetLinks(std::uint32_t list, std::uint32_t previous, std::uint32_t next);
-    std::int32_t TileAt(std::uint32_t tick, std::int32_t* x, std::int32_t* y);
+    Point TileAt(std::uint32_t tick);
 
     bool IsExpired(std::uint32_t tick);
     void Reset();
@@ -700,6 +708,8 @@ struct MapEffectTable {               // records 1..4999 (0 unused)
     std::int32_t height;              // 0x668b8 map height in pixels + margin
 
     std::int32_t CellOfPosition(std::int32_t x, std::int32_t y);
+    std::int32_t CollectVisible(const CGameData* world, std::int32_t tick, std::int32_t left, std::int32_t top,
+                                std::int32_t right, std::int32_t bottom, DrawExtraSprite* out, std::int32_t max);
     void ExpireSome(std::uint32_t tick);
     std::uint32_t FindFreeSlot();
     void LinkIntoCell(std::uint32_t cell, std::uint32_t slot);

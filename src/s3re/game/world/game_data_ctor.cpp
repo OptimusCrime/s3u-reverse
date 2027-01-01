@@ -1,6 +1,5 @@
 // The world of a new game: every table empty, every player record with its start values. Region names: re/world_layout.md.
 
-#include "game/environment/map_effect_queries.h"
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
