@@ -79,8 +79,6 @@ using namespace portable;
 
 std::uint32_t LastSystemError() { return t_error; }
 void SetLastSystemError(std::uint32_t error) { t_error = error; }
-std::uint32_t SetErrorWindows(std::uint32_t) { return 0; }
-
 std::uint32_t ErrorText(std::uint32_t, char**) {
     SetLastSystemError(kErrorNoErrorText);
     return 0;

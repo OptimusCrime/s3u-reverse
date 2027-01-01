@@ -39,7 +39,6 @@ S3RE_METHOD(0x0060f470, framework::CMessagedThread::Main);
 S3RE_METHOD(0x0060f880, framework::CWindowedApp::OnStart);
 S3RE_METHOD(0x0060f8b0, framework::CWindowedApp::OnException);
 S3RE_METHOD(0x0060f940, framework::CWindowedApp::OnThreadMessage);
-S3RE_METHOD(0x0060ec00, framework::CThread::Equal);
 S3RE_METHOD(0x0060eff0, framework::CApplication::ChecksumCode);
 
 // Start-up of every framework thread. (The original turned Windows' exceptions in the thread, access violations and the
@@ -81,11 +80,6 @@ std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, st
     }
     const std::unique_ptr<std::exception_ptr> exception(framework::MessagePointer<std::exception_ptr>(lParam));
     OnException(*exception);
-}
-
-// Two thread objects are the same thread (the same thread id).
-std::uint32_t framework::CThread::Equal(const void* other) {
-    return threadId == static_cast<const framework::CThread*>(other)->threadId ? 1 : 0;
 }
 
 // The entry point of every framework thread: runs the thread's Execute (start-up, body, end) and returns its exit code.

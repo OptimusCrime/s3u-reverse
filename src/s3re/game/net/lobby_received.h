@@ -85,7 +85,6 @@ private:
 class AddedPlayer2 : public AddedPlayer {
 public:
     explicit AddedPlayer2(framework::CLMGeneric* message) : AddedPlayer(message, 879) {}
-    std::string SecondText() const;  // (nobody reads it)
     std::uint32_t Clan() const;
     std::string ClanText() const;
 
@@ -111,7 +110,6 @@ class GroupMessage : public Message {
 public:
     std::string Name() const { return TextNumber(0); }
     std::string Description() const { return TextNumber(1); }
-    std::string Password() const { return TextNumber(2); }
     GroupRecord Record() const;  // (empty if there is none)
     std::uint32_t DataSize() const;
 

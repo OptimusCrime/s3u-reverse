@@ -882,6 +882,7 @@
 0x004181f0 SetStringMember10_4181f0
 0x00418800 CControl_AcceptsFocus
 0x00418820 CEditControl::CEditControl
+0x00418cf0 UI_MoveWords
 0x00418fb0 UI_CopyWords_418fb0
 0x0041a900 CButton::~CButton
 0x0041abd0 CMessageQueue_vf02
@@ -3576,6 +3577,7 @@
 0x0049d7d0 CRequestType::~CRequestType
 0x0049d870 CAnnounceType::FreeData
 0x0049d980 CExecuteType::~CExecuteType
+0x0049d9f0 CAcknowledgeType::operator_eq
 0x0049da90 ScalarDeletingDestructor_49da90
 0x0049dee0 StaticInitEntry_7a9c28
 0x0049def0 StaticInit_7a9c28
@@ -13321,9 +13323,11 @@
 0x005b66a0 DirectX_CGameDrawThread_Step
 0x005b6710 DirectX_CGameDrawThread_OnActivate
 0x005b6740 DirectX::CDirectDrawDevice::CDirectDrawDevice
+0x005b69c0 DirectX::CDirectDrawDevice::IsEqual
 0x005b69e0 DirectX::CDirectDrawDevice::Assign
 0x005b6c20 ReturnThis
 0x005b6c30 DirectX::CDisplayMode::CDisplayMode
+0x005b6c60 DirectX::CDisplayMode::IsEqual
 0x005b6d50 ScalarDeletingDestructor_5b6d50
 0x005b6f00 DirectX::CGameDrawer::Shutdown
 0x005b72b0 WCListIterBase::WCListIterBase
@@ -13597,6 +13601,7 @@
 0x005dbf80 Lobby_SetSessionFields
 0x005dc1a0 AdjustorThunk_5dc1a0
 0x005dc1b0 AdjustorThunk_5dc1b0
+0x005dc460 LobbyClient::CChatMessage::operator_eq
 0x005dc4d0 LobbyClient::CChatMessage::GetUnk1c
 0x005dc550 ScalarDeletingDestructor_5dc550
 0x005dc750 LobbyClient::CPrivateChat::IsFlag174
@@ -13705,12 +13710,20 @@
 0x005e16e0 LobbyClient_priv_CHelperThread_vf01_sub44_thunk
 0x005e1b10 DestroyStringMembers10And00_5e1b10
 0x005e2d20 Lobby::CGroupInfo::CGroupInfo
+0x005e3160 Lobby::received::AddedGroup::Password
 0x005e3aa0 Lobby::CGroupEntry::CGroupEntry
 0x005e3af0 Lobby::CGroupEntry::CGroupEntry_copy
+0x005e3f80 Lobby::received::AddedGroup2::Password
+0x005e63b0 Lobby::received::AddedPlayer2::SecondText
+0x005e7390 Lobby::received::AddedPlayer3::SecondText
+0x005ea720 Lobby::received::UpdatedGroup::Password
+0x005eb490 Lobby::received::UpdatedGroup2::Password
 0x005ebfb0 Lobby::CImageDescription::CImageDescription
+0x005ebfd0 Lobby::CImageDescription::operator_eq
 0x005ec1e0 Lobby::CGamePlayerStatus::CGamePlayerStatus
 0x005ec200 Lobby::CGamePlayerStatus::operator_eq
 0x005ecec0 Lobby::CSocketAddress::SetPortNumber
+0x005ed3e0 Lobby::CSocketAddress::operator_less
 0x005ed970 Lobby::CSocketError::scalar_deleting_destructor
 0x005ee0c0 Lobby::CUDPSession::scalar_deleting_destructor
 0x005eec30 CLMMessageHandler_vf01
@@ -13932,6 +13945,7 @@
 0x006017a0 Lobby::CLMMessageBlock::GetResendAt
 0x006017c0 Lobby::CLMMessageBlock::ScheduleResend
 0x00601e60 Lobby::CLMGeneric::scalar_deleting_destructor
+0x006027d0 Lobby::CLMGeneric::Equal
 0x00603ef0 Lobby_ResetRecord_603ef0
 0x00603f00 Lobby::priv::CPlayerProtocol::scalar_deleting_destructor
 0x00604410 Lobby::CTimeStamp::Now
@@ -14045,6 +14059,7 @@
 0x0060e590 ScalarDeletingDestructor_60e590
 0x0060e5b0 ScalarDeletingDestructor_60e5b0
 0x0060e5d0 JmpThunk_60e5d0
+0x0060ec00 Win32::CThread::operator_equal
 0x0060ed50 Win32_CApplication_Destroy
 0x0060ed90 Win32_CApplication_Start
 0x0060f000 CThread_ExecuteVbase
@@ -14053,6 +14068,7 @@
 0x0060f7c0 Win32_CWindowedApp_Destructor
 0x0060f860 Win32_CWindowedApp_Start
 0x0060f980 ScalarDeletingDestructor_60f980
+0x0060fbf0 Win32::CWindowBase::Destroy
 0x0060fe70 ScalarDeletingDestructor_60fe70
 0x006100c0 JmpThunk_6100c0
 0x00610120 StaticGuardEntry_610120
@@ -14133,6 +14149,7 @@
 0x006161d0 AtexitReg_6161d0
 0x00616300 ScalarDeletingDestructor_616300
 0x00616440 ScalarDeletingDestructor_616440
+0x00616460 Win32::CRegistryKey::CRegistryKey_copy
 0x00618250 Folded_GetMember4
 0x00618290 StaticGuardEntry_618290
 0x006182b0 AtexitReg_6182b0

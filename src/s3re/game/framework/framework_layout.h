@@ -19,6 +19,7 @@
 #include <vector>
 #include <span>
 #include <string>
+#include <utility>
 #include <memory>
 #include <vector>
 
@@ -60,7 +61,6 @@ struct CWindowBase : CObject {
 
     WindowHandle window;  // the window handle
 
-    void Destroy();
     std::uint32_t QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     void Show();
 
@@ -123,8 +123,8 @@ static_assert(sizeof(CGameMainWindow) == sizeof(CWindowBase));
 
 // Win32::CRegistryKey: an open key of the registry.
 struct CRegistryKey {
-    CRegistryKey();                                      // 0x616430: no key open
-    CRegistryKey(const CRegistryKey& other);             // 0x616460: its own handle to the same key
+    CRegistryKey();  // 0x616430: no key open
+    CRegistryKey(CRegistryKey&& other) noexcept : key(std::exchange(other.key, nullptr)) {}
     virtual ~CRegistryKey() noexcept(false);             // 0x616490
     CRegistryKey& operator=(const CRegistryKey& other);  // 0x618260: closes this key, opens the other one
 
@@ -497,7 +497,6 @@ struct CMemoryBlock {
     std::uint8_t* CheckedAt(std::uint32_t index);
     std::uint32_t Size() const { return static_cast<std::uint32_t>(bytes.size()); }
     std::uint8_t* GetData() { return bytes.data(); }
-    bool operator==(const CMemoryBlock&) const = default;
 };
 
 // Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the header). The message classes derive from it
@@ -511,7 +510,6 @@ struct CLMGeneric {
     virtual ~CLMGeneric() noexcept(false);  // 0x602190
     CMemoryBlock block;
 
-    bool operator==(const CLMGeneric& other) const;
     std::uint32_t GetDwordPayload();
     std::uint32_t GetMessageId();
     std::uint32_t ReadDword(std::int32_t* offset);

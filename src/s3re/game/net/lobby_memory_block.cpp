@@ -57,11 +57,6 @@ framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
     this->SetHeader(header);
 }
 
-S3RE_METHOD(0x006027d0, framework::CLMGeneric::operator==);
-
-// Compares two protocol messages byte by byte.
-bool framework::CLMGeneric::operator==(const CLMGeneric& other) const { return block == other.block; }
-
 S3RE_METHOD(0x00602190, framework::CLMGeneric::~CLMGeneric);
 
 framework::CLMGeneric::~CLMGeneric() noexcept(false) = default;

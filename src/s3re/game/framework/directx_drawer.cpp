@@ -34,13 +34,6 @@ void ClearPrimaryRect() {
 
 // --- DirectX::CDisplayMode
 
-S3RE_METHOD(0x005b6c60, ddraw::SurfaceDesc::operator==);
-
-// Compares two display modes (their whole descriptions).
-bool ddraw::SurfaceDesc::operator==(const SurfaceDesc& other) const {
-    return std::memcmp(this, &other, sizeof(other)) == 0;
-}
-
 // --- DirectX::CGameDrawer
 
 S3RE_METHOD(0x005b6ed0, framework::CGameDrawer::Initialize);

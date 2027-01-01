@@ -123,8 +123,6 @@ struct ImageDescription {
     std::uint32_t id = 0;      // 0 = none
     std::uint32_t second = 0;  // probably its version
     std::string name;          // the file on the FTP server
-
-    bool operator==(const ImageDescription& other) const;  // 0x5ebfd0: its two ids
 };
 
 // The lobby's lists of these records.

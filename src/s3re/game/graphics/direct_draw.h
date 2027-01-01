@@ -54,8 +54,6 @@ struct SurfaceDesc {
     ColorKey src_blt;                 // +0x40
     PixelFormat pixel_format;         // +0x48
     std::uint32_t caps;               // +0x68
-
-    bool operator==(const SurfaceDesc& other) const;  // every byte
 };
 
 // A constant, or the surface to take the values from.

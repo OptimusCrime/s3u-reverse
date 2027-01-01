@@ -197,10 +197,9 @@ TEST(MemoryBlock, GrowsByteByByteAtItsEnd) {
     EXPECT_EQ(4u, block.Size());
 
     framework::CMemoryBlock copy = block;
-    EXPECT_TRUE(copy == block);
+    EXPECT_EQ(block.bytes, copy.bytes);
     copy.Append(block);
     copy.Append(framework::CMemoryBlock());
-    EXPECT_FALSE(copy == block);
     EXPECT_EQ("AbcdAbcd", std::string(copy.bytes.begin(), copy.bytes.end()));
 }
 

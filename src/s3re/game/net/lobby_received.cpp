@@ -161,8 +161,7 @@ std::int32_t AddedPlayer::BehindName() const {
     return static_cast<std::int32_t>(kPlayerFields - kHeader + Name().size() + 1);
 }
 
-// Behind the name: the second text, the clan, the clan's text, the last number.
-std::string AddedPlayer2::SecondText() const { return ReadText(message_, BehindName()); }
+// Behind the name: a text nobody reads, the clan, the clan's text, flags.
 std::uint32_t AddedPlayer2::Clan() const {
     std::int32_t cursor = BehindName();
     message_->ReadString(&cursor);
@@ -406,13 +405,11 @@ S3RE_METHOD(0x005e2b50, ChatLine2::Text);
 S3RE_METHOD(0x005e2cf0, ChatResponse::Texts);
 S3RE_METHOD(0x005e2e90, AddedGroup::Name);
 S3RE_METHOD(0x005e2fc0, AddedGroup::Description);
-S3RE_METHOD(0x005e3160, AddedGroup::Password);
 S3RE_METHOD(0x005e3340, AddedGroup::Record);
 S3RE_METHOD(0x005e3660, AddedGroup::DataSize);
 S3RE_METHOD(0x005e3880, AddedGroup::Data);
 S3RE_METHOD(0x005e3cb0, AddedGroup2::Name);
 S3RE_METHOD(0x005e3de0, AddedGroup2::Description);
-S3RE_METHOD(0x005e3f80, AddedGroup2::Password);
 S3RE_METHOD(0x005e4160, AddedGroup2::Record);
 S3RE_METHOD(0x005e44c0, AddedGroup2::DataSize);
 S3RE_METHOD(0x005e46e0, AddedGroup2::Data);
@@ -426,14 +423,12 @@ S3RE_METHOD(0x005e5940, AddedPlayer2::GroupId);
 S3RE_METHOD(0x005e5b90, AddedPlayer2::PlayerId);
 S3RE_METHOD(0x005e5de0, AddedPlayer2::Address);
 S3RE_METHOD(0x005e6060, AddedPlayer2::Name);
-S3RE_METHOD(0x005e63b0, AddedPlayer2::SecondText);
 S3RE_METHOD(0x005e6550, AddedPlayer2::Clan);
 S3RE_METHOD(0x005e6740, AddedPlayer2::ClanText);
 S3RE_METHOD(0x005e6920, AddedPlayer3::GroupId);
 S3RE_METHOD(0x005e6b70, AddedPlayer3::PlayerId);
 S3RE_METHOD(0x005e6dc0, AddedPlayer3::Address);
 S3RE_METHOD(0x005e7040, AddedPlayer3::Name);
-S3RE_METHOD(0x005e7390, AddedPlayer3::SecondText);
 S3RE_METHOD(0x005e7530, AddedPlayer3::Clan);
 S3RE_METHOD(0x005e7720, AddedPlayer3::ClanText);
 S3RE_METHOD(0x005e7900, AddedPlayer3::LastNumber);
@@ -450,13 +445,11 @@ S3RE_METHOD(0x005e9fc0, TextMessage::Text);
 S3RE_METHOD(0x005ea0f0, TextMessage::Arguments);
 S3RE_METHOD(0x005ea450, UpdatedGroup::Name);
 S3RE_METHOD(0x005ea580, UpdatedGroup::Description);
-S3RE_METHOD(0x005ea720, UpdatedGroup::Password);
 S3RE_METHOD(0x005ea900, UpdatedGroup::Record);
 S3RE_METHOD(0x005eac10, UpdatedGroup::DataSize);
 S3RE_METHOD(0x005eae00, UpdatedGroup::Data);
 S3RE_METHOD(0x005eb1c0, UpdatedGroup2::Name);
 S3RE_METHOD(0x005eb2f0, UpdatedGroup2::Description);
-S3RE_METHOD(0x005eb490, UpdatedGroup2::Password);
 S3RE_METHOD(0x005eb670, UpdatedGroup2::Record);
 S3RE_METHOD(0x005eb9c0, UpdatedGroup2::DataSize);
 S3RE_METHOD(0x005ebbb0, UpdatedGroup2::Data);

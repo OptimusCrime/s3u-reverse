@@ -123,13 +123,6 @@ bool net::CExecuteType::operator<(const CExecuteType& other) const {
     return sender != other.sender ? sender < other.sender : sequence < other.sequence;
 }
 
-// Equality of the acknowledgement list's entries (two bytes).
-bool net::CAcknowledgeType::operator==(const CAcknowledgeType& other) const {
-    const std::uint8_t* const a = packet.get();
-    const std::uint8_t* const b = other.packet.get();
-    return a[kPacketSender] == b[kPacketSender] && a[kPacketSequence] == b[kPacketSequence];
-}
-
 // --- CAnnounceType
 
 // Starts tracking a sent packet: players not in the game count as having acknowledged it.
@@ -192,7 +185,6 @@ S3RE_METHOD(0x0049d900, net::CAnnounceType::operator<);
 S3RE_METHOD(0x0049d940, net::CAnnounceType::operator==);
 S3RE_METHOD(0x0049d990, net::CExecuteType::operator==);
 S3RE_METHOD(0x0049d9c0, net::CExecuteType::operator<);
-S3RE_METHOD(0x0049d9f0, net::CAcknowledgeType::operator==);
 S3RE_METHOD(0x0049d820, net::CAnnounceType::CAnnounceType);
 S3RE_METHOD(0x0049d890, net::CAnnounceType::Acknowledge);
 S3RE_METHOD(0x0049d8c0, net::CAnnounceType::IsAcknowledged);

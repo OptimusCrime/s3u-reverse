@@ -158,7 +158,6 @@ struct CThread : CWin32Waitable {
     std::uint32_t unk20;  // second constructor argument
     CThread* parent;      // the parent thread (Start's argument; HandleUnhandledException tells it)
 
-    std::uint32_t Equal(const void* other);
     void SetPriority(std::uint32_t priority);
     void Start(CThread* parameter);
 };

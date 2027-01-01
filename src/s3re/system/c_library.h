@@ -44,7 +44,5 @@ int FirstWindowShow();
 
 // Its file, and a message in front of everything.
 bool ProgramPath(char* path, std::uint32_t bytes);
-constexpr std::uint32_t kErrorBoxStyle = 0x12010;  // OK, the stop sign, in front of everything of ours
-int ShowErrorBox(const char* text, const char* caption, std::uint32_t style);
 
 }  // namespace s3re

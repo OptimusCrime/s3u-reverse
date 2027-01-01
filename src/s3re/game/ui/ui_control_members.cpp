@@ -211,7 +211,6 @@ S3RE_METHOD(0x00427650, ListColumn::SetPosition);
 S3RE_METHOD(0x0041d7a0, ui::CStaticImage::CStaticImage);
 S3RE_METHOD(0x0041d960, ui::CStaticFrame::CStaticFrame);
 S3RE_METHOD(0x0041db90, ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame);
-S3RE_FUNCTION(0x00418cf0, UI_MoveWords);
 S3RE_METHOD(0x0041e940, CVScrollBar::OnResized);
 S3RE_METHOD(0x004224c0, CDropdown::OnResized);
 S3RE_METHOD(0x00422d90, CUpDown::OnResized);

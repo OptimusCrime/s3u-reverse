@@ -13,13 +13,7 @@
 
 namespace s3re::game {
 
-S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::operator==);
 S3RE_METHOD(0x005b6c80, framework::CGameDrawer::CGameDrawer);
-
-// Whether two DirectDraw devices are the same (by their GUID).
-bool framework::DirectDrawDevice::operator==(const DirectDrawDevice& other) const {
-    return std::memcmp(guid, other.guid, sizeof(guid)) == 0;
-}
 
 // Registers the drawer as g_drawer.
 framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(other), window(nullptr) {

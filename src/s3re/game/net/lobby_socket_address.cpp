@@ -88,11 +88,6 @@ std::uint32_t framework::CLMGeneric::DwordAt12() {
     return ReadDword(&cursor);
 }
 
-// Compares two lobby image descriptions (their two ids).
-bool lobby::ImageDescription::operator==(const ImageDescription& other) const {
-    return id == other.id && second == other.second;
-}
-
 // Orders lobby game-player status records (by the first value, then the second; the sorted vector of statuses).
 bool lobby::GamePlayerStatus::operator<(const GamePlayerStatus& other) const {
     if (player != other.player) {
@@ -111,7 +106,6 @@ S3RE_METHOD(0x005e9b60, framework::CLMGeneric::FirstDword);
 S3RE_METHOD(0x005eb160, framework::CLMGeneric::DwordAt4);
 S3RE_METHOD(0x005eb180, framework::CLMGeneric::DwordAt8);
 S3RE_METHOD(0x005eb1a0, framework::CLMGeneric::DwordAt12);
-S3RE_METHOD(0x005ebfd0, lobby::ImageDescription::operator==);
 S3RE_METHOD(0x005ec250, lobby::GamePlayerStatus::operator<);
 
 }  // namespace s3re::game

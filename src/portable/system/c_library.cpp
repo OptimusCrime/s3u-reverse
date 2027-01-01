@@ -29,9 +29,4 @@ int FirstWindowShow() {
     return kAsStarted;
 }
 
-// (The platform's box is in front of the game's window by itself.)
-int ShowErrorBox(const char* text, const char* caption, std::uint32_t style) {
-    return AskUser(nullptr, text, caption, style);
-}
-
 }  // namespace s3re
