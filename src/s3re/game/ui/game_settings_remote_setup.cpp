@@ -3,6 +3,7 @@
 #include "game/framework/critical_section.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
+#include "game/fileformats/file_check.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -48,7 +49,7 @@ bool OpenSavegame(GameSettings* self) {
     FreeUniqueNumberText(&guidText);
 
     const auto* chunk = static_cast<const GameChunk*>(self->map_file->GetChunk(kChunkGame, 0));
-    if (chunk == nullptr) {
+    if (chunk == nullptr || !fileformats::IsWholeSavegame(*self->map_file)) {
         self->map_file->Close();
         return true;
     }
@@ -99,7 +100,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
     const std::string path = g_gameFolder + texts::kMapFolder.c_str() + self->map_name;
     self->map_file->Open(&path, fileformats::kOpenRead);
-    if (self->map_file->GetChecksum() != checksum) {
+    if (self->map_file->GetChecksum() != checksum || !fileformats::IsWholeMap(*self->map_file)) {
         self->map_file->Close();
         return true;
     }
@@ -117,7 +118,7 @@ S3RE_METHOD(0x004322e0, GameSettings::RemoteSetup);
 
 // On a client of a network game, takes the game setup the host sent (map or savegame, options, the number of players)
 // into the game settings and opens the same map file (or the saved game, or builds the same random map); false when the
-// file is missing or differs.
+// file is missing, differs or is damaged (the original's looks at the first two alone: docs/known_differences.md).
 bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
                                const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
                                std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,

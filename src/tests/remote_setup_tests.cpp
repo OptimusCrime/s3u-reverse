@@ -1,4 +1,4 @@
-// A client opens the map or the saved game that the host chose (GameSettings::RemoteSetup 0x4322e0).
+// A client opens the map that the host chose (GameSettings::RemoteSetup 0x4322e0). Saved games: savegame_tests.cpp.
 
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
@@ -8,17 +8,17 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <cstdint>
 #include <filesystem>
-#include <iterator>
-#include <memory>
+#include <map>
 #include <string>
+#include <vector>
 
 namespace s3re::game {
 namespace {
 
-constexpr std::uint32_t kGameChunk = 0x1a;
+using Chunks = std::map<std::uint32_t, std::vector<std::uint8_t>>;
+
 constexpr std::uint32_t kGuid[4] = {0x00112233, 0x44556677, 0x8899aabb, 0xccddeeff};
 
 // What the host sends, as far as the tests change it.
@@ -54,15 +54,15 @@ protected:
                                           0xabcd, host.savegame ? 1 : 0, kGuid, host.tick, host.seed, 4, 1, 0, 60);
     }
 
-    // Writes a file with one chunk; returns its checksum as the host reads it.
-    std::uint32_t Write(const std::filesystem::path& name, std::uint32_t type,
-                        const fileformats::ChunkHeader& chunk) const {
+    // Writes the chunks (their data without the headers); returns the file's checksum as the host reads it.
+    std::uint32_t Write(const std::filesystem::path& name, const Chunks& chunks) const {
         const std::string path = (folder_ / name).string();
         {
             fileformats::CMapFile file(0);
             file.Open(&path, fileformats::kOpenWrite);
-            file.WriteChunkData(type, 0, chunk.size - static_cast<std::uint32_t>(sizeof(chunk)),
-                                reinterpret_cast<const std::uint8_t*>(&chunk) + sizeof(chunk));
+            for (const auto& [type, data] : chunks) {
+                file.WriteChunkData(type, 0, static_cast<std::uint32_t>(data.size()), data.data());
+            }
             file.Close();
         }
         fileformats::CMapFile file(0);
@@ -100,33 +100,33 @@ TEST_F(RemoteSetup, ALargeRandomMapHasTwentyPlacesAtMost) {
     EXPECT_EQ(20u, info->slot_count);
 }
 
+// The sizes: re/file_formats.md.
+Chunks SmallMap() {
+    Chunks chunks;
+    chunks[1] = std::vector<std::uint8_t>(0x18);
+    chunks[1][4] = 2;  // places
+    chunks[2] = std::vector<std::uint8_t>(std::size_t{2} * 0x2d);
+    chunks[6] = std::vector<std::uint8_t>(4 + 4 * 4 * 6);
+    chunks[6][0] = 4;  // tiles in one direction
+    return chunks;
+}
+
 TEST_F(RemoteSetup, TheMapMustBeTheHosts) {
-    fileformats::MapInfoChunk info{};
-    info.key = fileformats::ChunkKey(1, 0);
-    info.size = sizeof(info);
-    info.slot_count = 5;
-    const std::uint32_t checksum = Write("Map/Here.map", 1, info);
+    const std::uint32_t checksum = Write("Map/Here.map", SmallMap());
     EXPECT_TRUE(Follow({.map = "Here.map", .checksum = checksum}));
     EXPECT_FALSE(Follow({.map = "Here.map", .checksum = checksum + 1}));
     EXPECT_FALSE(Follow({.map = "Missing.map", .checksum = checksum}));
 }
 
-TEST_F(RemoteSetup, ASavedGameMustBeOfTheSameMoment) {
-    fileformats::SaveSetup1AChunk game{};
-    game.key = fileformats::ChunkKey(kGameChunk, 0);
-    game.size = sizeof(game);
-    game.local_player_id = 3;
-    std::copy(std::begin(kGuid), std::end(kGuid), game.game_guid);
-    game.tick = 9000;
-    game.seed = 77;
-    // The file has the game's number for its name: three parts lowest byte first, as Windows writes them.
-    Write("Save/Multi/00112233-6677-4455-bbaa-9988ffeeddcc.mps", kGameChunk, game);
-    EXPECT_FALSE(Follow({.savegame = true, .tick = 9001, .seed = 77}));
-    EXPECT_FALSE(Follow({.savegame = true, .tick = 9000, .seed = 78}));
-    EXPECT_EQ(0, g_gameSettings.is_savegame);
-    EXPECT_TRUE(Follow({.savegame = true, .tick = 9000, .seed = 77}));
-    EXPECT_EQ(1, g_gameSettings.is_savegame);
-    EXPECT_EQ(3u, g_gameSettings.local_net_id);
+// The checksum says only that it is the host's file, not that the file is right.
+TEST_F(RemoteSetup, ADamagedMapIsRefused) {
+    for (const std::uint32_t type : {1u, 2u, 6u}) {
+        Chunks chunks = SmallMap();
+        chunks[type].pop_back();
+        EXPECT_FALSE(Follow({.map = "Here.map", .checksum = Write("Map/Here.map", chunks)})) << type;
+        chunks.erase(type);
+        EXPECT_FALSE(Follow({.map = "Here.map", .checksum = Write("Map/Here.map", chunks)})) << type;
+    }
 }
 
 TEST_F(RemoteSetup, WithoutTheSavedGameItFails) { EXPECT_FALSE(Follow({.savegame = true})); }

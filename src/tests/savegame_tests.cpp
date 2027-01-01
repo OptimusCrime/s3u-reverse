@@ -3,6 +3,8 @@
 #include "game/class_types.h"
 #include "game/enums/buildings.h"
 #include "game/enums/races.h"
+#include "game/fileformats/map_file.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -18,6 +20,8 @@
 #include <cstring>
 #include <filesystem>
 #include <initializer_list>
+#include <iterator>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -344,6 +348,59 @@ TEST_F(SaveGames, AFileWithoutAChunkIsNotLoaded) {
     EXPECT_EQ(1u, load());
     chunks.push_back({0x17, std::vector<std::uint8_t>(0x51c)});
     EXPECT_EQ(0u, load());
+}
+
+// A client of a network game opens its own file of the game the host goes on with (GameSettings::RemoteSetup).
+TEST_F(SaveGames, AClientNeedsAWholeFileOfTheSameMoment) {
+    constexpr std::uint32_t kGuid[4] = {0x00112233, 0x44556677, 0x8899aabb, 0xccddeeff};
+    std::filesystem::create_directories(folder_ / "Save" / "Multi");
+    FillWorld(*saved_.world);
+    AddPlayer(kLocal, 3, 0, Race::Roman);
+    std::copy(std::begin(kGuid), std::end(kGuid), g_gameSettings.game_guid);
+    // The file has the game's number for its name: three parts lowest byte first, as Windows writes them.
+    const std::string name = "Multi/00112233-6677-4455-bbaa-9988ffeeddcc.mps";
+    ASSERT_TRUE(saved_.SaveGame(&name));
+    const std::string path = PathOf(name);
+    std::map<std::uint32_t, std::vector<std::uint8_t>> chunks;
+    {
+        fileformats::CMapFile file(0);
+        file.Open(&path, fileformats::kOpenRead);
+        for (const auto& [key, size] : file.ChunkSizes()) {
+            chunks[key] = file.CopyOfChunk(key & 0xffff, key >> 16);
+        }
+    }
+    fileformats::SaveSetup1AChunk game{};
+    ASSERT_EQ(sizeof(game), chunks[0x1a].size());
+    std::memcpy(&game, chunks[0x1a].data(), sizeof(game));
+
+    const auto follow = [&](std::uint32_t tick, std::uint32_t seed) {
+        RenewGameSettings();  // (closes the file)
+        const std::string map = "Three rivers";
+        return g_gameSettings.RemoteSetup(1, 0, 0, &map, 0, 2, 0x1234, 0, 0, 0, 0, 1, kGuid, tick, seed, 4, 0, 0, 60);
+    };
+    EXPECT_FALSE(follow(game.tick + 1, game.seed));
+    EXPECT_FALSE(follow(game.tick, game.seed ^ 1));
+    EXPECT_EQ(0, g_gameSettings.is_savegame);
+    EXPECT_TRUE(follow(game.tick, game.seed));
+    EXPECT_EQ(1, g_gameSettings.is_savegame);
+    EXPECT_EQ(game.local_player_id, g_gameSettings.local_net_id);
+
+    // Without the map's overview, and with half of it: the checksum is right.
+    for (const bool half : {false, true}) {
+        RenewGameSettings();
+        fileformats::CMapFile file(0);
+        file.Open(&path, fileformats::kOpenWrite);
+        for (const auto& [key, bytes] : chunks) {
+            const std::size_t size = bytes.size() - sizeof(fileformats::ChunkHeader);
+            if (key != 11 || half) {
+                file.WriteChunkData(key & 0xffff, key >> 16, static_cast<std::uint32_t>(key == 11 ? size / 2 : size),
+                                    bytes.data() + sizeof(fileformats::ChunkHeader));
+            }
+        }
+        file.Close();
+        EXPECT_FALSE(follow(game.tick, game.seed)) << half;
+        EXPECT_EQ(0, g_gameSettings.is_savegame);
+    }
 }
 
 // (0x50abd6 looks at the sign of the error: the save menu then says that saving failed.)
