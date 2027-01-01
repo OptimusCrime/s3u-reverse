@@ -14,16 +14,18 @@ import (
 
 	"s3re/lobbyserver/messages"
 	"s3re/lobbyserver/protocol"
+	"s3re/lobbyserver/secure"
 	"s3re/lobbyserver/testclient"
 )
 
 type Options struct {
 	Index    netip.AddrPort
+	Server   secure.Fingerprint
 	Players  int
 	Channels int // the first ones, ids from 1000
 	Lines    int // each player's chat lines
 	Prefix   string
-	Loss     float64 // the part of all datagrams that gets lost on the way
+	Loss     float64 // the part of all blocks that gets lost on the way
 	Logf     func(format string, args ...any)
 }
 
@@ -88,10 +90,7 @@ func Run(o Options) (Report, error) {
 		turns <- struct{}{}
 		defer func() { <-turns }()
 		t := time.Now()
-		c, err := testclient.New()
-		if err != nil {
-			return err
-		}
+		c := testclient.NewSecure(o.Server)
 		c.Resend, c.Timeout = true, 20*time.Second
 		if o.Loss > 0 {
 			c.Lose = func() bool { return rand.Float64() < o.Loss }
@@ -132,7 +131,7 @@ func Run(o Options) (Report, error) {
 		got := map[line]bool{}
 		sent := 0
 		next := time.Now().Add(time.Duration(i) * 1500 * time.Millisecond / time.Duration(o.Players))
-		// (A datagram lost four times in a row takes 10 s to arrive: the
+		// (A block lost four times in a row takes 10 s to arrive: the
 		// protocol waits 750, 1500, 3000, 5000 ms, as the original does.)
 		end := time.Now().Add(time.Duration(o.Lines)*1500*time.Millisecond + 30*time.Second)
 		var mine []time.Duration

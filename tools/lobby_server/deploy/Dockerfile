@@ -1,7 +1,7 @@
 # Example (not built yet). From tools/lobby_server:
 #   docker build -f deploy/Dockerfile -t s3lobby .
-#   docker run --init -v s3lobby:/data -p 3344:3344/udp -p 3345:3345/udp -p 3346:3346 s3lobby
-# with s3lobby.json in the volume. Behind Docker's address translation the server may see one
+#   docker run --init -v s3lobby:/data -p 3344:3344 -p 3345:3345 -p 3346:3346 s3lobby
+# with s3lobby.json in the volume, where the server also keeps its key and the accounts. Behind Docker's address translation the server may see one
 # address for all players: then use --network host, or the limits per address hit everybody.
 FROM golang:1.27 AS build
 WORKDIR /src

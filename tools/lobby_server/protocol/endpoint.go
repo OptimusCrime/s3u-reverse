@@ -539,3 +539,15 @@ func (e *Endpoint) Tick(now time.Time) {
 		}
 	}
 }
+
+// Lost removes the connection to an address that can't be reached any more: a server whose blocks go over connections
+// (package service) knows that at once.
+func (e *Endpoint) Lost(addr netip.AddrPort) {
+	if p := e.peers[addr]; p != nil {
+		kind := CloseError
+		if p.State == StateClosed {
+			kind = CloseClean
+		}
+		e.remove(p, kind)
+	}
+}
