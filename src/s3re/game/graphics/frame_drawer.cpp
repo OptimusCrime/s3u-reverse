@@ -1,78 +1,5 @@
-// CDrawer::DrawFrame (0x004b26c0, Volker\DrawBuilding.cpp; was
-// Render_sub_4b26c0): the in-game frame. thiscall (const DrawDataView*
-// data, fullRedraw) ret 8; called by CDrawThread::Draw 0x42c710 (which
-// ignores EAX). Fields: drawer_layout.h (CDrawer), draw_data_layout.h.
-//
-// In order:
-//   1. CDrawThread::SignalFrameDone (0x42c810) on +0x5f6d0; drawer +0x204 =
-//      data +0x50. fullRedraw: data +0x3c / +0x40 / +0x44 = 1 and the drawn
-//      view position = 10,000,000 (everything is drawn again).
-//      CDrawer::ChangeDisplayMode(data) (0x4c7490): true -> return at once.
-//   2. Build marks: the cells [3 + r/2 + k][2 + r] (r = 0..rows - 10, k =
-//      0..columns - 9, one less in display mode 2) with light * 4 <= 0x48
-//      get terrain 0x1c when bit 2 of byte +0x09 (seen_object bit 10) is
-//      set, else 0x1c becomes 0x10.
-//   3. CLandscapeSurface::RenderTerrain (0x54cbd0) and BlitVisibleArea
-//      (0x54c9d0) on +0x5f6cc; the draw surface +0x5f6c8 locked
-//      (CSurface::Lock 0x5bf050 (no rect, the descriptor +0x80 zeroed with
-//      dwSize 0x6c, flags 0)); +0xec = +0xa4 (its pixels). From here a
-//      catch (...) unlocks and rethrows (ours: __finally).
-//   4. The sound volume (CSoundData::SetVolume 0x5ff9f0 on a change, kept
-//      in +0x5f6b4), CDrawer::RenderMessageTexts (0x4d82b0).
-//   5. The side panel caption (text id +0x274 unless -1): ClearTextRect of
-//      the panel rect (+0x5f654), then with +0x284 == 0 the text
-//      (CGraphicsData::TextAddress 0x5faaa0 (id, -1)) through the
-//      original's inlined std::string copies into CTextSurface::DrawText
-//      (0x4a8090; font 0, flags 9), the string erased and destroyed; else
-//      DrawTextF (0x4a87d0; font 0, flags 0) with it as the format and the
-//      three values +0x288. (Not blitted here.)
-//   6. The mouse cursor (+0x26c; SetMouseCursor 0x42cb60 on a change from
-//      +0xf0).
-//   7. The minimap (g_minimapWidth square, data +0x4c, drawn as a rhombus:
-//      row r shifted right by (width - 1 - r) / 2, at (g_minimapLeft,
-//      g_minimapTop)): all of it when data +0x3c is 1 (and +0xf4 = 1) or
-//      once more after that frame (+0xf4 = 0); otherwise the 64 slices
-//      whose g_minimapSliceDirty counter is set (slice i: every 8th pixel
-//      from a bit-shuffled start), each counter going 1, 2, 0.
-//   8. The draw queues reset, g_hitAreaDrawCount = 0, CDrawer::DrawPanel
-//      (0x4b4d00), the ambient sound sources cleared.
-//   9. The cells: rows 0..+0x34, columns firstColumn..firstColumn + +0x30
-//      (unsigned), 16 pixels apart, rows 9 apart (every other row 8 pixels
-//      right and one column further): ambient sources by the terrain's high
-//      nibble (left/right by the 40-pixel screen slice), objects 0xf8..0xfd
-//      as kind 16; the wave sprite 0x1001a on every fourth water cell; then
-//      for lit cells (light * 4 > 0x48) the landscape object (0xfe for a
-//      bare cell with direction bit 6 and terrain >= 0x10), the cell object
-//      (animation >= 0x8000, CDrawer::QueueCellObject 0x4d5a50), the
-//      building (1..0x7fff, QueueBuilding 0x4a9960) and the settler (not on
-//      the border cells, QueueSettler 0x4c85a0); for dark cells what the
-//      fog remembers (seen_object: 0x1800 a landscape object; 0x1000 a cell
-//      object, 0x800 a building, written into the cell first).
-//  10. The extra sprites (+0xc690c, +0xc771c of them): queued with or
-//      without a colour layer when their param is above 0x48; their sound.
-//  11. The queues drawn row by row: shadows (GfxDword::DrawShadow
-//      0x5fcdc0), sprites (DrawSprite 0x5fadb0) each after its colour
-//      layer (DrawColorIndexed 0x5fc5f0), clipped to the view.
-//  12. The minimap's rows below the side panel, the frame sprites 0x40001
-//      and 0x40003 (by display mode), the minimap's view rect: the old one
-//      (+0x5f6a4..) painted back from the minimap, the new one (scaled by
-//      width * 256 / map size) drawn white; the selection rectangle
-//      (g_dragSelecting: corners 0x7dfb9c/0x7dfb98 and 0x7dfd38/0x7dfd3c).
-//  13. The label (text id +0x270 kept in +0x208, at +0x27c/+0x280 into the
-//      rect +0x5f674 clamped to the display) when +0x278 is set.
-//  14. g_hitAreaReadHalf toggled, g_hitAreaReadCount = the drawn count; the
-//      ambient counts summed, PlayAmbientSounds (0x4c7730); the play time
-//      (g_gameTick * 64 / 1000 seconds as "HH:MM:SS") when
-//      g_victoryProtectActive; the game outcome text (0x80113, 0x80115 or
-//      0x8015c from g_gfxData) when g_gameOutcome is not -1 (with data
-//      +0x4fe and +0x4ff set: g_revealMap = 1).
-//  15. BlitMessageTexts (0x4d8400), the draw surface unlocked (through
-//      CheckResult, again on DDERR_SURFACELOST), DoFlip (0x42cd70).
-//   EAX: DoFlip's (ChangeDisplayMode's on the early return).
-//
-// Known differences: the catch (...) runs as a __finally (during the
-// unwinding, as the original's); the original's unwind actions for the
-// caption's string temporaries are left out.
+// CDrawer::DrawFrame: one in-game frame from the draw data of the logic thread, in the numbered steps below. Fields:
+// drawer_layout.h, draw_data_layout.h.
 
 #include "game/graphics/landscape_blit.h"
 #include "game/graphics/landscape_render.h"
@@ -105,7 +32,6 @@
 #include <string>
 
 namespace s3re::game::framework {
-// Types of the declarations below.
 struct CLandscapeSurface;
 }  // namespace s3re::game::framework
 
@@ -638,11 +564,9 @@ void DrawLabel(CDrawer* self, const DrawDataView* data) {
     if (data->label_shown == 0) {
         return;
     }
-    // The text's number is in one frame's data only, "shown" in the later
-    // ones too. When the drawing thread skips that frame for the game's first
-    // tooltip, the original draws with a number nobody set: with 0 (fresh
-    // memory) that is a landscape picture's pixels as a format string, which
-    // overrun DrawTextF's 4096 bytes on the stack (seen 2026-12-24).
+    // The text's number is in one frame's data only, "shown" in the later ones too. When the drawing thread skips that
+    // frame for the game's first tooltip, the original draws with a number nobody set, possibly a picture's pixels as a
+    // format string, which overrun DrawTextF's 4096 bytes (seen 2026-12-24).
     if (self->label_text == kNoLabelText) {
         return;
     }
@@ -773,9 +697,8 @@ void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data) {
 
 S3RE_METHOD(0x004b26c0, CDrawer::DrawFrame);
 
-// Purpose: draws one in-game frame: the terrain, the minimap, the side
-// panel, every object, building and settler of the visible cells, texts,
-// the play time, and shows it.
+// Draws one in-game frame: the terrain, the minimap, the side panel, every object, building and settler of the visible
+// cells, texts, the play time, and shows it.
 std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
     draw_thread->SignalFrameDone();
     race_table = data->race_table;

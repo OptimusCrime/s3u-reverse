@@ -1,19 +1,12 @@
 #pragma once
 
-// The fields of the in-game drawer (CDrawer, Dirk\Draw.cpp; 0x5f700 bytes,
-// base DirectX::CGameDrawer; re/ui_classes.md) that our code uses.
+// The in-game drawer (CDrawer; re/ui_classes.md). Only the fields our code uses are named.
 //
-// While a frame is drawn, the drawing code (Render_sub_4a9960, 0x4c85a0,
-// 0x4d3050, ...) does not blit sprites at once: it queues them per screen
-// row ("row", 0..249) into three record pools, and 0x4b26c0 draws the
-// rows in order afterwards (0x4b34d3..0x4b3664): first the shadows, then
-// the sprites, each sprite followed by its player-colour layer. Every row
-// is a chain of records that starts at a sentinel record (shadows and
-// sprites: record `row`; colour layers: record `row` + 1, so record 0 means
-// "none") and whose last record is always an empty one (tails[row]): a new
-// entry is written into that empty record, which then links to a fresh
-// empty record (number `used`). 0x4b26c0 resets the pools before a frame
-// (tails[i] = i or i + 1, counts 0, used 250 / 250 / 251).
+// While a frame is drawn, sprites are not blitted at once: they are queued per screen row ("row", 0..249) into three
+// record pools, and DrawFrame draws the rows in order afterwards: first the shadows, then the sprites, each followed by
+// its player-colour layer. Every row is a chain of records that starts at a sentinel record (shadows and sprites:
+// record `row`; colour layers: record `row` + 1, so that record 0 means "none"). Its last record is always an empty one
+// (tails[row]): a new entry is written into it, and it then links to a fresh empty record (number `used`).
 
 #include "game/enums/races.h"
 #include "game/framework/framework_layout.h"
@@ -76,12 +69,12 @@ inline constexpr std::int32_t kNoLabelText = -1;
 
 struct CDrawer : framework::CGameDrawer {
     CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag);  // 0x42c820
-    ~CDrawer() noexcept(false) override;                                // 0x42ca00; slot 0: 0x42c9b0
-    std::uint32_t RestoreSurfaces() override;                           // slot 4: 0x42cb30
-    void ReleaseSurfaces(std::uint32_t keepGraphics) override;          // slot 5: 0x42caa0
-    std::uint32_t SetConfiguredDisplayMode() override;                  // slot 10: 0x42ca70
-    std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;  // slot 11: 0x42ca90
-    virtual std::uint32_t InitSurfaces(std::uint32_t keepGraphics);     // slot 12: 0x42e430
+    ~CDrawer() noexcept(false) override;                                                                   // 0x42ca00
+    std::uint32_t RestoreSurfaces() override;                                                              // 0x42cb30
+    void ReleaseSurfaces(std::uint32_t keepGraphics) override;                                             // 0x42caa0
+    std::uint32_t SetConfiguredDisplayMode() override;                                                     // 0x42ca70
+    std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;                                     // 0x42ca90
+    virtual std::uint32_t InitSurfaces(std::uint32_t keepGraphics);                                        // 0x42e430
 
     ddraw::SurfaceDesc surface_descriptor;  // +0x080 of the locked draw surface; the GfxDword draw methods
                                             //        get it, the rest uses its pitch and surface (pixels)
@@ -127,9 +120,8 @@ struct CDrawer : framework::CGameDrawer {
     framework::CPrimaryFlipSurface* primary_surface;  // +0x05f6c0 the surfaces CDrawer::InitSurfaces 0x42e4xx creates
     framework::CPrimarySurface* back_surface;         // +0x05f6c4  (primary = the flip surface, DoFlip 0x42cd70);
     framework::CSimpleSurface* draw_surface;          // +0x05f6c8  ReleaseSurfaces 0x42caa0 forgets all four;
-                                                      //   flip mode: the back buffer (CFlipSurface::GetBackBuffer),
-                                                      //   else a COffscreenSurface (InitSurfaces dynamic_casts it
-                                                      //   from CSimpleSurface; re/structs.md "DirectX surfaces")
+                                                      // the back buffer (CFlipSurface::GetBackBuffer) in flip mode,
+                                                      // else a COffscreenSurface (re/structs.md "DirectX surfaces")
     framework::CLandscapeSurface* surface_5f6cc;      // +0x05f6cc
     // +0x05f6d0 the CDrawThread that created it (constructor 0x42c820)
     gfx::CDrawThread* draw_thread;

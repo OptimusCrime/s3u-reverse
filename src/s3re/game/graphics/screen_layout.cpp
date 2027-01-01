@@ -1,42 +1,5 @@
-// The display-mode layout and two helpers of the in-game drawer's ambient
-// sounds (Volker\DrawBuilding.cpp's object file 0x4c6d40..0x4c85a0).
-//
-// Render::SetScreenLayout (0x004c6d70, was Render_sub_4c6d70): (mode)
-//   ret 4; ECX (the drawer, from 0x4c6d40) not used. For mode 0, 1, 2
-//   (640x480, 800x600, 1024x768; 0x4c6d40 reads it from the configuration)
-//   sets the layout globals (g_displayMode .. g_drawOriginY, g_layout7dfd58,
-//   values below); any other mode changes nothing. EAX: 480 for mode 0, 8
-//   for modes 1 and 2, else the mode (the caller ignores it).
-// CDrawer::PlayAmbientSounds (0x004c7730, was Render_sub_4c7730;
-//   wip/logic-r4): (draw data) thiscall, ret 4; called once per drawn frame
-//   (0x4b3f8b). When the draw data's +0x5c is not -1 and sound is on
-//   (CSoundData::IsEnabled 0x5ff4d0 on +0x5f6bc): for seven ambient sounds
-//   in a fixed order (kAmbientSounds), when the kind's source count is above
-//   its minimum (signed) and the CRT's rand() 0x61f802 (called only then)
-//   is above its threshold: pan = AmbientSoundPan(kind), volume =
-//   AmbientSoundVolume(kind, minimum, full, offset), and the effect
-//   GetEffect(id, -1, volume, pan, 0) 0x5ff4f0 plays (CSoundEffect::Play
-//   0x5c2fc0). Then, if sound is on (asked again), the draw data's queued
-//   sound effects (+0x238: ids, +0x260: count) play with volume and pan 0.
-//   EAX not used by the caller.
-// CDrawer::ApplyScreenLayout (0x004c6d40, was Render_sub_4c6d40; wip/logic-r4):
-//   () thiscall: +0xf0 = -1, then SetScreenLayout(g_config's screen layout,
-//   read with the folded getter 0x49dec0); EAX is SetScreenLayout's.
-// Render::IsNearView (0x004c7b50, was Render_sub_4c7b50): (x, y) stdcall,
-//   ret 8: 1 if the screen position is within 30 pixels around the drawn
-//   area (g_drawOriginX - 30 <= x < g_displayWidth + 30 and -30 <= y <=
-//   g_displayHeight + 30, signed), else 0. Callers count ambient sound
-//   sources with it (0x4d3050, 0x4c85a0).
-// CDrawer::AmbientSoundPan (0x004c79f0, was Render_sub_4c79f0): (kind)
-//   thiscall, ret 4: the stereo position of an ambient sound in DirectSound
-//   pan units, from its sources left and right of the screen centre: with
-//   left > right, 10000 - left * 20000 / (left + right), else right * 20000
-//   / (left + right) - 10000 (signed 32-bit products and divisions, which
-//   fault on left + right == 0, as in the original).
-// CDrawer::AmbientSoundVolume (0x004c7a50, was Render_sub_4c7a50): (kind,
-//   low, high, offset) thiscall, ret 0x10: the volume in hundredths of a
-//   dB: the source count (at most `high`), (count - low) * 1500 / (high -
-//   low) + offset - 1500, clamped to -10000..0 (signed).
+// The layout of the screen for each display mode, and the sounds of the surroundings. While a frame is drawn, the
+// drawer counts the sources of each kind of sound, left and right of the screen's middle.
 
 #include "game/graphics/screen_layout.h"
 #include "game/net/event_file_layout.h"
@@ -64,7 +27,7 @@ namespace {
 struct ScreenLayout {
     std::int32_t mode, width, height, bitsPerPixel, viewWidth, viewHeight, layout20, sidebarWidth;
     std::int32_t minimapWidth, minimapLeft, minimapTop, minimapBottom, cellSize, originX, originY;
-    std::uint32_t result;  // EAX
+    std::uint32_t result;
 };
 
 constexpr ScreenLayout kLayouts[] = {
@@ -80,8 +43,7 @@ constexpr std::int32_t kVolumeSpan = 1500;  // AmbientSoundVolume: count low..hi
 
 }  // namespace
 
-// Purpose: Sets up the screen layout (screen size, view, sidebar, minimap and
-// cell sizes) for the chosen display resolution.
+// Sets up the screen layout (screen size, view, sidebar, minimap and cell sizes) for the chosen display resolution.
 std::uint32_t Render_SetScreenLayout(std::uint32_t mode) {
     if (mode >= sizeof(kLayouts) / sizeof(kLayouts[0])) {
         return mode;
@@ -106,8 +68,8 @@ std::uint32_t Render_SetScreenLayout(std::uint32_t mode) {
     return layout.result;
 }
 
-// Purpose: Whether a screen position is on or just around the visible part
-// of the map (e.g. to count the sources of ambient sounds).
+// Whether a screen position is on or just around the visible part of the map (e.g. to count the sources of ambient
+// sounds).
 std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y) {
     const auto left = static_cast<std::int32_t>(g_drawOriginX.get()) - kViewMargin;
     if (x < left || x >= g_displayWidth + kViewMargin) {
@@ -119,12 +81,11 @@ std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y) {
     return 1;
 }
 
-// Purpose: Where between the left and right speaker an ambient sound plays,
-// from where on the screen its sources are.
+// Where between the left and right speaker an ambient sound plays, from where on the screen its sources are.
 std::int32_t CDrawer::AmbientSoundPan(std::uint32_t kind) {
     const std::int32_t left = ambient_left[kind];
     const std::int32_t right = ambient_right[kind];
-    // (32-bit wrapping products, as the original's lea chain computes them.)
+    // (the products wrap around, as in the original)
     const auto total = static_cast<std::int32_t>(static_cast<std::uint32_t>(left) + static_cast<std::uint32_t>(right));
     if (left > right) {
         const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(left) * 20000u);
@@ -134,8 +95,7 @@ std::int32_t CDrawer::AmbientSoundPan(std::uint32_t kind) {
     return scaled / total - kPanRange;
 }
 
-// Purpose: How loud an ambient sound plays, from how many of its sources are
-// on the screen.
+// How loud an ambient sound plays, from how many of its sources are on the screen.
 std::int32_t CDrawer::AmbientSoundVolume(std::uint32_t kind, std::int32_t low, std::int32_t high, std::int32_t offset) {
     std::int32_t count = ambient_count[kind];
     if (count > high) {
@@ -178,9 +138,6 @@ constexpr AmbientSound kAmbientSounds[] = {
 
 bool SoundOn(const CDrawer* drawer) { return ((drawer->sound)->IsEnabled() & 0xff) != 0; }
 
-// The original pushes (id, -1, volume, pan, 0) for one call to GetEffect,
-// which takes (id, variant) and pops only those; the three left on the
-// stack are the arguments of the following Play(volume, pan, flags).
 void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
     framework::CSoundEffect* const effect = drawer->sound->GetEffect(id, kAnyVariant);
     (effect)->Play(volume, pan, 0);
@@ -188,9 +145,8 @@ void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, st
 
 }  // namespace
 
-// Purpose: Plays the sounds of the surroundings (birds, sea, ...) now and
-// then, louder the more of their sources are on the screen, and the sound
-// effects the game logic queued for this frame.
+// Plays the sounds of the surroundings (birds, sea, ...) now and then, louder the more of their sources are on the
+// screen, and the sound effects the game logic queued for this frame.
 std::uint32_t CDrawer::PlayAmbientSounds(const DrawDataView* data) {
     if (data->sound_level != -1 && SoundOn(this)) {
         for (const AmbientSound& sound : kAmbientSounds) {
@@ -215,8 +171,7 @@ std::uint32_t CDrawer::PlayAmbientSounds(const DrawDataView* data) {
 
 S3RE_METHOD(0x004c7730, CDrawer::PlayAmbientSounds);
 
-// Purpose: Sets up the screen layout (sizes of the map view and panels) for
-// the display mode chosen in the configuration.
+// Sets up the screen layout (sizes of the map view and panels) for the display mode chosen in the configuration.
 void CDrawer::ApplyScreenLayout() {
     unk0f0 = -1;
     const std::uint32_t mode = g_config->GetScreenLayout();

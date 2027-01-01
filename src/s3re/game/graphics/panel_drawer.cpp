@@ -1,35 +1,12 @@
-// CDrawer::DrawPanel (0x004b4d00, Volker\DrawBuilding.cpp's range; 71 KB,
-// the biggest drawing function): thiscall (DrawDataView* data) ret 4, called
-// once per frame by the frame drawer 0x4b26c0 after it reset the sprite
-// queues. It draws the side panel of the game screen: the minimap buttons,
-// the menu tabs, the open menu (data->unk060, 1..12) and the four buttons
-// below the panel. Was Render_sub_4b4d00.
+// The side panel of the game screen (CDrawer::DrawPanel): the minimap buttons, the menu tabs, the open menu
+// (data->unk060, 1..12) and the four buttons below the panel. The menus 1 to 5 have files of their own:
+// panel_build_menu.cpp, panel_statistics.cpp, panel_settlers.cpp, panel_building_info.cpp, panel_soldiers.cpp; 6 to 12
+// are here.
 //
-// The panel is only drawn when data->redraw_panel is 1, and once more in
-// the frame after (the drawer's +0xf8 remembers it); drawing it sets the
-// buttons' last-drawn state +0x8c to -1, so the buttons are drawn too.
-// The buttons are drawn whenever their state +0x88 differs from +0x8c, and
-// once more after that (+0xfc).
+// The panel is only drawn when the logic thread asked for it, and once more in the frame after. The buttons below it
+// are drawn with it, when their state changed, and once more after that.
 //
-// Almost everything is GUI images (GuiImagePointerAt 0x5faca0 of image id
-// and display mode - 1, Point16, GfxDword::DrawGuiImage 0x5f64c0 with the
-// screen as clip at brightness 255), animation sprites (AnimationPointer
-// 0x5faaf0, an image of the list, GfxDword::DrawSprite 0x5fadb0) and the
-// drawer's panel texts (text_panels.cpp). The menus are split into files:
-//   menu 1  the build menu (panel_build_menu.cpp)
-//   menu 2  statistics pages (panel_statistics.cpp)
-//   menu 3  settler pages (panel_settlers.cpp)
-//   menu 4  the selected building (panel_building_info.cpp)
-//   menu 5  soldiers (panel_soldiers.cpp)
-//   menus 6..12 here
-// Names of menus and values are guesses from what is drawn; the draw data
-// fields are in draw_data_layout.h, the panel values by offset in
-// re/structs.md ("DrawDataView").
-//
-// The original builds a std::string (the player name of menu 6) at the
-// start and destroys it at the end, under an exception frame; both are kept
-// (String::Default 0x407880, ~string 0x401b60). Its two GfxDword::Construct
-// calls only zero stack temporaries and are left out.
+// Names of menus and values are guesses from what is drawn; the values by offset are in re/structs.md ("DrawDataView").
 
 #include "game/graphics/graphics_helpers.h"
 #include "game/graphics/text_panels.h"
@@ -186,10 +163,7 @@ void PanelDrawer::PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colou
 std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) { return Render_Entry204(self_, player); }
 std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) { return self_->BuildingAnimationSlot(type); }
 
-// ---------------------------------------------------------------------------
-// 0x4b4de3..0x4b5449: the minimap buttons, the panel background sprites and
-// the menu tabs (each tab drawn pressed when its menu is open).
-// ---------------------------------------------------------------------------
+// ---- 0x4b4de3..0x4b5449: the minimap buttons, the panel background sprites and the menu tabs (each tab drawn pressed when its menu is open). ----
 
 namespace {
 
@@ -242,14 +216,7 @@ void PanelDrawer::DrawFrame() {
     Gui(menu == kMenu7 ? Img(kPanelGui, 96) : Img(kPanelGui, 93), X(1), Y(97));
 }
 
-// ---------------------------------------------------------------------------
-// Menu 6 (0x4c1fa3..0x4c23c1): the players: for each of the 20 players with
-// a non-zero entry (data +0xa4 + 12 i: shown, the sprite's image / 2, a flag
-// for the second sprite) the player's colour, a sprite, the name (a player
-// with entry 1 by name, others in parentheses) and a second sprite. The
-// rows are 5, 4 or 3 cells apart by g_activePlayerCount (at most 12, 15,
-// more).
-// ---------------------------------------------------------------------------
+// ---- Menu 6 (0x4c1fa3..0x4c23c1): the players: for each of the 20 players with a non-zero entry (data +0xa4 + 12 i: shown, the sprite's image / 2, a flag for the second sprite) the player's colour, a sprite, the name (a player with entry 1 by name, others in parentheses) and a second sprite. The rows are 5, 4 or 3 cells apart by g_activePlayerCount (at most 12, 15, more). ----
 
 namespace {
 
@@ -310,10 +277,7 @@ void PanelDrawer::DrawPlayers() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Menu 7 (0x4c23c7..0x4c24f5): pages of texts by data->unk074; page 2 lists
-// eight pairs of caption lines from the draw data.
-// ---------------------------------------------------------------------------
+// ---- Menu 7 (0x4c23c7..0x4c24f5): pages of texts by data->unk074; page 2 lists eight pairs of caption lines from the draw data. ----
 
 void PanelDrawer::DrawMenu7() {
     if (data_->unk060 != kMenu7) {
@@ -366,12 +330,7 @@ void PanelDrawer::DrawMessageMenus() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Menu 11 (0x4c5b90..0x4c5ec4): a comparison of seven goods (data +0xfc:
-// their numbers, shown through the goods slot table): one or two columns of
-// counts (+0xa4, and +0xc0 when +0xdc is set), and with +0x4ff a third
-// column (+0xe0) and markers where the shown count is above or below it.
-// ---------------------------------------------------------------------------
+// ---- Menu 11 (0x4c5b90..0x4c5ec4): a comparison of seven goods (data +0xfc: their numbers, shown through the goods slot table): one or two columns of counts (+0xa4, and +0xc0 when +0xdc is set), and with +0x4ff a third column (+0xe0) and markers where the shown count is above or below it. ----
 
 void PanelDrawer::DrawMenu11() {
     if (data_->unk060 != kMenu11) {
@@ -419,10 +378,7 @@ void PanelDrawer::DrawMenu11() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// 0x4c5eca..0x4c62fe: the four buttons below the panel (bits 0..3 of
-// data->panel_buttons: pressed), drawn when they changed and once more.
-// ---------------------------------------------------------------------------
+// ---- 0x4c5eca..0x4c62fe: the four buttons below the panel (bits 0..3 of data->panel_buttons: pressed), drawn when they changed and once more. ----
 
 void PanelDrawer::DrawButtonRow() {
     if (data_->panel_buttons == data_->panel_buttons_drawn) {
@@ -444,9 +400,8 @@ void PanelDrawer::DrawButtonRow() {
 
 S3RE_METHOD(0x004b4d00, CDrawer::DrawPanel);
 
-// Purpose: draws the game screen's side panel (menu tabs, the open menu
-// with its pictures, numbers and texts, the buttons below it) each frame
-// when the logic thread asked for it.
+// Draws the game screen's side panel (menu tabs, the open menu with its pictures, numbers and texts, the buttons below
+// it) each frame when the logic thread asked for it.
 void CDrawer::DrawPanel(DrawDataView* data) {
     panel::PanelDrawer drawer(this, data);
 

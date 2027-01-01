@@ -1,53 +1,9 @@
-// Drawing a sprite (Dirk\graphicsdata.cpp): the GfxDword draw methods that
-// position, clip and pick a blitter, and the blitters of the colour-indexed
-// (player colour) and shadow sprites. The 16-bit blitters and the row
-// helpers are in gfx_rle.cpp; formats in re/graphics_formats.md.
+// Drawing a sprite: the methods that place and clip it and pick a blitter, and the blitters of player-colour layers and
+// shadows. The 16-bit blitters and the row helpers are in gfx_rle.cpp; formats in re/graphics_formats.md.
 //
-// GfxDword::DrawSprite (0x5fadb0): thiscall (desc*, pos*, clip*, brightness,
-//   fraction), ret 0x14. SelectBrightnessSpans(brightness); the position is
-//   pos + the sprite's offset (Point16::Add); size from PointAt4. A fraction
-//   other than 0 and 0x10000 (16.16, construction progress) keeps the
-//   bottom rows only: visible = ((h + 8) * fraction) >> 16 (signed 32-bit
-//   product, logical shift), kept = min(h, visible) (unsigned compare),
-//   hidden = h - kept (16 bits, sign-extended), y += hidden, h = kept;
-//   otherwise visible = h + 8, hidden 0. Nothing is drawn if x >= right,
-//   x + w < left, y >= bottom, y + h < top or the fraction is 0. Blitter:
-//   x < left: ClipLeft (x + w < right) or ClipBoth; x + w >= right:
-//   ClipRight; else FullBright for brightness 248..255 (the whole dword
-//   & ~7 == 0xf8), Shaded otherwise. Arguments (visible, hidden, *desc,
-//   pos, size, SpriteRleData16(), *clip).
-// GfxDword::DrawGuiImage (0x5f64c0): thiscall (desc*, pos, clip (by
-//   value), brightness), ret 0x1c: the same for a GUI image (offset +4,
-//   size PointAt0, rows GuiRleData), visible = h + 8, hidden 0, no
-//   fraction.
-// GfxDword::DrawColorIndexed (0x5fc5f0): thiscall (desc*, pos*, clip*,
-//   palette), ret 0x10: position and rejection as DrawSprite (no fraction);
-//   x < left: BlitColorIndexed_ClipLeft (even when the sprite also crosses
-//   the right edge: no ClipBoth, so such a sprite is drawn past the clip's
-//   right edge; kept), x + w >= right: ClipRight, else Unclipped.
-//   Arguments (SpriteRleData(), palette, *desc, pos, size, *clip).
-// GfxDword::DrawShadow (0x5fcdc0): thiscall (desc*, pos*, clip*, shift,
-//   fraction), ret 0x14: position pos + offset; a fraction other than 0 and
-//   0x10000 keeps kept = (h * fraction) >> 16 rows (no +8), hidden = h -
-//   kept, y += hidden; rejection as above (and fraction 0); the dither
-//   origin is the position + (shift, 0). Blitter by x as DrawColorIndexed:
-//   (hidden, SpriteRleData(), *desc, pos, size, *clip, dither origin).
-//
-// Colour-indexed blitters: fastcall (ECX = rle, EDX = palette (256 16-bit
-//   colours), stack: desc, pos, size, clip), ret 0x84; vertical clip and
-//   skipped rows by ColorIndexedVerticalClip / ColorIndexedSkipRows; each
-//   pixel byte is looked up in the palette.
-//   BlitColorIndexed_Unclipped (0x5fc860), _ClipRight (0x5fc9a0), _ClipLeft
-//   (0x5fcb30). In ClipRight a run starting at or past the edge doesn't
-//   advance dst (as in the 16-bit ClipRight).
-// Shadow blitters: fastcall (ECX = hidden, EDX = rle, stack: desc, pos,
-//   size, clip, dither origin), ret 0x88: ShadowVerticalClip /
-//   ShadowSkipRows, then per run g_shadowSpan.span(&dst, end, &phase,
-//   parity) with phase = origin.x mod 32 at each row start (+ every pixel
-//   passed) and parity = (origin.y mod 32 + skipTop) % 32, + 1 per row (C
-//   remainders; negative origins made positive).
-//   BlitShadow_Unclipped (0x5fd120), _ClipRight (0x5fd310), _ClipLeft
-//   (0x5fd570).
+// A sprite's position is the given point plus the image's own offset. Under construction (a fraction of 65536 below the
+// whole) only its bottom rows are drawn. Player colours and shadows have no blitter for both edges: one that crosses
+// the left and the right edge is drawn past the right one, as in the original.
 
 #include "game/graphics/gfx_rle.h"
 #include "game/graphics/gfx_spans.h"
@@ -160,15 +116,12 @@ bool OverlapsClip(std::int32_t x, std::int32_t y, std::int32_t width, std::int32
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// Draw methods
-// ---------------------------------------------------------------------------
+// ---- Draw methods ----
 
 S3RE_METHOD(0x005fadb0, gfx::GfxDword::DrawSprite);
 
-// Purpose: draws a 16-bit sprite (buildings, settlers, objects) at a
-// position and brightness, clipped, optionally only partly (a building
-// under construction rising from the ground).
+// Draws a 16-bit sprite (buildings, settlers, objects) at a position and brightness, clipped, optionally only partly (a
+// building under construction rising from the ground).
 void gfx::GfxDword::DrawSprite(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const ClipRect* clip,
                                std::uint32_t brightness, std::uint32_t fraction) {
     SelectBrightnessSpans(brightness);
@@ -179,7 +132,6 @@ void gfx::GfxDword::DrawSprite(const SurfaceDesc* desc, const s3re::game::gfx::P
     std::int32_t visible;
     std::int32_t hidden;
     if (fraction != 0 && fraction != kWholeSprite) {
-        // The signed 32-bit product's low bits, logically shifted (0x5fae0d).
         const std::uint32_t scaled = (static_cast<std::uint32_t>(height + kDissolveRows) * fraction) >> 16;
         const std::uint32_t kept =
             static_cast<std::uint32_t>(height) < scaled ? static_cast<std::uint32_t>(height) : scaled;
@@ -212,8 +164,7 @@ void gfx::GfxDword::DrawSprite(const SurfaceDesc* desc, const s3re::game::gfx::P
 
 S3RE_METHOD(0x005f64c0, gfx::GfxDword::DrawGuiImage);
 
-// Purpose: draws a GUI image (menus, buttons, panels) at a position and
-// brightness, clipped.
+// Draws a GUI image (menus, buttons, panels) at a position and brightness, clipped.
 void gfx::GfxDword::DrawGuiImage(const SurfaceDesc* desc, s3re::game::gfx::Point16 pos, ClipRect clip,
                                  std::uint32_t brightness) {
     MakePoint(0, 0);
@@ -245,8 +196,7 @@ void gfx::GfxDword::DrawGuiImage(const SurfaceDesc* desc, s3re::game::gfx::Point
 
 S3RE_METHOD(0x005fc5f0, gfx::GfxDword::DrawColorIndexed);
 
-// Purpose: draws the player-colour layer of a sprite (8-bit indexes into a
-// palette of the player's colours).
+// Draws the player-colour layer of a sprite (8-bit indexes into a palette of the player's colours).
 void gfx::GfxDword::DrawColorIndexed(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const ClipRect* clip,
                                      const std::uint16_t* palette) {
     MakePoint(0, 0);
@@ -274,8 +224,7 @@ void gfx::GfxDword::DrawColorIndexed(const SurfaceDesc* desc, const s3re::game::
 
 S3RE_METHOD(0x005fcdc0, gfx::GfxDword::DrawShadow);
 
-// Purpose: draws a sprite's shadow (darkens what is below it), clipped,
-// optionally only its bottom part (construction).
+// Draws a sprite's shadow (darkens what is below it), clipped, optionally only its bottom part (construction).
 void gfx::GfxDword::DrawShadow(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const ClipRect* clip,
                                std::int32_t shift, std::uint32_t fraction) {
     MakePoint(0, 0);
@@ -312,9 +261,7 @@ void gfx::GfxDword::DrawShadow(const SurfaceDesc* desc, const s3re::game::gfx::P
     blitter(hidden, rle, *desc, position, size, clipCopy, origin);
 }
 
-// ---------------------------------------------------------------------------
-// Colour-indexed blitters
-// ---------------------------------------------------------------------------
+// ---- Colour-indexed blitters ----
 
 namespace {
 
@@ -379,7 +326,7 @@ void BlitColorIndexed(const std::uint8_t* rle, const std::uint16_t* palette, con
 
 S3RE_FUNCTION(0x005fc860, BlitColorIndexed_Unclipped);
 
-// Purpose: draws a player-colour layer that lies inside the clip's columns.
+// Draws a player-colour layer that lies inside the clip's columns.
 void BlitColorIndexed_Unclipped(const std::uint8_t* rle, const std::uint16_t* palette, SurfaceDesc desc,
                                 std::uint32_t pos, std::uint32_t size, ClipRect clip) {
     BlitColorIndexed(rle, palette, desc, pos, size, clip, Clip::None);
@@ -387,7 +334,7 @@ void BlitColorIndexed_Unclipped(const std::uint8_t* rle, const std::uint16_t* pa
 
 S3RE_FUNCTION(0x005fc9a0, BlitColorIndexed_ClipRight);
 
-// Purpose: draws a player-colour layer cut off by the clip's right edge.
+// Draws a player-colour layer cut off by the clip's right edge.
 void BlitColorIndexed_ClipRight(const std::uint8_t* rle, const std::uint16_t* palette, SurfaceDesc desc,
                                 std::uint32_t pos, std::uint32_t size, ClipRect clip) {
     BlitColorIndexed(rle, palette, desc, pos, size, clip, Clip::Right);
@@ -395,15 +342,13 @@ void BlitColorIndexed_ClipRight(const std::uint8_t* rle, const std::uint16_t* pa
 
 S3RE_FUNCTION(0x005fcb30, BlitColorIndexed_ClipLeft);
 
-// Purpose: draws a player-colour layer cut off by the clip's left edge.
+// Draws a player-colour layer cut off by the clip's left edge.
 void BlitColorIndexed_ClipLeft(const std::uint8_t* rle, const std::uint16_t* palette, SurfaceDesc desc,
                                std::uint32_t pos, std::uint32_t size, ClipRect clip) {
     BlitColorIndexed(rle, palette, desc, pos, size, clip, Clip::Left);
 }
 
-// ---------------------------------------------------------------------------
-// Shadow blitters
-// ---------------------------------------------------------------------------
+// ---- Shadow blitters ----
 
 namespace {
 
@@ -481,7 +426,7 @@ void BlitShadow(std::int32_t hidden, const std::uint8_t* rle, const SurfaceDesc&
 
 S3RE_FUNCTION(0x005fd120, BlitShadow_Unclipped);
 
-// Purpose: draws a shadow that lies inside the clip's columns.
+// Draws a shadow that lies inside the clip's columns.
 void BlitShadow_Unclipped(std::int32_t hidden, const std::uint8_t* rle, SurfaceDesc desc, std::uint32_t pos,
                           std::uint32_t size, ClipRect clip, std::uint32_t origin) {
     BlitShadow(hidden, rle, desc, pos, size, clip, origin, Clip::None);
@@ -489,7 +434,7 @@ void BlitShadow_Unclipped(std::int32_t hidden, const std::uint8_t* rle, SurfaceD
 
 S3RE_FUNCTION(0x005fd310, BlitShadow_ClipRight);
 
-// Purpose: draws a shadow cut off by the clip's right edge.
+// Draws a shadow cut off by the clip's right edge.
 void BlitShadow_ClipRight(std::int32_t hidden, const std::uint8_t* rle, SurfaceDesc desc, std::uint32_t pos,
                           std::uint32_t size, ClipRect clip, std::uint32_t origin) {
     BlitShadow(hidden, rle, desc, pos, size, clip, origin, Clip::Right);
@@ -497,7 +442,7 @@ void BlitShadow_ClipRight(std::int32_t hidden, const std::uint8_t* rle, SurfaceD
 
 S3RE_FUNCTION(0x005fd570, BlitShadow_ClipLeft);
 
-// Purpose: draws a shadow cut off by the clip's left edge.
+// Draws a shadow cut off by the clip's left edge.
 void BlitShadow_ClipLeft(std::int32_t hidden, const std::uint8_t* rle, SurfaceDesc desc, std::uint32_t pos,
                          std::uint32_t size, ClipRect clip, std::uint32_t origin) {
     BlitShadow(hidden, rle, desc, pos, size, clip, origin, Clip::Left);

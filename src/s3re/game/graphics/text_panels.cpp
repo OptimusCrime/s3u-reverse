@@ -1,99 +1,6 @@
-// The drawer's panel texts (no named source file; between
-// Volker\DrawBuilding.cpp and Volker\GameDataSave.cpp): CDrawer helpers
-// that render one text into the 1-bit text surface (Dirk::CTextSurface,
-// text_surface.cpp) and copy it onto the screen as glyph rows. Probably
-// the texts of the in-game menu panels (CDrawer::DrawPanel 0x4b4d00, the panel
-// drawer, calls them; positions are in "cells" of g_uiCellSize pixels
-// from the drawing origin, the panel is 40 cells wide).
-//
-// Every text helper does the same four steps: set the rect at +0x5f684
-// (left, top, right, bottom; the original writes top, bottom, left,
-// right), ClearTextRect(left, top, width, height), CTextSurface::DrawTextF
-// (font, &rect, flags, format[, argument]) into a local result, and
-// BlitTextRect with the rect re-read from the drawer. The text is a game
-// text (CGraphicsData::TextAddress(id, -1) 0x5faaa0, fetched after the
-// clear) used as the format, or a fixed format. C = g_uiCellSize, (X, Y) =
-// g_drawOriginX / Y; the rects:
-//
-//   0x4d6a30 PanelText(row, lines, id)              ret 0Ch  font 0, flags 9
-//   0x4d6b10 PanelTextFont1(row, lines, id)         ret 0Ch  font 1, flags 9
-//   0x4d6dd0 PanelTextArg(row, lines, id, arg)      ret 10h  font 0, flags 9
-//     left X, top Y + (row - 3) C, right X + 40 C, bottom top + 5 C lines
-//   0x4d6eb0 PanelTextIndentedArg(row, lines, id, arg)  ret 10h  font 1, flags 8
-//     the same with left X + 2 C
-//   0x4d6f90 PanelTextLeftHalf(row, lines, id)      ret 0Ch  font 0, flags 9: right X + 20 C
-//   0x4d7070 PanelTextRightHalf(row, lines, id)     ret 0Ch  font 0, flags 9: left X + 20 C
-//   0x4d7470 PanelTextAt(row, column, lines, id)    ret 10h  font 0, flags 8
-//   0x4d7550 PanelTextAtFont1(row, column, lines, id)   ret 10h  font 1, flags 8
-//   0x4d78d0 PanelTextAtArg(row, column, lines, id, arg)  ret 14h  font 0, flags 8
-//     left X + column C, the rest as PanelText
-//   0x4d7150 PanelNumber(column, row, value)        ret 0Ch  font 1, flags 9, "%u"
-//   0x4d7390 PanelPercent(column, row, value)       ret 0Ch  font 1, flags 9, "%u%%"
-//     left X + (column - 4) C, top Y + (row - 2) C, right X + (column + 4) C
-//     (PanelNumber: minus 1), bottom top + 4 C
-//   0x4d7230 PanelHundredths(font, x, y, value)     ret 10h  flags 9: value / 100 printed
-//     by sprintf (0x61f27e) into a 12-byte buffer: "%u" of value / 100 when it is
-//     a multiple of 100, else "%2.1f" (multiple of 10) or "%2.2f" of value * 0.01f
-//     (x87: the exact product rounded to double once); the buffer is the format.
-//     Pixel rect: left X + x - 20, top Y + y - 2, right X + x + 19, bottom top + 4 C.
-//     EAX = sprintf's count.
-//   0x4d6bf0 PanelString(row, lines, std::string text)  ret 18h: DrawText (not F),
-//     font 1, flags 0; left X + 15 C, top Y + (row - 2) C, right X + 40 C, bottom
-//     top + 4 C lines; then the by-value string's inlined destructor.
-//   0x4d7630 PanelCaption(row, const char* text)    ret 8: a std::string of the
-//     text (none for null) through temporaries, DrawText font 1, flags 0x4a;
-//     left X + 2 C, top Y + (row - 2) C, right X + 38 C, bottom top + 4 C; the
-//     string's inlined destructor before the blit.
-//
-// CDrawer::InitPanelFonts (0x004c6f60, Volker\DrawBuilding.cpp's range):
-//   thiscall (): the text surface's fonts: unless the sound set
-//   (CSoundData::GetSetNumber 0x5ff4e0 of +0x5f6bc) is 4, font 0 "Times New
-//   Roman" 5 C high, font 1 "Arial" 4 C, font 99 "Small Fonts" 8 (pixels);
-//   with set 4 (probably an Asian version) "MS Sans Serif" for fonts 0 and
-//   1. Each face is a std::string built through temporaries
-//   (string(const char*, alloc) 0x407a50 and string(string, 0, npos,
-//   alloc) 0x4078a0, assigned into it; for set 4 the string starts from
-//   string(alloc) 0x407880, and "Small Fonts" is string(text, npos)
-//   0x401a10), passed to CTextSurface::AddFont (bold and italic 0), then
-//   erased (0x407b10) and freed (_Tidy(true); set 4's last: ~string
-//   0x401b60). Then the panel area +0x5f654 (X, Y + 24 C, X + 40 C, Y + 90
-//   C), +0x5f664 = g_sidebarWidth, +0x5f668 = 0, +0x5f66c / +0x5f670 = the
-//   display size, +0x5f694..+0x5f6b0 = 0.
-// CDrawer::RenderMessageTexts (0x004d82b0): thiscall (const DrawDataView*)
-//   ret 4: the message texts into the text surface (no blit; the frame
-//   drawer 0x4b26c0 calls it): if the header is shown, ClearTextRect of its
-//   rect (g_messageHeaderCells * C, tops from g_displayHeight) and
-//   CTextSurface::DrawWideText(font 0, the rect, flags 0x40 = one line,
-//   the text). Then for each of the 20 lines that is shown: ClearTextRect of
-//   its rect (6 C high, line k 6 k cells above the first) and, when its
-//   +0x10 is not 0, DrawWideText. C (g_uiCellSize) is re-read after each
-//   draw, as the original does.
-// CDrawer::BlitMessageTexts (0x004d8400): thiscall (const DrawDataView*)
-//   ret 4: the message texts onto the screen: the header (when shown, or
-//   when its text differs from the empty wide text g_setupWideText; the
-//   compare of basic_string::compare(const E*) inlined, after wcslen
-//   0x61fe1b): BlitTextRect of its rect, then its icon (animation 0x40009
-//   when its +0x10 is set, else 0x4000a; image 0 of the list, inlined: the
-//   list + its dword +8) by GfxDword::DrawSprite at ((hdr left - 2) C,
-//   (hdr top + 3) C + H), brightness 0xff, fraction 0x10000. Each line that
-//   is shown or has its +0x10 set: when +0x10 is set, its icon by the kind
-//   +0x14: below 20 (signed) the colour-indexed animation 0x40000's image 0
-//   (ListImage) with the palette 0x10000 + kind (PalettePointer(.., 0xff))
-//   by DrawColorIndexed; 0xfd / 0xfe / 0xfc the sprites 0x10088 / 0x10089
-//   / 0x1008b (0xfc 8 pixels further right) by DrawSprite; at ((line left -
-//   2) C, (line top - 6 k + 3) C + H); then BlitTextRect of the line's rect.
-//   Clip rect (0, 0, g_displayWidth, H); the surface descriptor is +0x80.
-//   H = g_displayHeight, re-read where the original re-reads it.
-// CDrawer::ClearTextRect (0x004d65e0): (x, y, width, height) ret 10h, pixels
-//   of the text surface: Lock, for each row y .. y + height - 1 clear the bits
-//   x .. x + width - 1 (bit 0x80 = the leftmost pixel of a byte; masks keep
-//   the pixels outside, whole bytes in between are zeroed), Unlock.
-// CDrawer::BlitTextRect (0x004d6740): (x, y, width, height) ret 10h: Lock,
-//   for each row and each byte of the span with set bits (masked to the
-//   span at both ends) CDrawer::DrawGlyphRow(byte column, row, bits), Unlock.
-// Both loop while row < y + height (unsigned, so a wrapped end draws
-// nothing) and compute the byte columns with unsigned shifts, as the
-// original.
+// The drawer's panel texts: each is rendered into the 1-bit text surface (text_surface.cpp) and copied onto the screen
+// as rows of glyphs. Positions are in cells of g_uiCellSize pixels from the drawing origin; the panel is 40 cells wide.
+// A game text is used as the format of its value.
 
 #include "game/graphics/text_panels.h"
 #include "game/graphics/gfx_lookup.h"
@@ -176,8 +83,7 @@ void GlyphRow(CDrawer* drawer, std::uint32_t column, std::uint32_t row, std::uin
 // The panel rect at +0x5f684.
 TextRect* PanelRect(CDrawer* drawer) { return &drawer->panel_text; }
 
-// (The rect arithmetic is done in 32-bit unsigned, wrapping like the
-// original's.)
+// Wraps around on overflow, as the original.
 void SetPanelRect(CDrawer* drawer, std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom) {
     drawer->panel_text.top = static_cast<std::int32_t>(top);
     drawer->panel_text.bottom = static_cast<std::int32_t>(bottom);
@@ -216,8 +122,7 @@ void SetLinesRect(CDrawer* drawer, std::int32_t row, std::int32_t lines, std::in
     SetPanelRect(drawer, OriginX() + Cells(fromCell), top, OriginX() + Cells(toCell), top + kLineCells * Cells(lines));
 }
 
-// Steps 2..4 for a game text used as the format, optionally with one
-// argument.
+// Draws a game text used as the format, optionally with one value.
 void DrawGameText(CDrawer* drawer, std::uint32_t id, std::uint32_t font, std::uint32_t flags) {
     ClearPanelRect(drawer);
     const char* const format = GameText(drawer, id);
@@ -256,14 +161,12 @@ void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// The panel fonts
-// ---------------------------------------------------------------------------
+// ---- The panel fonts ----
 
 S3RE_METHOD(0x004c6f60, CDrawer::InitPanelFonts);
 
-// Purpose: creates the fonts of the panel texts for the current cell size
-// (so they scale with the display mode) and sets the panel area.
+// Creates the fonts of the panel texts for the current cell size (so they scale with the display mode) and sets the
+// panel area.
 void CDrawer::InitPanelFonts() {
     const std::uint32_t soundSet = (sound)->GetSetNumber();
     if (soundSet != kSoundSetSansSerif) {
@@ -292,14 +195,11 @@ void CDrawer::InitPanelFonts() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// The message texts
-// ---------------------------------------------------------------------------
+// ---- The message texts ----
 
 S3RE_METHOD(0x004d82b0, CDrawer::RenderMessageTexts);
 
-// Purpose: renders the message texts at the bottom of the screen (probably
-// the chat and game messages) into the text surface.
+// Renders the message texts at the bottom of the screen (probably the chat and game messages) into the text surface.
 void CDrawer::RenderMessageTexts(const DrawDataView* data) {
     const auto bottomEdge = static_cast<std::uint32_t>(g_displayHeight.get());
     std::uint32_t cell = CellSize();
@@ -337,13 +237,11 @@ void CDrawer::RenderMessageTexts(const DrawDataView* data) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// The message texts onto the screen
-// ---------------------------------------------------------------------------
+// ---- The message texts onto the screen ----
 
 namespace {
 
-// Image 0 of a list (inlined: list + its dword +8, the count not checked).
+// Image 0 of a list (the count is not checked).
 gfx::GfxDword FirstImage(gfx::GfxDword list) { return {list.image + gfx::RecordOf<gfx::ImageList>(list)->offsets[0]}; }
 
 // A sprite icon: image 0 of the animation by DrawSprite.
@@ -357,8 +255,7 @@ void DrawIconSprite(CDrawer* drawer, std::uint32_t animation, std::uint32_t x, s
 
 S3RE_METHOD(0x004d8400, CDrawer::BlitMessageTexts);
 
-// Purpose: copies the rendered message texts onto the screen, each with
-// its icon.
+// Copies the rendered message texts onto the screen, each with its icon.
 void CDrawer::BlitMessageTexts(const DrawDataView* data) {
     const auto width = static_cast<std::uint32_t>(g_displayWidth.get());
     const std::uint32_t cell = CellSize();
@@ -416,14 +313,11 @@ void CDrawer::BlitMessageTexts(const DrawDataView* data) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// The text surface rect helpers
-// ---------------------------------------------------------------------------
+// ---- The text surface rect helpers ----
 
 S3RE_METHOD(0x004d65e0, CDrawer::ClearTextRect);
 
-// Purpose: blanks a rectangle of the text surface before a panel text is
-// drawn into it.
+// Blanks a rectangle of the text surface before a panel text is drawn into it.
 void CDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
     const LockedSurface surface = LockTextSurface(this);
     std::uint8_t* rowStart = surface.bits + surface.pitch * y;
@@ -454,8 +348,8 @@ void CDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t widt
 
 S3RE_METHOD(0x004d6740, CDrawer::BlitTextRect);
 
-// Purpose: copies the set pixels of a text surface rectangle onto the
-// screen (as 8-pixel glyph rows), after a panel text was drawn into it.
+// Copies the set pixels of a text surface rectangle onto the screen (as 8-pixel glyph rows), after a panel text was
+// drawn into it.
 void CDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
     const LockedSurface surface = LockTextSurface(this);
     std::uint8_t* rowStart = surface.bits + surface.pitch * y;
@@ -493,9 +387,7 @@ void CDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width
     UnlockTextSurface(this);
 }
 
-// ---------------------------------------------------------------------------
-// The panel text helpers
-// ---------------------------------------------------------------------------
+// ---- The panel text helpers ----
 
 void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, std::string text);
 
@@ -514,87 +406,81 @@ S3RE_METHOD(0x004d7230, CDrawer::PanelHundredths);
 S3RE_FUNCTION(0x004d6bf0, CDrawer_PanelString);
 S3RE_METHOD(0x004d7630, CDrawer::PanelCaption);
 
-// Purpose: draws a (multi-line) game text across the whole panel, centred.
+// Draws a (multi-line) game text across the whole panel, centred.
 void CDrawer::PanelText(std::int32_t row, std::int32_t lines, std::uint32_t id) {
     SetLinesRect(this, row, lines, 0, kPanelCells);
     DrawGameText(this, id, kFont0, kCentered);
 }
 
-// Purpose: the same in the other font.
+// The same in the other font.
 void CDrawer::PanelTextFont1(std::int32_t row, std::int32_t lines, std::uint32_t id) {
     SetLinesRect(this, row, lines, 0, kPanelCells);
     DrawGameText(this, id, kFont1, kCentered);
 }
 
-// Purpose: a centred game text in the left half of the panel.
+// A centred game text in the left half of the panel.
 void CDrawer::PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id) {
     SetLinesRect(this, row, lines, 0, kHalfPanelCells);
     DrawGameText(this, id, kFont0, kCentered);
 }
 
-// Purpose: a centred game text in the right half of the panel.
+// A centred game text in the right half of the panel.
 void CDrawer::PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id) {
     SetLinesRect(this, row, lines, kHalfPanelCells, kPanelCells);
     DrawGameText(this, id, kFont0, kCentered);
 }
 
-// Purpose: a centred game text with one value filled in (the text is the
-// printf format).
+// A centred game text with one value filled in (the text is the printf format).
 void CDrawer::PanelTextArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument) {
     SetLinesRect(this, row, lines, 0, kPanelCells);
     DrawGameTextWith(this, id, argument, kFont0, kCentered);
 }
 
-// Purpose: a left-aligned game text with one value filled in, indented by
-// two cells.
+// A left-aligned game text with one value filled in, indented by two cells.
 void CDrawer::PanelTextIndentedArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument) {
     SetLinesRect(this, row, lines, 2, kPanelCells);
     DrawGameTextWith(this, id, argument, kFont1, kLeftVCentered);
 }
 
-// Purpose: a left-aligned game text starting at a given cell column.
+// A left-aligned game text starting at a given cell column.
 void CDrawer::PanelTextAt(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id) {
     SetLinesRect(this, row, lines, column, kPanelCells);
     DrawGameText(this, id, kFont0, kLeftVCentered);
 }
 
-// Purpose: the same in the other font.
+// The same in the other font.
 void CDrawer::PanelTextAtFont1(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id) {
     SetLinesRect(this, row, lines, column, kPanelCells);
     DrawGameText(this, id, kFont1, kLeftVCentered);
 }
 
-// Purpose: a left-aligned game text from a cell column, with one value
-// filled in.
+// A left-aligned game text from a cell column, with one value filled in.
 void CDrawer::PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id,
                              std::uint32_t argument) {
     SetLinesRect(this, row, lines, column, kPanelCells);
     DrawGameTextWith(this, id, argument, kFont0, kLeftVCentered);
 }
 
-// Purpose: a number centred in a small box around a cell column (probably
-// the amounts in the panels).
+// A number centred in a small box around a cell column (probably the amounts in the panels).
 void CDrawer::PanelNumber(std::int32_t column, std::int32_t row, std::uint32_t value) {
     SetNumberRect(this, column, row, 0xffffffffu);  // right minus 1
     DrawFormatted(this, texts::kFormatUnsigned, value);
 }
 
-// Purpose: a percentage centred in a small box around a cell column.
+// A percentage centred in a small box around a cell column.
 void CDrawer::PanelPercent(std::int32_t column, std::int32_t row, std::uint32_t value) {
     SetNumberRect(this, column, row, 0);
     DrawFormatted(this, texts::kFormatPercent, value);
 }
 
-// Purpose: a value given in hundredths (e.g. 250 -> "2.5"), centred around
-// a pixel position.
+// A value given in hundredths (e.g. 250 -> "2.5"), centred around a pixel position.
 std::uint32_t CDrawer::PanelHundredths(std::uint32_t font, std::int32_t x, std::int32_t y, std::uint32_t value) {
     char buffer[kHundredthsBuffer];
     int count;
     if (value % 100 == 0) {
         count = msvc6::Sprintf(buffer, texts::kFormatUnsigned, value / 100);
     } else {
-        // fild qword (value, 0); fmul dword 0.01f; fstp qword: the exact
-        // product rounded to double once.
+        // Rounded to double once: both factors are exact.
         const double hundredths = static_cast<double>(value) * static_cast<double>(kHundredth);
         count =
             msvc6::Sprintf(buffer, value % 10 != 0 ? texts::kFormatTwoDecimals : texts::kFormatOneDecimal, hundredths);
@@ -609,8 +495,7 @@ std::uint32_t CDrawer::PanelHundredths(std::uint32_t font, std::int32_t x, std::
     return static_cast<std::uint32_t>(count);
 }
 
-// Purpose: draws a std::string (passed by value) at the right of the panel,
-// left aligned, word-wrapped over `lines` lines.
+// Draws a std::string (passed by value) at the right of the panel, left aligned, word-wrapped over `lines` lines.
 void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, std::string text) {
     const std::uint32_t top = OriginY() + Cells(row - 2);
     SetPanelRect(self, OriginX() + Cells(3) + Cells(12), top, OriginX() + Cells(kPanelCells), top + 4 * Cells(lines));
@@ -620,7 +505,7 @@ void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, st
     BlitPanelRect(self);
 }
 
-// Purpose: draws a one-line C text (a caption, probably) across the panel.
+// Draws a one-line C text (a caption, probably) across the panel.
 void CDrawer::PanelCaption(std::int32_t row, const char* text) {
     const std::uint32_t top = OriginY() + Cells(row - 2);
     SetPanelRect(this, OriginX() + Cells(2), top, OriginX() + Cells(38), top + 4 * CellSize());

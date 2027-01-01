@@ -1,34 +1,4 @@
-// Changing the display mode of the in-game drawer (Dirk\Draw.cpp and
-// Volker\DrawBuilding.cpp's object file).
-//
-// CDrawer::SetDisplayMode (0x0042ce90): (width, height, bpp, refresh,
-//   flags) thiscall, ret 0x14; `flags` is not used. The mode index is 2 for
-//   a width of 1024, 1 for 800, else 0. If the drawer has surfaces (+0x7c,
-//   read once at the start) it releases them first (virtual slot 5 (1)).
-//   It reads the current mode (CDirectDraw::DDGetDisplayMode 0x5bed70 into
-//   a local DDSURFACEDESC) and logs "GFX: Old display mode: %ux%ux%u"
-//   (width, height, bit count). When width, height and bit count are the
-//   same and the refresh rate too (or `refresh` is 0) it logs "GFX:
-//   Skipping SetDisplayMode"; otherwise it sends the game window message
-//   0x804 (wParam the index; SendMessageA through S3.EXE's import), whose
-//   handler switches the mode. Then, if it had surfaces, it creates them
-//   again (slot 11 (1)) and asks the draw thread (g_drawThread, if there is
-//   one) for a full redraw. EAX (a caller tail-calls it from a virtual
-//   slot, so kept exact): with surfaces, RequestFullRedraw's (or slot 11's
-//   without a draw thread); without, `refresh` when skipped, else
-//   SendMessageA's.
-// CDrawer::ChangeDisplayMode (0x004c7490, was Render_sub_4c7490): (options)
-//   thiscall, ret 4, AL = bool; called by 0x4b26c0 (applying the in-game
-//   options) with an options object whose +0xa0 is the display mode
-//   (1..3; 250 also passes). Any other value returns 0 unless
-//   g_fastForwarding is set (then nothing changes and it returns 1). For
-//   the mode (+0xa0 re-read for modes 2 and 3) that differs from
-//   g_displayMode: the layout globals as Render::SetScreenLayout sets them,
-//   except that 640x480 gets g_minimapLeft = 4 (SetScreenLayout: 5), then
-//   SetDisplayMode(width, height, 16, 0, 0) and g_logicStartState = 250
-//   (CLogicThread::Step then redoes its first-step setup). Returns 1. The
-//   upper bytes of EAX are the caller's / a callee's in the original (the
-//   caller tests AL); ours are 0.
+// Changing the display mode of the in-game drawer.
 
 #include "game/graphics/direct_draw.h"
 #include "game/graphics/draw_data_layout.h"
@@ -102,8 +72,8 @@ void ApplyModeLayout(const ModeLayout& layout) {
 
 }  // namespace
 
-// Purpose: Switches the screen to another resolution (unless it is already
-// set), recreating the drawing surfaces around the switch.
+// Switches the screen to another resolution (unless it is already set), recreating the drawing surfaces around the
+// switch.
 std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp,
                                       std::uint32_t refresh, std::uint32_t) {
     const std::uint32_t index = ModeIndex(width);
@@ -131,8 +101,8 @@ std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height,
     return result;
 }
 
-// Purpose: Applies the display resolution chosen in the in-game options:
-// sets the screen layout for it and switches the display mode.
+// Applies the display resolution chosen in the in-game options: sets the screen layout for it and switches the display
+// mode.
 std::uint32_t CDrawer::ChangeDisplayMode(const DrawDataView* data) {
     const std::int32_t chosen = static_cast<std::int32_t>(data->logic_start_state);
     const bool known = (chosen >= 1 && chosen <= 3) || chosen == kAnyMode;  // (1..3 compared unsigned)

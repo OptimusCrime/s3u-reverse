@@ -1,11 +1,8 @@
 #pragma once
 
-// The draw-data buffer (DrawData, 0xc7720 bytes, filled by
-// CLogicThread::PrepareDrawData 0x51f110) as the drawing code reads it: the fields the
-// drawer functions use, and the 130 x 130 grid of 48-byte cells at +0x500
-// (the visible part of the map, [column][row]). Only the fields our code
-// reads are named; meanings without evidence are left as unkXXX with how
-// they are used.
+// The draw data (DrawData, 0xc7720 bytes, filled by CLogicThread::PrepareDrawData 0x51f110): what the drawing code uses
+// of it, and the grid of 130 x 130 cells, the visible part of the map ([column][row]). Fields without a known meaning
+// are unkXXX, with how they are used.
 
 #include "game/enums/races.h"
 #include "game/logic/message_line.h"

@@ -1,41 +1,10 @@
-// Setting up the landscape surface (CLandscapeSurface, Volker\landscape.cpp;
-// fields in game/framework/framework_layout.h): the off-screen surface the
-// terrain is rendered into, its texture texels and its colour shades.
+// Setting up the landscape surface: its size and place, the pixel format, the terrain's textures and the colours'
+// shades.
 //
-// CLandscapeSurface::Create (0x0054bec0): (width, height, target, left,
-//   top, right, bottom) thiscall, ret 0x1c; called three times by
-//   CDrawer::InitSurfaces 0x42e430. EAX = 0x200 (left from the last loop;
-//   not used by the callers).
-//   - Stores the arguments (+0x50 width, +0x54 height, +0x70 target, +0x74
-//     the rect, +0x58/+0x5c its size), +0x60 = 8, +0x64 = 31.
-//   - COffscreenSurface::Create(width, height) 0x5bfaf0 (result ignored),
-//     then fills it with colour 0 (DDBlt 0x5bf0c0 with DDBLT_COLORFILL; the
-//     DDBLTFX on the stack has only dwSize = 100 and dwFillColor = 0 set).
-//   - IDirectDrawSurface::GetSurfaceDesc of +0x08 (a zeroed DDSURFACEDESC,
-//     dwSize 0x6c) through CSurface::CheckResult 0x5bf2e0 ("CSurface::
-//     DDGetSurfaceDesc"), once more when that returns DDERR_SURFACELOST.
-//     The red, green and blue masks go to g_pixelMasks (0x7dfbc0, 0x7dfbbc,
-//     0x7dfbb8) and the PackColour format g_pixelFormat: shifts 0, 5 and 11
-//     (red mask 0xf800) or 10 (otherwise), scales 31, 63 / 31, 31.
-//   - g_playerColours (0x7ace90..0x7acf7c): the 20 default player colours.
-//   - The colour slots (+0xa0, 256 words) are cleared, then each landscape
-//     texture 0..216 (CGraphicsData::LandscapeTexturePointer 0x5face0,
-//     GfxDword::TextureRleData 0x5fc580 and TextureExtraByte(0) 0x5fc570,
-//     the type) is converted: table94[i] = the cursor in the texel buffer
-//     +0x9c; the type byte, then the texels as colour slots
-//     (Landscape::FindOrAddColour 0x54c940 of the RLE data's words, read
-//     from word 1 on) in 16-wide blocks (see the Convert* helpers); other
-//     types only get their type byte.
-//   - The shade table +0xa4: per colour slot 128 pixels from black (shade
-//     0) over the colour (64) to about twice its brightness (127), computed
-//     per channel for RGB565 (masks 0xf800 / 0x7e0) and RGB555 (0x7c00 /
-//     0x3e0); for any other red / green mask every shade is the colour.
-//     Channels whose mask doesn't match keep the value of the previous
-//     colour slot (the first slot: leftovers of the texture conversion,
-//     kept as the original's).
-//
-// CLandscapeSurface::SetBlitFunction (0x0054c930): (fn) thiscall, ret 4:
-//   +0x84 = fn (the blit function of BlitVisibleArea 0x54c9d0). EAX = fn.
+// The textures are kept as colour slots (one byte), in blocks 16 texels wide. Per slot there are 128 shades, from black
+// over the colour (64) to about twice its brightness. The shades know two pixel formats, 565 and 555; with another one
+// a channel keeps the value of the slot before, the first slot what the texture conversion left over (Leftovers), as in
+// the original.
 
 #include "game/graphics/landscape_colours.h"
 #include "game/graphics/landscape_surface.h"
@@ -90,10 +59,8 @@ constexpr ColourChannels kDefaultPlayerColours[20] = {
     {255, 200, 200}, {147, 251, 177}, {170, 20, 60}, {220, 150, 240}, {255, 220, 159}, {150, 200, 250},
 };
 
-// Values the original keeps in stack slots across the texture conversion
-// and the shade table: the border conversion's source columns and the
-// second source row, which the shade table starts from as red, green and
-// blue when a mask doesn't match (see the file comment).
+// What the original's texture conversion leaves for the shade table, which starts from it as red, green and blue when a
+// mask doesn't match: the border conversion's source columns and the second source row.
 struct Leftovers {
     std::int32_t column_a = 0;  // [esp+0x28]
     std::int32_t column_b = 0;  // [esp+0x2c]
@@ -252,7 +219,7 @@ void StorePixelFormat(const ddraw::SurfaceDesc& desc) {
     g_pixelFormat->shift[0] = 0;
 }
 
-// Per colour slot 128 shades (the table +0xa4).
+// Per colour slot 128 shades.
 void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const Leftovers& left) {
     const std::vector<std::uint16_t>& colours = self->colours;
     std::vector<std::uint16_t>& shades = self->shades;
@@ -341,9 +308,8 @@ framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* se
 S3RE_FUNCTION(0x0054bec0, CLandscapeSurface_Create);
 S3RE_FUNCTION(0x0054c930, CLandscapeSurface_SetBlitFunction);
 
-// Purpose: creates the off-screen surface the map's terrain is drawn into
-// and prepares what the terrain renderer needs: the pixel format, the
-// textures as palette indices and the palette's shades (lighting).
+// Creates the off-screen surface the map's terrain is drawn into and prepares what the terrain renderer needs: the
+// pixel format, the textures as palette indices and the palette's shades (lighting).
 std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t width, std::int32_t height,
                                        framework::CSimpleSurface* target, std::int32_t left, std::int32_t top,
                                        std::int32_t right, std::int32_t bottom) {
@@ -377,11 +343,11 @@ std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t wid
     Leftovers leftovers;
     ConvertTextures(self, leftovers);
     BuildShades(self, desc, leftovers);
-    return kColourSlots * sizeof(std::uint16_t);  // EAX: the shade loop's last byte offset, as the original
+    return kColourSlots * sizeof(std::uint16_t);
 }
 
-// Purpose: sets the function that copies the landscape surface to the
-// screen (chosen by the drawer for the display's pixel format).
+// Sets the function that copies the landscape surface to the screen (chosen by the drawer for the display's pixel
+// format).
 framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, framework::SurfaceCopyFn fn) {
     self->blit = fn;
     return fn;

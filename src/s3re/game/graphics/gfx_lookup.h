@@ -31,7 +31,7 @@ inline GfxDword GuiImage(CGraphicsData* graphics, std::uint32_t id) {
     return *graphics->GuiImagePointer(&slot, id);
 }
 
-// One image of a list. Checked: image 0 when the index is out of range.
+// One image of a list, image 0 when the index is out of range.
 inline GfxDword ListImage(GfxDword list, std::uint32_t index) {
     GfxDword slot{};
     return *list.ListImage(&slot, index);

@@ -1,53 +1,12 @@
-// RLE row handling and the 16-bit sprite blitters (Dirk\graphicsdata.cpp).
+// The rows of a run-length coded image and the blitters of 16-bit sprites.
 //
-// RLE rows (re/graphics_formats.md): each row is a list of runs, a byte
-// `count`, a byte `flags` (bits 0..6: transparent pixels before the run,
-// bit 7: last run of the row), then `count` pixels (2 bytes each for 16-bit
-// sprites, 1 byte for colour-indexed ones, none for shadows).
+// A row is a list of runs: a byte `count`, a byte `flags` (bits 0..6: transparent pixels before the run, bit 7: the
+// row's last run), then `count` pixels (2 bytes each in 16-bit sprites, 1 byte in player-colour layers, none in
+// shadows).
 //
-// The surface is a DDSURFACEDESC copied by value (0x6c bytes; lPitch +0x10,
-// lpSurface +0x24). A sprite's top-left pixel is at lpSurface +
-// (((pitch * y) >> 1) + x) * 2 (32-bit product, logical shift; x and y the
-// signed 16-bit position); each row adds (pitch >> 1) * 2.
-//
-// Rle16VerticalClip (0x5fb050): fastcall (ECX = visible, EDX = &skipTop,
-//   stack: pos, size (Point16 by value), clip rect (4 ints), &rowsAfter,
-//   &masked, &maskStart), ret 0x24. Splits the sprite's rows into `masked`
-//   dissolving rows at the top (up to 8, drawn through the dither mask
-//   rows maskStart.., for a building under construction: visible < height)
-//   and `rowsAfter` normal rows, after clipping `skipTop` rows at the clip
-//   top and the rows below the clip bottom. Memory is read back where the
-//   original reads it (the out pointers may alias).
-// ColorIndexedVerticalClip (0x5fc7d0) / ShadowVerticalClip (0x5fcff0):
-//   fastcall (ECX = &skipTop, EDX = &rows, stack: pos, size, clip rect),
-//   ret 0x18: rows = height minus the rows above the clip top and below
-//   the clip bottom (the shadow version adds to *skipTop after zeroing it
-//   and subtracts the new value: the same unless the pointers alias).
-// Rle16SkipRows (0x5fb130): fastcall (ECX = surface desc*, EDX = rowsA,
-//   stack: rowsB, &rle, &dst), ret 0xc: skips rowsA + rowsB RLE rows
-//   (unsigned count, 0 = none) and moves dst down by rowsA rows only
-//   ((pitch * rowsA) >> 1) * 2; dst stored first, then rle.
-// ColorIndexedSkipRows (0x5fc810): fastcall (ECX = desc*, EDX = rows,
-//   stack: &rle, &dst), ret 8: the same for 1-byte pixels (signed count).
-// ShadowSkipRows (0x5fd040): like Rle16SkipRows for shadow runs (2 bytes).
-//
-// The blitters (fastcall ECX = visible rows, EDX = hidden rows (skipped at
-// the top, not moving dst), stack: surface desc by value, pos, size, RLE
-// rows, clip rect by value), ret 0x88. Each calls Rle16VerticalClip and
-// Rle16SkipRows, then draws the masked rows (dither mask row maskStart +
-// row, phase reset per row and advanced by every transparent and drawn
-// pixel) with g_maskedSpan and the normal rows with g_shadeSpan (pairs of
-// pixels plus an odd one), both chosen by SelectBrightnessSpans:
-//   BlitRle16_Shaded (0x5fc160): the sprite lies inside the clip's columns.
-//   BlitRle16_FullBright (0x5fc350): the same with the spans inlined as
-//     copies (brightness 248..255).
-//   BlitRle16_ClipLeft (0x5fb4f0), ClipRight (0x5fbdf0), ClipBoth
-//     (0x5fb850): runs are cut at clip left / right (edge = row +
-//     (clip - x) * 2). Partly visible runs skip (pixels) or stop at the
-//     edge. Quirk kept: in ClipRight a run starting at or past the right
-//     edge advances the RLE pointer but not dst (the next runs are past the
-//     edge anyway).
-// The dither masks: g_ditherMasks (0x7a2b58), 8 rows of 16 bytes.
+// A building under construction dissolves at its top: up to 8 rows are drawn through a dither mask (g_ditherMasks, 8
+// rows of 16 bytes) whose place moves with every pixel, drawn or transparent. In the blitters that clip at the right, a
+// run starting at or past the edge isn't counted in the row's position: what follows is past the edge anyway.
 
 #include "game/graphics/gfx_rle.h"
 #include "game/call.h"
@@ -67,8 +26,6 @@ namespace s3re::game {
 using gfx::ClipRect;
 using gfx::SurfaceDesc;
 
-// Our replacements called here.
-// below
 void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t,
                        std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter,
                        std::int32_t* masked, std::int32_t* maskStart);
@@ -171,8 +128,7 @@ void BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc
 
 S3RE_FUNCTION(0x005fc160, BlitRle16_Shaded);
 
-// Purpose: draws a 16-bit sprite that lies inside the clip rectangle's
-// columns, at a brightness below full.
+// Draws a 16-bit sprite that lies inside the clip rectangle's columns, at a brightness below full.
 void BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
                       std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     std::uint16_t* dstRow = nullptr;
@@ -203,8 +159,7 @@ void BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, SurfaceDesc des
 
 S3RE_FUNCTION(0x005fc350, BlitRle16_FullBright);
 
-// Purpose: draws a 16-bit sprite inside the clip's columns at full
-// brightness (plain copies).
+// Draws a 16-bit sprite inside the clip's columns at full brightness (plain copies).
 void BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
                           std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     std::uint16_t* dstRow = nullptr;
@@ -219,7 +174,6 @@ void BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc
             run = ReadRun(&src);
             phase = (phase + run.skip) & kMaskPhaseWrap;
             dst += run.skip;
-            // 0x5fc457: the inlined level-7 masked span.
             for (const std::uint16_t* const end = dst + run.count; dst != end; ++dst, src += 2) {
                 if (mask[phase] != 0) {
                     *dst = PixelAt(src);
@@ -235,7 +189,7 @@ void BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc
         do {
             run = ReadRun(&src);
             dst += run.skip;
-            // 0x5fc4e9: the inlined copy span (pairs, then the odd pixel).
+            // Pairs, then the odd pixel.
             for (const std::uint16_t* const end = dst + (run.count & 0xfe); dst != end; dst += 2, src += 4) {
                 std::memcpy(dst, src, 2 * sizeof(*dst));
             }
@@ -421,7 +375,7 @@ void BlitClipped(std::int32_t visible, std::int32_t hidden, const SurfaceDesc& d
 
 S3RE_FUNCTION(0x005fb4f0, BlitRle16_ClipLeft);
 
-// Purpose: draws a 16-bit sprite cut off by the clip rectangle's left edge.
+// Draws a 16-bit sprite cut off by the clip rectangle's left edge.
 void BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
                         std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     BlitClipped(visible, hidden, desc, pos, size, rle, clip, true, false);
@@ -429,7 +383,7 @@ void BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, SurfaceDesc d
 
 S3RE_FUNCTION(0x005fb850, BlitRle16_ClipBoth);
 
-// Purpose: draws a 16-bit sprite cut off at both sides of the clip rectangle.
+// Draws a 16-bit sprite cut off at both sides of the clip rectangle.
 void BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
                         std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     BlitClipped(visible, hidden, desc, pos, size, rle, clip, true, true);
@@ -437,15 +391,13 @@ void BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc d
 
 S3RE_FUNCTION(0x005fbdf0, BlitRle16_ClipRight);
 
-// Purpose: draws a 16-bit sprite cut off by the clip rectangle's right edge.
+// Draws a 16-bit sprite cut off by the clip rectangle's right edge.
 void BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
                          std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     BlitClipped(visible, hidden, desc, pos, size, rle, clip, false, true);
 }
 
-// ---------------------------------------------------------------------------
-// Row helpers
-// ---------------------------------------------------------------------------
+// ---- Row helpers ----
 
 void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
                               std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
@@ -457,9 +409,8 @@ void ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t ro
 
 S3RE_FUNCTION(0x005fb050, Rle16VerticalClip);
 
-// Purpose: works out which rows of a sprite to draw: the rows cut by the
-// clip rectangle's top and bottom, and the dissolving rows at the top of a
-// building that is still being built.
+// Works out which rows of a sprite to draw: the rows cut by the clip rectangle's top and bottom, and the dissolving
+// rows at the top of a building that is still being built.
 void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size,
                        std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/, std::int32_t bottom,
                        std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart) {
@@ -505,7 +456,7 @@ void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_
 
 S3RE_FUNCTION(0x005fb130, Rle16SkipRows);
 
-// Purpose: steps over the RLE rows of a 16-bit sprite that aren't drawn.
+// Steps over the RLE rows of a 16-bit sprite that aren't drawn.
 void Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
                    std::uint16_t** dst) {
     const std::uint8_t* p = *rle;
@@ -522,7 +473,7 @@ void Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t row
 
 S3RE_FUNCTION(0x005fc7d0, ColorIndexedVerticalClip);
 
-// Purpose: the rows of a player-colour sprite inside the clip rectangle.
+// The rows of a player-colour sprite inside the clip rectangle.
 void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
                               std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/, std::int32_t bottom) {
     const std::int32_t y = PointY(pos);
@@ -541,7 +492,7 @@ void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::ui
 
 S3RE_FUNCTION(0x005fcff0, ShadowVerticalClip);
 
-// Purpose: the rows of a shadow inside the clip rectangle.
+// The rows of a shadow inside the clip rectangle.
 void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
                         std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/, std::int32_t bottom) {
     const std::int32_t y = PointY(pos);
@@ -560,7 +511,7 @@ void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t
 
 S3RE_FUNCTION(0x005fc810, ColorIndexedSkipRows);
 
-// Purpose: steps over the RLE rows of a player-colour sprite that aren't drawn.
+// Steps over the RLE rows of a player-colour sprite that aren't drawn.
 void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle, std::uint16_t** dst) {
     const std::uint8_t* p = *rle;
     for (std::int32_t left = rows; left > 0; --left) {
@@ -576,7 +527,7 @@ void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std:
 
 S3RE_FUNCTION(0x005fd040, ShadowSkipRows);
 
-// Purpose: steps over the rows of a shadow that aren't drawn.
+// Steps over the rows of a shadow that aren't drawn.
 void ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
                     std::uint16_t** dst) {
     const std::uint8_t* p = *rle;

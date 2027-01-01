@@ -1,15 +1,9 @@
-// CDrawer::DrawPanel (0x004b4d00, panel_drawer.cpp), menu 2: the statistics
-// pages (0x4b5449..0x4b7c27), page data->unk06c 1..4, each with its tab
-// pressed:
-//   page 1  the 6 x 6 goods grid with each good's count (dimmed when the
-//           flag +0x134 + 4 slot is 0)
-//   page 2  ten counts with frames (+0xb0.., +0xcc..) and ten statistics
-//           bars (+0xd8..+0xfc), race pictures
-//   page 3  six shares (+0xb4..+0xc8) as bars and percentages, the six
-//           percentages rounded so that they add up to 100
-//   page 4  30 goods on a map of their positions, each with a tick sprite
-//           (+0x140 + 4 i) and a marker on the chosen one (+0x80)
-// Pages 2..4 only when +0xa4 is not 0.
+// The side panel's menu 2, the statistics, page data->unk06c (2 to 4 only when +0xa4 is not 0). 0x4b5449..0x4b7c27
+// - 1: the 6 x 6 goods grid with each good's count (dimmed when the flag +0x134 + 4 slot is 0)
+// - 2: ten counts with frames (+0xb0.., +0xcc..) and ten statistics bars (+0xd8..+0xfc), race pictures
+// - 3: six shares (+0xb4..+0xc8) as bars and percentages, rounded so that they add up to 100
+// - 4: 30 goods on a map of their positions, each with a tick sprite (+0x140 + 4 i) and a marker on the chosen one
+//   (+0x80)
 
 #include "game/graphics/panel_drawer.h"
 

@@ -1,38 +1,5 @@
-// DirectDraw error handling and DirectX::CSurface::DDBlt (DirectX\*.cpp;
-// RTTI and string names).
-//
-// DirectX::ThrowIfDDFailed (0x00405d10): (hr, where) stdcall, ret 8. For a
-//   failed HRESULT (hr < 0) it builds a DirectX::CDirectDrawException (0x20
-//   bytes from the game's operator new; constructor 0x5be180 with (hr,
-//   where, 1)) and throws it with _CxxThrowException (ThrowInfo 0x66a698).
-//   If operator new returns null the null pointer is thrown. Otherwise EAX
-//   = 0. `where` is the name of the failing call (e.g. "CSurface::DDBlt").
-// DirectX::CSurface::CheckResult (0x005bf2e0): (hr, where) thiscall, ret 8.
-//   DDERR_SURFACELOST (0x887601c2): calls virtual slot 0x0c of the object
-//   at this+0xc (no arguments; probably the DirectDraw owner restoring its
-//   surfaces); otherwise ThrowIfDDFailed(hr, where). EAX = hr.
-// DirectX::CSurface::DDBlt (0x005bf0c0): (dstRect, src CSurface* or null,
-//   srcRect, flags, fx) thiscall, ret 0x14. Calls IDirectDrawSurface::Blt
-//   (COM slot 0x14 of the interface at this+8) with src's interface (+8),
-//   flags | DDBLT_WAIT | 0x200, until it returns DD_OK: on
-//   DDERR_WASSTILLDRAWING (0x8876021c) after Sleep(0), on any other result
-//   after CheckResult (which throws for failures and restores lost
-//   surfaces). EAX = 0.
-//
-// DirectX::CSurface::DDBltFast (0x005bf130): (x, y, src CSurface*, srcRect,
-//   flags) thiscall, ret 0x14: the same loop around IDirectDrawSurface::
-//   BltFast (COM slot 0x1c) with src's interface (src is not checked for
-//   null) and flags | DDBLTFAST_WAIT (0x10); errors named
-//   "CSurface::DDBltFast". EAX = 0.
-//
-// CSurface fields used: +0x08 the IDirectDrawSurface, +0x0c the owner
-// (framework::CSimpleSurface in game/framework/framework_layout.h).
-//
-// Both originals have an exception frame (unwind funclets 0x62f480 /
-// 0x6464d0) that frees the 0x20-byte block with operator delete 0x61e4ef if
-// the constructor throws (e.g. out of memory in its string members), after
-// the constructor's own frames are unwound; ours does the same with a
-// __finally around the constructor call.
+// The DirectX wrapper classes' surfaces: DirectDraw errors, copying and filling, release; the landscape surface's
+// tables.
 
 #include "game/graphics/directx_surface.h"
 #include "game/graphics/direct_draw.h"
@@ -48,9 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game {
-// Our replacements called here.
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -71,9 +36,8 @@ namespace {}  // namespace
 
 S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
 
-// Purpose: Turns a failed DirectDraw call into the game's C++ exception
-// (CDirectDrawException with the error code and the name of the call); the
-// framework catches it and reports the error.
+// Turns a failed DirectDraw call into the game's C++ exception (CDirectDrawException with the error code and the name
+// of the call); the framework catches it and reports the error.
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     if (hr < 0) {
         throw new framework::CDirectDrawException(hr, where);
@@ -83,12 +47,11 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
 
 S3RE_METHOD(0x005bf2e0, framework::CSimpleSurface::CheckResult);
 
-// Purpose: Checks the result of a DirectDraw call on a surface: a lost
-// surface is restored through its owner, other failures become the game's
-// DirectDraw exception.
+// Checks the result of a DirectDraw call on a surface: a lost surface is restored through its owner, other failures
+// become the game's DirectDraw exception.
 std::int32_t framework::CSimpleSurface::CheckResult(std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
-        owner->RestoreLostSurfaces();  // CDirectDraw's slot 3 (+0x0c)
+        owner->RestoreLostSurfaces();
         return hr;
     }
     DirectX_ThrowIfDDFailed(hr, where);
@@ -97,9 +60,8 @@ std::int32_t framework::CSimpleSurface::CheckResult(std::int32_t hr, const char*
 
 S3RE_METHOD(0x005bf0c0, framework::CSimpleSurface::DDBlt);
 
-// Purpose: Copies or fills a rectangle on a DirectDraw surface (the game's
-// basic drawing call for the menus and the map), waiting while the card is
-// busy and restoring lost surfaces.
+// Copies or fills a rectangle on a DirectDraw surface (the game's basic drawing call for the menus and the map),
+// waiting while the card is busy and restoring lost surfaces.
 std::uint32_t framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
                                                const PixelRect* srcRect, std::uint32_t flags, void* fx) {
     std::int32_t hr;
@@ -118,9 +80,8 @@ std::uint32_t framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game:
 
 S3RE_METHOD(0x005bf130, framework::CSimpleSurface::DDBltFast);
 
-// Purpose: Copies a rectangle of one surface to a position on another
-// without scaling (DirectDraw's fast blit), with the same waiting and error
-// handling as DDBlt.
+// Copies a rectangle of one surface to a position on another without scaling (DirectDraw's fast blit), with the same
+// waiting and error handling as DDBlt.
 std::uint32_t framework::CSimpleSurface::DDBltFast(std::uint32_t x, std::uint32_t y,
                                                    s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect,
                                                    std::uint32_t flags) {
@@ -137,27 +98,6 @@ std::uint32_t framework::CSimpleSurface::DDBltFast(std::uint32_t x, std::uint32_
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// Batch 26: releasing and destroying surfaces
-// ---------------------------------------------------------------------------
-//
-// DirectX::CSurface::vf01 (0x005bf2c0), our DirectX_CSurface_Release: ()
-//   IUnknown::Release (COM slot 8) of the interface at +4 (not checked for
-//   null; the destructor checks), then +4, +8, +0x18, +0x14 = 0. EAX = 0.
-//   (+4 is the interface the surface was created with, +8 the one DDBlt
-//   uses; probably IDirectDrawSurface and a later version of it.)
-// DirectX::CSurface::~CSurface (0x005bf240): vtable 0x65cda8; if +4 is not
-//   0, vf01 (called directly); ~CObject. EAX = 0 (vf01's result or the null
-//   it tested; the original ~CObject leaves EAX alone, ours may not;
-//   callers don't use it).
-// DirectX::CSurface scalar deleting destructor (0x005bf220): (flags)
-//   ~CSurface, operator delete if flags bit 0; EAX = this. ret 4.
-// CLandscapeSurface::~CLandscapeSurface (0x0054be70): vtable 0x65a520;
-//   operator delete of the blocks at +0x94, +0x9c, +0xa0, +0xa4 (not
-//   +0x98); ~CSurface. EAX = 0. (The map's terrain surface; probably its
-//   shading tables.)
-// CLandscapeSurface scalar deleting destructor (0x0054be40): the same shape.
-
 std::uint32_t framework::CSurface::Release() {
     createdInterface->Release();
     createdInterface = nullptr;
@@ -169,8 +109,7 @@ std::uint32_t framework::CSurface::Release() {
 
 S3RE_METHOD(0x005bf240, framework::CSurface::~CSurface);
 
-// Purpose: Destructor of a DirectDraw surface wrapper: releases the
-// interface if there is one.
+// Destructor of a DirectDraw surface wrapper: releases the interface if there is one.
 framework::CSurface::~CSurface() noexcept(false) {
     if (createdInterface != nullptr) {
         CSurface::Release();
@@ -179,22 +118,7 @@ framework::CSurface::~CSurface() noexcept(false) {
 
 framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) = default;
 
-// (The original's slot 2 is a jump to the base class's function, 0x54cbc0,
-// hooked in framework/forwarding_thunks.cpp.)
 std::uint32_t framework::CLandscapeSurface::RestoreIfLost() { return COffscreenSurface::RestoreIfLost(); }
-
-// ---------------------------------------------------------------------------
-// wip/logic-r4: CLandscapeSurface::CLandscapeSurface (0x0054bd30)
-// ---------------------------------------------------------------------------
-//
-// (graphics) thiscall, ret 4, EAX = this: the COffscreenSurface base
-//   (0x5bfab0); +0x50, +0x54, +0x84, +0x88, +0x8c, +0x9c = 0, +0x90 = the
-//   CGraphicsData; vtable 0x65a520; then its four tables from operator new,
-//   each checked with ThrowOutOfMemory (Volker\landscape.cpp): +0x94 0x364
-//   bytes ("patternpointer", line 31), +0x9c 1,000,000 ("patterndata", 33),
-//   +0xa0 0x202 ("palette", 35), +0xa4 0x10000 ("palettenarray", 37).
-//   When a check throws, the unwinding destroys the base (in the original
-//   CSurface::~CSurface through the thunk 0x54be60).
 
 namespace {
 
@@ -205,8 +129,8 @@ constexpr std::size_t kShades = 256 * 128;
 
 }  // namespace
 
-// Purpose: Creates the landscape surface (the off-screen surface the map's
-// terrain is drawn into) and allocates its pattern and palette tables.
+// Creates the landscape surface (the off-screen surface the map's terrain is drawn into) and allocates its pattern and
+// palette tables.
 framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData)
     : width(0),
       height(0),

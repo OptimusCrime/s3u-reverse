@@ -1,44 +1,5 @@
-// The draw queues of the in-game drawer (CDrawer; graphics/drawer_layout.h
-// explains the pools), its hit areas and two small pixel routines. All
-// thiscall on the drawer unless noted; found in the unnamed object file
-// 0x4d65e0..0x4d9250 between Volker\DrawBuilding.cpp and GameDataSave.cpp.
-// Was the Logic_sub_4d7xxx cluster: these are drawing code, not simulation.
-//
-// CDrawer::QueueShadow (0x004d7c90, was Logic_sub_4d7c90): (row, x, y,
-//   sprite), ret 0x10: unless the row is outside 0..249 (signed) or the
-//   shadow pool is full (used == 4000 exactly), fills the row's empty last
-//   record with x, y, sprite and fraction 0x10000 (all of it), links it to
-//   the fresh empty record `used`, and counts it. EAX = row.
-// CDrawer::QueueShadowPart (0x004d7d50, was Logic_sub_4d7d50): (row, x, y,
-//   sprite, fraction), ret 0x14: the same with the given fraction.
-// CDrawer::QueueSprite (0x004d7e10, was Logic_sub_4d7e10): (row, x, y,
-//   sprite, param), ret 0x14: the same in the sprite pool (8000 records),
-//   fraction 0x10000, no colour layer.
-// CDrawer::QueueSpritePart (0x004d7f30, was Logic_sub_4d7f30): (row, x, y,
-//   sprite, param, fraction), ret 0x18.
-// CDrawer::QueueSpriteWithColour (0x004d8050, was Logic_sub_4d8050): (row,
-//   x, y, sprite, param, colourLayer), ret 0x18: fraction 0x10000 and the
-//   colour layer record returned by QueueColourLayer.
-// CDrawer::QueueColourLayer (0x004d8170, was Logic_sub_4d8170): (row, x, y,
-//   sprite, param), ret 0x14: the same in the colour-layer pool (4000
-//   records). EAX = the record it filled (the row's empty last record, read
-//   before the checks, so also when nothing is queued).
-// CDrawer::AddHitArea (0x004d8240, was Logic_sub_4d8240): (kind, x, y,
-//   value1, value2), ret 0x14, ECX not used: appends a hit area to the half
-//   of g_hitAreas being drawn (entry 2 * count + 1 - g_hitAreaReadHalf),
-//   unless 10000 are there (exactly). EAX not used.
-// CDrawer::DrawStatisticsBar (0x004d7bd0, was Logic_sub_4d7bd0): (column,
-//   row, length), ret 0xc: fills `length` cells of g_uiCellSize x 2 *
-//   g_uiCellSize pixels, left to right from cell (column, row) of the
-//   statistics screen (offset by g_drawOriginX/Y), on the surface +0xa4 in
-//   cyan (PackColour(0, 200, 200)). The half pitch is an unsigned shift.
-//   EAX = the colour.
-// CDrawer::DrawGlyphRow (0x004d6950, was Logic_sub_4d6950): (column, row,
-//   bits), ret 0xc: one 8-pixel row of a bitmap font glyph (bit 0x80 = the
-//   leftmost pixel) at pixel (column * 8, row) of the surface +0xec in light
-//   grey (PackColour(230, 230, 230)), with a black shadow pixel one down and
-//   one right, except on the last screen row (g_displayHeight - 1). The half
-//   pitch is a signed division. Called by the debug text routine 0x4d6740.
+// The draw queues of the in-game drawer (drawer_layout.h explains the pools), its hit areas and two small pixel
+// routines.
 
 #include "game/graphics/drawer_queues.h"
 #include "game/graphics/graphics_helpers.h"
@@ -82,8 +43,7 @@ bool HasRoom(const Queue& queue, std::uint32_t capacity) {
 
 }  // namespace
 
-// Purpose: Queues the shadow of an object for drawing in its screen row
-// (drawn before the objects themselves).
+// Queues the shadow of an object for drawing in its screen row (drawn before the objects themselves).
 void CDrawer::QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite) {
     auto& queue = shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
@@ -96,8 +56,7 @@ void CDrawer::QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, gf
     }
 }
 
-// Purpose: Queues a partly visible shadow (e.g. of a building under
-// construction).
+// Queues a partly visible shadow (e.g. of a building under construction).
 void CDrawer::QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                               std::uint32_t fraction) {
     auto& queue = shadows;
@@ -131,29 +90,25 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
 
 }  // namespace
 
-// Purpose: Queues an object's image (a settler, building, tree, ...) for
-// drawing in its screen row.
+// Queues an object's image (a settler, building, tree, ...) for drawing in its screen row.
 void CDrawer::QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                           std::uint32_t param) {
     QueueSpriteRecord(this, row, x, y, sprite, param, kFullFraction, 0);
 }
 
-// Purpose: Queues a partly visible image (probably a building growing out of
-// its construction site).
+// Queues a partly visible image (probably a building growing out of its construction site).
 void CDrawer::QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                               std::uint32_t param, std::uint32_t fraction) {
     QueueSpriteRecord(this, row, x, y, sprite, param, fraction, 0);
 }
 
-// Purpose: Queues an image together with its player-colour layer (queued
-// before with QueueColourLayer), drawn right after it.
+// Queues an image together with its player-colour layer (queued before with QueueColourLayer), drawn right after it.
 void CDrawer::QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                                     std::uint32_t param, std::uint32_t colourLayer) {
     QueueSpriteRecord(this, row, x, y, sprite, param, kFullFraction, colourLayer);
 }
 
-// Purpose: Queues the player-colour layer of an image and returns its record,
-// which the image's queue entry then refers to.
+// Queues the player-colour layer of an image and returns its record, which the image's queue entry then refers to.
 std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
                                         const std::uint16_t* palette) {
     auto& queue = colour_layers;
@@ -170,16 +125,14 @@ std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x, std::
     return record;
 }
 
-// Purpose: Remembers where an object was drawn so that a click on the screen
-// can be matched to it (CGameData::PickHitArea).
+// Remembers where an object was drawn so that a click on the screen can be matched to it (CGameData::PickHitArea).
 std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1,
                                  std::uint32_t value2) {
     const std::int32_t count = g_hitAreaDrawCount;
     if (count == kHitAreasPerHalf) {
         return 0;
     }
-    // Entry 2 * count + (1 - half): the half the UI doesn't read (32-bit
-    // index arithmetic, the half isn't checked).
+    // Entry 2 * count + (1 - half): the half the UI doesn't read (the half isn't checked).
     const std::uint32_t entry =
         static_cast<std::uint32_t>(count) * 2u - static_cast<std::uint32_t>(g_hitAreaReadHalf.get()) + 1u;
     HitArea& area = g_hitAreas.get()[entry];
@@ -192,8 +145,7 @@ std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint3
     return 0;
 }
 
-// Purpose: Draws one bar of the statistics screen (probably a player's
-// value), `length` cells long.
+// Draws one bar of the statistics screen (probably a player's value), `length` cells long.
 void CDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t length) {
     CDrawer* drawer = this;
     const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
@@ -215,8 +167,7 @@ void CDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::ui
     }
 }
 
-// Purpose: Draws one pixel row of a character of the debug text font, with a
-// shadow.
+// Draws one pixel row of a character of the debug text font, with a shadow.
 void CDrawer::DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits) {
     CDrawer* drawer = this;
     const auto colour = static_cast<std::uint16_t>(PackColour(230, 230, 230));

@@ -1,20 +1,14 @@
-// CDrawer::DrawPanel (0x004b4d00, panel_drawer.cpp), menu 4: the selected
-// building (0x4c25df..0x4c5b90), drawn when +0xa4 (its type) is not 0.
-// The page data->unk074:
-//   0, 3    the building (its construction picture, name), for the types
-//           15, 16, 18 of the local player (+0x98 == +0xa8, +0xb0 == 0) a
-//           panel of eight pictures, three counts and two rows of goods;
-//           buttons; its input goods (+0xb4..+0xc0) or, when +0xb0 is set,
-//           a text and two goods; then more buttons
-//   1, 2    the building with texts
-//   4, 5    the trade grid: 36 goods with their counts (+0xb0 + 4 trade
-//           good), the chosen one (+0x84) marked
-//   6..13   a text
-//   14, 15  a building with race pictures by the low byte of +0xc0 and
-//           its input goods
-//   18      the goods grid with ticks (+0x140..), the chosen good +0xac
-// Fields: +0xa8 the owner, +0xac the race of its pictures, +0x98 the local
-// player.
+// The side panel's menu 4, the selected building, drawn when +0xa4 (its type) is not 0. +0xa8 is its owner, +0xac the
+// race of its pictures, +0x98 the local player. 0x4c25df..0x4c5b90
+//
+// The page is data->unk074:
+// - 0, 3: the building with its name, input goods (+0xb4..+0xc0) and buttons; for the types 15, 16, 18 of the local
+//   player a panel of eight pictures, three counts and two rows of goods; with +0xb0 set a text and two goods
+// - 1, 2: the building with texts
+// - 4, 5: the trade grid: 36 goods with their counts (+0xb0 + 4 trade good), the chosen one (+0x84) marked
+// - 6..13: a text
+// - 14, 15: a building with race pictures by the low byte of +0xc0 and its input goods
+// - 18: the goods grid with ticks (+0x140..), the chosen good +0xac
 
 #include "game/call.h"
 #include "game/graphics/panel_drawer.h"
@@ -193,13 +187,10 @@ void PanelDrawer::DrawBuildingPage(std::int32_t type) {
     }
 }
 
-// The stock panel of types 15, 16, 18 (0x4c47b4..0x4c4f0a): eight
-// pictures, three counts (+0xcc..+0xd4), four places (+0xf0..) and a 3 x 2
-// grid of places (+0xd8 + 4 column + 12 row). A place shows an empty or
-// locked mark, nothing (0) or the owner race's picture of its good; for
-// any other value the previous place's picture again. The first place
-// starts from the previous Point16 (0x4c4bff: the original's register
-// still holds that point; any non-zero value is drawn as an image id).
+// The stock panel of types 15, 16, 18 (0x4c47b4..0x4c4f0a): eight pictures, three counts (+0xcc..+0xd4), four places
+// (+0xf0..) and a 3 x 2 grid of places (+0xd8 + 4 column + 12 row). A place shows an empty or locked mark, nothing (0)
+// or the owner race's picture of its good; for any other value the previous place's picture again. The first place
+// starts from a point (any non-zero value is drawn as an image id), as the original does.
 void PanelDrawer::DrawStockPanel(std::uint32_t owner) {
     PanelText(25, 1, g_buildingNameTexts[data_->unk0a4]);
     static constexpr std::uint32_t kPictures[2][4] = {{39, 27, 21, 24}, {42, 36, 30, 33}};
@@ -208,7 +199,7 @@ void PanelDrawer::DrawStockPanel(std::uint32_t owner) {
             Gui(Img(kPanelGui, kPictures[row][i]), X(2 + 10 * i), Y(74 + 12 * row));
         }
     }
-    // The register the original reuses: the last Point16 (X(32), Y(86)).
+    // The last point drawn at, X(32), Y(86).
     std::uint32_t image = (X(32) & 0xffff) | (Y(86) << 16);
     PanelNumber(15, 83, static_cast<std::uint32_t>(Value(0xcc)));
     PanelNumber(25, 83, static_cast<std::uint32_t>(Value(0xd0)));

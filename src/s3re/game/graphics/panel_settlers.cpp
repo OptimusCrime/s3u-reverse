@@ -1,17 +1,10 @@
-// CDrawer::DrawPanel (0x004b4d00, panel_drawer.cpp), menu 3: the settler
-// pages (0x4b7c27..0x4badf4), page data->unk07c 1..4, each with its tab
-// pressed:
-//   page 1  the settlers by kind: twelve race pictures with their counts
-//           (+0xb0..+0xec)
-//   page 2  three texts with numbers (+0xb0..+0xb8) and four groups of
-//           soldier pictures
-//   page 3  three choices (+0xb0..+0xb8: 0, 10, 1, 11 select the picture),
-//           two texts with numbers (+0xdc, +0xe0), seven counts
-//           (+0xbc..+0xd4) and a text by +0xd8
-//   page 4  the history chart of the chosen good (+0x2ec, its history
-//           +0x2f0, scale +0x4f0 and four marks +0x4f6) above the goods
-//           grid (dimmed where +0xa4 + 4 slot is 0)
-// Pages 2 and 3 only when +0xa4 is not 0.
+// The side panel's menu 3, the settlers, page data->unk07c (2 and 3 only when +0xa4 is not 0). 0x4b7c27..0x4badf4
+// - 1: the settlers by kind: twelve race pictures with their counts (+0xb0..+0xec)
+// - 2: three texts with numbers (+0xb0..+0xb8) and four groups of soldier pictures
+// - 3: three choices (+0xb0..+0xb8: 0, 10, 1, 11 select the picture), two texts with numbers (+0xdc, +0xe0), seven
+//   counts (+0xbc..+0xd4) and a text by +0xd8
+// - 4: the history chart of the chosen good (+0x2ec, its history +0x2f0, scale +0x4f0 and four marks +0x4f6) above the
+//   goods grid (dimmed where +0xa4 + 4 slot is 0)
 
 #include "game/graphics/graphics_helpers.h"
 #include "game/call.h"
@@ -22,9 +15,7 @@
 #include <cstdint>
 #include <initializer_list>
 
-namespace s3re::game {
-// Our replacements called here.
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game::panel {
 

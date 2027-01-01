@@ -1,34 +1,4 @@
-// Queueing a building of a draw cell (Volker\DrawBuilding.cpp, object file
-// 0x4a9960..0x4b26c0; called twice by the frame drawer 0x4b26c0).
-//
-// CDrawer::QueueBuilding (0x004a9960; was Render_sub_4a9960): (DrawData*
-//   data, column, row, x, y) thiscall, ret 0x14. One function (one stack
-//   frame of 0x7c8 bytes; the 52 `ret 14h` are the epilogues of its switch
-//   cases; jump tables at 0x4b1800 (construction slots, types 2..0x38) and
-//   0x4b18dc (types 1..0x38)). The cell is data->cells[column][row], read
-//   as a DrawCell below; sprites go to (x, y - lift) with param =
-//   4 * (direction & 0x3f), queue row 2 * row unless said otherwise.
-//   Animation ids come from g_raceAnimations[slot][race] (race = the cell's
-//   +0xc); "shadow" = CGraphicsData::ShadowAnimationPointer 0x5fabb0 and
-//   its image by GfxDword::ListImageChecked 0x5fcce0, "sprite" =
-//   CGraphicsData::AnimationPointer 0x5faaf0 and a frame (inlined, or
-//   GfxDword::ListImageChecked_4b19c0: both give frame 0 out of range).
-//   1. The menu building (cell word +0xa == g_selectedBuilding): sprite
-//      0x4000b frame 0 at row 0xf8, param 0xff. With param > 72, eight
-//      CDrawer::AddHitArea 0x4d8240 (100, x + dx, y + dy, building, 0).
-//   2. Under construction (progress +0x10 >= 2): type 1 (6 parts) and 0x22
-//      (2 parts) by their own layout; others: the construction slot of the
-//      type (kConstructionSlots), the shadow/sprite of frame 1 cut to
-//      progress * 0x20c (CDrawer::QueueShadowPart 0x4d7d50 /
-//      QueueSpritePart 0x4d7f30) below progress 125, else frame 1 whole and
-//      frame 0 cut to (progress - 125) * 0x20c. A type outside 2..0x38 logs
-//      and asserts (Win32::ThrowAssertmentFailed 0x6119b0). Progress 1
-//      draws nothing.
-//   3. Finished (progress 0): per type (kBuildingSlots) the shadow and the
-//      sprite frame 0, then the type's extras: the worker animation with
-//      the owner's colour when flag +0x12 is set (QueueWorker), stock piles
-//      (+0x13), smoke (+0x1c), sequence animations (+0x11), an extra
-//      sprite (frame +0xe).
+// Queueing a building of a draw cell, for the frame drawer.
 
 #include "game/graphics/drawer_queues.h"
 #include "game/graphics/graphics_helpers.h"
@@ -129,7 +99,6 @@ struct Drawing {
     static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) {
         return gfx::ListImageChecked(list, frame);
     }
-    // The checked frame (inlined in the original for small frames).
     static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::uint32_t frame) {
         return gfx::ListImageChecked_4b19c0(animation, frame);
     }
@@ -190,7 +159,6 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
     if (type < Value(BuildingType::Woodcutter) || type > Value(BuildingType::AmazonSulfurMine)) {
         DebugLog(texts::kBuildingPhaseUndefinedLog, type);
         Win32_ThrowAssertmentFailed(texts::kBuildingPhaseUndefined, texts::kDrawBuildingFile, kAssertLine);
-        // (the original continues with an uninitialized slot; the assertion throws)
         return;
     }
     const std::uint32_t slot = kConstructionSlots[type];
@@ -404,9 +372,8 @@ void QueueFinished(const Drawing& d) {
 
 S3RE_METHOD(0x004a9960, CDrawer::QueueBuilding);
 
-// Purpose: Queues a building of a visible map cell (finished or under
-// construction, with its workers, smoke and stock) and its hit areas for
-// drawing in the frame.
+// Queues a building of a visible map cell (finished or under construction, with its workers, smoke and stock) and its
+// hit areas for drawing in the frame.
 void CDrawer::QueueBuilding(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
                             std::uint32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);

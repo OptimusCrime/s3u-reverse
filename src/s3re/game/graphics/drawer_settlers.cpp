@@ -1,39 +1,5 @@
-// Queueing the settler of a draw cell (Volker\DrawBuilding.cpp, object file
-// 0x4c85a0..0x4d3050; called by the frame drawer 0x4b26c0).
-//
-// CDrawer::QueueSettler (0x004c85a0; was Render_sub_4c85a0): (DrawDataView*
-//   data, column, row, x, y) thiscall, ret 0x14. One function (one stack
-//   frame of 0xafc bytes; jump tables at 0x4d1ae0 (settler types 0..0x2f)
-//   and 0x4d1ba0 (a carrier's good 0..0x23), 77 cases built from one
-//   template). The cell is data->cells[column][row], read as a DrawCell
-//   below; sprites go to (x, y - lift), param = 4 * (direction & 0x3f),
-//   queue row 2 * row (one less when walking in directions 1 and 2, one
-//   more in 4 and 5). "Race" is Render::Entry204 0x4c7ab0 of the owner; an
-//   animation is g_raceAnimations[slot][race]; a "triple" at slot s is the
-//   shadow (s, CGraphicsData::ShadowAnimationPointer + ListImageChecked),
-//   the colour layer (s + 1, ColorIndexedAnimationPointer + ListImage, the
-//   owner's palette) and the sprite (s + 2, AnimationPointer + the checked
-//   frame 0x4b19c0) of one frame.
-//   0. Prologue (0x4c85a0..0x4c8773): a todo count over 50000 is logged;
-//      race 3 lifts the markers by 5; flag 0x40 (in a tower) moves the
-//      settler to its tower place (g_towerSlotOffsets, by the slot byte
-//      +0x24).
-//   1. Ships, types 0x2b / 0x2c (0x4d06aa..0x4d1ac1): hull, passengers
-//      (ferry) or cargo piles (trade ship) by their drawing order, five hit
-//      areas; under construction (+0x0d) only the hull's part.
-//   2. The catapult, type 0x29 (0x4c8794..0x4c9212): walking (three
-//      animations) or shooting (action 0x8000..0x8005); its group marker
-//      shows the stones it has as a number (CTextSurface::DrawTextF).
-//   3. Other types, action 6.. (0x4d007c..0x4d06a5): a sequence animation
-//      (CGraphicsData::GetSequenceFrame): offset, work sound, shadow /
-//      colour layer / body if valid, a hit area for soldiers and the
-//      special settlers.
-//   4. Other types walking or standing (0x4c9215..0x4cbe51): the frame of
-//      the direction and step, the status markers of flags 1, 2, 4, 8,
-//      0x80, 0x10, the group marker, then per type (and carried good) one
-//      triple, soldiers and special settlers with a hit area first. A
-//      thief of another team than the local player's (flag 0x10 clear) is
-//      drawn as a standing carrier in the colour of the cell's owner.
+// Queueing the settler of a draw cell, for the frame drawer: ships with their load, the catapult, work animations, and
+// everybody who walks or stands.
 
 #include "game/graphics/drawer_queues.h"
 #include "game/graphics/graphics_helpers.h"
@@ -134,10 +100,9 @@ constexpr std::uint16_t kCarrierSlots[36] = {
     201, 204, 207, 287, 258, 264, 267, 305, 273, 296, 293, 290, 302, 0,   198, 299, 410, 413,
 };
 
-// Per type (jump table 0x4d1ae0): the hit area kind (0: none) and the triple
-// slot: `slot` unless the good is listed in `goods` (then that entry's slot;
-// a listed slot 0 = not drawn); `others` (0: not drawn) for any other good
-// when `goods` is used as the complete list.
+// Per type: the hit area kind (0: none) and the triple slot: `slot` unless the good is listed in `goods` (then that
+// entry's slot; a listed slot 0 = not drawn); `others` (0: not drawn) for any other good when `goods` is used as the
+// complete list.
 struct GoodSlot {
     std::uint8_t good;
     std::uint16_t slot;
@@ -244,8 +209,7 @@ bool HasSequenceHitArea(std::uint8_t type) {
     }
 }
 
-// The frame of an image list, as GfxDword::ListImageChecked and the
-// original's inlined copies: frame 0 out of range.
+// The frame of an image list, frame 0 when out of range.
 gfx::GfxDword InlineFrame(gfx::GfxDword list, std::int32_t frame) { return gfx::FrameOf(list, frame); }
 
 struct Drawing {
@@ -531,8 +495,7 @@ void QueueShip(Drawing& d) {
     QueueGroupMarker(d, d.raise);
     if (cell.building_type != 0) {  // under construction (0x4d09a6..0x4d0b1e)
         const std::uint32_t scaled = (cell.building_type + 10u) * 0xffffu;
-        // (the original divides by an uninitialized stack value for any
-        // other type; only ships get here)
+        // (only ships get here)
         const std::uint32_t time = trade ? static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][0].unkc)
                                          : static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][1].unkc);
         const std::uint32_t quotient = scaled / (time * 10 + 11);
@@ -757,11 +720,9 @@ void QueueWalking(Drawing& d) {
 
 S3RE_METHOD(0x004c85a0, CDrawer::QueueSettler);
 
-// Purpose: Queues the settler standing on a visible map cell for drawing
-// in the frame: its body in the owner's colour (per type, carried good,
-// direction and step, or a work animation with its sound), ships with
-// their passengers or cargo, status and group markers, and the hit areas
-// that let the player click it.
+// Queues the settler standing on a visible map cell for drawing in the frame: its body in the owner's colour (per type,
+// carried good, direction and step, or a work animation with its sound), ships with their passengers or cargo, status
+// and group markers, and the hit areas that let the player click it.
 void CDrawer::QueueSettler(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x,
                            std::int32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);

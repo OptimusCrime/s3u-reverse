@@ -1,22 +1,3 @@
-// CDrawer::DoFlip (0x0042cd70, between Dirk\dialog.cpp and Draw.cpp): shows
-// the finished frame. thiscall (), no arguments; called at the end of the
-// frame drawer 0x4b26c0 (whose caller ignores EAX).
-//
-// Inside `try { } catch (...) { DebugLog("CRASH in DoFlip %i", config byte
-// +0x5a); throw; }`:
-//   - config byte +0x5a (GameConfig::Byte5A 0x4122b0) clear: flips the
-//     primary surface (DirectX::CFlipSurface::Flip 0x5bf710 on its
-//     CFlipSurface part, primary + 4, with 0). EAX = Flip's.
-//   - otherwise: the rect (0, 0, g_displayWidth, g_displayHeight); if config
-//     byte +0x5c (Byte5C 0x4122e0) is set, waits for the vertical blank
-//     (CDirectDraw::DDWaitForVerticalBlank 0x5bee00 (1, 0) on the drawer)
-//     inside `try { } catch (DirectX::CDirectDrawException* e) { delete e
-//     (slot 0 with 1, if not null); SetByte5C(0) (0x4122f0); }`, so a
-//     failing wait turns the option off. Then the flip callback +0x5f6f8
-//     (ECX = the draw surface +0x5f6c8, EDX = the back surface +0x5f6c4's
-//     CSurface base (through its vbtable; 0 without a back surface), (1,
-//     &rect, &rect): one rect, source = destination). EAX = the callback's.
-
 #include "game/framework/directx_input_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -70,9 +51,8 @@ void LogFlipCrash() { DebugLog(texts::kDoFlipCrash, static_cast<std::uint32_t>(g
 
 S3RE_METHOD(0x0042cd70, CDrawer::DoFlip);
 
-// Purpose: puts the finished frame on the screen: flips the primary surface,
-// or copies the drawn picture with the blit function chosen for the pixel
-// format (optionally after waiting for the vertical blank).
+// Puts the finished frame on the screen: flips the primary surface, or copies the drawn picture with the blit function
+// chosen for the pixel format (optionally after waiting for the vertical blank).
 std::uint32_t CDrawer::DoFlip() {
     try {
         return Flip(this);

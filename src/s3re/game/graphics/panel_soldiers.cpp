@@ -1,11 +1,9 @@
-// CDrawer::DrawPanel (0x004b4d00, panel_drawer.cpp), menu 5: the soldiers
-// (0x4c013e..0x4c1f9d). Unless data->unk074 is 1: three groups of three
-// ranks (+0xa4..+0xc4) with their totals, four more kinds (+0xc8..+0xd4)
-// and a ninth (+0xd8) with up to six rank sprites (+0xdc..); a kind with
-// nothing is drawn at half brightness. Then a text by the page
-// data->unk074; page 1 (when +0xc8 is set and data->unk078 is 0) shows the
-// race's eight pictures with eight value bars (+0xc4 down to +0xa8, the
-// limit +0xa4).
+// The side panel's menu 5, the soldiers. 0x4c013e..0x4c1f9d
+//
+// Unless data->unk074 is 1: three groups of three ranks (+0xa4..+0xc4) with their totals, four more kinds
+// (+0xc8..+0xd4) and a ninth (+0xd8) with up to six rank sprites (+0xdc..); a kind with nothing is drawn at half
+// brightness. Then a text by the page data->unk074; page 1 (when +0xc8 is set and data->unk078 is 0) shows the race's
+// eight pictures with eight value bars (+0xc4 down to +0xa8, the limit +0xa4).
 
 #include "game/graphics/panel_drawer.h"
 

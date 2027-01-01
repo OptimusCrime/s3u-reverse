@@ -1,14 +1,6 @@
-// CDrawer::DrawPanel (0x004b4d00, panel_drawer.cpp), menu 1: the build
-// menu (0x4badf4..0x4c013e). Four pages (data->unk064 1..4, the selection
-// groups of QueueLandscapeObject) of building pictures in two columns, one
-// list per race (data->unk094, the race's GUI file 14 / 24 / 34 / 44), a
-// marker on the chosen item (data->unk068) and, when g_showBuildCosts is
-// set, the costs of the twelve buildings (+0xa4 + 4 i, with "+%u" of
-// +0xd4 + 4 i next to them).
-//
-// The original has one block per race and page (0x4bae99..0x4bfef9); here
-// they are the table kBuildPages, drawn in the same order (left, right,
-// row by row from the top).
+// The side panel's menu 1, the build menu: four pages (data->unk064 1..4) of building pictures in two columns, one list
+// per race (data->unk094), a marker on the chosen item (data->unk068) and, when g_showBuildCosts is set, the costs of
+// the page's twelve buildings (+0xa4 + 4 i, with "+%u" of +0xd4 + 4 i next to them). 0x4badf4..0x4c013e
 
 #include "game/graphics/panel_drawer.h"
 

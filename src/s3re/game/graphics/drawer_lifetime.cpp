@@ -1,28 +1,4 @@
-// CDrawer's constructor and destructor (Dirk\Draw.cpp). Layout:
-// game/graphics/drawer_layout.h.
-//
-// CDrawer::CDrawer (0x0042c820): (thread, directDraw, lobby) ret 0Ch:
-//   DirectX::CGameDrawer's constructor (0x5b6c80) with the second argument;
-//   then (the original's unwind state 0: when anything below throws,
-//   ~CGameDrawer 0x5b6d70 runs on the way out) the image of every queued
-//   shadow and colour layer constructed empty (GfxDword::Construct
-//   0x5fc540 (0), 4000 each) and every queued sprite's image zeroed (8000);
-//   +0x5f6b4 = -1, the graphics/sound pointers and the four surfaces = 0,
-//   +0x5f6d0 = thread (the CDrawThread), byte +0x5f6d4 = lobby, the software-cursor byte =
-//   0, mouse surface = 0, cursor = -1, text surface = 0, +0x5f6f8 / +0x5f6fc
-//   = 0, vtable 0x656aec; the graphics data (operator new 0xc44,
-//   CGraphicsData::CGraphicsData 0x5f67c0; the block freed if that throws;
-//   Win32::ThrowOutOfMemory("lpGraphicsData", Draw.cpp line 204) when new
-//   failed) and the sound data (0x14c, CSoundData::CSoundData 0x5fdb60;
-//   "lpSoundData", line 207); CDrawer::ApplyScreenLayout (0x4c6d40). EAX =
-//   this.
-// CDrawer::~CDrawer (0x0042ca00): vtable 0x656aec; the sound data and the
-//   graphics data deleted (slot 0 with 1, if set; the original's unwind
-//   state 0: ~CGameDrawer runs also when one of them throws), then
-//   ~CGameDrawer. EAX = its.
-//
-// The unwind actions are __finally blocks (they run during the unwinding,
-// innermost first, as the original's).
+// CDrawer's constructor and destructor (drawer_layout.h).
 
 #include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
@@ -58,15 +34,14 @@ constexpr std::int32_t kNoCursor = -1;
 S3RE_METHOD(0x0042c820, CDrawer::CDrawer);
 S3RE_METHOD(0x0042ca00, CDrawer::~CDrawer);
 
-// Purpose: constructor of the in-game drawer: empty draw queues, no
-// surfaces yet, and its graphics and sound data objects.
+// Constructor of the in-game drawer: empty draw queues, no surfaces yet, and its graphics and sound data objects.
 CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag)
     : CGameDrawer(directDraw) {
     for (ShadowRecord& record : shadows.records) {
         record.sprite.Construct(nullptr);
     }
     for (SpriteRecord& record : sprites.records) {
-        record.sprite.image = nullptr;  // (GfxDword's constructor inlined)
+        record.sprite.image = nullptr;
     }
     for (ColourRecord& record : colour_layers.records) {
         record.sprite.Construct(nullptr);
@@ -91,7 +66,7 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
     ApplyScreenLayout();
 }
 
-// Purpose: destructor of the in-game drawer: its sound and graphics data go, then the framework part.
+// Destructor of the in-game drawer: its sound and graphics data go, then the framework part.
 CDrawer::~CDrawer() noexcept(false) = default;
 
 }  // namespace s3re::game

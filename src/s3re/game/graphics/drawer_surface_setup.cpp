@@ -1,86 +1,6 @@
-// CDrawer::InitSurfaces (0x0042e430, Dirk\DrawInitSurfaces.cpp; vtable slot
-// 12, called by CreateSurfaces 0x42ca90): (keepGraphics) thiscall, ret 4.
-// Creates the drawer's DirectDraw surfaces and the drawing helpers on them,
-// in this order (texts are DebugLog formats; "OOM" = Win32::ThrowOutOfMemory
-// 0x610960 (name, DrawInitSurfaces.cpp, line) when operator new fails):
-//  1. "DRAW: Flags" with the config bytes 5B, 5A, 5C, 5D (each read for the
-//     log, twice: before and after SetMemberByte7CToOne(keepGraphics) on the
-//     drawer, 0x5b7160).
-//  2. Inside try { } (the outer catch (...) below):
-//     - config Byte5B: a CPrimarySurface(1) (0x50 bytes, OOM "lpPrimary"
-//       line 96) and a COffscreenSurface (OOM "lpBack" 102): SetDirectDraw
-//       on both (the primary through its virtual base, the back through
-//       dynamic_cast<COffscreenSurface*> of the CSimpleSurface, which also
-//       gets SetCaps(0x800) and Create(display width, height)); the
-//       primary's Create. "May set caps" = 1, not flipping.
-//     - else Byte5A: the same (lines 114 / 120) without SetCaps; "may set
-//       caps" = 0.
-//     - else: a CPrimaryFlipSurface(1, 1) (0x60 bytes, OOM
-//       "lpFlipPrimary" 130) is +0x5f6c0 and +0x5f6c4, its back buffer
-//       (CFlipSurface::GetBackBuffer of its +4) +0x5f6c8; flipping.
-//     The primary is locked and unlocked once (IDirectDrawSurface::Unlock
-//     with the CheckResult "CSurface::DDUnlock" retry as everywhere) to read
-//     its description; without "may set caps" its ddsCaps bit 0 decides it.
-//  3. Graphics files: without keepGraphics they are (re)opened; with it
-//     only when the primary's pixel format (32 bytes) differs from
-//     CGraphicsData::GetPixelFormat's ("DRAW: Reopening graphics files"),
-//     after the graphics lock's Wait(5000, 1), g_gfxData = 0 and Close.
-//     Opening: "DRAW: DetachFlags" (config +0x2c, read by the folded getter
-//     0x49d8f0), Open(primary's pixel format, g_gameFolder, that flag,
-//     g_gfxGroupSet), "Open.1", g_gfxData = the graphics, "Open.2", the
-//     language (config Dword28, "Open.3"; not below LanguageCount: 0 and
-//     SetDword28(0)), "Open.4", SetLanguage, "Open.5".
-//  4. The loading-screen image: 0x300000; 0x2001c without the Amazons;
-//     0x3d0000 with GFX group 61; then by g_campaignMission 1..24 0x2001c,
-//     25..48 0x3c0000, 49..72 0x300000. "Open.6".
-//  5. Without keepGraphics ("Open.7"): the image is drawn into the back
-//     surface (Lock, GfxDword::DrawGuiImage at ((w - 1024) / 2,
-//     (h - 768) / 2) clipped to the display, 255, Unlock); not flipping:
-//     the draw thread's priority 2 around SurfaceCopy_SelectFastest(back,
-//     primary's virtual base or 0) into +0x5f6f8 (then priority 0);
-//     flipping: drawn, DoFlip, drawn again, DoFlip. Then
-//     ShowPeerConnectionMessages(back, graphics). "Open.23".
-//  6. Reopened: DetachFromMedium(detach flag == 2) unless the flag is 1 (the
-//     argument's upper bytes are those of the config's address 0x7a7af0).
-//     Without keepGraphics: CSoundData::Open(window, g_gameFolder, detach
-//     flag, config +0x84), DetachFromMedium likewise (upper bytes: the
-//     flag's) and g_soundData = the sound data.
-//  7. SetShadowMethod(config Byte5D ? 0 : 1); software cursor = !Byte59:
-//     a CMouseSurface (0xc4 bytes, OOM "lpMouseSurface" 283) with
-//     SetDirectDraw; if IsOverlaySupported: inside try { SetPixelFormat
-//     (primary's), Create(primary, 32, 32, 0, 0), SetMouseCursor(6),
-//     software cursor = 1 } catch (DirectX::CDirectDrawException* e) {
-//     delete e (slot 0 with 1), Hide the mouse surface, delete it, forget
-//     it, software cursor = 0 }; else it is deleted and forgotten.
-//  8. PostMessageA(window, 0x803, 0, mouse surface or 0); the mouse-type
-//     event's Wait(5000, 1); SetMouseCursor(6); the landscape view rect
-//     +0x5f6e8 = (g_sidebarWidth, g_layout7dfd58, + g_screenWidth,
-//     + g_screenHeight).
-//  9. A CLandscapeSurface(graphics) (0xa8 bytes, OOM "lpLandscape" 380):
-//     SetCaps(0x800) if "may set caps", SetDirectDraw, Create(screen width
-//     + 32, screen height + 102, back, view rect), Lock / Unlock; when its
-//     pitch is not twice its width: Release (slot 1) and Create(pitch / 2,
-//     height, ...), Lock / Unlock; still not: Release, SetCaps(0x800), the
-//     first Create again, Lock / Unlock.
-// 10. Without keepGraphics: +0x5f6fc = SurfaceCopy_SelectFastest(landscape,
-//     back) at priority 2. SetBlitFunction(+0x5f6fc).
-// 11. A CTextSurface (0x94 bytes, OOM "lpTextSurface" 428), Create(display
-//     width, height); SetMouseCursor(0).
-// 12. Reopened: VERIFY(ReleaseSemaphore(graphics lock, 1, NULL))
-//     (synchronize.ipp line 299; the location string built inline through
-//     two shared copies, allocator bytes: the byte 3 of the text surface's
-//     allocation, and of the empty text's length for the middle copy).
-// 13. After the try: flipping: SetPrimarySurface(flip surface); else
-//     SetPrimarySurface(primary) and AddSurface(dynamic_cast back); then
-//     AddSurface(landscape) and, with a software cursor, AddSurface(mouse
-//     surface); InitPanelFonts; "PROTECTION" with the seven protection
-//     values 0x730eec..0x730f04. EAX: the value of 0x730ef0 (the last
-//     DebugLog argument loaded; DebugLog is a bare ret).
-// catch (...) of 2..12: "DRAW: Error during creation", PostMessageA(window,
-//   0x803, 0, 0), deletes (slot 0 with 1) and forgets the mouse, text and
-//   landscape surfaces, CGraphicsData::Close, deletes the flip surface (or
-//   the primary, through its virtual base, and the back surface), forgets
-//   the three surface pointers, rethrows.
+// The in-game drawer's surfaces, made when it starts and after a change of the display mode: the screen and back
+// surface, the graphics files, the loading screen, the sound files, the cursor, landscape and text surfaces. What fails
+// on the way is undone (CleanUpOnException).
 
 #include "game/framework/directx_surface_copy.h"
 #include "game/framework/win32_throwers.h"
@@ -120,7 +40,6 @@
 #include <string>
 
 namespace s3re::game::framework {
-// Types of the declarations below.
 struct CLandscapeSurface;
 }  // namespace s3re::game::framework
 
@@ -155,7 +74,6 @@ constexpr std::uint32_t kLoadingMissions3 = 0x300000;  // 49..72  // raw-ok: a G
 constexpr std::uint32_t kMissionsPerSet = 24;
 
 GameConfig* Config() { return &g_config.get(); }
-// A one-byte GameConfig getter (only AL is its result).
 using ConfigByteFn = std::uint32_t (GameConfig::*)() const;
 std::uint32_t ConfigByte(ConfigByteFn getter) { return (Config()->*getter)() & 0xff; }
 
@@ -501,10 +419,9 @@ void BuildSurfacesProtected(Setup& s) {
 
 S3RE_METHOD(0x0042e430, CDrawer::InitSurfaces);
 
-// Purpose: (re)creates the in-game drawer's surfaces after a display mode
-// change or at the start: primary / back surfaces, the graphics and sound
-// files when needed, the loading screen, the cursor, landscape and text
-// surfaces, and picks the fastest copy routines.
+// (re)creates the in-game drawer's surfaces after a display mode change or at the start: primary / back surfaces, the
+// graphics and sound files when needed, the loading screen, the cursor, landscape and text surfaces, and picks the
+// fastest copy routines.
 std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     Setup s{};
     s.self = this;

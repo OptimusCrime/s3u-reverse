@@ -1,30 +1,3 @@
-// Render::DrawValueBar (0x004d79c0, was Logic_sub_4d79c0): (left, top,
-// right, bottom, value, limit) thiscall on the drawing object of
-// Render::PutPixel16, ret 0x18; EAX not used. Its only caller is the big
-// draw function 0x4b4d00 (0x4c1f6e), which draws eight such bars side by
-// side from a table of values (probably a statistics screen).
-//
-// All coordinates and values are unsigned. It draws:
-//  - a white frame (PackColour(255, 255, 255)): the rows `top` and `bottom`
-//    from `left` to `right`, then the columns `left` and `right` from `top`
-//    to `bottom`, pixel by pixel (Render::PutPixel16 0x4c7ac0);
-//  - inside it (columns from left + 1, rows top + 1 .. bottom - 1; width =
-//    right - left - 1):
-//    - value > limit: a gradient of (width - 1) * limit / value + 1 columns
-//      (the product wraps at 32 bits), column i in PackColour(0, c, c) with
-//      c = 40 + i * 180 / width;
-//    - value <= limit: all `width` columns striped in two cyan shades
-//      (PackColour(0, 180, 180) and (0, 220, 220), starting with the
-//      lighter one): a 16.16 position advances by (limit << 16) / width per
-//      column, and each time it passes mark << 16 (mark starts at `value`)
-//      the shade changes and the mark moves on by a step that starts at
-//      `value` and grows to step + (step - 1) / 4 + 1 each time. The shade
-//      test compares only the low 16 bits of the current colour with the
-//      darker shade.
-// A width of 0 divides by zero (an integer division fault), as in the
-// original. The pixel colours come from Render::PackColour 0x4c7b00 (the
-// colours are packed once, in the original's order: dark, light, white).
-
 #include "game/graphics/graphics_helpers.h"
 #include "game/graphics/value_bar.h"
 #include "game/call.h"
@@ -64,9 +37,8 @@ void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top,
 
 S3RE_FUNCTION(0x004d79c0, Render_DrawValueBar);
 
-// Purpose: Draws a framed bar for a value against a limit: a gradient filled
-// in proportion when the value is above the limit, otherwise stripes
-// (probably one bar of a statistics screen).
+// Draws a framed bar for a value against a limit: a gradient filled in proportion when the value is above the limit,
+// otherwise stripes (probably one bar of a statistics screen).
 void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top, std::uint32_t right,
                          std::uint32_t bottom, std::uint32_t value, std::uint32_t limit) {
     const std::uint32_t dark = PackColour(0, kDarkShade, kDarkShade);

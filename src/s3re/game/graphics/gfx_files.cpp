@@ -1,22 +1,4 @@
-// The graphics data files (Dirk\graphicsdata.cpp): closing them and the
-// removable-drive check of the "detach" option. Formats and the load call
-// tree: re/graphics_formats.md.
-//
-// CGraphicsData::Close (0x5fa690): thiscall, ret. Only if group 0 has a
-//   mapped view: for every one of the 70 groups with a view, UnmapView
-//   (0x61aa40, thiscall on the group's Win32::CFileMapping, the view) and
-//   the mapping's virtual slot 1 (+4, probably its close); then (for every
-//   group, mapped or not) the view and the eight table pointers are zeroed.
-//   Always: languageCount and language = 0. So with group 0 not loaded
-//   nothing is unmapped (kept). The mapping objects stay (the destructor
-//   deletes them).
-// IsPathOnRemovableDrive (0x5fa750): thiscall (path (std::string*),
-//   otherwise), ret 8; this is unused. GetDriveTypeA (import 0x6550a4) of
-//   the root made of the path's first three characters (each read from the
-//   empty-string buffer 0x6553a0 when the string has no buffer; no length
-//   check); DRIVE_REMOVABLE (2) or DRIVE_CDROM (5) give AL = 1, anything
-//   else AL = the low byte of `otherwise`; the rest of EAX is the drive
-//   type's (0 for every type Windows returns).
+// Closing the graphics files and the question whether they are on a removable drive. Formats: re/graphics_formats.md.
 
 #include "game/graphics/gfx_files.h"
 #include "game/framework/virtuals.h"
@@ -50,8 +32,7 @@ std::uint32_t IsPathOnRemovableDrive(void* self, const std::string* path, std::u
 
 S3RE_METHOD(0x005fa690, gfx::CGraphicsData::Close);
 
-// Purpose: unmaps the graphics files (when the drawing surfaces are
-// released or the game ends) and forgets every table.
+// Unmaps the graphics files (when the drawing surfaces are released or the game ends) and forgets every table.
 void gfx::CGraphicsData::Close() {
     CGraphicsData* const gfx = this;
     if (gfx->views[0] != nullptr) {
@@ -78,9 +59,8 @@ void gfx::CGraphicsData::Close() {
 
 S3RE_FUNCTION(0x005fa750, IsPathOnRemovableDrive);
 
-// Purpose: whether the graphics folder is on a removable drive or CD (the
-// "detach" option then copies the mapped files into memory, so the CD can
-// be taken out).
+// Whether the graphics folder is on a removable drive or CD (the "detach" option then copies the mapped files into
+// memory, so the CD can be taken out).
 std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const std::string* path, std::uint32_t otherwise) {
     char root[4];
     root[0] = !path->empty() ? (*path)[0] : '\0';

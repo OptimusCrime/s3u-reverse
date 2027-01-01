@@ -1,13 +1,3 @@
-// CDrawer::BuildingAnimationSlot (0x004b1a00, Volker\DrawBuilding.cpp's
-// range): thiscall (type) ret 4, `this` unused. A switch (jump table
-// 0x4b1bc4) from a building type 1..56 to its g_raceAnimations slot: the
-// shadow of the building's construction picture (the sprite is the next
-// slot; the panel drawer 0x4b4d00 reads g_raceAnimations[slot + 1][race]).
-// Every other value (0, 57 and above) is returned unchanged. The values
-// equal the construction slots of CDrawer::QueueBuilding 0x4a9960
-// (drawer_buildings.cpp), with types 54..56 using the slots of 46, 45 and
-// 29.
-
 #include "game/graphics/drawer_layout.h"
 #include "registration.h"
 
@@ -33,8 +23,8 @@ constexpr std::uint16_t kSlots[kLastType] = {
 
 S3RE_METHOD(0x004b1a00, CDrawer::BuildingAnimationSlot);
 
-// Purpose: the animation slot of a building type's picture (its shadow; the
-// sprite is the next slot), used by the panel drawer for the building menus.
+// The animation slot of a building type's picture (its shadow; the sprite is the next slot), used by the panel drawer
+// for the building menus.
 std::uint32_t CDrawer::BuildingAnimationSlot(std::uint32_t type) {
     // dec eax; cmp eax, 37h; ja default: an unsigned range check.
     if (type - kFirstType > kLastType - kFirstType) {

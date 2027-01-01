@@ -1,54 +1,6 @@
-// The span functions of the 16-bit sprite and shadow drawing
-// (Dirk\graphicsdata.cpp): each draws one horizontal run of pixels from an
-// RLE sprite row into the surface, scaled for the brightness the sprite is
-// drawn at, and the small functions that pick them.
-//
-// Shade spans (32, table g_shadeSpans 0x7a2bd8, 0x5f48e0..0x5f59e0):
-//   fastcall (ECX = &dst, EDX = dstEnd, stack: &src, odd), ret 8. Copies
-//   dwords (two pixels) from src to dst until dst == dstEnd (checked first;
-//   steps of 4), then, if the low byte of `odd` is set, one more 16-bit
-//   pixel; stores the advanced dst and src back (dst first). Level i (the
-//   table index, brightness >> 3) scales each channel by (i + 1) / 32 as a
-//   sum of shifted, masked copies: bit 4 of i + 1 adds x >> 1, bit 3 x >> 2,
-//   ..., bit 0 x >> 5, each masked with g_shadeMasks (pair[k - 1] for two
-//   pixels, pixel[k - 1] for the odd one). Exceptions: level 31 copies,
-//   level 0 writes black (0) instead of 1/32 and doesn't read src.
-//   The original has one unrolled function per level; the sum is the same
-//   in any order (wrapping 32-bit adds), so ours is one template.
-// Masked spans (8, table g_maskedSpans 0x7a2c58, 0x5fb180..0x5fb470):
-//   fastcall (ECX = &dst, EDX = dstEnd, stack: &src, mask, &maskIndex),
-//   ret 0xc. Pixel by pixel until dst == dstEnd (checked first): if
-//   mask[*maskIndex] != 0 the pixel is written; *maskIndex = (*maskIndex +
-//   1) & 15 after every pixel (read again from memory each time). Level i
-//   (brightness >> 5) scales by (i + 1) / 8 with pixel[0..2] (x >> 1, >> 2,
-//   >> 3), level 7 copies, level 0 writes black. Then dst, src stored back.
-//   Used for the dissolving top rows of a building under construction
-//   (Rle16VerticalClip 0x5fb050).
-// Shadow spans (g_shadowSpan.span): fastcall (ECX = &dst, EDX = dstEnd,
-//   stack: &phase, parity), ret 8.
-//   ShadowSpan_Dither (0x5fd080, method 1): if dst < dstEnd (unsigned), the
-//     pixels whose (phase + parity) is odd become 0 (black), phase = (phase
-//     + 1) & 31 per pixel (phase read once); then dst and phase stored back.
-//     Nothing is stored when dst >= dstEnd.
-//   ShadowSpan_Halve (0x5fd0c0, method 0): if dst < dstEnd, halves every
-//     pixel of the destination (x >> 1 & mask): one pixel to reach a
-//     4-byte boundary, dwords up to dstEnd & ~3, one pixel more if dstEnd
-//     isn't aligned; dst stored back. The stack arguments are unused.
-// SelectBrightnessSpans (0x5fb4c0): fastcall (ECX = brightness):
-//   g_shadeSpan = g_shadeSpans[b >> 3], g_maskedSpan = g_maskedSpans[b >> 5]
-//   (no range check).
-// SetShadowSpan (0x5fcd30): fastcall (ECX, EDX, stack: a, b, method), ret
-//   0xc: stores the four values and the method into g_shadowSpan, then the
-//   span for method 1 (dither) or 0 (halve); any other method is an
-//   assertion (Win32::ThrowAssertmentFailed "GFX: Invalid shadow method",
-//   graphicsdata.cpp line 2847), after the stores.
-// CGraphicsData::SetShadowMethod (0x5faa70): thiscall (method), ret 4:
-//   SetShadowSpan(pixel[0], pair[0], shadow[0], shadow[1], method).
-//
-// Return values: the spans are called only through the function pointers
-// above by the blitters (0x5fb4f0..0x5fc540, 0x5fd120..0x5fd7d0), which
-// don't read EAX afterwards; ours return nothing (the emulator specs don't
-// compare EAX).
+// The innermost loops of sprites and shadows: each draws one horizontal run of pixels, and the brightness picks the
+// function. Level i of 32 scales each colour channel by (i + 1) / 32 as the original does, by adding shifted copies
+// (bit 4 of i + 1 adds x >> 1, bit 0 x >> 5), which rounds each of them; level 31 copies, and level 0 is black.
 
 #include "game/graphics/gfx_spans.h"
 #include "game/graphics/gfx_layout.h"
@@ -78,8 +30,7 @@ constexpr std::uint32_t kShadowMethodDither = 1;
 constexpr std::uint32_t kMaskIndexWrap = 15;
 constexpr std::uint32_t kShadowPhaseWrap = 31;
 
-// The image data is a byte stream; two neighbouring pixels are read and
-// written as one dword, as the original does.
+// Two neighbouring pixels at once; the image data is a byte stream.
 std::uint32_t LoadPair(const void* pixels) {
     std::uint32_t pair;
     std::memcpy(&pair, pixels, sizeof(pair));
@@ -337,9 +288,8 @@ void ShadeSpan16_Level31(std::uint16_t** dstCell, std::uint16_t* dstEnd, const s
 }
 S3RE_FUNCTION(0x005f59e0, ShadeSpan16_Level31);
 
-// Purpose (all levels): draw one run of a sprite's pixels through a
-// 16-entry dither mask, at one of 8 brightness levels (the "dissolving"
-// top rows of a building that is being built).
+// All levels: draw one run of a sprite's pixels through a 16-entry dither mask, at one of 8 brightness levels (the
+// "dissolving" top rows of a building that is being built).
 void MaskedSpan16_Level0(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<0>(dstCell, dstEnd, srcCell, mask, maskIndex);
@@ -389,11 +339,10 @@ void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint
 
 S3RE_FUNCTION(0x005fd080, ShadowSpan_Dither);
 
-// Purpose: draws one run of a shadow as a black checkerboard (shadow method
-// 1, probably for slow machines).
+// Draws one run of a shadow as a black checkerboard (shadow method 1, probably for slow machines).
 void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell, std::uint32_t parity) {
     std::uint16_t* dst = *dstCell;
-    std::uint32_t phase = *phaseCell;  // read once (the original keeps it in a register)
+    std::uint32_t phase = *phaseCell;  // read once
     if (dst >= dstEnd) {
         return;
     }
@@ -410,8 +359,7 @@ void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint
 
 S3RE_FUNCTION(0x005fd0c0, ShadowSpan_Halve);
 
-// Purpose: draws one run of a shadow by halving the brightness of what is
-// already on the screen (shadow method 0, the default).
+// Draws one run of a shadow by halving the brightness of what is already on the screen (shadow method 0, the default).
 void ShadowSpan_Halve(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* /*phaseCell*/,
                       std::uint32_t /*parity*/) {
     std::uint16_t* dst = *dstCell;
@@ -435,8 +383,7 @@ void ShadowSpan_Halve(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint3
 
 S3RE_FUNCTION(0x005fb4c0, SelectBrightnessSpans);
 
-// Purpose: picks the two span functions for drawing sprites at a
-// brightness (0..255).
+// Picks the two span functions for drawing sprites at a brightness (0..255).
 void SelectBrightnessSpans(std::uint32_t brightness) {
     const ShadeSpanFn shade = g_shadeSpans[brightness >> 3];
     const MaskedSpanFn masked = g_maskedSpans[brightness >> 5];
@@ -446,8 +393,7 @@ void SelectBrightnessSpans(std::uint32_t brightness) {
 
 S3RE_FUNCTION(0x005fcd30, SetShadowSpan);
 
-// Purpose: chooses how shadows are drawn (halved or dithered) and keeps the
-// pixel-format masks for them.
+// Chooses how shadows are drawn (halved or dithered) and keeps the pixel-format masks for them.
 void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c,
                    std::uint32_t method) {
     g_shadowSpan->halfMask16 = halfMask16;
@@ -466,8 +412,7 @@ void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint
 
 S3RE_METHOD(0x005faa70, gfx::CGraphicsData::SetShadowMethod);
 
-// Purpose: the graphics object's way to choose the shadow drawing method
-// (from the game's settings).
+// The graphics object's way to choose the shadow drawing method (from the game's settings).
 void gfx::CGraphicsData::SetShadowMethod(std::uint32_t method) {
     SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0], g_shadeMasks->shadow[1],
                   method);

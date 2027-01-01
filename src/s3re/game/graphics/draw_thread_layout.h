@@ -16,10 +16,10 @@ namespace s3re::game::gfx {
 
 struct CDrawThread : framework::CGameDrawThread {
     CDrawThread();                                          // 0x42c2d0
-    void OnStart() override;                                // slot 4: 0x42c390
-    void OnExit() override;                                 // slot 6: 0x42c670
-    framework::CGameDrawer* CreateDrawer() override;        // slot 12: 0x42c6a0
-    std::uint32_t Draw(std::uint32_t fullRedraw) override;  // slot 13: 0x42c710
+    void OnStart() override;                                // 0x42c390
+    void OnExit() override;                                 // 0x42c670
+    framework::CGameDrawer* CreateDrawer() override;        // 0x42c6a0
+    std::uint32_t Draw(std::uint32_t fullRedraw) override;  // 0x42c710
 
     // +0x54 a CDirectDraw for the drawer (CDrawer::CDrawer passes it to CGameDrawer)
     framework::CDirectDraw* drawer_arg;
