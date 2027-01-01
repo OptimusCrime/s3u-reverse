@@ -1,80 +1,77 @@
 #pragma once
 
-// Layouts of the classes of DirectX\netsession.cpp (session-r15): the
-// DirectPlay connection records (DirectX::CConnectionShortcut and
-// CTCPConnectionShortcut), the session record CRunningSession (the
-// SessionDesc of framework_layout.h) and the game's DirectPlay session
-// DirectX::CGameNetSession with its players (CGameLocalPlayer,
-// CGameRemotePlayer). Names of fields are ours; evidence in the files that
-// use them (directx_netsession*.cpp).
+// DirectX::CGameNetSession (DirectX\netsession.cpp): the game's side of a network session
+// (host/network_session.h), with the records of its players.
 
 #include "containers/vector.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
-#include "game/framework/virtuals.h"
-#include "msvc6/virtual_class.h"
+#include "host/network_session.h"
 
-#include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
 
 namespace s3re::game::framework {
 
 // DirectX::CGameNetSession::CPlayerIndex: an entry of the session's player
 // index, sorted by id. (Lobby::priv::CPlayerIndex is another class.)
 struct SessionPlayerIndex {
-    std::uint32_t id = 0;       // +0x00 the DirectPlay id (the sort key)
-    CPlayer* player = nullptr;  // +0x04 owned: deleted with its entry
+    std::uint32_t id = 0;       // the sort key
+    CPlayer* player = nullptr;  // owned: deleted with its entry
 
     bool operator==(const SessionPlayerIndex& other) const { return id == other.id; }
     bool operator<(const SessionPlayerIndex& other) const { return id < other.id; }
 };
 
-// DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0). The
-// handlers (slots 3 to 11) get the DirectPlay system message (DPMSG_*).
-struct CGameNetSession : CDirectPlay {
-    explicit CGameNetSession(const Guid* applicationGuid);                              // 0x5bb410
-    ~CGameNetSession() noexcept(false) override;                                        // slot 0: 0x5bb500; 0x5bb520
-    virtual std::uint32_t ReportError(std::uint32_t code);                              // slot 1: 0x5bd060
-    virtual CPlayer* CreateRemotePlayer(std::uint32_t id, const DirectPlayName* name);  // slot 2: 0x5bc8e0
-    virtual std::uint32_t OnCreatePlayer(const CreatePlayerMessage* message);           // slot 3: 0x5bc950
-    virtual void OnDestroyPlayer(const std::uint32_t* message);                         // slot 4: 0x5bcad0
-    virtual void OnCreateGroup(const std::uint32_t* message);                           // slot 5: 0x582530 (empty)
-    virtual void OnDestroyGroup(const std::uint32_t* message);                          // slot 6: 0x582530
-    virtual void OnSessionLost(const std::uint32_t* message);                           // slot 7: 0x5bcd80
-    virtual void OnSetSessionDesc(const std::uint32_t* message);                        // slot 8: 0x582530
-    virtual void OnSetPlayerData(const std::uint32_t* message);                         // slot 9: 0x582530
-    virtual void OnSetGroupData(const std::uint32_t* message);                          // slot 10: 0x582530
-    virtual void OnHost(const std::uint32_t* message);                                  // slot 11: 0x5bcda0
+struct CGameNetSession {
+    explicit CGameNetSession(const Guid& application);  // 0x5bb410
+    virtual ~CGameNetSession() noexcept(false);         // 0x5bb520
+    CGameNetSession(const CGameNetSession&) = delete;
+    CGameNetSession& operator=(const CGameNetSession&) = delete;
 
-    containers::SortedVector<SessionPlayerIndex> playerIndex;  // +0x10 (8-byte elements)
-    containers::Vector<CConnectionShortcut> shortcuts;         // +0x2c
-    const Guid* application;       // +0x48 the constructor's argument: whose connections GetConnections asks for
-    std::uint8_t open;             // +0x4c a session is open (DPOpen / connected), DPClose clears it
-    std::uint8_t lobbyConnected;   // +0x4d set when the lobby's connection settings were taken
-    CConnectionShortcut shortcut;  // +0x50 the connection in use
-    // +0x90 the list GetPlayers fills (EnumPlayers callback 0x5bc770)
-    containers::SortedPointerVector<CPlayer>* playerList;
-    // FindSession 0x5bbed0 and its EnumSessions callback 0x5bc580:
-    Guid findInstance;             // +0x94 the guidInstance looked for
-    SessionDescription foundDesc;  // +0xa4 the session found
-    std::uint8_t found;            // +0xf4 set by the callback when the session was seen
+    // What the session tells its local player (OnSystemMessage).
+    virtual CPlayer* CreateRemotePlayer(const host::Player& player);  // slot 2: 0x5bc8e0
+    virtual void OnCreatePlayer(const host::Player& player);          // slot 3: 0x5bc950
+    virtual void OnDestroyPlayer(std::uint32_t id);                   // slot 4: 0x5bcad0
+    virtual void OnSessionLost();                                     // slot 7: 0x5bcd80
+    virtual void OnSetPlayerData(std::uint32_t id);                   // slot 9: 0x582530 (empty)
+    virtual void OnHost();                                            // slot 11: 0x5bcda0
+    void OnSystemMessage(const host::Message& message);               // 0x5bcdc0
 
-    void Close();
-    void Connect(const CConnectionShortcut& chosen);
-    containers::SortedVector<CRunningSession> EnumSessions(const SessionDescription& wanted, std::uint32_t enumFlags);
+    void Startup();                                // 0x5bb630: ready for a new game
+    void Connect(const std::string& search_host);  // 0x5bb810: see host::NetworkSession's constructor
+    void Close();                                  // 0x5bb790
+    void DPClose();                                // 0x5bb950
+    void ReportError(NetworkError error);          // 0x5bd060
+    void Host(const CRunningSession& session, const std::string& password);
+    void Join(const Guid& instance, const std::string& password);
+
+    // The sessions of this game that can be joined (0x5bbd60).
+    containers::SortedVector<CRunningSession> FindSessions(const std::string& password);
+    // Looks for one session for up to 20 seconds (0x5bbed0).
+    std::optional<CRunningSession> FindSession(const Guid& instance, const std::string& password);
+    CRunningSession GetSessionDesc();  // 0x5bbd10
+
     bool FindIndex(std::uint32_t id, std::int32_t* at);
-    std::uint8_t FindSession(SessionDescription* desc, std::uint32_t flags);
-    containers::Vector<CConnectionShortcut>& GetConnections();
-    CPlayer* GetPlayer(std::uint32_t id);
-    containers::SortedPointerVector<CPlayer> GetPlayers(CRunningSession* runningSession);
-    CRunningSession GetSessionDesc();
-    std::uint8_t IsLobbyConnected();
-    void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg2);
-    std::uint32_t Open(SessionDescription* desc, std::uint32_t flags);
-    std::uint32_t OpenFromLobby(std::uint32_t value);
-    bool Startup();
+    CPlayer* GetPlayer(std::uint32_t id);                // 0x5bd080
+    containers::SortedPointerVector<CPlayer> Players();  // the open session's (0x5bbfe0)
+    // Those of a session that was found; the caller owns the records (0x5bbfe0).
+    containers::SortedPointerVector<CPlayer> PlayersOf(const CRunningSession& session);
 
-    void DPClose();
+    // The network; an exception before Connect.
+    host::NetworkSession& Network();
+
+    containers::SortedVector<SessionPlayerIndex> playerIndex;
+
+private:
+    void IndexPlayers();
+
+    Guid application;
+    bool open = false;
+    std::string search_host;  // the last Connect's
+    std::unique_ptr<host::NetworkSession> network;
 };
 
 }  // namespace s3re::game::framework

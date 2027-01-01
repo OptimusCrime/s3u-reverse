@@ -32,7 +32,7 @@ it.
 | `docs/recording_a_game.md` | the user's guide to recording a game |
 | `docs/history/source_layout_plan.md` | history and plan of the source tree layout |
 | `docs/history/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking); stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
-| `docs/network_layer.md` | our own network layer behind DirectPlay's interface (`host/direct_play.cpp`) |
+| `docs/network_layer.md` | our own network layer (`host/network_session.h`) |
 | `docs/game_folder.md` | every file of the original's folder: what it is, who reads it, whether we need it (2026-12-28) |
 | `docs/portable_plan.md` | towards macOS: the portable program, its system layer (SDL, FreeType) and checks |
 | `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |

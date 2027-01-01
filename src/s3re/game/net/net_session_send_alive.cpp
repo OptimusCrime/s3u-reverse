@@ -24,19 +24,17 @@
 // the original sends five bytes of its own frame (+1, +3, +5..+7); ours
 // sends 0 there. The receiver reads the type, the player byte and the time.
 
+#include "game/net/message_bytes.h"
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/clock.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 // Our replacements called here.
 namespace s3re::game {
@@ -46,7 +44,6 @@ namespace {
 constexpr std::uint8_t kMessageAlive = 0x10;
 constexpr std::uint32_t kMessageBytes = 12;
 constexpr std::uint8_t kNoPlayerByte = 0xff;
-constexpr std::uint32_t kSendFlags = 0;
 
 struct AliveMessage {
     std::uint8_t type;     // +0
@@ -80,7 +77,7 @@ void net::NetSession::SendAliveToPlayers() {
             }
             message.time = Milliseconds();
             framework::CPlayer* const to = PlayerOfId(static_cast<std::uint32_t>(ids[i]));
-            local_player->Send(to, kSendFlags, &message, kMessageBytes);
+            local_player->Send(to, AsBytes(&message, kMessageBytes));
         }
     }
 }

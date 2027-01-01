@@ -146,7 +146,7 @@ std::uint32_t FileOfLibrary(const void*, char* buffer, std::uint32_t size) { ret
 std::int32_t StartComponents(void*) { return 0; }
 void StopComponents() {}
 
-// Our DirectDraw and DirectPlay (host/components.h) are all there is.
+// Our DirectDraw (host/components.h) is all there is.
 std::int32_t NewComponent(const void* clsid, void*, std::uint32_t, const void*, void** out) {
     constexpr std::int32_t kNoSuchClass = static_cast<std::int32_t>(0x80040154);  // REGDB_E_CLASSNOTREG
     if (host::NewOwnObject(clsid, out)) {

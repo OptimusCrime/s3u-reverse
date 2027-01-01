@@ -9,6 +9,7 @@
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_classes.h"
+#include "game/net/simulation_version.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -352,9 +353,10 @@ void CLobbyManager::HostGame(std::uint32_t optionMask, const std::string* name, 
     default: Win32_ThrowAssertmentFailed(texts::kInvalidZoneCapital, texts::kLobbyManagerFile, kHostGameLine);
     }
     framework::CMemoryBlock* const data = description.GetData();
-    client->CreateGameGroup(&parent, name, &kNoText, kFlagsGame, &kNoText, humans, guid, mode, g_buildInfo[0],
-                            g_buildInfo[1], static_cast<std::uint32_t>(g_versionNumber.get()), amazons ? 1u : 0u,
-                            data->GetData(), data->Size());
+    client->CreateGameGroup(&parent, name, &kNoText, kFlagsGame, &kNoText, humans, guid, mode,
+                            net::OwnNetworkBuild()[0], net::OwnNetworkBuild()[1],
+                            static_cast<std::uint32_t>(g_versionNumber.get()), amazons ? 1u : 0u, data->GetData(),
+                            data->Size());
     game_groups.Clear();
     game_groups.Insert(parent);
     const lobby::Group none;

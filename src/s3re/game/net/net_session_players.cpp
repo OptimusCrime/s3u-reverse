@@ -1,6 +1,6 @@
 // CNetSession::OnDeletePlayer (0x00470980, vtable slot 4; was CNetSession::
 // vf04; Dirk\Net.cpp, netb-r17): thiscall (player) ret 4, called when a
-// player leaves the DirectPlay session (player +8: its DirectPlay id).
+// player leaves the session.
 //
 //   DebugLog "NET: OnDeletePlayer mit Id %x" (id); index = the game
 //   settings' index of the id (GameSetup_sub_434ec0, -1: none); inside
@@ -17,9 +17,8 @@
 //   base_find's 0, or the id (loaded into EAX for the
 //   last DebugLog, a bare `ret` in this build).
 //
-// GetPlayer throws only on a DirectPlay error.
+// GetPlayer throws only on a network error.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
@@ -36,7 +35,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kNoIndex = 0xffffffffu;
-constexpr std::size_t kMessageId = 2;  // DPMSG_DESTROYPLAYERORGROUP: the DirectPlay id (+8)
 
 void Log(const GameText& format, std::uint32_t value) { DebugLog(format.c_str(), value); }
 
@@ -52,36 +50,30 @@ framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint
 
 }  // namespace
 
-std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message);
-
-S3RE_FUNCTION(0x00470980, CNetSession_OnDeletePlayer);
-
-void net::NetSession::OnDestroyPlayer(const std::uint32_t* message) { CNetSession_OnDeletePlayer(this, message); }
+S3RE_METHOD(0x00470980, net::NetSession::OnDestroyPlayer);
 
 // Purpose: handles a player leaving the network session: notes it, updates
 // the game settings' player slot and drops the player's sync entry.
-std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message) {
-    const std::uint32_t* const leaving = &message[kMessageId];
-    Log(texts::kNetOnDeletePlayer, *leaving);
-    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(*leaving);
-    if (GetPlayerGuarded(self, *leaving) == self->remote_player) {
-        self->remote_player = nullptr;
-        if (self->closed == 0) {
-            self->became_host = 1;
+void net::NetSession::OnDestroyPlayer(std::uint32_t id) {
+    Log(texts::kNetOnDeletePlayer, id);
+    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(id);
+    if (GetPlayerGuarded(this, id) == remote_player) {
+        remote_player = nullptr;
+        if (closed == 0) {
+            became_host = 1;
         }
     }
     if (index != kNoIndex) {
         const std::uint32_t has = g_gameSettings->HasPlayerId(index);
         if ((has & 0xff) != 0) {
-            g_gameSettings->DestroyPlayer(index, (has & 0xffffff00u) | self->closed);
+            g_gameSettings->DestroyPlayer(index, (has & 0xffffff00u) | closed);
         }
     }
-    self->framework::CGameNetSession::OnDestroyPlayer(message);
-    if (!self->sync_list.Remove(*leaving)) {
-        return 0;
+    framework::CGameNetSession::OnDestroyPlayer(id);
+    if (!sync_list.Remove(id)) {
+        return;
     }
-    Log(texts::kNetDeletingDelSyncEntry, *leaving);
-    return *leaving;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
+    Log(texts::kNetDeletingDelSyncEntry, id);
 }
 
 }  // namespace s3re::game

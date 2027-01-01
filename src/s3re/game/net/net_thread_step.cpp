@@ -58,7 +58,6 @@
 //   +0x380[p] / +0x378 - +0x268[p] for p = +0xa8. EAX: the callers ignore
 //   it.
 
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
@@ -70,7 +69,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/clock.h"
 #include "game/net/message_bytes.h"
 #include "tooling/wrapped.h"
@@ -85,9 +83,7 @@ void CNetThread_SendToPlayerMask(net::NetThread* self,
                                  const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
 void CNetThread_OnLogicCurrentStep(net::NetThread* self,
                                    const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
-// game/framework/directx_play_players.cpp
-std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);
-std::uint32_t App_WaitTime(std::uint32_t kind);  // game/framework/wait_times.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);                       // game/framework/wait_times.cpp
 }  // namespace s3re::game
 namespace s3re::tooling {
 std::uint32_t OnLogicRequestWithTooling(game::net::NetThread* self,
@@ -160,8 +156,7 @@ std::uint32_t LocalStep(const NetThread* thread) { return thread->player_steps[t
 
 // 0x46ab75..0x46aba6: waits for work when there is none.
 void WaitForWork(NetThread* thread) {
-    if (thread->to_net_queue->count == 0 &&
-        static_cast<std::uint8_t>(DirectX_CLocalPlayer_HasMessages(thread->local_player)) != 1) {
+    if (thread->to_net_queue->count == 0 && !thread->local_player->HasMessages()) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindNet);
         Win32_CWin32WaitableBag_WaitFor(&thread->waits, timeout, 0);
     }
@@ -265,11 +260,10 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
 void net::NetThread::ReceivePackets() {
     std::uint8_t packet[kPacketBufferBytes];
     while (local_player->GetMessageCount() != 0) {
-        std::uint32_t size = kPacketBufferBytes;
-        framework::CPlayer* sender = nullptr;  // (uninitialized in the original; the call sets it)
-        const auto received =
-            static_cast<framework::CGameLocalPlayer*>(local_player)->ReceiveFrom(packet, &size, &sender);
-        if (received != 1) {
+        std::uint32_t size = 0;
+        const framework::CPlayer* const sender =
+            static_cast<framework::CGameLocalPlayer*>(local_player)->ReceiveFrom(packet, &size);
+        if (sender == nullptr) {
             UpdatePlayerPresence();
             continue;
         }

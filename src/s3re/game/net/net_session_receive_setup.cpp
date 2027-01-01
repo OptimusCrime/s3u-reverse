@@ -44,7 +44,6 @@
 // 4; ~string 0x401b60 during RemoteSetup: 3); ours: framework::UndoOnUnwind
 // per state (c5).
 
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
@@ -54,21 +53,18 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/net/message_bytes.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
-#include <vector>
 
 namespace s3re::game {
 
 namespace {
 
 constexpr std::uint32_t kBufferBytes = 0x400;
-constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kKillReasonGameFull = 2;
 
@@ -92,10 +88,6 @@ enum Status : std::uint32_t {
     kStatusSaveRefused = 8,     // +0x107
 };
 
-struct DirectPlayPlayerView {
-    std::uint8_t unk000[8];
-    std::uint32_t id;  // +8
-};
 // Message 0x19 (CNetSession::OnCreatePlayer's GameSetupPacket).
 #pragma pack(push, 1)
 struct GameSetupView {
@@ -129,10 +121,6 @@ constexpr std::size_t kSetupNgoTimeout = 0x13a;
 void NetSession_EmptyHook(const net::NetSession* /*self*/) {}
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
-std::uint32_t Send(const net::NetSession* session, framework::CPlayer* to, std::uint32_t flags, const void* data,
-                   std::uint32_t size) {
-    return session->local_player->Send(to, flags, data, size);
-}
 std::uint32_t PlayerIdOf(const framework::CPlayer* from) { return from->id; }
 
 // 0x470f04..0x47120f: message 0x19.
@@ -173,7 +161,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
     DebugLog(texts::kNetRequestingNetId, g_gameSettings->LocalNetId());
     NetIdMessage request{{kMessageLoadGameInfo, 0, 8, 0}, 0};
     request.net_id = g_gameSettings->LocalNetId();
-    Send(self, self->remote_player, kSendGuaranteed, &request, sizeof(request));
+    self->local_player->Send(self->remote_player, AsBytes(&request, sizeof(request)));
 }
 
 // 0x471214..0x4712af: message 0x10.
@@ -190,7 +178,7 @@ void HandlePing(const net::NetSession* session, framework::CPlayer* from, const 
         return;
     }
     if (g_gameSettings->PlayerSetupById(player)->IsLocal() == 0) {
-        Send(session, from, 0, message, message[2]);
+        session->local_player->Send(from, AsBytes(message, message[2]));
     }
 }
 
@@ -234,15 +222,13 @@ S3RE_METHOD(0x00470e10, net::NetSession::ReceiveSetupMessage);
 // phase (setup, player lists, kicks, pings, chat keys) and reports to the
 // menu whether the setup is complete, refused or the player was thrown out.
 std::uint32_t net::NetSession::ReceiveSetupMessage() {
-    framework::CPlayer* sender = nullptr;
-    std::uint32_t size = kBufferBytes;
+    std::uint32_t size = 0;
     std::uint32_t result = 0;
     std::uint8_t message[kBufferBytes];
-    const std::uint8_t received =
-        static_cast<framework::CGameLocalPlayer*>(local_player)->ReceiveFrom(message, &size, &sender);
-    framework::CPlayer* const from = sender;
+    framework::CPlayer* const from =
+        static_cast<framework::CGameLocalPlayer*>(local_player)->ReceiveFrom(message, &size);
     bool openUpdate = true;
-    if (Flag(received)) {
+    if (from != nullptr) {
         switch (message[0]) {
         case kMessageKillPlayer:
             DebugLog(texts::kNetKillPlayerReceived);

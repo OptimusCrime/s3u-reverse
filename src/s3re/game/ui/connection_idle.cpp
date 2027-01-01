@@ -28,7 +28,7 @@
 //       0x463b80) unless it's the same object;
 //     the game list cleared and refilled: each session's name
 //       (CRunningSession::GetName 0x5bb210), for the same build
-//       (+0x40/+0x44 == g_buildInfo) " " + text 0x9016b appended when its
+//       (+0x40/+0x44 == g_buildInfo, ours net::OwnNetworkBuild) " " + text 0x9016b appended when its
 //       +0x4c bit 0 is set, otherwise " (" + version / 100 + "." +
 //       version % 100 + ")" (+0x48; _itoa 0x621380 radix 10); AddItem;
 //     the game list's selection: the session equal to shared +0xcc (find)
@@ -45,42 +45,36 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/simulation_version.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
-#include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {
 
-// framework/directx_input.cpp
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 
 using namespace ui::dialog;
+using framework::NetworkError;
 
-constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
-constexpr std::uint32_t kSessionLost = 0x88770136u;    // DPERR_SESSIONLOST
-constexpr std::uint32_t kTextOtherBuild = 0x9016b;     // raw-ok: a text id
+constexpr std::uint32_t kTextOtherBuild = 0x9016b;  // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kNone = 0xffffffffu;
@@ -88,20 +82,15 @@ constexpr std::uint32_t kScrollTo = 0;
 constexpr std::uint32_t kSelect = 1;
 
 // 0x47e2fc: the connection error, then the flag cleared and the thread woken.
-void ReportError(CConnectionDialog* self, std::uint32_t code) {
-    if (code != kUserCancelled && code != kSessionLost) {
-        std::string name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
-        const std::string message = std::string(texts::kDirectPlayErrorPrefix.c_str()) + name;
+void ReportError(CConnectionDialog* self, NetworkError error) {
+    if (error != NetworkError::kCancelled && error != NetworkError::kSessionLost) {
+        const std::string message = texts::kDirectPlayErrorPrefix.c_str() + framework::NameOf(error);
         self->draw_thread->ShowMessageBox(&message, kButtonsOk);
     }
     const GameLock locked(self->shared->GetLock());
     self->shared->error_flag = 0;
     self->shared->requested_state = self->shared->net_state;
     self->shared->net_to_event->Pulse();
-}
-
-bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
-    return std::memcmp(shortcut.GetServiceProvider(), &g_dpspGuidTcpip.get()[0], sizeof(framework::Guid)) == 0;
 }
 
 // The place of `value` in a list, or kNone (-1).
@@ -113,22 +102,19 @@ std::uint32_t Find(const Vector& list, const Value& value) {
 // 0x47e4b3: an empty connection list filled.
 void FillConnections(CConnectionDialog* self) {
     MenuSharedData* const shared = self->shared;
-    for (framework::CConnectionShortcut& connection : shared->shortcuts) {
-        self->provider_list->AddItem(connection.GetShortName(), kScrollTo);
+    for (const std::string& connection : shared->connections) {
+        self->provider_list->AddItem(&connection, kScrollTo);
     }
-    if (!IsTcpIp(shared->shortcut)) {
-        self->provider_list->SetSelection(Find(shared->shortcuts, shared->shortcut), kSelect);
-        return;
-    }
-    // 0x47e524: the address controls, then the first TCP/IP connection.
-    self->AddChild(ElementOf(self->address_edit.get()));
-    self->AddChild(self->address_label.get());
-    self->provider_list->SetSelection(kNone, kSelect);
-    for (std::uint32_t i = 0; i < shared->shortcuts.size(); ++i) {
-        if (IsTcpIp(shared->shortcuts[i])) {
-            self->provider_list->SetSelection(i, kSelect);
-            return;
+    if (shared->address) {
+        // 0x47e524: the address controls, then the first connection.
+        self->AddChild(ElementOf(self->address_edit.get()));
+        self->AddChild(self->address_label.get());
+        self->provider_list->SetSelection(kNone, kSelect);
+        if (!shared->connections.empty()) {
+            self->provider_list->SetSelection(0, kSelect);
         }
+    } else {
+        self->provider_list->SetSelection(kNone, kSelect);
     }
 }
 
@@ -136,18 +122,17 @@ void FillConnections(CConnectionDialog* self) {
 // the same build a note, for another build its version " (1.60)".
 std::string GameLine(CConnectionDialog* self, framework::CRunningSession& session) {
     std::string line = session.name;
-    const std::uint32_t* const build = g_buildInfo.get();
-    if (session.desc.build[0] == build[0] && session.desc.build[1] == build[1]) {
-        if ((session.desc.options & 1) != 0) {
+    if (net::SameNetworkBuild(session.build)) {
+        if ((session.options & 1) != 0) {
             line += texts::kSpace.c_str();
             line += self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
         }
         return line;
     }
     line += texts::kOpenParenthesis.c_str();
-    line += std::to_string(session.desc.version / 100);
+    line += std::to_string(session.version / 100);
     line += texts::kFullStop.c_str();
-    line += std::to_string(session.desc.version % 100);
+    line += std::to_string(session.version % 100);
     line += texts::kCloseParenthesis.c_str();
     return line;
 }
@@ -178,19 +163,19 @@ void FillPlayers(CConnectionDialog* self) {
 S3RE_METHOD(0x0047e270, CConnectionDialog::OnIdle);
 
 // Purpose: Keeps the network connection dialog up to date while it is
-// open: reports a DirectPlay error, fills the list of connection types
+// open: reports a network error, fills the list of connection types
 // once, and refreshes the lists of running games and players and the
 // status line from what the network thread found.
 std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
     bool failed = false;
-    std::uint32_t code = 0;
+    NetworkError error = NetworkError::kNone;
     {
         const GameLock locked(shared->GetLock());
         failed = shared->error_flag != 0;
-        code = static_cast<std::uint32_t>(shared->last_error);
+        error = shared->last_error;
     }
     if (failed) {
-        ReportError(this, code);
+        ReportError(this, error);
     }
     const GameLock locked(shared->GetLock());
     if (provider_list->GetItems().empty() && shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {

@@ -364,12 +364,7 @@ S3RE_CONSTANT(g_primaryFormats, 0x7a2fb8, const std::uint8_t[3][0x18]);
 
 // ---- wip/ddraw-render: COM identifiers DirectX::CDirectDraw uses
 // (GUIDs in .rdata, 16 bytes each).
-S3RE_CONSTANT(g_clsidDirectDraw, 0x65a908, const std::uint8_t[16]);  // CLSID_DirectDraw
-// ddraw-r13: the DirectPlay GUIDs of CDirectPlay::DPConnect / DPLConnect (framework/directx_play.cpp).
-S3RE_CONSTANT(g_iidDirectPlay4A, 0x65b4c8, const std::uint8_t[16]);        // IID_IDirectPlay4A
-S3RE_CONSTANT(g_clsidDirectPlay, 0x65b4d8, const std::uint8_t[16]);        // CLSID_DirectPlay
-S3RE_CONSTANT(g_iidDirectPlayLobby3A, 0x65b568, const std::uint8_t[16]);   // IID_IDirectPlayLobby3A
-S3RE_CONSTANT(g_clsidDirectPlayLobby, 0x65b598, const std::uint8_t[16]);   // CLSID_DirectPlayLobby
+S3RE_CONSTANT(g_clsidDirectDraw, 0x65a908, const std::uint8_t[16]);        // CLSID_DirectDraw
 S3RE_CONSTANT(g_iidDirectDraw2, 0x65a938, const std::uint8_t[16]);         // IID_IDirectDraw2
 S3RE_CONSTANT(g_iidDirectDrawSurface3, 0x65a978, const std::uint8_t[16]);  // IID_IDirectDrawSurface3
 // wip/console-r9: GUID_SysMouse (GameConfig::DetectDirectX creates the DirectInput mouse with it).
@@ -500,12 +495,6 @@ S3RE_CONSTANT(g_panelGoodsPosition, 0x658d3f, const std::int8_t[]);
 S3RE_CONSTANT(g_buildingTypeIcon, 0x659330, const std::uint32_t[]);
 // (end of logic-r9)
 
-// r18-part5: CTCPConnectionShortcut's address elements (dplay.h GUIDs).
-S3RE_CONSTANT(g_dpaidServiceProvider, 0x65b5f8, const std::uint32_t[4]);  // DPAID_ServiceProvider
-S3RE_CONSTANT(g_dpaidINet, 0x65b658, const std::uint32_t[4]);             // DPAID_INet
-S3RE_CONSTANT(g_dpspGuidTcpip, 0x65b4f8, const std::uint32_t[4]);         // DPSPGUID_TCPIP
-S3RE_CONSTANT(g_dpspGuidSerial, 0x65b508, const std::uint32_t[4]);        // DPSPGUID_SERIAL
-S3RE_CONSTANT(g_dpspGuidModem, 0x65b518, const std::uint32_t[4]);         // DPSPGUID_MODEM
 // r18-part4: CCampaignEndDialog's constructor (0x476d60): the full-screen
 // picture per campaign (indexed by its argument / 8; -1: none).
 S3RE_CONSTANT(g_campaignEndPictures, 0x657a30, const std::uint32_t[8]);

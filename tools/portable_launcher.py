@@ -35,7 +35,7 @@ VALUES = {"--exit-after-ticks": "S3RE_EXIT_AFTER_TICKS", "--exit-after-seconds":
           "--spell-test": "S3RE_SPELL_TEST", "--trade-test": "S3RE_TRADE_TEST", "--workshop-test": "S3RE_WORKSHOP_TEST",
           "--lobby-server": "S3RE_LOBBY_SERVER", "--lobby-logon": "S3RE_LOBBY_LOGON",
           "--lobby-password": "S3RE_LOBBY_PASSWORD", "--lobby-chat": "S3RE_LOBBY_CHAT", "--lobby-script": "S3RE_LOBBY_SCRIPT",
-          "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
+          "--simulation-version": "S3RE_SIMULATION_VERSION", "--save-at": "S3RE_SAVE_AT", "--save-dir": "S3RE_SAVE_DIR"}
 LOBBY_ROLES = {"--lobby-host": ("S3RE_LOBBY_HOST", "lobbyhost"), "--lobby-join": ("S3RE_LOBBY_JOIN", "lobbyjoin")}
 LAN_ROLES = {"--lan-host": "host", "--lan-join": "join"}  # (their value: the player's name)
 GOODS = ["map", "low", "medium", "high"]

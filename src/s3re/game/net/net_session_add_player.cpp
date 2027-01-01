@@ -1,5 +1,5 @@
 // CNetSession::OnCreatePlayer (0x00470490; was CNetSession::vf03; Dirk\Net.cpp
-// or MenuShared.cpp, r20-part3): thiscall (DirectPlay player*) ret 4, the
+// or MenuShared.cpp, r20-part3): thiscall (CPlayer*) ret 4, the
 // override of DirectX::CGameNetSession::OnCreatePlayer (vtable slot 3; its
 // log calls it "OnAddPlayer"). EAX: callers ignore it (the vtable call in
 // the session's message handling); left over from the last DebugLog here.
@@ -39,7 +39,7 @@
 // isn't destroyed when a later call throws (no unwinding; known
 // difference, can't happen: the calls after it don't throw).
 
-#include "game/call.h"
+#include "game/net/message_bytes.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
@@ -54,7 +54,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <vector>
 
 // Our replacements called here.
 namespace s3re::game {
@@ -64,7 +63,6 @@ namespace {
 constexpr std::uint32_t kAllPlayers = 0xffffffffu;  // SendKillPlayer's "to everyone" / AddNetPlayer's any slot
 constexpr std::uint32_t kKillReasonGameStart = 1;
 constexpr std::uint32_t kKillReasonGameFull = 2;
-constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint8_t kPacketGameSetup = 0x19;
 constexpr std::uint8_t kToEveryone = 0xff;
 constexpr std::size_t kMapNameBytes = 256;
@@ -135,7 +133,7 @@ std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id
 void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPacket* packet) {
     try {
         framework::CPlayer* const player = self->GetPlayer(id);
-        self->local_player->Send(player, kSendGuaranteed, packet, sizeof(GameSetupPacket));
+        self->local_player->Send(player, AsBytes(packet, sizeof(GameSetupPacket)));
     } catch (...) {
         LogAndPass(texts::kLobGetPlayerFromId3);
         throw;
@@ -182,17 +180,17 @@ S3RE_METHOD(0x00470490, net::NetSession::OnCreatePlayer);
 // gives the player its slot, and the host adds the player to the game
 // settings and sends it the game setup (map, options), or throws it out
 // when the game is full.
-std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessage* message) {
-    const std::uint32_t id = message->id;
+void net::NetSession::OnCreatePlayer(const host::Player& player) {
+    const std::uint32_t id = player.id;
     if (closed != 0) {
         if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) != 0) {
-            framework::CGameNetSession::OnCreatePlayer(message);
+            framework::CGameNetSession::OnCreatePlayer(player);
             DebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(this, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
         DebugLog(texts::kNetOnAddPlayer, id);
-        framework::CGameNetSession::OnCreatePlayer(message);
+        framework::CGameNetSession::OnCreatePlayer(player);
         if (sync_list.Remove(id)) {
             DebugLog(texts::kNetDeletingAddSync, id);
         }
@@ -209,7 +207,6 @@ std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessa
         }
     }
     DebugLog(texts::kNetLeavingOnAddPlayer);
-    return 0;
 }
 
 }  // namespace s3re::game

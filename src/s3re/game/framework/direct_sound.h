@@ -4,7 +4,8 @@
 // the methods in the order of their vtables. The return values are
 // HRESULTs. Methods the game doesn't call have no parameters here.
 
-#include "game/framework/direct_play.h"
+#include "game/class_types.h"
+#include "game/framework/component.h"
 
 #include <cstdint>
 

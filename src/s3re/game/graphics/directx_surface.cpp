@@ -24,10 +24,6 @@
 //   BltFast (COM slot 0x1c) with src's interface (src is not checked for
 //   null) and flags | DDBLTFAST_WAIT (0x10); errors named
 //   "CSurface::DDBltFast". EAX = 0.
-// DirectX::ThrowIfDPFailed (0x005bb890): (hr, where) stdcall, ret 8: like
-//   ThrowIfDDFailed for DirectPlay: any hr other than 0 throws a
-//   DirectX::CDirectPlayException (constructor 0x5bfdb0, ThrowInfo
-//   0x681e60). EAX = 0.
 //
 // CSurface fields used: +0x08 the IDirectDrawSurface, +0x0c the owner
 // (framework::CSimpleSurface in game/framework/framework_layout.h).
@@ -39,7 +35,6 @@
 // __finally around the constructor call.
 
 #include "game/graphics/direct_draw.h"
-#include "game/call.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -48,12 +43,9 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/threads.h"
-#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
 
 namespace s3re::game {
 // Our replacements called here.
@@ -73,7 +65,6 @@ using framework::CLandscapeSurface;
 }  // namespace
 
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
-std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
 
 namespace {}  // namespace
 
@@ -85,18 +76,6 @@ S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     if (hr < 0) {
         throw new framework::CDirectDrawException(hr, where);
-    }
-    return 0;
-}
-
-S3RE_FUNCTION(0x005bb890, DirectX_ThrowIfDPFailed);
-
-// Purpose: Turns a failed DirectPlay call (network play) into the game's
-// C++ exception (CDirectPlayException); unlike the DirectDraw check, any
-// result other than 0 counts as failed.
-std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where) {
-    if (hr != 0) {
-        throw new framework::CDirectPlayException(hr, where);
     }
     return 0;
 }

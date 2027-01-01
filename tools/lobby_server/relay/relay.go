@@ -1,6 +1,6 @@
 // Package relay joins the connections of players who can't reach each other
 // (docs/network_layer.md, "The relay"): our own network layer
-// (src/s3re/host/direct_play.cpp) with S3RE_NETWORK_RELAY set. It copies
+// (src/s3re/host/own_transport.cpp) with S3RE_NETWORK_RELAY set. It copies
 // bytes and knows nothing of the game's messages.
 package relay
 

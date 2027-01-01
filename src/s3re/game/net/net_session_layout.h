@@ -1,6 +1,6 @@
 #pragma once
 
-// CNetSession, the game's DirectPlay session (a DirectX::CGameNetSession).
+// CNetSession, the game's network session (a DirectX::CGameNetSession).
 // Merged from what its functions in net_session_*.cpp showed.
 
 #include "containers/dictionary.h"
@@ -23,7 +23,8 @@ struct CPlayer;
 
 namespace s3re::game::net {
 
-inline constexpr std::size_t kSessionNameBytes = 0x400;
+// The player data carry a number that was the version of DirectPlay's interface (4); nobody reads it.
+inline constexpr std::uint32_t kPlayerDataVersion = 4;
 
 // CNetSession::CSyncInfo
 struct SyncInfo {
@@ -34,29 +35,24 @@ struct NetSession : framework::CGameNetSession {
     NetSession();                            // 0x46f9c0
     ~NetSession() noexcept(false) override;  // slot 0: 0x46fab0; 0x46fad0
     // slot 2: 0x470d50
-    framework::CPlayer* CreateRemotePlayer(std::uint32_t id, const framework::DirectPlayName* name) override;
-    std::uint32_t OnCreatePlayer(const framework::CreatePlayerMessage* message) override;  // slot 3: 0x470490
-    void OnDestroyPlayer(const std::uint32_t* message) override;  // slot 4: 0x470980 (CNetSession_OnDeletePlayer)
-    void OnSessionLost(const std::uint32_t* message) override;    // slot 7: 0x470b40 (CNetSession_BecomeHost)
-    void OnSetPlayerData(const std::uint32_t* message) override;  // slot 9: 0x470aa0 (CNetSession_SetPlayerData)
-    void OnHost(const std::uint32_t* message) override;           // slot 11: 0x470b10 (CNetSession_vf11)
+    framework::CPlayer* CreateRemotePlayer(const host::Player& player) override;
+    void OnCreatePlayer(const host::Player& player) override;  // slot 3: 0x470490
+    void OnDestroyPlayer(std::uint32_t id) override;           // slot 4: 0x470980 (was CNetSession_OnDeletePlayer)
+    void OnSessionLost() override;                             // slot 7: 0x470b40 (was CNetSession_BecomeHost)
+    void OnSetPlayerData(std::uint32_t id) override;           // slot 9: 0x470aa0 (was CNetSession_SetPlayerData)
+    void OnHost() override;                                    // slot 11: 0x470b10 (was CNetSession_vf11)
 
     s3re::game::framework::CLocalPlayer* local_player;  // +0xf8
-    framework::CPlayer* remote_player;   // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
-    std::uint8_t closed;                 // +0x100 joining closed (the game starts); SetPlayerData then ignores players
-    std::uint8_t became_host;            // +0x101 set by BecomeHost (once)
-    std::uint8_t killed;                 // +0x102 KillPlayer received
-    std::uint8_t killed_reason0;         // +0x103
-    std::uint8_t killed_reason2;         // +0x104
-    std::uint8_t complete;               // +0x105 the final player list arrived
-    std::uint8_t setup_refused;          // +0x106
-    std::uint8_t save_refused;           // +0x107
-    std::string long_name;               // +0x108
-    std::string short_name;              // +0x118
-    char short_text[kSessionNameBytes];  // +0x128
-    char long_text[kSessionNameBytes];   // +0x528
-    // +0x928; bytes, since the original destroys it before the two names
-    // (~NetSession).
+    framework::CPlayer* remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
+    std::uint8_t closed;                // +0x100 joining closed (the game starts); SetPlayerData then ignores players
+    std::uint8_t became_host;           // +0x101 set by BecomeHost (once)
+    std::uint8_t killed;                // +0x102 KillPlayer received
+    std::uint8_t killed_reason0;        // +0x103
+    std::uint8_t killed_reason2;        // +0x104
+    std::uint8_t complete;              // +0x105 the final player list arrived
+    std::uint8_t setup_refused;         // +0x106
+    std::uint8_t save_refused;          // +0x107
+    // +0x928
     containers::Dictionary<std::uint32_t, SyncInfo> sync_list;  // by the player's id
 
     // The player with this id, null when there is none (0x471590; a static
@@ -69,11 +65,9 @@ struct NetSession : framework::CGameNetSession {
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
     framework::CLocalPlayer* CreateLocalPlayer(const std::string* name, std::uint32_t clan, std::string* text);
-    containers::Vector<framework::CConnectionShortcut> GetUsableConnections();
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
-    std::uint32_t OpenGame(framework::CRunningSession* session, const std::string* name, const std::string* password,
-                           std::uint32_t isPrivate);
-    std::uint32_t ReadConnectionSettings();
+    void CreateGame(const std::string& name, const std::string& password);
+    void JoinGame(const framework::CRunningSession& session, const std::string& password);
     std::uint32_t ReceiveSetupMessage();
     void RememberRemotePlayer(framework::CPlayer* player);
     framework::CPlayer* RemotePlayer();

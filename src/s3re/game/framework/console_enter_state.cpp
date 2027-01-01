@@ -51,12 +51,8 @@
 // line) (0x610960) reports. A constructor that throws frees its block
 // (the original's unwind actions; ours __finally).
 //
-// Known differences (uninitialized frame bytes): EnterMenus' argument is a
-// dword whose low byte is the lobby flag and whose upper bytes the original
-// never writes (ours: 0; EnterMenus passes the dword on to the menu draw
-// and net threads, which keep it as a flag); the allocator bytes of the
-// title string and its temporaries (freed before the function returns;
-// ours 0).
+// Left out: the start by a DirectPlay lobby program (IsLobbyConnected, EnterMenus' argument): there are none for ours; and
+// the check for DirectPlay (+0xb2): our network layer is always there.
 
 #include "containers/vector.h"
 #include "game/framework/directx_input_layout.h"
@@ -127,10 +123,6 @@ void CheckDevices(CConsoleThread* self) {
     ConfigAddress()->DetectDirectX();
     if (!AlOf(ConfigAddress()->HasDirectDraw()) || !AlOf(ConfigAddress()->HasDirectInput())) {
         FailWithoutDirectX();
-    }
-    self->network_b2 = static_cast<std::uint8_t>(ConfigAddress()->HasDirectPlay());
-    if (self->network_b2 == 0) {
-        DebugLog(texts::kNoDirectPlay6);
     }
     ConfigAddress()->CheckWinsock();
     self->winsock_b3 = static_cast<std::uint8_t>(ConfigAddress()->Byte39());
@@ -225,13 +217,11 @@ void CreateLobby(CConsoleThread* self) {
     }
 }
 
-// 0x405250..0x4052c8: the network session; AL = connected through a lobby.
-std::uint8_t CreateNetSession(CConsoleThread* self) {
+// 0x405250..0x4052c8: the network session.
+void CreateNetSession(CConsoleThread* self) {
     self->net_session = std::make_unique<net::NetSession>();
     self->net_session->Startup();
-    const auto connected = static_cast<std::uint8_t>(self->net_session->IsLobbyConnected());
     g_gameSettings.get().SetValue80(self->net_session.get());
-    return connected;
 }
 
 }  // namespace
@@ -242,24 +232,19 @@ std::uint8_t CreateNetSession(CConsoleThread* self) {
 // the lobby client and manager, the network session), ending the game when
 // DirectX 3 is missing.
 void CConsoleThread::EnterState() {
-    std::uint8_t lobbyConnected = 0;
     CheckDevices(this);
     CreateConsoleQueue(this);
     CreateMainWindowBody(this);
     CreateDirectDraw(this);
     CreateMouse(this);
-    if (network_b2 != 0) {
-        if (winsock_b3 != 0) {
-            CreateLobby(this);
-        }
-        if (network_b2 != 0 && net_session == nullptr) {
-            lobbyConnected = CreateNetSession(this);
-        }
+    if (winsock_b3 != 0) {
+        CreateLobby(this);
+    }
+    if (net_session == nullptr) {
+        CreateNetSession(this);
     }
     switch (game_state) {
-    case kStateMenus:  // upper bytes of lobbyConnected: see the file comment
-        EnterMenus(lobbyConnected);
-        return;
+    case kStateMenus: EnterMenus(); return;
     case kStateGame: EnterGame(); return;
     default: {
         using Fn = std::uint32_t (*)(const char*, const char*, std::uint32_t);

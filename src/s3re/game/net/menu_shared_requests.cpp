@@ -7,46 +7,33 @@
 #include "game/framework/netsession_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "system/threads.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {
-
-namespace {
-
-bool IsTcpIp(framework::CConnectionShortcut* shortcut) {
-    return std::memcmp(shortcut->GetServiceProvider(), g_dpspGuidTcpip.get(), sizeof(framework::Guid)) == 0;
-}
-
-}  // namespace
 
 S3RE_METHOD(0x00467390, MenuSharedData::RequestOpenConnection);
 S3RE_METHOD(0x00467900, MenuSharedData::RequestCreateSession);
 S3RE_METHOD(0x00467e00, MenuSharedData::RequestJoinLobbyGame);
 
 // Purpose: Asks the menu net thread to open the connection the player
-// picked in the connection dialog (for TCP/IP with the typed address),
+// picked in the connection dialog, with the typed address,
 // forgetting any chosen session.
-std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex, const std::string* address) {
+std::uint32_t MenuSharedData::RequestOpenConnection(const std::string* typed) {
     Lock();
-    framework::CConnectionShortcut chosen = shortcuts.ValueAt(static_cast<std::int32_t>(providerIndex));
-    if (IsTcpIp(&chosen)) {
-        shortcut = framework::CTCPConnectionShortcut(*address);
-        text_bc = *address;
+    if (!connections.empty()) {
+        address = *typed;
+        text_bc = *typed;
     } else {
-        shortcut = chosen;
+        address.reset();
     }
     requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
     session = framework::CRunningSession();
@@ -55,12 +42,12 @@ std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex,
 }
 
 // Purpose: Asks the menu net thread to host a new multiplayer game with
-// the given game and player names (over TCP/IP: on this machine).
+// the given game name and password, on this machine.
 void MenuSharedData::RequestCreateSession(const std::string* gameName, const std::string* newPassword) {
     Lock();
     requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
-    if (IsTcpIp(&shortcut)) {
-        shortcut = framework::CTCPConnectionShortcut(texts::kEmpty.c_str());
+    if (address) {
+        address = std::string();
     }
     game_name = *gameName;
     password = *newPassword;
@@ -76,10 +63,9 @@ void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game, const std::string*
     if (net_state == static_cast<std::int32_t>(MenuNetState::kNone) ||
         net_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         requested_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-        std::string host = game->GetAddressText();
-        shortcut = framework::CTCPConnectionShortcut(host);
-        framework::Guid guid;
-        session = framework::CRunningSession(*game->GetGuid(&guid));
+        address = game->GetAddressText();
+        session = framework::CRunningSession();
+        game->GetGuid(&session.instance);
         game_name = texts::kEmpty.c_str();
         password = *gamePassword;
         lobby_group.Assign(game);

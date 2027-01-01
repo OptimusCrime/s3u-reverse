@@ -1,15 +1,14 @@
-// Our own way of carrying a DirectPlay session, over TCP/IP. It does not talk to Windows' DirectPlay:
-//   - Every computer of a session has a TCP connection to every other one, as
-//     DirectPlay's peer-to-peer sessions do. Messages of one sender arrive in
-//     their order; all are guaranteed.
+// Carrying a session over TCP/IP:
+//   - Every computer of a session has a TCP connection to every other one.
+//     Messages of one sender arrive in their order; none gets lost.
 //   - The session's host answers searches on a UDP port (the first free one
 //     of kSearchPorts); a search goes to the address the player typed, or to
 //     the whole local network.
 //   - Joining: the new computer asks the host over TCP, gets a computer number
 //     and the other computers' addresses, and connects to each of them. Each
-//     sends its own players; Open returns when all have.
+//     sends its own players; Join returns when all have.
 //   - When the host's computer leaves, the one with the lowest number becomes
-//     the host (DPSESSION_MIGRATEHOST) and its player gets DPSYS_HOST.
+//     the host (kSessionMigrateHost) and its player is told (Message::Kind::kHost).
 //
 // S3RE_NETWORK_RELAY=HOST[:PORT] (off by default): no port is opened; every
 // connection goes out to a relay (our Go server, tools/lobby_server/relay),
@@ -29,6 +28,7 @@
 #include <utility>
 #include <vector>
 
+#include "host/network_bytes.h"
 #include "host/play_transport.h"
 #include "log.h"
 #include "system/program.h"
@@ -40,7 +40,7 @@ namespace {
 using platform::Socket;
 
 constexpr std::uint32_t kProtocol = 0x314e3353;  // "S3N1": the first word of every search and join
-constexpr std::uint16_t kSearchPorts[] = {47625, 47626, 47627, 47628};  // (47624 is DirectPlay's)
+constexpr std::uint16_t kSearchPorts[] = {47625, 47626, 47627, 47628};  // (47624 was DirectPlay's)
 constexpr std::uint16_t kFirstGamePort = 47630;  // the TCP port: the first free one from here, else any
 constexpr std::uint16_t kGamePortCount = 30;
 
@@ -89,48 +89,48 @@ enum class RelayFrame : std::uint8_t {
 };
 enum class RelayPurpose : std::uint8_t { kControl = 1, kConnect, kAccept };
 
-void WriteSession(const Session& session, Writer* out) {
-    const SessionDescription& desc = session.desc;
-    out->U32(desc.flags);
-    out->Id(desc.instance);
-    out->Id(desc.application);
-    out->U32(desc.max_players);
-    out->U32(desc.current_players);
-    out->U32(desc.build[0]);
-    out->U32(desc.build[1]);
-    out->U32(desc.version);
-    out->U32(desc.options);
+void WriteSession(const CRunningSession& session, Writer* out) {
+    out->U32(session.flags);
+    out->Id(session.instance);
+    out->Id(session.application);
+    out->U32(session.max_players);
+    out->U32(session.current_players);
+    out->U32(session.build[0]);
+    out->U32(session.build[1]);
+    out->U32(session.version);
+    out->U32(session.options);
     out->Text(session.name);
 }
-void ReadSession(Reader* in, Session* session) {
-    SessionDescription& desc = session->desc;
-    desc = {};
-    desc.size = sizeof(SessionDescription);
-    desc.flags = in->U32();
-    desc.instance = in->Id();
-    desc.application = in->Id();
-    desc.max_players = in->U32();
-    desc.current_players = in->U32();
-    desc.build[0] = in->U32();
-    desc.build[1] = in->U32();
-    desc.version = in->U32();
-    desc.options = in->U32();
-    session->name = in->Text();
+CRunningSession ReadSession(Reader* in) {
+    CRunningSession session;
+    session.flags = in->U32();
+    session.instance = in->Id();
+    session.application = in->Id();
+    session.max_players = in->U32();
+    session.current_players = in->U32();
+    session.build[0] = in->U32();
+    session.build[1] = in->U32();
+    session.version = in->U32();
+    session.options = in->U32();
+    session.name = in->Text();
+    return session;
 }
 
 void WritePlayer(const Player& player, Writer* out) {
     out->U32(player.id);
-    out->U32(player.flags);
+    out->U32(0);  // (not used)
     out->Text(player.short_name);
     out->Text(player.long_name);
     out->Block(player.data.data(), player.data.size());
 }
-void ReadPlayer(Reader* in, Player* player) {
-    player->id = in->U32();
-    player->flags = in->U32();
-    player->short_name = in->Text();
-    player->long_name = in->Text();
-    player->data = in->Block();
+Player ReadPlayer(Reader* in) {
+    Player player;
+    player.id = in->U32();
+    in->U32();  // (not used)
+    player.short_name = in->Text();
+    player.long_name = in->Text();
+    player.data = in->Block();
+    return player;
 }
 std::uint32_t ComputerOf(std::uint32_t player) { return player / kPlayersPerComputer; }
 
@@ -235,16 +235,18 @@ public:
         }
         SendSearch();
     }
-    std::int32_t Host(std::unique_lock<std::mutex>* lock, const Session& wanted) override;
-    std::int32_t Join(std::unique_lock<std::mutex>* lock, const Session& wanted, const Found& found) override;
+    NetworkError Host(std::unique_lock<std::mutex>* lock, const CRunningSession& wanted,
+                      const std::string& password) override;
+    NetworkError Join(std::unique_lock<std::mutex>* lock, const Guid& application, const std::string& password,
+                      const Found& found) override;
     void Leave(std::unique_lock<std::mutex>* lock) override;
     bool IsHost() const override { return play_.open && host_number_ == own_number_; }
-    std::int32_t NewPlayerId(std::unique_lock<std::mutex>* lock, std::uint32_t* id) override;
+    std::uint32_t NewPlayerId() override { return own_number_ * kPlayersPerComputer + ++players_made_; }
     void PlayerCreated(const Player& player) override;
     void PlayerDestroyed(std::uint32_t id) override;
-    void PlayerDataSet(const Player& player, bool guaranteed) override;
+    void PlayerDataSet(const Player& player) override;
     void SessionChanged() override;
-    void Send(std::uint32_t from, std::uint32_t to, bool guaranteed, const void* data, std::uint32_t size) override;
+    void Send(std::uint32_t from, std::uint32_t to, std::span<const std::uint8_t> data) override;
 
 private:
     std::uint32_t AnyAddress() const { return loopback_only_ ? platform::kThisComputer : platform::kAnyComputer; }
@@ -369,8 +371,7 @@ void OwnTransport::SendSearch() {
 }
 
 // The host's side: every search for this game gets the session and its
-// players. (The searching computer decides what to show; only a private
-// session is not shown without its password.)
+// players. (The searching computer decides what to show.)
 void OwnTransport::AnswerSearch() {
     for (;;) {
         std::uint8_t buffer[kMaxPacket];
@@ -389,13 +390,10 @@ void OwnTransport::AnswerSearch() {
         if (!in.ok() || !IsHost()) {
             continue;
         }
-        if (!(application == Guid{}) && !(application == play_.session.desc.application)) {
+        if (application != Guid{} && application != play_.session.application) {
             continue;
         }
-        const bool matches = password == play_.session.password;
-        if ((play_.session.desc.flags & kSessionPrivate) != 0 && !matches) {
-            continue;
-        }
+        const bool matches = password == play_.password;
         Writer packet;
         packet.U32(kProtocol);
         packet.U8(static_cast<std::uint32_t>(Packet::kSessionFound));
@@ -408,9 +406,9 @@ void OwnTransport::AnswerSearch() {
 }
 
 void OwnTransport::WriteSearchAnswer(Writer* out) {
-    play_.session.desc.current_players = static_cast<std::uint32_t>(play_.players.size());
+    play_.session.current_players = play_.PlayerCount();
     WriteSession(play_.session, out);
-    out->U32(static_cast<std::uint32_t>(play_.players.size()));
+    out->U32(play_.PlayerCount());
     for (const auto& [id, player] : play_.players) {
         out->U32(id);
         out->Text(player.short_name);
@@ -443,7 +441,7 @@ void OwnTransport::ReadSearchAnswer(Reader* in, const Address& host, bool passwo
     Found found;
     found.host = host;
     found.password_matches = passwordMatches;
-    ReadSession(in, &found.session);
+    found.session = ReadSession(in);
     const std::uint32_t count = in->U32();
     for (std::uint32_t i = 0; i < count && in->ok(); ++i) {
         Player player;
@@ -456,16 +454,14 @@ void OwnTransport::ReadSearchAnswer(Reader* in, const Address& host, bool passwo
         return;
     }
     found.seen = Clock::now();
-    const auto known = std::find_if(play_.found.begin(), play_.found.end(), [&found](const Found& other) {
-        return other.session.desc.instance == found.session.desc.instance;
-    });
-    if (known == play_.found.end()) {
-        play_.found.push_back(std::move(found));
-    } else {
+    if (Found* const known = play_.FindFound(found.session.instance)) {
         // (The answers over several networks: the address first heard of stays.)
-        found.host =
-            known->host.ip != found.host.ip && Clock::now() - known->seen < kSearchInterval ? known->host : found.host;
+        if (known->host.ip != found.host.ip && Clock::now() - known->seen < kSearchInterval) {
+            found.host = known->host;
+        }
         *known = std::move(found);
+    } else {
+        play_.found.push_back(std::move(found));
     }
     play_.changed.notify_all();
 }
@@ -516,13 +512,15 @@ void OwnTransport::ListenForSearches() {
              kSearchPorts[std::size(kSearchPorts) - 1]);
 }
 
-std::int32_t OwnTransport::Host(std::unique_lock<std::mutex>* lock, const Session& wanted) {
+NetworkError OwnTransport::Host(std::unique_lock<std::mutex>* lock, const CRunningSession& wanted,
+                                const std::string& password) {
     if (!ListenForComputers(lock)) {
-        return kNoConnection;
+        return NetworkError::kNoConnection;
     }
     play_.session = wanted;
-    if (NewUniqueNumber(&play_.session.desc.instance) < 0) {
-        return kNoConnection;
+    play_.password = password;
+    if (NewUniqueNumber(&play_.session.instance) < 0) {
+        return NetworkError::kNoConnection;
     }
     own_number_ = host_number_ = last_number_ = 1;
     play_.open = true;
@@ -530,25 +528,26 @@ std::int32_t OwnTransport::Host(std::unique_lock<std::mutex>* lock, const Sessio
     ListenForSearches();
     Start();
     S3RE_LOG("network: session \"%s\" opened (TCP port %u)", play_.session.name.c_str(), listener_.Port());
-    return kOk;
+    return NetworkError::kNone;
 }
 
-std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Session& wanted, const Found& found) {
+NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& application,
+                                const std::string& password, const Found& found) {
     const Address hostAddress = found.host;
     if (!ListenForComputers(lock)) {
-        return kNoConnection;
+        return NetworkError::kNoConnection;
     }
 
     // The host's answer (without the lock: this can take a while).
     Computer host;
     host.address = hostAddress;
-    std::uint32_t result = static_cast<std::uint32_t>(kNoConnection);
+    NetworkError result = NetworkError::kNoConnection;
     std::vector<std::uint8_t> answer;
     Writer request;
     request.U32(kProtocol);
-    request.Id(wanted.desc.instance);
-    request.Id(wanted.desc.application);
-    request.Text(wanted.password);
+    request.Id(found.session.instance);
+    request.Id(application);
+    request.Text(password);
     request.U16(listener_.Port());
     lock->unlock();
     const auto connect = [this](Computer* computer) {
@@ -575,7 +574,7 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
             host.Fetch();
             if (host.NextFrame(&type, &answer)) {
                 if (type == Frame::kJoinAnswer) {
-                    result = Reader(answer.data(), answer.size()).U32();
+                    result = static_cast<NetworkError>(Reader(answer.data(), answer.size()).U32());
                 }
                 break;
             }
@@ -588,15 +587,14 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
     };
     std::vector<Other> others;
     std::deque<Computer> computers;
-    Session session;
+    CRunningSession session;
     std::uint32_t ownNumber = 0;
-    if (static_cast<std::int32_t>(result) == kOk) {
+    if (result == NetworkError::kNone) {
         Reader in(answer.data(), answer.size());
         in.U32();
         ownNumber = in.U32();
         host.number = in.U32();
-        ReadSession(&in, &session);
-        session.password = wanted.password;
+        session = ReadSession(&in);
         const std::uint32_t count = in.U32();
         for (std::uint32_t i = 0; i < count && in.ok(); ++i) {
             Other other{};
@@ -610,16 +608,16 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
             others.push_back(other);
         }
         if (!in.ok()) {
-            result = static_cast<std::uint32_t>(kNoConnection);
+            result = NetworkError::kNoConnection;
         }
         Writer hello;
         hello.U32(kProtocol);
-        hello.Id(session.desc.instance);
+        hello.Id(session.instance);
         hello.U32(ownNumber);
         hello.U16(listener_.Port());
         computers.push_back(std::move(host));
         for (const Other& other : others) {
-            if (static_cast<std::int32_t>(result) != kOk) {
+            if (result != NetworkError::kNone) {
                 break;
             }
             Computer computer;
@@ -628,7 +626,7 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
             connect(&computer);
             if (!computer.socket.valid()) {
                 S3RE_LOG("network: computer %u of the session can't be reached", other.number);
-                result = static_cast<std::uint32_t>(kNoConnection);
+                result = NetworkError::kNoConnection;
                 break;
             }
             computer.Send(Frame::kHello, hello);
@@ -636,13 +634,13 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
         }
     }
     lock->lock();
-    if (static_cast<std::int32_t>(result) != kOk) {
+    if (result != NetworkError::kNone) {
         listener_.Close();
-        S3RE_LOG("network: joining failed (0x%08x)", result);
-        return static_cast<std::int32_t>(result);
+        return result;  // (the caller logs it)
     }
 
     play_.session = session;
+    play_.password = password;
     own_number_ = ownNumber;
     last_number_ = ownNumber;
     host_number_ = computers.front().number;
@@ -659,11 +657,11 @@ std::int32_t OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Sessio
     });
     if (!complete || computers_.empty()) {
         Reset();
-        return kNoConnection;
+        return NetworkError::kNoConnection;
     }
     S3RE_LOG("network: joined session \"%s\" as computer %u of %u", play_.session.name.c_str(), own_number_,
              static_cast<unsigned>(computers_.size() + 1));
-    return kOk;
+    return NetworkError::kNone;
 }
 
 void OwnTransport::Reset() {
@@ -709,11 +707,6 @@ void OwnTransport::Leave(std::unique_lock<std::mutex>* lock) {
 
 // --- What the game's calls tell the others ----------------------------------
 
-std::int32_t OwnTransport::NewPlayerId(std::unique_lock<std::mutex>* /*lock*/, std::uint32_t* id) {
-    *id = own_number_ * kPlayersPerComputer + ++players_made_;
-    return kOk;
-}
-
 void OwnTransport::PlayerCreated(const Player& player) {
     Writer body;
     WritePlayer(player, &body);
@@ -726,7 +719,7 @@ void OwnTransport::PlayerDestroyed(std::uint32_t id) {
     Broadcast(Frame::kPlayerDestroyed, body);
 }
 
-void OwnTransport::PlayerDataSet(const Player& player, bool /*guaranteed*/) {
+void OwnTransport::PlayerDataSet(const Player& player) {
     Writer body;
     body.U32(player.id);
     body.Block(player.data.data(), player.data.size());
@@ -736,19 +729,17 @@ void OwnTransport::PlayerDataSet(const Player& player, bool /*guaranteed*/) {
 void OwnTransport::SessionChanged() {
     Writer body;
     WriteSession(play_.session, &body);
-    body.Text(play_.session.password);
-    body.U8(play_.session.password_given ? 1 : 0);
+    body.Text(play_.password);
+    body.U8(1);  // (not used: whether there is a password)
     Broadcast(Frame::kSession, body);
 }
 
-// (Everything goes over TCP, so it is guaranteed whatever the game asked for.)
-void OwnTransport::Send(std::uint32_t from, std::uint32_t to, bool /*guaranteed*/, const void* data,
-                        std::uint32_t size) {
+void OwnTransport::Send(std::uint32_t from, std::uint32_t to, std::span<const std::uint8_t> data) {
     Writer body;
     body.U32(from);
     body.U32(to);
-    body.Block(data, size);
-    if (to == kAllPlayers) {
+    body.Block(data.data(), data.size());
+    if (to == NetworkSession::kAllPlayers) {
         Broadcast(Frame::kMessage, body);
     } else if (Computer* const computer = FindComputer(ComputerOf(to))) {
         computer->Send(Frame::kMessage, body);
@@ -780,19 +771,19 @@ void OwnTransport::HandleJoin(Computer* computer, Reader* in) {
     const Guid application = in->Id();
     const std::string password = in->Text();
     const std::uint16_t port = in->U16();
-    play_.session.desc.current_players = static_cast<std::uint32_t>(play_.players.size());
-    std::int32_t result = kOk;
-    if (!in->ok() || protocol != kProtocol || !IsHost() || !(instance == play_.session.desc.instance) ||
-        !(application == play_.session.desc.application)) {
-        result = kNoSessions;
-    } else if (password != play_.session.password) {
-        result = kInvalidPassword;
-    } else if (!play_.session.Joinable()) {
-        result = kNoNewPlayers;
+    play_.session.current_players = play_.PlayerCount();
+    NetworkError result = NetworkError::kNone;
+    if (!in->ok() || protocol != kProtocol || !IsHost() || instance != play_.session.instance ||
+        application != play_.session.application) {
+        result = NetworkError::kNoSessions;
+    } else if (password != play_.password) {
+        result = NetworkError::kInvalidPassword;
+    } else if (!Joinable(play_.session)) {
+        result = NetworkError::kClosedToNewPlayers;
     }
     Writer body;
     body.U32(static_cast<std::uint32_t>(result));
-    if (result != kOk) {
+    if (result != NetworkError::kNone) {
         computer->Send(Frame::kJoinAnswer, body);
         return;  // it closes the connection
     }
@@ -825,7 +816,7 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
     if (computer->number == 0) {  // it has to say who it is first
         if (type == Frame::kJoin) {
             HandleJoin(computer, &in);
-        } else if (type == Frame::kHello && in.U32() == kProtocol && in.Id() == play_.session.desc.instance) {
+        } else if (type == Frame::kHello && in.U32() == kProtocol && in.Id() == play_.session.instance) {
             const std::uint32_t number = in.U32();
             const std::uint16_t port = in.U16();
             if (in.ok() && number != 0 && number != own_number_ && FindComputer(number) == nullptr) {
@@ -850,8 +841,7 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
     case Frame::kPlayers: {
         const std::uint32_t count = in.U32();
         for (std::uint32_t i = 0; i < count && in.ok(); ++i) {
-            Player player;
-            ReadPlayer(&in, &player);
+            const Player player = ReadPlayer(&in);
             if (in.ok() && mayActFor(player.id)) {
                 play_.AddPlayer(player, false);
             }
@@ -860,8 +850,7 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
         break;
     }
     case Frame::kPlayerCreated: {
-        Player player;
-        ReadPlayer(&in, &player);
+        const Player player = ReadPlayer(&in);
         if (in.ok() && mayActFor(player.id) && play_.players.count(player.id) == 0) {
             play_.AddPlayer(player, true);
         }
@@ -888,14 +877,14 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
         break;
     }
     case Frame::kSession: {
-        Session changed;
-        ReadSession(&in, &changed);
-        changed.password = in.Text();
-        changed.password_given = in.U8() != 0;
+        const CRunningSession changed = ReadSession(&in);
+        const std::string password = in.Text();
+        in.U8();  // (not used)
         if (!in.ok() || computer->number != host_number_) {
             break;
         }
-        play_.ChangeSession(std::move(changed));
+        play_.password = password;
+        play_.ChangeSession(changed);
         break;
     }
     case Frame::kMessage: {
@@ -906,10 +895,10 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
         if (!in.ok() || !mayActFor(message.from)) {
             break;
         }
-        if (to == kAllPlayers) {
+        if (to == NetworkSession::kAllPlayers) {
             play_.Notify(message);
         } else if (LocalPlayer* const local = play_.FindLocal(to)) {
-            s3re::host::PlaySession::Queue(local, message);
+            PlaySession::Queue(local, message);
         }
         break;
     }
@@ -944,10 +933,8 @@ void OwnTransport::DropLostComputers() {
         if (number != host_number_) {
             continue;
         }
-        Message message;
-        if ((play_.session.desc.flags & kSessionMigrateHost) == 0) {
-            message.type = kSystemSessionLost;
-            play_.Notify(message);
+        if ((play_.session.flags & kSessionMigrateHost) == 0) {
+            play_.Notify({.kind = Message::Kind::kSessionLost});
             continue;
         }
         host_number_ = own_number_;
@@ -959,8 +946,7 @@ void OwnTransport::DropLostComputers() {
         if (host_number_ == own_number_) {
             S3RE_LOG("network: this computer is the host now");
             ListenForSearches();
-            message.type = kSystemHost;
-            play_.Notify(message);
+            play_.Notify({.kind = Message::Kind::kHost});
         }
     }
 }
@@ -1143,10 +1129,10 @@ void OwnTransport::Publish() {
     Writer answer;
     WriteSearchAnswer(&answer);
     Writer entry;
-    entry.U32(play_.session.desc.flags);
-    entry.Id(play_.session.desc.instance);
-    entry.Id(play_.session.desc.application);
-    entry.Text(play_.session.password);
+    entry.U32(play_.session.flags);
+    entry.Id(play_.session.instance);
+    entry.Id(play_.session.application);
+    entry.Text(play_.password);
     entry.Block(answer.bytes().data(), answer.bytes().size());
     if (entry.bytes() == published_) {
         return;

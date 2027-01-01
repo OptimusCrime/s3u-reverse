@@ -1,26 +1,32 @@
 #include "host/play_session.h"
 
+#include <utility>
+
 #include "system/threads.h"
 
 namespace s3re::host {
 
+bool Joinable(const CRunningSession& session) {
+    return (session.flags & (kSessionJoinDisabled | kSessionNewPlayersDisabled)) == 0 &&
+           (session.max_players == 0 || session.current_players < session.max_players);
+}
+
+CRunningSession WithPasswordFlag(CRunningSession session, const std::string& password) {
+    if (password.empty()) {
+        session.flags &= ~kSessionPasswordRequired;
+    } else {
+        session.flags |= kSessionPasswordRequired;
+    }
+    return session;
+}
+
 Found* PlaySession::FindFound(const Guid& instance) {
     for (Found& one : found) {
-        if (one.session.desc.instance == instance) {
+        if (one.session.instance == instance) {
             return &one;
         }
     }
     return nullptr;
-}
-
-void PlaySession::AddFound(Found heard) {
-    heard.seen = Clock::now();
-    if (Found* const known = FindFound(heard.session.desc.instance)) {
-        *known = std::move(heard);
-    } else {
-        found.push_back(std::move(heard));
-    }
-    changed.notify_all();
 }
 
 LocalPlayer* PlaySession::FindLocal(std::uint32_t id) {
@@ -49,11 +55,7 @@ void PlaySession::Notify(const Message& message, std::uint32_t except) {
 
 void PlaySession::AddPlayer(const Player& player, bool announce) {
     if (announce) {
-        Message message;
-        message.type = kSystemCreatePlayer;
-        message.player_count = static_cast<std::uint32_t>(players.size()) + 1;
-        message.player = player;
-        Notify(message);
+        Notify({.kind = Message::Kind::kPlayerCreated, .player = player});
     }
     players[player.id] = player;
 }
@@ -63,9 +65,7 @@ void PlaySession::RemovePlayer(std::uint32_t id) {
     if (player == players.end()) {
         return;
     }
-    Message message;
-    message.type = kSystemDestroyPlayer;
-    message.player = std::move(player->second);
+    const Message message{.kind = Message::Kind::kPlayerLeft, .player = std::move(player->second)};
     players.erase(player);
     std::erase_if(locals, [id](const LocalPlayer& local) { return local.id == id; });
     Notify(message);
@@ -76,10 +76,7 @@ void PlaySession::LoseLocalPlayer(LocalPlayer* local) {
     if (player == players.end()) {
         return;
     }
-    Message message;
-    message.type = kSystemDestroyPlayer;
-    message.player = std::move(player->second);
-    message.player.flags |= kPlayerLocal;
+    const Message message{.kind = Message::Kind::kPlayerLeft, .player = std::move(player->second)};
     players.erase(player);
     Queue(local, message);
 }
@@ -90,18 +87,12 @@ void PlaySession::SetPlayerData(std::uint32_t id, std::vector<std::uint8_t> data
         return;
     }
     player->second.data = std::move(data);
-    Message message;
-    message.type = kSystemSetPlayerData;
-    message.player = player->second;
-    Notify(message);
+    Notify({.kind = Message::Kind::kPlayerDataChanged, .player = player->second});
 }
 
-void PlaySession::ChangeSession(Session changedTo) {
-    session = std::move(changedTo);
-    Message message;
-    message.type = kSystemSetSession;
-    message.session = session;
-    Notify(message);
+void PlaySession::ChangeSession(const CRunningSession& changedTo) {
+    session = changedTo;
+    Notify({.kind = Message::Kind::kSessionChanged});
 }
 
 void PlaySession::Reset() {
@@ -109,6 +100,7 @@ void PlaySession::Reset() {
     players.clear();
     locals.clear();
     session = {};
+    password.clear();
 }
 
 }  // namespace s3re::host

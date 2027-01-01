@@ -1,13 +1,19 @@
-# Our own network layer (DirectPlay replacement)
+# Our own network layer
 
-64-bit Windows has no DirectPlay, and neither has macOS. `src/s3re/host/direct_play.cpp`
-implements what the game uses of `IDirectPlay4A` and `IDirectPlayLobby3A`
-(`game/framework/direct_play.h`) over TCP/IP. The game's own network code above it
-(`CGameNetSession`, the lockstep protocol, the lobby client) is unchanged.
+The network under a multiplayer game: looking for games, hosting and joining one, its players and the messages
+between them, over TCP/IP. Until 2027-01-01 it had the shape of Windows' DirectPlay, which the original used.
 
-**By default it does not talk to Windows' DirectPlay**: all players of a game need this layer.
-Until 2026-12-31 it could also speak the packets of Windows' DirectPlay, for games with the original
-(`docs/history/original_network_plan.md`).
+| File | What |
+|---|---|
+| `src/s3re/host/network_session.h`, `.cpp` | `NetworkSession`, one computer's side of a session: the calls. A failed one throws `NetworkException` |
+| `src/s3re/host/play_session.h`, `.cpp` | what a session knows: description, players, message queues, the sessions found |
+| `src/s3re/host/play_transport.h`, `own_transport.cpp` | what goes over the network, directly or through the relay; one thread per `NetworkSession` |
+| `src/s3re/game/framework/network_error.h` | the errors. Their numbers and names (`DPERR_...`) are the original's: the player sees them, and a host sends one to those it refuses |
+| `src/s3re/game/framework/netsession_layout.h`, `local_player.h` | the game's side: `CGameNetSession` owns a `NetworkSession` and the records of the players |
+| `src/tests/network_session_tests.cpp` | the unit tests: two or three sides in one process, over 127.0.0.1 |
+
+All players of a game need this layer; it does not talk to Windows' DirectPlay (it could until 2026-12-31:
+`docs/history/original_network_plan.md`). What it sends has not changed since.
 
 ## For checks
 
@@ -21,20 +27,34 @@ run several games here, so that Windows' firewall has nothing to ask about.
   the session's description and its players. A session not heard of for 5 seconds is gone.
 - **Joining:** the new computer connects to the host (TCP, first free port from 47630), sends
   the session's id and the password and gets a computer number and the others' addresses. It
-  connects to each of them (every computer has a connection to every other, as with
-  DirectPlay); each sends its players. `Open` returns when all have.
+  connects to each of them (every computer has a connection to every other); each sends its players.
+  `Join` returns when all have.
 - **Player ids:** computer number * 65536 + a count.
-- **Messages** go over these connections, so they are all guaranteed and in order. A thread
-  per DirectPlay object receives them, puts them into the player's queue and sets the
+- **Messages** go over these connections, so none gets lost and they arrive in order. The
+  session's thread receives them, puts them into the player's queue and sets the
   player's event.
 - **Leaving:** a closed connection, or 30 seconds without a word (there is a ping every 2),
   removes the computer's players. When it was the host, the computer with the lowest number
-  takes over and its player gets `DPSYS_HOST`.
+  takes over and its player is told (`Message::Kind::kHost`).
 - What comes over the network is checked: lengths and counts, and a computer speaks only for its own players
-  (the host may also remove others'). Nothing is encrypted; neither is DirectPlay's.
+  (the host may also remove others'). Nothing is encrypted.
 
-Playing over the internet needs the same as with DirectPlay: every player must be reachable
+Playing over the internet: every player must be reachable
 on these ports, or all use a relay (below).
+
+## Who may play together
+
+Every computer runs the whole simulation, so two programs whose simulations differ in anything drift apart. The original
+compares a checksum of its own code; ours is the same for every build of ours, as it is made from S3.EXE. Instead
+the host's session and its entry in the lobby carry **`kSimulationVersion`** (`game/net/simulation_version.h`), a number that is raised
+by hand with every change after which the same map, random numbers and commands give another game (rule in
+`docs/tools/runtime_checks.md`). Everything else is the original's: a game with another number is listed with the version
+behind its name ("Host (1.60)"), and joining it, in the network menu or the lobby, answers with the text about another patch level.
+Programs from before 2027-01-01 and the original send a checksum in the same place and are refused likewise.
+Savegames still hold the original's checksum (chunk 0, read by nobody).
+
+Checks: `src/tests/simulation_version_tests.cpp`; `check_multiplayer.py --other-version --seconds 90` (the guest gets
+`--simulation-version 999999`).
 
 ## The relay: playing without open ports
 
@@ -93,23 +113,17 @@ session's connections are separate and go on if they can. New players can then j
 computers that know the new address, that is the host's; a session with others in it whose
 control connection broke can no longer take new players.
 
-## Behaviour copied from Windows' DirectPlay
+## Behaviour that is not obvious
 
-The in-process test `OwnDirectPlay_MatchesWindows` (`host/direct_play_tests.cpp`) runs one
-script with three computers through both and compares every result, list and message (162
-lines, about 80 seconds; needs the Windows feature "DirectPlay"). Not obvious, found by it:
+It is that of Windows' DirectPlay, which the game was written for: until 2026-12-31 a test ran one script with three
+computers through both and compared every result and message. The unit tests keep the most of it.
 
-- A search that goes on keeps the application, password and flags it was started with until
-  it is stopped; stopping forgets the sessions found; stopping without a search fails
-  (`DPERR_GENERIC`). A join refused because the session is closed doesn't end the search.
-- "Player created" counts the new player in; `SetPlayerData` and `SetSessionDesc` also send
+- A search that goes on keeps the application, password and choice it was started with until
+  it is stopped; stopping forgets the sessions found. A join refused because the session is closed doesn't end the search.
+- `SetPlayerData` and `Change` also send
   their message to the caller's own player; a message to oneself is not delivered.
-- A player the host removes gets "player destroyed" about itself (flag `DPPLAYER_LOCAL`).
-- A computer that joined does not see the session's password.
-
-Not compared: a computer that vanishes without closing (its time-out), modem and serial
-connections (the game offers neither), groups (unused), and starting the game from a
-DirectPlay lobby program (`DPERR_NOTLOBBIED` always).
+- A player the host throws out gets "player left" about itself, as its last message.
+- After a session the game makes a new `NetworkSession` for the same address (`CGameNetSession::DPClose`), so the menu's search goes on.
 
 ## Checks
 

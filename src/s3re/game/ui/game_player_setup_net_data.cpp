@@ -32,14 +32,12 @@
 // player SendSetup's.
 
 #include "game/net/lobby_message_classes.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
-#include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 
 #include <cstdint>
-#include <cstring>
+#include <vector>
 #include <string>
 #include <vector>
 
@@ -53,8 +51,6 @@ std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self);
 std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self);
 
 namespace {
-
-constexpr std::uint32_t kDataBytes = 0x400;
 
 using Member0 = std::uint32_t (*)(void*);
 using Member1 = std::uint32_t (*)(void*, std::uint32_t a);
@@ -72,13 +68,11 @@ void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
 }
 
 void ReadInto(DirkPlayer* setup) {
-    std::uint32_t size = kDataBytes;
-    std::uint8_t data[kDataBytes];
-    setup->net_player->GetPlayerData(data, &size, 0);
-    if (size == 0) {
+    const std::vector<std::uint8_t> data = setup->net_player->GetPlayerData();
+    if (data.empty()) {
         return;
     }
-    lobby::CLMPlayerdata message(data, size);
+    lobby::CLMPlayerdata message(data.data(), static_cast<std::uint32_t>(data.size()));
     CopyFields(setup, &message);
 }
 

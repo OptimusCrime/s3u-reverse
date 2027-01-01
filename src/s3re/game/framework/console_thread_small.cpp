@@ -65,6 +65,7 @@
 //   application (0x5b56e0); a null result is Win32::ThrowOutOfMemory with
 //   the variable's name (Console.cpp lines 0x1c8, 0x1cc, 0x1d2); then
 //   0x5b5a40 on the thread and the window's Lobby_sub_45ae60(+0x44, 1).
+//   (The flag, a start by a DirectPlay lobby program, and +0xb2 are left out.)
 //   EH map 0x62f3c1 (3 states, one per block): a block whose constructor
 //   throws is freed (operator delete, the funclets 0x62f3a0..0x62f3b6)
 //   while the exception unwinds; ours: framework::UndoOnUnwind around each
@@ -305,18 +306,12 @@ void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
 // Purpose: Builds the menus when the console thread enters them: the menus'
 // shared data, the menu draw thread and, in a network session, the menu
 // net thread.
-void CConsoleThread::EnterMenus(std::uint32_t flag) {
-    if (network_b2 != 0 && (flag & 0xff) != 0) {
-        net_session->ReadConnectionSettings();
-    }
+void CConsoleThread::EnterMenus() {
     menu_shared = std::make_unique<MenuSharedData>(lobby.get(), lobby_manager.get());
-    menu_draw_thread =
-        new menus::CDrawThread(console_queue.get(), direct_draw.get(), menu_shared.get(), flag, value_bc);
-    if (network_b2 != 0) {
-        menu_net = new menus::CNetThread(net_session.get(), menu_shared.get(), flag);
-        menu_net->Start();
-        DirectX_CGameApp_AddThread(this, menu_net);
-    }
+    menu_draw_thread = new menus::CDrawThread(console_queue.get(), direct_draw.get(), menu_shared.get(), value_bc);
+    menu_net = new menus::CNetThread(net_session.get(), menu_shared.get());
+    menu_net->Start();
+    DirectX_CGameApp_AddThread(this, menu_net);
     framework::CGameAppDraw::Initialize();
     main_window->SetActiveMode(game_state, 1);
 }

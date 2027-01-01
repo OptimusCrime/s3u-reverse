@@ -118,12 +118,12 @@
 //   ~CThread on the part, operator delete of the object with bit 0. EAX =
 //   the object.
 
+#include "game/net/message_bytes.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/net/event_file_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/call.h"
 #include "game/net/net_bounce_thread_layout.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
@@ -143,7 +143,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 // The functions called here.
 namespace s3re::game {
@@ -185,7 +184,6 @@ constexpr std::uint32_t kSharedStateLeaving = 6;  // CMenuSharedData +8 (net sta
 
 constexpr std::uint8_t kMessageKillPlayer = 5;  // the KillPlayer message's first byte
 constexpr std::uint8_t kKillPlayerSize = 8;     // its third byte and its size
-constexpr std::uint32_t kSendGuaranteed = 1;    // the send slot's second argument (probably a flag)
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
@@ -266,21 +264,15 @@ std::uint32_t net::NetThread::Crc32(const void* data, std::int32_t dwords) {
 // Purpose: The session's remote player (the game's other side), if known.
 framework::CPlayer* net::NetSession::RemotePlayer() { return remote_player; }
 
-std::uint32_t CNetSession_vf11(net::NetSession* self, const std::uint32_t* message);
-
-void net::NetSession::OnHost(const std::uint32_t* message) { CNetSession_vf11(this, message); }
-
 // Purpose: Forgets the remote player; probably the session's reaction to a
 // lost connection (the host side tells the game settings).
-std::uint32_t CNetSession_vf11(net::NetSession* self, const std::uint32_t* /*message*/) {
-    const std::uint8_t flag = self->closed;
-    self->remote_player = nullptr;
-    if (flag == 0) {
-        self->became_host = 1;
+void net::NetSession::OnHost() {
+    remote_player = nullptr;
+    if (closed == 0) {
+        became_host = 1;
     } else {
-        GameSettings_SetIsHost(&g_gameSettings.get(), 1);  // keeps EAX
+        GameSettings_SetIsHost(&g_gameSettings.get(), 1);
     }
-    return flag;  // AL; the rest of EAX is the caller's in the original
 }
 
 // Purpose: Remembers the first remote game player the session hears from.
@@ -300,7 +292,7 @@ void net::NetSession::SendKillPlayer(s3re::game::framework::CPlayer* to, std::ui
     message[2] = kKillPlayerSize;
     message[4] = static_cast<std::uint8_t>(target);
     DebugLog(texts::kNetSendKillPlayer, reason, target);
-    local_player->Send(to, kSendGuaranteed, message, kKillPlayerSize);
+    local_player->Send(to, AsBytes(message, kKillPlayerSize));
 }
 
 // Purpose: Throws a player out of the network game.
@@ -343,9 +335,6 @@ framework::CLocalPlayer* net::NetSession::LocalPlayer() { return local_player; }
 
 // Purpose: Marks our game as the session's host.
 void GameSettings_SetIsHost(GameSettings* self, std::uint32_t) { self->is_host = 1; }
-
-// Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
-std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self) { return self->OpenFromLobby(0); }
 
 // ---------------------------------------------------------------------------
 // Menus::CNetThread and the FTP thread
@@ -435,13 +424,12 @@ S3RE_METHOD(0x0046c8b0, net::NetThread::PassToLogic);
 S3RE_METHOD(0x0046dc20, net::NetThread::InitCrcTable);
 S3RE_METHOD(0x0046dbd0, net::NetThread::Crc32);
 S3RE_METHOD(0x00470df0, net::NetSession::RemotePlayer);
-S3RE_FUNCTION(0x00470b10, CNetSession_vf11);
+S3RE_METHOD(0x00470b10, net::NetSession::OnHost);
 S3RE_METHOD(0x004714d0, net::NetSession::RememberRemotePlayer);
 S3RE_METHOD(0x00471800, net::NetSession::SendKillPlayer);
 S3RE_METHOD(0x004717e0, net::NetSession::KillPlayer);
 S3RE_FUNCTION(0x00471590, NetPlayerOfId);
 S3RE_FUNCTION(0x00470440, Net_IsLocalPlayerId);
-S3RE_FUNCTION(0x00470160, Net_CallSession5bb910);
 S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);
 S3RE_METHOD(0x004653a0, menus::CFTPThread::Position);
 S3RE_METHOD(0x004653c0, menus::CFTPThread::IsDone);

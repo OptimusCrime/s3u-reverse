@@ -36,7 +36,6 @@
 
 #include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
@@ -50,7 +49,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {
@@ -74,7 +72,7 @@ bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
 std::uint32_t Selection(CConnectionDialog* self) { return self->provider_list->GetSelection(); }
 
 void OpenConnection(CConnectionDialog* self, const std::string* address) {
-    self->shared->RequestOpenConnection(Selection(self), address);
+    self->shared->RequestOpenConnection(address);
 }
 
 // OnNewGame's part under the lock (0x47f33e..0x47f453).

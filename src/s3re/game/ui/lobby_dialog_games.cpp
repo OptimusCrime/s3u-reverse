@@ -2,6 +2,7 @@
 // the page with all games of the chosen options and the chat room's list.
 
 #include "game/net/lobby_message_classes.h"
+#include "game/net/simulation_version.h"
 #include "game/ui/lobby_dialog_kit.h"
 #include "msvc6/format.h"
 #include "registration.h"
@@ -40,9 +41,7 @@ constexpr std::uint32_t kCommandJoined = 9;  // PostCommand
 constexpr int kOptions = 9;
 constexpr std::uint32_t kAllOptions = 0x1ff;
 
-bool SameVersion(const game::lobby::GroupRecord& game) {
-    return game.build[0] == g_buildInfo[0] && game.build[1] == g_buildInfo[1];
-}
+bool SameVersion(const game::lobby::GroupRecord& game) { return net::SameNetworkBuild(game.build); }
 
 void SetCell(CListView& list, std::uint32_t line, std::uint32_t column, const std::string& text) {
     list.SetCellText(line, column, &text);

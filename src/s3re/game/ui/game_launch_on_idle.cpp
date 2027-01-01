@@ -84,8 +84,6 @@
 
 namespace s3re::game {
 
-// framework/directx_input.cpp
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // ui/ui_static_text.cpp
@@ -103,18 +101,6 @@ constexpr std::int32_t kStateSetup = 4;  // requested states below this end the 
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kInvalidGoodsLine = 4508;
-
-// DirectPlay results (0x88770000 | code) and the game's own net errors.
-constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL: no message
-constexpr std::uint32_t kErrorHostLeft = 0x88770136u;
-constexpr std::uint32_t kErrorTimeout = 0x887700f0u;  // DPERR_TIMEOUT
-constexpr std::uint32_t kErrorConnectionLost = 0x8877014au;
-constexpr std::uint32_t kErrorGameFull = 0x8877003cu;
-constexpr std::uint32_t kNetError3 = 3;
-constexpr std::uint32_t kNetErrorKicked = 5;
-constexpr std::uint32_t kNetError6 = 6;
-constexpr std::uint32_t kNetError4 = 4;
-constexpr std::uint32_t kNetError8 = 8;
 
 // Text ids.
 constexpr std::uint32_t kTextHostLeft = 0x9001b;        // raw-ok: a text id
@@ -149,10 +135,12 @@ void SetLabel(ui::CStaticText& label, const std::string& argument) { CStaticText
 
 // --- 0x48e212: the net status under the lock ----------------------------
 
+using framework::NetworkError;
+
 struct NetStatus {
     std::int32_t state;
     std::uint8_t errorFlag;
-    std::uint32_t errorCode;
+    NetworkError error;
 };
 
 // The host of a lobby game sees the game flag toggle and the start button
@@ -169,43 +157,42 @@ NetStatus ShowNetStatus(CGameLaunchDialog* self) {
     const GameLock locked(self->shared->GetLock());
     ShowHostButtons(self);
     const MenuSharedData& shared = *self->shared;
-    const NetStatus status{shared.net_state, shared.error_flag, static_cast<std::uint32_t>(shared.last_error)};
+    const NetStatus status{shared.net_state, shared.error_flag, shared.last_error};
     SetLabel(self->status_text, TextOrNone(TextOf(self, shared.status_text)));
     return status;
 }
 
 // --- 0x48e39d: the error message ----------------------------------------
 
-// The message text of an error code; 0 for the DirectPlay description.
-std::uint32_t ErrorTextId(std::uint32_t code) {
-    switch (code) {
-    case kErrorHostLeft: return kTextHostLeft;
-    case kNetError3: return kTextConnectionLost;
-    case kNetErrorKicked: return kTextKicked;
-    case kNetError6: return kTextError6;
-    case kNetError4: return kTextError4;
-    case kNetError8: return kTextError8;
-    case kErrorTimeout: return kTextTimeout;
-    case kErrorConnectionLost: return kTextConnectionLost;
-    case kErrorGameFull: return kTextGameFull;
+// The message text of an error code; 0 for one that is shown by its name.
+std::uint32_t ErrorTextId(NetworkError error) {
+    switch (error) {
+    case NetworkError::kSessionLost: return kTextHostLeft;
+    case NetworkError::kThrownOut: return kTextConnectionLost;
+    case NetworkError::kKicked: return kTextKicked;
+    case NetworkError::kPlayersDiffer: return kTextError6;
+    case NetworkError::kSetupRefused: return kTextError4;
+    case NetworkError::kSavegameRefused: return kTextError8;
+    case NetworkError::kTimeout: return kTextTimeout;
+    case NetworkError::kClosedToNewPlayers: return kTextConnectionLost;
+    case NetworkError::kSessionFull: return kTextGameFull;
     default: return 0;
     }
 }
 
 void ShowBox(CGameLaunchDialog* self, const std::string& text) { self->draw_thread->ShowMessageBox(&text, kButtonsOk); }
 
-void ReportError(CGameLaunchDialog* self, std::uint32_t code) {
-    if (code == kUserCancelled) {
+void ReportError(CGameLaunchDialog* self, NetworkError error) {
+    if (error == NetworkError::kCancelled) {
         return;
     }
-    const std::uint32_t id = ErrorTextId(code);
+    const std::uint32_t id = ErrorTextId(error);
     if (id != 0) {
         ShowBox(self, TextOrNone(TextOf(self, id)));
         return;
     }
     // 0x48eb87: "DirectPlay error: " + the code's name.
-    std::string name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
-    ShowBox(self, std::string(texts::kDirectPlayErrorPrefix.c_str()) + name);
+    ShowBox(self, texts::kDirectPlayErrorPrefix.c_str() + framework::NameOf(error));
 }
 
 // 0x48ec27: under the lock the error is acknowledged: the flag cleared, the
@@ -306,7 +293,7 @@ void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
     if (in_lobby == 0) {
         const NetStatus status = ShowNetStatus(this);
         if (status.errorFlag != 0) {
-            ReportError(this, status.errorCode);
+            ReportError(this, status.error);
             AcknowledgeError(this);
             refresh = false;
         } else if (status.state < kStateSetup) {

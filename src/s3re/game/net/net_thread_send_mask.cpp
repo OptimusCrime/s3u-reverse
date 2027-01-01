@@ -16,14 +16,13 @@
 //   4): probably sends the checksummed message to that player. The local
 //   destroyed inline at the end. EAX: unused by the caller (not compared).
 
+#include "game/net/message_bytes.h"
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -78,7 +77,7 @@ void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* mes
         }
         DirkPlayer* const setup = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
         framework::CPlayer* const netPlayer = setup->NetPlayer();
-        thread->local_player->Send(netPlayer, 0, &packet, size + 4);
+        thread->local_player->Send(netPlayer, AsBytes(&packet, size + 4));
     }
 }
 

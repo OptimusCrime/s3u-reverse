@@ -39,7 +39,6 @@
 //   ret 4: the bare resize 0x463c10(n); when it succeeds, a length above n
 //   (unsigned) is clamped to n. EAX: the bare resize's.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/directx_drawer.h"
@@ -54,7 +53,6 @@
 #include "registration.h"
 
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::game {
 
@@ -109,7 +107,7 @@ void MenuSharedData::EndNetOperation(std::uint32_t keep) {
 
 // Purpose: The net thread reports a failed network operation to the menus
 // (unless the menus have already asked for something newer).
-void MenuSharedData::SetNetError(std::int32_t code) {
+void MenuSharedData::SetNetError(framework::NetworkError error) {
     Lock();
     const bool superseded = static_cast<std::uint8_t>(this->IsRequestSuperseded()) != 0;
     DebugLog(texts::kNetErrorBufferedSelected, processing_request, requested_state);
@@ -118,7 +116,7 @@ void MenuSharedData::SetNetError(std::int32_t code) {
     if (!superseded) {
         requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         error_flag = 1;
-        last_error = code;
+        last_error = error;
     }
     processing_request = requested_state;
     Unlock();
@@ -131,10 +129,8 @@ void MenuSharedData::RequestLeaveSession() {
     if (online != 0) {
         requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
     } else {
-        const void* const guid = session.GetInstance();
-        const bool noSession = std::memcmp(guid, &g_guidNull, sizeof(std::uint32_t[4])) == 0;
-        requested_state =
-            static_cast<std::int32_t>(noSession ? MenuNetState::kConnectionOpen : MenuNetState::kSessionSelected);
+        requested_state = static_cast<std::int32_t>(session.IsNone() ? MenuNetState::kConnectionOpen
+                                                                     : MenuNetState::kSessionSelected);
     }
     DebugLog(texts::kNetBufferedNew, processing_request, requested_state);
 }

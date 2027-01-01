@@ -33,21 +33,16 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/globals.h"
-#include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/threads.h"
 #include "game/framework/running_session.h"
-#include "game/call.h"
 #include "game/framework/netsession_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
 
 namespace s3re::game {
 
@@ -99,18 +94,6 @@ void Lobby_FreeBlock_601250(CMemoryBlock* block) {
     block->reserved = 0;
 }
 
-S3RE_METHOD(0x005c0ef0, framework::CPlayer::Clear);
-
-std::uint32_t framework::CPlayer::Clear() {
-    directPlay = nullptr;
-    id = 0;
-    name1c.clear();
-    name0c.clear();
-    return 0;
-}
-
-// Purpose: Resets a network player record: two ids to 0 and both names
-// (probably player and computer name) to the empty string.
 S3RE_METHOD(0x0060bf20, framework::CWin32Handle::Close);
 
 // Purpose: Closes the Windows handle a framework object owns (events,

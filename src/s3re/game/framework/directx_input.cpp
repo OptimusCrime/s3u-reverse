@@ -21,14 +21,8 @@
 //   the first entry of the (code, name) table 0x79e788..0x79e8d8 with that
 //   code gives the name; else "Unknown Error Code #" + _itoa(code, 16)
 //   (0x6213aa into a 16-byte buffer, operator+ 0x401c70). EAX = result.
-// CDirectPlayException::ErrorCodeToString (0x005c0430, Ddraw.cpp; was
-//   Render_sub_5c0430): the same code with the DirectPlay table
-//   0x7a03b0..0x7a0520 (46 pairs, DP_OK, DPERR_*).
-// The DirectPlay and DirectDraw exceptions are the same class compiled
-//   twice more (ddraw-r13; same layout, 0x20 bytes):
-//   CDirectPlayException::CDirectPlayException (0x005bfdb0): vbtable
-//     0x65ce30, vtable 0x65ce28, its GetDescription called for the removed
-//     log; GetDescription (0x005c0110): "DirectPlay Error " (0x7a08dc).
+// NetworkException (was CDirectPlayException): the same with its own table, network_error.h.
+// The DirectDraw exception is the same class compiled once more (ddraw-r13; same layout, 0x20 bytes):
 //   CDirectDrawException::CDirectDrawException (0x005be180): vbtable
 //     0x65cd74, vtable 0x65cd6c; GetDescription (0x005be4e0): "DirectDraw
 //     Error " (0x7a0004); ErrorCodeToString (0x005be800, was
@@ -91,6 +85,7 @@
 #include "game/framework/direct_input.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/directx_input_layout.h"
+#include "game/framework/network_error.h"
 #include "game/framework/game_new.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -161,15 +156,10 @@ std::string DescribeResult(const char* head, const std::string& code, const char
 
 }  // namespace
 
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
+S3RE_FUNCTION(0x005c0430, framework::NameOf);
 
-S3RE_FUNCTION(0x005c0430, DirectX_CDirectPlayException_ErrorCodeToString);
-
-// Purpose: the name of a DirectPlay result code ("DPERR_SENDTOOBIG", ...),
-// or "Unknown Error Code #<hex>" (network error reports and the lobby
-// dialogs).
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code) {
-    return NameOfCode(code, g_dpErrorNames.get());
+std::string framework::NameOf(NetworkError error) {
+    return NameOfCode(static_cast<std::int32_t>(error), g_dpErrorNames.get());
 }
 
 S3RE_METHOD(0x005b95c0, framework::CDirectInputException::Describe);
@@ -180,15 +170,25 @@ std::string framework::CDirectInputException::Describe() {
     return DescribeResult(texts::kDirectInputError.c_str(), NameOfCode(result, g_diErrorNames.get()), where);
 }
 
-framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
-    : CRunTimeError(texts::kEmpty.c_str()), result(result_), where(where_) {}
+framework::NetworkException::NetworkException(NetworkError error_, const char* where_)
+    : CRunTimeError(texts::kEmpty.c_str()), error(error_), where(where_) {}
 
-S3RE_METHOD(0x005c0110, framework::CDirectPlayException::Describe);
+S3RE_METHOD(0x005c0110, framework::NetworkException::Describe);
 
-// Purpose: the text of a DirectPlay error for the error report:
+// Purpose: the text of a network error for the error report:
 // "DirectPlay Error <name of the code> occured at <call>".
-std::string framework::CDirectPlayException::Describe() {
-    return DescribeResult(texts::kDirectPlayError.c_str(), NameOfCode(result, g_dpErrorNames.get()), where);
+std::string framework::NetworkException::Describe() {
+    return DescribeResult(texts::kDirectPlayError.c_str(), NameOf(error), where);
+}
+
+void framework::ThrowNetworkError(NetworkError error, const GameText& where) {
+    throw new NetworkException(error, where.c_str());
+}
+
+framework::NetworkError framework::TakeError(NetworkException* caught) {
+    const NetworkError error = caught->error;
+    delete caught;
+    return error;
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)

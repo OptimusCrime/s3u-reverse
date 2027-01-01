@@ -16,7 +16,7 @@
 //   CloseSession"; GameSettings::Reset 0x433810; +0xf8, +0xfc and the bytes
 //   +0x100..+0x107 = 0; the sync dictionary cleared (0x60bd80);
 //   CGameNetSession::DPClose 0x5bb950 inside try {} catch
-//   (CDirectPlayException* e) { delete e; } (0x470234: slot 0 with 1 when
+//   (NetworkException* e) { delete e; } (0x470234: slot 0 with 1 when
 //   not null); other exceptions go on (~CLock on the unwind). EAX:
 //   ~CLock's 0x60da20. (The catch was missing in ours until 2026-12-10:
 //   a LAN host's New Game, whose Close throws, ended the menus' net thread
@@ -39,10 +39,10 @@
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/network_error.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
@@ -68,7 +68,7 @@ namespace {
 void ResetPlayerFields(net::NetSession* session) {
     session->local_player = nullptr;
     session->remote_player = nullptr;
-    std::memset(&session->closed, 0, offsetof(net::NetSession, long_name) - offsetof(net::NetSession, closed));
+    std::memset(&session->closed, 0, offsetof(net::NetSession, sync_list) - offsetof(net::NetSession, closed));
 }
 
 }  // namespace
@@ -77,29 +77,28 @@ S3RE_METHOD(0x0046f9c0, net::NetSession::NetSession);
 S3RE_METHOD(0x0046fad0, net::NetSession::~NetSession);
 S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 
-// Purpose: builds the game's network session object (the DirectPlay
+// Purpose: builds the game's network session object (the
 // session with the game's GUID, its player names and the sync table).
-net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) { ResetPlayerFields(this); }
+net::NetSession::NetSession() : CGameNetSession(g_applicationGuid.get()) { ResetPlayerFields(this); }
 
 namespace {}  // namespace
 
-// Purpose: destroys the game's network session object (frees the player
-// names and the sync table, then the DirectPlay session part).
+// Purpose: destroys the game's network session object.
 net::NetSession::~NetSession() noexcept(false) = default;
 
 // Purpose: closes the network session when a multiplayer game is left:
 // resets the game settings, forgets the local player and the sync entries
-// and closes the DirectPlay session.
+// and closes the session.
 namespace {
 
-// 0x47020b..0x470246: try { DPClose } catch (CDirectPlayException* e)
+// 0x47020b..0x470246: try { DPClose } catch (NetworkException* e)
 // { delete e; } (slot 0 with 1, when not null). DPClose rethrows what
 // Close or the reconnect throws (the "NET: Close end exception" path; on a
 // LAN host after New Game, every time); other exceptions go on.
-void CloseDirectPlay(net::NetSession* self) {
+void CloseAndForgetErrors(net::NetSession* self) {
     try {
         self->DPClose();
-    } catch (framework::CDirectPlayException* caught) {
+    } catch (framework::NetworkException* caught) {
         delete caught;
     }
 }
@@ -110,7 +109,7 @@ void CloseUnderLock(net::NetSession* self) {
     g_gameSettings.get().Reset();
     ResetPlayerFields(self);
     self->sync_list.Clear();
-    CloseDirectPlay(self);
+    CloseAndForgetErrors(self);
 }
 
 }  // namespace
@@ -120,7 +119,7 @@ void net::NetSession::CloseSession() {
         static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get()));
     const GameLock locked(settings);
     // The original's CLock is a C++ local: an exception unwinding out of
-    // the body (one that is not a CDirectPlayException*) runs ~CLock, so
+    // the body (one that is not a NetworkException*) runs ~CLock, so
     // the settings' lock is released.
     CloseUnderLock(this);
 }

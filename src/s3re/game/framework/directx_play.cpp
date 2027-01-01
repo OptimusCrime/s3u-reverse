@@ -1,408 +1,95 @@
-// The DirectPlay wrapper of the framework (DirectX\Ddraw.cpp range, names
-// from RTTI and the "where" strings): DirectX::CDirectPlay, which owns the
-// IDirectPlay4A and IDirectPlayLobby3A interfaces and turns every failed
-// call into a CDirectPlayException (ThrowIfDPFailed 0x5bb890), and the
-// network player record DirectX::CPlayer. Layouts: framework_layout.h;
-// COM slots are byte offsets into the interface's vtable (dplay.h /
-// dplobby.h: IDirectPlay4 and IDirectPlayLobby3).
-//
-// CDirectPlay:
-//   CDirectPlay (0x005c0700): play, lobby, version = 0; vtable 0x65ce3c.
-//     EAX = this.
-//   ~CDirectPlay (0x005c0740): vtable; Release (0x5c2030, the folded
-//     IUnknown::Release of +4 that sets +4 = 0) if play is set; DPLDisconnect
-//     if lobby is set. EAX: DPLDisconnect's, else the 0 tested.
-//   Connect (0x005c0770, was Render_sub_5c0770): DPConnect; try {
-//     DPLConnect } catch (...) { Release; throw; } (the try state is set only
-//     after DPConnect). EAX: DPLConnect's.
-//   Disconnect (0x005c07d0, was Render_sub_5c07d0): DPLDisconnect, then
-//     Release. EAX = Release's.
-//   DPConnect (0x005c07f0): CoCreateInstance(CLSID_DirectPlay 0x65b4d8, 0,
-//     CLSCTX_ALL, IID_IDirectPlay4A 0x65b4c8, &local) checked as
-//     "CDirectPlay::DPConnect"; version = 4; play = local. `local` starts as
-//     the stack slot that held ECX (this): a creator that succeeds without
-//     writing it leaves `this` in play (kept). EAX: ThrowIfDPFailed's.
-//   DPLConnect (0x005c0830, was Render_sub_5c0830): the same with
-//     CLSID_DirectPlayLobby 0x65b598 and IID_IDirectPlayLobby3A 0x65b568
-//     into lobby, checked as "CDirectPlay::DPLConnect" (version unchanged).
-//   DPLDisconnect (0x005c0870, was Render_sub_5c0870): IUnknown::Release of
-//     lobby (not checked, no null test), lobby = 0. EAX = Release's.
-//   DPLConnectApplication (0x005c0af0, was Render_sub_5c0af0): (flags) ret
-//     4: IDirectPlayLobby::Connect(flags, &slot, 0) (slot 0x0c) into the
-//     argument's own stack slot, checked as ".1"; QueryInterface(
-//     IID_IDirectPlay4A, &local) of that IDirectPlay2 (slot 0, `local` the
-//     slot that held ECX) checked as ".2"; IUnknown::Release of the
-//     IDirectPlay2; play = local. EAX = Release's.
-//   The DP* and DPL* wrappers call one IDirectPlay4A (play) or
-//     IDirectPlayLobby3A (lobby) method with their arguments and check its
-//     result as "CDirectPlay::<name>". EAX: ThrowIfDPFailed's. DPEnumConnections
-//     0x5c0890 (4 arguments, slot 0x8c), DPInitializeConnection 0x5c08d0
-//     (2, 0x98), DPGetSessionDesc 0x5c0900 (2, 0x58), DPSetSessionDesc
-//     0x5c0930 (2, 0x7c), DPDestroyPlayer 0x5c0960 (1, 0x24; DebugLog
-//     "DPLAY: DestroyPlayer %x" first), DPSetPlayerData 0x5c09a0 (4, 0x74),
-//     DPGetPlayerData 0x5c09e0 (4, 0x50), DPGetCaps 0x5c0a20 (2, 0x38);
-//     lobby: DPLCreateCompoundAddress 0x5c0a50 (4, 0x38),
-//     DPLGetConnectionSettings 0x5c0a90 (3, 0x20), DPLSetConnectionSettings
-//     0x5c0ac0 (3, 0x30).
-//   The original passes this + 4 in ECX to ThrowIfDPFailed, which is
-//   stdcall and ignores it.
-//
-// CPlayer:
-//   CPlayer() (0x005c0b50): directPlay, id = 0, both strings empty with the
-//     top byte of ECX as allocator byte (an uninitialized local sharing the
-//     saved ECX's slot); vtable 0x65ce44. EAX = this.
-//   CPlayer(id, string name0c, string name1c) (0x005c0bb0, was
-//     CPlayer_5c0bb0) ret 0x24: id; directPlay = 0; both strings made empty
-//     and assigned the by-value
-//     arguments (assign(x, 0, -1)); vtable; the arguments destroyed (split,
-//     erase, free). EAX = this.
-//   ~CPlayer (0x005c0d20): vtable; Clear (0x5c0ef0) if id is set; the
-//     strings at +0x1c and +0xc destroyed (split, erase, free; inlined).
-//     EAX = 0.
-//   SetDirectPlay (0x005c0ee0, was Net_sub_5c0ee0) (p) ret 4: directPlay =
-//     p. EAX = p.
-//   GetName (0x005c0f20, was Net_sub_5c0f20): EAX = &name0c (4 bytes; the
-//     int 3 padding after it takes the Detours jump).
-//   GetPlayerData (0x005c0f30, slot 2) and SetPlayerData (0x005c0f50, was
-//     Net_sub_5c0f50) (data, size, flags) ret 0xc: DPGetPlayerData /
-//     DPSetPlayerData of directPlay with (id, data, size, flags). EAX: theirs.
-//   GetDirectPlayVersion (0x005c0f70, was Net_sub_5c0f70): EAX =
-//     directPlay->version (the original jumps to the folded getter 0x601270
-//     with ECX = directPlay).
-//   operator== (0x005c0f80) (const CPlayer& o) ret 4: AL = (id == o.id), the
-//     upper bytes of EAX those of id.
-//   operator< (0x005c0fa0) (const CPlayer& o) ret 4: case-folded copies of
-//     both name0c (0x444580, a copy passed through the CRT's multi-byte
-//     case mapping 0x61febf per character; o's first) compared with compare(0,
-//     len, o's text (null: ""), o's len) (0x40a140); less: AL = 1; else the
-//     same with name1c; else AL = (id < o.id) unsigned. The copies are
-//     destroyed with the out-of-line erase (0x407b10) and _Tidy. The upper
-//     bytes of EAX are those of the last call's result when a name decides
-//     (callers, the Watcom sorted vector, test AL only; the specs mask EAX
-//     to AL); 0 when the ids decide.
+// The framework's record of a network player, DirectX::CPlayer (layout: framework_layout.h).
 
-#include "game/ui/upper_case.h"
-#include "game/strings.h"
-#include "game/framework/direct_play.h"
 #include "game/framework/framework_layout.h"
-#include "game/globals.h"
-#include "game/tables.h"
+#include "game/framework/netsession_layout.h"
 #include "game/texts.h"
+#include "game/ui/upper_case.h"
 #include "registration.h"
-#include "game/call.h"
-#include "game/debug_log.h"
-#include "game/framework/directx_sound.h"
-#include "system/program.h"
 
 #include <cstdint>
-#include <initializer_list>
+#include <span>
 #include <string>
+#include <vector>
 
 namespace s3re::game {
 
-// Our replacements called here.
-std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-
 namespace {
 
-using framework::CDirectPlay;
-using framework::CPlayer;
-
-constexpr std::uint32_t kAllContexts = 7;  // CLSCTX_ALL
-constexpr std::uint32_t kPlayVersion = 4;  // IDirectPlay4
-
-std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) { return DirectX_ThrowIfDPFailed(hr, where); }
-
-// CoCreateInstance(clsid, 0, CLSCTX_ALL, iid, &local), checked; `local`
-// starts as `self` (the original's uninitialized local shares the slot of
-// the saved ECX).
-// EAX: ThrowIfDPFailed's.
-template <typename Interface>
-std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, const void* iid, const char* where,
-                            Interface** created) {
-    void* local = self;
-    const std::int32_t hr = NewComponent(clsid, nullptr, kAllContexts, iid, &local);
-    const std::uint32_t result = ThrowIfFailed(hr, where);
-    *created = static_cast<Interface*>(local);
-    return result;
-}
+// As much of a player's data as the original had room for.
+constexpr std::size_t kPlayerDataBytes = 0x400;
 
 }  // namespace
-
-// ---------------------------------------------------------------------------
-// CDirectPlay
-// ---------------------------------------------------------------------------
-
-S3RE_METHOD(0x005c0700, framework::CDirectPlay::CDirectPlay);
-
-// Purpose: constructor of the DirectPlay object (nothing created yet; the
-// game makes one to check whether DirectPlay is installed and one per
-// network session).
-framework::CDirectPlay::CDirectPlay() : play(nullptr), lobby(nullptr), version(0) {}
-
-framework::CDirectPlay::~CDirectPlay() noexcept(false) {
-    if (play != nullptr) {
-        DPDisconnect();
-    }
-    if (lobby != nullptr) {
-        DPLDisconnect();
-    }
-}
-
-namespace {
-
-// catch (...) { Release; throw; }: releases the IDirectPlay4A and lets every
-// exception pass (ours in a __finally while the exception unwinds, after
-// the inner frames).
-void ReleaseOnException(framework::CDirectPlay* self) { self->DPDisconnect(); }
-
-}  // namespace
-
-S3RE_METHOD(0x005c0770, framework::CDirectPlay::Connect);
-
-// Purpose: creates the DirectPlay and DirectPlayLobby interfaces (at
-// start-up to see whether DirectPlay is installed, and for network play);
-// when the lobby interface fails, the DirectPlay interface is released again.
-std::uint32_t framework::CDirectPlay::Connect() {
-    DPConnect();  // outside the try: its exception passes untouched
-    std::uint32_t result;
-    try {
-        result = DPLConnect();
-    } catch (...) {
-        ReleaseOnException(this);
-        throw;
-    }
-    return result;
-}
-
-S3RE_METHOD(0x005c07d0, framework::CDirectPlay::Disconnect);
-
-// Purpose: releases the DirectPlayLobby and DirectPlay interfaces.
-void framework::CDirectPlay::Disconnect() {
-    DPLDisconnect();
-    DPDisconnect();
-}
-
-S3RE_METHOD(0x005c07f0, framework::CDirectPlay::DPConnect);
-
-// Purpose: creates the IDirectPlay4A interface through COM.
-std::uint32_t framework::CDirectPlay::DPConnect() {
-    framework::DirectPlay4* created;
-    const std::uint32_t result =
-        CreateChecked(this, g_clsidDirectPlay.get(), g_iidDirectPlay4A.get(), texts::kDPConnect.c_str(), &created);
-    version = kPlayVersion;
-    play = created;
-    return result;
-}
-
-S3RE_METHOD(0x005c0830, framework::CDirectPlay::DPLConnect);
-
-// Purpose: creates the IDirectPlayLobby3A interface through COM (lobby
-// launches and connection addresses).
-std::uint32_t framework::CDirectPlay::DPLConnect() {
-    framework::DirectPlayLobby3* created;
-    const std::uint32_t result = CreateChecked(this, g_clsidDirectPlayLobby.get(), g_iidDirectPlayLobby3A.get(),
-                                               texts::kDPLConnect.c_str(), &created);
-    lobby = created;
-    return result;
-}
-
-S3RE_METHOD(0x005c0870, framework::CDirectPlay::DPLDisconnect);
-
-// Purpose: releases the IDirectPlayLobby3A interface.
-std::uint32_t framework::CDirectPlay::DPLDisconnect() {
-    const std::uint32_t result = lobby->Release();
-    lobby = nullptr;
-    return result;
-}
-
-S3RE_METHOD(0x005c0af0, framework::CDirectPlay::DPLConnectApplication);
-
-// Purpose: connects to the session a lobby application launched the game
-// for (IDirectPlayLobby::Connect) and keeps its IDirectPlay4A.
-std::uint32_t framework::CDirectPlay::DPLConnectApplication(std::uint32_t flags) {
-    CDirectPlay* const play = this;
-    framework::IUnknownVirtuals* connection = nullptr;
-    ThrowIfFailed(play->lobby->Connect(flags, &connection, nullptr), texts::kDPLConnect1.c_str());
-    void* local = nullptr;
-    ThrowIfFailed(connection->QueryInterface(g_iidDirectPlay4A.get(), &local), texts::kDPLConnect2.c_str());
-    const std::uint32_t result = connection->Release();
-    play->play = static_cast<framework::DirectPlay4*>(local);
-    return result;
-}
-
-S3RE_METHOD(0x005c0890, framework::CDirectPlay::DPEnumConnections);
-
-// Purpose: lists the available connection types (TCP/IP, IPX, modem, ...).
-std::uint32_t framework::CDirectPlay::DPEnumConnections(const framework::Guid* application, std::uintptr_t callback,
-                                                        framework::CGameNetSession* context, std::uint32_t flags) {
-    return ThrowIfFailed(play->EnumConnections(application, callback, context, flags),
-                         texts::kDPEnumConnections.c_str());
-}
-
-S3RE_METHOD(0x005c08d0, framework::CDirectPlay::DPInitializeConnection);
-
-// Purpose: binds DirectPlay to the chosen connection.
-std::uint32_t framework::CDirectPlay::DPInitializeConnection(const void* connection, std::uint32_t flags) {
-    return ThrowIfFailed(play->InitializeConnection(connection, flags), texts::kDPInitializeConnection.c_str());
-}
-
-S3RE_METHOD(0x005c0900, framework::CDirectPlay::DPGetSessionDesc);
-
-// Purpose: reads the session description of the open network session.
-std::uint32_t framework::CDirectPlay::DPGetSessionDesc(framework::SessionDescription* description,
-                                                       std::uint32_t* size) {
-    return ThrowIfFailed(play->GetSessionDesc(description, size), texts::kDPGetSessionDesc.c_str());
-}
-
-S3RE_METHOD(0x005c0930, framework::CDirectPlay::DPSetSessionDesc);
-
-// Purpose: changes the session description (host).
-std::uint32_t framework::CDirectPlay::DPSetSessionDesc(const framework::SessionDescription* description,
-                                                       std::uint32_t flags) {
-    return ThrowIfFailed(play->SetSessionDesc(description, flags), texts::kDPSetSessionDesc.c_str());
-}
-
-S3RE_METHOD(0x005c0960, framework::CDirectPlay::DPDestroyPlayer);
-
-// Purpose: removes a player from the network session.
-std::uint32_t framework::CDirectPlay::DPDestroyPlayer(std::uint32_t id) {
-    DebugLog(texts::kDPDestroyPlayerLog, id);
-    return ThrowIfFailed(play->DestroyPlayer(id), texts::kDPDestroyPlayer.c_str());
-}
-
-S3RE_METHOD(0x005c09a0, framework::CDirectPlay::DPSetPlayerData);
-
-// Purpose: stores data with a player of the session.
-std::uint32_t framework::CDirectPlay::DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size,
-                                                      std::uint32_t flags) {
-    return ThrowIfFailed(play->SetPlayerData(player, data, size, flags), texts::kDPSetPlayerData.c_str());
-}
-
-S3RE_METHOD(0x005c09e0, framework::CDirectPlay::DPGetPlayerData);
-
-// Purpose: reads the data stored with a player of the session.
-std::uint32_t framework::CDirectPlay::DPGetPlayerData(std::uint32_t player, void* data, std::uint32_t* size,
-                                                      std::uint32_t flags) {
-    return ThrowIfFailed(play->GetPlayerData(player, data, size, flags), texts::kDPGetPlayerData.c_str());
-}
-
-S3RE_METHOD(0x005c0a20, framework::CDirectPlay::DPGetCaps);
-
-// Purpose: reads DirectPlay's capabilities (message sizes, latency).
-std::uint32_t framework::CDirectPlay::DPGetCaps(void* caps, std::uint32_t flags) {
-    return ThrowIfFailed(play->GetCaps(caps, flags), texts::kDPGetCaps.c_str());
-}
-
-S3RE_METHOD(0x005c0a50, framework::CDirectPlay::DPLCreateCompoundAddress);
-
-// Purpose: builds a DirectPlay address (e.g. an IP address for TCP/IP)
-// through the lobby interface.
-std::uint32_t framework::CDirectPlay::DPLCreateCompoundAddress(const void* elements, std::uint32_t count, void* address,
-                                                               std::uint32_t* size) {
-    return ThrowIfFailed(lobby->CreateCompoundAddress(elements, count, address, size),
-                         texts::kDPLCreateCompoundAddress.c_str());
-}
-
-S3RE_METHOD(0x005c0a90, framework::CDirectPlay::DPLGetConnectionSettings);
-
-// Purpose: reads the connection settings a lobby launch passed.
-std::uint32_t framework::CDirectPlay::DPLGetConnectionSettings(std::uint32_t application, void* settings,
-                                                               std::uint32_t* size) {
-    return ThrowIfFailed(lobby->GetConnectionSettings(application, settings, size),
-                         texts::kDPLGetConnectionSettings.c_str());
-}
-
-S3RE_METHOD(0x005c0ac0, framework::CDirectPlay::DPLSetConnectionSettings);
-
-// Purpose: changes the connection settings of a lobby launch.
-std::uint32_t framework::CDirectPlay::DPLSetConnectionSettings(std::uint32_t flags, std::uint32_t application,
-                                                               const void* settings) {
-    return ThrowIfFailed(lobby->SetConnectionSettings(flags, application, settings),
-                         texts::kDPLSetConnectionSettings.c_str());
-}
-
-// ---------------------------------------------------------------------------
-// CPlayer
-// ---------------------------------------------------------------------------
 
 S3RE_METHOD(0x005c0b50, framework::CPlayer::CPlayer);
 
-// Purpose: constructor of an empty network player record.
-framework::CPlayer::CPlayer() {
-    directPlay = nullptr;
-    id = 0;
-}
+// Purpose: an empty network player record.
+framework::CPlayer::CPlayer() = default;
 
-framework::CPlayer::CPlayer(std::uint32_t playerId, std::string& playerName, std::string& computerName) {
-    id = playerId;
-    directPlay = nullptr;
-    name0c = playerName;
-    name1c = computerName;
-    playerName.clear();
-    computerName.clear();
-}
+// 0x5c0bb0.
+framework::CPlayer::CPlayer(std::uint32_t playerId, const std::string& playerName, const std::string& computerName)
+    : id(playerId), name0c(playerName), name1c(computerName) {}
 
+// 0x5c0d20.
 framework::CPlayer::~CPlayer() noexcept(false) {
     if (id != 0) {
         framework::CPlayer::Clear();
     }
 }
 
-S3RE_METHOD(0x005c0ee0, framework::CPlayer::SetDirectPlay);
+S3RE_METHOD(0x005c0ef0, framework::CPlayer::Clear);
 
-// Purpose: attaches the session's DirectPlay object to a player record.
-void framework::CPlayer::SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay) {
-    this->directPlay = directPlay;
+// Purpose: forgets the player: its session, number and names.
+void framework::CPlayer::Clear() {
+    session = nullptr;
+    id = 0;
+    name1c.clear();
+    name0c.clear();
 }
 
-// Purpose: the player's name (the string at +0xc).
+S3RE_METHOD(0x005c0ee0, framework::CPlayer::SetSession);
+
+// Purpose: sets the session the player belongs to.
+void framework::CPlayer::SetSession(CGameNetSession* newSession) { session = newSession; }
+
+// 0x5c0f20.
 const std::string* framework::CPlayer::GetName() { return &name0c; }
 
 S3RE_METHOD(0x005c0f30, framework::CPlayer::GetPlayerData);
 
-std::uint32_t framework::CPlayer::GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) {
-    return directPlay->DPGetPlayerData(id, data, size, flags);
+// Purpose: what the player's computer wants the others to know of it.
+std::vector<std::uint8_t> framework::CPlayer::GetPlayerData() {
+    std::vector<std::uint8_t> data = session->Network().PlayerData(id);
+    if (data.size() > kPlayerDataBytes) {
+        ThrowNetworkError(NetworkError::kBufferTooSmall, texts::kDPGetPlayerData);
+    }
+    return data;
 }
 
-// Purpose: reads the data DirectPlay keeps for this player.
 S3RE_METHOD(0x005c0f50, framework::CPlayer::SetPlayerData);
 
-// Purpose: stores data with this player in DirectPlay.
-void framework::CPlayer::SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags) {
-    CPlayer* const player = this;
-    player->directPlay->DPSetPlayerData(player->id, data, size, flags);
+// Purpose: tells the other computers this player's data.
+void framework::CPlayer::SetPlayerData(std::span<const std::uint8_t> data) {
+    session->Network().SetPlayerData(id, data);
 }
-
-S3RE_METHOD(0x005c0f70, framework::CPlayer::GetDirectPlayVersion);
-
-// Purpose: probably the DirectPlay interface version of the player's
-// session (CDirectPlay +0xc, 4 once connected).
-std::uint32_t framework::CPlayer::GetDirectPlayVersion() { return directPlay->version; }
 
 S3RE_METHOD(0x005c0f80, framework::CPlayer::operator==);
 
-// Purpose: two player records are the same player when their DirectPlay
-// ids match (the Watcom sorted vector of players).
+// Purpose: whether two records are the same player.
 bool framework::CPlayer::operator==(const CPlayer& other) const { return id == other.id; }
 
 namespace {
 
-// fold(this's name) < fold(other's name), as the original: both
-// case-folded copies made (the other's first), compared, both destroyed.
-bool NameLess(const std::string* mine, const std::string* theirs) {
-    return ui::UpperCase(*mine) < ui::UpperCase(*theirs);
+bool NameLess(const std::string& mine, const std::string& theirs) {
+    return ui::UpperCase(mine) < ui::UpperCase(theirs);
 }
 
 }  // namespace
 
 S3RE_METHOD(0x005c0fa0, framework::CPlayer::operator<);
 
-// Purpose: the order of the Watcom sorted vector of players: by name
-// (ignoring case), then by the second name, then by DirectPlay id (true
-// as soon as one step says less; the steps don't test "greater").
+// Purpose: the order of players in lists: by name, then by number.
 bool framework::CPlayer::operator<(const CPlayer& other) const {
-    return NameLess(&name0c, &other.name0c) || NameLess(&name1c, &other.name1c) || id < other.id;
+    return NameLess(name0c, other.name0c) || NameLess(name1c, other.name1c) || id < other.id;
 }
 
 }  // namespace s3re::game

@@ -9,7 +9,8 @@
 // of the interfaces' vtables; the return values are HRESULTs. Methods the
 // game doesn't call have no parameters here.
 
-#include "game/framework/direct_play.h"
+#include "game/class_types.h"
+#include "game/framework/component.h"
 #include "game/framework/guid.h"
 #include "game/framework/win32_api_idioms.h"
 #include "system/handles.h"

@@ -3,22 +3,6 @@
 // the thread's fields in menu_net_thread.cpp (+0x44 the CMenuSharedData,
 // layout in net/menu_shared_layout.h; +0x48 the CNetSession).
 //
-// Menus::CNetThread::RefreshConnectionShortcuts (0x00460120) () ret 0:
-//   under the shared data's lock (GetLock 0x4672d0, CLock 0x60da00 /
-//   0x60da20): net state = kIdle; the session's connection list fetched
-//   into a local WCValOrderedVector<CConnectionShortcut> (0x46fca0, hidden
-//   result; EAX = the vector to copy from); unless that is the shared
-//   list (+0x18) itself, the inlined operator=: bare resize 0x463c10(0)
-//   (on success a non-zero length set to 0), +4, filled and capacity
-//   copied, a block of capacity * 0x40 bytes when the capacity is
-//   positive (signed; operator new failing: filled = capacity = 0, then
-//   the library's empty error hook 0x59f200, left out), the filled
-//   elements copy-constructed (0x5ba5f0; each destination null-checked,
-//   filled and the source block re-read), grow copied, length copied when
-//   there is a block, else 0. Then the local destroyed (vtable 0x657364;
-//   with a block: the empty hook (left out), each filled element's slot 0
-//   with 0, the block freed; the root vtable 0x655438), last error 0,
-//   status text 0x90010, ~CLock. EAX: ~CLock's.
 // Menus::CNetThread::SendTypedKeys (0x00462650; was Menu_sub_462650) ()
 //   ret 0: a local WCValOrderedVector<unsigned short> (bare constructor
 //   0x462df0(10), grow 5, length 0, vtable 0x657410); under
@@ -63,7 +47,6 @@
 #include "containers/vector.h"
 #include "game/framework/critical_section.h"
 #include "game/net/ftp_thread_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
@@ -72,19 +55,16 @@
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/framework/running_session.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {
 
 namespace {
 
-using ShortcutVector = containers::Vector<framework::CConnectionShortcut>;
 using KeyVector = containers::Vector<unsigned short>;
 constexpr std::int32_t kNoPlayer = -1;
 constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text id
@@ -95,19 +75,21 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 }  // namespace
 
-S3RE_METHOD(0x00460120, menus::CNetThread::RefreshConnectionShortcuts);
+S3RE_METHOD(0x00460120, menus::CNetThread::RefreshConnections);
 S3RE_METHOD(0x00462650, menus::CNetThread::SendTypedKeys);
 S3RE_METHOD(0x00461a20, menus::CNetThread::ResetSessions);
 S3RE_METHOD(0x004653f0, menus::CFTPThread::ResponseText);
 
-// Purpose: Fetches the list of available connections (DirectPlay service
-// providers) for the multiplayer menu and stores it in the shared menu data.
-void menus::CNetThread::RefreshConnectionShortcuts() {
+// Purpose: Stores the list of available connections for the multiplayer menu in the shared menu data: TCP/IP, if this
+// computer has a network.
+void menus::CNetThread::RefreshConnections() {
     const menus::CNetThread* const thread = this;
     const GameLock locked(thread->shared->GetLock());
     thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-    thread->shared->shortcuts = thread->session->GetUsableConnections();
-    thread->shared->last_error = 0;
+    if (thread->shared->connections.empty() && host::HasNetwork()) {
+        thread->shared->connections.Append("Internet TCP/IP Connection For DirectPlay");  // (the name it always had)
+    }
+    thread->shared->last_error = framework::NetworkError::kNone;
     thread->shared->status_text = kStatusConnectionsRefreshed;
 }
 
@@ -138,7 +120,7 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
     thread->shared->net_state = static_cast<std::int32_t>(state);
     thread->shared->ForgetSessions();
     thread->shared->unk074 = nullptr;
-    thread->shared->last_error = 0;
+    thread->shared->last_error = framework::NetworkError::kNone;
     thread->shared->status_text = kStatusSessionsReset;
     thread->shared->session = framework::CRunningSession();
 }

@@ -23,7 +23,7 @@ const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::
 // A message block's address (its +0x14; a shared getter).
 namespace s3re::game::lobby {
 
-// The address of +0x4 (the same code as CConnectionShortcut's getter).
+// The address of +0x4.
 inline Group* PrivateChat::GetGroup() { return &group; }
 
 // --- CGroup

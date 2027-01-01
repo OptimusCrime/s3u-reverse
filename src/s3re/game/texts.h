@@ -752,7 +752,6 @@ S3RE_TEXT(kNetOnNetNewHost, 0x69cdf0, "NET: OnNetNewHost: %u %i");
 S3RE_TEXT(kNetSessionDescFlags, 0x69d630, "NET: dpsd->dwFlags: %u");
 S3RE_TEXT(kNetSetPlayerDataNoNetId, 0x69d52c, "NET: SetPlayerData: no netid known for player %x");
 S3RE_TEXT(kNetCreateRemotePlayer, 0x69d560, "NET: CreateRemotePlayer mit Id %x");
-S3RE_TEXT(kLpPlayer, 0x69d350, "lpPlayer");
 S3RE_TEXT(kNetSyncEntry, 0x69d790, "NET: Sync entry %x %u");
 S3RE_TEXT(kMenuNetThreadFile, 0x69b98c, "E:\\Siedler3\\Dirk\\MenuNetThread.cpp");
 S3RE_TEXT(kMenuNetThreadInitDone, 0x69b9b0, "Menus::CNetThread: Initialisierung abgeschlossen");
@@ -815,8 +814,6 @@ S3RE_TEXT(kDirectPlayError, 0x7a08dc, "DirectPlay Error ");
 S3RE_TEXT(kDirectDrawError, 0x7a0004, "DirectDraw Error ");
 // ddraw-r13: the "where" names of the CDirectPlay wrappers (framework/directx_play.cpp)
 S3RE_TEXT(kDPConnect, 0x7a08f0, "CDirectPlay::DPConnect");
-S3RE_TEXT(kDPLConnect, 0x7a0908, "CDirectPlay::DPLConnect");
-S3RE_TEXT(kDPEnumConnections, 0x7a0920, "CDirectPlay::DPEnumConnections");
 S3RE_TEXT(kDPInitializeConnection, 0x7a0940, "CDirectPlay::DPInitializeConnection");
 S3RE_TEXT(kDPGetSessionDesc, 0x7a0964, "CDirectPlay::DPGetSessionDesc");
 S3RE_TEXT(kDPSetSessionDesc, 0x7a0984, "CDirectPlay::DPSetSessionDesc");
@@ -824,12 +821,6 @@ S3RE_TEXT(kDPDestroyPlayer, 0x7a09a4, "CDirectPlay::DPDestroyPlayer");
 S3RE_TEXT(kDPDestroyPlayerLog, 0x7a09c4, "DPLAY: DestroyPlayer %x");
 S3RE_TEXT(kDPSetPlayerData, 0x7a09dc, "CDirectPlay::DPSetPlayerData");
 S3RE_TEXT(kDPGetPlayerData, 0x7a09fc, "CDirectPlay::DPGetPlayerData");
-S3RE_TEXT(kDPGetCaps, 0x7a0a1c, "CDirectPlay::DPGetCaps");
-S3RE_TEXT(kDPLCreateCompoundAddress, 0x7a0a34, "CDirectPlay::DPLCreateCompoundAddress");
-S3RE_TEXT(kDPLGetConnectionSettings, 0x7a0a5c, "CDirectPlay::DPLGetConnectionSettings");
-S3RE_TEXT(kDPLSetConnectionSettings, 0x7a0a84, "CDirectPlay::DPLSetConnectionSettings");
-S3RE_TEXT(kDPLConnect1, 0x7a0ac8, "CDirectPlay::DPLConnect.1");
-S3RE_TEXT(kDPLConnect2, 0x7a0aac, "CDirectPlay::DPLConnect.2");
 // session-r14: CLocalPlayer / CRemotePlayer (framework/directx_play_players.cpp)
 S3RE_TEXT(kDPSend, 0x7a0ae4, "CDirectPlay::DPSend");
 S3RE_TEXT(kDPCreatePlayer, 0x7a0b28, "CDirectPlay::DPCreatePlayer");
@@ -1148,7 +1139,6 @@ S3RE_TEXT(kNetCloseBegin, 0x79f150, "NET: Close begin");
 S3RE_TEXT(kDPClose, 0x79f138, "CDirectPlay::DPClose");
 S3RE_TEXT(kNetCloseEndException, 0x79f10c, "NET: Close end exception");
 S3RE_TEXT(kNetCloseEnd, 0x79f128, "NET: Close end");
-S3RE_TEXT(kDPEnumSessions, 0x79f164, "CDirectPlay::DPEnumSessions");
 S3RE_TEXT(kNetStopFindSession, 0x79f180, "NET: Stop find session %i");
 S3RE_TEXT(kNetStartFindSession, 0x79f19c, "NET: Starting find session");
 S3RE_TEXT(kDPSysSessionLost, 0x79f280, "DPSYS_SESSIONLOST empfangen");
@@ -1156,7 +1146,6 @@ S3RE_TEXT(kDPSysDestroyPlayer, 0x79f258, "DPSYS_DESTROYPLAYERORGROUP empfangen")
 S3RE_TEXT(kDPSysCreatePlayer, 0x79f234, "DPSYS_CREATEPLAYERORGROUP empfangen");
 S3RE_TEXT(kDPSysHost, 0x79f21c, "DPSYS_HOST empfangen");
 S3RE_TEXT(kDPSysSetSessionDesc, 0x79f1e0, "DPSYS_SETSESSIONDESC empfangen");
-S3RE_TEXT(kDPSysUnsupported, 0x79f200, "Unsupported DPSYS Message");
 // lobbyclient-r15: CHelperThread::OnIdle 0x5c4520.
 S3RE_TEXT(kLobVeryLongWait, 0x7a1380, "LOB: Sehr lange 500 Millisekunden %i");
 S3RE_TEXT(kLobbyClientErrorFormat, 0x7a2104, "Lobby Client error #%i occurred at %s");  // 0x5d9cc0
@@ -1307,8 +1296,6 @@ S3RE_TEXT(kNetUnsentAnnounces, 0x69cb0c, "NET: Did not send %i accounces");
 S3RE_TEXT(kNetBundleServerLog, 0x69cad8, "NET: BundleNetDataServer Step: %i Size: %i  TTP: %i");
 S3RE_TEXT(kNetBundleClientLog, 0x69cb2c, "NET: BundleNetDataClient %i %i");
 // r18-part5: CTCPConnectionShortcut's names
-S3RE_TEXT(kConfiguredInternetConnection, 0x79ef70, "Configured Internet Connection");
-S3RE_TEXT(kInternetConnectionTo, 0x79ef90, "Internet connection to ");
 // r18-part2: CLobbyDialog::OpenPrivateChat 0x44aba0.
 S3RE_TEXT(kWaitingForAnswer, 0x69a588, "Warte auf Antwort");
 S3RE_TEXT(kNoFreePrivateChat, 0x69a56c, "No free private chat slot");
@@ -1552,7 +1539,6 @@ S3RE_TEXT(
     "Your \"Settlers III\" installation is corrupt! Please reinstall the program!\n\nIhre \"Siedler III\" installation ist korrupt. Bitte installieren Sie das Programm erneut!");
 S3RE_TEXT(kTheSettlers3, 0x695ed8, "The Settlers III");
 // r20-part1: CConsoleThread::EnterState 0x404b60 (console_enter_state.cpp)
-S3RE_TEXT(kNoDirectPlay6, 0x695fe8, "DirectPlay 6.0 nicht installiert");
 S3RE_TEXT(kMainWindowTitle, 0x695fa4, "S3");
 S3RE_TEXT(kNoDirectX3, 0x695eec, "DirectX 3.0 nicht installiert");
 S3RE_TEXT(kNeedsDirectX3, 0x695ea4, "The Settlers III needs at least DirectX 3.0 to run.");

@@ -11,7 +11,7 @@
 //   games' password "ein13password" when logged in to the lobby (shared
 //   +0x15c), else `password`.
 //   try: CNetSession::OpenGame 0x46ff80(0, &+0xd0, &+0xe0, byte +0xf0) on
-//   the session (+0x48; its result not used). catch (CDirectPlayException*
+//   the session (+0x48; its result not used). catch (NetworkException*
 //   e): "NET: Caught DPlay-Exception " + e->Describe() built and dropped,
 //   hr = e's HRESULT (+0x18), e deleted.
 //   hr >= 0: online: the own lobby player (CLobbyClient::GetOwnPlayer
@@ -36,7 +36,7 @@
 // description's words 1..19 (copied into +0x74..+0xbf) are the original's
 // stack leftovers, ours zeros; OpenGame's flag argument has the flag byte
 // in its low byte and register leftovers above (ours zeros); other
-// exceptions than CDirectPlayException* don't unwind.
+// exceptions than NetworkException* don't unwind.
 
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/running_session.h"
@@ -44,11 +44,11 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/network_error.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -57,16 +57,10 @@
 #include "game/framework/critical_section.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
-
-namespace s3re::game {
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -79,18 +73,18 @@ constexpr std::uint32_t kHostedLobbyState2 = 4;
 
 using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
+using framework::NetworkError;
+
 // A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 
-// 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
-std::int32_t OpenGame(const menus::CNetThread* thread) {
+// 0x46136a..0x461387: OpenGame (the try block); the error from the catch.
+NetworkError OpenGame(const menus::CNetThread* thread) {
     try {
-        thread->session->OpenGame(nullptr, &thread->game_name, &thread->password, thread->in_session);
-        return 0;
-    } catch (framework::CDirectPlayException* caught) {
-        const auto hr = static_cast<std::int32_t>(caught->GetCode());
-        delete caught;
-        return hr;
+        thread->session->CreateGame(thread->game_name, thread->password);
+        return NetworkError::kNone;
+    } catch (framework::NetworkException* caught) {
+        return framework::TakeError(caught);
     }
 }
 
@@ -109,8 +103,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, st
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     thread->waits.Append(framework::CLocalPlayer::WaitableOf(thread->local_player));
     thread->poll_countdown = kCountdown;
-    framework::CRunningSession session = thread->session->GetSessionDesc();
-    std::memcpy(guid, session.GetInstance(), sizeof(*guid));
+    *guid = thread->session->GetSessionDesc().instance;
 }
 
 // 0x46167a..0x4617fd: the lobby game's map name.
@@ -143,17 +136,17 @@ void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework:
 }
 
 // 0x4615a8..0x461877: the shared state under the lock.
-void PublishCreated(menus::CNetThread* thread, std::int32_t hr, std::string* map, const framework::Guid* guid) {
+void PublishCreated(menus::CNetThread* thread, NetworkError error, std::string* map, const framework::Guid* guid) {
     const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
     shared->ForgetSessions();
     thread->shared->unk074 = thread->local_player;
-    thread->shared->last_error = hr;
+    thread->shared->last_error = error;
     thread->shared->status_text = kStatusCreating;
-    if (hr < 0) {
+    if (error != NetworkError::kNone) {
         thread->LeaveSession(1, 1);
-        thread->shared->SetNetError(static_cast<std::uint32_t>(hr));
+        thread->shared->SetNetError(error);
     } else if (thread->shared->online != 0) {
         HostLobbyGame(thread, map, guid);
     }
@@ -181,20 +174,20 @@ void menus::CNetThread::CreateSession(const std::string* playerName, const std::
     } else {
         this->password = *password;
     }
-    const std::int32_t hr = OpenGame(this);
+    const NetworkError error = OpenGame(this);
 
     framework::Guid guid = {};
-    if (hr >= 0) {
+    if (error == NetworkError::kNone) {
         if (shared->online != 0) {
             lobbyId = OwnLobbyPlayer(shared, &lobbyName);
         }
         AddLocalPlayer(this, playerName, lobbyId, &lobbyName, &guid);
     }
-    PublishCreated(this, hr, &map, &guid);
+    PublishCreated(this, error, &map, &guid);
     shared->EndNetOperation(0);
 
-    const std::string text = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(hr));
-    DebugLog(texts::kNetLeaveCreateSession, hr, text.c_str());
+    const std::string text = framework::NameOf(error);
+    DebugLog(texts::kNetLeaveCreateSession, static_cast<std::uint32_t>(error), text.c_str());
 }
 
 }  // namespace s3re::game

@@ -32,6 +32,7 @@
 //   With it: as OnLanButton with command 8, the text 0x90016 (s1 and s2
 //   both _Tidy(true), s2 first) and, after the message box, erase and
 //   _Tidy(true) as before.
+// (Left out: the check for DirectPlay and its text; our network layer is always there.)
 // Unwinding: only the stubbed-out callees could throw (S3.EXE's operator
 // new returns null); ours destroys the live strings like the original's
 // states (~string 0x401b60).
@@ -58,9 +59,8 @@ namespace {
 
 constexpr std::uint32_t kCommandLan = 7;  // PostCommand's command (the main menu's result)
 constexpr std::uint32_t kCommandInternet = 8;
-constexpr std::uint32_t kTextNoDirectPlay = 0x90016;  // raw-ok: a text id (probably "DirectPlay is missing")
-constexpr std::uint32_t kTextNoInternet = 0x900db;    // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;       // TextAddress's second argument
+constexpr std::uint32_t kTextNoInternet = 0x900db;  // raw-ok: a text id
+constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;     // TextAddress's second argument
 constexpr std::uint32_t kMessageBoxOk = 1;
 
 // The text in a message box.
@@ -72,7 +72,7 @@ void ShowText(const CMainMenu* menu, std::uint32_t textId) {
     menu->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
 }
 
-// With DirectPlay: the serial number check, then the menu's command.
+// The serial number check, then the menu's command.
 std::uint32_t StartNetwork(CMainMenu* self, std::uint32_t command) {
     const std::uint32_t serial = self->CheckSerialNumber();
     if ((serial & 0xff) == 0) {
@@ -87,25 +87,16 @@ bool ConfigFlag(std::uint32_t value) { return (value & 0xff) != 0; }
 }  // namespace
 
 // Purpose: The main menu's LAN button: opens the network game screens when
-// DirectPlay is installed and the serial number is accepted, otherwise
-// says (probably) that DirectPlay is missing.
-std::uint32_t CMainMenu::OnLanButton(ui::CScreenElement* /*sender*/) {
-    if (ConfigFlag(g_config.get().HasDirectPlay())) {
-        return StartNetwork(this, kCommandLan);
-    }
-    ShowText(this, kTextNoDirectPlay);
-    return 0;
-}
+// the serial number is accepted.
+std::uint32_t CMainMenu::OnLanButton(ui::CScreenElement* /*sender*/) { return StartNetwork(this, kCommandLan); }
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
 void CMainMenu::OnInternetButton(ui::CScreenElement* /*sender*/) {
     if (!ConfigFlag(g_config.get().Byte39())) {
         ShowText(this, kTextNoInternet);
-    } else if (ConfigFlag(g_config.get().HasDirectPlay())) {
-        StartNetwork(this, kCommandInternet);
     } else {
-        ShowText(this, kTextNoDirectPlay);
+        StartNetwork(this, kCommandInternet);
     }
 }
 

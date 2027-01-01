@@ -20,7 +20,7 @@
 // - No game selected (CListBox::GetSelection 0x41f3a0 on +0x148 == -1): the
 //   text 0x90019 (race argument: the selection, -1).
 // - Unless g_debugSwitch: the session's build values (+0x40, +0x44) must
-//   be g_buildInfo, else the text 0x9001a ("other patch level").
+//   be g_buildInfo (ours: net::OwnNetworkBuild), else the text 0x9001a ("other patch level").
 // - An Amazons game (the session's flags +0x4c bit 0) without the Amazons
 //   installed (GameConfig::HasAmazons 0x413bd0): the text 0x9015d.
 // - An empty player name (a third GetText, compare_cstr 0x40a0e0 with ""):
@@ -39,10 +39,10 @@
 // (~CLock 0x60da20). The session's name _Tidy_free while erased (37).
 
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/simulation_version.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/controls_layout.h"
@@ -56,7 +56,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {
@@ -90,7 +89,7 @@ std::string Name(CConnectionDialog* self) {
     return text;
 }
 
-bool AmazonsGame(const CRunningSession& session) { return (session.desc.options & kFlagAmazons) != 0; }
+bool AmazonsGame(const CRunningSession& session) { return (session.options & kFlagAmazons) != 0; }
 
 // The local session = the shared data's (0x47f5f7..0x47f630), the player name stored.
 void TakeSession(CConnectionDialog* self, CRunningSession& session) {
@@ -106,13 +105,7 @@ bool CdPresent(CConnectionDialog* self, const CRunningSession& session) {
 void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
     MenuSharedData& shared = *self->shared;
     shared.requested_state = kRequestJoin;
-    const char* const name = session.desc.name;
-    if (name != nullptr) {
-        shared.game_name = name;
-    } else {
-        const char* empty = texts::kEmpty.c_str();
-        shared.game_name = empty;
-    }
+    shared.game_name = session.name;
     shared.net_to_event->Pulse();
     self->Element()->PostCommand(kCommandJoin, 0u);
 }
@@ -134,8 +127,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
         ShowText(self, kTextNoGame);
         return;
     }
-    if (g_debugSwitch.get() == 0 &&
-        (session.desc.build[0] != g_buildInfo.get()[0] || session.desc.build[1] != g_buildInfo.get()[1])) {
+    if (g_debugSwitch.get() == 0 && !net::SameNetworkBuild(session.build)) {
         ShowText(self, kTextOtherBuild);
         return;
     }

@@ -89,8 +89,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "game/call.h"
 #include "system/program.h"
 
 #include <cstdint>
@@ -211,14 +209,6 @@ S3RE_METHOD(0x005c2030, framework::CDirectSoundBuffer::Release);
 std::uint32_t framework::CDirectSoundBuffer::Release() {
     const std::uint32_t references = buffer->Release();
     buffer = nullptr;
-    return references;
-}
-
-// Purpose: releases the DirectPlay object and forgets it (the same code: an
-// interface at +4).
-std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self) {
-    const std::uint32_t references = self->play->Release();
-    self->play = nullptr;
     return references;
 }
 

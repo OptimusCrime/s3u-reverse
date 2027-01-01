@@ -27,7 +27,7 @@
 //   1. main menu (menu state 0, no message box, no modal dialog), after
 //      kSettleFrames frames: CButton::Click 0x41a9b0 on the main menu's
 //      Internet button (CMainMenu +0x4d4; its functor runs
-//      CMainMenu::OnInternetButton 0x4760b0: DirectPlay and serial checks,
+//      CMainMenu::OnInternetButton 0x4760b0: the serial check,
 //      then PostCommand(8), which OnMainMenuResult 0x494990 turns into a
 //      new CLogonDialog in menu state 6);
 //   2. logon dialog (state 6): the dialog asks "first logon?" (text
@@ -78,7 +78,7 @@
 //   7. when the channel's game list (+0x5dc4, filled by OnIdle from the
 //      channel's subgroups) has a game: CLobbyDialog::OnJoinGame 0x4435f0
 //      for the first (the game list's join; it checks the build info and
-//      asks the net thread to join the host's DirectPlay session, then
+//      asks the net thread to join the host's session, then
 //      opens the waiting room); the waiting room is the LAN joiner's
 //      tooling (role "lobbyjoin", tooling/lan_start.cpp).
 // --lobby-patch (S3RE_LOBBY_PATCH=1; with --lobby-logon, for an index

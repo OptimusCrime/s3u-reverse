@@ -22,16 +22,8 @@ struct CDirectInputException : CRunTimeError {
     const char* where;    // +0x1c the call's name ("CDirectInputDevice::DIAcquire", ...)
 };
 
-// DirectX::CDirectPlayException (vtable 0x65ce28, vbtable 0x65ce30) and
 // DirectX::CDirectDrawException (vtable 0x65cd6c, vbtable 0x65cd74): the
-// same class compiled twice more (directx_input.cpp).
-struct CDirectPlayException : CRunTimeError {
-    CDirectPlayException(std::int32_t result, const char* where);  // 0x5bfdb0
-    std::string Describe() override;                               // 0x5c0110
-
-    std::int32_t result;  // +0x18 the HRESULT
-    const char* where;    // +0x1c the call's name
-};
+// same class compiled once more (directx_input.cpp).
 struct CDirectDrawException : CRunTimeError {
     CDirectDrawException(std::int32_t result, const char* where);  // 0x5be180
     std::string Describe() override;                               // 0x5be4e0

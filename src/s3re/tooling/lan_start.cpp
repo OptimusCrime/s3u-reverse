@@ -1,5 +1,5 @@
 // LAN game tooling (step 5 of docs/lobby_server_plan.md): drives the menus of
-// two game instances on one machine into a DirectPlay TCP/IP LAN game, for
+// two game instances on one machine into a LAN game, for
 // the multiplayer determinism check (tools/check_multiplayer.py).
 //
 // Tooling, not a reimplementation: it only calls
@@ -11,7 +11,7 @@
 // kSettleFrames idle frames:
 //   0. a video (menu state 10) is skipped (OnVideoFinished 0x497c40);
 //   1. main menu (state 0): Click on the LAN button (CMainMenu +0x440, its
-//      functor CMainMenu::OnLanButton 0x475e70: DirectPlay check, serial
+//      functor CMainMenu::OnLanButton 0x475e70: serial
 //      check, PostCommand(7) -> a new CConnectionDialog);
 //   2. connection dialog (vtable 0x657f2c): once the provider list (shared
 //      data +0x18, CConnectionShortcut 0x40 bytes each, filled by the menu
@@ -96,7 +96,6 @@
 // this touches the logic thread or the world, so it cannot change the
 // simulation's results; activation changes are logged ("stay-active:").
 
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/lan_start.h"
 
@@ -116,7 +115,6 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdlib>
-#include <cstring>
 #include <string>
 #include <vector>
 
@@ -210,16 +208,6 @@ std::string EnvironmentText(const char* name) {
     char value[256] = {};
     const std::uint32_t length = LauncherOption(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
-}
-
-// Index of the DirectPlay TCP/IP provider in the shared data's list, or -1.
-int FindTcpIpProvider(game::MenuSharedData* shared) {
-    for (std::uint32_t i = 0; i < shared->shortcuts.size(); ++i) {
-        if (std::memcmp(shared->shortcuts[i].GetServiceProvider(), game::g_dpspGuidTcpip.get(), 16) == 0) {
-            return static_cast<int>(i);
-        }
-    }
-    return -1;
 }
 
 game::GameSettings& Settings() { return game::g_gameSettings.get(); }
@@ -686,7 +674,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
     game::MenuSharedData* const shared = dialog->shared;
     s.shared = shared;
-    const std::uint32_t providers = shared->shortcuts.size();
+    const std::uint32_t providers = shared->connections.size();
     const std::uint32_t sessions = SessionCount(shared);
     const bool busy = Busy(shared);
     switch (s.step) {
@@ -694,12 +682,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         if (providers == 0 || busy) {
             return;
         }
-        const int index = FindTcpIpProvider(shared);
-        if (index < 0) {
-            S3RE_LOG("lan: %u provider(s), none is DirectPlay TCP/IP; stopped", providers);
-            s.step = Step::Done;
-            return;
-        }
+        constexpr int index = 0;  // (TCP/IP is all there is)
         S3RE_LOG("lan: %u provider(s); choosing TCP/IP (index %d); name '%s', address '%s'", providers, index,
                  s.name.c_str(), s.role == Role::Join ? s.address.c_str() : "");
         dialog->provider_list->SetSelection(static_cast<std::uint32_t>(index), 1);
@@ -729,7 +712,9 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         if (sessions == 0 || busy) {
             return;
         }
-        S3RE_LOG("lan: join: %u session(s) found; selecting the first", sessions);
+        const game::ui::CListBox::ItemVector& lines = dialog->game_list->GetItems();
+        S3RE_LOG("lan: join: %u session(s) found; selecting the first: '%s'", sessions,
+                 lines.empty() ? "" : lines[0].c_str());
         dialog->game_list->SetSelection(0, 1);
         dialog->OnGameSelected(nullptr, 0);
         s.step = Step::JoinClick;  // Join once the selection's request is done (busy: a message box)

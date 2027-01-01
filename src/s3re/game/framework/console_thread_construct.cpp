@@ -67,7 +67,6 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
       net_thread(nullptr),
       ready_b0(0),
       exiting_b1(0),
-      network_b2(0),
       winsock_b3(0),
       steps_b4(kStateB4),
       step_key_b8(0) {

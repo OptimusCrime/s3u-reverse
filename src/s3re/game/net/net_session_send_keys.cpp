@@ -29,16 +29,14 @@
 // most 1022 and sends the same size. The typed keys of one menu tick are
 // a handful.
 
+#include "game/net/message_bytes.h"
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::game {
 
@@ -46,9 +44,7 @@ namespace {
 
 constexpr std::uint8_t kMessageTypedKeys = 0x1b;
 constexpr std::uint32_t kHeaderBytes = 4;
-constexpr std::uint32_t kMaxKeys = 1022;          // the room in the original's frame
-constexpr framework::CPlayer* kSendTo = nullptr;  // everyone
-constexpr std::uint32_t kSendGuaranteed = 1;
+constexpr std::uint32_t kMaxKeys = 1022;  // the room in the original's frame
 
 struct KeysMessage {
     containers::SortedVector<int> recipients;  // +0x00 probably the recipients (unused here)
@@ -76,7 +72,7 @@ void net::NetSession::SendTypedKeys(const containers::Vector<unsigned short>& ke
         message.keys[i] = keys[i];
     }
     const std::uint32_t count = keys.size();
-    local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
+    local_player->Send(nullptr, AsBytes(&message.type, count * 2 + kHeaderBytes));  // to everyone
 }
 
 }  // namespace s3re::game

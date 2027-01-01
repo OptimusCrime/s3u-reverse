@@ -21,32 +21,6 @@
 // CNetBounceThread::~CNetBounceThread (0x0046f640; ECX = the handle part,
 //   the object + 4): the vtables; the object at part +0x50, if any,
 //   deleted (slot 0 with 1); ~CNetThreadBase 0x46a050. EAX: its.
-// CNetSession::SetMaxPlayers (0x00471850; was Net_sub_471850): (count)
-//   ret 4: the session description (DPSESSIONDESC2, 0x190 bytes) read
-//   (0x5c0900); when its dwMaxPlayers (+0x28) differs from count, it is set
-//   to the larger of count and +0x24 and written back (0x5c0930, flags 0).
-// CNetSession::ReadConnectionSettings (0x004700e0; was Net_sub_4700e0):
-//   the connection settings (DPLCONNECTION, 0x400 bytes) read (0x5c0a90 with
-//   id 0); the strings at +0x118 and +0x108 assigned (0x413d70) its player
-//   name's short and long names (DPNAME +8, +0xc); its session description
-//   gets dwFlags (+4) = 0x44 and dwMaxPlayers (+0x28) = 20; written back
-//   (0x5c0ac0(0, 0, settings)). EAX: its (the caller ignores it).
-// CNetSession::CloseJoining (0x00471510; was Net_sub_471510): the session
-//   description read; DebugLog "NET: dpsd->dwFlags: %u"; dwFlags |= 0x21
-//   (DPSESSION_NEWPLAYERSDISABLED | DPSESSION_JOINDISABLED), written back;
-//   Net_sub_4718b0(1); the (empty) error hook 0x59f200 on the game settings;
-//   +0x100 = 1; the error hook on the session. EAX: the callers ignore it.
-// CNetSession::SetPlayerData (0x00470aa0, slot 9; was vf09): (player) ret
-//   4: unless +0x100 is set, the player is the local one (+0xf8, id +8) or
-//   GameSettings 0x431900 says no: the settings index of the player's id
-//   (0x434ec0); -1: DebugLog "NET: SetPlayerData: no netid known for player
-//   %x"; else GameSettings 0x435820(index). EAX: whatever the path leaves
-//   (CGameLocalPlayer::vf07 0x5bd490, the only caller of the dispatcher
-//   0x5bcdc0 that calls it, replaces AL); ours returns 0.
-// CNetSession::CreateRemotePlayer (0x00470d50, slot 2; was vf02): (id,
-//   data) ret 8: DebugLog "NET: CreateRemotePlayer mit Id %x"; new (0x2c)
-//   CRemotePlayer 0x5bd960(id, data); none: ThrowOutOfMemory("lpPlayer",
-//   Net.cpp, 2722); 0x5c0ee0(session) on it. EAX: the player.
 // CNetSession::CombinedSyncFlags (0x00471df0; was Net_sub_471df0): walks
 //   the WCValSkipListDict<unsigned long, CSyncInfo> at +0x928 (its header
 //   +0x70, level-0 links at each node +0): DebugLog "NET: Sync entry %x
@@ -59,10 +33,10 @@
 //   (+0x60; __fastcall(block, level * 4 + 12)) or operator delete. EAX: the
 //   deallocator's or operator delete's; 0 without a node.
 
+#include "game/net/message_bytes.h"
 #include "game/strings.h"
 #include "game/net/event_file_layout.h"
 #include "game/framework/running_session.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -73,18 +47,11 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/virtual_class.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here.
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -94,32 +61,6 @@ constexpr std::uint8_t kMessageMaxExecuteTo = 0x17;
 constexpr std::uint32_t kMaxExecuteToBytes = 12;
 constexpr std::uint32_t kMaxExecuteToDwords = 3;
 constexpr std::uint32_t kPacketBytes = 16;  // CRC + the message
-constexpr std::uint32_t kSendGuaranteed = 1;
-constexpr std::uint32_t kSessionDescBytes = 0x190;
-constexpr std::uint32_t kConnectionBytes = 0x400;
-constexpr std::uint32_t kSessionFlagsClosed = 0x21;  // DPSESSION_NEWPLAYERSDISABLED | DPSESSION_JOINDISABLED
-constexpr std::uint32_t kSessionFlagsLobby = 0x44;   // DPSESSION_KEEPALIVE | DPSESSION_MIGRATEHOST
-constexpr std::uint32_t kLobbyMaxPlayers = 20;
-constexpr std::uint32_t kLineRemotePlayer = 2722;
-
-static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
-// DPLCONNECTION (the part used).
-struct ConnectionSettings {
-    std::uint32_t size;                            // +0x00
-    std::uint32_t flags;                           // +0x04
-    framework::SessionDescription* session_desc;   // +0x08 a framework::SessionDescription
-    const framework::DirectPlayName* player_name;  // +0x0c
-};
-
-// DirectPlay writes the record and the texts it points to into one buffer.
-union SessionDescBuffer {
-    std::uint8_t bytes[kSessionDescBytes];
-    framework::SessionDescription desc;
-};
-union ConnectionBuffer {
-    std::uint8_t bytes[kConnectionBytes];
-    ConnectionSettings settings;
-};
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
@@ -161,93 +102,53 @@ void net::NetThread::OnNetNewHost(const net::NewHostMessage*, std::uint32_t play
     std::uint32_t packet[1 + kMaxExecuteToDwords];
     std::memcpy(&packet[1], &message, sizeof(message));
     packet[0] = Crc32(&packet[1], kMaxExecuteToDwords);
-    local_player->Send(host_player, kSendGuaranteed, packet, kPacketBytes);
+    local_player->Send(host_player, AsBytes(packet, kPacketBytes));
 }
 
 net::BounceThread::~BounceThread() noexcept(false) { delete event_file; }
 
 // Purpose: Sets the session's player limit (never below its minimum).
 void net::NetSession::SetMaxPlayers(std::uint32_t count) {
-    SessionDescBuffer buffer;
-    std::uint32_t size = kSessionDescBytes;
-    DPGetSessionDesc(&buffer.desc, &size);
-    auto* const desc = &buffer.desc;
-    if (desc->max_players == count) {
+    framework::CRunningSession description = GetSessionDesc();
+    if (description.max_players == count) {
         return;
     }
-    const std::uint32_t floor = playerIndex.size();
-    desc->max_players = floor > count ? floor : count;
-    DPSetSessionDesc(&buffer.desc, 0);
-}
-
-// Purpose: Takes the lobby's connection settings (a game launched from a
-// lobby, probably): the player's names, then the session made a 20-player
-// session that keeps alive and migrates its host.
-std::uint32_t net::NetSession::ReadConnectionSettings() {
-    ConnectionBuffer buffer;
-    std::uint32_t size = kConnectionBytes;
-    DPLGetConnectionSettings(0, buffer.bytes, &size);
-    const auto* const settings = &buffer.settings;
-    net::NetSession* const session = this;
-    session->short_name = OrEmpty(settings->player_name->shortName);
-    session->long_name = OrEmpty(settings->player_name->longName);
-    auto* const desc = settings->session_desc;
-    desc->flags = kSessionFlagsLobby;
-    desc->max_players = kLobbyMaxPlayers;
-    return DPLSetConnectionSettings(0, 0, buffer.bytes);
+    description.max_players = std::max(playerIndex.size(), count);
+    Network().Change(description);
 }
 
 // Purpose: Closes the session to new players (the game is starting,
 // probably).
 void net::NetSession::CloseJoining() {
-    SessionDescBuffer buffer;
-    std::uint32_t size = kSessionDescBytes;
-    DPGetSessionDesc(&buffer.desc, &size);
-    auto* const desc = &buffer.desc;
-    DebugLog(texts::kNetSessionDescFlags, desc->flags);
-    desc->flags |= kSessionFlagsClosed;
-    DPSetSessionDesc(&buffer.desc, 0);
+    framework::CRunningSession description = GetSessionDesc();
+    DebugLog(texts::kNetSessionDescFlags, description.flags);
+    description.flags |=
+        framework::session_flags::kSessionNewPlayersDisabled | framework::session_flags::kSessionJoinDisabled;
+    Network().Change(description);
     SendPlayerSetups(1);
     closed = 1;
 }
 
-std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, const std::uint32_t* message);
-
-constexpr std::size_t kMessagePlayerId = 2;  // DPMSG_SETPLAYERORGROUPDATA: the DirectPlay id (+8)
-
-void net::NetSession::OnSetPlayerData(const std::uint32_t* message) { CNetSession_SetPlayerData(this, message); }
-
 // Purpose: Passes a remote player's changed data on to the game settings.
-std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, const std::uint32_t* message) {
-    net::NetSession* const session = self;
-    if (session->closed != 0) {
-        return 0;
-    }
-    const std::uint32_t id = message[kMessagePlayerId];
-    if (id == session->local_player->id) {
-        return 0;
+void net::NetSession::OnSetPlayerData(std::uint32_t id) {
+    if (closed != 0 || id == local_player->id) {
+        return;
     }
     if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
-        return 0;
+        return;
     }
-    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(message[kMessagePlayerId]);
+    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(id);
     if (index != 0xFFFFFFFFu) {
         g_gameSettings->UpdatePlayerFromNet(index);
-        return 0;
+        return;
     }
-    DebugLog(texts::kNetSetPlayerDataNoNetId, message[kMessagePlayerId]);
-    return 0;
+    DebugLog(texts::kNetSetPlayerDataNoNetId, id);
 }
 
 // Purpose: Creates the record of a player who joined the session.
-framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const framework::DirectPlayName* data) {
-    DebugLog(texts::kNetCreateRemotePlayer, id);
-    framework::CPlayer* const player = new framework::CGameRemotePlayer(id, data);
-    if (player == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile, kLineRemotePlayer);
-    }
-    player->SetDirectPlay(this);
-    return player;
+framework::CPlayer* net::NetSession::CreateRemotePlayer(const host::Player& player) {
+    DebugLog(texts::kNetCreateRemotePlayer, player.id);
+    return new framework::CGameRemotePlayer(player);
 }
 
 // Purpose: Combines the flags of all synchronisation entries (with a log
@@ -264,9 +165,8 @@ std::uint32_t net::NetSession::CombinedSyncFlags() {
 S3RE_METHOD(0x0046d7c0, net::NetThread::OnMaxExecuteTo);
 S3RE_METHOD(0x0046d6a0, net::NetThread::OnNetNewHost);
 S3RE_METHOD(0x00471850, net::NetSession::SetMaxPlayers);
-S3RE_METHOD(0x004700e0, net::NetSession::ReadConnectionSettings);
 S3RE_METHOD(0x00471510, net::NetSession::CloseJoining);
-S3RE_FUNCTION(0x00470aa0, CNetSession_SetPlayerData);
+S3RE_METHOD(0x00470aa0, net::NetSession::OnSetPlayerData);
 S3RE_METHOD(0x00470d50, net::NetSession::CreateRemotePlayer);
 S3RE_METHOD(0x00471df0, net::NetSession::CombinedSyncFlags);
 using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);

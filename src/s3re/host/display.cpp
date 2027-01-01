@@ -37,7 +37,7 @@
 #include <mutex>
 #include <vector>
 
-#include "game/framework/direct_play.h"
+#include "game/framework/component.h"
 #include "game/framework/guid.h"
 #include "game/graphics/direct_draw.h"
 #include "host/display_screen.h"

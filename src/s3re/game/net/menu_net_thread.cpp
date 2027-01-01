@@ -106,13 +106,11 @@ std::uint32_t Now() { return Milliseconds(); }
 
 // Purpose: Constructs the menu's network thread (session, shared menu data,
 // and whether it starts by refreshing the connection list, probably).
-menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_, std::uint32_t fromSession) {
-    const auto flagByte = static_cast<std::uint8_t>(fromSession);
+menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_) {
     session = session_;
     shared = shared_;
     local_player = nullptr;
     this->timer = nullptr;
-    in_session = flagByte;
     poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
     poll_time = Now();
@@ -130,9 +128,6 @@ void menus::CNetThread::OnStart() {
         const GameLock locked(shared->GetLock());
         waits.Append(shared->net_to_event);
         waits.Append(timer);
-    }
-    if (in_session != 0) {
-        EnterSession();
     }
     DebugLog(texts::kMenuNetThreadInitDone);
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-// What carries a DirectPlay session over the network, under the game's calls (direct_play.cpp): our
+// What carries a session over the network, under the game's calls (network_session.cpp): our
 // own connections (own_transport.cpp).
 //
 // A transport works on the PlaySession it is given. Its thread runs Round again and again. All
@@ -11,9 +11,10 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <thread>
 
-#include "host/direct_play.h"
+#include "host/network_session.h"
 #include "host/play_session.h"
 
 namespace s3re::host {
@@ -42,21 +43,23 @@ public:
     virtual void SearchSoon() = 0;
     virtual void SearchNow(std::unique_lock<std::mutex>* lock) = 0;
 
-    // Both open play_'s session, or return an error (DPERR_*).
-    virtual std::int32_t Host(std::unique_lock<std::mutex>* lock, const Session& wanted) = 0;
-    virtual std::int32_t Join(std::unique_lock<std::mutex>* lock, const Session& wanted, const Found& found) = 0;
+    // Both open play_'s session, or return why they can't.
+    virtual NetworkError Host(std::unique_lock<std::mutex>* lock, const CRunningSession& wanted,
+                              const std::string& password) = 0;
+    virtual NetworkError Join(std::unique_lock<std::mutex>* lock, const Guid& application, const std::string& password,
+                              const Found& found) = 0;
     // Our players are gone from play_ and the others know it: this computer leaves, play_ is reset.
     virtual void Leave(std::unique_lock<std::mutex>* lock) = 0;
     virtual bool IsHost() const = 0;
 
     // Tell the other computers. (play_ is changed by the caller.)
-    virtual std::int32_t NewPlayerId(std::unique_lock<std::mutex>* lock, std::uint32_t* id) = 0;
+    virtual std::uint32_t NewPlayerId() = 0;
     virtual void PlayerCreated(const Player& player) = 0;
     virtual void PlayerDestroyed(std::uint32_t id) = 0;
-    virtual void PlayerDataSet(const Player& player, bool guaranteed) = 0;
+    virtual void PlayerDataSet(const Player& player) = 0;
     virtual void SessionChanged() = 0;
     // `to`: a player of another computer, or 0 for all of them.
-    virtual void Send(std::uint32_t from, std::uint32_t to, bool guaranteed, const void* data, std::uint32_t size) = 0;
+    virtual void Send(std::uint32_t from, std::uint32_t to, std::span<const std::uint8_t> data) = 0;
 
 protected:
     // One round of the thread: waits a moment for the network and handles what came.
