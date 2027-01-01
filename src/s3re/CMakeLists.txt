@@ -22,7 +22,6 @@ set(S3RE_SOURCES
     host/films/film_picture.cpp
     host/films/film_picture.h
     host/films/film_player.cpp
-    host/films/film_player.h
     host/films/indeo5.cpp
     host/films/indeo5.h
     host/films/indeo5_tables.h

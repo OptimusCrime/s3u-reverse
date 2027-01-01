@@ -1190,28 +1190,15 @@ S3RE_TEXT(kActualScreenPtr, 0x69f664, "lpActualScreen");               // CDrawT
 S3RE_TEXT(kNetEventRecorded, 0x69d1e0, "NET: Event recorded at ExecuteStep: %u");
 S3RE_TEXT(kNetEventQueued, 0x69cab0, "NET: Event queued for ExecuteStep: %u");
 S3RE_TEXT(kParamsDestroyPlayer, 0x699608, "PARAMS: DestroyPlayer %i %i %i");
-// netdialogs-r17: the MCI commands of Menus::PlayBriefingAudio / StopBriefingAudio.
-S3RE_TEXT(kMciOpen, 0x69f73c, "open ");
-S3RE_TEXT(kMciAliasBriefing, 0x69f724, " alias siedler3briefing");
-S3RE_TEXT(kMciPlayBriefing, 0x69f70c, "play siedler3briefing");
-S3RE_TEXT(kMciStopBriefing, 0x69f75c, "stop siedler3briefing");
-S3RE_TEXT(kMciCloseBriefing, 0x69f744, "close siedler3briefing");
 // netdialogs-r17: Menus::priv::CDrawer::StopVideo 0x498d60.
-S3RE_TEXT(kVideoAlias, 0x69f820, "test");
 S3RE_TEXT(kStopAvi, 0x69f868, "STOPAVI");
-S3RE_TEXT(kMciCloseWait, 0x69f858, "close %s wait");
 S3RE_TEXT(kStopAviEnd1, 0x69f848, "STOPAVI end 1");
 S3RE_TEXT(kStopAviEnd2, 0x69f838, "STOPAVI end 2");
 S3RE_TEXT(kStopAviEnd3, 0x69f828, "STOPAVI end 3");
 // b3-part6: Menus::priv::CDrawer::PlayVideo 0x4988d0.
-S3RE_TEXT(kMciOpenAviVideo, 0x69f804, "open AVIVideo!%s alias %s");
-S3RE_TEXT(kMciWindowHandle, 0x69f7f0, "window %s handle %u");
-S3RE_TEXT(kMciStatusWindowHandle, 0x69f7d8, "status %s window handle");
-S3RE_TEXT(kMciPlayWindowNotify, 0x69f7c0, "play %s window notify");
 S3RE_TEXT(kMciResultLog, 0x69f7b4, "MCI: %i %s");
 S3RE_TEXT(kMenuDrawInitDone, 0x69f608, "Menus::CDrawThread: Initialisierung abgeschlossen");
 S3RE_TEXT(kVerifyGetCursorPosCursor, 0x69f774, "::GetCursorPos (&pCursor)");
-S3RE_TEXT(kVerifyClientToScreenMain, 0x69f790, "::ClientToScreen (hMainWindow, &p)");
 // netdialogs-r17: CMainMenu::OnHelpButton 0x4763c0.
 S3RE_TEXT(kManualFolder, 0x69e85c, "Manual");
 S3RE_TEXT(kManualPage, 0x69e84c, "Manual\\main.htm");

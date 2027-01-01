@@ -6,7 +6,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/media.h"
-#include "system/text_format.h"
 #include "system/windowing.h"
 
 #include <cstddef>
@@ -18,8 +17,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCommandBytes = 0x100;  // the original's command buffer (esp+0x158..)
-constexpr std::uint32_t kAnswerBytes = 0x80;
 constexpr std::uint32_t kMessageVideoEnded = 0x804;  // to the window thread
 constexpr std::uint32_t kBlock = 1;                  // SMTO_BLOCK
 constexpr std::uint32_t kAbortIfHung = 2;            // SMTO_ABORTIFHUNG
@@ -29,15 +26,11 @@ constexpr std::int32_t kDefaultCursor = 0;
 
 }  // namespace
 
-// Ends a video shown in the menus (intro, mission videos): closes the MCI device, waits for the window thread, restores
+// Ends a video shown in the menus (intro, mission videos): closes the film, waits for the window thread, restores
 // the drawer's surfaces and the mouse cursor.
 void menus::CDrawer::StopVideo() {
-    const std::string alias = texts::kVideoAlias.c_str();
     DebugLog(texts::kStopAvi);
-    char command[kCommandBytes];
-    char answer[kAnswerBytes];
-    FormatShortText(command, texts::kMciCloseWait.c_str(), alias.c_str());
-    SendPlayerText(command, answer, kAnswerBytes, window);
+    CloseFilm();
     DebugLog(texts::kStopAviEnd1);
     if (SendToWindowWithin(window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) == 0) {
         framework::ThrowAppNotActive();
