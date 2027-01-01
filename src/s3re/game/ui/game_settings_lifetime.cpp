@@ -48,7 +48,7 @@ void GameSettings::Reset() {
     std::memcpy(game_guid, &g_guidNull.get(), sizeof(game_guid));
     saved_tick = 0;
     saved_seed = 0;
-    valueC8 = 0;
+    silence_choice = 0;
     randomRaceAmazons = 0;
     goods_objective = 0;
 }

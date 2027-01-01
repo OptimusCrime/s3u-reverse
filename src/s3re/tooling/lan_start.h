@@ -26,9 +26,9 @@ void KeepMenusStepping(game::menus::CDrawThread* thread);
 // One player of the waiting room as CGameLaunchDialog::CanStartGame
 // (0x4912d0) checks it.
 struct LanPlayerState {
-    std::uint32_t value58;  // Dirk::CPlayer::Value58: 0 = synchronized
-    std::uint8_t ready;     // Dirk::CPlayer::Flag54 (1 for every player but the local one)
-    std::uint32_t filled;   // Dirk::CPlayer +0x5c: 0 = an open slot
+    std::uint32_t sync_flags;  // Dirk::CPlayer::SyncFlags: 0 = synchronized
+    std::uint8_t ready;        // Dirk::CPlayer::IsReady (1 for every player but the local one)
+    std::uint32_t filled;      // Dirk::CPlayer +0x5c: 0 = an open slot
 };
 
 enum class StartBlocker { None, TooFewPlayers, NotSynchronized, NotReady, SlotOpen };

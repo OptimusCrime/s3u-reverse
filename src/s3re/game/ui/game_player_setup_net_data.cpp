@@ -15,14 +15,14 @@ namespace {
 
 // The fields read from the message.
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
-    setup->flag54 = static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
-    setup->value58 = message->DwordAt4();
-    setup->party70 = message->DwordAt12();
-    setup->request74 = CLMPlayerdata_Value4(message);
-    setup->race6c = message->DwordAt8();
+    setup->ready = static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
+    setup->sync_flags = message->DwordAt4();
+    setup->requested_party = message->DwordAt12();
+    setup->request_stamp = CLMPlayerdata_Value4(message);
+    setup->requested_race = message->DwordAt8();
     setup->version = CLMPlayerdata_Value5(message);
     setup->clan = CLMPlayerdata_ClanPack(message);
-    setup->textBC = CLMPlayerdata_Text(message);
+    setup->clan_text = CLMPlayerdata_Text(message);
 }
 
 void ReadInto(DirkPlayer* setup) {
@@ -60,19 +60,19 @@ void DirkPlayer::TakePlayer(DirkPlayer* other) {
     setup->net_player = other->net_player;
     setup->id04 = other->id04;
     setup->is_local = other->is_local;
-    setup->value10 = other->value10;
+    setup->player_id = other->player_id;
     setup->type = other->type;
-    setup->byte60 = other->byte60;
-    if (setup->race_byte == 0) {
+    setup->slot_locked = other->slot_locked;
+    if (setup->race_locked == 0) {
         setup->race = other->race;
     }
     setup->ping_count = 0;
     setup->ping_next = 0;
-    setup->flag54 = other->flag54;
-    setup->wtext28 = other->wtext28;
-    setup->race6c = other->race6c;
-    setup->value58 = other->value58;
-    setup->party70 = other->party70;
+    setup->ready = other->ready;
+    setup->chat_line = other->chat_line;
+    setup->requested_race = other->requested_race;
+    setup->sync_flags = other->sync_flags;
+    setup->requested_party = other->requested_party;
     setup->version = other->version;
     setup->clan = other->clan;
     other->SetType(kTypeHuman);
@@ -81,7 +81,7 @@ void DirkPlayer::TakePlayer(DirkPlayer* other) {
         return;
     }
     const auto* const name = setup->net_player->GetName();
-    setup->text18 = *name;
+    setup->name = *name;
     setup->ReadNetPlayerData();
 }
 

@@ -118,11 +118,11 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
 
     std::uint32_t frame;
     std::uint32_t value;
-    if (player.Value58() == 0) {
+    if (player.SyncFlags() == 0) {
         value = player.PingBars();
         frame = kPingFrame;
     } else {
-        value = (player.Value58() & 1) != 0 ? 2u : 1u;
+        value = (player.SyncFlags() & 1) != 0 ? 2u : 1u;
         frame = kStateFrame;
     }
     list->GetCellStaticFrame(row, static_cast<std::uint32_t>(kPing))->SetFrame(frame, value);
@@ -147,8 +147,7 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     if (self->in_lobby != 0) {
         return;
     }
-    list->SetCellImage(row, static_cast<std::uint32_t>(kReady),
-                       (player.Flag54() & 0xff) != 0 ? kReadyImage : kNotReadyImage);
+    list->SetCellImage(row, static_cast<std::uint32_t>(kReady), player.IsReady() ? kReadyImage : kNotReadyImage);
     SetFunctors(self, row, kReady);
     if (!g_gameSettings.get().IsHost()) {
         return;

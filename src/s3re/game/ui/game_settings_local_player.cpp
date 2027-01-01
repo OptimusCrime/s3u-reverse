@@ -26,8 +26,8 @@ constexpr std::uint32_t kNoNetId = 0xffffffff;
 constexpr std::int32_t kNoTeam = -1;
 
 void CopyRaceAndParty(DirkPlayer* setup) {
-    setup->race6c = setup->race;
-    setup->party70 = setup->party;
+    setup->requested_race = setup->race;
+    setup->requested_party = setup->party;
 }
 
 }  // namespace
@@ -75,8 +75,8 @@ std::uint32_t GameSettings::LowestFreeNetId() {
     const GameLock locked(&this->lock);
     containers::SortedVector<int> ids;
     for (const DirkPlayer& setup : player_setups) {
-        if (setup.value10 != kNoNetId) {
-            ids.Insert(static_cast<int>(setup.value10));
+        if (setup.player_id != kNoNetId) {
+            ids.Insert(static_cast<int>(setup.player_id));
         }
     }
     std::uint32_t free = 0;
@@ -120,18 +120,18 @@ void DirkPlayer::SetType(std::uint32_t type) {
         return;
     }
     if (this->type == kLocalPlayer) {
-        value10 = kNoNetId;
+        player_id = kNoNetId;
         id04 = 0;
         net_player = nullptr;
-        value58 = 0;
+        sync_flags = 0;
         is_local = 0;
-        wtext28 = &g_setupWideText.get()[0];
-        if (race_byte == 0 && type != kType3) {
+        chat_line = &g_setupWideText.get()[0];
+        if (race_locked == 0 && type != kType3) {
             race = kRandomRace;
         }
         CopyRaceAndParty(this);
         if (type != kType3) {
-            text18 = texts::kEmpty.c_str();
+            name = texts::kEmpty.c_str();
         }
         ping_count = 0;
         ping_next = 0;
@@ -139,8 +139,8 @@ void DirkPlayer::SetType(std::uint32_t type) {
     }
     this->type = type;
     if (type != kLocalPlayer && type != kType3) {
-        flag54 = 1;
-        if (race_byte == 0) {
+        ready = 1;
+        if (race_locked == 0) {
             race = kRandomRace;
         }
     }
@@ -156,15 +156,15 @@ void DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::
     const framework::CPlayer* const previous = net_player;
     is_local = static_cast<std::uint8_t>(flag);
     id04 = b;
-    value10 = id;
+    player_id = id;
     net_player = netPlayer;
     if (netPlayer == nullptr || netPlayer != previous) {
-        flag54 = netPlayer == nullptr ? 1 : 0;
-        wtext28 = &g_setupWideText.get()[0];
+        ready = netPlayer == nullptr ? 1 : 0;
+        chat_line = &g_setupWideText.get()[0];
         CopyRaceAndParty(this);
         ping_count = 0;
         ping_next = 0;
-        value58 = 0;
+        sync_flags = 0;
         version = 0;
         clan = 0;
     }
@@ -172,8 +172,8 @@ void DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::
         return;
     }
     const std::string* const name = net_player->GetName();
-    text18 = *name;
-    DebugLog(texts::kReadingName, id, text18.c_str());
+    this->name = *name;
+    DebugLog(texts::kReadingName, id, name->c_str());
     ReadNetPlayerData();
     if (is_local == 0) {
         return;

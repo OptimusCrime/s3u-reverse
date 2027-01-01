@@ -122,7 +122,7 @@ bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a
                                const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
                                std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
                                std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid,
-                               std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8,
+                               std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t silenceChoice,
                                std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     const GameLock locked(&this->lock);
     DebugLog(texts::kNetRemoteSetupMap, mapName->c_str());
@@ -134,7 +134,7 @@ bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a
     this->option2a = static_cast<std::uint8_t>(option2a);
     by_clan = static_cast<std::uint8_t>(byClan);
     start_goods = startGoods;
-    this->valueC8 = valueC8;
+    this->silence_choice = silenceChoice;
     // The seed and the two bytes after it, as the original.
     std::memcpy(&this->seed, &seed, sizeof(seed));
     std::memcpy(game_guid, guid, sizeof(game_guid));

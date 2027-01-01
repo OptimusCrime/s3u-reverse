@@ -160,8 +160,8 @@ void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row, std:
     if (owner != local) {
         return;
     }
-    const bool ready = static_cast<std::uint8_t>(settings->PlayerSetup(player)->Flag54()) != 0;
-    settings->PlayerSetup(player)->SetFlag54(ready ? 0u : 1u);
+    const bool ready = settings->PlayerSetup(player)->IsReady();
+    settings->PlayerSetup(player)->SetReady(!ready);
 }
 
 S3RE_METHOD(0x00439f30, CLogonDialog::OnCancel);

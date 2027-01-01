@@ -29,10 +29,10 @@ bool CheckPlayers(CGameLaunchDialog* self) {
             break;
         }
         DirkPlayer player(*g_gameSettings.get().PlayerSetup(i));
-        if (player.Value58() != 0) {
+        if (player.SyncFlags() != 0) {
             self->draw_thread->ShowText(kTextNotSynchronized);
             ok = false;
-        } else if ((player.Flag54() & 0xff) == 0) {
+        } else if (!player.IsReady()) {
             self->draw_thread->ShowText(kTextNotReady);
             ok = false;
         } else if (player.Type() == 0) {

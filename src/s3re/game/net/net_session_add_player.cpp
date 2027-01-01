@@ -44,7 +44,7 @@ struct GameSetupPacket {
     std::uint8_t game_guid[16];
     std::uint32_t saved_tick;
     std::uint16_t saved_seed;
-    std::uint8_t flags;  // bit 0 savegame, 1 random race amazons, 2 goods objective, 3.. ValueC8
+    std::uint8_t flags;  // bit 0 savegame, 1 random race amazons, 2 goods objective, 3.. SilenceChoice
     std::uint8_t ngo_timeout;
 };
 #pragma pack(pop)
@@ -122,7 +122,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
     packet->saved_tick = g_gameSettings->saved_tick;
     packet->saved_seed = g_gameSettings->saved_seed;
     std::uint8_t flags =
-        static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->ValueC8()) << 3) | savegame;
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->SilenceChoice()) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((g_gameSettings->RandomRaceAmazons() & 1) << 1));
     flags = static_cast<std::uint8_t>((flags & ~0x04) | ((g_gameSettings->GoodsObjective() & 1) << 2));
     packet->flags = flags;

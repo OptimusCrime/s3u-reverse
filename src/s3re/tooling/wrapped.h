@@ -39,7 +39,7 @@ void GameSettings_NewGameWithTooling(game::GameSettings* self, std::uint32_t mul
                                      std::uint32_t byClan, containers::Vector<int>& playersPerParty,
                                      containers::Vector<int>& computersPerParty,
                                      std::unique_ptr<game::fileformats::CMapFile> mapFile, const std::string* mapName,
-                                     std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t valueC8,
+                                     std::int32_t setupIndex, std::uint32_t startGoods, std::uint32_t silenceChoice,
                                      std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                                      std::uint32_t ngoTimeout);
 

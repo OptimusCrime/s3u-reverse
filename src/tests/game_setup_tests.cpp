@@ -72,9 +72,9 @@ TEST_F(GameSetup, TheLowestFreeNetworkId) {
     AddTeam({kPerson, kPerson, kPerson, kPerson});
     auto& setups = g_gameSettings->player_setups;
     EXPECT_EQ(0u, g_gameSettings->LowestFreeNetId());
-    setups[0].value10 = 3;
-    setups[1].value10 = 0;
-    setups[2].value10 = 1;
+    setups[0].player_id = 3;
+    setups[1].player_id = 0;
+    setups[2].player_id = 1;
     EXPECT_EQ(2u, g_gameSettings->LowestFreeNetId());
 }
 
@@ -92,18 +92,18 @@ TEST_F(GameSetup, AClanPlaysTogether) {
 TEST_F(GameSetup, TheLocalPlayerTakesTheFirstSlotForAPerson) {
     AddTeam({kComputer, kPerson});
     AddTeam({kPerson});
-    g_gameSettings->player_setups[2].value10 = 0;
+    g_gameSettings->player_setups[2].player_id = 0;
     g_gameSettings->SetupLocalPlayer(nullptr, 0);
     EXPECT_EQ(kLocal, g_gameSettings->player_setups[1].type);
     EXPECT_EQ(1u, g_gameSettings->local_player_id);
-    EXPECT_EQ(1u, g_gameSettings->player_setups[1].value10);
+    EXPECT_EQ(1u, g_gameSettings->player_setups[1].player_id);
     EXPECT_EQ(kPerson, g_gameSettings->player_setups[2].type);
 }
 
 TEST_F(GameSetup, RequestsAreNumberedInTheirOrder) {
     AddTeam({kPerson, kPerson});
     EXPECT_EQ(1u, g_gameSettings->NextRequestStamp());
-    g_gameSettings->player_setups[1].request74 = 5;
+    g_gameSettings->player_setups[1].request_stamp = 5;
     EXPECT_EQ(6u, g_gameSettings->NextRequestStamp());
 }
 

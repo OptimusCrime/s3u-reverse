@@ -129,7 +129,7 @@ void AddPlayer(NewGameState& s, CTeam& team, std::int32_t party, std::int32_t pl
 // The game's settings.
 void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                   std::unique_ptr<CMapFile> mapFile, const std::string* mapName, std::uint32_t startGoods,
-                  std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
+                  std::uint32_t silenceChoice, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                   std::uint32_t ngoTimeout) {
     self->is_host = 1;
     self->map_file = std::move(mapFile);
@@ -138,7 +138,7 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
     self->option2a = static_cast<std::uint8_t>(option2a);
     self->by_clan = static_cast<std::uint8_t>(byClan);
     self->start_goods = startGoods;
-    self->valueC8 = valueC8;
+    self->silence_choice = silenceChoice;
     const std::int32_t seed = msvc6::Rand();
     std::memcpy(&self->seed, &seed, sizeof(seed));  // the seed and the two bytes after it, as the original
     CreateGameGuid(self, kGuidErrorLine);
@@ -155,12 +155,12 @@ void GameSettings::NewGame(std::uint32_t multiplayer, std::uint32_t option2a, st
                            const containers::Vector<int>& playersPerParty,
                            const containers::Vector<int>& computersPerParty, std::unique_ptr<CMapFile> mapFile,
                            const std::string* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
-                           std::uint32_t valueC8, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
+                           std::uint32_t silenceChoice, std::uint32_t randomRaceAmazons, std::uint32_t goodsObjective,
                            std::uint32_t ngoTimeout) {
     GameLock lock(&this->lock);
     NewGameState s{this, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
     DebugLog(texts::kGameParamGameSetup);
-    StoreOptions(this, multiplayer, option2a, byClan, std::move(mapFile), mapName, startGoods, valueC8,
+    StoreOptions(this, multiplayer, option2a, byClan, std::move(mapFile), mapName, startGoods, silenceChoice,
                  randomRaceAmazons, goodsObjective, ngoTimeout);
 
     for (const int players : playersPerParty) {

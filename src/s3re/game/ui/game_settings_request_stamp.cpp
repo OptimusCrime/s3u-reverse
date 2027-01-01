@@ -16,7 +16,7 @@ std::uint32_t GameSettings::NextRequestStamp() {
     const GameLock locked(&this->lock);
     std::int32_t newest = 0;
     for (const DirkPlayer& setup : player_setups) {
-        newest = std::max(newest, static_cast<std::int32_t>(setup.request74));
+        newest = std::max(newest, static_cast<std::int32_t>(setup.request_stamp));
     }
     return static_cast<std::uint32_t>(newest + 1);
 }

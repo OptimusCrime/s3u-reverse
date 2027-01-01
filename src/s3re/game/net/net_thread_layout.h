@@ -106,8 +106,8 @@ struct NetThread : NetThreadBase {
     std::uint8_t unk265[0x268 - 0x265];
     std::uint32_t player_times[kNetPlayers];   // per player: when its last packet came (PostStatus: now - it)
     std::uint32_t player_misses[kNetPlayers];  // per player: zeroed by every packet from it
-    std::uint32_t silence_timeout;             // ms, by GameSettings::ValueC8 (probably when a player counts as silent)
-    std::uint8_t ttp_refused;                  // (log: "CurrentStep due to TTP not accepted")
+    std::uint32_t silence_timeout;  // ms, by GameSettings::SilenceChoice (probably when a player counts as silent)
+    std::uint8_t ttp_refused;       // (log: "CurrentStep due to TTP not accepted")
     std::uint8_t unk30d[0x310 - 0x30d];
     std::uint32_t new_host_time;                     // OnNetNewHost: `now` when the host changed
     std::uint32_t max_execute_to[kNetPlayers];       // per player: the step it may execute to (MaxExecuteTo)

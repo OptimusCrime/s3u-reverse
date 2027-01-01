@@ -53,9 +53,9 @@ std::uint32_t GameSettings::TeamCount() {
 }
 
 // Stores a value the console thread hands over at startup (meaning unknown).
-void GameSettings::SetValue80(net::NetSession* value) {
+void GameSettings::SetNetSession(net::NetSession* value) {
     GameLock lock(&this->lock);
-    value80 = value;
+    net_session = value;
 }
 
 // Asks the network code to send the slot infos (player slots) again.
@@ -91,7 +91,7 @@ RandomMapValues GameSettings::RandomMapParams() const {
 void GameSettings::DeleteMapFile() { map_file.reset(); }
 
 // A value of the settings the network code reads (unknown).
-std::uint32_t GameSettings::ValueC8() { return valueC8; }
+std::uint32_t GameSettings::SilenceChoice() { return silence_choice; }
 
 // Whether the first player of the setup has been given a party (probably: whether the setup has been filled in).
 bool GameSettings::FirstSetupHasParty() {
@@ -109,10 +109,10 @@ S3RE_METHOD(0x00437460, GameSettings::GoodsObjective);
 S3RE_METHOD(0x00431880, GameSettings::String18);
 S3RE_METHOD(0x00434cb0, GameSettings::LocalPlayerId);
 S3RE_METHOD(0x00435660, GameSettings::TeamCount);
-S3RE_METHOD(0x00435a70, GameSettings::SetValue80);
+S3RE_METHOD(0x00435a70, GameSettings::SetNetSession);
 S3RE_METHOD(0x00437060, GameSettings::RequestSlotInfos);
 S3RE_METHOD(0x00436f80, GameSettings::RandomMapParams);
-S3RE_METHOD(0x00436f70, GameSettings::ValueC8);
+S3RE_METHOD(0x00436f70, GameSettings::SilenceChoice);
 S3RE_METHOD(0x00431900, GameSettings::FirstSetupHasParty);
 S3RE_METHOD(0x004373d0, GameSettings::DeleteMapFile);
 

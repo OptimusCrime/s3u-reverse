@@ -109,7 +109,7 @@ void CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::uint32_t ro
             SetPlayerType(this, row, kTypeComputer);
         }
     } else if (setup.Type() == kTypeComputer) {
-        if (static_cast<std::uint8_t>(setup.Byte60()) == 0) {
+        if (!setup.SlotLocked()) {
             SetPlayerType(this, row, kTypeOpen);
         }
     } else if (setup.Type() == kTypeHuman) {

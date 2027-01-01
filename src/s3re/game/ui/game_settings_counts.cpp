@@ -81,7 +81,7 @@ void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     if (current != type) {
         if (current == kLocal) {
             const std::uint32_t netId = player_setups.At(index).PlayerId();
-            value80->KillPlayer(netId, 0);
+            net_session->KillPlayer(netId, 0);
         }
         player_setups.At(index).SetType(type);
     }

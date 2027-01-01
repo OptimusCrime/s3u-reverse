@@ -29,12 +29,12 @@ namespace {
 // One record of chunk 0x14 from the local copy of a player setup.
 void FillSavedPlayer(fileformats::SavedPlayerSetup& record, const DirkPlayer& setup, std::uint32_t index) {
     record.zero = 0;
-    record.value10 = static_cast<std::uint8_t>(setup.value10);
+    record.player_id = static_cast<std::uint8_t>(setup.player_id);
     record.index = static_cast<std::uint8_t>(index);
     record.party = static_cast<std::uint8_t>(setup.party);
     record.type = static_cast<std::uint8_t>(setup.type);
     record.race = static_cast<std::uint8_t>(setup.race);
-    record.race_byte = setup.race_byte;
+    record.race_locked = setup.race_locked;
     record.zero_a = 0;
     for (std::uint32_t k = 0; k < 3; ++k) {
         record.saved_values[k] = setup.saved_values[k];
@@ -68,26 +68,26 @@ void DirkPlayer::CopyFields(const DirkPlayer& from) {
     id04 = from.id04;
     version = from.version;
     is_local = from.is_local;
-    value10 = from.value10;
+    player_id = from.player_id;
     party = from.party;
-    text18 = from.text18;
-    wtext28 = from.wtext28;
-    flag54 = from.flag54;
-    value58 = from.value58;
+    name = from.name;
+    chat_line = from.chat_line;
+    ready = from.ready;
+    sync_flags = from.sync_flags;
     type = from.type;
-    byte60 = from.byte60;
+    slot_locked = from.slot_locked;
     race = from.race;
-    race_byte = from.race_byte;
-    race6c = from.race6c;
-    party70 = from.party70;
-    request74 = from.request74;
+    race_locked = from.race_locked;
+    requested_race = from.requested_race;
+    requested_party = from.requested_party;
+    request_stamp = from.request_stamp;
     ping_count = from.ping_count;
     std::copy(std::begin(from.ping_times), std::end(from.ping_times), ping_times);
     ping_next = from.ping_next;
     std::copy(std::begin(from.saved_values), std::end(from.saved_values), saved_values);
     colour = from.colour;
     clan = from.clan;
-    textBC = from.textBC;
+    clan_text = from.clan_text;
 }
 
 DirkPlayer& DirkPlayer::operator=(const DirkPlayer& from) {
@@ -99,21 +99,21 @@ DirkPlayer& DirkPlayer::operator=(const DirkPlayer& from) {
 
 // Fills in a player setup when the game settings are built, loaded or received (type, team, race, start position and
 // colour).
-void DirkPlayer::Set(std::uint32_t newType, std::uint32_t newByte60, std::uint32_t newParty, std::uint32_t newRace,
-                     std::uint32_t newRaceByte, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+void DirkPlayer::Set(std::uint32_t newType, std::uint32_t newSlotLocked, std::uint32_t newParty, std::uint32_t newRace,
+                     std::uint32_t newRaceLocked, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                      std::uint32_t newColour) {
-    tooling::ApplyHumanRaceOverride(newType, newParty, newRace, newRaceByte);
-    byte60 = static_cast<std::uint8_t>(newByte60);
+    tooling::ApplyHumanRaceOverride(newType, newParty, newRace, newRaceLocked);
+    slot_locked = static_cast<std::uint8_t>(newSlotLocked);
     type = newType;
     party = newParty;
-    if (party70 == kUnset) {
-        party70 = newParty;
+    if (requested_party == kUnset) {
+        requested_party = newParty;
     }
     race = newRace;
-    if (race6c == kUnset) {
-        race6c = newRace;
+    if (requested_race == kUnset) {
+        requested_race = newRace;
     }
-    race_byte = static_cast<std::uint8_t>(newRaceByte);
+    race_locked = static_cast<std::uint8_t>(newRaceLocked);
     saved_values[0] = a;
     saved_values[1] = b;
     saved_values[2] = c;
@@ -122,7 +122,7 @@ void DirkPlayer::Set(std::uint32_t newType, std::uint32_t newByte60, std::uint32
 
 // Writes one player's setup to the debug log ("SLOT: Ids: ...") when the game settings are built or loaded.
 void DirkPlayer::LogSlot() const {
-    DebugLog(texts::kSlotLog, value10, id04, version, party, type, race, clan, textBC.c_str());
+    DebugLog(texts::kSlotLog, player_id, id04, version, party, type, race, clan, clan_text.c_str());
 }
 
 S3RE_METHOD(0x004351e0, GameSettings::PlayerSetup);
@@ -138,7 +138,7 @@ DirkPlayer* GameSettings::PlayerSetup(std::int32_t index) {
 
 std::int32_t GameSettings::SetupIndexOf(std::uint32_t id) {
     for (std::uint32_t i = 0; i < player_setups.size(); ++i) {
-        if (player_setups[i].value10 == id) {
+        if (player_setups[i].player_id == id) {
             return static_cast<std::int32_t>(i);
         }
     }
@@ -184,7 +184,7 @@ void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick, std::uint32_t s
 
     fileformats::SaveSetup1BChunk setup1B;
     InitChunkHeader(setup1B, SaveChunk::Setup1B);
-    setup1B.valueC8 = valueC8;
+    setup1B.silence_choice = silence_choice;
     setup1B.start_goods = start_goods;
     WriteChunk(file, SaveChunk::Setup1B, &setup1B);
 

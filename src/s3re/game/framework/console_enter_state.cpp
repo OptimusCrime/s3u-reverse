@@ -145,7 +145,7 @@ void CreateLobby(CConsoleThread* self) {
 void CreateNetSession(CConsoleThread* self) {
     self->net_session = std::make_unique<net::NetSession>();
     self->net_session->Startup();
-    g_gameSettings.get().SetValue80(self->net_session.get());
+    g_gameSettings.get().SetNetSession(self->net_session.get());
 }
 
 }  // namespace

@@ -80,10 +80,10 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
         DebugLog(texts::kCfgCounter, game->tick);
     }
     if (options != nullptr) {
-        self->valueC8 = options->valueC8;
+        self->silence_choice = options->silence_choice;
         self->start_goods = options->start_goods;
     } else {
-        self->valueC8 = 0;
+        self->silence_choice = 0;
         self->start_goods = 0;
     }
     if (objectives != nullptr) {
@@ -98,7 +98,7 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
 // One record of chunk 0x14.
 void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& stored) {
     const fileformats::SavedPlayerSetup record = stored;
-    const std::uint32_t netId = record.value10;
+    const std::uint32_t netId = record.player_id;
     const std::uint32_t slot = record.index;
     const std::uint32_t party = record.party;
     const std::uint8_t savedType = record.type;

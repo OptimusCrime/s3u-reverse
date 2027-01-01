@@ -85,40 +85,37 @@ std::unique_ptr<std::uint8_t[]> net::CEventFile::ReadEvent() {
 s3re::game::framework::CPlayer* DirkPlayer::NetPlayer() { return net_player; }
 
 // A byte of the setup the launch dialog and the draw thread test.
-std::uint32_t DirkPlayer::Byte60() { return byte60; }
+bool DirkPlayer::SlotLocked() const { return slot_locked != 0; }
 
 // A value of the setup the launch dialog reads.
-std::uint32_t DirkPlayer::Value58() { return value58; }
+std::uint32_t DirkPlayer::SyncFlags() const { return sync_flags; }
 
 // The race the player asked for (-1: none).
-std::uint32_t DirkPlayer::RequestedRace() { return race6c; }
+std::uint32_t DirkPlayer::RequestedRace() { return requested_race; }
 
-// A flag of the local player; other players count as set.
-std::uint32_t DirkPlayer::Flag54() {
-    const DirkPlayer* const setup = this;
-    return setup->type == kLocalPlayerType ? setup->flag54 : 1;
-}
+// Whether the local player is ready to start; every other kind of player always is.
+bool DirkPlayer::IsReady() const { return type != kLocalPlayerType || ready != 0; }
 
-// Sets the flag and sends the setup to the others.
-void DirkPlayer::SetFlag54(std::uint32_t flag) {
-    flag54 = static_cast<std::uint8_t>(flag);
+// Notes whether the player is ready and sends the setup to the others.
+void DirkPlayer::SetReady(bool isReady) {
+    ready = isReady ? 1 : 0;
     SendSetup();
 }
 
 // Changes the value and sends the setup to the others.
-void DirkPlayer::SetValue58(std::uint32_t value) {
+void DirkPlayer::SetSyncFlags(std::uint32_t value) {
     DirkPlayer* const setup = this;
-    if (setup->value58 == value) {
+    if (setup->sync_flags == value) {
         return;
     }
-    setup->value58 = value;
+    setup->sync_flags = value;
     SendSetup();
 }
 
 // Changes the player's race (unless a race request blocks it) and asks for fresh slot infos in a network game.
 void DirkPlayer::SetRace(std::uint32_t race) {
     DirkPlayer* const setup = this;
-    if (setup->race == race || setup->race6c == kNoRequest) {
+    if (setup->race == race || setup->requested_race == kNoRequest) {
         return;
     }
     setup->race = race;
@@ -135,9 +132,9 @@ void DirkPlayer::RefreshSlots() {
 // Records the race the player asks for; the host applies it at once. Sends the setup to the others.
 void DirkPlayer::SetRequestedRace(std::uint32_t race) {
     DirkPlayer* const setup = this;
-    setup->race6c = race;
+    setup->requested_race = race;
     if (g_gameSettings->IsHost()) {
-        SetRace(setup->race6c);
+        SetRace(setup->requested_race);
     }
     SendSetup();
 }
@@ -147,12 +144,12 @@ void DirkPlayer::SetRequestedRace(std::uint32_t race) {
 void DirkPlayer::RequestParty(std::uint32_t party) {
     DirkPlayer* const setup = this;
     if (party == setup->party) {
-        setup->party70 = kNoRequest;
-        setup->request74 = 0;
+        setup->requested_party = kNoRequest;
+        setup->request_stamp = 0;
         return;
     }
-    setup->request74 = g_gameSettings->NextRequestStamp();
-    setup->party70 = party;
+    setup->request_stamp = g_gameSettings->NextRequestStamp();
+    setup->requested_party = party;
     if (g_gameSettings->IsHost()) {
         g_gameSettings->ResolveTeamRequests();
     }
@@ -194,18 +191,18 @@ S3RE_METHOD(0x0049dda0, net::CEventFile::Close);
 S3RE_METHOD(0x0049ddf0, net::CEventFile::WriteEvent);
 S3RE_METHOD(0x0049de10, net::CEventFile::ReadEvent);
 S3RE_METHOD(0x0049fbb0, DirkPlayer::NetPlayer);
-S3RE_METHOD(0x0049f4c0, DirkPlayer::Byte60);
+S3RE_METHOD(0x0049f4c0, DirkPlayer::SlotLocked);
 
 // Whether the setup is this computer's player.
 std::uint8_t DirkPlayer::IsLocal() const { return is_local; }
 
 // The stamp of the setup's pending request (0: none).
-std::uint32_t DirkPlayer::GetRequestStamp() const { return request74; }
-S3RE_METHOD(0x0049f4e0, DirkPlayer::Value58);
+std::uint32_t DirkPlayer::GetRequestStamp() const { return request_stamp; }
+S3RE_METHOD(0x0049f4e0, DirkPlayer::SyncFlags);
 S3RE_METHOD(0x0049f540, DirkPlayer::RequestedRace);
-S3RE_METHOD(0x0049f600, DirkPlayer::Flag54);
-S3RE_METHOD(0x0049f610, DirkPlayer::SetFlag54);
-S3RE_METHOD(0x0049f4f0, DirkPlayer::SetValue58);
+S3RE_METHOD(0x0049f600, DirkPlayer::IsReady);
+S3RE_METHOD(0x0049f610, DirkPlayer::SetReady);
+S3RE_METHOD(0x0049f4f0, DirkPlayer::SetSyncFlags);
 S3RE_METHOD(0x0049f520, DirkPlayer::SetRace);
 S3RE_METHOD(0x0049fea0, DirkPlayer::RefreshSlots);
 S3RE_METHOD(0x0049f550, DirkPlayer::SetRequestedRace);

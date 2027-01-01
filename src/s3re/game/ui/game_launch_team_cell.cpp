@@ -24,7 +24,6 @@ constexpr std::uint32_t kTextHost = 0x900b1;      // raw-ok: a text id
 constexpr std::uint32_t kTextSavegame = 0x9012a;  // raw-ok: a text id
 constexpr std::uint32_t kTextOption2A = 0x90144;  // raw-ok: a text id
 constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;  // PlayerIdForRow: no player in the row
-constexpr std::uint32_t kNotReady = 0;
 
 // The local player joins the row's player's team (leaving "ready" when the
 // team changes).
@@ -36,7 +35,7 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
     const std::uint32_t local = g_gameSettings.get().LocalPlayerId();
     const std::uint32_t team = g_gameSettings.get().PlayerSetup(id)->Party();
     if (g_gameSettings.get().PlayerSetupById(local)->Party() != team) {
-        g_gameSettings.get().PlayerSetupById(local)->SetFlag54(kNotReady);
+        g_gameSettings.get().PlayerSetupById(local)->SetReady(false);
     }
     g_gameSettings.get().PlayerSetupById(local)->RequestParty(team);
 }
