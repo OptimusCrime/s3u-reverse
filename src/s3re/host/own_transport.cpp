@@ -10,16 +10,18 @@
 //   - When the host's computer leaves, the one with the lowest number becomes
 //     the host (kSessionMigrateHost) and its player is told (Message::Kind::kHost).
 //
-// S3RE_NETWORK_RELAY=HOST[:PORT] (off by default): no port is opened; every
+// With a relay (relay_settings.h; off by default) no port is opened; every
 // connection goes out to a relay (our Go server, tools/lobby_server/relay),
 // which joins them in pairs. A computer's address is then the relay's number
 // for it, in Address::ip with port 0; the rest works as with direct
 // connections. Protocol: docs/network_layer.md, "The relay".
+// An address the player typed is searched directly too, and a session found
+// there is joined directly: a session goes either way, never both.
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
-#include <cstdlib>
 #include <deque>
 #include <map>
 #include <optional>
@@ -30,6 +32,7 @@
 
 #include "host/network_bytes.h"
 #include "host/play_transport.h"
+#include "host/relay_settings.h"
 #include "log.h"
 #include "system/program.h"
 
@@ -71,7 +74,6 @@ enum class Frame : std::uint8_t {
 
 // The relay's frames (tools/lobby_server/relay/relay.go).
 constexpr std::uint32_t kRelayProtocol = 0x31523353;  // "S3R1"
-constexpr std::uint16_t kRelayPort = 3346;
 constexpr milliseconds kRelayPingInterval{10000};
 constexpr milliseconds kRelayRetry{2000};      // between two attempts to reach it
 constexpr milliseconds kPublishInterval{200};  // between two looks at whether the search answer changed
@@ -218,17 +220,29 @@ class OwnTransport final : public Transport {
 public:
     OwnTransport(PlaySession* play, const NetworkOptions& options)
         : Transport(play), loopback_only_(options.loopback_only), relay_key_(options.relay_key) {
-        const std::size_t colon = options.relay.find(':');
-        relay_host_ = options.relay.substr(0, colon);
-        if (colon != std::string::npos) {
-            relay_port_ = static_cast<std::uint16_t>(std::strtoul(options.relay.c_str() + colon + 1, nullptr, 10));
+        if (const auto relay = RelayAddressOf(options.relay)) {
+            relay_host_ = relay->host;
+            relay_port_ = relay->port;
+        } else if (!options.relay.empty()) {
+            S3RE_LOG(
+                "network: ERROR: \"%s\" is no address of a relay (HOST or HOST:PORT, the port from 1 to 65535): "
+                "no relay is used",
+                options.relay.c_str());
         }
     }
-    ~OwnTransport() override { Stop(); }
+    ~OwnTransport() override {
+        Stop();
+        if (relay_connector_.joinable()) {
+            relay_connector_.join();
+        }
+    }
 
     void SearchSoon() override { last_search_ = {}; }
     void SearchNow(std::unique_lock<std::mutex>* lock) override {
-        if (UsesRelay()) {
+        if (SearchesDirectly()) {
+            SendDirectSearch();  // (first: the relay may keep us waiting)
+        }
+        if (HasRelay()) {
             lock->unlock();
             ConnectToRelay();
             lock->lock();
@@ -252,12 +266,13 @@ private:
     std::uint32_t AnyAddress() const { return loopback_only_ ? platform::kThisComputer : platform::kAnyComputer; }
 
     // (All below with the mutex held.)
-    bool ListenForComputers(std::unique_lock<std::mutex>* lock);
+    bool ListenForComputers(std::unique_lock<std::mutex>* lock, bool relayed);
     void ListenForSearches();
     void AnswerSearch();
     void WriteSearchAnswer(Writer* out);
-    void ReadSearchAnswer(Reader* in, const Address& host, bool passwordMatches);
+    void ReadSearchAnswer(Reader* in, const Address& host, bool relayed, bool passwordMatches);
     void SendSearch();
+    void SendDirectSearch();
     void ReadSearchAnswers();
     Computer* FindComputer(std::uint32_t number);
     void Broadcast(Frame type, const Writer& body) {
@@ -274,13 +289,17 @@ private:
     void Reset();
 
     // The relay. (These two without the mutex: they wait for the network.)
-    bool UsesRelay() const { return !relay_host_.empty(); }
+    bool HasRelay() const { return !relay_host_.empty(); }
+    // With a relay only at the address the player typed: nobody else is asked, in the local network neither.
+    bool SearchesDirectly() const { return !HasRelay() || !play_.search_host.empty(); }
     bool ConnectToRelay();
+    void ConnectToRelaySoon();
     bool ConnectThroughRelay(const Writer& hello, Computer* computer) const;
     Writer RelayHello(RelayPurpose purpose) const;
     void TendRelay();
     void ReadRelay();
     void Publish();
+    bool TryRelay();
 
     void Round() override;
 
@@ -299,7 +318,9 @@ private:
     std::optional<Computer> relay_;    // the control connection
     std::uint32_t relay_address_ = 0;  // ours, for the others
     std::array<std::uint8_t, 16> relay_secret_{};
-    Clock::time_point last_relay_attempt_{};
+    Clock::time_point last_relay_attempt_{};  // its end
+    std::thread relay_connector_;             // (started by our thread alone, and joined by it or after its end)
+    std::atomic<bool> relay_connector_busy_ = false;
     struct Caller {
         std::uint32_t address;
         std::array<std::uint8_t, 16> ticket;
@@ -310,6 +331,7 @@ private:
     Clock::time_point last_publish_{};
 
     // The open session.
+    bool relayed_ = false;  // all its connections go through the relay (else none does)
     std::uint32_t own_number_ = 0;
     std::uint32_t host_number_ = 0;
     std::uint32_t last_number_ = 0;  // the highest number given to a computer
@@ -322,18 +344,20 @@ private:
 // --- Searching for sessions ------------------------------------------------
 
 void OwnTransport::SendSearch() {
-    if (UsesRelay()) {
-        last_search_ = Clock::now();
-        if (!relay_ || relay_->lost) {
-            return;
-        }
+    last_search_ = Clock::now();
+    if (relay_ && !relay_->lost) {
         Writer search;
         search.U32(play_.search_number);
         search.Id(play_.search_application);
         search.Text(play_.search_password);
         relay_->Send(RelayFrame::kSearch, search);
-        return;
     }
+    if (SearchesDirectly()) {
+        SendDirectSearch();
+    }
+}
+
+void OwnTransport::SendDirectSearch() {
     if (!search_socket_.valid()) {
         Socket socket = Socket::Udp();
         if (!socket.valid() || !socket.Bind({AnyAddress(), 0})) {
@@ -367,7 +391,6 @@ void OwnTransport::SendSearch() {
     for (const Address& target : search_targets_) {
         search_socket_.SendTo(target, packet.bytes().data(), packet.bytes().size());
     }
-    last_search_ = Clock::now();
 }
 
 // The host's side: every search for this game gets the session and its
@@ -433,13 +456,14 @@ void OwnTransport::ReadSearchAnswers() {
         }
         const Address host{sender.ip, in.U16()};
         const bool matches = in.U8() != 0;
-        ReadSearchAnswer(&in, host, matches);
+        ReadSearchAnswer(&in, host, false, matches);
     }
 }
 
-void OwnTransport::ReadSearchAnswer(Reader* in, const Address& host, bool passwordMatches) {
+void OwnTransport::ReadSearchAnswer(Reader* in, const Address& host, bool relayed, bool passwordMatches) {
     Found found;
     found.host = host;
+    found.relayed = relayed;
     found.password_matches = passwordMatches;
     found.session = ReadSession(in);
     const std::uint32_t count = in->U32();
@@ -458,6 +482,7 @@ void OwnTransport::ReadSearchAnswer(Reader* in, const Address& host, bool passwo
         // (The answers over several networks: the address first heard of stays.)
         if (known->host.ip != found.host.ip && Clock::now() - known->seen < kSearchInterval) {
             found.host = known->host;
+            found.relayed = known->relayed;
         }
         *known = std::move(found);
     } else {
@@ -468,8 +493,8 @@ void OwnTransport::ReadSearchAnswer(Reader* in, const Address& host, bool passwo
 
 // --- Opening and closing ---------------------------------------------------
 
-bool OwnTransport::ListenForComputers(std::unique_lock<std::mutex>* lock) {
-    if (UsesRelay()) {  // it tells us of them
+bool OwnTransport::ListenForComputers(std::unique_lock<std::mutex>* lock, bool relayed) {
+    if (relayed) {  // it tells us of them
         lock->unlock();
         const bool connected = ConnectToRelay();
         lock->lock();
@@ -494,7 +519,7 @@ bool OwnTransport::ListenForComputers(std::unique_lock<std::mutex>* lock) {
 }
 
 void OwnTransport::ListenForSearches() {
-    if (UsesRelay()) {
+    if (relayed_) {
         publishing_ = true;
         published_.clear();
         last_publish_ = {};
@@ -514,9 +539,10 @@ void OwnTransport::ListenForSearches() {
 
 NetworkError OwnTransport::Host(std::unique_lock<std::mutex>* lock, const CRunningSession& wanted,
                                 const std::string& password) {
-    if (!ListenForComputers(lock)) {
+    if (!ListenForComputers(lock, HasRelay())) {
         return NetworkError::kNoConnection;
     }
+    relayed_ = HasRelay();
     play_.session = wanted;
     play_.password = password;
     if (NewUniqueNumber(&play_.session.instance) < 0) {
@@ -534,7 +560,8 @@ NetworkError OwnTransport::Host(std::unique_lock<std::mutex>* lock, const CRunni
 NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& application,
                                 const std::string& password, const Found& found) {
     const Address hostAddress = found.host;
-    if (!ListenForComputers(lock)) {
+    const bool relayed = found.relayed;
+    if (!ListenForComputers(lock, relayed)) {
         return NetworkError::kNoConnection;
     }
 
@@ -550,8 +577,8 @@ NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& 
     request.Text(password);
     request.U16(listener_.Port());
     lock->unlock();
-    const auto connect = [this](Computer* computer) {
-        if (!UsesRelay()) {
+    const auto connect = [this, relayed](Computer* computer) {
+        if (!relayed) {
             computer->socket = platform::ConnectTo(computer->address, static_cast<int>(kConnectTime.count()));
             return;
         }
@@ -602,7 +629,7 @@ NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& 
             other.address.ip = in.U32();
             other.address.port = in.U16();
             // A computer the host reaches as "this computer" is the host's.
-            if (!UsesRelay() && other.address.IsThisComputer()) {
+            if (!relayed && other.address.IsThisComputer()) {
                 other.address.ip = hostAddress.ip;
             }
             others.push_back(other);
@@ -641,6 +668,7 @@ NetworkError OwnTransport::Join(std::unique_lock<std::mutex>* lock, const Guid& 
 
     play_.session = session;
     play_.password = password;
+    relayed_ = relayed;
     own_number_ = ownNumber;
     last_number_ = ownNumber;
     host_number_ = computers.front().number;
@@ -671,6 +699,7 @@ void OwnTransport::Reset() {
         relay_->Send(RelayFrame::kUnpublish, Writer());
     }
     publishing_ = false;
+    relayed_ = false;
     callers_.clear();
     computers_.clear();
     play_.Reset();
@@ -995,8 +1024,14 @@ bool OwnTransport::ConnectToRelay() {
         if (relay_ && !relay_->lost) {
             return true;
         }
-        last_relay_attempt_ = Clock::now();
     }
+    const bool connected = TryRelay();
+    const std::lock_guard lock(play_.mutex);
+    last_relay_attempt_ = Clock::now();
+    return connected;
+}
+
+bool OwnTransport::TryRelay() {
     Computer relay;
     const std::vector<std::uint32_t> addresses = platform::AddressesOf(relay_host_);
     if (!addresses.empty()) {
@@ -1036,6 +1071,22 @@ bool OwnTransport::ConnectToRelay() {
     return false;
 }
 
+// The same beside our thread, which goes on meanwhile: a relay that doesn't answer takes kConnectTime, and a direct
+// search or the connections of a running game can't wait for that.
+void OwnTransport::ConnectToRelaySoon() {
+    if (relay_connector_busy_) {
+        return;
+    }
+    if (relay_connector_.joinable()) {
+        relay_connector_.join();
+    }
+    relay_connector_busy_ = true;
+    relay_connector_ = std::thread([this] {
+        ConnectToRelay();
+        relay_connector_busy_ = false;
+    });
+}
+
 // Once a round of Run, without play_.mutex: the control connection, and the
 // connections other computers asked for.
 void OwnTransport::TendRelay() {
@@ -1044,11 +1095,11 @@ void OwnTransport::TendRelay() {
     {
         const std::lock_guard lock(play_.mutex);
         const auto now = Clock::now();
-        connect =
-            (play_.searching || play_.open) && (!relay_ || relay_->lost) && now - last_relay_attempt_ >= kRelayRetry;
+        const bool wanted = play_.open ? relayed_ : play_.searching;
+        connect = wanted && (!relay_ || relay_->lost) && now - last_relay_attempt_ >= kRelayRetry;
     }
     if (connect) {
-        ConnectToRelay();
+        ConnectToRelaySoon();
     }
     {
         const std::lock_guard lock(play_.mutex);
@@ -1069,7 +1120,7 @@ void OwnTransport::TendRelay() {
             continue;
         }
         const std::lock_guard lock(play_.mutex);
-        if (play_.open) {
+        if (play_.open && relayed_) {
             computers_.push_back(std::move(computer));
         }
     }
@@ -1090,7 +1141,7 @@ void OwnTransport::ReadRelay() {
             const std::vector<std::uint8_t> answer = in.Block();
             Reader found(answer.data(), answer.size());
             if (in.ok() && number == play_.search_number) {
-                ReadSearchAnswer(&found, host, matches);
+                ReadSearchAnswer(&found, host, true, matches);
             }
             break;
         }
@@ -1098,7 +1149,7 @@ void OwnTransport::ReadRelay() {
             Caller caller{};
             caller.address = in.U32();
             in.Raw(caller.ticket.data(), caller.ticket.size());
-            if (in.ok() && play_.open) {
+            if (in.ok() && play_.open && relayed_) {
                 callers_.push_back(caller);
             }
             break;
@@ -1171,7 +1222,7 @@ void OwnTransport::Round() {
         std::this_thread::sleep_for(milliseconds(5));
     }
 
-    if (UsesRelay()) {
+    if (HasRelay()) {
         TendRelay();
     }
 

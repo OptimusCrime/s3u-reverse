@@ -98,6 +98,8 @@ The two buttons work in ours through the system's browser (`OpenDocument`). All 
   | `BuildHelp` | 0, 1 | 1 | building marks: 0 dots only, 1 also the best sites (their mark + 16) |
   | `MessageLevel` | 0 to 9 | 9 | how many messages: 9 all, 0 only the most important |
   | `Intro`, `NoAlpha` | 0, 1 | 1, 0 | intro film; dithered instead of transparent shadows |
+
+  Ours has two more, `NetworkRelay` and `NetworkRelayKey`, for network games through a relay (`docs/network_layer.md`).
 - **The map editor.** Windows only; probably runs in Wine (not tried). Maps made elsewhere only need to be put in `Map/User`.
   "View Map in Game" starts the game with `-map "<file>"`.
 - Nothing else: no other program here does something for the player.

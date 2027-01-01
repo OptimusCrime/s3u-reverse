@@ -8,7 +8,9 @@
 //
 //   s3re --settings [Name=value ...]  shows or changes the settings without a menu (settings_command.h)
 //
-// The options are the same environment variables as everywhere (S3RE_LOAD_SAVE,
+//   s3re --network-relay HOST[:PORT]  network games through a relay (launch_options.h)
+//
+// The other options are the same environment variables as everywhere (S3RE_LOAD_SAVE,
 // S3RE_SEED, S3RE_EXIT_AFTER_TICKS, ...).
 
 #include "game/globals.h"
@@ -23,6 +25,7 @@
 #include "platform/platform.h"
 #include "system/start.h"
 #include "system/texts.h"
+#include "launch_options.h"
 #include "settings_command.h"
 #include "tooling/input_inject.h"
 #include "tooling/trace/determinism.h"
@@ -39,6 +42,7 @@
 #include <string>
 #include <thread>
 #include <typeinfo>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -211,8 +215,23 @@ int main(int count, char** arguments) {
     if (!StartApplication(&program)) {
         return 1;
     }
-    arguments[0] = program.data();
+    std::vector<std::string> words(arguments, arguments + count);
+    words[0] = program;
+    std::vector<std::pair<std::string, std::string>> variables;
+    const std::string wrong = TakeLaunchOptions(&words, &variables);
+    std::vector<char*> left;
+    for (std::string& word : words) {
+        left.push_back(word.data());
+    }
+    count = static_cast<int>(left.size());
+    arguments = left.data();
     SetCommandLine(count, arguments);
+    if (!wrong.empty()) {
+        return Fail(wrong.c_str());
+    }
+    for (const auto& [name, value] : variables) {
+        SetOption(name.c_str(), value.c_str());
+    }
     int settingsCode = 0;
     if (SettingsCommand(count, arguments, &settingsCode)) {
         return settingsCode;

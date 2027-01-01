@@ -3,6 +3,7 @@
 
 #include "settings_command.h"
 
+#include "host/relay_settings.h"
 #include "system/registry.h"
 
 #include <cstdint>
@@ -16,8 +17,9 @@ namespace s3re::portable {
 
 namespace {
 
-constexpr const char* kSettingsKey = "SOFTWARE\\BlueByte\\Siedler3\\1.0\\General";
-constexpr std::uint32_t kNumber = 4;  // REG_DWORD
+// Windows' numbers for the kinds of values.
+constexpr std::uint32_t kText = 1;
+constexpr std::uint32_t kNumber = 4;
 
 struct Setting {
     const char* name;
@@ -56,10 +58,28 @@ std::uint32_t Current(RegistryKeyHandle key, const Setting& setting) {
     return there ? value : setting.standard;
 }
 
+// The relay for network games (host/relay_settings.h); nothing or "none" takes it away. False: no such address.
+bool ChangeRelay(RegistryKeyHandle key, const char* name, std::string value) {
+    if (value == host::kNoRelay) {
+        value.clear();
+    }
+    if (std::strcmp(name, host::kRelaySetting) == 0 && !value.empty() && !host::RelayAddressOf(value)) {
+        std::fprintf(stderr, "s3re: %s can't be \"%s\". HOST or HOST:PORT, the port from 1 to 65535, or none\n", name,
+                     value.c_str());
+        return false;
+    }
+    return WriteSetting(key, name, 0, kText, value.c_str(), static_cast<std::uint32_t>(value.size() + 1)) == 0;
+}
+
 // "Name=value"; false: no such setting or value.
 bool Change(RegistryKeyHandle key, const std::string& text) {
     const std::size_t equals = text.find('=');
     const std::string name = text.substr(0, equals);
+    for (const char* const relay : {host::kRelaySetting, host::kRelayKeySetting}) {
+        if (name == relay && equals != std::string::npos) {
+            return ChangeRelay(key, relay, text.substr(equals + 1));
+        }
+    }
     for (const Setting& setting : kSettings) {
         if (name != setting.name) {
             continue;
@@ -86,7 +106,7 @@ bool SettingsCommand(int count, char** arguments, int* code) {
     *code = 1;
     RegistryKeyHandle key{};
     std::uint32_t disposition = 0;
-    if (MakeSettingsKey(LocalMachineKey(), kSettingsKey, 0, nullptr, 0, kRegistryAllAccess, nullptr, &key,
+    if (MakeSettingsKey(LocalMachineKey(), host::kRelaySettingsKey, 0, nullptr, 0, kRegistryAllAccess, nullptr, &key,
                         &disposition) != 0) {
         std::fprintf(stderr, "s3re: the settings can't be opened\n");
         return true;
@@ -100,6 +120,11 @@ bool SettingsCommand(int count, char** arguments, int* code) {
                     Current(key, setting), setting.meaning);
     }
     CloseSettingsKey(key);
+    const host::RelayChoice relay = host::StoredRelay();
+    std::printf("%15s=%s  HOST[:PORT] of the relay for network games, or none\n", host::kRelaySetting,
+                relay.address.empty() ? host::kNoRelay : relay.address.c_str());
+    std::printf("%15s=%s  the word this relay asks for, if it does\n", host::kRelayKeySetting,
+                relay.key.empty() ? host::kNoRelay : "(set)");
     *code = good ? 0 : 1;
     return true;
 }

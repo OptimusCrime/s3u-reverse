@@ -401,5 +401,80 @@ TEST_F(RelayedSessions, ABrokenConnectionIsMadeAgainAndTheSessionToldAgain) {
     EXPECT_EQ(guest->Description().name, "The game");
 }
 
+// --- with an address the player typed
+
+class TypedAddress : public RelayedSessions {
+protected:
+    // A computer without a relay, and one with it whose player typed this computer's address.
+    static std::unique_ptr<NetworkSession> NewDirectSide() {
+        return std::make_unique<NetworkSession>("", NetworkOptions{.loopback_only = true});
+    }
+    static std::unique_ptr<NetworkSession> NewSideWithAddress(const std::string& relay) {
+        return std::make_unique<NetworkSession>(
+            "127.0.0.1", NetworkOptions{.loopback_only = true, .relay = relay, .relay_key = "the key"});
+    }
+};
+
+TEST_F(TypedAddress, ItsSessionIsJoinedDirectlyAndTheRelaysThroughTheRelay) {
+    ASSERT_TRUE(relay_.IsListening());
+    const auto directHost = NewDirectSide();
+    directHost->Host(game_, "");
+    const std::uint32_t directPlayer = directHost->CreatePlayer("Direct", "", {}, nullptr);
+    const auto relayedHost = NewSide();
+    relayedHost->Host(game_, "");
+    const std::uint32_t relayedPlayer = relayedHost->CreatePlayer("Relayed", "", {}, nullptr);
+    const Guid direct = directHost->Description().instance;
+    const Guid relayed = relayedHost->Description().instance;
+
+    const auto guest = NewSideWithAddress(relay_.Address());
+    ASSERT_TRUE(Eventually([&] { return Found(guest.get()).size() == 2; }));
+    guest->Join(application_, direct, "");
+    guest->CreatePlayer("Guest", "", {}, nullptr);
+    auto created = Next(directHost.get(), directPlayer);
+    ASSERT_TRUE(created);
+    EXPECT_EQ(created->player.short_name, "Guest");
+    // A third one without a relay reaches the guest too, whose port is open.
+    const auto third = NewDirectSide();
+    third->Join(application_, direct, "");
+    EXPECT_EQ(third->Players().size(), 2u);
+    third->Close();
+    guest->Close();
+
+    guest->Join(application_, relayed, "");
+    guest->CreatePlayer("Guest", "", {}, nullptr);
+    created = Next(relayedHost.get(), relayedPlayer);
+    ASSERT_TRUE(created);
+    EXPECT_EQ(created->player.short_name, "Guest");
+}
+
+TEST_F(TypedAddress, WithoutOneOnlyTheRelayIsAsked) {
+    ASSERT_TRUE(relay_.IsListening());
+    const auto host = NewDirectSide();
+    host->Host(game_, "");
+    const auto guest = NewSide();
+    Found(guest.get());
+    ASSERT_TRUE(Eventually([&] { return relay_.Searches() >= 2; }));
+    EXPECT_TRUE(Found(guest.get()).empty());
+}
+
+// A relay that takes the connection and never says a word, the longest wait there is: the direct way doesn't feel it.
+TEST_F(TypedAddress, ASilentRelayDoesNotHoldItUp) {
+    const Socket silent = Socket::Tcp();
+    ASSERT_TRUE(silent.Bind({platform::kThisComputer, 0}) && silent.Listen());
+    const auto host = NewDirectSide();
+    host->Host(game_, "");
+    const auto guest = NewSideWithAddress("127.0.0.1:" + std::to_string(silent.Port()));
+    const auto start = std::chrono::steady_clock::now();
+    ASSERT_TRUE(Eventually([&] { return Found(guest.get()).size() == 1; }));
+    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(3));
+    // It stays in the list (a session not heard of for 5 seconds goes).
+    while (std::chrono::steady_clock::now() - start < std::chrono::seconds(7)) {
+        ASSERT_EQ(Found(guest.get()).size(), 1u);
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    guest->Join(application_, host->Description().instance, "");
+    EXPECT_EQ(guest->Description().name, "The game");
+}
+
 }  // namespace
 }  // namespace s3re::host
