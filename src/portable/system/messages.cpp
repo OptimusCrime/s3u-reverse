@@ -5,6 +5,7 @@
 
 #include "system/objects.h"
 #include "system/texts.h"
+#include "log.h"
 #include "platform/platform.h"
 #include "system/clock.h"
 #include "system/languages.h"
@@ -236,6 +237,7 @@ void OnEvent(const platform::Event& event) {
     case platform::EventKind::Character: OnCharacter(window, event); break;
     case platform::EventKind::Active:
         g_buttons = {};
+        S3RE_LOG(event.down ? "the window got the focus" : "the window lost the focus");
         Call(window, kProgramActive, event.down ? 1 : 0, 0);
         break;
     case platform::EventKind::Close:
