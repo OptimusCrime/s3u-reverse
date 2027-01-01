@@ -86,11 +86,6 @@ void CreateMainWindowBody(CConsoleThread* self) {
     g_cdAudio.Init(cdArgument, window);
 }
 
-void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t (*)(std::int32_t, const char*);
-    DirectX_ThrowIfDDFailed(hr, where.c_str());
-}
-
 void CreateDirectDraw(CConsoleThread* self) {
     if (self->direct_draw != nullptr) {
         return;
@@ -99,12 +94,12 @@ void CreateDirectDraw(CConsoleThread* self) {
     self->direct_draw->Connect(nullptr);
     const WindowHandle window = self->main_window->GetHandle();
     const auto directDraw = [self] { return self->direct_draw->directDraw; };
-    ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
-                    texts::kDDSetCooperativeLevel);
+    DirectX_ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
+                            texts::kDDSetCooperativeLevel.c_str());
     const std::uint32_t bits = g_config.get().ColorBits();
     const std::uint32_t height = g_config.get().GetDisplayHeight();
     const std::uint32_t width = g_config.get().GetDisplayWidth();
-    ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
+    DirectX_ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode.c_str());
 }
 
 void TryAcquire(CConsoleThread* self) {

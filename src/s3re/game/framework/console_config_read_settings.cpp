@@ -39,11 +39,9 @@ constexpr std::uint32_t kGroupSetMission = 2;
 constexpr std::uint32_t kGroupSetPlus = 3;
 constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 
-bool ValueExists(framework::CRegistryKey* key, const std::string& name) { return key->ValueExists(name.c_str()); }
-
 // One number; false if the value does not exist.
 bool ReadDword(framework::CRegistryKey* key, const std::string& valueName, std::uint32_t* value) {
-    if (!ValueExists(key, valueName)) {
+    if (!key->ValueExists(valueName.c_str())) {
         return false;
     }
     *value = key->QueryDword(&valueName);
@@ -51,7 +49,7 @@ bool ReadDword(framework::CRegistryKey* key, const std::string& valueName, std::
 }
 
 void ReadString(framework::CRegistryKey* key, const std::string& valueName, std::string* target) {
-    if (ValueExists(key, valueName)) {
+    if (key->ValueExists(valueName.c_str())) {
         *target = key->QueryString(&valueName);
     }
 }

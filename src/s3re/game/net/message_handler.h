@@ -23,7 +23,7 @@ struct CLMMessageHandler {
     virtual bool FilterMessageEnd(framework::CLMMessageBlock* block);                          // 0x5eec30
     virtual void Dispatch(framework::CLMMessageBlock* block, framework::CLMGeneric* message);  // 0x5eec50
     // 0x5eef60
-    virtual void OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind);
+    virtual void OnConnectionClosed(SocketAddress* player, bool lost, std::uint32_t kind);
     // The connection timeout a player asks for (CLMAdjustTimeout's value).
     virtual void AdjustTimeout(SocketAddress* player, std::uint32_t value);  // 0x45c380 (does nothing)
     // The handlers of the server's messages, named by message id. This class's own are assertions that throw.

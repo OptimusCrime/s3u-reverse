@@ -33,8 +33,8 @@ S3RE_METHOD(0x0046b5d0, net::NetThread::BundleNetDataServer);
 
 // The host's packet to one player: the step message, ping information when needed and the packets that player has not
 // acknowledged yet, checksummed and sent twice.
-void net::NetThread::BundleNetDataServer(std::uint32_t id, const net::ExecuteToMessage* message,
-                                         std::uint32_t withStatus, const net::PingInfoMessage* status) {
+void net::NetThread::BundleNetDataServer(std::uint32_t id, const net::ExecuteToMessage* message, bool withStatus,
+                                         const net::PingInfoMessage* status) {
     net::BundlePacket packet;
     const bool queueMode = ttp_refused != 0;
     std::uint32_t count = 1;
@@ -42,7 +42,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id, const net::ExecuteToM
         std::memcpy(packet.bytes + 4, message, message->header[2]);
         count = (message->header[2] >> 2) + 1;
     }
-    if ((withStatus & 0xff) != 0) {
+    if (withStatus) {
         std::memcpy(packet.bytes + 4 * count, status, status->header[2]);
         count += status->header[2] >> 2;
     }
@@ -54,7 +54,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id, const net::ExecuteToM
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((Pending(this, index)->IsAcknowledged(id) & 0xff) != 0) {
+            if (Pending(this, index)->IsAcknowledged(id)) {
                 continue;
             }
             Pending(this, index)->CountResend(id);

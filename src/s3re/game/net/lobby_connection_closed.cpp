@@ -25,11 +25,9 @@ S3RE_METHOD(0x005cc840, lobby::LobbySession::OnConnectionClosed);
 
 // A lobby connection was closed: the server's (log out, report it in the status messages, forget the server) or a
 // private chat's (close the chat or report its partner gone and drop it).
-void lobby::LobbySession::OnConnectionClosed(lobby::SocketAddress* address, std::uint32_t byLocal,
-                                             std::uint32_t reason) {
-    const bool lost = (byLocal & 0xff) != 0;
+void lobby::LobbySession::OnConnectionClosed(lobby::SocketAddress* address, bool lost, std::uint32_t reason) {
     std::string text = address->GetText(1);
-    DebugLog(texts::kLogConnectionClosed, text.c_str(), byLocal & 0xff, reason);
+    DebugLog(texts::kLogConnectionClosed, text.c_str(), lost ? 1u : 0u, reason);
     if (address == server) {
         if (!lost) {
             Logout();

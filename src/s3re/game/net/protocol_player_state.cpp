@@ -5,7 +5,6 @@
 #include "game/strings.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"
-#include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -164,7 +163,7 @@ void lobby_protocol::PlayerProtocol::ReceivedCloseConnection() {
     if (p->state == kStateOpen) {
         CheckIdle();
         p->state = kStateClosedByPeer;
-        p->connection->OnConnectionClosed(p->key, 0, 0);
+        p->connection->OnConnectionClosed(p->key, false, 0);
         return;
     }
     const std::int32_t state = p->state;

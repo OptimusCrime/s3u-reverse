@@ -1,7 +1,6 @@
 // The file stream of CMapFile: a CFile whose errors are caught and kept as a code.
 
 #include "game/framework/win32_mapping.h"
-#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/exceptions.h"

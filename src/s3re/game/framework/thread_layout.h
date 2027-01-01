@@ -9,7 +9,6 @@
 #include "system/handles.h"
 #include "game/framework/object.h"
 #include "game/class_types.h"
-#include "game/framework/virtuals.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -11,7 +11,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/framework/virtuals.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "system/compiler.h"

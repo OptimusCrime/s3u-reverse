@@ -2,7 +2,6 @@
 
 #include "game/net/net_help_types.h"
 #include "game/net/event_file_layout.h"
-#include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"

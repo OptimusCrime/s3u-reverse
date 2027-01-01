@@ -87,7 +87,7 @@ struct Listener : lobby::CLMMessageHandler {
         EXPECT_EQ(kTestMessage, message->GetId() & 0xff);
         received.push_back(message->FirstDword());
     }
-    void OnConnectionClosed(lobby::SocketAddress* /*player*/, std::uint32_t lost, std::uint32_t kind) override {
+    void OnConnectionClosed(lobby::SocketAddress* /*player*/, bool lost, std::uint32_t kind) override {
         closed.emplace_back(lost, kind);
     }
     void AdjustTimeout(lobby::SocketAddress* /*player*/, std::uint32_t value) override { timeouts.push_back(value); }
@@ -188,6 +188,22 @@ protected:
 
     PlayerProtocol player{&a.listener, &a.own, &b.own, 0};
 };
+
+TEST(MemoryBlock, GrowsByteByByteAtItsEnd) {
+    framework::CMemoryBlock block;
+    EXPECT_EQ(0u, block.Size());
+    block.AppendBytes("abc", 3);
+    *block.At(3) = 'd';  // just behind the end
+    *block.At(0) = 'A';
+    EXPECT_EQ(4u, block.Size());
+
+    framework::CMemoryBlock copy = block;
+    EXPECT_TRUE(copy == block);
+    copy.Append(block);
+    copy.Append(framework::CMemoryBlock());
+    EXPECT_FALSE(copy == block);
+    EXPECT_EQ("AbcdAbcd", std::string(copy.bytes.begin(), copy.bytes.end()));
+}
 
 TEST_F(ProtocolNumbers, TakenInSequence) {
     EXPECT_TRUE(player.TakeInSequence(1));

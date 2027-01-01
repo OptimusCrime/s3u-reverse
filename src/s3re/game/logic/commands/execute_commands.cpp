@@ -13,7 +13,6 @@
 // others.
 
 #include "game/framework/wait_times.h"
-#include "game/framework/virtuals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/call.h"

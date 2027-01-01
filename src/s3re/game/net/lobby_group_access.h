@@ -10,10 +10,6 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-// The bytes of a message block.
-}  // namespace s3re::game
-
 namespace s3re::game::lobby {
 
 inline Group* PrivateChat::GetGroup() { return &group; }
@@ -21,12 +17,10 @@ inline Group* PrivateChat::GetGroup() { return &group; }
 // --- CGroup
 
 // Whether the record holds a group.
-inline std::uint32_t Group::IsValidEax() const { return id != 0 ? 1 : 0; }
-inline bool Group::IsValid() const { return (IsValidEax() & 0xff) != 0; }
+inline bool Group::IsValid() const { return id != 0; }
 
 // Whether both records are the same group.
-inline std::uint32_t Group::IsSameEax(const Group* other) const { return id == other->id ? 1 : 0; }
-inline bool Group::IsSame(const Group* other) const { return (IsSameEax(other) & 0xff) != 0; }
+inline bool Group::IsSame(const Group* other) const { return id == other->id; }
 
 inline std::uint32_t Group::GetId() const { return id; }
 inline std::uint32_t Group::GetFlags() const { return flags; }

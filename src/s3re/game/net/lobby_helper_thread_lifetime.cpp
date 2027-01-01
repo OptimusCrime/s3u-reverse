@@ -2,7 +2,6 @@
 
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_errors_layout.h"
-#include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"

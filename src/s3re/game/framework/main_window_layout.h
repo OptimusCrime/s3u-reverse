@@ -6,7 +6,6 @@
 #include "system/windowing.h"
 
 #include "game/framework/framework_layout.h"
-#include "game/framework/virtuals.h"
 #include "game/graphics/mouse_surface_layout.h"
 
 #include <cstddef>
@@ -112,7 +111,7 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     void ClipCursorToPoint();
     void FlushMouseDelta();
     void OnMouseData(const framework::DirectInputEvent* data);
-    void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
+    void PostMouseDelta(std::int32_t dx, std::int32_t dy, bool post);
     void ReleaseCursorClip();
 
     void SetActiveMode(std::uint32_t mode, bool active);

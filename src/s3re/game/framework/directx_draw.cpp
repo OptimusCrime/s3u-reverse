@@ -73,8 +73,6 @@ constexpr std::uint32_t kLockFlagsVersion3 = 0x833;   // ... and of IDirectDrawS
 constexpr std::uint32_t kOverlayHide = 0x200;         // DDOVER_HIDE
 constexpr std::uint32_t kLineTripleBuffering = 734;   // 0x2de
 
-void ThrowIfDDFailed(std::int32_t hr, const char* where) { DirectX_ThrowIfDDFailed(hr, where); }
-
 CSurface* AsSurface(framework::CSurface* self) { return self; }
 
 template <typename Surface>
@@ -124,15 +122,15 @@ S3RE_METHOD(0x005beb90, framework::CDirectDraw::DDDirectDrawEnumerate);
 void framework::CDirectDraw::DDDirectDrawEnumerate(framework::DriverCallback* callback, void* context) {
     void* const library = OpenLibrary(texts::kDDrawDll.c_str());
     if (library == nullptr) {
-        ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate1.c_str());
+        DirectX_ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate1.c_str());
     }
     void* const procedure = FunctionInLibrary(library, texts::kDirectDrawEnumerateA.c_str());
     if (procedure == nullptr) {
-        ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate2.c_str());
+        DirectX_ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate2.c_str());
     }
     using EnumerateFn = std::int32_t (*)(framework::DriverCallback* callback, void* context);
     const std::int32_t hr = framework::ProcedureAs<EnumerateFn>(procedure)(callback, context);
-    ThrowIfDDFailed(hr, texts::kDDEnumerate3.c_str());
+    DirectX_ThrowIfDDFailed(hr, texts::kDDEnumerate3.c_str());
 }
 
 S3RE_METHOD(0x005bec00, framework::CDirectDraw::Connect);
@@ -141,9 +139,9 @@ S3RE_METHOD(0x005bec00, framework::CDirectDraw::Connect);
 void framework::CDirectDraw::Connect(const void* device) {
     std::int32_t hr = NewComponent(&g_clsidDirectDraw, nullptr, kAllContexts, &g_iidDirectDraw2,
                                    framework::UntypedOutArgument(&directDraw));
-    ThrowIfDDFailed(hr, texts::kDDConnect1.c_str());
+    DirectX_ThrowIfDDFailed(hr, texts::kDDConnect1.c_str());
     hr = directDraw->Initialize(device);
-    ThrowIfDDFailed(hr, texts::kDDConnect2.c_str());
+    DirectX_ThrowIfDDFailed(hr, texts::kDDConnect2.c_str());
 }
 
 S3RE_METHOD(0x005bec50, framework::CDirectDraw::Disconnect);
@@ -168,7 +166,7 @@ std::uint32_t framework::CDirectDraw::DDCreateSurface(ddraw::SurfaceDesc* desc, 
     ddraw::Surface* created = nullptr;
     void* surface = nullptr;
     std::int32_t hr = directDraw->CreateSurface(desc, &created, nullptr);
-    ThrowIfDDFailed(hr, texts::kDDCreateSurface1.c_str());
+    DirectX_ThrowIfDDFailed(hr, texts::kDDCreateSurface1.c_str());
     hr = created->QueryInterface(&g_iidDirectDrawSurface3, &surface);
     std::uint32_t version;
     if (hr == kNoInterface) {
@@ -176,7 +174,7 @@ std::uint32_t framework::CDirectDraw::DDCreateSurface(ddraw::SurfaceDesc* desc, 
         version = 1;
         surface = created;
     } else {
-        ThrowIfDDFailed(hr, texts::kDDCreateSurface3.c_str());
+        DirectX_ThrowIfDDFailed(hr, texts::kDDCreateSurface3.c_str());
         version = 3;
     }
     *out = static_cast<ddraw::Surface*>(surface);
@@ -191,7 +189,7 @@ std::uint32_t framework::CDirectDraw::DDEnumDisplayModes(std::uint32_t flags, dd
                                                          framework::CGameDrawer* context,
                                                          s3re::game::framework::EnumModesFn callback) {
     const std::int32_t hr = directDraw->EnumDisplayModes(flags, desc, context, callback);
-    ThrowIfDDFailed(hr, texts::kDDEnumDisplayModes.c_str());
+    DirectX_ThrowIfDDFailed(hr, texts::kDDEnumDisplayModes.c_str());
     return 0;
 }
 
@@ -200,7 +198,7 @@ S3RE_METHOD(0x005bed50, framework::CDirectDraw::DDRestoreDisplayMode);
 // Restores the desktop's display mode (when the game leaves full screen).
 void framework::CDirectDraw::DDRestoreDisplayMode() {
     auto* const directDraw = this->directDraw;
-    ThrowIfDDFailed(directDraw->RestoreDisplayMode(), texts::kDDRestoreDisplayMode.c_str());
+    DirectX_ThrowIfDDFailed(directDraw->RestoreDisplayMode(), texts::kDDRestoreDisplayMode.c_str());
 }
 
 S3RE_METHOD(0x005bed70, framework::CDirectDraw::DDGetDisplayMode);
@@ -211,7 +209,7 @@ void framework::CDirectDraw::DDGetDisplayMode(ddraw::SurfaceDesc* desc) {
     desc->size = sizeof(SurfaceDesc);
     auto* const directDraw = this->directDraw;
     const std::int32_t hr = directDraw->GetDisplayMode(desc);
-    ThrowIfDDFailed(hr, texts::kDDGetDisplayMode.c_str());
+    DirectX_ThrowIfDDFailed(hr, texts::kDDGetDisplayMode.c_str());
 }
 
 S3RE_METHOD(0x005bedb0, framework::CDirectDraw::DDGetCaps);
@@ -224,7 +222,7 @@ void framework::CDirectDraw::DDGetCaps(void* driverCaps, void* helCaps) {
     static_cast<std::uint32_t*>(helCaps)[0] = kCapsSize;
     auto* const directDraw = this->directDraw;
     const std::int32_t hr = directDraw->GetCaps(driverCaps, helCaps);
-    ThrowIfDDFailed(hr, texts::kDDGetCaps.c_str());
+    DirectX_ThrowIfDDFailed(hr, texts::kDDGetCaps.c_str());
 }
 
 S3RE_METHOD(0x005bee00, framework::CDirectDraw::DDWaitForVerticalBlank);
@@ -233,7 +231,7 @@ S3RE_METHOD(0x005bee00, framework::CDirectDraw::DDWaitForVerticalBlank);
 void framework::CDirectDraw::DDWaitForVerticalBlank(std::uint32_t flags, void* event) {
     auto* const directDraw = this->directDraw;
     const std::int32_t hr = directDraw->WaitForVerticalBlank(flags, event);
-    ThrowIfDDFailed(hr, texts::kDDWaitForVerticalBlank.c_str());
+    DirectX_ThrowIfDDFailed(hr, texts::kDDWaitForVerticalBlank.c_str());
 }
 
 S3RE_METHOD(0x005bee30, framework::CDirectDraw::RestoreLostSurfaces);
@@ -381,7 +379,7 @@ void framework::CSurface::DDRestore() {
         framework::ThrowAppNotActive();
     }
     if (hr < 0) {
-        ThrowIfDDFailed(hr, texts::kDDRestore.c_str());
+        DirectX_ThrowIfDDFailed(hr, texts::kDDRestore.c_str());
     }
 }
 

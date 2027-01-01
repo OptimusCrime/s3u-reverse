@@ -35,8 +35,6 @@ constexpr std::uint32_t kHostedLobbyState2 = 4;
 
 using framework::NetworkError;
 
-bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
-
 // Opens the game; returns its error.
 NetworkError OpenGame(const menus::CNetThread* thread) {
     try {
@@ -67,7 +65,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, st
 
 // The lobby game's map name (0x46167a).
 void LobbyMapName(std::string* map) {
-    if (IsSet(g_gameSettings->IsSavegame())) {
+    if (g_gameSettings->IsSavegame()) {
         *map = std::string(texts::kBackslash.c_str()) + g_savedGameName.get();
     } else {
         *map = g_gameSettings->MapName();
@@ -82,8 +80,8 @@ void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework:
     }
     LobbyMapName(map);
     std::uint32_t mode = 0;
-    if (IsSet(g_gameSettings->Option2A())) {
-        mode = IsSet(g_gameSettings->ByClan()) ? 2 : 1;
+    if (g_gameSettings->Option2A() != 0) {
+        mode = g_gameSettings->ByClan() != 0 ? 2 : 1;
     }
     const std::uint32_t amazons = g_gameSettings->RandomRaceAmazons();
     const std::uint32_t teams = g_gameSettings->TeamCount();

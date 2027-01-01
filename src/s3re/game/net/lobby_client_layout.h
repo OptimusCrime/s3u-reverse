@@ -8,7 +8,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/guid.h"
 #include "game/framework/thread_layout.h"
-#include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/message_handler.h"
 #include "game/net/socket_address.h"
@@ -179,9 +178,7 @@ struct Group {
     framework::CMemoryBlock user_data;  // the bytes the group's owner gave it (the "user description" data)
     ImageVector images{0};
 
-    std::uint32_t IsValidEax() const;
     bool IsValid() const;
-    std::uint32_t IsSameEax(const Group* other) const;
     bool IsSame(const Group* other) const;
     std::uint32_t GetId() const;
     std::uint32_t GetFlags() const;
@@ -323,30 +320,30 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     explicit LobbySession();                   // 0x5c4930
     ~LobbySession() noexcept(false) override;  // 0x5c4d30
 
-    void Send(const framework::CLMMessageBlock* block) override;                                      // 0x5cbad0
-    void OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind) override;  // 0x5cc840
-    void OnMessage15(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d2790
-    void OnMessage32(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d3b50
-    void OnMessage12(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d5990
-    void OnMessage37(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d5f60
-    void OnMessage38(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d6520
-    void OnMessage11(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d0800
-    void OnMessage30(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d1610
-    void OnMessage35(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d2420
-    void OnMessage26(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d8580
-    void OnMessage06(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5cd310
-    void OnMessage16(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d5360
-    void OnMessage13(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d6af0
-    void OnMessage18(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5ccc50
-    void OnMessage09(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5cd820
-    void OnMessage27(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d96b0
-    void OnMessage14(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d7300
-    void OnMessage36(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d7830
-    void OnMessage21(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d8270
-    void OnMessage20(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d7d60
-    void OnMessage25(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d8a50
-    void OnMessage33(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d9090
-    void OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d4e50
+    void Send(const framework::CLMMessageBlock* block) override;                             // 0x5cbad0
+    void OnConnectionClosed(SocketAddress* player, bool lost, std::uint32_t kind) override;  // 0x5cc840
+    void OnMessage15(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d2790
+    void OnMessage32(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d3b50
+    void OnMessage12(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d5990
+    void OnMessage37(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d5f60
+    void OnMessage38(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d6520
+    void OnMessage11(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d0800
+    void OnMessage30(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d1610
+    void OnMessage35(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d2420
+    void OnMessage26(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d8580
+    void OnMessage06(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5cd310
+    void OnMessage16(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d5360
+    void OnMessage13(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d6af0
+    void OnMessage18(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5ccc50
+    void OnMessage09(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5cd820
+    void OnMessage27(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d96b0
+    void OnMessage14(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d7300
+    void OnMessage36(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d7830
+    void OnMessage21(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d8270
+    void OnMessage20(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d7d60
+    void OnMessage25(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d8a50
+    void OnMessage33(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d9090
+    void OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d4e50
 
     // the members lock it
     std::unique_ptr<framework::CCriticalSection> lock;

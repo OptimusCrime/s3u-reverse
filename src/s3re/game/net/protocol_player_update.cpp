@@ -2,7 +2,6 @@
 
 #include "containers/vector.h"
 #include "game/net/lobby_message_classes.h"
-#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"

@@ -87,7 +87,7 @@ void net::NetSession::CloseJoining() {
     description.flags |=
         framework::session_flags::kSessionNewPlayersDisabled | framework::session_flags::kSessionJoinDisabled;
     Network().Change(description);
-    SendPlayerSetups(1);
+    SendPlayerSetups(true);
     closed = 1;
 }
 

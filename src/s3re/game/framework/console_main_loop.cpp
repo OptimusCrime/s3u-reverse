@@ -31,8 +31,6 @@ constexpr std::uint32_t kWaitArgument = 0xff;
 
 using MouseEvent = framework::DirectInputEvent;
 
-framework::CMessageQueue* QueueOf(CConsoleThread* thread) { return thread; }
-
 // Takes the mouse again; whether it worked shows at the next read.
 void TryAcquire(CConsoleThread* thread) {
     try {
@@ -103,8 +101,8 @@ std::uint32_t CConsoleThread::Main() {
             WaitForMouse(this);
             GuardedMouseEvents(this, events, true);
             main_window->FlushMouseDelta();
-            while (QueueOf(this)->HasPendingMessage()) {
-                if (QueueOf(this)->ProcessMessage(&code) == kQuitMessage) {
+            while (HasPendingMessage()) {
+                if (ProcessMessage(&code) == kQuitMessage) {
                     main_window->ReleaseCursorClip();
                     PostQuit(static_cast<std::int32_t>(code));
                 }
@@ -114,7 +112,7 @@ std::uint32_t CConsoleThread::Main() {
         if (IsActive()) {
             GuardedMouseEvents(this, events, false);
         }
-        if (QueueOf(this)->ProcessMessage(&code) == kQuitMessage) {
+        if (ProcessMessage(&code) == kQuitMessage) {
             return code;
         }
     }

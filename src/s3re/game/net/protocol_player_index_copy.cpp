@@ -1,6 +1,5 @@
 // Copies of the player index's entries (Dirk\protocol.cpp).
 
-#include "game/framework/virtuals.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"

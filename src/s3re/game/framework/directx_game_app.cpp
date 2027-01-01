@@ -6,7 +6,6 @@
 #include "game/framework/win32_app_members.h"
 #include "game/framework/win32_errors.h"
 #include "system/program.h"
-#include "game/framework/directx_game_app_layout.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"

@@ -194,7 +194,7 @@ struct GameConfig {
     std::string GetCDVideoDirectory(std::int32_t which) const;
     std::uint32_t GetLobbyLogin(std::string* a, std::string* b, std::uint8_t* c) const;
     void GetBannerIds(std::uint32_t* a, std::uint32_t* b) const;
-    std::uint32_t HasCampaignId(std::int32_t id);
+    bool HasCampaignId(std::int32_t id);
     bool HasDirectDraw() const;
     bool HasDirectInput() const;
     bool HasMissionCD() const;
@@ -211,7 +211,7 @@ struct GameConfig {
     void SetNewbie(std::uint32_t value);
     void SetClanFlag(std::uint32_t value);
     void SetCDDrive(std::int32_t which, const std::string& path);
-    void SetCampaignId(std::int32_t id, std::uint32_t add);
+    void SetCampaignId(std::int32_t id, bool won);
     void SetLanguage(std::uint32_t value);
     void SetDetachFlags(std::uint32_t value);
     void SetLobbyLogin(std::uint32_t flag, const std::string* a, const std::string* b, std::uint32_t c);

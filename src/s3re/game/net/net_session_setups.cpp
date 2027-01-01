@@ -69,11 +69,11 @@ S3RE_METHOD(0x004718b0, net::NetSession::SendPlayerSetups);
 
 // Sends every player's setup (race, team, colour, ...) to all players in one message, probably so the joined players'
 // game launch dialogs show the host's settings; with `closed` as the message that the session is closed for joining.
-void net::NetSession::SendPlayerSetups(std::uint32_t closed) {
+void net::NetSession::SendPlayerSetups(bool closed) {
     SetupsPacket packet{};
     {
         const GameLock locked(&g_gameSettings->lock);
-        packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
+        packet.header[0] = closed ? kMessageClosed : kMessageSetups;
         packet.header[1] = 0;
         packet.header[2] = kHeaderByte2;
         for (std::int32_t i = 0; i < PlayerCount(); ++i) {

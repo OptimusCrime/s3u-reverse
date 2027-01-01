@@ -3,7 +3,6 @@
 #include "game/framework/win32_exceptions.h"
 #include "game/net/protocol_lifetime.h"
 #include "game/net/protocol_messages.h"
-#include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"

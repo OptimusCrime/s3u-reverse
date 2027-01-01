@@ -43,7 +43,7 @@ namespace {}  // namespace
     }
 
 // The same for a closed connection.
-void lobby::CLMMessageHandler::OnConnectionClosed(lobby::SocketAddress* /*player*/, std::uint32_t /*lost*/,
+void lobby::CLMMessageHandler::OnConnectionClosed(lobby::SocketAddress* /*player*/, bool /*lost*/,
                                                   std::uint32_t /*kind*/) {
     LobbyAssertFalse(0xa8f);
 }

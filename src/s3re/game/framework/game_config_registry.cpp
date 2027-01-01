@@ -35,12 +35,10 @@ constexpr std::uint32_t kRegBinary = 3;         // REG_BINARY
 constexpr std::int32_t kPlusMissionBase = 48;   // "CampaignsPlus" holds the missions from 48 on
 constexpr std::int32_t kUnlockedMissions = 24;  // with HasMissionCD set, missions 0..23 count as done
 
-bool ValueExists(framework::CRegistryKey* key, const std::string& name) { return key->ValueExists(name.c_str()); }
-
 void TryReadText(framework::CRegistryKey* key, std::string* raw) {
     try {
         key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_serialValueName)) {
+        if (key->ValueExists(g_serialValueName.c_str())) {
             *raw = key->QueryString(&g_serialValueName);
         }
     } catch (framework::CHResult* caught) {
@@ -52,7 +50,7 @@ void TryReadText(framework::CRegistryKey* key, std::string* raw) {
 bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists = nullptr) {
     try {
         key->Open(ClassesRootKey(), g_clsidKeyPath.c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_seedValueName)) {
+        if (key->ValueExists(g_seedValueName.c_str())) {
             if (exists != nullptr) {
                 *exists = true;
             }
@@ -137,11 +135,11 @@ CampaignValue EmptyCampaignValue() {
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
     try {
         key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
-        if (ValueExists(key, g_campaignsValueName)) {
+        if (key->ValueExists(g_campaignsValueName.c_str())) {
             key->QueryValue(g_campaignsValueName.c_str(), &campaigns->type, campaigns->bytes, &campaigns->size);
             *found = true;
         }
-        if (ValueExists(key, g_campaignsPlusValueName)) {
+        if (key->ValueExists(g_campaignsPlusValueName.c_str())) {
             key->QueryValue(g_campaignsPlusValueName.c_str(), &plus->type, plus->bytes, &plus->size);
             *found = true;
         }
@@ -207,7 +205,7 @@ void GameConfig::ReadCampaigns() {
     }
     if (HasMissionCD()) {
         for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
-            SetCampaignId(id, 1);
+            SetCampaignId(id, true);
         }
     }
 }

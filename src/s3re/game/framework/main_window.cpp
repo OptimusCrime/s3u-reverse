@@ -247,13 +247,13 @@ void CSiedlerMainWindow::OnMciNotify(SystemWindow*, std::uint32_t flags, std::ui
 }
 
 // Collects the DirectInput mouse movement and, when asked, posts what was collected as one input message.
-void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post) {
+void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx, std::int32_t dy, bool post) {
     if (active == 0) {
         return;
     }
     mouse_dx += dx;
     mouse_dy += dy;
-    if ((post & 0xff) == 0 || (mouse_dy == 0 && mouse_dx == 0)) {
+    if (!post || (mouse_dy == 0 && mouse_dx == 0)) {
         return;
     }
     PostAt(this, input::kMouseDelta, static_cast<std::uint32_t>(mouse_dx), static_cast<std::uint32_t>(mouse_dy));
@@ -262,7 +262,7 @@ void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx, std::int32_t dy, std::u
 }
 
 // Posts the mouse movement collected so far.
-void CSiedlerMainWindow::FlushMouseDelta() { PostMouseDelta(0, 0, 1); }
+void CSiedlerMainWindow::FlushMouseDelta() { PostMouseDelta(0, 0, true); }
 
 // One record of the DirectInput mouse's buffered data: the X and Y movements are collected, the wheel and the buttons
 // ignored.
@@ -270,9 +270,9 @@ void CSiedlerMainWindow::OnMouseData(const framework::DirectInputEvent* data) {
     const std::uint32_t offset = data->offset;
     const std::uint32_t value = data->value;
     if (offset == kOffsetX) {
-        PostMouseDelta(value, 0, 0);
+        PostMouseDelta(value, 0, false);
     } else if (offset == kOffsetY) {
-        PostMouseDelta(0, value, 0);
+        PostMouseDelta(0, value, false);
     } else if (offset == kOffsetWheel || (offset >= kOffsetButton0 && offset <= kOffsetButton3)) {
         // (nothing)
     } else {

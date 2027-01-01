@@ -16,15 +16,14 @@ GameConfig::GameConfig() { font_name = texts::kMsSansSerif.c_str(); }
 const std::string& GameConfig::FontName() const { return font_name; }
 
 // Whether a campaign's mission was won.
-std::uint32_t GameConfig::HasCampaignId(std::int32_t id) { return campaign_ids.Contains(id) ? 1 : 0; }
+bool GameConfig::HasCampaignId(std::int32_t id) { return campaign_ids.Contains(id); }
 
-// Notes that a campaign's mission was won (or, with `add` 0, takes it out again); WriteCampaigns stores the list.
-void GameConfig::SetCampaignId(std::int32_t id, std::uint32_t add) {
-    const bool wanted = (add & 0xff) != 0;
-    if (campaign_ids.Contains(id) == wanted) {
+// Notes that a campaign's mission was won (or, without `won`, takes it out again); WriteCampaigns stores the list.
+void GameConfig::SetCampaignId(std::int32_t id, bool won) {
+    if (campaign_ids.Contains(id) == won) {
         return;
     }
-    if (wanted) {
+    if (won) {
         campaign_ids.Insert(id);
     } else {
         campaign_ids.RemoveAt(campaign_ids.IndexOf(id));

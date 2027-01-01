@@ -68,7 +68,7 @@ struct NetSession : framework::CGameNetSession {
     framework::CPlayer* RemotePlayer();
     void SendAliveToPlayers();
     void SendKillPlayer(framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
-    void SendPlayerSetups(std::uint32_t closed);
+    void SendPlayerSetups(bool closed);
     void SendTypedKeys(const containers::Vector<unsigned short>& keys);
     void SetMaxPlayers(std::uint32_t count);
     void SyncPlayerList(const std::uint8_t* records);

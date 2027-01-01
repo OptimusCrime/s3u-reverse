@@ -5,7 +5,6 @@
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
-#include "game/framework/directx_game_app_layout.h"
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"

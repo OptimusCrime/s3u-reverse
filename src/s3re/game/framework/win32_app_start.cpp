@@ -8,7 +8,6 @@
 #include "registration.h"
 #include "system/windowing.h"
 #include "game/call.h"
-#include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
 #include "system/compiler.h"
 

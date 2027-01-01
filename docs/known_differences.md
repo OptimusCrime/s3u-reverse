@@ -136,7 +136,7 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
     0x4878b0 (CMapSelectDialog's showSavedTab: ECX after ReadControls),
     CGameSetupDialog::OnOk 0x488300 (NewGame's five byte arguments), CConsoleThread::EnterState
     0x404b60 (EnterMenus' flag), Menus::CDrawThread::OnMainMenuResult
-    0x494990 (code 8: GameConfig::Byte6C's flag passed as a dword whose
+    0x494990 (code 8: GameConfig::FirstLogon's flag passed as a dword whose
     upper bytes are frame leftovers), CLogonDialog::LogOn 0x43a130, the
     CLobbyDialog constructor's SetChecked, CLoadGameDialog 0x47a320,
     UpdateMapTypeTabs 0x482d00, OnChatCell 0x48d620 (TypeChatKey's

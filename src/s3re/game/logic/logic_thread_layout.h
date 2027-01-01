@@ -3,7 +3,6 @@
 // The logic thread object (CLogicThread; "Runtime structure" and "Commands and lockstep" in CLAUDE.md; the fields:
 // re/logic_thread.md).
 
-#include "game/framework/virtuals.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/logic/message_line.h"

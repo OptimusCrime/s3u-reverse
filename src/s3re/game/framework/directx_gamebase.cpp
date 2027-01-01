@@ -6,7 +6,6 @@
 #include "game/globals.h"
 #include "registration.h"
 #include "game/call.h"
-#include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "system/windowing.h"

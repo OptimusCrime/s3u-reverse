@@ -1,7 +1,6 @@
 // A player's request to open a connection (Dirk\protocol.cpp).
 
 #include "game/net/protocol_lifetime.h"
-#include "game/framework/virtuals.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"

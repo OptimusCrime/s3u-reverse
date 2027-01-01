@@ -41,11 +41,6 @@ struct DisplayMode {
 };
 constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 
-void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
-    DirectX_ThrowIfDDFailed(hr, where.c_str());
-}
-
 void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
     try {
         directDraw->DDRestoreDisplayMode();
@@ -104,7 +99,7 @@ void CConsoleThread::ReleaseDirectDraw() {
     RestoreDisplayMode(direct_draw.get());
     const std::int32_t hr = direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
     if (hr < 0) {
-        ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
+        DirectX_ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel.c_str());
     }
     direct_draw.reset();
 }

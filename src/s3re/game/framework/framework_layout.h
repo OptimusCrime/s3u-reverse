@@ -24,6 +24,8 @@
 
 namespace s3re::game::framework {
 
+struct WaveFormat;
+
 struct CPalette;
 struct CSurface;
 

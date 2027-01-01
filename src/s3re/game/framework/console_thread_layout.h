@@ -5,7 +5,7 @@
 
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
-#include "game/framework/directx_game_app_layout.h"
+#include "game/framework/framework_layout.h"
 #include "game/graphics/draw_data_slot.h"
 
 #include <cstddef>

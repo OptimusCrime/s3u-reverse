@@ -117,21 +117,19 @@ S3RE_METHOD(0x004605f0, menus::CNetThread::OpenSession);
 // the local player and tells the dialogs and the lobby the outcome.
 void menus::CNetThread::OpenSession(RunningSession& session, const std::string* playerName, const std::string* password,
                                     bool lobby) {
-    const bool viaLobby = (lobby & 0xff) != 0;
-
     std::string lobbyName;
     NetworkError error = NetworkError::kNone;
     DebugLog(texts::kNetOpenSessionBegin);
     DebugLog(texts::kNetOpenSessionStep1);
     shared->BeginNetOperation(false);
     DebugLog(texts::kNetOpenSessionStep2);
-    if (viaLobby) {
+    if (lobby) {
         this->password = texts::kNetLobbyGamePassword.c_str();
     } else {
         this->password = *password;
     }
     DebugLog(texts::kNetOpenSessionStep3);
-    if (viaLobby) {
+    if (lobby) {
         error = CheckLobbySession(this, &session);
     }
     DebugLog(texts::kNetOpenSessionStep4);

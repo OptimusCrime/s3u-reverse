@@ -146,7 +146,7 @@ void UpdateWhileOpen(net::NetSession* self) {
     }
     if (g_gameSettings->IsHost() && g_gameSettings->AreSlotInfosRequested()) {
         DebugLog(texts::kNetSendSlotinfos);
-        self->SendPlayerSetups(0);
+        self->SendPlayerSetups(false);
     }
     if (self->closed != 0 || g_gameSettings->LocalPlayerId() == kNone) {
         return;

@@ -127,7 +127,7 @@ struct NetThread : NetThreadBase {
 
     void BroadcastCorrectExecuteTo();
     void BundleNetDataClient(std::uint32_t arg1, const PingInfoMessage* arg2);
-    void BundleNetDataServer(std::uint32_t id, const ExecuteToMessage* message, std::uint32_t withStatus,
+    void BundleNetDataServer(std::uint32_t id, const ExecuteToMessage* message, bool withStatus,
                              const PingInfoMessage* status);
     bool CheckPlayersOverdue();
     void CorrectExecuteTo(const ExecuteToMessage* message);
