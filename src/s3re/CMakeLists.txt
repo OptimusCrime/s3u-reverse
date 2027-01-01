@@ -30,7 +30,6 @@ set(S3RE_SOURCES
     host/game_texts.cpp
     host/game_variables.cpp
     host/data_relocation.cpp
-    host/code_targets.cpp
     host/data_pointers.cpp
 
     # system/: the game's own declarations of what it takes from the system

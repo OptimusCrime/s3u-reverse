@@ -14,22 +14,8 @@
 #include "tooling/simulate.h"
 #include "tooling/wrapped.h"
 
-#include <algorithm>
 #include <cstdint>
 #include <mutex>
-
-namespace s3re::host {
-
-std::uintptr_t CodeTarget(std::uintptr_t address) {
-    std::size_t count = 0;
-    const CodeAddress* const targets = CodeTargets(&count);
-    const CodeAddress* const end = targets + count;
-    const CodeAddress* const found = std::lower_bound(
-        targets, end, address, [](const CodeAddress& target, std::uintptr_t a) { return target.original < a; });
-    return found != end && found->original == address ? *found->ours : 0;
-}
-
-}  // namespace s3re::host
 
 namespace {
 
