@@ -762,7 +762,7 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
   virtual CSurface base), +0x68/+0x6C hotspot, +0x70/+0x74 the mouse
   position (400, 300 at first), +0x78 the Show/Hide counter (1 at first),
   +0x7C the target's rect (clip bounds), +0x8C a DDOVERLAYFX. **V**.
-- **DirectX::CDirectPlay** (0x10 bytes, vtable 0x65CE3C; ddraw-r13,
+- **DirectX::CDirectPlay** (the original's; ours has `host::NetworkSession` instead since 2027-01-01) (0x10 bytes, vtable 0x65CE3C; ddraw-r13,
   `framework/directx_play.cpp`): +0x04 the IDirectPlay4A, +0x08 the
   IDirectPlayLobby3A, +0x0C the interface version (4 after DPConnect).
   **DirectX::CPlayer** (0x2C bytes, vtable 0x65CE44): +0x04 the
@@ -1054,7 +1054,7 @@ are not repeated here:
 | Classes | Header (`src/s3re/`) |
 |---|---|
 | `CNetThread`, `CNetThreadBase`, its messages | `game/net/net_thread_layout.h`, `net_help_layout.h`, `event_file_layout.h` |
-| `CNetSession`, `CLocalPlayer`, `CGameNetSession`, `CRunningSession`, DirectPlay's structs | `game/net/net_session_layout.h`, `game/framework/local_player.h`, `netsession_layout.h`, `running_session.h` |
+| `CNetSession`, `CLocalPlayer`, `CGameNetSession`, `CRunningSession` | `game/net/net_session_layout.h`, `game/framework/local_player.h`, `netsession_layout.h`, `running_session.h` |
 | the lobby client, session, groups, protocol, messages | `game/net/lobby_client_layout.h`, `protocol_layout.h`, `game/framework/framework_layout.h` |
 | the menus' threads and dialogs | `game/ui/menus_layout.h`, `menu_dialogs_layout.h`, `lobby_dialog_layout.h` |
 | screen elements, groups, controls | `game/ui/screen_element_layout.h`, `controls_layout.h`, `ui_control_fields.h` |

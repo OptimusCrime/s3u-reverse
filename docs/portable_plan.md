@@ -9,8 +9,8 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 - **One place where the game meets Windows.** Game code calls Windows only through the
   import table (`S3RE_IMPORT`, `host/game_imports.cpp`): 157 functions. A portable
   layer replaces entries of that table; the game code stays.
-- **Half of DirectX is ours in 64-bit:** DirectDraw (`host/display.cpp`), DirectPlay
-  (`host/direct_play.cpp`, `docs/network_layer.md`; sockets, nearly the same on macOS) and
+- **Half of DirectX is ours in 64-bit:** DirectDraw (`host/display.cpp`), the network
+  (`host/network_session.cpp`, `docs/network_layer.md`; sockets, nearly the same on macOS) and
   the CD audio (`src/host/cd_audio.h`). DirectSound is ours when asked for (step 3).
 - **clang builds the whole program**: `python tools/build_clang.py`.
 - **Exceptions are standard C++** (`try`, `catch`, destructors; the macros that chose between C++ and `__try` went with the
@@ -87,7 +87,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    - `direct_input.cpp` (mouse), `system/libraries.cpp` (DirectX looked up by name), `system/internet_library.cpp` (the lobby's "wsock32.dll"), DirectDraw
      (`host/display.cpp`) with its way to the screen in `display_screen.cpp`; DirectSound is
      `host/sound_mixer.cpp`; the CD music `host/cd_audio.cpp` with `cd_audio_tracks.cpp`;
-     DirectPlay is `host/direct_play.cpp`, the same as on Windows.
+     the network is `host/network_session.cpp`, the same as on Windows.
 
    Films: our own player and Indeo 5 decoder (`re/film_format.md`). (`RaiseException` is only used by the 32-bit builds and tests.)
 
