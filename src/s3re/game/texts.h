@@ -48,7 +48,6 @@ S3RE_TEXT(kLeftWallNoAngle, 0x69fa14, "PATH: Leftwall, no angle %i %i %i %i");
 S3RE_TEXT(kSaveGamesFile, 0x69fcd4, "E:\\Siedler3\\Dirk\\SaveGames.cpp");
 S3RE_TEXT(kChunkName, 0x69fccc, "lpChunk");      // CMapFile::GetChunk's allocation
 S3RE_TEXT(kNewChunkName, 0x69fcf4, "newchunk");  // CMapFile::AddChunk's allocation
-S3RE_TEXT(kTempName, 0x69fd00, "lpTemp");        // CMapFile::WriteChunk*'s allocations
 S3RE_TEXT(kInvalidFileType, 0x69fc38, "LOAD: Invalid filetype %i %i");
 // CGameData::LoadMap (0x4fd540)
 S3RE_TEXT(kLoadingMap, 0x6a5dbc, "Loading map...");
@@ -94,26 +93,6 @@ S3RE_TEXT(kSaveFolder, 0x6a66bc, "Save");
 S3RE_TEXT(kSaveMultiFolder, 0x69e6dc, "Save\\Multi");
 S3RE_TEXT(kSaveFolderPrefix, 0x69ec30, "Save\\");
 S3RE_TEXT(kSaveGamePattern, 0x69ec44, "Save\\*.sav");  // CLoadGameDialog::FillSaveGameList
-S3RE_TEXT(kGameDataSaveFile, 0x6a6698, "E:\\Siedler3\\Volker\\GameDataSave.cpp");
-S3RE_TEXT(kSaveLabelDesc, 0x6a6690, "desc");                                   // chunk 0
-S3RE_TEXT(kSaveLabelGeneral, 0x6a6688, "general");                             // 1
-S3RE_TEXT(kSaveLabelEvents, 0x6a6680, "events");                               // 2
-S3RE_TEXT(kSaveLabelSectors, 0x6a6678, "sectors");                             // 4
-S3RE_TEXT(kSaveLabelPlayer, 0x6a6670, "player");                               // 6
-S3RE_TEXT(kSaveLabelSettler, 0x6a6668, "settler");                             // 7
-S3RE_TEXT(kSaveLabelBuildings, 0x6a665c, "buildings");                         // 8
-S3RE_TEXT(kSaveLabelPiles, 0x6a6654, "piles");                                 // 9
-S3RE_TEXT(kSaveLabelDiggerTab, 0x6a6648, "diggertab");                         // 10
-S3RE_TEXT(kSaveLabelActiveSettlers, 0x6a6638, "activesettlers");               // 12
-S3RE_TEXT(kSaveLabelTrade, 0x6a6630, "trade");                                 // 13
-S3RE_TEXT(kSaveLabelTimer, 0x6a6628, "timer");                                 // 14
-S3RE_TEXT(kSaveLabelMessages, 0x6a661c, "messages");                           // 15
-S3RE_TEXT(kSaveLabelWarMap, 0x6a6614, "warmap");                               // 16
-S3RE_TEXT(kSaveLabelVictoryConditions, 0x6a6600, "GCVictoryConditions");       // 0x18
-S3RE_TEXT(kSaveLabelPlayerColors, 0x6a65f0, "GCPlayerColors");                 // 0x19
-S3RE_TEXT(kSaveLabelProdStat, 0x6a65e4, "GCProdStat");                         // 0x1c
-S3RE_TEXT(kSaveLabelObjective, 0x6a65d0, "GCNewGameObjective");                // 0x1d
-S3RE_TEXT(kSaveLabelObjectiveTimeout, 0x6a65b4, "GCNewGameObjectiveTimeout");  // 0x1f
 // CLogicThread::SaveGameToSlot (0x50ac40): the savegame names.
 S3RE_TEXT(kSlotSaveName, 0x6a66d4, "slot%2i.sav");
 S3RE_TEXT(kMultiplayerSaveName, 0x6a66c4, "Multi\\temp.mps");
@@ -199,7 +178,6 @@ S3RE_TEXT(kColorIndexedAnimationNotFound, 0x7a2ebc, "GFX: ColorIndexedAnimation 
 S3RE_TEXT(kShadowAnimationNotFound, 0x7a2ee8, "GFX: ShadowAnimation not found %u:%u");
 S3RE_TEXT(kGraphicsDataFile, 0x7a2ca4, "E:\\Siedler3\\Dirk\\graphicsdata.cpp");
 // CGraphicsData (Dirk\graphicsdata.cpp; the loader, gfx_loader.cpp)
-S3RE_TEXT(kLpMapping, 0x7a2c94, "lpMapping [i]");        // the constructor's out-of-memory check
 S3RE_TEXT(kDwResultNotZero, 0x7a2cc8, "dwResult != 0");  // GetCurrentDirectoryA
 S3RE_TEXT(kBResult, 0x696fec, "bResult");                // SetCurrentDirectoryA, FindClose
 S3RE_TEXT(kSiedler3Prefix, 0x7a2d98, "siedler3_");
@@ -238,8 +216,6 @@ S3RE_TEXT(kDSUnknownError, 0x7a0d90, "Unknown Error Code");
 S3RE_TEXT(kMemoryMappedFile, 0x7a0fe0, "memory mapped file");  // CMemorySoundFile's name
 S3RE_TEXT(kDirectSoundError, 0x7a0d6c, "DirectSound Error ");
 S3RE_TEXT(kOcurredAt, 0x7a0d80, " ocurred at ");
-S3RE_TEXT(kTempBuffer, 0x7a1178, "TempBuffer");
-S3RE_TEXT(kDsoundCppFile, 0x7a1184, "E:\\Siedler3\\DirectX\\Dsound.cpp");
 S3RE_TEXT(kDSLock, 0x7a115c, "CDirectSoundBuffer::DSLock");
 S3RE_TEXT(kDSUnlock, 0x7a113c, "CDirectSoundBuffer::DSUnlock");
 S3RE_TEXT(kDSSetPan, 0x7a128c, "CDirectSoundBuffer::DSSetPan");
@@ -433,7 +409,6 @@ S3RE_TEXT(kEmergencyStoneNotOwner, 0x732650,
 S3RE_TEXT(kAiNoSuitableTool, 0x73273c, "KEIN PASSENDES WERKZEUG VORHANDEN\n");  // + newline (no suitable tool)
 S3RE_TEXT(kAiNoChildNote, 0x731b78, "Kein ChildNote gefunden! \n");             // + newline (no child note found)
 // The out-of-memory checks of the request agents' TakeNote (Win32::ThrowOutOfMemory's text and file).
-S3RE_TEXT(kNotePtr, 0x731b44, "notePtr");
 // GLOBAL_EXPAND_EMPIRE_AGENT::MakeBuildOrders 0x56cd90 (Rainer\CompGExpand.cpp; DebugLog).
 S3RE_TEXT(kExpandStart, 0x732014, "RAINER: ***** GLOBAL_EXPAND  AUSDEHNEN *****");
 S3RE_TEXT(kExpandLongNotExpanded, 0x731fe0, "RAINER GLOBAL_EXPAND  LANGE NICHT MEHR AUSGEDEHNT");
@@ -467,7 +442,6 @@ S3RE_TEXT(kExpandIronFound, 0x731cac, "RAINER: GLOBAL_EXPAND  EISEN!");
 S3RE_TEXT(kExpandGoldFound, 0x731c8c, "RAINER: GLOBAL_EXPAND  GOLD!");
 S3RE_TEXT(kExpandFarmlandFound, 0x731c68, "RAINER: GLOBAL_EXPAND  FARMLAND!");
 // T_MAP_WORKER_AGENT::MakeBuildOrders 0x57ce90 (OutputDebugStringA; Rainer\CompMapWorkerAgent.cpp).
-S3RE_TEXT(kMapWorkerSourceFile, 0x7327d8, "E:\\Siedler3\\Rainer\\CompMapWorkerAgent.cpp");
 S3RE_TEXT(kBuildLargeTowerQ, 0x7327b8, "ooo RAINER Baue BigTower ?\??\n");  // + newline
 S3RE_TEXT(kBuildLargeTowerGo, 0x732798, "ooo RAINER Baue BigTower !!!\n");  // + newline
 S3RE_TEXT(kBuildCastleQ, 0x73277c, "ooo RAINER Baue Castle ?\??\n");        // + newline
@@ -479,9 +453,6 @@ S3RE_TEXT(kCreatingException, 0x73310c, "creating exception: ");
 // "RAINER: Haus das fertig sein soll gibt es nicht mehr!" (the finished house no longer exists; AI::OnBuildingFinished)
 S3RE_TEXT(kAiFinishedHouseGone, 0x7326e0, "RAINER: Haus das fertig sein soll gibt es nicht mehr!");
 // The out-of-memory checks of the land evaluation (CEvaLand::Acquire, Init).
-S3RE_TEXT(kEvalMap, 0x7312e8, "pEvalMap");
-S3RE_TEXT(kEvaLandSourceFile, 0x7312f4, "E:\\Siedler3\\Rainer\\Cevaland.cpp");
-S3RE_TEXT(kMapPartListPtr, 0x731314, "map_part_list_ptr");
 // CEvaLand::ProcessPendingEvents 0x554980 (DebugLog texts).
 S3RE_TEXT(kAiSiteBuildingGone, 0x7313b8, "RAINER: Haus das Gebaut werden soll gibt es nicht mehr!");
 S3RE_TEXT(kAiOwnerChangeBuildingGone, 0x73137c, "RAINER: Haus das Besitzer wechseln soll gibt es nicht mehr!");
@@ -584,7 +555,6 @@ S3RE_TEXT(kDDIsLost, 0x7a0224, "CSurface::IsLost");
 S3RE_TEXT(kDDWrongMode, 0x7a0238, "DDRAW: WrongMode oder NoExclusiveMode");  // DebugLog
 S3RE_TEXT(kDDRestore, 0x7a0260, "CSurface::DDRestore");
 S3RE_TEXT(kDdrawCppFile, 0x7a029c, "E:\\Siedler3\\DirectX\\Ddraw.cpp");  // __FILE__
-S3RE_TEXT(kLpBackBuffer, 0x7a02bc, "lpBackBuffer");                      // ThrowOutOfMemory
 S3RE_TEXT(kDDFlip, 0x7a02cc, "CSurface::DDFlip");
 // "mehr als Triplebuffering nicht unterstuetzt" (more than triple buffering is not supported; an assert)
 S3RE_TEXT(kNoMoreThanTripleBuffering, 0x7a0334, "mehr als Triplebuffering nicht unterst\374tzt");
@@ -674,11 +644,6 @@ S3RE_TEXT(kRevealMapTimeout, 0x730a30, "xxx GE: TimeOut: darkenmap again! at GIC
 S3RE_TEXT(kOldDisplayMode, 0x698f6c, "GFX: Old display mode: %ux%ux%u");
 S3RE_TEXT(kSkippingSetDisplayMode, 0x698f4c, "GFX: Skipping SetDisplayMode");
 // Volker\landscape.cpp: CLandscapeSurface's constructor (its tables' out-of-memory checks).
-S3RE_TEXT(kPatternPointer, 0x731244, "patternpointer");  // +0x94
-S3RE_TEXT(kPatternData, 0x731238, "patterndata");        // +0x9c
-S3RE_TEXT(kPalette, 0x731230, "palette");                // +0xa0
-S3RE_TEXT(kPalettenArray, 0x731220, "palettenarray");    // +0xa4
-S3RE_TEXT(kLandscapeFile, 0x731254, "E:\\Siedler3\\Volker\\landscape.cpp");
 // CGameData::CGameData (game_data_ctor.cpp).
 S3RE_TEXT(kInitialisingGlobals, 0x6a5c20, "Initialising globals");
 // The thread destructors (win32_thread_destructors.cpp).
@@ -727,8 +692,6 @@ S3RE_TEXT(kDrawInitErrorText, 0x698e34, "DRAW: Error during Init %s");
 S3RE_TEXT(kDrawNoExclusiveMode, 0x698e18, "DRAW: DDERR_NOEXCLUSIVEMODE");
 S3RE_TEXT(kDrawInitError, 0x698e00, "DRAW: Error during Init");
 // CDrawer::CDrawer's out-of-memory checks (Dirk\Draw.cpp lines 204 / 207).
-S3RE_TEXT(kGraphicsDataNotNull, 0x698f0c, "lpGraphicsData");
-S3RE_TEXT(kSoundDataNotNull, 0x698f00, "lpSoundData");
 // ------------------------------------------------------------ wip/panel-r7 batch
 S3RE_TEXT(kNoName, 0x69ffd0, "no name");          // the side panel's players, CDrawer::DrawPanel
 S3RE_TEXT(kFormatPlusUnsigned, 0x69ffd8, "+%u");  // the build menu's extra costs, CDrawer::DrawPanel
@@ -949,10 +912,8 @@ S3RE_TEXT(kWishOrderedLog, 0x72ff18, "Wunsch, bestellt %u %u %u %u %u %u");  // 
 // libs-r10: std::bitset::_Xran (0x559550 and its copies).
 S3RE_TEXT(kInvalidBitsetPosition, 0x731448, "invalid bitset<N> position");
 // libs-r10: Dawson's crash report (Win32::RecordExceptionInfo 0x61b990 and its helpers).
-S3RE_TEXT(kCrashNewLine, 0x7a51ec, "\r\n");
 S3RE_TEXT(kSpace, 0x6974e0, " ");
 // --- listview-r10 (Dirk\dialog.cpp): CListView::CreateCell's out-of-memory checks ---
-S3RE_TEXT(kLpText, 0x698bac, "lpText");
 // --- listview-r10 end ---
 // --- drawer-r10 ---
 // DirectX::CGameThread::OnStart / CApplication::OnStart: VERIFY(hKernel != NULL)
@@ -1150,7 +1111,6 @@ S3RE_TEXT(kThreadStarted, 0x7a4460, "Thread gestartet");                    // a
 S3RE_TEXT(kThreadEnded, 0x7a4450, "Thread beendet");                        // a DebugLog
 S3RE_TEXT(kLpMainWindow, 0x695fa8, "lpMainWindow");                         // CGameAppDraw::Initialize
 // "another finest directx game by volker und dirk ..." (the game window's title)
-S3RE_TEXT(kGameWindowTitle, 0x79dee4, "another finest directx game by volker und dirk ...");
 S3RE_TEXT(kSuppressingTimeout, 0x79dea8, "GAMEBASE: Suppressing Timeout error during thread shutdown");
 S3RE_TEXT(kLeavingDanglingThread, 0x79de7c, "GAMEBASE: Leaving dangling thread behind");
 S3RE_TEXT(kOnlyOneApplication, 0x7a4474, "Only one instance of CApplication allowed");
@@ -1159,15 +1119,6 @@ S3RE_TEXT(kOnlyOneApplication, 0x7a4474, "Only one instance of CApplication allo
 // as this text ("1234567890" repeated, 53 digits; GameConfig::ReadCampaigns).
 S3RE_TEXT(kCampaignBufferTemplate, 0x69743c, "12345678901234567890123456789012345678901234567890123");
 S3RE_TEXT(kLpBag, 0x7a4078, "lpBag");  // CWin32Waitable's out-of-memory checks
-S3RE_TEXT(kIntegerDivisionByZero, 0x7a4924, "Integer division by zero.");
-S3RE_TEXT(kStackOverflow, 0x7a4914, "Stack overflow.");
-S3RE_TEXT(kFloatDivisionByZero, 0x7a48fc, "Float division by zero");
-S3RE_TEXT(kFloatDenormalOperand, 0x7a48e4, "Float denormal operand");
-S3RE_TEXT(kFloatInvalidOperation, 0x7a48cc, "Float invalid operation");
-S3RE_TEXT(kFloatOverflow, 0x7a48bc, "Float overflow");
-S3RE_TEXT(kFloatStackCheck, 0x7a48a8, "Float stack check");
-S3RE_TEXT(kFloatUnderflow, 0x7a4898, "Float underflow");
-S3RE_TEXT(kFloatInexactResult, 0x7a4880, "Float inexact result");
 // framework-r12: the unhandled-exception handlers (framework/win32_unhandled.cpp)
 S3RE_TEXT(kThreadUnknownException, 0x7a4408, "CThread::HandleUnhandledException: Unknown exception");
 S3RE_TEXT(kErrorTitle, 0x7a43dc, "Error!");  // MessageBoxA's caption
@@ -1441,7 +1392,6 @@ S3RE_TEXT(kNoServer, 0x7a1d54, "lpServer == NULL");                    // vf29_s
 S3RE_TEXT(kLogChatResponse, 0x7a1fa0, "LOB: Chat Response: %s");       // CLobbySession::vf18_sub48
 S3RE_TEXT(kLogConnectionClosed, 0x7a1cc0, "ConnectionClosed %s %i %i");  // CLobbySession::OnConnectionClosed
 S3RE_TEXT(kMapSubfolder, 0x69e7d4, "\\Map\\");                           // CMainMenu::OnTutorialButton's map path
-S3RE_TEXT(kLpMap, 0x69e7dc, "lpMap");  // CMainMenu::OnTutorialButton's out-of-memory check
 // r19-part7: Lobby::CLMMessageBlock::GetMessages 0x601810 (protocol_block_messages.cpp)
 S3RE_TEXT(kDataLengthRoomForHeader, 0x7a3788, "data.Length () - iPos >= 4");
 S3RE_TEXT(kInvalidMessageLengthNoHeader, 0x7a374c,
@@ -1460,7 +1410,6 @@ S3RE_TEXT(kCloseParenthesisSpace, 0x69a8ac, ") ");         // (CLobbyManager::Cr
 S3RE_TEXT(kInvalidZoneCapital, 0x69a8b4, "Invalid Zone");  // CLobbyManager::HostGame 0x454780's ASSERT
 // r19-part1: CLogonDialog::LogOn 0x43a130 (the status dialog's out-of-memory check).
 // r19-part5
-S3RE_TEXT(kLpInput, 0x69f5e0, "lpInput");                     // CMessageBox::CMessageBox's ASSERT
 S3RE_TEXT(kInvalidDirectory, 0x69eec8, "Invalid directory");  // CMapSelectDialog::SetCurrentMap's ASSERT
 // r20-part5: the lobby message readers (net/lobby_message18_lists.cpp, ...)
 S3RE_TEXT(kPosBelowSize, 0x7a278c, "pos < GetSize ()");
