@@ -39,7 +39,6 @@
 // (~CLock 0x60da20). The session's name _Tidy_free while erased (37).
 
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -57,7 +56,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {

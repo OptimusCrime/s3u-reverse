@@ -25,7 +25,7 @@ s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::Gr
 // A message block's address (its +0x14; a shared getter).
 namespace s3re::game::lobby {
 
-// The address of +0x4 (the same code as CConnectionShortcut's getter).
+// The address of +0x4.
 inline Group* PrivateChat::GetGroup() { return &group; }
 
 inline const GroupRecord* GroupRecord::ConstructEntry() {

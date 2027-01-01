@@ -21,32 +21,6 @@
 // CNetBounceThread::~CNetBounceThread (0x0046f640; ECX = the handle part,
 //   the object + 4): the vtables; the object at part +0x50, if any,
 //   deleted (slot 0 with 1); ~CNetThreadBase 0x46a050. EAX: its.
-// CNetSession::SetMaxPlayers (0x00471850; was Net_sub_471850): (count)
-//   ret 4: the session description (DPSESSIONDESC2, 0x190 bytes) read
-//   (0x5c0900); when its dwMaxPlayers (+0x28) differs from count, it is set
-//   to the larger of count and +0x24 and written back (0x5c0930, flags 0).
-// CNetSession::ReadConnectionSettings (0x004700e0; was Net_sub_4700e0):
-//   the connection settings (DPLCONNECTION, 0x400 bytes) read (0x5c0a90 with
-//   id 0); the strings at +0x118 and +0x108 assigned (0x413d70) its player
-//   name's short and long names (DPNAME +8, +0xc); its session description
-//   gets dwFlags (+4) = 0x44 and dwMaxPlayers (+0x28) = 20; written back
-//   (0x5c0ac0(0, 0, settings)). EAX: its (the caller ignores it).
-// CNetSession::CloseJoining (0x00471510; was Net_sub_471510): the session
-//   description read; DebugLog "NET: dpsd->dwFlags: %u"; dwFlags |= 0x21
-//   (DPSESSION_NEWPLAYERSDISABLED | DPSESSION_JOINDISABLED), written back;
-//   Net_sub_4718b0(1); the (empty) error hook 0x59f200 on the game settings;
-//   +0x100 = 1; the error hook on the session. EAX: the callers ignore it.
-// CNetSession::SetPlayerData (0x00470aa0, slot 9; was vf09): (player) ret
-//   4: unless +0x100 is set, the player is the local one (+0xf8, id +8) or
-//   GameSettings 0x431900 says no: the settings index of the player's id
-//   (0x434ec0); -1: DebugLog "NET: SetPlayerData: no netid known for player
-//   %x"; else GameSettings 0x435820(index). EAX: whatever the path leaves
-//   (CGameLocalPlayer::vf07 0x5bd490, the only caller of the dispatcher
-//   0x5bcdc0 that calls it, replaces AL); ours returns 0.
-// CNetSession::CreateRemotePlayer (0x00470d50, slot 2; was vf02): (id,
-//   data) ret 8: DebugLog "NET: CreateRemotePlayer mit Id %x"; new (0x2c)
-//   CRemotePlayer 0x5bd960(id, data); none: ThrowOutOfMemory("lpPlayer",
-//   Net.cpp, 2722); 0x5c0ee0(session) on it. EAX: the player.
 // CNetSession::CombinedSyncFlags (0x00471df0; was Net_sub_471df0): walks
 //   the WCValSkipListDict<unsigned long, CSyncInfo> at +0x928 (its header
 //   +0x70, level-0 links at each node +0): DebugLog "NET: Sync entry %x
@@ -63,7 +37,6 @@
 #include "game/strings.h"
 #include "game/net/event_file_layout.h"
 #include "game/framework/running_session.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -74,8 +47,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 
 #include <algorithm>

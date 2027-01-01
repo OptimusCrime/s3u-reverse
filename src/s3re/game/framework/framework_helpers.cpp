@@ -33,22 +33,17 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/globals.h"
-#include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/threads.h"
 #include "game/framework/running_session.h"
-#include "game/call.h"
 #include "game/framework/netsession_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
 
 namespace s3re::game {
 

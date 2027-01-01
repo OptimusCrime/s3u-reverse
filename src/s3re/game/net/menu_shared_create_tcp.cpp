@@ -3,17 +3,12 @@
 // the other host path of CGameSetupDialog::OnOk 0x488300.
 
 #include "game/framework/running_session.h"
-#include "game/call.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/tables.h"
-#include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {

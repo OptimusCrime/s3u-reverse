@@ -17,13 +17,13 @@
 //   0x8877003c. ".4".
 //   error == NetworkError::kNone and not superseded: +0x70 = the session's description, +0xc0
 //   its name, +0xd0 = ""; try: CNetSession::OpenGame 0x46ff80(&+0x70, &"",
-//   &+0xe0, 0) on +0x48; catch (CDirectPlayException* e): hr = its
+//   &+0xe0, 0) on +0x48; catch (NetworkException* e): hr = its
 //   HRESULT, e deleted. ".5".
 //   error == NetworkError::kNone and not superseded: try: lobby: the own lobby player's id and
 //   name (as in CreateSession, DebugLog "CLAN-Create %i %s"), else the id
 //   is the `lobby` argument itself; +0x4c = CreateLocalPlayer 0x470250
 //   (playerName, id, &name); the list +0x54 gets its link; +0xf4 = 5.
-//   catch (CDirectPlayException* e): hr = its HRESULT, e deleted. ".6".
+//   catch (NetworkException* e): hr = its HRESULT, e deleted. ".6".
 //   error == NetworkError::kNone: under the shared lock: net state 4; the session list resized
 //   to 0 (0x463510), length 0; the player vector (+0x50) emptied; +0x74 =
 //   +0x4c; last error = hr; status text 0x90012; online (shared +0x15c):
@@ -39,7 +39,6 @@
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
@@ -48,15 +47,12 @@
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
-#include "game/tables.h"
 #include "game/framework/critical_section.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <optional>
 #include <string>
 

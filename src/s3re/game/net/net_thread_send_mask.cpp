@@ -18,13 +18,11 @@
 
 #include "game/net/message_bytes.h"
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 
 #include <algorithm>

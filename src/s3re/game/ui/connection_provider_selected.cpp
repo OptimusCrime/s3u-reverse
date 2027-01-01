@@ -4,13 +4,10 @@
 
 #include "game/framework/critical_section.h"
 #include "game/framework/running_session.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/tables.h"
-#include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -22,7 +19,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::game {
 

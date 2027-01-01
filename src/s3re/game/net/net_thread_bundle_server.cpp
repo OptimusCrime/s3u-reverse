@@ -23,7 +23,6 @@
 
 #include "game/net/message_bytes.h"
 #include "game/net/net_help_layout.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
 #include "game/debug_log.h"

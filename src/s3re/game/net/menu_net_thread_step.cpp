@@ -59,7 +59,6 @@
 // fatal error.
 
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
@@ -74,14 +73,12 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "game/framework/running_session.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <optional>
 #include <string>
 

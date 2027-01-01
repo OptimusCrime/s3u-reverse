@@ -1,5 +1,5 @@
 // CNetSession::OnCreatePlayer (0x00470490; was CNetSession::vf03; Dirk\Net.cpp
-// or MenuShared.cpp, r20-part3): thiscall (DirectPlay player*) ret 4, the
+// or MenuShared.cpp, r20-part3): thiscall (CPlayer*) ret 4, the
 // override of DirectX::CGameNetSession::OnCreatePlayer (vtable slot 3; its
 // log calls it "OnAddPlayer"). EAX: callers ignore it (the vtable call in
 // the session's message handling); left over from the last DebugLog here.
@@ -40,7 +40,6 @@
 // difference, can't happen: the calls after it don't throw).
 
 #include "game/net/message_bytes.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
@@ -56,7 +55,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <vector>
 
 // Our replacements called here.
 namespace s3re::game {

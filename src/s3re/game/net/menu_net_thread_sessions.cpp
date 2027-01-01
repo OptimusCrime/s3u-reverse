@@ -10,7 +10,7 @@
 //     description (0x50 bytes: size 0x50, the application GUID 0x6970f8,
 //     the password +0xe0's text or "") and flags 0x11; L = the result when
 //     it differs (resize(0) 0x463bc0, assign 0x463b80); the result destroyed
-//     (vtable 0x6573ec, 0x463730). catch (CDirectPlayException* e): the
+//     (vtable 0x6573ec, 0x463730). catch (NetworkException* e): the
 //     message "NET: Caught DPlay-Exception " + e->Describe() built and
 //     dropped (no log), hr = e's HRESULT (+0x18), e deleted.
 //   - Under the lock: last error (+0x6c) = hr, status text (+0x78) =
@@ -32,7 +32,7 @@
 //     0x429a00, length 0).
 //   With `selected`: a local vector V (0x462c70(10, 5), vtable 0x6573bc);
 //   a copy D of the selected session (under the lock); try: V = GetPlayers
-//   (&D) when it differs; catch (CDirectPlayException* e): hr = its
+//   (&D) when it differs; catch (NetworkException* e): hr = its
 //   HRESULT, e deleted. Under the lock: the player vector emptied and = V;
 //   with error != NetworkError::kNone the reset (a second fresh description). D's name destroyed,
 //   V destroyed (vtable 0x6573a8, 0x462eb0).
@@ -44,12 +44,11 @@
 // description (words 4.. of it); ours keeps the same overlap in a zeroed
 // frame area, the second one is zeros (known difference: the original
 // copies its caller's leftovers into the selected session +0xd0..+0x11b).
-// Other exceptions than CDirectPlayException don't
+// Other exceptions than NetworkException don't
 // destroy L, V and D (no unwinding; known difference).
 
 #include "containers/vector.h"
 #include "game/framework/directx_input_layout.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/network_error.h"
@@ -58,17 +57,13 @@
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/tables.h"
 #include "game/framework/critical_section.h"
-#include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/framework/running_session.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <vector>
 
 namespace s3re::game {

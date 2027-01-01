@@ -460,7 +460,7 @@ S3RE_GLOBAL(g_gameFolder, 0x7a7c80, std::string);
 S3RE_GLOBAL(g_savedGameName, 0x7a8f38, std::string);
 // The game's version x100 (0xa0: 1.60), written as the savegame version.
 S3RE_GLOBAL(g_versionNumber, 0x6970f0, std::int32_t);
-// The game's DirectPlay application GUID (the sessions' guidApplication;
+// The game's number among network games (the sessions' guidApplication;
 // CNetSession::OpenGame 0x46ff80).
 S3RE_CONSTANT(g_applicationGuid, 0x6970f8, const framework::Guid);
 // Two build values (CConsoleThread::OnStart from 0x60eff0), saved in chunk 0.

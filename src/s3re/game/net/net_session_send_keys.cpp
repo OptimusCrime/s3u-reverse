@@ -31,15 +31,12 @@
 
 #include "game/net/message_bytes.h"
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::game {
 

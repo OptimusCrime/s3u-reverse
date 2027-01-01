@@ -3,7 +3,7 @@ set(S3RE_SOURCES
     game/debug_log.cpp
 
     # host/: what the game had from S3.EXE and Windows: its data, start-up
-    # and exit, DirectPlay, DirectDraw, films, sound
+    # and exit, network, DirectDraw, films, sound
     host/game_start.cpp
     host/our_data.cpp
     host/game_constants.cpp

@@ -127,7 +127,6 @@
 #include "watcom/isv_slist.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/call.h"
 #include "game/net/net_bounce_thread_layout.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
@@ -148,7 +147,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 // The functions called here.
 namespace s3re::game {

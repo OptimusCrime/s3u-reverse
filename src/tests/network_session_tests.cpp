@@ -240,8 +240,7 @@ TEST_F(NetworkSessions, WhatCannotBeSent) {
     HostAndJoin();
     const Bytes text = BytesOf("x");
     EXPECT_EQ(ErrorOf([&] { host_->Send(host_player_, guest_player_, {}); }), NetworkError::kInvalidParameters);
-    EXPECT_EQ(ErrorOf([&] { host_->Send(host_player_, kNobody, text); }),
-              NetworkError::kInvalidParameters);
+    EXPECT_EQ(ErrorOf([&] { host_->Send(host_player_, kNobody, text); }), NetworkError::kInvalidParameters);
     EXPECT_EQ(ErrorOf([&] { host_->Send(kNobody, guest_player_, text); }), NetworkError::kUnknownPlayer);
     EXPECT_EQ(ErrorOf([&] { host_->Send(guest_player_, host_player_, text); }), NetworkError::kAccessDenied);
     host_->Send(host_player_, host_player_, text);  // no error, but nothing arrives

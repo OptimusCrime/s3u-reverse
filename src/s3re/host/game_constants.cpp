@@ -157,26 +157,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_iidDirectDraw2_storage[kConstantMargin + siz
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_iidDirectDraw2.get())) <= 64, "g_iidDirectDraw2 overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_iidDirectDrawSurface3_storage[kConstantMargin + sizeof(decltype(g_iidDirectDrawSurface3.get())) + 2576];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_iidDirectDrawSurface3.get())) <= 2576, "g_iidDirectDrawSurface3 overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_guidSysMouse_storage[kConstantMargin + sizeof(decltype(g_guidSysMouse.get())) + 320];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_guidSysMouse.get())) <= 320, "g_guidSysMouse overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_iidDirectPlay4A_storage[kConstantMargin + sizeof(decltype(g_iidDirectPlay4A.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_iidDirectPlay4A.get())) <= 16, "g_iidDirectPlay4A overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_clsidDirectPlay_storage[kConstantMargin + sizeof(decltype(g_clsidDirectPlay.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_clsidDirectPlay.get())) <= 32, "g_clsidDirectPlay overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_dpspGuidTcpip_storage[kConstantMargin + sizeof(decltype(g_dpspGuidTcpip.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dpspGuidTcpip.get())) <= 16, "g_dpspGuidTcpip overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_dpspGuidSerial_storage[kConstantMargin + sizeof(decltype(g_dpspGuidSerial.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dpspGuidSerial.get())) <= 16, "g_dpspGuidSerial overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_dpspGuidModem_storage[kConstantMargin + sizeof(decltype(g_dpspGuidModem.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dpspGuidModem.get())) <= 80, "g_dpspGuidModem overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_iidDirectPlayLobby3A_storage[kConstantMargin + sizeof(decltype(g_iidDirectPlayLobby3A.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_iidDirectPlayLobby3A.get())) <= 48, "g_iidDirectPlayLobby3A overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_clsidDirectPlayLobby_storage[kConstantMargin + sizeof(decltype(g_clsidDirectPlayLobby.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_clsidDirectPlayLobby.get())) <= 96, "g_clsidDirectPlayLobby overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_dpaidServiceProvider_storage[kConstantMargin + sizeof(decltype(g_dpaidServiceProvider.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dpaidServiceProvider.get())) <= 96, "g_dpaidServiceProvider overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_dpaidINet_storage[kConstantMargin + sizeof(decltype(g_dpaidINet.get())) + 2656];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dpaidINet.get())) <= 2656, "g_dpaidINet overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_guidSysMouse_storage[kConstantMargin + sizeof(decltype(g_guidSysMouse.get())) + 3376];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_guidSysMouse.get())) <= 3376, "g_guidSysMouse overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_guidNull_storage[kConstantMargin + sizeof(decltype(g_guidNull.get())) + 5060];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_guidNull.get())) <= 5060, "g_guidNull overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_protocolIdleSteps_storage[kConstantMargin + sizeof(decltype(g_protocolIdleSteps.get())) + 256];
@@ -375,15 +357,6 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_iidDirectDraw2.original(), g_iidDirectDraw2_storage, sizeof(decltype(g_iidDirectDraw2.get())), sizeof(g_iidDirectDraw2_storage), sizeof(decltype(g_iidDirectDraw2.get())), nullptr},
         {g_iidDirectDrawSurface3.original(), g_iidDirectDrawSurface3_storage, sizeof(decltype(g_iidDirectDrawSurface3.get())), sizeof(g_iidDirectDrawSurface3_storage), sizeof(decltype(g_iidDirectDrawSurface3.get())), nullptr},
         {g_guidSysMouse.original(), g_guidSysMouse_storage, sizeof(decltype(g_guidSysMouse.get())), sizeof(g_guidSysMouse_storage), sizeof(decltype(g_guidSysMouse.get())), nullptr},
-        {g_iidDirectPlay4A.original(), g_iidDirectPlay4A_storage, sizeof(decltype(g_iidDirectPlay4A.get())), sizeof(g_iidDirectPlay4A_storage), sizeof(decltype(g_iidDirectPlay4A.get())), nullptr},
-        {g_clsidDirectPlay.original(), g_clsidDirectPlay_storage, sizeof(decltype(g_clsidDirectPlay.get())), sizeof(g_clsidDirectPlay_storage), sizeof(decltype(g_clsidDirectPlay.get())), nullptr},
-        {g_dpspGuidTcpip.original(), g_dpspGuidTcpip_storage, sizeof(decltype(g_dpspGuidTcpip.get())), sizeof(g_dpspGuidTcpip_storage), sizeof(decltype(g_dpspGuidTcpip.get())), nullptr},
-        {g_dpspGuidSerial.original(), g_dpspGuidSerial_storage, sizeof(decltype(g_dpspGuidSerial.get())), sizeof(g_dpspGuidSerial_storage), sizeof(decltype(g_dpspGuidSerial.get())), nullptr},
-        {g_dpspGuidModem.original(), g_dpspGuidModem_storage, sizeof(decltype(g_dpspGuidModem.get())), sizeof(g_dpspGuidModem_storage), sizeof(decltype(g_dpspGuidModem.get())), nullptr},
-        {g_iidDirectPlayLobby3A.original(), g_iidDirectPlayLobby3A_storage, sizeof(decltype(g_iidDirectPlayLobby3A.get())), sizeof(g_iidDirectPlayLobby3A_storage), sizeof(decltype(g_iidDirectPlayLobby3A.get())), nullptr},
-        {g_clsidDirectPlayLobby.original(), g_clsidDirectPlayLobby_storage, sizeof(decltype(g_clsidDirectPlayLobby.get())), sizeof(g_clsidDirectPlayLobby_storage), sizeof(decltype(g_clsidDirectPlayLobby.get())), nullptr},
-        {g_dpaidServiceProvider.original(), g_dpaidServiceProvider_storage, sizeof(decltype(g_dpaidServiceProvider.get())), sizeof(g_dpaidServiceProvider_storage), sizeof(decltype(g_dpaidServiceProvider.get())), nullptr},
-        {g_dpaidINet.original(), g_dpaidINet_storage, sizeof(decltype(g_dpaidINet.get())), sizeof(g_dpaidINet_storage), sizeof(decltype(g_dpaidINet.get())), nullptr},
         {g_guidNull.original(), g_guidNull_storage, sizeof(decltype(g_guidNull.get())), sizeof(g_guidNull_storage), sizeof(decltype(g_guidNull.get())), nullptr},
         {g_protocolIdleSteps.original(), g_protocolIdleSteps_storage, sizeof(decltype(g_protocolIdleSteps.get())), sizeof(g_protocolIdleSteps_storage), sizeof(decltype(g_protocolIdleSteps.get())), nullptr},
         {g_messageResendDelays.original(), g_messageResendDelays_storage, sizeof(decltype(g_messageResendDelays.get())), sizeof(g_messageResendDelays_storage), sizeof(decltype(g_messageResendDelays.get())), nullptr},

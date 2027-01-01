@@ -39,7 +39,6 @@
 //   ret 4: the bare resize 0x463c10(n); when it succeeds, a length above n
 //   (unsigned) is clamped to n. EAX: the bare resize's.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/directx_drawer.h"
@@ -54,7 +53,6 @@
 #include "registration.h"
 
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::game {
 

@@ -58,7 +58,6 @@
 
 #include "game/net/message_bytes.h"
 #include "game/net/net_help_layout.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
 #include "game/debug_log.h"
@@ -77,7 +76,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <vector>
 
 // Our replacements called here.
 namespace s3re::msvc6 {

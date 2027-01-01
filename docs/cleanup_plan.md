@@ -76,7 +76,7 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 - **The 32-bit build is given up with step 5.** Nothing but the comparison needs it. It was to stay until the user's first long game on the
   Mac is over; on 2026-12-29 the user asked for the merge before it. The tag `last-32bit` still builds it, should that game find something to compare.
 - **Enhancements are a switch in the one program, off by default**, not a second build (`docs/enhancements_plan.md`).
-- Network games use our own protocol only (user, 2026-12-31); the packets of Windows' DirectPlay go, later also the interface shaped like it.
+- Network games use our own protocol only (user, 2026-12-31); the packets of Windows' DirectPlay went that day, the interface shaped like it on 2027-01-01.
 
 ## Open question for the user
 

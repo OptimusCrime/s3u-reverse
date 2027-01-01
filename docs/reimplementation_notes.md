@@ -120,7 +120,7 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
     ObjectFromElement are the same idiom for CScreenElement.)
   - Small ones (2026-12-25), each a single conversion:
     `MessageAs<Message>` (`game/net/message_bytes.h`: a received network
-    packet or DirectPlay system message is a buffer whose first number says
+    packet is a buffer whose first number says
     which struct it is); `ui::MemberCode` / `ui::MemberFunction`
     (`game/ui/functors.h`: a dialog's functor keeps its member function as
     a code address, the original's 12-byte layout); `ui::VtordispOf`

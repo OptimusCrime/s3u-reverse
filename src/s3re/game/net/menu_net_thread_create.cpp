@@ -11,7 +11,7 @@
 //   games' password "ein13password" when logged in to the lobby (shared
 //   +0x15c), else `password`.
 //   try: CNetSession::OpenGame 0x46ff80(0, &+0xd0, &+0xe0, byte +0xf0) on
-//   the session (+0x48; its result not used). catch (CDirectPlayException*
+//   the session (+0x48; its result not used). catch (NetworkException*
 //   e): "NET: Caught DPlay-Exception " + e->Describe() built and dropped,
 //   hr = e's HRESULT (+0x18), e deleted.
 //   hr >= 0: online: the own lobby player (CLobbyClient::GetOwnPlayer
@@ -36,7 +36,7 @@
 // description's words 1..19 (copied into +0x74..+0xbf) are the original's
 // stack leftovers, ours zeros; OpenGame's flag argument has the flag byte
 // in its low byte and register leftovers above (ours zeros); other
-// exceptions than CDirectPlayException* don't unwind.
+// exceptions than NetworkException* don't unwind.
 
 #include "watcom/isv_slist.h"
 #include "game/framework/directx_input_layout.h"
@@ -46,7 +46,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
@@ -60,11 +59,9 @@
 #include "game/framework/critical_section.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 // The functions called here.

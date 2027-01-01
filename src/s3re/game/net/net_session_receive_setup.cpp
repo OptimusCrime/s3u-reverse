@@ -44,7 +44,6 @@
 // 4; ~string 0x401b60 during RemoteSetup: 3); ours: framework::UndoOnUnwind
 // per state (c5).
 
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
@@ -54,7 +53,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 #include "game/net/message_bytes.h"
 
@@ -62,7 +60,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-#include <vector>
 
 namespace s3re::game {
 
@@ -92,10 +89,6 @@ enum Status : std::uint32_t {
     kStatusSaveRefused = 8,     // +0x107
 };
 
-struct DirectPlayPlayerView {
-    std::uint8_t unk000[8];
-    std::uint32_t id;  // +8
-};
 // Message 0x19 (CNetSession::OnCreatePlayer's GameSetupPacket).
 #pragma pack(push, 1)
 struct GameSetupView {

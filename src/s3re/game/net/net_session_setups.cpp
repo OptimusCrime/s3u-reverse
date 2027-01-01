@@ -30,7 +30,6 @@
 
 #include "game/net/message_bytes.h"
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/framework/directx_drawer.h"
 #include "game/framework/framework_layout.h"
@@ -41,7 +40,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::game {
 

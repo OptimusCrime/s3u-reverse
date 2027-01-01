@@ -69,14 +69,11 @@
 
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_message_classes.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>

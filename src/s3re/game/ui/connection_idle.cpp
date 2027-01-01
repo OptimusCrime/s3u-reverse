@@ -45,7 +45,6 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -54,18 +53,15 @@
 #include "system/threads.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
-#include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {

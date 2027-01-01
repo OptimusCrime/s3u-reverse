@@ -7,20 +7,16 @@
 #include "game/framework/netsession_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {

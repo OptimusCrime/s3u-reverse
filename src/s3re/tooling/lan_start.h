@@ -14,7 +14,7 @@ namespace s3re::tooling {
 
 // Called by the menu thread's Update (savegame_start.cpp) before each
 // Menus::CDrawThread::Update: with --lan-host / --lan-join, clicks through
-// the menus into a DirectPlay TCP/IP LAN game (main menu -> LAN -> the
+// the menus into a LAN game (main menu -> LAN -> the
 // connection dialog -> New Game + OK (host) / Search + Join (join)).
 void DriveLanGame(game::menus::CDrawThread* thread);
 

@@ -67,7 +67,7 @@ using lobby::PrivateChat;
 
 S3RE_METHOD(0x005db4c0, lobby::Group::GetGuid);
 
-// Purpose: a copy of the GUID of the group's game (DirectPlay session).
+// Purpose: a copy of the GUID of the group's game (its network session).
 const framework::Guid* lobby::Group::GetGuid(framework::Guid* result) {
     const Group* const group = this;
     std::memcpy(result, group->entry.guid, sizeof(group->entry.guid));

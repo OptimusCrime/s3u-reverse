@@ -19,17 +19,14 @@
 // left out (unreachable, as in net_thread_min_step.cpp).
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/directx_drawer.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::game {
 

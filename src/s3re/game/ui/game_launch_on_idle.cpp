@@ -164,7 +164,7 @@ NetStatus ShowNetStatus(CGameLaunchDialog* self) {
 
 // --- 0x48e39d: the error message ----------------------------------------
 
-// The message text of an error code; 0 for the DirectPlay description.
+// The message text of an error code; 0 for one that is shown by its name.
 std::uint32_t ErrorTextId(NetworkError error) {
     switch (error) {
     case NetworkError::kSessionLost: return kTextHostLeft;

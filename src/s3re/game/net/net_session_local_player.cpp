@@ -2,7 +2,6 @@
 // netb-r17): thiscall (const std::string* name, clan, text) ret 0xc.
 
 #include "game/net/lobby_message_classes.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -12,11 +11,9 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {
@@ -29,7 +26,7 @@ constexpr std::uint32_t kNoParty = 0xffffffffu;
 
 S3RE_METHOD(0x00470250, net::NetSession::CreateLocalPlayer);
 
-// Purpose: creates the local player in the DirectPlay session under the
+// Purpose: creates the local player in the session under the
 // player's name, with the player data the others
 // receive; the host also sets up its own player slot.
 framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const std::string* name, std::uint32_t clan,

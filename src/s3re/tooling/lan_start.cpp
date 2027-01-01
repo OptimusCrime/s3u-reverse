@@ -1,5 +1,5 @@
 // LAN game tooling (step 5 of docs/lobby_server_plan.md): drives the menus of
-// two game instances on one machine into a DirectPlay TCP/IP LAN game, for
+// two game instances on one machine into a LAN game, for
 // the multiplayer determinism check (tools/check_multiplayer.py).
 //
 // Tooling, not a reimplementation: it only calls
@@ -11,7 +11,7 @@
 // kSettleFrames idle frames:
 //   0. a video (menu state 10) is skipped (OnVideoFinished 0x497c40);
 //   1. main menu (state 0): Click on the LAN button (CMainMenu +0x440, its
-//      functor CMainMenu::OnLanButton 0x475e70: DirectPlay check, serial
+//      functor CMainMenu::OnLanButton 0x475e70: serial
 //      check, PostCommand(7) -> a new CConnectionDialog);
 //   2. connection dialog (vtable 0x657f2c): once the provider list (shared
 //      data +0x18, CConnectionShortcut 0x40 bytes each, filled by the menu
@@ -96,7 +96,6 @@
 // this touches the logic thread or the world, so it cannot change the
 // simulation's results; activation changes are logged ("stay-active:").
 
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/lan_start.h"
 
@@ -116,7 +115,6 @@
 #include <atomic>
 #include <cstdint>
 #include <cstdlib>
-#include <cstring>
 #include <string>
 #include <vector>
 

@@ -46,18 +46,14 @@
 #include "containers/vector.h"
 #include "game/net/net_session_layout.h"
 #include "game/net/lobby_message_classes.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <string>
 
 namespace s3re::game {

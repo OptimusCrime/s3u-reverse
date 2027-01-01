@@ -46,6 +46,10 @@ constexpr std::uint32_t kLongestStep = 120000;  // longer than every idle step a
 
 constexpr std::uint32_t kAcknowledgeDelay = 1500;  // an acknowledgement alone waits this long (after the first step)
 
+// Update sends nothing when the clock has moved on since its argument was read (then the next one does): the tests'
+// clock is this much ahead of it.
+constexpr std::uint32_t kAhead = 50;
+
 // The original's times (re/globals.csv, 0x65d47c and 0x65d498); the program reads them from the game's files.
 constexpr std::int32_t kIdleSteps[] = {750, 2000, 5000, 15000, 30000, 60000, 0};
 constexpr std::int32_t kDelays[] = {750, 1500, 3000, 5000, 5000, 5000, 5000};
@@ -124,7 +128,7 @@ protected:
     static void Tick(PlayerProtocol* player, std::uint32_t passed) {
         player->sinceStamp.ms -= passed;
         player->timer -= passed;
-        player->Update(Milliseconds());
+        player->Update(Milliseconds() + kAhead);
     }
     void TickA(std::uint32_t passed = 0) { Tick(FromA(), passed); }
     void TickB(std::uint32_t passed = 0) { Tick(FromB(), passed); }

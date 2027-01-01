@@ -19,7 +19,6 @@
 //
 // GetPlayer throws only on a network error.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"

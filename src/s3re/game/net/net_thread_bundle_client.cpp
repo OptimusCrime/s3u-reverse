@@ -20,7 +20,6 @@
 //   DebugLog(0x69cb2c, +0x1d4[+0x9c], count * 4). EAX: unused.
 
 #include "game/net/message_bytes.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/net/net_help_layout.h"

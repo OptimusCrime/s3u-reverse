@@ -58,7 +58,6 @@
 //   +0x380[p] / +0x378 - +0x268[p] for p = +0xa8. EAX: the callers ignore
 //   it.
 
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
@@ -70,7 +69,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/clock.h"
 #include "watcom/error_hook.h"
 #include "game/net/message_bytes.h"

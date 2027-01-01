@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two game instances on this machine in a DirectPlay TCP/IP LAN game: host
+"""Two game instances on this machine in a LAN game: host
 and guest traces must be identical (docs/lobby_server_plan.md, step 5).
 
 One command runs the whole check:
@@ -193,7 +193,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         common += ["--dump-tick", args.dump_tick]
     if args.fixed_delay:
         common += ["--net-fixed-delay", str(args.fixed_delay)]
-    # Our own network layer (host/direct_play.cpp; always in the 64-bit build): everything on
+    # Our own network layer (host/network_session.cpp): everything on
     # this computer, so that Windows' firewall has nothing to ask about.
     environment = dict(os.environ)
     if mode == "ours":  # (the original's instances don't look at this)

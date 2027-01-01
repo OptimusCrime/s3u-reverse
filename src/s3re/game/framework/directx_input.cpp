@@ -21,14 +21,8 @@
 //   the first entry of the (code, name) table 0x79e788..0x79e8d8 with that
 //   code gives the name; else "Unknown Error Code #" + _itoa(code, 16)
 //   (0x6213aa into a 16-byte buffer, operator+ 0x401c70). EAX = result.
-// CDirectPlayException::ErrorCodeToString (0x005c0430, Ddraw.cpp; was
-//   Render_sub_5c0430): the same code with the DirectPlay table
-//   0x7a03b0..0x7a0520 (46 pairs, DP_OK, DPERR_*).
-// The DirectPlay and DirectDraw exceptions are the same class compiled
-//   twice more (ddraw-r13; same layout, 0x20 bytes):
-//   CDirectPlayException::CDirectPlayException (0x005bfdb0): vbtable
-//     0x65ce30, vtable 0x65ce28, its GetDescription called for the removed
-//     log; GetDescription (0x005c0110): "DirectPlay Error " (0x7a08dc).
+// NetworkException (was CDirectPlayException): the same with its own table, network_error.h.
+// The DirectDraw exception is the same class compiled once more (ddraw-r13; same layout, 0x20 bytes):
 //   CDirectDrawException::CDirectDrawException (0x005be180): vbtable
 //     0x65cd74, vtable 0x65cd6c; GetDescription (0x005be4e0): "DirectDraw
 //     Error " (0x7a0004); ErrorCodeToString (0x005be800, was
