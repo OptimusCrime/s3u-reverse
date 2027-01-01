@@ -401,9 +401,7 @@ void CGameData::JoinAreasAtTile(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t base = 0;
     for (std::uint32_t k = 0; k < kDirections; ++k) {
-        const layout::MapOffset& entry = offsets[k + 1];  // entries 1..6: the six neighbours
-        const std::uint32_t nx = x + static_cast<std::uint32_t>(entry.dx);
-        const std::uint32_t ny = y + static_cast<std::uint32_t>(entry.dy);
+        const auto [nx, ny] = TileAround(this, x, y, k + 1);  // entries 1..6: the six neighbours
         const Tile& neighbour = TileAt(this, nx, ny);
         if ((neighbour.flags & kTileBlocked) != 0 || neighbour.owner != owner) {
             continue;
@@ -419,7 +417,7 @@ void CGameData::JoinAreasAtTile(std::uint32_t x, std::uint32_t y) {
             continue;
         }
         MergeAreaContents(base, other);
-        FloodMoveArea(x + static_cast<std::uint32_t>(entry.dx), y + static_cast<std::uint32_t>(entry.dy), base);
+        FloodMoveArea(nx, ny, base);
         areas[other].player = kFreeArea;
         QueuePendingEvent(kPendingAreaEvent, other, 0);
         QueueEvent(kAreaEvent, other, 0, 0);
@@ -438,9 +436,8 @@ void CGameData::SplitAreaAtTile(std::uint32_t x, std::uint32_t y) {
     RemoveTileFromArea(x, y);
     std::uint32_t count = 0;
     for (std::uint32_t k = 0; k < kDirections; ++k) {
-        const layout::MapOffset& entry = offsets[k + 1];  // entries 1..6: the six neighbours
-        if (TileAreaWord(this, static_cast<std::uint32_t>(entry.dx) + x, static_cast<std::uint32_t>(entry.dy) + y) ==
-            area) {
+        const auto [nx, ny] = TileAround(this, x, y, k + 1);
+        if (TileAreaWord(this, nx, ny) == area) {
             ++count;
         }
     }
@@ -595,7 +592,7 @@ using layout::Building;
 
 using B = BuildingType;
 
-// Building::workshop.extra_tiles (+0x20) once the extra tiles are taken.
+// Building::workshop.units_left (+0x20) once the extra tiles are taken.
 constexpr std::uint8_t kExtraDone = 0xfe;
 constexpr BuildingType kShipyard = B::Shipyard;
 constexpr BuildingType kCastle = B::Castle;
@@ -641,14 +638,14 @@ void ShipTile(const Building& record, std::uint32_t& direction, std::uint32_t& x
 // onto its ship tile (a new ship settler). Marks the building as done.
 void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
     Building& record = buildings[building];
-    if (record.workshop.extra_tiles == kExtraDone) {
+    if (record.workshop.units_left == kExtraDone) {
         return;
     }
     const BuildingType type = record.art;
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
         if ((record.workshop.state & kStateMask) == kStateAmmunition) {
             if (record.ammunition <= kMaxAmmunition) {
-                record.workshop.extra_tiles = kExtraDone;
+                record.workshop.units_left = kExtraDone;
             }
             return;
         }
@@ -665,7 +662,7 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
         for (const auto& step : kExtraTiles) {
             BlockTile(cx + step[0], cy + step[1]);
         }
-        record.workshop.extra_tiles = kExtraDone;
+        record.workshop.units_left = kExtraDone;
         return;
     }
     if (type != kShipyard || record.work_x == kNoShipPosition) {
@@ -698,7 +695,7 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
     settler.slot = 0;
     settler.saved_animation = 0;
     settler.direction = (direction + 2) % kDirectionCount;
-    record.workshop.extra_tiles = kExtraDone;
+    record.workshop.units_left = kExtraDone;
 }
 
 // 0x4dda10: The opposite of TakeBuildingExtraTiles, probably when such a building is removed: frees the seven extra

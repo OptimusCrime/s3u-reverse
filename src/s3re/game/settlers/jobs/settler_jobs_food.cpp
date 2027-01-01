@@ -189,13 +189,13 @@ JobResult FarmTakeInputs(SettlerContext& ctx, bool pileOutput, std::uint8_t anim
         return WaitTen(ctx);
     }
     if (HasInput(ctx, 1) && HasInput(ctx, 2) && (!pileOutput || OutputHasRoom(ctx)) &&
-        ctx.Workplace().kind_bytes[4] < animals) {
+        ctx.Workplace().production.animals < animals) {
         ReserveInput(ctx, 0);
         ReserveInput(ctx, 1);
         OccupyTile(ctx);
         return NextStep(ctx, feedJob, feedAnimation);
     }
-    if (ctx.Workplace().kind_bytes[4] != animals) {
+    if (ctx.Workplace().production.animals != animals) {
         return WaitTen(ctx);
     }
     OccupyTile(ctx);
@@ -209,13 +209,13 @@ JobResult FarmFed(SettlerContext& ctx, Job job, std::uint16_t threshold) {
     ctx.settler.counter = 0;
     const auto roll = ctx.world->Random();
     if (roll > threshold) {
-        ++ctx.Workplace().kind_bytes[4];
+        ++ctx.Workplace().production.animals;
     }
     return JobResult::Next;
 }
 
 JobResult TakeOutAnimal(SettlerContext& ctx, Job job, std::uint32_t animation) {
-    --ctx.Workplace().kind_bytes[4];
+    --ctx.Workplace().production.animals;
     return NextStep(ctx, job, animation);
 }
 
@@ -381,23 +381,6 @@ bool SameAreaAsDoor(CGameData* world, const Building& building, std::uint32_t x,
     return TileAt(world, x, y).area == TileAt(world, building.door_x, building.door_y).area;
 }
 
-// The search position: Settler::next walks through the offset table around
-// the work spot, kSearchSteps entries per try; it advances by the entries
-// tried (at least one) and wraps at `wrap`.
-void AdvanceSearch(SettlerContext& ctx, std::uint32_t tried, std::uint16_t wrap) {
-    ctx.settler.next = static_cast<std::uint16_t>(ctx.settler.next + tried);
-    if (tried == 0) {
-        ctx.settler.next = static_cast<std::uint16_t>(ctx.settler.next + 1);
-    }
-    if (ctx.settler.next >= wrap) {
-        ctx.settler.next = 0;
-    }
-}
-
-const layout::MapOffset& SearchOffset(CGameData* world, const Settler& settler, std::uint32_t k) {
-    return *(world->offsets + (std::uint32_t{settler.next} + k));
-}
-
 // Job 0x79: look for a ripe field to harvest (while the output pile has room) or a tile to sow, then walk there.
 JobResult FarmerSearch(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -407,13 +390,11 @@ JobResult FarmerSearch(SettlerContext& ctx) {
     enum class Found { Nothing, Sow, Harvest };
     Found found = Found::Nothing;
     std::uint32_t k = 0;
-    std::uint32_t x = 0;
-    std::uint32_t y = 0;
+    TilePosition at{};
     for (; k < kSearchSteps; ++k) {
         const Building& building = ctx.Workplace();
-        const layout::MapOffset& offset = SearchOffset(world, ctx.settler, k);
-        x = building.work_x + static_cast<std::uint32_t>(offset.dx);
-        y = building.work_y + static_cast<std::uint32_t>(offset.dy);
+        at = SearchPlace(ctx, k);
+        const auto [x, y] = at;
         const std::uint32_t last = world->map_size - 1;
         if (x < 1 || x >= last || y < 1 || y >= last) {
             continue;
@@ -440,11 +421,10 @@ JobResult FarmerSearch(SettlerContext& ctx) {
     }
     ctx.settler.counter = 1;
     ctx.settler.next = 0;
-    if (!world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art))) {
+    if (!world->CanSettlerEnterTile(at.x, at.y, ctx.settler.owner, Value(ctx.settler.art))) {
         return JobResult::Next;
     }
-    OccupyTile(ctx);
-    ctx.SetTarget(x, y);
+    SetOutFor(ctx, at.x, at.y);
     return found == Found::Harvest ? NextStep(ctx, Job::FarmerLeaveToHarvest, 160)
                                    : NextStep(ctx, Job::FarmerLeaveToSow, 155);
 }
@@ -563,13 +543,11 @@ JobResult FisherSearch(SettlerContext& ctx) {
     }
     bool found = false;
     std::uint32_t k = 0;
-    std::uint32_t x = 0;
-    std::uint32_t y = 0;
+    TilePosition at{};
     for (; k < kSearchSteps; ++k) {
         const Building& building = ctx.Workplace();
-        const layout::MapOffset& offset = SearchOffset(world, ctx.settler, k);
-        x = building.work_x + static_cast<std::uint32_t>(offset.dx);
-        y = building.work_y + static_cast<std::uint32_t>(offset.dy);
+        at = SearchPlace(ctx, k);
+        const auto [x, y] = at;
         if (!world->IsOnMap(x, y)) {
             continue;
         }
@@ -586,8 +564,7 @@ JobResult FisherSearch(SettlerContext& ctx) {
     if (!found) {
         return WaitTen(ctx);
     }
-    OccupyTile(ctx);
-    ctx.SetTarget(x, y);
+    SetOutFor(ctx, at.x, at.y);
     return NextStep(ctx, Job::FisherLeave, 191);
 }
 
@@ -662,13 +639,11 @@ JobResult WaterworkerSearch(SettlerContext& ctx) {
     }
     bool found = false;
     std::uint32_t k = 0;
-    std::uint32_t x = 0;
-    std::uint32_t y = 0;
+    TilePosition at{};
     for (; k < kSearchSteps; ++k) {
         const Building& building = ctx.Workplace();
-        const layout::MapOffset& offset = SearchOffset(world, ctx.settler, k);
-        x = building.work_x + static_cast<std::uint32_t>(offset.dx);
-        y = building.work_y + static_cast<std::uint32_t>(offset.dy);
+        at = SearchPlace(ctx, k);
+        const auto [x, y] = at;
         const std::uint32_t last = world->map_size - 1;
         if (x < 1 || x >= last || y < 1 || y >= last) {
             continue;
@@ -683,8 +658,7 @@ JobResult WaterworkerSearch(SettlerContext& ctx) {
     if (!found) {
         return WaitTen(ctx);
     }
-    OccupyTile(ctx);
-    ctx.SetTarget(x, y);
+    SetOutFor(ctx, at.x, at.y);
     return NextStep(ctx, Job::WaterworkerLeave, 187);
 }
 

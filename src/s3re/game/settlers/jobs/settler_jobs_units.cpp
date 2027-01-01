@@ -488,9 +488,7 @@ JobResult SeekOwnArea(SettlerContext& ctx) {
     std::uint32_t fallbackX = 0;
     std::uint32_t fallbackY = 0;
     for (std::uint32_t k = 1; k < 9900 && found != 1; ++k) {
-        const layout::MapOffset& o = world->offsets[k];
-        const std::uint32_t y = static_cast<std::uint32_t>(o.dy) + settler.y;
-        const std::uint32_t x = static_cast<std::uint32_t>(o.dx) + settler.x;
+        const auto [x, y] = TileAround(world, settler.x, settler.y, k);
         if (!Inside(world, x, y)) {
             continue;
         }

@@ -193,18 +193,6 @@ void CGameData::FloodAssignMarkedTiles(std::uint32_t x, std::uint32_t y, std::ui
     });
 }
 
-namespace {
-
-// The neighbour from offset table entry k (1..6) of (x, y).
-std::uint32_t OffsetNeighbourX(CGameData* world, std::uint32_t x, std::uint32_t k) {
-    return x + static_cast<std::uint32_t>(world->offsets[k].dx);
-}
-std::uint32_t OffsetNeighbourY(CGameData* world, std::uint32_t y, std::uint32_t k) {
-    return y + static_cast<std::uint32_t>(world->offsets[k].dy);
-}
-
-}  // namespace
-
 // 0x51c5e0: When a tile becomes part of the walkable network (e.g. after something blocking it is removed), it joins
 // the region of its neighbours; if it connects several regions they are merged into one; if it has no neighbour region,
 // it starts a new one.
@@ -212,8 +200,7 @@ void CGameData::MergeWideRegions(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t first = 0;
     for (std::uint32_t k = kFirstNeighbourEntry; k <= kLastNeighbourEntry; ++k) {
-        const std::uint32_t nx = OffsetNeighbourX(this, x, k);
-        const std::uint32_t ny = OffsetNeighbourY(this, y, k);
+        const auto [nx, ny] = TileAround(this, x, y, k);
         const std::uint32_t id = TileAt(this, nx, ny).wide_region;
         if (id == 0) {
             continue;
@@ -239,8 +226,7 @@ void CGameData::MergeWalkRegions(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t first = 0;
     for (std::uint32_t k = kFirstNeighbourEntry; k <= kLastNeighbourEntry; ++k) {
-        const std::uint32_t nx = OffsetNeighbourX(this, x, k);
-        const std::uint32_t ny = OffsetNeighbourY(this, y, k);
+        const auto [nx, ny] = TileAround(this, x, y, k);
         const layout::Tile& tile = TileAt(this, nx, ny);
         if ((tile.flags & kTileBlocked) != 0) {
             continue;
@@ -273,15 +259,13 @@ void CGameData::AssignWideRegionsAround(std::uint32_t x, std::uint32_t y) {
     constexpr std::uint32_t kEntries = kTwoRingEntries;
     for (std::uint32_t k = 0; k < kEntries; ++k) {
         const std::uint32_t size = MapSize(this);
-        const std::uint32_t nx = OffsetNeighbourX(this, x, k);
-        const std::uint32_t ny = OffsetNeighbourY(this, y, k);
+        const auto [nx, ny] = TileAround(this, x, y, k);
         if (nx >= size || ny >= size || TileAt(this, nx, ny).wide_region != 0) {
             continue;
         }
         bool clear = true;
         for (std::uint32_t j = 0; j < kEntries; ++j) {
-            const std::uint32_t mx = OffsetNeighbourX(this, nx, j);
-            const std::uint32_t my = OffsetNeighbourY(this, ny, j);
+            const auto [mx, my] = TileAround(this, nx, ny, j);
             if (mx >= size || my >= size) {
                 continue;
             }
@@ -335,7 +319,8 @@ void SplitTileRegion(CGameData* world, std::uint32_t x, std::uint32_t y) {
     Regions::Field(TileAt(world, x, y)) = 0;
     std::uint32_t same = 0;
     for (std::uint32_t k = kFirstNeighbourEntry; k <= kLastNeighbourEntry; ++k) {
-        if (id(OffsetNeighbourX(world, x, k), OffsetNeighbourY(world, y, k)) == old) {
+        const auto [nx, ny] = TileAround(world, x, y, k);
+        if (id(nx, ny) == old) {
             ++same;
         }
     }
@@ -434,8 +419,7 @@ void CGameData::SplitWalkRegionAt(std::uint32_t x, std::uint32_t y) { SplitTileR
 // has fallen apart.
 void CGameData::SplitWideRegionsAround(std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t k = 0; k < kTwoRingEntries; ++k) {
-        const std::uint32_t nx = OffsetNeighbourX(this, x, k);
-        const std::uint32_t ny = OffsetNeighbourY(this, y, k);
+        const auto [nx, ny] = TileAround(this, x, y, k);
         const std::uint32_t size = MapSize(this);
         if (nx < size && ny < size && TileAt(this, nx, ny).wide_region != 0) {
             SplitWideRegionAt(nx, ny);

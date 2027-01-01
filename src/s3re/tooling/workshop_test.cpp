@@ -239,7 +239,7 @@ void UpdateProduct(game::CLogicThread* self, U player, Workshop& w) {
         Enter(w, player, static_cast<Stage>(static_cast<int>(w.stage) + 1));
         return;
     }
-    const bool tilesTaken = building.workshop.extra_tiles != kNoExtraTiles;
+    const bool tilesTaken = building.workshop.units_left != kNoExtraTiles;
     if (w.stage == Stage::Crush && tilesTaken) {
         PushDestroyBuilding(self, player, w.building);
         Enter(w, player, Stage::Done);
@@ -247,7 +247,7 @@ void UpdateProduct(game::CLogicThread* self, U player, Workshop& w) {
     }
     if (!w.stopping && ((w.stage == Stage::Stop && tilesTaken) || tick - w.since >= kProductTicks)) {
         S3RE_LOG("workshop-test: tick %u: player %u: building %u: stopped (state %u, extra tiles %u)", tick, player,
-                 w.building, building.workshop.state, building.workshop.extra_tiles);
+                 w.building, building.workshop.state, building.workshop.units_left);
         PushProduction(self, player, w.building, kStop);
         w.stopping = true;
         w.since = tick;

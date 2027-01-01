@@ -12,7 +12,7 @@
 //
 // Settler fields as used here: +0x15 slot (0 / 1 / 2: what the worker carries out or in), +0x17 a step counter of the
 // harvest animation, +0x10 (next) the search cursor into the offset table while it looks for a field. Building +0x19
-// (kind_bytes[0]) counts the workers that started.
+// (production.worker_inside) counts the workers that started.
 
 #include "game/environment/map_effects.h"
 #include "game/enums/objects.h"
@@ -366,12 +366,10 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
     }
     std::uint32_t found = 0;
     std::uint32_t tries = 0;
-    std::uint32_t x = 0;
-    std::uint32_t y = 0;
+    TilePosition at{};
     while (found == 0 && tries < kSearchTries) {
-        const layout::MapOffset& o = world->offsets[ctx.settler.next + tries];
-        x = b.work_x + static_cast<std::uint32_t>(o.dx);
-        y = b.work_y + static_cast<std::uint32_t>(o.dy);
+        at = SearchPlace(ctx, tries);
+        const auto [x, y] = at;
         const std::uint32_t limit = world->map_size - s.margin;
         if (x < s.margin || x >= limit || y < s.margin || y >= limit) {
             ++tries;
@@ -392,23 +390,16 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
             ++tries;
         }
     }
-    ctx.settler.next = static_cast<std::uint16_t>(ctx.settler.next + tries);
-    if (tries == 0) {
-        ctx.settler.next = static_cast<std::uint16_t>(ctx.settler.next + 1);
-    }
-    if (ctx.settler.next >= s.cursorEnd) {
-        ctx.settler.next = 0;
-    }
+    AdvanceSearch(ctx, tries, s.cursorEnd);
     if (found == 0) {
         return WaitTen(ctx);
     }
     ctx.settler.counter = s.counter;
     ctx.settler.next = 0;
-    if (!world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art))) {
+    if (!world->CanSettlerEnterTile(at.x, at.y, ctx.settler.owner, Value(ctx.settler.art))) {
         return JobResult::Next;
     }
-    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
-    ctx.SetTarget(x, y);
+    SetOutFor(ctx, at.x, at.y);
     ctx.settler.job = found == 2 ? s.harvest : s.plant;
     ctx.Animate(found == 2 ? s.harvestAnimation : s.plantAnimation);
     return JobResult::Next;

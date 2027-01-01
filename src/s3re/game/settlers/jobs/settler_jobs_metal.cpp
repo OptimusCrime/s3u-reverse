@@ -380,43 +380,10 @@ struct Workshop {
 constexpr Workshop kWorkshops[3] = {{G::Stone, Job::CatapultWorkshopPutInput, Job::CatapultProduction, 13},
                                     {G::Log, Job::BallistaWorkshopPutInput, Job::BallistaProduction, 14},
                                     {G::Gunpowder, Job::CannonWorkshopPutInput, Job::CannonProduction, 15}};
-constexpr std::uint8_t kUnitsLeftMax = 0xfa;
 constexpr std::uint8_t kStateUnitDone = 0x10;    // + k
 constexpr std::uint8_t kStateAmmunition = 0x20;  // + k
 constexpr std::uint32_t kNotifyAmmunitionDone = 23;
 constexpr std::uint8_t kAmmunitionPerOrder = 6;  // shots
-
-// 0x4f0077 / 0x4f035c / 0x4f05c0 (jobs 0x129, 0x12b, 0x12d): put one unit of
-// the first input that has goods and is still wanted into the machine.
-JobResult WorkshopPutInput(SettlerContext& ctx, const Workshop& shop) {
-    const std::uint32_t number = ctx.settler.building;
-    Building& building = BuildingAt(ctx.world, number);
-    const std::uint8_t left = building.kind_bytes[7];
-    if (left == 0 || left > kUnitsLeftMax) {
-        return WaitTen(ctx);
-    }
-    const Good goods[3] = {G::Board, G::Iron, shop.third};
-    std::uint32_t slot = 3;
-    for (std::uint32_t k = 0; k < 3; ++k) {
-        if (ctx.world->BuildingPileHasGoods(number, k + 1)) {
-            if (building.workshop.wanted[k] != 0) {
-                slot = k;
-                break;
-            }
-        }
-    }
-    if (slot == 3) {
-        return WaitTen(ctx);
-    }
-    ctx.world->PileIncAmountLeaving(ctx.Workplace().piles[slot]);
-    ctx.world->TakeGoodFromPile(building.piles[slot]);
-    ctx.world->SubtractPlayerCounter(ctx.settler.owner, Value(goods[slot]), 1);
-    --building.workshop.wanted[slot];
-    building.kind_bytes[7] = static_cast<std::uint8_t>(building.kind_bytes[7] - 1);
-    ctx.Animate(275);
-    ctx.settler.job = shop.check;  // after the animation
-    return JobResult::Next;
-}
 
 // 0x4f0229 / 0x4f04cc / 0x4f0730 (jobs 0x137..0x139): once all units are in
 // and the state says what was built: a war machine (a seven-tile unit at the
@@ -426,7 +393,7 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
     const Workshop& shop = kWorkshops[k];
     const std::uint32_t number = ctx.settler.building;
     Building& building = BuildingAt(ctx.world, number);
-    if (building.kind_bytes[7] == 0 && building.workshop.state != 0) {
+    if (building.workshop.units_left == 0 && building.workshop.state != 0) {
         const std::uint8_t state = building.workshop.state;
         if (state == kStateUnitDone + k) {
             ctx.world->ReleaseBuildingExtraTiles(number);
@@ -454,6 +421,29 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
 }
 
 }  // namespace
+
+// 0x4f0077, 0x4f035c, 0x4f05c0, 0x4f8f70
+JobResult PutOrderedInput(SettlerContext& ctx, Good third, Job next) {
+    constexpr std::uint8_t kUnitsLeftMax = 250;  // above: the order waits for its tiles
+    Building& building = ctx.Workplace();
+    layout::BuildingWorkshopBytes& order = building.workshop;
+    if (order.units_left == 0 || order.units_left > kUnitsLeftMax) {
+        return WaitTen(ctx);
+    }
+    const Good goods[3] = {G::Board, G::Iron, third};
+    for (std::uint32_t k = 0; k < 3; ++k) {
+        if (!HasInput(ctx, k + 1) || order.wanted[k] == 0) {
+            continue;
+        }
+        ctx.world->PileIncAmountLeaving(building.piles[k]);
+        ctx.world->TakeGoodFromPile(building.piles[k]);
+        ctx.world->SubtractPlayerCounter(ctx.settler.owner, Value(goods[k]), 1);
+        --order.wanted[k];
+        --order.units_left;
+        return NextStep(ctx, next, 275);
+    }
+    return WaitTen(ctx);
+}
 
 JobResult RunMetalJobs(SettlerContext& ctx) {
     switch (static_cast<Job>(ctx.job)) {
@@ -546,13 +536,13 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
         return LeaveTile(ctx, Job::ToolsmithStart);  // 0x4f0036
     // War machine workshops.
     case Job::CatapultWorkshopGoIn: return StartAtWorkplace(ctx, Job::CatapultWorkshopPutInput);  // 0x4f0069
-    case Job::CatapultWorkshopPutInput: return WorkshopPutInput(ctx, kWorkshops[0]);
+    case Job::CatapultWorkshopPutInput: return PutOrderedInput(ctx, kWorkshops[0].third, kWorkshops[0].check);
     case Job::CatapultProduction: return WorkshopCheck(ctx, 0);
     case Job::BallistaWorkshopGoIn: return StartAtWorkplace(ctx, Job::BallistaWorkshopPutInput);  // 0x4f034e
-    case Job::BallistaWorkshopPutInput: return WorkshopPutInput(ctx, kWorkshops[1]);
+    case Job::BallistaWorkshopPutInput: return PutOrderedInput(ctx, kWorkshops[1].third, kWorkshops[1].check);
     case Job::BallistaProduction: return WorkshopCheck(ctx, 1);
     case Job::CannonWorkshopGoIn: return StartAtWorkplace(ctx, Job::CannonWorkshopPutInput);  // 0x4f05b2
-    case Job::CannonWorkshopPutInput: return WorkshopPutInput(ctx, kWorkshops[2]);
+    case Job::CannonWorkshopPutInput: return PutOrderedInput(ctx, kWorkshops[2].third, kWorkshops[2].check);
     case Job::CannonProduction: return WorkshopCheck(ctx, 2);
     default: return JobResult::Next;  // not a job of this family (kJobFamily)
     }

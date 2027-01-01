@@ -3,6 +3,7 @@
 
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -78,9 +79,8 @@ Good CGameData::StorehouseGoodOfPile(std::uint32_t pile) {
     const Pile& p = piles[pile];
     std::uint32_t building = 0;
     for (std::uint32_t i = 0; i < kNeighbourCount && building == 0; ++i) {
-        const layout::MapOffset& offset = offsets[i];
-        const Tile& tile = TileAtOffset(
-            this, TileOffset(p.x + static_cast<std::uint32_t>(offset.dx), p.y + static_cast<std::uint32_t>(offset.dy)));
+        const auto [x, y] = TileAround(this, p.x, p.y, i);
+        const Tile& tile = TileAt(this, x, y);
         const std::uint16_t found = tile.object_number;
         if (found != 0 && (tile.flags & kTileHasBuilding) != 0) {
             building = found;

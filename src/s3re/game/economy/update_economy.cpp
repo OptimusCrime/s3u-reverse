@@ -92,7 +92,7 @@ constexpr std::uint32_t kPileCapacity = 8;
 constexpr std::uint32_t kUnitsWorthACarrier = 5;
 
 constexpr std::uint8_t kSettlerFlagSurplus = 0x80;  // Settler::flags: a surplus carrier (not sent)
-constexpr std::uint8_t kNoExtraTilesYet = 0xff;     // BuildingWorkshopBytes::extra_tiles
+constexpr std::uint8_t kNoExtraTilesYet = 0xff;     // BuildingWorkshopBytes::units_left
 constexpr std::uint8_t kExtraTilesTaken = 0xfe;
 constexpr std::uint16_t kNoDirection = 0xffff;  // Building::dock_direction
 constexpr std::uint16_t kRouteUnset = 0xffff;   // Trade::route_x
@@ -542,18 +542,18 @@ void UpdateWorkshop(CGameData* world, std::uint32_t n, const WorkshopSpec& spec)
         RequestWorker(world, n, spec.worker);
         return;
     }
-    if (building.workshop.state != 0 && building.workshop.extra_tiles == kNoExtraTilesYet) {
+    if (building.workshop.state != 0 && building.workshop.units_left == kNoExtraTilesYet) {
         world->TakeBuildingExtraTiles(n);
         if (spec.logGong) {
-            DebugLog(texts::kBuildGong, std::uint32_t{building.workshop.extra_tiles});
+            DebugLog(texts::kBuildGong, std::uint32_t{building.workshop.units_left});
         }
-        if (building.workshop.extra_tiles == kExtraTilesTaken) {
+        if (building.workshop.units_left == kExtraTilesTaken) {
             if (building.workshop.state == spec.stateA) {
                 SetWanted(building, spec.wantA);
             } else if (spec.stateB != 0 && building.workshop.state == spec.stateB) {
                 SetWanted(building, spec.wantB);
             }
-            building.workshop.extra_tiles = SumOfWanted(building);
+            building.workshop.units_left = SumOfWanted(building);
         }
     }
     for (std::uint32_t slot = 0; slot < 3; ++slot) {
@@ -573,9 +573,9 @@ void UpdateShipyard(CGameData* world, std::uint32_t n) {
         RequestWorker(world, n, SettlerType::ShipyardWorker);
         return;
     }
-    if (shipyard.workshop.state != 0 && shipyard.workshop.extra_tiles == kNoExtraTilesYet) {
+    if (shipyard.workshop.state != 0 && shipyard.workshop.units_left == kNoExtraTilesYet) {
         world->TakeBuildingExtraTiles(n);
-        if (shipyard.workshop.extra_tiles == kExtraTilesTaken) {
+        if (shipyard.workshop.units_left == kExtraTilesTaken) {
             const int ship = shipyard.workshop.state >> 4;
             const int part = shipyard.workshop.state & 0xf;
             if ((ship == kTradeShipOrder || ship == kFerryOrder) && part < 4) {
@@ -584,7 +584,7 @@ void UpdateShipyard(CGameData* world, std::uint32_t n) {
                 shipyard.workshop.wanted[1] = static_cast<std::uint8_t>(inputs.second);
                 shipyard.workshop.wanted[2] = static_cast<std::uint8_t>(inputs.third);
             }
-            shipyard.workshop.extra_tiles = SumOfWanted(shipyard);
+            shipyard.workshop.units_left = SumOfWanted(shipyard);
         }
     }
     RequestInputBelow(world, n, 0, Good::Board, shipyard.workshop.wanted[0], 14);

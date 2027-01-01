@@ -8,6 +8,7 @@
 #include "game/enums/resources.h"
 #include "game/globals.h"
 #include "game/replacements.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -207,10 +208,8 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
     }
     // 1. Try one tile around the mine (0x4fa2c1..).
     bool found = false;
-    const layout::MapOffset& offset = offsets[this->Random() & kDigOffsets];
     const layout::Building& mine = buildings[miner.building];
-    const std::uint32_t tx = mine.x + static_cast<std::uint32_t>(offset.dx);
-    const std::uint32_t ty = mine.y + static_cast<std::uint32_t>(offset.dy);
+    const auto [tx, ty] = TileAround(this, mine.x, mine.y, this->Random() & kDigOffsets);
     if (this->IsOnMap(tx, ty)) {
         std::uint8_t& resources = TileAtOffset(this, TileOffset(tx, ty)).resources;
         if (static_cast<std::uint32_t>(resources & kResourceKindMask) == kind) {

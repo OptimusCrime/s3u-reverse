@@ -637,11 +637,11 @@ bool CGameData::CrushBuilding(std::uint32_t number) {
     QueueEvent(kEventBuildingCrushed, number, Value(b.art), b.owner);
     map_effects.SpawnBuildingCrushed(g_gameTick, EffectPlaceOf(this, b.x, b.y));
     // The war machine workshops, the shipyard and the gong give back their extra tiles (state nibble 0x20
-    // and up, extra_tiles set).
+    // and up, units_left set).
     if (IsOneOf(b.art, {B::Shipyard, B::CatapultWorkshop, B::BallistaWorkshop, B::CannonWorkshop, B::LargeGong}) &&
         b.buildup == 0) {
         const std::uint8_t state = static_cast<std::uint8_t>(b.workshop.state & 0xf0);
-        if (state != 0 && state != 0x10 && b.workshop.extra_tiles != 0xff) {  // noqa-style: production states
+        if (state != 0 && state != 0x10 && b.workshop.units_left != 0xff) {  // noqa-style: production states
             ReleaseBuildingExtraTiles(number);
         }
     }
@@ -672,9 +672,7 @@ void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
     bool found = false;
     std::uint32_t number = y;
     for (std::uint32_t k = 0; !found; ++k) {
-        const layout::MapOffset& entry = *(offsets + k);
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(entry.dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(entry.dy);
+        const auto [tx, ty] = TileAround(this, x, y, k);
         if (this->IsOnMap(tx, ty) && (TileAt(this, tx, ty).flags & layout::kTileHasBuilding) != 0) {
             number = TileAt(this, tx, ty).object_number;
             const Building& b = buildings[number];

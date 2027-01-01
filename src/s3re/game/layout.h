@@ -177,12 +177,14 @@ struct Settler {
         std::uint8_t second_unit;  //   carrier (jobs 0x133/0x134): 1 = takes a second unit (SendNearestSettlerToPile)
         std::uint8_t food;         //   miner: meals left (MinerJobFood, MinerJobEnter sets 10)
         // ship 0x2b: units of cargo goods 0 / 1 (low / high nibble; goods in saved_animation)
-        std::uint8_t cargo_amounts01;
+        std::uint8_t cargo_amounts01;  // (ship_cargo.h)
+        std::uint8_t iron_yield;       //   alchemist: units that came out
     };
     union {  // 0x18 job data
         //   carrier fetching a tool (job 0x68/0x69): the type it becomes (1 digger, 2 builder, ...)
         std::uint8_t tool_type;
         std::uint8_t cargo_amounts23;  // ship 0x2b: units of cargo goods 2 / 3 (goods in saved_counter)
+        std::uint8_t gold_yield;       //   alchemist
     };
     std::uint8_t step_time;  // 0x19 ticks per step (terrain + type speed, WalkSettler); 0 while waiting
     union {                  // 0x1a
@@ -270,7 +272,7 @@ struct BuildingProductionBytes {  // worker buildings (e.g. the mines 7, 8, 9, 0
     std::uint8_t digs;  // 0x1a mines: digs so far, up to 32 (MinerJobDig; cleared by MinerJobEnter)
     std::uint8_t : 8;
     std::uint8_t : 8;
-    std::uint8_t : 8;
+    std::uint8_t animals;  // 0x1d pig and donkey farm: animals in the pen
     std::uint8_t : 8;
     std::uint8_t : 8;
     std::uint8_t : 8;
@@ -295,8 +297,8 @@ struct BuildingWorkshopBytes {
     std::uint8_t : 8;
     // 0x1f high nibble: production state (0x20; shipyard 0x30 / 0x40: ship type 0x2b / 0x2c)
     std::uint8_t state;
-    // 0x20 0xff: tiles not taken yet; 0xfe (kExtraDone) once TakeBuildingExtraTiles took them; then the sum of wanted
-    std::uint8_t extra_tiles;
+    // 0x20 units of the order still to be put in; 0xff: waits for its extra tiles; 0xfe (kExtraDone): has them
+    std::uint8_t units_left;
 };
 struct BuildingTradeBytes {  // trade buildings 0x21, 0x22
     std::uint8_t : 8;

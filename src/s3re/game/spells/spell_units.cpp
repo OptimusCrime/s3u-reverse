@@ -196,8 +196,7 @@ void CastOnUnits(CGameData* world, std::uint32_t player, Spell spell, Centre cen
     for (std::uint32_t i = 0;
          i <= static_cast<std::uint32_t>(g_spellRingCounts[kind]) && count < g_spellMaxObjects[kind]; ++i) {
         const Spot middle = centre();
-        const std::uint32_t x = middle.x + world->offsets[i].dx;
-        const std::uint32_t y = middle.y + world->offsets[i].dy;
+        const auto [x, y] = TileAround(world, middle.x, middle.y, i);
         if (x >= world->map_size || y >= world->map_size) {
             continue;
         }

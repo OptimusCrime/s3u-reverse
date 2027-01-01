@@ -162,7 +162,7 @@ void ClearWorkshopBytes(Building& building) {
     building.workshop.wanted[1] = 0;
     building.workshop.wanted[2] = 0;
     building.workshop.state = 0;
-    building.workshop.extra_tiles = 0;
+    building.workshop.units_left = 0;
 }
 
 // Step 3: the type's own piles and fields.

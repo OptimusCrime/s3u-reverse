@@ -106,7 +106,7 @@ inline JobResult NextStep(SettlerContext& ctx, Job next, std::uint32_t animation
 // 0x4f8f44, 0x4ecf12: a worker comes to its workplace for the first time: counted there, and off its tile.
 inline JobResult StartAtWorkplace(SettlerContext& ctx, Job first) {
     ctx.settler.job = first;
-    ++ctx.Workplace().kind_bytes[0];
+    ++ctx.Workplace().production.worker_inside;
     ctx.OwnTile().settler = 0;
     ctx.settler.counter = 0;
     return JobResult::Next;
@@ -161,6 +161,33 @@ inline void StoreProduct(const SettlerContext& ctx, Good good) {
     ctx.world->PileIncAmountComing(ctx.Workplace().pile_ring);
     ctx.world->AddGoodsToPile(ctx.Workplace().pile_ring);
     CountProduct(ctx, Value(good));
+}
+
+// Puts one unit of the first input that lies there and is still wanted into what the building makes to order (war machine,
+// ammunition, gong), then `next`; `third`: the kind of the third input.
+JobResult PutOrderedInput(SettlerContext& ctx, Good third, Job next);  // settler_jobs_metal.cpp
+
+// ------------------------------------------------------------- the search around a building's work point
+
+// A search looks at some entries of CGameData::offsets per turn; Settler::next is where the next one starts.
+inline TilePosition SearchPlace(const SettlerContext& ctx, std::uint32_t tries) {
+    const Building& building = ctx.Workplace();
+    return TileAround(ctx.world, building.work_x, building.work_y, ctx.settler.next + tries);
+}
+
+// The next search starts after the entries tried (at least one further), from `end` on at the work point again.
+inline void AdvanceSearch(SettlerContext& ctx, std::uint32_t tried, std::uint16_t end) {
+    Settler& settler = ctx.settler;
+    settler.next = static_cast<std::uint16_t>(settler.next + (tried == 0 ? 1 : tried));
+    if (settler.next >= end) {
+        settler.next = 0;
+    }
+}
+
+// Before leaving for (x, y): the worker appears on its tile.
+inline void SetOutFor(const SettlerContext& ctx, std::uint32_t x, std::uint32_t y) {
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
+    ctx.SetTarget(x, y);
 }
 
 }  // namespace s3re::game::settler_jobs

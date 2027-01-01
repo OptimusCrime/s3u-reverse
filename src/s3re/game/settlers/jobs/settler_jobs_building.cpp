@@ -667,9 +667,9 @@ JobResult BowmanEnter(SettlerContext& ctx) {
 
 // ------------------------------------------------------------------- woodcutter, stonecutter, forester
 
-// The worker goes into its building: +0x19 counts it, it leaves its tile.
+// The worker goes into its building: counted there, it leaves its tile.
 void EnterWorkplace(SettlerContext& ctx) {
-    ++ctx.Workplace().kind_bytes[0];  // +0x19
+    ++ctx.Workplace().production.worker_inside;
     ctx.OwnTile().settler = 0;
 }
 
@@ -689,32 +689,27 @@ struct CutterSearch {
 JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
-    const Building& start = BuildingAt(world, settler.building);
-    if ((start.request_flags & 1) == 0) {
+    const Building& building = BuildingAt(world, settler.building);
+    if ((building.request_flags & 1) == 0) {
         settler.counter = kWaitTicks;
         return JobResult::Next;
     }
-    if (PileAt(world, start.pile_ring).amount > kPileFull) {
+    if (PileAt(world, building.pile_ring).amount > kPileFull) {
         return WaitTen(ctx);
     }
-    const MapOffset* const offsets = world->offsets + settler.next;
     bool found = false;
     std::uint32_t tries = 0;
-    std::uint32_t tx = 0;
-    std::uint32_t ty = 0;
+    TilePosition at{};
     while (!found) {
-        const Building& building = BuildingAt(world, settler.building);
-        const MapOffset& offset = offsets[tries];
-        tx = building.work_x + static_cast<std::uint32_t>(offset.dx);
-        ty = building.work_y + static_cast<std::uint32_t>(offset.dy);
+        at = SearchPlace(ctx, tries);
+        const auto [tx, ty] = at;
         const std::uint32_t limit = world->map_size - 2;
         const bool onMap = kind.onMapByIsOnMap ? world->IsOnMap(tx, ty) : tx < limit && ty < limit;
         if (onMap) {
-            const Building& now = BuildingAt(world, settler.building);
             const std::uint32_t offsetHere = TileOffset(tx, ty);
             const Tile& spot = TileNear(world, offsetHere, kind.step, kind.step);
             const std::uint8_t object = TileAtOffset(world, offsetHere).object;
-            if (spot.area == TileAt(world, now.door_x, now.door_y).area && object >= kind.firstObject &&
+            if (spot.area == TileAt(world, building.door_x, building.door_y).area && object >= kind.firstObject &&
                 object <= kind.lastObject &&
                 world->CanSettlerEnterTile(tx + kind.step, ty + kind.step, settler.owner, Value(settler.art))) {
                 found = true;
@@ -733,7 +728,7 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
     }
     if (settler.next >= 3000) {
         settler.next = 0;
-        if (settler.tool_type == 0) {  // +0x18: the last search found something
+        if (settler.tool_type == 0) {  // nothing found since the search began
             world->QueuePendingEvent(7, settler.building, 0);
             world->NotifyLocalPlayer(settler.owner, kind.notification, settler.x, settler.y);
         }
@@ -742,8 +737,7 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
     if (!found) {
         return WaitTen(ctx);
     }
-    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
-    ctx.SetTarget(tx + kind.step, ty + kind.step);
+    SetOutFor(ctx, at.x + kind.step, at.y + kind.step);
     settler.job = kind.next;
     ctx.Animate(kind.animation);
     settler.tool_type = 1;
@@ -903,13 +897,11 @@ JobResult ForesterSearch(SettlerContext& ctx) {
                                                {-2, 0}, {-2, -1}, {-2, -2}, {-1, -2}, {0, -2}, {1, -1}};
     bool found = false;
     std::uint32_t tries = 0;
-    std::uint32_t tx = 0;
-    std::uint32_t ty = 0;
+    TilePosition at{};
     while (!found) {
         const Building& building = BuildingAt(world, settler.building);
-        const MapOffset& offset = *(world->offsets + settler.next + tries);
-        tx = building.work_x + static_cast<std::uint32_t>(offset.dx);
-        ty = building.work_y + static_cast<std::uint32_t>(offset.dy);
+        at = SearchPlace(ctx, tries);
+        const auto [tx, ty] = at;
         const std::uint32_t limit = world->map_size - 2;
         if (tx >= 2 && tx < limit && ty >= 2 && ty < limit) {
             const std::uint32_t here = TileOffset(tx, ty);
@@ -929,21 +921,14 @@ JobResult ForesterSearch(SettlerContext& ctx) {
             break;
         }
     }
-    settler.next = static_cast<std::uint16_t>(settler.next + tries);
-    if (tries == 0) {
-        settler.next = static_cast<std::uint16_t>(settler.next + 1);
-    }
-    if (settler.next >= 1500) {
-        settler.next = 0;
-    }
+    AdvanceSearch(ctx, tries, 1500);
     if (!found) {
         return WaitTen(ctx);
     }
-    if (!world->CanSettlerEnterTile(tx, ty - 1, settler.owner, Value(settler.art))) {
+    if (!world->CanSettlerEnterTile(at.x, at.y - 1, settler.owner, Value(settler.art))) {
         return JobResult::Next;
     }
-    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
-    ctx.SetTarget(tx, ty - 1);
+    SetOutFor(ctx, at.x, at.y - 1);
     settler.job = J::ForesterLeave;
     ctx.Animate(0x1d);
     return JobResult::Next;
@@ -1116,8 +1101,8 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
         settler.job = static_cast<J>(ctx.job) == J::SawmillerGoIn     ? J::SawmillerStart
                       : static_cast<J>(ctx.job) == J::GoldSmelterGoIn ? J::GoldSmelterStart
                                                                       : J::IronSmelterStart;
-        ++BuildingAt(world, settler.building).kind_bytes[0];  // +0x19
-        ctx.OwnTile().settler = 0;                            // 0x4ecf12
+        ++ctx.Workplace().production.worker_inside;
+        ctx.OwnTile().settler = 0;  // 0x4ecf12
         settler.counter = 0;
         return JobResult::Next;
     case J::WoodcutterSearch: return CutterSearchJob(ctx, kWoodcutterSearch);

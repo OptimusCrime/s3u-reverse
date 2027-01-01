@@ -677,11 +677,10 @@ bool SoldierShoot(Walk& w) {
     }
     if (damage == 0) {
         // Aim a little off: one of the offsets 36..98 (rings 3..5).
-        const std::uint32_t k = Scale(roll(), 63) + 36;
-        const layout::MapOffset& off = world->offsets[k];
-        if (world->IsOnMap(tx + static_cast<std::uint32_t>(off.dx), ty + static_cast<std::uint32_t>(off.dy))) {
-            tx += static_cast<std::uint32_t>(world->offsets[k].dx);
-            ty += static_cast<std::uint32_t>(world->offsets[k].dy);
+        const TilePosition beside = TileAround(world, tx, ty, Scale(roll(), 63) + 36);
+        if (world->IsOnMap(beside.x, beside.y)) {
+            tx = beside.x;
+            ty = beside.y;
         }
     }
     s.counter = static_cast<std::uint16_t>(static_cast<std::uint16_t>(g_raceShotTime[Value(me.race)]) - 1u);

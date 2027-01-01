@@ -204,8 +204,7 @@ void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk
 }
 
 // The soldiers a map can put into a tower (chunk 8, mode 1): per kind a
-// count nibble of the record, the settler type, its job and the building's
-// counter byte (kind_bytes +0x1a / +0x1c / +0x20). Swordsmen are chained
+// count nibble of the record and the settler type. Swordsmen are chained
 // into the garrison, bowmen go to a slot of the building
 // (EnterBuildingSlot), pikemen are only counted.
 enum class GarrisonKind { Swordsmen, Bowmen, Pikemen };
@@ -232,12 +231,6 @@ constexpr GarrisonGroup kGarrisonGroups[] = {
 // Record byte 6: how the tower is manned.
 constexpr std::uint8_t kGarrisonDefault = 0;  // one Swordsman1
 constexpr std::uint8_t kGarrisonListed = 1;   // the counts of bytes 7..11
-
-// Kind byte offsets (Building +0x19 + n): +0x1a swordsmen, +0x1c bowmen,
-// +0x20 pikemen.
-constexpr std::uint32_t kSwordsmenCount = 1;
-constexpr std::uint32_t kBowmenCount = 3;
-constexpr std::uint32_t kPikemenCount = 7;
 
 // A new soldier of the tower: created at its door, the tile does not keep
 // it (it is inside), and it belongs to the building.
@@ -272,9 +265,9 @@ void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t
     if (mode != kGarrisonListed) {
         return;
     }
-    building.kind_bytes[kSwordsmenCount] = 0;
-    building.kind_bytes[kBowmenCount] = 0;
-    building.kind_bytes[kPikemenCount] = 0;
+    building.military.class1_wanted = 0;
+    building.military.class2_wanted = 0;
+    building.military.class3_wanted = 0;
     for (const GarrisonGroup& group : kGarrisonGroups) {
         const std::uint8_t byte = record[group.recordByte];
         const std::uint32_t count = group.highNibble ? byte >> 4 : byte & 0x0f;
@@ -282,18 +275,18 @@ void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t
             switch (group.kind) {
             case GarrisonKind::Swordsmen:
                 CreateTowerSoldier(world, buildingNumber, group.type, player, SettlerJob::SwordsmanInTower, true);
-                ++building.kind_bytes[kSwordsmenCount];
+                ++building.military.class1_wanted;
                 break;
             case GarrisonKind::Bowmen: {
                 const std::uint32_t bowman =
                     CreateTowerSoldier(world, buildingNumber, group.type, player, SettlerJob::BowmanInTower, true);
                 world->EnterBuildingSlot(bowman);
-                ++building.kind_bytes[kBowmenCount];
+                ++building.military.class2_wanted;
                 break;
             }
             case GarrisonKind::Pikemen:
                 CreateTowerSoldier(world, buildingNumber, group.type, player, SettlerJob::PikemanInTower, true);
-                ++building.kind_bytes[kPikemenCount];
+                ++building.military.class3_wanted;
                 break;
             }
         }
@@ -535,9 +528,9 @@ constexpr std::uint8_t kFireLastTree = 0x51;
 void SetTreesOnFire(CGameData* world) {
     for (const TilePoint& point : kFirePoints) {
         for (std::uint32_t i = 0; i < kFireSearchEntries; ++i) {
-            const layout::MapOffset& offset = world->offsets[i];
-            const auto x = static_cast<std::uint16_t>(point.x + static_cast<std::uint32_t>(offset.dx));
-            const auto y = static_cast<std::uint16_t>(point.y + static_cast<std::uint32_t>(offset.dy));
+            const TilePosition place = TileAround(world, point.x, point.y, i);
+            const auto x = static_cast<std::uint16_t>(place.x);
+            const auto y = static_cast<std::uint16_t>(place.y);
             std::uint8_t& object = TileAt(world, x, y).object;
             if (object >= kFireFirstTree && object <= kFireLastTree) {
                 object = kObjectFireStart;

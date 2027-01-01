@@ -8,6 +8,7 @@
 #include "game/enums/resources.h"
 #include "game/enums/terrain.h"
 #include "game/texts.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -75,8 +76,7 @@ void CGameData::LogPlayerLandResources(std::uint32_t player) {
                   swamp = 0, stream = 0;
     for (std::uint32_t i = 0; i < kSurveyEntries; ++i) {
         const std::uint32_t weight = SurveyWeight(i);
-        const std::uint32_t x = static_cast<std::uint32_t>(offsets[i].dx) + px;
-        const std::uint32_t y = static_cast<std::uint32_t>(offsets[i].dy) + py;
+        const auto [x, y] = TileAround(this, px, py, i);
         const std::uint32_t size = map_size;
         if (x >= size || y >= size) {
             continue;

@@ -273,11 +273,11 @@ namespace {
 
 // 0x53861e / 0x538730: stop the production.
 void StopProduction(Run& run, std::uint32_t number, bool running) {
-    if (running && BuildingAt(run.world(), number).workshop.extra_tiles != kExtraTilesNotTaken) {
+    if (running && BuildingAt(run.world(), number).workshop.units_left != kExtraTilesNotTaken) {
         run.world()->ReleaseBuildingExtraTiles(number);
     }
     BuildingAt(run.world(), number).workshop.state = 0;
-    BuildingAt(run.world(), number).workshop.extra_tiles = 0;
+    BuildingAt(run.world(), number).workshop.units_left = 0;
     for (std::uint32_t slot = 0; slot < 3; ++slot) {
         BuildingAt(run.world(), number).workshop.wanted[slot] = 0;
     }
@@ -288,7 +288,7 @@ void StartProduction(Run& run, std::uint32_t number, std::uint32_t player, std::
     Building& building = BuildingAt(run.world(), number);
     building.workshop.state =
         static_cast<std::uint8_t>(static_cast<std::uint8_t>((run.world()->players + player)->race) + kind);
-    BuildingAt(run.world(), number).workshop.extra_tiles = kExtraTilesNotTaken;
+    BuildingAt(run.world(), number).workshop.units_left = kExtraTilesNotTaken;
 }
 
 }  // namespace

@@ -21,6 +21,7 @@
 #include "game/enums/terrain.h"
 #include "game/globals.h"
 #include "game/record_lists.h"
+#include "game/settlers/ship_cargo.h"
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/records.h"
@@ -180,21 +181,11 @@ void ShipHit(CGameData* world, const Timer& e) {
                 s.passengers = 0;
             }
             if (s.art == S::TradeShip) {
-                // Cargo: up to four (good, count) pairs, counts in nibbles
-                // of +0x17 / +0x18, goods in the low bytes of +0x1c / +0x20.
-                if ((s.cargo_amounts01 & 0x0f) != 0) {
-                    world->SubtractPlayerCounter(s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0fu);
-                }
-                if ((s.cargo_amounts01 & 0xf0) != 0) {
-                    world->SubtractPlayerCounter(s.owner, (s.saved_animation >> 8) & 0xff,
-                                                 static_cast<std::uint32_t>(s.cargo_amounts01) >> 4);
-                }
-                if ((s.cargo_amounts23 & 0x0f) != 0) {
-                    world->SubtractPlayerCounter(s.owner, s.saved_counter & 0xffu, s.cargo_amounts23 & 0x0fu);
-                }
-                if ((s.cargo_amounts23 & 0xf0) != 0) {
-                    world->SubtractPlayerCounter(s.owner, static_cast<std::uint32_t>(s.saved_counter) >> 8,
-                                                 static_cast<std::uint32_t>(s.cargo_amounts23) >> 4);
+                for (std::uint32_t place = 0; place < kShipCargoPlaces; ++place) {
+                    const ShipCargo cargo = ShipCargoAt(s, place);
+                    if (cargo.amount != 0) {
+                        world->SubtractPlayerCounter(s.owner, cargo.good, cargo.amount);
+                    }
                 }
             }
             world->NotifyLocalPlayer(s.owner, kNoticeShipSunk, s.x, s.y);

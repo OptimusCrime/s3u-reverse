@@ -11,6 +11,7 @@
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/record_lists.h"
+#include "game/settlers/ship_cargo.h"
 #include "game/world.h"
 #include "tests/empty_world.h"
 
@@ -182,6 +183,29 @@ TEST(PileChoice, LowestScoreWithUnitsLeft) {
     put(3, 39, PileKind::Output, 8, 0);
     EXPECT_EQ(3u, BestPileFor(world.get(), area, 3, building).pile);
     EXPECT_EQ(39u, BestPileFor(world.get(), area, 3, building).score);
+}
+
+TEST(ShipCargo, FourPlaces) {
+    layout::Settler ship{};
+    AddShipCargo(ship, 0, Good::Coal, 8);
+    AddShipCargo(ship, 1, Good::Gold, 3);
+    AddShipCargo(ship, 2, Good::Board, 1);
+    AddShipCargo(ship, 3, Good::Iron, 7);
+    AddShipCargo(ship, 4, Good::Stone, 5);  // there is no fifth place
+    const auto expect = [&](std::uint32_t place, Good good, std::uint32_t amount) {
+        EXPECT_EQ(Value(good), ShipCargoAt(ship, place).good);
+        EXPECT_EQ(amount, ShipCargoAt(ship, place).amount);
+    };
+    expect(0, Good::Coal, 8);
+    expect(1, Good::Gold, 3);
+    expect(2, Good::Board, 1);
+    expect(3, Good::Iron, 7);
+    EXPECT_EQ(0x38, ship.cargo_amounts01);
+    EXPECT_EQ(0x71, ship.cargo_amounts23);
+    ClearShipCargo(ship);
+    for (std::uint32_t place = 0; place < kShipCargoPlaces; ++place) {
+        EXPECT_EQ(0u, ShipCargoAt(ship, place).amount);
+    }
 }
 
 // The edge terrains between two kinds of land (re/enums.md): each may lie beside the next one, but none may be left out.

@@ -17,6 +17,7 @@
 #include "game/enums/commands.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/records.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "tooling/wrapped.h"
@@ -122,8 +123,7 @@ void AI_SendSetWorkArea(std::uint16_t building, std::uint8_t player, std::uint16
         const std::uint32_t size = world->map_size;
         bool found = false;
         for (std::uint32_t i = 0;; ++i) {
-            const std::uint32_t tx = world->offsets[i].dx + x;
-            const std::uint32_t ty = world->offsets[i].dy + y;
+            const auto [tx, ty] = TileAround(world, x, y, i);
             if (tx < size && ty < size && (&world->tiles[0][0])[tx * kMapRowTiles + ty].area == buildingArea) {
                 x = static_cast<std::uint16_t>(tx);
                 y = static_cast<std::uint16_t>(ty);
