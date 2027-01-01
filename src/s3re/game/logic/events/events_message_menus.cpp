@@ -104,7 +104,7 @@ void ReadSaveSlotCaptions(Run& run) {
         std::string second;
         std::string third;
         std::string label;
-        const bool valid = thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third);
+        const bool valid = thread->ReadSaveSlotInfo(slot + 1, &label, &second, &third);
         if (valid) {
             *SlotCaption(thread, slot, 0) = label;
             *SlotCaption(thread, slot, 1) = third + texts::kSaveSlotSeparator.c_str() + second;

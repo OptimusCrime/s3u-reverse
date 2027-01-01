@@ -80,10 +80,7 @@ struct NetSession : framework::CGameNetSession {
 
 namespace s3re::game {
 
-// Is a player in the game?
-bool CNetSession_IsNetPlayer(net::NetSession* self, std::uint32_t id);  // 0x470440
-
-// The game settings' "we are the host" = 1.
-void GameSettings_SetIsHost(GameSettings* self, std::uint32_t unused);
+// Whether the player's setup is of the type 1 (a player at this computer, GameSettings::SetupLocalPlayer).
+bool Net_IsLocalPlayerId(std::uint32_t id);  // 0x470440
 
 }  // namespace s3re::game

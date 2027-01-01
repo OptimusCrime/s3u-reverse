@@ -71,7 +71,7 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
     const GameLock locked(thread->shared->GetLock());
     thread->shared->net_state = static_cast<std::int32_t>(state);
     thread->shared->ForgetSessions();
-    thread->shared->unk074 = nullptr;
+    thread->shared->local_player = nullptr;
     thread->shared->last_error = framework::NetworkError::kNone;
     thread->shared->status_text = kStatusSessionsReset;
     thread->shared->session = framework::CRunningSession();

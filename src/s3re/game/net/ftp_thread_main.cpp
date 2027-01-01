@@ -27,9 +27,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game {}  // namespace s3re::game
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -70,8 +67,7 @@ void MakeFolder(const std::string& folder) {
 }
 
 void Connect(CFTPThread* t, const char* user, const char* password) {
-    framework::CFTPSession connected =
-        Win32_CInternetConnection_FTPConnect(&t->connection, t->host.c_str(), kFtpPort, user, password, 0);
+    framework::CFTPSession connected = t->connection.FTPConnect(t->host.c_str(), kFtpPort, user, password, 0);
     t->session.Assign(&connected);
     t->session.bytesReceived = connected.bytesReceived;
 }
@@ -111,7 +107,7 @@ void DownloadFiles(CFTPThread* t) {
     const std::string folder =
         g_gameFolder.get() + (patches ? texts::kPatchesFolderName : texts::kBannerFolderName).c_str();
     MakeFolder(folder);
-    Win32_CInternetConnection_Open(&t->connection, texts::kSiedler3Agent.c_str(), kOpenPreconfig, nullptr, nullptr, 0);
+    t->connection.Open(texts::kSiedler3Agent.c_str(), kOpenPreconfig, nullptr, nullptr, 0);
     DebugLog(texts::kFtpConnectionEstablished);
     DebugLog(texts::kFtpConnecting, t->host.c_str());
     if (t->host == texts::kFtpPatchServer.c_str()) {
@@ -122,7 +118,7 @@ void DownloadFiles(CFTPThread* t) {
     }
     DebugLog(texts::kFtpSessionOpened);
     for (std::uint32_t i = 0; i < t->files.size(); ++i) {
-        t->progress += CFTPSession_BytesReceived(&t->session);
+        t->progress += t->session.BytesReceived();
         const std::string file = patches ? t->files[i] : std::string(texts::kBannerFileName.c_str());
         const std::string local = folder + texts::kBackslash.c_str() + file;
         const std::string remote = t->path + t->files[i];

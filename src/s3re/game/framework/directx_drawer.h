@@ -5,10 +5,4 @@
 #include "game/framework/thread_layout.h"
 #include <cstdint>
 
-namespace s3re::game {
-
-ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
-void* ReturnThis(void* self);
-void SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t unused);
-
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game

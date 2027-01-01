@@ -50,7 +50,7 @@ S3RE_FUNCTION(0x005c1c40, DirectX_CheckDSResult);
 
 // Turns any DirectSound result but DS_OK, success codes included, into a CDirectSoundException with the code and the
 // call's name.
-void DirectX_CheckDSResult(void* /*self*/, std::int32_t hr, const char* where) {
+void DirectX_CheckDSResult(std::int32_t hr, const char* where) {
     if (hr != 0) {
         throw new framework::CDirectSoundException(hr, where);
     }
@@ -89,16 +89,16 @@ S3RE_METHOD(0x005c1d20, framework::CDirectSound::Connect);
 void framework::CDirectSound::Connect(const void* device) {
     void* const library = OpenLibrary(texts::kDsoundDll);
     if (library == nullptr) {
-        DirectX_CheckDSResult(&this->sound, kNotImplemented, texts::kDSConnect1);
+        DirectX_CheckDSResult(kNotImplemented, texts::kDSConnect1);
     }
     using CreateFn = std::int32_t (*)(const void* device, void** sound, void* outer);
     const auto create = framework::ProcedureAs<CreateFn>(FunctionInLibrary(library, texts::kDirectSoundCreate));
     if (create == nullptr) {
-        DirectX_CheckDSResult(&this->sound, kNotImplemented, texts::kDSConnect2);
+        DirectX_CheckDSResult(kNotImplemented, texts::kDSConnect2);
     }
     void* sound = this;
     const std::int32_t hr = create(device, &sound, nullptr);
-    DirectX_CheckDSResult(&this->sound, hr, texts::kDSConnect3);
+    DirectX_CheckDSResult(hr, texts::kDSConnect3);
     this->sound = static_cast<framework::DirectSound*>(sound);
 }
 
@@ -109,7 +109,7 @@ S3RE_METHOD(0x005c1f40, framework::CDirectSound::DSDuplicateSoundBuffer);
 void framework::CDirectSound::DSDuplicateSoundBuffer(framework::DirectSoundBuffer* original,
                                                      framework::DirectSoundBuffer** copy) {
     const std::int32_t hr = sound->DuplicateSoundBuffer(original, copy);
-    DirectX_CheckDSResult(&sound, hr, texts::kDSDuplicateSoundBuffer);
+    DirectX_CheckDSResult(hr, texts::kDSDuplicateSoundBuffer);
 }
 
 // --- CDirectSoundBuffer
@@ -161,7 +161,7 @@ void framework::CDirectSoundBuffer::CheckResult(std::int32_t hr, const char* whe
         RestoreAll();
         return;
     }
-    DirectX_CheckDSResult(&buffer, hr, where);
+    DirectX_CheckDSResult(hr, where);
 }
 
 S3RE_METHOD(0x005c2050, framework::CDirectSoundBuffer::SetCreateFlags);
@@ -169,17 +169,16 @@ S3RE_METHOD(0x005c2050, framework::CDirectSoundBuffer::SetCreateFlags);
 // Sets extra DSBCAPS flags for when the buffer is created.
 void framework::CDirectSoundBuffer::SetCreateFlags(std::uint32_t flags) { createFlags = flags; }
 
-S3RE_FUNCTION(0x005c2060, DirectX_CDirectSoundBuffer_DSCreateSoundBuffer);
+S3RE_METHOD(0x005c2060, framework::CDirectSoundBuffer::DSCreateSoundBuffer);
 
 // Creates the DirectSound buffer from a buffer description through the game's DirectSound object.
-void DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(framework::CDirectSoundBuffer* self,
-                                                    framework::SoundBufferDescription* description) {
-    description->flags |= self->createFlags;
+void framework::CDirectSoundBuffer::DSCreateSoundBuffer(framework::SoundBufferDescription* description) {
+    description->flags |= createFlags;
     CDirectSound* const owner = g_directSound.get();
     auto* buffer = static_cast<framework::DirectSoundBuffer*>(static_cast<void*>(description));
     const std::int32_t hr = owner->sound->CreateSoundBuffer(description, &buffer, nullptr);
-    DirectX_CheckDSResult(&owner->sound, hr, texts::kDSCreateSoundBuffer);
-    self->buffer = buffer;
+    DirectX_CheckDSResult(hr, texts::kDSCreateSoundBuffer);
+    this->buffer = buffer;
 }
 
 S3RE_METHOD(0x005c20b0, framework::CDirectSoundBuffer::DSGetStatus);
@@ -224,7 +223,7 @@ S3RE_METHOD(0x005c21c0, framework::CPrimaryBuffer::Create);
 // Creates the primary DirectSound buffer.
 void framework::CPrimaryBuffer::Create() {
     framework::SoundBufferDescription desc{sizeof(framework::SoundBufferDescription), kPrimaryFlags, 0, 0, nullptr};
-    DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(this, &desc);
+    DSCreateSoundBuffer(&desc);
 }
 
 S3RE_METHOD(0x005c2200, framework::CSecondaryBuffer::CSecondaryBuffer);
@@ -240,7 +239,7 @@ S3RE_METHOD(0x005c2220, framework::CSecondaryBuffer::Create);
 void framework::CSecondaryBuffer::Create(framework::WaveFormat* format, std::uint32_t bytes) {
     framework::SoundBufferDescription desc{sizeof(framework::SoundBufferDescription), kSecondaryFlags, bytes, 0,
                                            format};
-    DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(this, &desc);
+    DSCreateSoundBuffer(&desc);
 }
 
 S3RE_METHOD(0x005c28b0, framework::CSoundEffectBuffer::CSoundEffectBuffer);

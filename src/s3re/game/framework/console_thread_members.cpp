@@ -75,7 +75,7 @@ void CConsoleThread::LeaveState() {
         break;
     }
     }
-    if (exiting_b1 == 0) {
+    if (exiting == 0) {
         return;
     }
     if (mouse != nullptr) {

@@ -20,8 +20,6 @@
 #include <type_traits>
 #include <memory>
 
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {
@@ -39,7 +37,7 @@ void ShowErrorBox(const char* text) { AskUser(nullptr, text, texts::kErrorTitle.
 
 // The thread to tell about the exception: the parent if it is a messaged thread, else the application, else none.
 framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread) {
-    auto* const parent = thread->unk24;
+    auto* const parent = thread->parent;
     if (parent != nullptr && parent->IsMessagedThread()) {
         auto* const messaged = dynamic_cast<framework::CMessagedThread*>(parent);
         if (messaged != nullptr) {

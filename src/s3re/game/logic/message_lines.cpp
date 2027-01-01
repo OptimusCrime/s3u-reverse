@@ -31,21 +31,21 @@ constexpr std::uint32_t kKeyEnter = 13;
 // Shows a message on the screen (chat, notifications, tutorial texts) in the next line of the message area, for 800
 // ticks (kinds from 250 on: 1,000,000). The lines are a ring filled backwards; for kinds below 20 (a player's colour)
 // the line that comes next is emptied.
-void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind) {
-    self->PushUiFeedback(kFeedbackMessage);
-    MessageLine& line = self->messages[self->message_index];
+void CLogicThread::ShowMessage(std::u16string text, std::int32_t kind) {
+    PushUiFeedback(kFeedbackMessage);
+    MessageLine& line = messages[message_index];
     line.text = text;
-    MessageLine& current = self->messages[self->message_index];
+    MessageLine& current = messages[message_index];
     current.kind = kind;
     current.lifetime = kLifetime;
     current.dirty = 1;
     if (kind >= kLongLivedKinds) {
         current.lifetime = kLongLifetime;
     }
-    const std::int32_t count = self->message_count;
-    self->message_index = (count + self->message_index - 1) % count;
+    const std::int32_t count = message_count;
+    message_index = (count + message_index - 1) % count;
     if (kind < kHiddenKinds) {
-        self->messages[self->message_index].lifetime = 0;
+        messages[message_index].lifetime = 0;
     }
 }
 
@@ -76,16 +76,7 @@ void CLogicThread::ChatInputChar(std::uint32_t character) {
     chat_dirty = 1;
 }
 
-// Copies a message line (text, time left, kind, redraw flag), e.g. into the draw data.
-void MessageLine_Assign(MessageLine* self, const MessageLine* x) {
-    self->text = x->text;
-    self->lifetime = x->lifetime;
-    self->kind = x->kind;
-    self->dirty = x->dirty;
-}
-
-S3RE_FUNCTION(0x00523330, MessageLine_Assign);
-S3RE_FUNCTION(0x0051e440, CLogicThread_ShowMessage);
+S3RE_METHOD(0x0051e440, CLogicThread::ShowMessage);
 S3RE_METHOD(0x0051e160, CLogicThread::ChatInputKey);
 S3RE_METHOD(0x0051e2e0, CLogicThread::ChatInputChar);
 

@@ -968,9 +968,9 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t IsSpellTarget(std::uint32_t settler);
     std::uint32_t IsStationaryJob(std::uint32_t job);
     std::uint32_t IsTransformableTerrain(std::uint32_t kind, std::uint32_t terrain);
-    bool IsUiField298(std::uint32_t value);
+    bool IsSpecialMenu(std::uint32_t value);
     bool IsUiSelectionMode(std::uint32_t mode);
-    bool IsUiSelectionMode4Field298Is2();
+    bool IsSpecialMenu2Shown();
     bool IsUiSelectionParam1(std::uint32_t value);
     bool IsUiSelectionParam2(std::uint32_t value);
     std::uint32_t IsWalkingJob(std::uint32_t job);

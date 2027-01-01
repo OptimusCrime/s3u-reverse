@@ -19,18 +19,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-namespace rtti {
-struct TypeDescriptor;
-}  // namespace rtti
-}  // namespace s3re::msvc6
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
 namespace s3re::game {
 
 namespace {
@@ -160,7 +148,7 @@ S3RE_METHOD(0x0046e290, net::NetThread::UpdatePlayerPresence);
 void net::NetThread::UpdatePlayerPresence() {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         const std::uint8_t wasActive = player_active[p];
-        const bool alive = player_marks[p] == 0 && wasActive != 0 && CNetSession_IsNetPlayer(session, p);
+        const bool alive = player_marks[p] == 0 && wasActive != 0 && Net_IsLocalPlayerId(p);
         if (p == local_index && !alive) {
             DebugLog(texts::kNetLocalPlayerNotActive, p);
         }

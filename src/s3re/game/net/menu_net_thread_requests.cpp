@@ -24,20 +24,17 @@ constexpr std::uint32_t kStatusSessionSelected = 0x90013;  // raw-ok: text id
 
 }  // namespace
 
-void MenuCNetThread_OpenConnection(menus::CNetThread* self, const std::optional<std::string>& address);
-void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRunningSession& session);
-
-S3RE_FUNCTION(0x004602d0, MenuCNetThread_OpenConnection);
-S3RE_FUNCTION(0x00460420, MenuCNetThread_SelectSession);
+S3RE_METHOD(0x004602d0, menus::CNetThread::OpenConnection);
+S3RE_METHOD(0x00460420, menus::CNetThread::SelectSession);
 
 // Opens the chosen connection for the multiplayer menus and forgets the sessions listed so far.
-void MenuCNetThread_OpenConnection(menus::CNetThread* self, const std::optional<std::string>& address) {
-    MenuSharedData* const shared = self->shared;
+void menus::CNetThread::OpenConnection(const std::optional<std::string>& address) {
+    MenuSharedData* const shared = this->shared;
     shared->BeginNetOperation(0);
     if (!address) {  // (no connection chosen)
         framework::ThrowNetworkError(framework::NetworkError::kInvalidParameters, texts::kDPInitializeConnection);
     }
-    self->session->Connect(*address);
+    session->Connect(*address);
     {
         const GameLock locked(shared->GetLock());
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
@@ -49,10 +46,10 @@ void MenuCNetThread_OpenConnection(menus::CNetThread* self, const std::optional<
 }
 
 // Remembers the session the player chose in the multiplayer menu's list and forgets the list.
-void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRunningSession& session) {
-    MenuSharedData* const shared = self->shared;
+void menus::CNetThread::SelectSession(const framework::CRunningSession& session) {
+    MenuSharedData* const shared = this->shared;
     const GameLock locked(shared->GetLock());
-    self->chosen = session;
+    chosen = session;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     shared->ForgetSessions();
     shared->last_error = framework::NetworkError::kNone;

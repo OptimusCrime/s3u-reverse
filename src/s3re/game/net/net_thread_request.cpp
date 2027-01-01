@@ -16,8 +16,6 @@
 #include <memory>
 #include <utility>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {

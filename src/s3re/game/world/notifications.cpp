@@ -5,7 +5,7 @@
 //   the local player (world+0x2d2d4). The kind table at S3.EXE 0x659dd0
 //   (20 bytes per type: list 1..4, level, icon/graphics id, repeat time,
 //   radius) decides: nothing happens if the type's level is below
-//   9 - the notification level setting (GetMemberDword64 on the config
+//   9 - the notification level setting (GameConfig::NotificationLevel on the config
 //   object 0x7a7af0; signed compare). With a radius, a notification of the
 //   same type within that distance (TileDistance < radius) of a running
 //   repeat timer (world+0x2e5e0, 10 per type, the list ends at the first
@@ -49,7 +49,7 @@ std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t t
         return 0;
     }
     const NotificationKind& kind = g_notificationKinds[type];
-    const auto setting = static_cast<std::int32_t>(GameConfig_NotificationLevel(&g_config));
+    const auto setting = static_cast<std::int32_t>(g_config->NotificationLevel());
     if (kind.level < 9 - setting) {
         return 0;
     }

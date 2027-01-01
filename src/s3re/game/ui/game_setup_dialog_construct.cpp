@@ -18,7 +18,7 @@
 //   eight functors {vtable, this, member, 0, 0} +0x30f0..+0x3198;
 //   the fields +0x31b0..+0x31e4, the int vectors +0x31e8 / +0x3204
 //     (0x437730(10), grow 5), the strings +0x3220 and +0x3230 (empty),
-//     +0x3240 (GameConfig::String14 0x412120), byte +0x3250, the skip list
+//     +0x3240 (GameConfig::PlayerName 0x412120), byte +0x3250, the skip list
 //     dict +0x3254 (WCSkipNonTempBase 0x60b9f0(3, 8, 0), string_default
 //     0x407880 at +0x32d0);
 //   the dialog's vtables (+0 0x6580b0, +0x38 0x6580a4, element 0x658020),
@@ -270,7 +270,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       ngo_minutes(kDefaultNgoMinutes),
       map_folder(),
       map_name(),
-      game_name(*g_config.get().String14()),
+      game_name(*g_config.get().PlayerName()),
       updating(0) {
     containers::Vector<std::string> items;
 

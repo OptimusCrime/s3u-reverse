@@ -17,7 +17,7 @@
 //     0x657c6c), vtordisp displacement - 0xae8;
 //   each text view gets the mission's text (g_missionBriefingTexts /
 //     g_missionSecondTexts; missions 24..47 with the variant
-//     GameConfig::Dword28 0x4120a0, the others -1) through
+//     GameConfig::Language 0x4120a0, the others -1) through
 //     CGraphicsData::TextAddress 0x5faaa0 into a local string
 // built as string(string(chars)) inlined
 //     (two different inlinings, see below), SetText 0x420890, the string
@@ -84,7 +84,7 @@ bool InGroup(std::int32_t mission, std::int32_t group) {
 // One text view's text, scrolled to the top, transparent. The missions
 // 24..47 have the text in the configured variant.
 void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId) {
-    const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.get().Dword28() : kAnyVariant;
+    const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.get().Language() : kAnyVariant;
     view.SetText(TextCopy(dialog->graphics->TextAddress(textId, variant)).get());
     view.ScrollTo(0);
     view.Element()->SetFlag1F(1);

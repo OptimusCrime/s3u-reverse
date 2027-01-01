@@ -12,7 +12,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
@@ -24,8 +23,7 @@ using lobby_protocol::LobbyProtocol;
 
 using lobby_protocol::PlayerProtocol;
 
-constexpr std::uint32_t kAnswerArg4 = 0;
-constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
+constexpr std::uint32_t kNoRandomId = 0xFFFFFFFF;
 
 // The entry of a key as GetPlayer finds it (an unknown key: the first entry; an empty index first gets one).
 PlayerIndex* FindEntry(PlayerIndexVector* players, lobby::SocketAddress* key) {
@@ -77,7 +75,7 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
 void lobby_protocol::LobbyProtocol::OpenPlayer(s3re::game::lobby::SocketAddress* key) {
     const LobbyProtocol* const lobby = this;
     PlayerIndex* const entry = AddOrFindEntry(this, key);
-    Lobby_CPlayerIndex_Open(entry, lobby->listener, lobby->localAddress, lobby->unk44);
+    entry->Open(lobby->listener, lobby->localAddress, lobby->sendInterval);
 }
 
 // Answers the connection request of the player with this key (probably), adding the player to the index first when it
@@ -85,7 +83,7 @@ void lobby_protocol::LobbyProtocol::OpenPlayer(s3re::game::lobby::SocketAddress*
 void lobby_protocol::LobbyProtocol::AnswerPlayer(s3re::game::lobby::SocketAddress* key) {
     const LobbyProtocol* const lobby = this;
     PlayerIndex* const entry = AddOrFindEntry(this, key);
-    Lobby_CPlayerIndex_Answer(entry, lobby->listener, lobby->localAddress, lobby->unk44, kAnswerArg4, kAnswerArg5);
+    entry->Answer(lobby->listener, lobby->localAddress, lobby->sendInterval, false, kNoRandomId);
 }
 
 // Takes an acknowledgement up to `value`: the ids below it leave the front of the list of ids waiting for one.

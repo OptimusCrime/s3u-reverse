@@ -117,11 +117,11 @@ framework::CDirectDraw::~CDirectDraw() noexcept(false) {
     }
 }
 
-S3RE_FUNCTION(0x005beb90, DirectX_CDirectDraw_DDDirectDrawEnumerate);
+S3RE_METHOD(0x005beb90, framework::CDirectDraw::DDDirectDrawEnumerate);
 
 // Lists the DirectDraw devices (graphics cards) through ddraw.dll's DirectDrawEnumerateA, calling `callback` for each
 // (the game collects them for the device choice).
-void DirectX_CDirectDraw_DDDirectDrawEnumerate(void* /*self*/, framework::DriverCallback* callback, void* context) {
+void framework::CDirectDraw::DDDirectDrawEnumerate(framework::DriverCallback* callback, void* context) {
     void* const library = OpenLibrary(texts::kDDrawDll.c_str());
     if (library == nullptr) {
         ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate1.c_str());
@@ -184,13 +184,12 @@ std::uint32_t framework::CDirectDraw::DDCreateSurface(ddraw::SurfaceDesc* desc, 
     return version;
 }
 
-S3RE_FUNCTION(0x005bed10, DirectX_CDirectDraw_DDEnumDisplayModes);
+S3RE_METHOD(0x005bed10, framework::CDirectDraw::DDEnumDisplayModes);
 
 // Lists the display modes of the device (the game collects them for the resolution check).
-std::uint32_t DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, std::uint32_t flags,
-                                                     ddraw::SurfaceDesc* desc, framework::CGameDrawer* context,
-                                                     s3re::game::framework::EnumModesFn callback) {
-    auto* const directDraw = self->directDraw;
+std::uint32_t framework::CDirectDraw::DDEnumDisplayModes(std::uint32_t flags, ddraw::SurfaceDesc* desc,
+                                                         framework::CGameDrawer* context,
+                                                         s3re::game::framework::EnumModesFn callback) {
     const std::int32_t hr = directDraw->EnumDisplayModes(flags, desc, context, callback);
     ThrowIfDDFailed(hr, texts::kDDEnumDisplayModes.c_str());
     return 0;
@@ -243,7 +242,7 @@ S3RE_METHOD(0x005bee30, framework::CDirectDraw::RestoreLostSurfaces);
 // otherwise throws "not active" (the draw thread waits until it is activated again).
 void framework::CDirectDraw::RestoreLostSurfaces() {
     const auto* const application = static_cast<const framework::CDirectXApplication*>(DirectX_GetApplication());
-    if (!DirectX_CApplication_IsActive(application)) {
+    if (!application->IsActive()) {
         framework::ThrowAppNotActive();
     }
     RestoreSurfaces();
@@ -394,36 +393,35 @@ framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers) : backBufferCou
 
 framework::CFlipSurface::~CFlipSurface() noexcept(false) = default;
 
-S3RE_FUNCTION(0x005bf670, DirectX_CFlipSurface_GetBackBuffer);
+S3RE_METHOD(0x005bf670, framework::CFlipSurface::GetBackBuffer);
 
 // The back buffer of a flip chain as a surface wrapper the game draws into (made on first use: same owner, the attached
 // back buffer as both interfaces).
-CSimpleSurface* DirectX_CFlipSurface_GetBackBuffer(CFlipSurface* flip) {
-    if (flip->backBuffer == nullptr) {
-        const CSurface& front = *flip;
-        flip->backBuffer = std::make_unique<CSimpleSurface>(front.owner, front.surface, front.surface, front.version);
+CSimpleSurface* framework::CFlipSurface::GetBackBuffer() {
+    if (backBuffer == nullptr) {
+        const CSurface& front = *this;
+        backBuffer = std::make_unique<CSimpleSurface>(front.owner, front.surface, front.surface, front.version);
     }
-    return flip->backBuffer.get();
+    return backBuffer.get();
 }
 
-S3RE_FUNCTION(0x005bf740, DirectX_CFlipSurface_DDFlip);
+S3RE_METHOD(0x005bf740, framework::CFlipSurface::DDFlip);
 
 // One attempt to flip the chain (show the back buffer).
-std::int32_t DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* self, s3re::game::ddraw::Surface* target,
-                                         std::uint32_t flags) {
-    const std::int32_t hr = self->createdInterface->Flip(target, flags);
+std::int32_t framework::CFlipSurface::DDFlip(s3re::game::ddraw::Surface* target, std::uint32_t flags) {
+    const std::int32_t hr = createdInterface->Flip(target, flags);
     if (hr != kOk && hr != kWasStillDrawing) {
-        self->CheckResult(hr, texts::kDDFlip.c_str());
+        CheckResult(hr, texts::kDDFlip.c_str());
     }
     return hr;
 }
 
-S3RE_FUNCTION(0x005bf710, DirectX_CFlipSurface_Flip);
+S3RE_METHOD(0x005bf710, framework::CFlipSurface::Flip);
 
 // Presents the frame in full screen: flips until DirectDraw has done it.
-std::int32_t DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self, s3re::game::ddraw::Surface* target) {
+std::int32_t framework::CFlipSurface::Flip(s3re::game::ddraw::Surface* target) {
     for (;;) {
-        const std::int32_t hr = DirectX_CFlipSurface_DDFlip(self, target, 0);
+        const std::int32_t hr = DDFlip(target, 0);
         if (hr == kWasStillDrawing) {
             PauseThread(0);
             continue;
@@ -440,11 +438,11 @@ S3RE_METHOD(0x005bf790, framework::CPrimarySurface::CPrimarySurface);
 
 framework::CPrimarySurface::CPrimarySurface() = default;
 
-S3RE_FUNCTION(0x005bf800, DirectX_CPrimarySurface_Create);
+S3RE_METHOD(0x005bf800, framework::CPrimarySurface::Create);
 
 // Creates the primary surface (the screen) for windowed drawing.
-void DirectX_CPrimarySurface_Create(framework::CPrimarySurface* self) {
-    CSurface* const base = self;
+void framework::CPrimarySurface::Create() {
+    CSurface* const base = this;
     SurfaceDesc desc{};
     desc.size = sizeof(SurfaceDesc);
     desc.flags = kSdCaps;
@@ -459,12 +457,12 @@ S3RE_METHOD(0x005bf890, framework::CPrimaryFlipSurface::CPrimaryFlipSurface);
 
 framework::CPrimaryFlipSurface::CPrimaryFlipSurface(std::uint32_t backBuffers) : CFlipSurface(backBuffers) {}
 
-S3RE_FUNCTION(0x005bf9b0, DirectX_CPrimaryFlipSurface_Create);
+S3RE_METHOD(0x005bf9b0, framework::CPrimaryFlipSurface::Create);
 
 // Creates the full-screen flip chain: the primary surface with one back buffer, and gets the back buffer as the surface
 // to draw into.
-void DirectX_CPrimaryFlipSurface_Create(framework::CPrimaryFlipSurface* object) {
-    CSurface* const base = object;
+void framework::CPrimaryFlipSurface::Create() {
+    CSurface* const base = this;
     SurfaceDesc desc{};
     desc.size = sizeof(SurfaceDesc);
     desc.flags = kSdCaps | kSdBackBufferCount;
@@ -473,21 +471,21 @@ void DirectX_CPrimaryFlipSurface_Create(framework::CPrimaryFlipSurface* object) 
     AddPixelFormat(base, desc, kSdCaps | kSdBackBufferCount | kSdPixelFormat);
     CreateWithOwner(base, desc);
     std::uint32_t attachedCaps;
-    switch (object->backBufferCount) {
+    switch (backBufferCount) {
     case 1: attachedCaps = kCapsBackBuffer; break;
     case 2: attachedCaps = 0; break;
     default: {
         Win32_ThrowAssertmentFailed(texts::kNoMoreThanTripleBuffering.c_str(), texts::kDdrawCppFile.c_str(),
                                     kLineTripleBuffering);
-        object->DDGetSurfaceDesc();
+        DDGetSurfaceDesc();
         return;
     }
     }
-    CSurface* const target = object;
+    CSurface* const target = this;
     auto* const front = target->createdInterface;
     const std::int32_t hr = front->GetAttachedSurface(&attachedCaps, &target->surface);
     target->CheckResult(hr, texts::kDDGetAttachedSurface.c_str());
-    object->DDGetSurfaceDesc();
+    DDGetSurfaceDesc();
 }
 
 // --- DirectX::COffscreenSurface / DirectX::COverlaySurface / DirectX::CPalette
@@ -579,14 +577,13 @@ void framework::COverlaySurface::Hide(framework::CSurface* destination) {
     DDUpdateOverlay(nullptr, destination, nullptr, kOverlayHide, nullptr);
 }
 
-S3RE_FUNCTION(0x005bfd60, DirectX_CPalette_Release);
+S3RE_METHOD(0x005bfd60, framework::CPalette::Release);
 
 // Releases a palette's DirectDraw palette object (when the surfaces are released).
-void DirectX_CPalette_Release(CPalette* palette) {
-    std::uint32_t eax = 0;
-    if (palette->palette != nullptr) {
-        eax = palette->palette->Release();
-        palette->palette = nullptr;
+void framework::CPalette::Release() {
+    if (palette != nullptr) {
+        palette->Release();
+        palette = nullptr;
     }
 }
 

@@ -4,8 +4,4 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-bool DirectX_CApplication_IsActive(const framework::CDirectXApplication* self);
-
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game

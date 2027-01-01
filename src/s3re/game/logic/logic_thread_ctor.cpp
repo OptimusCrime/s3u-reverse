@@ -18,10 +18,6 @@
 #include <vector>
 #include <memory>
 
-namespace s3re::game::framework {
-struct CTimer;
-}  // namespace s3re::game::framework
-
 namespace s3re::game {
 
 namespace {}  // namespace

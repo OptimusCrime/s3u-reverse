@@ -13,7 +13,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
@@ -21,8 +20,6 @@ namespace {
 using lobby_protocol::PlayerIndexVector;
 
 using lobby_protocol::PlayerIndex;
-
-constexpr std::uint32_t kAnswerAccept = 1;
 
 // The entry of the player `key` (none: the first one's).
 PlayerIndex& EntryOf(PlayerIndexVector& players, lobby::SocketAddress* key) {
@@ -40,7 +37,7 @@ void lobby_protocol::LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAd
         players.Append(PlayerIndex(key));
         PlayerIndex* const entry = &EntryOf(players, key);
         const std::uint32_t value = message->FirstDword();
-        Lobby_CPlayerIndex_Answer(entry, p->listener, p->localAddress, p->unk44, kAnswerAccept, value);
+        entry->Answer(p->listener, p->localAddress, p->sendInterval, true, value);
         return;
     }
     const PlayerIndex* const entry = &EntryOf(players, key);

@@ -156,7 +156,7 @@ std::uint32_t CSiedlerMainWindow::OnDestroy(SystemWindow* hwnd) {
 void CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) {
     DebugLog(texts::kActivateAppLog, activate);
     modifiers = 0;
-    if (active != 0 && unk30 != 0) {
+    if (active != 0 && clip_button_held != 0) {
         InputMessage message{};
         message.type = input::kRightUp;
         PushAtMessagePos(this, message);
@@ -260,7 +260,7 @@ void CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::game::gfx::
     } else {
         mouse_surface = nullptr;
         ShowWindowsCursor(this);
-        SetGameCursor(hwnd, unk28);
+        SetGameCursor(hwnd, game_cursor);
     }
     g_mouseTypeChanged.get()->Set();
 }
@@ -290,7 +290,7 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
     if (mouse == nullptr || mouse_mode != kMouseModeClip) {
         return;
     }
-    unk30 = 1;
+    clip_button_held = 1;
     PixelPoint point;
     if (PointerPlace(&point) == 0) {
         std::string location = texts::kEmpty.c_str();
@@ -307,14 +307,14 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
 
 // The right button went up (or the game was left): the cursor is free again.
 void CSiedlerMainWindow::ReleaseCursorClip() {
-    if (mouse == nullptr || mouse_mode != kMouseModeClip || unk30 == 0) {
+    if (mouse == nullptr || mouse_mode != kMouseModeClip || clip_button_held == 0) {
         return;
     }
     if (KeepPointerInside(nullptr) == 0) {
         std::string location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyUnclipCursor, kLineUnclipCursor, &location);
     }
-    unk30 = 0;
+    clip_button_held = 0;
 }
 
 S3RE_METHOD(0x0045c300, CSiedlerMainWindow::OnDestroy);

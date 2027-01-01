@@ -83,7 +83,7 @@
 // CDrawer(window?, graphics, sound) (0x00497d50): ret 0xc:
 //   DirectX::CGameDrawer(first), width / height / depth from g_config (+0x8c,
 //   +0x90, +0x94 getters), +0x98 / +0x9c the arguments, +0x8c / +0x90 /
-//   +0x94 / +0xa0 = 0, the vtable; 640 x 480 when GameConfig::Byte58. EAX =
+//   +0x94 / +0xa0 = 0, the vtable; 640 x 480 when GameConfig::IsFairVersion. EAX =
 //   this.
 // DrawAndFlip (0x00497e50): (element) ret 4: element->DrawClipped(back,
 //   {0, 0, width, height}), then the primary surface's DDBltFast(0, 0, back,
@@ -216,7 +216,7 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // and the menu resources, and remembers the chosen campaign mission.
 void menus::CDrawThread::OnExit() {
     waits.Clear();
-    Win32_CTimer_Stop(&timer);
+    timer.Stop();
     RemoveChild(ui::ElementOrNull(current_screen.get()));
     current_screen.reset();
     Dialog_Shutdown(Element());
@@ -443,7 +443,7 @@ std::uint32_t menus::CDrawThread::OnGameSetupResult(std::uint32_t, std::uint32_t
 ui::Message* menus::CDrawThread::PopEvent(ui::Message* out) {
     std::uint32_t event[kEventDwords];
     for (std::uint32_t& dword : event) {
-        dword = *MessageQueue_Pop(event_queue);
+        dword = *event_queue->Pop();
     }
     std::memcpy(out, event, sizeof(event));
     return out;
@@ -546,7 +546,7 @@ CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGr
     mouse_surface = nullptr;
     sound = menuSound;
     cursor = 0;
-    if (static_cast<std::uint8_t>(config->Byte58()) != 0) {
+    if (static_cast<std::uint8_t>(config->IsFairVersion()) != 0) {
         width = kMenuWidthFixed;
         height = kMenuHeightFixed;
     }

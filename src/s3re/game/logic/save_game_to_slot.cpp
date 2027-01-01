@@ -35,9 +35,8 @@ bool CLogicThread::SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot) 
         msvc6::Sprintf(fileName, texts::kSlotSaveName.c_str(), slot);
         return SaveUnder(this, fileName);
     }
-    std::uint32_t guid[4];
     char* guidText = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
-    TextOfUniqueNumber(g_gameSettings->GameGuid(guid), &guidText);
+    TextOfUniqueNumber(g_gameSettings->GameGuid(), &guidText);
     const bool saved = SaveUnder(this, texts::kMultiplayerSaveName.c_str());
     FreeUniqueNumberText(&guidText);
     return saved;

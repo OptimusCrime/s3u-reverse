@@ -131,8 +131,8 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     case 330: return Buildings(world, BuildingType::PigFarm) != 0;
     case 340: return Buildings(world, BuildingType::Slaughterhouse) != 0;
     case 350: return BuildingsFlag21Clear(world, BuildingType::Waterworks) != 0;
-    case 355: return world->IsUiSelectionMode4Field298Is2();
-    case 390: return world->IsUiSelectionMode(4) && self->world->IsUiField298(1);
+    case 355: return world->IsSpecialMenu2Shown();
+    case 390: return world->IsUiSelectionMode(4) && self->world->IsSpecialMenu(1);
     case 400:
         return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world.get(), BuildingType::Mill) != 0 &&
                Buildings(self->world.get(), BuildingType::Bakery) != 0;
@@ -177,7 +177,7 @@ void CLogicThread::ShowTutorialText(const std::u16string* text, std::int32_t kin
                 lineKind = kKindLastLine;
             }
             const std::u16string part = text->substr(pos, end - pos);
-            CLogicThread_ShowMessage(this, part, lineKind);
+            ShowMessage(part, lineKind);
         }
         length = static_cast<std::uint32_t>(text->size());
         pos = end;

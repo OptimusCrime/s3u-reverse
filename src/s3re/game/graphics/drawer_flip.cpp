@@ -8,10 +8,10 @@
 //     primary surface (DirectX::CFlipSurface::Flip 0x5bf710 on its
 //     CFlipSurface part, primary + 4, with 0). EAX = Flip's.
 //   - otherwise: the rect (0, 0, g_displayWidth, g_displayHeight); if config
-//     byte +0x5c (Byte5C 0x4122e0) is set, waits for the vertical blank
+//     byte +0x5c (WaitsForVerticalBlank 0x4122e0) is set, waits for the vertical blank
 //     (CDirectDraw::DDWaitForVerticalBlank 0x5bee00 (1, 0) on the drawer)
 //     inside `try { } catch (DirectX::CDirectDrawException* e) { delete e
-//     (slot 0 with 1, if not null); SetByte5C(0) (0x4122f0); }`, so a
+//     (slot 0 with 1, if not null); SetWaitsForVerticalBlank(0) (0x4122f0); }`, so a
 //     failing wait turns the option off. Then the flip callback +0x5f6f8
 //     (ECX = the draw surface +0x5f6c8, EDX = the back surface +0x5f6c4's
 //     CSurface base (through its vbtable; 0 without a back surface), (1,
@@ -55,7 +55,7 @@ void WaitForVerticalBlank(CDrawer* self) {
 
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return DirectX_CFlipSurface_Flip(self->primary_surface, nullptr);
+        return self->primary_surface->Flip(nullptr);
     }
     const PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {

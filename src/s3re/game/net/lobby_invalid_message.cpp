@@ -14,8 +14,6 @@
 #include <string>
 #include <vector>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -25,7 +23,7 @@ constexpr std::int32_t kLineInvalid = 821;
 }  // namespace
 
 // Logs the message's id and throws the lobby's data error.
-void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*block*/, framework::CLMGeneric* message) {
+void Lobby_CLMMessageHandler_OnInvalidMessage(framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xFF;
     DebugLog(texts::kInvalidMessage, id);
     const std::string file = texts::kProtocolFile.c_str();

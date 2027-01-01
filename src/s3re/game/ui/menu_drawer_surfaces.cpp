@@ -4,7 +4,7 @@
 //
 // Menus::priv::CDrawer::InitSurfaces (0x00497ef0; with its tail 0x49859c,
 //   a false start): vtable slot 11, (flag) thiscall, ret 4.
-//   - noSoftwareCursor = GameConfig::Byte59 0x4122a0; SetMemberByte7CToOne
+//   - noSoftwareCursor = GameConfig::UsesGdiMouse 0x4122a0; MarkSurfacesMade
 //     0x5b7160 (flag).
 //   - +0x8c = new CPrimarySurface(1) (0x50 bytes, 0x5bf790); null:
 //     ThrowOutOfMemory("lpPrimary", line 6409). SetDirectDraw 0x5bf2b0
@@ -24,7 +24,7 @@
 //     folder 0x7a7c80, the config's +0x2c, g_gfxGroupSet); CSoundData::Open
 //     0x5fe760 of +0x9c (window, game folder, the config's +0x2c and +0x84).
 //     language = CSoundData::GetSetNumber 0x5ff4e0; -1 or not below
-//     CGraphicsData::LanguageCount: 0. GameConfig::SetDword28 (language),
+//     CGraphicsData::LanguageCount: 0. GameConfig::SetLanguage (language),
 //     CGraphicsData::SetLanguage (language), CSoundData::Close 0x5ff1c0.
 //   - With noSoftwareCursor: PostMessageA(window, 0x803, 0, 0), the
 //     g_mouseTypeChanged object's slot 0 (5000, 1), SetCursor(6) 0x4986b0.
@@ -106,7 +106,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto* const primary = new framework::CPrimarySurface();
     self->primary = primary;
     primary->SetDirectDraw(self);
-    DirectX_CPrimarySurface_Create(primary);
+    primary->Create();
     self->CGameDrawer::SetPrimarySurface(primary);
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = sizeof(fx);
@@ -135,7 +135,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
         static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(self->graphics->LanguageCount())) {
         language = 0;
     }
-    Config()->SetDword28(language);
+    Config()->SetLanguage(language);
     self->graphics->SetLanguage(language);
     self->sound->Close();
 }
@@ -215,8 +215,8 @@ void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, 1); }
 // the menus are drawn into, the software mouse cursor), opens the graphics
 // and sound data and shows the wait cursor.
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
-    const bool noSoftwareCursor = (Config()->Byte59() & 0xff) != 0;
-    SetMemberByte7CToOne(this, keepGraphics);
+    const bool noSoftwareCursor = (Config()->UsesGdiMouse() & 0xff) != 0;
+    MarkSurfacesMade();
     ddraw::SurfaceDesc desc;
     CreateMainSurfaces(this, &desc);
     OpenData(this, &desc);

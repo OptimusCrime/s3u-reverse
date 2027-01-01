@@ -37,8 +37,6 @@
 #include <cstring>
 #include <memory>
 
-namespace s3re::replay {}  // namespace s3re::replay
-
 namespace s3re::game {
 
 namespace commands {
@@ -624,7 +622,7 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     MessageQueue* queue = thread->fromNet;
     queue->WaitForMessage(timeout, 1);
 
-    const auto pop = [&] { return *MessageQueue_Pop(thread->fromNet); };
+    const auto pop = [&] { return *thread->fromNet->Pop(); };
     frame.message.dwords[0] = pop();
     // Byte 2 of the first dword is the size in bytes.
     for (std::int32_t i = 1; i < static_cast<std::int32_t>(frame.message.bytes[2] >> 2); ++i) {

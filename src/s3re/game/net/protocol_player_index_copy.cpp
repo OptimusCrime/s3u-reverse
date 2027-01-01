@@ -38,11 +38,11 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
       blocks(other.blocks),
       record258(other.record258) {
     // The plain fields from pendingBlocks to sentBytes.
-    constexpr std::size_t kPlainBytes = offsetof(PlayerProtocol, unk29c) - offsetof(PlayerProtocol, pendingBlocks);
+    constexpr std::size_t kPlainBytes = offsetof(PlayerProtocol, accepted) - offsetof(PlayerProtocol, pendingBlocks);
     std::memcpy(&pendingBlocks, &other.pendingBlocks, kPlainBytes);
-    unk29c = other.unk29c;
+    accepted = other.accepted;
     randomId = other.randomId;
-    unk2a4 = other.unk2a4;
+    peerRandomId = other.peerRandomId;
     timeout = other.timeout;
 }
 

@@ -84,7 +84,7 @@ bool lobby::PrivateChat::operator==(const PrivateChat& other) const { return par
 s3re::game::lobby::SocketAddress* framework::CLMMessageBlock::GetAddress() { return key; }
 
 // The bytes of a message block.
-const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self) { return self->block.data; }
+const std::uint8_t* framework::CLMMessageBlock::GetBytes() const { return block.bytes.data(); }
 
 // --- The session
 

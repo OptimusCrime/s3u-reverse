@@ -4,8 +4,4 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all);
-
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game

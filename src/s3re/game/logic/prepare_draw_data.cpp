@@ -38,7 +38,7 @@ namespace s3re::game {
 using layout::MapEffectTable;
 
 // The game options' fog value, which decides in which phases of a fading light a cell is redrawn (+0x74).
-std::uint32_t GameConfig_FogSpeed(const GameConfig* self) { return self->fog_speed; }
+std::uint32_t GameConfig::FogSpeed() const { return fog_speed; }
 
 namespace prepare_draw_data {
 
@@ -228,7 +228,7 @@ void CopyTexts(const Frame& f) {
         }
     }
     for (std::uint32_t line = 0; line < kDrawMessageLines; ++line) {
-        MessageLine_Assign(&draw->messages[line], &self->messages[line]);
+        draw->messages[line] = self->messages[line];
         self->messages[line].dirty = 0;
     }
 }
@@ -1521,7 +1521,7 @@ void Finish(const Frame& f) {
 // when forced). CLogicThread::Step calls it between the update phases, unless it is fast-forwarding.
 void CLogicThread::PrepareDrawData(std::uint32_t force) {
     using namespace prepare_draw_data;
-    const std::uint32_t fogSpeed = GameConfig_FogSpeed(&g_config.get());
+    const std::uint32_t fogSpeed = g_config.get().FogSpeed();
     if (static_cast<std::uint8_t>(force) == 0) {
         if (!TakeDrawRequest()) {
             return;

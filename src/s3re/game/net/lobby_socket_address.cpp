@@ -34,19 +34,19 @@ lobby::CAddress::CAddress() = default;
 
 // An address from a sockaddr (e.g. the sender of a received packet), or from an IPv4 address and a port (host order).
 lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_) {
-    Lobby_CWinsockLoader_Construct(this);
+    LoadWinsock();
     family = kAfInet;
     port = static_cast<std::uint16_t>(Lobby_Winsock_htons(port_));
     address = Lobby_Winsock_htonl(address_);
 }
 
 lobby::SocketAddress::SocketAddress(const void* sockaddr) {
-    Lobby_CWinsockLoader_Construct(this);
+    LoadWinsock();
     std::memcpy(&family, sockaddr, kSockAddrBytes);
 }
 
 lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
-    Lobby_CWinsockLoader_Construct(this);
+    LoadWinsock();
     std::memcpy(&family, &other.family, kSockAddrBytes);
     host = other.host;
 }

@@ -6,7 +6,7 @@
 //   most derived: vbptrs +4 = 0x656dfc, +0x3c = 0x656df4, the virtual base
 //     CScreenElement() 0x415610 at +0x48c (EH state 0);
 //   CDialog(rect, background, not most derived) 0x427850 with the rect
-//     ScaleBy4(50, 40, 150, 90) (Lobby_ScaleBy4_44c450 into a local, passed
+//     ScaleBy4(50, 40, 150, 90) (ScaledBy4 into a local, passed
 //     by value) and the background GuiImagePointer(0x2001b) 0x5fac70 of
 //     `graphics` (its result written into the mostDerived argument's slot);
 //   +0xc0 = owner, +0xc4 = graphics;

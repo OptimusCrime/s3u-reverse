@@ -111,7 +111,7 @@ std::uint32_t CConsoleThread::Main() {
             }
             continue;
         }
-        if (DirectX_CApplication_IsActive(this)) {
+        if (IsActive()) {
             GuardedMouseEvents(this, events, false);
         }
         if (QueueOf(this)->ProcessMessage(&code) == kQuitMessage) {

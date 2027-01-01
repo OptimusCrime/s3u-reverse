@@ -95,7 +95,7 @@ namespace {
 
 bool ApplicationActive() {
     const auto* const application = static_cast<const framework::CDirectXApplication*>(DirectX_GetApplication());
-    return DirectX_CApplication_IsActive(application);
+    return application->IsActive();
 }
 
 }  // namespace

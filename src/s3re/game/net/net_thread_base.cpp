@@ -32,12 +32,12 @@ net::NetThreadBase::NetThreadBase() = default;
 net::NetThreadBase::~NetThreadBase() noexcept(false) = default;
 
 // Hands a network thread the session and the message queues it connects (set when a game starts).
-void CNetThreadBase_SetConnections(NetThreadBase* self, net::NetSession* session, s3re::game::MessageQueue* toNetQueue,
-                                   s3re::game::MessageQueue* fromNetQueue, std::uint32_t gameCounter) {
-    self->session = session;
-    self->to_net_queue = toNetQueue;
-    self->from_net_queue = fromNetQueue;
-    self->game_counter = gameCounter;
+void net::NetThreadBase::SetConnections(net::NetSession* session, s3re::game::MessageQueue* toNetQueue,
+                                        s3re::game::MessageQueue* fromNetQueue, std::uint32_t gameCounter) {
+    this->session = session;
+    to_net_queue = toNetQueue;
+    from_net_queue = fromNetQueue;
+    game_counter = gameCounter;
 }
 
 // The network thread's start-up: raises its priority and tells the application's message thread that it runs.
@@ -48,7 +48,7 @@ void net::NetThreadBase::OnStart() {
     DebugLog(texts::kNetThreadInitDone);
 }
 
-S3RE_FUNCTION(0x0046a070, CNetThreadBase_SetConnections);
+S3RE_METHOD(0x0046a070, net::NetThreadBase::SetConnections);
 S3RE_METHOD(0x0046a090, net::NetThreadBase::OnStart);
 
 }  // namespace s3re::game

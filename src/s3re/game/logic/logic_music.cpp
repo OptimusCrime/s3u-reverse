@@ -46,7 +46,7 @@ MusicCd MusicCdFor(std::int32_t installed) {
     }
 }
 
-bool MusicEnabled() { return (g_config->Byte5E() & 0xff) != 0; }
+bool MusicEnabled() { return (g_config->PlaysCdAudio() & 0xff) != 0; }
 
 void CdPlay(std::int32_t from, std::int32_t to) { g_cdAudio.Play(from, to); }
 

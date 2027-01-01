@@ -90,8 +90,6 @@ void ReceiveFramesLocked(CHelperThread* thread, framework::CLock* lock, char* bu
 
 }  // namespace
 
-static void StoreHelperThreadVtables([[maybe_unused]] CHelperThread* self) {}
-
 CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
                              framework::CCriticalSection* sessionLock)
     : CThread(0, 0),
@@ -99,11 +97,9 @@ CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbyS
       CMessagedThread(0, 0),
       protocol(frameHandler),
       session(servedSession),
-      lock(sessionLock) {
-    StoreHelperThreadVtables(this);
-}
+      lock(sessionLock) {}
 
-CHelperThread::~CHelperThread() noexcept(false) { StoreHelperThreadVtables(this); }
+CHelperThread::~CHelperThread() noexcept(false) = default;
 
 S3RE_METHOD(0x005c4520, CHelperThread::OnIdle);
 

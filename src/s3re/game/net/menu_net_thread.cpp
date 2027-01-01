@@ -54,8 +54,8 @@ menus::CNetThread::~CNetThread() noexcept(false) = default;
 
 void menus::CNetThread::OnStart() {
     framework::CGameThread::OnStart();
-    Win32_CTimer_Create(timer.get(), nullptr, 0, nullptr);
-    Win32_CTimer_StartPeriodic(timer.get(), kTimerPeriodMs);
+    timer->Create(nullptr, 0, nullptr);
+    timer->StartPeriodic(kTimerPeriodMs);
     {
         const GameLock locked(shared->GetLock());
         waits.Append(shared->net_to_event.get());

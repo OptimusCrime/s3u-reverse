@@ -86,7 +86,7 @@ void UpdatePlayers(LobbySession* session, const lobby::SocketAddress* sender, bo
     for (std::uint32_t i = 0; i < protocol->GetPlayerCount(); ++i) {
         lobby::SocketAddress* const key = protocol->GetPlayerKeyAt(i);
         if (!keepSender || key != sender) {
-            protocol->Update_608ea0(key);
+            protocol->ClosePlayer(key);
         }
     }
 }

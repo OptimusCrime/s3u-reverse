@@ -67,15 +67,10 @@ constexpr std::int32_t kBriefingSize = 160;   // the briefing's scaled preview (
 constexpr std::uint32_t kRed565 = 0xf800;  // a 16-bit RGB565 surface's red mask
 
 // The rectangles (before ScaleBy4).
-constexpr std::uint32_t kMapSelectRect[4] = {70, 35, 166, 99};
-constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
+constexpr std::int32_t kMapSelectRect[4] = {70, 35, 166, 99};
+constexpr std::int32_t kBriefingRect[4] = {20, 87, 80, 127};
 
-// The ScaleBy4 rectangle (copied from its result, as the original does).
-PixelRect ScaledRect(const std::uint32_t (&r)[4]) {
-    PixelRect scaled;
-    const PixelRect* const result = Lobby_ScaleBy4_44c450(&scaled, r[0], r[1], r[2], r[3]);
-    return *result;
-}
+PixelRect ScaledRect(const std::int32_t (&r)[4]) { return ScaledBy4(r[0], r[1], r[2], r[3]); }
 
 // RGB555 -> RGB565 on a 0xf800 surface.
 std::uint16_t Convert(std::uint32_t pixel, const ddraw::SurfaceDesc& desc) {

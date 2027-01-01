@@ -177,7 +177,7 @@ std::uint32_t net::CAnnounceType::Resends(std::uint32_t player) const { return r
 std::uint32_t net::CAnnounceType::GetSentTime() const { return sent_time; }
 
 // The configuration's detach flags.
-std::uint32_t GameConfig::GetDetachFlags() const { return dword2c; }
+std::uint32_t GameConfig::GetDetachFlags() const { return detach_flags; }
 
 // --- CEventFile
 

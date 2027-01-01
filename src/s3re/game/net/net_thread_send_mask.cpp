@@ -25,13 +25,11 @@ using net::NetMessageHead;
 
 }  // namespace
 
-void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* message);
-
-S3RE_FUNCTION(0x0046c6e0, CNetThread_SendToPlayerMask);
+S3RE_METHOD(0x0046c6e0, net::NetThread::SendToPlayerMask);
 
 // Sends a message, with a checksum in front, to each player named in its player mask who is a network player of the
 // game.
-void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* message) {
+void net::NetThread::SendToPlayerMask(const NetMessageHead* message) {
     containers::SortedVector<int> ids;
 
     // the checksummed copy
@@ -41,12 +39,12 @@ void CNetThread_SendToPlayerMask(net::NetThread* self, const NetMessageHead* mes
     } packet;
     const std::uint32_t size = message->size;
     std::memcpy(packet.bytes, message, size);
-    packet.crc = self->Crc32(packet.bytes, size >> 2);
+    packet.crc = Crc32(packet.bytes, size >> 2);
 
     ids = g_gameSettings->SortedPlayerIdsOfType1();
 
     // the players in the mask
-    const net::NetThread* const thread = self;
+    const net::NetThread* const thread = this;
     std::uint32_t bit = 1;
     for (int player = 0; player < kPlayers; ++player, bit <<= 1) {
         if ((message->players & bit) == 0) {

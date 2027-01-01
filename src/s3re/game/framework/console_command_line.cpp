@@ -14,8 +14,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {
@@ -64,10 +62,10 @@ void CConsoleThread::ParseCommandLine() {
         thread->game_state = 1;
     }
     if (Has(&line, texts::kOptionDetach.c_str())) {
-        g_config.get().SetDword2C(kDetachAlways);
+        g_config.get().SetDetachFlags(kDetachAlways);
     }
     if (Has(&line, texts::kOptionNoDetach.c_str())) {
-        g_config.get().SetDword2C(kDetachNever);
+        g_config.get().SetDetachFlags(kDetachNever);
     }
     if (Has(&line, texts::kOptionNoPatch.c_str())) {
         g_optionNoPatch = 1;

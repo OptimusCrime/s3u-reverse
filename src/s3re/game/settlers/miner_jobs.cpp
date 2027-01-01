@@ -278,7 +278,7 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
                 if ((resources & kResourceAmountMask) == 0) {
                     resources = 0;
                 }
-                if (CampaignMission() != 0 && (g_config->GetByte189() & 0xff) != 0 &&
+                if (CampaignMission() != 0 && (g_config->IsNewbie() & 0xff) != 0 &&
                     players[miner.owner].active == kComputerPlayer && this->Random() > kCampaignComputerFailAbove) {
                     found = false;  // in campaigns computer players sometimes find nothing
                 }

@@ -16,8 +16,6 @@
 #include <utility>
 #include <vector>
 
-namespace s3re::tooling {}  // namespace s3re::tooling
-
 namespace s3re::game {
 
 namespace {

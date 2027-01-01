@@ -51,21 +51,21 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
 
     // The idle steps and the timeout.
     const std::int32_t quiet = static_cast<std::int32_t>(now - timer);
-    const std::int32_t step = g_protocolIdleSteps[unk24c];
+    const std::int32_t step = g_protocolIdleSteps[idleStep];
     if (quiet >= step) {
         if (step != 0) {
-            unk24c = unk24c + 1;
+            idleStep = idleStep + 1;
         }
-        if (g_protocolIdleSteps[unk24c] == 0 && quiet >= static_cast<std::int32_t>(timeout)) {
+        if (g_protocolIdleSteps[idleStep] == 0 && quiet >= static_cast<std::int32_t>(timeout)) {
             state = kStateTimedOut;
         }
     }
 
     bool stamp = false;
-    if (static_cast<std::int32_t>(now - sinceStamp.ms) >= static_cast<std::int32_t>(stamp250) && !IsClosedOrIdle()) {
+    if (static_cast<std::int32_t>(now - lastSent) >= static_cast<std::int32_t>(sendInterval) && !IsClosedOrIdle()) {
         bool resent = false;
         containers::Vector<framework::CLMMessageBlock> resend;
-        if (static_cast<std::int32_t>(unk24c) < kResendSteps) {
+        if (static_cast<std::int32_t>(idleStep) < kResendSteps) {
             for (const auto& [id, block] : sentBlocks) {
                 if ((state == kStateOpening || state == kStateAnswered) && id != kFirstBlockKey) {
                     continue;
@@ -108,10 +108,10 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
                 done = true;
             }
             if (!done) {
-                const std::int32_t since = static_cast<std::int32_t>(now - sinceStamp.ms);
+                const std::int32_t since = static_cast<std::int32_t>(now - lastSent);
                 // (Original bug kept: steps 5 and 6 read past the five delays.)
                 const std::int32_t* const delays = g_messageResendDelays.get();
-                sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[unk24c];
+                sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[idleStep];
             }
             if (sendAcknowledgements) {
                 SendAcknowledgements();
@@ -120,7 +120,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
         }
     }
     if (stamp) {
-        sinceStamp.ms = now;
+        lastSent = now;
     }
 }
 

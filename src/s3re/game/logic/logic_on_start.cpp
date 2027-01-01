@@ -34,8 +34,6 @@
 #include <string>
 #include <memory>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -81,7 +79,7 @@ Player& PlayerOf(CGameData* world, std::uint32_t i) { return world->players[i]; 
 // Shows a text as a message line, without a player's colour.
 void ShowWideText(CLogicThread* self, const GameWideText& text) {
     std::u16string wide(text.c_str());
-    CLogicThread_ShowMessage(self, wide, 0);
+    self->ShowMessage(wide, 0);
 }
 
 void LogReadingPlayer(const DirkPlayer* setup, std::uint32_t i) {
@@ -319,8 +317,8 @@ void LogGameSetup(CLogicThread* self) {
 void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
     self->SetPriority(1);
-    Win32_CTimer_Create(&self->timer, nullptr, 0, nullptr);
-    Win32_CTimer_StartPeriodic(&self->timer, kTimerPeriodMs);
+    self->timer.Create(nullptr, 0, nullptr);
+    self->timer.StartPeriodic(kTimerPeriodMs);
     self->wait_set.Append(&self->timer);
     self->wait_set.Append(self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);
@@ -406,7 +404,7 @@ void CLogicThread::OnStart() {
         LogGameSetup(this);
         StartTimers(this);
         CheckCd(this);
-        if (static_cast<std::uint8_t>(g_config.get().Byte5F()) != 0) {
+        if (static_cast<std::uint8_t>(g_config.get().CdAudioAbove1()) != 0) {
             StartMusic(kAllPlaylists);
         } else {
             CGameData* world = this->world.get();

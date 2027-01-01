@@ -15,7 +15,7 @@
 //     0x40d0e0: message text 0x90062, in state 3 CLobbyClient::Logout
 //     0x5dd380 (shared +0x160), Close(1);
 //   state 1 (try block, catch (CLobbyClientError*)): CLobbyClient::GetPatchInfos
-//     0x5dcc70 (g_versionNumber, the dword at 0x7a7ff8, GameConfig::Dword28
+//     0x5dcc70 (g_versionNumber, the dword at 0x7a7ff8, GameConfig::Language
 //     0x4120a0, &the three vectors, &result); true: result 0 -> state 2,
 //     status text 0x90061; else message 0x90064 with buttons (kind 3), yes
 //     (1): the vectors copied into shared +0x284, +0x2a0 (0x44e340(0),
@@ -186,7 +186,7 @@ void AcceptDownload(CLogonStatusDialog* self, const lobby::PatchInfos& infos) {
 // 0x43af6c..0x43b1cd: the try block of state 1.
 void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     const lobby::GameVersion version{static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(),
-                                     g_config.get().Dword28()};
+                                     g_config.get().Language()};
     if (!Client(self)->GetPatchInfos(version, &infos)) {
         return;
     }

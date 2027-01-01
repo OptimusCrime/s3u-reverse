@@ -33,19 +33,16 @@ constexpr std::int32_t kLineDrawThread = 197;
 constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (for ever with -debug)
 constexpr std::uint8_t kThreadRunning = 4;     // of a thread's state
 
-std::uint32_t IsActive(framework::CGameApp* app) { return DirectX_CApplication_IsActive(app); }
 void SetThreadActive(framework::CGameThread* thread, std::uint32_t active) { thread->SetActive(active); }
 
 }  // namespace
-
-void DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread);
 
 S3RE_METHOD(0x005b5510, framework::CGameApp::OnStart);
 S3RE_METHOD(0x005b5530, framework::CGameApp::OnExit);
 S3RE_METHOD(0x005b5550, framework::CGameApp::Initialize);
 S3RE_METHOD(0x005b5610, framework::CGameApp::Shutdown);
 S3RE_METHOD(0x005b5620, framework::CGameApp::SetActive);
-S3RE_FUNCTION(0x005b56e0, DirectX_CGameApp_AddThread);
+S3RE_METHOD(0x005b56e0, framework::CGameApp::AddThread);
 S3RE_METHOD(0x005b5a30, framework::CGameAppDraw::OnStart);
 S3RE_METHOD(0x005b5cb0, framework::CGameAppDraw::Shutdown);
 S3RE_METHOD(0x005b5730, framework::CGameApp::StopThreads);
@@ -70,7 +67,7 @@ void framework::CGameApp::OnExit() {
 // Tells every game thread whether the application is active (at start-up).
 std::uint32_t framework::CGameApp::Initialize() {
     for (framework::CGameThread* const thread : threads) {
-        SetThreadActive(thread, IsActive(this));
+        SetThreadActive(thread, IsActive() ? 1 : 0);
     }
     return 0;
 }
@@ -88,9 +85,9 @@ void framework::CGameApp::SetActive(std::uint32_t active) {
 
 // Adds a started game thread (logic, drawing, network) to the application's list, so that activation and shutdown reach
 // it.
-void DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread) {
-    self->threads.Append(thread);
-    SetThreadActive(thread, IsActive(self));
+void framework::CGameApp::AddThread(s3re::game::framework::CGameThread* thread) {
+    threads.Append(thread);
+    SetThreadActive(thread, IsActive() ? 1 : 0);
 }
 
 // start-up of the drawing application's thread.
@@ -146,7 +143,7 @@ std::uint32_t framework::CGameAppDraw::Initialize() {
     }
     mainWindow->Show();
     drawThread->StartWithWindow(mainWindow->GetHandle());
-    DirectX_CGameApp_AddThread(this, drawThread);
+    AddThread(drawThread);
     return framework::CGameApp::Initialize();
 }
 

@@ -58,6 +58,11 @@ struct CNetThread : framework::CGameThread {
     void RefreshSessionLists();
     void ResetSessions(std::uint32_t state);
     void SendTypedKeys();
+    void OpenSession(framework::CRunningSession& session, const std::string* playerName, const std::string* password,
+                     std::uint32_t lobby);
+    void OpenConnection(const std::optional<std::string>& address);
+    void SelectSession(const framework::CRunningSession& session);
+    void LeaveSessionState();
 };
 
 }  // namespace s3re::game::menus

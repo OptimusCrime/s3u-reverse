@@ -46,9 +46,9 @@ std::int32_t Transfer(CMapFileStream* stream, Direction direction, void* buffer,
     if (stream->error == 0) {
         KeepError(stream, [&] {
             if (direction == Direction::Read) {
-                Win32_CFile_Read(&stream->file, buffer, size, &transferred, nullptr);
+                stream->file.Read(buffer, size, &transferred, nullptr);
             } else {
-                Win32_CFile_Write(&stream->file, buffer, size, &transferred, nullptr);
+                stream->file.Write(buffer, size, &transferred, nullptr);
             }
         });
     }
@@ -87,7 +87,7 @@ void fileformats::CMapFileStream::Open(const std::string* path, std::uint32_t mo
         const char* name = path->c_str();
         KeepError(this, [&] {
             try {
-                Win32_CFile_Open(&file, name, access, share, nullptr, creation, kFileNormal, nullptr);
+                file.Open(name, access, share, nullptr, creation, kFileNormal, nullptr);
             } catch (framework::CFileNotFound* exception) {
                 error = kFileNotFoundError;
                 if (rethrow != 0) {
@@ -121,13 +121,13 @@ void fileformats::CMapFileStream::Write(const void* buffer, std::uint32_t size) 
 // Moves within a map or savegame file (over chunk headers and chunks, back to the start for the checksum).
 void fileformats::CMapFileStream::Seek(std::int32_t offset, std::uint32_t origin) {
     std::uint32_t position = 0;
-    KeepError(this, [&] { position = Win32_CFile_Seek(&file, offset, nullptr, origin); });
+    KeepError(this, [&] { position = file.Seek(offset, nullptr, origin); });
 }
 
 // The size of a map or savegame file, which bounds the checksum pass.
 std::uint32_t fileformats::CMapFileStream::GetSize() {
     std::uint32_t size = 0;
-    KeepError(this, [&] { size = Win32_CFile_GetSize(&file, nullptr); });
+    KeepError(this, [&] { size = file.GetSize(nullptr); });
     if (error != 0) {
         return 0xffffffffu;  // -1: also for an error pending before the call
     }

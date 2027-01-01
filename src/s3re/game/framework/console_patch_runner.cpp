@@ -27,8 +27,6 @@
 #include <string>
 #include <memory>
 
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {

@@ -60,7 +60,7 @@ void FillTables() {
     std::memcpy(g_messageResendDelays_storage + kConstantMargin, kDelays, sizeof(kDelays));
 }
 
-Bytes BytesOf(const CLMMessageBlock& block) { return {block.block.data, block.block.data + block.block.used}; }
+Bytes BytesOf(const CLMMessageBlock& block) { return block.block.bytes; }
 
 Ids ListOf(const lobby_protocol::IdVector& ids) { return {ids.begin(), ids.end()}; }
 
@@ -131,7 +131,7 @@ protected:
 
     // A player's step after this many milliseconds (its times are put back by them instead of waiting).
     static void Tick(PlayerProtocol* player, std::uint32_t passed) {
-        player->sinceStamp.ms -= passed;
+        player->lastSent -= passed;
         player->timer -= passed;
         player->Update(Milliseconds() + kAhead);
     }
@@ -173,7 +173,7 @@ protected:
     Bytes BlockOfA(std::uint32_t value) {
         a.Queue(&b.own, value);
         FromA()->SendQueuedMessages(Milliseconds());
-        return BytesOf(SentBlock(FromA(), FromA()->unk274));
+        return BytesOf(SentBlock(FromA(), FromA()->lastBlockId));
     }
 
     Side a{0x7f000001};
@@ -301,11 +301,11 @@ TEST_F(Protocol, Opens) {
     AToB();
     ASSERT_EQ(1u, b.protocol.GetPlayerCount());
     EXPECT_EQ(kAnswered, FromB()->state);
-    EXPECT_EQ(FromA()->randomId, FromB()->unk2a4);
+    EXPECT_EQ(FromA()->randomId, FromB()->peerRandomId);
     TickB();
     BToA();
     EXPECT_EQ(kOpen, FromA()->state);
-    EXPECT_EQ(FromB()->randomId, FromA()->unk2a4);
+    EXPECT_EQ(FromB()->randomId, FromA()->peerRandomId);
     EXPECT_EQ(0u, Unacknowledged(FromA()));  // (acknowledged along with the answer)
     TickA(kAcknowledgeDelay - 100);
     EXPECT_TRUE(a.listener.sent.empty());
@@ -355,7 +355,7 @@ TEST_F(Protocol, ToEverybody) {
 
 TEST_F(Protocol, LostBlockIsSentAgainWithItsNumber) {
     Connect();
-    const std::uint32_t id = FromA()->unk274 + 1;
+    const std::uint32_t id = FromA()->lastBlockId + 1;
     a.Queue(&b.own, 21);
     TickA();
     ASSERT_EQ(1u, a.listener.sent.size());
@@ -391,13 +391,13 @@ TEST_F(Protocol, EarlyBlockIsHandedOnAtOnce) {
 TEST_F(Protocol, EarlyClosingIsHeldBack) {
     Connect();
     const Bytes message = BlockOfA(51);
-    a.protocol.Update_608ea0(&b.own);
+    a.protocol.ClosePlayer(&b.own);
     EXPECT_EQ(kCloseMe, FromA()->state);
     FromA()->SendQueuedMessages(Milliseconds());
-    const Bytes closing = BytesOf(SentBlock(FromA(), FromA()->unk274));
+    const Bytes closing = BytesOf(SentBlock(FromA(), FromA()->lastBlockId));
     GiveB(closing);
     EXPECT_EQ(kOpen, FromB()->state);
-    EXPECT_EQ(FromA()->unk274, FromB()->pendingBlocks);
+    EXPECT_EQ(FromA()->lastBlockId, FromB()->pendingBlocks);
     GiveB(message);
     // (The message's block goes into the dictionary as well, before the closing one: both are handed on from there.)
     EXPECT_EQ((Ids{51}), b.listener.received);
@@ -409,11 +409,11 @@ TEST_F(Protocol, EarlyClosingIsHeldBack) {
 
 TEST_F(Protocol, ClosedOnBothSides) {
     Connect();
-    a.protocol.Update_608ea0(&b.own);
+    a.protocol.ClosePlayer(&b.own);
     TickA();
     AToB();
     EXPECT_EQ(kClosedByPeer, FromB()->state);
-    b.protocol.Update_608ea0(&a.own);
+    b.protocol.ClosePlayer(&a.own);
     EXPECT_EQ(kClosed, FromB()->state);
     TickB();
     BToA();
@@ -507,7 +507,7 @@ TEST_F(Protocol, NewOpeningStartsOver) {
     GiveB(BytesOf(block));
     EXPECT_EQ((Closings{{1, 2}}), b.listener.closed);
     EXPECT_EQ(kAnswered, FromB()->state);
-    EXPECT_EQ(other, FromB()->unk2a4);
+    EXPECT_EQ(other, FromB()->peerRandomId);
     EXPECT_EQ(1u, FromB()->nextReceived);
 }
 

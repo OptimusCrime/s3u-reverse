@@ -34,11 +34,16 @@ using RequestVector = containers::Vector<CRequestType>;
 using AnnounceVector = containers::SortedVector<CAnnounceType>;
 using AcknowledgeVector = containers::Vector<CAcknowledgeType>;
 
+struct NetMessageHead;
+struct TickMessage;
+
 // What the two in-game network threads have in common (net_thread_base.cpp).
 struct NetThreadBase : framework::CGameThread {
     NetThreadBase();                            // 0x46a000
     ~NetThreadBase() noexcept(false) override;  // 0x46a050
     void OnStart() override;                    // 0x46a090; CNetBounceThread's own, 0x46f6a0, only calls it
+    void SetConnections(net::NetSession* session, s3re::game::MessageQueue* toNetQueue,
+                        s3re::game::MessageQueue* fromNetQueue, std::uint32_t gameCounter);
 
     NetSession* session;                       // the net session (CConsoleThread +0x9c)
     s3re::game::MessageQueue* to_net_queue;    // logic -> net messages
@@ -148,6 +153,8 @@ struct NetThread : NetThreadBase {
     void UpdatePlayerPresence();
 
     std::uint32_t MinActivePlayerStep();
+    void SendToPlayerMask(const NetMessageHead* message);
+    void OnLogicCurrentStep(const TickMessage* message);
 };
 
 // --- The messages the thread's members take

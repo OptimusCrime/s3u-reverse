@@ -56,8 +56,6 @@
 #include <string>
 #include <vector>
 
-namespace s3re::replay {}  // namespace s3re::replay
-
 namespace s3re::game {
 
 namespace {
@@ -145,7 +143,7 @@ void ShowText(CLogicThread* self, const char* text) {
     std::string narrow = text;
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     const std::u16string wide = NarrowToWideString(narrow);
-    CLogicThread_ShowMessage(self, wide, colour);
+    self->ShowMessage(wide, colour);
 }
 
 // 1. The first step of a built game: the minimap and the camera.

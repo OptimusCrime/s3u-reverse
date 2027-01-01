@@ -50,7 +50,7 @@
 //   data's (+0xc4) state +8 read under its lock (a Win32::CLock built and
 //   destroyed around the read); state 4 or 5 only (else EAX = ~CLock's);
 //   the row's player id (PlayerIdForRow 0x4916d0; -1: EAX = -1); when its
-//   setup's +0x10 (GetMemberDword10 0x49f4d0) is the local player id
+//   setup's +0x10 (DirkPlayer::PlayerId 0x49f4d0) is the local player id
 //   (0x434cb0; else EAX = that id) its ready flag is toggled:
 //   SetFlag54(!Flag54) (0x49f610 / 0x49f600 on GameSettings::PlayerSetup
 //   0x4351e0, called for each). EAX = SetFlag54's. The original passes the

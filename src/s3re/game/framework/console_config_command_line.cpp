@@ -16,8 +16,6 @@
 #include <string>
 #include <type_traits>
 
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {

@@ -26,9 +26,6 @@ using framework::CWin32Waitable;
 
 }  // namespace
 
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-
 S3RE_METHOD(0x00601470, framework::CLMMessageBlock::CLMMessageBlock);
 
 framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) : block(other.block) {
@@ -38,15 +35,11 @@ framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) : bloc
     resends = other.resends;
 }
 
-S3RE_FUNCTION(0x0044c450, Lobby_ScaleBy4_44c450);
+S3RE_FUNCTION(0x0044c450, ScaledBy4);
 
 // A rectangle of four values times 4 (finer units for the menus).
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d) {
-    out->left = static_cast<std::int32_t>(a * 4);
-    out->top = static_cast<std::int32_t>(b * 4);
-    out->right = static_cast<std::int32_t>(c * 4);
-    out->bottom = static_cast<std::int32_t>(d * 4);
-    return out;
+PixelRect ScaledBy4(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+    return {left * 4, top * 4, right * 4, bottom * 4};
 }
 
 S3RE_METHOD(0x0060bf00, framework::CWin32Handle::Set);
@@ -58,16 +51,6 @@ void* framework::CWin32Handle::Set(void* handle, std::uint32_t owned) {
     return handle;
 }
 
-S3RE_METHOD(0x00600e80, framework::CMemoryBlock::Assign);
-
-s3re::game::framework::CMemoryBlock* framework::CMemoryBlock::Assign(const s3re::game::framework::CMemoryBlock* other) {
-    if (this != other) {
-        Lobby_FreeBlock_601250(this);
-        Append(other);
-    }
-    return this;
-}
-
 S3RE_METHOD(0x00616430, framework::CRegistryKey::CRegistryKey);
 
 framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
@@ -75,16 +58,6 @@ framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
 S3RE_METHOD(0x0060c510, framework::CEvent::CEvent);
 
 framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {}
-
-S3RE_FUNCTION(0x00418fb0, UI_CopyWords_418fb0);
-
-// Copies 16-bit characters.
-char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count) {
-    for (std::uint32_t i = 0; i < count; ++i) {
-        to[i] = from[i];
-    }
-    return to;
-}
 
 S3RE_METHOD(0x005fac70, gfx::CGraphicsData::GuiImagePointer);
 

@@ -45,7 +45,7 @@ S3RE_FUNCTION(0x005b7810, DirectX_CGameDrawer_EnumModesCallback);
 // EnumDisplayModes' callback: adds one display mode (a surface description) to the drawer's mode list.
 std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer) {
     ddraw::SurfaceDesc mode;
-    DirectX_CDisplayMode_Construct(&mode, desc);
+    std::memcpy(&mode, desc, sizeof(mode));
     static_cast<CGameDrawer*>(drawer)->modes.Append(mode);
     return kEnumOk;
 }

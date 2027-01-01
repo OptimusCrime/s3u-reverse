@@ -4,6 +4,6 @@
 
 namespace s3re::game {
 
-framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self);
+void LoadWininet();
 
 }  // namespace s3re::game

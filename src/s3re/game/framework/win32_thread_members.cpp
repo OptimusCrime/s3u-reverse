@@ -28,10 +28,9 @@ constexpr std::uint32_t kDetachSome = 0x1f09;
 
 }  // namespace
 
-void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all);
 S3RE_METHOD(0x005b5f60, framework::CGameThread::CGameThread);
 S3RE_METHOD(0x0060f390, framework::CMessagedThread::Start);
-S3RE_FUNCTION(0x0060edb0, Win32_CApplication_DetachFromMedium);
+S3RE_METHOD(0x0060edb0, framework::CApplication::DetachFromMedium);
 
 namespace {
 
@@ -62,9 +61,9 @@ void framework::CMessagedThread::Start(void* parent) {
 
 // Copies the game's executable into memory (all of it, or only some sections) so that the CD can be taken out while the
 // game runs.
-void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all) {
+void framework::CApplication::DetachFromMedium(std::uint32_t all) {
     const auto result = static_cast<std::int32_t>(
-        Win32_DetachModule(self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
+        Win32_DetachModule(instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
         std::string message = texts::kEmpty.c_str();
         Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);

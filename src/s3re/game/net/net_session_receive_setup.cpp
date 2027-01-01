@@ -72,9 +72,6 @@ static_assert(sizeof(GameSetupView) == 0x13b && sizeof(NetIdMessage) == 8);
 constexpr std::size_t kSetupFlags = 0x139;  // bit 0 savegame, 1 amazons, 2 goods objective, 3.. ValueC8
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
-// Does nothing.
-void NetSession_EmptyHook(const net::NetSession* /*self*/) {}
-
 std::uint32_t PlayerIdOf(const framework::CPlayer* from) { return from->id; }
 
 // Message 0x19.
@@ -188,7 +185,6 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
                 complete = 1;
             } else {
                 closed = 1;
-                NetSession_EmptyHook(this);
             }
             break;
         case kMessageGameSetup: HandleGameSetup(this, from, message); break;

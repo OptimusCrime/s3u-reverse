@@ -119,8 +119,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
     std::strcpy(packet->map_name, g_gameSettings->MapName().c_str());
     packet->map_checksum = g_gameSettings->GetMapFile()->GetChecksum();
     const std::uint8_t savegame = g_gameSettings->IsSavegame() ? 1 : 0;
-    std::uint32_t guid[4];
-    std::memcpy(packet->game_guid, g_gameSettings->GameGuid(guid), sizeof(packet->game_guid));
+    std::memcpy(packet->game_guid, g_gameSettings->GameGuid(), sizeof(packet->game_guid));
     g_gameSettings->SavedTickAndSeed(&packet->saved_tick, &packet->saved_seed);
     std::uint8_t flags =
         static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->ValueC8()) << 3) | savegame;

@@ -75,12 +75,6 @@ void KeepHandle(framework::CWin32Waitable* self, void* handle, const GameText& e
 
 }  // namespace
 
-void Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);
-void Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
-                             std::uint32_t maximum, const char* name);
-void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initialOwner,
-                         const char* name);
-
 S3RE_METHOD(0x0042cf80, framework::CEvent::Set);
 
 // Signals an event (wakes the threads waiting for it).
@@ -105,12 +99,12 @@ void framework::CEvent::Pulse() {
     Verify(result, texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent);
 }
 
-S3RE_FUNCTION(0x0053e830, Win32_CSemaphore_Release);
+S3RE_METHOD(0x0053e830, framework::CSemaphore::Release);
 
 // Releases a semaphore `count` times.
-void Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count) {
+void framework::CSemaphore::Release(std::uint32_t count) {
     const auto result =
-        static_cast<std::uint32_t>(AddToSemaphore(HandleOf(self), static_cast<std::int32_t>(count), nullptr));
+        static_cast<std::uint32_t>(AddToSemaphore(HandleOf(this), static_cast<std::int32_t>(count), nullptr));
     Verify(result, texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore);
 }
 
@@ -123,23 +117,22 @@ void framework::CEvent::Create(SecurityAttributes* security, std::uint32_t manua
     KeepHandle(this, handle, texts::kVerifyEvent, kLineCreateEvent);
 }
 
-S3RE_FUNCTION(0x0060c7a0, Win32_CSemaphore_Create);
+S3RE_METHOD(0x0060c7a0, framework::CSemaphore::Create);
 
 // Creates the Windows semaphore of a CSemaphore.
-void Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
-                             std::uint32_t maximum, const char* name) {
+void framework::CSemaphore::Create(SecurityAttributes* security, std::uint32_t initial, std::uint32_t maximum,
+                                   const char* name) {
     void* const handle =
         NewSemaphore(security, static_cast<std::int32_t>(initial), static_cast<std::int32_t>(maximum), name);
-    KeepHandle(self, handle, texts::kVerifySemaphore, kLineCreateSemaphore);
+    KeepHandle(this, handle, texts::kVerifySemaphore, kLineCreateSemaphore);
 }
 
-S3RE_FUNCTION(0x0060ca30, Win32_CMutex_Create);
+S3RE_METHOD(0x0060ca30, framework::CMutex::Create);
 
 // Creates the Windows mutex of a CMutex.
-void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initialOwner,
-                         const char* name) {
+void framework::CMutex::Create(SecurityAttributes* security, std::uint32_t initialOwner, const char* name) {
     void* const handle = NewMutex(security, initialOwner, name);
-    KeepHandle(self, handle, texts::kVerifyMutex, kLineCreateMutex);
+    KeepHandle(this, handle, texts::kVerifyMutex, kLineCreateMutex);
 }
 
 S3RE_METHOD(0x0060c060, framework::CWin32Waitable::Wait);
@@ -217,7 +210,7 @@ S3RE_METHOD(0x005b6470, framework::CGameThread::OnExit);
 // lets it run.
 void framework::CThread::Start(framework::CThread* parameter) {
     auto* thread = this;
-    thread->unk24 = parameter;
+    thread->parent = parameter;
     void* const handle = StartThread(nullptr, kThreadStackSize, &Win32_CThread_ThreadProcedure, this, kCreateSuspended,
                                      &thread->threadId);
     if (handle == nullptr) {

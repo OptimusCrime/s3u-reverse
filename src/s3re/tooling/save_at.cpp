@@ -116,7 +116,7 @@ void LogSlotInfos(game::CLogicThread* self) {
     using Fn = U (*)(game::CLogicThread*, U, U, std::string*, std::string*, std::string*);
     for (U slot = 1; slot <= kSlots; ++slot) {
         std::string label, race, date;
-        const U valid = Low8(self->ReadSaveSlotInfo(slot, 0, &label, &race, &date));
+        const U valid = self->ReadSaveSlotInfo(slot, &label, &race, &date) ? 1 : 0;
         S3RE_LOG("save-at: slot %u: valid %u, label \"%s\", race \"%s\", date \"%s\"", slot, valid, Text(label),
                  Text(race), Text(date));
     }

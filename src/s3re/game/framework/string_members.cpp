@@ -36,19 +36,12 @@ void AssignMember(std::string* member, const std::string* x) { *member = *x; }
 
 }  // namespace
 
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string* x);
-
 // --- Setters
 
 S3RE_METHOD(0x00412130, GameConfig::SetPlayerName);
 
 // Sets the configuration's player name.
 void GameConfig::SetPlayerName(const std::string* x) { player_name = *x; }
-
-S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
-
-// Sets a control's tooltip text.
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string* x) { self->tooltip_text = *x; }
 
 // --- Assignment operators
 

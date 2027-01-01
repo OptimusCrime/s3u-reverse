@@ -225,11 +225,11 @@ void lobby::LobbySession::OnMessage06(lobby::SocketAddress* sender, framework::C
     AssertFromServer(session, sender, kServerListLine);
     AssertAnswerAwaited(session, kServerListLine + 1);
     auto* const connection = session->connection.get();
-    connection->Update_608ec0(sender);
+    connection->CheckPlayerIdle(sender);
     session->answerReceived = 1;
     session->serverData = Lobby_CLMLobbyServerList_GetServers(message);
     for (std::uint32_t i = 0; i < connection->GetPlayerCount(); ++i) {
-        connection->Update_608ea0(connection->GetPlayerKeyAt(i));
+        connection->ClosePlayer(connection->GetPlayerKeyAt(i));
     }
     session->server = nullptr;
 }
@@ -246,7 +246,7 @@ void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::C
     }
     AssertAnswerAwaited(session, kPatchInfosLine + 2);
     auto* const connection = session->connection.get();
-    connection->Update_608ec0(sender);
+    connection->CheckPlayerIdle(sender);
     session->answerReceived = 1;
     session->answerCode = kPatchInfosAnswered;
     session->patch.offered = Lobby_CLMMessage18_GetDword4(message);
@@ -257,7 +257,7 @@ void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::C
     for (std::uint32_t i = 0; i < connection->GetPlayerCount(); ++i) {
         lobby::SocketAddress* const key = connection->GetPlayerKeyAt(i);
         if (session->patch.offered != 0 || key != sender) {
-            connection->Update_608ea0(key);
+            connection->ClosePlayer(key);
         }
     }
 }

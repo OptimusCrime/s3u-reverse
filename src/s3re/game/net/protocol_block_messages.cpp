@@ -53,7 +53,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     }
     const std::uint8_t* const at = block->CheckedAt(pos);
     framework::CLMGeneric temporary(at, 0, BlockSize(block) - pos);
-    message->block.Assign(&temporary.block);
+    message->block = temporary.block;
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         list->Append(*message);
     }

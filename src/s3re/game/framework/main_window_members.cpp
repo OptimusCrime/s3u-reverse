@@ -40,21 +40,21 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
     console_queue = consoleQueue;
     mouse = nullptr;
     modifiers = 0;
-    unk18 = kDefaultStyle;
+    style = kDefaultStyle;
     active = 0;
     mouse_mode = 0;
     close_pending = 0;
     signal_queue = 1;
-    unk28 = kDefaultCursorId;
+    game_cursor = kDefaultCursorId;
     cursor = nullptr;
-    unk30 = 0;
+    clip_button_held = 0;
     lead_byte_waits = 0;
     mouse_surface = nullptr;
     cursor_hidden = 0;
 }
 
 // Gives the window the DirectInput mouse, which it acquires while the game is active.
-void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, framework::CDIMouse* mouse) { self->mouse = mouse; }
+void CSiedlerMainWindow::SetMouse(framework::CDIMouse* mouse) { this->mouse = mouse; }
 
 CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {}
 
@@ -63,7 +63,7 @@ void CSiedlerMainWindow::Create(const std::string* title) {
     WindowCreation create;  // (CreateEx fills in program and class_name)
     create.extended_style = kExStyleTopmost;
     create.title = title->c_str();
-    create.style = unk18;
+    create.style = style;
     create.x = 0;
     create.y = 0;
     create.width = SystemMeasure(kScreenWidthMetric);

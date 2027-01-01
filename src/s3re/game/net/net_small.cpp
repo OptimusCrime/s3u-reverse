@@ -29,16 +29,6 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game {}  // namespace s3re::game
-namespace s3re::game::framework {
-struct CTimer;
-}  // namespace s3re::game::framework
-
-namespace s3re::msvc6 {
-namespace rtti {
-struct TypeDescriptor;
-}  // namespace rtti
-}  // namespace s3re::msvc6
 namespace s3re::game {
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
 }  // namespace s3re::game
@@ -134,7 +124,7 @@ void net::NetSession::OnHost() {
     if (closed == 0) {
         became_host = 1;
     } else {
-        GameSettings_SetIsHost(&g_gameSettings.get(), 1);
+        g_gameSettings->is_host = 1;
     }
 }
 
@@ -178,8 +168,6 @@ bool Net_IsLocalPlayerId(std::uint32_t id) {
     return setup->Type() == kLocalPlayerType;
 }
 
-bool CNetSession_IsNetPlayer(net::NetSession*, std::uint32_t id) { return Net_IsLocalPlayerId(id); }
-
 S3RE_METHOD(0x00470e00, net::NetSession::IsTimeServer);
 bool net::NetSession::IsTimeServer() { return g_gameSettings->IsHost(); }
 
@@ -188,20 +176,17 @@ framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) { return NetPl
 // The session's own player.
 framework::CLocalPlayer* net::NetSession::LocalPlayer() { return local_player; }
 
-// Marks our game as the session's host.
-void GameSettings_SetIsHost(GameSettings* self, std::uint32_t) { self->is_host = 1; }
-
 // --- Menus::CNetThread and the FTP thread
 
 void menus::CNetThread::OnExit() {
     waits.Clear();
-    Win32_CTimer_Stop(timer.get());
+    timer->Stop();
     framework::CGameThread::OnExit();
 }
 
 // Leaves the network session for the menus (net state 6).
-void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self) {
-    const menus::CNetThread* const thread = self;
+void menus::CNetThread::LeaveSessionState() {
+    const menus::CNetThread* const thread = this;
     thread->shared->BeginNetOperation(0);
     thread->session->CloseJoining();
     {
@@ -214,7 +199,7 @@ void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self) {
 }
 
 // How much the FTP transfer has received, with the start offset.
-std::uint32_t menus::CFTPThread::Position() { return CFTPSession_BytesReceived(&session) + progress; }
+std::uint32_t menus::CFTPThread::Position() { return session.BytesReceived() + progress; }
 
 // Whether the FTP transfer is done.
 std::uint8_t menus::CFTPThread::IsDone() { return done; }
@@ -282,7 +267,7 @@ S3RE_METHOD(0x00471800, net::NetSession::SendKillPlayer);
 S3RE_METHOD(0x004717e0, net::NetSession::KillPlayer);
 S3RE_FUNCTION(0x00471590, NetPlayerOfId);
 S3RE_FUNCTION(0x00470440, Net_IsLocalPlayerId);
-S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);
+S3RE_METHOD(0x004619d0, menus::CNetThread::LeaveSessionState);
 S3RE_METHOD(0x004653a0, menus::CFTPThread::Position);
 S3RE_METHOD(0x004653c0, menus::CFTPThread::IsDone);
 S3RE_METHOD(0x004653d0, menus::CFTPThread::CloseConnection);

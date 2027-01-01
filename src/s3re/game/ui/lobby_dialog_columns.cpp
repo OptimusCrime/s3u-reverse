@@ -15,7 +15,7 @@
 //                part's element when count >= k (CScreenGroup::ShowChild
 //                0x417090 (show, element), the element 0 for a null part);
 //                then the first three parts of each column get their
-//                rectangles (Lobby_ScaleBy4_44c450 on this into a local,
+//                rectangles (ScaledBy4 on this into a local,
 //                CScreenElement::SetRect 0x4156e0):
 //                  part 1: (w*(k-1)+33 (30 for k=1), 75, w*k+30, 139)
 //                  part 2: (w*(k-1)+33 (30 for k=1), 139, w*k+24, 145)
@@ -35,7 +35,7 @@
 //                the list at (30, 15, 195, s + 15), +0x32f8 at (30, s + 15,
 //                195, s + 19);
 //              - y = top + 15, bottom = 70 when +0x5e2c is set, else 135,
-//                bar = bottom - 6; rectangles (Lobby_ScaleBy4_44c450,
+//                bar = bottom - 6; rectangles (ScaledBy4,
 //                CScreenElement::SetRect 0x4156e0): +0x331c (145, y, 150,
 //                bottom), +0x32b4 (30, 5, 195, 11), +0x2608 (30, y, 145,
 //                bar), +0x2a5c (30, bar, 139, bottom), +0x2aec (139, bar,
@@ -85,11 +85,8 @@ constexpr std::uint32_t kMaxRows = 5;
 
 // One part's rectangle (0x44c259..0x44c40c), in the lobby's units of 4.
 void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
-    PixelRect rect;
-    const PixelRect* const scaled =
-        Lobby_ScaleBy4_44c450(&rect, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
-                              static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom));
-    part->SetRect(scaled);
+    const PixelRect rect = ScaledBy4(left, top, right, bottom);
+    part->SetRect(&rect);
 }
 
 // The parts of a private chat's column.

@@ -31,8 +31,6 @@ std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, st
 std::uint32_t Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
                                                                 std::uint32_t* length);  // below
 
-namespace framework {}  // namespace framework
-
 namespace {
 
 using framework::CFTPSession;
@@ -167,7 +165,7 @@ S3RE_FUNCTION(0x006184d0, Win32_CWininetLoader_FtpGetFileA);
 
 // Makes the owner of a WinINet handle (loads wininet.dll first).
 framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt) {
-    Win32_CWininetLoader_Construct(&static_cast<CWininetLoader&>(*this));  // the empty base at +4
+    LoadWininet();
     handle = internet;
     owns = static_cast<std::uint8_t>(ownsIt);
 }
@@ -241,23 +239,22 @@ S3RE_FUNCTION(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk);
 framework::CInternetConnection::CInternetConnection() : CInternetHandle(nullptr, 1) {}
 
 // Opens the WinINet session (InternetOpenA) the FTP download uses.
-void Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, const char* agent,
-                                    std::uint32_t accessType, const char* proxy, const char* proxyBypass,
-                                    std::uint32_t flags) {
+void framework::CInternetConnection::Open(const char* agent, std::uint32_t accessType, const char* proxy,
+                                          const char* proxyBypass, std::uint32_t flags) {
     void* const handle = Win32_CWininetLoader_InternetOpenA(agent, accessType, proxy, proxyBypass, flags);
     if (handle == nullptr) {
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineOpen);
     }
-    self->Attach(handle, 1);
+    Attach(handle, 1);
 }
 
 // Connects the session to an FTP server and returns the connection; a refused connection becomes an exception with the
 // server's answer.
-framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self,
-                                                            const char* server, std::uint32_t port, const char* user,
-                                                            const char* password, std::uint32_t flags) {
+framework::CFTPSession framework::CInternetConnection::FTPConnect(const char* server, std::uint32_t port,
+                                                                  const char* user, const char* password,
+                                                                  std::uint32_t flags) {
     void* const connection =
-        Win32_CWininetLoader_InternetConnectA(self->handle, server, port, user, password, kServiceFtp, flags, self);
+        Win32_CWininetLoader_InternetConnectA(handle, server, port, user, password, kServiceFtp, flags, this);
     if (connection == nullptr) {
         if (LastSystemError() == kErrorInternetExtendedError) {
             ThrowServerAnswer(texts::kVerifyRetval.c_str(), kLineConnectAnswer, texts::kFtpConnectWhere.c_str(),
@@ -288,8 +285,8 @@ void framework::CFTPSession::GetFile(const char* remote, const char* local, std:
     }
 }
 
-S3RE_FUNCTION(0x00618a90, Win32_CInternetConnection_Open);
-S3RE_FUNCTION(0x00618cf0, Win32_CInternetConnection_FTPConnect);
+S3RE_METHOD(0x00618a90, framework::CInternetConnection::Open);
+S3RE_METHOD(0x00618cf0, framework::CInternetConnection::FTPConnect);
 S3RE_METHOD(0x00619110, framework::CFTPSession::CFTPSession);
 S3RE_METHOD(0x00619140, framework::CFTPSession::GetFile);
 

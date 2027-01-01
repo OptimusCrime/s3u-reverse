@@ -22,21 +22,16 @@ namespace {
 constexpr std::int32_t kNoRequest = -1;
 constexpr std::uint32_t kStatusTextNetError = 0x90010;  // a text id, not an offset (raw-ok)
 
-// The settings' lock.
-framework::CCriticalSection* SettingsLock() {
-    return static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings));
-}
-
 }  // namespace
 
 // The critical section that guards the menus' shared data.
-framework::CCriticalSection* MenuSharedData::GetLock() { return SettingsLock(); }
+framework::CCriticalSection* MenuSharedData::GetLock() { return &g_gameSettings->lock; }
 
 // Locks the menus' shared data.
-void MenuSharedData::Lock() { SettingsLock()->Enter(); }
+void MenuSharedData::Lock() { GetLock()->Enter(); }
 
 // Unlocks the menus' shared data.
-void MenuSharedData::Unlock() { SettingsLock()->Leave(); }
+void MenuSharedData::Unlock() { GetLock()->Leave(); }
 
 // Tells whether the net thread is still busy with an older request than the one the menus asked for last.
 bool MenuSharedData::IsRequestSuperseded() const {
@@ -84,7 +79,7 @@ void MenuSharedData::SetNetError(framework::NetworkError error) {
 // The menus ask the net thread to leave the current session: go offline in the lobby, else back to the open connection
 // or the session list.
 void MenuSharedData::RequestLeaveSession() {
-    GameLock lock(SettingsLock());
+    GameLock lock(GetLock());
     if (online != 0) {
         requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
     } else {

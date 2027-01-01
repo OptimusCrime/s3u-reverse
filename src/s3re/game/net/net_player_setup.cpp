@@ -15,8 +15,6 @@
 #include <cstring>
 #include <memory>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {

@@ -26,7 +26,6 @@
 #include <initializer_list>
 #include <vector>
 
-namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
@@ -56,8 +55,6 @@ std::uint32_t Now() { return Milliseconds(); }
 
 }  // namespace
 
-bool Lobby_MessagesHaveOnlyIds0And1(void* self, s3re::game::lobby_protocol::MessageVector* messages);
-
 S3RE_METHOD(0x006042e0, lobby_protocol::PlayerProtocol::Reset);
 S3RE_METHOD(0x00605970, lobby_protocol::PlayerProtocol::ReceiveBlock);
 S3RE_METHOD(0x00605840, lobby_protocol::PlayerProtocol::TakeNextBlock);
@@ -86,38 +83,30 @@ void lobby_protocol::PlayerProtocol::Reset() {
     p->closeRequested = 0;
     p->blocks.Clear();
     p->pendingBlocks = 0;
-    lobby_protocol::TimeStamp then;
-    Lobby_CTimeStamp_Construct(&then, p->stamp250);
-    lobby_protocol::TimeStamp now;
-    Lobby_CTimeStamp_Now(&now);
-    const std::uint32_t since = Lobby_CTimeStamp_Since(&now, then.ms);
-    Lobby_CTimeStamp_Set(&p->sinceStamp, since);
-    p->unk24c = 0;
+    p->lastSent = Now() - p->sendInterval;  // (the first block goes at once)
+    p->idleStep = 0;
     p->timer = Now();
-    std::memset(p->record258.unk00, 0, sizeof(p->record258.unk00));
-    p->record258.maxReceivedAhead = 0;
-    p->unk274 = 0;
+    p->record258 = {};
+    p->lastBlockId = 0;
     p->state = 0;
     p->ackedSends = 0;
     p->maxSends = 0;
     p->ackedBytes = 0;
     p->sentBytes = 0;
     p->ackedBlocks = 0;
-    p->unk29c = 0;
-    p->unk2a4 = 0;
+    p->accepted = 0;
+    p->peerRandomId = 0;
     const auto random = static_cast<std::int32_t>(msvc6::Rand());
     p->timeout = kDefaultTimeout;
     p->randomId = static_cast<std::uint32_t>(random % kRandomIdRange + 1);
 }
-
-namespace {}  // namespace
 
 // Opens the connection to a player: resets the state and queues the "open connection" message with the player's random
 // id.
 void lobby_protocol::PlayerProtocol::Open() {
     PlayerProtocol* const p = this;
     Reset();
-    p->unk29c = 1;
+    p->accepted = 1;
     lobby::CLMOpenConnection message(p->randomId);
     p->sendQueue.Append(message);
     p->state = kStateOpening;
@@ -153,15 +142,15 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
             return;
         }
         p->state = kStateOpen;
-        p->unk2a4 = value;
+        p->peerRandomId = value;
         return;
     }
-    if (value == p->unk2a4) {
+    if (value == p->peerRandomId) {
         return;
     }
     p->connection->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
     static_cast<lobby_protocol::PlayerProtocol*>(this)->Reset();
-    Answer(1, value);
+    Answer(true, value);
     throw new lobby::CReparseError(texts::kReceivedOpenConnection.c_str());
 }
 
@@ -187,19 +176,18 @@ void lobby_protocol::PlayerProtocol::ReceivedCloseConnection() {
 
 // Answers a player's request to open a connection (probably): accepting queues the "open connection" message, refusing
 // only records it.
-void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept, std::uint32_t value) {
+void lobby_protocol::PlayerProtocol::Answer(bool accept, std::uint32_t value) {
     PlayerProtocol* const p = this;
     if (p->state != kStateIdle) {
         return;
     }
     Reset();
-    const auto accepted = static_cast<std::uint8_t>(accept);
-    p->unk29c = accepted;
-    if (accepted == 0) {
+    p->accepted = accept ? 1 : 0;
+    if (!accept) {
         p->state = kStateOpen;
         return;
     }
-    p->unk2a4 = value;
+    p->peerRandomId = value;
     lobby::CLMOpenConnection message(p->randomId);
     p->sendQueue.Append(message);
     p->state = kStateAnswered;
@@ -211,7 +199,7 @@ void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
     framework::CLMMessageBlock block(p->key, 0);
     lobby::CLMAcknowledgeMessages acknowledge;
     lobby::CLMMinMissingAcknowledge minMissing(0);
-    block.AppendMessageId(p->unk274);
+    block.AppendMessageId(p->lastBlockId);
     if (!p->pending.empty()) {
         for (const std::uint32_t id : p->pending) {
             acknowledge.WriteDword(id);
@@ -228,15 +216,15 @@ void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
 void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
     PlayerProtocol* const p = this;
     framework::CLMMessageBlock block(p->key, 0);
-    ++p->unk274;
-    block.AppendMessageId(p->unk274);
+    ++p->lastBlockId;
+    block.AppendMessageId(p->lastBlockId);
     block.SetSent(value);
     for (framework::CLMGeneric& message : p->sendQueue) {
         block.AppendMessage(&message);
     }
     p->sendQueue.Clear();
-    p->sentBlocks.Insert(p->unk274, block);
-    p->sends.Insert(p->unk274, 0);
+    p->sentBlocks.Insert(p->lastBlockId, block);
+    p->sends.Insert(p->lastBlockId, 0);
     p->sentBytes += block.GetSize();
 }
 
@@ -245,7 +233,7 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
 bool lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework::CLMMessageBlock* block, bool closing) {
     PlayerProtocol* const p = this;
     const std::uint32_t id = block->FirstMessageId();
-    SetTimer_6062f0(Now());
+    NoteReceived(Now());
     if (id == 0) {
         return true;
     }
@@ -294,8 +282,8 @@ bool lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framework::CLMMes
 }
 
 // Whether every message of a list has the id 0 or 1 (probably: only connection messages).
-bool Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, s3re::game::lobby_protocol::MessageVector* messages) {
-    for (framework::CLMGeneric& message : *messages) {
+bool Lobby_MessagesHaveOnlyIds0And1(lobby_protocol::MessageVector& messages) {
+    for (framework::CLMGeneric& message : messages) {
         if (const std::uint8_t id = static_cast<std::uint8_t>(message.GetId()); id != 0 && id != 1) {
             return false;
         }

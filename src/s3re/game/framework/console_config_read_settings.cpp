@@ -182,17 +182,17 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
         }
     }
     ReadFlag(key, g_goldValueName, &self->gfx_group61);
-    ReadFlag(key, g_tipsAndTricksValueName, &self->byte15a);
-    ReadFlag(key, g_newbieValueName, &self->unk189);
+    ReadFlag(key, g_tipsAndTricksValueName, &self->tips_and_tricks);
+    ReadFlag(key, g_newbieValueName, &self->newbie);
 
-    ReadNumber(key, g_languageValueName, &self->dword154);
+    ReadNumber(key, g_languageValueName, &self->registry_language);
     // The system's language number to the game's own.
-    switch (self->dword154) {
-    case 7: self->dword154 = 0; break;
-    case 9: self->dword154 = 1; break;
-    case 12: self->dword154 = 3; break;
-    case 15: self->dword154 = 4; break;
-    default: self->dword154 = 0xffffffffu; break;
+    switch (self->registry_language) {
+    case 7: self->registry_language = 0; break;
+    case 9: self->registry_language = 1; break;
+    case 12: self->registry_language = 3; break;
+    case 15: self->registry_language = 4; break;
+    default: self->registry_language = 0xffffffffu; break;
     }
     self->ReadCampaigns();
 }
@@ -217,29 +217,35 @@ void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
 
 }  // namespace
 
+}  // namespace s3re::game::config_registry
+
+namespace s3re::game {
+
+using namespace config_registry;
+
 // At startup, reads the settings (player name, graphics and sound options, scroll and fog speeds, the installed
 // add-ons, the language, the campaign progress and the lobby's index servers) and corrects values out of range. An
 // invalid serial is cleared and marked to be stored again.
-void GameConfig_ReadSettings(GameConfig* self) {
+void GameConfig::ReadSettings() {
     framework::CRegistryKey key;
-    ReadUserName(self);
+    ReadUserName(this);
     try {
-        ReadValues(self, &key);
+        ReadValues(this, &key);
     } catch (framework::CHResult* caught) {
         const std::unique_ptr<framework::CHResult> owned(caught);
     }
     key.Close();
 
-    if (!self->IsValidSerial(&self->serial)) {
-        self->serial_unencoded = 1;
-        self->serial = texts::kEmpty.c_str();
+    if (!IsValidSerial(&serial)) {
+        serial_unencoded = 1;
+        serial = texts::kEmpty.c_str();
     }
 
-    ReadIndexServers(self, &key);
+    ReadIndexServers(this, &key);
     key.Close();
-    if (self->index_servers.empty()) {
-        self->index_servers.Append(g_defaultIndexServer);
+    if (index_servers.empty()) {
+        index_servers.Append(g_defaultIndexServer);
     }
 }
 
-}  // namespace s3re::game::config_registry
+}  // namespace s3re::game

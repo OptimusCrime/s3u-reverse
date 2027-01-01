@@ -16,9 +16,6 @@
 #include <memory>
 #include <utility>
 
-namespace s3re::game {}     // namespace s3re::game
-namespace s3re::tooling {}  // namespace s3re::tooling
-
 namespace s3re::game {
 
 std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message);

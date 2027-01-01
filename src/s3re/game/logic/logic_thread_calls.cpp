@@ -20,10 +20,6 @@
 #include <vector>
 #include <memory>
 
-namespace s3re::game::framework {
-struct CTimer;
-}  // namespace s3re::game::framework
-
 namespace s3re::game {
 
 namespace {
@@ -56,8 +52,8 @@ void CLogicThread::UpdateLobby() {
 void CLogicThread::OnExit() {
     wait_set.Clear();
     this->StopMusic();
-    Win32_CTimer_Stop(&timer);
-    Win32_CSemaphore_Release(g_graphicsDataLock.get(), kReleaseOne);
+    timer.Stop();
+    g_graphicsDataLock.get()->Release(kReleaseOne);
     framework::CGameThread::OnExit();
     draw_data.reset();
     for (std::unique_ptr<ai::ComputerPlayer>& player : computer_players) {

@@ -57,5 +57,3 @@ struct CFTPThread : framework::CMessagedThread {
 };
 
 }  // namespace s3re::game::menus
-
-namespace s3re::game {}  // namespace s3re::game

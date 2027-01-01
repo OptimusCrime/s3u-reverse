@@ -26,6 +26,8 @@ struct MessageQueue : framework::CWin32Waitable {
     // Until something is in the queue: the number of dwords in it. (Wait waits for the event and throws
     // Win32::CTimeout* when nothing came.)
     virtual void WaitForMessage(std::uint32_t timeout, bool throwOnTimeout);  // 0x430ca0
+    std::uint32_t* Pop();
+    void Push(const void* data, std::int32_t count, std::uint32_t signal);
 
     std::vector<std::uint32_t> buffer;  // the ring of dwords
     std::uint32_t capacity;             // a power of two (indexes wrap with capacity - 1)
@@ -198,8 +200,7 @@ struct CLogicThread : framework::CGameThread {
     void PlayNextMusicTrack();
     void PrepareDrawData(std::uint32_t force);
     void PushUiFeedback(std::uint32_t value);
-    bool ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, std::string* label, std::string* race,
-                          std::string* date);
+    bool ReadSaveSlotInfo(std::int32_t slot, std::string* label, std::string* race, std::string* date);
     bool SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
     void SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
@@ -207,6 +208,7 @@ struct CLogicThread : framework::CGameThread {
     void UpdateGroupMenu(std::uint32_t group);
 
     void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
+    void ShowMessage(std::u16string text, std::int32_t kind);
 };
 
 }  // namespace s3re::game

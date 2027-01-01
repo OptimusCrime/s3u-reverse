@@ -44,8 +44,8 @@ framework::CLocalPlayer::~CLocalPlayer() noexcept(false) {
 void framework::CLocalPlayer::Create(const std::string& shortName, const std::string& longName,
                                      std::span<const std::uint8_t> data) {
     id = session->Network().CreatePlayer(shortName, longName, data, messageEvent->GetHandle());
-    name0c = shortName;
-    name1c = longName;
+    player_name = shortName;
+    computer_name = longName;
     Set(messageEvent->GetHandle(), 0);
 }
 

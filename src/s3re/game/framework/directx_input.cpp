@@ -36,9 +36,13 @@ using framework::CWin32Waitable;
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
 constexpr std::uint32_t kAllItems = 0xFFFFFFFF;                               // as many events as there are
 
-void CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, const char* where) {
-    DirectX_CDirectInputErrorHandler_CheckResult(self, hr, where);
+// Checks the result of a DirectInput call: a failure becomes the game's DirectInput exception.
+void CheckInputResult(std::int32_t hr, const char* where) {
+    if (hr < 0) {
+        throw new framework::CDirectInputException(hr, where);
+    }
 }
+
 }  // namespace
 
 // --- CDirectInputException and CheckResult
@@ -111,19 +115,7 @@ std::string framework::CDirectDrawException::Describe() {
     return DescribeResult(texts::kDirectDrawError.c_str(), NameOfCode(result, g_ddErrorNames.get()), where);
 }
 
-S3RE_FUNCTION(0x005b9bb0, DirectX_CDirectInputErrorHandler_CheckResult);
-
-// Checks the result of a DirectInput call: a failure becomes the game's DirectInput exception; a special success code
-// is let through.
-std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr, const char* where) {
-    if (hr == 0) {
-        return hr;
-    }
-    if (hr < 0) {
-        throw new framework::CDirectInputException(hr, where);
-    }
-    return hr;
-}
+S3RE_FUNCTION(0x005b9bb0, CheckInputResult);
 
 // --- CDirectInputDevice
 
@@ -148,19 +140,19 @@ void framework::CDirectInputDevice::Create(const framework::Guid* guid) {
     CDirectInputDevice* const device = this;
     void* const module = OpenLibrary(texts::kDInputDll.c_str());
     if (module == nullptr) {
-        CheckResult(this, kNoInterface, texts::kDICreate1.c_str());
+        CheckInputResult(kNoInterface, texts::kDICreate1.c_str());
     }
     void* const create = FunctionInLibrary(module, texts::kDirectInputCreateA.c_str());
     if (create == nullptr) {
-        CheckResult(this, kNoInterface, texts::kDICreate2.c_str());
+        CheckInputResult(kNoInterface, texts::kDICreate2.c_str());
     }
     const framework::CApplication* const application = DirectX_GetApplication();
     void* const instance = application->instance;
     const auto directInputCreate = framework::ProcedureAs<framework::DirectInputCreateFn>(create);
-    CheckResult(this, directInputCreate(instance, framework::kDirectInputVersion, &device->directInput, nullptr),
-                texts::kDICreate3.c_str());
+    CheckInputResult(directInputCreate(instance, framework::kDirectInputVersion, &device->directInput, nullptr),
+                     texts::kDICreate3.c_str());
     framework::DirectInputDevice* created;
-    CheckResult(this, device->directInput->CreateDevice(*guid, &created, nullptr), texts::kDICreate4.c_str());
+    CheckInputResult(device->directInput->CreateDevice(*guid, &created, nullptr), texts::kDICreate4.c_str());
     device->device = created;
     const std::uint32_t eax = device->directInput->Release();
     device->directInput = nullptr;
@@ -179,13 +171,13 @@ void framework::CDirectInputDevice::Release() {
 S3RE_METHOD(0x005b9f90, framework::CDirectInputDevice::DIAcquire);
 
 // Takes the device (the mouse) for the game.
-void framework::CDirectInputDevice::DIAcquire() { CheckResult(this, device->Acquire(), texts::kDIAcquire.c_str()); }
+void framework::CDirectInputDevice::DIAcquire() { CheckInputResult(device->Acquire(), texts::kDIAcquire.c_str()); }
 
 S3RE_METHOD(0x005b9fb0, framework::CDirectInputDevice::DIUnacquire);
 
 // Gives the device back to Windows.
 void framework::CDirectInputDevice::DIUnacquire() {
-    CheckResult(this, device->Unacquire(), texts::kDIUnacquire.c_str());
+    CheckInputResult(device->Unacquire(), texts::kDIUnacquire.c_str());
 }
 
 S3RE_METHOD(0x005b9fd0, framework::CDirectInputDevice::DIGetDeviceData);
@@ -193,28 +185,28 @@ S3RE_METHOD(0x005b9fd0, framework::CDirectInputDevice::DIGetDeviceData);
 // Reads (or peeks at) the device's buffered input events.
 void framework::CDirectInputDevice::DIGetDeviceData(std::uint32_t size, framework::DirectInputEvent* data,
                                                     std::uint32_t* count, std::uint32_t flags) {
-    CheckResult(this, device->GetDeviceData(size, data, count, flags), texts::kDIGetDeviceData.c_str());
+    CheckInputResult(device->GetDeviceData(size, data, count, flags), texts::kDIGetDeviceData.c_str());
 }
 
 S3RE_METHOD(0x005ba010, framework::CDirectInputDevice::DISetCooperativeLevel);
 
 // Sets how the device is shared with other programs.
 void framework::CDirectInputDevice::DISetCooperativeLevel(WindowHandle window, std::uint32_t flags) {
-    CheckResult(this, device->SetCooperativeLevel(window, flags), texts::kDISetCooperativeLevel.c_str());
+    CheckInputResult(device->SetCooperativeLevel(window, flags), texts::kDISetCooperativeLevel.c_str());
 }
 
 S3RE_METHOD(0x005ba040, framework::CDirectInputDevice::DISetDataFormat);
 
 // Sets the format of the device's data (the mouse format).
 void framework::CDirectInputDevice::DISetDataFormat(const framework::DirectInputDataFormat* format) {
-    CheckResult(this, device->SetDataFormat(format), texts::kDISetDataFormat.c_str());
+    CheckInputResult(device->SetDataFormat(format), texts::kDISetDataFormat.c_str());
 }
 
 S3RE_METHOD(0x005ba070, framework::CDirectInputDevice::DISetEventNotification);
 
 // Gives the device the event it signals when new input arrives.
 void framework::CDirectInputDevice::DISetEventNotification(void* event) {
-    CheckResult(this, device->SetEventNotification(event), texts::kDISetEventNotification.c_str());
+    CheckInputResult(device->SetEventNotification(event), texts::kDISetEventNotification.c_str());
 }
 
 S3RE_METHOD(0x005ba0a0, framework::CDirectInputDevice::DISetProperty);
@@ -222,7 +214,7 @@ S3RE_METHOD(0x005ba0a0, framework::CDirectInputDevice::DISetProperty);
 // Sets a device property (the buffer size).
 void framework::CDirectInputDevice::DISetProperty(framework::PropertyId property,
                                                   const framework::DirectInputPropertyHeader* header) {
-    CheckResult(this, device->SetProperty(property, header), texts::kDISetProperty.c_str());
+    CheckInputResult(device->SetProperty(property, header), texts::kDISetProperty.c_str());
 }
 
 // --- CDIMouse

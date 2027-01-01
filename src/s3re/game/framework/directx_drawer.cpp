@@ -23,8 +23,6 @@ namespace {
 using framework::CGameDrawer;
 using framework::CSurface;
 
-constexpr std::uint32_t kDisplayModeBytes = sizeof(ddraw::SurfaceDesc);  // 0x6c
-
 CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) { return drawer->primary; }
 
 void ClearPrimaryRect() {
@@ -35,19 +33,7 @@ void ClearPrimaryRect() {
 
 }  // namespace
 
-// --- DirectX::CDisplayMode, ReturnThis
-
-S3RE_FUNCTION(0x005b6c30, DirectX_CDisplayMode_Construct);
-
-// A display mode record (a DirectDraw surface description), as the drawer collects them from DDEnumDisplayModes.
-ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc) {
-    if (desc != nullptr) {
-        std::memcpy(self, desc, kDisplayModeBytes);
-    } else {
-        std::memset(self, 0, kDisplayModeBytes);
-    }
-    return self;
-}
+// --- DirectX::CDisplayMode
 
 S3RE_METHOD(0x005b6c60, ddraw::SurfaceDesc::operator==);
 
@@ -55,11 +41,6 @@ S3RE_METHOD(0x005b6c60, ddraw::SurfaceDesc::operator==);
 bool ddraw::SurfaceDesc::operator==(const SurfaceDesc& other) const {
     return std::memcmp(this, &other, sizeof(other)) == 0;
 }
-
-S3RE_FUNCTION(0x005b6c20, ReturnThis);
-
-// Its object (a conversion of the original's that turns a device into its GUID).
-void* ReturnThis(void* self) { return self; }
 
 // --- DirectX::CGameDrawer
 
@@ -69,7 +50,7 @@ S3RE_METHOD(0x005b6ed0, framework::CGameDrawer::Initialize);
 // surfaces.
 std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
     window = gameWindow;
-    DirectX_CDirectDraw_DDDirectDrawEnumerate(this, &DirectX_CGameDrawer_EnumDevicesCallback, this);
+    framework::CDirectDraw::DDDirectDrawEnumerate(&DirectX_CGameDrawer_EnumDevicesCallback, this);
     SetConfiguredDisplayMode();
     return CreateSurfaces(0);
 }
@@ -78,7 +59,7 @@ namespace {
 
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
     self->CDirectDraw::Connect(device);
-    return DirectX_CDirectDraw_DDEnumDisplayModes(self, 0, nullptr, self, &DirectX_CGameDrawer_EnumModesCallback);
+    return self->DDEnumDisplayModes(0, nullptr, self, &DirectX_CGameDrawer_EnumModesCallback);
 }
 
 }  // namespace
@@ -86,10 +67,7 @@ std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* devi
 S3RE_METHOD(0x005b6f60, framework::CGameDrawer::CreateOnDevice);
 
 // Connects to DirectDraw on a chosen device and collects its display modes.
-std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) {
-    void* const guid = ReturnThis(device);
-    return ConnectAndListModes(this, guid);
-}
+std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) { return ConnectAndListModes(this, device); }
 
 S3RE_METHOD(0x005b6f90, framework::CGameDrawer::Connect);
 
@@ -139,12 +117,10 @@ void framework::CGameDrawer::RemoveSurface(CSurface* surface) {
     ClearPrimaryRect();
 }
 
-S3RE_FUNCTION(0x005b7160, SetMemberByte7CToOne);
+S3RE_METHOD(0x005b7160, framework::CGameDrawer::MarkSurfacesMade);
 
 // Marks the drawer's surfaces as made.
-void SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t /*unused*/) {
-    self->surfacesMade = 1;
-}
+void framework::CGameDrawer::MarkSurfacesMade() { surfacesMade = 1; }
 
 S3RE_METHOD(0x005b7170, framework::CGameDrawer::ReleaseSurfaces);
 
@@ -180,7 +156,7 @@ S3RE_METHOD(0x005b7390, framework::CGameDrawer::ReleasePalettes);
 // Releases the DirectDraw palette of every palette the drawer keeps.
 std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) {
     for (framework::CPalette* const palette : palettes) {
-        DirectX_CPalette_Release(palette);
+        palette->Release();
     }
     return 0;
 }

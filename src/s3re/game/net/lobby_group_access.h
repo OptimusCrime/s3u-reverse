@@ -12,7 +12,6 @@
 
 namespace s3re::game {
 // The bytes of a message block.
-const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self);
 }  // namespace s3re::game
 
 namespace s3re::game::lobby {

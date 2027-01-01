@@ -26,7 +26,7 @@ framework::CPlayer::CPlayer() = default;
 
 // 0x5c0bb0.
 framework::CPlayer::CPlayer(std::uint32_t playerId, const std::string& playerName, const std::string& computerName)
-    : id(playerId), name0c(playerName), name1c(computerName) {}
+    : id(playerId), player_name(playerName), computer_name(computerName) {}
 
 // 0x5c0d20.
 framework::CPlayer::~CPlayer() noexcept(false) {
@@ -41,8 +41,8 @@ S3RE_METHOD(0x005c0ef0, framework::CPlayer::Clear);
 void framework::CPlayer::Clear() {
     session = nullptr;
     id = 0;
-    name1c.clear();
-    name0c.clear();
+    computer_name.clear();
+    player_name.clear();
 }
 
 S3RE_METHOD(0x005c0ee0, framework::CPlayer::SetSession);
@@ -51,7 +51,7 @@ S3RE_METHOD(0x005c0ee0, framework::CPlayer::SetSession);
 void framework::CPlayer::SetSession(CGameNetSession* newSession) { session = newSession; }
 
 // 0x5c0f20.
-const std::string* framework::CPlayer::GetName() { return &name0c; }
+const std::string* framework::CPlayer::GetName() { return &player_name; }
 
 S3RE_METHOD(0x005c0f30, framework::CPlayer::GetPlayerData);
 
@@ -88,7 +88,7 @@ S3RE_METHOD(0x005c0fa0, framework::CPlayer::operator<);
 
 // The order of players in lists: by name, then by number.
 bool framework::CPlayer::operator<(const CPlayer& other) const {
-    return NameLess(name0c, other.name0c) || NameLess(name1c, other.name1c) || id < other.id;
+    return NameLess(player_name, other.player_name) || NameLess(computer_name, other.computer_name) || id < other.id;
 }
 
 }  // namespace s3re::game

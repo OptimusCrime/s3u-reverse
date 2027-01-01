@@ -52,9 +52,9 @@ void CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std:
             ThrowCursorVerify(kLineArrow, &location);
         }
         SetPointerPicture(cursor);
-        if (unk28 != kNoCursorResource) {
+        if (game_cursor != kNoCursorResource) {
             void* const instance = g_app.get()->instance;
-            const char* const resource = ResourceName(unk28);
+            const char* const resource = ResourceName(game_cursor);
             cursor = LoadPointerPicture(instance, resource);
             if (cursor == nullptr) {
                 const std::string location;
@@ -69,7 +69,7 @@ void CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std:
 // own drawn cursor it only remembers the shape.
 void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
     if (mouse_surface != nullptr) {
-        unk28 = id;
+        game_cursor = id;
         return;
     }
     cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
@@ -78,12 +78,12 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         ThrowCursorVerify(kLineSetArrow, &location);
     }
     SetPointerPicture(cursor);
-    if (unk28 == kNoCursorResource) {
+    if (game_cursor == kNoCursorResource) {
         CountPointerShown(1);
     }
     if (id == kNoCursorResource) {
         CountPointerShown(0);
-        unk28 = id;
+        game_cursor = id;
         return;
     }
     const auto key = static_cast<std::int32_t>(id);
@@ -99,7 +99,7 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
     }
     cursor = cursor_cache.ValueOf(key);
     SetPointerPicture(cursor);
-    unk28 = id;
+    game_cursor = id;
 }
 
 }  // namespace s3re::game

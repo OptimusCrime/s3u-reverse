@@ -23,9 +23,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game {}     // namespace s3re::game
-namespace s3re::tooling {}  // namespace s3re::tooling
-
 namespace s3re::game {
 
 namespace {
@@ -65,10 +62,6 @@ enum class NetMessage : std::uint8_t {
 
 constexpr std::uint8_t kMessageBadPacket = 8;    // ReportBadPacket's message to the logic
 constexpr std::uint8_t kMessagePingInfo = 0x22;  // FillPingInfo's message
-
-// Does nothing.
-void NetThread_IgnoreMessage(const net::NetThread* /*self*/, const std::uint8_t* /*message*/,
-                             std::uint32_t /*sender*/) {}
 
 // A message from the logic thread, popped as dwords.
 union LogicMessageBuffer {
@@ -132,16 +125,16 @@ void StepBody(NetThread* thread) {
 void net::NetThread::ProcessLogicMessages() {
     LogicMessageBuffer message;
     while (to_net_queue->count != 0) {
-        message.dwords[0] = *MessageQueue_Pop(to_net_queue);
+        message.dwords[0] = *to_net_queue->Pop();
         const std::uint32_t dwords = message.bytes[2] >> 2;
         for (std::uint32_t i = 1; i < dwords; ++i) {
-            message.dwords[i] = *MessageQueue_Pop(to_net_queue);
+            message.dwords[i] = *to_net_queue->Pop();
         }
         const std::uint8_t type = message.bytes[0];
         switch (static_cast<LogicMessage>(type)) {
         case LogicMessage::MarkPlayer: MarkPlayerAndUpdate(message.bytes); break;
-        case LogicMessage::Type6: CNetThread_SendToPlayerMask(this, &message.toPlayers); break;
-        case LogicMessage::Type32: CNetThread_OnLogicCurrentStep(this, &message.step); break;
+        case LogicMessage::Type6: SendToPlayerMask(&message.toPlayers); break;
+        case LogicMessage::Type32: OnLogicCurrentStep(&message.step); break;
         case LogicMessage::Type33: tooling::OnLogicRequestWithTooling(this, message.bytes); break;
         default: Win32_ThrowAssertmentFailed(texts::kNetInvalidLogicMessage, texts::kNetCppFile, kAssertLine); break;
         }
@@ -158,7 +151,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
         const std::uint8_t type = message[0];
         switch (static_cast<NetMessage>(type)) {
         case NetMessage::ToLogic: self->PassToLogic(message, sender); break;
-        case NetMessage::Ignored: NetThread_IgnoreMessage(self, message, sender); break;
+        case NetMessage::Ignored: break;
         case NetMessage::Type17: self->OnNetExecuteTo(MessageAs<net::ExecuteToMessage>(message)); break;
         case NetMessage::Announce: Hooked_CNetThread_OnNetAnnounce(self, message); break;
         case NetMessage::Type19: self->OnNetAcknowledge(message, sender); break;

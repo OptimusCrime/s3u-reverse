@@ -23,8 +23,6 @@
 #include <cstring>
 #include <memory>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -50,7 +48,7 @@ constexpr std::uint32_t kReplayEnd = 0x01040004;  // {4, 0, 4, 1}: the replay ha
 using net::BounceThread;
 
 // The next dword of the logic -> net queue.
-std::uint32_t PopDword(const BounceThread* thread) { return *MessageQueue_Pop(thread->to_net_queue); }
+std::uint32_t PopDword(const BounceThread* thread) { return *thread->to_net_queue->Pop(); }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
     thread->count += 1;

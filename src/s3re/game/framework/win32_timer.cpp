@@ -27,8 +27,6 @@
 
 namespace s3re::game {
 
-void Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
-
 namespace {
 
 using framework::CTimer;
@@ -73,11 +71,9 @@ Fn Proc(void* module, const GameText& name) {
 
 }  // namespace
 
-void Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume);
-
 S3RE_METHOD(0x0060cc70, framework::CTimer::CTimer);
-S3RE_FUNCTION(0x0060d0a0, Win32_CTimer_Start);
-S3RE_FUNCTION(0x0060d3e0, Win32_CTimer_Stop);
+S3RE_METHOD(0x0060d0a0, framework::CTimer::Start);
+S3RE_METHOD(0x0060d3e0, framework::CTimer::Stop);
 S3RE_METHOD(0x0060d740, framework::CMessageQueue::ProcessMessage);
 
 framework::CTimer::CTimer(std::uint32_t resolution_)
@@ -110,7 +106,7 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
 framework::CTimer::~CTimer() noexcept(false) {
     if (create_waitable_timer == nullptr) {
         if (timer_id != 0) {
-            Win32_CTimer_Stop(this);
+            Stop();
         }
         if (resolution != 0) {
             const std::uint32_t result = EndFineTimers(resolution);
@@ -122,16 +118,16 @@ framework::CTimer::~CTimer() noexcept(false) {
 }
 
 // Starts the timer: first after `due` (100 ns units), then every `period` milliseconds (0: once).
-void Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume) {
-    if (self->create_waitable_timer != nullptr) {
-        const std::uint32_t result = self->set_waitable_timer(self->handle, due, period, nullptr, nullptr, resume);
+void framework::CTimer::Start(const std::int64_t* due, std::uint32_t period, std::uint32_t resume) {
+    if (create_waitable_timer != nullptr) {
+        const std::uint32_t result = set_waitable_timer(handle, due, period, nullptr, nullptr, resume);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineSetTimer);
         }
         return;
     }
-    if (self->timer_id != 0) {
-        Win32_CTimer_Stop(self);
+    if (timer_id != 0) {
+        Stop();
     }
     if (*due / kHundredNsPerMs >= kMaxDelay) {
         Assert(texts::kAssertDueTime32Bit, kLineDueTime);
@@ -144,27 +140,27 @@ void Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t per
             Assert(texts::kAssertDueTimePeriod, kLinePeriod);
         }
     }
-    self->timer_id = StartTimer(delay, 0, &Win32_CTimer_TimeProc, framework::TimerUserValueOf(self), flags);
-    DebugLog(texts::kTimeSetEventLog, self->timer_id, delay, flags);
-    if (self->timer_id == 0) {
+    timer_id = StartTimer(delay, 0, &Win32_CTimer_TimeProc, framework::TimerUserValueOf(this), flags);
+    DebugLog(texts::kTimeSetEventLog, timer_id, delay, flags);
+    if (timer_id == 0) {
         ThrowMMError(texts::kVerifyTimerId, kLineTimerId, 0);
     }
 }
 
 // Stops the timer.
-void Win32_CTimer_Stop(CTimer* self) {
-    if (self->create_waitable_timer != nullptr) {
-        const std::uint32_t result = self->cancel_waitable_timer(self->handle);
+void framework::CTimer::Stop() {
+    if (create_waitable_timer != nullptr) {
+        const std::uint32_t result = cancel_waitable_timer(handle);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineCancelTimer);
         }
         return;
     }
-    const std::uint32_t result = StopTimer(self->timer_id);
+    const std::uint32_t result = StopTimer(timer_id);
     if (result != 0) {
         ThrowMMError(texts::kErrorCheck, kLineKillEvent, result);
     }
-    self->timer_id = 0;
+    timer_id = 0;
 }
 
 // Waits for the thread's next Windows message and handles it; returns 1 when the quit message came.

@@ -85,7 +85,7 @@ void lobby::LobbySession::Logout() {
     if (server != nullptr) {
         lobby::CLMLogout message;
         connection->SendProtocolMessage(server, &message, 0);
-        connection->Update_608ea0(server);
+        connection->ClosePlayer(server);
     }
     logonRetval = kLoggedOut;
     lobbyServer = 0;
@@ -168,7 +168,7 @@ void lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
         DebugLog(texts::kDroppedBytes, message->GetSize(), TextOf(*message->GetAddress()).c_str());
         return;
     }
-    SendTo(message->GetAddress(), Lobby_CLMMessageBlock_GetBytes(message), message->GetSize());
+    SendTo(message->GetAddress(), message->GetBytes(), message->GetSize());
 }
 
 }  // namespace s3re::game

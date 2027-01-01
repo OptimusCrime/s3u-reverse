@@ -4,7 +4,7 @@
 //   The "team" button (columns 5..34, rows 29..32): when the recipients are
 //   exactly the local player's team (among the active players), everybody
 //   active becomes a recipient; otherwise the recipients become the team.
-//   The frame's slot158 keeps "were they exactly the team" (key F5 of a
+//   The frame's targets_were_team keeps "were they exactly the team" (key F5 of a
 //   later event reads it: events_keys.cpp). Tooltip 0x80091.
 //   One row per active player (in player order, from row 36 in steps of
 //   5, 4 or 3 rows by g_activePlayerCount, rows top - 2 .. top, columns
@@ -54,7 +54,7 @@ void TeamButton(Run& run) {
     CGameData* world = run.world();
     // Whether the recipients are exactly the team.
     std::uint32_t onlyTeam = 1;
-    run.frame->slot158 = onlyTeam;
+    run.frame->targets_were_team = onlyTeam;
     const std::int32_t team = world->players[world->local_player].team;
     for (const auto& player : world->players) {
         if (player.active == 0) {
@@ -65,7 +65,7 @@ void TeamButton(Run& run) {
             onlyTeam = 0;
         }
     }
-    run.frame->slot158 = onlyTeam;
+    run.frame->targets_were_team = onlyTeam;
     if (onlyTeam != 0) {
         for (std::int32_t i = 0; i < kPlayers; ++i) {
             auto& player = run.world()->players[i];

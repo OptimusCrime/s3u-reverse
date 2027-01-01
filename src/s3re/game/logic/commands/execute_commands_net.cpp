@@ -25,14 +25,6 @@
 #include <string>
 #include <memory>
 
-namespace s3re::game::ai {
-struct ComputerPlayer;
-}  // namespace s3re::game::ai
-
-namespace s3re::msvc6 {}  // namespace s3re::msvc6
-
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game::commands {
 
 namespace {
@@ -79,9 +71,7 @@ void Format(char* buffer, const char* format, Args... args) {
     msvc6::Sprintf(buffer, format, args...);
 }
 
-void ShowWide(Run& run, const std::u16string& text, std::uint32_t colour) {
-    game::CLogicThread_ShowMessage(run.thread, text, colour);
-}
+void ShowWide(Run& run, const std::u16string& text, std::uint32_t colour) { run.thread->ShowMessage(text, colour); }
 
 // Shows the narrow text in `buffer` in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {

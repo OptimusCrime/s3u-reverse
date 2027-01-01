@@ -87,17 +87,17 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     framework::CDIMouse* mouse;   // the DirectInput mouse (acquired and released by OnActivateApp), or null
     std::uint8_t modifiers;       // the modifier keys held: bit 0 Shift, 1 Alt, 2 Ctrl
     std::uint8_t unk015[3];
-    std::uint32_t unk18;  // the window's style
+    std::uint32_t style;  // the window's style
     std::uint8_t active;  // input messages are posted only while set
     std::uint8_t unk01d[3];
     std::uint32_t mouse_mode;    // 1: the right button clips the cursor, and closing waits while the window is inactive
     std::uint8_t close_pending;  // set by OnClose instead of closing (mouse mode 1, inactive)
     std::uint8_t signal_queue;   // MessageQueue::Push's signal argument
     std::uint8_t unk026[2];
-    std::uint32_t unk28;  // the game cursor's resource number, -1: hidden
-    void* cursor;         // the Windows cursor OnSetCursor sets
+    std::uint32_t game_cursor;  // the game cursor's resource number, -1: hidden
+    void* cursor;               // the Windows cursor OnSetCursor sets
     // the right button is held with the clip (OnActivateApp posts a right-up message when set)
-    std::uint8_t unk30;
+    std::uint8_t clip_button_held;
     std::uint8_t unk031[3];
     std::int32_t mouse_dx;  // the mouse movement collected from DirectInput (PostMouseDelta)
     std::int32_t mouse_dy;
@@ -118,6 +118,7 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
 
     bool IsRightButtonHeld() const;
+    void SetMouse(framework::CDIMouse* mouse);
 };
 
 // The input message the window posts to the console queue.

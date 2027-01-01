@@ -24,7 +24,7 @@
 //     inline without clearing the fields. EAX: 0 without a buffer,
 //     operator delete's, or the buffer address with its low byte replaced
 //     by the decremented count.
-// CMainMenu::OnInternetButton (0x004760b0): without GameConfig::Byte39
+// CMainMenu::OnInternetButton (0x004760b0): without GameConfig::NetworkWorks
 //   0x412100 (probably "Internet play available"): the text 0x900db the
 //   same way, but its copy made by string(s1, 0, -1, &allocator) 0x4078a0,
 //   message erased (inline, as in OnLanButton, but through _Split 0x4020a0
@@ -93,7 +93,7 @@ std::uint32_t CMainMenu::OnLanButton(ui::CScreenElement* /*sender*/) { return St
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
 void CMainMenu::OnInternetButton(ui::CScreenElement* /*sender*/) {
-    if (!ConfigFlag(g_config.get().Byte39())) {
+    if (!ConfigFlag(g_config.get().NetworkWorks())) {
         ShowText(this, kTextNoInternet);
     } else {
         StartNetwork(this, kCommandInternet);

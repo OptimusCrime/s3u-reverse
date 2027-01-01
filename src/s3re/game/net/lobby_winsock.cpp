@@ -57,31 +57,30 @@ void MarkFailed() { g_winsockLoadFailed.get() = 1; }
 }  // namespace
 
 // Loads wsock32.dll and its functions the first time a lobby socket object is made (the lobby talks UDP through them).
-lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self) {
+void LoadWinsock() {
     if (g_winsockLoadTried.get() != 0) {
-        return self;
+        return;
     }
     g_winsockLoadTried.get() = 1;
     void* module = OpenLibrary(texts::kWsock32Dll.c_str());
     if (module == nullptr) {
         MarkFailed();
-        return self;
+        return;
     }
     for (int entry = 0; entry < kWinsockEntryCount; ++entry) {
         if (g_winsockLoadFailed.get() != 0) {
-            return self;
+            return;
         }
         void* address = FunctionInLibrary(module, kEntryNames[entry]->c_str());
         g_winsockEntryPoints.get()[entry] = address;
         if (address == nullptr) {
             MarkFailed();
-            return self;
+            return;
         }
     }
-    return self;
 }
 
-S3RE_FUNCTION(0x005ec550, Lobby_CWinsockLoader_Construct);
+S3RE_FUNCTION(0x005ec550, LoadWinsock);
 
 // --- The wrappers
 

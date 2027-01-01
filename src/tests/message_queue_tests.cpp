@@ -14,7 +14,7 @@ namespace s3re::game {
 namespace {
 
 void Push(MessageQueue* queue, std::initializer_list<std::uint32_t> words) {
-    MessageQueue_Push(queue, std::data(words), static_cast<std::int32_t>(words.size()), 0);
+    queue->Push(std::data(words), static_cast<std::int32_t>(words.size()), 0);
 }
 
 TEST(MessageQueue, FirstInFirstOutAcrossTheEnd) {
@@ -25,7 +25,7 @@ TEST(MessageQueue, FirstInFirstOutAcrossTheEnd) {
         Push(&queue, {next, next + 1, next + 2});
         next += 3;
         for (int i = 0; i < 3; ++i) {
-            EXPECT_EQ(expected++, *MessageQueue_Pop(&queue));
+            EXPECT_EQ(expected++, *queue.Pop());
         }
     }
     EXPECT_EQ(0, queue.count);
@@ -38,7 +38,7 @@ TEST(MessageQueue, MayBeFilledToTheLastWord) {
     EXPECT_EQ(4, queue.count);
     queue.WaitForMessage(0, true);  // doesn't wait
     for (std::uint32_t expected = 1; expected <= 4; ++expected) {
-        EXPECT_EQ(expected, *MessageQueue_Pop(&queue));
+        EXPECT_EQ(expected, *queue.Pop());
     }
 }
 

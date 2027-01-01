@@ -287,7 +287,7 @@ void GameConfig::WriteSettings() {
     key.SetDword(&g_fontSizeValueName, font_size);
     key.SetDword(&g_bannerIdValueName, banner_ids[0]);
     key.SetDword(&g_bannerSubIdValueName, banner_ids[1]);
-    key.SetDword(&g_newbieValueName, unk189);
+    key.SetDword(&g_newbieValueName, newbie);
     key.Close();
     WriteCampaigns();
 }

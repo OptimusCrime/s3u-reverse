@@ -32,7 +32,7 @@
 //   slots 4 and 7 (0x470980, 0x470b40).
 // GameSettings::NetIdOfPlayer (0x00434ec0; was GameSetup_sub_434ec0) (id)
 //   ret 4, under the lock: for each player setup (the length re-read) while
-//   nothing is found: its type (GetMemberDword5C 0x49f350, through the
+//   nothing is found: its type (DirkPlayer::Type 0x49f350, through the
 //   index check 0x437950; read a second time when not 1) must be 1 (the
 //   local player) or 2 (computer); then its net player (NetPlayer
 //   0x49fbb0; the setup through the inlined operator[] growing through

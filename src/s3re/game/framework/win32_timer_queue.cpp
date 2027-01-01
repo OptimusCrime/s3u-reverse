@@ -48,28 +48,27 @@ std::uint32_t framework::CMessageQueue::RunWithIdle() {
 }
 
 // Creates the timer's Windows object: through its creator callback if it has one, else as its event.
-void Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttributes* security, std::uint32_t manualReset,
-                         char* name) {
-    framework::CWin32Handle* const handlePart = self;
-    if (self->create_waitable_timer != nullptr) {
-        void* const handle = self->create_waitable_timer(security, manualReset, name);
+void framework::CTimer::Create(SecurityAttributes* security, std::uint32_t manualReset, char* name) {
+    framework::CWin32Handle* const handlePart = this;
+    if (create_waitable_timer != nullptr) {
+        void* const handle = create_waitable_timer(security, manualReset, name);
         handlePart->Set(handle, 1);
         return;
     }
-    self->event.Create(security, manualReset, 0, name);
-    handlePart->Set(self->event.GetHandle(), 0);
+    event.Create(security, manualReset, 0, name);
+    handlePart->Set(event.GetHandle(), 0);
 }
 
 // Starts the timer to fire every `ms` milliseconds (the first time after `ms`).
-void Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, std::uint32_t ms) {
+void framework::CTimer::StartPeriodic(std::uint32_t ms) {
     const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
     const std::int64_t due = product;
-    Win32_CTimer_Start(self, &due, ms, 0);
+    Start(&due, ms, 0);
 }
 
 S3RE_METHOD(0x0060d6b0, framework::CMessageQueue::Run);
 S3RE_METHOD(0x0060d6d0, framework::CMessageQueue::RunWithIdle);
-S3RE_FUNCTION(0x0060d040, Win32_CTimer_Create);
-S3RE_FUNCTION(0x0060d3a0, Win32_CTimer_StartPeriodic);
+S3RE_METHOD(0x0060d040, framework::CTimer::Create);
+S3RE_METHOD(0x0060d3a0, framework::CTimer::StartPeriodic);
 
 }  // namespace s3re::game

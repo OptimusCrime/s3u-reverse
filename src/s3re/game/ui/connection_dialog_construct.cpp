@@ -22,7 +22,7 @@
 //     (rect, &text, 0, 0x20001, 1) +0x134 0x90005 (32, 57, 57, 63), +0x138
 //     0x90006 (170, 139, 195, 145), +0x13c 0x90007 (140, 139, 165, 145),
 //     +0x140 0x90008 (110, 139, 135, 145); CEditControls 0x418820 (rect,
-//     string by value, 1) +0x150 (114, 30, 180, 36; GameConfig::String14's
+//     string by value, 1) +0x150 (114, 30, 180, 36; GameConfig::PlayerName's
 //     copy), +0x154 (114, 49, 180, 55; ""); CStaticTexts 0x41c3e0 (rect,
 //     &text, 0x24) +0x158 0x90009, +0x15c 0x9000a, +0x160 0x9000b, +0x164
 //     0x9000c, +0x168 0x9000d, +0x16c 0x90010; each text built as
@@ -136,7 +136,7 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
     new_game_button = NewButton(graphics, 0x90006, Scaled(170, 139, 195, 145));
     join_button = NewButton(graphics, 0x90007, Scaled(140, 139, 165, 145));
     cancel_button = NewButton(graphics, 0x90008, Scaled(110, 139, 135, 145));
-    name_edit = std::make_unique<ui::CEditControl>(Scaled(114, 30, 180, 36), g_config.get().String14());
+    name_edit = std::make_unique<ui::CEditControl>(Scaled(114, 30, 180, 36), g_config.get().PlayerName());
     address_edit = std::make_unique<ui::CEditControl>(Scaled(114, 49, 180, 55), &kNoCaption);
     captions[0] = NewLabel(graphics, 0x90009, Scaled(32, 22, 98, 28));
     captions[1] = NewLabel(graphics, 0x9000a, Scaled(32, 71, 98, 77));

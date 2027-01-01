@@ -73,7 +73,7 @@ Application primary vtable (CWindowedApp -> CConsoleThread):
 4 = Initialize (called by CGameApp::OnStart), 5 = Shutdown (called by
 CGameApp::OnExit), 6 = get/create main window (bool* ownsWindow) (pure in
 CGameAppDraw; CConsoleThread::vf06 0x405b00 returns +0x54 and sets the flag
-to 0), 7 = get the draw thread (pure; CConsoleThread::vf07 0x405b10 picks
+to 0), 7 = get the draw thread (pure; CConsoleThread::CurrentDrawThread 0x405b10 picks
 +0x94 or +0x8c by mode +0x44).
 
 Window vtable: 0 deleting dtor, 1 Create(title), 2 CWindow::vf02, 3

@@ -100,7 +100,7 @@ void PublishCreated(menus::CNetThread* thread, NetworkError error, std::string* 
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
     shared->ForgetSessions();
-    thread->shared->unk074 = thread->local_player;
+    thread->shared->local_player = thread->local_player;
     thread->shared->last_error = error;
     thread->shared->status_text = kStatusCreating;
     if (error != NetworkError::kNone) {

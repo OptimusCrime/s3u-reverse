@@ -18,7 +18,7 @@
 //       done (the dialog is not deleted); else its GetTexts(name,
 //       password) (0x43c460);
 //     else arg's low byte = 0;
-//     g_config.SetString14(name) (0x412130), SetByte24(remember)
+//     g_config.SetString14(name) (0x412130), SetClanFlag(remember)
 //     (0x412280); a CLogonStatusDialog (operator new 0x244, 0x43a5a0
 //     (+0xc4, +0xc8, +0xc0, &name, &password, arg, remember, 1); null:
 //     ThrowOutOfMemory("lpStatusDialog", LobbyDialogs.cpp, 323));
@@ -88,7 +88,7 @@ void LogOnBody(CLogonDialog* d, std::string* serial, const ui::CScreenElement* s
         dialog->GetTexts(&d->name, &d->password);
     }
     g_config->SetPlayerName(&d->name);
-    g_config.get().SetByte24(remember);
+    g_config.get().SetClanFlag(remember);
     std::uint32_t result = 0;
     {
         const auto dialog = std::make_unique<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, &d->name,

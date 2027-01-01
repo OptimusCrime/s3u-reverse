@@ -16,7 +16,7 @@
 //   GameConfig::FontName 0x413070 (the temporary's inlined destructor calls
 //   erase 0x407b10 and _Tidy(true) 0x402170; unwind: _Tidy_free), height =
 //   GameConfig::FontSize 0x4131a0, charset SHIFTJIS_CHARSET when
-//   GameConfig::Dword28 0x4120a0 (the language, probably) is 7, else
+//   GameConfig::Language 0x4120a0 (the language, probably) is 7, else
 //   DEFAULT_CHARSET. Four fonts by CreateFontIndirectA: normal; bold
 //   (weight 700); bold at FontSize * 18 / 15; bold at FontSize * 24 / 15
 //   (32-bit products, signed division). A font that fails is logged ("DLG:
@@ -55,7 +55,7 @@ constexpr int kLogPixelsY = 90;        // GetDeviceCaps(LOGPIXELSY)
 constexpr std::int32_t kPenSolid = 0;  // CreatePen(PS_SOLID)
 constexpr int kDefaultGuiFont = 17;    // GetStockObject(DEFAULT_GUI_FONT)
 constexpr std::uint32_t kLineDefaultFont = 0x1e0;
-constexpr std::uint32_t kJapanese = 7;  // GameConfig::Dword28 for SHIFTJIS_CHARSET
+constexpr std::uint32_t kJapanese = 7;  // GameConfig::Language for SHIFTJIS_CHARSET
 constexpr std::uint8_t kShiftJisCharset = 0x80;
 constexpr std::uint8_t kDefaultCharset = 1;
 constexpr std::int32_t kBold = 700;
@@ -130,7 +130,7 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
     std::strcpy(font.face, Config()->FontName().c_str());
 
     font.height = static_cast<std::int32_t>(Config()->FontSize());
-    font.char_set = Config()->Dword28() == kJapanese ? kShiftJisCharset : kDefaultCharset;
+    font.char_set = Config()->Language() == kJapanese ? kShiftJisCharset : kDefaultCharset;
     void* const normal = CreateFont(&font, defaultFont, &AppendFont);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;

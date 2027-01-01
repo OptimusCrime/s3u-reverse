@@ -28,10 +28,10 @@ void GameConfig::SetSerial(const std::string* serial) {
 
 // Remembers the online lobby's login (probably the account name and password and two flags) for the next time.
 void GameConfig::SetLobbyLogin(std::uint32_t flag, const std::string* a, const std::string* b, std::uint32_t c) {
-    byte98 = static_cast<std::uint8_t>(flag);
-    AssignWhole(&string9c, a);
-    AssignWhole(&stringAC, b);
-    byteBC = static_cast<std::uint8_t>(c);
+    logged_on = static_cast<std::uint8_t>(flag);
+    AssignWhole(&lobby_name, a);
+    AssignWhole(&lobby_password, b);
+    remember_password = static_cast<std::uint8_t>(c);
     if (static_cast<std::uint8_t>(flag) != 0) {
         first_logon = 0;
     }
@@ -39,10 +39,10 @@ void GameConfig::SetLobbyLogin(std::uint32_t flag, const std::string* a, const s
 
 // Gives the online lobby's stored login to the startup code.
 std::uint32_t GameConfig::GetLobbyLogin(std::string* a, std::string* b, std::uint8_t* c) const {
-    AssignWhole(a, &string9c);
-    AssignWhole(b, &stringAC);
-    *c = byteBC;
-    return byte98;
+    AssignWhole(a, &lobby_name);
+    AssignWhole(b, &lobby_password);
+    *c = remember_password;
+    return logged_on;
 }
 
 S3RE_METHOD(0x00411bc0, GameConfig::SetSerial);

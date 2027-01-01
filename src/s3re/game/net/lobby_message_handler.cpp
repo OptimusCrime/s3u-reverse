@@ -19,8 +19,6 @@
 #include <utility>
 #include <vector>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {}  // namespace
@@ -174,7 +172,7 @@ void lobby::CLMMessageHandler::Dispatch(framework::CLMMessageBlock* block, frame
     default: break;
     }
     // clang-format on
-    Lobby_CLMMessageHandler_OnInvalidMessage(this, block, message);
+    Lobby_CLMMessageHandler_OnInvalidMessage(message);
 }
 
 S3RE_METHOD(0x005eec50, lobby::CLMMessageHandler::Dispatch);

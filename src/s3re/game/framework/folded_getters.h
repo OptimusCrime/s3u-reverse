@@ -4,9 +4,4 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);
-std::uint32_t GameConfig_NotificationLevel(const GameConfig* self);
-
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game

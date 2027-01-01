@@ -243,11 +243,15 @@ struct COverlaySurface : CSurface {
 // CPrimaryFlipSurface.
 struct CPrimarySurface : virtual CSurface {
     CPrimarySurface();  // 0x5bf790
+    void Create();
 };
 // DirectX::CFlipSurface: a flip chain.
 struct CFlipSurface : virtual CSurface {
     explicit CFlipSurface(std::uint32_t backBuffers);  // 0x5bf5c0
     ~CFlipSurface() noexcept(false) override;          // 0x5bf640
+    CSimpleSurface* GetBackBuffer();
+    std::int32_t DDFlip(s3re::game::ddraw::Surface* target, std::uint32_t flags);
+    std::int32_t Flip(s3re::game::ddraw::Surface* target);
 
     std::uint32_t backBufferCount;               // 1 or 2 (CPrimaryFlipSurface::Create)
     std::unique_ptr<CSimpleSurface> backBuffer;  // made by GetBackBuffer 0x5bf670
@@ -255,6 +259,7 @@ struct CFlipSurface : virtual CSurface {
 // DirectX::CPrimaryFlipSurface: the screen as a flip chain.
 struct CPrimaryFlipSurface : CPrimarySurface, CFlipSurface {
     explicit CPrimaryFlipSurface(std::uint32_t backBuffers);  // 0x5bf890
+    void Create();
 };
 
 // DirectDrawEnumerate's callback: one DirectDraw driver (0: stop).
@@ -282,6 +287,9 @@ struct CDirectDraw : CObject {
     void DDGetDisplayMode(ddraw::SurfaceDesc* desc);
     void DDRestoreDisplayMode();
     void DDWaitForVerticalBlank(std::uint32_t flags, void* event);
+    static void DDDirectDrawEnumerate(framework::DriverCallback* callback, void* context);
+    std::uint32_t DDEnumDisplayModes(std::uint32_t flags, ddraw::SurfaceDesc* desc, framework::CGameDrawer* context,
+                                     s3re::game::framework::EnumModesFn callback);
 };
 
 // CGameDrawer's devices and display modes.
@@ -312,6 +320,7 @@ struct CGameDrawer : CDirectDraw {
     std::uint8_t surfacesMade;  // 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
     void AddSurface(CSurface* surface);
+    void MarkSurfacesMade();
     void RemoveSurface(CSurface* surface);
     void SetPrimarySurface(CPrimarySurface* primary);
 };
@@ -320,6 +329,8 @@ struct CGameDrawer : CDirectDraw {
 struct CPalette {
     std::uint32_t vtable;
     ddraw::Palette* palette;
+
+    void Release();
 };
 
 // CLandscapeSurface (the map's terrain surface, the original's Volker\landscape.cpp).
@@ -384,6 +395,7 @@ struct CDirectSoundBuffer {
     std::uint32_t DSGetStatus();
     void DSGetVolume(std::int32_t* volume);
     void SetCreateFlags(std::uint32_t flags);
+    void DSCreateSoundBuffer(framework::SoundBufferDescription* description);
 };
 
 // The sound card's mixing buffer (its format and the master volume).
@@ -431,9 +443,9 @@ struct CPlayer {
     virtual std::vector<std::uint8_t> GetPlayerData();  // 0x5c0f30
 
     CGameNetSession* session = nullptr;
-    std::uint32_t id = 0;  // in the session (host::Player::id); 0: none
-    std::string name0c;    // probably the player name
-    std::string name1c;    // probably the computer name
+    std::uint32_t id = 0;       // in the session (host::Player::id); 0: none
+    std::string player_name;    // probably the player name
+    std::string computer_name;  // probably the computer name
 
     bool operator==(const CPlayer& other) const;
     bool operator<(const CPlayer& other) const;
@@ -468,25 +480,15 @@ struct CLobbyServer : lobby::ServerData {
 
 // Lobby::CMemoryBlock: a growable byte buffer.
 struct CMemoryBlock {
-    CMemoryBlock();                                                                 // 0x600e00
-    CMemoryBlock(const CMemoryBlock& other);                                        // 0x600e40
-    CMemoryBlock& operator=(const CMemoryBlock& other) { return *Assign(&other); }  // Assign 0x600e80
-    virtual ~CMemoryBlock() noexcept(false);                                        // 0x600e70
-    std::uint8_t* data;                                                             // (operator new)
-    std::uint32_t reserved;  // the size last reserved (not rounded)
-    std::uint32_t used;
+    std::vector<std::uint8_t> bytes;
 
-    void Append(const CMemoryBlock* other);
+    void Append(const CMemoryBlock& other) { AppendBytes(other.bytes.data(), other.Size()); }
     void AppendBytes(const void* p, std::uint32_t n);
-    CMemoryBlock* Assign(const CMemoryBlock* other);
     std::uint8_t* At(std::uint32_t index);
-    bool operator==(const CMemoryBlock& other) const;
-    void Reserve(std::uint32_t n);
-
     std::uint8_t* CheckedAt(std::uint32_t index);
-    std::uint32_t Size();
-
-    std::uint8_t* GetData() const;
+    std::uint32_t Size() const { return static_cast<std::uint32_t>(bytes.size()); }
+    std::uint8_t* GetData() { return bytes.data(); }
+    bool operator==(const CMemoryBlock&) const = default;
 };
 
 // Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the header). The message classes derive from it
@@ -538,7 +540,7 @@ struct CLMMessageBlock {
     std::int32_t resends;       // resends so far (stops counting at 4)
 
     // The same block, not one with the same bytes (0x609ce0).
-    bool operator==(const CLMMessageBlock& other) const { return block.data == other.block.data; }
+    bool operator==(const CLMMessageBlock& other) const { return block.bytes.data() == other.block.bytes.data(); }
 
     // (game/net/lobby_group_access.h)
     lobby::SocketAddress* GetAddress();
@@ -551,6 +553,7 @@ struct CLMMessageBlock {
     containers::Vector<CLMGeneric> GetMessages();
     std::uint32_t GetSize();
     void SetSent(std::uint32_t time);
+    const std::uint8_t* GetBytes() const;
 };
 
 // A lobby object known by its number.
@@ -574,6 +577,10 @@ struct CTimer : CWin32Waitable {
     using SetWaitableTimerFn = std::uint32_t (*)(void* timer, const std::int64_t* due, std::uint32_t period,
                                                  void* routine, void* argument, std::uint32_t resume);
     using CancelWaitableTimerFn = std::uint32_t (*)(void* timer);
+    void Create(SecurityAttributes* security, std::uint32_t manualReset, char* name);
+    void Start(const std::int64_t* due, std::uint32_t period, std::uint32_t resume);
+    void Stop();
+    void StartPeriodic(std::uint32_t ms);
 
     std::uint32_t resolution;                     // the constructor's argument: timeBeginPeriod's (multimedia timers)
     std::uint32_t timer_id;                       // timeSetEvent's id, 0 when stopped

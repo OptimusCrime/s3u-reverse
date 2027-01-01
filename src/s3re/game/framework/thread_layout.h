@@ -38,6 +38,12 @@ struct CWin32Handle : CObject {
 // A file's handle (win32_mapping.cpp).
 struct CFile : CWin32Handle {
     CFile();  // 0x6195c0
+    void Open(const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition,
+              std::uint32_t flags, void* templateFile);
+    void Read(void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
+    void Write(const void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped);
+    std::uint32_t Seek(std::int32_t low, std::int32_t* high, std::uint32_t method);
+    std::uint32_t GetSize(std::uint32_t* high);
 };
 
 // A critical section.
@@ -112,11 +118,14 @@ struct CEvent : CWin32Waitable {
 // A Windows semaphore.
 struct CSemaphore : CWin32Waitable {
     CSemaphore();  // 0x60c770
+    void Release(std::uint32_t count);
+    void Create(SecurityAttributes* security, std::uint32_t initial, std::uint32_t maximum, const char* name);
 };
 
 // A Windows mutex.
 struct CMutex : CWin32Waitable {
     CMutex();  // 0x60c9e0
+    void Create(SecurityAttributes* security, std::uint32_t initialOwner, const char* name);
 };
 
 // A thread with its start parameters.
@@ -136,7 +145,7 @@ struct CThread : CWin32Waitable {
         state;  // 1 after construction, 5 while OnStart runs, then (state & ~1) | 2 for Main and OnExit, 0x12 after the end
     std::uint32_t unk1c;  // first constructor argument
     std::uint32_t unk20;  // second constructor argument
-    CThread* unk24;       // the parent thread (Start's argument; HandleUnhandledException tells it)
+    CThread* parent;      // the parent thread (Start's argument; HandleUnhandledException tells it)
 
     std::uint32_t Equal(const void* other);
     void SetPriority(std::uint32_t priority);
@@ -240,6 +249,8 @@ struct CApplication : virtual CThread {
     void OnExit() override { CThread::OnExit(); }
     std::uint32_t Execute() override { return CThread::Execute(); }               // 0x60f000
     void HandleUnhandledException(std::uint32_t kind, void* exception) override;  // 0x60f010
+    std::uint64_t ChecksumCode();
+    void DetachFromMedium(std::uint32_t all);
 
     // the program's instance handle
     void* instance;
@@ -268,6 +279,7 @@ struct CDirectXApplication : CWindowedApp {
     virtual void SetActive(std::uint32_t nowActive);                                          // 0x5b8c30
     void OnStart() override;                                                                  // 0x5b8d40
     void OnExit() override;                                                                   // 0x5b8fb0
+    bool IsActive() const;
 
     std::uint8_t active;  // the application is active (0 after construction)
     std::uint8_t unk1d[3];
@@ -283,6 +295,7 @@ struct CGameApp : CDirectXApplication {
     virtual void Shutdown();                                                       // 0x5b5610
     void OnStart() override;                                                       // 0x5b5510
     void OnExit() override;                                                        // 0x5b5530
+    void AddThread(s3re::game::framework::CGameThread* thread);
 
     CGameThreadBag threads;
 };

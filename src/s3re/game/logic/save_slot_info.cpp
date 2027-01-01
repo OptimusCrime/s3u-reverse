@@ -95,8 +95,7 @@ S3RE_METHOD(0x0050b670, CLogicThread::ReadSaveSlotInfo);
 
 // Reads what the save/load menu shows for one savegame slot: the map or mission, the race and the date, and whether the
 // slot can be loaded.
-bool CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*unused*/, std::string* label, std::string* race,
-                                    std::string* date) {
+bool CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::string* label, std::string* race, std::string* date) {
     CMapFile file(0);
     bool valid = false;
 

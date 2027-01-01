@@ -25,15 +25,12 @@
 #include <string>
 #include <vector>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
 
-using lobby_protocol::PlayerProtocol;
-
 using lobby_protocol::PlayerIndex;
+using lobby_protocol::PlayerProtocol;
 
 constexpr std::int32_t kPlayerContainedLine = 2135;
 constexpr std::int32_t kIdleCheckLine = 1536;
@@ -41,44 +38,33 @@ constexpr std::uint32_t kMaxBlockSize = 0xFFFF;  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
 
 constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
-constexpr std::int32_t kOpenCheckLine = 1589;     // protocol.cpp
-constexpr std::int32_t kAnswerCheckLine = 1602;
 
 std::uint32_t Now() { return Milliseconds(); }
 
-// The current time.
-std::uint32_t StampTwice() {
-    Now();
-    return Now();
-}
-
 // A player's connection, made on first use.
-void EnsureProtocol(PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b, std::uint32_t c,
-                    std::int32_t /*checkLine*/) {
-    if (self->protocol != nullptr) {
-        return;
+void EnsureProtocol(PlayerIndex* self, lobby::CLMMessageHandler* connection, lobby::SocketAddress* localAddress,
+                    std::uint32_t interval) {
+    if (self->protocol == nullptr) {
+        self->protocol = std::make_unique<PlayerProtocol>(connection, localAddress, self->key, interval);
     }
-    self->protocol = std::make_unique<PlayerProtocol>(a, b, self->key, c);
 }
 
 }  // namespace
 
-lobby_protocol::ProtocolRecord::ProtocolRecord() { Lobby_ResetRecord_603ef0(this); }
-
 lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connection_,
                                                lobby::SocketAddress* localAddress_, lobby::SocketAddress* key_,
-                                               std::uint32_t arg250)
+                                               std::uint32_t interval)
     : nextReceived(0),
       acknowledgedInOrder(0),
       acknowledged(0),
       closeRequested(0),
       pendingBlocks(0),
-      sinceStamp{StampTwice()},
-      unk24c(0),
-      stamp250(arg250),
-      timer(StampTwice()) {
+      lastSent(Now()),
+      idleStep(0),
+      sendInterval(interval),
+      timer(Now()) {
     connection = connection_;
-    unk274 = 0;
+    lastBlockId = 0;
     state = 0;
     localAddress = localAddress_;
     key = key_;
@@ -87,13 +73,9 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connect
     maxSends = 0;
     ackedBytes = 0;
     sentBytes = 0;
-    unk29c = 0;
-    unk2a4 = 0;
+    accepted = 0;
+    peerRandomId = 0;
     timeout = kDefaultTimeout;
-    for (std::uint32_t& field : record258.unk00) {
-        field = 0;
-    }
-    record258.maxReceivedAhead = 0;
 }
 
 // Destroys a lobby player's protocol state (its queues and lists).
@@ -107,22 +89,22 @@ lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
 }
 
 // Opens the connection to a lobby player, creating the player's protocol state on first use.
-void Lobby_CPlayerIndex_Open(PlayerIndex* entry, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
-                             std::uint32_t c) {
-    EnsureProtocol(entry, a, b, c, kOpenCheckLine);
-    entry->protocol->Open();
+void lobby_protocol::PlayerIndex::Open(lobby::CLMMessageHandler* connection, lobby::SocketAddress* localAddress,
+                                       std::uint32_t interval) {
+    EnsureProtocol(this, connection, localAddress, interval);
+    protocol->Open();
 }
 
 // Answers a lobby player's connection request (accept or refuse), creating the player's protocol state on first use.
-void Lobby_CPlayerIndex_Answer(PlayerIndex* entry, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
-                               std::uint32_t c, std::uint32_t accept, std::uint32_t value) {
-    EnsureProtocol(entry, a, b, c, kAnswerCheckLine);
-    entry->protocol->Answer(accept, value);
+void lobby_protocol::PlayerIndex::Answer(lobby::CLMMessageHandler* connection, lobby::SocketAddress* localAddress,
+                                         std::uint32_t interval, bool accept, std::uint32_t value) {
+    EnsureProtocol(this, connection, localAddress, interval);
+    protocol->Answer(accept, value);
 }
 
 lobby_protocol::LobbyProtocol::LobbyProtocol(lobby::CLMMessageHandler* handler, lobby::SocketAddress* local,
                                              std::uint32_t c)
-    : listener(handler), localAddress(local), unk44(c) {
+    : listener(handler), localAddress(local), sendInterval(c) {
     // each table with the total that follows it
     std::uint32_t* const bytes = bytesById;
     std::uint32_t* const counts = countById;
@@ -163,14 +145,14 @@ void lobby_protocol::LobbyProtocol::AcknowledgeMessageIds(s3re::game::lobby::Soc
 
 // Asserts that a lobby player's connection is idle (throws the lobby's sync error otherwise).
 void lobby_protocol::PlayerProtocol::CheckIdle() {
-    if (!IsIdle_606550()) {
+    if (!NeedNotHoldBack()) {
         protocol::CheckFailedThrowing(&Lobby_ThrowSyncError, texts::kFalse, kIdleCheckLine);
     }
 }
 
 S3RE_METHOD(0x00603f20, lobby_protocol::PlayerProtocol::PlayerProtocol);
-S3RE_FUNCTION(0x00606970, Lobby_CPlayerIndex_Open);
-S3RE_FUNCTION(0x00606a10, Lobby_CPlayerIndex_Answer);
+S3RE_METHOD(0x00606970, lobby_protocol::PlayerIndex::Open);
+S3RE_METHOD(0x00606a10, lobby_protocol::PlayerIndex::Answer);
 S3RE_METHOD(0x00606ef0, lobby_protocol::LobbyProtocol::~LobbyProtocol);
 S3RE_METHOD(0x00604120, lobby_protocol::PlayerProtocol::~PlayerProtocol);
 S3RE_METHOD(0x006091c0, lobby_protocol::LobbyProtocol::AdjustPlayerTimeout);

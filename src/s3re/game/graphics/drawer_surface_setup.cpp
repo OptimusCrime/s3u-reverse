@@ -4,7 +4,7 @@
 // in this order (texts are DebugLog formats; "OOM" = Win32::ThrowOutOfMemory
 // 0x610960 (name, DrawInitSurfaces.cpp, line) when operator new fails):
 //  1. "DRAW: Flags" with the config bytes 5B, 5A, 5C, 5D (each read for the
-//     log, twice: before and after SetMemberByte7CToOne(keepGraphics) on the
+//     log, twice: before and after MarkSurfacesMade on the
 //     drawer, 0x5b7160).
 //  2. Inside try { } (the outer catch (...) below):
 //     - config Byte5B: a CPrimarySurface(1) (0x50 bytes, OOM "lpPrimary"
@@ -28,8 +28,8 @@
 //     Opening: "DRAW: DetachFlags" (config +0x2c, read by the folded getter
 //     0x49d8f0), Open(primary's pixel format, g_gameFolder, that flag,
 //     g_gfxGroupSet), "Open.1", g_gfxData = the graphics, "Open.2", the
-//     language (config Dword28, "Open.3"; not below LanguageCount: 0 and
-//     SetDword28(0)), "Open.4", SetLanguage, "Open.5".
+//     language (config Language, "Open.3"; not below LanguageCount: 0 and
+//     SetLanguage(0)), "Open.4", SetLanguage, "Open.5".
 //  4. The loading-screen image: 0x300000; 0x2001c without the Amazons;
 //     0x3d0000 with GFX group 61; then by g_campaignMission 1..24 0x2001c,
 //     25..48 0x3c0000, 49..72 0x300000. "Open.6".
@@ -45,7 +45,7 @@
 //     Without keepGraphics: CSoundData::Open(window, g_gameFolder, detach
 //     flag, config +0x84), DetachFromMedium likewise (upper bytes: the
 //     flag's) and g_soundData = the sound data.
-//  7. SetShadowMethod(config Byte5D ? 0 : 1); software cursor = !Byte59:
+//  7. SetShadowMethod(config Byte5D ? 0 : 1); software cursor = !UsesGdiMouse:
 //     a CMouseSurface (0xc4 bytes, OOM "lpMouseSurface" 283) with
 //     SetDirectDraw; if IsOverlaySupported: inside try { SetPixelFormat
 //     (primary's), Create(primary, 32, 32, 0, 0), SetMouseCursor(6),
@@ -167,7 +167,7 @@ void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* des
 
 void LogConfigFlags() {
     const std::uint32_t byte5D = ConfigByte(&GameConfig::Byte5D);
-    const std::uint32_t byte5C = ConfigByte(&GameConfig::Byte5C);
+    const std::uint32_t byte5C = ConfigByte(&GameConfig::WaitsForVerticalBlank);
     const std::uint32_t byte5A = ConfigByte(&GameConfig::Byte5A);
     const std::uint32_t byte5B = ConfigByte(&GameConfig::Byte5B);
     DebugLog(texts::kDrawFlags, byte5B, byte5A, byte5C, byte5D);
@@ -200,7 +200,7 @@ void CreateMainSurfaces(Setup& s) {
         s.primary = std::make_unique<framework::CPrimarySurface>();
         self->back_surface = s.primary.get();
         self->back_surface->SetDirectDraw(self);
-        DirectX_CPrimarySurface_Create(self->back_surface);
+        self->back_surface->Create();
         s.back = std::make_unique<framework::COffscreenSurface>();
         self->draw_surface = s.back.get();
         s.back->SetDirectDraw(self);
@@ -216,9 +216,9 @@ void CreateMainSurfaces(Setup& s) {
     self->primary_surface = flip.get();
     s.primary = std::move(flip);
     self->primary_surface->SetDirectDraw(self);
-    DirectX_CPrimaryFlipSurface_Create(self->primary_surface);
+    self->primary_surface->Create();
     self->back_surface = self->primary_surface;
-    self->draw_surface = DirectX_CFlipSurface_GetBackBuffer(self->primary_surface);
+    self->draw_surface = self->primary_surface->GetBackBuffer();
     s.maySetCaps = 0;
     self->flipping = 1;
 }
@@ -231,11 +231,11 @@ void OpenGraphics(Setup& s) {
     DebugLog(texts::kDrawOpen1);
     g_gfxData.get() = graphics;
     DebugLog(texts::kDrawOpen2);
-    std::uint32_t language = Config()->Dword28();
+    std::uint32_t language = Config()->Language();
     DebugLog(texts::kDrawOpen3);
     if (static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(graphics->LanguageCount())) {
         language = 0;
-        Config()->SetDword28(language);
+        Config()->SetLanguage(language);
     }
     DebugLog(texts::kDrawOpen4);
     graphics->SetLanguage(language);
@@ -344,7 +344,7 @@ void TryMouseSurface(Setup& s) {
 // 0x42ede7..0x42ef19: the software cursor's surface.
 void CreateMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
-    self->software_cursor = ConfigByte(&GameConfig::Byte59) == 0 ? 1 : 0;
+    self->software_cursor = ConfigByte(&GameConfig::UsesGdiMouse) == 0 ? 1 : 0;
     if (self->software_cursor == 0) {
         return;
     }
@@ -514,7 +514,7 @@ std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     s.displayWidth = g_displayWidth.get();
     s.displayHeight = g_displayHeight.get();
     LogConfigFlags();
-    SetMemberByte7CToOne(this, keepGraphics);
+    MarkSurfacesMade();
     LogConfigFlags();
     BuildSurfacesProtected(s);
     SetPrimarySurface(s.primary.release());

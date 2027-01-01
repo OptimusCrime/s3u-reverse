@@ -64,7 +64,7 @@ struct DirkPlayer {
     std::uint32_t type = 0;   // +0x5c 0 human, 1 the local player (SetupLocalPlayer), 2 computer, 3 (unknown)
                               //       (Set's first argument; getter 0x49f350; SetType 0x49f360)
     std::uint8_t byte60 = 0;  // +0x60 Set's second argument
-    // +0x64 0xff = random (Set's fourth argument; getter GetMemberDword64 0x49f510)
+    // +0x64 0xff = random (Set's fourth argument; getter DirkPlayer::Race 0x49f510)
     std::uint32_t race = kRandomRace;
     std::uint8_t race_byte = 0;        // +0x68 Set's fifth argument (a byte; getter 0x49f580)
     std::uint32_t race6c = kUnset;     // +0x6c a copy of the race (Set when -1; SetType / AttachNetPlayer)
@@ -84,9 +84,6 @@ struct DirkPlayer {
 
     bool operator==(const DirkPlayer& other) const { return value10 == other.value10; }
 
-    // The getters the linker folded with other classes' (GetMemberDwordNN,
-    // framework/folded_getters.cpp), and the name's, folded with
-    // LobbyClient::CGroup::GetText.
     std::uint32_t NetPlayerId() const;     // id04 (0x618250)
     std::uint32_t PlayerId() const;        // value10 (0x49f4d0)
     std::uint32_t Party() const;           // (0x49f590)
@@ -220,7 +217,7 @@ struct GameSettings {
     void DestroyPlayer(std::uint32_t id, std::uint32_t flag);
     std::uint32_t FindTeamForClan(std::uint32_t clan);
     bool FirstSetupHasParty();
-    void* GameGuid(std::uint32_t* out);
+    const std::uint32_t* GameGuid() const;
     std::uint16_t GetRandomSeed() const;
     std::uint8_t GoodsObjective() const;
     bool HasPlayerId(std::uint32_t id);
@@ -306,20 +303,6 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 
 namespace s3re::game {
 
-// framework/folded_getters.cpp, net/lobby_group.cpp
-std::uint32_t GetMemberDword10(const DirkPlayer* self);
-std::uint32_t GetMemberDword14(const DirkPlayer* self);
-std::uint32_t GetMemberDword5C(const DirkPlayer* self);
-std::uint32_t GetMemberDword64(const DirkPlayer* self);
-std::uint8_t GetMemberByte68(const DirkPlayer* self);
-std::uint32_t GetMemberDword70(const DirkPlayer* self);
-
-inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this); }
-inline std::uint32_t DirkPlayer::Party() const { return GetMemberDword14(this); }
-inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this); }
-inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this); }
-inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this); }
-inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this); }
 inline const std::string& DirkPlayer::Name() const { return text18; }
 inline std::uint32_t GameSettings::PlayerCount() { return player_setups.size(); }
 

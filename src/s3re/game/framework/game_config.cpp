@@ -31,21 +31,19 @@ constexpr std::int32_t kAssertLineGroup61 = 0x67a;
 }  // namespace
 
 // Reads a configuration value the lobby dialogs use.
-std::uint32_t GameConfig::LobbyValue68() const { return game_zone_selection; }
+std::uint32_t GameConfig::GameZoneSelection() const { return game_zone_selection; }
 
 // Stores a configuration value the lobby dialogs use.
-void GameConfig::SetLobbyValue68(std::uint32_t value) { game_zone_selection = value; }
+void GameConfig::SetGameZoneSelection(std::uint32_t value) { game_zone_selection = value; }
 
 // Gives two configuration values the lobby dialog shows (probably remembered between sessions).
-std::uint32_t GameConfig::GetLobbyPair148(std::uint32_t* a, std::uint32_t* b) const {
+void GameConfig::GetBannerIds(std::uint32_t* a, std::uint32_t* b) const {
     *a = banner_ids[0];
-    const std::uint32_t second = banner_ids[1];
-    *b = second;
-    return second;
+    *b = banner_ids[1];
 }
 
 // Stores the two configuration values the lobby dialog keeps.
-void GameConfig::SetLobbyPair148(std::uint32_t a, std::uint32_t b) {
+void GameConfig::SetBannerIds(std::uint32_t a, std::uint32_t b) {
     banner_ids[0] = a;
     banner_ids[1] = b;
 }
@@ -137,10 +135,10 @@ std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
         SerialTable(g_serialFinal.get(), (separator % kSerialPositions) * kSerialRow + value) + '0');
 }
 
-S3RE_METHOD(0x00413b60, GameConfig::LobbyValue68);
-S3RE_METHOD(0x00413b70, GameConfig::SetLobbyValue68);
-S3RE_METHOD(0x00413b80, GameConfig::GetLobbyPair148);
-S3RE_METHOD(0x00413ba0, GameConfig::SetLobbyPair148);
+S3RE_METHOD(0x00413b60, GameConfig::GameZoneSelection);
+S3RE_METHOD(0x00413b70, GameConfig::SetGameZoneSelection);
+S3RE_METHOD(0x00413b80, GameConfig::GetBannerIds);
+S3RE_METHOD(0x00413ba0, GameConfig::SetBannerIds);
 S3RE_METHOD(0x00413bc0, GameConfig::HasMissionCD);
 S3RE_METHOD(0x00413bd0, GameConfig::HasAmazons);
 S3RE_METHOD(0x00413be0, GameConfig::GfxGroup61);

@@ -39,15 +39,15 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
       CGameAppDraw(programInstance, programCommandLine, show),
       game_state(0),
       draw_thread(nullptr),
-      logic_90(nullptr),
+      logic_thread(nullptr),
       menu_draw_thread(nullptr),
       net_thread(nullptr),
-      ready_b0(0),
-      exiting_b1(0),
-      winsock_b3(0),
-      steps_b4(kStateB4),
-      step_key_b8(0) {
-    value_bc = kValueBc;
+      game_running(0),
+      exiting(0),
+      network_works(0),
+      startup_steps(kStateB4),
+      game_number(0) {
+    menu_start_state = kValueBc;
     g_gameFolder->clear();
 }
 

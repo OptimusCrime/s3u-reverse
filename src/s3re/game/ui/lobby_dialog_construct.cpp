@@ -22,7 +22,7 @@
 //      written into the mostDerived argument's slot); +0xc0 = owner,
 //      +0xc4 = graphics, +0xc8 = shared (the CMenuSharedData);
 //   3. the controls (kControls, each with its rectangle
-//      Lobby_ScaleBy4_44c450(local, l, t, r, b)), with three string
+//      ScaledBy4(local, l, t, r, b)), with three string
 //      passes: the captions "Help", "Whisper", "Ignore" (CTextButton
 //      0x41b470 with a std::string built from the text the way the
 //      inlined string(const char*) does it, freed by an inlined erase and
@@ -34,7 +34,7 @@
 //      (inlined default constructor: its allocator byte is a copy of the
 //      original's spilled vector pointer, the low byte of this + 0x5e18),
 //      the fields +0x5e3c..+0x5e50, Lobby::CImageDescription::CImageDescription on +0x5e54, the
-//      fields +0x5e6c..+0x5e78, +0x5e9c = GameConfig::LobbyValue68 (the
+//      fields +0x5e6c..+0x5e78, +0x5e9c = GameConfig::GameZoneSelection (the
 //      option mask), +0x5ea0 = 0, +0x5ea4 = 0;
 //   5. the 22 member functors (+0x5ea8..+0x60a0, 0x18 apart, each
 //      {vtable, this, handler, 0, 0}), the object's vtables and vtordisp,
@@ -44,7 +44,7 @@
 //      functors) and flags, in the original's order (kept as code below);
 //   7. under the shared data's lock CLobbyManager::SetOptionMask(the
 //      option mask) on [shared + 0x164];
-//   8. GameConfig::GetLobbyPair148(+0x5e54, +0x5e58), Lobby_sub_4489d0.
+//   8. GameConfig::GetBannerIds(+0x5e54, +0x5e58), Lobby_sub_4489d0.
 //
 // The original's exception handling (funcinfo 0x63515f, states 0..0x86)
 // destroys what was built when a callee throws, as the C++ compiler does
@@ -120,7 +120,7 @@ void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
 }
 
 void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
-    SetStringMember10_4181f0(&button, TextCopy(tip.c_str()).get());
+    button.tooltip_text = *TextCopy(tip.c_str()).get();
 }
 
 }  // namespace
@@ -213,7 +213,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       shown_offset(0),
       download(nullptr),
       slot_ids{kAll, kAll, kAll},
-      option_mask(g_config.get().LobbyValue68()),
+      option_mask(g_config.get().GameZoneSelection()),
       default_send_button(nullptr),
       leaving(0),
       idle_functor(this, ui::On<&CLobbyDialog::OnIdle>),
@@ -393,7 +393,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     group_list.listener = &group_cell_functor;
 
     // Step 8.
-    g_config.get().GetLobbyPair148(&banner_image.id, &banner_image.second);
+    g_config.get().GetBannerIds(&banner_image.id, &banner_image.second);
     LoadBanner();
 }
 

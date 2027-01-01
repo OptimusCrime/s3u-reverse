@@ -31,8 +31,8 @@
 //     +0x189 ? 0x90170 : 0x90171, -1) into a local string (two different
 //     inlinings of string(string(chars))), SetText 0x41b810, destroyed;
 //   the background (+0xb4): GuiImagePointer 0x20006 when GameConfig::
-//     Dword28 0x4120a0 is 0; with HasAmazons 0x413bd0 0x300002 /
-//     0x300003 (by Dword28) and SetGfxFile 0x41acb0(0x300000) on the 13
+//     Language 0x4120a0 is 0; with HasAmazons 0x413bd0 0x300002 /
+//     0x300003 (by Language) and SetGfxFile 0x41acb0(0x300000) on the 13
 //     buttons; with GfxGroup61 0x413be0 0x3d0001 / 0x3d0002 and
 //     SetGfxFile(0x3d0000); SetStyle 0x41b960(10) on the 13 buttons;
 //   the buttons' functors (+0x38 of each): +0xc8 -> +0x890, +0x690 ->
@@ -44,7 +44,7 @@
 //     (0x300000, 1, 1, -1) on +0x1f0;
 //   AddChild 0x416f10 on the group part (+0x38): the elements of +0xc8,
 //     +0x15c; ShowChild 0x417090(HasMissionCD || HasAmazons, element of
-//     +0x1f0); with HasAmazons +0x284; with Byte15A 0x414020 +0x5fc;
+//     +0x1f0); with HasAmazons +0x284; with ShowsTips 0x414020 +0x5fc;
 //     then +0x3ac, +0x440, +0x4d4, +0x7b8, +0x568, +0x690, +0x724, +0x318
 //     and the static text itself; SetCancelButton 0x427930(+0x724);
 //   the version: sprintf 0x61f27e("Version %i.%2i", g_versionNumber / 100,
@@ -156,21 +156,21 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       internet_functor(this, ui::On<&CMainMenu::OnInternetButton>),
       quit_functor(this, ui::On<&CMainMenu_OnQuitButton>) {
     GameConfig& config = g_config.get();
-    option_button.SetChecked(config.GetByte189());
+    option_button.SetChecked(config.IsNewbie());
     // 0x474818 / 0x474a2c: the option button's text.
-    const std::uint32_t optionText = config.GetByte189() != 0 ? kOptionTextOn : kOptionTextOff;
+    const std::uint32_t optionText = config.IsNewbie() != 0 ? kOptionTextOn : kOptionTextOff;
     option_button.SetText(TextCopy(graphics->TextAddress(optionText, kAnyVariant)).get());
 
     // 0x474c4a: the background and the button graphics.
-    if (config.Dword28() == 0) {
+    if (config.Language() == 0) {
         background = gfx::GuiImage(graphics, kPlainBackground);
     }
     if (Flag(config.HasAmazons())) {
-        background = gfx::GuiImage(graphics, config.Dword28() == 0 ? kAmazonBackground : kAmazonBackground2);
+        background = gfx::GuiImage(graphics, config.Language() == 0 ? kAmazonBackground : kAmazonBackground2);
         SetGraphics(this, kAmazonGfx);
     }
     if (Flag(config.GfxGroup61())) {
-        background = gfx::GuiImage(graphics, config.Dword28() == 0 ? kGroup61Background : kGroup61Background2);
+        background = gfx::GuiImage(graphics, config.Language() == 0 ? kGroup61Background : kGroup61Background2);
         SetGraphics(this, kGroup61Gfx);
     }
     for (CTextButton* const button : Buttons(this)) {
@@ -206,7 +206,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     if (Flag(config.HasAmazons())) {
         CScreenGroup::AddChild(amazon_campaign_button.Element());
     }
-    if (Flag(config.Byte15A())) {
+    if (Flag(config.ShowsTips())) {
         CScreenGroup::AddChild(tips_button.Element());
     }
     CScreenGroup::AddChild(single_player_button.Element());

@@ -47,40 +47,40 @@ void SetEventVerified(const framework::CEvent* event) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00430980, MessageQueue_Pop);
+S3RE_METHOD(0x00430980, MessageQueue::Pop);
 
 // Takes the next dword out of a logic/network message queue (the caller reads it through the returned address).
-std::uint32_t* MessageQueue_Pop(MessageQueue* self) {
-    Enter(self);
-    const std::uint32_t index = self->read;
-    self->read = (self->capacity - 1) & (index + 1);
-    --self->count;
-    Leave(self);
-    return &self->buffer[index];
+std::uint32_t* MessageQueue::Pop() {
+    Enter(this);
+    const std::uint32_t index = read;
+    read = (capacity - 1) & (index + 1);
+    --count;
+    Leave(this);
+    return &buffer[index];
 }
 
 // Appends a message (a few dwords) to a logic/network message queue and, if asked, wakes the thread waiting for it.
-void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count, std::uint32_t signal) {
+void MessageQueue::Push(const void* data, std::int32_t count, std::uint32_t signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
-    Enter(self);
-    if (self->count + count > static_cast<std::int32_t>(self->capacity)) {
+    Enter(this);
+    if (this->count + count > static_cast<std::int32_t>(capacity)) {
         ThrowOverflow();
     }
     for (std::int32_t i = 0; i < count; ++i) {
-        self->buffer[self->write] = dwords[i];
-        self->write = (self->capacity - 1) & (self->write + 1);
+        buffer[write] = dwords[i];
+        write = (capacity - 1) & (write + 1);
     }
-    self->count += count;
-    if (self->peak > self->count) {
+    this->count += count;
+    if (peak > this->count) {
         // (the peak stays)
     } else {
-        self->peak = self->count;
+        peak = this->count;
     }
     const auto signalByte = static_cast<std::uint8_t>(signal);
     if (signalByte != 0) {
-        SetEventVerified(&self->event);
+        SetEventVerified(&event);
     }
-    Leave(self);
+    Leave(this);
 }
 
 S3RE_METHOD(0x00430ca0, MessageQueue::WaitForMessage);

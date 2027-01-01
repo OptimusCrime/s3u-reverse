@@ -31,10 +31,6 @@
 
 namespace s3re::game {
 
-namespace net {
-struct NetThread;
-}  // namespace net
-
 namespace {
 
 // The announce packet's header (layout in the comment at the top); the

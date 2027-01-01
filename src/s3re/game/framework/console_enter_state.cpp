@@ -35,8 +35,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {
@@ -62,7 +60,7 @@ void CheckDevices(CConsoleThread* self) {
         FailWithoutDirectX();
     }
     g_config.get().CheckWinsock();
-    self->winsock_b3 = static_cast<std::uint8_t>(g_config.get().Byte39());
+    self->network_works = static_cast<std::uint8_t>(g_config.get().NetworkWorks());
 }
 
 void CreateConsoleQueue(CConsoleThread* self) {
@@ -131,7 +129,7 @@ void CreateMouse(CConsoleThread* self) {
     self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
     self->mouse->DISetProperty(framework::BufferSizeProperty(), &bufferSize.header);
     TryAcquire(self);
-    CSiedlerMainWindow_SetMouse(self->main_window.get(), self->mouse.get());
+    self->main_window.get()->SetMouse(self->mouse.get());
 }
 
 }  // namespace
@@ -166,7 +164,7 @@ void CConsoleThread::EnterState() {
     CreateMainWindowBody(this);
     CreateDirectDraw(this);
     CreateMouse(this);
-    if (winsock_b3 != 0) {
+    if (network_works != 0) {
         CreateLobby(this);
     }
     if (net_session == nullptr) {

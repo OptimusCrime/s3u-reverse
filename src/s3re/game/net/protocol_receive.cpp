@@ -20,7 +20,6 @@
 #include <string>
 #include <vector>
 
-namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
@@ -207,7 +206,7 @@ void HandleMessages(ReceiveFrame* f, framework::CLMMessageBlock* block, bool hav
 // One try.
 void ReceiveOnce(ReceiveFrame* f) {
     f->self->FilterReceivedBlock(f->key, f->block, f->messages);
-    const bool onlyAcks = Lobby_MessagesHaveOnlyIds0And1(f->self, f->messages);
+    const bool onlyAcks = Lobby_MessagesHaveOnlyIds0And1(*f->messages);
     const bool takeSequence = !KnowsPlayer(f->self, f->key) && !onlyAcks;
     bool deliver = true;
     if (KnowsPlayer(f->self, f->key)) {
@@ -240,7 +239,7 @@ void OnSyncError(ReceiveFrame* f) {
     if (!KnowsPlayer(f->self, f->key)) {
         return;
     }
-    if (!f->tookBlock && !f->self->GetPlayer(f->key)->IsIdle_606550()) {
+    if (!f->tookBlock && !f->self->GetPlayer(f->key)->NeedNotHoldBack()) {
         f->self->GetPlayer(f->key)->HoldBackMessagesFrom(f->block, f->index);
         return;
     }

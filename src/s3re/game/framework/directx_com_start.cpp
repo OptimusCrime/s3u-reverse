@@ -47,8 +47,6 @@ void InitializeCom(const char* file, std::uint32_t line) {
 
 }  // namespace
 
-bool DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
-
 S3RE_METHOD(0x005b6160, framework::CGameThread::OnStart);
 
 // Start of every game thread (logic, draw, network): the base thread's start, then COM for this thread (counted, so
@@ -76,9 +74,9 @@ void framework::CDirectXApplication::SetActive(std::uint32_t active) {
     this->active = flag;
 }
 
-S3RE_FUNCTION(0x005b8c40, DirectX_CApplication_IsActive);
+S3RE_METHOD(0x005b8c40, framework::CDirectXApplication::IsActive);
 
 // Whether the application window is active (see SetActive).
-bool DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self) { return self->active != 0; }
+bool framework::CDirectXApplication::IsActive() const { return active != 0; }
 
 }  // namespace s3re::game

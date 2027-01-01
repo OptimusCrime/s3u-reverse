@@ -83,7 +83,7 @@ std::string ProgramSetting(const char* name) {
 // As CConsoleThread::OnStart: the settings, the game folder (here the
 // current one, which the launcher sets to the game's).
 void ReadSettings() {
-    config_registry::GameConfig_ReadSettings(&g_config.get());
+    g_config.get().ReadSettings();
     g_config->bytes58[6] = 0;  // no CD music
     char folder[260] = {};
     WorkingFolder(sizeof(folder), folder);
@@ -159,11 +159,11 @@ int RunSimulation(void* instance, char* commandLine) {
     auto* const toNet = new MessageQueue(kNetQueueDwords);
     auto* const fromNet = new MessageQueue(kNetQueueDwords);
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
-    Win32_CSemaphore_Create(g_graphicsDataLock.get(), nullptr, 1, 1, nullptr);
+    g_graphicsDataLock.get()->Create(nullptr, 1, 1, nullptr);
     DrawDataSlot drawData;
 
     auto* const echo = new net::BounceThread();
-    CNetThreadBase_SetConnections(echo, nullptr, toNet, fromNet, 1);
+    echo->SetConnections(nullptr, toNet, fromNet, 1);
 
     auto* const drawRequest = NewEvent(1);
     auto* const logic = new CLogicThread();

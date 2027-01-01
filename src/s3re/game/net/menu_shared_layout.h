@@ -61,7 +61,7 @@ struct MenuSharedData {
     containers::SortedPointerVector<framework::CPlayer> players;
     framework::NetworkError last_error = framework::NetworkError::kNone;
     std::uint8_t error_flag = 0;
-    framework::CLocalPlayer* unk074 = nullptr;
+    framework::CLocalPlayer* local_player = nullptr;
     std::uint32_t status_text = 0x90010;  // text id (0x90010: error)  raw-ok: a text id
     // the connection in use: the computer whose sessions are looked for (empty: the local network); nullopt: none
     std::optional<std::string> address;

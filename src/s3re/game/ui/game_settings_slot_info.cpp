@@ -6,7 +6,7 @@
 // the network code (0x471d11, with isLocal = whether the slot's player is
 // the local one, from a slot message), which ignores EAX. Steps:
 // - The slot's setup (the player vector +0x58, the out-of-line index check
-//   0x437950 with the slot) is asked for its party (GetMemberDword14
+//   0x437950 with the slot) is asked for its party (DirkPlayer::Party
 //   0x49f590). When it has none (-1): while the info's party is not below
 //   the team count (+0x50, unsigned), a team with the next id (Dirk::CTeam
 //   (id) 0x4a02d0 on a local) is inserted where the team vector's virtual

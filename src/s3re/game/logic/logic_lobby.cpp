@@ -24,14 +24,6 @@
 #include <string>
 #include <vector>
 
-namespace s3re::replay {}  // namespace s3re::replay
-
-namespace s3re::game {
-struct DirkPlayer;
-}  // namespace s3re::game
-
-namespace s3re::msvc6 {}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -52,7 +44,7 @@ void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
     msvc6::Sprintf(buffer, GfxText(id));
     const std::string text(buffer);
     const std::u16string wide = NarrowToWideString(text);
-    CLogicThread_ShowMessage(thread, wide, g_playerColourIndex[thread->world->local_player]);
+    thread->ShowMessage(wide, g_playerColourIndex[thread->world->local_player]);
 }
 
 // Shows `s` in `colour`.
@@ -64,7 +56,7 @@ constexpr std::uint32_t kServerSender = 0;
 void ShowServerMessage(CLogicThread* self, const lobby::ChatMessage& message) {
     const std::u16string wide = NarrowToWideString(message.text);
     const std::u16string line = texts::kWideServerPrefix.c_str() + wide;
-    CLogicThread_ShowMessage(self, line, g_playerColourIndex[self->world->local_player]);
+    self->ShowMessage(line, g_playerColourIndex[self->world->local_player]);
 }
 
 // --- SendGameStatusToLobby -------------------------------------------------
@@ -147,7 +139,7 @@ std::int32_t FindWinner(CGameData* world) {
 void ShowInvalidLadderGame(CLogicThread* self) {
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     std::u16string text(texts::kWideInvalidLadderId.c_str());
-    CLogicThread_ShowMessage(self, text, colour);
+    self->ShowMessage(text, colour);
 }
 
 void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t flags, std::int32_t winner) {

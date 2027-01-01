@@ -66,21 +66,11 @@ void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, st
 
 }  // namespace
 
-void Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
-                      void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);
-void Win32_CFile_Read(s3re::game::framework::CFile* self, void* buffer, std::uint32_t size, std::uint32_t* done,
-                      void* overlapped);
-void Win32_CFile_Write(s3re::game::framework::CFile* self, const void* buffer, std::uint32_t size, std::uint32_t* done,
-                       void* overlapped);
-std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t low, std::int32_t* high,
-                               std::uint32_t method);
-std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);
-
-S3RE_FUNCTION(0x00619610, Win32_CFile_Open);
+S3RE_METHOD(0x00619610, framework::CFile::Open);
 
 // Opens a file (CreateFileA); a missing file or folder throws CFileNotFound, other errors a Win32 error.
-void Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
-                      void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile) {
+void framework::CFile::Open(const char* name, std::uint32_t access, std::uint32_t share, void* security,
+                            std::uint32_t disposition, std::uint32_t flags, void* templateFile) {
     void* const handle = OpenFileHandle(name, access, share, security, disposition, flags, templateFile);
     if (handle == NoFile()) {
         if (LastSystemError() == kErrorFileNotFound || LastSystemError() == kErrorPathNotFound) {
@@ -88,47 +78,44 @@ void Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std:
         }
         ThrowWin32Error(texts::kFileHandleValid, kLineOpen);
     }
-    self->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
-    self->owned = 1;
+    this->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
+    owned = 1;
 }
 
-S3RE_FUNCTION(0x006198d0, Win32_CFile_Read);
+S3RE_METHOD(0x006198d0, framework::CFile::Read);
 
 // Reads from the file (ReadFile); a failure throws a Win32 error.
-void Win32_CFile_Read(s3re::game::framework::CFile* self, void* buffer, std::uint32_t size, std::uint32_t* done,
-                      void* overlapped) {
-    const int result = ReadFromFile(self->handle, buffer, size, done, overlapped);
+void framework::CFile::Read(void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped) {
+    const int result = ReadFromFile(handle, buffer, size, done, overlapped);
     if (result == 0) {
         ThrowWin32Error(texts::kRetvalNotFalse, kLineRead);
     }
 }
 
-S3RE_FUNCTION(0x00619b10, Win32_CFile_Write);
+S3RE_METHOD(0x00619b10, framework::CFile::Write);
 
 // Writes to the file (WriteFile); a failure throws a Win32 error.
-void Win32_CFile_Write(s3re::game::framework::CFile* self, const void* buffer, std::uint32_t size, std::uint32_t* done,
-                       void* overlapped) {
-    const int result = WriteToFile(self->handle, buffer, size, done, overlapped);
+void framework::CFile::Write(const void* buffer, std::uint32_t size, std::uint32_t* done, void* overlapped) {
+    const int result = WriteToFile(handle, buffer, size, done, overlapped);
     if (result == 0) {
         ThrowWin32Error(texts::kRetvalNotFalse, kLineWrite);
     }
 }
 
-S3RE_FUNCTION(0x00619d50, Win32_CFile_Seek);
+S3RE_METHOD(0x00619d50, framework::CFile::Seek);
 
 // Moves the file position (SetFilePointer).
-std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t low, std::int32_t* high,
-                               std::uint32_t method) {
-    const std::uint32_t result = MoveInFile(self->handle, low, high, method);
+std::uint32_t framework::CFile::Seek(std::int32_t low, std::int32_t* high, std::uint32_t method) {
+    const std::uint32_t result = MoveInFile(handle, low, high, method);
     CheckSizeResult(result, high != nullptr, kLineSeek, kLineSeekHigh);
     return result;
 }
 
-S3RE_FUNCTION(0x0061a080, Win32_CFile_GetSize);
+S3RE_METHOD(0x0061a080, framework::CFile::GetSize);
 
 // The file's size (GetFileSize); the graphics loader records each data file's size with it.
-std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high) {
-    const std::uint32_t result = SizeOfFile(self->handle, high);
+std::uint32_t framework::CFile::GetSize(std::uint32_t* high) {
+    const std::uint32_t result = SizeOfFile(handle, high);
     CheckSizeResult(result, high != nullptr, kLineGetSize, kLineGetSizeHigh);
     return result;
 }

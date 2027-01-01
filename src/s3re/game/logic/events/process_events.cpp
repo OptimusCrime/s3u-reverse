@@ -46,7 +46,7 @@ bool NextEvent(Run& run) {
         return true;
     }
     for (std::uint32_t& dword : run.frame->event.dwords) {
-        dword = *MessageQueue_Pop(thread->ui_events);
+        dword = *thread->ui_events->Pop();
     }
     return true;
 }

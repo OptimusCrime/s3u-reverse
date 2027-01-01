@@ -4,6 +4,6 @@
 
 namespace s3re::game {
 
-void Lobby_CLMMessageHandler_OnInvalidMessage(void*, const void*, framework::CLMGeneric* message);
+void Lobby_CLMMessageHandler_OnInvalidMessage(framework::CLMGeneric* message);
 
 }  // namespace s3re::game

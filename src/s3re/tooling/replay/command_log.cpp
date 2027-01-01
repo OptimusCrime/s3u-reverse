@@ -42,7 +42,7 @@ namespace {
 S3RE_FUNCTION(0x004309c0, Hooked_MessageQueue_Push);
 
 void ForwardPush(MessageQueue* self, const std::uint32_t* dwords, int count, int signal) {
-    game::MessageQueue_Push(self, dwords, count, static_cast<std::uint32_t>(signal));
+    self->Push(dwords, count, static_cast<std::uint32_t>(signal));
 }
 
 constexpr std::uint8_t kStepMessage = 0x20;

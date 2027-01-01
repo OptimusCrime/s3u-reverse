@@ -44,19 +44,19 @@ struct CConsoleThread : framework::CGameAppDraw {
     std::uint32_t game_state;                             // 0: the menus, 1: a game (-demo starts with 1)
     std::unique_ptr<MessageQueue> console_queue;          // "lpConsoleQueue": events of window and mouse,
                                                           // passed to the menu draw thread and the logic thread
-    std::unique_ptr<MessageQueue> object4c;               // the queue to the network thread, during a game
-    std::unique_ptr<MessageQueue> object50;               // the queue from the network thread, during a game
+    std::unique_ptr<MessageQueue> to_net_queue;           // the queue to the network thread, during a game
+    std::unique_ptr<MessageQueue> from_net_queue;         // the queue from the network thread, during a game
     std::unique_ptr<CSiedlerMainWindow> main_window;      // "lpMainWindow"
     std::unique_ptr<framework::CDirectDraw> direct_draw;  // "lpDirectDraw"
     std::unique_ptr<framework::CDIMouse> mouse;           // "lpMouse"
-    DrawDataSlot draw_slot;              // where the logic and the draw thread swap the draw data; emptied by LeaveGame
-    framework::CEvent event64;           // there is a new picture to draw
-    framework::CEvent event78;           // the draw thread asks for the next one
-    gfx::CDrawThread* draw_thread;       // the draw thread of a game
-    s3re::game::CLogicThread* logic_90;  // the logic thread of a game
-    menus::CDrawThread* menu_draw_thread;  // the draw thread of the menus
+    DrawDataSlot draw_slot;             // where the logic and the draw thread swap the draw data; emptied by LeaveGame
+    framework::CEvent draw_data_event;  // there is a new picture to draw
+    framework::CEvent draw_request_event;    // the draw thread asks for the next one
+    gfx::CDrawThread* draw_thread;           // the draw thread of a game
+    s3re::game::CLogicThread* logic_thread;  // the logic thread of a game
+    menus::CDrawThread* menu_draw_thread;    // the draw thread of the menus
     // the network thread of the menus
-    s3re::game::framework::CGameThread* menu_net;
+    s3re::game::framework::CGameThread* menu_net_thread;
     std::unique_ptr<net::NetSession> net_session;  // "lpNetSession"
     // the network's thread, or the echo of a game without one
     framework::CGameThread* net_thread;
@@ -64,13 +64,13 @@ struct CConsoleThread : framework::CGameAppDraw {
     // what the menus' threads share
     std::unique_ptr<lobby::LobbyClient> lobby;
     std::unique_ptr<CLobbyManager> lobby_manager;  // "lpLobbyManager"
-    std::uint8_t ready_b0;                         // set when CountStartupStep reaches 4, cleared by LeaveGame
-    std::uint8_t exiting_b1;                       // set by OnExit; LeaveState then also destroys what EnterState made
-    std::uint8_t winsock_b3;                       // WinSock works; the lobby needs it
-    std::uint32_t steps_b4;                        // CountStartupStep's counter
-    std::uint32_t step_key_b8;  // the number of the game; CountStartupStep counts only the steps of this one
-    std::uint32_t value_bc;     // what the menus begin with: 13 at the start, 14 or 15 after a game
-    framework::CMutex mutex_c0;
+    std::uint8_t game_running;                     // set when CountStartupStep reaches 4, cleared by LeaveGame
+    std::uint8_t exiting;                          // set by OnExit; LeaveState then also destroys what EnterState made
+    std::uint8_t network_works;                    // WinSock works; the lobby needs it
+    std::uint32_t startup_steps;                   // CountStartupStep's counter
+    std::uint32_t game_number;       // the number of the game; CountStartupStep counts only the steps of this one
+    std::uint32_t menu_start_state;  // what the menus begin with: 13 at the start, 14 or 15 after a game
+    framework::CMutex running_mutex;
 
     std::uint32_t CountStartupStep(std::uint32_t value);
     void EnterGame();
@@ -84,7 +84,7 @@ struct CConsoleThread : framework::CGameAppDraw {
     void RunPatches();
     bool SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
-    framework::CGameDrawThread* vf07() const;
+    framework::CGameDrawThread* CurrentDrawThread() const;
 
     void DeleteDonePatchKeys(framework::CRegistryKey* key);
     void InstallMissionCDGraphics();

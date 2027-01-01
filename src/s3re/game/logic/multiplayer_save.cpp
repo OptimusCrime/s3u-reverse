@@ -22,9 +22,8 @@ namespace {
 
 // The GUID's text (null when there is none); the caller frees it.
 char* FormatGameGuid() {
-    std::uint32_t guid[4];
     char* text = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
-    TextOfUniqueNumber(g_gameSettings->GameGuid(guid), &text);
+    TextOfUniqueNumber(g_gameSettings->GameGuid(), &text);
     return text;
 }
 

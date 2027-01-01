@@ -15,6 +15,4 @@ constexpr std::uint32_t kCampaignBufferBytes = 54;
 constexpr std::uint32_t kCampaignCodedBytes = 53;
 constexpr std::uint32_t kMissionsPerValue = 48;
 
-void GameConfig_ReadSettings(GameConfig* self);
-
 }  // namespace s3re::game::config_registry

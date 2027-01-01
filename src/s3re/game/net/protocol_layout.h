@@ -18,25 +18,17 @@ using IdVector = containers::SortedVector<unsigned>;
 // Message blocks under their first message id.
 using MessageBlocks = containers::Dictionary<std::uint32_t, framework::CLMMessageBlock>;
 
-// A time or a time span in ms.
-struct TimeStamp {
-    std::uint32_t ms;
-};
-
 // A record both protocol classes hold. What it is for is not known, except for the last field of a PlayerProtocol's.
 struct ProtocolRecord {
-    ProtocolRecord();  // 0x603ef0
-    ProtocolRecord(const ProtocolRecord&) = default;
-
-    std::uint32_t unk00[6];          // (the reset leaves the third to fifth alone)
-    std::uint32_t maxReceivedAhead;  // CPlayerProtocol: the most ids received ahead of sequence
+    std::uint32_t unk00[6] = {};
+    std::uint32_t maxReceivedAhead = 0;  // CPlayerProtocol: the most ids received ahead of sequence
 };
 static_assert(sizeof(ProtocolRecord) == 0x1c);
 
 // One player's connection.
 struct PlayerProtocol {
     PlayerProtocol(lobby::CLMMessageHandler* connection, lobby::SocketAddress* localAddress, lobby::SocketAddress* key,
-                   std::uint32_t arg250);  // 0x603f20
+                   std::uint32_t interval);  // 0x603f20
     PlayerProtocol(const PlayerProtocol& other);
     PlayerProtocol& operator=(const PlayerProtocol&) = delete;
     virtual ~PlayerProtocol() noexcept(false);  // 0x604120
@@ -53,12 +45,12 @@ struct PlayerProtocol {
     std::uint8_t unknown1a1[3];
     MessageBlocks blocks;         // received ahead of their turn, held back
     std::uint32_t pendingBlocks;  // the highest id of a block held back
-    TimeStamp sinceStamp;
-    std::uint32_t unk24c;
-    std::uint32_t stamp250;
+    std::uint32_t lastSent;       // ms
+    std::uint32_t idleStep;
+    std::uint32_t sendInterval;
     std::uint32_t timer;
     ProtocolRecord record258;
-    std::uint32_t unk274;
+    std::uint32_t lastBlockId;
     std::int32_t state;                  // 0 idle .. 8 (the list: protocol_player_state.cpp, re/structs.md)
     lobby::SocketAddress* localAddress;  // the session's own address (not read)
     // the player's address (its key), the receiver of the blocks it builds
@@ -69,22 +61,22 @@ struct PlayerProtocol {
     std::int32_t maxSends;                 // the most sends of one block
     std::uint32_t ackedBytes;              // bytes sent of the acknowledged blocks (resends included)
     std::uint32_t sentBytes;               // the size of every block sent
-    std::uint8_t unk29c;
+    std::uint8_t accepted;
     std::uint8_t unknown29d[3];
     std::uint32_t randomId;  // rand() % 255 + 1
-    std::uint32_t unk2a4;
+    std::uint32_t peerRandomId;
     std::uint32_t timeout;
 
     void AcknowledgeUpTo(std::uint32_t value);
     void AdjustConnectionTimeout(std::uint32_t value);
-    void Answer(std::uint32_t accept, std::uint32_t value);
+    void Answer(bool accept, std::uint32_t value);
     void CheckIdle();
     void Close();
     std::uint32_t CloseKind();
     std::uint32_t GetState();
     void HoldBackMessagesFrom(framework::CLMMessageBlock* block, std::uint32_t index);
     bool IsClosedOrIdle();
-    bool IsIdle_606550();
+    bool NeedNotHoldBack();
     void Open();
     bool ReceiveBlock(framework::CLMMessageBlock* block, bool closing);
     void ReceivedAcknowledge(std::uint32_t msgid);
@@ -95,7 +87,7 @@ struct PlayerProtocol {
     void SendAcknowledgements();
     void SendQueuedMessages(std::uint32_t value);
     void SetClosed();
-    void SetTimer_6062f0(std::uint32_t value);
+    void NoteReceived(std::uint32_t value);
     bool TakeInSequence(std::uint32_t msgid);
     bool TakeNextBlock(framework::CLMMessageBlock* out);
     void Update(std::uint32_t now);
@@ -111,6 +103,9 @@ struct PlayerIndex {
     std::unique_ptr<PlayerProtocol> protocol;  // the player's connection
 
     bool operator==(const PlayerIndex& other) const { return key == other.key; }
+    void Open(lobby::CLMMessageHandler* connection, lobby::SocketAddress* localAddress, std::uint32_t interval);
+    void Answer(lobby::CLMMessageHandler* connection, lobby::SocketAddress* localAddress, std::uint32_t interval,
+                bool accept, std::uint32_t value);
 };
 
 using PlayerIndexVector = containers::Vector<PlayerIndex>;
@@ -127,7 +122,7 @@ struct LobbyProtocol : framework::CObject {
     PlayerIndexVector players;             // in the order they came
     lobby::CLMMessageHandler* listener;    // the message handler (Lobby::CLMMessageHandler)
     lobby::SocketAddress* localAddress;    // the session's own address, passed on to each player's protocol
-    std::uint32_t unk44;                   // passed on likewise
+    std::uint32_t sendInterval;            // passed on likewise
     std::uint32_t bytesSent;               // all bytes sent
     std::uint32_t bytesById[kMessageIds];  // per message id
     std::uint32_t directBytes;             // the bytes sent directly (as blocks)
@@ -151,8 +146,8 @@ struct LobbyProtocol : framework::CObject {
     void ReceiveData(lobby::SocketAddress* key, const void* data, std::uint32_t size);
     void SendProtocolMessage(lobby::SocketAddress* key, framework::CLMGeneric* message, std::uint32_t direct);
     void UpdatePlayers();
-    void Update_608ea0(lobby::SocketAddress* key);
-    void Update_608ec0(lobby::SocketAddress* key);
+    void ClosePlayer(lobby::SocketAddress* key);
+    void CheckPlayerIdle(lobby::SocketAddress* key);
 };
 
 }  // namespace s3re::game::lobby_protocol

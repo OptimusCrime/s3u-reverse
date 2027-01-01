@@ -18,7 +18,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::host {}  // namespace s3re::host
 namespace s3re::game {
 
 // Refuses to run from the year 2038 on, sets the C locale to the ANSI code page, then builds the application object and

@@ -24,8 +24,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {

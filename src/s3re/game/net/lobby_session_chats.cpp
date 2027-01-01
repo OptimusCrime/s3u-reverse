@@ -32,7 +32,7 @@ S3RE_METHOD(0x005ca5e0, lobby::LobbySession::LeaveGroup);
 void lobby::LobbySession::ClosePrivateChat(const lobby::PrivateChat* key) {
     const GameLock locked(lock.get());
     const lobby::PrivateChat* const chat = FindSame(privateChats, *key);
-    connection->Update_608ea0(chat != nullptr ? chat->address : nullptr);
+    connection->ClosePlayer(chat != nullptr ? chat->address : nullptr);
 }
 
 // Sends a line to the partner of a private chat and shows it to the player too.

@@ -19,8 +19,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -70,9 +68,7 @@ void CloseUnderLock(net::NetSession* self) {
 }  // namespace
 
 void net::NetSession::CloseSession() {
-    framework::CCriticalSection* const settings =
-        static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get()));
-    const GameLock locked(settings);
+    const GameLock locked(&g_gameSettings->lock);
     CloseUnderLock(this);
 }
 

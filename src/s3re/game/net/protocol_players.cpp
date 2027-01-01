@@ -41,33 +41,6 @@ std::int32_t State(lobby_protocol::PlayerProtocol* self) { return Player(self)->
 
 }  // namespace
 
-void Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self);
-std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std::uint32_t t);
-void Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t);
-
-// --- a time stamp -------------------------------------------------------------
-
-// A time stamp with a given time.
-lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self, std::uint32_t t) {
-    self->ms = t;
-    return self;
-}
-
-S3RE_FUNCTION(0x00604410, Lobby_CTimeStamp_Now);
-
-// Stamps an object with the current time (ms).
-void Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self) { self->ms = Milliseconds(); }
-
-S3RE_FUNCTION(0x00609910, Lobby_CTimeStamp_Since);
-
-// The time between a stamp and an earlier time (ms).
-std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std::uint32_t t) { return self->ms - t; }
-
-S3RE_FUNCTION(0x00609c30, Lobby_CTimeStamp_Set);
-
-// Sets a time stamp.
-void Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t) { self->ms = t; }
-
 // --- CLMGeneric ---------------------------------------------------------------
 
 S3RE_METHOD(0x006045a0, framework::CLMGeneric::CLMGeneric);
@@ -113,18 +86,18 @@ void lobby_protocol::PlayerProtocol::Send(const s3re::game::framework::CLMGeneri
     sendQueue.Append(*message);
 }
 
-S3RE_METHOD(0x006062f0, lobby_protocol::PlayerProtocol::SetTimer_6062f0);
+S3RE_METHOD(0x006062f0, lobby_protocol::PlayerProtocol::NoteReceived);
 
-// Sets a timer of a player's protocol state and clears the one before it (meaning not known yet).
-void lobby_protocol::PlayerProtocol::SetTimer_6062f0(std::uint32_t value) {
-    unk24c = 0;
-    timer = value;
+// Something came from the player at `now`: the steps of its silence begin again.
+void lobby_protocol::PlayerProtocol::NoteReceived(std::uint32_t now) {
+    idleStep = 0;
+    timer = now;
 }
 
-S3RE_METHOD(0x00606550, lobby_protocol::PlayerProtocol::IsIdle_606550);
+S3RE_METHOD(0x00606550, lobby_protocol::PlayerProtocol::NeedNotHoldBack);
 
-// Whether ids wait for an acknowledgement or a block waits; meaning not known yet.
-bool lobby_protocol::PlayerProtocol::IsIdle_606550() { return receivedAhead.empty() || pendingBlocks != 0; }
+// Whether a block may be handled at once: none came ahead of its turn, or blocks are held back already.
+bool lobby_protocol::PlayerProtocol::NeedNotHoldBack() { return receivedAhead.empty() || pendingBlocks != 0; }
 
 S3RE_METHOD(0x00606570, lobby_protocol::PlayerProtocol::GetState);
 
@@ -154,17 +127,15 @@ lobby_protocol::PlayerProtocol* PlayerAt(lobby_protocol::LobbyProtocol* self, lo
 
 }  // namespace
 
-S3RE_METHOD(0x00608ea0, lobby_protocol::LobbyProtocol::Update_608ea0);
+S3RE_METHOD(0x00608ea0, lobby_protocol::LobbyProtocol::ClosePlayer);
 
 // Closes the connection to a player, found by its address.
-void lobby_protocol::LobbyProtocol::Update_608ea0(s3re::game::lobby::SocketAddress* key) {
-    PlayerAt(this, key)->Close();
-}
+void lobby_protocol::LobbyProtocol::ClosePlayer(s3re::game::lobby::SocketAddress* key) { PlayerAt(this, key)->Close(); }
 
-S3RE_METHOD(0x00608ec0, lobby_protocol::LobbyProtocol::Update_608ec0);
+S3RE_METHOD(0x00608ec0, lobby_protocol::LobbyProtocol::CheckPlayerIdle);
 
 // Checks that a player's connection is idle, found by its address.
-void lobby_protocol::LobbyProtocol::Update_608ec0(s3re::game::lobby::SocketAddress* key) {
+void lobby_protocol::LobbyProtocol::CheckPlayerIdle(s3re::game::lobby::SocketAddress* key) {
     PlayerAt(this, key)->CheckIdle();
 }
 

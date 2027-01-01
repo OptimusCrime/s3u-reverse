@@ -141,7 +141,7 @@ struct FrameLocals {
     std::uint8_t target_owner;
     // Written by the players menu (menu 6, events_players.cpp) and read by the key F5 of a later event
     // (events_keys.cpp); the cheat input clears it or makes it non-zero.
-    std::uint32_t slot158;
+    std::uint32_t targets_were_team;
 };
 
 // ---------------------------------------------------------------- run
@@ -160,8 +160,6 @@ struct Run {
     // handlers act; otherwise they only set the tooltip.
     bool Acting() const { return thread->hover_state == kHoverNone; }
 };
-
-namespace callee {}  // namespace callee
 
 // The settler groups by group number; -1 (g_currentSettlerGroup without a
 // selection) has no settlers (events_keys.cpp).

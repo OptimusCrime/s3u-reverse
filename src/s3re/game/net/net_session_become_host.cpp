@@ -14,8 +14,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kSetIsHostArgument = 1;  // ignored by the setter
-constexpr std::uint32_t kMarkGone = 1;           // DestroyPlayer's flag: SetType(3)
+constexpr std::uint32_t kMarkGone = 1;  // DestroyPlayer's flag: SetType(3)
 
 }  // namespace
 
@@ -27,7 +26,7 @@ void net::NetSession::OnSessionLost() {
     containers::SortedVector<int> ids;
     if (closed != 0 && became_host == 0) {
         remote_player = nullptr;
-        GameSettings_SetIsHost(&g_gameSettings.get(), kSetIsHostArgument);
+        g_gameSettings->is_host = 1;
         ids = g_gameSettings->SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.size(); ++i) {
             const std::uint32_t local = g_gameSettings->LocalPlayerId();

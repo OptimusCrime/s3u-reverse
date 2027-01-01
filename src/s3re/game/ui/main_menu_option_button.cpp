@@ -2,9 +2,9 @@
 //
 // Menus::priv::CMainMenu::OnOptionButton (0x00475640; was
 //   Unknown_sub_475640; our name): (sender) ret 4, thiscall, the button's
-//   functor (re/ui_classes.md "button +0x318"). GameConfig::SetByte189
+//   functor (re/ui_classes.md "button +0x318"). GameConfig::SetNewbie
 //   0x414040 (g_config) = CButton::IsChecked 0x41a9a0 of the button; then
-//   by the new value (GameConfig::GetByte189 0x414030):
+//   by the new value (GameConfig::IsNewbie 0x414030):
 //   - set: message text 0x90172, label text 0x90170;
 //   - clear: message text 0x90173, label text 0x90171.
 //   Each text comes from CGraphicsData::TextAddress 0x5faaa0 ([this+0xc4];
@@ -60,8 +60,8 @@ void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     CMainMenu* const menu = this;
     ui::CTextButton* button = &option_button;
     GameConfig* config = &g_config.get();
-    config->SetByte189(button->IsChecked());
-    const bool set = config->GetByte189() != 0;
+    config->SetNewbie(button->IsChecked());
+    const bool set = config->IsNewbie() != 0;
     const std::string message = OrEmpty(Text(menu, set ? kTextMessageSet : kTextMessageClear));
     (menu->draw_thread)->ShowMessageBox(&message, kMessageBoxOk);
     const std::string label = OrEmpty(Text(menu, set ? kTextLabelSet : kTextLabelClear));

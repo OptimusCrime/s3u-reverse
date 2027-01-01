@@ -28,8 +28,6 @@
 #include <optional>
 #include <string>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -121,38 +119,34 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
 }
 
 void OpenSession(menus::CNetThread& thread, Locals& l, std::uint32_t lobby) {
-    MenuCNetThread_OpenSession(&thread, l.session, &l.player_name, &l.password, lobby);
+    thread.OpenSession(l.session, &l.player_name, &l.password, lobby);
 }
 
 // One step up toward the request (0x45f729).
 void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
     switch (s.requested) {
     case static_cast<std::int32_t>(MenuNetState::kIdle): thread.RefreshConnections(); break;
-    case static_cast<std::int32_t>(MenuNetState::kConnectionOpen):
-        MenuCNetThread_OpenConnection(&thread, l.address);
-        break;
-    case static_cast<std::int32_t>(MenuNetState::kSessionSelected):
-        MenuCNetThread_SelectSession(&thread, l.session);
-        break;
+    case static_cast<std::int32_t>(MenuNetState::kConnectionOpen): thread.OpenConnection(l.address); break;
+    case static_cast<std::int32_t>(MenuNetState::kSessionSelected): thread.SelectSession(l.session); break;
     case static_cast<std::int32_t>(MenuNetState::kJoin):
         if (s.online == 0) {
             OpenSession(thread, l, 0);
         } else {
-            MenuCNetThread_OpenConnection(&thread, l.address);
+            thread.OpenConnection(l.address);
             OpenSession(thread, l, 1);
         }
         break;
     case static_cast<std::int32_t>(MenuNetState::kCreate):
         if (s.online == 0) {
             if (s.state < static_cast<std::int32_t>(MenuNetState::kConnectionOpen)) {
-                MenuCNetThread_OpenConnection(&thread, l.address);
+                thread.OpenConnection(l.address);
             }
         } else {
-            MenuCNetThread_OpenConnection(&thread, std::string());
+            thread.OpenConnection(std::string());
         }
         thread.CreateSession(&l.player_name, &l.game_name, &l.password);
         break;
-    case static_cast<std::int32_t>(MenuNetState::kConnected): Menu_LeaveSessionState(&thread); break;
+    case static_cast<std::int32_t>(MenuNetState::kConnected): thread.LeaveSessionState(); break;
     default: Assert(texts::kInvalidNetstate, kLineInvalidNetstate); break;
     }
 }

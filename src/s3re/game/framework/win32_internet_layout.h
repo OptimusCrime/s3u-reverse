@@ -32,9 +32,15 @@ struct CInternetHandle : CWininetLoader {
     void* GetHandle() const;
 };
 
+struct CFTPSession;
+
 // The opened internet.
 struct CInternetConnection : CInternetHandle {
     CInternetConnection();  // 0x618a50
+    void Open(const char* agent, std::uint32_t accessType, const char* proxy, const char* proxyBypass,
+              std::uint32_t flags);
+    framework::CFTPSession FTPConnect(const char* server, std::uint32_t port, const char* user, const char* password,
+                                      std::uint32_t flags);
 };
 
 // An FTP session.
@@ -48,6 +54,7 @@ struct CFTPSession : CInternetHandle {
 
     void GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes,
                  std::uint32_t flags);
+    std::uint32_t BytesReceived() const;
 };
 
 }  // namespace s3re::game::framework

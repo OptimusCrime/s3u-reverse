@@ -42,10 +42,6 @@
 #include <vector>
 
 namespace s3re::game {
-struct CSiedlerMainWindow;
-}  // namespace s3re::game
-
-namespace s3re::game {
 
 std::unique_ptr<framework::CSemaphore> g_graphicsDataLock;
 std::unique_ptr<framework::CEvent> g_mouseTypeChanged;
@@ -57,7 +53,7 @@ constexpr std::uint32_t kStateOne = 1;
 }  // namespace
 
 // The draw thread of the current state.
-s3re::game::framework::CGameDrawThread* CConsoleThread::vf07() const {
+s3re::game::framework::CGameDrawThread* CConsoleThread::CurrentDrawThread() const {
     switch (game_state) {
     case kStateZero: return menu_draw_thread;
     case kStateOne: return draw_thread;
@@ -71,7 +67,7 @@ s3re::game::framework::CGameDrawThread* CConsoleThread::vf07() const {
 
 // The application's main window (made by EnterState).
 framework::CWindow* CConsoleThread::CreateMainWindow() { return main_window.get(); }
-framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return vf07(); }
+framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return CurrentDrawThread(); }
 
 namespace {
 
@@ -87,14 +83,14 @@ constexpr std::uint32_t kValueFromStateOne = 15;
 
 // Counts the startup steps the other threads report for game number `value`; after four the main window shows the game.
 std::uint32_t CConsoleThread::CountStartupStep(std::uint32_t value) {
-    if (game_state != kStateOne || value != step_key_b8) {
+    if (game_state != kStateOne || value != game_number) {
         return 1;
     }
-    ++steps_b4;
-    if (steps_b4 != kStepsUntilReady) {
+    ++startup_steps;
+    if (startup_steps != kStepsUntilReady) {
         return 1;
     }
-    ready_b0 = 1;
+    game_running = 1;
     return main_window->SetActiveMode(1, 1);
 }
 
@@ -104,7 +100,7 @@ std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, std::uint32_t fl
         return main_window->QueueMessage(kWmClose, 0, 0);
     }
     if (game_state == kStateOne) {
-        value_bc = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;
+        menu_start_state = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;
     }
     main_window->SetActiveMode(state, 0);
     Shutdown();
@@ -128,15 +124,15 @@ std::uint32_t CConsoleThread::OnThreadMessage(std::uint32_t message, std::uintpt
 // Tears down what a running game needed (threads, graphics lock, game objects) and resets the game setup of a
 // single-player game.
 void CConsoleThread::LeaveGame() {
-    ready_b0 = 0;
+    game_running = 0;
     main_window->SetActiveMode(game_state, 0);
     framework::CGameAppDraw::Shutdown();
     g_graphicsDataLock.reset();
-    object4c.reset();
-    object50.reset();
+    to_net_queue.reset();
+    from_net_queue.reset();
     draw_slot.Exchange(nullptr);
-    framework::CWin32Waitable* const drawRequest = &event78;
-    framework::CWin32Waitable* const draw = &event64;
+    framework::CWin32Waitable* const drawRequest = &draw_request_event;
+    framework::CWin32Waitable* const draw = &draw_data_event;
     drawRequest->Close();
     draw->Close();
     if (g_gameSettings->IsMultiplayer()) {
@@ -164,10 +160,11 @@ void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
 // Builds the menus: their shared data, the draw thread and the net thread.
 void CConsoleThread::EnterMenus() {
     menu_shared = std::make_unique<MenuSharedData>(lobby.get(), lobby_manager.get());
-    menu_draw_thread = new menus::CDrawThread(console_queue.get(), direct_draw.get(), menu_shared.get(), value_bc);
-    menu_net = new menus::CNetThread(net_session.get(), menu_shared.get());
-    menu_net->Start();
-    DirectX_CGameApp_AddThread(this, menu_net);
+    menu_draw_thread =
+        new menus::CDrawThread(console_queue.get(), direct_draw.get(), menu_shared.get(), menu_start_state);
+    menu_net_thread = new menus::CNetThread(net_session.get(), menu_shared.get());
+    menu_net_thread->Start();
+    AddThread(menu_net_thread);
     framework::CGameAppDraw::Initialize();
     main_window->SetActiveMode(game_state, 1);
 }
@@ -179,7 +176,7 @@ constexpr std::int32_t kDrawThreadLine = 0x214;
 
 void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
     thread->Start();
-    DirectX_CGameApp_AddThread(self, thread);
+    self->AddThread(thread);
 }
 
 }  // namespace
@@ -187,15 +184,15 @@ void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
 // Builds the threads of a game: the network queues, the events, the graphics lock, the network (or single-player echo)
 // thread, the draw thread and the logic thread.
 void CConsoleThread::EnterGame() {
-    steps_b4 = 1;
-    ++step_key_b8;
-    object4c = std::make_unique<MessageQueue>(kQueueSize);
-    object50 = std::make_unique<MessageQueue>(kQueueSize);
-    event78.Create(nullptr, 0, 1, nullptr);
-    event64.Create(nullptr, 0, 0, nullptr);
+    startup_steps = 1;
+    ++game_number;
+    to_net_queue = std::make_unique<MessageQueue>(kQueueSize);
+    from_net_queue = std::make_unique<MessageQueue>(kQueueSize);
+    draw_request_event.Create(nullptr, 0, 1, nullptr);
+    draw_data_event.Create(nullptr, 0, 0, nullptr);
     const std::uint32_t localPlayer = g_gameSettings.get().LocalPlayerId() & 0xff;
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
-    Win32_CSemaphore_Create(g_graphicsDataLock.get(), nullptr, 0, 1, nullptr);
+    g_graphicsDataLock.get()->Create(nullptr, 0, 1, nullptr);
     const bool multiplayer = g_gameSettings.get().IsMultiplayer();
     net::NetThreadBase* netThread = nullptr;
     if (multiplayer) {
@@ -204,21 +201,21 @@ void CConsoleThread::EnterGame() {
         netThread = new net::BounceThread;
     }
     net_thread = netThread;
-    CNetThreadBase_SetConnections(netThread, net_session.get(), object4c.get(), object50.get(), step_key_b8);
+    netThread->SetConnections(net_session.get(), to_net_queue.get(), from_net_queue.get(), game_number);
     StartAndAdd(this, net_thread);
     draw_thread = new gfx::CDrawThread;
     if (draw_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpDrawThread, kDrawThreadLine);
     }
     const bool lobby = this->lobby != nullptr && this->lobby->IsLoggedIn();
-    draw_thread->Setup(&draw_slot, &event64, &event78, direct_draw.get(), g_drawSetupByte.get(), step_key_b8,
-                       static_cast<std::uint32_t>(lobby ? 1 : 0));
+    draw_thread->Setup(&draw_slot, &draw_data_event, &draw_request_event, direct_draw.get(), g_drawSetupByte.get(),
+                       game_number, static_cast<std::uint32_t>(lobby ? 1 : 0));
     framework::CGameAppDraw::Initialize();
-    logic_90 = new CLogicThread;
+    logic_thread = new CLogicThread;
     const std::uint32_t localPlayerSlot = static_cast<std::uint8_t>(localPlayer);
-    logic_90->Setup(console_queue.get(), object4c.get(), object50.get(), localPlayerSlot, &draw_slot, &event64,
-                    &event78, step_key_b8, this->lobby.get(), lobby_manager.get());
-    StartAndAdd(this, logic_90);
+    logic_thread->Setup(console_queue.get(), to_net_queue.get(), from_net_queue.get(), localPlayerSlot, &draw_slot,
+                        &draw_data_event, &draw_request_event, game_number, this->lobby.get(), lobby_manager.get());
+    StartAndAdd(this, logic_thread);
     DebugLog(texts::kConsoleInitDone);
 }
 
@@ -226,7 +223,7 @@ S3RE_METHOD(0x00405630, CConsoleThread::EnterGame);
 
 // The console thread's exit: stops the application, saves the configuration and frees the mouse event.
 void CConsoleThread::OnExit() {
-    exiting_b1 = 1;
+    exiting = 1;
     framework::CGameApp::OnExit();
     g_config.get().WriteSettings();
     g_mouseTypeChanged.reset();
@@ -251,6 +248,6 @@ S3RE_METHOD(0x00405990, CConsoleThread::LeaveGame);
 S3RE_METHOD(0x00405600, CConsoleThread::LeaveMenus);
 
 S3RE_METHOD(0x00405b00, CConsoleThread::CreateMainWindow);
-S3RE_METHOD(0x00405b10, CConsoleThread::vf07);
+S3RE_METHOD(0x00405b10, CConsoleThread::CurrentDrawThread);
 
 }  // namespace s3re::game

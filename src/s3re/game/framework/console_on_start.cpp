@@ -22,8 +22,6 @@
 #include <vector>
 #include <memory>
 
-namespace s3re::msvc6 {}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
@@ -34,10 +32,10 @@ constexpr std::uint32_t kDetachNever = 1;     // GameConfig::GetDetachFlags
 constexpr std::uint32_t kDetachAlways = 2;
 
 void CreateSynchronization(CConsoleThread* thread) {
-    const std::uint64_t checksum = Win32_CApplication_ChecksumCode(thread);
+    const std::uint64_t checksum = thread->ChecksumCode();
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u, g_appMutexName.c_str());
+    thread->running_mutex.Create(nullptr, 1u, g_appMutexName.c_str());
 
     g_mouseTypeChanged = std::make_unique<framework::CEvent>();
     g_mouseTypeChanged->Create(nullptr, 0u, 0u, nullptr);
@@ -88,7 +86,7 @@ void CConsoleThread::OnStart() {
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
-        Win32_CApplication_DetachFromMedium(this, all);
+        DetachFromMedium(all);
     }
     framework::CGameAppDraw::OnStart();
 }

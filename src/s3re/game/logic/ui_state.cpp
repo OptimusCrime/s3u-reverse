@@ -45,7 +45,7 @@ std::uint32_t ScreenRows(std::uint32_t shift) {
 bool CGameData::IsUiSelectionMode(std::uint32_t mode) { return U32(ui_selection_mode) == mode; }
 
 // Whether a UI state field (meaning unknown) has a given value.
-bool CGameData::IsUiField298(std::uint32_t value) { return U32(ui_special_menu) == value; }
+bool CGameData::IsSpecialMenu(std::uint32_t value) { return U32(ui_special_menu) == value; }
 
 // Whether the first parameter of the current UI selection (e.g. which building type) has a given value.
 bool CGameData::IsUiSelectionParam1(std::uint32_t value) { return U32(ui_selection_param1) == value; }
@@ -54,7 +54,7 @@ bool CGameData::IsUiSelectionParam1(std::uint32_t value) { return U32(ui_selecti
 bool CGameData::IsUiSelectionParam2(std::uint32_t value) { return U32(ui_selection_param2) == value; }
 
 // Whether the UI is in selection mode 4 with a particular sub-state. A shortcut check used by the UI.
-bool CGameData::IsUiSelectionMode4Field298Is2() { return (U32(ui_selection_mode) == 4 && U32(ui_special_menu) == 2); }
+bool CGameData::IsSpecialMenu2Shown() { return (U32(ui_selection_mode) == 4 && U32(ui_special_menu) == 2); }
 
 // Whether the game has ended with outcome 1 (probably 'won'). Queried by the user interface.
 bool CGameData::IsGameOutcome1() { return g_gameOutcome == 1; }
@@ -140,10 +140,10 @@ S3RE_METHOD(0x0051b560, CGameData::CenterCameraOnTile);
 S3RE_METHOD(0x0053f560, CLogicThread::PushUiFeedback);
 
 S3RE_METHOD(0x005157b0, CGameData::IsUiSelectionMode);
-S3RE_METHOD(0x005157d0, CGameData::IsUiField298);
+S3RE_METHOD(0x005157d0, CGameData::IsSpecialMenu);
 S3RE_METHOD(0x005157f0, CGameData::IsUiSelectionParam1);
 S3RE_METHOD(0x00515810, CGameData::IsUiSelectionParam2);
-S3RE_METHOD(0x00515830, CGameData::IsUiSelectionMode4Field298Is2);
+S3RE_METHOD(0x00515830, CGameData::IsSpecialMenu2Shown);
 S3RE_METHOD(0x00515ad0, CGameData::IsGameOutcome1);
 S3RE_METHOD(0x005158f0, CGameData::ScreenCenterTileX);
 S3RE_METHOD(0x00515980, CGameData::ScreenCenterTileY);

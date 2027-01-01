@@ -13,11 +13,11 @@
 // sender value itself. Then FirstSetupHasParty again (false: EAX = its);
 // the local player's setup (LocalPlayerId 0x434cb0, PlayerSetupById
 // 0x435390):
-// - its byte +0x68 clear (GetMemberByte68 0x49f580; probably "ready" or
+// - its byte +0x68 clear (DirkPlayer::RaceLocked 0x49f580; probably "ready" or
 //   "fixed"): SetRequestedRace 0x49f550 (race); EAX = its;
 // - otherwise the text 0x900ac (TextAddress 0x5faaa0 on +0xc8, (id, -1))
 //   in a message box (ShowMessageBox 0x496d50 on +0xc0, (&message, 1)),
-//   the message built and destroyed inline; then GetMemberDword64 0x49f510 of the
+//   the message built and destroyed inline; then DirkPlayer::Race 0x49f510 of the
 //   setup: EAX = its.
 // Unwinding (funcinfo 0x6799b0): the message (_Tidy_free 0x401d20 while
 // built or destroyed, ~string 0x401b60 around the message box), the

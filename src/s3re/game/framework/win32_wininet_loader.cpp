@@ -50,30 +50,29 @@ void MarkFailed(const GameText& message) {
 
 // Loads wininet.dll and its functions the first time an Internet handle is made (for the lobby's Internet code); logs
 // what is missing.
-framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self) {
+void LoadWininet() {
     if (g_wininetLoadTried.get() != 0) {
-        return self;
+        return;
     }
     g_wininetLoadTried.get() = 1;
     void* module = OpenLibrary(texts::kWininetDll.c_str());
     if (module == nullptr) {
         MarkFailed(texts::kWininetDllNotFound);
-        return self;
+        return;
     }
     for (const WininetEntry& entry : kEntries) {
         if (g_wininetLoadFailed.get() != 0) {
-            return self;
+            return;
         }
         void* address = FunctionInLibrary(module, entry.name.c_str());
         entry.target() = address;
         if (address == nullptr && entry.checked) {
             MarkFailed(entry.missing);
-            return self;
+            return;
         }
     }
-    return self;
 }
 
-S3RE_FUNCTION(0x006182c0, Win32_CWininetLoader_Construct);
+S3RE_FUNCTION(0x006182c0, LoadWininet);
 
 }  // namespace s3re::game
