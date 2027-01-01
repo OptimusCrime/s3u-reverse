@@ -37,13 +37,14 @@ void CleanUpFailedStart(CGameDrawThread* thread) {
     thread->framework::CGameThread::OnExit();
 }
 
-std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
+void CreateAndInitializeDrawer(CGameDrawThread* thread) {
     try {
         thread->CreateDrawer();
         if (thread->drawer == nullptr) {
             Win32_ThrowOutOfMemory(texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
         }
-        return thread->drawer->Initialize(thread->window);
+        thread->drawer->Initialize(thread->window);
+        return;
     } catch (...) {
         CleanUpFailedStart(thread);
         throw;
@@ -60,14 +61,14 @@ S3RE_METHOD(0x005b65d0, framework::CGameDrawThread::OnStart);
 S3RE_METHOD(0x005b6670, framework::CGameDrawThread::OnExit);
 
 // Starts a game thread, with the application as its parent.
-std::uint32_t framework::CGameThread::Start() {
+void framework::CGameThread::Start() {
     framework::CApplication* const app = g_app;
     framework::CThread* parent = nullptr;
     if (app != nullptr) {
         parent = app;
     }
 
-    return CThread::Start(parent);
+    CThread::Start(parent);
 }
 
 // Records whether the application is active (the game threads pause while it is not).
@@ -79,9 +80,9 @@ framework::CGameDrawThread::CGameDrawThread() : window(nullptr), frames(0), full
 framework::CGameDrawThread::~CGameDrawThread() noexcept(false) { g_drawThread = nullptr; }
 
 // Starts the draw thread for the game window.
-std::uint32_t framework::CGameDrawThread::StartWithWindow(void* window_) {
+void framework::CGameDrawThread::StartWithWindow(void* window_) {
     window = window_;
-    return Start();
+    Start();
 }
 
 // The draw thread's start-up: creates its drawer and initializes it for the game window (on failure, cleans up and

@@ -291,7 +291,7 @@ struct LobbyClient : framework::CObject {
     bool GetPatchInfos(const GameVersion& version, PatchInfos* infos);
     PrivateChats GetPrivateChats();
     bool GetTextMessage(std::uint32_t id, std::string* text, TextVector* arguments);
-    std::uint32_t IsLoggedIn();
+    bool IsLoggedIn();
     void JoinGroup(const Group* group, const std::string* password);
     void LeaveGroup(const Group* group);
     void Logout();
@@ -322,7 +322,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     explicit LobbySession();                   // 0x5c4930
     ~LobbySession() noexcept(false) override;  // 0x5c4d30
 
-    std::uint32_t Send(const framework::CLMMessageBlock* block) override;                             // 0x5cbad0
+    void Send(const framework::CLMMessageBlock* block) override;                                      // 0x5cbad0
     void OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind) override;  // 0x5cc840
     void OnMessage15(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d2790
     void OnMessage32(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d3b50
@@ -402,7 +402,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     PrivateChats GetPrivateChats();
     bool GetTextMessage(std::uint32_t id, std::string* text, TextVector* arguments);
     void IgnorePlayer(const std::string* name, const Group* group, bool ignore);
-    std::uint32_t IsConnectionLost();
+    bool IsConnectionLost();
     void JoinGroup(const Group* group, const std::string* a2);
     void LeaveGroup(const Group* group);
     std::uint32_t Logon(const SocketAddressVector& addresses, const std::string* user, const std::string* password,
@@ -419,7 +419,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void SendPrivateChatMessage(const PrivateChat* key, const std::string* text);
     void StopHelperThread();
     ChatMessages TakeChatMessages();
-    std::uint32_t TakeStatusMessage(StatusMessage* message);
+    bool TakeStatusMessage(StatusMessage* message);
     void ToggleChatLog(const Group* group);
     void UpdateGroup(const Group* group, std::uint32_t a2, const std::string* a3, const std::string* a4,
                      const std::string* a5, std::uint32_t a6, std::uint32_t a7, const GroupRecord* a8, const void* a9,

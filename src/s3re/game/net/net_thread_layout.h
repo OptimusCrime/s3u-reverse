@@ -123,8 +123,8 @@ struct NetThread : NetThreadBase {
     void BundleNetDataClient(std::uint32_t arg1, const PingInfoMessage* arg2);
     void BundleNetDataServer(std::uint32_t id, const ExecuteToMessage* message, std::uint32_t withStatus,
                              const PingInfoMessage* status);
-    std::uint32_t CheckPlayersOverdue();
-    std::uint32_t CorrectExecuteTo(const ExecuteToMessage* message);
+    bool CheckPlayersOverdue();
+    void CorrectExecuteTo(const ExecuteToMessage* message);
     std::uint32_t Crc32(const void* data, std::int32_t dwords);
     void FillPingInfo(PingInfoMessage* message);
     void InitCrcTable();

@@ -15,12 +15,12 @@ struct LobbySession;
 struct SocketAddress;
 
 struct CLMMessageHandler {
-    virtual std::uint32_t Send(const framework::CLMMessageBlock* block) = 0;
+    virtual void Send(const framework::CLMMessageBlock* block) = 0;
     // The filters of a received block (LobbyProtocol::FilterReceivedBlock).
-    virtual std::uint32_t FilterMessageBegin(framework::CLMMessageBlock* block);  // 0x5eec30
+    virtual bool FilterMessageBegin(framework::CLMMessageBlock* block);  // 0x5eec30
     // 0x5eec40
-    virtual std::uint32_t FilterMessage(framework::CLMMessageBlock* block, framework::CLMGeneric* message);
-    virtual std::uint32_t FilterMessageEnd(framework::CLMMessageBlock* block);                 // 0x5eec30
+    virtual bool FilterMessage(framework::CLMMessageBlock* block, framework::CLMGeneric* message);
+    virtual bool FilterMessageEnd(framework::CLMMessageBlock* block);                          // 0x5eec30
     virtual void Dispatch(framework::CLMMessageBlock* block, framework::CLMGeneric* message);  // 0x5eec50
     // 0x5eef60
     virtual void OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind);

@@ -39,9 +39,7 @@ constexpr std::uint32_t kGroupSetMission = 2;
 constexpr std::uint32_t kGroupSetPlus = 3;
 constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 
-bool ValueExists(framework::CRegistryKey* key, const std::string& name) {
-    return (key->ValueExists(name.c_str()) & 0xFF) != 0;
-}
+bool ValueExists(framework::CRegistryKey* key, const std::string& name) { return key->ValueExists(name.c_str()); }
 
 // One number; false if the value does not exist.
 bool ReadDword(framework::CRegistryKey* key, const std::string& valueName, std::uint32_t* value) {
@@ -232,7 +230,7 @@ void GameConfig_ReadSettings(GameConfig* self) {
     }
     key.Close();
 
-    if ((self->IsValidSerial(&self->serial) & 0xFF) == 0) {
+    if (!self->IsValidSerial(&self->serial)) {
         self->serial_unencoded = 1;
         self->serial = texts::kEmpty.c_str();
     }

@@ -52,14 +52,14 @@ framework::CGameThread::CGameThread()
 
 // Starts a thread that has a message queue and waits until the new thread has created it (so that messages can be
 // posted to it at once).
-std::uint32_t framework::CMessagedThread::Start(void* parent) {
+void framework::CMessagedThread::Start(void* parent) {
     auto* const thread = this;
     thread->startedEvent.Create(nullptr, 0, 0, nullptr);
     framework::CThread* const threadPart = thread;
     threadPart->Start(static_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = Win32_GetTimeout(kTimeoutStart);
-    thread->startedEvent.Wait(timeout, 1);
-    return thread->startedEvent.Close();
+    thread->startedEvent.Wait(timeout, true);
+    thread->startedEvent.Close();
 }
 
 // Copies the game's executable into memory (all of it, or only some sections) so that the CD can be taken out while the

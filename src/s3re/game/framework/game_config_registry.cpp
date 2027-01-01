@@ -35,9 +35,7 @@ constexpr std::uint32_t kRegBinary = 3;         // REG_BINARY
 constexpr std::int32_t kPlusMissionBase = 48;   // "CampaignsPlus" holds the missions from 48 on
 constexpr std::int32_t kUnlockedMissions = 24;  // with HasMissionCD set, missions 0..23 count as done
 
-bool ValueExists(framework::CRegistryKey* key, const std::string& name) {
-    return (key->ValueExists(name.c_str()) & 0xFF) != 0;
-}
+bool ValueExists(framework::CRegistryKey* key, const std::string& name) { return key->ValueExists(name.c_str()); }
 
 void TryReadText(framework::CRegistryKey* key, std::string* raw) {
     try {
@@ -207,7 +205,7 @@ void GameConfig::ReadCampaigns() {
             takeMissions(plus, kPlusMissionBase);
         }
     }
-    if ((HasMissionCD() & 0xFF) != 0) {
+    if (HasMissionCD()) {
         for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
             SetCampaignId(id, 1);
         }

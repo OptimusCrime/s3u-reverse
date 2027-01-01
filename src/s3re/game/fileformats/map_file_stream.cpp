@@ -69,7 +69,7 @@ fileformats::CMapFileStream::CMapFileStream(std::uint32_t rethrow)
 
 // Opens a map or savegame file for reading (loading, the map and savegame lists) or writing (saving); a missing file
 // becomes error 2. Returns whether it worked; nothing happens while an error is pending.
-std::uint32_t fileformats::CMapFileStream::Open(const std::string* path, std::uint32_t mode) {
+void fileformats::CMapFileStream::Open(const std::string* path, std::uint32_t mode) {
     if (error == 0) {
         std::uint32_t access = 0;
         std::uint32_t creation = 0;
@@ -97,17 +97,15 @@ std::uint32_t fileformats::CMapFileStream::Open(const std::string* path, std::ui
             }
         });
     }
-    return error == 0 ? 1 : 0;
 }
 
 // Closes the file of a map or savegame and forgets a pending error.
-std::uint32_t fileformats::CMapFileStream::Close() {
+void fileformats::CMapFileStream::Close() {
     if (this->error == 0) {
         KeepError(this, [&] { file.Close(); });
     }
     const std::uint32_t error = this->error;
     this->error = 0;
-    return (error & 0xffffff00u) | (error == 0 ? 1 : 0);
 }
 
 // Reads bytes of a map or savegame (chunk headers and chunks, the checksum pass); -1 once an error is pending.
@@ -116,15 +114,14 @@ std::int32_t fileformats::CMapFileStream::Read(void* buffer, std::uint32_t size)
 }
 
 // Writes bytes of a savegame (header and chunks); -1 once an error is pending.
-std::int32_t fileformats::CMapFileStream::Write(const void* buffer, std::uint32_t size) {
-    return Transfer(this, Direction::Write, const_cast<void*>(buffer), size);
+void fileformats::CMapFileStream::Write(const void* buffer, std::uint32_t size) {
+    Transfer(this, Direction::Write, const_cast<void*>(buffer), size);
 }
 
 // Moves within a map or savegame file (over chunk headers and chunks, back to the start for the checksum).
-std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset, std::uint32_t origin) {
+void fileformats::CMapFileStream::Seek(std::int32_t offset, std::uint32_t origin) {
     std::uint32_t position = 0;
     KeepError(this, [&] { position = Win32_CFile_Seek(&file, offset, nullptr, origin); });
-    return position;
 }
 
 // The size of a map or savegame file, which bounds the checksum pass.

@@ -55,7 +55,7 @@ struct CAnnounceType {
     std::uint8_t resends[20];
     std::uint32_t sent_time;
 
-    std::uint32_t Acknowledge(std::uint32_t player);
+    bool Acknowledge(std::uint32_t player);
     CAnnounceType(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
     void CountResend(std::uint32_t player);
     bool operator==(const CAnnounceType& other) const;

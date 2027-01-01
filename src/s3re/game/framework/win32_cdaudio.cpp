@@ -60,10 +60,7 @@ std::uint32_t SendCommand(std::uint32_t device, std::uint32_t message, std::uint
 }
 
 // Logs the error and returns it.
-std::uint32_t LogError(const GameText& format, std::uint32_t error) {
-    DebugLog(format, error);
-    return error;
-}
+void LogError(const GameText& format, std::uint32_t error) { DebugLog(format, error); }
 
 }  // namespace
 
@@ -77,13 +74,13 @@ framework::CCDAudio::CCDAudio() : instance(nullptr), device(0), window(nullptr),
 S3RE_METHOD(0x00615e60, framework::CCDAudio::SetTimeFormatTMSF);
 
 // Makes the device count in tracks (track/minute/second/frame), so that Play takes track numbers.
-std::uint32_t framework::CCDAudio::SetTimeFormatTMSF() {
+void framework::CCDAudio::SetTimeFormatTMSF() {
     cd_audio::SetParameters parameters{nullptr, kFormatTmsf, 0};
     const std::uint32_t error = SendCommand(device, kMciSet, kMciSetTimeFormat, &parameters);
     if (error != 0) {
-        return LogError(texts::kCDSetTimeFormatError, error);
+        LogError(texts::kCDSetTimeFormatError, error);
+        return;
     }
-    return 0;
 }
 
 S3RE_METHOD(0x00615ea0, framework::CCDAudio::Play);
@@ -147,22 +144,20 @@ std::uint32_t framework::CCDAudio::GetTrackCount() {
 S3RE_METHOD(0x00615740, framework::CCDAudio::Open);
 
 // Opens the CD audio device; MCI notifications go to the hidden callback window.
-std::uint32_t framework::CCDAudio::Open() {
+void framework::CCDAudio::Open() {
     cd_audio::OpenParameters parameters{window, 0, texts::kCDAudioDevice.c_str(), nullptr, nullptr};
     const std::uint32_t error = SendCommand(0, kMciOpen, kOpenTypeShareable, &parameters);
     CheckMci(error, kLineOpen);
     device = parameters.device;
-    return parameters.device;
 }
 
 S3RE_METHOD(0x00615e20, framework::CCDAudio::Close);
 
 // Closes the CD audio device.
-std::uint32_t framework::CCDAudio::Close() {
+void framework::CCDAudio::Close() {
     const std::uint32_t result = SendCommand(device, kMciClose, 0, nullptr);
     CheckMci(result, kLineClose);
     device = 0;
-    return result;
 }
 
 S3RE_METHOD(0x00615ee0, framework::CCDAudio::DoPlay);

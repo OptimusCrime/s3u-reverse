@@ -180,7 +180,7 @@ framework::CInternetHandle::~CInternetHandle() noexcept(false) {
 }
 
 // Closes the WinINet handle if this object owns it, and forgets it.
-std::uint32_t framework::CInternetHandle::Close() {
+void framework::CInternetHandle::Close() {
     CInternetHandle* const object = this;
     std::uint32_t result = 0;
     if (object->owns != 0) {
@@ -191,11 +191,10 @@ std::uint32_t framework::CInternetHandle::Close() {
     }
     object->owns = 0;
     object->handle = nullptr;
-    return result;
 }
 
 // Hands a handle (and its ownership) over from another object.
-framework::CInternetHandle* framework::CInternetHandle::Assign(CInternetHandle* other) {
+void framework::CInternetHandle::Assign(CInternetHandle* other) {
     if (other != this) {
         CInternetHandle* const target = this;
         CInternetHandle* const source = other;
@@ -203,11 +202,10 @@ framework::CInternetHandle* framework::CInternetHandle::Assign(CInternetHandle* 
         target->owns = source->owns;
         source->owns = 0;
     }
-    return this;
 }
 
 // Takes a new WinINet handle and routes its status callbacks to this object.
-std::uint32_t framework::CInternetHandle::Attach(void* handle, std::uint32_t owns) {
+void framework::CInternetHandle::Attach(void* handle, std::uint32_t owns) {
     CInternetHandle* const object = this;
     object->owns = static_cast<std::uint8_t>(owns);
     object->handle = handle;
@@ -216,7 +214,6 @@ std::uint32_t framework::CInternetHandle::Attach(void* handle, std::uint32_t own
     if (old == kInvalidStatusCallback) {
         ThrowLastError(texts::kOldCallbackValid.c_str(), kLineAttach);
     }
-    return old;
 }
 
 // Remembers the last status WinINet reported for the handle.
@@ -245,14 +242,14 @@ S3RE_FUNCTION(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk);
 framework::CInternetConnection::CInternetConnection() : CInternetHandle(nullptr, 1) {}
 
 // Opens the WinINet session (InternetOpenA) the FTP download uses.
-std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, const char* agent,
-                                             std::uint32_t accessType, const char* proxy, const char* proxyBypass,
-                                             std::uint32_t flags) {
+void Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, const char* agent,
+                                    std::uint32_t accessType, const char* proxy, const char* proxyBypass,
+                                    std::uint32_t flags) {
     void* const handle = Win32_CWininetLoader_InternetOpenA(agent, accessType, proxy, proxyBypass, flags);
     if (handle == nullptr) {
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineOpen);
     }
-    return self->Attach(handle, 1);
+    self->Attach(handle, 1);
 }
 
 // Connects the session to an FTP server and returns the connection; a refused connection becomes an exception with the
@@ -276,8 +273,8 @@ framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framewor
 framework::CFTPSession::CFTPSession(void* internet) : CInternetHandle(internet, 0), bytesReceived(0) {}
 
 // Downloads one file from the FTP server; a failure becomes an exception with the server's answer.
-std::uint32_t framework::CFTPSession::GetFile(const char* remote, const char* local, std::uint32_t failIfExists,
-                                              std::uint32_t attributes, std::uint32_t flags) {
+void framework::CFTPSession::GetFile(const char* remote, const char* local, std::uint32_t failIfExists,
+                                     std::uint32_t attributes, std::uint32_t flags) {
     CFTPSession* const session = this;
     session->bytesReceived = 0;
     const std::uint32_t result =
@@ -290,7 +287,6 @@ std::uint32_t framework::CFTPSession::GetFile(const char* remote, const char* lo
             ThrowLastError(texts::kVerifyResult.c_str(), kLineGetFile);
         }
     }
-    return result;
 }
 
 S3RE_FUNCTION(0x00618a90, Win32_CInternetConnection_Open);

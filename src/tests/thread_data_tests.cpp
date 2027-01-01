@@ -19,9 +19,9 @@ TEST(ThreadData, MessageQueue_SignalsItsEventWhenAsked) {
     MessageQueue queue(4);
     const std::uint32_t message = 7;
     MessageQueue_Push(&queue, &message, 1, 1);
-    EXPECT_EQ(1, queue.WaitForMessage(0, 1));
-    EXPECT_NE(0u, queue.Wait(0, 0) & 0xff);  // signalled
-    EXPECT_EQ(0u, queue.Wait(0, 0) & 0xff);  // once: the event resets itself
+    queue.WaitForMessage(0, true);
+    EXPECT_TRUE(queue.Wait(0, false));   // signalled
+    EXPECT_FALSE(queue.Wait(0, false));  // once: the event resets itself
 }
 
 TEST(ThreadData, DrawDataSlot_GivesWhatWasThere) {

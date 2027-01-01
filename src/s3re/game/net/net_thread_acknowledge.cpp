@@ -60,7 +60,7 @@ void net::NetThread::OnNetAcknowledge(const std::uint8_t* message, std::uint32_t
         const std::uint32_t sent = packet->GetSentTime();
         OnPingTimeReceived(player, now - sent);
     }
-    if ((packet->Acknowledge(player) & 0xff) == 0) {
+    if (!packet->Acknowledge(player)) {
         return;
     }
     RemovePending(&view->pending, packet);

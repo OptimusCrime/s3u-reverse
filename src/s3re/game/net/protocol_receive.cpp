@@ -45,9 +45,7 @@ constexpr std::int32_t kLineFilterEnd = 2017;
 constexpr std::int32_t kLineGuaranteed = 1910;
 constexpr std::int32_t kLineFirstIdIs1 = 1911;
 
-bool Low(std::uint32_t al) { return static_cast<std::uint8_t>(al) != 0; }
-
-bool KnowsPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) { return Low(self->HasPlayer(key)); }
+bool KnowsPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) { return self->HasPlayer(key); }
 
 // vMsgs[i], checked.
 framework::CLMGeneric* MessageAt(MessageVector* messages, std::uint32_t i) {
@@ -73,10 +71,10 @@ void lobby_protocol::LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::Socke
                                                         framework::CLMMessageBlock* msg,
                                                         s3re::game::lobby_protocol::MessageVector* messages) {
     const auto* const p = this;
-    if (KnowsPlayer(this, key) && Low(GetPlayer(key)->IsClosedOrIdle())) {
+    if (KnowsPlayer(this, key) && GetPlayer(key)->IsClosedOrIdle()) {
         protocol::CheckFailed(texts::kProtocolNotClosed, kLineNotClosed);
     }
-    if (!Low(p->listener->FilterMessageBegin(msg))) {
+    if (!p->listener->FilterMessageBegin(msg)) {
         protocol::CheckFailed(texts::kFilterMessageBegin, kLineFilterBegin);
     }
     TakeMessages(msg, messages);
@@ -92,12 +90,11 @@ void lobby_protocol::LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::Socke
                                                IdAt(messages, i));
             }
         }
-        if (!Low(p->listener->FilterMessage(msg, MessageAt(messages, i)))) {
+        if (!p->listener->FilterMessage(msg, MessageAt(messages, i))) {
             protocol::CheckFailed(texts::kFilterMessage, kLineFilter);
         }
     }
-    const std::uint32_t ended = p->listener->FilterMessageEnd(msg);
-    if (!Low(ended)) {
+    if (!p->listener->FilterMessageEnd(msg)) {
         protocol::CheckFailed(texts::kFilterMessageEnd, kLineFilterEnd);
     }
 }
@@ -117,13 +114,12 @@ void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) { *m
 void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::SocketAddress* key,
                                                         s3re::game::framework::CLMMessageBlock* msg,
                                                         s3re::game::lobby_protocol::MessageVector* messages,
-                                                        std::uint32_t haveMessages, std::uint32_t updatePlayer,
-                                                        std::uint32_t* index, std::uint32_t deliver) {
+                                                        bool haveMessages, bool updatePlayer, std::uint32_t* index,
+                                                        bool deliver) {
     const auto* const p = this;
-    const bool delivering = Low(deliver);
     bool minMissingSeen = false;
     std::uint32_t minMissing = 0;  // (read only after an id 1 message set it)
-    if (!Low(haveMessages)) {
+    if (!haveMessages) {
         CopyMessages(msg, messages);
     }
     const std::uint32_t firstId = msg->FirstMessageId();
@@ -136,12 +132,12 @@ void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::Socke
             break;
         case kIdAcknowledge: AcknowledgeMessageIds(key, MessageAt(messages, *index)); break;
         case kIdCloseConnection:
-            if (delivering) {
+            if (deliver) {
                 OnCloseConnection(key, MessageAt(messages, *index));
             }
             break;
         case kIdAdjustTimeout:
-            if (delivering) {
+            if (deliver) {
                 framework::CLMGeneric* const message = MessageAt(messages, *index);
                 const std::uint32_t value = message->FirstDword();
                 p->listener->AdjustTimeout(key, value);
@@ -158,13 +154,13 @@ void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::Socke
             OnOpenConnection(key, MessageAt(messages, *index), deliver);
             break;
         default:
-            if (delivering) {
+            if (deliver) {
                 p->listener->Dispatch(msg, MessageAt(messages, *index));
             }
             break;
         }
     }
-    if (Low(updatePlayer) && KnowsPlayer(this, key)) {
+    if (updatePlayer && KnowsPlayer(this, key)) {
         if (firstId != 0) {
             GetPlayer(key)->TakeInSequence(firstId);
         }
@@ -205,22 +201,21 @@ void CloseUnlessOpening(lobby_protocol::LobbyProtocol* self, lobby::SocketAddres
 }
 
 void HandleMessages(ReceiveFrame* f, framework::CLMMessageBlock* block, bool haveMessages, bool updatePlayer,
-                    std::uint8_t deliver) {
-    f->self->HandleBlockMessages(f->key, block, f->messages, haveMessages ? 1u : 0u, updatePlayer ? 1u : 0u, &f->index,
-                                 deliver);
+                    bool deliver) {
+    f->self->HandleBlockMessages(f->key, block, f->messages, haveMessages, updatePlayer, &f->index, deliver);
 }
 
 // One try.
 void ReceiveOnce(ReceiveFrame* f) {
     f->self->FilterReceivedBlock(f->key, f->block, f->messages);
-    const auto onlyAcks = static_cast<std::uint8_t>(Lobby_MessagesHaveOnlyIds0And1(f->self, f->messages));
-    const bool takeSequence = !KnowsPlayer(f->self, f->key) && onlyAcks == 0;
-    std::uint8_t deliver = 1;
+    const bool onlyAcks = Lobby_MessagesHaveOnlyIds0And1(f->self, f->messages);
+    const bool takeSequence = !KnowsPlayer(f->self, f->key) && !onlyAcks;
+    bool deliver = true;
     if (KnowsPlayer(f->self, f->key)) {
-        deliver = static_cast<std::uint8_t>(f->self->GetPlayer(f->key)->ReceiveBlock(f->block, onlyAcks));
+        deliver = f->self->GetPlayer(f->key)->ReceiveBlock(f->block, onlyAcks);
         f->tookBlock = true;
-        while (Low(f->self->GetPlayer(f->key)->TakeNextBlock(f->held))) {
-            HandleMessages(f, f->held, false, false, 1);
+        while (f->self->GetPlayer(f->key)->TakeNextBlock(f->held)) {
+            HandleMessages(f, f->held, false, false, true);
         }
         f->index = 0;
         f->tookBlock = false;
@@ -246,7 +241,7 @@ void OnSyncError(ReceiveFrame* f) {
     if (!KnowsPlayer(f->self, f->key)) {
         return;
     }
-    if (!f->tookBlock && !Low(f->self->GetPlayer(f->key)->IsIdle_606550())) {
+    if (!f->tookBlock && !f->self->GetPlayer(f->key)->IsIdle_606550()) {
         f->self->GetPlayer(f->key)->HoldBackMessagesFrom(f->block, f->index);
         return;
     }

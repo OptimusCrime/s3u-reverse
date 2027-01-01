@@ -123,18 +123,18 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t s
 
 // The loaders hand a chunk back when they are done with it; the last release frees it. The result is 0 when the chunk
 // isn't cached; nobody uses it.
-std::uint32_t fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
+bool fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     std::int32_t* const count = references.Find(key);
     if (count == nullptr) {
-        return 0;
+        return false;
     }
     --*count;
     if (*count != 0) {
-        return 1;
+        return true;
     }
     chunks.Remove(key);
-    return references.Remove(key) ? 1 : 0;
+    return references.Remove(key);
 }
 
 // Puts a copy of a chunk that exists only in memory into the cache (the random map dialog adds its parameters this

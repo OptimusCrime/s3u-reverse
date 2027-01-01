@@ -9,6 +9,6 @@ namespace s3re::game {
 
 ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
 void* ReturnThis(void* self);
-std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t unused);
+void SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t unused);
 
 }  // namespace s3re::game

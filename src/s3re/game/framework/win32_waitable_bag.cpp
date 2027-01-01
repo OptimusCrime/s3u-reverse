@@ -112,13 +112,12 @@ CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint
 
 // Waits until one of the waitables in the bag is signalled and returns it; on a timeout throws a CTimeout or returns
 // null. The logic thread waits for its next tick with it.
-CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, std::uint32_t timeout,
-                                                std::uint32_t throwOnTimeout) {
+CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, std::uint32_t timeout, bool throwOnTimeout) {
     const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
     const std::uint32_t r = WaitForSeveral(self->size(), handles.data(), 0, timeout);
     if (r == kWaitTimeout) {
-        if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
+        if (throwOnTimeout) {
             ThrowWaitTimeout();
         }
     } else {

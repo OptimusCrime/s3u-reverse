@@ -145,7 +145,7 @@ std::uint32_t framework::CLMMessageBlock::GetSize() {
 
 // Changes the connection timeout of a lobby player (probably), checking that the player is known.
 void lobby_protocol::LobbyProtocol::AdjustPlayerTimeout(s3re::game::lobby::SocketAddress* key, std::uint32_t timeout) {
-    if ((HasPlayer(key) & 0xFF) == 0) {
+    if (!HasPlayer(key)) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
     auto* player = GetPlayer(key);
@@ -163,8 +163,7 @@ void lobby_protocol::LobbyProtocol::AcknowledgeMessageIds(s3re::game::lobby::Soc
 
 // Asserts that a lobby player's connection is idle (throws the lobby's sync error otherwise).
 void lobby_protocol::PlayerProtocol::CheckIdle() {
-    const std::uint32_t idle = IsIdle_606550();
-    if ((idle & 0xFF) == 0) {
+    if (!IsIdle_606550()) {
         protocol::CheckFailedThrowing(&Lobby_ThrowSyncError, texts::kFalse, kIdleCheckLine);
     }
 }

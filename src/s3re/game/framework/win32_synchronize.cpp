@@ -66,18 +66,18 @@ std::uint32_t Verify(std::uint32_t result, const char* expression, const char* f
 }
 
 // The Create members: VERIFY(handle != NULL), then the handle is kept.
-void* KeepHandle(framework::CWin32Waitable* self, void* handle, const GameText& expression, std::uint32_t line) {
+void KeepHandle(framework::CWin32Waitable* self, void* handle, const GameText& expression, std::uint32_t line) {
     if (handle == nullptr) {
         ThrowLastError(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
-    return self->Set(handle, kOwned);
+    self->Set(handle, kOwned);
 }
 
 }  // namespace
 
-std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);
-void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
-                              std::uint32_t maximum, const char* name);
+void Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);
+void Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
+                             std::uint32_t maximum, const char* name);
 void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initialOwner,
                          const char* name);
 
@@ -108,11 +108,10 @@ void framework::CEvent::Pulse() {
 S3RE_FUNCTION(0x0053e830, Win32_CSemaphore_Release);
 
 // Releases a semaphore `count` times.
-std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count) {
+void Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count) {
     const auto result =
         static_cast<std::uint32_t>(AddToSemaphore(HandleOf(self), static_cast<std::int32_t>(count), nullptr));
-    return Verify(result, texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(),
-                  kLineReleaseSemaphore);
+    Verify(result, texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore);
 }
 
 S3RE_METHOD(0x0060c530, framework::CEvent::Create);
@@ -127,11 +126,11 @@ void framework::CEvent::Create(SecurityAttributes* security, std::uint32_t manua
 S3RE_FUNCTION(0x0060c7a0, Win32_CSemaphore_Create);
 
 // Creates the Windows semaphore of a CSemaphore.
-void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
-                              std::uint32_t maximum, const char* name) {
+void Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
+                             std::uint32_t maximum, const char* name) {
     void* const handle =
         NewSemaphore(security, static_cast<std::int32_t>(initial), static_cast<std::int32_t>(maximum), name);
-    return KeepHandle(self, handle, texts::kVerifySemaphore, kLineCreateSemaphore);
+    KeepHandle(self, handle, texts::kVerifySemaphore, kLineCreateSemaphore);
 }
 
 S3RE_FUNCTION(0x0060ca30, Win32_CMutex_Create);
@@ -146,42 +145,37 @@ void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* se
 S3RE_METHOD(0x0060c060, framework::CWin32Waitable::Wait);
 
 // Waits for an event, thread or other handle; a timeout either throws CTimeout or returns false.
-std::uint32_t framework::CWin32Waitable::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
+bool framework::CWin32Waitable::Wait(std::uint32_t timeout, bool throwOnTimeout) {
     const std::uint32_t result = WaitForObject(handle, timeout);
     if (result == kWaitTimeout) {
-        if ((throwOnTimeout & 0xFF) == 0) {
-            return result & 0xFFFFFF00u;
+        if (!throwOnTimeout) {
+            return false;
         }
         Win32_ThrowTimeout(texts::kWaitForTimeout.c_str(), texts::kSynchronizeFile.c_str(), kLineWaitTimeout);
-        return 1;  // not reached (the original returns true after the throw call)
+        return true;  // not reached
     }
-    std::uint32_t eax = result;
-    if (result != 0) {
-        eax = LastSystemError();
-        if (eax != 0) {
-            ThrowLastError(texts::kErrorCheck.c_str(), texts::kSynchronizeFile.c_str(), kLineWaitError);
-        }
+    if (result != 0 && LastSystemError() != 0) {
+        ThrowLastError(texts::kErrorCheck.c_str(), texts::kSynchronizeFile.c_str(), kLineWaitError);
     }
-    return (eax & 0xFFFFFF00u) | 1;
+    return true;
 }
 
 S3RE_METHOD(0x0060e9d0, framework::CThread::SetPriority);
 
 // Sets a thread's scheduling priority.
-std::uint32_t framework::CThread::SetPriority(std::uint32_t priority) {
+void framework::CThread::SetPriority(std::uint32_t priority) {
     const auto result = static_cast<std::uint32_t>(PreferThread(HandleOf(this), static_cast<std::int32_t>(priority)));
-    return Verify(result, texts::kVerifyResult.c_str(), texts::kClassesFile.c_str(), kLineSetPriority);
+    Verify(result, texts::kVerifyResult.c_str(), texts::kClassesFile.c_str(), kLineSetPriority);
 }
 
 S3RE_METHOD(0x0060f480, framework::CMessagedThread::Post);
 
 // Posts a message to a framework thread's message queue (e.g. the unhandled-exception report to the parent thread).
-std::uint32_t framework::CMessagedThread::Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
+void framework::CMessagedThread::Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     const int result = PostToThread(threadId, message, wParam, lParam);
     if (result == 0 && LastSystemError() != 0) {
         ThrowLastError(texts::kVerifySuccess.c_str(), texts::kClassesFile.c_str(), kLinePostThreadMessage);
     }
-    return result != 0 ? 1 : 0;
 }
 
 S3RE_METHOD(0x0060f9b0, framework::CWindowBase::QueueMessage);
@@ -221,7 +215,7 @@ S3RE_METHOD(0x005b6470, framework::CGameThread::OnExit);
 
 // Starts a framework thread (the game's logic, draw and network threads): creates it suspended, keeps its handle, then
 // lets it run.
-std::uint32_t framework::CThread::Start(framework::CThread* parameter) {
+void framework::CThread::Start(framework::CThread* parameter) {
     auto* thread = this;
     thread->unk24 = parameter;
     void* const handle = StartThread(nullptr, kThreadStackSize, &Win32_CThread_ThreadProcedure, this, kCreateSuspended,
@@ -230,17 +224,16 @@ std::uint32_t framework::CThread::Start(framework::CThread* parameter) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);
     }
     thread->Set(handle, kOwned);
-    return ResumeThreadOnce(handle);
+    ResumeThreadOnce(handle);
 }
 
 // Shows a framework window.
 void framework::CWindowBase::Show() { static_cast<std::uint32_t>(ChangeWindowShow(WindowOf(this), kShowWindow)); }
 
 // Whether the calling thread has a Windows message waiting (the message stays in the queue).
-std::uint32_t framework::CMessageQueue::HasPendingMessage() const {
+bool framework::CMessageQueue::HasPendingMessage() const {
     QueuedMessage message;
-    const auto result = static_cast<std::uint32_t>(LookForMessage(&message, nullptr, 0, 0, kLeaveInQueue));
-    return (result & 0xFFFFFF00u) | (result != 0 ? 1u : 0u);
+    return LookForMessage(&message, nullptr, 0, 0, kLeaveInQueue) != 0;
 }
 
 // Constructor of the framework's critical section wrapper.

@@ -39,15 +39,15 @@ using ViewVector = containers::Vector<void*>;
 struct CFileMapping : CWin32Handle {
     CFileMapping();                            // 0x61a3a0
     ~CFileMapping() noexcept(false) override;  // 0x61a460
-    std::uint32_t Close() override;            // 0x61a7a0; deletes the file too
+    void Close() override;                     // 0x61a7a0; deletes the file too
 
     std::unique_ptr<CFile> file;  // the file or null (a mapping of the paging file)
     ViewVector views;             // addresses returned by MapView
 
-    void* Create(std::unique_ptr<CFile> mapped, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
-                 std::uint32_t sizeLow, const char* name);
+    void Create(std::unique_ptr<CFile> mapped, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
+                std::uint32_t sizeLow, const char* name);
     std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
-    std::uint32_t UnmapView(std::uint8_t* view);
+    void UnmapView(std::uint8_t* view);
 };
 
 // Win32::CWindowBase and the main windows derived from it (win32_windows.cpp, win32_app_members.cpp,
@@ -75,7 +75,7 @@ struct CWindow : CWindowBase {
     virtual std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                       std::uintptr_t lParam);
 
-    SystemWindow* CreateEx(const void* createStruct);
+    void CreateEx(const void* createStruct);
 };
 
 // Win32::CMainWindow: closing it ends the program.
@@ -96,7 +96,7 @@ struct CDirectXMainWindow : CMainWindow {
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                               std::uintptr_t lParam) override;
     // 0x5b9000
-    virtual std::uint32_t OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);
+    virtual void OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);
 };
 
 // DirectX::CGameMainWindow: a topmost window over the whole screen.
@@ -110,12 +110,12 @@ struct CGameMainWindow : CDirectXMainWindow {
     virtual std::uint32_t OnClose(SystemWindow* hwnd);  // 0x5b5dc0
     // WM_ERASEBKGND: 1, the background is never erased.
     virtual std::uint32_t OnEraseBackground(SystemWindow* /*hwnd*/, std::uint32_t /*dc*/) { return 1; }  // 0x5b5de0
-    virtual std::uint32_t OnPaint(SystemWindow* hwnd);                                                   // 0x5b5df0
+    virtual void OnPaint(SystemWindow* hwnd);                                                            // 0x5b5df0
     // 0x5b5e20
     virtual std::uint32_t OnSetCursor(SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest,
                                       std::uint32_t message);
     // 0x5b5e50
-    virtual std::uint32_t OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
+    virtual void OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
 };
 static_assert(sizeof(CGameMainWindow) == sizeof(CWindowBase));
 
@@ -128,30 +128,29 @@ struct CRegistryKey {
 
     RegistryKeyHandle key;  // the HKEY (null: none open)
 
-    std::uint32_t Close();
-    std::uint32_t* Create(RegistryKeyHandle parent, const char* subKey, const char* keyClass, std::uint32_t options,
-                          std::uint32_t sam, const void* security, std::uint32_t* disposition);
-    std::uint32_t DeleteSubKey(const char* subKey);
-    std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass,
-                          std::uint32_t* classLength, void* lastWrite);
-    std::uint32_t EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type, void* data,
-                            std::uint32_t* dataSize);
+    void Close();
+    void Create(RegistryKeyHandle parent, const char* subKey, const char* keyClass, std::uint32_t options,
+                std::uint32_t sam, const void* security, std::uint32_t* disposition);
+    void DeleteSubKey(const char* subKey);
+    bool EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength,
+                 void* lastWrite);
+    void EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type, void* data,
+                   std::uint32_t* dataSize);
     CRegistryKey GetSubKey(std::uint32_t index);
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
     CRegistryValueInfo GetValueInfo(std::uint32_t index);
-    std::uint32_t Open(RegistryKeyHandle parent, const char* subKey, std::uint32_t sam);
+    void Open(RegistryKeyHandle parent, const char* subKey, std::uint32_t sam);
     std::uint32_t QueryDword(const std::string* name);
-    std::uint32_t QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys,
-                            std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength, std::uint32_t* values,
-                            std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength,
-                            std::uint32_t* securityDescriptorSize, void* lastWrite);
+    void QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys, std::uint32_t* maxSubKeyLength,
+                   std::uint32_t* maxClassLength, std::uint32_t* values, std::uint32_t* maxValueNameLength,
+                   std::uint32_t* maxValueLength, std::uint32_t* securityDescriptorSize, void* lastWrite);
     std::string QueryString(const std::string* name);
-    std::uint32_t QueryValue(const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);
-    std::uint32_t SetDword(const std::string* name, std::uint32_t value);
+    void QueryValue(const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);
+    void SetDword(const std::string* name, std::uint32_t value);
     void SetString(const std::string* name, const std::string& value, bool expand = false);
-    std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
-    std::uint32_t ValueExists(const char* name);
+    void SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
+    bool ValueExists(const char* name);
 
     s3re::RegistryKeyHandle GetHandle() const;
 };
@@ -195,7 +194,7 @@ struct CSimpleSurface : CObject {
     std::int32_t DDGetBltStatus(std::uint32_t flags);
     std::int32_t DDLock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     ddraw::Surface* GetInterface();
-    std::uint32_t Lock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
+    void Lock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
     void SetDirectDraw(CDirectDraw* owner);
 };
 
@@ -203,9 +202,9 @@ struct CSimpleSurface : CObject {
 struct CSurface : CSimpleSurface {
     // 0x5bf200
     CSurface();
-    ~CSurface() noexcept(false) override;   // 0x5bf240
-    virtual std::uint32_t Release();        // 0x5bf2c0
-    virtual std::uint32_t RestoreIfLost();  // 0x5bf390
+    ~CSurface() noexcept(false) override;  // 0x5bf240
+    virtual std::uint32_t Release();       // 0x5bf2c0
+    virtual bool RestoreIfLost();          // 0x5bf390
 
     std::uint32_t caps;            // extra DDSCAPS bits (SetCaps 0x5bf3d0), or-ed in by every Create
     std::uint32_t pixelFormat[8];  // DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
@@ -214,7 +213,7 @@ struct CSurface : CSimpleSurface {
 
     std::int32_t DDGetDC(ddraw::DeviceContext* dcOut);
     std::uint32_t DDGetSurfaceDesc();
-    std::int32_t DDRestore();
+    void DDRestore();
     void ReleaseDC(ddraw::DeviceContext dc);
     void SetCaps(std::uint32_t caps);
     void SetPixelFormat(const void* format);
@@ -224,8 +223,8 @@ struct CSurface : CSimpleSurface {
 // DirectX::COffscreenSurface and COverlaySurface: a CSurface; the offscreen one knows whether its contents are still
 // there.
 struct COffscreenSurface : CSurface {
-    COffscreenSurface();                     // 0x5bfab0
-    std::uint32_t RestoreIfLost() override;  // 0x5bfb80
+    COffscreenSurface();            // 0x5bfab0
+    bool RestoreIfLost() override;  // 0x5bfb80
 
     std::uint32_t contentsValid;  // 1 after Create, 0 after a restore (the owner must redraw it)
 
@@ -236,9 +235,8 @@ struct COverlaySurface : CSurface {
     COverlaySurface();  // 0x5bfba0
 
     void Create(std::uint32_t width, std::uint32_t height);
-    std::uint32_t DDUpdateOverlay(void* sourceRect, CSurface* destination, void* destinationRect, std::uint32_t flags,
-                                  void* fx);
-    std::uint32_t Hide(CSurface* destination);
+    void DDUpdateOverlay(void* sourceRect, CSurface* destination, void* destinationRect, std::uint32_t flags, void* fx);
+    void Hide(CSurface* destination);
 };
 
 // DirectX::CPrimarySurface: the screen. It and the flip chain share one CSurface when both are parts of a
@@ -266,12 +264,12 @@ using DriverCallback = std::uint32_t(const void* guid, const char* description, 
 using EnumModesFn = std::uint32_t (*)(const void* desc, void* drawer);
 
 struct CDirectDraw : CObject {
-    explicit CDirectDraw(const CDirectDraw* other);     // 0x5bead0; shares other's DirectDraw object if given
-    ~CDirectDraw() noexcept(false) override;            // 0x5beb30
-    virtual std::uint32_t Connect(const void* device);  // 0x5bec00
-    virtual std::uint32_t Disconnect();                 // 0x5bec50
-    virtual std::uint32_t RestoreLostSurfaces();        // 0x5bee30
-    virtual std::uint32_t RestoreSurfaces();            // 0x59f200 (does nothing)
+    explicit CDirectDraw(const CDirectDraw* other);  // 0x5bead0; shares other's DirectDraw object if given
+    ~CDirectDraw() noexcept(false) override;         // 0x5beb30
+    virtual void Connect(const void* device);        // 0x5bec00
+    virtual void Disconnect();                       // 0x5bec50
+    virtual void RestoreLostSurfaces();              // 0x5bee30
+    virtual std::uint32_t RestoreSurfaces();         // 0x59f200 (does nothing)
     virtual void ReleaseSurfaces(std::uint32_t keepGraphics);
     virtual std::uint32_t ReleasePalettes(std::uint32_t unused);  // 0x582530 (does nothing)
 
@@ -280,10 +278,10 @@ struct CDirectDraw : CObject {
     std::uint8_t pad09[3];
 
     std::uint32_t DDCreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** out);
-    std::uint32_t DDGetCaps(void* driverCaps, void* helCaps);
-    std::uint32_t DDGetDisplayMode(ddraw::SurfaceDesc* desc);
-    std::uint32_t DDRestoreDisplayMode();
-    std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
+    void DDGetCaps(void* driverCaps, void* helCaps);
+    void DDGetDisplayMode(ddraw::SurfaceDesc* desc);
+    void DDRestoreDisplayMode();
+    void DDWaitForVerticalBlank(std::uint32_t flags, void* event);
 };
 
 // CGameDrawer's devices and display modes.
@@ -294,13 +292,13 @@ using ModeVector = containers::Vector<ddraw::SurfaceDesc>;
 struct CGameDrawer : CDirectDraw {
     explicit CGameDrawer(const CDirectDraw* other);                // 0x5b6c80; registers itself as g_drawer
     ~CGameDrawer() noexcept(false) override;                       // 0x5b6d70
-    std::uint32_t Connect(const void* device) override;            // 0x5b6f90
-    std::uint32_t Disconnect() override;                           // 0x5b6fc0
+    void Connect(const void* device) override;                     // 0x5b6f90
+    void Disconnect() override;                                    // 0x5b6fc0
     std::uint32_t RestoreSurfaces() override;                      // 0x5b72e0
     void ReleaseSurfaces(std::uint32_t keepGraphics) override;     // 0x5b7170
     std::uint32_t ReleasePalettes(std::uint32_t unused) override;  // 0x5b7390
     virtual std::uint32_t Initialize(void* gameWindow);            // 0x5b6ed0
-    virtual std::uint32_t Shutdown();                              // 0x5b6f00
+    virtual void Shutdown();                                       // 0x5b6f00
     virtual std::uint32_t CreateOnDevice(void* device);            // 0x5b6f60
     virtual std::uint32_t SetConfiguredDisplayMode() = 0;
     virtual std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) = 0;
@@ -314,7 +312,7 @@ struct CGameDrawer : CDirectDraw {
     std::uint8_t surfacesMade;  // 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
     void AddSurface(CSurface* surface);
-    CSurface* RemoveSurface(CSurface* surface);
+    void RemoveSurface(CSurface* surface);
     void SetPrimarySurface(CPrimarySurface* primary);
 };
 
@@ -328,7 +326,7 @@ struct CPalette {
 struct CLandscapeSurface : COffscreenSurface {
     explicit CLandscapeSurface(gfx::CGraphicsData* graphicsData);  // 0x54bd30
     ~CLandscapeSurface() noexcept(false) override;                 // 0x54be70
-    std::uint32_t RestoreIfLost() override;                        // 0x54cbc0
+    bool RestoreIfLost() override;                                 // 0x54cbc0
 
     std::int32_t width;            // the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
     std::int32_t height;           // (rows wrap at height - 40, the band below is never shown)
@@ -357,14 +355,14 @@ struct CDirectSound {
     CDirectSound(const CDirectSound&) = delete;
     CDirectSound& operator=(const CDirectSound&) = delete;
     virtual ~CDirectSound() noexcept(false);  // 0x5c1d00
-    virtual std::uint32_t RestoreIfActive();  // 0x5c1dc0
+    virtual void RestoreIfActive();           // 0x5c1dc0
     virtual void ReleaseBuffers();            // (empty)
     virtual std::uint32_t Restore();          // (empty)
 
     DirectSound* sound;  // (null until Connect)
 
-    std::uint32_t Connect(const void* device);
-    std::uint32_t DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
+    void Connect(const void* device);
+    void DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
     void Disconnect();
 };
 
@@ -376,15 +374,15 @@ struct CDirectSoundBuffer {
     CDirectSoundBuffer& operator=(const CDirectSoundBuffer& other);  // 0x5c2120
     virtual ~CDirectSoundBuffer() noexcept(false);                   // 0x5c1fe0
     virtual std::uint32_t Release();                                 // 0x5c2030
-    virtual std::uint32_t DSRestore();                               // 0x5c2100
-    virtual std::uint32_t RestoreAll();                              // 0x5c20f0
+    virtual void DSRestore();                                        // 0x5c2100
+    virtual void RestoreAll();                                       // 0x5c20f0
 
     DirectSoundBuffer* buffer;  // (null until created)
     std::uint32_t createFlags;  // DSBCAPS flags or'ed into the buffer description
 
-    std::int32_t CheckResult(std::int32_t hr, const char* where);
+    void CheckResult(std::int32_t hr, const char* where);
     std::uint32_t DSGetStatus();
-    std::int32_t DSGetVolume(std::int32_t* volume);
+    void DSGetVolume(std::int32_t* volume);
     void SetCreateFlags(std::uint32_t flags);
 };
 
@@ -392,7 +390,7 @@ struct CDirectSoundBuffer {
 struct CPrimaryBuffer : CDirectSoundBuffer {
     CPrimaryBuffer();  // 0x5c2180
 
-    DirectSoundBuffer* Create();
+    void Create();
 };
 
 // One sound's samples.
@@ -401,18 +399,18 @@ struct CSecondaryBuffer : CDirectSoundBuffer {
     CSecondaryBuffer(const CSecondaryBuffer& other);
     CSecondaryBuffer& operator=(const CSecondaryBuffer& other) = default;
 
-    DirectSoundBuffer* Create(WaveFormat* format, std::uint32_t bytes);
+    void Create(WaveFormat* format, std::uint32_t bytes);
 };
 
 struct CSoundEffectBuffer : CSecondaryBuffer {
     explicit CSoundEffectBuffer(CSoundEffect* effect);  // 0x5c28b0
     CSoundEffectBuffer(const CSoundEffectBuffer& other);
     CSoundEffectBuffer& operator=(const CSoundEffectBuffer& other) = default;
-    std::uint32_t RestoreAll() override;  // 0x5c28e0
+    void RestoreAll() override;  // 0x5c28e0
 
     CSoundEffect* effect;  // the DirectX::CSoundEffect this buffer plays
 
-    CSoundEffect* DuplicateInto(CSoundEffectBuffer* dest);
+    void DuplicateInto(CSoundEffectBuffer* dest);
     std::uint32_t Restore();
 };
 
@@ -479,11 +477,11 @@ struct CMemoryBlock {
     std::uint32_t used;
 
     void Append(const CMemoryBlock* other);
-    std::uint32_t AppendBytes(const void* p, std::uint32_t n);
+    void AppendBytes(const void* p, std::uint32_t n);
     CMemoryBlock* Assign(const CMemoryBlock* other);
     std::uint8_t* At(std::uint32_t index);
     bool operator==(const CMemoryBlock& other) const;
-    std::uint32_t Reserve(std::uint32_t n);
+    void Reserve(std::uint32_t n);
 
     std::uint8_t* CheckedAt(std::uint32_t index);
     std::uint32_t Size();
@@ -509,16 +507,16 @@ struct CLMGeneric {
     std::string ReadString(std::int32_t* offset);
     containers::Vector<std::string> ReadTextList(std::int32_t* cursor);
     void SetHeader(std::uint32_t header);
-    std::uint32_t WriteDword(std::uint32_t value);
-    std::uint32_t WriteString(const std::string* s);
+    void WriteDword(std::uint32_t value);
+    void WriteString(const std::string* s);
     std::uint32_t DwordAt12();
 
     CMemoryBlock* GetData();
     std::uint32_t* GetHeader(std::uint32_t* out);
     std::uint32_t GetId();
     std::uint32_t GetSize();
-    std::uint32_t Read(void* out, std::uint32_t n, std::int32_t* offset);
-    std::uint32_t Write(const void* p, std::uint32_t n);
+    void Read(void* out, std::uint32_t n, std::int32_t* offset);
+    void Write(const void* p, std::uint32_t n);
     std::uint32_t FirstDword();
     std::uint32_t DwordAt4();
     std::uint32_t DwordAt8();
@@ -548,7 +546,7 @@ struct CLMMessageBlock {
     void AppendMessage(const void* message);
     void AppendMessageId(std::uint32_t id);
     CLMMessageBlock* Assign(const CLMMessageBlock* other);
-    std::uint32_t Clear();
+    void Clear();
     std::uint32_t FirstMessageId();
     containers::Vector<CLMGeneric> GetMessages();
     std::uint32_t GetSize();

@@ -115,9 +115,7 @@ constexpr std::int32_t kAmazonsCD = 3;
 constexpr std::int32_t kGoldCD1 = 4;
 constexpr std::int32_t kGoldCD2 = 5;
 
-bool FindByValue(GameConfig* config, std::int32_t which) {
-    return static_cast<std::uint8_t>(config->FindCDByValue(which)) != 0;
-}
+bool FindByValue(GameConfig* config, std::int32_t which) { return config->FindCDByValue(which); }
 
 // Tries the CDs of a group in order (each only when its flag allows), sets
 // *which to the first one found; the last search's result.
@@ -142,7 +140,7 @@ S3RE_METHOD(0x004131d0, GameConfig::FindCD);
 
 // Looks for one of the game's CDs (or the first CD of a group) in the drives by its marker file and remembers where it
 // is.
-std::uint32_t GameConfig::FindCD(std::int32_t* which) {
+bool GameConfig::FindCD(std::int32_t* which) {
     std::string file;
     std::string secondFile;
     std::string root;
@@ -159,7 +157,7 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
         } else {
             found = FindInGroup(this, which, {{kGoldCD1, true}, {kGoldCD2, true}});
         }
-        return found ? 1 : 0;
+        return found;
     }
 
     switch (value) {
@@ -179,7 +177,7 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
         root = GameConfig_FindCDDrive(secondFile);
     }
     SetCDDrive(*which, root);
-    return root.empty() ? 0 : 1;
+    return !root.empty();
 }
 
 }  // namespace s3re::game

@@ -100,16 +100,16 @@ void framework::CMemorySoundFile::GetFormat(WaveFormat* format, std::uint32_t* b
 S3RE_METHOD(0x005c2800, framework::CMemorySoundFile::Read);
 
 // Delivers the next `count` bytes of the sample, converted to 8 bits in modes 2 and 4.
-void* framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
+void framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
     CMemorySoundFile* const file = this;
     auto* out = static_cast<std::uint8_t*>(dest);
     if (file->mode == kModeCopy) {
         std::memcpy(out, file->data + file->position, count);
         file->position += count;
-        return this;
+        return;
     }
     if (file->mode != kModeTo8Bit && file->mode != kModeTo8BitHalfRate) {
-        return this;
+        return;
     }
     const std::uint32_t step = file->mode;  // bytes per input sample: 2, or 4 to skip every other one
     for (std::uint32_t i = 0; i < count; ++i) {
@@ -117,7 +117,6 @@ void* framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
         out[i] = static_cast<std::uint8_t>(file->data[file->position + 1] + kSignFlip);
         file->position += step;
     }
-    return this;
 }
 
 // --- CDirectSoundException, CAppNotActiveException

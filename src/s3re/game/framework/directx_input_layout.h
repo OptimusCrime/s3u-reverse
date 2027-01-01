@@ -43,16 +43,16 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     DirectInput* directInput;  // only during Create
     DirectInputDevice* device;
 
-    std::uint32_t Create(const Guid* guid);
-    std::int32_t DIGetDeviceData(std::uint32_t size, DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
-    std::int32_t DISetCooperativeLevel(WindowHandle window, std::uint32_t flags);
-    std::int32_t DISetEventNotification(void* event);
-    std::int32_t DISetProperty(PropertyId property, const DirectInputPropertyHeader* header);
-    std::uint32_t Release();
-    std::int32_t DISetDataFormat(const DirectInputDataFormat* format);
+    void Create(const Guid* guid);
+    void DIGetDeviceData(std::uint32_t size, DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
+    void DISetCooperativeLevel(WindowHandle window, std::uint32_t flags);
+    void DISetEventNotification(void* event);
+    void DISetProperty(PropertyId property, const DirectInputPropertyHeader* header);
+    void Release();
+    void DISetDataFormat(const DirectInputDataFormat* format);
 
-    std::int32_t DIAcquire();
-    std::int32_t DIUnacquire();
+    void DIAcquire();
+    void DIUnacquire();
 };
 
 // DirectX::CDIMouse: the mouse and the event DirectInput signals when buffered data arrives.
@@ -62,8 +62,8 @@ struct CDIMouse : CDirectInputDevice {
 
     CEvent event;
 
-    std::uint32_t HasBufferedData();
-    std::uint32_t Initialize();
+    bool HasBufferedData();
+    void Initialize();
     std::uint32_t ReadBufferedData(DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
 };
 

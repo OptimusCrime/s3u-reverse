@@ -48,9 +48,9 @@ framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages
 }
 
 // Waits until either the waitable is signalled or a window message arrives; tells which (1: a message).
-std::uint32_t framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
+void framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
     EnsureBag(this);
-    return Win32_CWin32WaitableBag_MsgWaitFor(bag.get(), timeout, wakeMask) == nullptr ? 1u : 0u;
+    Win32_CWin32WaitableBag_MsgWaitFor(bag.get(), timeout, wakeMask);
 }
 
 S3RE_METHOD(0x0060c2c0, framework::CWin32Waitable::WaitForDispatchingMessages);

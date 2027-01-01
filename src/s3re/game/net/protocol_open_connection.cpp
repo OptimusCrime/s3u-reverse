@@ -34,10 +34,10 @@ PlayerIndex& EntryOf(PlayerIndexVector& players, lobby::SocketAddress* key) {
 
 // A new player (when accepted) is added to the index and answered; a known one's protocol takes the request.
 void lobby_protocol::LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAddress* key,
-                                                     framework::CLMGeneric* message, std::uint32_t accept) {
+                                                     framework::CLMGeneric* message, bool accept) {
     auto* const p = this;
-    const bool known = static_cast<std::uint8_t>(HasPlayer(key)) != 0;
-    if (!known && static_cast<std::uint8_t>(accept) != 0) {
+    const bool known = HasPlayer(key);
+    if (!known && accept) {
         players.Append(PlayerIndex(key));
         PlayerIndex* const entry = &EntryOf(players, key);
         const std::uint32_t value = message->FirstDword();

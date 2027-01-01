@@ -99,7 +99,7 @@ void net::NetSession::OnSetPlayerData(std::uint32_t id) {
     if (closed != 0 || id == local_player->id) {
         return;
     }
-    if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
+    if (!g_gameSettings->FirstSetupHasParty()) {
         return;
     }
     const std::uint32_t index = g_gameSettings->NetIdOfPlayer(id);

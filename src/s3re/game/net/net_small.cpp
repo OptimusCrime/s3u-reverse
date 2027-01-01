@@ -183,19 +183,19 @@ s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id) {
 }
 
 // Whether a player of the game has this network id.
-std::uint32_t Net_IsLocalPlayerId(std::uint32_t id) {
+bool Net_IsLocalPlayerId(std::uint32_t id) {
     const std::uint32_t player = id & 0xff;
-    if ((g_gameSettings->HasPlayerId(player) & 0xff) == 0) {
-        return 0;
+    if (!g_gameSettings->HasPlayerId(player)) {
+        return false;
     }
     DirkPlayer* const setup = g_gameSettings->PlayerSetupById(player);
-    return setup->Type() == kLocalPlayerType ? 1 : 0;
+    return setup->Type() == kLocalPlayerType;
 }
 
-std::uint32_t CNetSession_IsNetPlayer(net::NetSession*, std::uint32_t id) { return Net_IsLocalPlayerId(id); }
+bool CNetSession_IsNetPlayer(net::NetSession*, std::uint32_t id) { return Net_IsLocalPlayerId(id); }
 
 S3RE_METHOD(0x00470e00, net::NetSession::IsTimeServer);
-std::uint32_t net::NetSession::IsTimeServer() { return g_gameSettings->IsHost(); }
+bool net::NetSession::IsTimeServer() { return g_gameSettings->IsHost(); }
 
 framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) { return NetPlayerOfId(id); }
 

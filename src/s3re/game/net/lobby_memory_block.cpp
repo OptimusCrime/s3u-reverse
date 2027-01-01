@@ -74,14 +74,13 @@ void AppendBytesBody(framework::CMemoryBlock* self, const void* p, std::uint32_t
 S3RE_METHOD(0x00601280, framework::CMemoryBlock::Reserve);
 
 // Makes a protocol buffer big enough for n bytes (moving the data to a new block), or frees it for 0.
-std::uint32_t framework::CMemoryBlock::Reserve(std::uint32_t n) {
+void framework::CMemoryBlock::Reserve(std::uint32_t n) {
     try {
         ReserveBody(this, n);
     } catch (...) {
         LogAndPass(texts::kDuringResize);
         throw;
     }
-    return 0;
 }
 
 S3RE_METHOD(0x00601170, framework::CMemoryBlock::Append);
@@ -99,14 +98,13 @@ void framework::CMemoryBlock::Append(const framework::CMemoryBlock* other) {
 S3RE_METHOD(0x006011c0, framework::CMemoryBlock::AppendBytes);
 
 // Appends n bytes to a protocol buffer (building a message).
-std::uint32_t framework::CMemoryBlock::AppendBytes(const void* p, std::uint32_t n) {
+void framework::CMemoryBlock::AppendBytes(const void* p, std::uint32_t n) {
     try {
         AppendBytesBody(this, p, n);
     } catch (...) {
         LogAndPass(texts::kDuringAppend);
         throw;
     }
-    return 0;
 }
 
 S3RE_METHOD(0x00600ee0, framework::CMemoryBlock::At);

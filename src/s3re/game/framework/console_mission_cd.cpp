@@ -46,8 +46,6 @@ constexpr std::size_t kNumberBytes = 0x400;
 constexpr std::size_t kFindDataBytes = 0x140;  // WIN32_FIND_DATAA
 constexpr int kExitFailure = -1;
 
-bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-
 [[noreturn]] void Exit(int code) {
     host::HostExit(code);
     S3RE_UNREACHABLE();
@@ -80,7 +78,7 @@ void AskForMissionCD() {
     if (AskUser(nullptr, texts::kMissionFilesMissing, texts::kTheSettlers3, kBoxQuestion) == kIdCancel) {
         Exit(kExitFailure);
     }
-    while (!AlOf(g_config.get().FindCDByValue(kCDDrive))) {
+    while (!g_config.get().FindCDByValue(kCDDrive)) {
         if (AskUser(nullptr, texts::kInsertMissionCD, texts::kTheSettlers3, kBoxQuestion) != kIdOk) {
             Exit(kExitFailure);
         }
@@ -150,7 +148,7 @@ std::string QuotedPath(const std::string& name) {
 // At startup with the Mission CD installed, checks that its graphics file (Gfx\Siedler3_60.f8007e01f.dat) is there; if
 // not, asks for the CD, copies the file and starts Update.exe (with FileConvert.exe) to convert it, then ends the game.
 void CConsoleThread::InstallMissionCDGraphics() {
-    if (!AlOf(g_config.get().HasMissionCD())) {
+    if (!g_config.get().HasMissionCD()) {
         return;
     }
     if (MissionFileExists()) {

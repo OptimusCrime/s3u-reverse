@@ -37,7 +37,7 @@ void lobby::LobbySession::ClosePrivateChat(const lobby::PrivateChat* key) {
 
 // Sends a line to the partner of a private chat and shows it to the player too.
 void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, const std::string* text) {
-    if ((IsConnectionLost() & 0xff) != 0) {
+    if (IsConnectionLost()) {
         return;
     }
     const GameLock locked(lock);
@@ -66,7 +66,7 @@ void lobby::LobbySession::AnswerPrivateChat(const lobby::PrivateChat* key, std::
 
 // Leaves a lobby group (tells the server) and drops the private chats that belong to it.
 void lobby::LobbySession::LeaveGroup(const lobby::Group* group) {
-    if ((IsConnectionLost() & 0xff) != 0) {
+    if (IsConnectionLost()) {
         return;
     }
     const GameLock locked(lock);

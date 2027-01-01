@@ -30,7 +30,7 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
                               std::uintptr_t lParam) override;
     std::uint32_t OnDestroy(SystemWindow* hwnd) override;  // 0x45c300
     // 0x45c780
-    std::uint32_t OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) override;
+    void OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) override;
     std::uint32_t OnClose(SystemWindow* hwnd) override;  // 0x45c2c0
     // 0x45c330
     std::uint32_t OnSetCursor(SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest,
@@ -41,8 +41,8 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     // 0x45b420
     virtual void OnChar(SystemWindow* hwnd, std::uint32_t character, std::uint32_t repeat);
     // 0x45b530
-    virtual std::uint32_t OnSysKey(SystemWindow* hwnd, std::uint32_t key, std::uint32_t down, std::uint32_t repeat,
-                                   std::uint32_t flags);
+    virtual void OnSysKey(SystemWindow* hwnd, std::uint32_t key, std::uint32_t down, std::uint32_t repeat,
+                          std::uint32_t flags);
     // 0x45b630
     virtual void OnLButtonDown(SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
                                std::uint32_t keys);
@@ -73,11 +73,11 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
         return 1;
     }  // 0x45c390
     // 0x45b0d0
-    virtual void* OnDisplayChange(SystemWindow* hwnd, std::uint32_t bits, std::uint32_t width, std::uint32_t height);
+    virtual void OnDisplayChange(SystemWindow* hwnd, std::uint32_t bits, std::uint32_t width, std::uint32_t height);
     // 0x45c350
     virtual void OnMciNotify(SystemWindow* hwnd, std::uint32_t flags, std::uint32_t device);
-    virtual void SetGameCursor(SystemWindow* hwnd, std::uint32_t id);                          // 0x45c3a0
-    virtual std::uint32_t SetSoftwareCursor(SystemWindow* hwnd, gfx::CMouseSurface* surface);  // 0x45c700
+    virtual void SetGameCursor(SystemWindow* hwnd, std::uint32_t id);                 // 0x45c3a0
+    virtual void SetSoftwareCursor(SystemWindow* hwnd, gfx::CMouseSurface* surface);  // 0x45c700
     // 0x45c860
     virtual std::uintptr_t OnMessage(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                      std::uintptr_t lParam);
@@ -117,7 +117,7 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
 
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
 
-    std::uint32_t IsRightButtonHeld() const;
+    bool IsRightButtonHeld() const;
 };
 
 // The input message the window posts to the console queue.

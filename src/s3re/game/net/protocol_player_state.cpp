@@ -56,11 +56,9 @@ constexpr std::uint32_t kOpeningId = 1;
 
 std::uint32_t Now() { return Milliseconds(); }
 
-std::uint8_t Al(std::uint32_t eax) { return static_cast<std::uint8_t>(eax & 0xFF); }
-
 }  // namespace
 
-std::uint32_t Lobby_MessagesHaveOnlyIds0And1(void* self, s3re::game::lobby_protocol::MessageVector* messages);
+bool Lobby_MessagesHaveOnlyIds0And1(void* self, s3re::game::lobby_protocol::MessageVector* messages);
 
 S3RE_METHOD(0x006042e0, lobby_protocol::PlayerProtocol::Reset);
 S3RE_METHOD(0x00605970, lobby_protocol::PlayerProtocol::ReceiveBlock);
@@ -129,10 +127,10 @@ void lobby_protocol::PlayerProtocol::Open() {
 
 // Closes the connection to a player: queues the "close connection" message and moves to the matching closed state. Only
 // an open connection, or one the peer closed, can be closed.
-std::uint32_t lobby_protocol::PlayerProtocol::Close() {
+void lobby_protocol::PlayerProtocol::Close() {
     PlayerProtocol* const p = this;
     if (p->state != kStateOpen && p->state != kStateClosedByPeer) {
-        return static_cast<std::uint32_t>(p->state);
+        return;
     }
     lobby::CLMCloseConnection message;
     p->sendQueue.Append(message);
@@ -145,17 +143,15 @@ std::uint32_t lobby_protocol::PlayerProtocol::Close() {
     } else {
         Win32_ThrowAssertmentFailed(texts::kInvalidProtocolState, texts::kProtocolFile, kInvalidStateLine);
     }
-    return static_cast<std::uint32_t>(state);
 }
 
 // The peer opens the connection. While we are opening too, its value is taken when `flag` is set. Otherwise the same
 // value again means nothing; another one is a new connection: the listener is told, the state reset and answered, and
 // the received block is to be read again (CReparseError).
-void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag) {
+void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value, bool accept) {
     PlayerProtocol* const p = this;
-    const auto flagByte = static_cast<std::uint8_t>(flag);
     if (p->state == kStateOpening) {
-        if (flagByte == 0) {
+        if (!accept) {
             return;
         }
         p->state = kStateOpen;
@@ -248,41 +244,40 @@ void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
 
 // Takes a message block received from a player: answers whether the caller may handle it now; blocks that arrive ahead
 // of their turn are kept in the player's dictionary.
-std::uint32_t lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework::CLMMessageBlock* block,
-                                                           std::uint32_t flag) {
+bool lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework::CLMMessageBlock* block, bool closing) {
     PlayerProtocol* const p = this;
     const std::uint32_t id = block->FirstMessageId();
     SetTimer_6062f0(Now());
     if (id == 0) {
-        return 1;
+        return true;
     }
-    if (Al(IsClosedOrIdle()) != 0) {
-        return 0;
+    if (IsClosedOrIdle()) {
+        return false;
     }
-    if (static_cast<std::uint8_t>(flag) != 0) {
+    if (closing) {
         p->closeRequested = 1;
-        return 1;
+        return true;
     }
     if (p->state == kStateOpening && id != kOpeningId) {
-        return 0;
+        return false;
     }
     if (p->pendingBlocks == 0) {
         return TakeInSequence(id);
     }
-    if (Al(TakeInSequence(id)) != 0) {
+    if (TakeInSequence(id)) {
         p->blocks.Insert(id, *block);
         if (p->pendingBlocks <= id) {
             p->pendingBlocks = id;
         }
     }
-    return 0;
+    return false;
 }
 
 // Hands out the next held-back message block when it is the one in sequence (and forgets the held-back state when none
 // is left).
-std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framework::CLMMessageBlock* out) {
+bool lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framework::CLMMessageBlock* out) {
     PlayerProtocol* const p = this;
-    std::uint8_t taken = 0;
+    bool taken = false;
     if (p->pendingBlocks == 0) {
         return taken;
     }
@@ -291,7 +286,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framewor
     const bool none = first == p->blocks.end();
     if (p->nextReceived >= (none ? 0 : first->first)) {
         *out = none ? framework::CLMMessageBlock(nullptr, 0) : first->second;
-        taken = 1;
+        taken = true;
         p->blocks.Remove(out->FirstMessageId());
     }
     if (p->nextReceived >= p->pendingBlocks && p->blocks.empty()) {
@@ -301,13 +296,13 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framewor
 }
 
 // Whether every message of a list has the id 0 or 1 (probably: only connection messages).
-std::uint32_t Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, s3re::game::lobby_protocol::MessageVector* messages) {
+bool Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, s3re::game::lobby_protocol::MessageVector* messages) {
     for (framework::CLMGeneric& message : *messages) {
-        if (const std::uint8_t id = Al(message.GetId()); id != 0 && id != 1) {
-            return 0;
+        if (const std::uint8_t id = static_cast<std::uint8_t>(message.GetId()); id != 0 && id != 1) {
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 }  // namespace s3re::game

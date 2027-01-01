@@ -95,7 +95,7 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
 }  // namespace protocol
 
 std::uint32_t Lobby_CLMMessageId_GetMessageId(s3re::game::framework::CLMGeneric* self);
-lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);
+void Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);
 
 namespace {
 
@@ -188,26 +188,26 @@ CMemoryBlock* framework::CLMGeneric::GetData() {
 S3RE_METHOD(0x006027f0, framework::CLMGeneric::Write);
 
 // Appends n bytes to a protocol message's payload and adds them to the size in its header.
-std::uint32_t framework::CLMGeneric::Write(const void* p, std::uint32_t n) {
+void framework::CLMGeneric::Write(const void* p, std::uint32_t n) {
     const std::uint32_t header = Header(this);
     const auto size = static_cast<std::uint16_t>((header >> 16) + n);
     SetHeader((header & 0xFFFF) | (static_cast<std::uint32_t>(size) << 16));
-    return block.AppendBytes(p, n);
+    block.AppendBytes(p, n);
 }
 
 S3RE_METHOD(0x00602830, framework::CLMGeneric::WriteString);
 
 // Appends a text with its terminating zero to a protocol message.
-std::uint32_t framework::CLMGeneric::WriteString(const std::string* s) {
+void framework::CLMGeneric::WriteString(const std::string* s) {
     const char* text = s->c_str();
-    return Write(text, static_cast<std::uint32_t>(s->size() + 1));
+    Write(text, static_cast<std::uint32_t>(s->size() + 1));
 }
 
 S3RE_METHOD(0x00602850, framework::CLMGeneric::Read);
 
 // Reads n bytes of a protocol message's payload at *offset (0 without one) and advances the offset (parsing a received
 // message).
-std::uint32_t framework::CLMGeneric::Read(void* out, std::uint32_t n, std::int32_t* offset) {
+void framework::CLMGeneric::Read(void* out, std::uint32_t n, std::int32_t* offset) {
     const std::uint32_t pos = ReadPos(offset);
     if (static_cast<std::int32_t>(MessageSize(this)) < static_cast<std::int32_t>(pos + n)) {
         protocol::CheckFailed(texts::kSizeCoversRead, kLineRead);
@@ -216,7 +216,6 @@ std::uint32_t framework::CLMGeneric::Read(void* out, std::uint32_t n, std::int32
     if (offset != nullptr) {
         *offset += static_cast<std::int32_t>(n);
     }
-    return n;
 }
 
 S3RE_METHOD(0x00602e20, framework::CLMGeneric::ReadDword);
@@ -321,7 +320,7 @@ lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge(std::uint32_t value)
 S3RE_METHOD(0x006038e0, framework::CLMGeneric::WriteDword);
 
 // Appends a dword to a protocol message's payload.
-std::uint32_t framework::CLMGeneric::WriteDword(std::uint32_t value) { return Write(&value, sizeof(value)); }
+void framework::CLMGeneric::WriteDword(std::uint32_t value) { Write(&value, sizeof(value)); }
 
 S3RE_METHOD(0x006038f0, framework::CLMGeneric::GetDwordPayload);
 
@@ -445,25 +444,23 @@ std::uint32_t framework::CLMMessageBlock::FirstMessageId() {
 S3RE_METHOD(0x00601e20, framework::CLMMessageBlock::Clear);
 
 // Empties a block of protocol messages and resets its resend state.
-std::uint32_t framework::CLMMessageBlock::Clear() {
+void framework::CLMMessageBlock::Clear() {
     CLMMessageBlock* const block = this;
     Lobby_FreeBlock_601250(&block->block);
     block->key = nullptr;
     block->firstSent = 0;
     block->resendAt = 0;
     block->resends = 0;
-    return 0;
 }
 
 S3RE_FUNCTION(0x00603ef0, Lobby_ResetRecord_603ef0);
 
 // Resets four fields of the record both protocol classes hold (its meaning is not known).
-lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self) {
+void Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self) {
     self->unk00[0] = 0;
     self->unk00[1] = 0;
     self->unk00[5] = 0;
     self->maxReceivedAhead = 0;
-    return self;
 }
 
 }  // namespace s3re::game

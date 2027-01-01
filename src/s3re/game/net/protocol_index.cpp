@@ -44,9 +44,9 @@ S3RE_METHOD(0x00608c90, lobby_protocol::LobbyProtocol::AnswerPlayer);
 S3RE_METHOD(0x00605d90, lobby_protocol::PlayerProtocol::AcknowledgeUpTo);
 
 // Whether the lobby protocol has a player with this key.
-std::uint32_t lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
+bool lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
     lobby_protocol::PlayerIndex probe(key);
-    return players.Contains(probe) ? 1 : 0;
+    return players.Contains(probe);
 }
 
 // The key of the player at a position of the lobby protocol's index (positions outside are clamped).
@@ -65,7 +65,7 @@ namespace {
 // The entry of a key, added to the index first when it is new.
 PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     PlayerIndexVector* const players = &self->players;
-    if ((self->HasPlayer(key) & 0xFF) == 0) {
+    if (!self->HasPlayer(key)) {
         lobby_protocol::PlayerIndex entry(key);
         players->Append(entry);
     }

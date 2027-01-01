@@ -55,8 +55,6 @@ using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
-bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
-
 // The player's record as a remote player (null: another kind).
 framework::CRemotePlayer* RemotePlayerOf(const net::NetThread* thread, std::uint32_t p) {
     return dynamic_cast<framework::CRemotePlayer*>(thread->session->PlayerOfId(p));
@@ -69,7 +67,7 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     PendingVector& pending = thread->pending;
     for (std::uint32_t i = 0; i < pending.size();) {
         net::CAnnounceType* const packet = pending[i];
-        if (!Flag(packet->Acknowledge(p))) {
+        if (!packet->Acknowledge(p)) {
             ++i;
             continue;
         }
@@ -110,7 +108,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
     replay::Hooked_MessageQueue_Push(thread->from_net_queue, &left, 2, 0);
-    if (thread->is_host != 0 && Flag(g_gameSettings->HasPlayerId(p))) {
+    if (thread->is_host != 0 && g_gameSettings->HasPlayerId(p)) {
         if (RemotePlayerOf(thread, p) != nullptr) {
             RemotePlayerOf(thread, p)->DestroyPlayer();
         } else {
@@ -143,7 +141,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
 // No time server: maybe we become it (0x46eb9f).
 void TakeOverAsHost(net::NetThread* thread) {
     DebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
-    if (!Flag(thread->session->IsTimeServer())) {
+    if (!thread->session->IsTimeServer()) {
         return;
     }
     DebugLog(texts::kNetNewTimeServer);
@@ -171,16 +169,13 @@ S3RE_METHOD(0x0046e290, net::NetThread::UpdatePlayerPresence);
 void net::NetThread::UpdatePlayerPresence() {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         const std::uint8_t wasActive = player_active[p];
-        std::uint8_t alive = 0;
-        if (player_marks[p] == 0 && wasActive != 0) {
-            alive = static_cast<std::uint8_t>(CNetSession_IsNetPlayer(session, p));
-        }
-        if (p == local_index && alive == 0) {
+        const bool alive = player_marks[p] == 0 && wasActive != 0 && CNetSession_IsNetPlayer(session, p);
+        if (p == local_index && !alive) {
             DebugLog(texts::kNetLocalPlayerNotActive, p);
         }
         player_marks[p] = 0;
-        player_active[p] = alive;
-        if (alive != 0) {
+        player_active[p] = alive ? 1 : 0;
+        if (alive) {
             if (wasActive == 0) {
                 Win32_ThrowAssertmentFailed(texts::kNetNoPlayersMayJoin, texts::kNetCppFile, kAssertLine);
             }

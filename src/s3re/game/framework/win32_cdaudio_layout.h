@@ -21,16 +21,16 @@ struct CCDAudio {
     void* notifyWindow;      // MM_MCINOTIFY is forwarded there (Init)
     std::uint32_t notified;  // the last MM_MCINOTIFY wParam
 
-    std::uint32_t Close();
+    void Close();
     void CloseDevice();
     void CreateCallbackWindow();
     void DoPlay(std::uint32_t from, std::uint32_t to);
     void DoStop();
     std::uint32_t GetTrackCount();
-    std::uint32_t Init(void* instance, void* notifyWindow);
-    std::uint32_t Open();
+    void Init(void* instance, void* notifyWindow);
+    void Open();
     std::uint32_t Play(std::uint32_t from, std::uint32_t to);
-    std::uint32_t SetTimeFormatTMSF();
+    void SetTimeFormatTMSF();
     void Stop();
 };
 

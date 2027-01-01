@@ -156,7 +156,7 @@ std::uint32_t CSiedlerMainWindow::OnDestroy(SystemWindow* hwnd) {
 
 // The game was switched to or away from: drops the modifier keys and a held right button, (un)acquires the DirectInput
 // mouse and lets the game threads know.
-std::uint32_t CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) {
+void CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) {
     DebugLog(texts::kActivateAppLog, activate);
     modifiers = 0;
     if (active != 0 && unk30 != 0) {
@@ -174,7 +174,7 @@ std::uint32_t CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd, std::uint32_
             mouse->DIUnacquire();
         }
     }
-    return CDirectXMainWindow::OnActivateApp(hwnd, activate, threadId);
+    CDirectXMainWindow::OnActivateApp(hwnd, activate, threadId);
 }
 
 // Windows asks for the cursor: sets the game's.
@@ -202,12 +202,11 @@ void CSiedlerMainWindow::OnChar(SystemWindow*, std::uint32_t ch, std::uint32_t) 
 }
 
 // A system key (with Alt, or F10) went down or up: as OnKey, then the default handling (Alt+F4 and the like).
-std::uint32_t CSiedlerMainWindow::OnSysKey(SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down,
-                                           std::uint32_t repeat, std::uint32_t flags) {
+void CSiedlerMainWindow::OnSysKey(SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down, std::uint32_t repeat,
+                                  std::uint32_t flags) {
     HandleKey(this, vk, down);
     const std::uintptr_t lParam = (flags & 0xffff) << 16 | (repeat & 0xffff);
-    return static_cast<std::uint32_t>(  // x64-ok: a number, no address
-        CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam));
+    CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam);
 }
 
 // The left mouse button went down in the window: posts it (in screen coordinates).
@@ -252,7 +251,7 @@ void CSiedlerMainWindow::OnRButtonUp(SystemWindow* hwnd, std::uint32_t x, std::u
 }
 
 // Switches between the game's software cursor (a surface) and the Windows cursor (null), and signals the change.
-std::uint32_t CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface) {
+void CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface) {
     if (surface != nullptr) {
         mouse_surface = surface;
         if (cursor_hidden == 0) {
@@ -266,7 +265,7 @@ std::uint32_t CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::ga
         ShowWindowsCursor(this);
         SetGameCursor(hwnd, unk28);
     }
-    return g_mouseTypeChanged.get()->Set();
+    g_mouseTypeChanged.get()->Set();
 }
 
 // The mouse moved in the window: moves the software cursor and posts a mouse-move message (in screen coordinates).

@@ -51,12 +51,12 @@ void lobby::CLMMessageHandler::OnConnectionClosed(lobby::SocketAddress* /*player
 }
 
 // The filters accept everything, and a timeout request is ignored.
-std::uint32_t lobby::CLMMessageHandler::FilterMessageBegin(framework::CLMMessageBlock* /*block*/) { return 1; }
-std::uint32_t lobby::CLMMessageHandler::FilterMessage(framework::CLMMessageBlock* /*block*/,
-                                                      framework::CLMGeneric* /*message*/) {
-    return 1;
+bool lobby::CLMMessageHandler::FilterMessageBegin(framework::CLMMessageBlock* /*block*/) { return true; }
+bool lobby::CLMMessageHandler::FilterMessage(framework::CLMMessageBlock* /*block*/,
+                                             framework::CLMGeneric* /*message*/) {
+    return true;
 }
-std::uint32_t lobby::CLMMessageHandler::FilterMessageEnd(framework::CLMMessageBlock* /*block*/) { return 1; }
+bool lobby::CLMMessageHandler::FilterMessageEnd(framework::CLMMessageBlock* /*block*/) { return true; }
 void lobby::CLMMessageHandler::AdjustTimeout(lobby::SocketAddress* /*player*/, std::uint32_t /*value*/) {}
 
 // clang-format off

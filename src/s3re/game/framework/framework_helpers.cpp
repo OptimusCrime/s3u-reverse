@@ -64,14 +64,13 @@ S3RE_METHOD(0x0060bf20, framework::CWin32Handle::Close);
 
 // Closes the system object a framework object owns (events, threads, files) and forgets it. Returns whether there was a
 // handle; for one closed here, the system's answer.
-std::uint32_t framework::CWin32Handle::Close() {
+void framework::CWin32Handle::Close() {
     std::uint32_t result = handle != nullptr ? 1 : 0;
     if (handle != nullptr && owned == 1) {
         result = static_cast<std::uint32_t>(CloseObject(handle));
     }
     handle = nullptr;
     owned = 0;
-    return result;
 }
 
 S3RE_METHOD(0x0060df70, framework::CThread::CThread);

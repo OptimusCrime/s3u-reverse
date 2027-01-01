@@ -33,8 +33,6 @@ using MouseEvent = framework::DirectInputEvent;
 
 framework::CMessageQueue* QueueOf(CConsoleThread* thread) { return thread; }
 
-bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-
 // Takes the mouse again; whether it worked shows at the next read.
 void TryAcquire(CConsoleThread* thread) {
     try {
@@ -61,7 +59,7 @@ void HandleInputError(CConsoleThread* thread, framework::CDirectInputException* 
 
 // Gives the buffered mouse events to the window.
 void FeedMouseEvents(CConsoleThread* thread, MouseEvent* events) {
-    while (AlOf(thread->mouse->HasBufferedData())) {
+    while (thread->mouse->HasBufferedData()) {
         const std::int32_t count = static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
         for (std::int32_t i = 0; i < count; ++i) {
             thread->main_window->OnMouseData(&events[i]);
@@ -72,7 +70,7 @@ void FeedMouseEvents(CConsoleThread* thread, MouseEvent* events) {
 
 // Reads the buffered mouse events and drops them (the window is not active).
 void DropMouseEvents(CConsoleThread* thread, MouseEvent* events) {
-    while (AlOf(thread->mouse->HasBufferedData())) {
+    while (thread->mouse->HasBufferedData()) {
         thread->mouse->ReadBufferedData(events, kEventsAsked, 0);
     }
 }
@@ -101,11 +99,11 @@ std::uint32_t CConsoleThread::Main() {
     MouseEvent events[kEventSlots];
     std::uint32_t code;  // written by ProcessMessage when it returns 1
     for (;;) {
-        if (AlOf(main_window->IsRightButtonHeld())) {
+        if (main_window->IsRightButtonHeld()) {
             WaitForMouse(this);
             GuardedMouseEvents(this, events, true);
             main_window->FlushMouseDelta();
-            while (AlOf(QueueOf(this)->HasPendingMessage())) {
+            while (QueueOf(this)->HasPendingMessage()) {
                 if (QueueOf(this)->ProcessMessage(&code) == kQuitMessage) {
                     main_window->ReleaseCursorClip();
                     PostQuit(static_cast<std::int32_t>(code));
@@ -113,7 +111,7 @@ std::uint32_t CConsoleThread::Main() {
             }
             continue;
         }
-        if (AlOf(DirectX_CApplication_IsActive(this))) {
+        if (DirectX_CApplication_IsActive(this)) {
             GuardedMouseEvents(this, events, false);
         }
         if (QueueOf(this)->ProcessMessage(&code) == kQuitMessage) {

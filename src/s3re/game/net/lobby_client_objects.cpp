@@ -48,7 +48,7 @@ S3RE_METHOD(0x005cba60, lobby::LobbySession::AdjustConnectionTimeout);
 void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     LobbySession* const session = this;
     const GameLock locked(session->lock);
-    if (static_cast<std::uint8_t>(IsConnectionLost()) == 0) {
+    if (!IsConnectionLost()) {
         session->connection->AdjustPlayerTimeout(session->server, timeout);
     }
 }
@@ -82,7 +82,7 @@ S3RE_METHOD(0x005c5040, lobby::LobbySession::SetIndexServers);
 
 // The index servers of a session, unless its connection is lost.
 void lobby::LobbySession::SetIndexServers(const SocketAddressVector& addresses) {
-    if (static_cast<std::uint8_t>(IsConnectionLost()) == 0) {
+    if (!IsConnectionLost()) {
         indexServerAddresses = addresses;
     }
 }

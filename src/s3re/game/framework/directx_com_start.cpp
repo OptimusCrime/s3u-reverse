@@ -29,7 +29,7 @@ constexpr std::uint32_t kLineDxbase = 75;     // DirectX\Dxbase.cpp
 using CoInitializeExFn = std::int32_t (*)(void* reserved, std::uint32_t flags);
 
 // Starts COM for this thread, with the newer function where ole32 has it.
-std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
+void InitializeCom(const char* file, std::uint32_t line) {
     void* const ole32 = LoadedLibrary(texts::kOle32.c_str());
     if (ole32 == nullptr) {
         std::string location = texts::kEmpty.c_str();
@@ -39,14 +39,15 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
     const auto coInitializeEx =
         framework::ProcedureAs<CoInitializeExFn>(FunctionInLibrary(ole32, texts::kCoInitializeEx.c_str()));
     if (coInitializeEx != nullptr) {
-        return static_cast<std::uint32_t>(coInitializeEx(nullptr, 0));
+        coInitializeEx(nullptr, 0);
+        return;
     }
-    return static_cast<std::uint32_t>(StartComponents(nullptr));
+    StartComponents(nullptr);
 }
 
 }  // namespace
 
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
+bool DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
 
 S3RE_METHOD(0x005b6160, framework::CGameThread::OnStart);
 
@@ -70,17 +71,14 @@ S3RE_METHOD(0x005b8c30, framework::CDirectXApplication::SetActive);
 
 // Remembers whether the application window is active (the DirectX wrappers stop drawing and playing sound while it
 // isn't).
-std::uint32_t framework::CDirectXApplication::SetActive(std::uint32_t active) {
+void framework::CDirectXApplication::SetActive(std::uint32_t active) {
     const auto flag = static_cast<std::uint8_t>(active);
     this->active = flag;
-    return flag;
 }
 
 S3RE_FUNCTION(0x005b8c40, DirectX_CApplication_IsActive);
 
 // Whether the application window is active (see SetActive).
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self) {
-    return self->active;
-}
+bool DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self) { return self->active != 0; }
 
 }  // namespace s3re::game

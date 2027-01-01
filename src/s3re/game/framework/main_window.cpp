@@ -171,7 +171,7 @@ std::uintptr_t CSiedlerMainWindow::OnMessage(SystemWindow* hwnd, std::uint32_t m
     case wm::kMciNotify: OnMciNotify(hwnd, value, packed); return 0;
     case wm::kGameCursor: SetGameCursor(hwnd, value); return 0;
     case wm::kMessage803: SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam)); return 0;
-    case wm::kDisplayMode: return console_thread->SetDisplayMode(value) & 0xff;
+    case wm::kDisplayMode: return console_thread->SetDisplayMode(value) ? 1 : 0;
     default: return CGameMainWindow::WindowProc(hwnd, message, wParam, lParam);
     }
 }

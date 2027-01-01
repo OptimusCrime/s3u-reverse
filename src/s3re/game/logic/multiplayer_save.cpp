@@ -38,7 +38,7 @@ S3RE_METHOD(0x0050b3c0, CLogicThread::DiscardMultiplayerTempSave);
 
 // Ends a multiplayer save once every player has saved: the temporary file becomes the game's own save file, replacing
 // an older one.
-std::uint32_t CLogicThread::CommitMultiplayerSave() {
+bool CLogicThread::CommitMultiplayerSave() {
     char* guidText = FormatGameGuid();
     const std::string target =
         SavePath(texts::kMultiFolderPrefix.c_str()) + OrEmpty(guidText) + texts::kMultiplayerSaveExtension.c_str();
@@ -47,13 +47,13 @@ std::uint32_t CLogicThread::CommitMultiplayerSave() {
     RemoveFile(target.c_str());
     const std::string tempPath = SavePath(texts::kMultiplayerSaveName.c_str());
     const bool moved = MoveFileTo(tempPath.c_str(), target.c_str()) != 0;
-    return moved ? 1 : 0;
+    return moved;
 }
 
 // Rolls a failed multiplayer save back by deleting the temporary file.
-std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
+bool CLogicThread::DiscardMultiplayerTempSave() {
     const bool deleted = RemoveFile(SavePath(texts::kMultiplayerSaveName.c_str()).c_str()) != 0;
-    return deleted ? 1 : 0;
+    return deleted;
 }
 
 }  // namespace s3re::game

@@ -41,7 +41,7 @@ void FindPlayers(NetThread* thread) {
     thread->local_player = thread->session->LocalPlayer();
     thread->local_index = PlayerNetId(thread->local_player);
     const framework::CPlayer* reported;
-    if ((thread->session->IsTimeServer() & 0xff) != 0) {
+    if (thread->session->IsTimeServer()) {
         if (thread->debug_log != 0) {
             DebugLog(texts::kNetTimeServer);
         }

@@ -75,7 +75,7 @@ std::string Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self);
 std::string Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self);
 std::uint32_t Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self);
 const void* Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMGeneric* message);
-void* Lobby_ReadGamePlayerStatus(framework::CLMGeneric* self, void* result);  // lobby_socket_address.cpp
+void Lobby_ReadGamePlayerStatus(framework::CLMGeneric* self, void* result);  // lobby_socket_address.cpp
 // Texts, images, ids and servers (the lists: lobby_message_readers.cpp).
 std::string Lobby_CLMMessage21_GetText(framework::CLMGeneric* self);
 lobby::TextVector Lobby_CLMTextList_GetTextList(framework::CLMGeneric* message);

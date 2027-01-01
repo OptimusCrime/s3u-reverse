@@ -46,7 +46,6 @@ constexpr std::size_t kKeyNameBytes = 0x400;
 constexpr std::size_t kNumberBytes = 0x400;
 constexpr int kExitFailure = -1;
 
-bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 [[noreturn]] void Exit(int code) {
     host::HostExit(code);
     S3RE_UNREACHABLE();
@@ -87,10 +86,10 @@ struct Runner {
 // The patch under way and the number of conversions tried.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
-    if (AlOf(r->patches.ValueExists(g_patchInPatchValueName.c_str()))) {
+    if (r->patches.ValueExists(g_patchInPatchValueName.c_str())) {
         r->inPatch = r->patches.QueryDword(ValueName(g_patchInPatchValueName));
     }
-    if (!AlOf(r->patches.ValueExists(g_patchConvertValueName.c_str()))) {
+    if (!r->patches.ValueExists(g_patchConvertValueName.c_str())) {
         return;
     }
     ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
@@ -161,7 +160,7 @@ void FindPendingPatch(Runner* r) {
     for (std::int32_t i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
-        if (!AlOf(r->patches.EnumKey(i, name, &size, nullptr, nullptr, nullptr))) {
+        if (!r->patches.EnumKey(i, name, &size, nullptr, nullptr, nullptr)) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(msvc6::NumberOf(name));

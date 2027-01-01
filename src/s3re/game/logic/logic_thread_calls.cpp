@@ -37,17 +37,16 @@ S3RE_METHOD(0x0051f0b0, CLogicThread::TakeDrawRequest);
 S3RE_METHOD(0x00541170, CLogicThread::UpdateLobby);
 
 // Whether the draw thread asked for new draw data (the request is taken: the event is reset).
-std::uint32_t CLogicThread::TakeDrawRequest() {
+bool CLogicThread::TakeDrawRequest() {
     framework::CEvent* const event = draw_request_event;
-    const auto signalled = static_cast<std::uint8_t>(event->Wait(0, 0));
+    const bool signalled = event->Wait(0, false);
     draw_request_event->Reset();
     return signalled;
 }
 
 // Polls the lobby (multiplayer over the Blue Byte lobby) once per step when it is connected.
 void CLogicThread::UpdateLobby() {
-    if (this->lobby == nullptr ||
-        static_cast<std::uint8_t>(static_cast<lobby::LobbyClient*>(this->lobby)->IsLoggedIn()) == 0) {
+    if (this->lobby == nullptr || !static_cast<lobby::LobbyClient*>(this->lobby)->IsLoggedIn()) {
         return;
     }
     lobby_client->Update();

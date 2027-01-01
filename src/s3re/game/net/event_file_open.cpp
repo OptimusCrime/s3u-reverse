@@ -62,7 +62,7 @@ void ReadWholeFile(CEventFile* file) {
 
 // Opens the event file of a recorded game: for -play the whole file is read into memory (from the game folder if not
 // found as given), for -record a new file is started with its header.
-std::uint32_t net::CEventFile::Open(const std::string* path, std::uint32_t mode) {
+void net::CEventFile::Open(const std::string* path, std::uint32_t mode) {
     CEventFile* const file = this;
     if (mode == kReadMode) {
         if (!file->stream.Open(path->c_str(), GameFile::Mode::kRead, false)) {
@@ -80,7 +80,6 @@ std::uint32_t net::CEventFile::Open(const std::string* path, std::uint32_t mode)
                                     kWrongModeLine);
     }
     file->mode = mode;
-    return mode;
 }
 
 S3RE_METHOD(0x0049db10, net::CEventFile::Open);

@@ -296,7 +296,7 @@ void SaveRequest(Run& run) {
     run.thread->save_acks = 0;
     run.thread->save_failures = 0;
     DebugLog(texts::kStartingMultiplayerSave);
-    if (static_cast<std::uint8_t>(run.thread->SaveGameToSlot(1, 0)) != 0) {
+    if (run.thread->SaveGameToSlot(1, 0)) {
         run.thread->save_request_tick = g_gameTick;
         PushReply(run, CommandId::SaveDone, static_cast<std::uint8_t>(run.world()->local_player));
         return;
@@ -320,7 +320,7 @@ void SaveDone(Run& run) {
     char buffer[2048];
     Format(buffer, GfxText(kTextSaveAllPlayersDone));
     DebugLog(texts::kMultiplayerSaveOk);
-    if (static_cast<std::uint8_t>(run.thread->CommitMultiplayerSave()) == 0) {
+    if (!run.thread->CommitMultiplayerSave()) {
         ShowWideText(run, texts::kWideSaveError.c_str(), LocalPlayer(run));
         return;
     }
@@ -342,7 +342,7 @@ void SaveFailed(Run& run) {
     }
     run.thread->save_request_tick = 0;
     DebugLog(texts::kMultiplayerSaveFailed);
-    if (static_cast<std::uint8_t>(run.thread->DiscardMultiplayerTempSave()) == 0) {
+    if (!run.thread->DiscardMultiplayerTempSave()) {
         ShowWideText(run, texts::kWideCannotDeleteTemp.c_str(), LocalPlayer(run));
     }
 }

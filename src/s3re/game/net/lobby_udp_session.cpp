@@ -114,7 +114,7 @@ lobby::CUDPSession::~CUDPSession() noexcept(false) {
 }
 
 // Opens the lobby's UDP socket on a port (0: any) and keeps the local address it got.
-std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
+void lobby::CUDPSession::Open(std::uint32_t port) {
     CUDPSession* const session = this;
     lobby::SocketAddress requested(0, port);
     session->local = requested;
@@ -133,11 +133,10 @@ std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
     }
     lobby::SocketAddress actual(bound);
     session->local = actual;
-    return 0;
 }
 
 // Shuts the lobby's UDP socket down and closes it.
-std::int32_t lobby::CUDPSession::Close() {
+void lobby::CUDPSession::Close() {
     CUDPSession* const session = this;
     if (static_cast<std::int32_t>(Lobby_Winsock_shutdown(session->socket, kShutdownBoth)) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineShutdown, LastError());
@@ -147,7 +146,6 @@ std::int32_t lobby::CUDPSession::Close() {
         ThrowSocketError(texts::kRetvalZero, kLineCloseSocket, LastError());
     }
     session->socket = kInvalidSocket;
-    return result;
 }
 
 // Sends a datagram to a lobby address over the UDP socket.
@@ -174,33 +172,32 @@ void lobby::CUDPSession::RemoveSender(s3re::game::lobby::SocketAddress* address)
 }
 
 // Tells whether a datagram is waiting on the UDP socket (without waiting).
-std::uint32_t lobby::CUDPSession::IsReadable() {
+bool lobby::CUDPSession::IsReadable() {
     const TimeVal immediately{0, 0};
     const std::int32_t result = SelectReadable(this, &immediately);
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineIsReadable, LastError());
     }
-    return result == 1 ? 1 : 0;
+    return result == 1;
 }
 
 // Waits up to a time (milliseconds, or forever) for a datagram on the UDP socket; on time-out returns false or, if
 // asked to, throws the time-out exception.
-std::uint32_t lobby::CUDPSession::Wait(std::uint32_t milliseconds, std::uint32_t throwOnTimeout) {
+bool lobby::CUDPSession::Wait(std::uint32_t milliseconds, bool throwOnTimeout) {
     const TimeVal timeout{
         static_cast<std::int32_t>(milliseconds / kMillisecondsPerSecond),
         static_cast<std::int32_t>(milliseconds % kMillisecondsPerSecond * kMicrosecondsPerMillisecond)};
     const std::int32_t result = SelectReadable(this, milliseconds == kInfinite ? nullptr : &timeout);
-    const std::uint32_t upper = static_cast<std::uint32_t>(result) & 0xFFFFFF00u;
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineWait, LastError());
     }
     if (result != 0) {
-        return upper | 1;
+        return true;
     }
-    if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
+    if (throwOnTimeout) {
         Win32_ThrowTimeout(texts::kNoDataReady.c_str(), texts::kLobbyFile.c_str(), kLineNoData);
     }
-    return upper;
+    return false;
 }
 
 }  // namespace s3re::game

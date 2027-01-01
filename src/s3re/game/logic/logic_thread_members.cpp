@@ -58,35 +58,34 @@ void CLogicThread::ClearMessages() {
 }
 
 // Counts down the time the on-screen messages stay visible, once per game tick.
-std::uint32_t CLogicThread::AgeMessages() {
+void CLogicThread::AgeMessages() {
     for (MessageLine& line : messages) {
         if (line.lifetime > 0) {
             line.lifetime = line.lifetime - 1;
             line.dirty = 1;
         }
     }
-    return 0;
 }
 
 // Deselects everything in the user interface (no settler group, no building) and resets the group's special menu.
 // (UpdateGroupMenu(-1) reads the counts and lists one group before the first.)
-CGameData* CLogicThread::ClearSelection() {
+void CLogicThread::ClearSelection() {
     g_currentSettlerGroup = kNoGroup;
     if (g_selectedBuilding != 0) {
         g_selectedBuilding = 0;
         group_selection_changed = 0;
     }
-    return UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+    UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
 // Stores the settlers of the current selection as settler group `slot` (probably the player's numbered groups), taking
 // them out of the other groups, and shows that group. An empty selection leaves everything alone.
-CGameData* CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
+void CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::int32_t current = g_currentSettlerGroup.get();
     const std::uint16_t count = SettlersInGroup(current);  // (-1 without a selection)
     if (count == 0) {
-        return nullptr;
+        return;
     }
     for (std::uint32_t i = 0; i < count; ++i) {
         groups.lists[slot][i] = groups.lists[current][i];
@@ -97,7 +96,7 @@ CGameData* CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
         RemoveSettlerFromGroups(groups.lists[slot][i], slot);
     }
     g_currentSettlerGroup = static_cast<std::int32_t>(slot);
-    return UpdateGroupMenu(slot);
+    UpdateGroupMenu(slot);
 }
 
 // Where a good stands in an area's transport order (0..35; probably shown by the transport priority menu). 0 when the

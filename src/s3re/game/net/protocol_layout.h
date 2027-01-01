@@ -78,25 +78,25 @@ struct PlayerProtocol {
     void AdjustConnectionTimeout(std::uint32_t value);
     void Answer(std::uint32_t accept, std::uint32_t value);
     void CheckIdle();
-    std::uint32_t Close();
+    void Close();
     std::uint32_t CloseKind();
     std::uint32_t GetState();
     void HoldBackMessagesFrom(framework::CLMMessageBlock* block, std::uint32_t index);
-    std::uint32_t IsClosedOrIdle();
-    std::uint32_t IsIdle_606550();
+    bool IsClosedOrIdle();
+    bool IsIdle_606550();
     void Open();
-    std::uint32_t ReceiveBlock(framework::CLMMessageBlock* block, std::uint32_t flag);
+    bool ReceiveBlock(framework::CLMMessageBlock* block, bool closing);
     void ReceivedAcknowledge(std::uint32_t msgid);
     void ReceivedCloseConnection();
-    void ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag);
+    void ReceivedOpenConnection(std::uint32_t value, bool accept);
     void Reset();
-    std::uint32_t Send(const framework::CLMGeneric* message);
+    void Send(const framework::CLMGeneric* message);
     void SendAcknowledgements();
     void SendQueuedMessages(std::uint32_t value);
     void SetClosed();
     void SetTimer_6062f0(std::uint32_t value);
-    std::uint32_t TakeInSequence(std::uint32_t msgid);
-    std::uint32_t TakeNextBlock(framework::CLMMessageBlock* out);
+    bool TakeInSequence(std::uint32_t msgid);
+    bool TakeNextBlock(framework::CLMMessageBlock* out);
     void Update(std::uint32_t now);
 };
 
@@ -141,15 +141,14 @@ struct LobbyProtocol : framework::CObject {
     std::uint32_t GetPlayerCount();
     lobby::SocketAddress* GetPlayerKeyAt(std::uint32_t index);
     void HandleBlockMessages(lobby::SocketAddress* key, framework::CLMMessageBlock* msg, MessageVector* messages,
-                             std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index,
-                             std::uint32_t deliver);
-    std::uint32_t HasPlayer(lobby::SocketAddress* key);
+                             bool haveMessages, bool updatePlayer, std::uint32_t* index, bool deliver);
+    bool HasPlayer(lobby::SocketAddress* key);
     void OnCloseConnection(lobby::SocketAddress* key, const framework::CLMGeneric* unused);
     void OnMinMissingAcknowledge(lobby::SocketAddress* key, framework::CLMGeneric* message);
-    void OnOpenConnection(lobby::SocketAddress* key, framework::CLMGeneric* message, std::uint32_t accept);
+    void OnOpenConnection(lobby::SocketAddress* key, framework::CLMGeneric* message, bool accept);
     void OpenPlayer(lobby::SocketAddress* key);
     void ReceiveData(lobby::SocketAddress* key, const void* data, std::uint32_t size);
-    std::uint32_t SendProtocolMessage(lobby::SocketAddress* key, framework::CLMGeneric* message, std::uint32_t direct);
+    void SendProtocolMessage(lobby::SocketAddress* key, framework::CLMGeneric* message, std::uint32_t direct);
     void UpdatePlayers();
     void Update_608ea0(lobby::SocketAddress* key);
     void Update_608ec0(lobby::SocketAddress* key);

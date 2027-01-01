@@ -26,7 +26,7 @@ constexpr std::uint32_t kStopWaitMilliseconds = 5000;
 // The quit message and the wait for the thread's end.
 void QuitAndWait(framework::CMessagedThread* thread) {
     thread->Post(kWmQuit, 0, 0);
-    thread->Wait(kStopWaitMilliseconds, 1);
+    thread->Wait(kStopWaitMilliseconds, true);
 }
 
 }  // namespace

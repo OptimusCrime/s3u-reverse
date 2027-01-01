@@ -234,7 +234,7 @@ void WaitUntilIdle(framework::CSimpleSurface* surface) {
 
 std::uint32_t Cpu_GetSignature();
 std::uint32_t Cpu_HasMmx();
-std::uint32_t Cpu_Detect();
+void Cpu_Detect();
 std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
                                         std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
                                         const PixelRect* srcRects, const PixelRect* dstRects);
@@ -310,7 +310,7 @@ S3RE_FUNCTION(0x005c3810, Cpu_Detect);
 
 // Identifies the CPU (signature, MMX, a name for Intel Pentium / Pentium Pro / Pentium II and some AMD models) before
 // the copy benchmark.
-std::uint32_t Cpu_Detect() {
+void Cpu_Detect() {
     g_cpuSignature.get() = Cpu_GetSignature();
     g_cpuHasMmx.get() = Cpu_HasMmx();
     const std::uint32_t signature = g_cpuSignature.get();
@@ -319,18 +319,18 @@ std::uint32_t Cpu_Detect() {
     if (family == kFamilyPentium) {
         g_cpuIsPentium.get() = 1;
         g_cpuName.get() = texts::kCpuIntelPentium.c_str();
-        return 0;
+        return;
     }
     if (family == kFamilyPentiumPro) {
         if (model == kModelPentiumPro) {
             g_cpuIsPentiumPro.get() = 1;
             g_cpuName.get() = texts::kCpuIntelPentiumPro.c_str();
-            return 0;
+            return;
         }
         if (model == kModelPentiumII) {
             g_cpuIsPentiumII.get() = 1;
             g_cpuName.get() = texts::kCpuIntelPentiumII.c_str();
-            return 0;
+            return;
         }
     }
     switch (signature & kFamilyModelMask) {
@@ -342,7 +342,6 @@ std::uint32_t Cpu_Detect() {
     case kAmdK6: g_cpuName.get() = texts::kCpuAmdK6.c_str(); break;
     default: break;
     }
-    return 0;
 }
 
 S3RE_FUNCTION(0x005c3a60, SurfaceCopy_CopyRectsMovs);

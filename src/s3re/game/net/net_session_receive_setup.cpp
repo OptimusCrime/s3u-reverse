@@ -75,7 +75,6 @@ constexpr std::size_t kSetupNgoTimeout = 0x13a;
 // Does nothing.
 void NetSession_EmptyHook(const net::NetSession* /*self*/) {}
 
-bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 std::uint32_t PlayerIdOf(const framework::CPlayer* from) { return from->id; }
 
 // Message 0x19.
@@ -86,20 +85,13 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
     const std::string name = setup->map_name;
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
-    // Three arguments keep the original's upper bytes: a bool in the low byte over the neighbouring value (the
-    // checksum, the sign-extended start goods, the flags' dword with the bytes after it).
-    std::uint32_t flagsDword = 0;
-    std::memcpy(&flagsDword, message + kSetupFlags, 4);
     const std::uint32_t startGoods = static_cast<std::uint32_t>(static_cast<std::int32_t>(setup->start_goods));
-    std::uint32_t accepted = 0;
-    accepted = g_gameSettings->RemoteSetup(
-        setup->player_count, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
-        (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), &name, setup->map_checksum, startGoods,
+    const bool accepted = g_gameSettings->RemoteSetup(
+        setup->player_count, alliances != 0 ? 1 : 0, alliances == 2 ? 1 : 0, &name, setup->map_checksum, startGoods,
         setup->random_map[4], setup->random_map[0], setup->random_map[1], setup->random_map[2], setup->random_map[3],
-        flagsDword & 0xffffff01u, setup->game_guid, setup->saved_tick, setup->saved_seed,
-        static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
-        static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
-    if (!Flag(accepted)) {
+        flags & 1, setup->game_guid, setup->saved_tick, setup->saved_seed, static_cast<std::uint32_t>(flags >> 3),
+        (flags >> 1) & 1u, (flags >> 2) & 1u, static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
+    if (!accepted) {
         if ((flags & 1) != 0) {
             self->save_refused = 1;
         } else {
@@ -107,7 +99,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
         }
         return;
     }
-    if (!Flag(static_cast<std::uint32_t>(g_gameSettings->IsSavegame()))) {
+    if (!g_gameSettings->IsSavegame()) {
         return;
     }
     DebugLog(texts::kNetRequestingNetId, g_gameSettings->LocalNetId());
@@ -155,7 +147,7 @@ void UpdateWhileOpen(net::NetSession* self) {
     if (self->closed != 0) {
         return;
     }
-    if (Flag(g_gameSettings->IsHost()) && Flag(g_gameSettings->AreSlotInfosRequested())) {
+    if (g_gameSettings->IsHost() && g_gameSettings->AreSlotInfosRequested()) {
         DebugLog(texts::kNetSendSlotinfos);
         self->SendPlayerSetups(0);
     }
@@ -213,7 +205,7 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
             DebugLog(texts::kNetLoadGameInfoReceived);
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
-            if (!Flag(g_gameSettings->AddNetPlayer(from, slot))) {
+            if (!g_gameSettings->AddNetPlayer(from, slot)) {
                 SendKillPlayer(from, kNone, kKillReasonGameFull);
             }
             break;

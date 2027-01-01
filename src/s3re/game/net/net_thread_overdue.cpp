@@ -28,7 +28,7 @@ S3RE_METHOD(0x0046bd40, net::NetThread::CheckPlayersOverdue);
 
 // Probably decides whether some player has not been heard from for five seconds (at most once every five seconds), so
 // the net thread can react to a stalled game.
-std::uint32_t net::NetThread::CheckPlayersOverdue() {
+bool net::NetThread::CheckPlayersOverdue() {
     containers::SortedVector<int> ids;
     bool overdue = false;
     const std::uint32_t now = this->now;
@@ -62,7 +62,7 @@ std::uint32_t net::NetThread::CheckPlayersOverdue() {
     } else if (overdue) {
         last_overdue = at;
     }
-    return overdue ? 1 : 0;
+    return overdue;
 }
 
 }  // namespace s3re::game

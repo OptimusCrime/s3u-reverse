@@ -36,7 +36,7 @@ TEST(MessageQueue, MayBeFilledToTheLastWord) {
     MessageQueue queue(4);
     Push(&queue, {1, 2, 3, 4});
     EXPECT_EQ(4, queue.count);
-    EXPECT_EQ(4, queue.WaitForMessage(0, 1));  // doesn't wait
+    queue.WaitForMessage(0, true);  // doesn't wait
     for (std::uint32_t expected = 1; expected <= 4; ++expected) {
         EXPECT_EQ(expected, *MessageQueue_Pop(&queue));
     }

@@ -38,8 +38,8 @@ using framework::CSoundEffectBuffer;
 constexpr std::uint32_t kStaticBuffer = 8;      // DSBCAPS_STATIC
 constexpr std::uint32_t kPurgeInterval = 2500;  // ms between duplicate purges
 constexpr std::int32_t kNewKey = -1;
-std::int32_t CheckResult(framework::CDirectSoundBuffer* buffer, std::int32_t hr, const char* where) {
-    return buffer->CheckResult(hr, where);
+void CheckResult(framework::CDirectSoundBuffer* buffer, std::int32_t hr, const char* where) {
+    buffer->CheckResult(hr, where);
 }
 
 bool IsPlaying(framework::CSoundEffectBuffer* buffer) { return buffer->DSGetStatus() != 0; }
@@ -96,7 +96,7 @@ namespace {
 
 bool ApplicationActive() {
     const auto* const application = static_cast<const framework::CDirectXApplication*>(DirectX_GetApplication());
-    return (DirectX_CApplication_IsActive(application) & 0xFF) == 1;
+    return DirectX_CApplication_IsActive(application);
 }
 
 }  // namespace
@@ -163,7 +163,7 @@ S3RE_METHOD(0x005c2fc0, framework::CSoundEffect::Play);
 
 // Plays the effect with a volume and pan: on its own buffer if that is idle, else on a stopped duplicate, else on a new
 // duplicate. Returns the key of the buffer used (0 for the effect's own).
-std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
+void framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
     CSoundEffect* const effect = this;
     std::int32_t key = kNewKey;
     if (!IsPlaying(&effect->master)) {
@@ -189,7 +189,6 @@ std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan
         PlayBuffer(duplicate, flags);
     }
     effect->PurgeStoppedDuplicates();
-    return key;
 }
 
 S3RE_METHOD(0x005c3210, framework::CSoundEffect::PurgeStoppedDuplicates);
@@ -230,27 +229,26 @@ std::uint32_t framework::CSoundEffectBuffer::Restore() {
     return effect->Restore();
 }
 
-std::uint32_t framework::CSoundEffectBuffer::RestoreAll() { return Restore(); }
+void framework::CSoundEffectBuffer::RestoreAll() { Restore(); }
 
 S3RE_METHOD(0x005c1dc0, framework::CDirectSound::RestoreIfActive);
 
 // Restores every sound buffer if the game is the active application, else throws.
-std::uint32_t framework::CDirectSound::RestoreIfActive() {
+void framework::CDirectSound::RestoreIfActive() {
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }
-    return Restore();
+    Restore();
 }
 
 S3RE_METHOD(0x005c2a60, framework::CSoundEffectBuffer::DuplicateInto);
 
 // Makes `dest` a duplicate of this buffer (a second DirectSound buffer on the same sample memory).
-framework::CSoundEffect* framework::CSoundEffectBuffer::DuplicateInto(s3re::game::framework::CSoundEffectBuffer* dest) {
+void framework::CSoundEffectBuffer::DuplicateInto(s3re::game::framework::CSoundEffectBuffer* dest) {
     *dest = *this;
     dest->buffer->Release();
     g_directSound.get()->DSDuplicateSoundBuffer(buffer, &dest->buffer);
     dest->effect = effect;
-    return effect;
 }
 
 }  // namespace s3re::game

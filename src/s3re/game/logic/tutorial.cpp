@@ -59,7 +59,7 @@ std::uint32_t Residences(CGameData* world) {
     count += Buildings(world, BuildingType::LargeResidence);
     return count;
 }
-bool WaitDone(CGameData* world) { return world->TutorialWaitDone() != 0; }
+bool WaitDone(CGameData* world) { return world->TutorialWaitDone(); }
 
 // Whether the goal of tutorial step `step` is reached (0x53fbb0).
 bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
@@ -99,9 +99,9 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         return TileDistance(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x,
                             y) >= kCameraMovedTiles;
     }
-    case 40: return world->IsUiSelectionMode(1) != 0;
-    case 50: return world->IsUiSelectionParam1(1) != 0;
-    case 55: return world->IsUiSelectionParam1(1) != 0 && self->world->IsUiSelectionParam2(1) != 0;
+    case 40: return world->IsUiSelectionMode(1);
+    case 50: return world->IsUiSelectionParam1(1);
+    case 55: return world->IsUiSelectionParam1(1) && self->world->IsUiSelectionParam2(1);
     case 60: return Buildings(world, BuildingType::Woodcutter) != 0;
     case 70: return BuildingsFlag21Clear(world, BuildingType::Woodcutter) != 0;
     case 95: return Buildings(world, BuildingType::Sawmill) != 0;
@@ -132,8 +132,8 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     case 330: return Buildings(world, BuildingType::PigFarm) != 0;
     case 340: return Buildings(world, BuildingType::Slaughterhouse) != 0;
     case 350: return BuildingsFlag21Clear(world, BuildingType::Waterworks) != 0;
-    case 355: return world->IsUiSelectionMode4Field298Is2() != 0;
-    case 390: return world->IsUiSelectionMode(4) != 0 && self->world->IsUiField298(1) != 0;
+    case 355: return world->IsUiSelectionMode4Field298Is2();
+    case 390: return world->IsUiSelectionMode(4) && self->world->IsUiField298(1);
     case 400:
         return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world.get(), BuildingType::Mill) != 0 &&
                Buildings(self->world.get(), BuildingType::Bakery) != 0;
@@ -141,7 +141,7 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     case 505: return Residences(world) >= 3;
     case 520: return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
     case 570: return world->players[kTutorialPlayer].soldier_strength >= kStrengthGoal;
-    case 590: return world->IsGameOutcome1(0) != 0;
+    case 590: return world->IsGameOutcome1();
     default: return false;
     }
 }

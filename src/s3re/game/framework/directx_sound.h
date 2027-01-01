@@ -12,8 +12,8 @@ struct WaveFormat;
 namespace s3re::game {
 
 const char* DirectX_DSErrorText(std::int32_t hr);
-std::uint32_t DirectX_CheckDSResult(void* self, std::int32_t hr, const char* where);
-framework::DirectSoundBuffer* DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(
-    framework::CDirectSoundBuffer* self, framework::SoundBufferDescription* description);
+void DirectX_CheckDSResult(void* self, std::int32_t hr, const char* where);
+void DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(framework::CDirectSoundBuffer* self,
+                                                    framework::SoundBufferDescription* description);
 
 }  // namespace s3re::game

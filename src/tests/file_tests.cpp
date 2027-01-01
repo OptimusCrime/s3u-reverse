@@ -114,12 +114,12 @@ TEST(MapFile, AChunkStaysUntilItsLastReference) {
     ASSERT_NE(nullptr, kept);
     EXPECT_NE(&chunk.header, kept);
     EXPECT_EQ(0, std::memcmp(&chunk, kept, sizeof(chunk)));
-    EXPECT_EQ(1u, file.ReleaseChunk(5, 0));
+    EXPECT_TRUE(file.ReleaseChunk(5, 0));
     EXPECT_EQ(kept, file.GetChunk(5, 0));
     file.ReleaseChunk(5, 0);
     file.ReleaseChunk(5, 0);
     EXPECT_EQ(nullptr, file.GetChunk(5, 0));
-    EXPECT_EQ(0u, file.ReleaseChunk(5, 0));
+    EXPECT_FALSE(file.ReleaseChunk(5, 0));
 }
 
 }  // namespace

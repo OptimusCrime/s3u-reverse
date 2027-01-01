@@ -34,13 +34,11 @@ constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (for ever 
 constexpr std::uint8_t kThreadRunning = 4;     // of a thread's state
 
 std::uint32_t IsActive(framework::CGameApp* app) { return DirectX_CApplication_IsActive(app); }
-std::uint32_t SetThreadActive(framework::CGameThread* thread, std::uint32_t active) {
-    return thread->SetActive(active);
-}
+void SetThreadActive(framework::CGameThread* thread, std::uint32_t active) { thread->SetActive(active); }
 
 }  // namespace
 
-std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread);
+void DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread);
 
 S3RE_METHOD(0x005b5510, framework::CGameApp::OnStart);
 S3RE_METHOD(0x005b5530, framework::CGameApp::OnExit);
@@ -78,34 +76,34 @@ std::uint32_t framework::CGameApp::Initialize() {
 }
 
 // Shuts the game application down: stops its threads.
-std::uint32_t framework::CGameApp::Shutdown() { return StopThreads(); }
+void framework::CGameApp::Shutdown() { StopThreads(); }
 
 // The game was (de)activated (WM_ACTIVATEAPP): every game thread and the application's own flag learn it.
-std::uint32_t framework::CGameApp::SetActive(std::uint32_t active) {
+void framework::CGameApp::SetActive(std::uint32_t active) {
     for (framework::CGameThread* const thread : threads) {
         SetThreadActive(thread, active);
     }
-    return framework::CDirectXApplication::SetActive(active);
+    framework::CDirectXApplication::SetActive(active);
 }
 
 // Adds a started game thread (logic, drawing, network) to the application's list, so that activation and shutdown reach
 // it.
-std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread) {
+void DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread) {
     self->threads.Append(thread);
-    return SetThreadActive(thread, IsActive(self));
+    SetThreadActive(thread, IsActive(self));
 }
 
 // start-up of the drawing application's thread.
 void framework::CGameAppDraw::OnStart() { framework::CGameApp::OnStart(); }
 
 // Shuts the drawing application down: stops the threads (the main window is CConsoleThread's).
-std::uint32_t framework::CGameAppDraw::Shutdown() { return framework::CGameApp::Shutdown(); }
+void framework::CGameAppDraw::Shutdown() { framework::CGameApp::Shutdown(); }
 
 // Stops every game thread (asks each to quit, waits for each, a wait that times out is logged and ignored) and deletes
 // them; used when the game window closes and at shutdown.
-std::uint32_t framework::CGameApp::StopThreads() {
+void framework::CGameApp::StopThreads() {
     if (g_stoppingThreads != 0) {
-        return 0;
+        return;
     }
     g_stoppingThreads = 1;
     if (!threads.empty()) {
@@ -114,7 +112,7 @@ std::uint32_t framework::CGameApp::StopThreads() {
         }
         for (framework::CGameThread* const thread : threads) {
             try {
-                thread->Wait(DirectX_GetTimeout(kStopTimeoutKind), 1);
+                thread->Wait(DirectX_GetTimeout(kStopTimeoutKind), true);
             } catch (framework::CTimeout* timeout) {
                 DebugLog(texts::kSuppressingTimeout);
                 const std::unique_ptr<framework::CTimeout> owned(timeout);
@@ -131,7 +129,6 @@ std::uint32_t framework::CGameApp::StopThreads() {
         }
     }
     g_stoppingThreads = 0;
-    return 0;
 }
 
 // start-up of the drawing application: gets the main window, shows it, starts the draw thread on it, and adds the

@@ -14,11 +14,11 @@ namespace s3re::game {
 S3RE_METHOD(0x00467c80, MenuSharedData::RequestCreateSessionTCP);
 
 // Hosts a new multiplayer game over TCP/IP: no address (this machine), then the session's request.
-std::uint32_t MenuSharedData::RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName) {
+void MenuSharedData::RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName) {
     Lock();
     address = std::string();
     RequestCreateSession(gameName, playerName);
-    return Unlock();
+    Unlock();
 }
 
 }  // namespace s3re::game

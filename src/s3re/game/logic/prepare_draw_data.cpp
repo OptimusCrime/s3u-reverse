@@ -1502,7 +1502,7 @@ void FillCells(const Frame& f) {
 
 // ----------------------------------------------------------------
 
-std::uint32_t Finish(const Frame& f) {
+void Finish(const Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
     draw->minimap = world->minimap;
@@ -1512,7 +1512,7 @@ std::uint32_t Finish(const Frame& f) {
     const std::uint32_t tick = g_gameTick.get();
     draw->sound_level = last == tick ? -1 : static_cast<std::int32_t>(tick - last - 1);
     g_lastDrawnTick = static_cast<std::uint32_t>(g_gameTick.get());
-    return f.thread->PublishDrawData();
+    f.thread->PublishDrawData();
 }
 
 }  // namespace prepare_draw_data
@@ -1524,8 +1524,7 @@ void CLogicThread::PrepareDrawData(std::uint32_t force) {
     using namespace prepare_draw_data;
     const std::uint32_t fogSpeed = GameConfig_FogSpeed(&g_config.get());
     if (static_cast<std::uint8_t>(force) == 0) {
-        const std::uint32_t requested = TakeDrawRequest();
-        if (requested == 0) {
+        if (!TakeDrawRequest()) {
             return;
         }
     }

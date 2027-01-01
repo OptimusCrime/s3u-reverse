@@ -40,7 +40,7 @@ void ShowErrorBox(const char* text) { AskUser(nullptr, text, texts::kErrorTitle.
 // The thread to tell about the exception: the parent if it is a messaged thread, else the application, else none.
 framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread) {
     auto* const parent = thread->unk24;
-    if (parent != nullptr && parent->IsMessagedThread() != 0) {
+    if (parent != nullptr && parent->IsMessagedThread()) {
         auto* const messaged = dynamic_cast<framework::CMessagedThread*>(parent);
         if (messaged != nullptr) {
             return messaged;
@@ -48,7 +48,7 @@ framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread)
     }
     framework::CApplication* const app = g_app;
     auto* const appThread = static_cast<framework::CThread*>(app);
-    if (appThread->IsMessagedThread() == 0) {
+    if (!appThread->IsMessagedThread()) {
         return nullptr;
     }
     return static_cast<framework::CWindowedApp*>(g_app.get());

@@ -63,8 +63,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     }
 
     bool stamp = false;
-    if (static_cast<std::int32_t>(now - sinceStamp.ms) >= static_cast<std::int32_t>(stamp250) &&
-        static_cast<std::uint8_t>(IsClosedOrIdle()) == 0) {
+    if (static_cast<std::int32_t>(now - sinceStamp.ms) >= static_cast<std::int32_t>(stamp250) && !IsClosedOrIdle()) {
         bool resent = false;
         containers::Vector<framework::CLMMessageBlock> resend;
         if (static_cast<std::int32_t>(unk24c) < kResendSteps) {

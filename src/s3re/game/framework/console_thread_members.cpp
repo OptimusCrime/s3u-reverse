@@ -93,10 +93,7 @@ void CConsoleThread::LeaveState() {
     net_session.reset();
 }
 
-std::uint32_t CConsoleThread::Shutdown() {
-    LeaveState();
-    return 0;
-}
+void CConsoleThread::Shutdown() { LeaveState(); }
 
 // Gives the screen back to the system (the desktop's display mode and normal cooperation) and destroys the DirectDraw
 // object.
@@ -114,15 +111,14 @@ void CConsoleThread::ReleaseDirectDraw() {
 }
 
 // Switches the screen to the resolution of a screen layout (0: 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
-std::uint32_t CConsoleThread::SetDisplayMode(std::uint32_t mode) {
+bool CConsoleThread::SetDisplayMode(std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
-        return (mode - 2) & 0xffffff00u | 1;
+        return true;
     }
     const std::int32_t hr = direct_draw->directDraw->SetDisplayMode(kDisplayModes[mode].width,
                                                                     kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
-    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
-    const std::uint32_t result = DirectX_ThrowIfDDFailed(hr, texts::kDDSetDisplayMode.c_str());
-    return (result & 0xffffff00u) | 1;
+    DirectX_ThrowIfDDFailed(hr, texts::kDDSetDisplayMode.c_str());
+    return true;
 }
 
 S3RE_METHOD(0x00405380, CConsoleThread::LeaveState);

@@ -25,8 +25,8 @@ S3RE_METHOD(0x004a67c0, fileformats::CMapFile::ReadPartySetup);
 
 // Reads a map's team setup: how many player slots each party has and how many of them are computer players (type 2), so
 // the game setup can show and fill the teams. The empty parties at the end are cut off.
-std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
-                                                    containers::Vector<int>& computers, std::uint8_t* hasComputer) {
+void fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
+                                           containers::Vector<int>& computers, std::uint8_t* hasComputer) {
     const auto* const header = static_cast<const fileformats::MapInfoChunk*>(this->GetChunk(kHeaderChunk, 0));
     const auto slotCount = static_cast<std::int32_t>(header->slot_count);
     this->ReleaseChunk(kHeaderChunk, 0);
@@ -63,8 +63,7 @@ std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex, cont
     parties.Shorten(used);
     computers.Shorten(used);
 
-    const std::uint32_t released = this->ReleaseChunk(kPartySetupChunk, subIndex);
-    return (released & 0xFFFFFF00u) | 1;
+    ReleaseChunk(kPartySetupChunk, subIndex);
 }
 
 }  // namespace s3re::game

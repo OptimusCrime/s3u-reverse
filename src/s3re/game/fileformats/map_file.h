@@ -33,13 +33,13 @@ struct CMapFileStream {
     framework::CFile file;
     std::uint32_t error;  // 0, or the error code of the caught exception
 
-    std::uint32_t Close();
+    void Close();
     std::uint32_t GetSize();
     bool HasError();
-    std::uint32_t Open(const std::string* path, std::uint32_t mode);
+    void Open(const std::string* path, std::uint32_t mode);
     std::int32_t Read(void* buffer, std::uint32_t size);
-    std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
-    std::int32_t Write(const void* buffer, std::uint32_t size);
+    void Seek(std::int32_t offset, std::uint32_t origin);
+    void Write(const void* buffer, std::uint32_t size);
 };
 
 struct ChunkHeader;  // below
@@ -63,8 +63,8 @@ struct CMapFile {
     std::uint32_t GetChecksum();
     std::uint32_t GetError();
     void Open(const std::string* path, std::uint32_t mode);
-    std::uint32_t ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties,
-                                 containers::Vector<int>& computers, std::uint8_t* hasComputer);
+    void ReadPartySetup(std::uint32_t subIndex, containers::Vector<int>& parties, containers::Vector<int>& computers,
+                        std::uint8_t* hasComputer);
     void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk);
     void WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
     void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk,
@@ -72,7 +72,7 @@ struct CMapFile {
 
     void AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data);
     ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
-    std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
+    bool ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
 };
 

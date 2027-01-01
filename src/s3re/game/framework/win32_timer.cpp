@@ -28,7 +28,7 @@
 
 namespace s3re::game {
 
-std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
+void Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
 
 namespace {
 
@@ -74,7 +74,7 @@ Fn Proc(void* module, const GameText& name) {
 
 }  // namespace
 
-std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume);
+void Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume);
 
 S3RE_METHOD(0x0060cc70, framework::CTimer::CTimer);
 S3RE_FUNCTION(0x0060d0a0, Win32_CTimer_Start);
@@ -123,13 +123,13 @@ framework::CTimer::~CTimer() noexcept(false) {
 }
 
 // Starts the timer: first after `due` (100 ns units), then every `period` milliseconds (0: once).
-std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume) {
+void Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume) {
     if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result = self->set_waitable_timer(self->handle, due, period, nullptr, nullptr, resume);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineSetTimer);
         }
-        return result;
+        return;
     }
     if (self->timer_id != 0) {
         Win32_CTimer_Stop(self);
@@ -150,24 +150,22 @@ std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uin
     if (self->timer_id == 0) {
         ThrowMMError(texts::kVerifyTimerId, kLineTimerId, 0);
     }
-    return self->timer_id;
 }
 
 // Stops the timer.
-std::uint32_t Win32_CTimer_Stop(CTimer* self) {
+void Win32_CTimer_Stop(CTimer* self) {
     if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result = self->cancel_waitable_timer(self->handle);
         if (result == 0) {
             ThrowLastError(texts::kVerifyRes, kLineCancelTimer);
         }
-        return result;
+        return;
     }
     const std::uint32_t result = StopTimer(self->timer_id);
     if (result != 0) {
         ThrowMMError(texts::kErrorCheck, kLineKillEvent, result);
     }
     self->timer_id = 0;
-    return 0;
 }
 
 // Waits for the thread's next Windows message and handles it; returns 1 when the quit message came.

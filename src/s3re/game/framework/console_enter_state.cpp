@@ -51,9 +51,6 @@ constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 
-GameConfig* ConfigAddress() { return &g_config.get(); }
-bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-
 [[noreturn]] void FailWithoutDirectX() {
     DebugLog(texts::kNoDirectX3);
     AskUser(nullptr, texts::kNeedsDirectX3, texts::kTheSettlers3, kBoxError);
@@ -62,12 +59,12 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 }
 
 void CheckDevices(CConsoleThread* self) {
-    ConfigAddress()->DetectDirectX();
-    if (!AlOf(ConfigAddress()->HasDirectDraw()) || !AlOf(ConfigAddress()->HasDirectInput())) {
+    g_config.get().DetectDirectX();
+    if (!g_config.get().HasDirectDraw() || !g_config.get().HasDirectInput()) {
         FailWithoutDirectX();
     }
-    ConfigAddress()->CheckWinsock();
-    self->winsock_b3 = static_cast<std::uint8_t>(ConfigAddress()->Byte39());
+    g_config.get().CheckWinsock();
+    self->winsock_b3 = static_cast<std::uint8_t>(g_config.get().Byte39());
 }
 
 void CreateConsoleQueue(CConsoleThread* self) {
@@ -108,7 +105,7 @@ void CreateDirectDraw(CConsoleThread* self) {
     const auto directDraw = [self] { return self->direct_draw->directDraw; };
     ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
                     texts::kDDSetCooperativeLevel);
-    const std::uint32_t bits = ConfigAddress()->ColorBits();
+    const std::uint32_t bits = g_config.get().ColorBits();
     const std::uint32_t height = g_config.get().GetDisplayHeight();
     const std::uint32_t width = g_config.get().GetDisplayWidth();
     ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);

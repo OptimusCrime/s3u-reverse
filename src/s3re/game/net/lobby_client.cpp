@@ -47,7 +47,7 @@ void lobby::LobbyClient::Logout() {
 S3RE_METHOD(0x005dd3a0, lobby::LobbyClient::IsLoggedIn);
 
 // Whether the client is logged in to a lobby server.
-std::uint32_t lobby::LobbyClient::IsLoggedIn() { return loggedIn; }
+bool lobby::LobbyClient::IsLoggedIn() { return loggedIn != 0; }
 
 S3RE_METHOD(0x005dd3b0, lobby::LobbyClient::GetOwnPlayer);
 
@@ -82,7 +82,7 @@ S3RE_METHOD(0x005dd530, lobby::LobbyClient::TakeStatusMessage);
 
 // Takes the oldest status message of the session; a message that reports the end of the login logs out.
 bool lobby::LobbyClient::TakeStatusMessage(lobby::StatusMessage* message) {
-    if ((Session(this)->TakeStatusMessage(message) & 0xff) == 0) {
+    if (!Session(this)->TakeStatusMessage(message)) {
         return false;
     }
     if (message->kind == kLogoutStatusKind && message->value != 0) {

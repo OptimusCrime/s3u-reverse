@@ -28,9 +28,9 @@ constexpr std::uint32_t kExceptionKindInt = 2;
 constexpr std::uint32_t kExceptionKindChar = 3;
 constexpr char kThrownChar = 'a';
 
-std::uint32_t CreateMessageQueue() {
+void CreateMessageQueue() {
     alignas(void*) std::uint8_t message[kMessageBytes];
-    return static_cast<std::uint32_t>(LookForMessage(message, nullptr, 0, 0, kPeekNoRemove));
+    LookForMessage(message, nullptr, 0, 0, kPeekNoRemove);
 }
 
 }  // namespace

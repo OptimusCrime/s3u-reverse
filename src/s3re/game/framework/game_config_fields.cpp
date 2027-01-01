@@ -52,15 +52,15 @@ void GameConfig::SetDword28(std::uint32_t value) { dword28 = value; }
 // Whether the game's files are copied to the swap file: 1 never, 2 always.
 void GameConfig::SetDword2C(std::uint32_t value) { dword2c = value; }
 
-std::uint32_t GameConfig::HasDirectDraw() const { return has_direct_draw; }
+bool GameConfig::HasDirectDraw() const { return has_direct_draw != 0; }
 
 // Whether the right mouse button is held with the cursor clipped.
-std::uint32_t CSiedlerMainWindow::IsRightButtonHeld() const { return unk30; }
+bool CSiedlerMainWindow::IsRightButtonHeld() const { return unk30 != 0; }
 
 // The setting "Intro": whether the films at the start are shown.
 std::uint32_t GameConfig::GetByte60() const { return unk060[0]; }
 
-std::uint32_t GameConfig::HasDirectInput() const { return has_direct_input; }
+bool GameConfig::HasDirectInput() const { return has_direct_input != 0; }
 
 // Whether the network works (CheckWinsock).
 std::uint32_t GameConfig::Byte39() const { return winsock_works; }
@@ -109,7 +109,7 @@ const std::string* GameConfig::String14() const { return &player_name; }
 std::uint32_t GameConfig::FontSize() const { return font_size; }
 
 // Looks for the game CD `which` (or a group of them, -1..-3); the CD found is not told.
-std::uint32_t GameConfig::FindCDByValue(std::int32_t which) { return FindCD(&which); }
+bool GameConfig::FindCDByValue(std::int32_t which) { return FindCD(&which); }
 
 S3RE_METHOD(0x004120a0, GameConfig::Dword28);
 S3RE_METHOD(0x00412310, GameConfig::ScrollMode);

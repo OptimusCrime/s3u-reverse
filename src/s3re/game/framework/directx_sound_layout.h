@@ -26,7 +26,7 @@ struct CSoundFile {
     virtual void Open() = 0;
     virtual void Close() = 0;
     virtual void GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;
-    virtual void* Read(std::uint32_t count, void* dest) = 0;
+    virtual void Read(std::uint32_t count, void* dest) = 0;
 
     std::string name;
 };
@@ -39,7 +39,7 @@ struct CMemorySoundFile : CSoundFile {
     void Open() override { Rewind(); }                                  // 0x5c27b0
     void Close() override { Rewind(); }                                 // 0x5c27b0
     void GetFormat(WaveFormat* format, std::uint32_t* bytes) override;  // 0x5c27c0
-    void* Read(std::uint32_t count, void* dest) override;               // 0x5c2800
+    void Read(std::uint32_t count, void* dest) override;                // 0x5c2800
 
     WaveFormat format;  // as converted by the constructor
     std::uint8_t pad26[2];
@@ -70,7 +70,7 @@ struct CSoundEffect {
     std::uint32_t lastPurge;  // timeGetTime of the last duplicate purge
 
     void Load(std::unique_ptr<CSoundFile> soundFile, std::uint32_t unused);
-    std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
+    void Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();
     std::uint32_t Restore();
 };

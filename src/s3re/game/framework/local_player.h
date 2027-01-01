@@ -29,12 +29,9 @@ struct CLocalPlayer : CPlayer, CWin32Waitable {
     virtual void Create(const std::string& shortName, const std::string& longName,
                         std::span<const std::uint8_t> data);  // 0x5c12d0
     // 0x5c1480
-    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;
+    bool Wait(std::uint32_t timeout, bool throwOnTimeout) override;
     // Closing the handle a thread waits for takes the player out of the session.
-    std::uint32_t Close() override {
-        Clear();
-        return 0;
-    }
+    void Close() override { Clear(); }
     bool HasMessages() { return GetMessageCount() != 0; }  // 0x5c1440
 
     CEvent* messageEvent;

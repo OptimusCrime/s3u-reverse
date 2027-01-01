@@ -45,7 +45,7 @@ using layout::Player;
 
 // --- values -----------------------------------------------------------------
 constexpr std::uint32_t kWaitGraphicsLock = 7;  // App::WaitTime kinds
-constexpr std::uint32_t kThrowOnTimeout = 1;
+constexpr bool kThrowOnTimeout = true;
 constexpr std::int32_t kFirstMessageCount = 5;
 constexpr std::int32_t kFirstMessageIndex = 4;
 constexpr std::uint32_t kRandomMapChunk = 5;
@@ -230,8 +230,7 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
 
 // The lobby id of human player i: the one of the member of the game's group with the same name (0x53d0af).
 void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
-    if (self->lobby == nullptr || static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0 ||
-        PlayerOf(self->world.get(), i).active != kActiveHuman) {
+    if (self->lobby == nullptr || !self->lobby->IsLoggedIn() || PlayerOf(self->world.get(), i).active != kActiveHuman) {
         return;
     }
     const lobby::Group group = self->lobby_client->GetStateGroup(0);
@@ -340,12 +339,12 @@ void StartTimers(CLogicThread* self) {
 void CheckCd(CLogicThread* self) {
     if (g_worldUpdateDisabled == 0) {
         for (std::uint32_t tries = 0; tries < kCdTries; ++tries) {
-            if (static_cast<std::uint8_t>(g_config.get().FindCDByValue(g_installedCdCopy0.get())) != 0) {
+            if (g_config.get().FindCDByValue(g_installedCdCopy0.get())) {
                 break;
             }
             PauseThread(kCdRetryMs);
         }
-        if (static_cast<std::uint8_t>(g_config.get().FindCDByValue(g_installedCd.get())) == 0) {
+        if (!g_config.get().FindCDByValue(g_installedCd.get())) {
             g_gameOutcome = 0;
             ShowWideText(self, texts::kWideNeedsCd);
             if ((g_installedCdCopy4.get() & g_installedCd.get()) == 0) {
@@ -359,7 +358,7 @@ void CheckCd(CLogicThread* self) {
             }
         }
     }
-    if (static_cast<std::uint8_t>(Settings()->IsMultiplayer()) != 0 && g_campaignMission == kNoCampaignMission) {
+    if (Settings()->IsMultiplayer() && g_campaignMission == kNoCampaignMission) {
         g_campaignMission = 0;
         g_gameOutcome = 0;
         ShowWideText(self, texts::kWideInvalidCd);
@@ -400,7 +399,7 @@ void CLogicThread::OnStart() {
         }
         CreateWorld(this);
         fileformats::CMapFile* mapFile = Settings()->GetMapFile();
-        if (static_cast<std::uint8_t>(Settings()->IsSavegame()) != 0) {
+        if (Settings()->IsSavegame()) {
             StartFromSavegame(this, &setup);
         } else {
             StartFromMap(this, &setup, mapFile, slotToPlayer);

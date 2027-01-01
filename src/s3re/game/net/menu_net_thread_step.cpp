@@ -180,7 +180,7 @@ void UpdateSession(menus::CNetThread& thread) {
     {
         const GameLock locked(thread.shared->GetLock());
         const MenuSharedData& shared = (*thread.shared);
-        if (shared.online != 0 && static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) != 0) {
+        if (shared.online != 0 && shared.lobby_client->IsLoggedIn()) {
             thread.shared->lobby_manager->Update();
         }
     }

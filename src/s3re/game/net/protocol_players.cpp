@@ -42,9 +42,9 @@ std::int32_t State(lobby_protocol::PlayerProtocol* self) { return Player(self)->
 
 }  // namespace
 
-lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self);
+void Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self);
 std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std::uint32_t t);
-std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t);
+void Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t);
 
 // --- a time stamp -------------------------------------------------------------
 
@@ -57,10 +57,7 @@ lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp*
 S3RE_FUNCTION(0x00604410, Lobby_CTimeStamp_Now);
 
 // Stamps an object with the current time (ms).
-lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self) {
-    self->ms = Milliseconds();
-    return self;
-}
+void Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self) { self->ms = Milliseconds(); }
 
 S3RE_FUNCTION(0x00609910, Lobby_CTimeStamp_Since);
 
@@ -70,10 +67,7 @@ std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std:
 S3RE_FUNCTION(0x00609c30, Lobby_CTimeStamp_Set);
 
 // Sets a time stamp.
-std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t) {
-    self->ms = t;
-    return t;
-}
+void Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t) { self->ms = t; }
 
 // --- CLMGeneric ---------------------------------------------------------------
 
@@ -92,11 +86,9 @@ void lobby_protocol::PlayerProtocol::SetClosed() { state = static_cast<std::int3
 S3RE_METHOD(0x00604980, lobby_protocol::PlayerProtocol::IsClosedOrIdle);
 
 // Whether a player's protocol connection is not active (never opened, or closed by either side).
-std::uint32_t lobby_protocol::PlayerProtocol::IsClosedOrIdle() {
+bool lobby_protocol::PlayerProtocol::IsClosedOrIdle() {
     const auto state = static_cast<ConnectionState>(State(this));
-    return state == ConnectionState::Idle || state == ConnectionState::ClosedByPeer || state == ConnectionState::Closed
-               ? 1
-               : 0;
+    return state == ConnectionState::Idle || state == ConnectionState::ClosedByPeer || state == ConnectionState::Closed;
 }
 
 S3RE_METHOD(0x006049a0, lobby_protocol::PlayerProtocol::CloseKind);
@@ -113,14 +105,13 @@ std::uint32_t lobby_protocol::PlayerProtocol::CloseKind() {
 S3RE_METHOD(0x006051a0, lobby_protocol::PlayerProtocol::Send);
 
 // Sends a protocol message to a player while the connection is in a sending state.
-std::uint32_t lobby_protocol::PlayerProtocol::Send(const s3re::game::framework::CLMGeneric* message) {
+void lobby_protocol::PlayerProtocol::Send(const s3re::game::framework::CLMGeneric* message) {
     const std::int32_t state = State(this);
     if (state < static_cast<std::int32_t>(ConnectionState::FirstSending) ||
         state > static_cast<std::int32_t>(ConnectionState::LastSending)) {
-        return static_cast<std::uint32_t>(state);
+        return;
     }
     sendQueue.Append(*message);
-    return 1;
 }
 
 S3RE_METHOD(0x006062f0, lobby_protocol::PlayerProtocol::SetTimer_6062f0);
@@ -134,9 +125,7 @@ void lobby_protocol::PlayerProtocol::SetTimer_6062f0(std::uint32_t value) {
 S3RE_METHOD(0x00606550, lobby_protocol::PlayerProtocol::IsIdle_606550);
 
 // Whether ids wait for an acknowledgement or a block waits; meaning not known yet.
-std::uint32_t lobby_protocol::PlayerProtocol::IsIdle_606550() {
-    return receivedAhead.empty() || pendingBlocks != 0 ? 1 : 0;
-}
+bool lobby_protocol::PlayerProtocol::IsIdle_606550() { return receivedAhead.empty() || pendingBlocks != 0; }
 
 S3RE_METHOD(0x00606570, lobby_protocol::PlayerProtocol::GetState);
 
@@ -193,12 +182,9 @@ S3RE_METHOD(0x006095b0, lobby_protocol::LobbyProtocol::OnMinMissingAcknowledge);
 // The lowest block number a player still misses an acknowledgement for, passed on to its protocol if the player exists.
 void lobby_protocol::LobbyProtocol::OnMinMissingAcknowledge(s3re::game::lobby::SocketAddress* key,
                                                             s3re::game::framework::CLMGeneric* message) {
-    const std::uint32_t found = HasPlayer(key);
-    if ((found & 0xFF) == 0) {
-        return;
+    if (HasPlayer(key)) {
+        PlayerAt(this, key)->AcknowledgeUpTo(message->GetDwordPayload());
     }
-    const std::uint32_t value = message->GetDwordPayload();
-    PlayerAt(this, key)->AcknowledgeUpTo(value);
 }
 
 S3RE_METHOD(0x00608f70, lobby_protocol::LobbyProtocol::GetPlayerCount);

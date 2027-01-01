@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, framework::CGameThread* thread);
+void DirectX_CGameApp_AddThread(framework::CGameApp* self, framework::CGameThread* thread);
 
 }  // namespace s3re::game

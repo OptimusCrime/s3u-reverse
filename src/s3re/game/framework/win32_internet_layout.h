@@ -25,9 +25,9 @@ struct CInternetHandle : CWininetLoader {
     std::uint8_t pad09[3];
     std::uint32_t lastStatus;  // the last status the status callback reported
 
-    CInternetHandle* Assign(CInternetHandle* other);
-    std::uint32_t Attach(void* handle, std::uint32_t owns);
-    std::uint32_t Close();
+    void Assign(CInternetHandle* other);
+    void Attach(void* handle, std::uint32_t owns);
+    void Close();
 
     void* GetHandle() const;
 };
@@ -46,8 +46,8 @@ struct CFTPSession : CInternetHandle {
     // download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
     std::uint32_t bytesReceived;
 
-    std::uint32_t GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes,
-                          std::uint32_t flags);
+    void GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes,
+                 std::uint32_t flags);
 };
 
 }  // namespace s3re::game::framework

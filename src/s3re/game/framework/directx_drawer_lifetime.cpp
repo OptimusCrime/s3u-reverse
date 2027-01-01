@@ -31,11 +31,10 @@ framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(othe
     g_drawer = this;
 }
 
-std::uint32_t framework::CGameDrawer::Shutdown() {
+void framework::CGameDrawer::Shutdown() {
     Disconnect();
     containers::DeleteAll(palettes);
     devices.Clear();
-    return 0;
 }
 
 }  // namespace s3re::game

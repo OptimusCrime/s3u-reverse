@@ -95,15 +95,14 @@ std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) {
 S3RE_METHOD(0x005b6f90, framework::CGameDrawer::Connect);
 
 // Connects to DirectDraw (a device GUID or the default) and collects the display modes.
-std::uint32_t framework::CGameDrawer::Connect(const void* device) { return ConnectAndListModes(this, device); }
+void framework::CGameDrawer::Connect(const void* device) { ConnectAndListModes(this, device); }
 
 S3RE_METHOD(0x005b6fc0, framework::CGameDrawer::Disconnect);
 
 // Disconnects from DirectDraw and forgets the display modes.
-std::uint32_t framework::CGameDrawer::Disconnect() {
+void framework::CGameDrawer::Disconnect() {
     CDirectDraw::Disconnect();
     modes.Clear();
-    return 0;
 }
 
 S3RE_METHOD(0x005b7000, framework::CGameDrawer::AddSurface);
@@ -130,24 +129,22 @@ S3RE_METHOD(0x005b70c0, framework::CGameDrawer::RemoveSurface);
 
 // Unregisters a surface (when it is deleted); forgets the primary surface if it was that one. One that isn't in the
 // list takes the first one out, as in the original (the index -1 means the nearest element).
-framework::CSurface* framework::CGameDrawer::RemoveSurface(CSurface* surface) {
+void framework::CGameDrawer::RemoveSurface(CSurface* surface) {
     CGameDrawer* const drawer = this;
     drawer->surfaces.RemoveAt(drawer->surfaces.IndexOf(surface));
     CSurface* const primary = PrimaryPartOrNull(drawer);
     if (surface != primary) {
-        return primary;
+        return;
     }
     drawer->primary = nullptr;
     ClearPrimaryRect();
-    return nullptr;
 }
 
 S3RE_FUNCTION(0x005b7160, SetMemberByte7CToOne);
 
 // Marks the drawer's surfaces as made.
-std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t /*unused*/) {
+void SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t /*unused*/) {
     self->surfacesMade = 1;
-    return 0;
 }
 
 S3RE_METHOD(0x005b7170, framework::CGameDrawer::ReleaseSurfaces);

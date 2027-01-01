@@ -62,7 +62,7 @@ void WalkSubKeys(framework::CRegistryKey* key) {
     int index = 0;
     while (index < static_cast<int>(key->GetSubKeyCount())) {
         std::uint32_t size = kKeyNameBytes;
-        if ((key->EnumKey(index, text, &size, nullptr, nullptr, nullptr) & 0xFF) == 0) {
+        if (!key->EnumKey(index, text, &size, nullptr, nullptr, nullptr)) {
             ++index;
             continue;
         }

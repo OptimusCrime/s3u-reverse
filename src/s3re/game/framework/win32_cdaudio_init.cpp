@@ -37,18 +37,19 @@ void CreateAndOpen(CCDAudio* self) {
 // Opens the CD drive for the game's CD music at startup: creates the hidden window that receives the MCI notifications,
 // opens the MCI "cdaudio" device and sets its time format to tracks; an MCI error leaves the CD music off (probably the
 // normal case without a music CD).
-std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
+void framework::CCDAudio::Init(void* instance, void* notifyWindow) {
     this->notifyWindow = notifyWindow;
     this->instance = instance;
     CreateAndOpen(this);
     if (device == 0) {
-        return 0;
+        return;
     }
     try {
-        return SetTimeFormatTMSF();
+        SetTimeFormatTMSF();
+        return;
     } catch (framework::CMCIException*) {
         Close();
-        return kAfterSecondCatch;
+        return;
     } catch (...) {
         Close();
         throw;

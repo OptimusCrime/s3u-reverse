@@ -42,24 +42,22 @@ std::uint32_t ScreenRows(std::uint32_t shift) {
 
 // Whether the user interface is in a given selection mode (e.g. building placement). The UI state happens to live
 // inside the world object.
-std::uint32_t CGameData::IsUiSelectionMode(std::uint32_t mode) { return U32(ui_selection_mode) == mode ? 1 : 0; }
+bool CGameData::IsUiSelectionMode(std::uint32_t mode) { return U32(ui_selection_mode) == mode; }
 
 // Whether a UI state field (meaning unknown) has a given value.
-std::uint32_t CGameData::IsUiField298(std::uint32_t value) { return U32(ui_special_menu) == value ? 1 : 0; }
+bool CGameData::IsUiField298(std::uint32_t value) { return U32(ui_special_menu) == value; }
 
 // Whether the first parameter of the current UI selection (e.g. which building type) has a given value.
-std::uint32_t CGameData::IsUiSelectionParam1(std::uint32_t value) { return U32(ui_selection_param1) == value ? 1 : 0; }
+bool CGameData::IsUiSelectionParam1(std::uint32_t value) { return U32(ui_selection_param1) == value; }
 
 // Whether the second parameter of the current UI selection has a given value.
-std::uint32_t CGameData::IsUiSelectionParam2(std::uint32_t value) { return U32(ui_selection_param2) == value ? 1 : 0; }
+bool CGameData::IsUiSelectionParam2(std::uint32_t value) { return U32(ui_selection_param2) == value; }
 
 // Whether the UI is in selection mode 4 with a particular sub-state. A shortcut check used by the UI.
-std::uint32_t CGameData::IsUiSelectionMode4Field298Is2() {
-    return (U32(ui_selection_mode) == 4 && U32(ui_special_menu) == 2) ? 1 : 0;
-}
+bool CGameData::IsUiSelectionMode4Field298Is2() { return (U32(ui_selection_mode) == 4 && U32(ui_special_menu) == 2); }
 
 // Whether the game has ended with outcome 1 (probably 'won'). Queried by the user interface.
-std::uint32_t CGameData::IsGameOutcome1(std::uint32_t) { return g_gameOutcome == 1 ? 1 : 0; }
+bool CGameData::IsGameOutcome1() { return g_gameOutcome == 1; }
 
 // Which tile is at the centre of the screen (x). Used e.g. to know where the player is looking.
 std::uint32_t CGameData::ScreenCenterTileX() {
@@ -101,14 +99,13 @@ std::uint32_t CGameData::ClampCamera() {
 
 // Queues a small notification from the game for the drawing/sound side (probably sounds or messages for the player).
 // The queue holds up to ten, PrepareDrawData drains it; the returned count is its new length.
-std::uint32_t CGameData::PushUiFeedback(std::uint32_t value) {
+void CGameData::PushUiFeedback(std::uint32_t value) {
     std::uint32_t& count = ui_feedback_count;
     if (count == kUiFeedbackCapacity) {
-        return count;
+        return;
     }
     ui_feedback[count] = value;  // (a count above 10 indexes past the list, as in the original)
     count = count + 1;
-    return count;
 }
 
 // Moves the camera so that a tile is in the middle of the screen (e.g. when jumping to a message's location).
@@ -124,9 +121,9 @@ std::uint32_t CGameData::CenterCameraOnTile(std::uint32_t x, std::uint32_t y) {
 }
 
 // The same as CGameData::PushUiFeedback, called from the user interface code through the logic thread.
-std::uint32_t CLogicThread::PushUiFeedback(std::uint32_t value) {
+void CLogicThread::PushUiFeedback(std::uint32_t value) {
     CGameData* world = this->world.get();
-    return world->PushUiFeedback(value);
+    world->PushUiFeedback(value);
 }
 
 // Moves the camera to the local player's home position (probably their castle), e.g. at the start of a game.
@@ -158,7 +155,7 @@ S3RE_METHOD(0x00542990, CLogicThread::UpdateGroupMenu);
 // Chooses which special command menu the game shows for a group of settlers: 1 for a single mage of the local player;
 // for a group of one type 2 ferries, 3 trade ships, 4 war machines, 5 type 0x28, 6 and 7 pioneers (types 0x16, 0x17);
 // else 0. Probably after the group changed or was selected.
-CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
+void CLogicThread::UpdateGroupMenu(std::uint32_t group) {
     CGameData* world = this->world.get();
     const std::uint32_t count = SettlersInGroup(static_cast<std::int32_t>(group));  // (-1: no group)
     const std::uint16_t* settlers = count != 0 ? GlobalSettlerGroups().lists[group] : nullptr;
@@ -172,7 +169,7 @@ CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
             world->ui_special_menu = 1;
             world->ui_2d29c = 0;
             world->refresh_ui = 1;
-            return world;
+            return;
         }
     }
     if (count != 0) {
@@ -197,7 +194,7 @@ CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
             if (menu != 0) {
                 world->ui_special_menu = static_cast<std::int32_t>(menu);
                 world->refresh_ui = 1;
-                return world;
+                return;
             }
         }
         changed = 1;
@@ -206,7 +203,6 @@ CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
         world->ui_special_menu = 0;
         world->refresh_ui = static_cast<std::int32_t>(changed);
     }
-    return world;
 }
 
 namespace {
@@ -220,16 +216,15 @@ S3RE_METHOD(0x0053f530, CLogicThread::ClearPendingUiRefresh);
 
 // Turns a pending UI request of the logic thread (+0x84) into a redraw of the menus (probably after an input event was
 // handled).
-CGameData* CLogicThread::ClearPendingUiRefresh() {
+void CLogicThread::ClearPendingUiRefresh() {
     CLogicThread* thread = this;
     thread->idle_steps = 0;
     if (thread->pending_ui_refresh == 0) {
-        return nullptr;
+        return;
     }
     thread->pending_ui_refresh = 0;
     CGameData* world = thread->world.get();
     world->refresh_ui = 1;
-    return world;
 }
 
 namespace {
@@ -241,12 +236,12 @@ constexpr std::int32_t kNoneYet = 0x7fffffff;
 
 // Whether the tutorial's wait before the next lesson is over (counting it down on each call). StartTutorialWait sets
 // it, a click ends it.
-std::uint32_t CGameData::TutorialWaitDone() {
+bool CGameData::TutorialWaitDone() {
     if (tutorial_wait == 0) {
-        return 1;
+        return true;
     }
     tutorial_wait = tutorial_wait - 1;
-    return 0;
+    return false;
 }
 
 // Finds the drawn object nearest to a click on the screen, at most about 45 pixels away (from the hit areas the draw

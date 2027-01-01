@@ -26,7 +26,7 @@ S3RE_METHOD(0x00467e00, MenuSharedData::RequestJoinLobbyGame);
 
 // Asks the menu net thread to open the connection the player picked in the connection dialog, with the typed address,
 // forgetting any chosen session.
-std::uint32_t MenuSharedData::RequestOpenConnection(const std::string* typed) {
+void MenuSharedData::RequestOpenConnection(const std::string* typed) {
     Lock();
     if (!connections.empty()) {
         address = *typed;
@@ -37,7 +37,7 @@ std::uint32_t MenuSharedData::RequestOpenConnection(const std::string* typed) {
     requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
     session = framework::CRunningSession();
     net_to_event->Pulse();
-    return Unlock();
+    Unlock();
 }
 
 // Asks the menu net thread to host a new multiplayer game with the given game name and password, on this machine.

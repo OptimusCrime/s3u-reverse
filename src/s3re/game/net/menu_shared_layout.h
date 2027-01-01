@@ -84,17 +84,17 @@ struct MenuSharedData {
     void DisconnectFromLobby();
     void EndNetOperation(std::uint32_t keep);
     framework::CCriticalSection* GetLock();
-    std::uint32_t IsRequestSuperseded() const;
+    bool IsRequestSuperseded() const;
     void RequestCreateSession(const std::string* gameName, const std::string* password);
-    std::uint32_t RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName);
+    void RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName);
     void RequestJoinLobbyGame(lobby::Group* game, const std::string* password);
     void RequestLeaveSession();
-    std::uint32_t RequestOpenConnection(const std::string* typed);
+    void RequestOpenConnection(const std::string* typed);
     void SetNetError(framework::NetworkError error);
     void UnlinkFromLobbyGame();
-    std::uint32_t Unlock();
+    void Unlock();
 
-    std::uint32_t Lock();
+    void Lock();
 };
 
 }  // namespace s3re::game

@@ -50,17 +50,17 @@ void CopyPart(const std::string* serial, const std::uint32_t (&positions)[N], ch
 
 // Checks whether a serial number is well formed (24 characters, dashes, two check digits) and not one of the
 // blacklisted ones; at startup, in the main menu and in the lobby.
-std::uint32_t GameConfig::IsValidSerial(const std::string* serial) {
+bool GameConfig::IsValidSerial(const std::string* serial) {
     if (serial->size() != kSerialLength) {
-        return 0;
+        return false;
     }
     for (const std::uint32_t dash : kDashPositions) {
         if (SerialChar(serial, dash) != '-') {
-            return 0;
+            return false;
         }
     }
     if (IsBlacklisted(serial)) {
-        return 0;
+        return false;
     }
     const char firstCheck = SerialChar(serial, kFirstCheckPosition);
     const char secondCheck = InlineChar(serial, kSecondCheckPosition);
@@ -69,14 +69,14 @@ std::uint32_t GameConfig::IsValidSerial(const std::string* serial) {
     CopyPart(serial, kFirstPart, firstPart);
     CopyPart(serial, kSecondPart, secondPart);
     if (static_cast<char>(SerialCheckDigit(firstPart)) != firstCheck) {
-        return 0;
+        return false;
     }
     if (static_cast<char>(SerialCheckDigit(secondPart)) != secondCheck) {
-        return 0;
+        return false;
     }
     msvc6::NumberOf(firstPart);
     msvc6::NumberOf(secondPart);
-    return 1;
+    return true;
 }
 
 S3RE_METHOD(0x00411d10, GameConfig::IsValidSerial);

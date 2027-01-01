@@ -182,7 +182,7 @@ net::BounceThread::BounceThread() {
 void net::BounceThread::Step() {
     const std::uint32_t acknowledge = kAcknowledge;
     const std::uint32_t replayEnd = kReplayEnd;
-    to_net_queue->Wait(App_WaitTime(kWaitKindNet), 0);
+    to_net_queue->Wait(App_WaitTime(kWaitKindNet), false);
     while (QueueCount(this) != 0) {
         const std::uint32_t at = count;
         Append(this, PopDword(this));

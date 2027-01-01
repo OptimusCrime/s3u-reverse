@@ -52,39 +52,37 @@ void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int3
 
 // Handles a control key typed into the chat input: Backspace removes the last character (not the prompt), Enter is left
 // to the caller (it sends the message).
-std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
+bool CLogicThread::ChatInputKey(std::uint32_t key) {
     if (key == kKeyEnter) {
-        return 0;
+        return false;
     }
     if (key == kKeyBackspace && chat_text.size() > chat_prompt_length) {
         chat_text.pop_back();
     }
     chat_dirty = 1;
-    return 1;
+    return true;
 }
 
 constexpr std::uint32_t kChatCharacters = 80;  // the chat text's limit (prompt included)
 
 // Adds a typed character to the chat input (printable characters only, up to 80).
-std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
+void CLogicThread::ChatInputChar(std::uint32_t character) {
     if (!msvc6::IsPrintable(static_cast<char16_t>(character))) {
-        return 0;
+        return;
     }
     if (chat_text.size() >= kChatCharacters) {
-        return 1;
+        return;
     }
     chat_text += static_cast<char16_t>(character);
     chat_dirty = 1;
-    return 1;
 }
 
 // Copies a message line (text, time left, kind, redraw flag), e.g. into the draw data.
-MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x) {
+void MessageLine_Assign(MessageLine* self, const MessageLine* x) {
     self->text = x->text;
     self->lifetime = x->lifetime;
     self->kind = x->kind;
     self->dirty = x->dirty;
-    return self;
 }
 
 S3RE_FUNCTION(0x00523330, MessageLine_Assign);

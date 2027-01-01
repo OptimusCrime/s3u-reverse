@@ -7,8 +7,8 @@
 
 namespace s3re::game {
 
-std::uint32_t framework::CThread::IsMessagedThread() { return 0; }
-std::uint32_t framework::CMessagedThread::IsMessagedThread() { return 1; }
+bool framework::CThread::IsMessagedThread() { return false; }
+bool framework::CMessagedThread::IsMessagedThread() { return true; }
 std::uint32_t framework::CThread::Main() { return 0; }
 void framework::CThread::OnExit() {}
 

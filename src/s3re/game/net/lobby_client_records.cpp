@@ -91,6 +91,6 @@ const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBl
 S3RE_METHOD(0x005cb7d0, lobby::LobbySession::IsConnectionLost);
 
 // Whether the session lost its connection (checked first by most session requests).
-std::uint32_t lobby::LobbySession::IsConnectionLost() { return connectionLost; }
+bool lobby::LobbySession::IsConnectionLost() { return connectionLost != 0; }
 
 }  // namespace s3re::game

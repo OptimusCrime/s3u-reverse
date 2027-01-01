@@ -33,15 +33,15 @@ framework::CCriticalSection* SettingsLock() {
 framework::CCriticalSection* MenuSharedData::GetLock() { return SettingsLock(); }
 
 // Locks the menus' shared data.
-std::uint32_t MenuSharedData::Lock() { return SettingsLock()->Enter(); }
+void MenuSharedData::Lock() { SettingsLock()->Enter(); }
 
 // Unlocks the menus' shared data.
-std::uint32_t MenuSharedData::Unlock() { return SettingsLock()->Leave(); }
+void MenuSharedData::Unlock() { SettingsLock()->Leave(); }
 
 // Tells whether the net thread is still busy with an older request than the one the menus asked for last.
-std::uint32_t MenuSharedData::IsRequestSuperseded() const {
+bool MenuSharedData::IsRequestSuperseded() const {
     const std::int32_t processing = processing_request;
-    return processing != kNoRequest && processing != requested_state ? 1 : 0;
+    return processing != kNoRequest && processing != requested_state;
 }
 
 // The net thread marks itself busy before a blocking network call (and takes over the current request).
@@ -68,7 +68,7 @@ void MenuSharedData::EndNetOperation(std::uint32_t keep) {
 // newer).
 void MenuSharedData::SetNetError(framework::NetworkError error) {
     Lock();
-    const bool superseded = static_cast<std::uint8_t>(this->IsRequestSuperseded()) != 0;
+    const bool superseded = this->IsRequestSuperseded();
     DebugLog(texts::kNetErrorBufferedSelected, processing_request, requested_state);
     status_text = kStatusTextNetError;
     net_state = static_cast<std::int32_t>(MenuNetState::kIdle);

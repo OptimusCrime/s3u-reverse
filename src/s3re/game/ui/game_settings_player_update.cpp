@@ -98,7 +98,7 @@ S3RE_METHOD(0x004342a0, GameSettings::AddNetPlayer);
 // Purpose: A network player joined the game setup: give it a free slot
 // (the one saved for it when a savegame is loaded, one in its clan's team,
 // or the first open one) and tell the others; true when it got a slot.
-std::uint8_t GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_t netId) {
+bool GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_t netId) {
     const GameLock locked(&this->lock);
     const std::vector<std::uint8_t> data = player->GetPlayerData();
     lobby::CLMPlayerdata message(data.data(), static_cast<std::uint32_t>(data.size()));
@@ -131,7 +131,7 @@ std::uint8_t GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_
     for (const DirkPlayer& setup : player_setups) {
         setup.LogSlot();
     }
-    return added ? 1 : 0;
+    return added;
 }
 
 S3RE_METHOD(0x00434ec0, GameSettings::NetIdOfPlayer);

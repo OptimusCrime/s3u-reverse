@@ -70,9 +70,9 @@ void framework::CLocalPlayer::Send(const CPlayer* to, std::span<const std::uint8
 std::uint32_t framework::CLocalPlayer::GetMessageCount() { return session->Network().MessageCount(id); }
 
 // Waits until a message for the player has come.
-std::uint32_t framework::CLocalPlayer::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
+bool framework::CLocalPlayer::Wait(std::uint32_t timeout, bool throwOnTimeout) {
     if (HasMessages()) {
-        return 1;
+        return true;
     }
     return framework::CWin32Waitable::Wait(timeout, throwOnTimeout);
 }

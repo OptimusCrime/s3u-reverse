@@ -28,7 +28,7 @@ struct CWinsockLoader {};
 // A network address of the lobby's protocol.
 struct CAddress {
     CAddress();
-    virtual std::uint32_t IsEqual(const SocketAddress* other) = 0;
+    virtual bool IsEqual(const SocketAddress* other) = 0;
 };
 static_assert(sizeof(CAddress) == sizeof(void*));
 
@@ -40,7 +40,7 @@ struct SocketAddress : CAddress, CWinsockLoader {
     explicit SocketAddress(const std::string* text);           // 0x5eca70 "host:port"
     SocketAddress(const SocketAddress& other);                 // 0x5ecd50
     SocketAddress& operator=(const SocketAddress& other) { return *Assign(&other); }
-    std::uint32_t IsEqual(const SocketAddress* other) override;  // 0x5ed210
+    bool IsEqual(const SocketAddress* other) override;  // 0x5ed210
 
     std::uint16_t family;   // AF_INET
     std::uint16_t port;     // network order

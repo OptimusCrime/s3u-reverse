@@ -22,7 +22,7 @@ void lobby_protocol::LobbyProtocol::UpdatePlayers() {
     std::uint32_t i = 0;
     while (i < players.size()) {
         players[i].protocol->Update(now);
-        if ((players[i].protocol->IsClosedOrIdle() & 0xFF) == 0) {
+        if (!players[i].protocol->IsClosedOrIdle()) {
             ++i;
             continue;
         }

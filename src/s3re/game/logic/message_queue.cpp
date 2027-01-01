@@ -88,14 +88,13 @@ S3RE_METHOD(0x00430ca0, MessageQueue::WaitForMessage);
 
 // Blocks until a message queue holds something (the logic and network threads wait on their queues this way). Quirk
 // kept: with throwOnTimeout clear it doesn't wait at all.
-std::int32_t MessageQueue::WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
-    if (count != 0 || static_cast<std::uint8_t>(throwOnTimeout) == 0) {
-        return count;
+void MessageQueue::WaitForMessage(std::uint32_t timeout, bool throwOnTimeout) {
+    if (count != 0 || !throwOnTimeout) {
+        return;
     }
     while (count == 0) {
         Wait(timeout, throwOnTimeout);
     }
-    return count;
 }
 
 }  // namespace s3re::game

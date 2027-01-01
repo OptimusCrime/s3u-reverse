@@ -104,8 +104,8 @@ void ReadSaveSlotCaptions(Run& run) {
         std::string second;
         std::string third;
         std::string label;
-        const auto valid = static_cast<std::uint8_t>(thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
-        if (valid != 0) {
+        const bool valid = thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third);
+        if (valid) {
             *SlotCaption(thread, slot, 0) = label;
             *SlotCaption(thread, slot, 1) = third + texts::kSaveSlotSeparator.c_str() + second;
         } else {
@@ -189,8 +189,8 @@ void SlotsPage(Run& run) {
             if (!In(row, top, top + kSlotRowHeight) || !run.Acting()) {
                 continue;
             }
-            const auto saved = static_cast<std::uint8_t>(run.thread->SaveGameToSlot(0, slot + 1));
-            run.world()->ui_special_menu = saved == 1 ? kPageSaved : kPageSaveFailed;
+            const bool saved = run.thread->SaveGameToSlot(0, slot + 1);
+            run.world()->ui_special_menu = saved ? kPageSaved : kPageSaveFailed;
             RefreshUi(run);
         }
     }

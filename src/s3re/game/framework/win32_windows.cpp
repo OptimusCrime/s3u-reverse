@@ -76,7 +76,7 @@ void framework::CWindow::Create(const std::string* title) {
 }
 
 // Registers the window's class (with the framework's window procedure) and creates the window for this object.
-SystemWindow* framework::CWindow::CreateEx(const void* createStruct) {
+void framework::CWindow::CreateEx(const void* createStruct) {
     const auto* cs = static_cast<const WindowCreation*>(createStruct);
     WindowClass result;  // (returned by value in the original)
     WindowClass windowClass;
@@ -87,9 +87,8 @@ SystemWindow* framework::CWindow::CreateEx(const void* createStruct) {
     AddWindowClass(&windowClass);
     g_windowBeingCreated = this;
     const framework::CApplication* app = g_app.get();
-    return static_cast<SystemWindow*>(NewWindow(cs->extended_style, windowClass.name, cs->title, cs->style, cs->x,
-                                                cs->y, cs->width, cs->height, cs->parent, cs->menu, app->instance,
-                                                cs->parameter));
+    NewWindow(cs->extended_style, windowClass.name, cs->title, cs->style, cs->x, cs->y, cs->width, cs->height,
+              cs->parent, cs->menu, app->instance, cs->parameter);
 }
 
 // The window class of a plain framework window ("CWindow": the standard icon and arrow cursor, the window colour as
@@ -143,11 +142,11 @@ std::uintptr_t framework::CMainWindow::WindowProc(SystemWindow* hwnd, std::uint3
 }
 
 // WM_ACTIVATEAPP: tells the application whether the game is now in the foreground.
-std::uint32_t framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*/, std::uint32_t active,
-                                                           std::uint32_t /*threadId*/) {
+void framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*/, std::uint32_t active,
+                                                  std::uint32_t /*threadId*/) {
     auto* const app = static_cast<framework::CGameAppDraw*>(DirectX_GetApplication());
     const std::uint32_t flag = (active & 0xFFFFFF00u) | (active != 0 ? 1u : 0u);
-    return app->SetActive(flag);
+    app->SetActive(flag);
 }
 
 // The DirectX main window's message handling: WM_ACTIVATEAPP goes to OnActivateApp, the rest to the main window's

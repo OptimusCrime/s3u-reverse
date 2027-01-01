@@ -9,6 +9,6 @@
 namespace s3re::game {
 
 void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);
-MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x);
+void MessageLine_Assign(MessageLine* self, const MessageLine* x);
 
 }  // namespace s3re::game

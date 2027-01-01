@@ -80,7 +80,7 @@ void AttachPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
 std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     std::uint8_t added = 1;
     try {
-        if (g_gameSettings->IsSavegame() == 0) {
+        if (!g_gameSettings->IsSavegame()) {
             added = g_gameSettings->AddNetPlayer((self)->GetPlayer(id), kAllPlayers);
         }
     } catch (...) {
@@ -103,7 +103,6 @@ void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPa
 // The game setup from the settings (0x470610).
 void BuildGameSetup(GameSetupPacket* packet) {
     std::memset(packet, 0, sizeof(*packet));
-    g_gameSettings->IsSavegame();  // called once more, the result unused
     std::uint32_t values[5] = {};
     g_gameSettings->RandomMapParams(&values[0], &values[1], &values[2], &values[3], &values[4]);
     packet->type = kPacketGameSetup;
@@ -119,7 +118,7 @@ void BuildGameSetup(GameSetupPacket* packet) {
     packet->player_count = g_gameSettings->PlayerCount();
     std::strcpy(packet->map_name, g_gameSettings->MapName().c_str());
     packet->map_checksum = g_gameSettings->GetMapFile()->GetChecksum();
-    const std::uint8_t savegame = g_gameSettings->IsSavegame() & 1;
+    const std::uint8_t savegame = g_gameSettings->IsSavegame() ? 1 : 0;
     std::uint32_t guid[4];
     std::memcpy(packet->game_guid, g_gameSettings->GameGuid(guid), sizeof(packet->game_guid));
     g_gameSettings->SavedTickAndSeed(&packet->saved_tick, &packet->saved_seed);
@@ -141,7 +140,7 @@ S3RE_METHOD(0x00470490, net::NetSession::OnCreatePlayer);
 void net::NetSession::OnCreatePlayer(const host::Player& player) {
     const std::uint32_t id = player.id;
     if (closed != 0) {
-        if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) != 0) {
+        if (g_gameSettings->IsHost()) {
             framework::CGameNetSession::OnCreatePlayer(player);
             DebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(this, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
@@ -152,7 +151,7 @@ void net::NetSession::OnCreatePlayer(const host::Player& player) {
         if (sync_list.Remove(id)) {
             DebugLog(texts::kNetDeletingAddSync, id);
         }
-        if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) == 0) {
+        if (!g_gameSettings->IsHost()) {
             AttachPlayerGuarded(this, id);
         } else if (AddPlayerGuarded(this, id) == 0) {
             DebugLog(texts::kNetKillPlayerGameFull);

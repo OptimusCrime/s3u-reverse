@@ -51,7 +51,7 @@ void GameConfig::SetLobbyPair148(std::uint32_t a, std::uint32_t b) {
 }
 
 // Whether the Mission CD is installed.
-std::uint32_t GameConfig::HasMissionCD() const { return has_mission_cd; }
+bool GameConfig::HasMissionCD() const { return has_mission_cd != 0; }
 
 // Whether the Quest of the Amazons is installed.
 std::uint32_t GameConfig::HasAmazons() const { return has_amazons; }

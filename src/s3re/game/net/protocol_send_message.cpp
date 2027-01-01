@@ -64,12 +64,11 @@ void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, fra
 
 // Sends a lobby protocol message to one player (queued in its protocol, or directly as a block through the listener) or
 // to every player (key 0), counting the bytes and messages sent per message id.
-std::uint32_t lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key,
-                                                                 s3re::game::framework::CLMGeneric* message,
-                                                                 std::uint32_t direct) {
+void lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key,
+                                                        s3re::game::framework::CLMGeneric* message,
+                                                        std::uint32_t direct) {
     framework::CLMMessageBlock block(key, 0);
     SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0, &block);
-    return 0;
 }
 
 S3RE_METHOD(0x00606ff0, lobby_protocol::LobbyProtocol::SendProtocolMessage);

@@ -33,7 +33,7 @@ struct CConsoleThread : framework::CGameAppDraw {
     CConsoleThread(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x4043d0
     ~CConsoleThread() noexcept(false) override;                                          // 0x40a860
     std::uint32_t Initialize() override;                                                 // EnterState
-    std::uint32_t Shutdown() override;                                                   // LeaveState
+    void Shutdown() override;                                                            // LeaveState
     framework::CWindow* CreateMainWindow() override;                                     // 0x405b00
     framework::CGameDrawThread* GetDrawThread() override;                                // 0x405b10
     void OnStart() override;                                                             // 0x40b3f0
@@ -82,7 +82,7 @@ struct CConsoleThread : framework::CGameAppDraw {
     void ParseCommandLine();
     void ReleaseDirectDraw();
     void RunPatches();
-    std::uint32_t SetDisplayMode(std::uint32_t mode);
+    bool SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
     framework::CGameDrawThread* vf07() const;
 

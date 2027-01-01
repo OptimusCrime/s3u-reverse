@@ -82,10 +82,7 @@ std::uint32_t HeldBack(const PlayerProtocol* player) { return player->blocks.siz
 
 // What a player of the protocol gets and sends.
 struct Listener : lobby::CLMMessageHandler {
-    std::uint32_t Send(const CLMMessageBlock* block) override {
-        sent.push_back(BytesOf(*block));
-        return 1;
-    }
+    void Send(const CLMMessageBlock* block) override { sent.push_back(BytesOf(*block)); }
     void Dispatch(CLMMessageBlock* /*block*/, CLMGeneric* message) override {
         EXPECT_EQ(kTestMessage, message->GetId() & 0xff);
         received.push_back(message->FirstDword());
@@ -193,25 +190,25 @@ protected:
 };
 
 TEST_F(ProtocolNumbers, TakenInSequence) {
-    EXPECT_EQ(1u, player.TakeInSequence(1));
-    EXPECT_EQ(1u, player.TakeInSequence(2));
-    EXPECT_EQ(0u, player.TakeInSequence(2));
-    EXPECT_EQ(0u, player.TakeInSequence(0));
+    EXPECT_TRUE(player.TakeInSequence(1));
+    EXPECT_TRUE(player.TakeInSequence(2));
+    EXPECT_FALSE(player.TakeInSequence(2));
+    EXPECT_FALSE(player.TakeInSequence(0));
     EXPECT_EQ(2u, player.nextReceived);
     EXPECT_EQ((Ids{1, 2}), ListOf(player.pending));
 }
 
 TEST_F(ProtocolNumbers, AheadOfSequenceWaitForTheGap) {
     player.TakeInSequence(1);
-    EXPECT_EQ(1u, player.TakeInSequence(5));
-    EXPECT_EQ(1u, player.TakeInSequence(3));
-    EXPECT_EQ(0u, player.TakeInSequence(5));  // twice
+    EXPECT_TRUE(player.TakeInSequence(5));
+    EXPECT_TRUE(player.TakeInSequence(3));
+    EXPECT_FALSE(player.TakeInSequence(5));  // twice
     EXPECT_EQ(1u, player.nextReceived);
     EXPECT_EQ((Ids{3, 5}), ListOf(player.receivedAhead));
-    EXPECT_EQ(1u, player.TakeInSequence(2));
+    EXPECT_TRUE(player.TakeInSequence(2));
     EXPECT_EQ(3u, player.nextReceived);
     EXPECT_EQ((Ids{5}), ListOf(player.receivedAhead));
-    EXPECT_EQ(1u, player.TakeInSequence(4));
+    EXPECT_TRUE(player.TakeInSequence(4));
     EXPECT_EQ(5u, player.nextReceived);
     EXPECT_TRUE(player.receivedAhead.empty());
     EXPECT_EQ((Ids{1, 2, 3, 4, 5}), ListOf(player.pending));
@@ -283,13 +280,13 @@ TEST_F(ProtocolNumbers, MessagesAreOnlyTakenWhileConnected) {
     const CLMGeneric message = TestMessage(1);
     for (const std::int32_t state : {kIdle, kCloseMe, kClosed, kTimedOut, kSetClosed}) {
         player.state = state;
-        EXPECT_EQ(static_cast<std::uint32_t>(state), player.Send(&message));
+        player.Send(&message);
         EXPECT_EQ(0u, player.sendQueue.size());
     }
     std::uint32_t queued = 0;
     for (const std::int32_t state : {kOpening, kAnswered, kOpen, kClosedByPeer}) {
         player.state = state;
-        EXPECT_EQ(1u, player.Send(&message));
+        player.Send(&message);
         EXPECT_EQ(++queued, player.sendQueue.size());
     }
 }

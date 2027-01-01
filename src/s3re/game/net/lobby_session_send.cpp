@@ -25,7 +25,7 @@ namespace {
 template <typename Build>
 void SendLocked(LobbySession* session, Build build) {
     const GameLock locked(session->lock);
-    if (static_cast<std::uint8_t>(session->IsConnectionLost()) == 0) {
+    if (!session->IsConnectionLost()) {
         auto message = build();
         session->connection->SendProtocolMessage(session->server, &message, 0);
     }

@@ -75,8 +75,7 @@ Next NormalEvent(Run& run) {
     if (type == UiEventType::KeyDown) {
         // An open chat input takes the key first; Enter is passed on (it sends the line) (0x52545a).
         const bool consumed =
-            thread->chat_open != 0 &&
-            static_cast<std::uint8_t>(thread->ChatInputKey(static_cast<std::int32_t>(run.event().key))) != 0;
+            thread->chat_open != 0 && thread->ChatInputKey(static_cast<std::int32_t>(run.event().key));
         if (!consumed) {
             KeyDown(run);
         }
@@ -127,7 +126,7 @@ void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
 
 void RefreshUi(Run& run) { run.world()->refresh_ui = 1; }
 
-bool IsMultiplayer() { return static_cast<std::uint8_t>(g_gameSettings->IsMultiplayer()) != 0; }
+bool IsMultiplayer() { return g_gameSettings->IsMultiplayer(); }
 
 void Run_(CLogicThread* thread, FrameLocals& frame) {
     // 0x524fc3: the hover state of this call.

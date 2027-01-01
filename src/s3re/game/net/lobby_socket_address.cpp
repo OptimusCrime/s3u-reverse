@@ -67,7 +67,7 @@ void* lobby::SocketAddress::CopySockAddr(void* result) {
 }
 
 // Tells whether two addresses are the same.
-std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) { return *this == *a; }
+bool lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddress* a) { return *this == *a; }
 
 namespace {
 
@@ -99,11 +99,10 @@ void Lobby_AppendSizedBlock(framework::CLMGeneric* self, const void* bytes, std:
 }
 
 // Reads a game player's status record (0x18 bytes) from a lobby message.
-void* Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void* result) {
+void Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void* result) {
     lobby::GamePlayerStatus status;
     self->Read(&status, kGamePlayerStatusBytes, nullptr);
     std::memcpy(result, &status, kGamePlayerStatusBytes);
-    return result;
 }
 
 // Compares two lobby image descriptions (their two ids).

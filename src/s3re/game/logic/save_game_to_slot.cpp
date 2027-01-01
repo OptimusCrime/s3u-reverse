@@ -18,10 +18,9 @@ namespace s3re::game {
 namespace {
 
 // Saves under `text`; whether that worked.
-std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
-    std::string name = text;
-    const auto saved = static_cast<std::uint8_t>(thread->SaveGame(&name));
-    return saved;
+bool SaveUnder(CLogicThread* thread, const char* text) {
+    const std::string name = text;
+    return thread->SaveGame(&name);
 }
 
 }  // namespace
@@ -30,7 +29,7 @@ S3RE_METHOD(0x0050ac40, CLogicThread::SaveGameToSlot);
 
 // Saves the running game into a numbered savegame slot ("slot 3") or, in a multiplayer game, into the shared
 // multiplayer save file.
-std::uint32_t CLogicThread::SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot) {
+bool CLogicThread::SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot) {
     if (static_cast<std::uint8_t>(multiplayer) == 0) {
         char fileName[32];
         msvc6::Sprintf(fileName, texts::kSlotSaveName.c_str(), slot);
@@ -39,7 +38,7 @@ std::uint32_t CLogicThread::SaveGameToSlot(std::uint32_t multiplayer, std::int32
     std::uint32_t guid[4];
     char* guidText = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
     TextOfUniqueNumber(g_gameSettings->GameGuid(guid), &guidText);
-    const std::uint8_t saved = SaveUnder(this, texts::kMultiplayerSaveName.c_str());
+    const bool saved = SaveUnder(this, texts::kMultiplayerSaveName.c_str());
     FreeUniqueNumberText(&guidText);
     return saved;
 }

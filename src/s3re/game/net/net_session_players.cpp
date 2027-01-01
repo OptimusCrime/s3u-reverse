@@ -44,11 +44,8 @@ void net::NetSession::OnDestroyPlayer(std::uint32_t id) {
             became_host = 1;
         }
     }
-    if (index != kNoIndex) {
-        const std::uint32_t has = g_gameSettings->HasPlayerId(index);
-        if ((has & 0xff) != 0) {
-            g_gameSettings->DestroyPlayer(index, (has & 0xffffff00u) | closed);
-        }
+    if (index != kNoIndex && g_gameSettings->HasPlayerId(index)) {
+        g_gameSettings->DestroyPlayer(index, closed);
     }
     framework::CGameNetSession::OnDestroyPlayer(id);
     if (!sync_list.Remove(id)) {

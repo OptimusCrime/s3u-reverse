@@ -140,7 +140,7 @@ void CConsoleThread::LeaveGame() {
     framework::CWin32Waitable* const draw = &event64;
     drawRequest->Close();
     draw->Close();
-    if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
+    if (g_gameSettings->IsMultiplayer()) {
         net_session->CloseSession();
     } else {
         g_gameSettings->Reset();
@@ -208,7 +208,7 @@ void CConsoleThread::EnterGame() {
     const std::uint32_t localPlayer = g_gameSettings.get().LocalPlayerId() & 0xff;
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
     Win32_CSemaphore_Create(g_graphicsDataLock.get(), nullptr, 0, 1, nullptr);
-    const bool multiplayer = (g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
+    const bool multiplayer = g_gameSettings.get().IsMultiplayer();
     net::NetThreadBase* netThread = nullptr;
     if (multiplayer) {
         netThread = new net::NetThread;
@@ -222,7 +222,7 @@ void CConsoleThread::EnterGame() {
     if (draw_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpDrawThread, kDrawThreadLine);
     }
-    const bool lobby = this->lobby != nullptr && (this->lobby->IsLoggedIn() & 0xff) != 0;
+    const bool lobby = this->lobby != nullptr && this->lobby->IsLoggedIn();
     draw_thread->Setup(&draw_slot, &event64, &event78, direct_draw.get(), g_drawSetupByte.get(), step_key_b8,
                        static_cast<std::uint32_t>(lobby ? 1 : 0));
     framework::CGameAppDraw::Initialize();

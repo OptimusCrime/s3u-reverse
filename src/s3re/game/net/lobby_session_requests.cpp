@@ -50,7 +50,7 @@ S3RE_METHOD(0x005cbad0, lobby::LobbySession::Send);
 std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addresses, const std::string* user,
                                          const std::string* password, std::uint32_t version,
                                          const std::string* serial) {
-    if ((IsConnectionLost() & 0xff) != 0) {
+    if (IsConnectionLost()) {
         return kConnectionLost;
     }
     const GameLock locked(lock);
@@ -78,7 +78,7 @@ std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addre
 // Logs out of the lobby server (when connected) and forgets the session's own player, groups, chat messages and the
 // other per-login state.
 void lobby::LobbySession::Logout() {
-    if ((IsConnectionLost() & 0xff) != 0) {
+    if (IsConnectionLost()) {
         return;
     }
     const GameLock locked(lock);
@@ -104,7 +104,7 @@ void lobby::LobbySession::Logout() {
 
 // Hands out a text of the server's and its arguments once it has arrived; the first call asks the server for it.
 bool lobby::LobbySession::GetTextMessage(std::uint32_t id, std::string* result, lobby::TextVector* arguments) {
-    if ((IsConnectionLost() & 0xff) != 0) {
+    if (IsConnectionLost()) {
         return true;
     }
     const GameLock locked(lock);
@@ -128,7 +128,7 @@ bool lobby::LobbySession::GetTextMessage(std::uint32_t id, std::string* result, 
 
 // Joins a lobby group (a chat room or a game) with its password.
 void lobby::LobbySession::JoinGroup(const lobby::Group* group, const std::string* password) {
-    if ((IsConnectionLost() & 0xff) != 0) {
+    if (IsConnectionLost()) {
         return;
     }
     const GameLock locked(lock);
@@ -143,7 +143,7 @@ void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const std:
                                           const framework::Guid* guid, std::uint32_t league, std::uint32_t build0,
                                           std::uint32_t build1, std::uint32_t version, std::uint32_t entryFlags,
                                           const void* data, std::uint32_t size) {
-    if ((IsConnectionLost() & 0xff) != 0) {
+    if (IsConnectionLost()) {
         return;
     }
     const GameLock locked(lock);
@@ -163,13 +163,13 @@ void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const std:
 }
 
 // Sends a datagram of the lobby's protocol.
-std::uint32_t lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
+void lobby::LobbySession::Send(const framework::CLMMessageBlock* block) {
     auto* const message = const_cast<framework::CLMMessageBlock*>(block);
     if (static_cast<std::int32_t>(msvc6::Rand()) >= kSendBelow) {
         DebugLog(texts::kDroppedBytes, message->GetSize(), TextOf(*message->GetAddress()).c_str());
-        return 0;
+        return;
     }
-    return SendTo(message->GetAddress(), Lobby_CLMMessageBlock_GetBytes(message), message->GetSize());
+    SendTo(message->GetAddress(), Lobby_CLMMessageBlock_GetBytes(message), message->GetSize());
 }
 
 }  // namespace s3re::game

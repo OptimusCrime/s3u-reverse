@@ -189,15 +189,15 @@ void net::CAnnounceType::FreeData() {
 }
 
 // Notes a player's acknowledgement; true when every player has.
-std::uint32_t net::CAnnounceType::Acknowledge(std::uint32_t player) {
+bool net::CAnnounceType::Acknowledge(std::uint32_t player) {
     CAnnounceType* const packet = this;
     packet->acknowledged[player] = 1;  // the index is not checked
     for (int i = 0; i < kPlayers; ++i) {
         if (packet->acknowledged[i] == 0) {
-            return 0;
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 // Whether a player acknowledged the packet.

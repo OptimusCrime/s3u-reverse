@@ -24,7 +24,7 @@ struct CEventFile : framework::CObject {
     std::int32_t position;    // the read position
 
     void Close();
-    std::uint32_t Open(const std::string* path, std::uint32_t mode);
+    void Open(const std::string* path, std::uint32_t mode);
     std::uint8_t* ReadEvent();
     void SetHeaderValue(std::uint32_t value);
     void WriteEvent(const std::uint8_t* packet);

@@ -40,7 +40,7 @@ S3RE_METHOD(0x0046d820, net::NetThread::CorrectExecuteTo);
 // In a network game, resets the lockstep to a step the host sends (probably after a player joined late or the host
 // changed): executes up to it, forgets the pending packets and every planned execution after it, and sends the queued
 // requests again.
-std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) {
+void net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
     if (debug_log != 0) {
         DebugLog(texts::kNetCorrectExecuteTo, message->step);
@@ -77,7 +77,6 @@ std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) 
         }
     }
     requests_sorted.Clear();
-    return 0;
 }
 
 }  // namespace s3re::game

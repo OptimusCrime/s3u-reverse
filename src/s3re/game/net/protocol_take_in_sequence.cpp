@@ -25,7 +25,7 @@ constexpr std::int32_t kLineMsgId = 1430;
 // Records a received message id of a lobby player connection: advances the in-sequence counter (also over ids that
 // arrived early), remembers ids that arrived ahead of sequence, and queues the id for acknowledgement; tells whether
 // the id was new.
-std::uint32_t lobby_protocol::PlayerProtocol::TakeInSequence(std::uint32_t msgid) {
+bool lobby_protocol::PlayerProtocol::TakeInSequence(std::uint32_t msgid) {
     const std::uint32_t id = msgid;
     if (id >= kMaxId) {
         protocol::CheckFailed(texts::kMsgIdBelowMax, kLineMsgId);
@@ -51,7 +51,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::TakeInSequence(std::uint32_t msgid
     if (taken) {
         pending.Insert(id);
     }
-    return taken ? 1 : 0;
+    return taken;
 }
 
 S3RE_METHOD(0x00605a40, lobby_protocol::PlayerProtocol::TakeInSequence);

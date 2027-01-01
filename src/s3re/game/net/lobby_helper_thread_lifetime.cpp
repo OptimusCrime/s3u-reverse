@@ -53,7 +53,7 @@ void ReportSocketErrorLocked(CHelperThread* thread, framework::CException* error
 void WaitForSession(CHelperThread* thread) {
     Milliseconds();
     const std::uint32_t start = Milliseconds();
-    thread->session->Wait(kWaitMilliseconds, 0);
+    thread->session->Wait(kWaitMilliseconds, false);
     if (static_cast<std::int32_t>(Milliseconds() - start) >= kSlowWaitMilliseconds) {
         DebugLog(texts::kLobVeryLongWait, Milliseconds() - start);
     }
@@ -64,11 +64,11 @@ void ReceiveFrames(CHelperThread* thread, char* buffer) {
     lobby::LobbySession* const session = thread->session;
     lobby_protocol::LobbyProtocol* const protocol = Pointer(thread->protocol);
     std::uint32_t capacity = kFrameBytes;
-    while (static_cast<std::uint8_t>(session->IsReadable()) != 0) {
+    while (session->IsReadable()) {
         lobby::SocketAddress* from;  // written by the receive
         const std::uint32_t length = session->Receive(buffer, capacity, &from);
         protocol->ReceiveData(from, buffer, length);
-        if (static_cast<std::uint8_t>(protocol->HasPlayer(from)) == 0) {
+        if (!protocol->HasPlayer(from)) {
             session->RemoveSender(from);
         }
     }

@@ -38,14 +38,14 @@ S3RE_METHOD(0x005cbc70, lobby::LobbySession::TakeStatusMessage);
 
 // Takes the oldest queued status message (connection errors, server notices) for the lobby screens; false when there is
 // none.
-std::uint32_t lobby::LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMessage* message) {
+bool lobby::LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMessage* message) {
     if (statusList.empty()) {
         *message = StatusMessage();
-        return 0;
+        return false;
     }
     *message = statusList.front();
     statusList.pop_front();
-    return 1;
+    return true;
 }
 
 }  // namespace s3re::game

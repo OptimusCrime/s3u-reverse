@@ -31,8 +31,8 @@ constexpr std::uint32_t kScMask = 0xfff0;
 constexpr std::uint32_t kScKeyMenu = 0xf100;
 constexpr std::uint32_t kPaintStructBytes = sizeof(WindowPainting);  // 0x40
 
-std::uint32_t Enter(CGameThread* thread) { return thread->section.Enter(); }
-std::uint32_t Leave(CGameThread* thread) { return thread->section.Leave(); }
+void Enter(CGameThread* thread) { thread->section.Enter(); }
+void Leave(CGameThread* thread) { thread->section.Leave(); }
 
 std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) { return ((high & 0xffff) << 16) | (low & 0xffff); }
 
@@ -92,7 +92,7 @@ std::uint32_t framework::CGameThread::Main() {
         }
         Leave(this);
         if (active == 0 && wait_inactive != 0) {
-            event.Wait(DirectX_GetTimeout(kTimeoutKind), 0);
+            event.Wait(DirectX_GetTimeout(kTimeoutKind), false);
         } else {
             Step();
         }
@@ -111,10 +111,10 @@ std::uint32_t framework::CGameMainWindow::OnClose(SystemWindow* hwnd) {
 S3RE_METHOD(0x005b5df0, framework::CGameMainWindow::OnPaint);
 
 // WM_PAINT of the game window: validates it without drawing (the game draws through DirectDraw).
-std::uint32_t framework::CGameMainWindow::OnPaint(SystemWindow* hwnd) {
+void framework::CGameMainWindow::OnPaint(SystemWindow* hwnd) {
     std::uint8_t paint[kPaintStructBytes];  // PAINTSTRUCT
     StartPainting(hwnd, paint);
-    return StopPainting(hwnd, paint);
+    StopPainting(hwnd, paint);
 }
 
 S3RE_METHOD(0x005b5e20, framework::CGameMainWindow::OnSetCursor);
@@ -128,12 +128,12 @@ std::uint32_t framework::CGameMainWindow::OnSetCursor(SystemWindow* hwnd, std::u
 S3RE_METHOD(0x005b5e50, framework::CGameMainWindow::OnSysCommand);
 
 // WM_SYSCOMMAND of the game window: the Alt key's menu (SC_KEYMENU) is swallowed, the rest gets the default handling.
-std::uint32_t framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x,
-                                                       std::uint32_t y) {
+void framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x,
+                                              std::uint32_t y) {
     if ((command & kScMask) == kScKeyMenu) {
-        return command;
+        return;
     }
-    return static_cast<std::uint32_t>(AnswerAsUsual(hwnd, kWmSysCommand, command, MakeLong(x, y)));
+    AnswerAsUsual(hwnd, kWmSysCommand, command, MakeLong(x, y));
 }
 
 S3RE_FUNCTION(0x005b8c00, DirectX_GetApplication);

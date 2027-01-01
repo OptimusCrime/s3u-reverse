@@ -95,10 +95,10 @@ S3RE_METHOD(0x0050b670, CLogicThread::ReadSaveSlotInfo);
 
 // Reads what the save/load menu shows for one savegame slot: the map or mission, the race and the date, and whether the
 // slot can be loaded.
-std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*unused*/, std::string* label,
-                                             std::string* race, std::string* date) {
+bool CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*unused*/, std::string* label, std::string* race,
+                                    std::string* date) {
     CMapFile file(0);
-    std::uint8_t valid = 0;
+    bool valid = false;
 
     char buffer[kTextBuffer];
     msvc6::Sprintf(buffer, texts::kSlotSaveName.c_str(), slot);
@@ -108,7 +108,7 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*
     // Chunk 0 (0x50b8bc).
     const auto* header = static_cast<const SaveHeaderChunk*>(file.GetChunk(0, 0));
     if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
-        valid = 1;
+        valid = true;
         ReadDate(buffer, header, date);
         ReadRace(header, race);
         ReadLabel(buffer, header, label);

@@ -193,12 +193,12 @@ S3RE_METHOD(0x00469190, gfx::CMouseSurface::Hide);
 
 // Purpose: hides the cursor (the overlay disappears when the count drops to
 // 0).
-std::uint32_t gfx::CMouseSurface::Hide() {
+void gfx::CMouseSurface::Hide() {
     lock.Enter();
     if (--shown <= 0) {
         COverlaySurface::Hide(target);
     }
-    return lock.Leave();
+    lock.Leave();
 }
 
 S3RE_METHOD(0x004691e0, gfx::CMouseSurface::SetPosition);

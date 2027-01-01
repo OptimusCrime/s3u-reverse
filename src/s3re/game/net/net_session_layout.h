@@ -73,7 +73,7 @@ struct NetSession : framework::CGameNetSession {
     void SetMaxPlayers(std::uint32_t count);
     void SyncPlayerList(const std::uint8_t* records);
 
-    std::uint32_t IsTimeServer();
+    bool IsTimeServer();
 };
 
 }  // namespace s3re::game::net
@@ -81,7 +81,7 @@ struct NetSession : framework::CGameNetSession {
 namespace s3re::game {
 
 // Is a player in the game?
-std::uint32_t CNetSession_IsNetPlayer(net::NetSession* self, std::uint32_t id);  // 0x470440
+bool CNetSession_IsNetPlayer(net::NetSession* self, std::uint32_t id);  // 0x470440
 
 // The game settings' "we are the host" = 1.
 void GameSettings_SetIsHost(GameSettings* self, std::uint32_t unused);

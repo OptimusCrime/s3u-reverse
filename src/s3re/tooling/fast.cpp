@@ -57,9 +57,9 @@ const bool g_fastLogicTicks = HasLauncherOption("S3RE_FAST");
 namespace {
 
 // The wait itself.
-void* Wait(CWin32WaitableBag* self, unsigned timeoutMs, int throwOnTimeout) {
+void* Wait(CWin32WaitableBag* self, unsigned timeoutMs, bool throwOnTimeout) {
     return game::Win32_CWin32WaitableBag_WaitFor(reinterpret_cast<game::framework::CWaitableBag*>(self), timeoutMs,
-                                                 static_cast<std::uint32_t>(throwOnTimeout));
+                                                 throwOnTimeout);
 }
 
 bool g_logged = false;  // only touched by the logic thread
@@ -74,8 +74,8 @@ void* FastLogicWait(CWin32WaitableBag* self) {
         g_logged = true;
         S3RE_LOG("fast: logic thread %p ticks without waiting for its 64 ms timer", static_cast<void*>(logic));
     }
-    // Poll; a timeout returns null (no throw with throwOnTimeout = 0).
-    void* signalled = Wait(self, 0, 0);
+    // Poll; a timeout returns null (nothing is thrown).
+    void* signalled = Wait(self, 0, false);
     if (signalled != nullptr) {
         return signalled;
     }
@@ -86,7 +86,7 @@ void* FastLogicWait(CWin32WaitableBag* self) {
 
 void EndFastLogicTicks() { g_ended = true; }
 
-void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, int throwOnTimeout) {
+void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, bool throwOnTimeout) {
     if (g_fastLogicTicks && !g_ended) {
         return FastLogicWait(waitSet);
     }

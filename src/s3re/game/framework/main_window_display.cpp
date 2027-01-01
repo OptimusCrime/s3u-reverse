@@ -45,8 +45,7 @@ S3RE_METHOD(0x0045c3a0, CSiedlerMainWindow::SetGameCursor);
 
 // The screen mode changed (e.g. the game switched to full screen): loads the Windows cursor again and sets it, unless
 // the game draws its own.
-void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std::uint32_t width,
-                                          std::uint32_t height) {
+void CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std::uint32_t width, std::uint32_t height) {
     DebugLog(texts::kDisplayChangeLog, width, height, bits);
     if (mouse_surface == nullptr) {
         cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
@@ -65,7 +64,7 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std
             }
         }
     }
-    return SetPointerPicture(cursor);
+    SetPointerPicture(cursor);
 }
 
 // Switches the mouse pointer to one of the game's cursor shapes (loaded once and cached), or hides it; with the game's

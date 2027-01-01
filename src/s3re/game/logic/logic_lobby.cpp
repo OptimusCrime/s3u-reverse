@@ -158,7 +158,7 @@ void SendResult(CLogicThread* self, lobby::GameStatuses& players, std::uint32_t 
 }
 
 void SendStatus(CLogicThread* self, bool force) {
-    if (self->lobby == nullptr || static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0) {
+    if (self->lobby == nullptr || !self->lobby->IsLoggedIn()) {
         return;
     }
     lobby::GameStatuses players;
@@ -206,10 +206,10 @@ void PushClearPlayerFlag(CLogicThread* self) {
 
 void PollStatus(CLogicThread* self) {
     lobby::StatusMessage status{};
-    if (self->lobby == nullptr || static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0) {
+    if (self->lobby == nullptr || !self->lobby->IsLoggedIn()) {
         return;
     }
-    while (static_cast<std::uint8_t>(self->lobby_client->TakeStatusMessage(&status)) != 0) {
+    while (self->lobby_client->TakeStatusMessage(&status)) {
         const std::uint32_t value = status.GetValue();
         const std::uint32_t kind = status.GetKind();
         DebugLog(texts::kLobbyStatus, kind, value);

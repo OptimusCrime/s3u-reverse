@@ -43,7 +43,7 @@ void net::NetThread::SendStepMessages() {
     std::memset(&status, 0, sizeof(status));  // filled by FillPingInfo when used
 
     if (is_host == 0) {
-        if ((CheckPlayersOverdue() & 0xff) != 0) {
+        if (CheckPlayersOverdue()) {
             FillPingInfo(&status);
             PostStatus(&status);
         }
@@ -60,7 +60,7 @@ void net::NetThread::SendStepMessages() {
             message.step = FirstPendingValue(this) - 1;
         }
         bool overdue = false;
-        if ((CheckPlayersOverdue() & 0xff) != 0) {
+        if (CheckPlayersOverdue()) {
             FillPingInfo(&status);
             overdue = true;
             message.flag = 1;
