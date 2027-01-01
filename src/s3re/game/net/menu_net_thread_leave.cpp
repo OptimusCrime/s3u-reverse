@@ -99,7 +99,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setReque
         shared->unk074 = nullptr;
         local_player = nullptr;
         shared->players.Clear();
-        shared->last_error = 0;
+        shared->last_error = framework::NetworkError::kNone;
         shared->status_text = kStatusLeft;
     }
 

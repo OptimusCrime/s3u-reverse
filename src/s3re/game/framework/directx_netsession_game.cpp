@@ -218,6 +218,7 @@
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/local_player.h"
 #include "game/framework/netsession_layout.h"
+#include "game/framework/network_error.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -275,9 +276,8 @@ using framework::CGameNetSession;
 using framework::CPlayer;
 using PlayerIndex = framework::SessionPlayerIndex;
 
-constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;  // DPERR_UNAVAILABLE (a connection that cannot be used)
-constexpr std::uint32_t kEnumConnectionsFlags = 1;        // DPCONNECTION_DIRECTPLAY
-constexpr std::uint32_t kEnumSessionsAsync = 0x10;        // DPENUMSESSIONS_ASYNC
+constexpr std::uint32_t kEnumConnectionsFlags = 1;  // DPCONNECTION_DIRECTPLAY
+constexpr std::uint32_t kEnumSessionsAsync = 0x10;  // DPENUMSESSIONS_ASYNC
 // CDirectPlay::EnumSessions 0x5bbd60 (r18-part5)
 // CDirectPlay::GetPlayers 0x5bbfe0 (r18-part5)
 constexpr std::uint32_t kEnumPlayersSession = 0x80;  // DPENUMPLAYERS_SESSION
@@ -333,11 +333,13 @@ using ShortcutVector = containers::Vector<CConnectionShortcut>;
 using RunningSessionVector = containers::SortedVector<framework::CRunningSession>;
 using PlayerVector = containers::SortedPointerVector<CPlayer>;
 
-std::uint32_t CodeOf(framework::CException* exception) { return exception->GetCode(); }
+std::uint32_t CodeOf(const framework::NetworkException* exception) {
+    return static_cast<std::uint32_t>(exception->error);
+}
 
 // The end of every catch: the code reported to the session (its slot 1),
 // the exception deleted.
-void ReportAndDelete(const CPlayer* player, framework::CException* exception) {
+void ReportAndDelete(const CPlayer* player, framework::NetworkException* exception) {
     SessionOf(player)->ReportError(CodeOf(exception));
     delete exception;
 }
@@ -480,7 +482,7 @@ std::uint32_t framework::CGameLocalPlayer::Clear() {
     }
     try {
         return framework::CLocalPlayer::Clear();
-    } catch (framework::CDirectPlayException* exception) {
+    } catch (framework::NetworkException* exception) {
         DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(exception), id);
         ReportAndDelete(this, exception);
         return kAfterCatchLocalClear;
@@ -495,7 +497,7 @@ std::uint32_t GetPlayerDataCatching(CPlayer* self, void* data, std::uint32_t* si
     CPlayer* const player = self;
     try {
         return self->framework::CPlayer::GetPlayerData(data, size, flags);
-    } catch (framework::CDirectPlayException* exception) {
+    } catch (framework::NetworkException* exception) {
         DebugLog(texts::kDPlayGetPlayerDataError, CodeOf(exception), player->id, flags);
         ReportAndDelete(player, exception);
         *size = 0;
@@ -513,7 +515,7 @@ std::uint32_t framework::CGameLocalPlayer::Send(const CPlayer* to, std::uint32_t
                                                 std::uint32_t size) {
     try {
         return framework::CLocalPlayer::Send(to, flags, data, size);
-    } catch (framework::CDirectPlayException* exception) {
+    } catch (framework::NetworkException* exception) {
         if (to != nullptr) {
             DebugLog(texts::kDPlaySendError, CodeOf(exception), id, to->id, flags);
         } else {
@@ -527,7 +529,7 @@ std::uint32_t framework::CGameLocalPlayer::Send(const CPlayer* to, std::uint32_t
 std::uint32_t framework::CGameLocalPlayer::GetMessageCount() {
     try {
         return framework::CLocalPlayer::GetMessageCount();
-    } catch (framework::CDirectPlayException* exception) {
+    } catch (framework::NetworkException* exception) {
         std::uint32_t message = kSessionLost;
         DebugLog(texts::kDPlayGetMessageCountError, CodeOf(exception), id);
         SessionOf(this)->OnSessionLost(&message);
@@ -583,7 +585,7 @@ framework::CGameRemotePlayer::~CGameRemotePlayer() noexcept(false) {
 std::uint32_t framework::CGameRemotePlayer::Clear() {
     try {
         return framework::CPlayer::Clear();
-    } catch (framework::CDirectPlayException* exception) {
+    } catch (framework::NetworkException* exception) {
         DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(exception), id);
         ReportAndDelete(this, exception);
         return kAfterCatchRemoteClear;
@@ -599,7 +601,7 @@ std::uint32_t framework::CGameRemotePlayer::GetPlayerData(void* data, std::uint3
 std::uint32_t framework::CGameRemotePlayer::DestroyPlayer() {
     try {
         return framework::CRemotePlayer::DestroyPlayer();
-    } catch (framework::CDirectPlayException* exception) {
+    } catch (framework::NetworkException* exception) {
         DebugLog(texts::kDPlayKillError, CodeOf(exception), id);
         ReportAndDelete(this, exception);
         return kAfterCatchRemoteDestroyPlayer;
@@ -626,7 +628,7 @@ namespace {
 
 // DPClose's inlined throw (as ThrowIfDPFailed 0x5bb890).
 [[noreturn]] void ThrowDirectPlayError(std::int32_t hr, const GameText& where) {
-    throw new framework::CDirectPlayException(hr, where.c_str());
+    throw new framework::NetworkException(static_cast<framework::NetworkError>(hr), where.c_str());
 }
 
 }  // namespace
@@ -961,8 +963,8 @@ bool TryConnectAt(CGameNetSession* session, std::uint32_t i) {
     try {
         session->Connect(CConnectionShortcut(session->shortcuts[i]));
         return true;
-    } catch (framework::CDirectPlayException* exception) {
-        if (CodeOf(exception) != kDPErrUnavailable) {
+    } catch (framework::NetworkException* exception) {
+        if (exception->error != framework::NetworkError::kUnavailable) {
             throw;
         }
         delete exception;

@@ -72,7 +72,7 @@ void MenuCNetThread_OpenConnection(menus::CNetThread* self, const framework::CCo
         const GameLock locked(shared->GetLock());
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         shared->ForgetSessions();
-        shared->last_error = 0;
+        shared->last_error = framework::NetworkError::kNone;
         shared->status_text = kStatusConnectionOpen;
     }
     shared->EndNetOperation(0);
@@ -86,7 +86,7 @@ void MenuCNetThread_SelectSession(menus::CNetThread* self, const framework::CRun
     self->chosen = session;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     shared->ForgetSessions();
-    shared->last_error = 0;
+    shared->last_error = framework::NetworkError::kNone;
     shared->status_text = kStatusSessionSelected;
 }
 

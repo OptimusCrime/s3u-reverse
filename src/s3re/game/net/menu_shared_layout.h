@@ -9,6 +9,7 @@
 
 #include "containers/vector.h"
 #include "game/class_types.h"
+#include "game/framework/network_error.h"
 #include "game/framework/running_session.h"
 #include "game/net/lobby_client_layout.h"
 
@@ -57,12 +58,12 @@ struct MenuSharedData {
     std::int32_t requested_state = 0;                         // +0x00c the dialogs' request (MenuNetState)
     std::int32_t processing_request = -1;                     // +0x010 the request the net thread works on (-1: none)
     std::uint8_t busy = 0;                                    // +0x014 inside a blocking DirectPlay call
-    containers::Vector<framework::CConnectionShortcut> shortcuts;   // +0x018
-    containers::SortedVector<framework::CRunningSession> sessions;  // +0x034
-    containers::SortedPointerVector<framework::CPlayer> players;    // +0x050
-    std::int32_t last_error = 0;                                    // +0x06c
-    std::uint8_t error_flag = 0;                                    // +0x070
-    framework::CLocalPlayer* unk074 = nullptr;                      // +0x074
+    containers::Vector<framework::CConnectionShortcut> shortcuts;         // +0x018
+    containers::SortedVector<framework::CRunningSession> sessions;        // +0x034
+    containers::SortedPointerVector<framework::CPlayer> players;          // +0x050
+    framework::NetworkError last_error = framework::NetworkError::kNone;  // +0x06c
+    std::uint8_t error_flag = 0;                                          // +0x070
+    framework::CLocalPlayer* unk074 = nullptr;                            // +0x074
     std::uint32_t status_text = 0x90010;      // +0x078 text id (0x90010: error)  raw-ok: a text id
     framework::CConnectionShortcut shortcut;  // +0x07c the connection in use
     std::string text_bc;                      // +0x0bc
@@ -91,7 +92,7 @@ struct MenuSharedData {
     void RequestJoinLobbyGame(lobby::Group* game, const std::string* password);
     void RequestLeaveSession();
     std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const std::string* address);
-    void SetNetError(std::int32_t code);
+    void SetNetError(framework::NetworkError error);
     void UnlinkFromLobbyGame();
     std::uint32_t Unlock();
 

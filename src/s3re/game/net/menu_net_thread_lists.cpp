@@ -107,7 +107,7 @@ void menus::CNetThread::RefreshConnectionShortcuts() {
     const GameLock locked(thread->shared->GetLock());
     thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     thread->shared->shortcuts = thread->session->GetUsableConnections();
-    thread->shared->last_error = 0;
+    thread->shared->last_error = framework::NetworkError::kNone;
     thread->shared->status_text = kStatusConnectionsRefreshed;
 }
 
@@ -138,7 +138,7 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
     thread->shared->net_state = static_cast<std::int32_t>(state);
     thread->shared->ForgetSessions();
     thread->shared->unk074 = nullptr;
-    thread->shared->last_error = 0;
+    thread->shared->last_error = framework::NetworkError::kNone;
     thread->shared->status_text = kStatusSessionsReset;
     thread->shared->session = framework::CRunningSession();
 }

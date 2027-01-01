@@ -91,7 +91,6 @@ struct CDirectDraw;
 struct CDirectInputDevice;
 struct CDirectDrawException;
 struct CDirectInputException;
-struct CDirectPlayException;
 struct CMCIException;
 struct CMMException;
 struct CDirectPlay;

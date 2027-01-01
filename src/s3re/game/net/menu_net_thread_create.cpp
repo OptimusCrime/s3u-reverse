@@ -51,6 +51,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/network_error.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -73,9 +74,7 @@ struct SLink;
 s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
-namespace s3re::game {
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -88,18 +87,18 @@ constexpr std::uint32_t kHostedLobbyState2 = 4;
 
 using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
+using framework::NetworkError;
+
 // A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 
-// 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
-std::int32_t OpenGame(const menus::CNetThread* thread) {
+// 0x46136a..0x461387: OpenGame (the try block); the error from the catch.
+NetworkError OpenGame(const menus::CNetThread* thread) {
     try {
         thread->session->OpenGame(nullptr, &thread->game_name, &thread->password);
-        return 0;
-    } catch (framework::CDirectPlayException* caught) {
-        const auto hr = static_cast<std::int32_t>(caught->GetCode());
-        delete caught;
-        return hr;
+        return NetworkError::kNone;
+    } catch (framework::NetworkException* caught) {
+        return framework::TakeError(caught);
     }
 }
 
@@ -153,17 +152,17 @@ void HostLobbyGame(menus::CNetThread* thread, std::string* map, const framework:
 }
 
 // 0x4615a8..0x461877: the shared state under the lock.
-void PublishCreated(menus::CNetThread* thread, std::int32_t hr, std::string* map, const framework::Guid* guid) {
+void PublishCreated(menus::CNetThread* thread, NetworkError error, std::string* map, const framework::Guid* guid) {
     const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
     shared->ForgetSessions();
     thread->shared->unk074 = thread->local_player;
-    thread->shared->last_error = hr;
+    thread->shared->last_error = error;
     thread->shared->status_text = kStatusCreating;
-    if (hr < 0) {
+    if (error != NetworkError::kNone) {
         thread->LeaveSession(1, 1);
-        thread->shared->SetNetError(static_cast<std::uint32_t>(hr));
+        thread->shared->SetNetError(error);
     } else if (thread->shared->online != 0) {
         HostLobbyGame(thread, map, guid);
     }
@@ -191,20 +190,20 @@ void menus::CNetThread::CreateSession(const std::string* playerName, const std::
     } else {
         this->password = *password;
     }
-    const std::int32_t hr = OpenGame(this);
+    const NetworkError error = OpenGame(this);
 
     framework::Guid guid = {};
-    if (hr >= 0) {
+    if (error == NetworkError::kNone) {
         if (shared->online != 0) {
             lobbyId = OwnLobbyPlayer(shared, &lobbyName);
         }
         AddLocalPlayer(this, playerName, lobbyId, &lobbyName, &guid);
     }
-    PublishCreated(this, hr, &map, &guid);
+    PublishCreated(this, error, &map, &guid);
     shared->EndNetOperation(0);
 
-    const std::string text = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(hr));
-    DebugLog(texts::kNetLeaveCreateSession, hr, text.c_str());
+    const std::string text = framework::NameOf(error);
+    DebugLog(texts::kNetLeaveCreateSession, static_cast<std::uint32_t>(error), text.c_str());
 }
 
 }  // namespace s3re::game

@@ -91,6 +91,7 @@
 #include "game/framework/direct_input.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/directx_input_layout.h"
+#include "game/framework/network_error.h"
 #include "game/framework/game_new.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -161,15 +162,10 @@ std::string DescribeResult(const char* head, const std::string& code, const char
 
 }  // namespace
 
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
+S3RE_FUNCTION(0x005c0430, framework::NameOf);
 
-S3RE_FUNCTION(0x005c0430, DirectX_CDirectPlayException_ErrorCodeToString);
-
-// Purpose: the name of a DirectPlay result code ("DPERR_SENDTOOBIG", ...),
-// or "Unknown Error Code #<hex>" (network error reports and the lobby
-// dialogs).
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code) {
-    return NameOfCode(code, g_dpErrorNames.get());
+std::string framework::NameOf(NetworkError error) {
+    return NameOfCode(static_cast<std::int32_t>(error), g_dpErrorNames.get());
 }
 
 S3RE_METHOD(0x005b95c0, framework::CDirectInputException::Describe);
@@ -180,15 +176,25 @@ std::string framework::CDirectInputException::Describe() {
     return DescribeResult(texts::kDirectInputError.c_str(), NameOfCode(result, g_diErrorNames.get()), where);
 }
 
-framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
-    : CRunTimeError(texts::kEmpty.c_str()), result(result_), where(where_) {}
+framework::NetworkException::NetworkException(NetworkError error_, const char* where_)
+    : CRunTimeError(texts::kEmpty.c_str()), error(error_), where(where_) {}
 
-S3RE_METHOD(0x005c0110, framework::CDirectPlayException::Describe);
+S3RE_METHOD(0x005c0110, framework::NetworkException::Describe);
 
-// Purpose: the text of a DirectPlay error for the error report:
+// Purpose: the text of a network error for the error report:
 // "DirectPlay Error <name of the code> occured at <call>".
-std::string framework::CDirectPlayException::Describe() {
-    return DescribeResult(texts::kDirectPlayError.c_str(), NameOfCode(result, g_dpErrorNames.get()), where);
+std::string framework::NetworkException::Describe() {
+    return DescribeResult(texts::kDirectPlayError.c_str(), NameOf(error), where);
+}
+
+void framework::ThrowNetworkError(NetworkError error, const GameText& where) {
+    throw new NetworkException(error, where.c_str());
+}
+
+framework::NetworkError framework::TakeError(NetworkException* caught) {
+    const NetworkError error = caught->error;
+    delete caught;
+    return error;
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)

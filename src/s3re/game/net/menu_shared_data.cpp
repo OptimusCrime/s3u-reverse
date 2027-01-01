@@ -109,7 +109,7 @@ void MenuSharedData::EndNetOperation(std::uint32_t keep) {
 
 // Purpose: The net thread reports a failed network operation to the menus
 // (unless the menus have already asked for something newer).
-void MenuSharedData::SetNetError(std::int32_t code) {
+void MenuSharedData::SetNetError(framework::NetworkError error) {
     Lock();
     const bool superseded = static_cast<std::uint8_t>(this->IsRequestSuperseded()) != 0;
     DebugLog(texts::kNetErrorBufferedSelected, processing_request, requested_state);
@@ -118,7 +118,7 @@ void MenuSharedData::SetNetError(std::int32_t code) {
     if (!superseded) {
         requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         error_flag = 1;
-        last_error = code;
+        last_error = error;
     }
     processing_request = requested_state;
     Unlock();

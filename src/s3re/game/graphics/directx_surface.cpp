@@ -42,6 +42,7 @@
 #include "game/call.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/network_error.h"
 #include "game/globals.h"
 #include "game/raw.h"
 #include "game/texts.h"
@@ -74,7 +75,6 @@ using framework::CLandscapeSurface;
 }  // namespace
 
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
-std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
 
 namespace {}  // namespace
 
@@ -90,14 +90,15 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     return 0;
 }
 
+std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // (until the calls are our own)
 S3RE_FUNCTION(0x005bb890, DirectX_ThrowIfDPFailed);
 
-// Purpose: Turns a failed DirectPlay call (network play) into the game's
-// C++ exception (CDirectPlayException); unlike the DirectDraw check, any
+// Purpose: Turns a failed call of the network layer into the game's
+// C++ exception; unlike the DirectDraw check, any
 // result other than 0 counts as failed.
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where) {
     if (hr != 0) {
-        throw new framework::CDirectPlayException(hr, where);
+        throw new framework::NetworkException(static_cast<framework::NetworkError>(hr), where);
     }
     return 0;
 }

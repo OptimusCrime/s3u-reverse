@@ -70,18 +70,15 @@
 
 namespace s3re::game {
 
-// framework/directx_input.cpp
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 
 using namespace ui::dialog;
+using framework::NetworkError;
 
-constexpr std::uint32_t kUserCancelled = 0x88770118u;  // DPERR_USERCANCEL
-constexpr std::uint32_t kSessionLost = 0x88770136u;    // DPERR_SESSIONLOST
-constexpr std::uint32_t kTextOtherBuild = 0x9016b;     // raw-ok: a text id
+constexpr std::uint32_t kTextOtherBuild = 0x9016b;  // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kNone = 0xffffffffu;
@@ -89,10 +86,9 @@ constexpr std::uint32_t kScrollTo = 0;
 constexpr std::uint32_t kSelect = 1;
 
 // 0x47e2fc: the connection error, then the flag cleared and the thread woken.
-void ReportError(CConnectionDialog* self, std::uint32_t code) {
-    if (code != kUserCancelled && code != kSessionLost) {
-        std::string name = DirectX_CDirectPlayException_ErrorCodeToString(static_cast<std::int32_t>(code));
-        const std::string message = std::string(texts::kDirectPlayErrorPrefix.c_str()) + name;
+void ReportError(CConnectionDialog* self, NetworkError error) {
+    if (error != NetworkError::kCancelled && error != NetworkError::kSessionLost) {
+        const std::string message = texts::kDirectPlayErrorPrefix.c_str() + framework::NameOf(error);
         self->draw_thread->ShowMessageBox(&message, kButtonsOk);
     }
     const GameLock locked(self->shared->GetLock());
@@ -183,14 +179,14 @@ S3RE_METHOD(0x0047e270, CConnectionDialog::OnIdle);
 // status line from what the network thread found.
 std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
     bool failed = false;
-    std::uint32_t code = 0;
+    NetworkError error = NetworkError::kNone;
     {
         const GameLock locked(shared->GetLock());
         failed = shared->error_flag != 0;
-        code = static_cast<std::uint32_t>(shared->last_error);
+        error = shared->last_error;
     }
     if (failed) {
-        ReportError(this, code);
+        ReportError(this, error);
     }
     const GameLock locked(shared->GetLock());
     if (provider_list->GetItems().empty() && shared->net_state >= static_cast<std::int32_t>(MenuNetState::kIdle)) {

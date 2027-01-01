@@ -103,24 +103,20 @@ namespace s3re::game {
 
 namespace {
 
+using framework::NetworkError;
+
 constexpr std::uint32_t kWaitMs = 500;
 constexpr std::uint32_t kLineInvalidNetstate = 246;  // MenuNetThread.cpp
 constexpr std::uint32_t kLineJoinBelow = 272;        // "was soll das?" (request kJoin below the state)
 constexpr std::uint32_t kLineCreateBelow = 275;      // (request kCreate below the state)
 constexpr std::uint32_t kStatusConnected = 0x900aa;  // raw-ok: text id
-constexpr std::uint32_t kSessionLost = 0x88770136;   // DPERR_SESSIONLOST (setup message 2)
-constexpr std::uint32_t kSessionFull = 0x8877003c;   // DPERR_CANTCREATEPLAYER (setup message 7)
 
-// ReceiveSetupMessage's results.
+// ReceiveSetupMessage's results (net_session_receive_setup.cpp): the setup is complete, or why it ended. 2 and 7 have
+// errors of their own, the others are NetworkError's numbers.
 enum SetupMessage : std::uint32_t {
     kSetupConnected = 1,
-    kSetupNoSessions = 2,
-    kSetupError3 = 3,
-    kSetupError4 = 4,
-    kSetupError5 = 5,
-    kSetupError6 = 6,
+    kSetupHostLeft = 2,
     kSetupSessionFull = 7,
-    kSetupError8 = 8,
 };
 
 void Assert(const GameText& text, std::uint32_t line) {
@@ -149,7 +145,7 @@ void ReceiveSetupMessages(menus::CNetThread& thread) {
     while (thread.local_player != nullptr &&
            static_cast<std::uint8_t>(DirectX_CLocalPlayer_HasMessages(thread.local_player)) != 0) {
         const std::uint32_t message = thread.session->ReceiveSetupMessage();
-        std::uint32_t error = 0;
+        NetworkError error = NetworkError::kNone;
         switch (message) {
         case kSetupConnected: {
             framework::CLock lock{};  // Win32::CLock (one dword)
@@ -158,13 +154,15 @@ void ReceiveSetupMessages(menus::CNetThread& thread) {
             lock.Unlock();
             continue;
         }
-        case kSetupNoSessions: error = kSessionLost; break;
-        case kSetupSessionFull: error = kSessionFull; break;
-        case kSetupError3:
-        case kSetupError4:
-        case kSetupError5:
-        case kSetupError6:
-        case kSetupError8: error = message; break;
+        case kSetupHostLeft: error = NetworkError::kSessionLost; break;
+        case kSetupSessionFull: error = NetworkError::kSessionFull; break;
+        case static_cast<std::uint32_t>(NetworkError::kThrownOut):
+        case static_cast<std::uint32_t>(NetworkError::kSetupRefused):
+        case static_cast<std::uint32_t>(NetworkError::kKicked):
+        case static_cast<std::uint32_t>(NetworkError::kPlayersDiffer):
+        case static_cast<std::uint32_t>(NetworkError::kSavegameRefused):
+            error = static_cast<NetworkError>(message);
+            break;
         default: continue;
         }
         thread.LeaveSession(1, 1);

@@ -15,16 +15,16 @@
 //   not found: hr = 0x887700f0; found and the request not superseded
 //   (0x4682d0): flags & 0x20 -> 0x8877014a; current players == max ->
 //   0x8877003c. ".4".
-//   hr >= 0 and not superseded: +0x70 = the session's description, +0xc0
+//   error == NetworkError::kNone and not superseded: +0x70 = the session's description, +0xc0
 //   its name, +0xd0 = ""; try: CNetSession::OpenGame 0x46ff80(&+0x70, &"",
 //   &+0xe0, 0) on +0x48; catch (CDirectPlayException* e): hr = its
 //   HRESULT, e deleted. ".5".
-//   hr >= 0 and not superseded: try: lobby: the own lobby player's id and
+//   error == NetworkError::kNone and not superseded: try: lobby: the own lobby player's id and
 //   name (as in CreateSession, DebugLog "CLAN-Create %i %s"), else the id
 //   is the `lobby` argument itself; +0x4c = CreateLocalPlayer 0x470250
 //   (playerName, id, &name); the list +0x54 gets its link; +0xf4 = 5.
 //   catch (CDirectPlayException* e): hr = its HRESULT, e deleted. ".6".
-//   hr >= 0: under the shared lock: net state 4; the session list resized
+//   error == NetworkError::kNone: under the shared lock: net state 4; the session list resized
 //   to 0 (0x463510), length 0; the player vector (+0x50) emptied; +0x74 =
 //   +0x4c; last error = hr; status text 0x90012; online (shared +0x15c):
 //   CLobbyManager::ChangeState 0x4520e0(5, &shared +0x168, &"") on +0x164;
@@ -44,6 +44,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/network_error.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
@@ -65,23 +66,19 @@ struct SLink;
 s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
-namespace s3re::game {
-std::string DirectX_CDirectPlayException_ErrorCodeToString(std::int32_t code);  // game/framework/directx_input.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
 constexpr std::uint32_t kFindFlags = 2;
-constexpr std::uint32_t kJoinDisabledFlag = 0x20;                                  // DPSESSION_JOINDISABLED
-constexpr std::int32_t kSessionNotFound = static_cast<std::int32_t>(0x887700f0u);  // DPERR_TIMEOUT
-constexpr std::int32_t kNoNewPlayers = static_cast<std::int32_t>(0x8877014au);     // DPERR_NONEWPLAYERS
-constexpr std::int32_t kSessionFull = static_cast<std::int32_t>(0x8877003cu);      // DPERR_CANTCREATEPLAYER
-constexpr std::uint32_t kStatusJoined = 0x90012;                                   // raw-ok: text id
+constexpr std::uint32_t kJoinDisabledFlag = 0x20;  // DPSESSION_JOINDISABLED
+constexpr std::uint32_t kStatusJoined = 0x90012;   // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kLobbyStateJoined = 5;
 
+using framework::NetworkError;
 using framework::SessionDescription;
 using RunningSession = framework::CRunningSession;
 
@@ -89,46 +86,40 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using Member2 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b);
 bool Superseded(const menus::CNetThread* thread) { return (thread->shared->IsRequestSuperseded() & 0xff) != 0; }
 
-std::int32_t TakeHResult(framework::CException* caught) {
-    const auto hr = static_cast<std::int32_t>(caught->GetCode());
-    delete caught;
-    return hr;
-}
-
 // 0x460730..0x460805: the session looked up in the lobby.
-std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* session) {
+NetworkError CheckLobbySession(const menus::CNetThread* thread, RunningSession* session) {
     SessionDescription desc{};
     desc.size = sizeof(desc);
     desc.application = g_applicationGuid.get();
     desc.password = thread->password.c_str();
     desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
     if (thread->session->FindSession(&desc, kFindFlags) == 0) {
-        return kSessionNotFound;
+        return NetworkError::kTimeout;
     }
-    std::int32_t hr = 0;
+    NetworkError error = NetworkError::kNone;
     if (!Superseded(thread)) {
         if ((desc.flags & kJoinDisabledFlag) != 0) {
-            hr = kNoNewPlayers;
+            error = NetworkError::kClosedToNewPlayers;
         }
         if (desc.current_players == desc.max_players) {
-            hr = kSessionFull;
+            error = NetworkError::kSessionFull;
         }
     }
-    return hr;
+    return error;
 }
 
 // 0x460945..0x460985: OpenGame (the first try block).
-std::int32_t OpenGame(menus::CNetThread* thread, const std::string* name) {
+NetworkError OpenGame(menus::CNetThread* thread, const std::string* name) {
     try {
         thread->session->OpenGame(&thread->chosen, name, &thread->password);
-        return 0;
-    } catch (framework::CDirectPlayException* caught) {
-        return TakeHResult(caught);
+        return NetworkError::kNone;
+    } catch (framework::NetworkException* caught) {
+        return framework::TakeError(caught);
     }
 }
 
 // 0x46082d..0x46098a: the session taken over and opened.
-std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* session) {
+NetworkError OpenTheSession(menus::CNetThread* thread, const RunningSession* session) {
     thread->chosen = *session;
     thread->game_name = texts::kEmpty.c_str();
     const std::string name(texts::kEmpty.c_str());
@@ -150,24 +141,24 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const std::string* playerName
     framework::AppendLink(&thread->waits, watcom::WCPtrListBase_NewLink(&thread->waits, &value));
     thread->poll_countdown = kCountdown;
 }
-std::int32_t AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, std::uint32_t lobby,
-                            std::string* lobbyName, std::int32_t hr) {
+NetworkError AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, std::uint32_t lobby,
+                            std::string* lobbyName, NetworkError error) {
     try {
         AddLocalPlayerBody(thread, playerName, lobby, lobbyName);
-        return hr;
-    } catch (framework::CDirectPlayException* caught) {
-        return TakeHResult(caught);
+        return error;
+    } catch (framework::NetworkException* caught) {
+        return framework::TakeError(caught);
     }
 }
 
 // 0x460b49..0x460cc7: the shared state under the lock.
-void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
+void PublishJoined(menus::CNetThread* thread, NetworkError error) {
     const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
     shared->ForgetSessions();
     thread->shared->unk074 = thread->local_player;
-    thread->shared->last_error = hr;
+    thread->shared->last_error = error;
     thread->shared->status_text = kStatusJoined;
     if (thread->shared->online != 0) {
         std::string text(texts::kEmpty.c_str());
@@ -191,7 +182,7 @@ void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session
     const bool viaLobby = (lobby & 0xff) != 0;
 
     std::string lobbyName;
-    std::int32_t hr = 0;
+    NetworkError error = NetworkError::kNone;
     DebugLog(texts::kNetOpenSessionBegin);
     DebugLog(texts::kNetOpenSessionStep1);
     self->shared->BeginNetOperation(0);
@@ -203,28 +194,28 @@ void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session
     }
     DebugLog(texts::kNetOpenSessionStep3);
     if (viaLobby) {
-        hr = CheckLobbySession(self, &session);
+        error = CheckLobbySession(self, &session);
     }
     DebugLog(texts::kNetOpenSessionStep4);
-    if (hr >= 0 && !Superseded(self)) {
-        hr = OpenTheSession(self, &session);
+    if (error == NetworkError::kNone && !Superseded(self)) {
+        error = OpenTheSession(self, &session);
     }
     DebugLog(texts::kNetOpenSessionStep5);
-    if (hr >= 0 && !Superseded(self)) {
-        hr = AddLocalPlayer(self, playerName, lobby, &lobbyName, hr);
+    if (error == NetworkError::kNone && !Superseded(self)) {
+        error = AddLocalPlayer(self, playerName, lobby, &lobbyName, error);
     }
     DebugLog(texts::kNetOpenSessionStep6);
-    if (hr >= 0) {
-        PublishJoined(self, hr);
+    if (error == NetworkError::kNone) {
+        PublishJoined(self, error);
     } else {
         self->LeaveSession(1, 1);
-        self->shared->SetNetError(static_cast<std::uint32_t>(hr));
+        self->shared->SetNetError(error);
         DebugLog(texts::kNetOpenSessionStep8);
     }
     self->shared->EndNetOperation(0);
 
-    const std::string text = DirectX_CDirectPlayException_ErrorCodeToString(hr);
-    DebugLog(texts::kNetLeaveOpenSession, hr, text.c_str());
+    const std::string text = framework::NameOf(error);
+    DebugLog(texts::kNetLeaveOpenSession, static_cast<std::uint32_t>(error), text.c_str());
 }
 
 }  // namespace s3re::game

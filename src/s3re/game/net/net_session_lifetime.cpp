@@ -43,6 +43,7 @@
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/network_error.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
@@ -107,7 +108,7 @@ namespace {
 void CloseDirectPlay(net::NetSession* self) {
     try {
         self->DPClose();
-    } catch (framework::CDirectPlayException* caught) {
+    } catch (framework::NetworkException* caught) {
         delete caught;
     }
 }
