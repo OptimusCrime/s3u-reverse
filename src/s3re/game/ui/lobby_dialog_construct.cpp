@@ -58,7 +58,7 @@
 // receives a bool in the low byte; the original pushes a whole register
 // whose upper bytes are leftovers, ours pushes 0 / 1.
 
-#include "game/framework/string_members.h"
+#include "game/class_types.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"

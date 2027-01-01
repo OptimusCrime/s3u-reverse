@@ -1,7 +1,6 @@
 // The work of the FTP download thread (Dirk\MenuNetThread.cpp, MenuPrivTools.cpp).
 
-#include "game/framework/folded_getters.h"
-#include "game/framework/win32_internet.h"
+#include "game/class_types.h"
 #include "game/framework/win32_throwers.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/call.h"

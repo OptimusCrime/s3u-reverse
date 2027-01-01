@@ -1,6 +1,6 @@
 // The main window's constructor and the creation of the window itself.
 
-#include "game/framework/main_window_members.h"
+#include "game/class_types.h"
 #include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/framework/main_window_layout.h"

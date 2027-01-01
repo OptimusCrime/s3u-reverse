@@ -1,6 +1,6 @@
 // Small members of the framework's and the lobby's base classes: handles, threads, memory blocks.
 
-#include "game/framework/framework_helpers.h"
+#include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/globals.h"

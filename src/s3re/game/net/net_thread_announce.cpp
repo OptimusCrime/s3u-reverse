@@ -1,7 +1,7 @@
 // The handler of net message 0x12 (Dirk\Net.cpp): every announce packet passes through it, from the network, from our
 // own sends and from -play.
 
-#include "game/framework/folded_getters.h"
+#include "game/class_types.h"
 #include "game/framework/win32_errors.h"
 #include "game/net/net_help_types.h"
 #include "game/net/net_thread_announce.h"

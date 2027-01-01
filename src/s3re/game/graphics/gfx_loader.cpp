@@ -73,7 +73,7 @@
 //   local strings, ours leak them (only on the way to a fatal error).
 
 #include "game/framework/win32_detach.h"
-#include "game/framework/win32_mapping.h"
+#include "game/framework/thread_layout.h"
 #include "game/framework/win32_throwers.h"
 #include "game/graphics/gfx_files.h"
 #include "game/graphics/gfx_spans.h"

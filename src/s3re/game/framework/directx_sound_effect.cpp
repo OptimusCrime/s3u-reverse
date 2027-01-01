@@ -2,7 +2,7 @@
 // "master"), plus duplicate buffers that share its memory so that the effect can play several times at once; and how
 // lost buffers are filled again.
 
-#include "game/framework/directx_com_start.h"
+#include "game/class_types.h"
 #include "game/framework/directx_gamebase.h"
 #include "game/framework/win32_errors.h"
 #include "containers/vector.h"

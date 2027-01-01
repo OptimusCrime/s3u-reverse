@@ -18,7 +18,7 @@
 //   when the list was full). EAX: callers don't use it. ret 0x10.
 // thiscall (ECX = world).
 
-#include "game/framework/folded_getters.h"
+#include "game/class_types.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/replacements.h"

@@ -2,7 +2,7 @@
 // strings its calls report; re/directx_framework.md "Surface classes"). A CSurface has the interface it was created
 // with and the one it draws into, which differ only in a flip chain.
 
-#include "game/framework/directx_com_start.h"
+#include "game/class_types.h"
 #include "game/framework/directx_gamebase.h"
 #include "game/framework/win32_errors.h"
 #include "game/graphics/directx_surface.h"

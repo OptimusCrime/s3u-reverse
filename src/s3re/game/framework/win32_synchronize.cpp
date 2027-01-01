@@ -2,7 +2,7 @@
 // system's last error when it fails.
 
 #include "game/framework/win32_app_start.h"
-#include "game/framework/win32_synchronize.h"
+#include "game/class_types.h"
 #include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"

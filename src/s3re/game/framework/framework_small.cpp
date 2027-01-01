@@ -1,7 +1,7 @@
 // Small members of the framework, UI and graphics classes: handles, protocol blocks, and where a picture is in the
 // loaded graphics.
 
-#include "game/framework/framework_helpers.h"
+#include "game/class_types.h"
 #include "game/framework/framework_small.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"

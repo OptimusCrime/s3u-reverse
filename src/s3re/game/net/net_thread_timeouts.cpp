@@ -7,7 +7,7 @@
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "tooling/wrapped.h"

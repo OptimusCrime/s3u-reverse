@@ -35,7 +35,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"

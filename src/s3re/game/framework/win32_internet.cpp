@@ -2,7 +2,7 @@
 // FTP thread downloads updates with them. Every function is called through the pointers that win32_wininet_loader.cpp
 // loaded.
 
-#include "game/framework/win32_internet.h"
+#include "game/class_types.h"
 #include "game/framework/win32_throwers.h"
 #include "game/framework/win32_wininet_loader.h"
 #include "game/framework/win32_api_idioms.h"

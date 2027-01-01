@@ -1,9 +1,7 @@
 // The step of the menus' network thread: one level up or down toward the state the menus ask for
 // (Dirk\MenuNetThread.cpp).
 
-#include "game/net/menu_net_thread_open.h"
-#include "game/net/menu_net_thread_requests.h"
-#include "game/net/net_small.h"
+#include "game/class_types.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/local_player.h"
 #include "game/strings.h"

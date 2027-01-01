@@ -3,8 +3,8 @@
 
 #include "game/ai/ai_state.h"
 #include "game/framework/wait_times.h"
-#include "game/framework/win32_timer_queue.h"
-#include "game/logic/message_lines.h"
+#include "game/class_types.h"
+#include "game/logic/message_line.h"
 #include "game/world/random.h"
 #include "game/ai/ai_layout.h"
 #include "game/fileformats/map_file.h"

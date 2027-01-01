@@ -1,9 +1,7 @@
 // Small members of the in-game network threads, the network session and the menus' network thread (Dirk\Net.cpp,
 // Dirk\MenuNetThread.cpp).
 
-#include "game/framework/folded_getters.h"
 #include "game/framework/win32_timer.h"
-#include "game/net/net_small.h"
 #include "game/net/message_bytes.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
@@ -13,11 +11,11 @@
 #include "game/net/net_bounce_thread_layout.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/framework/thread_layout.h"
-#include "game/logic/message_queue.h"
+#include "game/logic/logic_thread_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"

@@ -1,7 +1,7 @@
 // The console thread enters its state, the menus or a game, and makes the objects it keeps for the whole run (the
 // original's Dirk\Console.cpp).
 
-#include "game/framework/main_window_members.h"
+#include "game/class_types.h"
 #include "game/graphics/directx_surface.h"
 #include "host/game_start.h"
 #include "containers/vector.h"

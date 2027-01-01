@@ -1,6 +1,6 @@
 // The on-screen message lines and the chat input (re/logic_thread.md "Message lines and chat").
 
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"

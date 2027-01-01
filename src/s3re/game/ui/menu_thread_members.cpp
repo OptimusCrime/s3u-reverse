@@ -97,7 +97,7 @@
 //   SetCursor(+0xa0). EAX: SetCursor's.
 
 #include "game/framework/win32_timer.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
 #include "game/ui/ui_constant_slots.h"
 #include "game/ui/ui_dialog_globals.h"
 #include "game/sound/sound_layout.h"

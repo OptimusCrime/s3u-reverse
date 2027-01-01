@@ -1,7 +1,7 @@
 // The start of the game's threads and of the application's thread, and whether the application is active (the
 // original's DirectX\Gamebase.cpp and DirectX\Dxbase.cpp).
 
-#include "game/framework/directx_com_start.h"
+#include "game/class_types.h"
 #include "game/framework/win32_throwers.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"

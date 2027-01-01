@@ -1,6 +1,7 @@
 // The network session's construction and end (Dirk\Net.cpp).
 
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/netsession_layout.h"

@@ -98,7 +98,6 @@
 //   fatal error: missing SND files, no memory).
 
 #include "game/framework/win32_detach.h"
-#include "game/framework/win32_mapping.h"
 #include "game/framework/win32_throwers.h"
 #include "game/graphics/gfx_files.h"
 #include "containers/vector.h"

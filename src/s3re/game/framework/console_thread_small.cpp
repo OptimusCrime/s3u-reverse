@@ -1,10 +1,8 @@
 // The console thread's messages, its change between menus and game, and a game's threads (the original's
 // Dirk\Console.cpp).
 
-#include "game/framework/directx_game_app.h"
+#include "game/class_types.h"
 #include "game/framework/win32_errors.h"
-#include "game/framework/win32_synchronize.h"
-#include "game/net/net_thread_base.h"
 #include "game/framework/main_window_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/debug_log.h"

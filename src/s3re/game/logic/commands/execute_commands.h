@@ -11,7 +11,7 @@
 
 #include "game/call.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
 #include "game/replacements.h"
 #include "game/world.h"
 

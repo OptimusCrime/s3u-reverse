@@ -13,7 +13,3 @@ namespace s3re::game::framework {
 struct CEvent;
 struct CTimer;
 }  // namespace s3re::game::framework
-
-namespace s3re::game {}  // namespace s3re::game
-
-namespace s3re::game {}  // namespace s3re::game

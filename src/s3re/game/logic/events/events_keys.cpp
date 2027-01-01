@@ -24,7 +24,7 @@
 //   O I U J K  the cheat sequence; any other key resets it
 
 #include "game/framework/win32_throwers.h"
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -42,6 +42,7 @@
 #include "msvc6/format.h"
 #include "tooling/wrapped.h"
 
+#include <cstdint>
 #include <algorithm>
 #include <cstring>
 #include <string>

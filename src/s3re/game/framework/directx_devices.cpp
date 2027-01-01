@@ -7,7 +7,8 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "game/call.h"
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "system/compiler.h"
 
 #include <cstddef>

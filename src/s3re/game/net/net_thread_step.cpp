@@ -1,15 +1,13 @@
 // The step of the in-game network thread and the parts it runs every time (Dirk\Net.cpp).
 
 #include "game/framework/wait_times.h"
-#include "game/net/net_thread_send_mask.h"
-#include "game/net/net_thread_tick_message.h"
+#include "game/class_types.h"
 #include "tooling/net_schedule.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/logic/message_queue.h"
 #include "game/net/net_thread_layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"

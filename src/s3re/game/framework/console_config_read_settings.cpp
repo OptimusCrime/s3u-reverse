@@ -1,7 +1,7 @@
 // The settings the game keeps in the registry, read at the start; GameConfig::WriteSettings (game_config_registry.cpp)
 // is the counterpart (the original's Dirk\ConsoleInit.cpp).
 
-#include "game/framework/console_config_read_settings.h"
+#include "game/class_types.h"
 #include "containers/vector.h"
 #include "game/framework/game_config_registry.h"
 #include "system/program.h"

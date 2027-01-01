@@ -1,8 +1,7 @@
 // The start of the application's thread (the original's Dirk\ConsoleInit.cpp).
 
 #include "game/framework/win32_app_start.h"
-#include "game/framework/win32_synchronize.h"
-#include "game/framework/win32_thread_members.h"
+#include "game/class_types.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/strings.h"

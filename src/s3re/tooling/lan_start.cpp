@@ -96,7 +96,7 @@
 // this touches the logic thread or the world, so it cannot change the
 // simulation's results; activation changes are logged ("stay-active:").
 
-#include "game/framework/directx_com_start.h"
+#include "game/class_types.h"
 #include "system/environment_variables.h"
 #include "tooling/lan_start.h"
 
@@ -118,8 +118,6 @@
 #include <cstdlib>
 #include <string>
 #include <vector>
-
-namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::tooling {
 

@@ -1,6 +1,6 @@
 // A message to some of the players (Dirk\Net.cpp).
 
-#include "game/net/net_thread_send_mask.h"
+#include "game/class_types.h"
 #include "game/net/message_bytes.h"
 #include "containers/vector.h"
 #include "game/framework/local_player.h"

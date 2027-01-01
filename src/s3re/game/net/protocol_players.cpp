@@ -1,6 +1,5 @@
 // Small members of a lobby player's connection and of the lobby protocol (Dirk\protocol.cpp).
 
-#include "game/net/protocol_players.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
 #include "game/graphics/gfx_records.h"

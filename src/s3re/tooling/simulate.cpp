@@ -19,10 +19,9 @@
 // CLogicThread::OnStart and Step are the game's, unchanged and complete,
 // the check for the CD included.
 
-#include "game/framework/console_config_read_settings.h"
-#include "game/framework/win32_synchronize.h"
+#include "game/class_types.h"
 #include "game/graphics/screen_layout.h"
-#include "game/net/net_thread_base.h"
+#include "game/net/net_thread_layout.h"
 #include "tooling/simulate.h"
 
 #include "game/framework/console_thread_layout.h"
@@ -52,10 +51,6 @@
 #include <string>
 #include <utility>
 #include <memory>
-
-namespace s3re::game {}  // namespace s3re::game
-
-namespace s3re::game::config_registry {}  // namespace s3re::game::config_registry
 
 namespace s3re::tooling {
 

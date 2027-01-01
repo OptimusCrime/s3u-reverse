@@ -1,8 +1,7 @@
 // The game's application classes DirectX::CGameApp and DirectX::CGameAppDraw (the original's DirectX\Gamebase.cpp;
 // re/directx_framework.md): the list of the game's threads, their activation and their end.
 
-#include "game/framework/directx_com_start.h"
-#include "game/framework/directx_game_app.h"
+#include "game/class_types.h"
 #include "game/framework/win32_app_members.h"
 #include "game/framework/win32_errors.h"
 #include "system/program.h"

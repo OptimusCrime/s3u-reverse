@@ -10,7 +10,7 @@
 // 5. the cells: (visible rows + 1) x (visible columns + 1), every second row shifted by one column.
 
 #include "game/environment/map_effect_queries.h"
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/world/player_queries.h"
 #include "game/call.h"
 #include "game/debug_log.h"

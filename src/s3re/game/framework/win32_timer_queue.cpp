@@ -1,6 +1,6 @@
 // Small members of the message queue and the timer.
 
-#include "game/framework/win32_timer_queue.h"
+#include "game/class_types.h"
 #include "game/globals.h"
 #include "registration.h"
 #include "system/handles.h"

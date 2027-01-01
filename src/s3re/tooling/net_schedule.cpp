@@ -45,8 +45,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::tooling {
 
 namespace {

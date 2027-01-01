@@ -1,7 +1,8 @@
 // The queue between the logic and the network thread: a ring of 32-bit words.
 
 #include "game/logic/event_queue_overflow.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
+#include "game/logic/logic_thread_layout.h"
 
 #include <gtest/gtest.h>
 

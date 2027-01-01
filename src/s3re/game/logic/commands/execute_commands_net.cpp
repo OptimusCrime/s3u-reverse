@@ -2,7 +2,7 @@
 // (execute_commands.h). Most of them only show texts or drive the multiplayer save; single player sends 0xfb at the
 // start and 0xfc / 0xfd at the end of a game.
 
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/strings.h"
 #include "game/ai/ai_layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -21,6 +21,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/framework/app_thread.h"
 
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <memory>

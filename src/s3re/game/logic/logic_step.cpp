@@ -27,10 +27,10 @@
 //  14. g_gameTick, AgeMessages and the draw data.
 
 #include "game/framework/wait_times.h"
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/call.h"
 #include "game/ai/ai_layout.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"

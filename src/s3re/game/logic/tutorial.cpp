@@ -1,6 +1,6 @@
 // The tutorial: its steps, their goals and texts (re/logic_thread.md "Tutorial").
 
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/world.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"

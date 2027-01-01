@@ -2,7 +2,7 @@
 
 #include "game/framework/win32_app_members.h"
 #include "game/framework/win32_detach_module.h"
-#include "game/framework/win32_thread_members.h"
+#include "game/class_types.h"
 #include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/texts.h"

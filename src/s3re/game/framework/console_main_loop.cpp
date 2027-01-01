@@ -1,6 +1,6 @@
 // The loop of the main (UI) thread (the original's Dirk\Console.cpp).
 
-#include "game/framework/directx_com_start.h"
+#include "game/class_types.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/console_thread_layout.h"

@@ -1,6 +1,6 @@
 // Small CLogicThread members that mostly call others.
 
-#include "game/framework/win32_synchronize.h"
+#include "game/class_types.h"
 #include "game/framework/win32_timer.h"
 #include "game/ai/ai_layout.h"
 #include "game/graphics/draw_data_layout.h"

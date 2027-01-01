@@ -1,6 +1,6 @@
 // Small members that copy or set texts.
 
-#include "game/framework/string_members.h"
+#include "game/class_types.h"
 #include "game/strings.h"
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"

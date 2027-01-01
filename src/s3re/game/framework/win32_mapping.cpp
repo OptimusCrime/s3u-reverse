@@ -1,7 +1,6 @@
 // The file and file-mapping wrappers the graphics and sound loaders map their data files with (re/win32_framework.md,
 // re/graphics_formats.md).
 
-#include "game/framework/win32_mapping.h"
 #include "game/framework/win32_throwers.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"

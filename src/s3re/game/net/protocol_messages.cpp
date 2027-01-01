@@ -2,9 +2,8 @@
 // blocks of messages waiting to be sent. A message starts with a four-byte header: the message id (byte 0), a zero byte
 // and the size including the header (word at +2); the payload follows. A failed check throws the lobby's data error.
 
-#include "game/framework/framework_helpers.h"
+#include "game/class_types.h"
 #include "game/framework/win32_exceptions.h"
-#include "game/net/protocol_messages.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"

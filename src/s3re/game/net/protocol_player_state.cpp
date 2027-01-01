@@ -1,7 +1,6 @@
 // A lobby player's connection: opening and closing it, and the blocks received and sent (Dirk\protocol.cpp).
 
 #include "game/net/protocol_player_state.h"
-#include "game/net/protocol_players.h"
 #include "game/strings.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"

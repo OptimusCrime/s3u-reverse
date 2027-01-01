@@ -1,8 +1,8 @@
 // The lobby protocol's objects coming and going (Dirk\protocol.cpp).
 
 #include "game/framework/win32_exceptions.h"
-#include "game/net/protocol_lifetime.h"
-#include "game/net/protocol_messages.h"
+#include "game/class_types.h"
+#include "game/net/message_handler.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"

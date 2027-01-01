@@ -52,7 +52,8 @@
 // location's temporaries when their construction throws are not.
 
 #include "game/framework/directx_draw.h"
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
+#include "game/framework/thread_layout.h"
 #include "game/framework/win32_throwers.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/graphics/gfx_lookup.h"

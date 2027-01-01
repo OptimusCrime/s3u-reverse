@@ -1,6 +1,6 @@
 // The menus' network thread joins a game (Dirk\MenuNetThread.cpp).
 
-#include "game/net/menu_net_thread_open.h"
+#include "game/class_types.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
