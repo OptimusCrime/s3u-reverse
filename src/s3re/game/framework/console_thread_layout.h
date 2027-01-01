@@ -10,6 +10,7 @@
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/directx_game_app_layout.h"
+#include "game/graphics/draw_data_slot.h"
 
 #include <cstddef>
 #include <memory>
@@ -62,11 +63,10 @@ struct CConsoleThread : framework::CGameAppDraw {
         direct_draw;  // +0x58 the DirectX::CDirectDraw (0xc bytes, vf04 0x404de2; its +4 the
                       //       IDirectDraw); passed to the menu draw thread (EnterMenus)
     std::unique_ptr<framework::CDIMouse>
-        mouse;                             // +0x5c "lpMouse": a DirectX::CDirectInputDevice (0x24 bytes, vf04 0x404f16)
-    DrawDataView* object60;                // +0x60 the draw data (DrawData, EnterGame passes its address); destroyed by
-                                           //       DrawData::~DrawData 0x405a50 and freed by LeaveGame
-    framework::CEvent event64;             // +0x64 the draw event (a Win32::CEvent; EnterGame)
-    framework::CEvent event78;             // +0x78 the draw-request event
+        mouse;                  // +0x5c "lpMouse": a DirectX::CDirectInputDevice (0x24 bytes, vf04 0x404f16)
+    DrawDataSlot draw_slot;     // +0x60 where the logic and the draw thread swap the draw data; emptied by LeaveGame
+    framework::CEvent event64;  // +0x64 the draw event (a Win32::CEvent; EnterGame)
+    framework::CEvent event78;  // +0x78 the draw-request event
     gfx::CDrawThread* draw_thread;         // +0x8c the draw thread (EnterGame; vf07 in state 1)
     s3re::game::CLogicThread* logic_90;    // +0x90 the logic thread (EnterGame)
     menus::CDrawThread* menu_draw_thread;  // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)

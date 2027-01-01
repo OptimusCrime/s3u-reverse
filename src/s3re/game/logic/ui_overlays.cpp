@@ -59,7 +59,7 @@ using layout::Tile;
 
 constexpr std::uint16_t kNoPoint = 0xffff;
 
-CGameData* WorldOf(CLogicThread* self) { return self->world; }
+CGameData* WorldOf(CLogicThread* self) { return self->world.get(); }
 
 // Tile (x, y), addressed in 32 bits like the original (any x and y).
 Tile& OverlayTile(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }

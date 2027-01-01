@@ -280,8 +280,7 @@ void CConsoleThread::LeaveGame() {
     graphicsLock = nullptr;
     object4c.reset();
     object50.reset();
-    delete object60;
-    object60 = 0;
+    draw_slot.Exchange(nullptr);
     // (through pointers: the original calls both through their vtables)
     framework::CWin32Waitable* const drawRequest = &event78;
     framework::CWin32Waitable* const draw = &event64;
@@ -381,13 +380,13 @@ void CConsoleThread::EnterGame() {
         ThrowOutOfMemory(texts::kLpDrawThread, kDrawThreadLine);
     }
     const bool lobby = this->lobby != nullptr && (this->lobby->IsLoggedIn() & 0xff) != 0;
-    draw_thread->Setup(&object60, &event64, &event78, direct_draw.get(), g_drawSetupByte.get(), step_key_b8,
+    draw_thread->Setup(&draw_slot, &event64, &event78, direct_draw.get(), g_drawSetupByte.get(), step_key_b8,
                        static_cast<std::uint32_t>(lobby ? 1 : 0));
     framework::CGameAppDraw::Initialize();
     logic_90 = new CLogicThread;
     const std::uint32_t localPlayerSlot = static_cast<std::uint8_t>(localPlayer);
-    logic_90->Setup(console_queue.get(), object4c.get(), object50.get(), localPlayerSlot, &object60, &event64, &event78,
-                    step_key_b8, this->lobby.get(), lobby_manager.get());
+    logic_90->Setup(console_queue.get(), object4c.get(), object50.get(), localPlayerSlot, &draw_slot, &event64,
+                    &event78, step_key_b8, this->lobby.get(), lobby_manager.get());
     StartAndAdd(this, logic_90);
     DebugLog(texts::kConsoleInitDone);
 }

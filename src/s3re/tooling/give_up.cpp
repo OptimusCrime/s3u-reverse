@@ -101,7 +101,7 @@ void GiveUpIfDue(game::CLogicThread* self) {
         return;
     }
     g_done = true;
-    game::CGameData* world = self->world;
+    game::CGameData* world = self->world.get();
     const std::uint8_t player = static_cast<std::uint8_t>(world->local_player);
     int count = 0;
     for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {

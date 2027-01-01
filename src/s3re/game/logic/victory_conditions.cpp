@@ -81,7 +81,7 @@ bool MarkedPlayerSurvives(CLogicThread* self, MilitaryCounts& military) {
         if (self->world->victory_conditions.player_to_destroy[slot] == 0) {
             continue;
         }
-        if (military[ConditionPlayer(self->world, static_cast<std::int32_t>(slot))] != 0) {
+        if (military[ConditionPlayer(self->world.get(), static_cast<std::int32_t>(slot))] != 0) {
             return true;
         }
     }
@@ -91,13 +91,13 @@ bool MarkedPlayerSurvives(CLogicThread* self, MilitaryCounts& military) {
 // Step 2: one of the listed buildings still stands.
 bool ListedBuildingStands(CLogicThread* self) {
     for (std::uint32_t entry = 0; entry < 10; ++entry) {
-        CGameData* world = self->world;
+        CGameData* world = self->world.get();
         const std::int8_t listed = world->victory_conditions.buildings[entry].player;
         if (listed == kNoBuildingEntry) {
             continue;
         }
         const std::int32_t player = ConditionPlayer(world, listed);
-        world = self->world;
+        world = self->world.get();
         if (world->players[player].active == 0) {
             continue;
         }
@@ -131,7 +131,7 @@ std::int32_t CheckProtectedPlayers(CLogicThread* self, MilitaryCounts& military,
         if (self->world->victory_conditions.protect_minutes[slot] == 0) {
             continue;
         }
-        const std::int32_t player = ConditionPlayer(self->world, static_cast<std::int32_t>(slot));
+        const std::int32_t player = ConditionPlayer(self->world.get(), static_cast<std::int32_t>(slot));
         if (military[player] == 0) {
             return kLost;
         }
@@ -183,7 +183,7 @@ bool GoodsCollected(CGameData* world) {
 // condition on, the game is won when only the local team has some left.
 std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::int32_t result, bool anyCondition) {
     self->CountMilitaryBuildings(military);
-    CGameData* world = self->world;
+    CGameData* world = self->world.get();
     const std::int32_t local = world->local_player;
     if (military[local] == 0) {
         return kLost;
@@ -229,7 +229,7 @@ std::int32_t CLogicThread::CheckVictoryConditions() {
     }
     if (!goToGoods && world->victory_conditions.hold_places != 0) {
         anyCondition = true;
-        if (PlaceNotHeld(world)) {
+        if (PlaceNotHeld(world.get())) {
             result = kUndecided;
             goToGoods = true;
         }
@@ -240,7 +240,7 @@ std::int32_t CLogicThread::CheckVictoryConditions() {
     }
     if (result == kWon && world->victory_conditions.collect_goods != 0) {
         anyCondition = true;
-        if (!GoodsCollected(world)) {
+        if (!GoodsCollected(world.get())) {
             result = kUndecided;
         }
     } else if (!anyCondition) {

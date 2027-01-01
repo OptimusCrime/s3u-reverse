@@ -122,6 +122,7 @@
 #include "tooling/input_inject.h"
 #include "tooling/screen_hash.h"
 #include "tooling/showroom.h"
+#include "game/graphics/draw_data_slot.h"
 
 #include <cctype>
 #include <cstdint>
@@ -357,26 +358,26 @@ constexpr std::uint32_t kSyncTimeoutMs = 2000;
 constexpr std::uint32_t kSyncPauseMs = 15;
 
 void SyncDrawThread(game::CLogicThread* thread) {
-    auto* const slot = static_cast<void* volatile*>(thread->draw_slot);
+    const game::DrawDataSlot* const slot = thread->draw_slot;
     const std::uint32_t start = MillisecondsSinceStart();
     // Only when the draw thread asks for data (force = 0), as in the game:
     // data published over data that was not drawn yet would lose what is in
     // one frame only (the panel's redraw flag and values, the tooltip's text
     // number), which the game never does.
-    const auto* const before = thread->draw_data;
-    while (thread->draw_data == before && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
+    const auto* const before = thread->draw_data.get();
+    while (thread->draw_data.get() == before && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         thread->PrepareDrawData(0);
-        if (thread->draw_data == before) {
+        if (thread->draw_data.get() == before) {
             PauseThread(kSyncPauseMs);
         }
     }
     // (What was the logic thread's is now in the slot; read from there, it could be the draw
     // thread's old data already, which nobody takes.)
     const void* const published = before;
-    while (slot != nullptr && *slot == published && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
+    while (slot != nullptr && slot->Peek() == published && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         PauseThread(kSyncPauseMs);
     }
-    const bool taken = slot != nullptr && *slot != published;
+    const bool taken = slot != nullptr && slot->Peek() != published;
     const std::int32_t half = game::g_hitAreaReadHalf;
     while (taken && game::g_hitAreaReadHalf == half && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         PauseThread(kSyncPauseMs);
@@ -678,7 +679,7 @@ bool FindTargetClick(const char* what, std::uint32_t number, int* x, int* y) {
 }
 
 void Perform(game::CLogicThread* thread, const Line& line) {
-    game::CGameData* world = thread->world;
+    game::CGameData* world = thread->world.get();
     const std::int32_t menu = world != nullptr ? world->ui_selection_mode : -1;
     S3RE_LOG("input: tick %lu: %s %s (menu %d, special %d, building %d, mouse %d,%d)",
              static_cast<unsigned long>(game::g_gameTick), line.action.c_str(), line.rest.c_str(), menu,

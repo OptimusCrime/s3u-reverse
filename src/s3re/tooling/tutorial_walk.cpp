@@ -86,7 +86,7 @@ void TutorialWalkIfDue(game::CLogicThread* self) {
     if (ticks == 0 || g_done || self->world == nullptr || game::g_campaignMission != kTutorialMission) {
         return;
     }
-    game::CGameData* world = self->world;
+    game::CGameData* world = self->world.get();
     const std::int32_t step = world->tutorial_step;
     const U tick = game::g_gameTick;
     // Once per tick: a step that does not advance the tick (it depends on

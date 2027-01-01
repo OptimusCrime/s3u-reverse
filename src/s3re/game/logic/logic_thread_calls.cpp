@@ -29,11 +29,13 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
+#include "game/world.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <memory>
 
 namespace s3re::game::framework {
 // Types of the declarations below.
@@ -80,14 +82,12 @@ void CLogicThread::UpdateLobby() {
 void CLogicThread::OnExit() {
     wait_set.ClearAndDestroy();
     this->StopMusic();
-    Win32_CTimer_Stop(timer);
+    Win32_CTimer_Stop(&timer);
     Win32_CSemaphore_Release(g_graphicsDataLock.get(), kReleaseOne);
     framework::CGameThread::OnExit();
-    delete draw_data;
-    draw_data = nullptr;
-    for (ai::ComputerPlayer*& player : computer_players) {
-        delete player;
-        player = nullptr;
+    draw_data.reset();
+    for (std::unique_ptr<ai::ComputerPlayer>& player : computer_players) {
+        player.reset();
     }
 }
 

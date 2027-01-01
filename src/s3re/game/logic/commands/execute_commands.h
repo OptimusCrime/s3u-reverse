@@ -67,7 +67,7 @@ struct Run {
     CLogicThread* thread;
     FrameLocals* frame;
 
-    CGameData* world() const { return thread->world; }
+    CGameData* world() const { return thread->world.get(); }
     // Byte `i` of the command's payload (message byte 4 + i).
     std::uint8_t Byte(std::size_t i) const { return frame->message.bytes[4 + i]; }
     // The payload bytes i, i + 1 as a big-endian 16-bit number (x, y,

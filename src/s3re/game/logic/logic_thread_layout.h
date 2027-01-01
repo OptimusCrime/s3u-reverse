@@ -8,9 +8,12 @@
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/logic/message_line.h"
+#include "game/framework/framework_layout.h"
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
+#include <vector>
 
 namespace s3re::game {
 
@@ -30,13 +33,13 @@ struct MessageQueue : framework::CWin32Waitable {
     // Wait, waits for the event and throws Win32::CTimeout* when nothing came.)
     virtual std::int32_t WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout);  // slot 3: 0x430ca0
 
-    std::uint32_t* buffer;              // +0x14 the ring of dwords
+    std::vector<std::uint32_t> buffer;  // +0x14 the ring of dwords
     std::uint32_t capacity;             // +0x18 a power of two (indexes wrap with capacity - 1)
     std::uint32_t read;                 // +0x1c index of the next dword Pop returns
     std::uint32_t write;                // +0x20 index of the next dword Push writes
     std::int32_t count;                 // +0x24 dwords in the ring
-    framework::CEvent* event;           // +0x28 the event Push signals (SetEvent on its handle, +8)
-    framework::CCriticalSection* lock;  // +0x2c the CRITICAL_SECTION of both ends
+    framework::CEvent event;            // +0x28 the event Push signals (SetEvent on its handle, +8)
+    framework::CCriticalSection lock;   // +0x2c the CRITICAL_SECTION of both ends
     std::int32_t peak;                  // +0x30 largest count so far (Push)
 };
 
@@ -108,8 +111,8 @@ struct CLogicThread : framework::CGameThread {
     // std::strings each, the caption lines DrawPanel shows (ReadSaveSlotInfo's texts).
     std::string save_slot_captions[8][2];
     // +0x350 per player (null = none); ExecuteCommands 0xfe/0xff create one
-    ai::ComputerPlayer* computer_players[20];
-    CGameData* world;  // +0x3a0 the world (CGameData)
+    std::unique_ptr<ai::ComputerPlayer> computer_players[20];
+    std::unique_ptr<CGameData> world;  // +0x3a0 the world (CGameData)
     std::uint8_t unk3a4[4];
     std::uint32_t setup_3a8;  // +0x3a8 Setup argument 8 (meaning unknown)
     // +0x3ac Step: 1 = FinishInitialising due (then 0), 2 = one step without a tick, then 3; no tick while non-zero
@@ -118,18 +121,18 @@ struct CLogicThread : framework::CGameThread {
     std::uint32_t granted_step;  // +0x3b4 the last step the network allowed (StepGrant message)
     std::uint8_t setup_3b8;      // +0x3b8 Setup argument 4 (a byte; meaning unknown)
     std::uint8_t unk3b9[3];
-    framework::CTimer* timer;  // +0x3bc the Win32::CTimer of the 64 ms ticks (vtable slot 0: Wait(timeout, throw))
+    framework::CTimer timer;  // +0x3bc the Win32::CTimer of the 64 ms ticks (vtable slot 0: Wait(timeout, throw))
     // +0x3c0 Setup argument 1: the input events from the draw thread (ProcessEvents pops them, 5 dwords each)
     MessageQueue* ui_events;
-    MessageQueue* toNet;                    // +0x3c4 logic -> network (0x20 step and 0x21 command messages)
-    MessageQueue* fromNet;                  // +0x3c8 network -> logic (the replies)
-    void* draw_slot;                        // +0x3cc the shared draw-data slot (PublishDrawData exchanges into it)
-    DrawDataView* draw_data;                // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
-    framework::CEvent* draw_event;          // +0x3d4 event set when new draw data was published
-    framework::CEvent* draw_request_event;  // +0x3d8 event the draw thread sets to ask for new draw data
-    framework::CWaitableBag wait_set;       // +0x3dc Step waits on it (timer, draw request)
-    std::u16string chat_text;               // +0x3f8 the chat input line (message_lines.cpp)
-    std::uint8_t chat_open;                 // +0x408 1 while the chat input is open (Enter opens and sends it)
+    MessageQueue* toNet;                      // +0x3c4 logic -> network (0x20 step and 0x21 command messages)
+    MessageQueue* fromNet;                    // +0x3c8 network -> logic (the replies)
+    DrawDataSlot* draw_slot;                  // +0x3cc the shared draw-data slot (PublishDrawData exchanges into it)
+    std::unique_ptr<DrawDataView> draw_data;  // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
+    framework::CEvent* draw_event;            // +0x3d4 event set when new draw data was published
+    framework::CEvent* draw_request_event;    // +0x3d8 event the draw thread sets to ask for new draw data
+    framework::CWaitableBag wait_set;         // +0x3dc Step waits on it (timer, draw request)
+    std::u16string chat_text;                 // +0x3f8 the chat input line (message_lines.cpp)
+    std::uint8_t chat_open;                   // +0x408 1 while the chat input is open (Enter opens and sends it)
     std::uint8_t unk409[3];
     std::uint32_t chat_prompt_length;  // +0x40c characters of the prompt in front of the input
     std::uint8_t chat_dirty;           // +0x410 1 = redraw the input line
@@ -174,8 +177,9 @@ struct CLogicThread : framework::CGameThread {
     std::uint32_t PublishDrawData();
     bool SaveGame(const std::string* name);
     void SendGameStatusToLobby(std::uint32_t force);
-    void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, std::uint32_t a4, void* a5, framework::CEvent* a6,
-               framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9, CLobbyManager* a10);
+    void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, std::uint32_t a4, DrawDataSlot* a5,
+               framework::CEvent* a6, framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
+               CLobbyManager* a10);
     void ShowTutorialText(const std::u16string* text, std::int32_t kind);
     void StartMusic(std::int32_t playlist);
     void StopMusic();

@@ -97,7 +97,7 @@ bool WaitDone(CGameData* world) { return world->TutorialWaitDone() != 0; }
 // Whether the goal of tutorial step `step` is reached (the checks of
 // 0x53fbb0, one per step).
 bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
-    CGameData* world = self->world;
+    CGameData* world = self->world.get();
     switch (step) {
     case 1:
     case 2:
@@ -151,16 +151,17 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     case 190:
         return world->CountSettlersWithJob(kTutorialPlayer, static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
     case 220:
-        return Buildings(world, BuildingType::CoalMine) != 0 && Buildings(self->world, BuildingType::IronMine) != 0;
+        return Buildings(world, BuildingType::CoalMine) != 0 &&
+               Buildings(self->world.get(), BuildingType::IronMine) != 0;
     case 225:
         return Buildings(world, BuildingType::IronSmelter) != 0 &&
-               Buildings(self->world, BuildingType::Toolsmith) != 0 &&
-               Buildings(self->world, BuildingType::Weaponsmith) != 0;
+               Buildings(self->world.get(), BuildingType::Toolsmith) != 0 &&
+               Buildings(self->world.get(), BuildingType::Weaponsmith) != 0;
     case 230: return Residences(world) >= 2;
     case 240:
         return BuildingsFlag21Clear(world, BuildingType::IronSmelter) != 0 &&
-               BuildingsFlag21Clear(self->world, BuildingType::Toolsmith) != 0 &&
-               BuildingsFlag21Clear(self->world, BuildingType::Weaponsmith) != 0;
+               BuildingsFlag21Clear(self->world.get(), BuildingType::Toolsmith) != 0 &&
+               BuildingsFlag21Clear(self->world.get(), BuildingType::Weaponsmith) != 0;
     case 320: return Buildings(world, BuildingType::Farm) != 0;
     case 330: return Buildings(world, BuildingType::PigFarm) != 0;
     case 340: return Buildings(world, BuildingType::Slaughterhouse) != 0;
@@ -168,8 +169,8 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     case 355: return world->IsUiSelectionMode4Field298Is2() != 0;
     case 390: return world->IsUiSelectionMode(4) != 0 && self->world->IsUiField298(1) != 0;
     case 400:
-        return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world, BuildingType::Mill) != 0 &&
-               Buildings(self->world, BuildingType::Bakery) != 0;
+        return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world.get(), BuildingType::Mill) != 0 &&
+               Buildings(self->world.get(), BuildingType::Bakery) != 0;
     case 500: return Buildings(world, BuildingType::Barracks) != 0;
     case 505: return Residences(world) >= 3;
     case 520: return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
@@ -220,7 +221,7 @@ void CLogicThread::ShowTutorialText(const std::u16string* text, std::int32_t kin
 
 // Purpose: Goes on to the next tutorial step and shows its text.
 void CLogicThread::AdvanceTutorialStep() {
-    CGameData* world = this->world;
+    CGameData* world = this->world.get();
     std::uint32_t index = 0;
     while (g_tutorialSteps[index].step != world->tutorial_step) {
         ++index;

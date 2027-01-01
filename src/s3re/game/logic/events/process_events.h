@@ -166,7 +166,7 @@ struct Run {
     std::int32_t column = 0;
     std::int32_t row = 0;
 
-    CGameData* world() const { return thread->world; }
+    CGameData* world() const { return thread->world.get(); }
     const UiEvent& event() const { return frame->event; }
     UiEventType type() const { return frame->event.type; }
     // True when the event is a real one (not the hover event): the

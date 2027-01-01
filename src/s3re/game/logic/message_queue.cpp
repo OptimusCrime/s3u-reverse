@@ -55,9 +55,9 @@ namespace {
 
 constexpr std::uint32_t kLineSetEvent = 271;  // Win32\synchronize.ipp
 
-void Enter(const MessageQueue* queue) { (queue->lock)->Enter(); }
+void Enter(MessageQueue* queue) { queue->lock.Enter(); }
 
-void Leave(const MessageQueue* queue) { (queue->lock)->Leave(); }
+void Leave(MessageQueue* queue) { queue->lock.Leave(); }
 
 // The queue is full: throw new CEventQueueOverflow(string(""), 1).
 [[noreturn]] void ThrowOverflow() { throw new CEventQueueOverflow(texts::kEmpty.c_str()); }
@@ -92,7 +92,7 @@ std::uint32_t* MessageQueue_Pop(MessageQueue* self) {
     self->read = (self->capacity - 1) & (index + 1);
     --self->count;
     Leave(self);
-    return self->buffer + index;
+    return &self->buffer[index];
 }
 
 // Purpose: appends a message (a few dwords) to a logic/network message
@@ -115,7 +115,7 @@ void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count,
     }
     const auto signalByte = static_cast<std::uint8_t>(signal);
     if (signalByte != 0) {
-        SetEventVerified(self->event);
+        SetEventVerified(&self->event);
     }
     Leave(self);
 }

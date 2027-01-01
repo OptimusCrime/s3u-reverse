@@ -27,7 +27,6 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
 
@@ -39,28 +38,12 @@ namespace s3re::game {
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
 MessageQueue::MessageQueue(std::uint32_t capacity_)
-    : CWin32Waitable(nullptr, 0),
-      buffer(nullptr),
-      capacity(capacity_),
-      read(0),
-      write(0),
-      count(0),
-      event(nullptr),
-      lock(nullptr),
-      peak(0) {
-    buffer = new std::uint32_t[capacity_];
-    event = new framework::CEvent();
-    event->Create(0, 0, 0, 0);
-    Set(event->GetHandle(), 0);
-    lock = new framework::CCriticalSection();
+    : CWin32Waitable(nullptr, 0), buffer(capacity_), capacity(capacity_), read(0), write(0), count(0), peak(0) {
+    event.Create(0, 0, 0, 0);
+    Set(event.GetHandle(), 0);
 }
 
-MessageQueue::~MessageQueue() noexcept(false) {
-    DebugLog(texts::kQueueMaxQueued, peak);
-    delete lock;
-    delete event;
-    delete[] buffer;
-}
+MessageQueue::~MessageQueue() noexcept(false) { DebugLog(texts::kQueueMaxQueued, peak); }
 
 S3RE_METHOD(0x00430780, MessageQueue::MessageQueue);
 

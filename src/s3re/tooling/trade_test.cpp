@@ -141,7 +141,7 @@ void PushTradeRoute(game::CLogicThread* self, U player, U kind, U building, U a,
 bool PlaceSite(game::CLogicThread* self, U player, Trader& trader) {
     const std::int32_t maxDistance =
         trader.type == game::BuildingType::Harbour ? kHarbourMaxDistance : kSiteMaxDistance;
-    if (!FindSite(self->world, player, trader.type, trader.homeX, trader.homeY, kSiteMinDistance, maxDistance,
+    if (!FindSite(self->world.get(), player, trader.type, trader.homeX, trader.homeY, kSiteMinDistance, maxDistance,
                   trader.nextOffset, trader.siteX, trader.siteY)) {
         return false;
     }
@@ -210,7 +210,7 @@ bool FindCoastTile(const game::CGameData* world, U x0, U y0, U& foundX, U& found
 }
 
 void ConfigureHarbour(game::CLogicThread* self, U player, U building) {
-    const game::CGameData* world = self->world;
+    const game::CGameData* world = self->world.get();
     const game::layout::Building& record = world->buildings[building];
     // The dock first (SetHarbourDock 23, as a click on the water on the
     // harbour's dock page sends): the nearest open water (terrain 5) within
@@ -256,7 +256,7 @@ void Configure(game::CLogicThread* self, U player, Trader& trader, U building) {
         ConfigureHarbour(self, player, building);
         return;
     }
-    const game::CGameData* world = self->world;
+    const game::CGameData* world = self->world.get();
     const game::layout::Building& record = world->buildings[building];
     const std::uint8_t region = world->tiles[record.door_x][record.door_y].walk_region;
     U endX = 0, endY = 0, p1x = 0, p1y = 0, p2x = 0, p2y = 0;
@@ -284,7 +284,7 @@ void Configure(game::CLogicThread* self, U player, Trader& trader, U building) {
 }
 
 void Start(game::CLogicThread* self) {
-    const game::CGameData* world = self->world;
+    const game::CGameData* world = self->world.get();
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         U homeX = 0, homeY = 0;
         if (world->players[p].active == 0 || !FindPlayerHome(world, p, homeX, homeY)) {
@@ -304,7 +304,7 @@ void Start(game::CLogicThread* self) {
 }
 
 void Update(game::CLogicThread* self, U p, Trader& trader, U tick) {
-    game::CGameData* world = self->world;
+    game::CGameData* world = self->world.get();
     if (trader.phase == Phase::Configured) {
         if (tick == trader.configuredTick + kLogDelay) {
             LogTrade(world, p, trader);

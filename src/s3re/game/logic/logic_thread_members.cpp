@@ -66,7 +66,7 @@ constexpr std::int32_t kNoGroup = -1;         // g_currentSettlerGroup: no group
 // queues to and from the network thread, the draw-data exchange with the
 // draw thread and the lobby objects.
 void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3,
-                         std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6,
+                         std::uint32_t a4, DrawDataSlot* a5, s3re::game::framework::CEvent* a6,
                          s3re::game::framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
                          CLobbyManager* a10) {
     CLogicThread* thread = this;
@@ -231,7 +231,7 @@ void CLogicThread::SelectSettlerGroup(std::uint32_t group) {
         UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
         return;
     }
-    CGameData* world = thread->world;
+    CGameData* world = thread->world.get();
     std::uint32_t sumX = 0, sumY = 0, own = 0;
     for (std::uint32_t i = 0; i < count; ++i) {
         const layout::Settler& settler = world->settlers[groups.lists[group][i]];
@@ -264,14 +264,14 @@ void CLogicThread::SelectSettlersOfType(std::uint32_t type, std::uint32_t mode) 
     std::uint16_t* const list = groups.lists[0];
     std::uint32_t found = 0;
     for (std::uint32_t i = 0; i < offsets && found != wanted; ++i) {
-        CGameData* world = thread->world;
+        CGameData* world = thread->world.get();
         const layout::MapOffset& offset = world->offsets[i];
         const std::uint32_t x = centreX + static_cast<std::uint32_t>(offset.dx);
         const std::uint32_t y = centreY + static_cast<std::uint32_t>(offset.dy);
         if (world->IsOnMap(x, y) == 0) {
             continue;
         }
-        CGameData* const w = thread->world;
+        CGameData* const w = thread->world.get();
         const std::uint32_t number = TileAtOffset(w, TileOffset(x, y)).settler;
         if (number == 0) {
             continue;

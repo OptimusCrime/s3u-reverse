@@ -79,7 +79,7 @@ void* FastLogicWait(CWin32WaitableBag* self) {
     if (signalled != nullptr) {
         return signalled;
     }
-    return logic->timer;
+    return &logic->timer;
 }
 
 }  // namespace

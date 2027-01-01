@@ -77,7 +77,7 @@ struct Check {
     CLogicThread* self;
     Counts military;
 
-    CGameData* World() const { return self->world; }
+    CGameData* World() const { return self->world.get(); }
     std::int32_t Local() const { return self->world->local_player; }
     void CountMilitary() { self->CountMilitaryBuildings(military); }
     std::int32_t LocalMilitary() const { return military[self->world->local_player]; }
@@ -1241,7 +1241,7 @@ std::uint8_t CLogicThread::CheckGameEnd() {
     if (tick - last_game_end_check < kCheckInterval || g_gameOutcome != kUndecided) {
         return kNotChecked;
     }
-    CGameData* world = this->world;
+    CGameData* world = this->world.get();
     last_game_end_check = tick;
     if (world->objectives_enabled != 0 &&
         g_gameTick >= (static_cast<std::uint32_t>(world->objective_timeout) * kMsPerMinute) >> kTickShift) {

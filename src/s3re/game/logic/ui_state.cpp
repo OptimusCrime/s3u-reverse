@@ -182,7 +182,7 @@ std::uint32_t CGameData::CenterCameraOnTile(std::uint32_t x, std::uint32_t y) {
 // Purpose: The same as CGameData::PushUiFeedback, called from the user interface code through the logic
 // thread.
 std::uint32_t CLogicThread::PushUiFeedback(std::uint32_t value) {
-    CGameData* world = this->world;
+    CGameData* world = this->world.get();
     return world->PushUiFeedback(value);
 }
 
@@ -232,7 +232,7 @@ S3RE_METHOD(0x00542990, CLogicThread::UpdateGroupMenu);
 // settlers (e.g. ships or other units with their own commands), probably
 // after the group changed or was selected.
 CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
-    CGameData* world = this->world;
+    CGameData* world = this->world.get();
     const std::uint32_t count = SettlersInGroup(static_cast<std::int32_t>(group));  // (-1: no group)
     const std::uint16_t* settlers = count != 0 ? GlobalSettlerGroups().lists[group] : nullptr;
     auto owner = [&](std::uint32_t settler) { return static_cast<std::uint32_t>(world->settlers[settler].owner); };
@@ -312,7 +312,7 @@ CGameData* CLogicThread::ClearPendingUiRefresh() {
         return nullptr;
     }
     thread->pending_ui_refresh = 0;
-    CGameData* world = thread->world;
+    CGameData* world = thread->world.get();
     world->refresh_ui = 1;
     return world;
 }

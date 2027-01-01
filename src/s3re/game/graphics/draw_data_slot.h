@@ -1,22 +1,31 @@
 #pragma once
 
-#include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 
 #include <atomic>
-#include <cstdint>
+#include <memory>
 
 namespace s3re::game {
 
-// Documented exception (standalone stage 4): InterlockedExchange declares its
-// slot and values as numbers (LONG). The logic thread and the draw thread
-// swap their draw data through one shared pointer with it.
-// docs/reimplementation_notes.md ("Documented exceptions").
+// The place where the logic thread and the draw thread swap their draw data: one pointer, exchanged in one step
+// (the original: InterlockedExchange on CConsoleThread +0x60). What is in it belongs to it.
+class DrawDataSlot {
+public:
+    DrawDataSlot() = default;
+    DrawDataSlot(const DrawDataSlot&) = delete;
+    DrawDataSlot& operator=(const DrawDataSlot&) = delete;
+    ~DrawDataSlot() { Exchange(nullptr); }
 
-// Purpose: puts `next` into the shared slot in one step and returns the draw
-// data that was there.
-__forceinline DrawDataView* ExchangeDrawData(DrawDataView** slot, DrawDataView* next) noexcept {
-    return std::atomic_ref<DrawDataView*>(*slot).exchange(next);
-}
+    // Purpose: puts `next` into the slot and returns the draw data that was there.
+    std::unique_ptr<DrawDataView> Exchange(std::unique_ptr<DrawDataView> next) noexcept {
+        return std::unique_ptr<DrawDataView>(data_.exchange(next.release()));
+    }
+
+    // What is in the slot now (only to compare it: the other thread may take it at any time).
+    const DrawDataView* Peek() const noexcept { return data_.load(); }
+
+private:
+    std::atomic<DrawDataView*> data_ = nullptr;
+};
 
 }  // namespace s3re::game

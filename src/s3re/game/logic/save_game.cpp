@@ -392,11 +392,11 @@ bool CLogicThread::SaveGame(const std::string* name) {
     MakeFolder(texts::kSaveMultiFolder);
     OpenSaveFile(file, name);
 
-    WriteHeader(this->world, file);
+    WriteHeader(this->world.get(), file);
     // 0x50a03c..0x50a060: chunks 0x14, 0x1a, 0x1b, 0x1e (the original pushes
     // the seed as a word; SaveSetup reads only that word).
     g_gameSettings->SaveSetup(file, tick, this->world->random_state[0]);
-    CGameData* world = this->world;
+    CGameData* world = this->world.get();
     WriteGeneral(world, file);
     WriteEvents(world, file);
     WriteTiles(world, file);
@@ -416,12 +416,12 @@ bool CLogicThread::SaveGame(const std::string* name) {
     WriteMessages(world, file);
     WriteWarMap(world, file);
     // 0x50a9de..0x50a9ff: the computer players' state.
-    for (ai::ComputerPlayer* const computerPlayer : computer_players) {
+    for (const std::unique_ptr<ai::ComputerPlayer>& computerPlayer : computer_players) {
         if (computerPlayer != nullptr) {
-            AI_SaveGlobals(computerPlayer, file);
+            AI_SaveGlobals(computerPlayer.get(), file);
         }
     }
-    WriteVersionedChunks(this->world, file);
+    WriteVersionedChunks(this->world.get(), file);
 
     // 0x50abd6..0x50ac15: the result: no file error before or after Close.
     bool ok = true;

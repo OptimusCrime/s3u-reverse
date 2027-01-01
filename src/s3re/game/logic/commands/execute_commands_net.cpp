@@ -33,6 +33,7 @@
 
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game::ai {
 // Types of the declarations below.
@@ -177,7 +178,7 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
     }
     world = run.world();
     run.thread->computer_players[player] =
-        new ai::ComputerPlayer(world, run.thread->toNet, player, world->flag15394b0 == 0 ? 1 : 0);
+        std::make_unique<ai::ComputerPlayer>(world, run.thread->toNet, player, world->flag15394b0 == 0 ? 1 : 0);
     DebugLog(texts::kNewComputer, player, g_gameTick.get());
     run.world()->flag15394b0 = 1;
 }

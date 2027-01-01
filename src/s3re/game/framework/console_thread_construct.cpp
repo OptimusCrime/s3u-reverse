@@ -61,7 +61,6 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
       CMessageQueue(nullptr),
       CGameAppDraw(programInstance, programCommandLine, show),
       game_state(0),
-      object60(nullptr),
       draw_thread(nullptr),
       logic_90(nullptr),
       menu_draw_thread(nullptr),

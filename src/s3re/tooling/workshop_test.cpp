@@ -156,7 +156,7 @@ void PushLoadAmmunition(game::CLogicThread* self, U player, U ship) {
 
 void PlaceSite(game::CLogicThread* self, U player, Workshop& w) {
     const std::int32_t maxDistance = IsShipyard(w) ? kMaxShipyardDistance : kMaxWorkshopDistance;
-    if (++w.attempts > kMaxAttempts || !FindSite(self->world, player, w.type, w.homeX, w.homeY, kMinDistance,
+    if (++w.attempts > kMaxAttempts || !FindSite(self->world.get(), player, w.type, w.homeX, w.homeY, kMinDistance,
                                                  maxDistance, w.nextOffset, w.siteX, w.siteY)) {
         S3RE_LOG("workshop-test: tick %u: player %u: no place for building type %u", game::g_gameTick.get(), player,
                  static_cast<U>(Value(w.type)));
@@ -171,7 +171,7 @@ void PlaceSite(game::CLogicThread* self, U player, Workshop& w) {
 }
 
 void Start(game::CLogicThread* self) {
-    const game::CGameData* world = self->world;
+    const game::CGameData* world = self->world.get();
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         U homeX = 0, homeY = 0;
         if (world->players[p].active == 0 || !FindPlayerHome(world, p, homeX, homeY)) {
@@ -197,7 +197,7 @@ void Enter(Workshop& w, U player, Stage stage) {
 }
 
 void UpdateSite(game::CLogicThread* self, U player, Workshop& w) {
-    const game::CGameData* world = self->world;
+    const game::CGameData* world = self->world.get();
     const U building = SiteBuilding(world, player, w.type, w.siteX, w.siteY);
     if (building == 0) {
         if (game::g_gameTick - w.since >= kSiteWait) {
@@ -222,7 +222,7 @@ void UpdateSite(game::CLogicThread* self, U player, Workshop& w) {
 
 // A stage with a product: order it; then stop, crush or wait for it.
 void UpdateProduct(game::CLogicThread* self, U player, Workshop& w) {
-    const game::CGameData* world = self->world;
+    const game::CGameData* world = self->world.get();
     const U tick = game::g_gameTick;
     const game::layout::Building& building = world->buildings[w.building];
     const bool second = w.stage == Stage::Second;
@@ -263,7 +263,7 @@ void Update(game::CLogicThread* self, U player, Workshop& w) {
         UpdateSite(self, player, w);
         return;
     }
-    if (SiteBuilding(self->world, player, w.type, w.siteX, w.siteY) != w.building) {
+    if (SiteBuilding(self->world.get(), player, w.type, w.siteX, w.siteY) != w.building) {
         S3RE_LOG("workshop-test: tick %u: player %u lost building %u", game::g_gameTick.get(), player, w.building);
         w.stage = Stage::Done;
         return;
@@ -339,7 +339,7 @@ void WorkshopTestIfDue(game::CLogicThread* self) {
         Start(self);
         return;
     }
-    WatchShips(self->world);
+    WatchShips(self->world.get());
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         for (Workshop& w : g_workshops[p]) {
             Update(self, p, w);

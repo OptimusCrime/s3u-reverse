@@ -293,12 +293,12 @@ void DropUnusedSectors(CGameData* world) {
 // game's globals, so the game continues where it was saved.
 void CLogicThread::LoadSaveGame(CMapFile* file) {
     const auto* header = GetChunk<fileformats::SaveHeaderChunk>(file, SaveChunk::Header);
-    LoadGeneral(this->world, file);
-    LoadEvents(this->world, file);
-    LoadTiles(this->world, file);
-    LoadSectors(this->world, file);
-    LoadPlayers(this->world, file);
-    CGameData* world = this->world;
+    LoadGeneral(this->world.get(), file);
+    LoadEvents(this->world.get(), file);
+    LoadTiles(this->world.get(), file);
+    LoadSectors(this->world.get(), file);
+    LoadPlayers(this->world.get(), file);
+    CGameData* world = this->world.get();
     LoadTable(file, SaveChunk::Settlers, world->settler_high_water, world->settlers);
     LoadTable(file, SaveChunk::Buildings, world->building_high_water, world->buildings);
     LoadTable(file, SaveChunk::Piles, world->pile_high_water, world->piles);

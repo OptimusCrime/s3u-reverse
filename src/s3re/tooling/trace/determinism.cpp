@@ -555,7 +555,7 @@ void OnLogicStep(const void* logicThread) {
     }
     ++g_stepsSeen;
     const auto* thread = static_cast<const s3re::game::CLogicThread*>(logicThread);
-    const auto* world = reinterpret_cast<const std::uint8_t*>(thread->world);
+    const auto* world = reinterpret_cast<const std::uint8_t*>(thread->world.get());
     if (world == nullptr) {
         return;
     }

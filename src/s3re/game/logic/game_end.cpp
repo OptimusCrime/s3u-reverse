@@ -67,7 +67,7 @@ static_assert(offsetof(Area, piles_by_goods) + kGoods10 * 2 == 0x1e);
 constexpr std::uint32_t kNoPlayer = 0xff;
 constexpr std::uint32_t kPlayers = layout::kPlayers;
 
-CGameData* WorldOf(CLogicThread* self) { return self->world; }
+CGameData* WorldOf(CLogicThread* self) { return self->world.get(); }
 
 // The owner of tile (x, y) of a point; the coordinates are not checked
 // (TileOffset keeps the original's 32-bit address arithmetic).

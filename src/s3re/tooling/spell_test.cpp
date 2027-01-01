@@ -347,7 +347,7 @@ void MakeCatapults(game::CGameData* world) {
 // of ticks), and MoveUnits skips units in job 0: each attacker gets its
 // orders at the first step after that. Returns whether all were sent.
 bool SendCatapults(game::CLogicThread* self) {
-    const game::CGameData* world = self->world;
+    const game::CGameData* world = self->world.get();
     bool all = true;
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         const U attacker = g_attackers[p];
@@ -444,7 +444,7 @@ void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spel
 }
 
 void CastSlot(game::CLogicThread* self, U slot) {
-    game::CGameData* world = self->world;
+    game::CGameData* world = self->world.get();
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
         if (!caster.active) {
@@ -480,14 +480,14 @@ void SpellTestIfDue(game::CLogicThread* self) {
     if (g_catapultsSent) {
         if (game::g_gameTick >= g_lastReport + kReportInterval) {
             g_lastReport = game::g_gameTick;
-            ReportAttackers(self->world);
+            ReportAttackers(self->world.get());
         }
         return;
     }
     if (g_slotsCast >= kSpellSlots) {
         if (!g_catapultsMade && game::g_gameTick >= catapultTick) {
             g_catapultsMade = true;
-            MakeCatapults(self->world);
+            MakeCatapults(self->world.get());
         } else if (g_catapultsMade && (SendCatapults(self) || game::g_gameTick >= catapultTick + kOrderTimeout)) {
             g_catapultsSent = true;
             g_lastReport = game::g_gameTick;
@@ -496,7 +496,7 @@ void SpellTestIfDue(game::CLogicThread* self) {
     }
     if (!g_setUp) {
         g_setUp = true;
-        SetUp(self->world);
+        SetUp(self->world.get());
         return;
     }
     if (game::g_gameTick >= at + kFirstCastDelay + kCastInterval * g_slotsCast) {

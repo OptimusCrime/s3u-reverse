@@ -78,6 +78,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 
@@ -191,9 +192,9 @@ struct Frame {
 // 0x51f159..0x51f1af: the buffer, allocated on first use.
 DrawDataView* DrawBuffer(CLogicThread* self) {
     if (self->draw_data == nullptr) {
-        self->draw_data = new DrawDataView();
+        self->draw_data = std::make_unique<DrawDataView>();
     }
-    return self->draw_data;
+    return self->draw_data.get();
 }
 
 // 0x51f1ea..0x51f4cf: the save slots' caption lines (two per slot).
@@ -1611,7 +1612,7 @@ void CLogicThread::PrepareDrawData(std::uint32_t force) {
     f.thread = this;
     f.fogSpeed = fogSpeed;
     f.draw = DrawBuffer(this);
-    f.world = this->world;
+    f.world = this->world.get();
     CGameData* world = f.world;
     const std::int32_t mode = world->ui_selection_mode;
     f.view_x = world->camera_x;

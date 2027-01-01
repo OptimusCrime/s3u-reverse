@@ -281,7 +281,7 @@ void SendStatus(CLogicThread* self, bool force) {
     }
     lobby::GameStatuses players;
     const bool invalid = CollectPlayers(self, players);
-    const std::int32_t winner = FindWinner(self->world);
+    const std::int32_t winner = FindWinner(self->world.get());
     std::uint32_t flags = 0;
     if (IsLadderGame()) {
         flags = kGameFlagLadder;

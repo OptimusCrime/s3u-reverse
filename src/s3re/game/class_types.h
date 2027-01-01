@@ -49,6 +49,7 @@ struct CConsoleThread;
 struct DirkPlayer;
 struct GameSettings;
 struct GameConfig;
+class DrawDataSlot;
 struct DrawDataView;
 struct ListColumn;
 struct ListLine;

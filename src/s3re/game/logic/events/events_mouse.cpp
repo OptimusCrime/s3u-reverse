@@ -111,7 +111,7 @@ void EdgeScroll(CLogicThread* thread) {
     if (g_optionPlay != 0) {
         return;
     }
-    CGameData* world = thread->world;
+    CGameData* world = thread->world.get();
     if (thread->mouse_x == g_displayWidth - 1) {
         MoveCameraX(world, step);
     }

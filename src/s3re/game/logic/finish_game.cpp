@@ -84,7 +84,7 @@ void CLogicThread::FinishGame() {
     DebugLog(texts::kFinishGameCalled);
     game_finished = 1;
     ComputeScores();
-    RankPlayers(world);
+    RankPlayers(world.get());
     PostToApp(kMessageGameFinished);
 }
 

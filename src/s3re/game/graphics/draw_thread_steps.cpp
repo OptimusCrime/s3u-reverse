@@ -65,10 +65,10 @@
 #include <cstring>
 #include <type_traits>
 #include <vector>
+#include <utility>
 
 namespace s3re::game {
 // Types of the declarations below.
-struct DrawDataView;
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -97,7 +97,6 @@ S3RE_METHOD(0x0042c780, gfx::CDrawThread::FetchDrawData);
 gfx::CDrawThread::CDrawThread()
     : drawer_arg(nullptr),
       shared_slot(nullptr),
-      draw_data(nullptr),
       producer(nullptr),
       frame_done(nullptr),
       no_drawer(0),
@@ -108,11 +107,11 @@ gfx::CDrawThread::CDrawThread()
 
 // Purpose: hands the draw thread the objects it shares with the logic
 // thread (the draw-data slot and the two events) and its options.
-std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent* producer,
+std::uint32_t gfx::CDrawThread::Setup(DrawDataSlot* slot, s3re::game::framework::CEvent* producer,
                                       s3re::game::framework::CEvent* frameDone,
                                       s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
                                       std::uint32_t startWParam, std::uint32_t lobby) {
-    shared_slot = static_cast<DrawDataView**>(slot);
+    shared_slot = slot;
     this->producer = producer;
     frame_done = frameDone;
     drawer_arg = drawerArg;
@@ -125,8 +124,7 @@ std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent*
 // Purpose: the draw thread's shutdown: frees its draw data, then the
 // framework part's shutdown (the drawer).
 void gfx::CDrawThread::OnExit() {
-    delete draw_data;
-    draw_data = nullptr;
+    draw_data.reset();
     framework::CGameDrawThread::OnExit();
 }
 
@@ -149,7 +147,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
     }
     FetchDrawData();
     if (draw_data != nullptr) {
-        return static_cast<CDrawer*>(drawer)->DrawFrame(draw_data, fullRedraw);
+        return static_cast<CDrawer*>(drawer)->DrawFrame(draw_data.get(), fullRedraw);
     }
     LogNoDrawData();
     return 0;
@@ -160,7 +158,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
 void gfx::CDrawThread::FetchDrawData() {
     try {
         producer->Wait(App_WaitTime(kDrawDataWaitKind), 1);
-        draw_data = ExchangeDrawData(shared_slot, draw_data);
+        draw_data = shared_slot->Exchange(std::move(draw_data));
     } catch (framework::CTimeout* timeout) {
         LogNoDrawData();
         delete timeout;

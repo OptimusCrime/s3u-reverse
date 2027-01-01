@@ -228,13 +228,13 @@ void WaitForTick(CLogicThread* self) {
     g_fastForwarding = 0;
     self->world->camera_drawn_x = kCameraNotDrawn;
     self->world->camera_drawn_y = kCameraNotDrawn;
-    WaitOn(self->timer, kWaitLogicTimer);
+    WaitOn(&self->timer, kWaitLogicTimer);
 }
 
 // 6. While the world updates are off: paused, and the UI shows why.
 void ShowWorldStopped(CLogicThread* self) {
     self->pause_state = kPausePaused;
-    CGameData* world = self->world;
+    CGameData* world = self->world.get();
     std::int32_t mode = kUiModeGameOver;
     if (world->objectives_enabled != 0 && world->counters_disabled != 0) {
         mode = kUiModeObjectivesTimeout;
@@ -292,7 +292,7 @@ void RemindToSave(CLogicThread* self) {
 
 // 10. The game objectives: the end of the game time, or the warning before.
 void CheckObjectiveTime(CLogicThread* self) {
-    CGameData* world = self->world;
+    CGameData* world = self->world.get();
     if (world->objectives_enabled == 0) {
         return;
     }
@@ -352,7 +352,7 @@ void UpdateWorld(CLogicThread* self) {
     if (g_simulationPaused != 0) {
         return;
     }
-    for (ai::ComputerPlayer* const player : self->computer_players) {
+    for (const std::unique_ptr<ai::ComputerPlayer>& player : self->computer_players) {
         if (player != nullptr) {
             player->Step();
         }
@@ -428,7 +428,7 @@ void CLogicThread_Step_Impl(CLogicThread* self) {
     if (g_worldUpdateDisabled != 0) {
         ShowWorldStopped(self);
     }
-    if (g_logicStartState == 0 && (g_lastSignalled == self->timer || g_fastForwarding != 0) &&
+    if (g_logicStartState == 0 && (g_lastSignalled == &self->timer || g_fastForwarding != 0) &&
         self->pause_state != kPausePaused) {
         if (self->pause_state == kPauseOneTick) {
             self->pause_state = kPausePaused;
