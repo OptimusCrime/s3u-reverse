@@ -1,40 +1,4 @@
-// Constructors and destructors of the small Win32/DirectX framework base
-// classes (Win32\Classes.cpp and neighbours, RTTI names). They only store
-// vtables and zero or copy plain fields; all are thiscall (ECX = the object).
-//
-// Win32::CObject (vtable 0x65d67c, 4 bytes): the root of the framework
-// classes (threads, handles, windows, exceptions, CGameData...).
-//   CObject()              0x00610320  vtable; EAX = this. ret.
-//   ~CObject()             0x00610330  vtable (EAX unchanged). ret. Ghidra's
-//                                      function also takes in the unrelated
-//                                      code at 0x610340.
-//   scalar deleting dtor   0x0060bfc0  (flags) ~CObject, operator delete if
-//                                      flags bit 0; EAX = this. ret 4.
-// Win32::CWin32Handle (vtable 0x65d654): +4 handle, +8 a second dword
-//   (probably "close on destruction").
-//   CWin32Handle(a, b)     0x0060be60  CObject(); +4 = a, +8 = b; EAX = this.
-//                                      ret 8.
-// Win32::CWin32Waitable (vtable 0x65d3c8 during construction, then 0x65d660)
-//   with a CWin32Handle at +4 (its vtable then set to 0x65d670) and +0x10:
-//   CWin32Waitable(a, b)   0x0060bf50  +0 = 0x65d3c8, CWin32Handle(+4; a, b),
-//                                      +4 = 0x65d670, +0x10 = 0, +0 =
-//                                      0x65d660; EAX = this. ret 8.
-// Win32::CWindowBase (vtable 0x65d854): +4 the window handle.
-//   CWindowBase()          0x0060f960  CObject(); +4 = 0; EAX = this. ret.
-// Win32::CMessageQueue (vtable 0x65d6f4): +4 the HWND filter its message
-//   loop passes to GetMessageA (0 = all windows; re/win32_framework.md).
-//   CMessageQueue(a)       0x0060d690  CObject(); +4 = a; EAX = this. ret 4.
-// DirectX::CSimpleSurface (vtable 0x65cda0): +4..+0x10.
-//   CSimpleSurface()       0x005befb0  CObject(); +4, +8, +0xc = 0 (+0x10 is
-//                                      left alone); EAX = this. ret.
-//   CSimpleSurface(a,b,c,d) 0x005befe0 CObject(); +0xc = a, +4 = b, +8 = c,
-//                                      +0x10 = d; EAX = this. ret 0x10.
-// DirectX::CSurface (vtable 0x65cda8), derived from CSimpleSurface:
-//   CSurface()             0x005bf200  CSimpleSurface(); +0x14, +0x48, +0x18 =
-//                                      0; EAX = this. ret.
-// DirectX::CDirectSoundBuffer (vtable 0x65cecc):
-//   CDirectSoundBuffer()   0x005c1f70  +4, +8 = 0, vtable (no CObject);
-//                                      EAX = this. ret.
+// Constructors and destructors of the small framework base classes.
 
 #include "game/framework/framework_layout.h"
 #include "registration.h"
@@ -55,28 +19,22 @@ using framework::CWin32Handle;
 
 }  // namespace
 
-// Purpose: Constructor of the root class of the game's Win32 framework
-// (threads, handles, windows, exceptions and the world object derive from it).
 framework::CObject::CObject() = default;
 
 framework::CObject::CObject(const CObject& /*other*/) = default;
 
-// Purpose: Destructor of the framework root class; the last step of every
-// framework object's destruction.
 framework::CObject::~CObject() noexcept(false) = default;
 
 S3RE_METHOD(0x00610320, framework::CObject::CObject);
 
 S3RE_METHOD(0x00610330, framework::CObject::~CObject);
 
-// Purpose: Constructor of the wrapper around a Windows handle (events,
-// threads, files).
+// Constructor of the wrapper around a Windows handle (events, threads, files).
 framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {}
 
 framework::CWaitable::CWaitable() = default;
 
-// Purpose: Constructor of a waitable object (something a thread can wait
-// on, built around a Windows handle).
+// Constructor of a waitable object (something a thread can wait on, built around a Windows handle).
 framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_) {}
 
 S3RE_METHOD(0x0060be60, framework::CWin32Handle::CWin32Handle);
@@ -85,21 +43,17 @@ S3RE_METHOD(0x0060bf50, framework::CWin32Waitable::CWin32Waitable);
 
 S3RE_METHOD(0x0060f960, framework::CWindowBase::CWindowBase);
 
-// Purpose: Constructor of the base class of the game's windows (no window
-// handle yet).
+// Constructor of the base class of the game's windows (no window handle yet).
 framework::CWindowBase::CWindowBase() : window(nullptr) {}
 
 S3RE_METHOD(0x0060d690, framework::CMessageQueue::CMessageQueue);
 
-// Purpose: Constructor of a thread's Windows message queue wrapper.
+// Constructor of a thread's Windows message queue wrapper.
 framework::CMessageQueue::CMessageQueue(SystemWindow* ownerWindow) : window(ownerWindow) {}
 
 S3RE_METHOD(0x005befb0, framework::CSimpleSurface::CSimpleSurface);
 
-// Purpose: Constructor of a DirectDraw surface wrapper from its four fields
-// (owner, created interface, drawing interface, interface version).
-// Purpose: Default constructor of a DirectDraw surface wrapper (no surface
-// yet).
+// Default constructor of a surface wrapper (no surface yet).
 framework::CSimpleSurface::CSimpleSurface() {
     createdInterface = nullptr;
     surface = nullptr;
@@ -114,13 +68,12 @@ framework::CSimpleSurface::CSimpleSurface(CDirectDraw* directDraw, ddraw::Surfac
 
 S3RE_METHOD(0x005c1f70, framework::CDirectSoundBuffer::CDirectSoundBuffer);
 
-// Purpose: Constructor of a DirectSound buffer wrapper (no buffer yet).
+// Constructor of a DirectSound buffer wrapper (no buffer yet).
 framework::CDirectSoundBuffer::CDirectSoundBuffer() : buffer(nullptr), createFlags(0) {}
 
 S3RE_METHOD(0x005bf200, framework::CSurface::CSurface);
 
-// Purpose: Default constructor of DirectX::CSurface, a CSimpleSurface with
-// more state (+0x14, +0x18 and +0x48 start at 0; meaning unknown).
+// Default constructor of a surface (no surface yet).
 framework::CSurface::CSurface() {
     caps = 0;
     unk48 = 0;

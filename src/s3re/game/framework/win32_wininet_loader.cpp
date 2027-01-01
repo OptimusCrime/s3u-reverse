@@ -1,18 +1,5 @@
-// Win32::priv::CWininetLoader::CWininetLoader (0x006182c0; RTTI base of
-// Win32::CInternetHandle at +4; Win32\Registry.cpp's unit, wip/console-r13):
-// thiscall () -> this. Loads wininet.dll once per process: unless
-// g_wininetLoadTried (0x7e9218) is set, it sets it, LoadLibraryA
-// ("wininet.dll") (a null module: DebugLog "WININET: DLL not found" and
-// g_wininetLoadFailed (0x7e9219) = 1); then, each only while the failed
-// flag is clear, GetProcAddress of InternetCloseHandle, InternetSetStatus-
-// Callback, InternetOpenA, InternetConnectA, InternetGetLastResponseInfoA
-// and FtpGetFileA into their globals (0x7e921c, 0x7e9208, 0x7e920c,
-// 0x7e9214, 0x7e9204, 0x7e9210). A null address logs "WININET: <name> not
-// found" and sets the failed flag, which ends the loading. Quirk kept:
-// InternetCloseHandle's address is not checked (the original tests the
-// address of its own wrapper 0x6183f0, which is never null, so its "not
-// found" message 0x7a4da8 is dead). Called by CInternetHandle's
-// constructor (0x618510).
+// Loads wininet.dll once per process. A missing function ends the loading and marks it failed. Original bug kept:
+// InternetCloseHandle's address is not checked.
 
 #include "game/framework/win32_wininet_loader.h"
 #include "game/debug_log.h"
@@ -61,8 +48,8 @@ void MarkFailed(const GameText& message) {
 
 }  // namespace
 
-// Purpose: Loads wininet.dll and its functions the first time an Internet
-// handle is made (for the lobby's Internet code); logs what is missing.
+// Loads wininet.dll and its functions the first time an Internet handle is made (for the lobby's Internet code); logs
+// what is missing.
 framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self) {
     if (g_wininetLoadTried.get() != 0) {
         return self;

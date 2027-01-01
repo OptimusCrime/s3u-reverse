@@ -1,7 +1,5 @@
 #pragma once
 
-// What win32_mapping.cpp offers the other files.
-
 #include "game/framework/thread_layout.h"
 
 #include <cstdint>

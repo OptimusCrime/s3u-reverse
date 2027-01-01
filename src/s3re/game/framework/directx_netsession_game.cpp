@@ -1,5 +1,4 @@
-// The game's network session and its players (DirectX\netsession.cpp; class names from RTTI, member names ours, from
-// the log texts): DirectX::CGameNetSession, with a sorted index of its players, DirectX::CGameLocalPlayer and
+// The game's network session and its players (DirectX\netsession.cpp): DirectX::CGameNetSession, with a sorted index of its players, DirectX::CGameLocalPlayer and
 // DirectX::CGameRemotePlayer, whose members catch the exception of a failed call, log it, report it to the session and
 // go on.
 
@@ -52,9 +51,7 @@ void ReportAndDelete(const CPlayer* player, NetworkException* exception) {
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// CGameNetSession
-// ---------------------------------------------------------------------------
+// --- CGameNetSession
 
 framework::CGameNetSession::CGameNetSession(const Guid& application_) : application(application_) {}
 
@@ -67,7 +64,7 @@ host::NetworkSession& framework::CGameNetSession::Network() {
     return *network;
 }
 
-// Purpose: closes the session if one is open and empties the player index.
+// Closes the session if one is open and empties the player index.
 void framework::CGameNetSession::Close() {
     if (open) {
         DPClose();
@@ -75,21 +72,20 @@ void framework::CGameNetSession::Close() {
     playerIndex.Clear();
 }
 
-// Purpose: gets ready for a new game.
+// Gets ready for a new game.
 void framework::CGameNetSession::Startup() {
     playerIndex.Clear();
     network.reset();
 }
 
-// Purpose: starts the network anew and remembers which computer's sessions it looks for.
+// Starts the network anew and remembers which computer's sessions it looks for.
 void framework::CGameNetSession::Connect(const std::string& host) {
     network.reset();  // (first: it holds ports)
     network = std::make_unique<host::NetworkSession>(host);
     search_host = host;
 }
 
-// Purpose: the place of a player's entry in the index: false when the
-// session has no such player.
+// The place of a player's entry in the index: false when the session has no such player.
 bool framework::CGameNetSession::FindIndex(std::uint32_t id, std::int32_t* at) {
     const PlayerIndex key{id, nullptr};
     *at = std::max(playerIndex.IndexOf(key), 0);
@@ -104,7 +100,7 @@ void framework::CGameNetSession::IndexPlayers() {
     }
 }
 
-// Purpose: opens a session as its host (Open 0x5bb840).
+// Opens a session as its host (Open 0x5bb840).
 void framework::CGameNetSession::Host(const CRunningSession& session, const std::string& password) {
     CRunningSession wanted = session;
     wanted.application = application;
@@ -112,13 +108,13 @@ void framework::CGameNetSession::Host(const CRunningSession& session, const std:
     IndexPlayers();
 }
 
-// Purpose: joins a session (Open 0x5bb840).
+// Joins a session (Open 0x5bb840).
 void framework::CGameNetSession::Join(const Guid& instance, const std::string& password) {
     Network().Join(application, instance, password);
     IndexPlayers();
 }
 
-// Purpose: logs an error of the network that doesn't stop the game.
+// Logs an error of the network that doesn't stop the game.
 void framework::CGameNetSession::ReportError(NetworkError error) {
     DebugLog(texts::kDPlayErrorReported, static_cast<std::uint32_t>(error));
 }
@@ -127,14 +123,14 @@ CPlayer* framework::CGameNetSession::CreateRemotePlayer(const host::Player& play
     return new CRemotePlayer(player);
 }
 
-// Purpose: a player joined: makes its record and adds it to the player index.
+// A player joined: makes its record and adds it to the player index.
 void framework::CGameNetSession::OnCreatePlayer(const host::Player& created) {
     CPlayer* const player = CreateRemotePlayer(created);
     player->SetSession(this);
     playerIndex.Insert(PlayerIndex{player->id, player});
 }
 
-// Purpose: a player left: its record deleted and its index entry removed.
+// A player left: its record deleted and its index entry removed.
 void framework::CGameNetSession::OnDestroyPlayer(std::uint32_t id) {
     std::int32_t at = 0;
     if (FindIndex(id, &at)) {
@@ -157,7 +153,7 @@ void framework::CGameNetSession::OnHost() {
     Win32_ThrowAssertmentFailed(texts::kNotSupportedYet.c_str(), texts::kNetsessionFile.c_str(), kLineHost);
 }
 
-// Purpose: hands what the session told its local player to the handler for it.
+// Hands what the session told its local player to the handler for it.
 void framework::CGameNetSession::OnSystemMessage(const host::Message& message) {
     using Kind = host::Message::Kind;
     std::int32_t at = 0;
@@ -188,15 +184,13 @@ void framework::CGameNetSession::OnSystemMessage(const host::Message& message) {
     }
 }
 
-// Purpose: the player record of an id (of an unknown one: the
-// first player's, as the original's checked index gives it).
+// The player record of an id (of an unknown one: the first player's, as the original's checked index gives it).
 CPlayer* framework::CGameNetSession::GetPlayer(std::uint32_t id) {
     std::int32_t at = 0;
     return playerIndex.ValueAt(FindIndex(id, &at) ? at : 0).player;
 }
 
-// Purpose: closes the session: deletes the player records, leaves, and starts the network anew with the same search
-// address.
+// Closes the session: deletes the player records, leaves, and starts the network anew with the same search address.
 void framework::CGameNetSession::DPClose() {
     DebugLog(texts::kNetCloseBegin);
     for (PlayerIndex& entry : playerIndex) {
@@ -216,10 +210,10 @@ void framework::CGameNetSession::DPClose() {
     DebugLog(texts::kNetCloseEnd);
 }
 
-// Purpose: the description of the open session.
+// The description of the open session.
 CRunningSession framework::CGameNetSession::GetSessionDesc() { return Network().Description(); }
 
-// Purpose: looks for a session for up to 20 seconds.
+// Looks for a session for up to 20 seconds.
 std::optional<CRunningSession> framework::CGameNetSession::FindSession(const Guid& instance,
                                                                        const std::string& password) {
     std::optional<CRunningSession> found;
@@ -246,7 +240,7 @@ std::optional<CRunningSession> framework::CGameNetSession::FindSession(const Gui
     return found;
 }
 
-// Purpose: the running games that can be joined, as far as they were heard of.
+// The running games that can be joined, as far as they were heard of.
 containers::SortedVector<CRunningSession> framework::CGameNetSession::FindSessions(const std::string& password) {
     containers::SortedVector<CRunningSession> sessions;
     for (const CRunningSession& session : Network().FindSessions(application, password, true)) {
@@ -273,9 +267,7 @@ containers::SortedPointerVector<CPlayer> framework::CGameNetSession::PlayersOf(c
     return players;
 }
 
-// ---------------------------------------------------------------------------
-// CGameLocalPlayer
-// ---------------------------------------------------------------------------
+// --- CGameLocalPlayer
 
 framework::CGameLocalPlayer::~CGameLocalPlayer() noexcept(false) {
     if (id != 0) {
@@ -283,7 +275,7 @@ framework::CGameLocalPlayer::~CGameLocalPlayer() noexcept(false) {
     }
 }
 
-// Purpose: removes the local player from the session (and its index).
+// Removes the local player from the session (and its index).
 void framework::CGameLocalPlayer::Clear() {
     std::int32_t at = 0;
     if (session->FindIndex(id, &at)) {
@@ -302,7 +294,7 @@ void framework::CGameLocalPlayer::Clear() {
 
 namespace {
 
-// GetPlayerData with the catch (the local and remote players' slot 2): no data then.
+// GetPlayerData with the catch (the local and remote players'): no data then.
 std::vector<std::uint8_t> GetPlayerDataCatching(CPlayer* player) {
     try {
         return player->framework::CPlayer::GetPlayerData();
@@ -368,9 +360,7 @@ CPlayer* framework::CGameLocalPlayer::ReceiveFrom(std::span<std::uint8_t> room, 
     return session->GetPlayer(message->from);
 }
 
-// ---------------------------------------------------------------------------
-// CGameRemotePlayer
-// ---------------------------------------------------------------------------
+// --- CGameRemotePlayer
 
 std::vector<std::uint8_t> framework::CGameRemotePlayer::GetPlayerData() { return GetPlayerDataCatching(this); }
 

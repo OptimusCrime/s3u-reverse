@@ -1,7 +1,5 @@
 #pragma once
 
-// What game_config_cd.cpp offers the other files.
-
 #include <string>
 
 namespace s3re::game {

@@ -1,68 +1,5 @@
-// Members of the game's application classes DirectX::CGameApp and
-// DirectX::CGameAppDraw (DirectX\Gamebase.cpp and the code before it; RTTI
-// names). Both derive (through DirectX::CApplication, Win32::CWindowedApp,
-// Win32::CApplication) from the thread class Win32::CThread as a virtual
-// base; the thread slots (OnStart, OnExit) get `this` = the CThread part,
-// 0x40 bytes into a CGameApp and 0x48 into a CGameAppDraw (re/directx_framework.md).
-//
-// CGameApp (offsets from the object's start): +0 the primary vtable (slot
-// 2 SetActive, 3 StopThreads, 4 Initialize, 5 Shutdown), +0x1c the active
-// flag (DirectX::CApplication), +0x20 the CWin32WaitableBag<CGameThread>
-// with its WCPtrSList of game threads at +0x24 (last link +0x2c, count
-// +0x30). CGameAppDraw adds +0x3c the main window and +0x40 "the window is
-// the application's own" (set by Initialize from slot 6; Shutdown then
-// destroys and deletes it).
-//
-// DirectX::CGameApp::OnStart (0x005b5510, thread slot 4; `this` = the
-//   thread part, the object at this - 0x40): DirectX::CApplication::OnStart
-//   (0x5b8d40, this - 0x1c), then primary slot 4 (Initialize). EAX:
-//   Initialize's.
-// DirectX::CGameApp::OnExit (0x005b5530, thread slot 6): primary slot 5
-//   (Shutdown), then DirectX::CApplication::OnExit (0x5b8fb0, folded into
-//   the CoUninitialize import thunk) on this - 0x1c. EAX: CoUninitialize's.
-// DirectX::CGameApp::Initialize (0x005b5550, primary slot 4): every thread
-//   of the list gets CGameThread::SetActive(IsActive()) (0x5b64b0 /
-//   0x5b8c40), in list order. EAX: the walk's last iterator result (0).
-// DirectX::CGameApp::Shutdown (0x005b5610, primary slot 5): primary slot 3
-//   (StopThreads), tail call.
-// DirectX::CGameApp::SetActive (0x005b5620, primary slot 2): (active) ret
-//   4: CGameThread::SetActive(active) on every thread, then
-//   DirectX::CApplication::SetActive(active) (0x5b8c30). EAX: that's.
-// DirectX::CGameApp::AddThread (0x005b56e0): (CGameThread* thread) ret 4:
-//   a new list link for the thread (base_new_link 0x463b50), appended
-//   (WCIsvList::insert 0x60b430, then the list's last link = it; without a
-//   link the library's error hook 0x59f200), then the thread gets
-//   SetActive(IsActive()). EAX: SetActive's.
-// DirectX::CGameAppDraw::OnStart (0x005b5a30, thread slot 4; `this` = the
-//   thread part, 0x48 in): the byte 8 before it (+0x40, the owns-window
-//   flag) = 0, then CGameApp::OnStart with this - 8 (a jmp).
-// DirectX::CGameAppDraw::Shutdown (0x005b5cb0, primary slot 5):
-//   CGameApp::Shutdown; then if the window is the application's own (+0x40
-//   != 0) and there is one (+0x3c): CWindowBase::Destroy (0x60fbf0, DestroyWindow), its
-//   deleting destructor (slot 0 with 1), +0x3c = 0, +0x40 = 1. EAX: not
-//   used (OnExit goes on with CoUninitialize).
-// DirectX::CGameApp::StopThreads (0x005b5730, primary slot 3): a
-//   WCValListIterBase over the threads (0x5b7d10, then vtable 0x65c940);
-//   nothing while it already runs (the flag 0x7e8c08, set meanwhile). With
-//   threads: RequestQuit (0x5b6490) on each; the iterator reset; each
-//   thread's slot 0 (Wait) with DirectX::GetTimeout(0) and 1, a CTimeout*
-//   thrown by the wait caught (DebugLog "GAMEBASE: Suppressing Timeout error
-//   during thread shutdown", the exception deleted); then while the list has
-//   a last link: get(0), the list's slot 1 frees the link, and the thread is
-//   deleted (its +4 part's slot 0 with 1) unless it still runs (bit 2 of
-//   +0x18: DebugLog "GAMEBASE: Leaving dangling thread behind"); then
-//   clearAndDestroy. EAX: not used (OnClose and Shutdown drop it).
-// DirectX::CGameAppDraw::Initialize (0x005b5a40, primary slot 4): without a
-//   main window (+0x3c), slot 6 (GetMainWindow(&ownsWindow +0x40)) makes
-//   one; none: ThrowOutOfMemory("lpMainWindow", Gamebase.cpp, 193)
-//   (0x610960). The draw thread from slot 7; none: the same with
-//   "lpDrawThread", line 197. If the window is the application's own, it is
-//   created (its slot 1) with the title "another finest directx game by
-//   volker und dirk ..." (0x79dee4; through two temporaries, the allocator
-//   bytes uninitialized stack bytes, all freed). Then CWindowBase::Show
-//   (0x60fe40), the draw thread's slot 11 (StartWithWindow) with the HWND
-//   (LobbyIdObject::GetId 0x618250), AddThread (0x5b56e0) and
-//   CGameApp::Initialize (0x5b5550). EAX: Initialize's.
+// The game's application classes DirectX::CGameApp and DirectX::CGameAppDraw (the original's DirectX\Gamebase.cpp;
+// re/directx_framework.md): the list of the game's threads, their activation and their end.
 
 #include "game/framework/directx_com_start.h"
 #include "game/framework/directx_game_app.h"
@@ -93,8 +30,8 @@ namespace {
 
 constexpr std::int32_t kLineMainWindow = 193;
 constexpr std::int32_t kLineDrawThread = 197;
-constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (INFINITE with -debug)
-constexpr std::uint8_t kThreadRunning = 4;     // bit 2 of a thread's +0x18
+constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (for ever with -debug)
+constexpr std::uint8_t kThreadRunning = 4;     // of a thread's state
 
 std::uint32_t IsActive(framework::CGameApp* app) { return DirectX_CApplication_IsActive(app); }
 std::uint32_t SetThreadActive(framework::CGameThread* thread, std::uint32_t active) {
@@ -116,27 +53,23 @@ S3RE_METHOD(0x005b5cb0, framework::CGameAppDraw::Shutdown);
 S3RE_METHOD(0x005b5730, framework::CGameApp::StopThreads);
 S3RE_METHOD(0x005b5a40, framework::CGameAppDraw::Initialize);
 
-// Purpose: end of the application's (main) thread: COM is released. (The
-// original's one instruction, jmp [CoUninitialize], is also the import's
-// thunk.)
+// End of the application's (main) thread: COM is released.
 void framework::CDirectXApplication::OnExit() { StopComponents(); }
 
-// Purpose: start-up of the game application's own thread (the UI thread):
-// the message queue and COM, then the application's Initialize.
+// start-up of the game application's own thread (the UI thread): the message queue and COM, then the application's
+// Initialize.
 void framework::CGameApp::OnStart() {
     framework::CDirectXApplication::OnStart();
     Initialize();
 }
 
-// Purpose: end of the game application's thread: the application's
-// Shutdown, then COM is released.
+// End of the game application's thread: the application's Shutdown, then COM is released.
 void framework::CGameApp::OnExit() {
     Shutdown();
     framework::CDirectXApplication::OnExit();
 }
 
-// Purpose: tells every game thread whether the application is active (at
-// start-up).
+// Tells every game thread whether the application is active (at start-up).
 std::uint32_t framework::CGameApp::Initialize() {
     for (framework::CGameThread* const thread : threads) {
         SetThreadActive(thread, IsActive(this));
@@ -144,11 +77,10 @@ std::uint32_t framework::CGameApp::Initialize() {
     return 0;
 }
 
-// Purpose: shuts the game application down: stops its threads.
+// Shuts the game application down: stops its threads.
 std::uint32_t framework::CGameApp::Shutdown() { return StopThreads(); }
 
-// Purpose: the game was (de)activated (WM_ACTIVATEAPP): every game thread
-// and the application's own flag learn it.
+// The game was (de)activated (WM_ACTIVATEAPP): every game thread and the application's own flag learn it.
 std::uint32_t framework::CGameApp::SetActive(std::uint32_t active) {
     for (framework::CGameThread* const thread : threads) {
         SetThreadActive(thread, active);
@@ -156,26 +88,24 @@ std::uint32_t framework::CGameApp::SetActive(std::uint32_t active) {
     return framework::CDirectXApplication::SetActive(active);
 }
 
-// Purpose: adds a started game thread (logic, drawing, network) to the
-// application's list, so that activation and shutdown reach it.
+// Adds a started game thread (logic, drawing, network) to the application's list, so that activation and shutdown reach
+// it.
 std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread) {
     self->threads.Append(thread);
     return SetThreadActive(thread, IsActive(self));
 }
 
-// Purpose: start-up of the drawing application's thread.
+// start-up of the drawing application's thread.
 void framework::CGameAppDraw::OnStart() { framework::CGameApp::OnStart(); }
 
-// Purpose: shuts the drawing application down: stops the threads (the main
-// window is CConsoleThread's; the original also destroyed one of its own here).
+// Shuts the drawing application down: stops the threads (the main window is CConsoleThread's).
 std::uint32_t framework::CGameAppDraw::Shutdown() { return framework::CGameApp::Shutdown(); }
 
-// Purpose: stops every game thread (asks each to quit, waits for each, a
-// wait that times out is logged and ignored) and deletes them; used when
-// the game window closes and at shutdown.
+// Stops every game thread (asks each to quit, waits for each, a wait that times out is logged and ignored) and deletes
+// them; used when the game window closes and at shutdown.
 std::uint32_t framework::CGameApp::StopThreads() {
     if (g_stoppingThreads != 0) {
-        return 0;  // (EAX not used by the callers)
+        return 0;
     }
     g_stoppingThreads = 1;
     if (!threads.empty()) {
@@ -201,11 +131,11 @@ std::uint32_t framework::CGameApp::StopThreads() {
         }
     }
     g_stoppingThreads = 0;
-    return 0;  // (EAX not used by the callers)
+    return 0;
 }
 
-// Purpose: start-up of the drawing application: gets the main window, shows it, starts the draw thread on it,
-// and adds the thread to the application's threads.
+// start-up of the drawing application: gets the main window, shows it, starts the draw thread on it, and adds the
+// thread to the application's threads.
 std::uint32_t framework::CGameAppDraw::Initialize() {
     if (mainWindow == nullptr) {
         mainWindow = CreateMainWindow();
@@ -223,6 +153,4 @@ std::uint32_t framework::CGameAppDraw::Initialize() {
     return framework::CGameApp::Initialize();
 }
 
-// The classes' virtual functions: the functions above, as the vtables of a
-// program without S3.EXE's call them.
 }  // namespace s3re::game

@@ -1,41 +1,4 @@
-// CSiedlerMainWindow::OnDisplayChange (Dirk\mainwindow.cpp; console-r11,
-// was CSiedlerMainWindow::vf26) and SetGameCursor (round 13, was vf28;
-// layout: main_window_layout.h).
-//
-// OnDisplayChange (0x0045b0d0; slot 26, WM_DISPLAYCHANGE): thiscall (hwnd,
-//   bits per pixel, width, height) ret 0x10. DebugLog("BASE: OnDisplayChange
-//   to %ux%ux%u", width, height, bits). Without a software cursor (+0x40):
-//   +0x2c = LoadCursorA(0, IDC_ARROW), VERIFY("hCursor != NULL", line 138);
-//   SetCursor(+0x2c); then, when +0x28 is not -1, +0x2c =
-//   LoadCursorA(the application's instance (g_app +8), MAKEINTRESOURCE(the
-//   low word of +0x28)), VERIFY(line 144). Finally SetCursor(+0x2c) (with a
-//   software cursor only this). EAX: SetCursor's result (not used).
-//
-// SetGameCursor (0x0045c3a0; slot 28, the window's message 0x802 from the
-//   console thread, dispatched by slot 30 0x45c860): thiscall (hwnd, id)
-//   ret 8. With a software cursor (+0x40) it only keeps the id in +0x28
-//   (EAX = the software cursor). Otherwise: +0x2c = LoadCursorA(0,
-//   IDC_ARROW), VERIFY("hCursor != NULL", line 730), SetCursor(+0x2c); if
-//   +0x28 was -1 (the cursor was hidden) ShowCursor(TRUE). Id -1:
-//   ShowCursor(FALSE), +0x28 = -1 (EAX = ShowCursor's). Other ids go
-//   through the window's cursor cache, a Watcom WCValSkipListDict<int,
-//   HCURSOR> at +0x48 whose key buffer is +0xc0 (find 0x60bab0 and insert
-//   0x60bbe0, Watcom library code, called by address; a found node's value
-//   is the dword 4 bytes before the returned pointer): an id not in it is
-//   loaded, LoadCursorA(the application's instance, MAKEINTRESOURCE(the
-//   low word)), and inserted as the pair {id, cursor}; then cache[id]
-//   (find, else insert the key buffer) must not be null, VERIFY
-//   ("vLoadedCursor [wNewId] != NULL", line 743).
-//   Finally +0x2c = cache[id] (looked up again the same way), SetCursor,
-//   +0x28 = id (EAX = SetCursor's). An insert that returns null is
-//   dereferenced (as the original).
-//
-// The VERIFY locations are "" built as the original builds them (line 138:
-// through two constructed temporaries, line 144: _Tidy + assign + the copy
-// constructor); their allocator byte is the low byte of the bits argument
-// (the compiler used that stack slot), reproduced. The code after
-// ThrowWin32Error (0x610de0, never returns), which destroys them, is not
-// reached.
+// The main window's Windows cursor: when the screen mode changes, and when the game chooses another shape.
 
 #include "game/framework/win32_throwers.h"
 #include "game/strings.h"
@@ -71,13 +34,8 @@ constexpr std::uint32_t kLineCachedCursor = 743;
 void ThrowCursorVerify(std::uint32_t line, const std::string* location,
                        const char* expression = texts::kVerifyCursorNotNull.c_str()) {
     const std::uint32_t error = LastSystemError();
-    // The location is destroyed while the exception unwinds (its EH state in
-    // the original, b2-part4).
     Win32_ThrowWin32Error(expression, texts::kMainWindowFile.c_str(), line, error, location);
 }
-
-// Line 144's location: _Tidy + assign(text, n), the copy constructor
-// (0x4078a0), assign, both temporaries freed.
 
 }  // namespace
 
@@ -85,8 +43,8 @@ S3RE_METHOD(0x0045b0d0, CSiedlerMainWindow::OnDisplayChange);
 
 S3RE_METHOD(0x0045c3a0, CSiedlerMainWindow::SetGameCursor);
 
-// Purpose: the screen mode changed (e.g. the game switched to full screen):
-// loads the Windows cursor again and sets it, unless the game draws its own.
+// The screen mode changed (e.g. the game switched to full screen): loads the Windows cursor again and sets it, unless
+// the game draws its own.
 void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std::uint32_t width,
                                           std::uint32_t height) {
     DebugLog(texts::kDisplayChangeLog, width, height, bits);
@@ -110,9 +68,8 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits, std
     return SetPointerPicture(cursor);
 }
 
-// Purpose: switches the mouse pointer to one of the game's cursor shapes
-// (loaded once and cached), or hides it; with the game's own drawn cursor it
-// only remembers the shape.
+// Switches the mouse pointer to one of the game's cursor shapes (loaded once and cached), or hides it; with the game's
+// own drawn cursor it only remembers the shape.
 void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
     if (mouse_surface != nullptr) {
         unk28 = id;
@@ -134,7 +91,7 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
     }
     const auto key = static_cast<std::int32_t>(id);
     if (!cursor_cache.Contains(key)) {
-        // 0x45c521..0x45c693: load the cursor and cache it.
+        // Load the cursor and cache it.
         void* const instance = g_app.get()->instance;
         const char* const resource = ResourceName(id);
         cursor_cache.Insert(key, LoadPointerPicture(instance, resource));

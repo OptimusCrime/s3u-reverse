@@ -1,82 +1,10 @@
-// The surface copy benchmark of DirectX\Dsound.cpp (its code range; it is
-// about DirectDraw surfaces): CPU detection, five ways to copy rectangles
-// between two surfaces, a timing loop and the choice of the fastest.
-// CDrawer::InitSurfaces calls SurfaceCopy_SelectFastest (0x42eb36,
-// 0x42f288) and keeps the routine it returns.
+// The surface copy benchmark (the original's DirectX\Dsound.cpp): the CPU's abilities, five ways to copy rectangles
+// between two surfaces, a timing loop and the choice of the fastest. CDrawer::InitSurfaces calls
+// SurfaceCopy_SelectFastest and keeps the routine it returns.
 //
-// Cpu_GetSignature (0x005c3900): cpuid(1) EAX & 0x3fff;
-//   0 when the CPU has no cpuid.
-// Cpu_HasMmx (0x005c3970): cpuid(1) inside __try. Quirk kept: the success
-//   flag (1, or 0 after a fault) is compared with ECX as it is afterwards,
-//   which after cpuid holds cpuid's ECX feature bits (the compiler assumed
-//   its `xor ecx, ecx` survived): when they are equal (a fault: 0 == 0, or
-//   cpuid ECX == 1) g_cpuidUsable 0x7a12ac = that value and 0 is returned.
-//   Otherwise, without the MMX bit (EDX bit 23) 0; with it, emms inside a
-//   second __try: 1, or 0 when emms faults.
-// Cpu_Detect (0x005c3810): g_cpuSignature 0x7e8c10 = Cpu_GetSignature,
-//   g_cpuHasMmx 0x7e8c20 = Cpu_HasMmx; family 5: g_cpuIsPentium = 1, name
-//   "Intel Pentium"; family 6 model 1 / 3: g_cpuIsPentiumPro /
-//   g_cpuIsPentiumII = 1 and their names; otherwise the signature & 0xff0
-//   picks an AMD name (0x400 "AMD 486/Am5x86"; the K5 / K6 values 0x500..
-//   0x560 are family 5, which returned before, so those names are never
-//   set). The name pointer g_cpuName 0x7a12b0 keeps "Unknown CPU" else.
-//   EAX: leftovers (the only caller ignores it); ours 0.
-// SurfaceCopy_CopyRectsMovs / CopyRectsFpu / CopyRectsMmx (0x005c3a60 /
-//   0x5c3d60 / 0x5c3f00): fastcall (srcBits, srcPitch, dstBits, dstPitch,
-//   bytesPerPixel, count, srcRects, dstRects) ret 0x18: per rectangle pair
-//   (16 bytes each) the source rectangle's rows, (right - left) *
-//   bytesPerPixel bytes each, go to the destination rectangle's top left
-//   corner (the destination's right and bottom are not read; rows and the
-//   row length are unsigned, as the original's counters). Movs: rep movsd
-//   + rep movsb per row. Fpu / Mmx: rows shorter than 46 bytes the same;
-//   longer rows a byte head up to 16-byte alignment of the first row's
-//   destination (C's signed remainder; at most the row), then 16-byte
-//   blocks through fild/fistp qword pairs (Fpu) or 8-byte blocks through
-//   movq (Mmx), then a byte tail; the head, block and tail counts of the
-//   first row are used for every row. Quirk kept: those loops are guarded
-//   with jcxz, which tests CX only, so a block count that is a multiple of
-//   65536 copies no blocks (the tail then follows the head directly; a head
-//   or tail is always below 16). The integer loads and stores of the Fpu
-//   copy are exact, so ours moves the same qwords (both loads of a block
-//   before its stores, as fild/fild/fistp/fistp, so overlapping buffers
-//   behave alike; the byte runs are rep movs too); Mmx ends with emms (also
-//   for count 0). EAX: 0xffffffff for count 0, else 0.
-// SurfaceCopy_LockedCopy (0x005c3b40): fastcall (src, dst CSurface*,
-//   count, srcRects, dstRects, rowCopy) ret 0x10: CSurface::Lock(0, desc,
-//   0) of dst, then of src; rowCopy(src bits, src pitch, dst bits, dst
-//   pitch, dst bit count / 8, count, srcRects, dstRects); then
-//   IDirectDrawSurface::Unlock(bits) of src and of dst, each checked by
-//   CSurface::CheckResult(hr, "CSurface::DDUnlock") and repeated once when
-//   that returns DDERR_SURFACELOST. try/catch(...) { unlock; throw; } around
-//   the src part and the copy.
-//   EAX = the last CheckResult's.
-// SurfaceCopy_Movs / Fpu / Mmx (0x005c3a40 / 0x5c3d40 / 0x5c3ee0):
-//   fastcall (src, dst, count, srcRects, dstRects) ret 0xc: LockedCopy with
-//   the routine above. EAX = LockedCopy's.
-// SurfaceCopy_Blt (0x005c4070): the same arguments; per pair
-//   CSurface::DDBlt on dst (dstRect, src, srcRect, DDBLT_ROP | DDBLT_DDFX,
-//   fx: a zeroed DDBLTFX with dwSize 100, dwDDFX DDBLTFX_NOTEARING, dwROP
-//   SRCCOPY). EAX = the last DDBlt's (count 0: 0).
-// SurfaceCopy_BltFast (0x005c40f0): per pair CSurface::DDBltFast on dst
-//   (dstRect's left and top, src, srcRect, DDBLTFAST_WAIT). EAX likewise.
-// SurfaceCopy_MeasureTime (0x005c4140): fastcall (routine, src, dst,
-//   double* out) ret 8: locks (DDLOCK_WAIT) and unlocks src, then dst (the
-//   unlocks as above, with a null rectangle), to read their sizes; Sleep(0)
-//   then DDGetBltStatus(DDGBS_CANBLT) of src until it returns 0, the same
-//   for dst; the rectangle (0, 0, smaller width, smaller height). With a
-//   performance counter (QueryPerformanceFrequency) each call
-//   routine(src, dst, 1, &rect, &rect) is timed by two
-//   QueryPerformanceCounter reads (the 64-bit difference / the frequency,
-//   as x87 fild/fdiv: exact while both stay below 2^53), else by two
-//   GetTickCount reads (the 32-bit difference * 0.001); the sum of seconds
-//   grows until it reaches 0.2 s (or NaN never does) or 50 calls; *out =
-//   sum / calls. EAX = 0.
-// SurfaceCopy_SelectFastest (0x005c3740): fastcall (src, dst): Cpu_Detect,
-//   then MeasureTime for Movs, Fpu, Blt, BltFast and (only with MMX) Mmx,
-//   in this order (a missing routine's time is 0.0); the first routine
-//   and then every later one that is strictly faster is chosen (ties keep
-//   the earlier; the x87 compare is false for NaN). EAX = the chosen
-//   routine's address (BltFast if none, which can't happen).
+// The three row copies differ only in the size of the blocks they move. All copy upwards in memory, so overlapping
+// surfaces behave as in the original; the block copies first align the destination to 16 bytes, by the first row's
+// address for all rows.
 
 #include "game/framework/directx_surface_copy.h"
 #include "game/framework/surface_access.h"
@@ -106,7 +34,7 @@ namespace {
 
 constexpr std::uint32_t kCpuidFeatures = 1;  // cpuid leaf: signature and feature bits
 constexpr std::uint32_t kSignatureMask = 0x3fff;
-constexpr std::uint32_t kMmxBit = 1u << 23;  // cpuid(1) EDX: MMX
+constexpr std::uint32_t kMmxBit = 1u << 23;  // cpuid(1): MMX
 constexpr std::uint32_t kFamilyPentium = 5;
 constexpr std::uint32_t kFamilyPentiumPro = 6;
 constexpr std::uint32_t kModelPentiumPro = 1;
@@ -125,14 +53,14 @@ constexpr std::uint32_t kBltFlags = 0x20200;        // DDBLT_ROP | DDBLT_DDFX
 constexpr std::uint32_t kBltFxNoTearing = 8;        // DDBLTFX_NOTEARING
 constexpr std::uint32_t kRopSourceCopy = 0xcc0020;  // SRCCOPY (a raster operation code, raw-ok)
 constexpr std::uint32_t kBltFastWait = 0x10;        // DDBLTFAST_WAIT
-constexpr std::int32_t kShortRow = 46;              // rows below this many bytes: rep movs only
+constexpr std::int32_t kShortRow = 46;              // rows below this many bytes: without blocks
 constexpr std::int32_t kAlignment = 16;
-constexpr std::uint32_t kFpuBlock = 16;  // two fild/fistp qwords
-constexpr std::uint32_t kMmxBlock = 8;   // one movq
+constexpr std::uint32_t kFpuBlock = 16;
+constexpr std::uint32_t kMmxBlock = 8;
 constexpr std::uint32_t kRoutineCount = 5;
-constexpr double kMeasureSeconds = 0.2;  // 0x65cfc0
+constexpr double kMeasureSeconds = 0.2;
 constexpr std::uint32_t kMaxMeasureCalls = 50;
-constexpr double kSecondsPerTick = 0.001;  // 0x65c5e8
+constexpr double kSecondsPerTick = 0.001;
 
 std::uint8_t* ByteAt(std::uint8_t* base, std::int32_t offset) { return base + offset; }
 
@@ -146,8 +74,7 @@ void LockWhole(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc, std
     surface->Lock(nullptr, desc, flags);
 }
 
-// rep movsd + rep movsb (forward, as the original; the same
-// instructions, so overlapping buffers behave alike).
+// Upwards, 4 bytes at a time.
 void CopyBytes(std::uint8_t*& dst, const std::uint8_t*& src, std::uint32_t bytes) {
     CopyDwordsUpwards(dst, src, bytes >> 2);
     dst += bytes & ~3u;
@@ -157,15 +84,14 @@ void CopyBytes(std::uint8_t*& dst, const std::uint8_t*& src, std::uint32_t bytes
     src += bytes & 3;
 }
 
-// rep movsb.
+// Upwards, byte by byte.
 void CopyByteRun(std::uint8_t*& dst, const std::uint8_t*& src, std::uint32_t bytes) {
     CopyBytesUpwards(dst, src, bytes);
     dst += bytes;
     src += bytes;
 }
 
-// `count` blocks of 16 bytes (Fpu: two qwords loaded, then both stored) or
-// 8 bytes (Mmx: one qword).
+// `count` blocks of 16 bytes (Fpu: both halves are read before either is written) or 8 bytes (Mmx).
 void CopyBlocks(std::uint8_t*& dst, const std::uint8_t*& src, std::uint32_t count, std::uint32_t block) {
     for (std::uint32_t i = 0; i != count; ++i) {
         std::uint64_t low;
@@ -201,7 +127,6 @@ RectCopy StartOf(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dst
     return copy;
 }
 
-// The rows of one pair with rep movs (0x5c3ad4.., 0x5c3e7f..).
 void CopyRowsMovs(const RectCopy& copy, std::int32_t srcPitch, std::int32_t dstPitch) {
     const std::uint8_t* srcRow = copy.src;
     std::uint8_t* dstRow = copy.dst;
@@ -215,8 +140,8 @@ void CopyRowsMovs(const RectCopy& copy, std::int32_t srcPitch, std::int32_t dstP
     } while (--rows != 0);
 }
 
-// The rows of one pair as head, blocks of `block` bytes and tail
-// (0x5c3dce.., 0x5c3f6e..). The loops test CX only (jcxz).
+// The rows of one pair as head, blocks of `block` bytes and tail. A quirk of the original, kept: its loops look at the
+// low 16 bits of the count only, so a multiple of 65536 blocks copies none.
 void CopyRowsBlocks(const RectCopy& copy, std::int32_t srcPitch, std::int32_t dstPitch, std::uint32_t block) {
     const auto rowBytes = static_cast<std::int32_t>(copy.rowBytes);
     const std::int32_t misalignment = static_cast<std::int32_t>(msvc6::AddressNumber(copy.dst)) % kAlignment;
@@ -248,12 +173,13 @@ void CopyRowsBlocks(const RectCopy& copy, std::int32_t srcPitch, std::int32_t ds
     } while (--rows != 0);
 }
 
-// The rectangle loop of the three row copies; block 0: rep movs only.
+// Every rectangle pair: the source rectangle's rows go to the destination rectangle's top left corner (its right and
+// bottom are not read). Block 0: without blocks.
 std::uint32_t CopyRects(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits, std::int32_t dstPitch,
                         std::int32_t bytesPerPixel, std::uint32_t count, const PixelRect* srcRects,
                         const PixelRect* dstRects, std::uint32_t block) {
     if (count == 0) {
-        return 0xffffffffu;  // the decremented counter
+        return 0xffffffffu;
     }
     for (std::uint32_t i = 0; i != count; ++i) {
         const RectCopy copy = StartOf(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, srcRects[i], dstRects[i]);
@@ -272,7 +198,6 @@ std::uint32_t CopyRects(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8
 using CopyRectsFn = std::uint32_t (*)(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
                                       std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
                                       const PixelRect* srcRects, const PixelRect* dstRects);
-// 0x5c3bd4..0x5c3c0e: the source locked, the copy, the source unlocked.
 void CopyWithSourceLocked(framework::CSimpleSurface* src, const ddraw::SurfaceDesc& dstDesc, std::uint32_t count,
                           const PixelRect* srcRects, const PixelRect* dstRects, CopyRectsFn rowCopy) {
     ddraw::SurfaceDesc srcDesc;
@@ -298,7 +223,7 @@ void ProtectedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* ds
     }
 }
 
-// Waits until the surface can blit again (0x5c4226..).
+// Waits until the surface can blit again.
 void WaitUntilIdle(framework::CSimpleSurface* surface) {
     do {
         PauseThread(0);
@@ -342,8 +267,7 @@ struct Cpuid {
     std::uint32_t eax, ecx, edx;
 };
 
-// The cpuid instruction's feature numbers; false (nothing written) when the CPU has no such
-// instruction: the original catches the fault. Every x86 today has it, others don't.
+// The CPU's signature and feature bits; false when it is no x86 CPU.
 bool ReadCpuid(Cpuid* out) {
 #if defined(__x86_64__) || defined(__i386__)
     std::uint32_t ebx = 0;
@@ -358,8 +282,7 @@ bool ReadCpuid(Cpuid* out) {
 
 S3RE_FUNCTION(0x005c3900, Cpu_GetSignature);
 
-// Purpose: the CPU's family / model / stepping (0 without cpuid), for the
-// CPU name and the copy benchmark.
+// The CPU's family / model / stepping (0 without cpuid), for the CPU name and the copy benchmark.
 std::uint32_t Cpu_GetSignature() {
     Cpuid cpu;
     return ReadCpuid(&cpu) ? cpu.eax & kSignatureMask : 0;
@@ -367,10 +290,10 @@ std::uint32_t Cpu_GetSignature() {
 
 S3RE_FUNCTION(0x005c3970, Cpu_HasMmx);
 
-// Purpose: whether the CPU has MMX (and emms runs), so that the benchmark
-// may try the MMX copy.
+// Whether the CPU has MMX, so that the benchmark may try the MMX copy. A quirk of the original, kept: a CPU whose second set of
+// feature bits are exactly 1 counts as one without.
 std::uint32_t Cpu_HasMmx() {
-    Cpuid cpu{};  // ecx stays 0 after a fault
+    Cpuid cpu{};  // all 0 when there is no cpuid
     std::uint32_t succeeded = ReadCpuid(&cpu) ? 1 : 0;
     const std::uint32_t ecxAfter = cpu.ecx;
     if (succeeded == ecxAfter) {
@@ -385,8 +308,8 @@ std::uint32_t Cpu_HasMmx() {
 
 S3RE_FUNCTION(0x005c3810, Cpu_Detect);
 
-// Purpose: identifies the CPU (signature, MMX, a name for Intel Pentium /
-// Pentium Pro / Pentium II and some AMD models) before the copy benchmark.
+// Identifies the CPU (signature, MMX, a name for Intel Pentium / Pentium Pro / Pentium II and some AMD models) before
+// the copy benchmark.
 std::uint32_t Cpu_Detect() {
     g_cpuSignature.get() = Cpu_GetSignature();
     g_cpuHasMmx.get() = Cpu_HasMmx();
@@ -424,8 +347,7 @@ std::uint32_t Cpu_Detect() {
 
 S3RE_FUNCTION(0x005c3a60, SurfaceCopy_CopyRectsMovs);
 
-// Purpose: copies rectangles between two locked surfaces row by row with
-// rep movs (one of the benchmarked copies).
+// Row by row (one of the benchmarked copies).
 std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
                                         std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
                                         const PixelRect* srcRects, const PixelRect* dstRects) {
@@ -434,8 +356,7 @@ std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, std::int32_t srcP
 
 S3RE_FUNCTION(0x005c3d60, SurfaceCopy_CopyRectsFpu);
 
-// Purpose: the same copy with 16-byte blocks through the FPU's 64-bit
-// integer loads and stores (a fast copy on Pentium-era CPUs).
+// With 16-byte blocks (the original moved them through the FPU, a fast copy on Pentium-era CPUs).
 std::uint32_t SurfaceCopy_CopyRectsFpu(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
                                        std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
                                        const PixelRect* srcRects, const PixelRect* dstRects) {
@@ -444,7 +365,7 @@ std::uint32_t SurfaceCopy_CopyRectsFpu(std::uint8_t* srcBits, std::int32_t srcPi
 
 S3RE_FUNCTION(0x005c3f00, SurfaceCopy_CopyRectsMmx);
 
-// Purpose: the same copy with 8-byte MMX moves.
+// With 8-byte blocks (the original's MMX moves).
 std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
                                        std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
                                        const PixelRect* srcRects, const PixelRect* dstRects) {
@@ -455,8 +376,7 @@ std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::int32_t srcPi
 
 S3RE_FUNCTION(0x005c3b40, SurfaceCopy_LockedCopy);
 
-// Purpose: locks both surfaces, runs a row copy on their pixels and
-// unlocks them again (also when the copy throws).
+// Locks both surfaces, runs a row copy on their pixels and unlocks them again (also when the copy throws).
 std::uint32_t SurfaceCopy_LockedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* dst,
                                      std::uint32_t count, const PixelRect* srcRects, const PixelRect* dstRects,
                                      CopyRectsFn rowCopy) {
@@ -468,7 +388,6 @@ std::uint32_t SurfaceCopy_LockedCopy(framework::CSimpleSurface* src, framework::
 
 S3RE_FUNCTION(0x005c3a40, SurfaceCopy_Movs);
 
-// Purpose: copies rectangles from one surface to another with rep movs.
 std::uint32_t SurfaceCopy_Movs(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                                const PixelRect* srcRects, const PixelRect* dstRects) {
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, &SurfaceCopy_CopyRectsMovs);
@@ -476,7 +395,6 @@ std::uint32_t SurfaceCopy_Movs(framework::CSimpleSurface* src, framework::CSimpl
 
 S3RE_FUNCTION(0x005c3d40, SurfaceCopy_Fpu);
 
-// Purpose: copies rectangles from one surface to another through the FPU.
 std::uint32_t SurfaceCopy_Fpu(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                               const PixelRect* srcRects, const PixelRect* dstRects) {
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, &SurfaceCopy_CopyRectsFpu);
@@ -484,7 +402,6 @@ std::uint32_t SurfaceCopy_Fpu(framework::CSimpleSurface* src, framework::CSimple
 
 S3RE_FUNCTION(0x005c3ee0, SurfaceCopy_Mmx);
 
-// Purpose: copies rectangles from one surface to another with MMX.
 std::uint32_t SurfaceCopy_Mmx(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                               const PixelRect* srcRects, const PixelRect* dstRects) {
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, &SurfaceCopy_CopyRectsMmx);
@@ -492,8 +409,7 @@ std::uint32_t SurfaceCopy_Mmx(framework::CSimpleSurface* src, framework::CSimple
 
 S3RE_FUNCTION(0x005c4070, SurfaceCopy_Blt);
 
-// Purpose: copies rectangles from one surface to another with DirectDraw's
-// Blt (SRCCOPY, no tearing).
+// With DirectDraw's Blt (a plain copy, no tearing).
 std::uint32_t SurfaceCopy_Blt(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                               const PixelRect* srcRects, const PixelRect* dstRects) {
     std::uint32_t result = 0;
@@ -510,8 +426,7 @@ std::uint32_t SurfaceCopy_Blt(framework::CSimpleSurface* src, framework::CSimple
 
 S3RE_FUNCTION(0x005c40f0, SurfaceCopy_BltFast);
 
-// Purpose: copies rectangles from one surface to another with DirectDraw's
-// BltFast.
+// With DirectDraw's BltFast.
 std::uint32_t SurfaceCopy_BltFast(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                                   const PixelRect* srcRects, const PixelRect* dstRects) {
     std::uint32_t result = 0;
@@ -524,8 +439,8 @@ std::uint32_t SurfaceCopy_BltFast(framework::CSimpleSurface* src, framework::CSi
 
 S3RE_FUNCTION(0x005c4140, SurfaceCopy_MeasureTime);
 
-// Purpose: times a copy routine on the common area of two surfaces (about
-// 0.2 s or 50 runs) and gives the mean time per copy in seconds.
+// Times a copy routine on the common area of two surfaces (about 0.2 s or 50 runs) and gives the mean time per copy in
+// seconds.
 void SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpleSurface* src,
                              framework::CSimpleSurface* dst, double* out) {
     ddraw::SurfaceDesc srcDesc;
@@ -566,8 +481,7 @@ void SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpl
 
 S3RE_FUNCTION(0x005c3740, SurfaceCopy_SelectFastest);
 
-// Purpose: picks the fastest way to copy between the drawer's surfaces on
-// this machine (rep movs, FPU, MMX, Blt or BltFast) by timing each.
+// Picks the fastest way to copy between the drawer's surfaces on this machine by timing each.
 framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst) {
     Cpu_Detect();
     const framework::SurfaceCopyFn routines[kRoutineCount] = {&SurfaceCopy_Movs, &SurfaceCopy_Fpu, &SurfaceCopy_Blt,

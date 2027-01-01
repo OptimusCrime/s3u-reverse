@@ -1,27 +1,4 @@
-// GameConfig::ParseCommandLine (0x00410da0, was App_sub_410da0)
-// (Dirk\ConsoleInit.cpp; r20-part1).
-//
-// (const string& line) thiscall ret 4 on the configuration (g_config; called
-// once by CConsoleThread::OnStart 0x40b6d2 with the command line). Searches
-// the line (find(s, 0, strlen(s)) 0x409b40) for these switches, anywhere in
-// the line:
-//   -messe    +0x8c = 640, +0x90 = 480, +0x58 = 1 (trade-fair mode, probably)
-//   -mouse    +0x59 = 1 (the GDI mouse, registry "GDIMouse")
-//   -blit     +0x5a = 1
-//   -noalpha  +0x5a, +0x5b and +0x5d = 1
-//   -map X    the start map name into +0x15c, then DebugLog "CFG: StartupMap %s"
-//   -version X  writes a version file named X (an ofstream: "Siedler3 Version
-//             Infos:", "Version: <v / 100>.<v % 100>", "Build: <hex>:<hex>"
-//             from g_buildInfo) and calls exit(0); DebugLog "CFG:
-//             VersionFilename %s" after it (reached only when no name was
-//             found, exit does not return).
-// An argument X starts after the switch: in double quotes (up to the next
-// quote; no closing quote: nothing is taken), or after any spaces up to and
-// including the next space (or to the end of the line). It is cut out with
-// string(line, pos, n) 0x4078a0 and copied with assign(x, 0, npos) 0x401d60;
-// the temporary is erased (0x407b10) and freed (_Tidy(true) 0x402170). The
-// file name's local string is destroyed inline at the end (_Split, erase(0,
-// npos), _Tidy(true)); EAX is _Tidy's (OnStart ignores it).
+// The switches of the command line that change the configuration (the original's Dirk\ConsoleInit.cpp).
 
 #include "host/game_start.h"
 #include "game/framework/game_file.h"
@@ -39,7 +16,6 @@
 #include <string>
 #include <type_traits>
 
-// Our replacements called here.
 namespace s3re::host {}  // namespace s3re::host
 
 namespace s3re::game {
@@ -57,8 +33,8 @@ std::size_t Find(const std::string* line, const GameText& text, std::size_t from
 }
 char CharAt(const std::string* line, std::size_t pos) { return (*line)[pos]; }
 
-// 0x410f4b..0x41109e (-map) and 0x4110fb..0x41124b (-version): the switch's
-// argument into `target`; false if there is none.
+// The argument behind a switch into `target`: in double quotes, or after any spaces up to and including the next space.
+// False if the closing quote is missing.
 bool TakeArgument(const std::string* line, const GameText& option, std::uint32_t optionLength, std::string* target) {
     std::size_t begin = Find(line, option, 0) + optionLength;
     std::size_t last;
@@ -89,7 +65,7 @@ std::string Hexadecimal(std::uint32_t value) {
     return digits;
 }
 
-// 0x411250..0x4113e0: the version file, then exit(0).
+// The file of -version: the program's version and build numbers. The game ends here.
 void WriteVersionFile(const std::string* fileName) {
     framework::GameFile file;
     file.Open(fileName->c_str(), framework::GameFile::Mode::kWrite, true);
@@ -107,14 +83,14 @@ void WriteVersionFile(const std::string* fileName) {
 
 }  // namespace
 
-// Purpose: Reads the command-line switches that change the configuration:
-// -messe, -mouse, -blit, -noalpha, -map <start map>, and -version <file>
-// (writes the version and build numbers to the file and quits).
+// Reads -messe (the trade fair's mode: 640x480), -mouse (the system's own mouse pointer), -blit, -noalpha, -map <start
+// map> and -version <file> (writes the version and build numbers to the file and quits). As with the other switches,
+// anywhere in the line.
 void GameConfig::ParseCommandLine(const std::string* line) {
     std::string fileName;
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
-        window_width = kMesseWidth;    // +0x8c
-        window_height = kMesseHeight;  // +0x90
+        window_width = kMesseWidth;
+        window_height = kMesseHeight;
         bytes58[0] = 1;
     }
     if (Find(line, texts::kOptionMouse, 0) != kNotFound) {

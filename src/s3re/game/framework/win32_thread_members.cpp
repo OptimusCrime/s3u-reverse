@@ -1,34 +1,4 @@
-// Thread and application members of the framework (Win32\Classes.cpp,
-// DirectX\Gamebase.cpp; framework-r12).
-//
-// DirectX::CGameThread::CGameThread (0x005b5f60): () thiscall: CThread::
-//   CThread(0, 0) (0x60df70); the bytes +0x28 (active) and +0x29, the
-//   dwords +0x2c (requests), +0x34, +0x3c, +0x40 = 0 (+0x30 untouched);
-//   vtables 0x65ca04 / 0x65c9f8; +0x38 = new CEvent (0x14 bytes, 0x60c510;
-//   null: ThrowOutOfMemory("lpSigActive", Gamebase.cpp, 330)), Create(0, 1,
-//   1, 0) (0x60c530: a manual-reset event, initially set); +0x34 = new
-//   CCriticalSection (0x18 bytes, 0x60d650; null: ThrowOutOfMemory(
-//   "lpSignalGuard", Gamebase.cpp, 337)). EAX = this.
-//   Exceptions (FuncInfo 0x6811c8; 2026-12-10, the EH audit): the
-//   CThread part is destroyed on any unwind after its constructor (state
-//   0: 0x60dff0 on this + 4); a constructor that throws frees its memory
-//   (states 1 and 3: operator delete); the Create, the critical section
-//   and its check are a try block (states 2..3) whose catch (...)
-//   0x5b6053 deletes the event (vtable slot 0 of its handle part +4, with
-//   1) and rethrows.
-// Win32::CMessagedThread::Start (0x0060f390): (CThread* parent) ret 4:
-//   +4 = new CEvent (null if out of memory, no check), Create(0, 0, 0, 0)
-//   (an auto-reset event), CThread::Start(parent) (0x60e060) on the
-//   CThread virtual base, then the event's slot 0 Wait(GetTimeout(0), 1)
-//   (0x60df50) until the new thread's OnStart (0x60f430) has its message
-//   queue, then slot 1 of the event's handle part (+4; probably Close).
-//   EAX: that call's.
-// Win32::CApplication::DetachFromMedium (0x0060edb0): (bool all) ret 4:
-//   DetachModule(hInstance +8, all ? 0x1f1f : 0x1f09) (0x61b190: copies the
-//   executable's pages into memory so that the CD can be removed); a
-//   negative result: ThrowHResult("error check", Classes.cpp, 290, result,
-//   "") (its message string built from "" through two temporaries, the
-//   allocator bytes the low byte of `all`). EAX = the result.
+// Thread and application members of the framework.
 
 #include "game/framework/win32_app_members.h"
 #include "game/framework/win32_detach_module.h"
@@ -67,24 +37,21 @@ S3RE_FUNCTION(0x0060edb0, Win32_CApplication_DetachFromMedium);
 
 namespace {
 
-// CGameThread as its hooked constructor builds it: with the class's own
-// vtable (Step is pure), so this class's isn't stored.
 struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
     void Step() override {}
 };
 
 }  // namespace
 
-// Purpose: constructor of the game's threads' base class (logic, draw,
-// network): not active, no requests, the event it waits on while inactive
-// and the critical section that guards the requests.
+// Constructor of the game's threads' base class (logic, draw, network): not active, no requests, the event it waits on
+// while inactive and the critical section that guards the requests.
 framework::CGameThread::CGameThread()
     : CThread(0, 0), active(0), wait_inactive(0), requests(0), stop_result(0), com_count(0) {
     event.Create(0, 1, 1, 0);
 }
 
-// Purpose: starts a thread that has a message queue and waits until the
-// new thread has created it (so that messages can be posted to it at once).
+// Starts a thread that has a message queue and waits until the new thread has created it (so that messages can be
+// posted to it at once).
 std::uint32_t framework::CMessagedThread::Start(void* parent) {
     auto* const thread = this;
     thread->startedEvent.Create(nullptr, 0, 0, nullptr);
@@ -95,8 +62,8 @@ std::uint32_t framework::CMessagedThread::Start(void* parent) {
     return thread->startedEvent.Close();
 }
 
-// Purpose: copies the game's executable into memory (all of it, or only
-// some sections) so that the CD can be taken out while the game runs.
+// Copies the game's executable into memory (all of it, or only some sections) so that the CD can be taken out while the
+// game runs.
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all) {
     const auto result = static_cast<std::int32_t>(
         Win32_DetachModule(self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));

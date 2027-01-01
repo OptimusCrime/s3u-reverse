@@ -1,24 +1,4 @@
-// The code checksum of the executable (Win32\Detach.cpp; console-r11):
-// CConsoleThread::OnStart stores it (through the forwarder 0x60eff0) in the
-// build information at 0x7a8000, probably to tell builds apart in
-// multiplayer and crash reports.
-//
-// Win32::priv::ChecksumBlock (0x0061b6a0): fastcall (const DWORD* data in
-//   ECX, size in bytes in EDX, 64-bit seed on the stack) ret 8 -> EDX:EAX.
-//   The seed's low half is an xor accumulator, its high half a sum. With
-//   size >= 4, for i = 0 .. size / 4 (inclusive: one dword more than the
-//   block holds, a quirk kept) the value data[i] + i is added to the sum
-//   and xor-ed into the other. Result: (sum << 32) + xor, computed with
-//   __allmul (0x622a60) as sum * 2^32 (the carry added to EDX is 0).
-// Win32::ChecksumModuleCode (0x0061b6e0): fastcall (HMODULE in ECX) ->
-//   EDX:EAX. A module <= 0 (signed) throws ThrowHResult("error check",
-//   "Win32\Detach.cpp", line 475, E_INVALIDARG, location ""). Otherwise
-//   the checksum starts at 0 and every section (NT headers + 0x18 +
-//   SizeOfOptionalHeader + i * 0x28, the count re-read each time) whose
-//   GetSectionDetachFlag (0x61b130) has the code bit 0x100 and whose
-//   VirtualSize is above 2,000,000 bytes is run through ChecksumBlock (at
-//   module + VirtualAddress), chaining the result. In the game that is
-//   S3.EXE's .text alone.
+// The checksum of the executable's code (Win32\Detach.cpp), kept in the build information.
 
 #include "game/framework/win32_checksum.h"
 #include "game/framework/win32_detach.h"
@@ -71,15 +51,14 @@ std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::
 
 S3RE_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
 
-// The sum of a block of code. The size argument
-// counts bytes; ChecksumBlock reads one dword more than it holds.
+// The sum of a block of code (size in bytes).
 std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
                                                 std::uint32_t seedSum) {
     return Win32_ChecksumBlock(data, size, seedXor, seedSum);
 }
 
-// Purpose: adds one block of code to the executable's checksum (a sum and
-// an xor of its dwords).
+// Adds one block of code to the executable's checksum: the high half is the sum, the low half the xor of its dwords,
+// each with its index added.
 std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
                                   std::uint32_t seedSum) {
     std::uint32_t mixed = seedXor;
@@ -99,9 +78,8 @@ std::uint64_t Win32_ChecksumModuleCode(const void* module);
 
 S3RE_FUNCTION(0x0061b6e0, Win32_ChecksumModuleCode);
 
-// Purpose: computes a checksum of the executable's code section at start-up
-// (kept in the build information, probably to recognize modified or
-// different builds).
+// The checksum of the executable's code sections above 2,000,000 bytes, which is S3.EXE's .text alone (probably to
+// recognize modified or different builds).
 std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
     if (module == nullptr) {

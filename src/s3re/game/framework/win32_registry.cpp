@@ -1,91 +1,5 @@
-// Win32::CRegistryKey, the framework's wrapper of a registry key
-// (Win32\Registry.cpp; RTTI class name; wip/app-r4). The object is a vtable
-// (0x65d98c) and the HKEY at +4 (0: no key open). The game reads and writes
-// its settings under HKLM\Software\BlueByte\Siedler3\1.0 through it.
-//
-// Every member makes one registry call and checks its result (a Windows
-// error code) the framework's way: on failure
-// Win32::ThrowWin32Error("error check", Registry.cpp, line, result,
-// location), with the empty location string built as in
-// win32_synchronize.cpp (from "" 0x7a7868 through two temporaries). The code
-// after the (never returning) throw destroys the location again.
-//
-//   Create 0x6164a0 (parent, subKey, keyClass, options, sam, security,
-//     disposition*) ret 1Ch: RegCreateKeyExA(parent, subKey, 0, keyClass,
-//     options, sam, security, &hkey, &disposition), line 48; the
-//     disposition lives in the stack slot of `security`; when the pointer
-//     is given it gets the disposition. EAX: 0 (the result) or the pointer.
-//   DeleteSubKey 0x6166e0 (subKey) ret 4: RegDeleteKeyA(hkey, subKey), line
-//     62. EAX: 0.
-//   Open 0x616900 (parent, subKey, sam) ret 0Ch: RegOpenKeyExA(parent,
-//     subKey, 0, sam, &hkey), line 74. EAX: 0.
-//   Close 0x616b20 (): when a key is open RegCloseKey(hkey), line 85; then
-//     hkey = 0. EAX: 0.
-//   QueryInfo 0x616d50 (the ten out pointers of RegQueryInfoKeyA, without
-//     lpReserved) ret 28h: RegQueryInfoKeyA(hkey, a1, a2, NULL, a3..a10),
-//     line 126. EAX: 0.
-//   EnumKey 0x616f90 (index, name, nameLength*, keyClass, classLength*,
-//     lastWrite*) ret 18h: RegEnumKeyExA(hkey, index, name, nameLength, NULL,
-//     keyClass, classLength, &local FILETIME); ERROR_NO_MORE_ITEMS (259):
-//     false, another error: throw (line 153); then the FILETIME is copied
-//     to lastWrite when given, also after ERROR_NO_MORE_ITEMS (the local
-//     is then uninitialized in the original; ours is zeroed; every caller
-//     passes null). AL: the flag, the rest of EAX: lastWrite's upper bytes.
-//   EnumValue 0x6175c0 (index, name, nameLength*, type*, data, dataSize*)
-//     ret 18h: RegEnumValueA(hkey, index, name, nameLength, NULL, type,
-//     data, dataSize); ERROR_NO_MORE_ITEMS: false (EAX 0x100, the rest of
-//     259), another error: throw (line 250), else true (EAX 1).
-//   QueryValue 0x617810 (name, type*, data, dataSize*) ret 10h:
-//     RegQueryValueExA(hkey, name, NULL, type, data, dataSize), line 297.
-//     EAX: 0.
-//   SetValue 0x617c80 (name, type, data, size) ret 10h: RegSetValueExA(hkey,
-//     name, 0, type, data, size), line 367. EAX: 0.
-//   ValueExists 0x618030 (name) ret 4: RegQueryValueExA(hkey, name, NULL,
-//     NULL, NULL, NULL): success true (EAX 1), ERROR_FILE_NOT_FOUND (2)
-//     false (EAX 0), another error: throw (line 418).
-//   GetSubKeyCount 0x6171f0 / GetValueCount 0x617320 (): QueryInfo with
-//     only the sub-key count / value count pointer (an uninitialized local),
-//     returns it.
-//   QueryDword 0x617c40 (const std::string& name) ret 4: QueryValue(c_str,
-//     &type, &value, &size = 4) with the value in the stack slot of `name`
-//     (so a value shorter than 4 bytes keeps the pointer's upper bytes);
-//     returns it.
-//   SetDword 0x618000 (const std::string& name, value) ret 8: SetValue(
-//     c_str, REG_DWORD, &value, 4). EAX: SetValue's.
-//   ~CRegistryKey 0x616490: vtable = CRegistryKey's, then (jmp) Close.
-//   CRegistryKey(const CRegistryKey&) 0x616460 ret 4: hkey = 0, vtable; when
-//     the other key is open, Open(other.hkey, NULL, KEY_ALL_ACCESS) (a second
-//     handle to the same key). EAX: this.
-//   operator= 0x618260 (other) ret 4: unless other is this: Close(), then
-//     Open(other.hkey, NULL, KEY_ALL_ACCESS) when the other key is open.
-//     EAX: this.
-//
-//   QueryString 0x617a40 (std::string* result, const std::string& name) ret
-//     8: QueryValue(c_str, &type, NULL, &size) for the size, a buffer of that
-//     size (operator new; none: ThrowOutOfMemory("lpData", line 312)),
-//     QueryValue(c_str, NULL, buffer, &size), then text = string(buffer)
-//     through a temporary, the buffer freed, *result = text, text destroyed
-//     (erase, then free). EAX: result.
-//   SetString 0x617eb0 (const std::string& name, std::string value by value,
-//     bool expand) ret 18h: SetValue(c_str, expand ? REG_EXPAND_SZ :
-//     REG_SZ, value.c_str, value.size() + 1), then the value argument is
-//     destroyed (erase, then free). EAX is not used by the callers.
-//   GetSubKey 0x617220 (CRegistryKey* result, index) ret 8: a local key
-//     (constructor 0x616430), QueryInfo for the longest sub-key name, a
-//     buffer one longer (none: ThrowOutOfMemory("name", line 182)),
-//     EnumKey(index, buffer, &length, NULL, NULL, NULL), the local key opened
-//     with Open(hkey, buffer, KEY_ALL_ACCESS), the buffer freed, *result
-//     copy-constructed (0x616460) from the local key, which is destroyed
-//     (also when a call throws). EAX: result.
-//   GetValueInfo 0x617350 (CRegistryValueInfo* result, index) ret 8: QueryInfo
-//     for the longest value name, a buffer one longer (none:
-//     ThrowOutOfMemory("lpName", line 216)), EnumValue(index, buffer,
-//     &length, &type, NULL, NULL), name = string(buffer) through a temporary,
-//     the buffer freed; a local CRegistryValueInfo(copy of name, type)
-//     (0x6161e0; the copy by 0x408cc0), *result = {its name (assign), its
-//     value} with the vtable, the local destroyed (0x616320), name destroyed. EAX: result.
-//   ~CRegistryValueInfo 0x616320: vtable = CRegistryValueInfo's, the name
-//     destroyed (erase, then free). EAX is not used by the callers.
+// A registry key (Win32\Registry.cpp). The game keeps its settings under HKLM\Software\BlueByte\Siedler3\1.0. Every
+// member makes one registry call and throws when it fails.
 
 #include "game/framework/win32_throwers.h"
 #include "game/strings.h"
@@ -130,24 +44,20 @@ constexpr std::uint32_t kLineQueryValue = 297;
 constexpr std::uint32_t kLineSetValue = 367;
 constexpr std::uint32_t kLineValueExists = 418;
 
-// CRegistryValueInfo(std::string name by value, value) (0x6161e0), ret 14h.
-
-// The check failed: ThrowWin32Error with the registry call's result.
+// The check failed: throws the registry call's result.
 void ThrowRegistryError(std::int32_t result, std::uint32_t line) {
     std::string location = texts::kEmpty.c_str();
     Win32_ThrowWin32Error(texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line,
                           static_cast<std::uint32_t>(result), &location);
 }
 
-// The check of a call that must succeed; EAX of the members is the result.
+// The check of a call that must succeed.
 std::uint32_t Check(std::int32_t result, std::uint32_t line) {
     if (result != 0) {
         ThrowRegistryError(result, line);
     }
     return static_cast<std::uint32_t>(result);
 }
-
-// c_str() of a std::string: its text, or "" when it has no buffer.
 
 // Opens a second handle to `other`'s key into `self` (the copy and the
 // assignment).
@@ -158,14 +68,11 @@ void Reopen(framework::CRegistryKey* self, const framework::CRegistryKey* other)
     }
 }
 
-// GetSubKey's local key: destroyed (0x616490) when the function returns or
-// a call throws, as the original's exception frame does.
-
 }  // namespace
 
 S3RE_METHOD(0x006164a0, framework::CRegistryKey::Create);
 
-// Purpose: creates (or opens) a registry key below `parent`.
+// Creates (or opens) a registry key below `parent`.
 std::uint32_t* framework::CRegistryKey::Create(RegistryKeyHandle parent, const char* subKey, const char* keyClass,
                                                std::uint32_t options, std::uint32_t sam, const void* security,
                                                std::uint32_t* disposition) {
@@ -181,7 +88,7 @@ std::uint32_t* framework::CRegistryKey::Create(RegistryKeyHandle parent, const c
 
 S3RE_METHOD(0x006166e0, framework::CRegistryKey::DeleteSubKey);
 
-// Purpose: deletes a sub key of this key.
+// Deletes a sub key of this key.
 std::uint32_t framework::CRegistryKey::DeleteSubKey(const char* subKey) {
     const std::int32_t result = RemoveSettingsKey(key, subKey);
     return Check(result, kLineDeleteSubKey);
@@ -189,7 +96,7 @@ std::uint32_t framework::CRegistryKey::DeleteSubKey(const char* subKey) {
 
 S3RE_METHOD(0x00616900, framework::CRegistryKey::Open);
 
-// Purpose: opens an existing registry key below `parent`.
+// Opens an existing registry key below `parent`.
 std::uint32_t framework::CRegistryKey::Open(RegistryKeyHandle parent, const char* subKey, std::uint32_t sam) {
     const std::int32_t result = OpenSettingsKey(parent, subKey, 0, sam, &key);
     return Check(result, kLineOpen);
@@ -197,7 +104,7 @@ std::uint32_t framework::CRegistryKey::Open(RegistryKeyHandle parent, const char
 
 S3RE_METHOD(0x00616b20, framework::CRegistryKey::Close);
 
-// Purpose: closes the key, if one is open.
+// Closes the key, if one is open.
 std::uint32_t framework::CRegistryKey::Close() {
     CRegistryKey* const key = this;
     if (key->key == nullptr) {
@@ -210,8 +117,7 @@ std::uint32_t framework::CRegistryKey::Close() {
 
 S3RE_METHOD(0x00616d50, framework::CRegistryKey::QueryInfo);
 
-// Purpose: asks for the key's sizes and counts (sub keys, values, longest
-// names).
+// Asks for the key's sizes and counts (sub keys, values, longest names).
 std::uint32_t framework::CRegistryKey::QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys,
                                                  std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength,
                                                  std::uint32_t* values, std::uint32_t* maxValueNameLength,
@@ -225,8 +131,7 @@ std::uint32_t framework::CRegistryKey::QueryInfo(char* keyClass, std::uint32_t* 
 
 S3RE_METHOD(0x00616f90, framework::CRegistryKey::EnumKey);
 
-// Purpose: reads the name of sub key number `index`; false when there is no
-// such sub key.
+// Reads the name of sub key number `index`; false when there is no such sub key.
 std::uint32_t framework::CRegistryKey::EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength,
                                                char* keyClass, std::uint32_t* classLength, void* lastWrite) {
     std::uint32_t written[2] = {0, 0};  // a FILETIME
@@ -245,13 +150,12 @@ std::uint32_t framework::CRegistryKey::EnumKey(std::uint32_t index, char* name, 
 
 S3RE_METHOD(0x006175c0, framework::CRegistryKey::EnumValue);
 
-// Purpose: reads value number `index` (name, type, data); false when there
-// is no such value.
+// Reads value number `index` (name, type, data); false when there is no such value.
 std::uint32_t framework::CRegistryKey::EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength,
                                                  std::uint32_t* type, void* data, std::uint32_t* dataSize) {
     const std::int32_t result = SettingByNumber(key, index, name, nameLength, nullptr, type, data, dataSize);
     if (result == kErrorNoMoreItems) {
-        return static_cast<std::uint32_t>(kErrorNoMoreItems) & 0xFFFFFF00u;  // AL = false over the result
+        return static_cast<std::uint32_t>(kErrorNoMoreItems) & 0xFFFFFF00u;
     }
     Check(result, kLineEnumValue);
     return 1;
@@ -259,7 +163,7 @@ std::uint32_t framework::CRegistryKey::EnumValue(std::uint32_t index, char* name
 
 S3RE_METHOD(0x00617810, framework::CRegistryKey::QueryValue);
 
-// Purpose: reads a value's type and data.
+// Reads a value's type and data.
 std::uint32_t framework::CRegistryKey::QueryValue(const char* name, std::uint32_t* type, void* data,
                                                   std::uint32_t* dataSize) {
     const std::int32_t result = ReadSetting(key, name, nullptr, type, data, dataSize);
@@ -268,7 +172,7 @@ std::uint32_t framework::CRegistryKey::QueryValue(const char* name, std::uint32_
 
 S3RE_METHOD(0x00617c80, framework::CRegistryKey::SetValue);
 
-// Purpose: writes a value.
+// Writes a value.
 std::uint32_t framework::CRegistryKey::SetValue(const char* name, std::uint32_t type, const void* data,
                                                 std::uint32_t size) {
     const std::int32_t result = WriteSetting(key, name, 0, type, data, size);
@@ -277,8 +181,7 @@ std::uint32_t framework::CRegistryKey::SetValue(const char* name, std::uint32_t 
 
 S3RE_METHOD(0x00618030, framework::CRegistryKey::ValueExists);
 
-// Purpose: tells whether the key has a value of this name (asked before the
-// game reads one of its settings).
+// Tells whether the key has a value of this name (asked before the game reads one of its settings).
 std::uint32_t framework::CRegistryKey::ValueExists(const char* name) {
     const std::int32_t result = ReadSetting(key, name, nullptr, nullptr, nullptr, nullptr);
     if (result == 0) {
@@ -292,7 +195,7 @@ std::uint32_t framework::CRegistryKey::ValueExists(const char* name) {
 
 S3RE_METHOD(0x006171f0, framework::CRegistryKey::GetSubKeyCount);
 
-// Purpose: the number of sub keys.
+// The number of sub keys.
 std::uint32_t framework::CRegistryKey::GetSubKeyCount() {
     std::uint32_t count = 0;  // uninitialized in the original; written by a successful query
     QueryInfo(nullptr, nullptr, &count, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
@@ -301,7 +204,7 @@ std::uint32_t framework::CRegistryKey::GetSubKeyCount() {
 
 S3RE_METHOD(0x00617320, framework::CRegistryKey::GetValueCount);
 
-// Purpose: the number of values.
+// The number of values.
 std::uint32_t framework::CRegistryKey::GetValueCount() {
     std::uint32_t count = 0;  // uninitialized in the original; written by a successful query
     QueryInfo(nullptr, nullptr, nullptr, nullptr, nullptr, &count, nullptr, nullptr, nullptr, nullptr);
@@ -310,7 +213,7 @@ std::uint32_t framework::CRegistryKey::GetValueCount() {
 
 S3RE_METHOD(0x00617c40, framework::CRegistryKey::QueryDword);
 
-// Purpose: reads a number setting.
+// Reads a number setting.
 std::uint32_t framework::CRegistryKey::QueryDword(const std::string* name) {
     const auto* text = name;
     std::uint32_t size = kDwordSize;
@@ -322,7 +225,7 @@ std::uint32_t framework::CRegistryKey::QueryDword(const std::string* name) {
 
 S3RE_METHOD(0x00618000, framework::CRegistryKey::SetDword);
 
-// Purpose: writes a number setting.
+// Writes a number setting.
 std::uint32_t framework::CRegistryKey::SetDword(const std::string* name, std::uint32_t value) {
     const auto* text = name;
     return SetValue(text->c_str(), kRegDword, &value, kDwordSize);
@@ -338,7 +241,7 @@ S3RE_METHOD(0x00616490, framework::CRegistryKey::~CRegistryKey);
 S3RE_METHOD(0x00617eb0, framework::CRegistryKey::SetString);
 S3RE_METHOD(0x00616320, framework::CRegistryValueInfo::~CRegistryValueInfo);
 
-// Purpose: assigns a key object (closes its key, opens the other's).
+// Assigns a key object (closes its key, opens the other's).
 framework::CRegistryKey& framework::CRegistryKey::operator=(const CRegistryKey& other) {
     if (this != &other) {
         Close();
@@ -349,7 +252,7 @@ framework::CRegistryKey& framework::CRegistryKey::operator=(const CRegistryKey& 
 
 S3RE_METHOD(0x00617a40, framework::CRegistryKey::QueryString);
 
-// Purpose: reads a text setting.
+// Reads a text setting.
 std::string framework::CRegistryKey::QueryString(const std::string* name) {
     std::uint32_t size = 0;
     std::uint32_t type;  // not read
@@ -359,7 +262,7 @@ std::string framework::CRegistryKey::QueryString(const std::string* name) {
     return std::string(text.data());
 }
 
-// Purpose: writes a text setting.
+// Writes a text setting.
 void framework::CRegistryKey::SetString(const std::string* name, const std::string& value, bool expand) {
     SetValue(name->c_str(), expand ? kRegExpandSz : kRegSz, value.c_str(),
              static_cast<std::uint32_t>(value.size() + 1));
@@ -367,7 +270,7 @@ void framework::CRegistryKey::SetString(const std::string* name, const std::stri
 
 S3RE_METHOD(0x00617220, framework::CRegistryKey::GetSubKey);
 
-// Purpose: opens sub key number `index` (used to walk all sub keys).
+// Opens sub key number `index` (used to walk all sub keys).
 framework::CRegistryKey framework::CRegistryKey::GetSubKey(std::uint32_t index) {
     std::uint32_t length = 0;
     QueryInfo(nullptr, nullptr, nullptr, &length, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
@@ -381,8 +284,7 @@ framework::CRegistryKey framework::CRegistryKey::GetSubKey(std::uint32_t index) 
 
 S3RE_METHOD(0x00617350, framework::CRegistryKey::GetValueInfo);
 
-// Purpose: the name and type of value number `index` (used to walk all
-// values).
+// The name and type of value number `index` (used to walk all values).
 framework::CRegistryValueInfo framework::CRegistryKey::GetValueInfo(std::uint32_t index) {
     std::uint32_t longest = 0;
     QueryInfo(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &longest, nullptr, nullptr, nullptr);

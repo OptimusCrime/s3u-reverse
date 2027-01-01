@@ -1,28 +1,4 @@
-// GameConfig::CheckWinsock (0x004116c0, Dirk\ConsoleInit.cpp; was
-// App_sub_4116c0, then CConsoleThread::CheckWinsock): thiscall, no
-// arguments, void (CConsoleThread::EnterState 0x404b60 calls it on g_config
-// during the startup and ignores EAX). Finds out whether WinSock works and
-// leaves the answer in the byte at +0x39 (1 = works):
-//
-//   local = CSocketAddress(0, 0) (0x5ec9f0); a CWinsockLoader (0x5ec550,
-//   loads wsock32.dll the first time); +0x39 = 1;
-//   WSAStartup(0x101, &data) (0x5ec8e0) != 0 -> +0x39 = 0;
-//   try {                                       (EH states 1..5)
-//     if +0x39: local = CSocketAddress(0, 0) through a temporary
-//       (0x5ed590, the temporary destroyed inline: erase and _Tidy);
-//       if +0x39 still: s = socket(AF_INET, SOCK_DGRAM, 0) (0x5ec7b0),
-//       INVALID_SOCKET -> +0x39 = 0;
-//     if +0x39: bind(s, local.GetSockAddr() (0x5ed200), 16) (0x5ec7d0)
-//       != 0 -> +0x39 = 0;
-//     if +0x39: length = 16; getsockname(s, &name, &length) (0x5ec7f0):
-//       failed or length != 16 -> +0x39 = 0; else local = CSocketAddress(
-//       name) (0x5ecd00) through a temporary (destroyed inline);
-//   } catch (Lobby::CSocketError* e) { e->vf00(1) (delete); +0x39 = 0; }
-//   WSACleanup() (0x5ec900); local destroyed inline.
-//
-// The socket is never closed (as in the original). The EH unwind actions:
-// the temporaries and `local` by DestroyStringMember14 (0x411980), which is
-// the inline destroy (String::Destroy of the host name at +0x14).
+// Whether the system's network works (the original's Dirk\ConsoleInit.cpp).
 
 #include "game/net/lobby_winsock.h"
 #include "game/net/lobby_errors_layout.h"
@@ -40,8 +16,6 @@
 
 namespace s3re::game {
 
-// net/lobby_socket_address.cpp, net/lobby_winsock.cpp, framework/string_members.cpp
-
 namespace {
 
 using lobby::SocketAddress;
@@ -53,13 +27,10 @@ constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};  // INVALID_SOCKET
 constexpr std::uint32_t kSockAddrSize = 16;                    // sizeof(sockaddr_in)
 constexpr std::size_t kWsaDataBytes = 0x198;                   // sizeof(WSADATA)
 
-// 0x41172f..0x4118a4: the try block (states 1..5).
+// The socket is never closed (as in the original).
 void OpenTestSocket(GameConfig* config, SocketAddress* local) {
     std::uintptr_t s = 0;
     if (config->winsock_works != 0) {
-        // The constructor leaves sin_zero (+0x0c..+0x13) alone: in the
-        // original, uninitialized bytes of its frame, copied into `local`
-        // and passed to bind (which ignores them); ours 0.
         *local = SocketAddress(0, 0);
         if (config->winsock_works != 0) {
             s = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
@@ -97,9 +68,8 @@ void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
 
 }  // namespace
 
-// Purpose: At startup, checks whether WinSock works (it starts, and a UDP
-// socket can be made and bound to a free port), probably to decide whether
-// the internet lobby can be offered; the result is the flag at +0x39.
+// At startup, checks whether the network works (it starts, and a UDP socket can be made and bound to a free port):
+// without it there is no lobby.
 void GameConfig::CheckWinsock() {
     SocketAddress local(0, 0);
     winsock_works = 1;

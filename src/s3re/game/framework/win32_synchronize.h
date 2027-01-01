@@ -1,7 +1,5 @@
 #pragma once
 
-// What win32_synchronize.cpp offers the other files.
-
 #include "game/class_types.h"
 
 #include <cstdint>

@@ -1,12 +1,6 @@
 #pragma once
 
-// The game's scoped lock on a Win32::CCriticalSection (a CRITICAL_SECTION):
-// Win32::CLock::CLock (0x0060da00, thiscall (cs) ret 4: stores cs in the
-// lock object and enters it through CCriticalSection::Enter 0x60d670) and
-// Win32::CLock::~CLock (0x0060da20: leaves it through
-// CCriticalSection::Leave 0x60d680). Replacements of functions that hold
-// such a lock call the game's two functions, as the original does, so the
-// game's other threads see the same locking.
+// Holds a lock of the game for as long as it lives: const GameLock locked(section);
 
 #include "game/framework/framework_layout.h"
 

@@ -1,10 +1,8 @@
 #pragma once
 
-// Layouts of the DirectSound effect classes (DirectX\Dsound.cpp; names from
-// RTTI): the sound file wrappers DirectX::CSoundFile / CMemorySoundFile, the
-// effect DirectX::CSoundEffect with its dictionary of duplicate buffers,
-// and DirectX::CDirectSoundException. Code: directx_sound_files.cpp,
-// directx_sound_effect.cpp; the buffer classes: framework_layout.h.
+// The sound effects (the original's DirectX\Dsound.cpp; names from its RTTI): where samples come from, an effect with
+// its duplicate buffers, and the exception of a failed call. Code: directx_sound_files.cpp, directx_sound_effect.cpp;
+// the buffer classes: framework_layout.h.
 
 #include "containers/dictionary.h"
 #include "game/fileformats/map_file.h"
@@ -19,66 +17,57 @@
 
 namespace s3re::game::framework {
 
-// DirectX::CSoundFile (vtable 0x65cf08: 0 scalar deleting destructor,
-// 1..4 pure: Open, Close, GetFormat, Read): an abstract sound source with
-// a name.
+// DirectX::CSoundFile: an abstract sound source with a name.
 struct CSoundFile {
     explicit CSoundFile(const std::string& fileName);  // 0x5c2270
     CSoundFile(const CSoundFile&) = delete;
     CSoundFile& operator=(const CSoundFile&) = delete;
-    virtual ~CSoundFile() noexcept(false);                                 // slot 0 (0x5c23b0); 0x5c23d0
-    virtual void Open() = 0;                                               // slot 1
-    virtual void Close() = 0;                                              // slot 2
-    virtual void GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;  // slot 3
-    virtual void* Read(std::uint32_t count, void* dest) = 0;               // slot 4
+    virtual ~CSoundFile() noexcept(false);  // 0x5c23d0
+    virtual void Open() = 0;
+    virtual void Close() = 0;
+    virtual void GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;
+    virtual void* Read(std::uint32_t count, void* dest) = 0;
 
-    // (the vptr)          // +0x00
-    std::string name;  // +0x04
+    std::string name;
 };
 
-// DirectX::CMemorySoundFile (0x38 bytes, vtable 0x65cf20: 0 scalar deleting
-// destructor 0x5c2780, 1 Open and 2 Close 0x5c27b0 (rewind), 3 GetFormat
-// 0x5c27c0, 4 Read 0x5c2800): a sample in memory (the mapped SND file).
+// DirectX::CMemorySoundFile: a sample in memory (the mapped SND file).
 #pragma pack(push, 1)
 struct CMemorySoundFile : CSoundFile {
     CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
-                     std::uint32_t conversion);  // 0x5c24e0
-    // No destructor of its own (slot 0, 0x5c2780: ~CSoundFile through a jump).
-    void Open() override { Rewind(); }                                  // slot 1 (0x5c27b0)
-    void Close() override { Rewind(); }                                 // slot 2 (0x5c27b0)
-    void GetFormat(WaveFormat* format, std::uint32_t* bytes) override;  // slot 3 (0x5c27c0)
-    void* Read(std::uint32_t count, void* dest) override;               // slot 4 (0x5c2800)
+                     std::uint32_t conversion);                         // 0x5c24e0
+    void Open() override { Rewind(); }                                  // 0x5c27b0
+    void Close() override { Rewind(); }                                 // 0x5c27b0
+    void GetFormat(WaveFormat* format, std::uint32_t* bytes) override;  // 0x5c27c0
+    void* Read(std::uint32_t count, void* dest) override;               // 0x5c2800
 
-    WaveFormat format;         // +0x14 as converted by the constructor
-    std::uint8_t pad26[2];     // +0x26
-    const std::uint8_t* data;  // +0x28 the PCM data
-    std::uint32_t bytes;       // +0x2c the size Read delivers in total
-    std::uint32_t position;    // +0x30 bytes of `data` already read
-    std::uint32_t mode;        // +0x34 1 copy, 2 16 -> 8 bit, 4 16 -> 8 bit and half the rate
+    WaveFormat format;  // as converted by the constructor
+    std::uint8_t pad26[2];
+    const std::uint8_t* data;  // the PCM data
+    std::uint32_t bytes;       // the size Read delivers in total
+    std::uint32_t position;    // bytes of `data` already read
+    std::uint32_t mode;        // 1 copy, 2 16 -> 8 bit, 4 16 -> 8 bit and half the rate
 
     void Rewind();
 };
 #pragma pack(pop)
 
-// DirectX::CSoundEffect (0xc0 bytes, vtable 0x65cf4c: 0 Unload 0x5c2ce0):
-// one sample in a secondary buffer, plus duplicates of it for playing it
-// several times at once.
+// DirectX::CSoundEffect: one sample in a secondary buffer, plus duplicates of it for playing it several times at once.
 struct CSoundEffect {
     CSoundEffect();  // 0x5c2aa0
     CSoundEffect(const CSoundEffect&) = delete;
     CSoundEffect& operator=(const CSoundEffect&) = delete;
-    ~CSoundEffect() noexcept(false);  // 0x5c2b00 (not virtual)
-    virtual void Unload();            // slot 0 (0x5c2ce0)
+    ~CSoundEffect() noexcept(false);  // 0x5c2b00
+    virtual void Unload();            // 0x5c2ce0
 
-    // (the vptr)                 // +0x00
-    // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
+    // the duplicates by their keys (from g_soundDuplicateCounter)
     containers::Dictionary<std::int32_t, CSoundEffectBuffer> duplicates;
-    CSoundEffectBuffer master;         // +0x90 the buffer the sample is loaded into
-    std::unique_ptr<CSoundFile> file;  // +0xa0
-    WaveFormat format;                 // +0xa4 from the file
-    std::uint8_t padb6[2];             // +0xb6
-    std::uint32_t bytes;               // +0xb8 the sample's size in the buffer
-    std::uint32_t lastPurge;           // +0xbc timeGetTime of the last duplicate purge
+    CSoundEffectBuffer master;  // the buffer the sample is loaded into
+    std::unique_ptr<CSoundFile> file;
+    WaveFormat format;  // from the file
+    std::uint8_t padb6[2];
+    std::uint32_t bytes;      // the sample's size in the buffer
+    std::uint32_t lastPurge;  // timeGetTime of the last duplicate purge
 
     void Load(std::unique_ptr<CSoundFile> soundFile, std::uint32_t unused);
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
@@ -86,15 +75,13 @@ struct CSoundEffect {
     std::uint32_t Restore();
 };
 
-// DirectX::CDirectSoundException (0x20 bytes, vtable 0x65cea4: 0 scalar
-// deleting destructor, 1 Describe; virtual base Win32::CRunTimeError via
-// the vbtable 0x65ceac).
+// DirectX::CDirectSoundException: a failed DirectSound call.
 struct CDirectSoundException : CRunTimeError {
     CDirectSoundException(std::int32_t result, const char* where);  // 0x5c15d0
     std::string Describe() override;                                // 0x5c1930
 
-    std::int32_t result;  // +0x18 the HRESULT
-    const char* where;    // +0x1c the call's name ("CDirectSoundBuffer::DSPlay", ...)
+    std::int32_t result;  // the HRESULT
+    const char* where;    // the call's name ("CDirectSoundBuffer::DSPlay", ...)
 };
 
 }  // namespace s3re::game::framework

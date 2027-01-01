@@ -1,93 +1,6 @@
-// Members of the game's main window (CSiedlerMainWindow, layout in
-// main_window_layout.h; Dirk\mainwindow.cpp): the window procedure's outer
-// part, closing, and the input handlers that turn non-client mouse
-// messages, MCI notifications and DirectInput mouse data into input
-// messages on the console queue (MessageQueue::Push 0x4309c0 with 5 dwords
-// and the window's signal byte +0x25). All thiscall; each handler posts only
-// while the window is active (+0x1c), with the modifier keys +0x14 as the
-// message's byte 1. Slots: which window message reaches which slot is
-// decided by vf30 0x45c860 (the message switch).
-//
-// CSiedlerMainWindow::WindowProc (0x0045c820; slot 3): (hwnd, message,
-//   wParam, lParam) ret 0x10 -> slot 30's result: g_windowProcMessage
-//   (0x7a8dd4) = message and g_windowProcDepth (0x7a8dd0) + 1 around the
-//   call of slot 30 with the same arguments. Was CSiedlerMainWindow::vf03.
-// CSiedlerMainWindow::OnClose (0x0045c2c0; slot 6, WM_CLOSE): (hwnd) ret
-//   4: in mouse mode 1 while inactive only +0x24 = 1 (EAX 1); otherwise
-//   slot 3 of the console thread +8, CConsoleThread::ReleaseDirectDraw on
-//   it and DirectX::CGameMainWindow::OnClose 0x5b5dc0 (EAX: its). Was
-//   CSiedlerMainWindow::vf06.
-// CSiedlerMainWindow::OnNcMouseMove (0x0045c200; slot 19, WM_NCMOUSEMOVE):
-//   (hwnd, x, y, wParam) ret 0x10: with a software cursor (+0x40), in a try
-//   block Dirk::CMouseSurface::SetPosition 0x4691e0 (x, y), whose catch
-//   (DirectX::CDirectDrawException*) deletes the exception and calls slot
-//   29 (hwnd, 0) (the cursor falls back to Windows'); then message 0x16 (x,
-//   y). Its code after the try block is the row 0x45c26a. Was
-//   CSiedlerMainWindow::vf19.
-// CSiedlerMainWindow::OnNcLButtonDown (0x0045c0a0; slot 20, WM_NCLBUTTONDOWN
-//   and WM_NCLBUTTONDBLCLK): (hwnd, doubleClick, x, y, wParam) ret 0x14:
-//   message 0x10 (0x11 for a double click) (x, y). Was CSiedlerMainWindow::vf20.
-// CSiedlerMainWindow::OnNcLButtonUp (0x0045c0f0; slot 21): (hwnd, x, y,
-//   wParam) ret 0x10: message 0x12. Was CSiedlerMainWindow::vf21.
-// CSiedlerMainWindow::OnNcRButtonDown (0x0045c140; slot 22, also the double
-//   click): (hwnd, doubleClick, x, y, wParam) ret 0x14: message 0x13 (0x14),
-//   then in mouse mode 1 ClipCursorToPoint 0x45cf20. Was CSiedlerMainWindow::vf22.
-// CSiedlerMainWindow::OnNcRButtonUp (0x0045c1a0; slot 23): (hwnd, x, y,
-//   wParam) ret 0x10: message 0x15, then in mouse mode 1 ReleaseCursorClip 0x45d2a0.
-//   Was CSiedlerMainWindow::vf23.
-// CSiedlerMainWindow::OnMciNotify (0x0045c350; slot 27, MM_MCINOTIFY
-//   0x3b9): (hwnd, flags, device) ret 0xc: message 0x20 with byte 2 = the
-//   flags (no modifiers, no position). Was CSiedlerMainWindow::vf27.
-// CSiedlerMainWindow::PostMouseDelta (0x0045cea0): (dx, dy, post) ret 0xc:
-//   while active, adds dx/dy to +0x34/+0x38; with `post` (a byte) and a
-//   movement, message 0x17 with the two sums (as words), then both 0. Was
-//   Window_sub_45cea0.
-// CSiedlerMainWindow::FlushMouseDelta (0x0045ce90): () PostMouseDelta(0, 0,
-//   1). Was Window_sub_45ce90.
-// CSiedlerMainWindow::OnMouseData (0x0045ce10): (const DIDEVICEOBJECTDATA*
-//   data) ret 4: by data->dwOfs: 0 (DIMOFS_X) -> PostMouseDelta(dwData, 0,
-//   0), 4 (DIMOFS_Y) -> PostMouseDelta(0, dwData, 0), 8 (the wheel) and
-//   12..15 (the buttons) nothing, anything else the mainwindow.cpp assert
-//   "Unexpected device data" (line 0x39a). Callers: the console thread's
-//   mouse loop (App_sub_404889, with FlushMouseDelta after each batch). Was
-//   Window_sub_45ce10.
-// CSiedlerMainWindow::OnMessage (0x0045c860; slot 30, the message switch
-//   that WindowProc calls; round 13, was vf30): (hwnd, message, wParam,
-//   lParam) ret 0x10. Hands each message to its slot, with lParam split
-//   into words: "x, y" are both words sign-extended, "lo, hi" both
-//   zero-extended, "x, hi" the low word sign-extended and the high word
-//   zero-extended. EAX 0 unless noted.
-//     WM_ACTIVATEAPP 0x1c   slot 5 (hwnd, wParam, lParam)
-//     WM_SETCURSOR 0x20     slot 9 (hwnd, wParam, lo, hi), EAX = its
-//     WM_DISPLAYCHANGE 0x7e slot 26 (hwnd, wParam, lo, hi)
-//     WM_NCPAINT 0x85       slot 24 (hwnd, wParam)
-//     WM_NCACTIVATE 0x86    slot 25 (hwnd, wParam, 0, 0), EAX = its
-//     WM_NCMOUSEMOVE 0xa0   slot 19 (hwnd, x, y, wParam)
-//     WM_NCLBUTTONDOWN 0xa1 / DBLCLK 0xa3   slot 20 (hwnd, 0 / 1, x, y, wParam)
-//     WM_NCLBUTTONUP 0xa2   slot 21 (hwnd, x, y, wParam)
-//     WM_NCRBUTTONDOWN 0xa4 / DBLCLK 0xa6   slot 22 (hwnd, 0 / 1, x, y, wParam)
-//     WM_NCRBUTTONUP 0xa5   slot 23 (hwnd, x, y, wParam)
-//     WM_KEYDOWN 0x100 / UP 0x101           slot 11 (hwnd, wParam, 1 / 0, x, hi)
-//     WM_CHAR 0x102         slot 12 (hwnd, wParam, the low word sign-extended)
-//     WM_SYSKEYDOWN 0x104 / UP 0x105        slot 13 (hwnd, wParam, 1 / 0, x, hi)
-//     WM_MOUSEMOVE 0x200    slot 18 (hwnd, x, y, wParam)
-//     WM_LBUTTONDOWN 0x201 / DBLCLK 0x203   slot 14 (hwnd, 0 / 1, x, y, wParam)
-//     WM_LBUTTONUP 0x202    slot 15 (hwnd, x, y, wParam)
-//     WM_RBUTTONDOWN 0x204 / DBLCLK 0x206   slot 16 (hwnd, 0 / 1, x, y, wParam)
-//     WM_RBUTTONUP 0x205    slot 17 (hwnd, x, y, wParam)
-//     MM_MCINOTIFY 0x3b9    slot 27 (hwnd, wParam, lParam)
-//     0x802 (WM_USER + 2)   slot 28 SetGameCursor (hwnd, wParam)
-//     0x803                 slot 29 (hwnd, lParam)
-//     0x804                 CConsoleThread::SetDisplayMode 0x405c80 on the
-//                           console thread (+8) with wParam; EAX = its low byte
-//     others                DirectX::CGameMainWindow::WindowProc 0x5b5ea0
-//                           (called directly), EAX = its.
-//
-// Known difference: the input message's bytes the original never writes
-// (3..7, 0x0c..0x13; byte 2 except for 0x20; for 0x20 all but 0 and 2) are
-// its stack leftovers; ours
-// are 0. Push copies them into the queue; the readers of these message
-// types read type, modifiers, value, x and y.
+// The game's main window (CSiedlerMainWindow): the window procedure, closing, and the handlers that turn mouse messages
+// over the window's frame, MCI notifications and DirectInput mouse data into input messages on the console queue. They
+// post only while the window is active.
 
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/direct_input.h"
@@ -113,7 +26,6 @@
 #include <vector>
 #include <memory>
 
-// The functions called here.
 namespace s3re::game {
 
 namespace {
@@ -155,7 +67,7 @@ void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, 
     Post(self, message);
 }
 
-// 0x45c22d..0x45c267: try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
+// Moves the software cursor; if that fails, the cursor falls back to Windows'.
 void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
     try {
         self->mouse_surface->SetPosition(x, y);
@@ -167,8 +79,8 @@ void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint3
 
 }  // namespace
 
-// Purpose: The main window's window procedure: notes the message and the
-// nesting depth for the time the message switch handles it.
+// The main window's window procedure: notes the message and the nesting depth for the time the message switch handles
+// it.
 std::uintptr_t CSiedlerMainWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                               std::uintptr_t lParam) {
     const std::uint32_t depth = g_windowProcDepth.get() + 1;
@@ -219,9 +131,8 @@ std::uint32_t SignedWord(std::uint32_t value) {
 
 }  // namespace
 
-// Purpose: The main window's message switch: hands each window message the
-// game handles to its handler with the arguments unpacked, the others to the
-// framework's window procedure.
+// The main window's message switch: hands each window message the game handles to its handler with the arguments
+// unpacked (positions sign-extended, flags zero-extended), the others to the framework's window procedure.
 std::uintptr_t CSiedlerMainWindow::OnMessage(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                              std::uintptr_t lParam) {
     // The numbers a message carries are 32 bits (also a window or device
@@ -265,9 +176,8 @@ std::uintptr_t CSiedlerMainWindow::OnMessage(SystemWindow* hwnd, std::uint32_t m
     }
 }
 
-// Purpose: Closing the main window: shuts the game's display down and
-// closes, unless the window is inactive with the clipped mouse (then it
-// only notes the request).
+// Closing the main window: shuts the game's display down and closes, unless the window is inactive with the clipped
+// mouse (then it only notes the request).
 std::uint32_t CSiedlerMainWindow::OnClose(SystemWindow* hwnd) {
     if (mouse_mode == kMouseModeClip && active == 0) {
         close_pending = 1;
@@ -278,8 +188,7 @@ std::uint32_t CSiedlerMainWindow::OnClose(SystemWindow* hwnd) {
     return CGameMainWindow::OnClose(hwnd);
 }
 
-// Purpose: The mouse moved over the window's frame: moves the software
-// cursor and posts a mouse-move input message.
+// The mouse moved over the window's frame: moves the software cursor and posts a mouse-move input message.
 void CSiedlerMainWindow::OnNcMouseMove(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (mouse_surface != nullptr) {
         MoveSoftwareCursor(this, hwnd, x, y);
@@ -289,8 +198,7 @@ void CSiedlerMainWindow::OnNcMouseMove(SystemWindow* hwnd, std::uint32_t x, std:
     }
 }
 
-// Purpose: The left mouse button went down (or double-clicked) over the
-// window's frame: posts the input message.
+// The left mouse button went down (or double-clicked) over the window's frame: posts the input message.
 void CSiedlerMainWindow::OnNcLButtonDown(SystemWindow*, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
                                          std::uint32_t) {
     if (active != 0) {
@@ -298,15 +206,15 @@ void CSiedlerMainWindow::OnNcLButtonDown(SystemWindow*, std::uint32_t doubleClic
     }
 }
 
-// Purpose: The left mouse button went up over the window's frame.
+// The left mouse button went up over the window's frame.
 void CSiedlerMainWindow::OnNcLButtonUp(SystemWindow*, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (active != 0) {
         PostAt(this, input::kLeftUp, x, y);
     }
 }
 
-// Purpose: The right mouse button went down (or double-clicked) over the
-// window's frame; with the clipped mouse also the clipping code.
+// The right mouse button went down (or double-clicked) over the window's frame; with the clipped mouse also the
+// clipping code.
 void CSiedlerMainWindow::OnNcRButtonDown(SystemWindow*, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
                                          std::uint32_t) {
     if (active == 0) {
@@ -318,8 +226,7 @@ void CSiedlerMainWindow::OnNcRButtonDown(SystemWindow*, std::uint32_t doubleClic
     }
 }
 
-// Purpose: The right mouse button went up over the window's frame; with the
-// clipped mouse also the clipping code.
+// The right mouse button went up over the window's frame; with the clipped mouse also the clipping code.
 void CSiedlerMainWindow::OnNcRButtonUp(SystemWindow*, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (active == 0) {
         return;
@@ -330,8 +237,7 @@ void CSiedlerMainWindow::OnNcRButtonUp(SystemWindow*, std::uint32_t x, std::uint
     }
 }
 
-// Purpose: An MCI notification (probably the CD music track ended): posts
-// it as an input message.
+// An MCI notification (probably the CD music track ended): posts it as an input message.
 void CSiedlerMainWindow::OnMciNotify(SystemWindow*, std::uint32_t flags, std::uint32_t) {
     if (active == 0) {
         return;
@@ -342,8 +248,7 @@ void CSiedlerMainWindow::OnMciNotify(SystemWindow*, std::uint32_t flags, std::ui
     replay::Hooked_MessageQueue_Push(console_queue, &message, kMessageDwords, static_cast<std::int32_t>(signal_queue));
 }
 
-// Purpose: Collects the DirectInput mouse movement and, when asked, posts
-// what was collected as one input message.
+// Collects the DirectInput mouse movement and, when asked, posts what was collected as one input message.
 void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post) {
     if (active == 0) {
         return;
@@ -358,11 +263,11 @@ void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx, std::int32_t dy, std::u
     mouse_dy = 0;
 }
 
-// Purpose: Posts the mouse movement collected so far.
+// Posts the mouse movement collected so far.
 void CSiedlerMainWindow::FlushMouseDelta() { PostMouseDelta(0, 0, 1); }
 
-// Purpose: One record of the DirectInput mouse's buffered data: the X and
-// Y movements are collected, the wheel and the buttons ignored.
+// One record of the DirectInput mouse's buffered data: the X and Y movements are collected, the wheel and the buttons
+// ignored.
 void CSiedlerMainWindow::OnMouseData(const framework::DirectInputEvent* data) {
     const std::uint32_t offset = data->offset;
     const std::uint32_t value = data->value;
@@ -371,7 +276,7 @@ void CSiedlerMainWindow::OnMouseData(const framework::DirectInputEvent* data) {
     } else if (offset == kOffsetY) {
         PostMouseDelta(0, value, 0);
     } else if (offset == kOffsetWheel || (offset >= kOffsetButton0 && offset <= kOffsetButton3)) {
-        // nothing
+        // (nothing)
     } else {
         Win32_ThrowAssertmentFailed(texts::kUnexpectedDeviceData, texts::kMainWindowFile, kUnexpectedDataLine);
     }

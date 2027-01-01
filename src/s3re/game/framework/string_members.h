@@ -1,7 +1,5 @@
 #pragma once
 
-// What string_members.cpp offers the other files.
-
 #include "game/class_types.h"
 
 #include <string>

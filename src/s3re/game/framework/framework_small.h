@@ -1,7 +1,5 @@
 #pragma once
 
-// What framework_small.cpp offers the other files.
-
 #include "system/geometry.h"
 
 #include <cstdint>

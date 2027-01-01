@@ -1,68 +1,5 @@
-// The framework's window classes (Win32\Classes.cpp, DirectX\Gamebase.cpp
-// and the code between Gamebase.cpp and Dxbase.cpp; RTTI names):
-// Win32::CWindowBase -> CWindow -> CMainWindow -> DirectX::CDirectXMainWindow
-// -> DirectX::CGameMainWindow (-> CSiedlerMainWindow, the game's window).
-// All thiscall; `this` is the window object (+0 vtable, +4 its HWND).
-//
-// Window vtable slots (re/directx_framework.md): 1 Create(title), 2
-// GetWindowClass(WNDCLASSA*), 3 WindowProc(hwnd, msg, wParam, lParam), 4
-// OnDestroy(hwnd), 5 OnActivateApp(hwnd, active, threadId), 6 OnClose(hwnd),
-// 7 OnEraseBackground(hwnd, dc), 8 OnPaint(hwnd), 9 OnSetCursor(hwnd,
-// window, hitTest, message), 10 OnSysCommand(hwnd, command, x, y).
-//
-// Win32::CWindow::Create (0x0060fea0, slot 1): (const string* title) ret 4:
-//   a CREATESTRUCT on the stack (no parameter, menu or parent, position and
-//   size CW_USEDEFAULT, style WS_OVERLAPPEDWINDOW 0xcf0000, no extended
-//   style, the title's text or "" (0x6553a0); its hInstance and class name
-//   are left uninitialized, CreateEx reads neither), then CreateEx. EAX =
-//   CreateEx's.
-// Win32::CWindow::CreateEx (0x0060ff00): (const CREATESTRUCT* cs) ret 4:
-//   copies the WNDCLASSA that slot 2 returns, keeps its cbWndExtra in
-//   0x7e9170 (where the window procedure keeps the object pointer) and
-//   grows it by 4, puts in the window procedure 0x610040, RegisterClassA
-//   (result ignored: the class exists after the first window), remembers
-//   `this` in 0x7e9174, then CreateWindowExA(cs's extended style, the
-//   class's name, cs's name, style, x, y, cx, cy, parent, menu, g_app's
-//   hInstance (+8), cs's parameter). EAX = the window handle.
-// Win32::CWindow::GetWindowClass (0x0060ffa0, slot 2): (WNDCLASSA* out) ret
-//   4: style 0, the procedure 0x610040, no extra bytes, g_app's hInstance,
-//   LoadIconA(0, IDI_APPLICATION), LoadCursorA(0, IDC_ARROW) (in this
-//   order), COLOR_WINDOW + 1, no menu, "CWindow" (0x7a4598). EAX = out.
-// Win32::CWindow::WindowProc (0x00610020, slot 3): DefWindowProcA. ret 10h.
-// Win32::CWindow::StaticWindowProc (0x00610040, our name; a function start
-//   Ghidra merged into 0x610020): the window class's procedure (stdcall hwnd,
-//   msg, wParam, lParam): the object = GetWindowLongA(hwnd, 0x7e9170); the
-//   first message (none yet) attaches the window being created (0x7e9174):
-//   SetWindowLongA(hwnd, 0x7e9170, it), its +4 = hwnd, 0x7e9174 = 0. Then
-//   the object's slot 3. EAX = slot 3's.
-// Win32::CMainWindow::OnDestroy (0x006100d0, slot 4): PostQuitMessage(0).
-//   ret 4 (EAX is what PostQuitMessage leaves; callers ignore it).
-// Win32::CMainWindow::WindowProc (0x006100e0, slot 3): WM_DESTROY (2) ->
-//   slot 4 (hwnd), EAX = 0; others: CWindow::WindowProc (called directly).
-// DirectX::CDirectXMainWindow::OnActivateApp (0x005b9000, slot 5): (hwnd,
-//   active, threadId) ret 0Ch: GetApplication() (0x5b8c00) slot 2
-//   (SetActive) with active != 0 (the pushed dword's upper bytes are those
-//   of `active`). EAX = SetActive's.
-// DirectX::CDirectXMainWindow::WindowProc (0x005b9020, slot 3):
-//   WM_ACTIVATEAPP (0x1c) -> slot 5 (hwnd, wParam, lParam), EAX = 0;
-//   others: CMainWindow::WindowProc (called directly).
-// DirectX::CGameMainWindow::Create (0x005b5d50, slot 1): (const string*
-//   title) ret 4: a CREATESTRUCT for a full-screen popup: extended style
-//   WS_EX_TOPMOST (8), style WS_POPUP | WS_VISIBLE | WS_SYSMENU (0x90080000),
-//   position 0,0, size GetSystemMetrics(SM_CXSCREEN) x (SM_CYSCREEN) (in this
-//   order), no parent, menu or parameter, the title's text or ""; then
-//   CWindow::CreateEx. EAX = CreateEx's.
-// DirectX::CGameMainWindow::WindowProc (0x005b5ea0, slot 3): WM_PAINT (0xf)
-//   -> slot 8 (hwnd), WM_CLOSE (0x10) -> slot 6 (hwnd), both EAX = 0;
-//   WM_ERASEBKGND (0x14) -> slot 7 (hwnd, wParam), EAX = its; WM_SETCURSOR
-//   (0x20) -> slot 9 (hwnd, wParam, LOWORD, HIWORD of lParam), EAX = its;
-//   WM_SYSCOMMAND (0x112) -> slot 10 (hwnd, wParam, the sign-extended
-//   LOWORD and HIWORD), EAX = 0; others: CDirectXMainWindow::WindowProc.
-// Destructors (EAX: ~CObject's, unchanged): Win32::CWindowBase (0x0060f9a0)
-//   vtable 0x65d854, then ~CObject (0x610330); Win32::CWindow (0x0060fe90)
-//   vtable 0x65d85c, then ~CWindowBase; DirectX::CGameMainWindow
-//   (0x005b5d30) vtable 0x65c9c8, the game's main window pointer 0x7e8be8 =
-//   0, then ~CWindow.
+// The framework's window classes: CWindowBase -> CWindow -> CMainWindow -> CDirectXMainWindow -> CGameMainWindow (->
+// CSiedlerMainWindow, the game's window).
 
 #include "game/framework/directx_gamebase.h"
 #include "game/framework/thread_layout.h"
@@ -86,8 +23,6 @@
 namespace s3re::game {
 
 namespace {
-
-// Window vtable slots.
 
 // Window messages.
 constexpr std::uint32_t kWmDestroy = 0x2;
@@ -131,8 +66,7 @@ S3RE_METHOD(0x0060f9a0, framework::CWindowBase::~CWindowBase);
 S3RE_METHOD(0x0060fe90, framework::CWindow::~CWindow);
 S3RE_METHOD(0x005b5d30, framework::CGameMainWindow::~CGameMainWindow);
 
-// Purpose: creates an ordinary overlapped window with the given title
-// (default position and size).
+// Creates an ordinary overlapped window with the given title (default position and size).
 void framework::CWindow::Create(const std::string* title) {
     WindowCreation cs{};
     cs.height = cs.width = cs.y = cs.x = kUseDefault;
@@ -141,8 +75,7 @@ void framework::CWindow::Create(const std::string* title) {
     CallCreateEx(this, &cs);
 }
 
-// Purpose: registers the window's class (with the framework's window
-// procedure) and creates the window for this object.
+// Registers the window's class (with the framework's window procedure) and creates the window for this object.
 SystemWindow* framework::CWindow::CreateEx(const void* createStruct) {
     const auto* cs = static_cast<const WindowCreation*>(createStruct);
     WindowClass result;  // (returned by value in the original)
@@ -159,8 +92,8 @@ SystemWindow* framework::CWindow::CreateEx(const void* createStruct) {
                                                 cs->parameter));
 }
 
-// Purpose: the window class of a plain framework window ("CWindow": the
-// standard icon and arrow cursor, the window colour as background).
+// The window class of a plain framework window ("CWindow": the standard icon and arrow cursor, the window colour as
+// background).
 WindowClass* framework::CWindow::GetWindowClass(WindowClass* out) {
     WindowClass windowClass{};
     windowClass.procedure = &Win32_CWindow_StaticWindowProc;
@@ -173,15 +106,14 @@ WindowClass* framework::CWindow::GetWindowClass(WindowClass* out) {
     return out;
 }
 
-// Purpose: a plain window's message handling: Windows' default.
+// A plain window's message handling: Windows' default.
 std::uintptr_t framework::CWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                               std::uintptr_t lParam) {
     return AnswerAsUsual(hwnd, message, wParam, lParam);
 }
 
-// Purpose: the window procedure of every framework window: finds the C++
-// object of the window (attaching the one being created on the first
-// message) and passes the message to its WindowProc.
+// The window procedure of every framework window: finds the C++ object of the window (attaching the one being created
+// on the first message) and passes the message to its WindowProc.
 std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                              std::intptr_t lParam) {
     auto* object = framework::WindowLongObject<framework::CWindow>(WindowValue(hwnd, g_windowObjectOffset));
@@ -194,14 +126,13 @@ std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t m
     return static_cast<std::intptr_t>(object->WindowProc(hwnd, message, wParam, static_cast<std::uintptr_t>(lParam)));
 }
 
-// Purpose: WM_DESTROY of the main window: ends the message loop.
+// WM_DESTROY of the main window: ends the message loop.
 std::uint32_t framework::CMainWindow::OnDestroy(SystemWindow* /*hwnd*/) {
     PostQuit(0);
-    return 0;  // EAX is PostQuitMessage's leftover; callers ignore it
+    return 0;
 }
 
-// Purpose: the main window's message handling: WM_DESTROY goes to
-// OnDestroy, the rest to Windows' default.
+// The main window's message handling: WM_DESTROY goes to OnDestroy, the rest to Windows' default.
 std::uintptr_t framework::CMainWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                                   std::uintptr_t lParam) {
     if (message == kWmDestroy) {
@@ -211,18 +142,16 @@ std::uintptr_t framework::CMainWindow::WindowProc(SystemWindow* hwnd, std::uint3
     return CWindow::WindowProc(hwnd, message, wParam, lParam);
 }
 
-// Purpose: WM_ACTIVATEAPP: tells the application whether the game is now in
-// the foreground.
+// WM_ACTIVATEAPP: tells the application whether the game is now in the foreground.
 std::uint32_t framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*/, std::uint32_t active,
                                                            std::uint32_t /*threadId*/) {
     auto* const app = static_cast<framework::CGameAppDraw*>(DirectX_GetApplication());
-    // (the pushed dword: `active`'s upper bytes, the bool in the low byte)
     const std::uint32_t flag = (active & 0xFFFFFF00u) | (active != 0 ? 1u : 0u);
     return app->SetActive(flag);
 }
 
-// Purpose: the DirectX main window's message handling: WM_ACTIVATEAPP goes
-// to OnActivateApp, the rest to the main window's handling.
+// The DirectX main window's message handling: WM_ACTIVATEAPP goes to OnActivateApp, the rest to the main window's
+// handling.
 std::uintptr_t framework::CDirectXMainWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message,
                                                          std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message == kWmActivateApp) {
@@ -233,7 +162,7 @@ std::uintptr_t framework::CDirectXMainWindow::WindowProc(SystemWindow* hwnd, std
     return CMainWindow::WindowProc(hwnd, message, wParam, lParam);
 }
 
-// Purpose: creates the game's window: a topmost popup covering the screen.
+// Creates the game's window: a topmost popup covering the screen.
 void framework::CGameMainWindow::Create(const std::string* title) {
     WindowCreation cs{};
     cs.extended_style = kExTopmost;
@@ -244,9 +173,8 @@ void framework::CGameMainWindow::Create(const std::string* title) {
     CallCreateEx(this, &cs);
 }
 
-// Purpose: the game window's message handling: paint, close, erase
-// background, cursor and system commands go to the window's handlers, the
-// rest to the DirectX main window's handling.
+// The game window's message handling: paint, close, erase background, cursor and system commands go to the window's
+// handlers, the rest to the DirectX main window's handling.
 std::uintptr_t framework::CGameMainWindow::WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                                       std::uintptr_t lParam) {
     switch (message) {
@@ -270,13 +198,13 @@ std::uintptr_t framework::CGameMainWindow::WindowProc(SystemWindow* hwnd, std::u
     }
 }
 
-// Purpose: destructor of the window base class.
+// Destructor of the window base class.
 framework::CWindowBase::~CWindowBase() noexcept(false) = default;
 
-// Purpose: destructor of a framework window.
+// Destructor of a framework window.
 framework::CWindow::~CWindow() noexcept(false) = default;
 
-// Purpose: destructor of the game's window (forgets the main window).
+// Destructor of the game's window (forgets the main window).
 framework::CGameMainWindow::~CGameMainWindow() noexcept(false) { g_gameMainWindow = nullptr; }
 
 }  // namespace s3re::game

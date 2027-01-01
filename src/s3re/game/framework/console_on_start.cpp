@@ -1,46 +1,4 @@
-// CConsoleThread::OnStart (0x0040b3f0) (Dirk\ConsoleInit.cpp; r20-part1).
-//
-// The application's thread slot 4 (Win32::CThread::Execute 0x60e2d0 calls
-// it through the this-adjusting thunk 0x40a790), so ECX is the CThread
-// virtual base, 0xd8 bytes into the CConsoleThread. () thiscall, EAX: what
-// DirectX::CGameAppDraw::OnStart returns. In order:
-//   1. g_buildInfo = Win32::CApplication::ChecksumCode 0x60eff0 (EDX:EAX).
-//   2. The application mutex (+0xc0, Win32::CMutex::Create 0x60ca30:
-//      security 0, initially owned, named g_appMutexName "MutexSiedler3").
-//   3. g_mouseTypeChanged = new Win32::CEvent (0x14 bytes, 0x60c510);
-//      null: Win32::ThrowOutOfMemory("Dirk::Globals::lpMouseTypeChanged",
-//      ConsoleInit.cpp, 165). Then its Create(0, 0, 0, 0) 0x60c530.
-//   4. GameConfig::ReadSettings 0x40d700 on g_config.
-//   5. g_gameFolder = the program's folder: GetModuleFileNameA(0, path,
-//      1024), the text up to and including its last backslash (_mbsrchr;
-//      the length (last - path) + 1 taken as it comes, so without a
-//      backslash a huge count, i.e. the whole path), through a local string
-//      built from two constructed temporaries.
-//   6. CConsoleThread::ParseCommandLine 0x405e50, then the command line
-//      (+0x14, null: empty) copied into a local string and passed to
-//      GameConfig::ParseCommandLine 0x410da0.
-//   7. "Siedler3 test run on " + the first 24 characters of asctime(
-//      localtime(time())) built and destroyed again (the release build
-//      dropped its use).
-//   8. DebugLog: "", a line of '=', "VERSION %i.%i", "Siedler3 Version
-//      %i.%i: (%x,%x)" with g_buildInfo, the line again, "".
-//   9. Win32::CThread::SetPriority(2) 0x60e9d0 on the CThread base found
-//      through the vbtable at +4; CConsoleThread members 0x409270,
-//      0x406420, 0x407c30.
-//  10. Unless CAnnounceType::GetSentTime(g_config) (the detach flag) is 1:
-//      Win32::CApplication::DetachFromMedium(flag == 2) 0x60edb0 (the
-//      argument dword keeps the flag's upper three bytes: `sete al`).
-//  11. DirectX::CGameAppDraw::OnStart 0x5b5a30 on the subobject at +0x48.
-//  If GetModuleFileNameA fails, the original
-// reads its uninitialized path buffer; ours starts it empty (the call does
-// not fail for the running program). Exceptions (only on the way to a
-// fatal error report): the original's EH map 0x66b428 (25 states, handler
-// 0x630136) frees the CEvent block (state 0, operator delete) if its
-// constructor throws, and the live local strings and the temporaries of
-// each "assign through constructors" (_Tidy_free 0x401d20 while a string
-// is still being built or erased, ~string 0x401b60 while it is complete);
-// ours: one framework::UndoOnUnwind per state, nested as the map chains
-// them (c5; the state numbers are in the comments).
+// The start of the application's thread (the original's Dirk\ConsoleInit.cpp).
 
 #include "game/framework/win32_app_start.h"
 #include "game/framework/win32_synchronize.h"
@@ -73,10 +31,9 @@ namespace {
 
 constexpr std::uint32_t kPathBytes = 0x400;
 constexpr std::uint32_t kThreadPriority = 2;  // THREAD_PRIORITY_HIGHEST
-constexpr std::uint32_t kDetachNever = 1;     // GameConfig +0x2c
+constexpr std::uint32_t kDetachNever = 1;     // GameConfig::GetDetachFlags
 constexpr std::uint32_t kDetachAlways = 2;
 
-// 1.-3. (0x40b40f..0x40b4ac)
 void CreateSynchronization(CConsoleThread* thread) {
     const std::uint64_t checksum = Win32_CApplication_ChecksumCode(thread);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
@@ -87,7 +44,7 @@ void CreateSynchronization(CConsoleThread* thread) {
     g_mouseTypeChanged->Create(nullptr, 0u, 0u, nullptr);
 }
 
-// 5. (0x40b4b6..0x40b61e)
+// The program's folder, with its last backslash.
 void SetGameFolder() {
     char path[kPathBytes];
     path[0] = 0;
@@ -96,14 +53,12 @@ void SetGameFolder() {
     g_gameFolder.get() = program.substr(0u, static_cast<std::uint32_t>(std::strrchr(path, '\\') - path) + 1);
 }
 
-// 6. (0x40b623..0x40b705)
 void ParseCommandLines(CConsoleThread* thread) {
     thread->ParseCommandLine();
     const std::string line = OrEmpty(thread->commandLine);
     g_config.get().ParseCommandLine(&line);
 }
 
-// 8. (0x40b92f..0x40b9b5)
 void LogVersion() {
     DebugLog(texts::kEmpty);
     DebugLog(texts::kLogRule);
@@ -116,11 +71,9 @@ void LogVersion() {
 
 }  // namespace
 
-// Purpose: The game's startup on the main thread: checksums the program,
-// creates the mutex and an event, reads the settings and the command line,
-// finds the game folder, logs the version, raises the thread priority,
-// runs the console's own setup steps, detaches from the CD if configured,
-// then starts the DirectX application.
+// The game's startup on the main thread: checksums the program, creates the mutex and an event, reads the settings and
+// the command line, finds the game folder, logs the version, raises the thread priority, runs the console's own setup
+// steps, detaches from the CD if configured, then starts the DirectX application.
 void CConsoleThread::OnStart() {
     CreateSynchronization(this);
     tooling::GameConfig_ReadSettingsWithTooling(&g_config.get());

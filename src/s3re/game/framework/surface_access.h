@@ -1,8 +1,6 @@
 #pragma once
 
-// DirectX::CSurface's calls of its IDirectDrawSurface as the game makes them
-// everywhere (inlined in the original): the result goes through
-// CSurface::CheckResult, which restores a lost surface or throws; after a
+// The game's calls of a surface: the result goes through CheckResult, which restores a lost surface or throws; after a
 // lost surface the call is made once more.
 
 #include "game/framework/framework_layout.h"
@@ -13,9 +11,7 @@
 
 namespace s3re::game::ddraw {
 
-// call() checked as `where`; once more when the surface was lost. (CheckResult
-// and the unlock are CSimpleSurface's: the game unlocks the flip chain's back
-// buffer, a bare CSimpleSurface, with them; InitSurfaces 0x42eae8.)
+// call() checked as `where`; once more when the surface was lost.
 template <typename Call>
 __forceinline std::int32_t CheckedTwice(framework::CSimpleSurface* surface, const char* where, Call call) {
     const auto result = static_cast<std::int32_t>(surface->CheckResult(call(), where));

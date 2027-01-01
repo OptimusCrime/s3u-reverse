@@ -1,23 +1,4 @@
-// Small members of Win32::CMessageQueue and Win32::CTimer (Win32\Classes.cpp,
-// Win32\Synchronize.cpp; RTTI class names). All thiscall.
-//
-// Win32::CMessageQueue::Run (0x0060d6b0): () -> the result ProcessMessage
-//   0x60d740 leaves in its out slot: calls ProcessMessage(&slot) until it
-//   returns 1. The slot starts as `this` (the original reserves it with
-//   `push ecx`).
-// Win32::CMessageQueue::RunWithIdle (0x0060d6d0): () -> the same, but
-//   only when PeekMessageA(&msg, 0, 0, 0, PM_NOREMOVE) sees a message;
-//   otherwise the queue's virtual slot 1 (the idle work) runs first. The
-//   out slot is an uninitialized local in the original (ProcessMessage
-//   writes it before it returns 1), 0 in ours.
-// Win32::CTimer::Create (0x0060d040): (a, b, c) ret 0xc: with a creator
-//   callback at +0x20: handle = callback(a, b, c) (stdcall) and
-//   CWin32Handle::Set(this + 4, handle, 1); else CEvent::Create(a, b, 0, c)
-//   on the event +0x1c and Set(this + 4, the event's handle (its +4 part's
-//   +4, LobbyIdObject::GetId), 0). EAX: Set's.
-// Win32::CTimer::StartPeriodic (0x0060d3a0): (ms) ret 4 -> CTimer::Start
-//   0x60d0a0(&due, ms, 0) with due = ms * 10000 (a 32-bit product, sign
-//   extended to 64 bits: 100 ns units).
+// Small members of the message queue and the timer.
 
 #include "game/framework/win32_timer_queue.h"
 #include "game/globals.h"
@@ -43,8 +24,7 @@ constexpr std::uint32_t kHundredNsPerMs = 10000;
 
 }  // namespace
 
-// Purpose: The message loop: handles messages until the quit message
-// comes; returns its exit code.
+// The message loop: handles messages until the quit message comes; returns its exit code.
 std::uint32_t framework::CMessageQueue::Run() {
     std::uint32_t result = 0;
     while (ProcessMessage(&result) != kQuit) {
@@ -52,8 +32,7 @@ std::uint32_t framework::CMessageQueue::Run() {
     return result;
 }
 
-// Purpose: The message loop of a thread with idle work: runs the idle work
-// whenever no message is waiting.
+// The message loop of a thread with idle work: runs the idle work whenever no message is waiting.
 std::uint32_t framework::CMessageQueue::RunWithIdle() {
     std::uint32_t result = 0;
     for (;;) {
@@ -68,8 +47,7 @@ std::uint32_t framework::CMessageQueue::RunWithIdle() {
     }
 }
 
-// Purpose: Creates the timer's Windows object: through its creator callback
-// if it has one, else as its event.
+// Creates the timer's Windows object: through its creator callback if it has one, else as its event.
 void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttributes* security, std::uint32_t manualReset,
                           char* name) {
     framework::CWin32Handle* const handlePart = self;
@@ -81,8 +59,7 @@ void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttribute
     return handlePart->Set(self->event.GetHandle(), 0);
 }
 
-// Purpose: Starts the timer to fire every `ms` milliseconds (the first time
-// after `ms`).
+// Starts the timer to fire every `ms` milliseconds (the first time after `ms`).
 std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, std::uint32_t ms) {
     const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
     const std::int64_t due = product;

@@ -1,51 +1,4 @@
-// Start-up and small members of the framework's thread and application
-// classes (Win32\Classes.cpp; RTTI names): Win32::CThread,
-// Win32::CMessagedThread, Win32::CWindowedApp, Win32::CApplication.
-//
-// The classes use virtual inheritance: a CMessagedThread's members reached
-// through its thunks get `this` 0xc bytes into the object, whose first
-// dword is the virtual-base table pointer (entry 1: the offset of the
-// CThread part, entry 2: of the CMessageQueue part).
-//
-// Win32::CThread::OnStart (0x00610370, thread slot 4, via the jmp thunk
-//   0x60e5d0): _set_se_translator(0x610380) (the CRT at 0x622a47), so that
-//   Windows exceptions in the thread become C++ exceptions
-//   (Win32::CStructuredException). EAX: the previous translator.
-// Win32::CMessagedThread::OnStart (0x0060f430, thread slot 4 via thunk
-//   0x6101e0): CThread::OnStart on the CThread part, then
-//   PeekMessageA(&msg, 0, 0, 0, PM_NOREMOVE) (makes the thread's message
-//   queue), then sets the thread's "started" event (+4 of the object, a
-//   Win32::CEvent; CEvent::Set 0x42cf80) if there is one. EAX: Set's, or
-//   PeekMessageA's without an event.
-// Win32::CMessagedThread::Main (0x0060f470, thread slot 5 via thunk
-//   0x6101f0): runs the CMessageQueue part's message loop
-//   (CMessageQueue::Run 0x60d6b0, a tail jump). EAX: Run's.
-// Win32::CWindowedApp::OnStart (0x0060f880, thread slot 4 via thunk
-//   0x610260; `this` 0x10 bytes past the CThread part): PeekMessageA(&msg, 0,
-//   0, 0, PM_NOREMOVE), then CThread::OnStart (through 0x60e5d0) on this -
-//   0x10. EAX: OnStart's.
-// Win32::CWindowedApp::OnException (0x0060f8b0, slot 1): (kind, exception)
-//   ret 8: DebugLog "CWindowedApp::OnException", then throws again what a
-//   thread posted: kind 0 and 1 the CException* (ThrowInfo 0x68e728), kind
-//   2 the int 0 (0x68e718), kind 3 the char 'a' (0x68e708; the thrown
-//   dword is the exception argument's slot with its low byte replaced).
-//   Other kinds return (EAX = the kind).
-// Win32::CWindowedApp::OnThreadMessage (0x0060f940, the CMessageQueue
-//   part's slot 2 via thunk 0x610300; `this` 0x4c into the object): message
-//   0x600 (the framework's "exception in a thread") goes to the object's
-//   slot 1 (OnException) with (wParam, lParam). ret 0Ch. EAX: OnException's,
-//   or the caller's for other messages (ProcessMessage ignores it).
-// Win32::CThread::operator== (0x0060ec00): (const CThread& other) ret 4:
-//   EAX = 1 when both have the same +0x14 (probably the thread id), else 0.
-// Win32::CThread::ThreadProcedure (0x0060ec20, our name; a function start
-//   Ghidra merged into 0x60ec00): the _beginthreadex procedure of every
-//   framework thread (stdcall, the CThread*): DebugLog "Thread gestartet",
-//   the thread's slot 7 (Execute), DebugLog "Thread beendet". EAX:
-//   Execute's (the thread's exit code).
-// Win32::CApplication::ChecksumCode (0x0060eff0, was Win32_sub_60eff0):
-//   Win32::ChecksumModuleCode (0x61b6e0) of the application's module
-//   (+8, its HINSTANCE), a tail jump: the 64-bit checksum in EDX:EAX
-//   (CConsoleThread::OnStart keeps it).
+// Start-up and small members of the framework's thread and application classes.
 
 #include "game/framework/win32_app_start.h"
 #include "game/framework/win32_checksum.h"
@@ -95,13 +48,12 @@ S3RE_METHOD(0x0060ec00, framework::CThread::Equal);
 S3RE_FUNCTION(0x0060eff0, Win32_CApplication_ChecksumCode);
 S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 
-// Purpose: start-up of every framework thread. (The original turned Windows' exceptions in the thread, access
-// violations and the like, into the framework's C++ exception here; with us such a fault ends the program.)
+// Start-up of every framework thread. (The original turned Windows' exceptions in the thread, access violations and the
+// like, into the framework's C++ exception here; with us such a fault ends the program.)
 void framework::CThread::OnStart() {}
 
-// Purpose: start-up of a thread with a message queue: the thread start-up,
-// then its Windows message queue is created, then whoever started the
-// thread is told that it runs.
+// Start-up of a thread with a message queue: the thread start-up, then its Windows message queue is created, then
+// whoever started the thread is told that it runs.
 void framework::CMessagedThread::OnStart() {
     framework::CThread::OnStart();
     CreateMessageQueue();
@@ -111,19 +63,17 @@ void framework::CMessagedThread::OnStart() {
     startedEvent.Set();
 }
 
-// Purpose: the body of a thread with a message queue: its message loop.
+// The body of a thread with a message queue: its message loop.
 std::uint32_t framework::CMessagedThread::Main() { return Run(); }
 
-// Purpose: start-up of a windowed application's thread: its Windows message
-// queue first, then the thread start-up.
+// Start-up of a windowed application's thread: its Windows message queue first, then the thread start-up.
 void framework::CWindowedApp::OnStart() {
     CreateMessageQueue();
     framework::CThread::OnStart();
 }
 
-// Purpose: an exception that another thread caught and posted to the
-// application thread is thrown again here, so it reaches the application's
-// error report.
+// An exception that another thread caught and posted to the application thread is thrown again here, so it reaches the
+// application's error report.
 std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uintptr_t exception) {
     DebugLog(texts::kWindowedAppOnException);
     switch (kind) {
@@ -131,28 +81,26 @@ std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uint
     case 1: throw reinterpret_cast<framework::CException*>(exception);
     case kExceptionKindInt: throw 0;
     case kExceptionKindChar: throw kThrownChar;
-    default: return kind;  // (the original's EAX still holds the kind it switched on)
+    default: return kind;
     }
 }
 
-// Purpose: the application thread's handling of thread messages: the
-// "exception in a thread" message is passed to OnException.
+// The application thread's handling of thread messages: the "exception in a thread" message is passed to OnException.
 std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,
                                                        std::uintptr_t lParam) {
     if (message != kThreadExceptionMessage) {
-        return 0;  // the original leaves the caller's EAX (ignored)
+        return 0;
     }
     // x64-ok: a number, no address
     return OnException(static_cast<std::uint32_t>(wParam), lParam);
 }
 
-// Purpose: two thread objects are the same thread (the same thread id).
+// Two thread objects are the same thread (the same thread id).
 std::uint32_t framework::CThread::Equal(const void* other) {
     return threadId == static_cast<const framework::CThread*>(other)->threadId ? 1 : 0;
 }
 
-// Purpose: the entry point of every framework thread: runs the thread's
-// Execute (start-up, body, end) and returns its exit code.
+// The entry point of every framework thread: runs the thread's Execute (start-up, body, end) and returns its exit code.
 std::uint32_t Win32_CThread_ThreadProcedure(void* parameter) {
     auto* const thread = static_cast<framework::CThread*>(parameter);  // (what CThread::Start passes)
     DebugLog(texts::kThreadStarted);
@@ -161,8 +109,7 @@ std::uint32_t Win32_CThread_ThreadProcedure(void* parameter) {
     return result;
 }
 
-// Purpose: a checksum of the game's own code (probably a tamper check;
-// CConsoleThread::OnStart keeps it).
+// A checksum of the game's own code (probably a tamper check; CConsoleThread::OnStart keeps it).
 std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self) {
     return Win32_ChecksumModuleCode(self->instance);
 }

@@ -1,7 +1,5 @@
 #pragma once
 
-// What folded_getters.cpp offers the other files.
-
 #include "game/class_types.h"
 
 #include <cstdint>

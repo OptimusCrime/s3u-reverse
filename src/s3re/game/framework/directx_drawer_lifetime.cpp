@@ -1,27 +1,4 @@
-// DirectX::CGameDrawer's constructor and shutdown, and
-// CDirectDrawDevice::operator== (DirectX\Gamebase.cpp). Layout:
-// framework::CGameDrawer (framework_layout.h).
-//
-// CDirectDrawDevice::operator== (0x005b69c0): (other) ret 4: the 16-byte
-//   GUIDs at +0 are equal (repe cmpsd; EAX 1 / 0).
-// CGameDrawer::CGameDrawer (0x005b6c80): (directDraw) ret 4:
-//   CDirectDraw's constructor (0x5bead0) with the argument; +0xc = 0; the
-//   surface list +0x10 and the palette list +0x28 (WCValSList constructors
-//   0x5b7d40 / 0x5b7e00 (0, 0), then the WCPtrSList vtables 0x65cae8 /
-//   0x65cad8); the device vector +0x40 and the display-mode vector +0x5c
-//   (WCVectorBase constructors 0x5b7ec0 / 0x5b7f40 (10, 5), then the
-//   WCValOrderedVector vtables 0x65cac4 / 0x65cab0); +0x78 = 0, byte +0x7c
-//   = 0, vtable 0x65ca7c; the three containers' +4 (their Watcom exception
-//   flags) = 0x7f; g_drawer = this. EAX = this. (The original's unwind
-//   actions destroy the members built so far; none of the member
-//   constructors can throw: Watcom's vectors take a null block.)
-// CGameDrawer::Shutdown (0x005b6f00): vtable slot 8: slot 2 (Destroy); then
-//   every palette: the first link taken off (WCIsvSListBase::get(0)
-//   0x60b500), destroyed (the list's slot 1) and, if the link held a
-//   palette, the palette deleted (slot 0 with 1), while the list is not
-//   empty; clearAndDestroy (0x60b560); the device vector resized to 0
-//   (WCValOrderedVector::resize 0x5b8080) and its entries = 0. EAX:
-//   resize's.
+// DirectX::CGameDrawer's constructor and shutdown (the original's DirectX\Gamebase.cpp).
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -42,13 +19,12 @@ namespace {}  // namespace
 S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::operator==);
 S3RE_METHOD(0x005b6c80, framework::CGameDrawer::CGameDrawer);
 
-// Purpose: whether two DirectDraw devices are the same (by their GUID).
+// Whether two DirectDraw devices are the same (by their GUID).
 bool framework::DirectDrawDevice::operator==(const DirectDrawDevice& other) const {
     return std::memcmp(guid, other.guid, sizeof(guid)) == 0;
 }
 
-// Purpose: constructor of the framework drawer: its surface and palette
-// lists, the device and display-mode lists, and registration as g_drawer.
+// Registers the drawer as g_drawer.
 framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(other), window(nullptr) {
     primary = nullptr;
     surfacesMade = 0;

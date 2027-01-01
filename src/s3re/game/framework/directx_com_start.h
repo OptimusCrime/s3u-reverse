@@ -1,7 +1,5 @@
 #pragma once
 
-// What directx_com_start.cpp offers the other files.
-
 #include "game/class_types.h"
 
 #include <cstdint>

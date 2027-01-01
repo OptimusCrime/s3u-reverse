@@ -1,64 +1,5 @@
-// CConsoleThread::RunPatches (0x00407c30, Dirk\Console.cpp; was
-// App_sub_407c30, with its false start 0x407f2a, the code after the second
-// try block): thiscall, no arguments, void (EAX: ~string's; OnStart and
-// OnExit 0x404b10 call it, no caller uses it). Runs the next downloaded
-// update (Update.exe) or FileConvert.exe when the registry says so, at
-// startup and at exit; skipped with "-nopatch" (g_optionNoPatch).
-//
-//   Locals: strings fileName, keyName, folder, convertValue; CRegistryKey
-//   patches and patch (0x616430); lastIndex = -1 (unsigned compare),
-//   converting = false, convertNumber = 0.
-//   patches.Create(HKLM, g_patchesKeyPath, nullptr, 0, KEY_ALL_ACCESS, nullptr, nullptr)
-//   (0x6164a0);
-//   try {                                            (EH states 6..8)
-//     inPatch = 0; if ValueExists("InPatch") (0x618030): inPatch =
-//     QueryDword("InPatch") (0x617c40);
-//     if ValueExists("Convert"): convertValue = QueryString("Convert")
-//     (0x617a40, through a temporary); unless it equals "0" (0x40a0e0):
-//     converting = true, convertNumber = atoi, DebugLog("PATCH: Run %i").
-//   } catch (Win32::CHResult* e) { delete e; }
-//   if inPatch: try {                                (states 10..14)
-//     keyName = QueryString("KeyName"); patch.Open(patches' HKEY,
-//     keyName, KEY_ALL_ACCESS) (0x616900); fileName = patch's "FileName".
-//   } catch (CHResult* e) { delete e; inPatch = 0; }
-//   (0x407f2a) if inPatch: try {                     (states 16..17)
-//     if patch's "Version" == g_versionNumber: patch "Installed" = 1
-//       (0x618000), patches "InPatch" = 0, "KeyName" = "" (0x617eb0, a
-//       string by value), DeleteFileA(g_gameFolder + fileName), inPatch = 0;
-//     else MessageBoxA(kPatchInstallError, MB_YESNO | MB_ICONEXCLAMATION)
-//       == IDNO: inPatch = 0, "InPatch" = 0, "KeyName" = "",
-//       DeleteDonePatchKeys(&patches) (0x408f10).
-//   } catch (CHResult* e) { delete e; inPatch = 0; }
-//   if !inPatch: for each sub key i < GetSubKeyCount() (read once): its name
-//     (EnumKey 0x616f90, 0x400 bytes; false: next), n = atoi(name),
-//     patch = GetSubKey(i) (0x617220, operator= 0x618260, the temporary
-//     destroyed); try {                              (states 20..24)
-//       if n != 0 && n < lastIndex && patch's "Installed" == 0: "FileName"
-//       read and dropped, "Version" read and dropped, lastIndex = n,
-//       fileName = "FileName", keyName = name.
-//     } catch (CHResult* e) { delete e; }
-//   nothing to run (lastIndex == -1 && !inPatch):
-//     converting && convertNumber <= 3: patches "Convert" = sprintf("%i",
-//       convertNumber), Close (0x616b20), DebugLog("PATCH: Starte
-//       Convert"), Update.exe started with FileConvert.exe (as
-//       InstallMissionCDGraphics 0x409270 does, VERIFY line 0x41d), then
-//       an error box and exit(-1);
-//     otherwise convertNumber != 0: the "run FileConvert" box;
-//   otherwise: "InPatch" = inPatch + 1, "KeyName" = keyName, "Convert" =
-//   "1", Close; CopyFileA(folder + "Patches\" + fileName, folder +
-//   fileName, FALSE) (result not checked); Update.exe started with the
-//   patch file (VERIFY DuplicateHandle line 0x402); an error box, exit(-1).
-//
-// The strings' unwind actions (states 0..5, the temporaries of the try
-// blocks, the VERIFY's location string) are mirrored with __finally.
-//
-// Known differences (uninitialized frame bytes): the allocator bytes of
-// fileName, keyName and folder (the original's [ebp-0x11] before it is
-// cleared), of the sub key's name temporary and of the VERIFY's location
-// string ([ebp-0x12]) are 0 in ours; string(keyName, 0, npos) (0x408cc0)
-// takes the low byte of keyName's address as its allocator byte, so the
-// "KeyName" argument's allocator byte differs (the argument is destroyed by
-// SetString; nothing reads it).
+// The downloaded updates and the conversion of the graphics, both done by other programs of the original (Update.exe,
+// FileConvert.exe) when the registry says so (the original's Dirk\Console.cpp).
 
 #include "game/framework/win32_throwers.h"
 #include "host/game_start.h"
@@ -113,7 +54,6 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 const std::string* ValueName(const std::string& name) { return &name; }
 
-// The by-value string argument of SetString (the callee destroys it).
 void SetString(framework::CRegistryKey* key, const std::string& name, const std::string& value) {
     key->SetString(&name, value);
 }
@@ -122,9 +62,7 @@ void SetText(framework::CRegistryKey* key, const std::string& name, const char* 
     SetString(key, name, value);
 }
 
-// target = key's value `name` (QueryString's result in a temporary that
-// is assigned, then erased and freed; ~string when the assignment throws,
-// _Tidy_free while it is erased: the original's unwind actions).
+// The value `name` into `target`; without one it is only checked that it exists.
 void ReadString(framework::CRegistryKey* key, const std::string& name, std::string* target) {
     const std::string value = key->QueryString(&name);
     if (target != nullptr) {
@@ -146,7 +84,7 @@ struct Runner {
     std::int32_t convertNumber;
 };
 
-// 0x407d15..0x407e25: the first try block's body.
+// The patch under way and the number of conversions tried.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
     if (AlOf(r->patches.ValueExists(g_patchInPatchValueName.c_str()))) {
@@ -163,7 +101,7 @@ void ReadPatchSettings(Runner* r) {
     }
 }
 
-// 0x407e3a..0x407efb: the patch being installed.
+// Opens the key of the patch under way.
 void OpenCurrentPatch(Runner* r) {
     ReadString(&r->patches, g_patchKeyNameValueName, &r->keyName);
     const char* const name = r->keyName.c_str();
@@ -171,7 +109,7 @@ void OpenCurrentPatch(Runner* r) {
     ReadString(&r->patch, g_patchFileValueName, &r->fileName);
 }
 
-// 0x407f3e..0x407fe3 and 0x40819f..0x4081fa.
+// The patch under way is done when the program has its version by now; otherwise the player may give it up.
 void CheckCurrentPatch(Runner* r) {
     if (static_cast<std::int32_t>(r->patch.QueryDword(ValueName(g_patchValue7a7758Name))) == g_versionNumber.get()) {
         r->patch.SetDword(ValueName(g_patchDoneValueName), 1);
@@ -191,7 +129,7 @@ void CheckCurrentPatch(Runner* r) {
     r->self->DeleteDonePatchKeys(&r->patches);
 }
 
-// 0x408079..0x408192: sub key `name` (number n) as the pending patch.
+// Takes sub key `name` as the pending patch if it has the lowest number so far and is not installed.
 void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     if (number == 0 || number >= r->lastIndex) {
         return;
@@ -217,7 +155,7 @@ bool TryCHResult(Body body) {
     return true;
 }
 
-// 0x407ff8..0x408264: the lowest-numbered patch not installed yet.
+// The lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
     const std::int32_t count = static_cast<std::int32_t>(r->patches.GetSubKeyCount());
     for (std::int32_t i = 0; i < count; ++i) {
@@ -232,8 +170,7 @@ void FindPendingPatch(Runner* r) {
     }
 }
 
-// VERIFY(expression) failed: location = string(""), then ThrowWin32Error;
-// the unwind destroys the location string.
+// Reports a failed system function as the original's VERIFY macro does.
 [[noreturn]] void ThrowVerifyFailed(std::uint32_t line) {
     const std::uint32_t error = LastSystemError();
     const std::string location(texts::kEmpty.c_str());
@@ -253,12 +190,11 @@ void InheritableProcessHandle(char* number, std::uint32_t line) {
     msvc6::Sprintf(number, texts::kFormatUnsigned, handle);
 }
 
-// "\"" + folder + name + "\"" through three temporaries.
 std::string QuotedPath(const std::string* folder, const std::string* name) {
     return texts::kDoubleQuote.c_str() + *folder + *name + texts::kDoubleQuote.c_str();
 }
 
-// 0x40828c..0x4086c1: FileConvert.exe through Update.exe; the game ends.
+// Starts FileConvert.exe through Update.exe; the game ends.
 [[noreturn]] void RunFileConvert(Runner* r) {
     char text[kNumberBytes];
     msvc6::Sprintf(text, texts::kIntFormat, r->convertNumber);
@@ -279,7 +215,7 @@ std::string QuotedPath(const std::string* folder, const std::string* name) {
     Exit(kExitFailure);
 }
 
-// 0x408743..0x408cb3: the patch through Update.exe; the game ends.
+// Starts the patch through Update.exe; the game ends.
 [[noreturn]] void RunPatch(Runner* r) {
     r->patches.SetDword(ValueName(g_patchInPatchValueName), r->inPatch + 1);
     SetString(&r->patches, g_patchKeyNameValueName, r->keyName);
@@ -301,7 +237,6 @@ std::string QuotedPath(const std::string* folder, const std::string* name) {
     Exit(kExitFailure);
 }
 
-// 0x407cec..0x4086d8: with the locals made.
 void RunWithLocals(Runner* r) {
     if (g_optionNoPatch.get() != 0) {
         return;
@@ -331,10 +266,9 @@ void RunWithLocals(Runner* r) {
 
 }  // namespace
 
-// Purpose: At startup (and at exit) runs the next downloaded update with
-// Update.exe, or FileConvert.exe when the registry asks for a graphics
-// conversion, and handles an update that failed; the game ends when one
-// is started.
+// At startup (and at exit) runs the next downloaded update with Update.exe, or FileConvert.exe when the registry asks
+// for a graphics conversion, and handles an update that failed; the game ends when one is started. Skipped with
+// -nopatch.
 void CConsoleThread::RunPatches() {
     Runner r{};
     r.self = this;

@@ -1,8 +1,4 @@
-// The game's global objects: created before WinMain, destroyed at the end of the program (global_objects.h).
-//
-// The compiler gave each of the original's globals up to four small functions (construct it, register its destructor,
-// destroy it, and the table's entry that calls the first two): 3,675 objects, of which 3,493 have no reader. These
-// are the others (re/dropped_functions.txt lists the functions).
+// The game's global objects: created before WinMain, destroyed at the end of the program.
 
 #include "game/ai/ai_army_groups.h"
 #include "game/ai/ai_census.h"
@@ -24,7 +20,7 @@
 
 namespace s3re::game {
 
-// The registry's keys and values, file names, folders: the original constructed them at start-up too.
+// The registry's keys and values, file names, folders.
 const std::string g_patchBaseKey = "Software\\BlueByte\\Siedler3\\1.0";
 const std::string g_patchFileValueName = "FileName";
 const std::string g_patchDoneValueName = "Installed";
@@ -120,7 +116,7 @@ void DestroyTexts() {
 }
 
 // How many more of something are wanted per additional settler, for each population stage; stored last stage first.
-// (Calculated in double and stored as float, as the original's x87 code does.)
+// (Calculated in double and stored as float, as the original does.)
 template <typename Wanted>
 void SetSlopes(float (&slopes)[kStages], const Wanted (&wanted)[kStages + 1]) {
     for (std::size_t stage = 0; stage < kStages; ++stage) {
@@ -152,7 +148,7 @@ void CreateComputerPlayersObjects() {
 
 }  // namespace
 
-// Purpose: Constructs the game's global objects, before WinMain.
+// Constructs the game's global objects, before WinMain.
 void CreateGlobalObjects() {
     CreateTexts();
     ::new (&g_config.get()) GameConfig();
@@ -161,7 +157,7 @@ void CreateGlobalObjects() {
     g_skipListRandomBits = msvc6::Rand();
 }
 
-// Purpose: Destroys the game's global objects at the end of the program.
+// Destroys the game's global objects at the end of the program.
 void DestroyGlobalObjects() {
     g_cdAudio.CloseDevice();
     g_gameSettings->~GameSettings();

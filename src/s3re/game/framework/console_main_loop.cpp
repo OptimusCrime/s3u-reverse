@@ -1,47 +1,4 @@
-// CConsoleThread::Main (0x00404860, Dirk\Console.cpp; its body 0x404889 is
-// the false start App_sub_404889, which Ghidra split off because Main's
-// loop jumps back to it): thiscall, ECX = the thread + 0xd8 (its
-// Win32::CThread part; vtable slot 5 of that part, reached through the
-// thunk 0x40a7a0), no arguments, EAX = the exit code. The UI thread's
-// loop: it feeds the mouse and pumps the window messages until WM_QUIT:
-//
-//   for (;;) {
-//     if (window +0x54 ->Byte30 (0x4120d0, the window is active)) {
-//       mouse +0x5c: slot 2 of the vtable at its +4 (-1, 0xff) (probably
-//         the wait for its event);
-//       try {                                             (EH state 0)
-//         while (mouse->HasBufferedData() (0x5ba260)) {
-//           n = mouse->ReadBufferedData(events, 2, 0) (0x5ba290);
-//           for i < n: window->OnMouseData(&events[i]) (0x45ce10);
-//           window->FlushMouseDelta() (0x45ce90);
-//         }
-//       } catch (DirectX::CDirectInputException* e) { HandleInputError }
-//       window->FlushMouseDelta();
-//       while (Win32::CMessageQueue::HasPendingMessage(queue) (0x60d9e0))
-//         if (queue->ProcessMessage(&code) (0x60d740) == 1) {
-//           window->ReleaseCursorClip() (0x45d2a0); PostQuitMessage(code);
-//         }
-//     } else {
-//       if (DirectX::CApplication::IsActive(thread) (0x5b8c40))
-//         try { while (mouse->HasBufferedData()) mouse->ReadBufferedData(events, 2, 0); }
-//         catch (DirectX::CDirectInputException* e) { HandleInputError }  (states 4..7)
-//       if (queue->ProcessMessage(&code) == 1) return code;
-//     }
-//   }
-//
-//   HandleInputError: e's code (GetMemberDword18 0x613900) 0x8007001E
-//   (DIERR_INPUTLOST): e deleted (slot 0 with 1, when not null),
-//   window->ReleaseCursorClip(); else (the code read again) 0x8007000C
-//   (DIERR_NOTACQUIRED): e deleted, then try { mouse->DIAcquire()
-//   (0x5b9f90) } catch (CDirectInputException* e2) { e2 deleted }; any
-//   other code: rethrown.
-//
-// `queue` is the thread's virtual base Win32::CMessageQueue (the vbptr at
-// the thread's +4, displacement entry [2]). The fields are re-read from
-// the thread every time, as in the original. `events` is 16
-// DIDEVICEOBJECTDATA entries of the original's frame (uninitialized; only
-// 2 are ever asked for); `code` is uninitialized until ProcessMessage
-// writes it (it does when it returns 1).
+// The loop of the main (UI) thread (the original's Dirk\Console.cpp).
 
 #include "game/framework/directx_com_start.h"
 #include "game/framework/directx_input_layout.h"
@@ -68,21 +25,17 @@ constexpr std::uint32_t kInputLost = 0x8007001Eu;    // DIERR_INPUTLOST
 constexpr std::uint32_t kNotAcquired = 0x8007000Cu;  // DIERR_NOTACQUIRED
 constexpr std::uint32_t kQuitMessage = 1;            // ProcessMessage: WM_QUIT was read
 constexpr std::uint32_t kEventsAsked = 2;            // events read per call
-constexpr std::size_t kEventSlots = 16;              // the original's buffer
+constexpr std::size_t kEventSlots = 16;
 constexpr std::uint32_t kWaitForever = 0xffffffffu;
 constexpr std::uint32_t kWaitArgument = 0xff;
 
-// One buffered mouse event (16 bytes in DirectInput 3, direct_input.h).
 using MouseEvent = framework::DirectInputEvent;
 
-// The virtual base Win32::CMessageQueue: the vbptr at the thread's +4,
-// its entry [2] the displacement from there.
 framework::CMessageQueue* QueueOf(CConsoleThread* thread) { return thread; }
 
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
-// 0x40495b..0x404982 (and 0x404a9c..): the mouse acquired again; its own
-// CDirectInputException is deleted and forgotten.
+// Takes the mouse again; whether it worked shows at the next read.
 void TryAcquire(CConsoleThread* thread) {
     try {
         thread->mouse->DIAcquire();
@@ -91,7 +44,7 @@ void TryAcquire(CConsoleThread* thread) {
     }
 }
 
-// The catch blocks 0x404909 / 0x404a4e (called from them: other errors go on).
+// A lost mouse frees the pointer, one not taken yet is taken again; other errors go on.
 void HandleInputError(CConsoleThread* thread, framework::CDirectInputException* exception) {
     if (exception->GetCode() == kInputLost) {
         const std::unique_ptr<framework::CDirectInputException> owned(exception);
@@ -106,7 +59,7 @@ void HandleInputError(CConsoleThread* thread, framework::CDirectInputException* 
     throw;
 }
 
-// 0x4048b6..0x404907: the buffered mouse events to the window.
+// Gives the buffered mouse events to the window.
 void FeedMouseEvents(CConsoleThread* thread, MouseEvent* events) {
     while (AlOf(thread->mouse->HasBufferedData())) {
         const std::int32_t count = static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
@@ -117,8 +70,7 @@ void FeedMouseEvents(CConsoleThread* thread, MouseEvent* events) {
     }
 }
 
-// 0x404a29..0x404a4c: the buffered mouse events read and dropped (the
-// window is not active).
+// Reads the buffered mouse events and drops them (the window is not active).
 void DropMouseEvents(CConsoleThread* thread, MouseEvent* events) {
     while (AlOf(thread->mouse->HasBufferedData())) {
         thread->mouse->ReadBufferedData(events, kEventsAsked, 0);
@@ -137,18 +89,17 @@ void GuardedMouseEvents(CConsoleThread* thread, MouseEvent* events, bool feed) {
     }
 }
 
-// 0x40489c..0x4048ac: until the mouse has new data or the thread a message.
+// Waits until the mouse has new data or the thread a message.
 void WaitForMouse(CConsoleThread* thread) { thread->mouse->MsgWaitFor(kWaitForever, kWaitArgument); }
 
 }  // namespace
 
-// Purpose: The main (UI) thread's loop: while the game window is active it
-// passes the buffered DirectInput mouse events to the window and handles
-// the window messages; otherwise it empties the mouse buffer and waits for
-// the next message. Returns the WM_QUIT exit code.
+// The main (UI) thread's loop: while the game window is active it passes the buffered mouse events to the window and
+// handles the window messages; otherwise it empties the mouse buffer and waits for the next message. Returns the exit
+// code of the message that ends the program.
 std::uint32_t CConsoleThread::Main() {
-    MouseEvent events[kEventSlots];  // uninitialized, as in the original
-    std::uint32_t code;              // written by ProcessMessage when it returns 1
+    MouseEvent events[kEventSlots];
+    std::uint32_t code;  // written by ProcessMessage when it returns 1
     for (;;) {
         if (AlOf(main_window->IsRightButtonHeld())) {
             WaitForMouse(this);

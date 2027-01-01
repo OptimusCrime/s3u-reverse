@@ -1,7 +1,5 @@
 #pragma once
 
-// What win32_internet.cpp offers the other files.
-
 #include "game/class_types.h"
 #include "game/framework/win32_internet_layout.h"
 

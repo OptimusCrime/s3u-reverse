@@ -1,20 +1,4 @@
-// Win32::CCDAudio::CreateCallbackWindow (Win32\cdaudio.cpp; console-r10):
-// the hidden window that receives the CD player's messages (Play / Stop post
-// 0x600 / 0x601 to it, MCI posts MM_MCINOTIFY there; its window procedure is
-// 0x615bd0, still original).
-//
-// CreateCallbackWindow (0x006157c0): thiscall () (EAX not used):
-//   RegisterClassExA({cbSize 0x30, style 0, WndProc 0x615bd0, no extra
-//   bytes, hInstance = +4, no icon / cursor / brush / menu, class name
-//   "CDAUDIO CALLBACKWINDOW"}) (VERIFY "RegisterClassEx (&wc)", line 104);
-//   +0xc = CreateWindowExA(0, the class, "CDAUDIO", style 0,
-//   CW_USEDEFAULT x 4, no parent, no menu, +4, lpParam = this) (VERIFY
-//   "hWnd != NULL", line 107). Both VERIFYs throw ThrowWin32Error with
-//   GetLastError() and an empty location: the first builds it through two
-//   _Tidy + assign temporaries, the second through _Tidy + assign(text, n)
-//   and the copy constructor string(that, 0, -1, al) (0x4078a0).
-// The code after the throws, which
-// destroys the location, is not reached.
+// The CD music player's hidden window.
 
 #include "game/framework/win32_cdaudio_proc.h"
 #include "game/framework/win32_throwers.h"
@@ -42,20 +26,14 @@ constexpr std::uint32_t kLineCreateWindow = 107;
 
 void Throw(const GameText& expression, std::uint32_t line, const std::string* location) {
     const std::uint32_t error = LastSystemError();
-    // The location is destroyed while the exception unwinds (its EH state in
-    // the original, b2-part4).
     Win32_ThrowWin32Error(expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
 }
-
-// The second VERIFY's location: string(text) through _Tidy + assign(text,
-// n) and the copy constructor.
 
 }  // namespace
 
 S3RE_METHOD(0x006157c0, framework::CCDAudio::CreateCallbackWindow);
 
-// Purpose: creates the hidden window the CD music player's commands and
-// notifications go through.
+// Creates the hidden window the CD music player's commands and notifications go through.
 void framework::CCDAudio::CreateCallbackWindow() {
     SizedWindowClass windowClass;
     windowClass.bytes = sizeof(SizedWindowClass);

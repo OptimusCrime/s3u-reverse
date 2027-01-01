@@ -1,32 +1,4 @@
-// CSiedlerMainWindow's constructor, destructor and window creation
-// (Dirk\mainwindow.cpp; lobbydialogs-r15; layout: main_window_layout.h).
-//
-// Constructor (0x0045aca0): thiscall (console thread, console queue) ret 8.
-//   DirectX::CGameMainWindow::CGameMainWindow 0x5b5cf0, then the fields:
-//   +8 / +0xc the arguments, +0x10 0, +0x14 0, +0x18 0x90c80000 (the window
-//   style), +0x1c 0, +0x20 0, +0x24 0, +0x25 1, +0x28 0x73, +0x2c 0, +0x30
-//   0, +0x3c 0, +0x40 0, +0x44 0 (bytes where the layout has bytes); the
-//   cursor cache at +0x48 (WCSkipNonTempBase(3, 8, 0) 0x60b9f0, then vtable
-//   0x6572b8 WCValSkipListDict<int, HICON>); vtable 0x657238. EAX = this.
-// Destructor (0x0045ad60): the cache's vtable 0x6572d4 (WCSkipListBase),
-//   clear 0x60bd80 (the library's empty error hook before it is left out),
-//   vtable 0x655438 (WCExcept), then ~CGameMainWindow 0x5b5d30 (its EAX).
-// Create (0x0045ade0; slot 1): thiscall (const string* title) ret 4.
-//   Win32::CWindow::CreateEx 0x60ff00 with a CREATESTRUCT on the stack:
-//   lpCreateParams, hMenu, hwndParent, x, y 0; cx, cy the screen
-//   (GetSystemMetrics 0 and 1); style +0x18; the title's characters (or
-//   ""); dwExStyle WS_EX_TOPMOST. hInstance and lpszClass are left to
-//   CreateEx (uninitialized here). With -demo (g_optionDemo) the system
-//   cursor is hidden (ShowCursor(0)). EAX: CreateEx's with AL replaced
-//   by the -demo flag, or ShowCursor's.
-// GetWindowClass (0x0045aeb0; slot 2): thiscall (WNDCLASS* result) ret 4.
-//   +0x2c = LoadCursorA(0, IDC_ARROW), VERIFY("hCursor != NULL", line 118:
-//   the location built through _Tidy + assign, its allocator byte the low
-//   byte of `result`); then the base class's (Win32::CWindow::GetWindowClass
-//   0x60ffa0) into a local copy: style | CS_DBLCLKS, class name "Siedler3
-//   Window Class", the brush GetStockObject(NULL_BRUSH), the cursor +0x2c,
-//   the icon LoadIconA(the application's instance, 142); copied to
-//   *result. EAX = result.
+// The main window's constructor and the creation of the window itself.
 
 #include "game/framework/main_window_members.h"
 #include "game/framework/win32_throwers.h"
@@ -64,8 +36,7 @@ constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 
 }  // namespace
 
-// Purpose: Constructs the game's main window object (before the window
-// itself exists).
+// Constructs the game's main window object (before the window itself exists).
 CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue) {
     console_thread = consoleThread;
     console_queue = consoleQueue;
@@ -84,18 +55,16 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
     cursor_hidden = 0;
 }
 
-// Purpose: Gives the window the DirectInput mouse, which it acquires while
-// the game is active.
+// Gives the window the DirectInput mouse, which it acquires while the game is active.
 void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, framework::CDIMouse* mouse) { self->mouse = mouse; }
 
 CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {}
 
-// Purpose: Creates the game's window: a topmost popup over the whole
-// screen with the given title.
+// Creates the game's window: a topmost popup over the whole screen with the given title.
 void CSiedlerMainWindow::Create(const std::string* title) {
-    WindowCreation create;  // program, class_name: left to CreateEx (uninitialized in the original)
+    WindowCreation create;  // (CreateEx fills in program and class_name)
     create.extended_style = kExStyleTopmost;
-    create.title = title->c_str();  // "" (0x6553a0) without a buffer
+    create.title = title->c_str();
     create.style = unk18;
     create.x = 0;
     create.y = 0;
@@ -110,8 +79,7 @@ void CSiedlerMainWindow::Create(const std::string* title) {
     }
 }
 
-// Purpose: Describes the game's window class (double clicks, no
-// background brush, the arrow cursor, the game's icon).
+// Describes the game's window class (double clicks, no background brush, the arrow cursor, the game's icon).
 WindowClass* CSiedlerMainWindow::GetWindowClass(WindowClass* result) {
     cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (cursor == nullptr) {

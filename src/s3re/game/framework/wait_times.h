@@ -1,7 +1,5 @@
 #pragma once
 
-// What wait_times.cpp offers the other files.
-
 #include <cstdint>
 
 namespace s3re::game {

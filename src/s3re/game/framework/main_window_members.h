@@ -1,7 +1,5 @@
 #pragma once
 
-// What main_window_members.cpp offers the other files.
-
 #include "game/class_types.h"
 #include "game/framework/main_window_layout.h"
 

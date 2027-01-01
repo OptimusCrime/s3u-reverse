@@ -1,7 +1,6 @@
 #pragma once
 
 // A file the game writes or reads itself: the recording (-record, -play), the lobby's chat log and the version file.
-// The original used the C++ library of its time (fstream, ofstream).
 
 #include "game/texts.h"
 #include "msvc6/system_c.h"

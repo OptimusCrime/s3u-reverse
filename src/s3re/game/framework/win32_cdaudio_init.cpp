@@ -1,30 +1,4 @@
-// Win32::CCDAudio::Init (0x00615520, Win32\cdaudio.cpp; r18-part7):
-// (HINSTANCE instance, HWND notifyWindow) ret 8, on the global CCDAudio
-// 0x7a7a00 (called by CConsoleThread::OnStart). Layout as in
-// win32_cdaudio.cpp (+4 instance, +8 device, +0xc callback window, +0x10
-// notify window).
-//
-// +0x10 = notifyWindow, +4 = instance, then (FuncInfo 0x68f7a8):
-//   try { CreateCallbackWindow 0x6157c0; Open 0x615740; }
-//   catch (Win32::CMCIException* e) {
-//       string s = e->Describe() (slot 1); string msg = "CD: Error during
-//       open: " + s (0x408e50); both destroyed unused (the log call is
-//       compiled out): msg with the out-of-line erase 0x407b10 and _Tidy
-//       0x402170, s with 0x407b10 and the inlined free; delete e (slot 0
-//       with 1, if not null).
-//   }
-// The code at 0x615601 (re/false_starts.tsv) is the rest of Init:
-//   if (+8 != 0) {
-//     try { SetTimeFormatTMSF 0x615e60; }     // EAX reaches the caller
-//     catch (Win32::CMCIException* e) {
-//         the same two strings (the same text), destroyed with the inlined
-//         erase and _Tidy; Close 0x615e20; Init returns. e is not deleted.
-//     }
-//     catch (...) { Close; throw; }
-//   }
-// EAX: 0 when no device is open (+8), otherwise SetTimeFormatTMSF's; after
-// the second catch the continuation address 0x615716 the CRT leaves in EAX
-// when it jumps there.
+// The start of the CD music player.
 
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
@@ -45,9 +19,10 @@ namespace {
 
 using framework::CCDAudio;
 
-constexpr std::uint32_t kAfterSecondCatch = 0x00615716;  // the continuation (EAX after the catch)
+constexpr std::uint32_t kAfterSecondCatch =
+    0x00615716;  // (an address in the original: what Init returned after a failed time format)
 
-// The try block of 0x615520 and its catch.
+// Creates the window and opens the device; an error leaves the device closed.
 void CreateAndOpen(CCDAudio* self) {
     try {
         self->CreateCallbackWindow();
@@ -59,10 +34,9 @@ void CreateAndOpen(CCDAudio* self) {
 
 }  // namespace
 
-// Purpose: opens the CD drive for the game's CD music at startup: creates
-// the hidden window that receives the MCI notifications, opens the MCI
-// "cdaudio" device and sets its time format to tracks; an MCI error leaves
-// the CD music off (probably the normal case without a music CD).
+// Opens the CD drive for the game's CD music at startup: creates the hidden window that receives the MCI notifications,
+// opens the MCI "cdaudio" device and sets its time format to tracks; an MCI error leaves the CD music off (probably the
+// normal case without a music CD).
 std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
     this->notifyWindow = notifyWindow;
     this->instance = instance;

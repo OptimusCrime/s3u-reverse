@@ -1,7 +1,6 @@
 #pragma once
 
-// The DirectSound wrapper classes (directx_sound.cpp): our replacements,
-// callable from other replacements and tests.
+// The DirectSound wrapper classes (directx_sound.cpp).
 
 #include "game/framework/framework_layout.h"
 #include <cstdint>

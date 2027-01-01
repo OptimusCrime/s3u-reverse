@@ -1,53 +1,5 @@
-// Win32::CTimer's lifetime and its Start / Stop, and Win32::CMessageQueue::
-// ProcessMessage (Win32\Synchronize.cpp, Win32\synchronize.ipp; RTTI class
-// names; console-r10). All thiscall. Every failure check is the framework's
-// VERIFY (see win32_synchronize.cpp): ThrowWin32Error with GetLastError()
-// and an empty location; ThrowMMError for the multimedia timer calls.
-//
-// CTimer (0x30 bytes, framework::CTimer): a CWin32Waitable (+0, vtable 0x65d6e4;
-// its CWin32Handle part at +4 with vtable 0x65d6d8, the handle at +8) that
-// is either a waitable timer (Windows 98 / NT: CreateWaitableTimerA exists
-// in Kernel32) or, without one, a multimedia timer (timeSetEvent) that sets
-// an event (+0x1c) from its callback 0x60d640.
-//
-// Win32::CTimer::CTimer (0x0060cc70): (resolution) ret 4 -> this:
-//   CWin32Waitable(0, 0) 0x60bf50; +0x14 = resolution, +0x18..+0x2c = 0, the
-//   vtables. hKernel = GetModuleHandleA("Kernel32") (VERIFY "hKernel !=
-//   NULL", line 261). +0x20 = GetProcAddress(hKernel,
-//   "CreateWaitableTimerA"); if found, +0x24 / +0x28 / +0x2c = the
-//   addresses of OpenWaitableTimerA, SetWaitableTimer, CancelWaitableTimer.
-//   Otherwise: a non-zero resolution is passed to timeBeginPeriod (a non-0
-//   result: ThrowMMError("error check", line 282)), and +0x1c = new CEvent
-//   (0x14 bytes, 0x60c510; null: ThrowOutOfMemory("lpEvent", line 286)).
-// Win32::CTimer::~CTimer (0x0060cfa0): this = the object + 4 (the
-//   CWin32Handle part; the scalar deleting destructor 0x60cf70 passes it):
-//   vtables back; without waitable timers: Stop() if a timer id (+0x18) is
-//   set, the event deleted (its +4 part's vtable slot 0 with 1),
-//   timeEndPeriod(resolution) if it is non-zero (ThrowMMError line 308);
-//   then ~CWin32Waitable 0x60bfe0 on this. EAX: that one's.
-// Win32::CTimer::Start (0x0060d0a0): (const int64* due (100 ns units),
-//   period ms, resume) ret 0xc:
-//   waitable: VERIFY(res = SetWaitableTimer(+8, due, period, 0, 0,
-//     resume)) as "res", line 362; EAX = res.
-//   multimedia: Stop() if a timer runs; delay = *due / 10000 (signed 64
-//     bit, __alldiv), asserted below 0x7fffffff ("For due times of more
-//     than 32bit use Windows NT", line 375); a non-zero period must equal
-//     the delay ("For different due time and period use Windows NT", line
-//     382); +0x18 = timeSetEvent(delay, 0, TimeProc 0x60d640, this,
-//     period != 0 ? TIME_PERIODIC : TIME_ONESHOT), DebugLog'd; 0:
-//     ThrowMMError("iTimerId != NULL", line 389, 0). EAX = the id.
-// Win32::CTimer::Stop (0x0060d3e0): () -> waitable: VERIFY(res =
-//   CancelWaitableTimer(+8)) line 413, EAX = res; multimedia:
-//   timeKillEvent(+0x18) (non-0: ThrowMMError line 420), +0x18 = 0, EAX 0.
-// Win32::CMessageQueue::ProcessMessage (0x0060d740): (int* quitCode) ret 4
-//   -> 1 on WM_QUIT (its wParam stored when quitCode isn't null), else 0:
-//   GetMessageA(&msg, +4 (a window filter), 0, 0) (VERIFY "retval != -1",
-//   line 567); TranslateMessage; a thread message (no window) also goes to
-//   the queue's virtual slot 2 (message, wParam, lParam); DispatchMessageA.
-//
-// The original's code after the throwers (which never return) destroys the
-// location string again; ours stops there (the emulator spec exempts those
-// blocks).
+// A timer a thread can wait for, and the message queue's ProcessMessage (Win32\Synchronize.cpp). The timer is the
+// system's waitable timer or, without one, a multimedia timer that sets an event from its callback.
 
 #include "game/framework/win32_throwers.h"
 #include "game/framework/win32_timer.h"
@@ -76,7 +28,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
 
 namespace {
@@ -100,7 +51,7 @@ constexpr std::uint32_t kLineCancelTimer = 413;
 constexpr std::uint32_t kLineKillEvent = 420;
 constexpr std::uint32_t kLineGetMessage = 567;
 
-// VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
+// A failed VERIFY: throws the system's last error.
 void ThrowLastError(const GameText& expression, std::uint32_t line) {
     std::string location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
@@ -115,7 +66,7 @@ void Assert(const GameText& expression, std::uint32_t line) {
     Win32_ThrowAssertmentFailed(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
 }
 
-// A Kernel32 function by name, as its type (null when Windows has none).
+// A system function by name, as its type (null when the system has none).
 template <typename Fn>
 Fn Proc(void* module, const GameText& name) {
     return framework::ProcedureAs<Fn>(FunctionInLibrary(module, name.c_str()));
@@ -130,8 +81,6 @@ S3RE_FUNCTION(0x0060d0a0, Win32_CTimer_Start);
 S3RE_FUNCTION(0x0060d3e0, Win32_CTimer_Stop);
 S3RE_METHOD(0x0060d740, framework::CMessageQueue::ProcessMessage);
 
-// (When a check throws, the CWin32Waitable built so far is destroyed, as in the
-// original's unwind map.)
 framework::CTimer::CTimer(std::uint32_t resolution_)
     : CWin32Waitable(nullptr, 0),
       resolution(resolution_),
@@ -173,8 +122,7 @@ framework::CTimer::~CTimer() noexcept(false) {
     }
 }
 
-// Purpose: starts the timer: first after `due` (100 ns units), then every
-// `period` milliseconds (0: once).
+// Starts the timer: first after `due` (100 ns units), then every `period` milliseconds (0: once).
 std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume) {
     if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result = self->set_waitable_timer(self->handle, due, period, nullptr, nullptr, resume);
@@ -205,7 +153,7 @@ std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uin
     return self->timer_id;
 }
 
-// Purpose: stops the timer.
+// Stops the timer.
 std::uint32_t Win32_CTimer_Stop(CTimer* self) {
     if (self->create_waitable_timer != nullptr) {
         const std::uint32_t result = self->cancel_waitable_timer(self->handle);
@@ -222,8 +170,7 @@ std::uint32_t Win32_CTimer_Stop(CTimer* self) {
     return 0;
 }
 
-// Purpose: waits for the thread's next Windows message and handles it;
-// returns 1 when the quit message came.
+// Waits for the thread's next Windows message and handles it; returns 1 when the quit message came.
 std::uint32_t framework::CMessageQueue::ProcessMessage(std::uint32_t* quitCode) {
     QueuedMessage message;
     const int result = NextMessage(&message, window, 0, 0);

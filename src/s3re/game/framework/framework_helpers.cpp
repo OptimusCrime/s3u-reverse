@@ -1,34 +1,4 @@
-// Small constructors, initializers and clean-up members of the framework,
-// network and lobby classes (batch 26). All are thiscall (ECX = the object)
-// unless noted; names are ours where the RTTI has none.
-//
-// SessionPlayerIndex::ConstructFromId (0x005bd200): (a, b) +0 = a, +4 = b; EAX =
-//   this. ret 8. DirectX\netsession.cpp (probably a pair/key constructor).
-// LobbyClient_CStatusMessage_ConstructEmpty (0x005dc810): () +0, +4, +8 = 0; EAX =
-//   this. Dirk\lobbyclient.cpp (probably an empty vector/list header).
-// Lobby::priv::CPlayerIndex::CPlayerIndex (0x006065f0): (a) +4 = a, +8 = 0,
-//   vtable 0x65d5ec; EAX = this. ret 4.
-// Lobby::CMemoryBlock::CMemoryBlock (0x00600e00): () +4, +8, +0xc = 0,
-//   vtable 0x65d4f4; EAX = this.
-// Lobby_CGamePlayerStatus_Construct (0x005ec1e0): () +0..+0x14 = 0; EAX = this.
-// Win32::CFile::CFile (0x006195c0): () CWin32Handle(0, 0), vtable
-//   0x65d9b8; EAX = this.
-// CRunningSession::ConstructEmpty (0x005bb040): () byte +0x50 = the top byte of
-//   ECX (the original stores an uninitialized local that shares its stack
-//   slot with the saved ECX: an empty allocator object), +0x54, +0x58,
-//   +0x5c = 0, +0 = 0; EAX = this.
-// Lobby_FreeBlock_601250 (0x00601250): () operator delete(+4), then +4,
-//   +0xc, +8 = 0; EAX = 0. Dirk\protocol.cpp.
-// DirectX::CPlayer::vf01 (0x005c0ef0), our DirectX_CPlayer_Clear: () +4,
-//   +8 = 0; the strings at +0x1c and +0xc are assigned "" (0x7a7868) with
-//   0x413d70; EAX = the last assign's result (this + 0xc).
-// Win32::CWin32Handle::vf01 (0x0060bf20), our Win32_CWin32Handle_Close: ()
-//   if the handle +4 is not 0 and +8 == 1 (the object owns it), CloseHandle
-//   (import 0x655180); then +4 = +8 = 0. EAX = CloseHandle's result if it
-//   was called, else the handle that was read.
-// Win32::CThread::CThread (0x0060df70): (a, b) CWin32Waitable(0, 0), +0x14 = 0,
-//   +0x1c = a, +0x18 = 1, +0x20 = b, +0x24 = 0, vtables +0 = 0x65d710 and
-//   +4 = 0x65d704; EAX = this. ret 8.
+// Small members of the framework's and the lobby's base classes: handles, threads, memory blocks.
 
 #include "game/framework/framework_helpers.h"
 #include "game/framework/framework_layout.h"
@@ -59,8 +29,6 @@ void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 
 S3RE_METHOD(0x006065f0, lobby_protocol::PlayerIndex::PlayerIndex);
 
-// Purpose: Constructor of the online lobby's player index (a player number
-// with one more field).
 lobby_protocol::PlayerIndex::PlayerIndex(lobby::SocketAddress* key_) {
     key = key_;
     protocol = nullptr;
@@ -68,7 +36,6 @@ lobby_protocol::PlayerIndex::PlayerIndex(lobby::SocketAddress* key_) {
 
 S3RE_FUNCTION(0x00600e00, Lobby_CMemoryBlock_Construct);
 
-// Purpose: Constructor of an empty memory block of the online lobby code.
 s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(CMemoryBlock* block) {
     return ::new (block) CMemoryBlock();
 }
@@ -81,13 +48,11 @@ framework::CMemoryBlock::CMemoryBlock() {
 
 S3RE_METHOD(0x006195c0, framework::CFile::CFile);
 
-// Purpose: Constructor of the framework's file object (a Windows handle
-// wrapper without a file yet).
 framework::CFile::CFile() : CWin32Handle(nullptr, 0) {}
 
 S3RE_FUNCTION(0x00601250, Lobby_FreeBlock_601250);
 
-// Purpose: Frees the buffer of a lobby memory block and empties it.
+// Frees the buffer of a lobby memory block and empties it.
 void Lobby_FreeBlock_601250(CMemoryBlock* block) {
     msvc6::GameOperatorDelete(block->data);
     block->data = nullptr;
@@ -97,10 +62,9 @@ void Lobby_FreeBlock_601250(CMemoryBlock* block) {
 
 S3RE_METHOD(0x0060bf20, framework::CWin32Handle::Close);
 
-// Purpose: Closes the Windows handle a framework object owns (events,
-// threads, files) and forgets it.
+// Closes the system object a framework object owns (events, threads, files) and forgets it. Returns whether there was a
+// handle; for one closed here, the system's answer.
 std::uint32_t framework::CWin32Handle::Close() {
-    // Whether there was a handle; for one closed here CloseHandle's result.
     std::uint32_t result = handle != nullptr ? 1 : 0;
     if (handle != nullptr && owned == 1) {
         result = static_cast<std::uint32_t>(CloseObject(handle));
@@ -112,27 +76,8 @@ std::uint32_t framework::CWin32Handle::Close() {
 
 S3RE_METHOD(0x0060df70, framework::CThread::CThread);
 
-// Purpose: Constructor of the framework's thread class (the base of the
-// game's logic, draw and network threads); the thread itself is started
-// later.
+// The thread itself is started later.
 framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
     : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(nullptr) {}
-
-// ---------------------------------------------------------------------------
-// DirkPlayer::Destruct (0x0049ec80)
-// ---------------------------------------------------------------------------
-//
-// () thiscall, the DirkPlayer destructor (game_settings_layout.h;
-// members only, no vtable of its own; Dirk\
-// nethelp.cpp, 26 callers): in this order
-//   - ~string of +0xbc (inlined: erase(), then _Tidy(true));
-//   - a Watcom vector at +0x38: vtable 0x657404; if its buffer +0x40 is not
-//     null, NoOp 0x59f200 (the inlined element clean-up of a trivial type)
-//     and operator delete(buffer); then the base vtable 0x655438 (WCExcept);
-//   - a string of 16-bit characters at +0x28 (ptr +0x2c): its buffer's
-//     count byte (the byte before the text) is decremented, or the block
-//     (text - 2) is freed when the count is 0 or 0xff; +0x2c..+0x34 = 0;
-//   - ~string of +0x18 (inlined the same way).
-// EAX is not used by callers.
 
 }  // namespace s3re::game

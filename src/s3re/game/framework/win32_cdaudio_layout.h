@@ -1,7 +1,6 @@
 #pragma once
 
-// Win32::CCDAudio: the CD music player, a real C++ virtual class
-// (docs/history/virtual_classes_plan.md).
+// The CD music player (Win32::CCDAudio).
 
 #include "msvc6/virtual_class.h"
 
@@ -14,14 +13,13 @@ struct CCDAudio {
     CCDAudio();  // 0x6154c0
     CCDAudio(const CCDAudio&) = delete;
     CCDAudio& operator=(const CCDAudio&) = delete;
-    virtual ~CCDAudio() noexcept(false);  // slot 0 (0x6154e0); 0x615500
+    virtual ~CCDAudio() noexcept(false);  // 0x615500
 
-    // (the vptr)            // +0x00
-    void* instance;          // +0x04 HINSTANCE (Init)
-    std::uint32_t device;    // +0x08 MCI device id (0: closed)
-    void* window;            // +0x0c the hidden callback window
-    void* notifyWindow;      // +0x10 MM_MCINOTIFY is forwarded there (Init)
-    std::uint32_t notified;  // +0x14 the last MM_MCINOTIFY wParam
+    void* instance;          // HINSTANCE (Init)
+    std::uint32_t device;    // MCI device id (0: closed)
+    void* window;            // the hidden callback window
+    void* notifyWindow;      // MM_MCINOTIFY is forwarded there (Init)
+    std::uint32_t notified;  // the last MM_MCINOTIFY wParam
 
     std::uint32_t Close();
     void CloseDevice();

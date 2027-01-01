@@ -1,30 +1,4 @@
-// Looking for the game CD's drive (Dirk\DGlobals.cpp; console-r11).
-//
-// GameConfig::FindCDDrive (0x004137e0): fastcall (String* result in ECX,
-//   const String* file in EDX) -> EAX = result. A root text is built from
-//   the template ".\\" (0x697684: '.', '\', '\', 0) whose first character
-//   runs from '.' to 'Z' (signed char compare, so also '/', the digits,
-//   ':' ... '@'). For each: GetDriveTypeA(root), whose result is not used
-//   (its compare jumps to the next instruction either way); then
-//   _access(root + file, 0) (CRT 0x61f874; the sum built by 0x408e50, its
-//   text or "" (0x6553a0) when it has no buffer, then erased and freed).
-//   At the first one that exists: _access(root + file, 2) as well, whose
-//   result is not used either (the test of it is overwritten before the
-//   jump), and the result is the root text. None: "".
-//
-// GameConfig::GetCDVideoDirectory (0x00412c30): thiscall (String* result,
-//   int which) ret 8 -> EAX = result. The folder of a video set: which 0
-//   and 1 take the path of file kind 1 / 3 (PathIndexForFileKind 0x414050,
-//   PathString 0x412b00) + "S3\\Add\\002\\" (0x697624) when the
-//   configuration is not GfxGroup61 (0x413be0) and its +0x88 is set, else
-//   + "S3\\Add\\001\\" (0x697618); 2 gives ""; 3 the path of kind 5 +
-//   "S3Qota\\Add\\1\\Datap0_" (0x697600); anything else asserts "Invalid
-//   Video" (DGlobals.cpp line 1407, ThrowAssertmentFailed 0x6119b0). Then
-//   DebugLog("DGLOB: GetCDVideoDirectory %i %s", which, folder) and the
-//   result is a copy of the folder (0x408cc0, whose allocator byte is the
-//   low byte of the folder's stack address). The temporaries of the cases
-//   0 and 1 are destroyed with the out-of-line erase (0x407b10) and
-//   _Tidy(true), those of case 3 with ~string (0x401b60).
+// Looking for the game CDs' drives (the original's Dirk\DGlobals.cpp).
 
 #include "game/framework/game_config_cd.h"
 #include "game/strings.h"
@@ -59,17 +33,14 @@ constexpr std::int32_t kKindVideoAddOn = 3;
 constexpr std::int32_t kKindVideoQuota = 5;
 constexpr std::uint32_t kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
 
-// _access(root + file, mode); the sum is destroyed as the original does it
-// (the out-of-line erase for the existence test, the inlined one for the
-// write test).
 bool Accessible(const char* root, const std::string& file) {
     return FileAttributes((root + file).c_str()) != kNoAttributes;
 }
 
 }  // namespace
 
-// Purpose: finds the drive (or the current folder, ".") on which a file of
-// the game CD exists and returns its root, or "" when there is none.
+// Finds the drive (or the current folder, ".") on which a file of the game CD exists and returns its root, or "" when
+// there is none. Tries every character from '.' to 'Z' as a drive.
 std::string GameConfig_FindCDDrive(const std::string& file) {
     std::string root = texts::kCDRootTemplate.c_str();
     for (char letter = kFirstLetter; letter <= kLastLetter; ++letter) {
@@ -83,14 +54,8 @@ std::string GameConfig_FindCDDrive(const std::string& file) {
 
 S3RE_FUNCTION(0x004137e0, GameConfig_FindCDDrive);
 
-// ---------------------------------------------------------------------------
-// GameConfig::GetCDVideoDirectory
-// ---------------------------------------------------------------------------
-
 namespace {
 
-// folder = PathString(PathIndexForFileKind(kind)) + suffix; the temporaries
-// destroyed with erase + _Tidy (callErase) or ~string.
 std::string VideoFolder(const GameConfig& config, std::int32_t kind, const char* suffix) {
     return config.PathString(config.PathIndexForFileKind(kind)) + suffix;
 }
@@ -98,7 +63,7 @@ std::string VideoFolder(const GameConfig& config, std::int32_t kind, const char*
 // The add-on CD's folder (002) when the configuration says so, else 001.
 const char* AddOnSuffix(const GameConfig* config) {
     const bool group61 = static_cast<std::uint8_t>(config->GfxGroup61()) != 0;
-    const bool secondAddOn = !group61 && config->video_format != 0;  // +0x88
+    const bool secondAddOn = !group61 && config->video_format != 0;
     return secondAddOn ? texts::kVideoFolderAddOn2.c_str() : texts::kVideoFolderAddOn1.c_str();
 }
 
@@ -106,8 +71,7 @@ const char* AddOnSuffix(const GameConfig* config) {
 
 S3RE_METHOD(0x00412c30, GameConfig::GetCDVideoDirectory);
 
-// Purpose: gives the folder (on the CD or the installation) that holds the
-// videos of the main game, the add-on or the quota add-on.
+// The folder (on the CD or the installation) of the videos: 0 and 1 the main game's two sets, 3 the Amazons'.
 std::string GameConfig::GetCDVideoDirectory(std::int32_t which) const {
     std::string folder;
     switch (which) {
@@ -123,16 +87,6 @@ std::string GameConfig::GetCDVideoDirectory(std::int32_t which) const {
     return folder;
 }
 
-// ---------------------------------------------------------------------------
-// GameConfig::SetCDDrive (0x00412830): thiscall (int which, const String&
-// path) ret 8. DebugLog("DGLOB: SetCDDrive %i %s", which, path's text or
-// ""), then paths[which] = path (assign(path, 0, npos)) for which 0..4,
-// paths[5] for anything else. The original calls assign (0x401d60) for 0..2
-// and has it inlined for the others (the same steps: erase when assigning
-// to itself, share the buffer when its count allows, else _Grow + copy +
-// _Eos); callers don't use EAX.
-// ---------------------------------------------------------------------------
-
 namespace {
 
 constexpr std::uint32_t kLastPathSlot = 5;
@@ -141,28 +95,13 @@ constexpr std::uint32_t kLastPathSlot = 5;
 
 S3RE_METHOD(0x00412830, GameConfig::SetCDDrive);
 
-// Purpose: remembers where one of the game's data sets (CD or
-// installation folder) was found.
+// Remembers where one of the game's data sets (CD or installation folder) was found.
 void GameConfig::SetCDDrive(std::int32_t which, const std::string& path) {
     DebugLog(texts::kSetCDDriveLog, which, path.c_str());
     paths[std::min(static_cast<std::uint32_t>(which), kLastPathSlot)] = path;
 }
 
-// ---------------------------------------------------------------------------
-// GameConfig::FindCD (0x004131d0): thiscall (int* which) ret 4 -> AL (the
-// callers test AL only; ours returns 0 / 1).
-//   *which -1, -2, -3: a group; its CDs are tried one by one through
-//   FindCDByValue (0x4131b0, which calls FindCD again with a copy) until one
-//   is found, and *which becomes that CD: -1: 0, 1, 2 (only with +0x150 set),
-//   3 (only with +0x158 set); -2: 0, 3 (with +0x158); -3: 4, 5. AL = the
-//   last search's result (0 when +0x150 / +0x158 skip the last ones).
-//   Any other value: the CD's marker file (0 "S3CD1.DAT", 1 "S3CD2.DAT", 2
-//   "S3MCD1.DAT", 3 "S3QOTA1.DAT" with "S3PLUS1.DAT" as a second one, 4
-//   "S3GOLD1.DAT", 5 "S3GOLD2.DAT", others none) is looked for with
-//   FindCDDrive (0x4137e0); if that gives "" and there is a second file,
-//   FindCDDrive again with it. SetCDDrive(*which, root) (0x412830); AL =
-//   the root != "" (0x413ad0).
-// ---------------------------------------------------------------------------
+// What FindCD looks for; the negative ones are groups, of which the first CD found counts.
 
 namespace {
 
@@ -201,9 +140,8 @@ bool FindInGroup(GameConfig* config, std::int32_t* which, std::initializer_list<
 
 S3RE_METHOD(0x004131d0, GameConfig::FindCD);
 
-// Purpose: looks for one of the game's CDs (or the first CD of a group) in
-// the drives and remembers where it is (the start-up and the "insert CD"
-// prompt use it).
+// Looks for one of the game's CDs (or the first CD of a group) in the drives by its marker file and remembers where it
+// is.
 std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     std::string file;
     std::string secondFile;
@@ -221,7 +159,6 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
         } else {
             found = FindInGroup(this, which, {{kGoldCD1, true}, {kGoldCD2, true}});
         }
-        // 0x4132b8 / 0x413353 / 0x4133e4: the strings with the out-of-line erase.
         return found ? 1 : 0;
     }
 

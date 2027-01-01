@@ -1,10 +1,8 @@
 #pragma once
 
-// The framework's exceptions (Win32\Classes.cpp and neighbours, the DirectX
-// wrappers): Win32::CException and the classes below it, real C++ classes
-// with a virtual base (docs/history/virtual_bases_plan.md). Slot 0 is the
-// destructor, slot 1 Describe, the text of the error report. They are thrown
-// as pointers, built with `new`.
+// The framework's exceptions (the original's Win32\Classes.cpp and neighbours, the DirectX wrappers): Win32::CException
+// and the classes below it. Describe is the text of the error report. They are thrown as pointers, built with `new`;
+// who catches one owns it.
 
 #include "game/framework/object.h"
 #include "msvc6/virtual_class.h"
@@ -22,23 +20,14 @@ enum UnhandledKind : std::uint32_t {
     kUnhandledUnknown = 3,      // anything else
 };
 
-// CTrace (RTTI; probably the framework's debug tracing): the empty virtual
-// base of the exceptions, without a vtable. It lies at the object's end and
-// takes no room. Not copied with an object: a copy builds its own.
-struct CTrace {
-    CTrace() = default;
-    CTrace(const CTrace&) = delete;
-    CTrace& operator=(const CTrace&) = delete;
-};
-
 // Win32::CException.
-struct CException : CObject, virtual CTrace {
+struct CException : CObject {
     explicit CException(const std::string& message);  // 0x611a20
     CException(const CException& other);              // 0x610690
-    ~CException() noexcept(false) override;           // 0x610830; slot 0: 0x610810
-    virtual std::string Describe();                   // slot 1: 0x611b90
+    ~CException() noexcept(false) override;           // 0x610830
+    virtual std::string Describe();                   // 0x611b90
 
-    std::string message;  // +0x08 (the virtual-base pointer is at +0x04)
+    std::string message;  // (the virtual-base pointer is at +0x04)
 
     std::uint32_t GetCode() const;
 };
@@ -61,9 +50,9 @@ struct CAssertmentFailed : CProgrammingError {
     CAssertmentFailed(const char* expression, const char* file, std::uint32_t line);  // 0x612a20
     std::string Describe() override;                                                  // 0x612e80
 
-    const char* expression;  // +0x18 C text
-    const char* file;        // +0x1c C text
-    std::uint32_t line;      // +0x20
+    const char* expression;  // C text
+    const char* file;        // C text
+    std::uint32_t line;
 };
 
 // Win32::COutOfMemory.
@@ -85,19 +74,18 @@ struct CFileNotFound : CRunTimeError {
     ~CFileNotFound() noexcept(false) override;  // 0x612060
     std::string Describe() override;            // 0x6121f0
 
-    std::string name;  // +0x18 the file that was not found
+    std::string name;  // the file that was not found
 };
 
-// Win32::CHResult: an HRESULT (a Windows error from ThrowWin32Error becomes
-// 0x8007xxxx) and a second string, the "location" argument of the throwers
+// Win32::CHResult: an HRESULT (a system error from ThrowWin32Error becomes 0x8007xxxx) and where it happened
 // (win32_throwers.cpp).
 struct CHResult : CRunTimeError {
     CHResult(const std::string& message, std::uint32_t code, const std::string& location);  // 0x613220
     ~CHResult() noexcept(false) override;                                                   // 0x613340
     std::string Describe() override;                                                        // 0x6134d0
 
-    std::uint32_t code;    // +0x18 the HRESULT
-    std::string location;  // +0x1c
+    std::uint32_t code;  // the HRESULT
+    std::string location;
 };
 
 // Win32::CMMException: a failed multimedia (winmm) timer call.
@@ -105,7 +93,7 @@ struct CMMException : CRunTimeError {
     CMMException(const std::string& message, std::uint32_t code);  // 0x613a40
     std::string Describe() override;                               // 0x613cd0
 
-    std::uint32_t code;  // +0x18 the MMRESULT
+    std::uint32_t code;  // the MMRESULT
 };
 
 // Win32::CMCIException: a failed MCI command (the CD music).
@@ -113,7 +101,7 @@ struct CMCIException : CRunTimeError {
     CMCIException(const std::string& message, std::uint32_t code);  // 0x613fc0
     std::string Describe() override;                                // 0x614250
 
-    std::uint32_t code;  // +0x18 the MCIERROR
+    std::uint32_t code;  // the MCIERROR
 };
 
 // DirectX::CAppNotActiveException: lost sound or surface memory is to be

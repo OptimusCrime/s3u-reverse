@@ -1,47 +1,5 @@
-// DirectX::CGameThread / CGameDrawThread members (DirectX\Gamebase.cpp;
-// re/ui_classes.md, "CDrawThread"): the draw thread's start, its per-step
-// frame and the drawer it owns.
-//
-// Layout (the full object; CWin32Handle, the virtual base, at +4):
-// CGameThread +0x28 active (byte); CGameDrawThread +0x44 the drawer (a
-// DirectX::CGameDrawer), +0x48 the game window, +0x4c frames drawn, +0x50
-// full redraw flag. g_drawThread (0x7e8bec) is the draw thread.
-//
-// CGameThread::Start (0x005b6130): thiscall (): Win32::CThread::Start
-//   (0x60e060) with the application's CWin32Handle part as the parameter
-//   (g_app + 4 + the offset in its vbtable's second entry; 0 without an
-//   application). EAX = Start's.
-// CGameThread::OnActivate (0x005b6520): vtable slot 10, (active) ret 4:
-//   +0x28 = active's low byte. EAX: AL = that byte (the upper bytes are the
-//   caller's in the original; nobody reads them).
-// CGameDrawThread::CGameDrawThread (0x005b6530): CGameThread's constructor
-//   (0x5b5f60), +0x50 = 1, +0x44 / +0x48 / +0x4c = 0, vtables 0x65ca40 /
-//   0x65ca34, g_drawThread = this. EAX = this.
-// CGameDrawThread::~CGameDrawThread (0x005b65a0): ECX = the CWin32Handle
-//   part (this + 4): vtables back to 0x65ca40 / 0x65ca34, g_drawThread = 0,
-//   then (a tail jump) ~CGameThread (0x5b60a0). EAX = ~CGameThread's.
-// CGameDrawThread::StartWithWindow (0x005b65c0): vtable slot 11, (window)
-//   ret 4: +0x48 = window, then CGameThread::Start. EAX = Start's.
-// CGameDrawThread::OnStart (0x005b65d0): vtable slot 4: CGameThread::OnStart
-//   (0x5b6160); then, inside `try {} catch (...) { if (drawer) delete
-//   drawer (slot 0 with 1, +0x44 not cleared); CGameThread::OnExit
-//   (0x5b6470); throw; }`: slot 12 (CreateDrawer), Win32::ThrowOutOfMemory
-//   ("lpDrawer", Gamebase.cpp line 506) when +0x44 is still null, and the
-//   drawer's slot 7 (Initialize) with the window. EAX = slot 7's.
-// CGameDrawThread::OnExit (0x005b6670): vtable slot 6: with a drawer, its
-//   slot 8 (Shutdown), its deleting destructor (slot 0 with 1, if +0x44 is
-//   still set), +0x44 = 0, CGameThread::OnExit. EAX: OnExit's; without a
-//   drawer the caller's (ours: 0; CThread::Execute 0x60e2d0 ignores slot
-//   6's EAX).
-// CGameDrawThread::Step (0x005b66a0): vtable slot 9: +0x4c += 1; inside
-//   `try {} catch (DirectX::CAppNotActiveException* e) { delete e (slot 0
-//   with 1, if not null); }`: slot 13 (Draw) with the full redraw flag,
-//   then the flag = 0 (skipped when the exception came). EAX: slot 13's;
-//   after a caught exception the continuation address 0x5b66dd (MSVC's
-//   catch returns it in EAX; nobody reads it, CGameThread::Main ignores
-//   Step's EAX).
-// CGameDrawThread::OnActivate (0x005b6710): vtable slot 10, (active) ret 4:
-//   +0x50 = 1 (redraw completely), then CGameThread::OnActivate. EAX: its.
+// DirectX::CGameThread and CGameDrawThread: the draw thread's start, its frames and the drawer it owns (the original's
+// DirectX\Gamebase.cpp; re/ui_classes.md, "CDrawThread").
 
 #include "game/framework/win32_errors.h"
 #include "game/framework/framework_layout.h"
@@ -67,24 +25,18 @@ namespace {
 
 constexpr std::uint32_t kDrawerCheckLine = 506;  // Gamebase.cpp, the lpDrawer check
 
-// Virtual slots (indexes).
-
 using framework::CGameDrawThread;
 
-// CGameDrawThread as its hooked constructor builds it: with the class's own
-// vtable (CreateDrawer and Draw are pure), so this class's isn't stored.
 struct S3RE_NO_VTABLE GameDrawThreadPart : CGameDrawThread {
     framework::CGameDrawer* CreateDrawer() override { return nullptr; }
     std::uint32_t Draw(std::uint32_t) override { return 0; }
 };
 
-// 0x5b6641, in the catch block.
 void CleanUpFailedStart(CGameDrawThread* thread) {
     thread->drawer.reset();
     thread->framework::CGameThread::OnExit();
 }
 
-// 0x5b6606..0x5b662d, OnStart's try block and its catch (...).
 std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
     try {
         thread->CreateDrawer();
@@ -107,42 +59,39 @@ S3RE_METHOD(0x005b65c0, framework::CGameDrawThread::StartWithWindow);
 S3RE_METHOD(0x005b65d0, framework::CGameDrawThread::OnStart);
 S3RE_METHOD(0x005b6670, framework::CGameDrawThread::OnExit);
 
-// Purpose: starts a game thread, with the application as its parent.
+// Starts a game thread, with the application as its parent.
 std::uint32_t framework::CGameThread::Start() {
     framework::CApplication* const app = g_app;
     framework::CThread* parent = nullptr;
     if (app != nullptr) {
-        // The application's virtual base: its vbtable (at +4) holds the offset.
         parent = app;
     }
 
     return CThread::Start(parent);
 }
 
-// Purpose: records whether the application is active (the game threads
-// pause while it is not).
+// Records whether the application is active (the game threads pause while it is not).
 void framework::CGameThread::OnActivate(std::uint32_t active_) { active = static_cast<std::uint8_t>(active_); }
 
-// Purpose: constructor of the draw thread's framework part; registers it
-// as the game's draw thread.
+// Constructor of the draw thread's framework part; registers it as the game's draw thread.
 framework::CGameDrawThread::CGameDrawThread() : window(nullptr), frames(0), full_redraw(1) { g_drawThread = this; }
 
 framework::CGameDrawThread::~CGameDrawThread() noexcept(false) { g_drawThread = nullptr; }
 
-// Purpose: starts the draw thread for the game window.
+// Starts the draw thread for the game window.
 std::uint32_t framework::CGameDrawThread::StartWithWindow(void* window_) {
     window = window_;
     return Start();
 }
 
-// Purpose: the draw thread's start-up: creates its drawer and initializes
-// it for the game window (on failure, cleans up and passes the error on).
+// The draw thread's start-up: creates its drawer and initializes it for the game window (on failure, cleans up and
+// passes the error on).
 void framework::CGameDrawThread::OnStart() {
     framework::CGameThread::OnStart();
     CreateAndInitializeDrawer(this);
 }
 
-// Purpose: the draw thread's shutdown: shuts the drawer down and deletes it.
+// The draw thread's shutdown: shuts the drawer down and deletes it.
 void framework::CGameDrawThread::OnExit() {
     if (drawer == nullptr) {
         return;

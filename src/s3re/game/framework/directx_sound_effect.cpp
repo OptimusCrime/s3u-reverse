@@ -1,67 +1,6 @@
-// DirectX::CSoundEffect (DirectX\Dsound.cpp; RTTI name): one sample in a
-// secondary DirectSound buffer (the "master"), plus duplicate buffers that
-// share its memory so that the effect can play several times at once; the
-// duplicates' WCValSkipListDict<int, CSoundEffectBuffer> template code; the
-// restore-if-active entries of CSoundEffectBuffer and CDirectSound. Layout:
-// directx_sound_layout.h; COM slots are byte offsets into
-// IDirectSoundBuffer's vtable.
-//
-// CSoundEffect::CSoundEffect (0x005c2aa0): the dictionary (WCSkipNonTempBase
-//   0x60b9f0 with (3, 8, 0), vtable 0x65cf70, its key/value pair's buffer
-//   CSoundEffectBuffer(0), vtable 0x65cf54), the master CSoundEffectBuffer(
-//   this), +0xb8 = +0xbc = 0, vtable 0x65cf4c (+0xa0 and the format are not
-//   set). EAX = this.
-// ~CSoundEffect (0x005c2b00): vtable, Unload, ~CDirectSoundBuffer(master),
-//   the dictionary's destructor (inlined 0x5c33e0). Callers ignore EAX.
-// Unload (0x005c2ce0, vtable slot 0): the dictionary cleared (0x60bd80,
-//   which destroys the duplicate buffers), master.Release (virtual slot 1),
-//   the file deleted (its virtual slot 0 with 1), +0xa0 = +0xb8 = 0. EAX
-//   unused: its only caller is ~CSoundEffect (0x5c2b2b).
-// Load (0x005c2ba0): (CSoundFile* file, unused) ret 8: +0xa0 = file;
-//   file->Open; GetFormat(&format, &bytes); a temporary block of `bytes`
-//   (null: ThrowOutOfMemory("TempBuffer", Dsound.cpp, line 787)); Read(bytes,
-//   block); Close; master.SetCreateFlags(DSBCAPS_STATIC), CSecondaryBuffer::
-//   Create(format, bytes); Lock(0, bytes, ...) of the whole buffer, the block
-//   copied into both parts, Unlock (both checked by CheckResult, "DSLock" /
-//   "DSUnlock"); the block freed.
-// Restore (0x005c2d20): reloads the sample (Open, a block, Read, Close as
-//   in Load, line 827), master.DSRestore (slot 2), fills it as Load does;
-//   then for every duplicate: DSRestore, Lock, copy, Unlock, each on its own
-//   copy of the duplicate (iterator value 0x5c3640) that is destroyed
-//   afterwards. EAX unused.
-// Play (0x005c2fc0): (volume, pan, flags) ret 0Ch: if the master is not
-//   playing (DSGetStatus): SetPan(pan), SetVolume(volume), Play(0, 0, flags)
-//   on it, key 0. Otherwise the key of the last stopped duplicate (key -1
-//   if none: a new key from g_soundDuplicateCounter 0x7a0c00, post-
-//   incremented, and master.DuplicateInto(the new entry)); then SetPan,
-//   SetVolume and Play on that duplicate (each looked up anew: the inlined
-//   find/insert twice, operator[] once). Then PurgeStoppedDuplicates. EAX =
-//   the key (0 for the master).
-// PurgeStoppedDuplicates (0x005c3210): () -> bool (AL). At most once per
-//   2,500 ms (timeGetTime against +0xbc, which becomes now): the keys of
-//   the stopped duplicates are collected in a WCValOrderedVector<int>(10,
-//   5) and removed from the dictionary (0x60be20, which destroys them).
-//   True if no duplicate is left and the master is not playing.
-// CSoundEffectBuffer::Restore (0x005c28e0, vtable slot 3, what CheckResult
-//   calls on DSERR_BUFFERLOST) and CDirectSound slot 1 (0x005c1dc0, what
-//   RestoreAll calls): if the application is active (0x5b8c00, 0x5b8c40):
-//   effect->Restore / this->slot 3 (CSoundData::Restore); otherwise throw new
-//   CAppNotActiveException(string(""), 1) (0x18 bytes; ThrowInfo 0x67aee8;
-//   null if operator new fails).
-// CSoundEffectBuffer::DuplicateInto (0x005c2a60): (CSoundEffectBuffer* dest)
-//   ret 4: dest = *this (operator= 0x5c2120), dest effect = this effect,
-//   IUnknown::Release of dest's buffer (unchecked: the reference operator=
-//   took), DSDuplicateSoundBuffer(this buffer, &dest buffer), dest effect
-//   again. EAX = the effect.
-//
-// Quirks kept: Load and Restore pass uninitialized locals to Lock (Load's
-// first size starts as its `file` argument's slot); if Lock reports
-// DSERR_BUFFERLOST (CheckResult restores and returns instead of throwing)
-// without writing them, the copies use these values (ours start with the
-// file pointer and zeros). Play's lookups write through a null value when
-// an insert fails. Known difference: the throwers' message string leaks
-// when the exception unwinds (the original's frame frees it), as in the
-// other throwers (win32_errors.cpp).
+// DirectX::CSoundEffect (the original's DirectX\Dsound.cpp): one sample in a secondary DirectSound buffer (the
+// "master"), plus duplicate buffers that share its memory so that the effect can play several times at once; and how
+// lost buffers are filled again.
 
 #include "game/framework/directx_com_start.h"
 #include "game/framework/directx_gamebase.h"
@@ -105,7 +44,7 @@ std::int32_t CheckResult(framework::CDirectSoundBuffer* buffer, std::int32_t hr,
 
 bool IsPlaying(framework::CSoundEffectBuffer* buffer) { return buffer->DSGetStatus() != 0; }
 
-// The locked parts of a buffer (Lock's out values).
+// The parts of a buffer that Lock gives: two, when the locked range goes past its end.
 struct LockedParts {
     void* first;
     std::uint32_t firstBytes;
@@ -129,7 +68,7 @@ void UnlockBuffer(framework::CSoundEffectBuffer* buffer, const LockedParts& part
     CheckResult(buffer, hr, texts::kDSUnlock);
 }
 
-// The sample read from the effect's file (Load, Restore).
+// The sample from the effect's opened file.
 std::vector<std::uint8_t> ReadSample(CSoundEffect* effect) {
     std::vector<std::uint8_t> block(effect->bytes);
     effect->file->Read(effect->bytes, block.data());
@@ -151,37 +90,30 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
 
 }  // namespace
 
-// "throw new CAppNotActiveException(string(""), 1)" (also used by the
-// DirectDraw wrappers: app_not_active.h).
 [[noreturn]] void framework::ThrowAppNotActive() { throw new framework::CAppNotActiveException(texts::kEmpty.c_str()); }
 
 namespace {
 
 bool ApplicationActive() {
-    // The application object is the game's DirectX::CApplication.
     const auto* const application = static_cast<const framework::CDirectXApplication*>(DirectX_GetApplication());
     return (DirectX_CApplication_IsActive(application) & 0xFF) == 1;
 }
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// CSoundEffect
-// ---------------------------------------------------------------------------
+// --- CSoundEffect
 
 S3RE_METHOD(0x005c2aa0, framework::CSoundEffect::CSoundEffect);
 
-// Purpose: constructor of a sound effect (no sample loaded yet).
 framework::CSoundEffect::CSoundEffect() : master(this), bytes(0), lastPurge(0) {}
 
 S3RE_METHOD(0x005c2b00, framework::CSoundEffect::~CSoundEffect);
 
-// Purpose: destructor of a sound effect: releases its buffers and file.
 framework::CSoundEffect::~CSoundEffect() noexcept(false) { CSoundEffect::Unload(); }
 
 S3RE_METHOD(0x005c2ce0, framework::CSoundEffect::Unload);
 
-// Purpose: releases the effect's buffers and deletes its sound file.
+// Releases the effect's buffers and deletes its sound file.
 void framework::CSoundEffect::Unload() {
     duplicates.Clear();
     master.Release();
@@ -191,8 +123,7 @@ void framework::CSoundEffect::Unload() {
 
 S3RE_METHOD(0x005c2ba0, framework::CSoundEffect::Load);
 
-// Purpose: loads a sample from a sound file into the effect's own
-// DirectSound buffer (the effect keeps the file for restoring).
+// Loads a sample from a sound file into the effect's own DirectSound buffer (the effect keeps the file for restoring).
 void framework::CSoundEffect::Load(std::unique_ptr<CSoundFile> soundFile, std::uint32_t /*unused*/) {
     CSoundEffect* const effect = this;
     effect->file = std::move(soundFile);
@@ -209,14 +140,13 @@ void framework::CSoundEffect::Load(std::unique_ptr<CSoundFile> soundFile, std::u
 
 S3RE_METHOD(0x005c2d20, framework::CSoundEffect::Restore);
 
-// Purpose: refills the effect's buffers from its file after DirectSound
-// lost their memory.
+// Refills the effect's buffers from its file after DirectSound lost their memory.
 std::uint32_t framework::CSoundEffect::Restore() {
     CSoundEffect* const effect = this;
     effect->file->Open();
     const std::vector<std::uint8_t> block = ReadSample(effect);
     effect->master.DSRestore();
-    LockedParts parts{nullptr, 0, nullptr, 0};  // uninitialized in the original
+    LockedParts parts{nullptr, 0, nullptr, 0};
     LockBuffer(&effect->master, effect->bytes, &parts);
     CopyIntoParts(parts, block.data());
     UnlockBuffer(&effect->master, parts);
@@ -226,14 +156,13 @@ std::uint32_t framework::CSoundEffect::Restore() {
         CopyIntoParts(parts, block.data());
         UnlockBuffer(&duplicate, parts);
     }
-    return 0;  // callers ignore EAX
+    return 0;
 }
 
 S3RE_METHOD(0x005c2fc0, framework::CSoundEffect::Play);
 
-// Purpose: plays the effect with a volume and pan: on its own buffer if
-// that is idle, else on a stopped duplicate, else on a new duplicate.
-// Returns the key of the buffer used (0 for the effect's own).
+// Plays the effect with a volume and pan: on its own buffer if that is idle, else on a stopped duplicate, else on a new
+// duplicate. Returns the key of the buffer used (0 for the effect's own).
 std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
     CSoundEffect* const effect = this;
     std::int32_t key = kNewKey;
@@ -265,9 +194,8 @@ std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan
 
 S3RE_METHOD(0x005c3210, framework::CSoundEffect::PurgeStoppedDuplicates);
 
-// Purpose: at most every 2.5 s, deletes the duplicate buffers that have
-// stopped; true when the effect is idle (no duplicates, its own buffer
-// stopped), so that the sound data may delete it.
+// At most every 2.5 s, deletes the duplicate buffers that have stopped; true when the effect is idle (no duplicates,
+// its own buffer stopped), so that the sound data may delete it.
 std::uint32_t framework::CSoundEffect::PurgeStoppedDuplicates() {
     CSoundEffect* const effect = this;
     containers::Vector<int> keys;
@@ -287,17 +215,14 @@ std::uint32_t framework::CSoundEffect::PurgeStoppedDuplicates() {
     if (effect->duplicates.empty() && !IsPlaying(&effect->master)) {
         idle = 1;
     }
-    return idle;  // AL (callers test only AL); the vector is destroyed on the way out
+    return idle;
 }
 
-// ---------------------------------------------------------------------------
-// CSoundEffectBuffer, CDirectSound: restoring
-// ---------------------------------------------------------------------------
+// --- CSoundEffectBuffer, CDirectSound: restoring
 
 S3RE_METHOD(0x005c28e0, framework::CSoundEffectBuffer::Restore);
 
-// Purpose: a lost effect buffer: refills its effect if the game is the
-// active application, else throws "application not active".
+// A lost effect buffer: refills its effect if the game is the active application, else throws "application not active".
 std::uint32_t framework::CSoundEffectBuffer::Restore() {
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
@@ -309,8 +234,7 @@ std::uint32_t framework::CSoundEffectBuffer::RestoreAll() { return Restore(); }
 
 S3RE_METHOD(0x005c1dc0, framework::CDirectSound::RestoreIfActive);
 
-// Purpose: restores every sound buffer (the subclass's slot 3, CSoundData::
-// Restore) if the game is the active application, else throws.
+// Restores every sound buffer if the game is the active application, else throws.
 std::uint32_t framework::CDirectSound::RestoreIfActive() {
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
@@ -320,8 +244,7 @@ std::uint32_t framework::CDirectSound::RestoreIfActive() {
 
 S3RE_METHOD(0x005c2a60, framework::CSoundEffectBuffer::DuplicateInto);
 
-// Purpose: makes `dest` a duplicate of this buffer (a second DirectSound
-// buffer on the same sample memory).
+// Makes `dest` a duplicate of this buffer (a second DirectSound buffer on the same sample memory).
 framework::CSoundEffect* framework::CSoundEffectBuffer::DuplicateInto(s3re::game::framework::CSoundEffectBuffer* dest) {
     *dest = *this;
     dest->buffer->Release();

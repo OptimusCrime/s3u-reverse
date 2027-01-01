@@ -11,44 +11,37 @@
 
 namespace s3re::game::framework {
 
-// DirectX::CDirectInputException (0x20 bytes, vtable 0x65cc4c: 0 scalar
-// deleting destructor, 1 GetDescription; virtual base Win32::CRunTimeError
-// via the vbtable 0x65cc54).
+// DirectX::CDirectInputException: a failed DirectInput call.
 struct CDirectInputException : CRunTimeError {
     CDirectInputException(std::int32_t result, const char* where);  // 0x5b9160
     std::string Describe() override;                                // 0x5b95c0
 
-    std::int32_t result;  // +0x18 the HRESULT
-    const char* where;    // +0x1c the call's name ("CDirectInputDevice::DIAcquire", ...)
+    std::int32_t result;  // the HRESULT
+    const char* where;    // the call's name ("CDirectInputDevice::DIAcquire", ...)
 };
 
-// DirectX::CDirectDrawException (vtable 0x65cd6c, vbtable 0x65cd74): the
-// same class compiled once more (directx_input.cpp).
+// DirectX::CDirectDrawException: a failed DirectDraw call.
 struct CDirectDrawException : CRunTimeError {
     CDirectDrawException(std::int32_t result, const char* where);  // 0x5be180
     std::string Describe() override;                               // 0x5be4e0
 
-    std::int32_t result;  // +0x18 the HRESULT
-    const char* where;    // +0x1c the call's name
+    std::int32_t result;  // the HRESULT
+    const char* where;    // the call's name
 };
 
-// DirectX::CDirectInputErrorHandler: a base without fields; its CheckResult
-// (0x5b9bb0) turns a failed DirectInput call into a CDirectInputException.
+// DirectX::CDirectInputErrorHandler: a base without fields.
 struct CDirectInputErrorHandler : CObject {
-    CDirectInputErrorHandler();                                      // (inlined in the original)
-    ~CDirectInputErrorHandler() noexcept(false) override = default;  // slot 0: 0x5b9e20 (~CObject)
+    CDirectInputErrorHandler();
+    ~CDirectInputErrorHandler() noexcept(false) override = default;
 };
 
-// DirectX::CDirectInputDevice (0x20 bytes): an error handler and, at +4, a
-// CWin32Waitable (whose handle part at +8 is the device's event handle), the
-// IDirectInput while Create runs and the IDirectInputDevice (DirectInput 3,
-// direct_input.h).
+// DirectX::CDirectInputDevice: what a thread can wait for is the device's event.
 struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     CDirectInputDevice();                            // 0x5b9d80
-    ~CDirectInputDevice() noexcept(false) override;  // 0x5b9e40; slot 0: 0x5b9e00 (the handle part's: 0x5ba2e0)
+    ~CDirectInputDevice() noexcept(false) override;  // 0x5b9e40
 
-    DirectInput* directInput;   // +0x18 (only during Create)
-    DirectInputDevice* device;  // +0x1c
+    DirectInput* directInput;  // only during Create
+    DirectInputDevice* device;
 
     std::uint32_t Create(const Guid* guid);
     std::int32_t DIGetDeviceData(std::uint32_t size, DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
@@ -61,15 +54,13 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     std::int32_t DIAcquire();
     std::int32_t DIUnacquire();
 };
-// (the CWin32Waitable part is at +0x04)
 
-// DirectX::CDIMouse (0x24 bytes): the mouse device and the event DirectInput
-// signals when buffered data arrives.
+// DirectX::CDIMouse: the mouse and the event DirectInput signals when buffered data arrives.
 struct CDIMouse : CDirectInputDevice {
     CDIMouse();                            // 0x5ba0d0
-    ~CDIMouse() noexcept(false) override;  // 0x5ba1c0; slot 0: 0x5ba1a0 (the handle part's: 0x5ba2f0)
+    ~CDIMouse() noexcept(false) override;  // 0x5ba1c0
 
-    CEvent event;  // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
+    CEvent event;
 
     std::uint32_t HasBufferedData();
     std::uint32_t Initialize();

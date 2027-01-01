@@ -1,6 +1,6 @@
-// The network players of DirectX\Dplay.cpp: DirectX::CLocalPlayer, the player this computer creates in a session, with
-// an event that is signalled when a message for it arrives, and DirectX::CRemotePlayer, the record of another
-// computer's player. Layouts: local_player.h.
+// The network players (the original's DirectX\Dplay.cpp): DirectX::CLocalPlayer, the player this computer creates in a
+// session, with an event that is signalled when a message for it arrives, and DirectX::CRemotePlayer, the record of
+// another computer's player (local_player.h).
 
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -21,7 +21,7 @@ namespace {
 
 void DestroyIfExists(const framework::CPlayer* player) {
     if (player->id != 0) {
-        DebugLog(texts::kDPDestroyPlayerLog, player->id);  // (CDirectPlay::DPDestroyPlayer 0x5c0960)
+        DebugLog(texts::kDPDestroyPlayerLog, player->id);
         player->session->Network().DestroyPlayer(player->id);
     }
 }
@@ -40,7 +40,7 @@ framework::CLocalPlayer::~CLocalPlayer() noexcept(false) {
     delete messageEvent;
 }
 
-// Purpose: creates the player in the session; the object a thread waits for is its message event from now on.
+// Creates the player in the session; the object a thread waits for is its message event from now on.
 void framework::CLocalPlayer::Create(const std::string& shortName, const std::string& longName,
                                      std::span<const std::uint8_t> data) {
     id = session->Network().CreatePlayer(shortName, longName, data, messageEvent->GetHandle());
@@ -49,27 +49,27 @@ void framework::CLocalPlayer::Create(const std::string& shortName, const std::st
     Set(messageEvent->GetHandle(), 0);
 }
 
-// Purpose: takes the player out of the session and forgets it.
+// Takes the player out of the session and forgets it.
 void framework::CLocalPlayer::Clear() {
     DestroyIfExists(this);
     framework::CPlayer::Clear();
     framework::CWin32Handle::Close();
 }
 
-// Purpose: the next message for the player, if there is one.
+// The next message for the player, if there is one.
 std::optional<host::Message> framework::CLocalPlayer::Receive(std::size_t room) {
     return session->Network().Receive(id, room);
 }
 
-// Purpose: sends a message to one player, or to all others (null).
+// Sends a message to one player, or to all others (null).
 void framework::CLocalPlayer::Send(const CPlayer* to, std::span<const std::uint8_t> data) {
     session->Network().Send(id, to != nullptr ? to->id : host::NetworkSession::kAllPlayers, data);
 }
 
-// Purpose: how many messages wait for the player.
+// How many messages wait for the player.
 std::uint32_t framework::CLocalPlayer::GetMessageCount() { return session->Network().MessageCount(id); }
 
-// Purpose: waits until a message for the player has come.
+// Waits until a message for the player has come.
 std::uint32_t framework::CLocalPlayer::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     if (HasMessages()) {
         return 1;
@@ -86,7 +86,7 @@ S3RE_METHOD(0x005c1440, framework::CLocalPlayer::HasMessages);
 S3RE_METHOD(0x005c1450, framework::CLocalPlayer::GetMessageCount);
 S3RE_METHOD(0x005c1480, framework::CLocalPlayer::Wait);
 
-// Purpose: throws another computer's player out of the session (the host only), then forgets it.
+// Throws another computer's player out of the session (the host only), then forgets it.
 void framework::CRemotePlayer::DestroyPlayer() {
     DestroyIfExists(this);
     Clear();

@@ -1,122 +1,5 @@
-// Small members of the console thread (CConsoleThread, the application
-// object on WinMain's stack; vtable 0x6553fc; Dirk\Console.cpp) and two
-// small helpers compiled into that file.
-//
-// CConsoleThread::vf06 (0x00405b00): (bool* out) ret 4 -> the dword +0x54,
-//   *out = 0 (vtable slot 6).
-// CConsoleThread::vf07 (0x00405b10): () -> the dword +0x94 when the state
-//   +0x44 is 0, +0x8c when it is 1, else the Console.cpp assert "Invalid
-//   GameState" (line 0x251; Win32::ThrowAssertmentFailed 0x6119b0 throws)
-//   (vtable slot 7).
-// String_Refcnt (0x00409e50): (text) ret 4 -> text - 1, ECX (the string) unused:
-//   MSVC 6's basic_string<char>::_Refcnt. Callers:
-//   CConsoleThread::vf04 and CGameSetupDialog's constructor. Was
-//   App_sub_409e50, then App_DecrementIndex.
-// WCValOrderedVector_String::Equals (0x00409bd0): (const std::string* a,
-//   const std::string* b) ret 8 -> 1 when both have the same length and
-//   characters (a's text pointer used as it is, b's null text read as the
-//   static empty string 0x6553a0), else 0 (slot 2 of the vtables 0x655440
-//   and 0x656d08: the vector's equality callback). Was App_sub_409bd0.
-// ostream_ApplyManipulator (0x004063f0): (manipulator) ret 4 -> this: calls
-//   manipulator(this) (cdecl), the inlined ostream::operator<<(ostream&
-//   (*)(ostream&)) of MSVCIRT. Callers: App_sub_405e50. Was App_sub_4063f0.
-// ostream_Flush (0x00406410; b2-part2, a start Ghidra missed): the flush
-//   manipulator the config reader passes to ApplyManipulator: cdecl
-//   (ostream&), a tail jump to MSVCIRT's ostream::flush (0x61c6db,
-//   thiscall). EAX: flush's (the stream).
-//
-// The state handling (the console thread's subobject at +0x104 receives
-// the thread messages):
-// CConsoleThread::OnThreadMessage (0x00405c20; ECX = the thread + 0x104):
-//   (message, wParam, lParam) ret 0xc: 0x800 -> CountStartupStep(static_cast<std::uint32_t>(wParam));
-//   0x801 -> SetGameState(wParam, lParam != 0); other messages go to
-//   Win32::CWindowedApp::OnThreadMessage 0x60f940 on the thread + 0x4c.
-//   EAX: the handler's. Was App_sub_405c20.
-// CConsoleThread::CountStartupStep (0x00405d90): (value) ret 4: in state 1
-//   with value == +0xb8, +0xb4 counts up; when it reaches 4, +0xb0 = 1 and
-//   the window +0x54 gets Lobby_sub_45ae60(1, 1). EAX: 1, or that call's.
-//   Was App_sub_405d90.
-// CConsoleThread::SetGameState (0x00405de0): (state, flag) ret 8: state 2
-//   posts message 16 (WM_CLOSE) to the window +0x54
-//   (Win32::CWindowBase::QueueMessage 0x60f9b0); otherwise, coming from
-//   state 1, +0xbc = 14 with the flag, else 15; then the window gets
-//   Lobby_sub_45ae60(state, 0), the thread's virtual slot 5 runs, +0x44 =
-//   state and slot 4 runs. EAX: the last call's. Was App_sub_405de0.
-// CConsoleThread::LeaveGame (0x00405990): () +0xb0 = 0, the window gets
-//   Lobby_sub_45ae60(+0x44, 0), DirectX::CGameAppDraw::Shutdown 0x5b5cb0,
-//   g_graphicsDataLock (0x7a800c) and the objects +0x4c and +0x50 deleted
-//   through the vtable of their +4 subobject (slot 0, flags 1) and cleared,
-//   the object +0x60 destroyed (DrawData::~DrawData 0x405a50), freed (operator delete)
-//   and cleared, slot 1 of the vtables at +4 of the events +0x78 and +0x64 (probably Close), then
-//   Net_sub_470170 on +0x9c in a multiplayer game
-//   (GameSettings::IsMultiplayer), else GameSettings::Reset. Called by
-//   CConsoleThread::LeaveState. Was App_sub_405990.
-// CConsoleThread::LeaveMenus (0x00405600): () DirectX::CGameAppDraw::
-//   Shutdown, then the menus' shared data +0xa4 destroyed
-//   (CMenuSharedData::~CMenuSharedData 0x467070), freed and cleared.
-//   Called by CConsoleThread::LeaveState. Was App_sub_405600.
-// CConsoleThread::EnterMenus (0x00405450): (flag) ret 4: with +0xb2 (a
-//   network session) and the flag: CNetSession::ReadConnectionSettings on +0x9c; the menus'
-//   shared data (operator new 0x2dc, CMenuSharedData's constructor
-//   0x466dd0 with +0xa8, +0xac) into +0xa4, the menu draw thread (0x170,
-//   0x492f50 with +0x48, +0x58, +0xa4, the flag dword, +0xbc, 1) into
-//   +0x94, and with +0xb2 the menu net thread (0xfc, 0x45eee0 with +0x9c,
-//   +0xa4, the flag dword) into +0x98, started (0x5b6130) and added to the
-//   application (0x5b56e0); a null result is Win32::ThrowOutOfMemory with
-//   the variable's name (Console.cpp lines 0x1c8, 0x1cc, 0x1d2); then
-//   0x5b5a40 on the thread and the window's Lobby_sub_45ae60(+0x44, 1).
-//   (The flag, a start by a DirectPlay lobby program, and +0xb2 are left out.)
-//   EH map 0x62f3c1 (3 states, one per block): a block whose constructor
-//   throws is freed (operator delete, the funclets 0x62f3a0..0x62f3b6)
-//   while the exception unwinds; ours: framework::UndoOnUnwind around each
-//   constructor call (c5). Called by CConsoleThread::LeaveState. Was
-//   App_sub_405450.
-// CConsoleThread::EnterGame (0x00405630): () builds a game's threads:
-//   +0xb4 = 1, ++(+0xb8); the two network queues (operator new 0x34,
-//   CEventQueue(0x1000) 0x430780) into +0x4c and +0x50 (null:
-//   ThrowOutOfMemory, lines 0x1f5 / 0x1f6, after both); the events +0x78
-//   (CEvent::Create(0, 0, 1, 0)) and +0x64 (0, 0, 0, 0); the local player
-//   id (GameSettings::LocalPlayerId); g_graphicsDataLock (0x14,
-//   CSemaphore 0x60c770, line 0x200) created (CSemaphore::Create(0, 0, 1,
-//   0)); a CNetThread (0x1278, 0x46a0d0) in a multiplayer game, else a
-//   CNetBounceThread (0x4074, 0x46f4e0), into +0xa0 (line 0x20e), connected
-//   (0x46a070 with +0x9c, +0x4c, +0x50, +0xb8), started and added to the
-//   application (0x5b6130, 0x5b56e0); the draw thread (0x74, 0x42c2d0)
-//   into +0x8c (line 0x214), set up (CDrawThread::Setup 0x42c350 with
-//   +0x60, the events +0x64 and +0x78, +0x58, the byte g_7a8008, +0xb8, and
-//   1 when +0xa8 is set and Lobby_sub_5dd3a0 on it returns true);
-//   CGameAppDraw::Initialize 0x5b5a40; the logic thread (0x678, 0x53c5e0)
-//   into +0x90 (line 0x21a), set up (CLogicThread::Setup 0x53c970 with
-//   +0x48, the two queues, the local player id in the low byte of a dword
-//   whose upper bytes are the second queue's block address (the original's
-//   stack slot), +0x60, the events, +0xb8, +0xa8, +0xac), started and
-//   added; then DebugLog "CConsoleThread: Initialisierung abgeschlossen".
-//   No EH frames (see EnterMenus). Called by CConsoleThread::LeaveState. Was
-//   App_sub_405630.
-//
-// The thread's exit and destruction (ECX = the thread's Win32::CThread part
-// at +0xd8 or the part at +0xdc, as the vtables pass them):
-// CConsoleThread::OnExit (0x00404b10; ECX = thread + 0xd8): the byte +0xb1
-//   = 1, DirectX::CGameApp::OnExit 0x5b5530 on the thread + 0x40,
-//   App_sub_40f4a0 on g_config (probably the registry write), the event
-//   g_mouseTypeChanged (0x7a7c90) deleted through its +4 subobject and
-//   cleared, then App_sub_407c30 on the thread.
-// Win32::CWindowedApp::HandleUnhandledException (0x0040a7f0; ECX = the
-//   application's CThread part, +0x20 in a CWindowedApp: the derived
-//   classes' vtordisp thunks subtract the difference, 0xb8 in the console
-//   thread's): (kind, exception) ret 8 -> Win32::CApplication::
-//   HandleUnhandledException 0x60f010 on ECX - 0x10, the place of the
-//   CThread part in a CApplication. Was CConsoleThread::
-//   ForwardUnhandledException.
-// CConsoleThread::DestroyMembers (0x0040a860; ECX = thread + 0xdc): the
-//   three Win32::CWin32Waitable members at +0xc4, +0x7c and +0x68 destroyed
-//   (0x60bfe0; the events' parts), then ~CGameAppDraw 0x5b59d0 on the
-//   thread + 0x4c. Was App_sub_40a860.
-// CConsoleThread's scalar deleting destructor (0x0040a820; ECX = thread +
-//   0xdc): (flags) ret 4 -> the thread: DestroyMembers, the jump thunk
-//   0x5befd0 on the thread + 0x104 (the message target's destructor),
-//   Win32::CThread::~CThread 0x60dff0 on the thread + 0xdc, operator delete
-//   with bit 0 of flags. Was App_sub_40a820.
+// The console thread's messages, its change between menus and game, and a game's threads (the original's
+// Dirk\Console.cpp).
 
 #include "game/framework/directx_game_app.h"
 #include "game/framework/win32_errors.h"
@@ -159,7 +42,6 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
 namespace s3re::game {
 struct CSiedlerMainWindow;
 }  // namespace s3re::game
@@ -175,8 +57,7 @@ constexpr std::uint32_t kStateZero = 0;
 constexpr std::uint32_t kStateOne = 1;
 }  // namespace
 
-// Purpose: A console-thread virtual returning one of two values by the
-// thread's state (meaning unknown).
+// The draw thread of the current state.
 s3re::game::framework::CGameDrawThread* CConsoleThread::vf07() const {
     switch (game_state) {
     case kStateZero: return menu_draw_thread;
@@ -189,7 +70,7 @@ s3re::game::framework::CGameDrawThread* CConsoleThread::vf07() const {
     }
 }
 
-// Purpose: The application's main window (made by EnterState).
+// The application's main window (made by EnterState).
 framework::CWindow* CConsoleThread::CreateMainWindow() { return main_window.get(); }
 framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return vf07(); }
 
@@ -205,8 +86,7 @@ constexpr std::uint32_t kValueFromStateOne = 15;
 
 }  // namespace
 
-// Purpose: Counts the startup steps the other threads report; after four
-// the main window is told the game is ready (probably).
+// Counts the startup steps the other threads report for game number `value`; after four the main window shows the game.
 std::uint32_t CConsoleThread::CountStartupStep(std::uint32_t value) {
     if (game_state != kStateOne || value != step_key_b8) {
         return 1;
@@ -219,8 +99,7 @@ std::uint32_t CConsoleThread::CountStartupStep(std::uint32_t value) {
     return main_window->SetActiveMode(1, 1);
 }
 
-// Purpose: Switches the console thread between its states (0 and 1 are
-// probably the menus and the game; 2 closes the window).
+// Switches between the menus (0) and a game (1); 2 closes the window.
 std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, std::uint32_t flag) {
     if (state == kStateClosing) {
         return main_window->QueueMessage(kWmClose, 0, 0);
@@ -234,15 +113,12 @@ std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, std::uint32_t fl
     return Initialize();
 }
 
-// Purpose: The console thread's handler of its thread messages (startup
-// steps and state changes; the rest goes to the application base class).
+// The messages of the other threads: startup steps and state changes; the rest goes to the application base class.
 std::uint32_t CConsoleThread::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message == kMessageStartupStep) {
         return CountStartupStep(static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
     }
     if (message == kMessageSetGameState) {
-        // 0x405c49: `setne dl` on the loaded lParam, then the whole EDX is
-        // pushed (the callee reads only the low byte).
         // x64-ok: a number, no address
         const std::uint32_t flag = (static_cast<std::uint32_t>(lParam) & 0xffffff00u) | (lParam != 0 ? 1u : 0u);
         return SetGameState(static_cast<std::uint32_t>(wParam), flag);  // x64-ok: a number, no address
@@ -250,9 +126,8 @@ std::uint32_t CConsoleThread::OnThreadMessage(std::uint32_t message, std::uintpt
     return framework::CWindowedApp::OnThreadMessage(message, wParam, lParam);
 }
 
-// Purpose: Tears down what a running game needed when the console thread
-// leaves the game (threads, graphics lock, game objects; resets the game
-// setup of a single-player game).
+// Tears down what a running game needed (threads, graphics lock, game objects) and resets the game setup of a
+// single-player game.
 void CConsoleThread::LeaveGame() {
     ready_b0 = 0;
     main_window->SetActiveMode(game_state, 0);
@@ -261,7 +136,6 @@ void CConsoleThread::LeaveGame() {
     object4c.reset();
     object50.reset();
     draw_slot.Exchange(nullptr);
-    // (through pointers: the original calls both through their vtables)
     framework::CWin32Waitable* const drawRequest = &event78;
     framework::CWin32Waitable* const draw = &event64;
     drawRequest->Close();
@@ -273,7 +147,7 @@ void CConsoleThread::LeaveGame() {
     }
 }
 
-// Purpose: Tears down the menus when the console thread leaves them.
+// Tears down the menus.
 void CConsoleThread::LeaveMenus() {
     framework::CGameAppDraw::Shutdown();
     menu_shared.reset();
@@ -292,9 +166,7 @@ void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
 
 }  // namespace
 
-// Purpose: Builds the menus when the console thread enters them: the menus'
-// shared data, the menu draw thread and, in a network session, the menu
-// net thread.
+// Builds the menus: their shared data, the draw thread and the net thread.
 void CConsoleThread::EnterMenus() {
     menu_shared = std::make_unique<MenuSharedData>(lobby.get(), lobby_manager.get());
     menu_draw_thread = new menus::CDrawThread(console_queue.get(), direct_draw.get(), menu_shared.get(), value_bc);
@@ -324,9 +196,8 @@ void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
 
 }  // namespace
 
-// Purpose: Builds the threads of a game when the console thread enters it:
-// the network queues, the events, the graphics lock, the network (or
-// single-player echo) thread, the draw thread and the logic thread.
+// Builds the threads of a game: the network queues, the events, the graphics lock, the network (or single-player echo)
+// thread, the draw thread and the logic thread.
 void CConsoleThread::EnterGame() {
     steps_b4 = 1;
     ++step_key_b8;
@@ -338,7 +209,6 @@ void CConsoleThread::EnterGame() {
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
     Win32_CSemaphore_Create(g_graphicsDataLock.get(), nullptr, 0, 1, nullptr);
     const bool multiplayer = (g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
-    // Both threads are CNetThreadBase.
     net::NetThreadBase* netThread = nullptr;
     if (multiplayer) {
         netThread = new net::NetThread;
@@ -366,8 +236,7 @@ void CConsoleThread::EnterGame() {
 
 S3RE_METHOD(0x00405630, CConsoleThread::EnterGame);
 
-// Purpose: The console thread's exit: stops the application, saves the
-// configuration (probably) and frees the mouse event.
+// The console thread's exit: stops the application, saves the configuration and frees the mouse event.
 void CConsoleThread::OnExit() {
     exiting_b1 = 1;
     framework::CGameApp::OnExit();
@@ -376,13 +245,11 @@ void CConsoleThread::OnExit() {
     RunPatches();
 }
 
-// Purpose: Passes an exception nobody caught in a windowed application's
-// thread on to the application's handler.
+// Passes an exception nobody caught in a windowed application's thread on to the application's handler.
 void framework::CWindowedApp::HandleUnhandledException(std::uint32_t kind, void* exception) {
     framework::CApplication::HandleUnhandledException(kind, exception);
 }
 
-// (Its mutex and events and the application base go by themselves.)
 CConsoleThread::~CConsoleThread() noexcept(false) = default;
 
 S3RE_METHOD(0x00404b10, CConsoleThread::OnExit);

@@ -1,47 +1,4 @@
-// More members of the console thread (CConsoleThread, layout in
-// console_thread_layout.h; Dirk\Console.cpp) and the draw data's
-// destructor compiled into that file. All thiscall.
-//
-// CConsoleThread::LeaveState (0x00405380; vtable slot 5, which
-//   SetGameState calls before it changes the state): state 0 ->
-//   LeaveMenus 0x405600, state 1 -> LeaveGame 0x405990, else the Console.cpp
-//   assert "Invalid GameState" (line 0x19f; Win32::ThrowAssertmentFailed
-//   throws). Then, only when the thread is exiting (+0xb1, set by OnExit),
-//   the objects vf04 made: the mouse +0x5c unacquired
-//   (CDirectInputDevice::DIUnacquire 0x5b9fb0) and deleted (vtable slot 0
-//   with 1; the pointer stays), the DirectDraw object released
-//   (ReleaseDirectDraw) if there is one, then the lobby manager +0xac, the
-//   lobby +0xa8 and the main window +0x54 deleted (slot 0 with 1) and
-//   cleared, the console queue +0x48 deleted through its +4 subobject and
-//   cleared, the net session +0x9c deleted and cleared. Was
-//   CConsoleThread::vf05.
-// CConsoleThread::ReleaseDirectDraw (0x00405b40): the main window's HWND
-//   (its +4, LobbyIdObject::GetId 0x618250; 0 without a window), then in a try
-//   block CDirectDraw::DDRestoreDisplayMode 0x5bed50 on +0x58, whose
-//   catch (DirectX::CDirectDrawException*) deletes the exception (slot 0
-//   with 1) and goes on; then IDirectDraw::SetCooperativeLevel (the
-//   interface at the CDirectDraw's +4, COM slot 20) with the HWND and
-//   DDSCL_NORMAL (8): a failure throws a new CDirectDrawException(hr,
-//   "CDirectDraw::DDSetCooperativeLevel", 1) (0x405bbb..0x405bf5, inlined
-//   like DirectX::ThrowIfDDFailed 0x405d10, which we call); then the
-//   CDirectDraw deleted (slot 0 with 1) and +0x58 = 0. Callers: LeaveState
-//   and CSiedlerMainWindow::vf06. Was App_sub_405b40 (its code after the try
-//   block is the row App_sub_405b9d, now CConsoleThread::ReleaseDirectDraw_tail).
-// CConsoleThread::SetDisplayMode (0x00405c80): (mode) ret 4 -> AL = 1: mode
-//   0 / 1 / 2 set 640x480, 800x600 or 1024x768 at 16 bits per pixel
-//   (IDirectDraw::SetDisplayMode, COM slot 21, refresh rate and flags 0) on
-//   the interface at +0x58's +4, the result checked by ThrowIfDDFailed with
-//   "CDirectDraw::DDSetDisplayMode"; another mode does nothing. The rest of
-//   EAX: ThrowIfDDFailed's, or mode - 2 for another mode. Caller:
-//   CSiedlerMainWindow::vf30. Was App_sub_405c80.
-// DrawData::~DrawData (0x00405a50): the 20 message lines (+0xc66d8, 0x1c
-//   bytes each) through the CRT's `eh vector destructor iterator` 0x61f18a
-//   with their destructor 0x409a50 (the line's std::wstring freed: a shared
-//   buffer loses a reference, else operator delete of the characters - 2;
-//   pointer, length, capacity 0), the header line's std::wstring (+0xc66c0)
-//   freed the same way inline, then the 16 panel captions (+0xc65c0,
-//   std::string) through the iterator with ~string 0x401b60. Callers:
-//   LeaveGame, CDrawThread::OnExit, CLogicThread::OnExit. Was App_sub_405a50.
+// The console thread leaves its state, and the screen's resolution (the original's Dirk\Console.cpp).
 
 #include "game/graphics/directx_surface.h"
 #include "game/framework/main_window_layout.h"
@@ -90,7 +47,6 @@ void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     DirectX_ThrowIfDDFailed(hr, where.c_str());
 }
 
-// 0x405b7a..0x405b9a: try { DDRestoreDisplayMode } catch (CDirectDrawException* e) { delete e; }
 void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
     try {
         directDraw->DDRestoreDisplayMode();
@@ -99,8 +55,6 @@ void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
     }
 }
 
-// Destroys an array's elements, the last first (the original's `eh vector
-// destructor iterator' 0x61f18a; these destructors don't throw).
 template <typename T, std::size_t count, typename Destructor>
 void DestroyArray(T (&elements)[count], Destructor destructor) {
     for (std::size_t i = count; i-- > 0;) {
@@ -110,10 +64,8 @@ void DestroyArray(T (&elements)[count], Destructor destructor) {
 
 }  // namespace
 
-// Purpose: Leaves the console thread's current state (the menus or a
-// game) before it changes to another; when the program is exiting, also
-// destroys the window, DirectDraw, the mouse, the lobby and the network
-// session objects.
+// Leaves the current state (the menus or a game) before it changes to another; when the program is exiting, also
+// destroys what EnterState made.
 void CConsoleThread::LeaveState() {
     CConsoleThread* const thread = this;
     switch (game_state) {
@@ -143,11 +95,11 @@ void CConsoleThread::LeaveState() {
 
 std::uint32_t CConsoleThread::Shutdown() {
     LeaveState();
-    return 0;  // (nobody uses the original's EAX)
+    return 0;
 }
 
-// Purpose: Gives the screen back to Windows (the desktop's display mode
-// and normal cooperation) and destroys the DirectDraw object.
+// Gives the screen back to the system (the desktop's display mode and normal cooperation) and destroys the DirectDraw
+// object.
 void CConsoleThread::ReleaseDirectDraw() {
     WindowHandle window = nullptr;
     if (main_window != nullptr) {
@@ -161,8 +113,7 @@ void CConsoleThread::ReleaseDirectDraw() {
     direct_draw.reset();
 }
 
-// Purpose: Switches the screen to the resolution of a screen layout (0:
-// 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
+// Switches the screen to the resolution of a screen layout (0: 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
 std::uint32_t CConsoleThread::SetDisplayMode(std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return (mode - 2) & 0xffffff00u | 1;

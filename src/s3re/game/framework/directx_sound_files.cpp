@@ -1,64 +1,5 @@
-// The sound sources of the DirectSound effects and the DirectSound
-// exception (DirectX\Dsound.cpp; RTTI names): DirectX::CSoundFile,
-// DirectX::CMemorySoundFile (the samples of the mapped SND files),
-// DirectX::CDirectSoundException and DirectX::CAppNotActiveException's
-// constructor and destructor. Layouts: directx_sound_layout.h.
-//
-// DirectX::CSoundFile::CSoundFile (0x005c2270): (const string& name) ret 4:
-//   +4 = a copy of name (MSVC 6.0's copy constructor inlined: the allocator
-//   byte is the low byte of the argument, as its empty allocator shares that
-//   stack slot; the buffer is shared when possible), vtable 0x65cf08.
-//   EAX = this.
-// ~CSoundFile (0x005c23d0): vtable 0x65cf08, the name destroyed (split,
-//   erase, free; inlined). Callers ignore EAX.
-// The scalar deleting destructors 0x005c23b0 (CSoundFile) and 0x005c2780
-//   (CMemorySoundFile, through the thunk 0x5c27a0 to ~CSoundFile) are in
-//   msvc6/deleting_destructors.cpp.
-// DirectX::CMemorySoundFile::CMemorySoundFile (0x005c24e0): (const
-//   WAVEFORMATEX* format, const void* data, bytes, mode) ret 10h: the name
-//   string("memory mapped file") is built through two temporaries (all
-//   three get the low byte of `format` as allocator byte), CSoundFile(name),
-//   the name destroyed; then the format (0x12 bytes) is copied, +0x28 data,
-//   +0x2c bytes, +0x30 position 0, +0x34 mode, vtable 0x65cf20. Mode 4
-//   (16 -> 8 bit and half the rate) applies only to 16-bit samples of at
-//   least 22,050 Hz: bits 8, block align / 2, rate / 2, bytes per second / 4,
-//   bytes / 4; otherwise it becomes mode 2. Mode 2 (16 -> 8 bit) only to
-//   16-bit samples: bits 8, block align / 2, bytes per second / 2, bytes /
-//   2; otherwise mode 1. EAX = this.
-// Open / Close (0x005c27b0, vtable slots 1 and 2): position = 0 (EAX left
-//   alone).
-// GetFormat (0x005c27c0, slot 3): (WAVEFORMATEX* format, DWORD* bytes)
-//   ret 8: copies the format and the byte count (EAX: the high word of the
-//   format's address and the format's last word; unused).
-// Read (0x005c2800, slot 4): (count, void* dest) ret 8: mode 1 copies count
-//   bytes from data + position, position += count; modes 2 and 4 write
-//   count bytes, each the high byte of a 16-bit sample + 0x80 (signed 16 to
-//   unsigned 8 bit), position += 2 or 4 (mode 4 skips every other sample);
-//   other modes do nothing. EAX = this.
-//
-// DirectX::CDirectSoundException::CDirectSoundException (0x005c15d0): (hr,
-//   where, mostDerived) ret 0Ch: if mostDerived, +4 = 0x65ceac; the message
-//   string(string("")) (temporaries with the low byte of mostDerived as
-//   allocator byte); CRunTimeError(message, 0); the message destroyed; +0x18
-//   = hr, +0x1c = where, vtable 0x65cea4; then Describe() into a temporary
-//   that is destroyed again (a removed log call). EAX = this.
-// CDirectSoundException::Describe (0x005c1930, vtable slot 1): (string*
-//   result) ret 4: result = "DirectSound Error " + DSErrorText(hr) + "
-//   ocurred at " + where, built like CAssertmentFailed::Describe. EAX =
-//   result.
-// ~CDirectSoundException (0x005c1830), ~CAppNotActiveException
-//   (0x005b88e0) and Win32::CMCIException's (0x00614150, the CD music's
-//   exception): the message at +8 destroyed (split, erase, free; inlined),
-//   then ~CObject (0x610330). Callers ignore EAX.
-// DirectX::CAppNotActiveException::CAppNotActiveException (0x005b8890):
-//   (const string& msg, mostDerived) ret 8: if mostDerived, +4 = 0x65cbb8;
-//   CRunTimeError(msg, 0); vtable 0x65cbb0. EAX = this.
-//
-// Known differences:
-// CMemorySoundFile's name (+4) gets the low byte of the address of the
-// constructor's own temporary (CSoundFile's copy takes its argument's
-// slot), and Describe's result the byte of an uninitialized local of the
-// original; both are never read.
+// Where a sound effect's samples come from (DirectX::CSoundFile, CMemorySoundFile: a sample of the mapped SND files)
+// and the exceptions of sound and of an inactive application (the original's DirectX\Dsound.cpp).
 
 #include "game/strings.h"
 #include "game/framework/thread_layout.h"
@@ -84,7 +25,7 @@ using framework::CMemorySoundFile;
 using framework::CSoundFile;
 using framework::WaveFormat;
 
-// CMemorySoundFile's sample conversions (+0x34).
+// How CMemorySoundFile converts its sample.
 constexpr std::uint32_t kModeCopy = 1;
 constexpr std::uint32_t kModeTo8Bit = 2;
 constexpr std::uint32_t kModeTo8BitHalfRate = 4;
@@ -93,7 +34,8 @@ constexpr std::uint16_t kBits16 = 16;
 constexpr std::uint16_t kBits8 = 8;
 constexpr std::uint8_t kSignFlip = 0x80;  // signed to unsigned 8-bit samples
 
-// The mode 4 and mode 2 conversions of the constructor.
+// Half the rate only for 16-bit samples of at least 22,050 Hz, 8 bits only for 16-bit samples; the format and size
+// become those of the converted sample.
 void ApplyConversion(CMemorySoundFile* file) {
     WaveFormat& format = file->format;
     if (file->mode == kModeTo8BitHalfRate) {
@@ -121,11 +63,7 @@ void ApplyConversion(CMemorySoundFile* file) {
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// CSoundFile, CMemorySoundFile
-// ---------------------------------------------------------------------------
-
-// The constructors under their second names, with the most-derived flag
+// --- CSoundFile, CMemorySoundFile
 
 framework::CSoundFile::CSoundFile(const std::string& fileName) : name(fileName) {}
 
@@ -133,9 +71,7 @@ framework::CSoundFile::~CSoundFile() noexcept(false) = default;
 
 S3RE_METHOD(0x005c24e0, framework::CMemorySoundFile::CMemorySoundFile);
 
-// Purpose: constructor of the sound source that reads a sample from memory
-// (a sample of the mapped SND files), optionally converted to 8 bits and
-// half the rate for slower machines.
+// A sample in memory, optionally converted to 8 bits and half the rate for slower machines.
 framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
                                               std::uint32_t conversion)
     : CSoundFile(texts::kMemoryMappedFile.c_str()),
@@ -149,14 +85,12 @@ framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const vo
 
 S3RE_METHOD(0x005c27b0, framework::CMemorySoundFile::Rewind);
 
-// Purpose: Open and Close of a sample in memory: start reading from its
-// beginning.
+// Open and Close of a sample in memory: start reading from its beginning.
 void framework::CMemorySoundFile::Rewind() { position = 0; }
 
 S3RE_METHOD(0x005c27c0, framework::CMemorySoundFile::GetFormat);
 
-// Purpose: tells the effect the sample's format and size (to create its
-// DirectSound buffer).
+// Tells the effect the sample's format and size (to create its DirectSound buffer).
 void framework::CMemorySoundFile::GetFormat(WaveFormat* format, std::uint32_t* bytes) {
     CMemorySoundFile* const file = this;
     std::memcpy(format, &file->format, sizeof(WaveFormat));
@@ -165,8 +99,7 @@ void framework::CMemorySoundFile::GetFormat(WaveFormat* format, std::uint32_t* b
 
 S3RE_METHOD(0x005c2800, framework::CMemorySoundFile::Read);
 
-// Purpose: delivers the next `count` bytes of the sample, converted to 8
-// bits in modes 2 and 4.
+// Delivers the next `count` bytes of the sample, converted to 8 bits in modes 2 and 4.
 void* framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
     CMemorySoundFile* const file = this;
     auto* out = static_cast<std::uint8_t*>(dest);
@@ -187,21 +120,17 @@ void* framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
     return this;
 }
 
-// ---------------------------------------------------------------------------
-// CDirectSoundException, CAppNotActiveException
-// ---------------------------------------------------------------------------
+// --- CDirectSoundException, CAppNotActiveException
 
 S3RE_METHOD(0x005c15d0, framework::CDirectSoundException::CDirectSoundException);
 
-// Purpose: constructor of the exception a failed DirectSound call throws
-// (keeps the result code and the call's name for the error report).
+// The result code and the call's name are for the error report.
 framework::CDirectSoundException::CDirectSoundException(std::int32_t result_, const char* where_)
     : CRunTimeError(texts::kEmpty.c_str()), result(result_), where(where_) {}
 
 S3RE_METHOD(0x005c1930, framework::CDirectSoundException::Describe);
 
-// Purpose: the text of a DirectSound error for the error report:
-// "DirectSound Error <name of the code> ocurred at <call>".
+// The text of a DirectSound error for the error report: "DirectSound Error <name of the code> ocurred at <call>".
 
 std::string framework::CDirectSoundException::Describe() {
     return std::string(texts::kDirectSoundError.c_str()) + OrEmpty(DirectX_DSErrorText(result)) +
@@ -210,8 +139,7 @@ std::string framework::CDirectSoundException::Describe() {
 
 S3RE_METHOD(0x005b8890, framework::CAppNotActiveException::CAppNotActiveException);
 
-// Purpose: constructor of the exception thrown when lost sound or surface
-// memory is to be restored while the game is not the active application.
+// Thrown when lost sound or surface memory is to be restored while the game is not the active application.
 framework::CAppNotActiveException::CAppNotActiveException(const std::string& text) : CRunTimeError(text) {}
 
 }  // namespace s3re::game

@@ -1,21 +1,4 @@
-// The serial number check of the game's configuration (g_config 0x7a7af0;
-// Dirk\ConsoleInit.cpp).
-//
-// GameConfig::IsValidSerial (0x00411d10): (const std::string* serial) ret 4
-//   -> AL 1 when the serial is well formed, else 0. Thiscall; ECX is only
-//   passed on to SerialCheckDigit 0x411fd0 (which ignores it). The serial
-//   must be 24 characters with '-' at 4, 9, 14 and 19 (operator[] const
-//   0x414370), differ from each of the three blacklisted serials of the
-//   table at 0x697108 (compare(const char*) 0x40a0e0; a null entry is
-//   compared as "" through compare(0, length, "", 0) 0x40a140), and carry
-//   two check digits: character 6 is the check digit of the characters 5,
-//   12, 2, 20, 17, 8, 21, 7, 22 and character 3 that of 16, 0, 10, 11, 18,
-//   23, 15, 1, 13. Character 6 is read through operator[] const, the others
-//   inline (the buffer + i, or the static empty string 0x6553a0 itself
-//   without a buffer). Before returning 1 it converts both digit strings
-//   with the CRT's atoi (0x61f39d) and drops the results. Callers:
-//   GameConfig::ReadRegistry (App_sub_40d700), CMainMenu::CheckSerialNumber,
-//   Lobby_sub_439540. Was App_sub_411d10.
+// The check of the serial number (the original's Dirk\ConsoleInit.cpp).
 
 #include "game/strings.h"
 #include "game/tables.h"
@@ -43,8 +26,6 @@ constexpr std::uint32_t kSecondCheckPosition = 3;
 
 char SerialChar(const std::string* serial, std::uint32_t pos) { return (*serial)[pos]; }
 
-// The inlined operator[] const: the buffer + pos, or the static empty
-// string itself (pos ignored) without a buffer.
 char InlineChar(const std::string* serial, std::uint32_t pos) { return (*serial)[pos]; }
 
 bool IsBlacklisted(const std::string* serial) {
@@ -67,8 +48,8 @@ void CopyPart(const std::string* serial, const std::uint32_t (&positions)[N], ch
 
 }  // namespace
 
-// Purpose: Checks whether a serial number is well formed and not one of the
-// blacklisted ones (at startup, in the main menu and in the lobby).
+// Checks whether a serial number is well formed (24 characters, dashes, two check digits) and not one of the
+// blacklisted ones; at startup, in the main menu and in the lobby.
 std::uint32_t GameConfig::IsValidSerial(const std::string* serial) {
     if (serial->size() != kSerialLength) {
         return 0;
@@ -93,7 +74,6 @@ std::uint32_t GameConfig::IsValidSerial(const std::string* serial) {
     if (static_cast<char>(SerialCheckDigit(secondPart)) != secondCheck) {
         return 0;
     }
-    // 0x411f87: both parts are converted and the results dropped.
     msvc6::NumberOf(firstPart);
     msvc6::NumberOf(secondPart);
     return 1;

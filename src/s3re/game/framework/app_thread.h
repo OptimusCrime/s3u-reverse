@@ -10,13 +10,11 @@
 
 namespace s3re::game::framework {
 
-// The application's thread (its Win32::CThread virtual base), null without
-// an application.
+// The application's thread, null without an application.
 inline CThread* AppThread() { return g_app.get(); }
 
-// The application's Win32::CMessagedThread part (CConsoleThread +0x0c): the
-// other threads post their messages to the game's window loop through it.
-// (A reference conversion: like the original, no null check.)
+// The application as the receiver of thread messages: the other threads post theirs to the game's window loop through
+// it. Not for use without an application.
 inline CMessagedThread* AppMessagedThread() {
     CMessagedThread& part = static_cast<CWindowedApp&>(*g_app.get());
     return &part;

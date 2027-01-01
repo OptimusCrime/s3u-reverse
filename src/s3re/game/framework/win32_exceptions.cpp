@@ -1,50 +1,4 @@
-// The framework's exception classes with a message (Win32\Classes.cpp,
-// RTTI names) and the lobby's "data error" thrower (Dirk\SoundData.cpp
-// range). All constructors are thiscall with a hidden last argument
-// `mostDerived` (MSVC's flag for classes with virtual bases: only the most
-// derived constructor sets the virtual-base pointer at +4).
-//
-// Layout of Win32::CException (0x18 bytes): +0 vtable, +4 virtual-base
-// pointer, +8 the message as a std::string.
-//
-// Win32::CException::CException (0x00611a20): (const string& msg,
-//   mostDerived) ret 8: if mostDerived, +4 = 0x65d898; CObject() (vtable
-//   0x65d67c at +0); the message string: allocator byte = the low byte of
-//   mostDerived (the original passes an uninitialized allocator that shares
-//   that stack slot), then an inlined assign(msg) (shares msg's buffer when
-//   possible, exactly as string::assign(msg, 0, npos)); +0 = 0x65d890.
-//   EAX = this.
-// Win32::CRunTimeError::CRunTimeError (0x00614c60): (msg, mostDerived)
-//   ret 8: if mostDerived, +4 = 0x65d884; CException(msg, 0); +0 =
-//   0x65d744. EAX = this.
-// Lobby::priv::CDataError::CDataError (0x006003b0): (msg, mostDerived)
-//   ret 8: if mostDerived, +4 = 0x65d4c0; CRunTimeError(msg, 0); +0 =
-//   0x65d4b8. EAX = this.
-// Lobby_ThrowDataError (0x005ffcc0, our name): fastcall (ECX = const
-//   string& text, EDX = const string& file, stack: line), never returns.
-//   Builds text + ", file " + file + ", line " + _itoa(line, 10) once and
-//   destroys the four temporaries (the leftover of a removed log call), then
-//   builds it again, creates a CDataError (0x18 bytes from operator new,
-//   most derived) with it and throws the pointer (ThrowInfo 0x68bfd0); a
-//   null pointer when operator new fails. 102 callers (lobby/sound data
-//   checks).
-// Lobby::priv::CSyncError::CSyncError (0x00600720) and
-//   CReparseError::CReparseError (0x00600a90): the shape of CDataError's
-//   constructor with vbtables 0x65d4d4 / 0x65d4e8 and vtables 0x65d4cc /
-//   0x65d4e0.
-// Lobby_ThrowSyncError (0x00600170, our name): ThrowDataError's code with
-//   a CSyncError (ThrowInfo 0x68c170). Its callers check that lobby
-//   messages arrive in sync.
-// Lobby_ThrowDataErrorFormatted (0x005fff00, our name; was
-//   Sound_sub_5fff00): cdecl (const string& text, const string& file, line,
-//   const char* format, ...): vsprintf (0x621408) of the format and the
-//   variable arguments into a 4 KB frame buffer, DebugLog of it, then
-//   ThrowDataError's code inlined (the formatted text is only logged).
-//   Three callers in the lobby message parser.
-//
-// The four temporaries of the second message are destroyed while the
-// exception unwinds, and the block is freed if the constructor throws, in
-// the orders of the original's EH states (ThrowWithLocation).
+// The framework's exceptions with a message, and the lobby's errors for malformed data.
 
 #include "game/framework/win32_exceptions.h"
 #include "game/framework/exceptions.h"
@@ -80,7 +34,6 @@ void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* f
                                    const char* format, ...);
 void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
 
-// The constructors under their second names, with the most-derived flag
 framework::CException::CException(const std::string& text) : CObject(), message(text) {}
 
 framework::CRunTimeError::CRunTimeError(const std::string& text) : CException(text) {}
@@ -91,8 +44,7 @@ lobby::CSyncError::CSyncError(const std::string& text) : CRunTimeError(text) {}
 
 S3RE_METHOD(0x00600a90, lobby::CReparseError::CReparseError);
 
-// Purpose: Constructor of the lobby's "message should be reparsed"
-// exception.
+// Constructor of the lobby's "message should be reparsed" exception.
 lobby::CReparseError::CReparseError(const std::string& text) : CRunTimeError(text) {}
 
 namespace {
@@ -112,24 +64,24 @@ template <class Exception>
 
 S3RE_FUNCTION(0x005ffcc0, Lobby_ThrowDataError);
 
-// Purpose: Throws the lobby's data error with a message naming the source
-// file and line (an assertion for malformed data or messages).
+// Throws the lobby's data error with a message naming the source file and line (an assertion for malformed data or
+// messages).
 void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line) {
     ThrowWithLocation<lobby::CDataError>(text, file, line);
 }
 
 S3RE_FUNCTION(0x00600170, Lobby_ThrowSyncError);
 
-// Purpose: Throws the lobby's sync error with a message naming the source
-// file and line (lobby data that is invalid or out of sync).
+// Throws the lobby's sync error with a message naming the source file and line (lobby data that is invalid or out of
+// sync).
 void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line) {
     ThrowWithLocation<lobby::CSyncError>(text, file, line);
 }
 
 S3RE_FUNCTION(0x005fff00, Lobby_ThrowDataErrorFormatted);
 
-// Purpose: Throws the lobby's data error after logging a printf-style
-// description (the lobby message parser's checks of message fields).
+// Throws the lobby's data error after logging a printf-style description (the lobby message parser's checks of message
+// fields).
 void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* file, std::int32_t line,
                                    const char* format, ...) {
     char buffer[kFormatBufferBytes];

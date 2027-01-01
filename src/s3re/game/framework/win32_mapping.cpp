@@ -1,72 +1,5 @@
-// Win32::CFile and Win32::CFileMapping (Win32\Mapping.cpp): the file and
-// file-mapping wrappers the graphics and sound loaders map their data files
-// with (re/win32_framework.md, re/graphics_formats.md). Layouts in
-// framework_layout.h (CWin32Handle, CFileMapping, ViewVector).
-//
-// Error checks: every Windows call is wrapped in the framework's VERIFY
-// macro, which calls Win32::ThrowWin32Error (0x610de0; fastcall: ECX = the
-// expression text, EDX = the source file, stack: line, GetLastError(),
-// const std::string* message) when the expression is false. It never
-// returns (it throws a Win32::CHResult). The message is an empty string
-// (built from "" through two temporaries, which never allocate); its
-// allocator byte is whatever the original's stack slot held, which is
-// reproducible here: the low byte of the failed handle (Open: 0xff;
-// Create, MapView: 0), of `overlapped` (Read, Write), of `method` (Seek)
-// or of the `high` pointer (GetSize). Our code after a ThrowWin32Error
-// call is never reached, like the original's.
-//
-// Win32::CFile::Open (0x00619610): (name, access, share, security,
-//   disposition, flags, template) ret 1Ch: CreateFileA with the arguments.
-//   INVALID_HANDLE_VALUE: if GetLastError() is ERROR_FILE_NOT_FOUND (2) or a
-//   second GetLastError() is ERROR_PATH_NOT_FOUND (3), throws a new
-//   Win32::CFileNotFound(name, 1) (operator new 0x28, constructor 0x611db0;
-//   null if new fails) with _CxxThrowException (ThrowInfo 0x67b828);
-//   otherwise ThrowWin32Error("hFile != INVALID_HANDLE_VALUE", line 46).
-//   Then CWin32Handle::Set(handle, 1). EAX = the handle.
-// Win32::CFile::Read (0x006198d0) / Write (0x00619b10): (buffer, size,
-//   done, overlapped) ret 10h: ReadFile / WriteFile on the handle;
-//   ThrowWin32Error("bRetval != FALSE", line 60 / 68) when it fails. EAX =
-//   the BOOL result.
-// Win32::CFile::Seek (0x00619d50): (low, high*, method) ret 0Ch:
-//   SetFilePointer. Without `high`: ThrowWin32Error("dwRetval !=
-//   0xffffffff", line 77) when it returns -1. With `high`: the check is
-//   VERIFY((r != -1) && (GetLastError() != NO_ERROR)) (line 79), so it
-//   throws when r == -1 and also when a successful call leaves
-//   GetLastError() at 0 (an original bug: the intended check is the
-//   opposite; kept). EAX = r.
-// Win32::CFile::GetSize (0x0061a080): (high*) ret 4: GetFileSize, the same
-//   two checks (lines 90 / 92). EAX = the low size.
-//
-// Win32::CFileMapping::CFileMapping (0x0061a3a0): () CWin32Handle(0, 0),
-//   file = 0, the view list: vtable 0x657440, unk04 = 0, capacity 10,
-//   filled 0, data = operator new(40) (capacity 0 if null), length 0, grow
-//   5, vtable 0x65d9d0; object vtable 0x65d9c4; unk04 = 0x7f. EAX = this.
-// Win32::CFileMapping::~CFileMapping (0x0061a460): vtable 0x65d9c4,
-//   Close (0x61a7a0); the view list: delete data, filled = min(filled, 0),
-//   data = capacity = length = 0, vtable 0x657440, (data is null now, so
-//   the base destructor's own delete is skipped), vtable 0x655438; then
-//   ~CWin32Handle (0x60beb0). EAX = what that returns.
-// Win32::CFileMapping::scalar_deleting_destructor (0x0061a440): (flags)
-//   ret 4: the destructor, operator delete(this) if flags & 1. EAX = this.
-// Win32::CFileMapping::Close (0x0061a7a0, vtable slot 1): if a file is
-//   attached: CWin32Handle::Close (0x60bf20) on the mapping handle, then
-//   the file's slot 0 (scalar deleting destructor) with 1, file = 0. EAX =
-//   the last call's result (0 when no file is attached).
-// Win32::CFileMapping::Create (0x0061a520): (CFile* file, security,
-//   protect, sizeHigh, sizeLow, name) ret 18h: file = the argument;
-//   CreateFileMappingA(file ? file's handle : INVALID_HANDLE_VALUE, ...);
-//   ThrowWin32Error("hMapping != NULL", line 135) on failure; Set(handle,
-//   1). EAX = the handle.
-// Win32::CFileMapping::MapView (0x0061a7d0): (access, offsetHigh,
-//   offsetLow, size) ret 10h: MapViewOfFile on the mapping handle;
-//   ThrowWin32Error("lpBaseAddress != NULL", line 168) on failure; then the
-//   view is appended to the view list (WCValOrderedVector::insertAt
-//   inlined, see AppendView). EAX = the view.
-// Win32::CFileMapping::UnmapView (0x0061aa40): (view) ret 4:
-//   UnmapViewOfFile (result ignored); if the list is not empty, its slot 3
-//   (base_find_from 0x499da0: (&view, 1, &index), index starting at 0)
-//   finds the view and the entries after it move down one place, length
-//   and filled - 1. EAX = the new `filled`, or 0 (empty list / not found).
+// The file and file-mapping wrappers the graphics and sound loaders map their data files with (re/win32_framework.md,
+// re/graphics_formats.md).
 
 #include "game/framework/win32_mapping.h"
 #include "game/framework/win32_throwers.h"
@@ -117,8 +50,8 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
 
 [[noreturn]] void ThrowFileNotFound(const char* name) { throw new framework::CFileNotFound(name); }
 
-// The checks of Seek and GetSize: without a high dword only -1 fails; with
-// one, VERIFY((r != -1) && (GetLastError() != NO_ERROR)) (see the header).
+// The checks of Seek and GetSize: without a high dword only -1 fails; with one, VERIFY((r != -1) && (GetLastError() !=
+// NO_ERROR)).
 void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, std::uint32_t highLine) {
     if (!withHigh) {
         if (result == kInvalidSize) {
@@ -145,8 +78,7 @@ std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint3
 
 S3RE_FUNCTION(0x00619610, Win32_CFile_Open);
 
-// Purpose: opens a file (CreateFileA); a missing file or folder throws
-// CFileNotFound, other errors a Win32 error.
+// Opens a file (CreateFileA); a missing file or folder throws CFileNotFound, other errors a Win32 error.
 void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
                        void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile) {
     void* const handle = OpenFileHandle(name, access, share, security, disposition, flags, templateFile);
@@ -163,7 +95,7 @@ void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std
 
 S3RE_FUNCTION(0x006198d0, Win32_CFile_Read);
 
-// Purpose: reads from the file (ReadFile); a failure throws a Win32 error.
+// Reads from the file (ReadFile); a failure throws a Win32 error.
 std::uint32_t Win32_CFile_Read(s3re::game::framework::CFile* self, void* buffer, std::uint32_t size,
                                std::uint32_t* done, void* overlapped) {
     const int result = ReadFromFile(self->handle, buffer, size, done, overlapped);
@@ -175,7 +107,7 @@ std::uint32_t Win32_CFile_Read(s3re::game::framework::CFile* self, void* buffer,
 
 S3RE_FUNCTION(0x00619b10, Win32_CFile_Write);
 
-// Purpose: writes to the file (WriteFile); a failure throws a Win32 error.
+// Writes to the file (WriteFile); a failure throws a Win32 error.
 std::uint32_t Win32_CFile_Write(s3re::game::framework::CFile* self, const void* buffer, std::uint32_t size,
                                 std::uint32_t* done, void* overlapped) {
     const int result = WriteToFile(self->handle, buffer, size, done, overlapped);
@@ -187,7 +119,7 @@ std::uint32_t Win32_CFile_Write(s3re::game::framework::CFile* self, const void* 
 
 S3RE_FUNCTION(0x00619d50, Win32_CFile_Seek);
 
-// Purpose: moves the file position (SetFilePointer).
+// Moves the file position (SetFilePointer).
 std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t low, std::int32_t* high,
                                std::uint32_t method) {
     const std::uint32_t result = MoveInFile(self->handle, low, high, method);
@@ -197,8 +129,7 @@ std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t 
 
 S3RE_FUNCTION(0x0061a080, Win32_CFile_GetSize);
 
-// Purpose: the file's size (GetFileSize); the graphics loader records each
-// data file's size with it.
+// The file's size (GetFileSize); the graphics loader records each data file's size with it.
 std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high) {
     const std::uint32_t result = SizeOfFile(self->handle, high);
     CheckSizeResult(result, high != nullptr, kLineGetSize, kLineGetSizeHigh);
@@ -207,20 +138,18 @@ std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint3
 
 S3RE_METHOD(0x0061a3a0, framework::CFileMapping::CFileMapping);
 
-// Purpose: constructor of a file mapping (no mapping object yet, an empty
-// list of views).
+// Constructor of a file mapping (no mapping object yet, an empty list of views).
 framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0) {}
 
 S3RE_METHOD(0x0061a460, framework::CFileMapping::~CFileMapping);
 
-// Purpose: destructor of a file mapping: closes the mapping and its file
-// and frees the view list (the views themselves stay mapped).
+// Destructor of a file mapping: closes the mapping and its file and frees the view list (the views themselves stay
+// mapped).
 framework::CFileMapping::~CFileMapping() noexcept(false) { CFileMapping::Close(); }
 
 S3RE_METHOD(0x0061a7a0, framework::CFileMapping::Close);
 
-// Purpose: closes a file mapping and deletes the file it maps (when the
-// graphics are released).
+// Closes a file mapping and deletes the file it maps (when the graphics are released).
 std::uint32_t framework::CFileMapping::Close() {
     if (file == nullptr) {
         return 0;
@@ -232,13 +161,12 @@ std::uint32_t framework::CFileMapping::Close() {
 
 S3RE_METHOD(0x0061a520, framework::CFileMapping::Create);
 
-// Purpose: creates the mapping object of a file (or of the paging file
-// without one); the mapping owns the file from now on.
+// Creates the mapping object of a file (or of the paging file without one); the mapping owns the file from now on.
 void* framework::CFileMapping::Create(std::unique_ptr<framework::CFile> mapped, void* security, std::uint32_t protect,
                                       std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name) {
     CFileMapping* const mapping = this;
     mapping->file = std::move(mapped);
-    // The file's handle (LobbyIdObject::GetId 0x618250), or the paging file.
+    // The file's handle, or the paging file.
     void* const fileHandle = file != nullptr ? file->handle : NoFile();
     void* const object = MapFileIntoMemory(fileHandle, security, protect, sizeHigh, sizeLow, name);
     if (object == nullptr) {
@@ -251,8 +179,7 @@ void* framework::CFileMapping::Create(std::unique_ptr<framework::CFile> mapped, 
 
 S3RE_METHOD(0x0061a7d0, framework::CFileMapping::MapView);
 
-// Purpose: maps a view of the file into memory and remembers it; the
-// graphics loader draws straight from these views.
+// Maps a view of the file into memory and remembers it; the graphics loader draws straight from these views.
 std::uint8_t* framework::CFileMapping::MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                std::uint32_t size) {
     void* const address = ViewMappedFile(handle, access, offsetHigh, offsetLow, size);
@@ -266,7 +193,7 @@ std::uint8_t* framework::CFileMapping::MapView(std::uint32_t access, std::uint32
 
 S3RE_METHOD(0x0061aa40, framework::CFileMapping::UnmapView);
 
-// Purpose: unmaps a view and forgets it.
+// Unmaps a view and forgets it.
 std::uint32_t framework::CFileMapping::UnmapView(std::uint8_t* view) {
     CloseFileView(view);
     for (std::uint32_t i = 0; i < views.size(); ++i) {
