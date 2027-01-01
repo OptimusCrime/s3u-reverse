@@ -3,7 +3,6 @@
 
 #include "game/class_types.h"
 #include "game/framework/win32_errors.h"
-#include "game/net/net_thread_announce.h"
 #include "game/net/event_file_layout.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
@@ -74,43 +73,42 @@ std::unique_ptr<std::uint8_t[]> NewCommandBlock(const std::uint8_t* packet) {
 
 // Takes an announced command (a player's, or a computer player's) into the queue of its ExecuteStep, records it with
 // -record, matches our own announces with their sent requests and acknowledges the packet.
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet) {
-    net::NetThread* const view = self;
-    if (self->ttp_refused != 0) {
-        if (self->debug_log != 0) {
+void net::NetThread::OnNetAnnounce(const std::uint8_t* packet) {
+    if (ttp_refused != 0) {
+        if (debug_log != 0) {
             DebugLog(texts::kNetAnnounceRefused);
         }
-        return 0;
+        return;
     }
-    if (self->debug_log != 0) {
+    if (debug_log != 0) {
         DebugLog(texts::kNetOnNetAnnounce, static_cast<std::uint32_t>(packet[kPacketSender]),
                  static_cast<std::uint32_t>(packet[kPacketSequence]), ExecuteStepOf(packet),
                  static_cast<std::uint32_t>(packet[kPacketCommand]));
     }
-    ++view->announces;
+    ++announces;
     bool missed = false;
-    if (self->is_host == 0 && packet[kPacketSender] == self->local_index) {
-        missed = MatchSentRequest(self, packet);
+    if (is_host == 0 && packet[kPacketSender] == local_index) {
+        missed = MatchSentRequest(this, packet);
     }
 
     net::CExecuteType command{NewCommandBlock(packet), packet[kPacketSender], packet[kPacketSequence]};
-    net::ExecuteTypes& commands = view->execute_types.ValueOf(ExecuteStepOf(packet));
+    net::ExecuteTypes& commands = execute_types.ValueOf(ExecuteStepOf(packet));
     if (commands.Contains(command)) {
-        if (packet[kPacketSender] == self->local_index) {
+        if (packet[kPacketSender] == local_index) {
             if (!missed) {
                 DebugLog(texts::kNetMultipleFalse);
             }
         } else {
-            ++view->misses;
+            ++misses;
         }
-        return 0;
+        return;
     }
 
-    if (self->recording != 0) {
-        if (self->debug_log != 0) {
+    if (recording != 0) {
+        if (debug_log != 0) {
             DebugLog(texts::kNetAnnounceRecorded, ExecuteStepOf(packet));
         }
-        self->event_file->WriteEvent(packet);
+        event_file->WriteEvent(packet);
     }
 
     commands.Insert(std::move(command));
@@ -121,14 +119,13 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
     acknowledge[3] = 0;
     acknowledge[4] = packet[kPacketSender];
     acknowledge[5] = packet[kPacketSequence];
-    if (self->is_host != 0) {
-        self->OnNetAcknowledge(acknowledge.get(), self->local_index);
-        return 0;
+    if (is_host != 0) {
+        OnNetAcknowledge(acknowledge.get(), local_index);
+        return;
     }
     const std::uint32_t step = ExecuteStepOf(packet);
-    view->acknowledge_vector.Append(net::CAcknowledgeType{std::move(acknowledge), step});
-    self->step_changed = 1;
-    return 0;
+    acknowledge_vector.Append(net::CAcknowledgeType{std::move(acknowledge), step});
+    step_changed = 1;
 }
 
 }  // namespace s3re::game

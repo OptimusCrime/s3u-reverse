@@ -40,8 +40,6 @@ S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 // Builds the game's network session object (the session with the game's GUID, its player names and the sync table).
 net::NetSession::NetSession() : CGameNetSession(g_applicationGuid.get()) { ResetPlayerFields(this); }
 
-namespace {}  // namespace
-
 net::NetSession::~NetSession() noexcept(false) = default;
 
 // Closes the network session when a multiplayer game is left: resets the game settings, forgets the local player and

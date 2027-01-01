@@ -30,8 +30,6 @@
 // The issuing step is 16 bits on the wire; the host extends it with its
 // last_step's high bits.
 
-#include "game/net/net_thread_command_message.h"
-#include "game/net/net_thread_request.h"
 #include "tooling/net_schedule.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
@@ -68,14 +66,6 @@ bool g_localRequest = false;
 std::uint32_t g_localIssueStep = 0;
 int g_logged = 0;
 
-std::uint32_t RunLogicRequest(NetThread* self, const std::uint8_t* message) {
-    return game::CNetThread_OnLogicRequest(self, message);
-}
-
-std::uint32_t RunNetRequest(NetThread* self, const std::uint8_t* message, std::uint32_t player) {
-    return game::CNetThread_OnNetRequest(self, message, player);
-}
-
 // The request of the vector's last CRequestType gets the issuing step.
 template <typename Requests>
 void StampLast(const Requests& requests, std::uint32_t step) {
@@ -101,9 +91,10 @@ std::uint32_t Extend(std::uint16_t low, std::uint32_t reference) {
 
 }  // namespace
 
-std::uint32_t OnLogicRequestWithTooling(NetThread* self, const std::uint8_t* message) {
+void OnLogicRequestWithTooling(NetThread* self, const std::uint8_t* message) {
     if (Delay() <= 0) {
-        return RunLogicRequest(self, message);
+        self->OnLogicRequest(message);
+        return;
     }
     const std::uint32_t issue = self->player_steps[self->local_index];
     const auto& outgoing = self->outgoing;
@@ -112,20 +103,20 @@ std::uint32_t OnLogicRequestWithTooling(NetThread* self, const std::uint8_t* mes
     const std::uint32_t queuedBefore = queued.size();
     g_localRequest = true;
     g_localIssueStep = issue;
-    const std::uint32_t result = RunLogicRequest(self, message);
+    self->OnLogicRequest(message);
     g_localRequest = false;
     if (outgoing.size() > outgoingBefore) {
         StampLast(outgoing, issue);
     } else if (queued.size() > queuedBefore) {
         StampLast(queued, issue);
     }
-    return result;
 }
 
-std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* message, std::uint32_t player) {
+void OnNetRequestWithTooling(NetThread* self, const std::uint8_t* message, std::uint32_t player) {
     const int delay = Delay();
     if (delay <= 0 || self->ttp_refused != 0) {
-        return RunNetRequest(self, message, player);
+        self->OnNetRequest(message, player);
+        return;
     }
     std::uint16_t low = 0;
     std::memcpy(&low, message + kIssueStepOffset, 2);
@@ -136,7 +127,8 @@ std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* messa
     if (minStep == -1 || target < minStep + ping) {
         S3RE_LOG("net-schedule: missed: player %u, issued at %u, target %d, min step %d + ping %d (last %u)", player,
                  issue, target, minStep, ping, self->last_step);
-        return RunNetRequest(self, message, player);
+        self->OnNetRequest(message, player);
+        return;
     }
     if (g_logged < kLoggedSchedules) {
         ++g_logged;
@@ -144,9 +136,8 @@ std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* messa
                  target, minStep, ping, self->last_step);
     }
     self->ping_steps22c = target - minStep;
-    const std::uint32_t result = RunNetRequest(self, message, player);
+    self->OnNetRequest(message, player);
     self->ping_steps22c = ping;
-    return result;
 }
 
 }  // namespace s3re::tooling

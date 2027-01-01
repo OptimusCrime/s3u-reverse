@@ -15,8 +15,6 @@
 
 namespace s3re::game {
 
-namespace {}  // namespace
-
 S3RE_METHOD(0x004676e0, MenuSharedData::ConnectToLobby);
 
 // Logs on to the online lobby: opens a new lobby session, hands the player's lobby name to the lobby manager and marks

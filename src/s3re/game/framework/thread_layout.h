@@ -84,7 +84,7 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     virtual void MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);      // 0x60c3e0
 
     // the objects waited for together with it, or null
-    std::unique_ptr<CWin32WaitableBag<CWin32Waitable>> bag;
+    std::unique_ptr<CWaitableBag> bag;
 };
 
 // The waitable object whose handle part is `handle`.
@@ -93,8 +93,8 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
     return &static_cast<Object&>(*handle);
 }
 
-// The objects a thread waits for (T = CWin32Waitable) or the application's threads (T = CGameThread), in the order they
-// came. The bag owns them: its destructor deletes those still in it.
+// The objects a thread waits for (CWaitableBag) or the application's threads (CGameThreadBag), in the order they came.
+// The bag owns them: its destructor deletes those still in it.
 template <typename T>
 struct CWin32WaitableBag : containers::Vector<T*> {
     CWin32WaitableBag() = default;
@@ -102,8 +102,19 @@ struct CWin32WaitableBag : containers::Vector<T*> {
     CWin32WaitableBag& operator=(const CWin32WaitableBag&) = delete;
     ~CWin32WaitableBag() noexcept(false) { containers::DeleteAll(*this); }
 };
-using CWaitableBag = CWin32WaitableBag<CWin32Waitable>;
 using CGameThreadBag = CWin32WaitableBag<CGameThread>;
+
+struct CWaitableBag : CWin32WaitableBag<CWin32Waitable> {
+    // Each waits until one of the waitables is signalled and returns it (win32_waitable_bag.cpp).
+    //
+    // At the time-out: null, or an exception when asked to.
+    CWin32Waitable* WaitFor(std::uint32_t timeout, bool throwOnTimeout);  // 0x463100
+    // Window messages that arrive meanwhile go to the queue.
+    CWin32Waitable* WaitForDispatchingMessages(CMessageQueue* queue, std::uint32_t timeout,
+                                               std::uint32_t wakeMask);  // 0x60da30
+    // Null when a window message arrives first.
+    CWin32Waitable* MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60dcd0
+};
 
 // A Windows event.
 struct CEvent : CWin32Waitable {
@@ -314,11 +325,3 @@ struct CGameAppDraw : CGameApp {
 };
 
 }  // namespace s3re::game::framework
-
-namespace s3re::game {
-
-// The object that was signalled, or null at the time-out (thrown when asked to).
-framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, std::uint32_t timeout,
-                                                           bool throwOnTimeout);
-
-}  // namespace s3re::game

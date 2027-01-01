@@ -136,6 +136,9 @@ struct NetThread : NetThreadBase {
     void InitCrcTable();
     void MarkPlayerAndUpdate(const std::uint8_t* packet);
     void OnMaxExecuteTo(const MaxExecuteToMessage* message, std::uint32_t player);
+    void OnLogicRequest(const std::uint8_t* message);
+    void OnNetAnnounce(const std::uint8_t* packet);
+    void OnNetRequest(const std::uint8_t* message, std::uint32_t player);
     void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
     void OnNetCurrentStep(const CurrentStepMessage* message, std::uint32_t player);
     void OnNetExecuteTo(const ExecuteToMessage* message);

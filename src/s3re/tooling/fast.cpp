@@ -44,10 +44,12 @@
 #include "game/logic/logic_thread_layout.h"
 #include "system/compiler.h"
 
-#include <cstddef>
 #include <cstdint>
 
 namespace s3re::tooling {
+
+using game::framework::CWaitableBag;
+using game::framework::CWin32Waitable;
 
 // Read when the DLL loads (the emulator runs no DLL start-up code, so there
 // it stays false).
@@ -55,41 +57,30 @@ const bool g_fastLogicTicks = HasLauncherOption("S3RE_FAST");
 
 namespace {
 
-// The wait itself.
-void* Wait(CWin32WaitableBag* self, unsigned timeoutMs, bool throwOnTimeout) {
-    return game::Win32_CWin32WaitableBag_WaitFor(reinterpret_cast<game::framework::CWaitableBag*>(self), timeoutMs,
-                                                 throwOnTimeout);
-}
-
 bool g_logged = false;  // only touched by the logic thread
 bool g_ended = false;   // the same
 
 // The wait of the logic step in fast mode: poll, and report the timer when
 // nothing was signalled.
-void* FastLogicWait(CWin32WaitableBag* self) {
-    auto* const logic = reinterpret_cast<game::CLogicThread*>(reinterpret_cast<std::uint8_t*>(self) -
-                                                              offsetof(game::CLogicThread, wait_set));
+const CWin32Waitable* FastLogicWait(CWaitableBag& waitSet, const CWin32Waitable& timer) {
     if (!g_logged) {
         g_logged = true;
-        S3RE_LOG("fast: logic thread %p ticks without waiting for its 64 ms timer", static_cast<void*>(logic));
+        S3RE_LOG("fast: logic thread ticks without waiting for its 64 ms timer");
     }
-    // Poll; a timeout returns null (nothing is thrown).
-    void* signalled = Wait(self, 0, false);
-    if (signalled != nullptr) {
-        return signalled;
-    }
-    return &logic->timer;
+    const CWin32Waitable* const signalled = waitSet.WaitFor(0, false);
+    return signalled != nullptr ? signalled : &timer;
 }
 
 }  // namespace
 
 void EndFastLogicTicks() { g_ended = true; }
 
-void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, bool throwOnTimeout) {
+const CWin32Waitable* WaitForLogicTick(CWaitableBag& waitSet, const CWin32Waitable& timer, std::uint32_t timeoutMs,
+                                       bool throwOnTimeout) {
     if (g_fastLogicTicks && !g_ended) {
-        return FastLogicWait(waitSet);
+        return FastLogicWait(waitSet, timer);
     }
-    return Wait(waitSet, timeoutMs, throwOnTimeout);
+    return waitSet.WaitFor(timeoutMs, throwOnTimeout);
 }
 
 }  // namespace s3re::tooling

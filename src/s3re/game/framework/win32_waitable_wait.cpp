@@ -1,7 +1,6 @@
 // The waits of a waitable that let window messages through. The first of them gives it a bag with itself in it.
 
 #include "game/framework/win32_errors.h"
-#include "game/framework/win32_waitable_bag.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -42,13 +41,13 @@ framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages
                                                                                  std::uint32_t timeout,
                                                                                  std::uint32_t wakeMask) {
     EnsureBag(this);
-    return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag.get(), queue, timeout, wakeMask);
+    return bag->WaitForDispatchingMessages(queue, timeout, wakeMask);
 }
 
 // Waits until either the waitable is signalled or a window message arrives; tells which (1: a message).
 void framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
     EnsureBag(this);
-    Win32_CWin32WaitableBag_MsgWaitFor(bag.get(), timeout, wakeMask);
+    bag->MsgWaitFor(timeout, wakeMask);
 }
 
 S3RE_METHOD(0x0060c2c0, framework::CWin32Waitable::WaitForDispatchingMessages);

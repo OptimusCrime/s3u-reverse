@@ -55,7 +55,7 @@ void net::NetThread::PlayEventsFromFile() {
             DebugLog(texts::kNetEventQueued, step);
         }
         pending.Insert(net::CAnnounceType(std::move(event), now, player_active));
-        Hooked_CNetThread_OnNetAnnounce(this, packet);
+        OnNetAnnounceWithTooling(this, packet);
         step_changed = 1;
         const std::uint32_t limit = MinActivePlayerStep() + kLookAheadSteps;
         if (step > limit) {

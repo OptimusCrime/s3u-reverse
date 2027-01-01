@@ -25,12 +25,9 @@ constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != N
 
 }  // namespace
 
-void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code);
-
 S3RE_METHOD(0x005ed800, lobby::CSocketError::CSocketError);
 S3RE_METHOD(0x005ed990, CSocketError::~CSocketError);
 S3RE_METHOD(0x005eda90, lobby::CSocketError::Describe);
-S3RE_FUNCTION(0x005edd80, Lobby_ThrowSocketError);
 S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 
 // Constructor of the exception thrown when a WinSock call of the lobby fails (keeps the message and the WinSock error
@@ -50,6 +47,8 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
                                   texts::kCommaLine.c_str() + std::to_string(line),
                               code);
 }
+
+S3RE_FUNCTION(0x005edd80, Lobby_ThrowSocketError);
 
 // Resolves the host name of a lobby network address (a name given instead of an IP address) with gethostbyname, once,
 // before the address is used; throws the WinSock exception when the name is unknown.

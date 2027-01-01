@@ -75,7 +75,7 @@ std::uint32_t LocalStep(const NetThread* thread) { return thread->player_steps[t
 void WaitForWork(NetThread* thread) {
     if (thread->to_net_queue->count == 0 && !thread->local_player->HasMessages()) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindNet);
-        Win32_CWin32WaitableBag_WaitFor(&thread->waits, timeout, 0);
+        thread->waits.WaitFor(timeout, false);
     }
 }
 
@@ -150,7 +150,7 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
         case NetMessage::ToLogic: self->PassToLogic(message, sender); break;
         case NetMessage::Ignored: break;
         case NetMessage::Type17: self->OnNetExecuteTo(MessageAs<net::ExecuteToMessage>(message)); break;
-        case NetMessage::Announce: Hooked_CNetThread_OnNetAnnounce(self, message); break;
+        case NetMessage::Announce: OnNetAnnounceWithTooling(self, message); break;
         case NetMessage::Type19: self->OnNetAcknowledge(message, sender); break;
         case NetMessage::Type22: self->OnNetNewHost(MessageAs<net::NewHostMessage>(message), sender); break;
         case NetMessage::Type23: self->OnMaxExecuteTo(MessageAs<net::MaxExecuteToMessage>(message), sender); break;
