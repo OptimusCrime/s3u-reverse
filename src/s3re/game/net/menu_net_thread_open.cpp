@@ -71,10 +71,9 @@ NetworkError OpenTheSession(menus::CNetThread* thread, const RunningSession* ses
 }
 
 // The local player.
-void AddLocalPlayerBody(menus::CNetThread* thread, const std::string* playerName, std::uint32_t lobby,
-                        std::string* lobbyName) {
-    std::uint32_t id = lobby;
-    if ((lobby & 0xff) != 0) {
+void AddLocalPlayerBody(menus::CNetThread* thread, const std::string* playerName, bool lobby, std::string* lobbyName) {
+    std::uint32_t id = 0;
+    if (lobby) {
         const lobby::Player player = thread->shared->lobby_client->GetOwnPlayer();
         id = player.clan;
         *lobbyName = player.text1c;
@@ -84,7 +83,7 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const std::string* playerName
     thread->waits.Append(framework::CLocalPlayer::WaitableOf(thread->local_player));
     thread->poll_countdown = kCountdown;
 }
-NetworkError AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, std::uint32_t lobby,
+NetworkError AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, bool lobby,
                             std::string* lobbyName, NetworkError error) {
     try {
         AddLocalPlayerBody(thread, playerName, lobby, lobbyName);
@@ -117,14 +116,14 @@ S3RE_METHOD(0x004605f0, menus::CNetThread::OpenSession);
 // In the network game menu, joins the chosen multiplayer session (checking it first when it comes from the lobby), adds
 // the local player and tells the dialogs and the lobby the outcome.
 void menus::CNetThread::OpenSession(RunningSession& session, const std::string* playerName, const std::string* password,
-                                    std::uint32_t lobby) {
+                                    bool lobby) {
     const bool viaLobby = (lobby & 0xff) != 0;
 
     std::string lobbyName;
     NetworkError error = NetworkError::kNone;
     DebugLog(texts::kNetOpenSessionBegin);
     DebugLog(texts::kNetOpenSessionStep1);
-    shared->BeginNetOperation(0);
+    shared->BeginNetOperation(false);
     DebugLog(texts::kNetOpenSessionStep2);
     if (viaLobby) {
         this->password = texts::kNetLobbyGamePassword.c_str();
@@ -147,11 +146,11 @@ void menus::CNetThread::OpenSession(RunningSession& session, const std::string* 
     if (error == NetworkError::kNone) {
         PublishJoined(this, error);
     } else {
-        LeaveSession(1, 1);
+        LeaveSession(1, true);
         shared->SetNetError(error);
         DebugLog(texts::kNetOpenSessionStep8);
     }
-    shared->EndNetOperation(0);
+    shared->EndNetOperation(false);
 
     const std::string text = framework::NameOf(error);
     DebugLog(texts::kNetLeaveOpenSession, static_cast<std::uint32_t>(error), text.c_str());

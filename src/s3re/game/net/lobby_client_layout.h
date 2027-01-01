@@ -279,7 +279,7 @@ struct LobbyClient : framework::CObject {
     std::uint8_t unkB1;                        // cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
     std::uint8_t unkB2[2];
 
-    void AnswerPrivateChat(const PrivateChat* a0, std::uint32_t a1);
+    void AnswerPrivateChat(const PrivateChat* chat, bool accept);
     void ClosePrivateChat(const PrivateChat* a0);
     void CreateGameGroup(const Group* parent, const std::string* name, const std::string* description,
                          std::uint32_t flags, const std::string* password, std::uint32_t maxPlayers,
@@ -390,7 +390,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
 
     void AddChatMessage(ChatMessage* message);
     void AdjustConnectionTimeout(std::uint32_t timeout);
-    void AnswerPrivateChat(const PrivateChat* key, std::uint32_t accept);
+    void AnswerPrivateChat(const PrivateChat* key, bool accept);
     void ClosePrivateChat(const PrivateChat* key);
     void CreateGameGroup(const Group* parent, const std::string* name, const std::string* description,
                          std::uint32_t flags, const std::string* password, std::uint32_t maxPlayers,

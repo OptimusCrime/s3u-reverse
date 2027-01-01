@@ -187,7 +187,7 @@ void menus::CNetThread::OnExit() {
 // Leaves the network session for the menus (net state 6).
 void menus::CNetThread::LeaveSessionState() {
     const menus::CNetThread* const thread = this;
-    thread->shared->BeginNetOperation(0);
+    thread->shared->BeginNetOperation(false);
     thread->session->CloseJoining();
     {
         framework::CLock lock{};
@@ -195,7 +195,7 @@ void menus::CNetThread::LeaveSessionState() {
         thread->shared->net_state = kSharedStateLeaving;
         lock.Unlock();
     }
-    thread->shared->EndNetOperation(0);
+    thread->shared->EndNetOperation(false);
 }
 
 // How much the FTP transfer has received, with the start offset.

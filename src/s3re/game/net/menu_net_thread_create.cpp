@@ -104,7 +104,7 @@ void PublishCreated(menus::CNetThread* thread, NetworkError error, std::string* 
     thread->shared->last_error = error;
     thread->shared->status_text = kStatusCreating;
     if (error != NetworkError::kNone) {
-        thread->LeaveSession(1, 1);
+        thread->LeaveSession(1, true);
         thread->shared->SetNetError(error);
     } else if (thread->shared->online != 0) {
         HostLobbyGame(thread, map, guid);
@@ -123,7 +123,7 @@ void menus::CNetThread::CreateSession(const std::string* playerName, const std::
     std::string lobbyName;
     std::uint32_t lobbyId = 0;
     DebugLog(texts::kNetCreateSessionBegin);
-    shared->BeginNetOperation(0);
+    shared->BeginNetOperation(false);
 
     chosen = framework::CRunningSession();
     game_name = *sessionName;
@@ -142,7 +142,7 @@ void menus::CNetThread::CreateSession(const std::string* playerName, const std::
         AddLocalPlayer(this, playerName, lobbyId, &lobbyName, &guid);
     }
     PublishCreated(this, error, &map, &guid);
-    shared->EndNetOperation(0);
+    shared->EndNetOperation(false);
 
     const std::string text = framework::NameOf(error);
     DebugLog(texts::kNetLeaveCreateSession, static_cast<std::uint32_t>(error), text.c_str());

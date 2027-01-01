@@ -189,13 +189,13 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
 
 // A thread whose Main calls Step until it is told to quit; stepping stops while the game's window is inactive.
 struct CGameThread : CThread {
-    CGameThread();                                  // 0x5b5f60
-    ~CGameThread() noexcept(false) override;        // 0x5b60a0
-    void OnStart() override;                        // 0x5b6160
-    std::uint32_t Main() override;                  // 0x5b63d0
-    void OnExit() override;                         // 0x5b6470
-    virtual void Step() = 0;                        // one round of the thread's work
-    virtual void OnActivate(std::uint32_t active);  // 0x5b6520
+    CGameThread();                            // 0x5b5f60
+    ~CGameThread() noexcept(false) override;  // 0x5b60a0
+    void OnStart() override;                  // 0x5b6160
+    std::uint32_t Main() override;            // 0x5b63d0
+    void OnExit() override;                   // 0x5b6470
+    virtual void Step() = 0;                  // one round of the thread's work
+    virtual void OnActivate(bool nowActive);  // 0x5b6520
 
     std::uint8_t active;         // the application is active
     std::uint8_t wait_inactive;  // an inactive thread waits on its event instead of stepping
@@ -210,7 +210,7 @@ struct CGameThread : CThread {
 
     void RequestQuit();
     void RequestStop(std::uint32_t result);
-    std::uint32_t SetActive(std::uint32_t active);
+    void SetActive(bool active);
     void Start();
 };
 
@@ -223,7 +223,7 @@ struct CGameDrawThread : CGameThread {
     void OnStart() override;                                   // 0x5b65d0
     void OnExit() override;                                    // 0x5b6670
     void Step() override;                                      // 0x5b66a0
-    void OnActivate(std::uint32_t active) override;            // 0x5b6710
+    void OnActivate(bool nowActive) override;                  // 0x5b6710
     virtual void StartWithWindow(void* window);                // 0x5b65c0
     virtual CGameDrawer* CreateDrawer() = 0;                   // makes `drawer`
     virtual std::uint32_t Draw(std::uint32_t fullRedraw) = 0;  // one frame
@@ -250,7 +250,7 @@ struct CApplication : virtual CThread {
     std::uint32_t Execute() override { return CThread::Execute(); }               // 0x60f000
     void HandleUnhandledException(std::uint32_t kind, void* exception) override;  // 0x60f010
     std::uint64_t ChecksumCode();
-    void DetachFromMedium(std::uint32_t all);
+    void DetachFromMedium(bool all);
 
     // the program's instance handle
     void* instance;
@@ -276,7 +276,7 @@ struct CWindowedApp : CApplication, CMessagedThread {
 // A CWindowedApp with an active flag.
 struct CDirectXApplication : CWindowedApp {
     CDirectXApplication(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b8c50
-    virtual void SetActive(std::uint32_t nowActive);                                          // 0x5b8c30
+    virtual void SetActive(bool nowActive);                                                   // 0x5b8c30
     void OnStart() override;                                                                  // 0x5b8d40
     void OnExit() override;                                                                   // 0x5b8fb0
     bool IsActive() const;
@@ -289,7 +289,7 @@ struct CDirectXApplication : CWindowedApp {
 struct CGameApp : CDirectXApplication {
     CGameApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b52a0
     ~CGameApp() noexcept(false) override;                                          // 0x5b53d0
-    void SetActive(std::uint32_t nowActive) override;                              // 0x5b5620
+    void SetActive(bool nowActive) override;                                       // 0x5b5620
     virtual void StopThreads();                                                    // 0x5b5730
     virtual std::uint32_t Initialize();                                            // 0x5b5550
     virtual void Shutdown();                                                       // 0x5b5610

@@ -28,7 +28,7 @@ struct NetThread;
 namespace s3re::replay {
 
 // MessageQueue::Push (0x4309c0) with the recorder and the replay (replay/command_log.cpp).
-void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, int count, int signal);
+void Hooked_MessageQueue_Push(game::MessageQueue* self, const void* dwords, int count, bool signal);
 
 }  // namespace s3re::replay
 

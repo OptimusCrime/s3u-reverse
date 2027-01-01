@@ -24,8 +24,8 @@ constexpr std::size_t kBlockSize = 2;  // a command block's size byte (bytes)
 
 using net::TickMessage;
 
-void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, std::uint32_t flag) {
-    replay::Hooked_MessageQueue_Push(queue, data, static_cast<int>(dwords), static_cast<int>(flag));
+void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, bool signal) {
+    replay::Hooked_MessageQueue_Push(queue, data, static_cast<int>(dwords), signal);
 }
 
 }  // namespace

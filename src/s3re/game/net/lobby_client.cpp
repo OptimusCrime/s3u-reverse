@@ -139,7 +139,7 @@ void lobby::LobbyClient::OpenPrivateChat(const s3re::game::lobby::Group* a0, con
 S3RE_METHOD(0x005dd670, lobby::LobbyClient::AnswerPrivateChat);
 
 // Answers another player's private chat request.
-void lobby::LobbyClient::AnswerPrivateChat(const lobby::PrivateChat* chat, D accept) {
+void lobby::LobbyClient::AnswerPrivateChat(const lobby::PrivateChat* chat, bool accept) {
     Session(this)->AnswerPrivateChat(chat, accept);
 }
 

@@ -1519,13 +1519,11 @@ void Finish(const Frame& f) {
 // Copies what the draw thread needs from the simulation (the visible map cells, the side panel's numbers, texts,
 // effects, view position) into the draw-data buffer and hands it over, when the draw thread asked for a new frame (or
 // when forced). CLogicThread::Step calls it between the update phases, unless it is fast-forwarding.
-void CLogicThread::PrepareDrawData(std::uint32_t force) {
+void CLogicThread::PrepareDrawData(bool force) {
     using namespace prepare_draw_data;
     const std::uint32_t fogSpeed = g_config.get().FogSpeed();
-    if (static_cast<std::uint8_t>(force) == 0) {
-        if (!TakeDrawRequest()) {
-            return;
-        }
+    if (!force && !TakeDrawRequest()) {
+        return;
     }
     Frame f{};
     f.thread = this;

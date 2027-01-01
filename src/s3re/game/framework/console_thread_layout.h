@@ -83,7 +83,7 @@ struct CConsoleThread : framework::CGameAppDraw {
     void ReleaseDirectDraw();
     void RunPatches();
     bool SetDisplayMode(std::uint32_t mode);
-    std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
+    std::uint32_t SetGameState(std::uint32_t state, bool flag);
     framework::CGameDrawThread* CurrentDrawThread() const;
 
     void DeleteDonePatchKeys(framework::CRegistryKey* key);

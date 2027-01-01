@@ -120,8 +120,7 @@ Next NormalEvent(Run& run) {
 void Feedback(Run& run, std::uint32_t value) { run.thread->PushUiFeedback(value); }
 
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
-    replay::Hooked_MessageQueue_Push(run.thread->toNet, run.frame->command, static_cast<int>(dwords),
-                                     static_cast<int>(signal));
+    replay::Hooked_MessageQueue_Push(run.thread->toNet, run.frame->command, static_cast<int>(dwords), signal != 0);
 }
 
 void RefreshUi(Run& run) { run.world()->refresh_ui = 1; }

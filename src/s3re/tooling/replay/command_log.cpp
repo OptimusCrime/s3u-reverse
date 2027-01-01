@@ -41,8 +41,8 @@ namespace {
 
 S3RE_FUNCTION(0x004309c0, Hooked_MessageQueue_Push);
 
-void ForwardPush(MessageQueue* self, const std::uint32_t* dwords, int count, int signal) {
-    self->Push(dwords, count, static_cast<std::uint32_t>(signal));
+void ForwardPush(MessageQueue* self, const std::uint32_t* dwords, int count, bool signal) {
+    self->Push(dwords, count, signal);
 }
 
 constexpr std::uint8_t kStepMessage = 0x20;
@@ -357,7 +357,7 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
 
 }  // namespace
 
-void Hooked_MessageQueue_Push(MessageQueue* self, const void* data, int count, int signal) {
+void Hooked_MessageQueue_Push(MessageQueue* self, const void* data, int count, bool signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     const void* const queue = g_logicQueue.load(std::memory_order_acquire);
     if (queue == nullptr || count <= 0 || self != queue) {

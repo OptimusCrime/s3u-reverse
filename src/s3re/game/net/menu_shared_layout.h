@@ -80,10 +80,10 @@ struct MenuSharedData {
     containers::Vector<std::uint32_t> patch_versions;  // one per file
     std::uint32_t patch_offered = 0;                   // CLobbyClient::GetPatchInfos' last result
 
-    void BeginNetOperation(std::uint32_t keep);
+    void BeginNetOperation(bool keep);
     void ConnectToLobby();
     void DisconnectFromLobby();
-    void EndNetOperation(std::uint32_t keep);
+    void EndNetOperation(bool keep);
     framework::CCriticalSection* GetLock();
     bool IsRequestSuperseded() const;
     void RequestCreateSession(const std::string* gameName, const std::string* password);

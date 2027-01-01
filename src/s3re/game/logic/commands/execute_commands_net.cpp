@@ -373,7 +373,7 @@ void PlayerLost(Run& run) {
     if (player != LocalPlayer(run)) {
         ShowPlayerText(run, kTextPlayerLost, player, player);
     }
-    run.thread->SendGameStatusToLobby(0);
+    run.thread->SendGameStatusToLobby(false);
     CGameData* world = run.world();
     if (world->objectives_enabled != 0 && world->counters_disabled != 0) {
         return;
@@ -391,7 +391,7 @@ void PlayerLost(Run& run) {
     }
 }
 
-void PlayerWon(Run& run) { run.thread->SendGameStatusToLobby(0); }
+void PlayerWon(Run& run) { run.thread->SendGameStatusToLobby(false); }
 
 // ------------------------------------------------------------ 0xfe DropPlayer (0x53aefe), 0xff PlayerLeft (0x53b145)
 // Payload: player. An active player becomes 2 and a computer takes over

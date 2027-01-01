@@ -102,7 +102,7 @@ void menus::CNetThread::RefreshSessionLists() {
         shared->last_error = error;
         shared->status_text = kStatusSessionsListed;
         if (error != NetworkError::kNone) {
-            LeaveSession(1, 1);
+            LeaveSession(1, true);
             (thread->shared)->SetNetError(error);
         }
         shared->sessions = list;

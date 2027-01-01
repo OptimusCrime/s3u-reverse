@@ -68,8 +68,7 @@ constexpr std::uint32_t kLineUnclipCursor = 994;
 
 void Push(const CSiedlerMainWindow* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords,
-                                     static_cast<std::int32_t>(self->signal_queue));
+    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords, self->signal_queue != 0);
 }
 
 // A message at the position of the message being handled (GetMessagePos).
@@ -335,21 +334,15 @@ S3RE_METHOD(0x0045ae60, CSiedlerMainWindow::SetActiveMode);
 
 // The main window's activation: releases the cursor clip, stores the mode and the active flag, closes the window when
 // asked to on activation, and marks it inactive unless the mode is 1.
-std::uint32_t CSiedlerMainWindow::SetActiveMode(std::uint32_t mode, std::uint32_t active) {
+void CSiedlerMainWindow::SetActiveMode(std::uint32_t mode, bool active) {
     ReleaseCursorClip();
-    const auto activeByte = static_cast<std::uint8_t>(active);
-    this->active = activeByte;
+    this->active = active ? 1 : 0;
     mouse_mode = mode;
-    std::uint32_t eax = mode;
-    if (mode == 1 && activeByte != 0) {
-        eax = (eax & 0xffffff00u) | close_pending;
-        if (close_pending != 0) {
-            close_pending = 0;
-            eax = CGameMainWindow::OnClose(window);
-        }
+    if (mode == 1 && active && close_pending != 0) {
+        close_pending = 0;
+        CGameMainWindow::OnClose(window);
     }
     signal_queue = mouse_mode == 1 ? 0 : 1;
-    return eax;
 }
 
 }  // namespace s3re::game

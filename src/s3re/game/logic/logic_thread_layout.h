@@ -27,7 +27,7 @@ struct MessageQueue : framework::CWin32Waitable {
     // Win32::CTimeout* when nothing came.)
     virtual void WaitForMessage(std::uint32_t timeout, bool throwOnTimeout);  // 0x430ca0
     std::uint32_t* Pop();
-    void Push(const void* data, std::int32_t count, std::uint32_t signal);
+    void Push(const void* data, std::int32_t count, bool signal);
 
     std::vector<std::uint32_t> buffer;  // the ring of dwords
     std::uint32_t capacity;             // a power of two (indexes wrap with capacity - 1)
@@ -171,7 +171,7 @@ struct CLogicThread : framework::CGameThread {
     void ProcessEvents();
     std::uint32_t PublishDrawData();
     bool SaveGame(const std::string* name);
-    void SendGameStatusToLobby(std::uint32_t force);
+    void SendGameStatusToLobby(bool force);
     void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, std::uint32_t a4, DrawDataSlot* a5,
                framework::CEvent* a6, framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
                CLobbyManager* a10);
@@ -198,7 +198,7 @@ struct CLogicThread : framework::CGameThread {
     void FinishGame();
     std::uint32_t GoodsPriorityPosition(std::uint32_t area, std::uint32_t good);
     void PlayNextMusicTrack();
-    void PrepareDrawData(std::uint32_t force);
+    void PrepareDrawData(bool force);
     void PushUiFeedback(std::uint32_t value);
     bool ReadSaveSlotInfo(std::int32_t slot, std::string* label, std::string* race, std::string* date);
     bool SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);

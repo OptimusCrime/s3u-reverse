@@ -91,18 +91,19 @@ std::uint32_t CConsoleThread::CountStartupStep(std::uint32_t value) {
         return 1;
     }
     game_running = 1;
-    return main_window->SetActiveMode(1, 1);
+    main_window->SetActiveMode(1, true);
+    return 0;
 }
 
 // Switches between the menus (0) and a game (1); 2 closes the window.
-std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, std::uint32_t flag) {
+std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, bool flag) {
     if (state == kStateClosing) {
         return main_window->QueueMessage(kWmClose, 0, 0);
     }
     if (game_state == kStateOne) {
-        menu_start_state = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;
+        menu_start_state = flag ? kValueFromStateOneWithFlag : kValueFromStateOne;
     }
-    main_window->SetActiveMode(state, 0);
+    main_window->SetActiveMode(state, false);
     Shutdown();
     game_state = state;
     return Initialize();
@@ -114,9 +115,7 @@ std::uint32_t CConsoleThread::OnThreadMessage(std::uint32_t message, std::uintpt
         return CountStartupStep(static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
     }
     if (message == kMessageSetGameState) {
-        // x64-ok: a number, no address
-        const std::uint32_t flag = (static_cast<std::uint32_t>(lParam) & 0xffffff00u) | (lParam != 0 ? 1u : 0u);
-        return SetGameState(static_cast<std::uint32_t>(wParam), flag);  // x64-ok: a number, no address
+        return SetGameState(static_cast<std::uint32_t>(wParam), lParam != 0);  // x64-ok: a number, no address
     }
     return framework::CWindowedApp::OnThreadMessage(message, wParam, lParam);
 }
@@ -125,7 +124,7 @@ std::uint32_t CConsoleThread::OnThreadMessage(std::uint32_t message, std::uintpt
 // single-player game.
 void CConsoleThread::LeaveGame() {
     game_running = 0;
-    main_window->SetActiveMode(game_state, 0);
+    main_window->SetActiveMode(game_state, false);
     framework::CGameAppDraw::Shutdown();
     g_graphicsDataLock.reset();
     to_net_queue.reset();
@@ -166,7 +165,7 @@ void CConsoleThread::EnterMenus() {
     menu_net_thread->Start();
     AddThread(menu_net_thread);
     framework::CGameAppDraw::Initialize();
-    main_window->SetActiveMode(game_state, 1);
+    main_window->SetActiveMode(game_state, true);
 }
 
 namespace {

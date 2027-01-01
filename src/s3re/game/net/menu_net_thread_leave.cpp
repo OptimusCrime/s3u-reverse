@@ -32,7 +32,7 @@ S3RE_METHOD(0x00461c00, menus::CNetThread::LeaveSession);
 
 // Takes the local player out of the list, resets the shared state to `state`, tells the lobby when a lobby game was
 // running and closes the session.
-void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setRequest) {
+void menus::CNetThread::LeaveSession(std::uint32_t state, bool setRequest) {
     this->shared->BeginNetOperation(setRequest);
     if (const std::int32_t index = waits.IndexOf(framework::CLocalPlayer::WaitableOf(local_player));
         index != containers::kNotFound) {
@@ -44,7 +44,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setReque
         const GameLock locked(this->shared->GetLock());
         auto* const shared = this->shared;
         shared->net_state = static_cast<std::int32_t>(state);
-        if ((setRequest & 0xff) != 0) {
+        if (setRequest) {
             shared->requested_state = static_cast<std::int32_t>(state);
         }
         shared->local_player = nullptr;
@@ -65,7 +65,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setReque
         }
     }
     session->CloseSession();
-    (this->shared)->EndNetOperation(setRequest);
+    this->shared->EndNetOperation(setRequest);
 }
 
 }  // namespace s3re::game

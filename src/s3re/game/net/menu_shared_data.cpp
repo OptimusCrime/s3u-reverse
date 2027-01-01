@@ -40,20 +40,20 @@ bool MenuSharedData::IsRequestSuperseded() const {
 }
 
 // The net thread marks itself busy before a blocking network call (and takes over the current request).
-void MenuSharedData::BeginNetOperation(std::uint32_t keep) {
+void MenuSharedData::BeginNetOperation(bool keep) {
     Lock();
     busy = 1;
-    if (static_cast<std::uint8_t>(keep) == 0) {
+    if (!keep) {
         processing_request = requested_state;
     }
     Unlock();
 }
 
 // The net thread marks itself idle after a blocking network call.
-void MenuSharedData::EndNetOperation(std::uint32_t keep) {
+void MenuSharedData::EndNetOperation(bool keep) {
     Lock();
     busy = 0;
-    if (static_cast<std::uint8_t>(keep) == 0) {
+    if (!keep) {
         processing_request = kNoRequest;
     }
     Unlock();

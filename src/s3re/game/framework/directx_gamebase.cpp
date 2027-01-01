@@ -53,13 +53,16 @@ S3RE_METHOD(0x005b64b0, framework::CGameThread::SetActive);
 
 // Tells a game thread that the application was (de)activated: the thread's loop passes it on to OnActivate. An inactive
 // thread's event is reset so that it waits.
-std::uint32_t framework::CGameThread::SetActive(std::uint32_t active) {
-    const auto flag = static_cast<std::uint8_t>(active);
+void framework::CGameThread::SetActive(bool active) {
     Enter(this);
-    requested_active = flag;
+    requested_active = active ? 1 : 0;
     requests |= kRequestActivation;
     Leave(this);
-    return flag != 0 ? event.Set() : event.Reset();
+    if (active) {
+        event.Set();
+    } else {
+        event.Reset();
+    }
 }
 
 S3RE_METHOD(0x005b64f0, framework::CGameThread::RequestStop);
@@ -86,7 +89,7 @@ std::uint32_t framework::CGameThread::Main() {
         }
         if ((requests & kRequestActivation) != 0) {
             requests &= ~kRequestActivation;
-            OnActivate((requests & 0xFFFFFF00u) | requested_active);
+            OnActivate(requested_active != 0);
             Leave(this);
             continue;
         }

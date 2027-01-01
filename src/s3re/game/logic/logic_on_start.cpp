@@ -413,7 +413,7 @@ void CLogicThread::OnStart() {
         if (g_worldUpdateDisabled != 0) {
             RevealWholeMap(this);
         }
-        SendGameStatusToLobby(1);
+        SendGameStatusToLobby(true);
         DebugLog(texts::kLogicInitDone);
     }
 }

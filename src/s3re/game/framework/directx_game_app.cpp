@@ -33,8 +33,6 @@ constexpr std::int32_t kLineDrawThread = 197;
 constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (for ever with -debug)
 constexpr std::uint8_t kThreadRunning = 4;     // of a thread's state
 
-void SetThreadActive(framework::CGameThread* thread, std::uint32_t active) { thread->SetActive(active); }
-
 }  // namespace
 
 S3RE_METHOD(0x005b5510, framework::CGameApp::OnStart);
@@ -67,7 +65,7 @@ void framework::CGameApp::OnExit() {
 // Tells every game thread whether the application is active (at start-up).
 std::uint32_t framework::CGameApp::Initialize() {
     for (framework::CGameThread* const thread : threads) {
-        SetThreadActive(thread, IsActive() ? 1 : 0);
+        thread->SetActive(IsActive());
     }
     return 0;
 }
@@ -76,9 +74,9 @@ std::uint32_t framework::CGameApp::Initialize() {
 void framework::CGameApp::Shutdown() { StopThreads(); }
 
 // The game was (de)activated (WM_ACTIVATEAPP): every game thread and the application's own flag learn it.
-void framework::CGameApp::SetActive(std::uint32_t active) {
+void framework::CGameApp::SetActive(bool active) {
     for (framework::CGameThread* const thread : threads) {
-        SetThreadActive(thread, active);
+        thread->SetActive(active);
     }
     framework::CDirectXApplication::SetActive(active);
 }
@@ -87,7 +85,7 @@ void framework::CGameApp::SetActive(std::uint32_t active) {
 // it.
 void framework::CGameApp::AddThread(s3re::game::framework::CGameThread* thread) {
     threads.Append(thread);
-    SetThreadActive(thread, IsActive() ? 1 : 0);
+    thread->SetActive(IsActive());
 }
 
 // start-up of the drawing application's thread.

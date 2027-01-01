@@ -69,10 +69,7 @@ S3RE_METHOD(0x005b8c30, framework::CDirectXApplication::SetActive);
 
 // Remembers whether the application window is active (the DirectX wrappers stop drawing and playing sound while it
 // isn't).
-void framework::CDirectXApplication::SetActive(std::uint32_t active) {
-    const auto flag = static_cast<std::uint8_t>(active);
-    this->active = flag;
-}
+void framework::CDirectXApplication::SetActive(bool active) { this->active = active ? 1 : 0; }
 
 S3RE_METHOD(0x005b8c40, framework::CDirectXApplication::IsActive);
 

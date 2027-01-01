@@ -72,7 +72,7 @@ void framework::CGameThread::Start() {
 }
 
 // Records whether the application is active (the game threads pause while it is not).
-void framework::CGameThread::OnActivate(std::uint32_t active_) { active = static_cast<std::uint8_t>(active_); }
+void framework::CGameThread::OnActivate(bool nowActive) { active = nowActive ? 1 : 0; }
 
 // Constructor of the draw thread's framework part; registers it as the game's draw thread.
 framework::CGameDrawThread::CGameDrawThread() : window(nullptr), frames(0), full_redraw(1) { g_drawThread = this; }
@@ -112,9 +112,9 @@ void framework::CGameDrawThread::Step() {
     }
 }
 
-void framework::CGameDrawThread::OnActivate(std::uint32_t active_) {
+void framework::CGameDrawThread::OnActivate(bool nowActive) {
     full_redraw = 1;
-    framework::CGameThread::OnActivate(active_);
+    framework::CGameThread::OnActivate(nowActive);
 }
 
 }  // namespace s3re::game

@@ -30,7 +30,7 @@ S3RE_METHOD(0x00460420, menus::CNetThread::SelectSession);
 // Opens the chosen connection for the multiplayer menus and forgets the sessions listed so far.
 void menus::CNetThread::OpenConnection(const std::optional<std::string>& address) {
     MenuSharedData* const shared = this->shared;
-    shared->BeginNetOperation(0);
+    shared->BeginNetOperation(false);
     if (!address) {  // (no connection chosen)
         framework::ThrowNetworkError(framework::NetworkError::kInvalidParameters, texts::kDPInitializeConnection);
     }
@@ -42,7 +42,7 @@ void menus::CNetThread::OpenConnection(const std::optional<std::string>& address
         shared->last_error = framework::NetworkError::kNone;
         shared->status_text = kStatusConnectionOpen;
     }
-    shared->EndNetOperation(0);
+    shared->EndNetOperation(false);
 }
 
 // Remembers the session the player chose in the multiplayer menu's list and forgets the list.

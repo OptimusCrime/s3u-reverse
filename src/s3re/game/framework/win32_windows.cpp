@@ -145,8 +145,7 @@ std::uintptr_t framework::CMainWindow::WindowProc(SystemWindow* hwnd, std::uint3
 void framework::CDirectXMainWindow::OnActivateApp(SystemWindow* /*hwnd*/, std::uint32_t active,
                                                   std::uint32_t /*threadId*/) {
     auto* const app = static_cast<framework::CGameAppDraw*>(DirectX_GetApplication());
-    const std::uint32_t flag = (active & 0xFFFFFF00u) | (active != 0 ? 1u : 0u);
-    app->SetActive(flag);
+    app->SetActive(active != 0);
 }
 
 // The DirectX main window's message handling: WM_ACTIVATEAPP goes to OnActivateApp, the rest to the main window's

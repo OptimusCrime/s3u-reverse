@@ -84,9 +84,7 @@ void CConsoleThread::OnStart() {
     RunPatches();
 
     if (g_config.get().GetDetachFlags() != kDetachNever) {
-        const std::uint32_t flag = g_config.get().GetDetachFlags();
-        const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
-        DetachFromMedium(all);
+        DetachFromMedium(g_config.get().GetDetachFlags() == kDetachAlways);
     }
     framework::CGameAppDraw::OnStart();
 }

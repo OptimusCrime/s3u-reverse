@@ -115,7 +115,7 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
     void ReleaseCursorClip();
 
-    std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
+    void SetActiveMode(std::uint32_t mode, bool active);
 
     bool IsRightButtonHeld() const;
     void SetMouse(framework::CDIMouse* mouse);

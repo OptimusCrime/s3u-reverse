@@ -116,7 +116,7 @@ void WaitOn(framework::CWin32Waitable* waitable, std::uint32_t kind) {
     waitable->Wait(WaitTime(kind), kThrowOnTimeout);
 }
 
-void PrepareDrawData(CLogicThread* self, bool requested) { self->PrepareDrawData(requested ? 1 : 0); }
+void PrepareDrawData(CLogicThread* self, bool requested) { self->PrepareDrawData(requested); }
 
 // PrepareDrawData between the update phases, unless the game's own
 // fast-forward runs.

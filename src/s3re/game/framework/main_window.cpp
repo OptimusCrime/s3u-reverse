@@ -54,8 +54,7 @@ constexpr std::uint32_t kOffsetButton3 = 15;
 // Posts an input message to the console queue (when the window is active).
 void Post(const CSiedlerMainWindow* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords,
-                                     static_cast<std::int32_t>(self->signal_queue));
+    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords, self->signal_queue != 0);
 }
 
 void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, std::uint32_t y) {
@@ -244,7 +243,7 @@ void CSiedlerMainWindow::OnMciNotify(SystemWindow*, std::uint32_t flags, std::ui
     InputMessage message{};  // (only type and value: no modifiers, no position)
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
-    replay::Hooked_MessageQueue_Push(console_queue, &message, kMessageDwords, static_cast<std::int32_t>(signal_queue));
+    replay::Hooked_MessageQueue_Push(console_queue, &message, kMessageDwords, signal_queue != 0);
 }
 
 // Collects the DirectInput mouse movement and, when asked, posts what was collected as one input message.

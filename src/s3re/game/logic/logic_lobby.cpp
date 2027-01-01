@@ -271,8 +271,6 @@ S3RE_METHOD(0x00540500, CLogicThread::SendGameStatusToLobby);
 // Reports a lobby game's state to the lobby server: the players (lobby ids, teams, races), the winning team (the only
 // one with military buildings) and whether the game counts for the ladder (not when a player has no lobby id, or after
 // a desync); at the start of the game (`force`) and when a player has won or lost (only once, and only with a winner).
-void CLogicThread::SendGameStatusToLobby(std::uint32_t force) {
-    SendStatus(this, static_cast<std::uint8_t>(force) != 0);
-}
+void CLogicThread::SendGameStatusToLobby(bool force) { SendStatus(this, force); }
 
 }  // namespace s3re::game

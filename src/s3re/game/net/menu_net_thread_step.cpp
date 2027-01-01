@@ -93,7 +93,7 @@ void ReceiveSetupMessages(menus::CNetThread& thread) {
             break;
         default: continue;
         }
-        thread.LeaveSession(1, 1);
+        thread.LeaveSession(1, true);
         thread.shared->SetNetError(error);
     }
 }
@@ -118,7 +118,7 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
     return s;
 }
 
-void OpenSession(menus::CNetThread& thread, Locals& l, std::uint32_t lobby) {
+void OpenSession(menus::CNetThread& thread, Locals& l, bool lobby) {
     thread.OpenSession(l.session, &l.player_name, &l.password, lobby);
 }
 
@@ -130,10 +130,10 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
     case static_cast<std::int32_t>(MenuNetState::kSessionSelected): thread.SelectSession(l.session); break;
     case static_cast<std::int32_t>(MenuNetState::kJoin):
         if (s.online == 0) {
-            OpenSession(thread, l, 0);
+            OpenSession(thread, l, false);
         } else {
             thread.OpenConnection(l.address);
-            OpenSession(thread, l, 1);
+            OpenSession(thread, l, true);
         }
         break;
     case static_cast<std::int32_t>(MenuNetState::kCreate):
@@ -156,12 +156,12 @@ void StepDown(menus::CNetThread& thread, const Snapshot& s) {
     switch (static_cast<std::uint32_t>(s.requested)) {
     case static_cast<std::uint32_t>(MenuNetState::kNone):
     case static_cast<std::uint32_t>(MenuNetState::kIdle):
-        thread.LeaveSession(static_cast<std::uint32_t>(MenuNetState::kIdle), 0);
+        thread.LeaveSession(static_cast<std::uint32_t>(MenuNetState::kIdle), false);
         thread.ResetSessions(static_cast<std::uint32_t>(s.requested));
         break;
     case static_cast<std::uint32_t>(MenuNetState::kConnectionOpen):
     case static_cast<std::uint32_t>(MenuNetState::kSessionSelected):
-        thread.LeaveSession(static_cast<std::uint32_t>(s.requested), 0);
+        thread.LeaveSession(static_cast<std::uint32_t>(s.requested), false);
         break;
     case static_cast<std::uint32_t>(MenuNetState::kJoin): Assert(texts::kWasSollDas, kLineJoinBelow); break;
     case static_cast<std::uint32_t>(MenuNetState::kCreate): Assert(texts::kWasSollDas, kLineCreateBelow); break;

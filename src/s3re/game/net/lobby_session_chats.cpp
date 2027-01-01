@@ -50,16 +50,15 @@ void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, 
 }
 
 // Answers an invitation to a private chat.
-void lobby::LobbySession::AnswerPrivateChat(const lobby::PrivateChat* key, std::uint32_t accept) {
+void lobby::LobbySession::AnswerPrivateChat(const lobby::PrivateChat* key, bool accept) {
     const GameLock locked(lock.get());
     lobby::PrivateChat* chat = FindSame(privateChats, *key);
     if (chat == nullptr && !privateChats.empty()) {
         chat = &privateChats[0];  // (an unknown chat counts as the first one)
     }
-    const bool accepted = (accept & 0xff) != 0;
-    lobby::CLMResult message(accepted ? kResultAccepted : kResultDeclined, ownPlayer->id);
+    lobby::CLMResult message(accept ? kResultAccepted : kResultDeclined, ownPlayer->id);
     connection->SendProtocolMessage(chat != nullptr ? chat->address : nullptr, &message, 0);
-    if (accepted && chat != nullptr) {
+    if (accept && chat != nullptr) {
         chat->flag174 = 1;
     }
 }
