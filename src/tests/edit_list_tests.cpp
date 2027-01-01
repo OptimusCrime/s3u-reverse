@@ -1,62 +1,17 @@
 // The menus' edit field and list box with a font whose letters are all 10 pixels wide (ui/ui_edit_text.cpp,
 // ui_edit_setters.cpp, ui_list_items.cpp, ui_list_selection.cpp): what of a text or a list shows.
 
-#include "game/framework/framework_layout.h"
-#include "game/globals.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_message.h"
-#include "portable/system/drawing_parts.h"
-#include "tests/own_surface.h"
+#include "tests/fixed_font.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <memory>
 #include <string>
 
 namespace s3re::game {
 namespace {
-
-constexpr int kLetterWidth = 10;
-constexpr int kLetterHeight = 12;
-constexpr int kLineSpace = 2;
-constexpr int kLineHeight = kLetterHeight + kLineSpace;
-
-class FixedWidths : public platform::Font {
-public:
-    FixedWidths() { glyph_.advance = kLetterWidth; }
-    std::string Name() const override { return "Fixed"; }
-    const platform::FontMetrics& Metrics() const override { return metrics_; }
-    const platform::Glyph& Shape(unsigned char /*character*/, bool /*smooth*/) override { return glyph_; }
-    int PairSpace(unsigned char /*first*/, unsigned char /*second*/) const override { return 0; }
-
-private:
-    platform::Glyph glyph_;
-    platform::FontMetrics metrics_{kLetterHeight, kLetterHeight - 3, 3, kLineSpace, kLetterWidth,
-                                   kLetterWidth,  kLetterHeight - 1, 1, 0};
-};
-
-class Controls : public testing::Test {
-protected:
-    Controls() {
-        GivePixels(&surface_, 64, 64);
-        g_dialogSurface = &surface_;
-        font_.shapes = std::make_unique<FixedWidths>();
-        for (void*& font : g_dialogFonts.get()) {
-            font = reinterpret_cast<void*>(font_.handle);
-        }
-    }
-    ~Controls() noexcept override {
-        g_dialogSurface = nullptr;
-        for (void*& font : g_dialogFonts.get()) {
-            font = nullptr;
-        }
-    }
-
-private:
-    framework::CSurface surface_;
-    portable::drawing::Font font_;
-};
 
 // --- The edit field: five letters fit.
 
@@ -67,7 +22,7 @@ constexpr std::uint8_t kLeft = 0x25;
 constexpr std::uint8_t kRight = 0x27;
 constexpr std::uint8_t kDelete = 0x2e;
 
-class EditField : public Controls {
+class EditField : public FixedFontTest {
 protected:
     ~EditField() noexcept override {}
 
@@ -173,7 +128,7 @@ TEST_F(EditField, AnAsciiFieldRefusesOtherLetters) {
 
 // --- The list: four lines fit between the 4 pixels left free above and below.
 
-class List : public Controls {
+class List : public FixedFontTest {
 protected:
     static constexpr std::int32_t kTop = 100;
     static constexpr std::int32_t kInset = 4;
