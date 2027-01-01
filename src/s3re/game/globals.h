@@ -20,7 +20,6 @@
 #include "game/ui/game_settings_layout.h"
 
 #include "system/handles.h"
-#include "watcom/skip_list.h"
 #include "system/geometry.h"
 
 #include <cstddef>

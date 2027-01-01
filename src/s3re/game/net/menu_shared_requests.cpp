@@ -16,7 +16,6 @@
 #include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

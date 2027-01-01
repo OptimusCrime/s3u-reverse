@@ -49,7 +49,6 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

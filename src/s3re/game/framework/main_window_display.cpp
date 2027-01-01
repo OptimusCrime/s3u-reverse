@@ -39,7 +39,6 @@
 
 #include "game/strings.h"
 #include "game/framework/main_window_layout.h"
-#include "game/framework/skip_list_values.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -48,7 +47,6 @@
 #include "system/windowing.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "watcom/skip_list.h"
 
 #include <cstdarg>
 #include <cstdint>
@@ -137,19 +135,18 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         unk28 = id;
         return;
     }
-    cursor_cache.last.key = id;
-    if (cursor_cache.BaseFind(&cursor_cache.last) == nullptr) {
+    const auto key = static_cast<std::int32_t>(id);
+    if (!cursor_cache.Contains(key)) {
         // 0x45c521..0x45c693: load the cursor and cache it.
         void* const instance = g_app.get()->instance;
         const char* const resource = ResourceName(id);
-        const watcom::KeyValue<void*> pair{id, LoadPointerPicture(instance, resource)};
-        cursor_cache.BaseInsert(&pair);
-        if (*framework::ValueOf(&cursor_cache, id) == nullptr) {
+        cursor_cache.Insert(key, LoadPointerPicture(instance, resource));
+        if (cursor_cache.ValueOf(key) == nullptr) {
             const std::string location;
             ThrowCursorVerify(kLineCachedCursor, &location, texts::kVerifyLoadedCursor.c_str());
         }
     }
-    cursor = *framework::ValueOf(&cursor_cache, id);
+    cursor = cursor_cache.ValueOf(key);
     SetPointerPicture(cursor);
     unk28 = id;
 }

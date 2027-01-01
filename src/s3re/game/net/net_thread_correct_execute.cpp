@@ -44,10 +44,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
-#include "watcom/error_hook.h"
-#include "watcom/except.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -101,15 +97,14 @@ std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) 
 
     // The steps after the corrected one are dropped; the host announces them anew.
     containers::SortedVector<std::uint32_t> later_steps;
-    for (net::ExecuteTypesIterator walk(execute_types); ++walk != 0;) {
-        if (walk.Entry().key > message->step) {
-            DeleteExecuteTypes(*walk.Entry().Value());
-            later_steps.Insert(walk.Entry().key);
+    for (const auto& [step, types] : execute_types) {
+        if (step > message->step) {
+            DeleteExecuteTypes(types);
+            later_steps.Insert(step);
         }
     }
     for (const std::uint32_t step : later_steps) {
-        execute_types.last.key = step;
-        execute_types.Plain()->BaseRemove(&execute_types.last.key);
+        execute_types.Remove(step);
     }
     DebugLog(texts::kNetRequestsRetransmitted, requests_sorted.size());
     // 0x46da44: the queued requests handled here or sent again.

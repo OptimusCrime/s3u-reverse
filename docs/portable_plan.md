@@ -127,7 +127,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    on a `long` of 4 bytes: `python tools/portable_abi.py --long` reads every file with one of 8 bytes and without `_WIN32`,
    so layout checks and log formats that need Windows' sizes are errors. `tools/windows_names.py --check` keeps both that way
    (`_WIN64`, `long` in a header). `long` for a local number that stays small,
-   or cast for `%lu`, is fine. The original's containers of `long` have `watcom::Long` as element (`watcom/except.h`).
+   or cast for `%lu`, is fine.
 
    **Compiler options another system needs:** `-include src/portable/compiler_words.h`, which defines the calling
    conventions and `__forceinline` away (CMake does it where the system isn't Windows; `--extensions` compiles

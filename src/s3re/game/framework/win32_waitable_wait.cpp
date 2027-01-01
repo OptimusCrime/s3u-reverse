@@ -2,16 +2,9 @@
 // (Win32\Synchronize.cpp; vtable slots 1 and 2 of every waitable).
 //
 // Both first make sure the waitable has its bag (+0x10, "lpBag"): when
-// there is none, a Win32::CWin32WaitableBag<CWin32Waitable> (0x1c bytes,
-// operator new; null: ThrowOutOfMemory("lpBag", Synchronize.cpp, line 129
-// resp. 146)) is built as CLogicThread's constructor builds its own:
-// CObject (0x610320), the list's base constructor (0x53ea60), list +0x10 /
-// +0x14 = 0, the vtables (list 0x657344, bag 0x65733c, list 0x65732c), list
-// +4 = 0x7f; then a list node {0, this} (8 bytes from the list's allocator
-// +0x10 if set, called with ECX = 8, else operator new; null: the error
-// hook 0x59f200) goes in through WCIsvList::insert 0x60b430 and list +8 =
-// the node. (The list's allocator was just cleared, so the allocator call
-// is never made.) An existing bag is used as it is.
+// there is none, a Win32::CWin32WaitableBag<CWin32Waitable> (null:
+// ThrowOutOfMemory("lpBag", Synchronize.cpp, line 129 resp. 146)) is built
+// with the waitable itself in it. An existing bag is used as it is.
 //
 // Win32::CWin32Waitable::WaitForDispatchingMessages (0x0060c2c0):
 //   (CMessageQueue* queue, timeout, wakeMask) ret 0Ch -> the bag's
@@ -27,7 +20,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
@@ -72,7 +64,7 @@ void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
     if (bag == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpBag.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
-    framework::AppendWaitable(self->bag, self);
+    self->bag->Append(self);
 }
 
 }  // namespace

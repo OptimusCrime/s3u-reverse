@@ -33,22 +33,12 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::game {
-int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self,
-                                   const std::uint32_t* key);  // game/net/protocol_lists.cpp
-void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self,
-                            const std::uint32_t* key);  // game/net/protocol_players.cpp
-void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self,
-                                      const std::uint32_t* key);  // game/net/protocol_players.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -60,11 +50,6 @@ constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protoc
 constexpr std::int32_t kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
 constexpr std::int32_t kLineContains = 1291;
-
-watcom::SkipLinks* Find(lobby_protocol::MessageBlockDict* dict, std::uint32_t key) {
-    dict->last.key = key;
-    return dict->Plain()->BaseFind(&dict->last.key);
-}
 
 // The ids acknowledged so far; false: msgid was acknowledged before.
 bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
@@ -100,20 +85,17 @@ void lobby_protocol::PlayerProtocol::ReceivedAcknowledge(std::uint32_t msgid) {
     if (p->state == kStateAnswered && msgid == kOpeningMessageId) {
         p->state = kStateOpen;
     }
-    if (Find(&p->sentBlocks, msgid) == nullptr) {
+    framework::CLMMessageBlock* const block = p->sentBlocks.Find(msgid);
+    if (block == nullptr) {
         protocol::CheckFailedFormatted(texts::kNonAckContainsMsgid, kLineContains, texts::kInvalidId, msgid);
     }
-    const int* const sends = p->sends.ValueOf(msgid);
-    framework::CLMMessageBlock* const block = p->sentBlocks.ValueOf(msgid);
-    p->ackedBytes += block->GetSize() * static_cast<std::uint32_t>(*sends);
-    p->ackedSends += static_cast<std::uint32_t>(*p->sends.ValueOf(msgid));
+    const std::int32_t sends = p->sends.ValueOf(msgid);
+    p->ackedBytes += block->GetSize() * static_cast<std::uint32_t>(sends);
+    p->ackedSends += static_cast<std::uint32_t>(sends);
     p->ackedBlocks += 1;
-    const int* const most = Lobby_DictFindOrInsert_60a7a0(&p->sends, &msgid);
-    if (p->maxSends < *most) {
-        p->maxSends = *Lobby_DictFindOrInsert_60a7a0(&p->sends, &msgid);
-    }
-    Lobby_RemoveKey_609c10(&p->sends, &msgid);
-    Lobby_MessageBlockDict_RemoveKey(&p->sentBlocks, &msgid);
+    p->maxSends = std::max(p->maxSends, sends);
+    p->sends.Remove(msgid);
+    p->sentBlocks.Remove(msgid);
 }
 
 S3RE_METHOD(0x006051d0, lobby_protocol::PlayerProtocol::ReceivedAcknowledge);

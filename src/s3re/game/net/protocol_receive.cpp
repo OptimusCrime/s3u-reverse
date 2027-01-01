@@ -59,7 +59,7 @@
 //   any other id, only when delivering: the listener's slot 4 (Dispatch:
 //     the block, the message; the handler takes the sender's key from the
 //     block's +0x14); this access is the inlined checked index
-//     (watcom::CheckedIndex with bare_resize 0x60a1d0; never out of range
+//     (containers::Vector::At with bare_resize 0x60a1d0; never out of range
 //     inside the loop).
 // - Then, if updatePlayer and the player is known (HasPlayer): with
 //   iMsgId != 0 its protocol's TakeInSequence(iMsgId) 0x605a40, and after

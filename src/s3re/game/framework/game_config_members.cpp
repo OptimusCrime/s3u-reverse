@@ -28,7 +28,7 @@
 //   CLoadGameDialog::FillCampaignList. Was App_sub_413ee0.
 // GameConfig::SetCampaignId (0x00413f20): (int id, bool add) ret 8: add:
 //   unless already there, inserted at the position find(id, 3) gives
-//   (watcom::PtrVector::insertAt 0x428d10) and +0x188 set; remove: when
+//   (0x428d10) and +0x188 set; remove: when
 //   there, the entry find(id, 1) gives is removed (the elements after it
 //   moved down, length and filled - 1) and +0x188 set (also when that
 //   second find fails). The index variable is the `add` argument's stack

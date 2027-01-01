@@ -48,16 +48,8 @@ set(S3RE_SOURCES
     msvc6/start_program.cpp
     msvc6/system_c.h
 
-    # watcom/: Watcom container library code
-    watcom/isv_slist.cpp
-    watcom/lobby_containers.cpp
-    watcom/list_iterators.cpp
-    watcom/skiplist_base.cpp
-    watcom/skiplist_dicts.cpp
-    watcom/skiplist_nodes.cpp
-    watcom/skiplist_nodes2.cpp
-    watcom/skiplist_ops.cpp
-
+    # containers/: our own containers over std:: with the original's visible behaviour
+    containers/dictionary.cpp
 
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
     tooling/fast.cpp
@@ -254,7 +246,6 @@ set(S3RE_SOURCES
     # game/ai/: computer players (Rainer/*.cpp)
     game/ai/ai_agent_factory.cpp
     game/ai/ai_agent_slots.cpp
-    game/ai/ai_constant_slots.cpp
     game/ai/ai_agents.cpp
     game/ai/ai_area_events.cpp
     game/ai/ai_has_basic_economy.cpp
@@ -605,7 +596,6 @@ set(S3RE_SOURCES
     game/net/menu_net_thread_enter.cpp
     game/net/menu_net_thread_leave.cpp
     game/net/net_help_types.cpp
-    game/net/protocol_lists.cpp
     game/net/protocol_messages.cpp
     game/net/protocol_players.cpp
     game/net/protocol_index.cpp

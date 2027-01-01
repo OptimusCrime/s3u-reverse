@@ -59,8 +59,6 @@
 // Net_IsvListFirst20 (0x00473100; was Net_sub_473100) / Net_IsvListFirst0c
 //   (0x00473110; was Net_sub_473110): the list's +0xc (a link) minus 0x20 /
 //   0xc (the record holding it), or 0 for none.
-// Net_LinkInit (0x00473270; was Net_sub_473270): (source*) ret 4: +0 = 0,
-//   +4 = *source. EAX = this.
 // Net_EqualsKey20 (0x00472020; was Net_sub_472020) / Net_LessKey20
 //   (0x00472040; was Net_sub_472040): stdcall (link, key*) ret 8: the dword
 //   0x20 before the link == / < (unsigned) *key. Net_LessKey (0x00472420;
@@ -123,7 +121,6 @@
 #include "game/net/ftp_thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/net/event_file_layout.h"
-#include "watcom/isv_slist.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/call.h"
@@ -142,7 +139,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/skip_list.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -351,25 +347,12 @@ void GameSettings_SetIsHost(GameSettings* self, std::uint32_t) { self->is_host =
 // Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
 std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self) { return self->OpenFromLobby(0); }
 
-// Purpose: The record of a list's link (its link at +0xc), or none.
-const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self) {
-    return self->current == nullptr ? nullptr : net::SyncInfoNode::Of(self->current);
-}
-
-// Purpose: Initializes a two-dword link from a value (probably a list
-// node's constructor).
-s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source) {
-    self->next = nullptr;
-    self->element = *source;
-    return self;
-}
-
 // ---------------------------------------------------------------------------
 // Menus::CNetThread and the FTP thread
 // ---------------------------------------------------------------------------
 
 void menus::CNetThread::OnExit() {
-    waits.ClearAndDestroy();
+    waits.Clear();
     Win32_CTimer_Stop(timer);
     framework::CGameThread::OnExit();
 }
@@ -459,8 +442,6 @@ S3RE_METHOD(0x004717e0, net::NetSession::KillPlayer);
 S3RE_FUNCTION(0x00471590, NetPlayerOfId);
 S3RE_FUNCTION(0x00470440, Net_IsLocalPlayerId);
 S3RE_FUNCTION(0x00470160, Net_CallSession5bb910);
-S3RE_FUNCTION(0x00473110, Net_IsvListFirst0c);
-S3RE_FUNCTION(0x00473270, Net_LinkInit);
 S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);
 S3RE_METHOD(0x004653a0, menus::CFTPThread::Position);
 S3RE_METHOD(0x004653c0, menus::CFTPThread::IsDone);

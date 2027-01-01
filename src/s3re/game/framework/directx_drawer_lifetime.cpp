@@ -23,7 +23,6 @@
 //   (WCValOrderedVector::resize 0x5b8080) and its entries = 0. EAX:
 //   resize's.
 
-#include "watcom/isv_slist.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "registration.h"
@@ -36,21 +35,9 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::watcom {
-struct SLink;
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
-namespace {
-
-constexpr std::uint32_t kAllExceptions = 0x7f;  // the Watcom containers' exception flags (+4)
-
-// A WCPtrSList link: next, then the element.
-using Link = watcom::SLink;
-
-}  // namespace
+namespace {}  // namespace
 
 S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::operator==);
 S3RE_METHOD(0x005b6c80, framework::CGameDrawer::CGameDrawer);
@@ -65,24 +52,12 @@ bool framework::DirectDrawDevice::operator==(const DirectDrawDevice& other) cons
 framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(other), window(nullptr) {
     primary = nullptr;
     surfacesMade = 0;
-    surfaces.exceptions = kAllExceptions;
-    palettes.exceptions = kAllExceptions;
     g_drawer = this;
 }
 
 std::uint32_t framework::CGameDrawer::Shutdown() {
     Disconnect();
-    watcom::WCPtrSList<framework::CPalette>* const list = &palettes;
-    while (list->last != nullptr) {
-        auto* const link = list->Get(0);
-        if (link == nullptr) {
-            continue;
-        }
-        auto* const palette = static_cast<framework::CPalette*>(link->element);
-        list->DestroyLink(link);
-        delete palette;
-    }
-    list->ClearAndDestroy();
+    containers::DeleteAll(palettes);
     devices.Clear();
     return 0;
 }

@@ -41,7 +41,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -84,11 +83,6 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
 // copied).
-lobby_protocol::PlayerIndex* lobby_protocol::PlayerIndex::Copy(
-    const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
-    return ::new (this) PlayerIndex(*otherPtr);
-}
-
 lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
     key = other.key;
     protocol = nullptr;
@@ -109,6 +103,6 @@ lobby_protocol::PlayerIndex& lobby_protocol::PlayerIndex::operator=(const Player
 
 S3RE_METHOD(0x00606ae0, lobby_protocol::PlayerIndex::operator=);
 
-S3RE_METHOD(0x00606630, lobby_protocol::PlayerIndex::Copy);
+S3RE_METHOD(0x00606630, lobby_protocol::PlayerIndex::PlayerIndex);
 
 }  // namespace s3re::game

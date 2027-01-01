@@ -76,10 +76,6 @@
 //     succeeded and the entry count (+0x14) > n (unsigned), count = n. EAX
 //     = the resize's result, or the count's old... see the code: EAX stays
 //     the bare resize's result.
-//   WCValSList<bool>::NewLink (0x004298d0): (const bool&) ret 4: an 8-byte
-//     link from the list's allocator (+0x10, called with the size in ECX)
-//     or operator new; if not null: next = 0, the byte at +4 = the value.
-//     EAX = the link.
 //   DirectX::CSurface::DDGetDC (0x00419ae0): (HDC*) ret 4: the interface's
 //     (+8) GetDC (COM slot 0x44); unless DD_OK or DDERR_WASSTILLDRAWING:
 //     CheckResult 0x5bf2e0(hr, "CSurface::DDGetDC"). EAX = hr or its.
@@ -105,7 +101,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -126,8 +121,6 @@ namespace {
 
 constexpr std::int32_t kPostMessageLine = 434;         // dialog.cpp line of the "connected to a screen" assert
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
-// WCValSList<bool> link: next, value
-constexpr std::uint32_t kLinkBytes = sizeof(watcom::ValueLink<std::uint8_t>);
 
 using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
@@ -350,17 +343,6 @@ std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line) {
     return self->Element()->Invalidate();
 }
 
-// Purpose: Allocates a link of a list of bools.
-watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, const std::uint8_t* value) {
-    void* const block = self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::GameOperatorNew(kLinkBytes);
-    if (block != nullptr) {
-        auto* const link = static_cast<watcom::ValueLink<std::uint8_t>*>(block);
-        link->next = nullptr;
-        link->value = *value;
-    }
-    return static_cast<watcom::SLink*>(block);
-}
-
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
 std::int32_t framework::CSurface::DDGetDC(ddraw::DeviceContext* dcOut) {
     const std::int32_t hr = surface->GetDC(dcOut);
@@ -418,7 +400,6 @@ S3RE_METHOD(0x004268c0, ui::CListView::OnResized);
 S3RE_METHOD(0x00423a20, ui::CListView::Clear);
 S3RE_METHOD(0x00423a70, ui::CListView::RemoveAllLines);
 S3RE_METHOD(0x00424e60, ui::CListView::GetCell);
-S3RE_FUNCTION(0x004298d0, WCValSList_bool_NewLink);
 S3RE_METHOD(0x00419ae0, framework::CSurface::DDGetDC);
 S3RE_METHOD(0x00416080, ui::CScreenElement::ReleaseDC);
 S3RE_METHOD(0x004160f0, ui::CScreenElement::QueueMessage);

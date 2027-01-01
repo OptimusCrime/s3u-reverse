@@ -1,12 +1,11 @@
 // DirectX::CGameDrawer members (DirectX\Gamebase.cpp): the CDirectDraw the
-// game draws with keeps every surface it made in a WCPtrSList (+0x10, so a
+// game draws with keeps every surface it made in a list (+0x10, so a
 // lost display restores them all), its palettes in another (+0x28), the
 // device and display-mode lists, and the primary surface (+0x78). Also
 // DirectX::CDisplayMode and CGameDrawThread::RequestFullRedraw.
 // Layout: framework::CGameDrawer (framework_layout.h); its own virtual
 // slots used here: 2 (0x08) Destroy, 10 (0x28) set up the display, 11
-// (0x2c) create the surfaces (bool). The lists' slots: 1 (0x04) destroy a
-// link, 2 (0x08) compare two elements (pointers to them).
+// (0x2c) create the surfaces (bool).
 //
 // DirectX::CDisplayMode::CDisplayMode (0x005b6c30): (desc) ret 4: a copy of
 //   the DDSURFACEDESC (0x6c bytes), or zeroes without one. EAX = this.
@@ -24,48 +23,36 @@
 //   display-mode array (data, capacity, entries = 0; +0x10 kept only when
 //   negative). EAX: what operator delete left (unused).
 // CGameDrawer::AddSurface (0x005b7000): (surface) ret 4: appends it to the
-//   surface list (a new link: insert, then it becomes the last); without a
-//   link the error hook. EAX: insert's result, or 0.
+//   surface list.
 // CGameDrawer::SetPrimarySurface (0x005b7040): (primary) ret 4: appends its
 //   CSurface part (via the vbptr; null stays null) like AddSurface, +0x78 =
 //   primary, g_primarySurfaceRect = the CSurface's RECT (read through the
 //   vbptr again: a null primary would crash). EAX = rect.left.
 // CGameDrawer::RemoveSurface (0x005b70c0): (surface) ret 4: finds the
-//   surface's index with the list's compare slot (-1 if absent) and removes
-//   that link (get(-1) removes the first link: a surface that isn't listed
-//   takes the first one with it, as in the original); if it is the primary
+//   surface and takes it out (one that isn't listed takes the first one with
+//   it, as in the original: index -1); if it is the primary
 //   surface's CSurface part, +0x78 and g_primarySurfaceRect are cleared.
 //   EAX: 0 then, otherwise that CSurface part (or 0).
 // SetMemberByte7CToOne (0x005b7160): (unused) ret 4: +0x7c = 1; EAX as the
 //   caller had it.
 // CGameDrawer::ReleaseSurfaces (0x005b7170) (slot 5; argument unused):
 //   Release (slot 1) of every listed surface except the primary's CSurface
-//   part, then of the primary's; +0x78 and the rect cleared; every link
-//   taken off (get(0)), destroyed (list slot 1) and its surface deleted
-//   (slot 0 with 1); clearAndDestroy; +0x7c = 0. EAX (0): not a result,
+//   part, then of the primary's; +0x78 and the rect cleared; every surface
+//   taken off the list and deleted; +0x7c = 0. EAX (0): not a result,
 //   see CDrawer::ReleaseSurfaces (graphics/drawer_surfaces.cpp).
-// WCListIterBase::WCListIterBase (0x005b72b0): (list) ret 4: +4 = 0, +8 =
-//   list, +0xc = 0, +0x10 = 1, vtable 0x65cb44. EAX = this.
 // CGameDrawer::RestoreSurfaces (0x005b72e0) (slot 4): slot 2 (RestoreIfLost)
-//   of every listed surface (an iterator over the palettes is built and not
-//   used). EAX = 0.
+//   of every listed surface. EAX = 0.
 // CGameDrawer::ReleasePalettes (0x005b7390) (slot 6; argument unused):
 //   CPalette::Release of every listed palette. EAX = 0.
 // CGameDrawThread::RequestFullRedraw (0x005b6730): +0x50 = 1 (the next
 //   frame is drawn completely).
-//
-// The walks use stack iterators as the original does (vtables 0x65cb3c /
-// 0x65cb4c, state 1 from the WCListIterBase constructor) and call the list
-// code (watcom/isv_slist.cpp) through its S3.EXE addresses.
 
-#include "watcom/isv_slist.h"
 #include "game/framework/directx_drawer.h"
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/value_slist_iter.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/thread_layout.h"
@@ -73,14 +60,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here.
-namespace s3re::watcom {
-struct SLink;
-struct IsvSList;
-SLink* WCPtrListBase_NewLink(IsvSList* self,
-                             void* const* value);  // ../watcom/isv_slist.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -101,37 +80,7 @@ constexpr std::uint32_t kDisplayModeBytes = sizeof(ddraw::SurfaceDesc);  // 0x6c
 // DirectX::CGameDrawThread's flag (re/directx_framework.md): Step passes it
 // to slot 13 (draw a frame) as "full redraw".
 
-// A WCPtrSList link: next, the element pointer.
-using Link = watcom::SLink;
-
 CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) { return drawer->primary; }
-
-// AddSurface's and SetPrimarySurface's append: a new link for `element`,
-// inserted and made the last; without one the error hook. Returns insert's
-// result or 0.
-std::uint32_t Append(watcom::IsvSList* list, void* element) {
-    Link* const link = watcom::WCPtrListBase_NewLink(list, &element);
-    if (link == nullptr) {
-        return 0;  // (error hook)
-    }
-    const std::uint32_t result = list->Insert(link);
-    list->last = link;
-    return result;
-}
-
-// Takes every link off the list, destroys it and deletes its surface
-// (ReleaseSurfaces, and the destructor).
-void DeleteAllSurfaces(watcom::WCPtrSList<CSurface>* list) {
-    while (list->last != nullptr) {
-        Link* const link = list->Get(0);
-        if (link == nullptr) {
-            continue;
-        }
-        auto* const surface = static_cast<CSurface*>(link->element);
-        list->DestroyLink(link);
-        delete surface;
-    }
-}
 
 void ClearPrimaryRect() {
     for (std::int32_t& value : g_primarySurfaceRect.get()) {
@@ -225,7 +174,7 @@ S3RE_METHOD(0x005b7000, framework::CGameDrawer::AddSurface);
 
 // Purpose: Registers a surface with the drawer, so it is restored and
 // released with the others.
-void framework::CGameDrawer::AddSurface(void* surface) { Append(&surfaces, surface); }
+void framework::CGameDrawer::AddSurface(CSurface* surface) { surfaces.Append(surface); }
 
 S3RE_METHOD(0x005b7040, framework::CGameDrawer::SetPrimarySurface);
 
@@ -233,7 +182,7 @@ S3RE_METHOD(0x005b7040, framework::CGameDrawer::SetPrimarySurface);
 // screen rectangle.
 void framework::CGameDrawer::SetPrimarySurface(framework::CPrimarySurface* primary) {
     CGameDrawer* const drawer = this;
-    Append(&drawer->surfaces, static_cast<CSurface*>(primary));
+    drawer->surfaces.Append(primary);
     drawer->primary = primary;
     const std::int32_t* const rect = primary->rect;
     std::int32_t* const screen = g_primarySurfaceRect.get();
@@ -246,26 +195,11 @@ void framework::CGameDrawer::SetPrimarySurface(framework::CPrimarySurface* prima
 S3RE_METHOD(0x005b70c0, framework::CGameDrawer::RemoveSurface);
 
 // Purpose: Unregisters a surface (when it is deleted); forgets the primary
-// surface if it was that one.
-framework::CSurface* framework::CGameDrawer::RemoveSurface(void* surface) {
+// surface if it was that one. One that isn't in the list takes the first one
+// out, as in the original (the index -1 means the nearest element).
+framework::CSurface* framework::CGameDrawer::RemoveSurface(CSurface* surface) {
     CGameDrawer* const drawer = this;
-    watcom::WCPtrSList<CSurface>* const list = &drawer->surfaces;
-    CSurface* const wanted = static_cast<CSurface*>(surface);
-    std::int32_t index = 0;
-    Link* link = list->Next(nullptr, 1);
-    for (;; ++index) {
-        if (link == nullptr) {
-            index = -1;
-            break;
-        }
-        if (list->Equivalent(&list->ValueOf(link), &wanted) != 0) {
-            break;
-        }
-        link = list->Next(link, 0);
-    }
-    if (Link* const removed = list->Get(index); removed != nullptr) {
-        list->DestroyLink(removed);
-    }
+    drawer->surfaces.RemoveAt(drawer->surfaces.IndexOf(surface));
     CSurface* const primary = PrimaryPartOrNull(drawer);
     if (surface != primary) {
         return primary;
@@ -289,10 +223,9 @@ S3RE_METHOD(0x005b7170, framework::CGameDrawer::ReleaseSurfaces);
 // Purpose: Releases and deletes every surface of the drawer (before a
 // display mode change or at the end), the primary surface last.
 void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
-    watcom::WCPtrConstSListIter<CSurface> iterator(&surfaces);
-    while (iterator.Advance(1) != nullptr) {
-        if (iterator.Current() != PrimaryPartOrNull(this)) {
-            iterator.Current()->Release();
+    for (CSurface* const surface : surfaces) {
+        if (surface != PrimaryPartOrNull(this)) {
+            surface->Release();
         }
     }
     if (primary != nullptr) {
@@ -300,8 +233,7 @@ void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
     }
     primary = nullptr;
     ClearPrimaryRect();
-    DeleteAllSurfaces(&surfaces);
-    surfaces.ClearAndDestroy();
+    containers::DeleteAll(surfaces);
     surfacesMade = 0;
 }
 
@@ -310,11 +242,8 @@ S3RE_METHOD(0x005b72e0, framework::CGameDrawer::RestoreSurfaces);
 // Purpose: Restores every surface DirectDraw lost (after Alt+Tab or a mode
 // change).
 std::uint32_t framework::CGameDrawer::RestoreSurfaces() {
-    watcom::WCPtrConstSListIter<CSurface> iterator(&surfaces);
-    // The original also builds an iterator over the palettes (unused).
-    watcom::WCPtrConstSListIter<framework::CPalette> paletteIterator(&palettes);
-    while (iterator.Advance(1) != nullptr) {
-        iterator.Current()->RestoreIfLost();
+    for (CSurface* const surface : surfaces) {
+        surface->RestoreIfLost();
     }
     return 0;
 }
@@ -324,9 +253,8 @@ S3RE_METHOD(0x005b7390, framework::CGameDrawer::ReleasePalettes);
 // Purpose: Releases the DirectDraw palette of every palette the drawer
 // keeps.
 std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) {
-    watcom::WCPtrConstSListIter<framework::CPalette> iterator(&palettes);
-    while (iterator.Advance(1) != nullptr) {
-        DirectX_CPalette_Release(iterator.Current());
+    for (framework::CPalette* const palette : palettes) {
+        DirectX_CPalette_Release(palette);
     }
     return 0;
 }

@@ -63,7 +63,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/running_session.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

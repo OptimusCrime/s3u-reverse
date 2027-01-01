@@ -81,11 +81,11 @@ containers::Vector<std::string> Variants(CGameSetupDialog* self) {
         }
     };
     if (self->team_setup == 0) {
-        if (self->team_setups.count == 0) {
+        if (self->team_setups.empty()) {
             items.Append(std::string(Text(self, kTextFreeSetup)));
         }
-        for (watcom::WCValSkipListDictIter<int, std::string> setup(self->team_setups); ++setup != 0;) {
-            items.Append(*setup.Entry().Value());
+        for (const auto& [index, name] : self->team_setups) {
+            items.Append(name);
         }
     } else if (self->team_setup == 1) {
         append(kTextsSetup1);

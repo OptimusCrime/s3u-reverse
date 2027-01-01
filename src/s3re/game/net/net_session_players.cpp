@@ -27,7 +27,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -78,12 +77,9 @@ std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint3
         }
     }
     self->framework::CGameNetSession::OnDestroyPlayer(message);
-    self->sync_list.last.key = *leaving;
-    if (self->sync_list.Plain()->BaseFind(&self->sync_list.last.key) == nullptr) {
+    if (!self->sync_list.Remove(*leaving)) {
         return 0;
     }
-    self->sync_list.last.key = *leaving;
-    self->sync_list.Plain()->BaseRemove(&self->sync_list.last.key);
     Log(texts::kNetDeletingDelSyncEntry, *leaving);
     return *leaving;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
 }

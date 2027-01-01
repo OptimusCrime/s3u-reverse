@@ -19,10 +19,6 @@ void Lobby_ThrowDataError(const std::string* text, const std::string* file, std:
 void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
 }  // namespace s3re::game
 namespace s3re::game::ui {}  // namespace s3re::game::ui
-namespace s3re::watcom {
-std::uint32_t StatusList_Append(WCValSList<game::lobby::StatusMessage>* self,
-                                game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game::lobby_handlers {
 
@@ -84,8 +80,7 @@ inline lobby::Group* GroupAt(LobbySession* session, std::uint32_t index) {
 }
 
 inline void AppendStatus(LobbySession* session, std::uint32_t kind, std::uint32_t value, std::uint32_t id) {
-    lobby::StatusMessage status{kind, value, id};
-    watcom::StatusList_Append(&session->statusList, &status);
+    session->statusList.push_back({kind, value, id});
 }
 
 using ui::UpperCase;

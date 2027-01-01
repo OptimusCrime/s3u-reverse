@@ -63,15 +63,8 @@
 //   (0x60fe40), the draw thread's slot 11 (StartWithWindow) with the HWND
 //   (LobbyIdObject::GetId 0x618250), AddThread (0x5b56e0) and
 //   CGameApp::Initialize (0x5b5550). EAX: Initialize's.
-//
-// The walks build a WCPtrSListIter<CGameThread> on the stack as the
-// compiler inlines its constructor (vtable 0x65c938, the list or null when
-// the bag would be null, no current link, state 1) and advance it with
-// WCIsvSListIter::operator+= (0x60b5f0); the current element without a
-// list or link is null after the library's error hook (0x59f200).
 
 #include "system/program.h"
-#include "watcom/isv_slist.h"
 #include "game/framework/directx_game_app_layout.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
@@ -82,22 +75,12 @@
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
-#include "watcom/error_hook.h"
-#include "watcom/value_slist_iter.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::watcom {
-struct SLink;
-struct IsvSList;
-SLink* WCPtrListBase_NewLink(IsvSList* self,
-                             void* const* value);  // ../watcom/isv_slist.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -111,9 +94,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 
 namespace {
 
-// A WCPtrSList link: next, the element.
-using Link = watcom::SLink;
-
 constexpr std::int32_t kLineMainWindow = 193;
 constexpr std::int32_t kLineDrawThread = 197;
 constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (INFINITE with -debug)
@@ -123,11 +103,6 @@ std::uint32_t IsActive(framework::CGameApp* app) { return DirectX_CApplication_I
 std::uint32_t SetThreadActive(framework::CGameThread* thread, std::uint32_t active) {
     return thread->SetActive(active);
 }
-
-using ThreadIter = watcom::WCPtrSListIter<framework::CGameThread>;
-
-// The application's threads, as the walks take them.
-watcom::IsvSList* ThreadList(framework::CGameApp* app) { return &app->threads; }
 
 }  // namespace
 
@@ -166,12 +141,10 @@ void framework::CGameApp::OnExit() {
 // Purpose: tells every game thread whether the application is active (at
 // start-up).
 std::uint32_t framework::CGameApp::Initialize() {
-    ThreadIter iterator(ThreadList(this));
-    while (iterator.Advance(1) != nullptr) {
-        framework::CGameThread* const thread = iterator.Current();
+    for (framework::CGameThread* const thread : threads) {
         SetThreadActive(thread, IsActive(this));
     }
-    return 0;  // (the null link that ended the walk)
+    return 0;
 }
 
 // Purpose: shuts the game application down: stops its threads.
@@ -180,9 +153,8 @@ std::uint32_t framework::CGameApp::Shutdown() { return StopThreads(); }
 // Purpose: the game was (de)activated (WM_ACTIVATEAPP): every game thread
 // and the application's own flag learn it.
 std::uint32_t framework::CGameApp::SetActive(std::uint32_t active) {
-    ThreadIter iterator(ThreadList(this));
-    while (iterator.Advance(1) != nullptr) {
-        SetThreadActive(iterator.Current(), active);
+    for (framework::CGameThread* const thread : threads) {
+        SetThreadActive(thread, active);
     }
     return framework::CDirectXApplication::SetActive(active);
 }
@@ -190,15 +162,7 @@ std::uint32_t framework::CGameApp::SetActive(std::uint32_t active) {
 // Purpose: adds a started game thread (logic, drawing, network) to the
 // application's list, so that activation and shutdown reach it.
 std::uint32_t DirectX_CGameApp_AddThread(framework::CGameApp* self, s3re::game::framework::CGameThread* thread) {
-    watcom::IsvSList* const list = &self->threads;
-    void* const element = thread;
-    Link* const link = watcom::WCPtrListBase_NewLink(list, &element);
-    if (link != nullptr) {
-        list->Insert(link);
-        list->last = link;  // (insert puts it first; the new last link makes it an append)
-    } else {
-        watcom::ErrorHook(list);
-    }
+    self->threads.Append(thread);
     return SetThreadActive(thread, IsActive(self));
 }
 
@@ -226,38 +190,31 @@ std::uint32_t framework::CGameAppDraw::Shutdown() {
 // wait that times out is logged and ignored) and deletes them; used when
 // the game window closes and at shutdown.
 std::uint32_t framework::CGameApp::StopThreads() {
-    watcom::WCPtrConstSListIter<framework::CGameThread> iterator(ThreadList(this));
     if (g_stoppingThreads != 0) {
         return 0;  // (EAX not used by the callers)
     }
     g_stoppingThreads = 1;
-    if (threads.count != 0) {
-        while (iterator.Advance(1) != nullptr) {
-            iterator.Current()->RequestQuit();
+    if (!threads.empty()) {
+        for (framework::CGameThread* const thread : threads) {
+            thread->RequestQuit();
         }
-        iterator.Reset();
-        while (iterator.Advance(1) != nullptr) {
+        for (framework::CGameThread* const thread : threads) {
             try {
-                iterator.Current()->Wait(DirectX_GetTimeout(kStopTimeoutKind), 1);
+                thread->Wait(DirectX_GetTimeout(kStopTimeoutKind), 1);
             } catch (framework::CTimeout* timeout) {
                 DebugLog(texts::kSuppressingTimeout);
                 delete timeout;
             }
         }
-        while (threads.last != nullptr) {
-            auto* const link = threads.Get(0);
-            framework::CGameThread* thread = nullptr;  // (a missing link reads +0x18 of null, as the original)
-            if (link != nullptr) {
-                thread = static_cast<framework::CGameThread*>(link->element);
-                threads.DestroyLink(link);
-            }
+        while (!threads.empty()) {
+            framework::CGameThread* const thread = threads.front();
+            threads.RemoveAt(0);
             if ((thread->state & kThreadRunning) != 0) {
                 DebugLog(texts::kLeavingDanglingThread);
             } else {
                 delete thread;
             }
         }
-        threads.ClearAndDestroy();
     }
     g_stoppingThreads = 0;
     return 0;  // (EAX not used by the callers)

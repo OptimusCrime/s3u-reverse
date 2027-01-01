@@ -506,11 +506,9 @@ framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, const vo
     block.AppendBytes(data, size);
 }
 
-S3RE_METHOD(0x006014b0, framework::CLMMessageBlock::Destroy);
+S3RE_METHOD(0x006014b0, framework::CLMMessageBlock::~CLMMessageBlock);
 
 // Purpose: Destructor of a block of protocol messages.
-void framework::CLMMessageBlock::Destroy() { this->CLMMessageBlock::~CLMMessageBlock(); }
-
 framework::CLMMessageBlock::~CLMMessageBlock() noexcept(false) { Clear(); }
 
 S3RE_METHOD(0x00601510, framework::CLMMessageBlock::Assign);

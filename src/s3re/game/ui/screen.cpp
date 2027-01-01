@@ -8,15 +8,8 @@
 //   0); the message queue at +0x7c (+0x80..+0x90 = 0, vtable 0x655c8c);
 //   vtables 0x655c80 / 0x655bfc, vtordisp vbtable[1] - 0x94; then the
 //   queue's +4 (+0x80) = 127. EAX = this.
-// WCValSList<MsgConsole>::NewLink (0x00429900): (const message*) ret 4: a
-//   0x18-byte link from the list's allocator (+0x10, called with ECX =
-//   0x18) or operator new; next = 0, the 5 message dwords copied. EAX = the
-//   link (0 when out of memory).
 // CScreen::QueueMessage (0x00417fa0, vtable slot 31): (message by value) ret
-//   0x14: the queue is at this - 0x1c: NewLink, WCIsvList::insert 0x60b430
-//   and the queue's last link (+8) = the new link; EAX = insert's. Out of
-//   memory: the queue's error handler 0x59f200 (an empty function); EAX =
-//   0.
+//   0x14: the message goes to the end of the queue. EAX = how many wait.
 //
 // Unwinding (b2-part4): when a callee throws, the original's EH frames
 // destroy what was built, newest first, and the virtual base (~CScreenElement
@@ -29,12 +22,8 @@
 #include "game/call.h"
 #include "game/strings.h"
 #include "registration.h"
-#include "game/ui/screen_message_link.h"
 #include "game/ui/ui_message.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/error_hook.h"
-#include "watcom/isv_slist.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -43,15 +32,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kAllExceptions = 127;
 constexpr std::int32_t kScreenWidth = 800;  // a screen's rect: the menu resolution
 constexpr std::int32_t kScreenHeight = 600;
-constexpr std::uint32_t kLinkBytes = sizeof(ui::MessageLink);
 
 }  // namespace
 
 using ui::Message;  // by value: five words (game/ui/ui_message.h)
-using ui::MessageLink;
 
 namespace {
 
@@ -60,35 +46,15 @@ constexpr PixelRect kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 }  // namespace
 
 // Builds a screen: an 800 x 600 group with an empty message queue.
-ui::CScreen::CScreen() : CScreenGroup(&kWholeScreen) { messages.exceptions = kAllExceptions; }
-
-// Purpose: Allocates a link of a screen's message queue holding a copy of
-// the message.
-watcom::SLink* MsgConsoleList_NewLink(watcom::IsvSList* self, const Message* message) {
-    void* const block = self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::GameOperatorNew(kLinkBytes);
-    if (block != nullptr) {
-        auto* const link = static_cast<MessageLink*>(block);
-        link->next = nullptr;
-        std::memcpy(link->message, message, sizeof(link->message));
-    }
-    return static_cast<watcom::SLink*>(block);
-}
+ui::CScreen::CScreen() : CScreenGroup(&kWholeScreen) {}
 
 // Purpose: Queues a UI message on a screen (handled on its next update).
 std::uint32_t ui::CScreen::QueueMessage(Message message) {
-    watcom::IsvSList* const queue = &messages;
-    watcom::SLink* const link = MsgConsoleList_NewLink(queue, &message);
-    if (link == nullptr) {
-        watcom::ErrorHook(queue);
-        return 0;
-    }
-    const std::uint32_t result = queue->Insert(link);
-    queue->last = link;
-    return result;
+    messages.push_back(message);
+    return static_cast<std::uint32_t>(messages.size());
 }
 
 S3RE_METHOD(0x00417d10, ui::CScreen::CScreen);
-S3RE_FUNCTION(0x00429900, MsgConsoleList_NewLink);
 S3RE_METHOD(0x00417fa0, ui::CScreen::QueueMessage);
 
 }  // namespace s3re::game
