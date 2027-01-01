@@ -118,8 +118,7 @@ JobResult GeologistWork(SettlerContext& ctx) {
     if (world->offsets[1].distance <= 4) {
         counted = true;
         for (std::uint32_t k = 1;; ++k) {
-            const std::uint32_t x = ctx.settler.x + static_cast<std::uint32_t>(world->offsets[k].dx);
-            const std::uint32_t y = ctx.settler.y + static_cast<std::uint32_t>(world->offsets[k].dy);
+            const auto [x, y] = TileAround(world, ctx.settler.x, ctx.settler.y, k);
             if (world->IsOnMap(x, y)) {
                 const std::uint32_t object = TileAt(world, x, y).object;
                 if (object == found || object == found + 1) {

@@ -78,8 +78,7 @@ void CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbou
 void CGameData::UpdateBorderFlagsAround(std::uint32_t x, std::uint32_t y) {
     static constexpr std::int32_t kNeighbours[6] = {kRow, kRow + kColumn, kColumn, -kRow, -kRow - kColumn, -kColumn};
     for (std::uint32_t entry = 0; entry < kAroundEntries; ++entry) {
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
+        const auto [tx, ty] = TileAround(this, x, y, entry);
         if (!IsInsideMapBorder(tx, ty)) {
             continue;
         }

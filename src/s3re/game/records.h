@@ -29,6 +29,17 @@ inline bool OnSameTeam(const CGameData* world, std::uint32_t player, std::uint32
     return TeamOf(world, player) == TeamOf(world, other);
 }
 
+struct TilePosition {
+    std::uint32_t x, y;
+};
+
+// The position of entry `k` of CGameData::offsets (the tiles around a middle, near ones first) around (x, y). May lie
+// outside the map.
+inline TilePosition TileAround(const CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t k) {
+    const layout::MapOffset& offset = *(world->offsets + k);
+    return {x + static_cast<std::uint32_t>(offset.dx), y + static_cast<std::uint32_t>(offset.dy)};
+}
+
 // Wraps in 32 bits (a neighbour of a tile at the map's edge lies outside the map).
 inline layout::Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));

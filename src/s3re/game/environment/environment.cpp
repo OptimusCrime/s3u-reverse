@@ -349,8 +349,7 @@ void UpdateLandscapeTile(CGameData* world) {
         bool treeNear = false;
         std::uint32_t trees = 0;
         for (std::uint32_t i = 0; i <= 200; ++i) {
-            const std::uint32_t tx = static_cast<std::uint32_t>(world->offsets[i].dx) + x();
-            const std::uint32_t ty = static_cast<std::uint32_t>(world->offsets[i].dy) + y();
+            const auto [tx, ty] = TileAround(world, x(), y(), i);
             if (world->IsOnMap(tx, ty)) {
                 const std::uint8_t o = TileAt(world, tx, ty).object;
                 if (o >= kObjectFirstTree && o <= kObjectLastCuttableTree) {
@@ -402,8 +401,7 @@ void UpdateLandscapeTile(CGameData* world) {
             if ((world->Random() & 0xffff) <= 40000) {
                 continue;
             }
-            const std::uint32_t tx = static_cast<std::uint32_t>(world->offsets[i].dx) + x();
-            const std::uint32_t ty = static_cast<std::uint32_t>(world->offsets[i].dy) + y();
+            const auto [tx, ty] = TileAround(world, x(), y(), i);
             if (tx >= world->map_size || ty >= world->map_size) {
                 continue;
             }

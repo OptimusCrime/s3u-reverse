@@ -13,6 +13,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/tables.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -147,8 +148,7 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
     std::uint32_t bestSum = 0;
     for (std::size_t k = 0; k < kMineCandidates; ++k) {
         CGameData* world = g_aiWorld;
-        const std::uint32_t placeX = static_cast<std::uint32_t>(world->offsets[k].dx) + x;
-        const std::uint32_t placeY = static_cast<std::uint32_t>(world->offsets[k].dy) + y;
+        const auto [placeX, placeY] = TileAround(world, x, y, k);
         if (placeX >= world->map_size || placeY >= world->map_size) {
             continue;
         }
@@ -158,8 +158,7 @@ bool FindBestMinePlace(const HouseGroundRequestNote& note, std::uint16_t x, std:
         world = g_aiWorld;  // read again after the call
         std::uint32_t sum = 0;
         for (std::size_t j = 0; j < kMineArea; ++j) {
-            const std::uint32_t tileX = static_cast<std::uint32_t>(world->offsets[j].dx) + placeX;
-            const std::uint32_t tileY = static_cast<std::uint32_t>(world->offsets[j].dy) + placeY;
+            const auto [tileX, tileY] = TileAround(world, placeX, placeY, j);
             if (tileX >= world->map_size || tileY >= world->map_size) {
                 continue;
             }
@@ -184,8 +183,7 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
     std::uint8_t best = value;
     for (std::size_t k = 0; k < kSiteCandidates; ++k) {
         const CGameData* world = g_aiWorld;
-        const std::uint32_t placeX = static_cast<std::uint32_t>(world->offsets[k].dx) + x;
-        const std::uint32_t placeY = static_cast<std::uint32_t>(world->offsets[k].dy) + y;
+        const auto [placeX, placeY] = TileAround(world, x, y, k);
         if (placeX >= world->map_size || placeY >= world->map_size) {
             continue;
         }

@@ -103,8 +103,7 @@ std::uint32_t CGameData::CountListSettlersNear(std::uint32_t first, std::uint32_
 std::uint32_t CGameData::FindNearbyOwnCatapult(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     std::uint32_t last = x;
     for (std::uint32_t entry = kRingEntriesFirst; entry <= kRingEntriesLast; ++entry) {
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
+        const auto [tx, ty] = TileAround(this, x, y, entry);
         if (!this->IsOnMap(tx, ty)) {
             continue;
         }
@@ -125,8 +124,7 @@ S3RE_METHOD(0x0050cdb0, CGameData::FindNearbyOwnCatapult);
 // e.g. by player commands.
 bool CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t entry = 0; entry < kPlaceEntries; ++entry) {
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
+        const auto [tx, ty] = TileAround(this, x, y, entry);
         const std::uint32_t size = map_size;
         if (tx >= size || ty >= size) {
             continue;

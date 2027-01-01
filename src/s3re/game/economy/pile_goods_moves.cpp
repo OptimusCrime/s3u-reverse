@@ -7,6 +7,7 @@
 #include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/texts.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -120,9 +121,7 @@ bool CanPlaceNewPile(CGameData* world, std::uint32_t nx, std::uint32_t ny) {
 void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
     std::uint32_t remaining = amount;
     for (std::uint32_t i = 0; remaining != 0 && i < kOffsetEntries; ++i) {
-        const MapOffset& offset = offsets[i];
-        const std::uint32_t tx = static_cast<std::uint32_t>(offset.dx) + x;
-        const std::uint32_t ty = static_cast<std::uint32_t>(offset.dy) + y;
+        const auto [tx, ty] = TileAround(this, x, y, i);
         if (this->IsOnMap(tx, ty)) {
             remaining = AddToDroppedPile(this, good, remaining, tx, ty);
         }
@@ -131,9 +130,7 @@ void CGameData::DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint
         if (remaining == 0 || i < kNewPileLag) {
             continue;
         }
-        const MapOffset& back = offsets[i - kNewPileLag];
-        const std::uint32_t nx = static_cast<std::uint32_t>(back.dx) + x;
-        const std::uint32_t ny = static_cast<std::uint32_t>(back.dy) + y;
+        const auto [nx, ny] = TileAround(this, x, y, i - kNewPileLag);
         if (!CanPlaceNewPile(this, nx, ny)) {
             continue;
         }

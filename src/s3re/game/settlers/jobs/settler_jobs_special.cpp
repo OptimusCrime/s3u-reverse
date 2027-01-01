@@ -591,9 +591,7 @@ JobResult ThiefChoosePile(SettlerContext& ctx) {
     }
     std::uint32_t best = 0;
     for (std::uint32_t k = 0; k <= 1000 && best == 0; ++k) {
-        const MapOffset& o = OffsetAt(world, k);
-        const std::uint32_t x = s.x + static_cast<std::uint32_t>(o.dx);
-        const std::uint32_t y = s.y + static_cast<std::uint32_t>(o.dy);
+        const auto [x, y] = TileAround(world, s.x, s.y, k);
         if (!world->IsOnMap(x, y)) {
             continue;
         }
@@ -721,9 +719,7 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
                 state = 1;
                 ++y;
                 for (std::uint32_t i = 0; i < 61; ++i) {
-                    const MapOffset& n = OffsetAt(world, i);
-                    const std::uint32_t xx = x + static_cast<std::uint32_t>(n.dx);
-                    const std::uint32_t yy = y + static_cast<std::uint32_t>(n.dy);
+                    const auto [xx, yy] = TileAround(world, x, y, i);
                     if (!world->IsOnMap(xx, yy)) {
                         continue;
                     }

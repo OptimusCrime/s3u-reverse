@@ -183,9 +183,7 @@ bool GeologistSearch(SettlerContext& ctx) {
     std::uint32_t bestX = 0;
     std::uint32_t bestY = 0;
     for (std::uint32_t k = 0; k < 500; ++k) {
-        const layout::MapOffset& o = world->offsets[k];
-        const std::uint32_t x = static_cast<std::uint32_t>(o.dx) + settler.saved_animation;
-        const std::uint32_t y = static_cast<std::uint32_t>(o.dy) + settler.saved_counter;
+        const auto [x, y] = TileAround(world, settler.saved_animation, settler.saved_counter, k);
         if (world->IsOnMap(x, y)) {
             const std::uint32_t at = TileOffset(x, y);
             const Tile& t = TileAtOffset(world, at);
@@ -241,9 +239,7 @@ bool PioneerSearch(SettlerContext& ctx) {
     std::uint32_t bestX = 0;
     std::uint32_t bestY = 0;
     for (std::uint32_t k = 0; k < 1000; ++k) {
-        const layout::MapOffset& o = world->offsets[k];
-        const std::uint32_t x = static_cast<std::uint32_t>(o.dx) + settler.saved_animation;
-        const std::uint32_t y = static_cast<std::uint32_t>(o.dy) + settler.saved_counter;
+        const auto [x, y] = TileAround(world, settler.saved_animation, settler.saved_counter, k);
         if (world->IsOnMap(x, y)) {
             const Tile& t = TileAt(world, x, y);
             const std::uint32_t sx = settler.x;
@@ -305,18 +301,14 @@ JobResult SteerShip(SettlerContext& ctx) {
     };
     if (ctx.OwnTile().terrain == kTerrainWater5 && settler.art == S::Ferry) {
         for (std::uint32_t k = 0; k < 6; ++k) {
-            const layout::MapOffset& o = world->offsets[k];
-            const std::uint32_t x = sx + static_cast<std::uint32_t>(o.dx);
-            const std::uint32_t y = sy + static_cast<std::uint32_t>(o.dy);
+            const auto [x, y] = TileAround(world, sx, sy, k);
             if (world->IsOnMap(x, y) && TileAt(world, x, y).terrain != kTerrainWater5) {
-                count(o.sector);
+                count(world->offsets[k].sector);
             }
         }
     }
     for (std::uint32_t k = 1; k <= 216; ++k) {
-        const layout::MapOffset& o = world->offsets[k];
-        const std::uint32_t x = sx + static_cast<std::uint32_t>(o.dx);
-        const std::uint32_t y = sy + static_cast<std::uint32_t>(o.dy);
+        const auto [x, y] = TileAround(world, sx, sy, k);
         if (!world->IsOnMap(x, y)) {
             continue;
         }
@@ -328,8 +320,8 @@ JobResult SteerShip(SettlerContext& ctx) {
         if (other != S::Ferry && other != S::TradeShip) {
             continue;
         }
-        side = static_cast<std::uint8_t>((o.sector + 3) % 6);  // the opposite side (signed division)
-        count(o.sector);
+        side = static_cast<std::uint8_t>((world->offsets[k].sector + 3) % 6);  // the opposite side (signed division)
+        count(world->offsets[k].sector);
     }
     if (side == 0xff) {
         return JobResult::Next;
@@ -357,9 +349,7 @@ JobResult LeaveBlockedTile(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
     for (std::uint32_t k = 0;; ++k) {
-        const layout::MapOffset& o = world->offsets[k];
-        const std::uint32_t x = static_cast<std::uint32_t>(o.dx) + settler.x;
-        const std::uint32_t y = settler.y + static_cast<std::uint32_t>(o.dy);
+        const auto [x, y] = TileAround(world, settler.x, settler.y, k);
         if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art)) &&
             (TileAt(world, x, y).flags & kTileOccupiedMask) == 0) {
             ctx.SetTarget(x, y);
@@ -425,9 +415,7 @@ JobResult GuardBuilding(SettlerContext& ctx) {
     bool enemyNear = false;
     // Enemy soldiers (class 1 or 3) of another team within the rings closer than 8.
     for (std::uint32_t k = 0; world->offsets[k].distance < 8; ++k) {
-        const layout::MapOffset& o = world->offsets[k];
-        const std::uint32_t x = settler.x + static_cast<std::uint32_t>(o.dx);
-        const std::uint32_t y = settler.y + static_cast<std::uint32_t>(o.dy);
+        const auto [x, y] = TileAround(world, settler.x, settler.y, k);
         if (!Inside(world, x, y)) {
             continue;
         }
@@ -517,8 +505,7 @@ JobResult SeekOwnArea(SettlerContext& ctx) {
         }
         std::uint32_t neighbours = 0;
         for (std::uint32_t j = 1; j <= 6; ++j) {
-            const std::uint32_t nx = x + static_cast<std::uint32_t>(world->offsets[j].dx);
-            const std::uint32_t ny = y + static_cast<std::uint32_t>(world->offsets[j].dy);
+            const auto [nx, ny] = TileAround(world, x, y, j);
             if (world->IsOnMap(nx, ny) && TileAt(world, nx, ny).settler != 0) {
                 ++neighbours;
             }
@@ -541,9 +528,7 @@ JobResult SeekOwnArea(SettlerContext& ctx) {
     } else if (found == 0) {
         // Random tiles of the first 1024 offsets until one is free and reachable.
         for (;;) {
-            const layout::MapOffset& o = world->offsets[world->Random() & 0x3ff];
-            const std::uint32_t x = static_cast<std::uint32_t>(o.dx) + settler.x;
-            const std::uint32_t y = static_cast<std::uint32_t>(o.dy) + settler.y;
+            const auto [x, y] = TileAround(world, settler.x, settler.y, world->Random() & 0x3ff);
             if (!Inside(world, x, y)) {
                 continue;
             }
@@ -605,9 +590,7 @@ JobResult Nothing(SettlerContext& ctx) {
     }
     // 0x4eaab5: the first free tile of its area in the offset table.
     for (std::uint32_t k = 0; k < 9900; ++k) {
-        const layout::MapOffset& o = world->offsets[k];
-        const std::uint32_t x = static_cast<std::uint32_t>(o.dx) + settler.x;
-        const std::uint32_t y = settler.y + static_cast<std::uint32_t>(o.dy);
+        const auto [x, y] = TileAround(world, settler.x, settler.y, k);
         if (!Inside(world, x, y)) {
             continue;
         }

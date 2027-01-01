@@ -578,8 +578,7 @@ bool WalkStep(Walk& w) {
 // Whether a guarding soldier (job GuardBuilding) stands within 7 tiles of (x, y).
 bool Guarded(CGameData* world, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t j = 0; world->offsets[j].distance < 7; ++j) {
-        const std::uint32_t qx = static_cast<std::uint32_t>(world->offsets[j].dx) + x;
-        const std::uint32_t qy = static_cast<std::uint32_t>(world->offsets[j].dy) + y;
+        const auto [qx, qy] = TileAround(world, x, y, j);
         if (!world->IsOnMap(qx, qy)) {
             continue;
         }
@@ -610,8 +609,7 @@ bool SoldierShoot(Walk& w) {
     const layout::Player& me = world->players[s.owner];
     const bool amazon = me.race == Race::Amazon;
     for (std::uint32_t i = 0; world->offsets[i].distance < 5 && hit == TimerType::Free; ++i) {
-        const std::uint32_t px = static_cast<std::uint32_t>(world->offsets[i].dx) + cx;
-        const std::uint32_t py = static_cast<std::uint32_t>(world->offsets[i].dy) + cy;
+        const auto [px, py] = TileAround(world, cx, cy, i);
         if (!world->IsOnMap(px, py)) {
             continue;
         }
@@ -709,8 +707,7 @@ bool BoardShip(Walk& w) {
     bool found = false;
     std::uint32_t ship = 0, bx = 0, by = 0, side = 0;
     for (std::uint32_t i = 0; world->offsets[i].distance < 15 && !found; ++i) {
-        const std::uint32_t px = s.x + static_cast<std::uint32_t>(world->offsets[i].dx);
-        const std::uint32_t py = s.y + static_cast<std::uint32_t>(world->offsets[i].dy);
+        const auto [px, py] = TileAround(world, s.x, s.y, i);
         if (px >= world->map_size || py >= world->map_size) {
             continue;
         }

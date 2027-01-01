@@ -91,9 +91,7 @@ bool CGameData::IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y) {
     }
     const std::uint32_t mapSize = map_size;
     for (int i = 0; i < kNearbyOffsetCount; ++i) {
-        const layout::MapOffset& entry = offsets[kNearbyOffsetFirst + i];
-        const std::uint32_t nx = x + static_cast<std::uint32_t>(entry.dx);
-        const std::uint32_t ny = y + static_cast<std::uint32_t>(entry.dy);
+        const auto [nx, ny] = TileAround(this, x, y, kNearbyOffsetFirst + i);
         if (nx >= mapSize || ny >= mapSize) {
             continue;
         }
@@ -122,9 +120,7 @@ bool CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::ui
 bool CGameData::AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         // (not range-checked)
-        const layout::MapOffset& entry = offsets[i];
-        const std::uint32_t nx = x + static_cast<std::uint32_t>(entry.dx);
-        const std::uint32_t ny = y + static_cast<std::uint32_t>(entry.dy);
+        const auto [nx, ny] = TileAround(this, x, y, i);
         if (TileAt(this, nx, ny).object != 0 || (TileAt(this, nx, ny).flags & layout::kTileBlocked) != 0) {
             return false;
         }

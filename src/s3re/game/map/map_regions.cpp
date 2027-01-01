@@ -70,8 +70,7 @@ void MarkSurroundingsOfWaterObjects(CGameData* world) {
             return;
         }
         for (std::uint32_t entry = 0; entry < kWaterMarkEntries; ++entry) {
-            const std::uint32_t nx = x + static_cast<std::uint32_t>(world->offsets[entry].dx);
-            const std::uint32_t ny = y + static_cast<std::uint32_t>(world->offsets[entry].dy);
+            const auto [nx, ny] = TileAround(world, x, y, entry);
             if (world->IsOnMap(nx, ny)) {
                 Flags(world, nx, ny) |= kFlagNearHarbourWater;
             }
