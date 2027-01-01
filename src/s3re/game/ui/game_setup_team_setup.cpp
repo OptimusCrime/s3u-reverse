@@ -24,8 +24,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/error_hook.h"
-#include "watcom/except.h"
 
 #include <cstddef>
 #include <cstdint>

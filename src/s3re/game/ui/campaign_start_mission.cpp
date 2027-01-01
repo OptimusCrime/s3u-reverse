@@ -47,7 +47,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
@@ -112,7 +111,6 @@ void StartMission(CCampaignDialog* self, containers::Vector<int>& listA, contain
     std::uint8_t flag = 0;  // (not read)
     map->ReadPartySetup(0, listA, listB, &flag);
     StartGame(settings, std::move(map), dialog->mission, listA, listB);
-    watcom::ErrorHook(settings);
     PostToElement(dialog, kCommandStartMission);
 }
 

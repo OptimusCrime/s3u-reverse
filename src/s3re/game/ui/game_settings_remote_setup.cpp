@@ -78,7 +78,6 @@
 #include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "watcom/except.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -509,7 +509,7 @@ S3RE_METHOD(0x0041c3c0, ui::CStaticControl::CStaticControl);
 // ---------------------------------------------------------------------------
 // CScreenGroup: the container of child elements (the "group class" above;
 // RTTI name CScreenGroup). Its children are a Watcom pointer vector at
-// this-0x74 (watcom/ptr_vector.h; length at this-0x60), its CScreenElement
+// this-0x74 (length at this-0x60), its CScreenElement
 // base is reached through the vbtable at this-0x7c, a child that has
 // captured the input is at this-0x50 (our reading of 0x417130) and the
 // focused child at this-0x58. Every access to a child goes through the

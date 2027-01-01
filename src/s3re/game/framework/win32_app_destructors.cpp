@@ -61,7 +61,6 @@
 //   (0x6101a0 is a function start inside Ghidra's 0x610190, whose vtordisp
 //   thunk jumps to it.)
 
-#include "watcom/isv_slist.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "registration.h"
@@ -70,26 +69,15 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::watcom {
-struct SLink;
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
-namespace {
-
-// A WCPtrSList link.
-using Link = watcom::SLink;
-
-}  // namespace
+namespace {}  // namespace
 
 // ---------------------------------------------------------------------------
 // The destructors (of the class's own part: the virtual bases are destroyed

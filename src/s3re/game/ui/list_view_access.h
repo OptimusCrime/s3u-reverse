@@ -56,16 +56,12 @@ inline ListLine& LineAt(CListView* view, std::uint32_t index) {
 
 inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }
 
-// The cell's dictionary slot (CListView::GetCell 0x424e60 inlined: find,
-// else insert; both failing gives 0, whose slot read faults as the
-// original's).
-inline CScreenElement** CellSlot(CListView* view, std::uint32_t key) {
-    return view->cells.ValueOf(static_cast<int>(key));
+// The cell's place in the dictionary (CListView::GetCell 0x424e60 inlined); a missing one is made, without a cell.
+inline CScreenElement*& CellSlot(CListView* view, std::uint32_t key) {
+    return view->cells.ValueOf(static_cast<std::int32_t>(key));
 }
 
-inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {
-    return *static_cast<CScreenElement* volatile*>(CellSlot(view, key));
-}
+inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) { return CellSlot(view, key); }
 
 // The cell as a Control (null: it is something else).
 template <typename Control>

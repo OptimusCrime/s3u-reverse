@@ -196,7 +196,7 @@ std::uint32_t CGameSetupDialog::Validate() {
         Show(this, kTextMapNeedsS3);
         ok = false;
     }
-    if (team_setup == 0 && team_setups.count == 0) {
+    if (team_setup == 0 && team_setups.empty()) {
         Show(this, kTextNoTeamSetups);
         ok = false;
     }

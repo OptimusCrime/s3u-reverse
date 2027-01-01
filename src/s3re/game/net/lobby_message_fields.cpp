@@ -138,7 +138,7 @@ lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAdd
     AssertSize(self, check);
     std::uint8_t sockaddr[16];
     std::memcpy(sockaddr, FieldAt(self, offset), sizeof(sockaddr));
-    ::new (result) lobby::SocketAddress(sockaddr);
+    *result = lobby::SocketAddress(sockaddr);
     return result;
 }
 
@@ -396,18 +396,12 @@ enum class AddressFlag { kChecked, kAlways };
 
 GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, const TextGetters<3>& getters,
                               Record record, AddressFlag addressFlag) {
-    GroupRecord local{};
-    if (record == Record::kInfo) {
-        local.ConstructInfo();
-    } else {
-        local.ConstructEntry();
-    }
+    GroupRecord local;
     std::int32_t cursor = static_cast<std::int32_t>(TextsLength(self, getters) + kGroupSkip);
     if (addressFlag == AddressFlag::kAlways || (Flags(self) & kHasAddress) != 0) {
         std::uint8_t sockaddr[16];
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
-        lobby::SocketAddress address(sockaddr);
-        local.address.Assign(&address);
+        local.address = lobby::SocketAddress(sockaddr);
         ReadBytes(self, local.guid, sizeof(local.guid), &cursor);
         local.version = ReadDword(self, &cursor);
         local.build[0] = ReadDword(self, &cursor);
@@ -417,7 +411,7 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
             local.league = ReadDword(self, &cursor);
         }
     }
-    result->address.Copy(&local.address);
+    result->address = local.address;
     std::memcpy(result->guid, local.guid, sizeof(result->guid));
     result->version = local.version;
     result->build[0] = local.build[0];

@@ -42,12 +42,8 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "system/clock.h"
-#include "watcom/error_hook.h"
-#include "watcom/skip_list.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/except.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,7 +65,7 @@ constexpr std::int32_t kStateNone = 0;
 constexpr std::int32_t kResendSteps = 3;  // resends only on the first three idle steps
 constexpr std::int32_t kIdleAcknowledgeDelay = 5000;
 
-void CountResend(PlayerProtocol* p, framework::CLMMessageBlock& block) { ++*p->sends.ValueOf(block.FirstMessageId()); }
+void CountResend(PlayerProtocol* p, framework::CLMMessageBlock& block) { ++p->sends.ValueOf(block.FirstMessageId()); }
 
 }  // namespace
 
@@ -83,7 +79,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     if (!sendQueue.empty()) {
         SendQueuedMessages(now);
     }
-    if (sentBlocks.count == 0 && pending.empty() && acknowledged == nextReceived + 1) {
+    if (sentBlocks.empty() && pending.empty() && acknowledged == nextReceived + 1) {
         idle = true;
     }
 
@@ -105,9 +101,8 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
         bool resent = false;
         containers::Vector<framework::CLMMessageBlock> resend;
         if (static_cast<std::int32_t>(unk24c) < kResendSteps) {
-            watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock> walk(sentBlocks);
-            while (watcom::SkipListIter_Increment(walk.Plain()) != 0) {
-                if ((state == kStateOpening || state == kStateAnswered) && walk.Entry().key != kFirstBlockKey) {
+            for (const auto& [id, block] : sentBlocks) {
+                if ((state == kStateOpening || state == kStateAnswered) && id != kFirstBlockKey) {
                     continue;
                 }
                 if (static_cast<std::int32_t>(now - Milliseconds()) < 0) {
@@ -115,7 +110,7 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
                 }
                 // (The original schedules the next resend on a copy of the
                 // block: the block itself keeps its times.)
-                resend.Append(*walk.Entry().Value());
+                resend.Append(block);
             }
             resent = !resend.empty();
         }

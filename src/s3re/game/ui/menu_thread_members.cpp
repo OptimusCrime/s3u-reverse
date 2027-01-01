@@ -98,7 +98,6 @@
 
 #include "game/sound/sound_layout.h"
 #include "system/windowing.h"
-#include "watcom/isv_slist.h"
 #include "game/ui/new_screen.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -221,7 +220,7 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // Purpose: The menu thread's cleanup when it ends: closes the current screen
 // and the menu resources, and remembers the chosen campaign mission.
 void menus::CDrawThread::OnExit() {
-    waits.ClearAndDestroy();
+    waits.Clear();
     Win32_CTimer_Stop(&timer);
     RemoveChild(ui::ElementOrNull(current_screen.get()));
     current_screen.reset();

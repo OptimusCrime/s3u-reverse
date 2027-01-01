@@ -105,11 +105,8 @@ void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) 
 // The cell's dictionary entry deleted: the cell (if any) and the entry.
 void DeleteCell(ui::CListView* self, std::uint32_t key) {
     ui::CScreenElement* const cell = LookUpCell(self, key);
-
     delete cell;
-
-    self->cells.last.key = static_cast<int>(key);
-    self->cells.Plain()->BaseRemove(&self->cells.last);
+    self->cells.Remove(static_cast<std::int32_t>(key));
 }
 
 // The first line under y (the line count if none).
@@ -210,14 +207,10 @@ void ui::CListView::SetSelection(std::uint32_t line) {
 // Purpose: Called when a cell of a list view is clicked: tells the list
 // view's and the column's click listeners which line and column it was.
 void ui::CListView::OnCellClicked(ui::CScreenElement* cell) {
-    watcom::WCValSkipListDictIter<int, ui::CScreenElement*> iter(cells);
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
-    while (++iter != 0) {
-        // (the original's accessors give 0 without a node)
-        const auto* const entry = iter.current == nullptr ? nullptr : &iter.Entry();
-        if ((entry == nullptr ? nullptr : entry->value) == cell) {
-            const std::int32_t key = entry == nullptr ? 0 : entry->key;
+    for (const auto& [key, element] : cells) {
+        if (element == cell) {
             line = static_cast<std::uint32_t>(key >> 16);
             column = static_cast<std::uint32_t>(key) & kKeyColumnMask;
             break;

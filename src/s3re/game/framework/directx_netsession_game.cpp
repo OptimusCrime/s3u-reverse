@@ -148,7 +148,7 @@
 //   GetPlayer 0x5bd080 (id) ret 4: the player of the id's index entry (the
 //     index's find, slot 3, mode 1), through the vector's checked
 //     operator[] (index -1 when not found: the last entry, or for an empty
-//     index a fresh one, see watcom::CheckedIndex). EAX = the player.
+//     index a fresh one, see containers::Vector::At). EAX = the player.
 //   ResizeIndex 0x5bdcb0 (n) ret 4: the player index's bare resize: a block
 //     of n entries (none for 0; null from operator new: EAX 0, nothing
 //     changed), the first min(filled, n) entries copied, the old block
@@ -233,7 +233,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/error_hook.h"
 #include "game/net/message_bytes.h"
 
 #include <cstddef>

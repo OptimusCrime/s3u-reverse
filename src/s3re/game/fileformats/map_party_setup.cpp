@@ -5,8 +5,7 @@
 // re/file_formats.md (chunk 3/sub), re/game_setup.md.
 //
 // thiscall (subIndex, parties, computers, hasComputer) ret 0x10, ECX = the
-// CMapFile; `parties` and `computers` are Watcom WCValOrderedVector<int>
-// (watcom/vector_base.h), `hasComputer` a bool:
+// CMapFile; `parties` and `computers` are containers::Vector<int>, `hasComputer` a bool:
 //   1. count = the int at +0xc of chunk 1 (GetChunk(1, 0), released again
 //      at once): the map's number of player slots.
 //   2. chunk 3/subIndex (GetChunk(3, subIndex)): its slots, two bytes each

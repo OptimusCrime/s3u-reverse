@@ -29,7 +29,6 @@
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

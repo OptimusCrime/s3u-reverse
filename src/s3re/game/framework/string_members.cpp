@@ -40,7 +40,6 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "watcom/skip_list_nodes.h"
 
 #include <cstddef>
 #include <cstdint>

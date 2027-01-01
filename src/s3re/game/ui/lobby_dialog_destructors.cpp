@@ -54,7 +54,6 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/dictionary_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>

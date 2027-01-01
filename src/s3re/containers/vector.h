@@ -208,4 +208,15 @@ using PointerVector = Vector<T*, ByPointee>;
 template <typename T>
 using SortedPointerVector = SortedVector<T*, ByPointee>;
 
+// Deletes the objects of a list that owns them, from the first on. Each is taken out before it goes: what its
+// destructor does finds only the others in the list.
+template <typename T>
+void DeleteAll(Vector<T*>& list) {
+    while (!list.empty()) {
+        T* const first = list.front();
+        list.RemoveAt(0);
+        delete first;
+    }
+}
+
 }  // namespace s3re::containers

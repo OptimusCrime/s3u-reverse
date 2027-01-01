@@ -75,7 +75,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -121,9 +120,6 @@ union ConnectionBuffer {
     std::uint8_t bytes[kConnectionBytes];
     ConnectionSettings settings;
 };
-
-// A node of a skip list of unsigned ints: the pair's 8 bytes, then the links.
-using UIntNode = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>;
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
@@ -212,9 +208,7 @@ void net::NetSession::CloseJoining() {
     desc->flags |= kSessionFlagsClosed;
     DPSetSessionDesc(&buffer.desc, 0);
     SendPlayerSetups(1);
-    watcom::ErrorHook(&g_gameSettings.get());
     closed = 1;
-    watcom::ErrorHook(this);
 }
 
 std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, const std::uint32_t* message);
@@ -260,10 +254,9 @@ framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const 
 // line per entry).
 std::uint32_t net::NetSession::CombinedSyncFlags() {
     std::uint32_t flags = 0;
-    for (const watcom::SkipLinks* links = sync_list.header->next[0]; links != nullptr; links = links->next[0]) {
-        const net::SyncInfoNode* const node = net::SyncInfoNode::Of(links);
-        DebugLog(texts::kNetSyncEntry, node->pair.key, node->pair.value.flags);
-        flags |= node->pair.value.flags;
+    for (const auto& [id, info] : sync_list) {
+        DebugLog(texts::kNetSyncEntry, id, info.flags);
+        flags |= info.flags;
     }
     return flags;
 }

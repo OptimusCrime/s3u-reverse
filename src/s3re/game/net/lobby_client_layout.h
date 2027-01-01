@@ -21,6 +21,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <string>
 
 namespace s3re::game::framework {
@@ -70,10 +71,8 @@ struct StatusMessage {
 };
 static_assert(sizeof(StatusMessage) == 0x0c);
 
-// The session's queue of them (vtable 0x65d0d0) and one of its links
-// (WCNIsvSLink<CStatusMessage>: built by 0x5e0c80, constructor 0x5e1190).
-using StatusMessageQueue = watcom::WCQueue<StatusMessage>;
-using StatusMessageLink = watcom::ValueLink<StatusMessage>;
+// The session's queue of them.
+using StatusMessageQueue = std::deque<StatusMessage>;
 
 // A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
 // lobby message constructors read it (net/lobby_messages.cpp; in this
@@ -129,10 +128,6 @@ struct GroupRecord {
     std::uint32_t build[2]{};   // +0x38 as g_buildInfo
     std::uint32_t flags = 0;    // +0x40 (CGroupEntry) bit 0: probably running or full
     std::uint32_t league = 0;   // +0x44 (CGroupEntry) 0 none, 1 league, 2 clan league
-
-    // By hand (game/net/lobby_group_access.h).
-    const GroupRecord* ConstructEntry();  // Lobby::CGroupEntry's constructor
-    const GroupRecord* ConstructInfo();   // Lobby::CGroupInfo's (+0x40 and +0x44 untouched)
 };
 
 // CImageDescription: a picture the lobby server offers (its banner).
@@ -199,7 +194,6 @@ struct Group {
     ImageVector images{0};              // +0x100
 
     // Shared members (game/net/lobby_group_access.h).
-    const Group* ConstructDefault();  // Construct; the original passes its result on
     std::uint32_t IsValidEax() const;
     bool IsValid() const;
     std::uint32_t IsSameEax(const Group* other) const;
@@ -490,4 +484,3 @@ struct CHelperThread : framework::CMessagedThread {
 }  // namespace s3re::game::lobby
 
 #include "game/net/lobby_group_access.h"
-#include "watcom/value_slist.h"

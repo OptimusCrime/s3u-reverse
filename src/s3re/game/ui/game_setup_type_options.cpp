@@ -17,7 +17,7 @@
 // sets +0x31e2. (So the flags are set again only where still possible;
 // clearing them is ApplyTeamSetup's.)
 // The index checks from Q[1] on are inlined copies of the vectors'
-// operator[] (watcom::CheckedIndex): Q[1] and P[0] grow an empty vector
+// operator[] (containers::Vector::At): Q[1] and P[0] grow an empty vector
 // with resize 0x437fe0, the two P[1] with 0x429a00.
 
 #include "containers/vector.h"

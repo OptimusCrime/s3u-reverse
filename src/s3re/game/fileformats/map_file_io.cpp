@@ -72,7 +72,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/skip_list.h"
 
 #include <cstring>
 #include <new>
@@ -108,10 +107,8 @@ constexpr std::uint32_t kInvalidArgument = 0x80070057;  // E_INVALIDARG
 constexpr std::uint32_t kStreamModeReadWrite = 3;
 constexpr std::uint32_t kChecksumStart = 8;           // after the checksum and the file type
 constexpr std::uint32_t kChecksumBlock = 256 * 1024;  // 0x40000 bytes per read
-constexpr std::uint32_t kDictProbability = 3;
-constexpr std::uint32_t kDictMaxLevels = 8;
-constexpr std::uint32_t kEncodeCounter = 0x628;      // as GetChunk's decoding
-constexpr std::uint32_t kDataEncodeCounter = 0x18a;  // WriteChunkData: counted from the payload
+constexpr std::uint32_t kEncodeCounter = 0x628;       // as GetChunk's decoding
+constexpr std::uint32_t kDataEncodeCounter = 0x18a;   // WriteChunkData: counted from the payload
 
 std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
 
@@ -153,13 +150,7 @@ std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
 namespace fileformats {
 
 // The constructor (0x4a5a70).
-CMapFile::CMapFile(std::uint32_t rethrow)
-    : memory_only(0),
-      open(0),
-      stream(rethrow),
-      chunks(kDictProbability, kDictMaxLevels),
-      references(kDictProbability, kDictMaxLevels),
-      checksum(0) {}
+CMapFile::CMapFile(std::uint32_t rethrow) : memory_only(0), open(0), stream(rethrow), checksum(0) {}
 
 // The destructor (0x4a5b50).
 CMapFile::~CMapFile() noexcept(false) {
@@ -209,9 +200,9 @@ void fileformats::CMapFile::Open(const std::string* path, std::uint32_t mode) {
 // Purpose: closes a map or savegame file: drops the cached chunks and, for
 // a savegame being written, stores its checksum.
 void fileformats::CMapFile::Close() {
-    // 0x4a5f94..0x4a5fc9: free every cached chunk buffer (node value).
-    for (const watcom::SkipLinks* node = chunks.header->next[0]; node != nullptr; node = node->next[0]) {
-        msvc6::GameOperatorDelete(fileformats::ChunkDict::Node::Of(node)->pair.value);
+    // 0x4a5f94..0x4a5fc9: free every cached chunk buffer.
+    for (const auto& [key, buffer] : chunks) {
+        msvc6::GameOperatorDelete(buffer);
     }
     chunks.Clear();
     references.Clear();

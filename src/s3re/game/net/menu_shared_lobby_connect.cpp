@@ -30,7 +30,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

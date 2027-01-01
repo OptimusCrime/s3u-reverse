@@ -80,7 +80,7 @@ void CLogicThread::UpdateLobby() {
 }
 
 void CLogicThread::OnExit() {
-    wait_set.ClearAndDestroy();
+    wait_set.Clear();
     this->StopMusic();
     Win32_CTimer_Stop(&timer);
     Win32_CSemaphore_Release(g_graphicsDataLock.get(), kReleaseOne);

@@ -6,9 +6,9 @@
 // threads derive from these. Free of <windows.h>, so the simulation's
 // headers can include it. Every struct is packed and checked.
 
+#include "containers/vector.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
-#include "watcom/value_slist.h"
 #include "game/framework/object.h"
 #include "game/class_types.h"
 #include "game/framework/virtuals.h"
@@ -98,39 +98,17 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
     return &static_cast<Object&>(*handle);
 }
 
-// Win32::CWin32WaitableBag<T>: a list of objects derived from CWin32Waitable
-// that a thread waits for (T = CWin32Waitable) or that belong to the application
-// (T = CGameThread). The bag owns them: its destructor deletes those still
-// in it. A CObject and, at +4 with a vtable of its own, the list. The
-// original has the constructor inlined everywhere.
+// Win32::CWin32WaitableBag<T>: the objects a thread waits for (T = CWin32Waitable) or the application's threads
+// (T = CGameThread), in the order they came. The bag owns them: its destructor deletes those still in it.
 template <typename T>
-struct CWin32WaitableBag : CObject, watcom::WCPtrSList<T> {
-    CWin32WaitableBag();
-    ~CWin32WaitableBag() noexcept(false) override;  // 0x463020, 0x5b8460; slot 0: 0x4639a0, 0x5b8440
+struct CWin32WaitableBag : containers::Vector<T*> {
+    CWin32WaitableBag() = default;
+    CWin32WaitableBag(const CWin32WaitableBag&) = delete;
+    CWin32WaitableBag& operator=(const CWin32WaitableBag&) = delete;
+    ~CWin32WaitableBag() noexcept(false) { containers::DeleteAll(*this); }
 };
 using CWaitableBag = CWin32WaitableBag<CWin32Waitable>;
 using CGameThreadBag = CWin32WaitableBag<CGameThread>;
-
-template <typename T>
-CWin32WaitableBag<T>::CWin32WaitableBag() {
-    constexpr std::int32_t kExceptions = 0x7f;  // (every error throws; the error hook is empty here)
-    this->exceptions = kExceptions;
-}
-
-template <typename T>
-CWin32WaitableBag<T>::~CWin32WaitableBag() noexcept(false) {
-    watcom::IsvSList* const list = this;
-    while (list->last != nullptr) {
-        watcom::SLink* const link = list->Get(0);
-        if (link == nullptr) {
-            continue;
-        }
-        T* const waitable = static_cast<T*>(link->element);
-        list->DestroyLink(link);
-        delete waitable;
-    }
-    list->ClearAndDestroy();
-}
 
 // Win32::CEvent: a CWin32Waitable whose handle is a Windows event.
 struct CEvent : CWin32Waitable {
@@ -347,17 +325,6 @@ struct CGameAppDraw : CGameApp {
 };
 
 }  // namespace s3re::game::framework
-
-namespace s3re::watcom {
-// The bags' vtables (the bag's own, and its list part's).
-template <>
-inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread* a,
-                                                             game::framework::CGameThread* b) {
-    return a->Equal(b) != 0;  // Win32::CThread::operator== 0x60ec00
-}
-}  // namespace s3re::watcom
-
-// (the list part is at +0x04)
 
 namespace s3re::game {
 

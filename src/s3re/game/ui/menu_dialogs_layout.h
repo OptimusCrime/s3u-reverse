@@ -4,14 +4,13 @@
 // CScreenElement virtual base; the constructors are described in
 // *_dialog_construct.cpp.
 
+#include "containers/dictionary.h"
 #include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/running_session.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "watcom/skip_list.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <memory>
@@ -127,7 +126,7 @@ struct CGameSetupDialog : ui::CDialog {
     std::string game_name;                       // 0x3240
     std::uint8_t updating;                       // 0x3250 UpdateControls runs: ignore the controls' messages
     std::uint8_t unk3251[0x3];
-    watcom::WCValSkipListDict<int, std::string> team_setups;  // 0x3254 the map's own setups
+    containers::Dictionary<std::int32_t, std::string> team_setups;  // 0x3254 the map's own setups
 
     void ApplyTeamSetup();
     void ReadControls();

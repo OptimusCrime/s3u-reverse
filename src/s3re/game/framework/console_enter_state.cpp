@@ -82,7 +82,6 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "watcom/error_hook.h"
 #include "game/net/lobby_client_layout.h"
 #include "system/compiler.h"
 

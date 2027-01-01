@@ -18,8 +18,6 @@ namespace s3re::game {
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
-s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);
-s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);
 }  // namespace s3re::game
 
 // A message block's address (its +0x14; a shared getter).
@@ -28,17 +26,9 @@ namespace s3re::game::lobby {
 // The address of +0x4 (the same code as CConnectionShortcut's getter).
 inline Group* PrivateChat::GetGroup() { return &group; }
 
-inline const GroupRecord* GroupRecord::ConstructEntry() {
-    return static_cast<const GroupRecord*>(Lobby_CGroupEntry_Construct(this));
-}
-inline const GroupRecord* GroupRecord::ConstructInfo() {
-    return static_cast<const GroupRecord*>(Lobby_CGroupInfo_Construct(this));
-}
-
 // --- CGroup
 
 // Whether the record holds a group (id != 0). In EAX: only AL is defined.
-inline const Group* Group::ConstructDefault() { return ::new (this) Group(); }
 inline std::uint32_t Group::IsValidEax() const { return id != 0 ? 1 : 0; }
 inline bool Group::IsValid() const { return (IsValidEax() & 0xff) != 0; }
 

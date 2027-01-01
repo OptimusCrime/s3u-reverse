@@ -10,7 +10,7 @@
 //   through the inlined operator[] (growth of an empty vector through
 //   resize_clamp_length(1) 0x438070, dead here since i < length), inserted
 //   at the position the sorted find (slot 3, occurrence 3) gives
-//   (watcom::PtrVector::insertAt 0x428d10). The result is built as
+//   (0x428d10). The result is built as
 //   WCBareVectorBase<int>(0) 0x437730 with length and grow 0 and the
 //   sorted vector's vtable, gets the local's elements (base_copy 0x4732f0),
 //   then length = the local's when it has a block (else 0) and grow = the

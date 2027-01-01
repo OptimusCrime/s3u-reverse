@@ -24,8 +24,6 @@
 // arguments are compared without that byte.
 
 #include "game/framework/critical_section.h"
-#include "watcom/isv_slist.h"
-#include "game/framework/waitable_bag.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -48,11 +46,6 @@
 namespace s3re::game {
 std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self);  // 0x470160
 }  // namespace s3re::game
-namespace s3re::watcom {
-struct IsvSList;
-struct SLink;
-s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -77,8 +70,7 @@ void menus::CNetThread::EnterSession() {
     local_player = session->CreateLocalPlayer(&name, 0, &empty);
 
     // 0x4610a6: the local player into the list.
-    void* link = framework::CLocalPlayer::WaitableOf(local_player);
-    framework::AppendLink(&waits, watcom::WCPtrListBase_NewLink(&waits, &link));
+    waits.Append(framework::CLocalPlayer::WaitableOf(local_player));
     poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.

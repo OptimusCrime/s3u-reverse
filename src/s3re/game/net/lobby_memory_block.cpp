@@ -178,13 +178,9 @@ bool framework::CMemoryBlock::operator==(const CMemoryBlock& other) const {
     return used == other.used && (used == 0 || std::memcmp(data, other.data, used) == 0);
 }
 
-S3RE_METHOD(0x00600e40, framework::CMemoryBlock::Copy);
+S3RE_METHOD(0x00600e40, framework::CMemoryBlock::CMemoryBlock);
 
 // Purpose: Copy constructor of a protocol buffer.
-s3re::game::framework::CMemoryBlock* framework::CMemoryBlock::Copy(const s3re::game::framework::CMemoryBlock* other) {
-    return ::new (this) CMemoryBlock(*other);
-}
-
 framework::CMemoryBlock::CMemoryBlock(const CMemoryBlock& other) {
     data = nullptr;
     reserved = 0;
@@ -224,10 +220,7 @@ S3RE_METHOD(0x006027d0, framework::CLMGeneric::operator==);
 // Purpose: Compares two protocol messages byte by byte.
 bool framework::CLMGeneric::operator==(const CLMGeneric& other) const { return block == other.block; }
 
-S3RE_METHOD(0x00602190, framework::CLMGeneric::Destroy);
-
-// Purpose: Destructor of a protocol message.
-void framework::CLMGeneric::Destroy() { this->CLMGeneric::~CLMGeneric(); }
+S3RE_METHOD(0x00602190, framework::CLMGeneric::~CLMGeneric);
 
 framework::CLMGeneric::~CLMGeneric() noexcept(false) = default;
 

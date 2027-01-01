@@ -68,7 +68,6 @@
 #include "game/ai/ai_layout.h"
 #include "game/fileformats/map_file.h"
 #include "game/world.h"
-#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
@@ -89,7 +88,6 @@
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "system/threads.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -412,8 +410,8 @@ void StartTimers(CLogicThread* self) {
     self->SetPriority(1);
     Win32_CTimer_Create(&self->timer, nullptr, 0, nullptr);
     Win32_CTimer_StartPeriodic(&self->timer, kTimerPeriodMs);
-    framework::AppendWaitable(&self->wait_set, &self->timer);
-    framework::AppendWaitable(&self->wait_set, self->draw_request_event);
+    self->wait_set.Append(&self->timer);
+    self->wait_set.Append(self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);
     self->caption_format = 0;
     self->caption_text = -1;

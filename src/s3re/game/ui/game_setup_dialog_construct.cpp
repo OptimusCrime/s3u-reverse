@@ -271,8 +271,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_folder(),
       map_name(),
       game_name(*g_config.get().String14()),
-      updating(0),
-      team_setups(3, 8) {
+      updating(0) {
     containers::Vector<std::string> items;
 
     // 0x485137: the variant, the game name's suffix, the map file.

@@ -15,7 +15,7 @@
 //     CPlayerIndex(key) 0x6065f0, index = 0, the vector's slot 3 (+0xc;
 //     (&probe, 1, &index)) unless the vector is empty; not found (or empty):
 //     -1; the probe destroyed (0x606950). The entry at the inlined checked
-//     index (watcom::CheckedIndex with bare_resize(1) 0x60a820): its
+//     index (containers::Vector::At with bare_resize(1) 0x60a820): its
 //     protocol's Send(message) 0x6051a0.
 // - key 0 (to every player): for i = 0 while i < length (unsigned): the
 //   same statistics, +0x48 += GetSize, entry i's protocol's Send(message)

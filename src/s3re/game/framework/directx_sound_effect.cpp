@@ -54,25 +54,6 @@
 //   took), DSDuplicateSoundBuffer(this buffer, &dest buffer), dest effect
 //   again. EAX = the effect.
 //
-// The dictionary of duplicates (WCValSkipListDict<int, CSoundEffectBuffer>;
-// nodes [key][CSoundEffectBuffer][forward pointers], pointed at their
-// forward array):
-//   base_new_node (0x005c3510, slot 3): (const KeyVal* pair, level) ret 8:
-//     level * 4 + 0x18 bytes from the user allocator (+0x5c, size in ECX)
-//     or operator new; key and a copy of the buffer (copy constructor, then
-//     the CSoundEffectBuffer vtable and effect). EAX = the node's forward
-//     array, or 0.
-//   base_destroy_node (0x005c35c0, slot 4): (node, level) ret 8: unless
-//     null: ~CDirectSoundBuffer of the value (thunk 0x5c3730), then the user
-//     deallocator (+0x60; ECX = block, EDX = size) or operator delete.
-//   operator[] (0x005c3600): (const int* key) ret 4: the key/value pair's
-//     key = *key; find (0x60bab0), else insert (0x60bbe0); EAX = the node's
-//     value, or 0 if the insert failed.
-//   WCValSkipListDictIter::value (0x005c3640): (CSoundEffectBuffer* result)
-//     ret 4: a copy of the current node's buffer; without a current node the
-//     error hook (0x59f200) and a copy of a default CSoundEffectBuffer(0)
-//     (destroyed again). EAX = result.
-//
 // Quirks kept: Load and Restore pass uninitialized locals to Lock (Load's
 // first size starts as its `file` argument's slot); if Lock reports
 // DSERR_BUFFERLOST (CheckResult restores and returns instead of throwing)
@@ -96,12 +77,7 @@
 #include "game/strings.h"
 #include "game/framework/direct_sound.h"
 #include "game/framework/framework_layout.h"
-#include "game/framework/skip_list_values.h"
 #include "system/clock.h"
-#include "watcom/skip_list.h"
-#include "watcom/error_hook.h"
-#include "watcom/dictionary_lifetime.h"
-#include "watcom/except.h"
 #include "system/compiler.h"
 
 #include <cstdint>
@@ -109,29 +85,6 @@
 #include <memory>
 #include <utility>
 #include <vector>
-
-namespace s3re::watcom {
-struct SkipListIterBase;
-struct SkipNonTempBase;
-}  // namespace s3re::watcom
-
-// The values of the dictionary of duplicates (watcom/dictionary_values.h).
-namespace s3re::watcom {
-using game::framework::CSoundEffectBuffer;
-template <>
-void ClassValue<CSoundEffectBuffer>::Construct(CSoundEffectBuffer* value) {
-    ::new (value) game::framework::CSoundEffectBuffer(nullptr);
-}
-template <>
-void ClassValue<CSoundEffectBuffer>::CopyIntoNode(CSoundEffectBuffer* to, const CSoundEffectBuffer& from,
-                                                  const void* /*node*/) {
-    ::new (to) CSoundEffectBuffer(from);
-}
-template <>
-void ClassValue<CSoundEffectBuffer>::Destroy(CSoundEffectBuffer* value) {
-    value->Destroy();
-}
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -147,12 +100,7 @@ namespace {
 
 using framework::CSoundEffect;
 using framework::CSoundEffectBuffer;
-using framework::EffectBufferDict;
-using watcom::SkipListIterBase;
-using Node = EffectBufferDict::Node;
 
-constexpr std::uint32_t kDictProbability = 3;
-constexpr std::uint32_t kDictLevels = 8;
 constexpr std::uint32_t kStaticBuffer = 8;      // DSBCAPS_STATIC
 constexpr std::uint32_t kPurgeInterval = 2500;  // ms between duplicate purges
 constexpr std::int32_t kNewKey = -1;
@@ -194,28 +142,6 @@ std::vector<std::uint8_t> ReadSample(CSoundEffect* effect) {
     return block;
 }
 
-// The iterator over the duplicates as the original builds it on its stack.
-void StartIterator(SkipListIterBase* iter, CSoundEffect* effect) {
-    watcom::ConstructIteratorOf<int, CSoundEffectBuffer>(iter, effect->duplicates.Plain());
-}
-
-bool Next(SkipListIterBase* iter) { return watcom::SkipListIter_Increment(iter) != 0; }
-
-// The duplicate the iterator is at.
-CSoundEffectBuffer* CurrentBuffer(const SkipListIterBase& iter) { return Node::Of(iter.current)->pair.Value(); }
-
-// The key of the iterator's node (0 and the error hook without one).
-std::int32_t CurrentKey(SkipListIterBase* iter) {
-    if (iter->current == nullptr) {
-        watcom::ErrorHook(iter);
-        return 0;
-    }
-    return static_cast<std::int32_t>(Node::Of(iter->current)->pair.key);
-}
-
-// Whether the iterator's duplicate has stopped.
-bool CurrentStopped(const SkipListIterBase& iter) { return !IsPlaying(CurrentBuffer(iter)); }
-
 void SetPan(framework::CSoundEffectBuffer* buffer, std::int32_t pan) {
     CheckResult(buffer, buffer->buffer->SetPan(pan), texts::kDSSetPan);
 }
@@ -251,14 +177,11 @@ bool ApplicationActive() {
 S3RE_METHOD(0x005c2aa0, framework::CSoundEffect::CSoundEffect);
 
 // Purpose: constructor of a sound effect (no sample loaded yet).
-framework::CSoundEffect::CSoundEffect()
-    : duplicates(kDictProbability, kDictLevels), master(this), bytes(0), lastPurge(0) {}
+framework::CSoundEffect::CSoundEffect() : master(this), bytes(0), lastPurge(0) {}
 
-S3RE_METHOD(0x005c2b00, framework::CSoundEffect::Destroy);
+S3RE_METHOD(0x005c2b00, framework::CSoundEffect::~CSoundEffect);
 
 // Purpose: destructor of a sound effect: releases its buffers and file.
-void framework::CSoundEffect::Destroy() { this->~CSoundEffect(); }
-
 framework::CSoundEffect::~CSoundEffect() noexcept(false) { CSoundEffect::Unload(); }
 
 S3RE_METHOD(0x005c2ce0, framework::CSoundEffect::Unload);
@@ -295,8 +218,6 @@ S3RE_METHOD(0x005c2d20, framework::CSoundEffect::Restore);
 // lost their memory.
 std::uint32_t framework::CSoundEffect::Restore() {
     CSoundEffect* const effect = this;
-    SkipListIterBase iter;
-    StartIterator(&iter, effect);
     effect->file->Open();
     const std::vector<std::uint8_t> block = ReadSample(effect);
     effect->master.DSRestore();
@@ -304,12 +225,11 @@ std::uint32_t framework::CSoundEffect::Restore() {
     LockBuffer(&effect->master, effect->bytes, &parts);
     CopyIntoParts(parts, block.data());
     UnlockBuffer(&effect->master, parts);
-    while (Next(&iter)) {
-        CSoundEffectBuffer* const duplicate = CurrentBuffer(iter);
-        duplicate->DSRestore();
-        LockBuffer(duplicate, effect->bytes, &parts);
+    for (auto& [key, duplicate] : effect->duplicates) {
+        duplicate.DSRestore();
+        LockBuffer(&duplicate, effect->bytes, &parts);
         CopyIntoParts(parts, block.data());
-        UnlockBuffer(duplicate, parts);
+        UnlockBuffer(&duplicate, parts);
     }
     return 0;  // callers ignore EAX
 }
@@ -321,9 +241,6 @@ S3RE_METHOD(0x005c2fc0, framework::CSoundEffect::Play);
 // Returns the key of the buffer used (0 for the effect's own).
 std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
     CSoundEffect* const effect = this;
-    EffectBufferDict& dict = effect->duplicates;
-    SkipListIterBase iter;
-    StartIterator(&iter, effect);
     std::int32_t key = kNewKey;
     if (!IsPlaying(&effect->master)) {
         key = 0;
@@ -331,19 +248,21 @@ std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan
         SetVolume(&effect->master, volume);
         PlayBuffer(&effect->master, flags);
     } else {
-        while (Next(&iter)) {
-            if (CurrentStopped(iter)) {
-                key = CurrentKey(&iter);
+        for (auto& [duplicateKey, duplicate] : effect->duplicates) {
+            if (!IsPlaying(&duplicate)) {
+                key = duplicateKey;
             }
         }
         if (key == kNewKey) {
             key = static_cast<std::int32_t>(g_soundDuplicateCounter);
             g_soundDuplicateCounter = g_soundDuplicateCounter + 1;
-            effect->master.DuplicateInto(dict.ValueOf(key));
+            effect->duplicates.Insert(key, CSoundEffectBuffer(nullptr));
+            effect->master.DuplicateInto(effect->duplicates.Find(key));
         }
-        SetPan(dict.ValueOf(key), pan);
-        SetVolume(dict.ValueOf(key), volume);
-        PlayBuffer(dict.ValueOf(key), flags);
+        CSoundEffectBuffer* const duplicate = effect->duplicates.Find(key);
+        SetPan(duplicate, pan);
+        SetVolume(duplicate, volume);
+        PlayBuffer(duplicate, flags);
     }
     effect->PurgeStoppedDuplicates();
     return key;
@@ -356,26 +275,21 @@ S3RE_METHOD(0x005c3210, framework::CSoundEffect::PurgeStoppedDuplicates);
 // stopped), so that the sound data may delete it.
 std::uint32_t framework::CSoundEffect::PurgeStoppedDuplicates() {
     CSoundEffect* const effect = this;
-    EffectBufferDict& dict = effect->duplicates;
-    SkipListIterBase iter;
-    StartIterator(&iter, effect);
     containers::Vector<int> keys;
     std::uint8_t idle = 0;
     const std::uint32_t now = Milliseconds();
     if (now - effect->lastPurge >= kPurgeInterval) {
         effect->lastPurge = now;
-        while (Next(&iter)) {
-            if (CurrentStopped(iter)) {
-                keys.Append(CurrentKey(&iter));
+        for (auto& [key, duplicate] : effect->duplicates) {
+            if (!IsPlaying(&duplicate)) {
+                keys.Append(key);
             }
         }
         for (const int key : keys) {
-            dict.last.key = key;
-            dict.Plain()->BaseRemove(&dict.last);
+            effect->duplicates.Remove(key);
         }
     }
-    const std::uint32_t count = static_cast<std::uint32_t>(dict.count);
-    if (count == 0 && !IsPlaying(&effect->master)) {
+    if (effect->duplicates.empty() && !IsPlaying(&effect->master)) {
         idle = 1;
     }
     return idle;  // AL (callers test only AL); the vector is destroyed on the way out

@@ -37,7 +37,7 @@
 // Ours: one __finally per state, in that order (b2-part4).
 
 #include "game/framework/thread_layout.h"
-#include "game/framework/waitable_bag.h"
+#include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"

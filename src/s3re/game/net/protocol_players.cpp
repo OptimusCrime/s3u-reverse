@@ -48,11 +48,8 @@
 //   Watcom value vector of CLMGeneric / CPlayerIndex: EAX = the
 //   reallocation 0x60a1d0(n) / 0x60a820(n) on this; when that is not 0 and
 //   the length (+0x14) > n (unsigned), the length = n.
-// WCIsvSListBase::find (0x0060b4e0): (index) EAX = the first dword of
-//   base_bfind(index) (0x60b4b0), or 0 when that is null.
 
 #include "game/net/lobby_message_classes.h"
-#include "watcom/isv_slist.h"
 #include "game/net/protocol_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
@@ -64,7 +61,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -99,7 +95,6 @@ std::int32_t State(lobby_protocol::PlayerProtocol* self) { return Player(self)->
 lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self);
 std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std::uint32_t t);
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t);
-void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, const std::uint32_t* key);
 
 // --- a time stamp -------------------------------------------------------------
 
@@ -136,7 +131,7 @@ std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_
 S3RE_METHOD(0x006045a0, framework::CLMGeneric::CLMGeneric);
 
 // Purpose: Copy constructor of a protocol message.
-framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) { block.Copy(&other.block); }
+framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) : block(other.block) {}
 
 // --- CPlayerProtocol ----------------------------------------------------------
 
@@ -268,31 +263,5 @@ S3RE_METHOD(0x00608f70, lobby_protocol::LobbyProtocol::GetPlayerCount);
 
 // Purpose: The number of players in the lobby protocol.
 std::uint32_t lobby_protocol::LobbyProtocol::GetPlayerCount() { return players.size(); }
-
-// --- container wrappers ---------------------------------------------------------
-
-S3RE_FUNCTION(0x00609c10, Lobby_RemoveKey_609c10);
-
-// Purpose: Removes a key from one of the protocol's skip lists (the key is
-// kept in the list object for the call).
-void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, const std::uint32_t* key) {
-    self->last.key = *key;
-    self->Plain()->BaseRemove(&self->last.key);
-}
-
-// Purpose: The same for a dictionary of message blocks (the linker merged
-// the two).
-void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key) {
-    self->last.key = *key;
-    self->Plain()->BaseRemove(&self->last.key);
-}
-
-S3RE_FUNCTION(0x0060b4e0, WCIsvSListBase_Find);
-
-// Purpose: The element at an index of a Watcom intrusive list (null if none).
-s3re::watcom::SLink* WCIsvSListBase_Find(watcom::IsvSList* self, std::uint32_t index) {
-    const watcom::SLink* const before = self->BeforeFind(index);
-    return before != nullptr ? before->next : nullptr;
-}
 
 }  // namespace s3re::game

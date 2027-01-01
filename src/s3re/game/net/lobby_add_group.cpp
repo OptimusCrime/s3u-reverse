@@ -15,9 +15,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-lobby::GroupRecord* Lobby_CGroupEntry_Copy(lobby::GroupRecord* self,
-                                           const lobby::GroupRecord* other);  // game/net/lobby_socket_address.cpp
-
 namespace {
 
 using namespace lobby_handlers;
@@ -60,8 +57,8 @@ lobby::Group ReadGroup(framework::CLMGeneric* message, const AddGroupHandler& h,
     lobby::GroupRecord entry;
     h.readEntry(message, &entry);
     if (h.dropsFlags) {
-        const lobby::GroupRecord received = entry;
-        Lobby_CGroupEntry_Copy(&entry, &received);
+        entry.flags = 0;
+        entry.league = 0;
     }
     std::string text2 = h.readText2(message);
     std::string text1 = h.readText1(message);

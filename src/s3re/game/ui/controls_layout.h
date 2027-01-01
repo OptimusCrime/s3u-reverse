@@ -5,13 +5,12 @@
 // CScreenElement virtual base. The fields are the ones our code or
 // re/ui_classes.md knows.
 
+#include "containers/dictionary.h"
 #include "containers/vector.h"
 #include "game/graphics/gfx_records.h"
 #include "game/ui/functors.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "watcom/skip_list.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -262,7 +261,6 @@ struct CTextView : CGroupControl {
 };
 
 // CListView: a table with typed cells.
-using CellDict = watcom::WCValSkipListDict<int, CScreenElement*>;
 struct CListView : CGroupControl {
     CListView(const PixelRect* place, std::uint32_t flags, std::uint32_t lineHeight);  // 0x423540
     ~CListView() noexcept(false) override;                                             // 0x423870
@@ -274,21 +272,21 @@ struct CListView : CGroupControl {
     std::uint32_t OnMessage13(Message message) override;                                 // slot 14: 0x426bb0
     std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // slot 29: 0x4268c0
 
-    ui::IndexCallback* selection_listener;    // 0x0b4
-    ui::IndexCallback* activate_listener;     // 0x0b8
-    ui::IndexCallback* scroll_listener;       // 0x0bc
-    ui::CellCallback* cell_listener;          // 0x0c0 told (view, line, column)
-    std::uint32_t background_colour;          // 0x0c4
-    ColumnVector columns;                     // 0x0c8
-    LineVector lines;                         // 0x0e4
-    CellDict cells;                           // 0x100 key: line << 16 | column
-    std::int32_t header_height;               // 0x180
-    std::uint32_t default_line_height;        // 0x184
-    std::int32_t visible_lines;               // 0x188
-    std::int32_t fully_visible_lines;         // 0x18c
-    std::int32_t top_line;                    // 0x190
-    std::int32_t selection;                   // 0x194 -1 = none
-    ui::WithElement<CVScrollBar> scroll_bar;  // 0x198
+    ui::IndexCallback* selection_listener;                        // 0x0b4
+    ui::IndexCallback* activate_listener;                         // 0x0b8
+    ui::IndexCallback* scroll_listener;                           // 0x0bc
+    ui::CellCallback* cell_listener;                              // 0x0c0 told (view, line, column)
+    std::uint32_t background_colour;                              // 0x0c4
+    ColumnVector columns;                                         // 0x0c8
+    LineVector lines;                                             // 0x0e4
+    containers::Dictionary<std::int32_t, CScreenElement*> cells;  // 0x100 key: line << 16 | column
+    std::int32_t header_height;                                   // 0x180
+    std::uint32_t default_line_height;                            // 0x184
+    std::int32_t visible_lines;                                   // 0x188
+    std::int32_t fully_visible_lines;                             // 0x18c
+    std::int32_t top_line;                                        // 0x190
+    std::int32_t selection;                                       // 0x194 -1 = none
+    ui::WithElement<CVScrollBar> scroll_bar;                      // 0x198
     std::uint8_t scroll_bar_element_end[0x4];
     ui::CScrollFunctor<ui::CListView> scroll_callback;  // 0x4b0 calls OnScrollBarMoved
     ui::CDefaultFunctor<ui::CListView> cell_callback;   // 0x4c8 calls OnCellClicked

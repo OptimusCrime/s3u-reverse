@@ -11,21 +11,17 @@
 //
 // The layouts below mirror the original objects (packed, offsets asserted).
 
+#include "containers/dictionary.h"
 #include "containers/vector.h"
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
 namespace s3re::game::fileformats {
-
-// CMapFile's dictionaries (Watcom container library).
-using ChunkDict = watcom::WCValSkipListDict<unsigned, void*>;    // vtable 0x658794
-using ReferenceDict = watcom::WCValSkipListDict<unsigned, int>;  // vtable 0x658778
 
 // The file stream of CMapFile (CMapFile + 8; code 0x4a55e0..0x4a5a70).
 struct CMapFileStream {
@@ -55,15 +51,15 @@ struct CMapFile {
     virtual ~CMapFile() noexcept(false);       // 0x4a5b50; slot 0: 0x4a5b20
 
     // vptr                      // +0x000
-    std::uint8_t memory_only;  // +0x004 GetChunk never reads the file (SetMemoryOnly)
-    std::uint8_t open;         // +0x005 set by Open, cleared by Close
-    std::uint8_t pad06[2];     // +0x006
-    CMapFileStream stream;     // +0x008
-    std::string path;          // +0x01c
-    std::uint32_t mode;        // +0x02c kOpenRead / kOpenWrite / kOpenNoChecksum bits
-    ChunkDict chunks;          // +0x030 key -> chunk buffer (header included)
-    ReferenceDict references;  // +0x0b0 key -> reference count
-    std::uint32_t checksum;    // +0x130 stored checksum (read mode) or the one written
+    std::uint8_t memory_only;                             // +0x004 GetChunk never reads the file (SetMemoryOnly)
+    std::uint8_t open;                                    // +0x005 set by Open, cleared by Close
+    std::uint8_t pad06[2];                                // +0x006
+    CMapFileStream stream;                                // +0x008
+    std::string path;                                     // +0x01c
+    std::uint32_t mode;                                   // +0x02c kOpenRead / kOpenWrite / kOpenNoChecksum bits
+    containers::Dictionary<std::uint32_t, void*> chunks;  // +0x030 key -> chunk buffer (header included)
+    containers::Dictionary<std::uint32_t, std::int32_t> references;  // +0x0b0 key -> reference count
+    std::uint32_t checksum;  // +0x130 stored checksum (read mode) or the one written
 
     void Close();
     std::uint32_t GetChecksum();

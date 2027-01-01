@@ -39,7 +39,6 @@
 #include "game/texts.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
