@@ -43,7 +43,7 @@ constexpr std::uint32_t kAmazonsVideos = 3;
 // message box.
 void PlayCampaignVideo(menus::CDrawThread* self, std::uint32_t which, const char* video) {
     self->menuState = kStateVideo;
-    Dialog_Shutdown(self->Element());
+    Dialog_Shutdown();
     const std::string file = g_config.get().GetCDVideoDirectory(which) + video;
     const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(file);
     if (static_cast<std::uint16_t>(code) == 0) {

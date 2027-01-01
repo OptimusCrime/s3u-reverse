@@ -45,7 +45,7 @@ bool MatchesPrefix(const std::string& mapName, const std::string& pattern, std::
 
 // Checks whether a map may be used in a network game: its name matches one of the known folder patterns (kind 0) or a
 // known map with the expected checksum (kind 1).
-std::uint32_t CheckMapChecksum(void* /*self*/, const std::string& mapName, std::uint32_t checksum, std::uint32_t kind) {
+bool CheckMapChecksum(const std::string& mapName, std::uint32_t checksum, std::uint32_t kind) {
     bool found = false;
     for (std::size_t i = 0; !found && i < kKnownMapCount; ++i) {
         const KnownMapEntry& entry = g_knownMaps.get()[i];
@@ -57,7 +57,7 @@ std::uint32_t CheckMapChecksum(void* /*self*/, const std::string& mapName, std::
         found =
             at == std::string::npos ? MatchesExactly(mapName, entry, checksum) : MatchesPrefix(mapName, pattern, at);
     }
-    return found ? 1 : 0;
+    return found;
 }
 
 S3RE_FUNCTION(0x0045dff0, CheckMapChecksum);

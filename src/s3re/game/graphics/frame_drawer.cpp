@@ -339,7 +339,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                 self->QueueSpriteWithColour(queueRow, x, y, image, static_cast<std::uint32_t>(e.param), 0);
             }
         }
-        if (e.sound != 0xffffffffu && self->sound->IsEnabled() != 0) {
+        if (e.sound != 0xffffffffu && self->sound->IsEnabled()) {
             framework::CSoundEffect* const effect = self->sound->GetEffect(e.sound, kAnyVariant);
             (effect)->Play(0, 0, 0);
         }
@@ -378,7 +378,7 @@ void DrawQueues(CDrawer* self, const DrawDataView* data, const Clip& clip) {
                 layer.DrawColorIndexed(desc, &pos, &clip, c.palette);
             }
             gfx::GfxDword image = r.sprite;
-            if (static_cast<std::uint8_t>(image.IsValid()) != 0) {
+            if (image.IsValid()) {
                 const gfx::Point16 pos = Point(r.x, r.y);
                 image.DrawSprite(desc, &pos, &clip, r.param, r.fraction);
             }

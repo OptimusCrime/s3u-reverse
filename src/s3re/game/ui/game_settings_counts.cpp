@@ -50,7 +50,7 @@ std::uint32_t GameSettings::TeamLayoutKind() {
     }
     if (teams.size() == 2) {
         if (everyTeam(1, 1)) {
-            return Option2A() != 0 ? team_layout::kPairsWithOption : team_layout::kPairs;
+            return Option2A() ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
         if (everyTeam(2, 2)) {
             return team_layout::kTwoTwo;

@@ -287,7 +287,7 @@ std::int32_t sound::CSoundData::GetVolume() {
 S3RE_METHOD(0x005ff4d0, sound::CSoundData::IsEnabled);
 
 // Whether sound effects are on (the drawing code asks before it plays a settler's or building's sound).
-std::uint8_t sound::CSoundData::IsEnabled() { return enabled; }
+bool sound::CSoundData::IsEnabled() { return enabled; }
 
 S3RE_METHOD(0x005ff4e0, sound::CSoundData::GetSetNumber);
 
@@ -296,15 +296,14 @@ std::uint32_t sound::CSoundData::GetSetNumber() { return static_cast<std::uint32
 
 S3RE_METHOD(0x005ff230, sound::CSoundData::DetachFromMedium);
 
-// When the sounds come from a CD (or removable drive), copies the mapped SND files into memory so the CD can be taken
+// When the sounds come from a CD (or a removable drive, or always), copies the mapped SND files into memory so the CD can be taken
 // out.
-void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
+void sound::CSoundData::DetachFromMedium(bool always) {
     CSoundData* const sound = this;
     if (sound->enabled == 0) {
         return;
     }
-    const std::uint32_t removable = IsPathOnRemovableDrive(this, sound->folder, otherwise);
-    if ((removable & 0xff) == 0) {
+    if (!always && !IsPathOnRemovableDrive(sound->folder)) {
         return;
     }
     DebugLog(texts::kSndDetaching);
@@ -389,7 +388,7 @@ void sound::CSoundData::Open(WindowHandle window, const std::string& basePath, s
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(this, sound->folder, 0) & 0xff) != 0;
+        detach = IsPathOnRemovableDrive(sound->folder);
     }
     if (detach) {
         DebugLog(texts::kSndPreparingDetach);

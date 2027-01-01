@@ -58,7 +58,7 @@ struct CMainMenu : ui::CDialog {
     ui::CDefaultFunctor<CMainMenu> internet_functor;       // 0x0938
     ui::CDefaultFunctor<CMainMenu> quit_functor;           // 0x0950
 
-    std::uint32_t CheckSerialNumber();
+    bool CheckSerialNumber();
 
     void OnCampaignButton(ui::CScreenElement* sender);
     void OnCredits(ui::CScreenElement* arg1);

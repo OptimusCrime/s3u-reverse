@@ -185,7 +185,7 @@ bool menus::CDrawThread::OnGameLaunchResult(std::uint32_t code, std::uint32_t) {
                         NewMainMenu(this));  // state 2, as the original
         return true;
     case kResultStart: {
-        if (static_cast<std::uint8_t>(g_gameSettings.get().IsMultiplayer()) == 0) {
+        if (!g_gameSettings.get().IsMultiplayer()) {
             fileformats::CMapFile* const map = g_gameSettings.get().GetMapFile();
             const auto* const briefingChunk =
                 static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefing, 0));
@@ -235,7 +235,7 @@ enum MainMenuResult : std::uint32_t {
 void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
-    Dialog_Shutdown(self->Element());
+    Dialog_Shutdown();
     const std::string file = g_config.get().GetCDVideoDirectory(kAmazonsVideos) + g_amazonsCampaignVideos.get()[0];
     const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(file);
     if (static_cast<std::uint16_t>(code) == 0) {

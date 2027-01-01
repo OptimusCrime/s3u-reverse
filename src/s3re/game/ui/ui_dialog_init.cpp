@@ -67,7 +67,7 @@ std::vector<void*> g_dialogFontHandles;
 
 // Sets up the dialog system's drawing resources when the UI starts: the surface the dialogs draw on (and its pixel
 // format), the four dialog fonts, the colour table and the frame pen.
-void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
+void Dialog_Init(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     g_dialogGraphicsData = graphicsData;
     g_dialogSurface = surface;
     auto* dialogSurface = surface;
@@ -123,9 +123,7 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
     g_dialogColors[10] = kColour10;
     g_dialogColors[12] = kHighlight;
     g_dialogColors[13] = 0;
-    void* const pen = NewPen(kPenSolid, kPenWidth, kDefaultColour);
-    g_dialogPen = pen;
-    return pen;
+    g_dialogPen = NewPen(kPenSolid, kPenWidth, kDefaultColour);
 }
 
 S3RE_FUNCTION(0x00416190, Dialog_Init);

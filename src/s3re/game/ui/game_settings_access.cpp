@@ -20,13 +20,13 @@ namespace s3re::game {
 std::uint16_t GameSettings::GetRandomSeed() const { return seed; }
 
 // Whether the game being set up is a savegame being loaded.
-std::uint8_t GameSettings::IsSavegame() const { return is_savegame; }
+bool GameSettings::IsSavegame() const { return is_savegame; }
 
 // The second option of the new game (NewGame's argument 2).
-std::uint8_t GameSettings::Option2A() const { return option2a; }
+bool GameSettings::Option2A() const { return option2a; }
 
 // Whether the local player's team is chosen by clan.
-std::uint8_t GameSettings::ByClan() const { return by_clan; }
+bool GameSettings::ByClan() const { return by_clan; }
 
 // Whether random races of this game include the Amazons.
 std::uint8_t GameSettings::RandomRaceAmazons() const { return randomRaceAmazons; }
@@ -66,7 +66,7 @@ void GameSettings::RequestSlotInfos() {
 
 // CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED, game/call.h; the method
 // GameSettings::AreSlotInfosRequested): Whether the slot infos were asked for again (+0x8c).
-std::uint8_t GameSettings::AreSlotInfosRequested() const { return slot_infos_requested; }
+bool GameSettings::AreSlotInfosRequested() const { return slot_infos_requested; }
 
 // Random-map chunk 5 (the same layout as in game_settings.cpp).
 constexpr std::uint32_t kRandomMapChunkType = 5;
@@ -95,10 +95,10 @@ void GameSettings::DeleteMapFile() { map_file.reset(); }
 std::uint32_t GameSettings::ValueC8() { return valueC8; }
 
 // Whether the first player of the setup has been given a party (probably: whether the setup has been filled in).
-std::uint32_t GameSettings::FirstSetupHasParty() {
+bool GameSettings::FirstSetupHasParty() {
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(&this->lock);
-    return !player_setups.empty() && player_setups[0].Party() != kNoParty ? 1 : 0;
+    return !player_setups.empty() && player_setups[0].Party() != kNoParty;
 }
 
 S3RE_METHOD(0x00437050, GameSettings::GetRandomSeed);

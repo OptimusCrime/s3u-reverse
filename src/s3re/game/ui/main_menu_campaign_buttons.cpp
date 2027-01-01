@@ -34,7 +34,7 @@ const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& butt
     return ui::ElementOrNull(&button);
 }
 
-bool SerialOk(CMainMenu* self) { return static_cast<std::uint8_t>(self->CheckSerialNumber()) != 0; }
+bool SerialOk(CMainMenu* self) { return self->CheckSerialNumber(); }
 
 void Post(const CMainMenu* menu, std::uint32_t command) { menu->Element()->PostCommand(command, 0); }
 

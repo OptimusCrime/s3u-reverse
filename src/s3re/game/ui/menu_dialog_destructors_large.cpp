@@ -33,10 +33,10 @@ constexpr std::int32_t kSecondCampaignStart = 48;
 // 0x4797e0
 CCampaignDialog::~CCampaignDialog() noexcept(false) {
     if (mission >= 0 && mission < kFirstCampaignMissions) {
-        Menus_StopBriefingAudio(draw_thread);
+        Menus_StopBriefingAudio();
     }
     if (mission >= kSecondCampaignStart && mission < kSecondCampaignStart + kFirstCampaignMissions) {
-        Menus_StopBriefingAudio(draw_thread);
+        Menus_StopBriefingAudio();
     }
 }
 

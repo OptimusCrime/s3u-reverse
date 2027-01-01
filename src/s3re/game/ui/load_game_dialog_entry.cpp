@@ -44,7 +44,7 @@ S3RE_METHOD(0x0047a860, CLoadGameDialog::OnEntryChosen);
 
 // Starts the chosen campaign mission or loads the chosen saved game, once its CD is there.
 void CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t index) {
-    if (index == kNoEntry || static_cast<std::uint8_t>(g_gameSettings.get().FirstSetupHasParty()) != 0) {
+    if (index == kNoEntry || g_gameSettings.get().FirstSetupHasParty()) {
         return;
     }
     if (campaign_tab != 0) {

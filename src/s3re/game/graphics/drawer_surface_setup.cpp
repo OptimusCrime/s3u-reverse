@@ -218,8 +218,7 @@ void OpenSound(Setup& s) {
     CDrawer* const self = s.self;
     DebugLog(texts::kDrawOpen23);
     if (s.reopen && g_config.get().GetDetachFlags() != kDetachNever) {
-        const std::uint32_t always = g_config.get().GetDetachFlags() == kDetachAlways ? 1 : 0;
-        self->graphics->DetachFromMedium(always);
+        self->graphics->DetachFromMedium(g_config.get().GetDetachFlags() == kDetachAlways);
     }
     if (s.keepGraphics) {
         return;
@@ -229,8 +228,7 @@ void OpenSound(Setup& s) {
     self->sound->Open(static_cast<WindowHandle>(self->window), g_gameFolder.get(), static_cast<std::uint32_t>(detach),
                       soundFormat);
     if (g_config.get().GetDetachFlags() != kDetachNever) {
-        const std::uint32_t flag = g_config.get().GetDetachFlags();
-        self->sound->DetachFromMedium((flag & 0xffffff00u) | (flag == kDetachAlways ? 1 : 0));
+        self->sound->DetachFromMedium(g_config.get().GetDetachFlags() == kDetachAlways);
     }
     g_soundData.get() = self->sound.get();
 }
@@ -269,7 +267,7 @@ void CreateMouseSurface(Setup& s) {
     s.mouse = std::make_unique<gfx::CMouseSurface>();
     self->mouse_surface = s.mouse.get();
     self->mouse_surface->SetDirectDraw(self);
-    if ((self->mouse_surface->IsOverlaySupported() & 0xff) != 0) {
+    if (self->mouse_surface->IsOverlaySupported()) {
         TryMouseSurface(s);
         return;
     }

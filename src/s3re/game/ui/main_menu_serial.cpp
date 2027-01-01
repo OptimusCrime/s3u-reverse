@@ -66,12 +66,12 @@ bool CheckSerial(const CMainMenu* menu, std::string* serial) {
 
 // Makes sure a valid serial number is configured, asking the player for one (again and again until it is valid or
 // cancelled); multiplayer and the campaigns need it.
-std::uint32_t CMainMenu::CheckSerialNumber() {
+bool CMainMenu::CheckSerialNumber() {
     const CMainMenu* menu = this;
     std::string serial;
     bool result = false;
     result = CheckSerial(menu, &serial);
-    return result ? 1 : 0;
+    return result;
 }
 
 S3RE_METHOD(0x00476920, CMainMenu::CheckSerialNumber);

@@ -62,7 +62,7 @@ void StartGame(GameSettings* settings, std::unique_ptr<fileformats::CMapFile> ma
 void StartMission(CCampaignDialog* self, containers::Vector<int>& listA, containers::Vector<int>& listB) {
     CCampaignDialog* const dialog = self;
     GameSettings* settings = &g_gameSettings.get();
-    if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
+    if (settings->FirstSetupHasParty()) {
         return;
     }
     if (!CdPresent(dialog)) {

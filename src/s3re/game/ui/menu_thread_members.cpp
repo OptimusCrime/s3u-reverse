@@ -115,7 +115,7 @@ void menus::CDrawThread::OnExit() {
     Win32_CTimer_Stop(&timer);
     RemoveChild(ui::ElementOrNull(current_screen.get()));
     current_screen.reset();
-    Dialog_Shutdown(Element());
+    Dialog_Shutdown();
     framework::CGameDrawThread::OnExit();
     sound.reset();
     graphics.reset();
@@ -293,7 +293,7 @@ bool menus::CDrawThread::OnLogonResult(std::uint32_t code, std::uint32_t) {
 // The game setup closed: the launch screen, or back to where the setup was opened from.
 bool menus::CDrawThread::OnGameSetupResult(std::uint32_t code, std::uint32_t) {
     if (code == kResultNext) {
-        const std::uint32_t single = (g_gameSettings->IsMultiplayer() & 0xff) == 0 ? 1 : 0;
+        const std::uint32_t single = !g_gameSettings->IsMultiplayer() ? 1 : 0;
         SetActualScreen(kStateGameLaunch, std::make_unique<CGameLaunchDialog>(graphics.get(), this, shared, single));
         return true;
     }

@@ -118,7 +118,7 @@ void ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect& 
     const std::int32_t left = Element()->rect.left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
     gfx::GfxDword* const image = &background;
-    if (static_cast<std::uint8_t>(image->IsValid()) == 0) {
+    if (!image->IsValid()) {
         CScreenGroup::FillBackground(surface, clip);
         return;
     }

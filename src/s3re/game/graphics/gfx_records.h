@@ -28,7 +28,7 @@ struct GfxDword {
     const std::uint8_t* GuiExtraBytes();
     std::uint32_t GuiExtraCount();
     const std::uint8_t* GuiRleData();
-    std::uint32_t IsValid();
+    bool IsValid();
     GfxDword* ListImage(GfxDword* out, std::uint32_t index);
     GfxDword* ListImageChecked(GfxDword* out, std::uint32_t index);
     GfxDword* ListImageChecked_4b19c0(GfxDword* out, std::uint32_t index);

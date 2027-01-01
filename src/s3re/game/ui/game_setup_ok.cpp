@@ -62,7 +62,7 @@ S3RE_METHOD(0x00488300, CGameSetupDialog::OnOk);
 // The OK button of the game setup dialog: checks the settings and the CD, then starts the new (or saved) multiplayer
 // game and asks the net thread to host it, and closes the dialog.
 void CGameSetupDialog::OnOk(ui::CScreenElement*) {
-    if (static_cast<std::uint8_t>(Validate()) == 0) {
+    if (!Validate()) {
         return;
     }
     ReadControls();

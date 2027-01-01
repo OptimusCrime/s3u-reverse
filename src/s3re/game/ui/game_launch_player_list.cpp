@@ -157,12 +157,12 @@ void SetOtherCells(CGameLaunchDialog* self, DirkPlayer& player, std::uint32_t ro
     list->SetCellImage(row, static_cast<std::uint32_t>(kReady),
                        (player.Flag54() & 0xff) != 0 ? kReadyImage : kNotReadyImage);
     SetFunctors(self, row, kReady);
-    if ((Settings().IsHost() & 0xff) == 0) {
+    if (!Settings().IsHost()) {
         return;
     }
     list->SetCellImage(row, static_cast<std::uint32_t>(kKick), player.Type() == kHuman ? kHumanImage : kOtherImage);
     SetFunctors(self, row, kKick);
-    if (Settings().IsSavegame() != 0) {
+    if (Settings().IsSavegame()) {
         return;
     }
     list->SetCellImage(row, static_cast<std::uint32_t>(kSlot), player.Type() == kClosed ? kClosedImage : kOpenImage);
@@ -219,7 +219,7 @@ S3RE_METHOD(0x0048fb30, CGameLaunchDialog::UpdatePlayerList);
 // race, colour, connection quality, chat line and the host's buttons.
 void CGameLaunchDialog::UpdatePlayerList() {
     const GameLock locked(shared->GetLock());
-    if ((Settings().FirstSetupHasParty() & 0xff) != 0) {
+    if (Settings().FirstSetupHasParty()) {
         Fill(this);
     }
 }

@@ -136,8 +136,8 @@ void ui::CEditControl::OnFocusChanged(bool /*focused*/) {
 // ---- Wrappers ----
 
 // Sets up the dialog globals (surface, graphics, fonts) for a screen.
-void* ui::CScreen::InitDialogs(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
-    return Dialog_Init(Element(), surface, graphicsData);
+void ui::CScreen::InitDialogs(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
+    Dialog_Init(surface, graphicsData);
 }
 
 // Limits how many lines a text view keeps (older lines are dropped).

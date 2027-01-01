@@ -133,7 +133,7 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t TeamRow(std::uint32_t team);
     void UpdateControls();
     void UpdateGameTypeOptions();
-    std::uint32_t Validate();
+    bool Validate();
 
     void OnCancel(ui::CScreenElement* arg1);
     void OnChooseMap(const ui::CScreenElement* sender);
@@ -256,7 +256,7 @@ struct CGameLaunchDialog : ui::CDialog {
     ui::CDefaultFunctor<CGameLaunchDialog> hover_on_functor;     // 0x0cc8
     ui::CDefaultFunctor<CGameLaunchDialog> hover_off_functor;    // 0x0ce0
 
-    std::uint32_t CanStartGame();
+    bool CanStartGame();
     void CheckLobbyConnection();
     std::int32_t PlayerIdForRow(std::uint32_t row);
     void UpdatePlayerList();

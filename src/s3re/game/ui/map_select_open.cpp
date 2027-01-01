@@ -130,7 +130,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
     self->map_file->Open(&path, kReadOnly);
     const std::uint32_t checksum = self->map_file->GetChecksum();
     DebugLog(texts::kMapLogFormat.c_str(), name.c_str(), checksum);
-    const bool accepted = static_cast<std::uint8_t>(game::ui::CheckMapChecksum(nullptr, name, checksum, 0u)) != 0;
+    const bool accepted = game::ui::CheckMapChecksum(name, checksum, 0u);
     if (!accepted) {
         return kResultUnreadable;
     }

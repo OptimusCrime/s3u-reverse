@@ -66,8 +66,7 @@ void CGameLaunchDialog::OnCancel(ui::CScreenElement*) {
 // The launch screen's "Warp" button: the host tells the lobby manager the game's team layout (probably to advertise the
 // game).
 void CGameLaunchDialog::OnWarp(ui::CScreenElement*) {
-    const std::uint32_t hosts = g_gameSettings.get().FirstSetupHasParty();
-    if (static_cast<std::uint8_t>(hosts) == 0) {
+    if (!g_gameSettings.get().FirstSetupHasParty()) {
         return;
     }
     const GameLock locked(shared->GetLock());

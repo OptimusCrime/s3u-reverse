@@ -52,7 +52,7 @@ bool CheckPlayers(CGameLaunchDialog* self) {
 }
 
 bool PlayersAreReady(CGameLaunchDialog* self) {
-    return (Settings().FirstSetupHasParty() & 0xff) != 0 && (self->in_lobby != 0 || CheckPlayers(self));
+    return Settings().FirstSetupHasParty() && (self->in_lobby != 0 || CheckPlayers(self));
 }
 
 }  // namespace
@@ -61,6 +61,6 @@ S3RE_METHOD(0x004912d0, CGameLaunchDialog::CanStartGame);
 
 // Before a multiplayer game starts, checks that every player is synchronized, ready and that all slots are filled;
 // tells the host what is missing in a message box.
-std::uint32_t CGameLaunchDialog::CanStartGame() { return PlayersAreReady(this) ? 1u : 0u; }
+bool CGameLaunchDialog::CanStartGame() { return PlayersAreReady(this); }
 
 }  // namespace s3re::game

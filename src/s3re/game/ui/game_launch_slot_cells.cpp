@@ -53,7 +53,7 @@ void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t typ
 
 // Whether the host can change the slots now, and whether in the lobby.
 bool CanChangeSlots(CGameLaunchDialog* self, bool& inLobby) {
-    if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
+    if (!g_gameSettings->FirstSetupHasParty()) {
         return false;
     }
     lobby::Group group;
@@ -102,7 +102,7 @@ void CGameLaunchDialog::OnRemovePlayerCell(ui::CScreenElement*, std::uint32_t ro
         return;
     }
     if (setup.Type() == kTypeOpen) {
-        if (g_gameSettings->Option2A() != 0) {
+        if (g_gameSettings->Option2A()) {
             Show(this, kTextLadder);
         } else if (g_gameSettings->GoodsObjective() != 0) {
             Show(this, kTextEconomicWar);
@@ -133,7 +133,7 @@ void CGameLaunchDialog::OnCloseSlotCell(ui::CScreenElement*, std::uint32_t row, 
         Show(this, kTextSelfKick);
         return;
     }
-    if (g_gameSettings->Option2A() != 0) {
+    if (g_gameSettings->Option2A()) {
         Show(this, kTextLadder);
         return;
     }

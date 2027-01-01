@@ -175,7 +175,7 @@ struct CScreen : CScreenGroup {
     std::deque<Message> messages;  // 0x7c queued console messages
 
     bool HasQueuedMessages() const;
-    void* InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
+    void InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
     void ProcessQueuedMessage();
 };
 

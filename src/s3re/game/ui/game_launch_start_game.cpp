@@ -34,7 +34,7 @@ constexpr std::int32_t kNetStateStartGame = 6;
 
 // The CD to ask for.
 std::uint32_t RequiredCd() {
-    if ((g_gameSettings.get().IsMultiplayer() & 0xff) != 0) {
+    if (g_gameSettings.get().IsMultiplayer()) {
         return kCdMultiplayer;
     }
     bool amazons = false;
@@ -56,8 +56,7 @@ S3RE_METHOD(0x0048c590, CGameLaunchDialog::OnStartGame);
 // The game launch dialog's start button: when every player is ready, asks for the CD the game needs (the Amazons
 // add-on's when an Amazon may play) and starts the game unless the player cancels.
 void CGameLaunchDialog::OnStartGame(ui::CScreenElement*) {
-    const std::uint32_t canStart = CanStartGame();
-    if ((canStart & 0xff) == 0) {
+    if (!CanStartGame()) {
         return;
     }
     const std::uint32_t cd = RequiredCd();

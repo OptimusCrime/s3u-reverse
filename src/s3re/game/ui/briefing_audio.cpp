@@ -31,7 +31,7 @@ void Menus_PlayBriefingAudio(const std::string& file) {
 }
 
 // Stops and closes the spoken briefing when the briefing dialog closes.
-void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/) {
+void Menus_StopBriefingAudio() {
     const std::string stop = texts::kMciStopBriefing.c_str();
     const std::string close = texts::kMciCloseBriefing.c_str();
     SendString(stop);

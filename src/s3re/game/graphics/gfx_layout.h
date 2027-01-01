@@ -102,7 +102,7 @@ struct CGraphicsData : framework::CObject {
     GfxDword* AnimationPointer(GfxDword* out, std::uint32_t id);
     void Close();
     GfxDword* ColorIndexedAnimationPointer(GfxDword* out, std::uint32_t id);
-    void DetachFromMedium(std::uint32_t otherwise);
+    void DetachFromMedium(bool always);
     ddraw::PixelFormat* GetPixelFormat(ddraw::PixelFormat* out);
     SequenceFrame* GetSequenceFrame(SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
     GfxDword* GuiImagePointer(GfxDword* out, std::uint32_t id);

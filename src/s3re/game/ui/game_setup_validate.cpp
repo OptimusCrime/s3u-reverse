@@ -76,8 +76,7 @@ bool LadderMapRejected(CGameSetupDialog* self) {
         return false;
     }
     const std::uint32_t checksum = self->map_file->GetChecksum();
-    std::uint32_t unusedThis = 0;
-    return (game::ui::CheckMapChecksum(&unusedThis, path, checksum, kKnownMapKind) & 0xff) == 0;
+    return !game::ui::CheckMapChecksum(path, checksum, kKnownMapKind);
 }
 
 // The ladder rules: two teams of equal size without computer players (with the Option flag at least 2 players each), no
@@ -144,7 +143,7 @@ S3RE_METHOD(0x0048abd0, CGameSetupDialog::Validate);
 // Checks the multiplayer game settings before the host opens the game (map available, a team setup, a game name, the
 // player limit, the ladder and Economic War rules) and explains each problem in a message box; the OK button only goes
 // on when it returns true.
-std::uint32_t CGameSetupDialog::Validate() {
+bool CGameSetupDialog::Validate() {
     bool ok = true;
     ReadControls();
     if (map_needs_s3 != 0 && random_amazons == 0) {
@@ -162,10 +161,10 @@ std::uint32_t CGameSetupDialog::Validate() {
     const std::int32_t humans = Sum(humans_per_team);
     if (humans > static_cast<std::int32_t>(max_players)) {
         Show(this, kTextTooManyPlayers);
-        return 0;
+        return false;
     }
     if (!ok) {
-        return 0;
+        return false;
     }
     const std::int32_t computers = Sum(computers_per_team);
     if (single_player != 0 && computers != humans - 1) {
@@ -183,7 +182,7 @@ std::uint32_t CGameSetupDialog::Validate() {
             Show(this, kTextEconomicWar);
         }
     }
-    return ok ? 1u : 0u;
+    return ok;
 }
 
 }  // namespace s3re::game

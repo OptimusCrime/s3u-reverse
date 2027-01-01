@@ -73,7 +73,7 @@ S3RE_METHOD(0x0042de80, CDrawer::ShowPeerConnectionMessages);
 // communication", then the name of each player as it is listed, and in the lobby a closing message.
 void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics) {
     std::string message;
-    if ((Settings()->IsMultiplayer() & 0xff) != 0) {
+    if (Settings()->IsMultiplayer()) {
         // 1. The heading, then one line per player.
         message = OrEmpty(Text(graphics, kTextInitiating)) + std::string(texts::kNewline.c_str());
         ShowCopy(this, surface, message);
@@ -85,7 +85,7 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
     }
     if (lobby != 0) {
         // 2. The lobby's closing message.
-        if ((g_gameSettings->Option2A() & 0xff) != 0) {
+        if (g_gameSettings->Option2A()) {
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyReady);
             message += std::string(texts::kNewline.c_str()) + OrEmpty(text) + texts::kNewline.c_str();

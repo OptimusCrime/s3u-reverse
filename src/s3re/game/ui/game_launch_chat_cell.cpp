@@ -43,7 +43,7 @@ S3RE_METHOD(0x0048d620, CGameLaunchDialog::OnChatCell);
 // The player typed into the chat cell of the game launch list: sends the new characters (or a backspace, or a clear) as
 // chat keys of the local player and puts the resulting chat line back into the cell.
 void CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t cell) {
-    if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
+    if (!g_gameSettings->FirstSetupHasParty()) {
         return;
     }
     std::uint32_t netState = 0;

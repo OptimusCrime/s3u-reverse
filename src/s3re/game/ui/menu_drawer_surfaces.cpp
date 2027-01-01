@@ -147,7 +147,7 @@ bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto mouse = std::make_unique<gfx::CMouseSurface>();
     self->mouse_surface = mouse.get();
     mouse->SetDirectDraw(self);
-    if ((mouse->IsOverlaySupported() & 0xff) == 0 || !TryMouseSurface(self, desc)) {
+    if (!mouse->IsOverlaySupported() || !TryMouseSurface(self, desc)) {
         self->mouse_surface = nullptr;
         return false;
     }

@@ -118,13 +118,12 @@ S3RE_METHOD(0x004322e0, GameSettings::RemoteSetup);
 // On a client of a network game, takes the game setup the host sent (map or savegame, options, the number of players)
 // into the game settings and opens the same map file (or the saved game, or builds the same random map); false when the
 // file is missing or differs.
-std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
-                                       const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
-                                       std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c,
-                                       std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame,
-                                       const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
-                                       std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective,
-                                       std::uint32_t ngoTimeout) {
+bool GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
+                               const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
+                               std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
+                               std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid,
+                               std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8,
+                               std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     const GameLock locked(&this->lock);
     // 0x43232a..0x43243a
     DebugLog(texts::kNetRemoteSetupMap, mapName->c_str());
@@ -163,7 +162,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
         player_setups.Append(DirkPlayer());
     }
 
-    return !failed && map_file->GetError() == 0 ? 1 : 0;
+    return !failed && map_file->GetError() == 0;
 }
 
 }  // namespace s3re::game

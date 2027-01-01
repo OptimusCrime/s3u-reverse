@@ -170,7 +170,7 @@ void gfx::CMouseSurface::SetPosition(std::int32_t x, std::int32_t y) {
 S3RE_METHOD(0x00469470, gfx::CMouseSurface::IsOverlaySupported);
 
 // Whether the display driver can show the cursor as a hardware overlay (otherwise the game draws it itself).
-std::uint8_t gfx::CMouseSurface::IsOverlaySupported() {
+bool gfx::CMouseSurface::IsOverlaySupported() {
     const GameLock locked(&lock);
     std::uint32_t driver[kCapsBytes / 4];
     std::uint32_t hel[kCapsBytes / 4];
@@ -186,7 +186,7 @@ std::uint8_t gfx::CMouseSurface::IsOverlaySupported() {
     if (supported && (driver[kCapsColourKey] & kColourKey2000) == 0) {
         supported = false;
     }
-    return supported ? 1 : 0;
+    return supported;
 }
 
 }  // namespace s3re::game

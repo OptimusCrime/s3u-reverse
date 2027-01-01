@@ -17,8 +17,7 @@ constexpr std::uint32_t kCommandSinglePlayer = 6;  // probably the dialog result
 
 // Opens the single player menu from the main menu once the serial number has been checked.
 void CMainMenu::OnSinglePlayerButton(ui::CScreenElement* /*sender*/) {
-    const std::uint32_t serial = CheckSerialNumber();
-    if (static_cast<std::uint8_t>(serial) == 0) {
+    if (!CheckSerialNumber()) {
         return;
     }
     Element()->PostCommand(kCommandSinglePlayer, 0);

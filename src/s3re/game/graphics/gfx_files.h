@@ -7,6 +7,6 @@
 
 namespace s3re::game {
 
-std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const std::string& path, std::uint32_t otherwise);
+bool IsPathOnRemovableDrive(const std::string& path);
 
 }  // namespace s3re::game

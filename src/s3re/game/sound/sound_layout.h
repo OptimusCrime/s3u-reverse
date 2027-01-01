@@ -82,11 +82,11 @@ struct CSoundData : framework::CDirectSound {
     std::int32_t unk148;
 
     void Close();
-    void DetachFromMedium(std::uint32_t otherwise);
+    void DetachFromMedium(bool always);
     framework::CSoundEffect* GetEffect(std::uint32_t id, std::uint32_t variant);
     std::uint32_t GetSetNumber();
     std::int32_t GetVolume();
-    std::uint8_t IsEnabled();
+    bool IsEnabled();
     void Open(WindowHandle window, const std::string& basePath, std::uint32_t detachMode, std::uint32_t format);
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);

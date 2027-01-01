@@ -147,7 +147,7 @@ void StartStartupMap(CDrawThread* self) {
 void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
-    Dialog_Shutdown(self->Element());
+    Dialog_Shutdown();
     const std::string file = g_config.get().GetCDVideoDirectory(kIntroVideoDirectory) + texts::kIntroVideoFile.c_str();
     const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(file);
     if (static_cast<std::uint16_t>(code) == 0) {

@@ -144,8 +144,7 @@ s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOff(ui::CScreenElement*
 // A click into the launch screen's Ready column: the host toggles its own ready flag while the session is open.
 void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
     auto* settings = &g_gameSettings;
-    const std::uint32_t hosts = settings->FirstSetupHasParty();
-    if (static_cast<std::uint8_t>(hosts) == 0) {
+    if (!settings->FirstSetupHasParty()) {
         return;
     }
     MenuSharedData* const shared = this->shared;

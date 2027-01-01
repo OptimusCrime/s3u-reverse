@@ -103,11 +103,11 @@ std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height,
 
 // Applies the display resolution chosen in the in-game options: sets the screen layout for it and switches the display
 // mode.
-std::uint32_t CDrawer::ChangeDisplayMode(const DrawDataView* data) {
+bool CDrawer::ChangeDisplayMode(const DrawDataView* data) {
     const std::int32_t chosen = static_cast<std::int32_t>(data->logic_start_state);
     const bool known = (chosen >= 1 && chosen <= 3) || chosen == kAnyMode;  // (1..3 compared unsigned)
     if (!known && g_fastForwarding == 0) {
-        return 0;
+        return false;
     }
     for (const ModeLayout& layout : kModeLayouts) {
         if (static_cast<std::int32_t>(data->logic_start_state) == layout.mode && g_displayMode != layout.mode) {
@@ -117,7 +117,7 @@ std::uint32_t CDrawer::ChangeDisplayMode(const DrawDataView* data) {
             Publish(g_logicStartState, kRedoFirstStep);  // (the logic thread then reads the layout)
         }
     }
-    return 1;
+    return true;
 }
 
 S3RE_METHOD(0x0042ce90, CDrawer::SetDisplayMode);

@@ -113,7 +113,7 @@ const std::uint8_t* gfx::GfxDword::SpriteRleData16() {
 S3RE_METHOD(0x005f6460, gfx::GfxDword::IsValid);
 
 // Whether an image reference is set.
-std::uint32_t gfx::GfxDword::IsValid() { return image != nullptr ? 1 : 0; }
+bool gfx::GfxDword::IsValid() { return image != nullptr; }
 
 S3RE_METHOD(0x005f6470, gfx::GfxDword::PointAt0);
 

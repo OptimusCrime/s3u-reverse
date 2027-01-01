@@ -144,7 +144,7 @@ void DirkPlayer::SetType(std::uint32_t type) {
             race = kRandomRace;
         }
     }
-    if ((g_gameSettings.get().IsHost() & 0xff) != 0) {
+    if (g_gameSettings.get().IsHost()) {
         RefreshSlots();
     }
 }

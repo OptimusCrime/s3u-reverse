@@ -617,9 +617,8 @@ void QueueSequence(Drawing& d) {
     d.y += static_cast<std::int16_t>(frame.OffsetY());
     if (d.data->sound_level != -1) {
         const std::uint32_t sound = frame.SoundId();
-        if (frame.SoundHighByte() <= static_cast<std::uint32_t>(d.data->sound_level) &&
-            (d.self->sound)->IsEnabled() != 0 && Render_IsNearView(d.x, d.y) != 0 &&
-            (d.self->sound)->IsEnabled() != 0) {
+        if (frame.SoundHighByte() <= static_cast<std::uint32_t>(d.data->sound_level) && (d.self->sound)->IsEnabled() &&
+            Render_IsNearView(d.x, d.y) && (d.self->sound)->IsEnabled()) {
             auto* effect = d.self->sound->GetEffect(sound, 0xffffffffu);
             (effect)->Play(0, 0, 0);
         }
@@ -632,19 +631,19 @@ void QueueSequence(Drawing& d) {
     }
     gfx::GfxDword shadowSlot{};
     gfx::GfxDword shadow = *frame.ShadowImage(&shadowSlot);
-    if ((shadow.IsValid() & 0xff) != 0) {
+    if (shadow.IsValid()) {
         d.QueueShadow(row, d.x, d.y, shadow);
     }
     const std::uint16_t* const palette = d.Palette(cell.settler_owner);
     gfx::GfxDword colourSlot{};
     gfx::GfxDword colour = *frame.ColorIndexedImage(&colourSlot);
     std::uint32_t layer = 0;
-    if ((colour.IsValid() & 0xff) != 0) {
+    if (colour.IsValid()) {
         layer = d.QueueColourLayer(row, d.x, d.y, colour, palette);
     }
     gfx::GfxDword bodySlot{};
     gfx::GfxDword body = *frame.BodyImage(&bodySlot);
-    if ((body.IsValid() & 0xff) != 0) {
+    if (body.IsValid()) {
         d.QueueSpriteWithColour(row, d.x, d.y, body, layer);
     }
 }

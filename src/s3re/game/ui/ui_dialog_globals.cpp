@@ -20,7 +20,7 @@ void DeleteGdiObject(void* handle) { DropDrawingObject(handle); }
 }  // namespace
 
 // Frees the dialog fonts and the pen when the UI shuts down.
-void Dialog_Shutdown(ui::CScreenElement* /*element*/) {
+void Dialog_Shutdown() {
     for (void* const font : g_dialogFontHandles) {
         DeleteGdiObject(font);
     }

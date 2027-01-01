@@ -60,8 +60,7 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 // A click on a player's team cell in the game launch dialog: the local player asks to join that player's team, unless
 // the game's settings don't allow team changes (host, savegame, fixed teams: then a message says so).
 void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t row, std::uint32_t /*c*/) {
-    const std::uint32_t party = Settings().FirstSetupHasParty();
-    if ((party & 0xff) == 0) {
+    if (!Settings().FirstSetupHasParty()) {
         return;
     }
     framework::CLock lock{};  // a Win32::CLock (one pointer)
@@ -71,15 +70,15 @@ void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t
     if (state != kStateSetup && state != kStateSetupToo) {
         return;
     }
-    if ((Settings().IsHost() & 0xff) != 0) {
+    if (Settings().IsHost()) {
         ShowText(this, kTextHost);
         return;
     }
-    if (Settings().IsSavegame() != 0) {
+    if (Settings().IsSavegame()) {
         ShowText(this, kTextSavegame);
         return;
     }
-    if (Settings().Option2A() != 0) {
+    if (Settings().Option2A()) {
         ShowText(this, kTextOption2A);
         return;
     }

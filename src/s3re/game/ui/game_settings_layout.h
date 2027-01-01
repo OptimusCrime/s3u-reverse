@@ -82,7 +82,7 @@ struct DirkPlayer {
     std::uint32_t Party() const;           // (0x49f590)
     std::uint32_t Type() const;            // (0x49f350)
     std::uint32_t Race() const;            // (0x49f510)
-    std::uint8_t RaceLocked() const;       // race_byte (0x49f580)
+    bool RaceLocked() const;               // race_byte (0x49f580)
     std::uint32_t RequestedParty() const;  // party70 (0x49dec0)
     const std::string& Name() const;       // text18 (0x5db260)
 
@@ -198,26 +198,26 @@ struct GameSettings {
     // The number of player setups (+0x6c).
     std::uint32_t PlayerCount();
 
-    std::uint8_t ByClan() const;
+    bool ByClan() const;
     void ClearSlotInfosRequested();
     std::uint32_t ComputerPlayerCount();
     void DeleteMapFile();
     void DestroyPlayer(std::uint32_t id, std::uint32_t flag);
     std::uint32_t FindTeamForClan(std::uint32_t clan);
-    std::uint32_t FirstSetupHasParty();
+    bool FirstSetupHasParty();
     void* GameGuid(std::uint32_t* out);
     std::uint16_t GetRandomSeed() const;
     std::uint8_t GoodsObjective() const;
-    std::uint32_t HasPlayerId(std::uint32_t id);
+    bool HasPlayerId(std::uint32_t id);
     std::uint32_t HumanPlayerCount();
-    std::uint8_t IsSavegame() const;
+    bool IsSavegame() const;
     std::uint32_t LocalNetId();
     std::uint32_t LocalPlayerId();
     std::uint32_t LowestFreeNetId();
     const std::string& MapName() const;
     std::uint32_t NextRequestStamp();
     std::uint32_t NgoTimeout() const;
-    std::uint8_t Option2A() const;
+    bool Option2A() const;
     DirkPlayer* PlayerSetup(std::int32_t index);
     DirkPlayer* PlayerSetupById(std::uint32_t id);
     void RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry,
@@ -225,12 +225,12 @@ struct GameSettings {
     std::uint32_t RandomMapSize() const;
     std::uint32_t RandomMapSymmetry() const;
     std::uint8_t RandomRaceAmazons() const;
-    std::uint8_t RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
-                             const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
-                             std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
-                             std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid,
-                             std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8,
-                             std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
+    bool RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
+                     const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
+                     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
+                     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
+                     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective,
+                     std::uint32_t ngoTimeout);
     void RequestSlotInfos();
     void Reset();
     void ResolveTeamRequests();
@@ -249,8 +249,8 @@ struct GameSettings {
     void UpdatePlayerFromNet(std::uint32_t id);
     std::uint32_t ValueC8();
 
-    std::uint32_t IsHost();
-    std::uint32_t IsMultiplayer();
+    bool IsHost();
+    bool IsMultiplayer();
     std::uint32_t LoadSaveGame(const std::string& path, std::uint32_t multiplayer);
     void NewGame(std::uint32_t multiplayer, std::uint32_t option2a, std::uint32_t byClan,
                  const containers::Vector<int>& playersPerParty, const containers::Vector<int>& computersPerParty,
@@ -258,13 +258,13 @@ struct GameSettings {
                  std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
                  std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
 
-    std::uint8_t AddNetPlayer(framework::CPlayer* player, std::uint32_t netId);
+    bool AddNetPlayer(framework::CPlayer* player, std::uint32_t netId);
     void AttachNetPlayerToSlot(framework::CPlayer* player);
     std::uint32_t NetIdOfPlayer(std::uint32_t id);
 
     fileformats::CMapFile* GetMapFile() const;
 
-    std::uint8_t AreSlotInfosRequested() const;
+    bool AreSlotInfosRequested() const;
 };
 
 // The data of a slot message (GameSettings_ApplySlotInfo).
@@ -300,7 +300,7 @@ inline std::uint32_t DirkPlayer::PlayerId() const { return GetMemberDword10(this
 inline std::uint32_t DirkPlayer::Party() const { return GetMemberDword14(this); }
 inline std::uint32_t DirkPlayer::Type() const { return GetMemberDword5C(this); }
 inline std::uint32_t DirkPlayer::Race() const { return GetMemberDword64(this); }
-inline std::uint8_t DirkPlayer::RaceLocked() const { return GetMemberByte68(this); }
+inline bool DirkPlayer::RaceLocked() const { return GetMemberByte68(this); }
 inline std::uint32_t DirkPlayer::RequestedParty() const { return GetMemberDword70(this); }
 inline const std::string& DirkPlayer::Name() const { return text18; }
 inline std::uint32_t GameSettings::PlayerCount() { return player_setups.size(); }

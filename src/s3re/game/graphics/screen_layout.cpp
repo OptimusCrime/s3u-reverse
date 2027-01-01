@@ -70,15 +70,15 @@ std::uint32_t Render_SetScreenLayout(std::uint32_t mode) {
 
 // Whether a screen position is on or just around the visible part of the map (e.g. to count the sources of ambient
 // sounds).
-std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y) {
+bool Render_IsNearView(std::int32_t x, std::int32_t y) {
     const auto left = static_cast<std::int32_t>(g_drawOriginX.get()) - kViewMargin;
     if (x < left || x >= g_displayWidth + kViewMargin) {
-        return 0;
+        return false;
     }
     if (y < -kViewMargin || y > g_displayHeight + kViewMargin) {
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }
 
 // Where between the left and right speaker an ambient sound plays, from where on the screen its sources are.
@@ -136,7 +136,7 @@ constexpr AmbientSound kAmbientSounds[] = {
     {3, 800, 32000, 2000, -2000, 0x46},
 };
 
-bool SoundOn(const CDrawer* drawer) { return ((drawer->sound)->IsEnabled() & 0xff) != 0; }
+bool SoundOn(const CDrawer* drawer) { return (drawer->sound)->IsEnabled(); }
 
 void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
     framework::CSoundEffect* const effect = drawer->sound->GetEffect(id, kAnyVariant);

@@ -65,12 +65,12 @@ void AddColumns(CGameLaunchDialog* dialog) {
     list.AddColumn(3, 24, 0, &dialog->ready_functor);
     list.SetColumnTooltip(6, 0x900fa);
     GameSettings& settings = g_gameSettings.get();
-    if (static_cast<std::uint8_t>(settings.IsHost()) == 0) {
+    if (!settings.IsHost()) {
         return;
     }
     list.AddColumn(3, 24, 0, &dialog->remove_functor);
     list.SetColumnTooltip(7, 0x900fb);
-    if (static_cast<std::uint8_t>(settings.IsSavegame()) == 0) {
+    if (!settings.IsSavegame()) {
         list.AddColumn(3, 24, 0, &dialog->close_slot_functor);
         list.SetColumnTooltip(8, 0x900fc);
     }
@@ -150,7 +150,7 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
     CScreenGroup::AddChild(race_button3.Element());
     ShowChild(g_gameSettings.get().RandomRaceAmazons(), race_button4.Element());
     CScreenGroup::AddChild(&objective_text);
-    if (static_cast<std::uint8_t>(g_gameSettings.get().IsHost()) != 0 && shared->online == 0) {
+    if (g_gameSettings.get().IsHost() && shared->online == 0) {
         CScreenGroup::AddChild(start_button.Element());
     }
     player_list.timer_functor = &idle_functor;

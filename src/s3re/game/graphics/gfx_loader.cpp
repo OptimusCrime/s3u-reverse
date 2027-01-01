@@ -194,12 +194,11 @@ std::string gfx::CGraphicsData::FindDirectoryContainingFile(containers::Vector<s
 
 S3RE_METHOD(0x005fa7c0, gfx::CGraphicsData::DetachFromMedium);
 
-// When the graphics come from a CD (or removable drive), copies all mapped files into memory so the CD can be taken
+// When the graphics come from a CD (or a removable drive, or always), copies all mapped files into memory so the CD can be taken
 // out.
-void gfx::CGraphicsData::DetachFromMedium(std::uint32_t otherwise) {
+void gfx::CGraphicsData::DetachFromMedium(bool always) {
     CGraphicsData* const gfx = this;
-    const std::uint32_t removable = IsPathOnRemovableDrive(this, gfx->name, otherwise);
-    if ((removable & 0xff) == 0) {
+    if (!always && !IsPathOnRemovableDrive(gfx->name)) {
         return;
     }
     DebugLog(texts::kGfxDetaching);
@@ -278,7 +277,7 @@ void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, s
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(this, gfx->name, 0) & 0xff) != 0;
+        detach = IsPathOnRemovableDrive(gfx->name);
     }
     if (detach) {
         DebugLog(texts::kGfxPreparingDetach);

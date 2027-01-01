@@ -86,8 +86,8 @@ struct Drawing {
         lastSprite = image;
         self->QueueSprite(queueRow, x, ScreenY(), image, parameter);
     }
-    bool SoundEnabled() const { return self->sound->IsEnabled() != 0; }
-    bool NearView() const { return Render_IsNearView(x, ScreenY()) != 0; }
+    bool SoundEnabled() const { return self->sound->IsEnabled(); }
+    bool NearView() const { return Render_IsNearView(x, ScreenY()); }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
         framework::CSoundEffect* const effect = self->sound->GetEffect(id, kAnyVariant);
         (effect)->Play(volume, pan, 0);

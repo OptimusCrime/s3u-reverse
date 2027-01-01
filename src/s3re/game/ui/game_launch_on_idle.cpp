@@ -82,7 +82,7 @@ struct NetStatus {
 // The host of a lobby game sees the game flag toggle and the start button
 // only while the lobby manager allows them.
 void ShowHostButtons(CGameLaunchDialog* self) {
-    if ((Settings()->IsHost() & 0xff) == 0 || self->shared->online == 0) {
+    if (!Settings()->IsHost() || self->shared->online == 0) {
         return;
     }
     self->ShowChild(self->shared->lobby_manager->CanToggleGameFlag(), self->start_button.Element());
@@ -202,9 +202,9 @@ void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
 
 // 0x48f487: the game's objective.
 void ShowObjectiveLabel(CGameLaunchDialog* self) {
-    if (Settings()->ByClan() != 0) {
+    if (Settings()->ByClan()) {
         ShowTitledLabel(self, self->objective_text, kTextObjective, kTextByClan);
-    } else if (Settings()->Option2A() != 0) {
+    } else if (Settings()->Option2A()) {
         ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOption2A);
     } else if (Settings()->GoodsObjective() != 0) {
         ShowTimedObjectiveLabel(self);

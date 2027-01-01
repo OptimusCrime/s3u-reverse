@@ -43,13 +43,13 @@ void OpenTutorialMap(fileformats::CMapFile* map) {
 
 void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::Vector<int>& listB) {
     GameSettings* settings = &g_gameSettings.get();
-    if (static_cast<std::uint8_t>(settings->FirstSetupHasParty()) != 0) {
+    if (settings->FirstSetupHasParty()) {
         return;
     }
     if (!CdPresent(self)) {
         return;
     }
-    if (static_cast<std::uint8_t>(self->CheckSerialNumber()) == 0) {
+    if (!self->CheckSerialNumber()) {
         return;
     }
     auto map = std::make_unique<fileformats::CMapFile>(0);

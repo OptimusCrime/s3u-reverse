@@ -37,8 +37,7 @@ void ShowText(const CMainMenu* menu, std::uint32_t textId) {
 
 // The serial number check, then the menu's command.
 void StartNetwork(CMainMenu* self, std::uint32_t command) {
-    const std::uint32_t serial = self->CheckSerialNumber();
-    if ((serial & 0xff) == 0) {
+    if (!self->CheckSerialNumber()) {
         return;
     }
     self->Element()->PostCommand(command, 0);
