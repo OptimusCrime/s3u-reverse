@@ -323,13 +323,11 @@ bool CLogicThread::SaveGame(const std::string* name) {
     }
     WriteVersionedChunks(this->world.get(), file);
 
-    // The result: no file error before or after Close (0x50abd6).
-    bool ok = true;
-    if (file->GetError() < 0) {
-        ok = false;
-    }
+    // The result: no file error before or after Close (0x50abd6). The system's errors are HRESULTs, which are negative.
+    const auto failed = [&] { return static_cast<std::int32_t>(file->GetError()) < 0; };
+    bool ok = !failed();
     file->Close();
-    if (file->GetError() < 0) {
+    if (failed()) {
         ok = false;
     }
     return ok;
