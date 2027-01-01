@@ -85,8 +85,6 @@ CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) = default;
 
 CDownloadDialog::~CDownloadDialog() noexcept(false) {
     thread->Stop(kStopTimeout, 1);
-    delete button;
-    delete text;
     if (thread != nullptr) {
         thread->Delete();
     }

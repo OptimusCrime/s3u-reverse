@@ -97,7 +97,7 @@ void SetProgressLine(CDownloadDialog* dialog) {
     char line[kLineBytes];
     msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress, position, of, total, unit);
     std::string argument = static_cast<const char*>(line);
-    CStaticText_SetText(dialog->text, argument);
+    CStaticText_SetText(dialog->text.get(), argument);
 }
 
 // The error message for the FTP thread's error code into `message`.

@@ -559,8 +559,8 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
     } else if (word == "box" || word == "box?") {
         // N 1 / 2: that button; none: the first the box has.
         const int n = std::atoi(rest.c_str());
-        game::CButton* const first = thread->message_box->ok_button;
-        game::CButton* const second = thread->message_box->cancel_button;
+        game::CButton* const first = thread->message_box->ok_button.get();
+        game::CButton* const second = thread->message_box->cancel_button.get();
         game::CButton* const button = n == 1 ? first : n == 2 ? second : first != nullptr ? first : second;
         if (button == nullptr) {
             S3RE_LOG("lobby-script: the message box has no button %d", n);
@@ -616,9 +616,9 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
                 return true;
             }
             s.frames = 0;
-            game::CButton* const first = thread->message_box->ok_button;
-            game::CButton* const second = thread->message_box->cancel_button;
-            const game::ui::CStaticText* const text = thread->message_box->text_control;
+            game::CButton* const first = thread->message_box->ok_button.get();
+            game::CButton* const second = thread->message_box->cancel_button.get();
+            const game::ui::CStaticText* const text = thread->message_box->text_control.get();
             S3RE_LOG("lobby-script: leaving: a message box in menu state %u: %s; clicking its first button",
                      thread->menuState, text != nullptr ? Quote(text->text).c_str() : "(no text)");
             s.lastStep = TickClock();

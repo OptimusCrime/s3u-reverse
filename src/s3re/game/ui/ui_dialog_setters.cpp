@@ -143,7 +143,7 @@ using Message = ui::Message;
 std::uint8_t CButton::IsChecked() { return checked; }
 
 // Purpose: The off-screen surface a CStaticSurface element shows.
-framework::CSurface* ui::CStaticSurface::GetSurface() { return surface; }
+framework::CSurface* ui::CStaticSurface::GetSurface() { return surface.get(); }
 
 // Purpose: The item strings of a list box.
 ui::CListBox::ItemVector& ui::CListBox::GetItems() { return items; }

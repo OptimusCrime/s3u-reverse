@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 struct MenuSharedData;
@@ -103,8 +104,8 @@ struct CDownloadDialog : ui::CDialog {
     s3re::game::MenuSharedData* shared;                                  // 0x00c4
     s3re::game::gfx::CGraphicsData* graphics;                            // 0x00c8
     s3re::game::menus::CFTPThread* thread;                               // 0x00cc
-    s3re::game::ui::CStaticText* text;                                   // 0x00d0
-    s3re::game::ui::CTextButton* button;                                 // 0x00d4
+    std::unique_ptr<ui::CStaticText> text;                               // 0x00d0
+    std::unique_ptr<ui::CTextButton> button;                             // 0x00d4
     ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> poll_functor;    // 0x00d8
     ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> cancel_functor;  // 0x00f0
 

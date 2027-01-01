@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 struct CButton;
@@ -91,7 +92,7 @@ struct CStaticSurface : CStaticControl {
     // slot 10: 0x41df40
     std::uint32_t Draw(framework::CSurface* target, const PixelRect* clip, const PixelRect* b) override;
 
-    framework::COffscreenSurface* surface;  // 0x20 its off-screen surface (made by Construct)
+    std::unique_ptr<framework::COffscreenSurface> surface;  // 0x20 its off-screen surface
 
     framework::CSurface* GetSurface();
 };

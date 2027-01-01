@@ -44,6 +44,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 // Our replacement called here.
@@ -59,8 +60,6 @@ constexpr std::uint32_t kCancelText = 0x90079;  // raw-ok: a text id
 constexpr std::uint32_t kButtonFile = 0x20001;
 constexpr std::uint32_t kTextFont = 0x24;
 constexpr std::uint32_t kTextFormat = 16;
-constexpr std::uint32_t kLpInputLine = 4981;
-constexpr std::uint32_t kLpTextLine = 5000;
 
 enum : std::uint32_t {
     kFlagOk = 1,
@@ -89,27 +88,22 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string* title,
                          std::uint32_t flags)
     : CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),
       text(callersText),
-      text_control(nullptr),
-      ok_button(nullptr),
-      cancel_button(nullptr),
-      input_field(nullptr),
       ok_functor(this, ui::On<&CMessageBox::OnOk>) {
     if ((flags & kFlagOk) != 0) {  // 0x492909
-        ok_button = new ui::CTextButton(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonFile);
+        ok_button = std::make_unique<ui::CTextButton>(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonFile);
         ok_button->click_functor = &ok_functor;
         CScreenGroup::AddChild(ok_button->Element());
-        SetDefaultButton(ok_button);
+        SetDefaultButton(ok_button.get());
     }
     if ((flags & kFlagCancel) != 0) {  // 0x49299d
-        cancel_button = new ui::CTextButton(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonFile);
+        cancel_button = std::make_unique<ui::CTextButton>(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonFile);
         cancel_button->command_id = kCancelResult;
         CScreenGroup::AddChild(cancel_button->Element());
-        SetCancelButton(cancel_button);
+        SetCancelButton(cancel_button.get());
     }
     Place label{Scaled(55, 45, 145, 75)};
     if ((flags & kFlagInput) != 0) {  // 0x492a32
-        input_field = new ui::CEditControl(Scaled(55, 69, 145, 75), callersText);
-        CheckMemory(input_field != nullptr, texts::kLpInput, kLpInputLine);
+        input_field = std::make_unique<ui::CEditControl>(Scaled(55, 69, 145, 75), callersText);
         CScreenGroup::AddChild(input_field->Element());
         background = gfx::GuiImage(graphics, kInputImage);
         if ((flags & kFlagAsciiOnly) != 0) {
@@ -124,11 +118,10 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string* title,
         input_field->Element()->SetFlag1F(0);
         label = Place{Scaled(55, 45, 145, 65)};  // above the input field
     }
-    text_control = new ui::CStaticText(label, title, kTextFont);
-    CheckMemory(text_control != nullptr, texts::kLpText, kLpTextLine);
+    text_control = std::make_unique<ui::CStaticText>(label, title, kTextFont);
     text_control->SetFormat(kTextFormat);
     text_control->SetFlag1F(1);
-    CScreenGroup::AddChild(text_control);
+    CScreenGroup::AddChild(text_control.get());
     if (input_field != nullptr) {
         input_field->Element()->SetFocus(nullptr);
     }

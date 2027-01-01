@@ -69,7 +69,7 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
         self->CreateCell(line, index);
     }
     if (self->headers_shown != 0) {
-        ui::CScreenElement* const header = ColumnAt(self, index).header;
+        ui::CScreenElement* const header = ColumnAt(self, index).header.get();
         self->header_group.AddChild(header);
     }
     self->LayoutColumns();

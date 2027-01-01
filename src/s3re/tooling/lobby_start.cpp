@@ -369,8 +369,8 @@ void DrivePatchDownload(LogonState& s, game::menus::CDrawThread* thread, bool me
     }
     s.frames = 0;
     const game::CMessageBox* const box = thread->message_box;
-    game::CButton* const first = box->ok_button;
-    game::CButton* const second = box->cancel_button;
+    game::CButton* const first = box->ok_button.get();
+    game::CButton* const second = box->cancel_button.get();
     ++s.boxes;
     S3RE_LOG("lobby-patch: message box %d in menu state %u (%s): '%s'; clicking its first button", s.boxes,
              thread->menuState, second != nullptr ? "two buttons" : "one button", BoxText(box).c_str());
@@ -428,8 +428,8 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
         }
         s.planFrames = 0;
         const game::CMessageBox* const box = thread->message_box;
-        game::CButton* const first = box->ok_button;
-        game::CButton* const second = box->cancel_button;
+        game::CButton* const first = box->ok_button.get();
+        game::CButton* const second = box->cancel_button.get();
         // A question is answered with its second button, as the logon
         // does (lobby-logon), a report confirmed.
         S3RE_LOG("lobby-plan: %s: message box in menu state %u (%s): '%s'; clicking its %s button", s.action.c_str(),
@@ -570,8 +570,8 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
                 S3RE_LOG("lobby-plan: message box in the main menu: '%s'; clicking its first button",
                          BoxText(box).c_str());
                 s.frames = 0;
-                game::CButton* const first = box->ok_button;
-                Click(first != nullptr ? first : box->cancel_button);
+                game::CButton* const first = box->ok_button.get();
+                Click(first != nullptr ? first : box->cancel_button.get());
             }
             return;
         }
@@ -609,7 +609,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         return;
     }
     if (messageBox) {
-        if (game::CButton* const second = thread->message_box->cancel_button; second != nullptr) {
+        if (game::CButton* const second = thread->message_box->cancel_button.get(); second != nullptr) {
             S3RE_LOG(
                 "lobby-logon: logon dialog: a question (first logon?): answering with its "
                 "second button");
@@ -621,7 +621,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
             S3RE_LOG("lobby-plan: message box in menu state %u (one button): '%s'; clicking it", thread->menuState,
                      BoxText(box).c_str());
             s.frames = 0;
-            Click(box->ok_button);
+            Click(box->ok_button.get());
         }
         return;
     }

@@ -344,7 +344,7 @@ void ui::CListView::RemoveLine(std::uint32_t line) {
     if (selection >= static_cast<std::int32_t>(line)) {
         selection = kNoLine;
     }
-    ui::CScreenGroup* const cells = LineAt(this, line).cells;
+    ui::CScreenGroup* const cells = LineAt(this, line).cells.get();
     RemoveChild(cells == nullptr ? nullptr : cells->Element());
     lines.RemoveAt(static_cast<std::int32_t>(line));
     LayoutLines();

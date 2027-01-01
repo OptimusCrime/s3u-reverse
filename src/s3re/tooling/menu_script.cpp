@@ -793,7 +793,7 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
         S3RE_LOG("menu-script: the click returned (menu state %u)", thread->menuState);
         break;
     case Op::BoxOk: {
-        if (game::ui::CTextButton* const ok = thread->message_box->ok_button; ok != nullptr) {
+        if (game::ui::CTextButton* const ok = thread->message_box->ok_button.get(); ok != nullptr) {
             Click(ok);
         } else {
             S3RE_LOG("menu-script: the message box has no OK button");

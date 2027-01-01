@@ -81,7 +81,6 @@ constexpr std::uint32_t kTextId = 0x90074;        // raw-ok: text id
 constexpr std::uint32_t kButtonGfx = 0x20001;
 constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kTextFormat = 0x10;
-constexpr std::uint32_t kAllChars = 0xffffffffu;
 }  // namespace dld
 
 // The thread that downloads the patch files (operator new; the block is
@@ -115,19 +114,17 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       shared(sharedData),
       graphics(graphicsData),
       thread(nullptr),
-      text(nullptr),
-      button(nullptr),
       poll_functor(this, ui::On<&CDownloadDialog::OnPoll>),
       cancel_functor(this, ui::On<&CDownloadDialog::Cancel>) {
     WithSharedLock(shared, [this] { StartDownloadLocked(this); });
 
-    button = new ui::CTextButton(Place{Scaled(120, 79, 145, 85)}, dld::kButtonTextId, 0, dld::kButtonGfx);
-    text = new ui::CStaticText(Place{Scaled(55, 45, 145, 75)}, dld::kTextId, dld::kTextFlags);
+    button = std::make_unique<ui::CTextButton>(Place{Scaled(120, 79, 145, 85)}, dld::kButtonTextId, 0, dld::kButtonGfx);
+    text = std::make_unique<ui::CStaticText>(Place{Scaled(55, 45, 145, 75)}, dld::kTextId, dld::kTextFlags);
     text->SetFormat(dld::kTextFormat);
     button->timer_functor = &poll_functor;
     button->click_functor = &cancel_functor;
     CScreenGroup::AddChild(button->Element());
-    CScreenGroup::AddChild(text);
+    CScreenGroup::AddChild(text.get());
 }
 
 }  // namespace s3re::game

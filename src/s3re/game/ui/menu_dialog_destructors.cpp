@@ -83,20 +83,7 @@ namespace s3re::game {
 
 using namespace ui;
 
-namespace {
-
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-
-void GameDelete(void* block) { msvc6::GameOperatorDelete(block); }
-
-}  // namespace
-
-CMessageBox::~CMessageBox() noexcept(false) {
-    delete text_control;  // (the input field stays)
-    delete cancel_button;
-    delete ok_button;
-}
+CMessageBox::~CMessageBox() noexcept(false) {}
 
 CCreditsDialog::~CCreditsDialog() noexcept(false) { g_cdAudio.Stop(); }
 

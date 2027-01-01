@@ -51,16 +51,13 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 ui::CControl::CControl(PixelRect place) : CScreenElement(&place) {
     timer_functor = nullptr;
     disabled = 0;
-    tooltip = nullptr;
     Milliseconds();  // (called twice; the first result is unused)
     last_move_time = Milliseconds();
     SetRect(&place);
 }
 
-// Closes the tooltip and frees its text.
-ui::CControl::~CControl() noexcept(false) {
-    delete tooltip;  // its scalar deleting destructor
-}
+// (Closes the tooltip and frees its text.)
+ui::CControl::~CControl() noexcept(false) = default;
 
 // Purpose: A control's periodic tick: opens the tooltip once the mouse has
 // rested on it for 600 ms, and runs its timer functor (animations, blinking

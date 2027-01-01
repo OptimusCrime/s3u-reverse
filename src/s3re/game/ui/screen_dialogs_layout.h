@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
 
 namespace s3re::game::gfx {
 struct CGraphicsData;
@@ -186,11 +187,11 @@ struct CMessageBox : ui::CDialog {
                 std::uint32_t flags);         // 0x4927e0
     ~CMessageBox() noexcept(false) override;  // 0x492c50
 
-    std::string* text;                           // 0x00c0 the caller's string for the input field's text
-    s3re::game::ui::CStaticText* text_control;   // 0x00c4
-    s3re::game::ui::CTextButton* ok_button;      // 0x00c8
-    s3re::game::ui::CTextButton* cancel_button;  // 0x00cc
-    s3re::game::ui::CEditControl* input_field;   // 0x00d0 null: no input field
+    std::string* text;                               // 0x00c0 the caller's string for the input field's text
+    std::unique_ptr<ui::CStaticText> text_control;   // 0x00c4
+    std::unique_ptr<ui::CTextButton> ok_button;      // 0x00c8
+    std::unique_ptr<ui::CTextButton> cancel_button;  // 0x00cc
+    std::unique_ptr<ui::CEditControl> input_field;   // 0x00d0 null: no input field (the original never freed it)
     std::uint8_t unk00d4[0x4];
     ui::CFunctor1<ui::CScreenElement*, CMessageBox> ok_functor;  // 0x00d8
 

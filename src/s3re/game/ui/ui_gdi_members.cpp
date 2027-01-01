@@ -70,6 +70,7 @@
 #include <iterator>
 #include <string>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -131,7 +132,7 @@ std::uint32_t ui::CStaticSurface::Draw(framework::CSurface* surface, const Pixel
     ui::CScreenElement* const element = this;
     const std::uint32_t y = element->Rect()->top;
     const std::uint32_t x = element->Rect()->left;
-    return surface->DDBltFast(x, y, this->surface, nullptr, 0);
+    return surface->DDBltFast(x, y, this->surface.get(), nullptr, 0);
 }
 
 // Purpose: Fills a text view's background in its colour (nothing for a
@@ -243,10 +244,10 @@ void ui::CControl::ShowTooltip() {
     }
     const PixelRect box{x, y, x + width, y + size.height};
 
-    tooltip = new ui::CStaticText(&box, &tooltip_text, kTooltipTextFont);
+    tooltip = std::make_unique<ui::CStaticText>(&box, &tooltip_text, kTooltipTextFont);
     tooltip->SetFontType(kTooltipStyle);
     auto* const root = Element()->GetScreen();
-    root->AddChild(tooltip);
+    root->AddChild(tooltip.get());
 }
 
 S3RE_METHOD(0x0041df40, ui::CStaticSurface::Draw);

@@ -876,7 +876,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         if (box->ok_button != nullptr && ++s.cellBoxFrames >= kSettleFrames) {
             s.cellBoxFrames = 0;
             S3RE_LOG("lan: host: kick: message box \"%s\"; clicking its first button", MessageBoxText(box).c_str());
-            Click(box->ok_button);
+            Click(box->ok_button.get());
         }
         return;
     }
@@ -890,7 +890,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         if (box->cancel_button == nullptr && box->ok_button != nullptr && ++s.cellBoxFrames >= kSettleFrames) {
             s.cellBoxFrames = 0;
             S3RE_LOG("lan: host: cells: message box \"%s\"; clicking its button", MessageBoxText(box).c_str());
-            Click(box->ok_button);
+            Click(box->ok_button.get());
         }
         return;
     }

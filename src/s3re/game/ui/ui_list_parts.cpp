@@ -23,9 +23,8 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
+#include <memory>
 #include <string>
-#include <utility>
 
 namespace s3re::game {
 
@@ -41,7 +40,7 @@ ListColumn::ListColumn(std::uint32_t index, const std::string* text, std::uint32
                        std::uint32_t image)
     : index(index), type(type), width(static_cast<std::int32_t>(width)), image(image) {
     const PixelRect rect{0, 0, kHeaderSize, kHeaderSize};
-    header = new ui::CStaticText(&rect, text, kHeaderFont);
+    header = std::make_unique<ui::CStaticText>(&rect, text, kHeaderFont);
     header->SetFlag1F(1);
 }
 
@@ -49,42 +48,17 @@ ListColumn::ListColumn(std::uint32_t index, const std::string* text, std::uint32
 ListLine::ListLine(std::uint32_t index, std::uint32_t height, std::uint32_t isHidden)
     : index(index), height(static_cast<std::int32_t>(height)), hidden(static_cast<std::uint8_t>(isHidden)) {
     const PixelRect rect{0, 0, 0, 0};
-    cells = new ui::CScreenGroup(&rect);
+    cells = std::make_unique<ui::CScreenGroup>(&rect);
     cells->Element()->SetFlag1F(1);
 }
 
-ListColumn::ListColumn(ListColumn&& other) noexcept { *this = std::move(other); }
-ListColumn& ListColumn::operator=(ListColumn&& other) noexcept {
-    if (this != &other) {
-        index = other.index;
-        type = other.type;
-        width = other.width;
-        image = other.image;
-        tooltip_text = other.tooltip_text;
-        x = other.x;
-        click_listener = other.click_listener;
-        header = std::exchange(other.header, nullptr);
-    }
-    return *this;
-}
-ListColumn::~ListColumn() { delete header; }
+ListColumn::ListColumn(ListColumn&& other) noexcept = default;
+ListColumn& ListColumn::operator=(ListColumn&& other) noexcept = default;
+ListColumn::~ListColumn() = default;
 
-ListLine::ListLine(ListLine&& other) noexcept { *this = std::move(other); }
-ListLine& ListLine::operator=(ListLine&& other) noexcept {
-    if (this != &other) {
-        index = other.index;
-        height = other.height;
-        y = other.y;
-        hidden = other.hidden;
-        cells = std::exchange(other.cells, nullptr);
-    }
-    return *this;
-}
-ListLine::~ListLine() {
-    if (cells != nullptr) {
-        delete cells->Element();
-    }
-}
+ListLine::ListLine(ListLine&& other) noexcept = default;
+ListLine& ListLine::operator=(ListLine&& other) noexcept = default;
+ListLine::~ListLine() = default;
 
 S3RE_METHOD(0x004274a0, ListColumn::ListColumn);
 S3RE_METHOD(0x004274c0, ListColumn::ListColumn);

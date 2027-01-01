@@ -696,14 +696,7 @@ S3RE_METHOD(0x004187b0, ui::CControl::DeleteTooltip);
 
 // Purpose: Closes a control's tooltip, if one is open. ECX is the control
 // itself here.
-void ui::CControl::DeleteTooltip() {
-    ui::CScreenElement* tooltip = this->tooltip;
-    if (tooltip == nullptr) {
-        return;
-    }
-    delete tooltip;  // scalar deleting destructor
-    this->tooltip = nullptr;
-}
+void ui::CControl::DeleteTooltip() { tooltip.reset(); }
 
 S3RE_METHOD(0x00418380, ui::CControl::OnLButtonDown);
 

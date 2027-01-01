@@ -106,6 +106,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 // The functions called here.
 namespace s3re::game::framework {
@@ -185,13 +186,12 @@ constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
 ui::CStaticSurface::CStaticSurface(const PixelRect* place)
-    : CStaticControl(place), surface(new framework::COffscreenSurface()) {
+    : CStaticControl(place), surface(std::make_unique<framework::COffscreenSurface>()) {
     framework::CDirectDraw* const directDraw = DialogDirectDraw();
     surface->SetDirectDraw(directDraw);
     surface->Create(static_cast<std::uint32_t>(Minus(place->right, place->left)),
                     static_cast<std::uint32_t>(Minus(place->bottom, place->top)));
-    framework::COffscreenSurface* const added = surface;
-    GameDrawer()->AddSurface(added);
+    GameDrawer()->AddSurface(surface.get());
     // Only dwSize and dwFillColor of the DDBLTFX are written (the rest
     // is the original's stack; ours zero).
     std::uint8_t fx[kBltFxBytes] = {};
@@ -200,14 +200,9 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place)
     surface->DDBlt(nullptr, nullptr, nullptr, ddraw::kBltColorFill, fx);
 }
 
-// Purpose: Destroys a surface control: frees its off-screen surface and
-// takes it off the game drawer's list.
-ui::CStaticSurface::~CStaticSurface() noexcept(false) {
-    delete surface;
-    framework::COffscreenSurface* const stale = surface;  // read before the cast, as compiled
-    GameDrawer()->RemoveSurface(stale);
-    surface = nullptr;
-}
+// Purpose: Destroys a surface control: takes its off-screen surface off the
+// game drawer's list and frees it.
+ui::CStaticSurface::~CStaticSurface() noexcept(false) { GameDrawer()->RemoveSurface(surface.get()); }
 
 // The cursor stands behind the start text; no length limit.
 ui::CEditControl::CEditControl(PixelRect place, const std::string* startText)
