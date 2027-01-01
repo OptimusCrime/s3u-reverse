@@ -39,7 +39,8 @@ struct LocalPlayer {
 struct Found {
     CRunningSession session;
     bool password_matches = false;
-    Address host;  // its TCP port
+    Address host;          // its TCP port; through the relay: the relay's number for it
+    bool relayed = false;  // found through the relay, and joined through it
     std::vector<Player> players;
     Clock::time_point seen;
 };
