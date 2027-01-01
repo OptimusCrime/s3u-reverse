@@ -13,6 +13,8 @@ set(S3RE_SOURCES
     host/play_session.h
     host/play_transport.h
     host/own_transport.cpp
+    host/relay_settings.cpp
+    host/relay_settings.h
     host/components.cpp
     host/components.h
     host/display.cpp

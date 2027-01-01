@@ -11,6 +11,7 @@
 #include "game/texts.h"
 #include "host/play_session.h"
 #include "host/play_transport.h"
+#include "host/relay_settings.h"
 #include "log.h"
 #include "platform/sockets.h"
 #include "system/environment_variables.h"
@@ -37,17 +38,17 @@ bool IsSet(const char* variable) {
 }
 
 std::string Option(const char* variable) {
-    char value[256] = {};
-    const std::uint32_t length = LauncherOption(variable, value, sizeof(value));
-    return length < sizeof(value) ? std::string(value, length) : std::string();
+    std::string value(LauncherOption(variable, nullptr, 0), '\0');
+    value.resize(LauncherOption(variable, value.data(), static_cast<std::uint32_t>(value.size())));
+    return value;
 }
 
 }  // namespace
 
 NetworkOptions NetworkOptionsOfLauncher() {
-    return {.loopback_only = IsSet("S3RE_NETWORK_LOOPBACK"),
-            .relay = Option("S3RE_NETWORK_RELAY"),
-            .relay_key = Option("S3RE_NETWORK_RELAY_KEY")};
+    const RelayChoice relay =
+        ChooseRelay({Option("S3RE_NETWORK_RELAY"), Option("S3RE_NETWORK_RELAY_KEY")}, StoredRelay());
+    return {.loopback_only = IsSet("S3RE_NETWORK_LOOPBACK"), .relay = relay.address, .relay_key = relay.key};
 }
 
 bool HasNetwork() { return platform::Network().started; }

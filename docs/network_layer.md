@@ -10,6 +10,7 @@ between them, over TCP/IP. Until 2027-01-01 it had the shape of Windows' DirectP
 | `src/s3re/host/play_transport.h`, `own_transport.cpp` | what goes over the network, directly or through the relay; one thread per `NetworkSession` |
 | `src/s3re/game/framework/network_error.h` | the errors. Their numbers and names (`DPERR_...`) are the original's: the player sees them, and a host sends one to those it refuses |
 | `src/s3re/game/framework/netsession_layout.h`, `local_player.h` | the game's side: `CGameNetSession` owns a `NetworkSession` and the records of the players |
+| `src/s3re/host/relay_settings.h`, `.cpp` | which relay is used |
 | `src/tests/network_session_tests.cpp` | the unit tests: two or three sides in one process, over 127.0.0.1 |
 
 All players of a game need this layer; it does not talk to Windows' DirectPlay (it could until 2026-12-31:
@@ -59,10 +60,22 @@ Checks: `src/tests/simulation_version_tests.cpp`; `check_multiplayer.py --other-
 ## The relay: playing without open ports
 
 Behind a home router a player can't be reached, so direct connections need port forwarding.
-With `S3RE_NETWORK_RELAY=HOST[:PORT]` (off by default; port 3346; `S3RE_NETWORK_RELAY_KEY=TEXT`
-when the relay wants a key) the network layer opens no port at all: every connection goes out
-to the relay, a role of our Go server `s3lobby` (`tools/lobby_server/relay`). All players of a
+With a relay (off by default) the network layer opens no port at all: every connection goes out
+to it, a role of our Go server `s3lobby` (`tools/lobby_server/relay`). All players of a
 session must use the same relay, and only our own network layer can.
+
+**How a player sets it** (the game has no dialog for it yet). `HOST[:PORT]` is a name or an IPv4 address; without a port it is
+3346. `KEY` only when the relay's owner gave one. The first of these that is there counts:
+
+1. for one start: `s3re --network-relay HOST[:PORT]` (and `--network-relay-key KEY`); `--network-relay none`
+   plays without the stored one;
+2. the environment variables `S3RE_NETWORK_RELAY` and `S3RE_NETWORK_RELAY_KEY`, which the checks use;
+3. for good: `s3re --settings NetworkRelay=HOST[:PORT]` (and `NetworkRelayKey=KEY`), in the game's folder like all of
+   `--settings`; `NetworkRelay=none` takes it away. It is stored with the game's other settings (`s3re_settings.txt`).
+
+There is no default relay: without any of these games connect directly. A stored key is sent only to the stored relay.
+`--settings` refuses an address that is none; from the other two places it is an error in `s3re.log` ("is no address of a
+relay"), and games connect directly. Code: `src/s3re/host/relay_settings.h`, `src/portable/launch_options.h`.
 
 **The relay joins connections; it doesn't know the game's messages.** Each computer still has
 one connection to every other one, with the same frames as above; each is made of two TCP
@@ -130,4 +143,4 @@ computers through both and compared every result and message. The unit tests kee
 - `python tools/check_multiplayer.py --standalone` (two games;
   `--lobby` through our lobby server, `--players 3`); `--against-original` compares with two originals
   over Windows' DirectPlay.
-- The relay: `go test ./relay` in `tools/lobby_server`; `check_multiplayer.py ... --relay` (whole games).
+- The relay: `src/tests/relay_tests.cpp`, `relay_setting_tests.cpp`; `go test ./relay` in `tools/lobby_server`; `check_multiplayer.py ... --relay` (whole games).

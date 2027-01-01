@@ -26,12 +26,12 @@ using game::framework::NetworkError;
 
 struct NetworkOptions {
     bool loopback_only = false;  // listen and search on this computer only
-    std::string relay = {};      // "HOST[:PORT]"; empty: direct connections
+    std::string relay = {};      // "HOST[:PORT]"; empty, or no such address: direct connections
     std::string relay_key = {};
 };
 
 // S3RE_NETWORK_LOOPBACK=1 (everything on this computer, 127.0.0.1, for the checks that run several games here),
-// S3RE_NETWORK_RELAY, S3RE_NETWORK_RELAY_KEY.
+// and the relay of the command line, the environment or the settings (relay_settings.h).
 NetworkOptions NetworkOptionsOfLauncher();
 
 // Whether this computer has a network at all.

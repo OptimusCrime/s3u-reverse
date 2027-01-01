@@ -10,7 +10,7 @@
 //   - When the host's computer leaves, the one with the lowest number becomes
 //     the host (kSessionMigrateHost) and its player is told (Message::Kind::kHost).
 //
-// S3RE_NETWORK_RELAY=HOST[:PORT] (off by default): no port is opened; every
+// With a relay (relay_settings.h; off by default) no port is opened; every
 // connection goes out to a relay (our Go server, tools/lobby_server/relay),
 // which joins them in pairs. A computer's address is then the relay's number
 // for it, in Address::ip with port 0; the rest works as with direct
@@ -19,7 +19,6 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <cstdlib>
 #include <deque>
 #include <map>
 #include <optional>
@@ -30,6 +29,7 @@
 
 #include "host/network_bytes.h"
 #include "host/play_transport.h"
+#include "host/relay_settings.h"
 #include "log.h"
 #include "system/program.h"
 
@@ -71,7 +71,6 @@ enum class Frame : std::uint8_t {
 
 // The relay's frames (tools/lobby_server/relay/relay.go).
 constexpr std::uint32_t kRelayProtocol = 0x31523353;  // "S3R1"
-constexpr std::uint16_t kRelayPort = 3346;
 constexpr milliseconds kRelayPingInterval{10000};
 constexpr milliseconds kRelayRetry{2000};      // between two attempts to reach it
 constexpr milliseconds kPublishInterval{200};  // between two looks at whether the search answer changed
@@ -218,10 +217,14 @@ class OwnTransport final : public Transport {
 public:
     OwnTransport(PlaySession* play, const NetworkOptions& options)
         : Transport(play), loopback_only_(options.loopback_only), relay_key_(options.relay_key) {
-        const std::size_t colon = options.relay.find(':');
-        relay_host_ = options.relay.substr(0, colon);
-        if (colon != std::string::npos) {
-            relay_port_ = static_cast<std::uint16_t>(std::strtoul(options.relay.c_str() + colon + 1, nullptr, 10));
+        if (const auto relay = RelayAddressOf(options.relay)) {
+            relay_host_ = relay->host;
+            relay_port_ = relay->port;
+        } else if (!options.relay.empty()) {
+            S3RE_LOG(
+                "network: ERROR: \"%s\" is no address of a relay (HOST or HOST:PORT, the port from 1 to 65535): "
+                "no relay is used",
+                options.relay.c_str());
         }
     }
     ~OwnTransport() override { Stop(); }

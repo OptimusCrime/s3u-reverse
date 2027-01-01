@@ -52,8 +52,14 @@ start: restart after the address changed).
 
 **What the players do:** the original game reads its index servers from value names below
 `HKLM\...\Siedler3\1.0\Index Server` in the registry (`re/lobby_protocol.md`); our launcher
-has `--lobby-server HOST:3344`. The relay is used by our network layer with
-`S3RE_NETWORK_RELAY=HOST:3346`.
+has `--lobby-server HOST:3344`. For the relay every player of our program runs once, in the game's folder,
+
+```sh
+s3re --settings NetworkRelay=HOST          # HOST:PORT when it isn't 3346; none: without a relay again
+s3re --settings NetworkRelayKey=TEXT       # only when the configuration has a relay_key
+```
+
+or starts the game with `--network-relay HOST` for one time (`docs/network_layer.md`, "How a player sets it").
 
 ## Accounts
 
