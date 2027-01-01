@@ -5,7 +5,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/threads.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/replacements.h"
 #include "msvc6/virtual_class.h"

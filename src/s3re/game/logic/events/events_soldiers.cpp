@@ -22,7 +22,6 @@
 //           changed) gets MoveUnitsMode2 (0x0e) to its own average position.
 // Commands are sent only while g_gameOutcome != 0, as in the original.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 

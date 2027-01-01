@@ -6,7 +6,6 @@
 #include "game/graphics/screen_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
 #include "game/framework/directx_sound_layout.h"

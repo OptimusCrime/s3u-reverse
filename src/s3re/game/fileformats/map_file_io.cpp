@@ -1,7 +1,6 @@
 // Opening and closing a map or savegame file, and writing chunks (format in re/file_formats.md, layouts in map_file.h).
 
 #include "game/framework/framework_layout.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "system/files.h"
 

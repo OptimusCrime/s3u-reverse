@@ -1,6 +1,5 @@
 // Land changing hands: a tile losing its owner, and what stands on it.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"

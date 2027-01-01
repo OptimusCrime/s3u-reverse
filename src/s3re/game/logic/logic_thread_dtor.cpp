@@ -3,7 +3,6 @@
 #include "game/layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/call.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
 #include "game/graphics/draw_data_slot.h"

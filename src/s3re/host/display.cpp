@@ -142,13 +142,13 @@ struct Pixels {
     void* bitmap = nullptr;
     void* dc = nullptr;  // made by the first GetDC
     void* previous = nullptr;
-    std::uint8_t* bytes = nullptr;
+    std::uint16_t* pixels = nullptr;
 
     bool Create(std::uint32_t width, std::uint32_t height) {
         const BitmapInfo info = InfoOf(width, height);
         void* memory = nullptr;
         bitmap = NewDrawingPicture(nullptr, &info, 0, &memory, nullptr, 0);
-        bytes = static_cast<std::uint8_t*>(memory);
+        pixels = static_cast<std::uint16_t*>(memory);
         return bitmap != nullptr;
     }
     void Free() {
@@ -324,7 +324,7 @@ public:
         }
         Describe(desc);
         desc->flags |= kHasSurface;
-        desc->surface = Row(area.top) + 2 * static_cast<std::ptrdiff_t>(area.left);
+        desc->surface = Row(area.top) + area.left;
         return ddraw::kOk;
     }
     std::int32_t Unlock(void* /*pixels*/) override {
@@ -335,7 +335,7 @@ public:
 
     std::int32_t GetDC(ddraw::DeviceContext* dc) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
-        *dc = reinterpret_cast<SystemDeviceContext*>(pixels_.DeviceContext());
+        *dc = static_cast<SystemDeviceContext*>(pixels_.DeviceContext());
         return ddraw::kOk;
     }
     std::int32_t ReleaseDC(void* /*dc*/) override {
@@ -450,7 +450,7 @@ private:
     }
 
     std::uint32_t Pitch() const { return (width_ * 2 + 3) & ~3u; }  // a DIB's rows are whole dwords
-    std::uint8_t* Row(std::int32_t y) const { return pixels_.bytes + static_cast<std::ptrdiff_t>(y) * Pitch(); }
+    std::uint16_t* Row(std::int32_t y) const { return pixels_.pixels + static_cast<std::ptrdiff_t>(y) * (Pitch() / 2); }
 
     void Describe(ddraw::SurfaceDesc* desc) const {
         ClearDesc(desc);
@@ -481,7 +481,7 @@ private:
 
     void Fill(const PixelRect& target, std::uint16_t colour) {
         for (std::int32_t y = target.top; y < target.bottom; ++y) {
-            auto* const row = reinterpret_cast<std::uint16_t*>(Row(y));
+            std::uint16_t* const row = Row(y);
             std::fill(row + target.left, row + target.right, colour);
         }
     }
@@ -500,8 +500,8 @@ private:
             const std::int32_t y = upwards ? height - 1 - k : k;
             const std::int32_t fromY =
                 scaled ? static_cast<std::int32_t>(static_cast<std::int64_t>(y) * sourceHeight / height) : y;
-            const auto* const from = reinterpret_cast<const std::uint16_t*>(source.Row(area.top + fromY)) + area.left;
-            auto* const to = reinterpret_cast<std::uint16_t*>(Row(target.top + y)) + target.left;
+            const std::uint16_t* const from = source.Row(area.top + fromY) + area.left;
+            std::uint16_t* const to = Row(target.top + y) + target.left;
             if (!scaled && key == nullptr) {
                 std::memmove(to, from, static_cast<std::size_t>(width) * 2);
                 continue;
@@ -525,7 +525,7 @@ private:
 
     void Show() {
         FinishDrawing();
-        screen::Show(pixels_.bytes, {width_, height_});
+        screen::Show(pixels_.pixels, {width_, height_});
     }
 
     std::atomic<std::uint32_t> references_{1};

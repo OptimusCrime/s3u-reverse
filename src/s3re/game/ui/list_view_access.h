@@ -7,7 +7,6 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/call.h"
 #include "msvc6/game_heap.h"
 
 #include <cstdint>

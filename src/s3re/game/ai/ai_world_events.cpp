@@ -7,7 +7,6 @@
 #include "game/ai/ai_world_events.h"
 #include "game/world.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/settler_types.h"

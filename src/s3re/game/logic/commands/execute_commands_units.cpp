@@ -18,7 +18,6 @@
 // walk_state 1.
 
 #include "game/world.h"
-#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"

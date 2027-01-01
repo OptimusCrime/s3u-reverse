@@ -2,7 +2,6 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_errors_layout.h"
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "registration.h"

@@ -1,5 +1,4 @@
 #include "game/framework/thread_layout.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"

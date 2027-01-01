@@ -1,7 +1,6 @@
 // A client of a network game takes over the host's game setup.
 
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
 #include "game/fileformats/map_file.h"

@@ -22,7 +22,6 @@
 // 16. LogBorderErrors again, then BuildRegionsAndAreas.
 
 #include "game/world/random.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/enums/resources.h"

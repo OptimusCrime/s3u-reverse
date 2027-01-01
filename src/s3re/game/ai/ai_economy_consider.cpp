@@ -3,7 +3,6 @@
 
 #include "game/ai/ai_economy_conditions.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/races.h"
 #include "game/globals.h"

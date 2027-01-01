@@ -758,9 +758,6 @@ S3RE_GLOBAL(g_gfxGroupSet, 0x7a7ff8, std::uint32_t);  // CGraphicsData::Open's g
 // --- console-r10 ---
 // Win32::CTimer (win32_timer.cpp), CMessageQueue::ProcessMessage, CCDAudio::
 // CreateCallbackWindow, DetachModule.
-// timeSetEvent's callback (LPTIMECALLBACK).
-using TimerProcedure = std::uint32_t (*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
-                                         std::uintptr_t reserved1, std::uintptr_t reserved2);
 // CSiedlerMainWindow's input members (main_window_input.cpp).
 // Menus::priv::CDrawer::PlayVideo (menu_drawer_video.cpp, b3-part6).
 // CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp, console-r11).

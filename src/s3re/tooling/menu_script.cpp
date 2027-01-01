@@ -88,7 +88,6 @@
 // of the screen (SetCursorPos), away from the window, so no button is
 // highlighted under it.
 
-#include "game/call.h"
 #include "msvc6/system_c.h"
 #include "system/start.h"
 #include "system/environment_variables.h"

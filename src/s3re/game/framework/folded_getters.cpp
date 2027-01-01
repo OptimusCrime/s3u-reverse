@@ -1,7 +1,6 @@
 // Getters of several classes whose code the original's linker had made one function.
 
 #include "game/class_types.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_internet_layout.h"

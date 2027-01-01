@@ -4,7 +4,6 @@
 #include "game/net/message_handler.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
-#include "game/call.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
 

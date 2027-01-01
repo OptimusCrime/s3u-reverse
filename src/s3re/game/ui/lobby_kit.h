@@ -3,7 +3,6 @@
 // Shared pieces of the lobby manager and the lobby dialog.
 
 #include "game/strings.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"

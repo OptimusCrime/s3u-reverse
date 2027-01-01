@@ -1,6 +1,5 @@
 #include "game/ui/screen_element.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"

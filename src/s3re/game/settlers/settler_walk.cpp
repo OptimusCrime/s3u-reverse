@@ -6,7 +6,6 @@
 
 #include "game/environment/map_effects.h"
 #include "game/map/map_directions.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"

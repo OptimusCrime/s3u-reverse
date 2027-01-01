@@ -1,7 +1,6 @@
 // The main menu's LAN and Internet buttons.
 
 #include "game/strings.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"

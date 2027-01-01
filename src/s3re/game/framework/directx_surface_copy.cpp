@@ -11,7 +11,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/surface_copy.h"

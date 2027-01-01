@@ -18,7 +18,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
 #include "system/drawing.h"
@@ -137,8 +136,9 @@ S3RE_METHOD(0x005bec00, framework::CDirectDraw::Connect);
 
 // Creates the DirectDraw object and initializes it for a device (null: the primary display driver).
 void framework::CDirectDraw::Connect(const void* device) {
-    std::int32_t hr = NewComponent(&g_clsidDirectDraw, nullptr, kAllContexts, &g_iidDirectDraw2,
-                                   framework::UntypedOutArgument(&directDraw));
+    void* created = nullptr;
+    std::int32_t hr = NewComponent(&g_clsidDirectDraw, nullptr, kAllContexts, &g_iidDirectDraw2, &created);
+    directDraw = static_cast<ddraw::DirectDraw*>(created);
     DirectX_ThrowIfDDFailed(hr, texts::kDDConnect1.c_str());
     hr = directDraw->Initialize(device);
     DirectX_ThrowIfDDFailed(hr, texts::kDDConnect2.c_str());

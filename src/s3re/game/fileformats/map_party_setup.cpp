@@ -1,7 +1,6 @@
 // The team setups of a map (chunk 3; re/file_formats.md, re/game_setup.md).
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "registration.h"
 

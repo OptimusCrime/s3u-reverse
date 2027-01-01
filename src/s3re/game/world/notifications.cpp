@@ -7,7 +7,6 @@
 
 #include "game/environment/map_effects.h"
 #include "game/class_types.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/tables.h"

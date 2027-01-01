@@ -1,6 +1,5 @@
 #include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/globals.h"

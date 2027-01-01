@@ -1,6 +1,5 @@
 // The address of a group's host (Dirk\lobbyclient.cpp).
 
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "registration.h"

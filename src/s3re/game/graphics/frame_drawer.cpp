@@ -5,7 +5,6 @@
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"
-#include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"

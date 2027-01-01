@@ -28,7 +28,6 @@
 
 #include "game/framework/wait_times.h"
 #include "game/logic/message_line.h"
-#include "game/call.h"
 #include "game/ai/ai_layout.h"
 #include "game/class_types.h"
 #include "game/debug_log.h"

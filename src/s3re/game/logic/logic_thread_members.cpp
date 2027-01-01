@@ -2,7 +2,6 @@
 // (re/logic_thread.md).
 
 #include "game/logic/logic_thread_members.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/layout.h"

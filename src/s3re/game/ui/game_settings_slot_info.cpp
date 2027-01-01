@@ -1,4 +1,3 @@
-#include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 

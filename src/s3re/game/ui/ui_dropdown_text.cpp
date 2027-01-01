@@ -2,7 +2,6 @@
 
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"

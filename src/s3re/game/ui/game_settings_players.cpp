@@ -1,7 +1,6 @@
 // The player setups of the game settings, and saving the setup into a savegame (chunks: fileformats/savegame_chunks.h).
 // The game has at most 20 players; only that many are saved.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"

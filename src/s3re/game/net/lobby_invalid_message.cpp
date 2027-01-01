@@ -2,7 +2,6 @@
 
 #include "game/framework/win32_exceptions.h"
 #include "game/net/lobby_invalid_message.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"

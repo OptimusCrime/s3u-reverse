@@ -1,6 +1,5 @@
 // World functions that only the commands use (CLogicThread::ExecuteCommands, re/execute_commands.md).
 
-#include "game/call.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/objects.h"
 #include "game/enums/terrain.h"

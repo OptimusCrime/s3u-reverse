@@ -1,6 +1,5 @@
 // The text screens shown at the end of the drawer's set-up while a network game starts.
 
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"

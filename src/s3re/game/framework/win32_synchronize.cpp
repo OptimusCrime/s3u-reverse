@@ -10,7 +10,6 @@
 #include "game/texts.h"
 #include "registration.h"
 
-#include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "system/c_library.h"
 #include "system/handles.h"

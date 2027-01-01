@@ -2,7 +2,6 @@
 // network threads use the value too.
 
 #include "game/framework/virtuals.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"

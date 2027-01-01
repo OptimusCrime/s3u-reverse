@@ -3,7 +3,6 @@
 
 #include "game/ai/ai_site_notes.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "registration.h"
 

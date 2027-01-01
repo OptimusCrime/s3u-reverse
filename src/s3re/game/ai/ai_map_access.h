@@ -4,7 +4,6 @@
 // (ai/ai_helpers.cpp, ai/ai_map_queries.cpp).
 
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/layout.h"
 
 #include <cstdint>

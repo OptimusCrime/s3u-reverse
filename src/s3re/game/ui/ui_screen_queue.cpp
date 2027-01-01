@@ -1,6 +1,5 @@
 // The message queue of a CScreen and the modal child of a CScreenGroup.
 
-#include "game/call.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"

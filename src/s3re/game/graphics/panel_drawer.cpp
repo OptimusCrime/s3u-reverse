@@ -12,7 +12,6 @@
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/panel_drawer.h"
 

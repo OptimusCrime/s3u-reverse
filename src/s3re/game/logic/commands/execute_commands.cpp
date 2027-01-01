@@ -15,7 +15,6 @@
 #include "game/framework/wait_times.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
@@ -628,7 +627,7 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
 
 // A Command message, by its id (byte 1). Ids without a handler (0, 0x1a, 0x1d..0xf0, 0xf3) do nothing.
 void ExecuteCommand(Run& run) {
-    switch (static_cast<CommandId>(run.Id())) {
+    switch (static_cast<CommandId>(run.Id())) {  // narrow-ok: a byte
     case CommandId::PlaceBuilding: PlaceBuilding(run); return;
     case CommandId::ScrollCamera: ScrollCamera(run); return;
     case CommandId::SetSettlerGroup: SetSettlerGroup(run); return;

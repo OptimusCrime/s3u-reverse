@@ -4,7 +4,6 @@
 #include "game/ui/map_checksum_check.h"
 #include "game/strings.h"
 #include "game/ui/upper_case.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/tables.h"
 #include "game/texts.h"

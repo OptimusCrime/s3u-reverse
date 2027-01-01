@@ -3,7 +3,6 @@
 // (containers/dictionary.h).
 
 #include "game/framework/win32_errors.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "system/files.h"
 

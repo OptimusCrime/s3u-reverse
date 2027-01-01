@@ -14,7 +14,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/direct_sound.h"
 #include "game/framework/framework_layout.h"

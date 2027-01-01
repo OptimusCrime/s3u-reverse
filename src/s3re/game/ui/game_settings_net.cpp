@@ -1,6 +1,5 @@
 // Small members of the game settings that the network code uses.
 
-#include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 

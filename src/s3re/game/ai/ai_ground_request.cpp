@@ -6,7 +6,6 @@
 #include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/resources.h"
 #include "game/globals.h"

@@ -119,6 +119,10 @@ int ChangeWindowShow(void* window, std::int32_t show);
 std::intptr_t WindowValue(void* window, std::int32_t index);
 // Changes it.
 std::intptr_t SetWindowValue(void* window, std::int32_t index, std::intptr_t value);
+// The object of ours kept in a window's extra bytes at `index`; null: none yet.
+void* WindowObject(void* window, std::int32_t index);
+// Puts it there.
+void SetWindowObject(void* window, std::int32_t index, void* object);
 // A point inside it, as a point on the screen.
 std::int32_t PointOnScreen(void* window, void* point);
 // Starts repainting it.

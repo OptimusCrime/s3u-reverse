@@ -3,7 +3,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"

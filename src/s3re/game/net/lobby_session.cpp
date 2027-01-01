@@ -1,6 +1,5 @@
 // Small members of the lobby session (Dirk\lobbyclient.cpp).
 
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 #include "game/framework/framework_layout.h"

@@ -5,7 +5,6 @@
 #include "game/graphics/direct_draw.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"

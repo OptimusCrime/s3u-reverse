@@ -1,5 +1,4 @@
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/lobby_small_dialogs_layout.h"

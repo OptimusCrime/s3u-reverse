@@ -1,4 +1,3 @@
-#include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"

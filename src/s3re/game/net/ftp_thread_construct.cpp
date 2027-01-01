@@ -4,7 +4,6 @@
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/framework/framework_layout.h"
-#include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/tables.h"

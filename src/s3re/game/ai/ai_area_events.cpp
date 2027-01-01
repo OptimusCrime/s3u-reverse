@@ -13,7 +13,6 @@
 #include "game/ai/ai_work_area_finders.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"

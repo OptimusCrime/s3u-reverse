@@ -2,7 +2,6 @@
 
 #include "game/buildings/building_layout.h"
 #include "game/environment/map_effects.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"

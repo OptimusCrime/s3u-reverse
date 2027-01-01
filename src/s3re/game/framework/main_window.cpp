@@ -10,7 +10,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/exceptions.h"

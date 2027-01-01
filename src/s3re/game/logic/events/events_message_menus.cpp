@@ -28,7 +28,6 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/call.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/commands.h"

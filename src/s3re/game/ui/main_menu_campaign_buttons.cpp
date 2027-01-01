@@ -1,4 +1,3 @@
-#include "game/call.h"
 #include "msvc6/address_number.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"

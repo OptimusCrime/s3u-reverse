@@ -1,5 +1,4 @@
 #include "game/net/lobby_group_access.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/globals.h"

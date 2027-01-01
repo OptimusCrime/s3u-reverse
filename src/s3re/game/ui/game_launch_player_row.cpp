@@ -1,5 +1,4 @@
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menu_dialogs_layout.h"

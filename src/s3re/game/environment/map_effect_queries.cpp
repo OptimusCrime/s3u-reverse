@@ -1,6 +1,5 @@
 // Where a map effect is at a given tick, and which effects the view shows.
 
-#include "game/call.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"

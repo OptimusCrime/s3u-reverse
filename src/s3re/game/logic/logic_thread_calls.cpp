@@ -4,7 +4,6 @@
 #include "game/framework/win32_timer.h"
 #include "game/ai/ai_layout.h"
 #include "game/graphics/draw_data_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"

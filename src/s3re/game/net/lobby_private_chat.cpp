@@ -1,6 +1,5 @@
 // A chat between two players (Dirk\lobbyclient.cpp).
 
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 

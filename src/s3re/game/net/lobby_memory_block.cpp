@@ -2,7 +2,6 @@
 // first dword is the header) that only use it (Dirk\protocol.cpp).
 
 #include "game/framework/win32_errors.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"

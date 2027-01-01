@@ -1,7 +1,6 @@
 // What the controls with a scroll bar do when it moves.
 
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "registration.h"
 

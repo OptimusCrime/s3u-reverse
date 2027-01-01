@@ -5,10 +5,10 @@
 #include "game/framework/wait_times.h"
 #include "game/framework/win32_errors.h"
 #include "game/net/event_file_layout.h"
-#include "game/call.h"
 #include "game/net/net_bounce_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
+#include "game/raw.h"
 #include "game/net/net_thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/class_types.h"
@@ -55,7 +55,7 @@ void Append(BounceThread* thread, std::uint32_t value) {
 }
 // The bytes of the message that starts at dword `at` of the buffer.
 std::uint8_t* MessageBytes(BounceThread* thread, std::uint32_t at) {
-    return reinterpret_cast<std::uint8_t*>(&thread->messages[at]);
+    return &RawAt<std::uint8_t>(thread->messages, at * 4);
 }
 std::uint32_t QueueCount(const BounceThread* thread) { return static_cast<std::uint32_t>(thread->to_net_queue->count); }
 

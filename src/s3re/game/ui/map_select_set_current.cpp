@@ -1,7 +1,6 @@
 #include "game/framework/win32_errors.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/tables.h"

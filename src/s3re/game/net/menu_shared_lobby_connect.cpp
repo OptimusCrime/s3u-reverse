@@ -1,7 +1,6 @@
 // The menus go online (Dirk\MenuShared.cpp).
 
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"

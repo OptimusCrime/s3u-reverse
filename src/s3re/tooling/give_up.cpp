@@ -20,7 +20,6 @@
 // open with the statistics). With --give-up-at before it, a single-player
 // game ends lost (tools/check_menus.py, script game-end).
 
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/fast.h"
 #include "tooling/give_up.h"

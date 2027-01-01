@@ -4,7 +4,6 @@
 #include "game/net/protocol_player_state.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
-#include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "game/debug_log.h"

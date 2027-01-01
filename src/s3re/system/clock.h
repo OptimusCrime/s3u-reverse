@@ -6,8 +6,8 @@
 
 namespace s3re {
 
-using TimerProcedure = std::uint32_t (*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
-                                         std::uintptr_t reserved1, std::uintptr_t reserved2);
+using TimerProcedure = std::uint32_t (*)(std::uint32_t id, std::uint32_t message, void* user, std::uintptr_t reserved1,
+                                         std::uintptr_t reserved2);
 
 // A date and time of day in fields.
 struct CalendarTime {
@@ -46,7 +46,7 @@ std::uint32_t AskForFineTimers(std::uint32_t period);
 // Takes that back.
 std::uint32_t EndFineTimers(std::uint32_t period);
 // Calls the procedure after `delay` milliseconds, or every so many; 0: refused.
-std::uint32_t StartTimer(std::uint32_t delay, std::uint32_t resolution, TimerProcedure proc, std::uintptr_t user,
+std::uint32_t StartTimer(std::uint32_t delay, std::uint32_t resolution, TimerProcedure proc, void* user,
                          std::uint32_t flags);
 // Ends such a timer.
 std::uint32_t StopTimer(std::uint32_t id);

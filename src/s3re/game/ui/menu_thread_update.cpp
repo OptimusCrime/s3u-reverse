@@ -6,7 +6,6 @@
 #include "containers/vector.h"
 #include "game/framework/critical_section.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/framework/framework_layout.h"

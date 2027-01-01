@@ -190,7 +190,7 @@ def generate():
     for _, name, _, namespace in rows:
         qualified = qualify(name, namespace)
         size = f"sizeof(decltype({qualified}.get()))"
-        out.append(f'        {{"{name}", {qualified}.original(), reinterpret_cast<std::uint8_t*>({qualified}.address()), '
+        out.append(f'        {{"{name}", {qualified}.original(), {qualified}.storage(), '
                    f"{size}, {ORIGINAL_SIZES.get(name, size)}, "
                    + (f"WidenOf<decltype({qualified}.get())>()" if name in ORIGINAL_SIZES else "nullptr") + "},")
     out += ["    };",

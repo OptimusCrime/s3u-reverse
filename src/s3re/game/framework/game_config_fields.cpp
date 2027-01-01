@@ -7,7 +7,6 @@
 #include "game/net/ftp_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "game/call.h"
 
 #include <cstddef>
 #include <cstdint>

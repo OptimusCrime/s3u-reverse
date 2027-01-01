@@ -6,7 +6,6 @@
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"

@@ -7,7 +7,6 @@
 #include "game/ai/ai_site_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/enums/goods.h"

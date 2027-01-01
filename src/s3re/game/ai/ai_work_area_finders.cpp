@@ -12,7 +12,6 @@
 #include "game/ai/ai_work_areas.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
 #include "game/globals.h"

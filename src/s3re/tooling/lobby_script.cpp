@@ -94,7 +94,6 @@
 // and "lobby-script: done" at the end.
 
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/lobby_script.h"
 #include "tooling/dialog_class.h"

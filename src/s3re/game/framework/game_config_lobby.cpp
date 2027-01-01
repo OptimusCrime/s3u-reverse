@@ -3,7 +3,6 @@
 
 #include "game/globals.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/framework/game_config_registry.h"
 
 #include <cstddef>

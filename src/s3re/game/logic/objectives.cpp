@@ -1,6 +1,5 @@
 // "New game objectives" (NGO): the teams compete for seven goods until the time is up. Also PlayerOfColour.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"

@@ -5,7 +5,6 @@
 #include "game/framework/win32_app_members.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "system/windowing.h"

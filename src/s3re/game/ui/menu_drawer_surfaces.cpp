@@ -10,7 +10,6 @@
 #include "game/framework/surface_access.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/graphics/mouse_surface_layout.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"

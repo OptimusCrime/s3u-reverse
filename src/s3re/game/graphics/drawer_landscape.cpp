@@ -7,7 +7,6 @@
 #include "game/graphics/screen_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"

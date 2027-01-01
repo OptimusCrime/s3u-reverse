@@ -35,7 +35,6 @@
 // for --lan-host / --lan-join (tooling/lan_start.cpp), and the scripted
 // menu runs of --menu-script (tooling/menu_script.cpp).
 
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/menu_thread_update.h"
 #include "game/ui/menus_layout.h"

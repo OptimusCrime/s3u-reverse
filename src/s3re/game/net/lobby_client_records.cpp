@@ -1,6 +1,5 @@
 // Small members of the lobby client's records (Dirk\lobbyclient.cpp).
 
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 

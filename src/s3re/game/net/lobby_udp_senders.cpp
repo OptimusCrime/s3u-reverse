@@ -1,6 +1,5 @@
 // The addresses the lobby's UDP socket has received from (Dirk\Lobby.cpp).
 
-#include "game/call.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "game/texts.h"

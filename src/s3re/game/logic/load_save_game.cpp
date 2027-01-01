@@ -3,7 +3,6 @@
 // Quirks kept: the copies trust the chunks' counts and sizes; the events chunk 2/1 fills only 12,000 of the event
 // ring's 16,000 bytes.
 
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/debug_log.h"

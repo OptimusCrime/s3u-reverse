@@ -11,7 +11,6 @@
 // relinks the tile's pile (no game map has one).
 
 #include "game/buildings/building_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"

@@ -1,6 +1,5 @@
 // List view cells by column, and the scroll bar's layout.
 
-#include "game/call.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"

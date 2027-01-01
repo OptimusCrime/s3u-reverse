@@ -6,7 +6,6 @@
 #include "game/framework/virtuals.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/tables.h"

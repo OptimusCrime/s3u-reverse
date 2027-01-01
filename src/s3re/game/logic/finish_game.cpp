@@ -1,6 +1,5 @@
 // The end of a game: the scores and the ranking.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/layout.h"

@@ -1,6 +1,5 @@
 // The lobby protocol's periodic step (Dirk\protocol.cpp).
 
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/protocol_layout.h"
 #include "registration.h"

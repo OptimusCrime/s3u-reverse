@@ -1,5 +1,4 @@
 #include "game/framework/directx_input_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/exceptions.h"

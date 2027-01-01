@@ -4,7 +4,6 @@
 #include "game/graphics/graphics_helpers.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/global_access.h"
 #include "game/globals.h"

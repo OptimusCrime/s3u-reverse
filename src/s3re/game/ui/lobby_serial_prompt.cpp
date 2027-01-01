@@ -1,7 +1,6 @@
 // The serial number the lobby's log-on asks for.
 
 #include "game/strings.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"

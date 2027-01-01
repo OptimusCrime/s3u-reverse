@@ -25,7 +25,6 @@
 // The original is one function. Analysis and the
 // list of events: re/process_events.md.
 
-#include "game/call.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/replacements.h"

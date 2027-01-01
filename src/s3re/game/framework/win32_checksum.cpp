@@ -7,7 +7,6 @@
 #include "game/texts.h"
 #include "registration.h"
 
-#include "game/call.h"
 #include "msvc6/address_number.h"
 #include "game/raw.h"
 

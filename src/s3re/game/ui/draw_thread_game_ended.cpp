@@ -2,7 +2,6 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/new_screen.h"
 #include "game/framework/framework_layout.h"
-#include "game/call.h"
 #include "game/ui/menu_states.h"
 #include "game/ui/menus_layout.h"
 #include "game/globals.h"

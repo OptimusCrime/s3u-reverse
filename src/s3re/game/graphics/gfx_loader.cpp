@@ -9,7 +9,6 @@
 #include "game/strings.h"
 #include "containers/vector.h"
 #include "game/framework/virtuals.h"
-#include "game/call.h"
 #include "msvc6/format.h"
 #include "system/files.h"
 #include "system/memory.h"

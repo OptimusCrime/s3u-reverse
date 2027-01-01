@@ -4,7 +4,6 @@
 
 #include "game/framework/win32_throwers.h"
 #include "game/framework/virtuals.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"

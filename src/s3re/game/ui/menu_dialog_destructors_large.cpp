@@ -3,7 +3,6 @@
 #include "game/ui/briefing_audio.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/framework/critical_section.h"

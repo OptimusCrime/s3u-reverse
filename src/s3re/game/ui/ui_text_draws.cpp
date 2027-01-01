@@ -2,7 +2,6 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/wrapping.h"
-#include "game/call.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
 #include "game/ui/screen_element_layout.h"

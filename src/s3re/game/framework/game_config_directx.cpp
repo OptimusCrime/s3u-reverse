@@ -5,7 +5,6 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/exceptions.h"

@@ -12,7 +12,6 @@
 //
 // The loop dispatches each settler to the file that holds its job's handler (kJobFamily); each file switches on the job.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/job_ids.h"
 #include "game/globals.h"

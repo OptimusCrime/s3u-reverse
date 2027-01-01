@@ -3,7 +3,6 @@
 #include "game/framework/win32_errors.h"
 #include "game/framework/critical_section.h"
 #include "game/net/socket_address.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_classes.h"

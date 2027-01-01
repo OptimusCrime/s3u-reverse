@@ -2,7 +2,6 @@
 
 #include "game/logic/message_line.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/settler_types.h"

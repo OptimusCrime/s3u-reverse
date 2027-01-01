@@ -1,6 +1,5 @@
 #include "game/framework/directx_input_layout.h"
 #include "game/graphics/draw_thread_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"

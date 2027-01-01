@@ -2,7 +2,6 @@
 // 16-bit points. Formats: re/graphics_formats.md.
 
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/file_view.h"
 #include "game/graphics/gfx_layout.h"

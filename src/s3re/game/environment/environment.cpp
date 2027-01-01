@@ -11,7 +11,6 @@
 // 7. every 220 ticks ShiftStatistics, then the map effects' expiry.
 
 #include "game/environment/map_effects.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/goods.h"
 #include "game/enums/objects.h"

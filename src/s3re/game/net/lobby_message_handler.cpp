@@ -4,7 +4,6 @@
 #include "game/framework/win32_exceptions.h"
 #include "game/net/lobby_invalid_message.h"
 #include "game/net/lobby_message_handler.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/message_handler.h"

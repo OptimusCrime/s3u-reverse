@@ -6,7 +6,6 @@
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
 #include "game/enums/job_ids.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/record_lists.h"
 #include "game/replacements.h"

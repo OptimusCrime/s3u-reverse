@@ -11,7 +11,6 @@
 
 #include "game/logic/message_line.h"
 #include "game/world/player_queries.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"

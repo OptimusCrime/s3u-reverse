@@ -115,8 +115,7 @@ int FineCounterRate(std::int64_t* value) {
 std::uint32_t AskForFineTimers(std::uint32_t) { return 0; }
 std::uint32_t EndFineTimers(std::uint32_t) { return 0; }
 
-std::uint32_t StartTimer(std::uint32_t delay, std::uint32_t, TimerProcedure proc, std::uintptr_t user,
-                         std::uint32_t flags) {
+std::uint32_t StartTimer(std::uint32_t delay, std::uint32_t, TimerProcedure proc, void* user, std::uint32_t flags) {
     constexpr std::uint32_t kPeriodic = 1;
     constexpr std::uint32_t kSignalInstead = 0x30;  // the "procedure" is a signal to raise or pulse
     if (delay == 0 || (flags & kSignalInstead) != 0) {

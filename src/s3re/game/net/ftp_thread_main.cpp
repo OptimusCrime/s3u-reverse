@@ -3,7 +3,6 @@
 #include "game/class_types.h"
 #include "game/framework/win32_throwers.h"
 #include "game/framework/win32_internet_layout.h"
-#include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"

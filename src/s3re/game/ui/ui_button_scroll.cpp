@@ -1,7 +1,6 @@
 // Members of CButton, CVScrollBar and CDropdown.
 
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/ui/ui_message.h"
 #include "game/globals.h"
 #include "game/ui/screen_element_layout.h"

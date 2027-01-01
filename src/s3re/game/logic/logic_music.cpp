@@ -1,7 +1,6 @@
 // The CD music of a running game (re/logic_thread.md "Music").
 
 #include "game/framework/win32_cdaudio_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"

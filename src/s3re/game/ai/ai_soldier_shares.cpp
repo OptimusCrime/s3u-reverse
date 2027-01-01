@@ -2,7 +2,6 @@
 
 #include "game/ai/ai_commands.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"

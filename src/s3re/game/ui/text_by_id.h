@@ -3,7 +3,6 @@
 // Labels from the game's text table, for the constructors that take a text id
 // (CStaticText, CTextButton).
 
-#include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/screen_element_layout.h"
 

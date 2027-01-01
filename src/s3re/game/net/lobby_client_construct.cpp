@@ -2,7 +2,6 @@
 // ("host:port"). The session is made by NewSession.
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"

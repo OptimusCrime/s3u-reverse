@@ -23,7 +23,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/strings.h"
 #include "game/framework/exceptions.h"

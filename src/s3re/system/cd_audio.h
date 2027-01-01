@@ -54,8 +54,12 @@ constexpr std::uintptr_t kNotifySuperseded = 2;
 constexpr std::uintptr_t kNotifyAborted = 4;
 
 #pragma pack(push, 1)  // as Windows declares them
-struct OpenParameters {
+// What every command's parameters start with (MCI_GENERIC_PARMS).
+struct CommonParameters {
     void* callback;  // the window told of the command's end
+};
+struct OpenParameters {
+    void* callback;
     std::uint32_t device;
     const char* deviceType;
     const char* elementName;

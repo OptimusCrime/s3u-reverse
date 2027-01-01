@@ -1,7 +1,6 @@
 // The lobby during a game: its chat and status messages, and the game's result for the lobby server.
 
 #include "game/logic/message_line.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"

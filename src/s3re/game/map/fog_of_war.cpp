@@ -12,7 +12,6 @@
 // Tile::draw_flags: bits 0..2 the fog level before, bits 3..5 the level now, 0x80 redraw. Where the sight ends, seen_object
 // keeps what the team saw last (SeenObjectAt).
 
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"

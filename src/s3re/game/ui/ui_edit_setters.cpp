@@ -1,6 +1,5 @@
 // An edit field's text and maximum length.
 
-#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"

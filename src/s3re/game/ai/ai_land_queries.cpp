@@ -5,7 +5,6 @@
 #include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"

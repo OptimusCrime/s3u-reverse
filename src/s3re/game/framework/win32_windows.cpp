@@ -10,7 +10,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -114,10 +113,10 @@ std::uintptr_t framework::CWindow::WindowProc(SystemWindow* hwnd, std::uint32_t 
 // on the first message) and passes the message to its WindowProc.
 std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                              std::intptr_t lParam) {
-    auto* object = framework::WindowLongObject<framework::CWindow>(WindowValue(hwnd, g_windowObjectOffset));
+    auto* object = static_cast<framework::CWindow*>(WindowObject(hwnd, g_windowObjectOffset));
     if (object == nullptr) {
         object = g_windowBeingCreated.get();
-        SetWindowValue(hwnd, g_windowObjectOffset, framework::WindowLongOf(object));
+        SetWindowObject(hwnd, g_windowObjectOffset, object);
         object->window = hwnd;
         g_windowBeingCreated = nullptr;
     }

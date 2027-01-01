@@ -8,7 +8,6 @@
 // `python tools/inventory.py check`); in the program it does nothing. For a function our tooling wraps
 // (tooling/wrapped.h) it names the wrapper.
 
-#include "game/call.h"
 #include "game/globals.h"
 
 #include <cstdint>

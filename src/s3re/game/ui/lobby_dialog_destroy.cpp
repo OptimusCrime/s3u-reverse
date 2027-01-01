@@ -1,4 +1,3 @@
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"

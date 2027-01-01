@@ -2,7 +2,6 @@
 
 // Helpers of the dialog constructors and handlers.
 
-#include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 
 #include <cstddef>

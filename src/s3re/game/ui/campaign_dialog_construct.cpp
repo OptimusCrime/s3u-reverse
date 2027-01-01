@@ -1,5 +1,4 @@
 #include "game/ui/briefing_audio.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"

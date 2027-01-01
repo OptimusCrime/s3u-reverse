@@ -22,7 +22,6 @@
 
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/globals.h"

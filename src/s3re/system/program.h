@@ -12,9 +12,8 @@ namespace s3re {
 std::uint32_t LastSystemError();
 // Sets it.
 void SetLastSystemError(std::uint32_t error);
-// The system's text for an error.
-std::uint32_t ErrorText(std::uint32_t flags, const void* source, std::uint32_t id, std::uint32_t language, char* buffer,
-                        std::uint32_t size, void* arguments);
+// The system's text for an error, in memory to be freed with FreeSystemMemory. Its length; 0: there is none.
+std::uint32_t ErrorText(std::uint32_t id, char** text);
 // Which errors the system shows in windows of its own.
 std::uint32_t SetErrorWindows(std::uint32_t mode);
 // A text for a debugger; nobody sees it otherwise.

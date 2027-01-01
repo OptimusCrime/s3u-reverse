@@ -1,6 +1,5 @@
 // Names the file of a savegame slot and saves into it.
 
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"

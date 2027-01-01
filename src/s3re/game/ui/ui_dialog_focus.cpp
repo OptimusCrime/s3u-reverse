@@ -1,6 +1,5 @@
 // Enabling a group of controls, and the dialog's Tab, Enter and Escape keys.
 
-#include "game/call.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_message.h"

@@ -9,7 +9,6 @@
 
 #include "game/ai/ai_state.h"
 #include "game/strings.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/globals.h"

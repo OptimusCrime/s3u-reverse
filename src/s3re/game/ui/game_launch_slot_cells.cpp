@@ -1,7 +1,6 @@
 // The host's cells in the game launch dialog's player list: "remove player" and "close slot". Both do nothing unless
 // the game is being set up (net states 4 and 5) and, in the lobby, the game still has its group there.
 
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"

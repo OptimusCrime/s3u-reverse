@@ -2,7 +2,6 @@
 
 #include "game/framework/virtuals.h"
 #include "game/framework/framework_layout.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
 #include "game/strings.h"

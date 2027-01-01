@@ -30,7 +30,6 @@
 
 #include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 

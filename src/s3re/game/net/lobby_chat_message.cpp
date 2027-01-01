@@ -1,6 +1,5 @@
 // One line of the lobby's chat (Dirk\lobbyclient.cpp).
 
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 

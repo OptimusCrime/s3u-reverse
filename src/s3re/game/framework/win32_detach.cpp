@@ -8,7 +8,6 @@
 #include "registration.h"
 #include "system/memory.h"
 #include "system/program.h"
-#include "game/call.h"
 
 #include <cstdint>
 #include <cstring>

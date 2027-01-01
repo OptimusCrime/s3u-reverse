@@ -2,7 +2,6 @@
 // host moves them, the oldest request first, as far as the teams' slots allow.
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
 #include "game/framework/critical_section.h"

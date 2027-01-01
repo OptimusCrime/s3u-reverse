@@ -6,7 +6,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "system/compiler.h"

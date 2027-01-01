@@ -12,7 +12,6 @@
 #include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/enums/commands.h"
 #include "game/globals.h"

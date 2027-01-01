@@ -10,7 +10,6 @@
 // The effects' delays use the C runtime's rand, not the simulation's generator.
 
 #include "game/environment/map_effects.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/enums/spells.h"

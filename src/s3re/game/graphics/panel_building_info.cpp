@@ -10,7 +10,6 @@
 // - 14, 15: a building with race pictures by the low byte of +0xc0 and its input goods
 // - 18: the goods grid with ticks (+0x140..), the chosen good +0xac
 
-#include "game/call.h"
 #include "game/graphics/panel_drawer.h"
 
 #include "game/globals.h"

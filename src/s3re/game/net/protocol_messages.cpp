@@ -4,7 +4,6 @@
 
 #include "game/class_types.h"
 #include "game/framework/win32_exceptions.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"

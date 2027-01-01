@@ -5,7 +5,6 @@
 #include "host/host_mode.h"
 
 #include "game/debug_log.h"
-#include "game/call.h"
 #include "game/framework/global_objects.h"
 #include "game/globals.h"
 #include "log.h"

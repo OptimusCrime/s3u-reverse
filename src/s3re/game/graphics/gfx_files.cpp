@@ -2,7 +2,6 @@
 
 #include "game/graphics/gfx_files.h"
 #include "game/framework/virtuals.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"

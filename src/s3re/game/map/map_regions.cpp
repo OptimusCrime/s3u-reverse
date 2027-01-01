@@ -7,7 +7,6 @@
 // 5. wide regions: connected tiles with no blocked tile and no terrain class 0x20 within two steps. The tiles around are read
 //    even for x or y near 0 (two tiles before the map: other world fields).
 
-#include "game/call.h"
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/records.h"

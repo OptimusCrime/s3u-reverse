@@ -1,6 +1,5 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/dialog_builder.h"

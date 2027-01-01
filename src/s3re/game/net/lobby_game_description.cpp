@@ -1,7 +1,6 @@
 // The lobby message that describes a game on offer (Dirk\LobbyManager.cpp).
 
 #include "game/net/lobby_game_description.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "registration.h"

@@ -13,7 +13,6 @@
 #include "game/ai/ai_enemy_search.h"
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
 #include "game/globals.h"

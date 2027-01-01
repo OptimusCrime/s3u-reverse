@@ -9,7 +9,6 @@
 #include "game/ui/new_screen.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"

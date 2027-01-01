@@ -9,7 +9,6 @@
 #include "game/ai/ai_layout.h"
 #include "game/fileformats/map_file.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"

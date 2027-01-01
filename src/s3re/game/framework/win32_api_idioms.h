@@ -14,31 +14,6 @@ __forceinline Fn ProcedureAs(void* procedure) noexcept {
     return reinterpret_cast<Fn>(procedure);
 }
 
-// The buffer argument of FormatMessageA with FORMAT_MESSAGE_ALLOCATE_BUFFER: the API declares it as the text (`char*`)
-// but, with that flag, takes the address of a `char*` that receives the text it allocates (LocalAlloc).
-__forceinline char* AllocatedBufferArgument(char** text) noexcept { return reinterpret_cast<char*>(text); }
-
-// An object pointer stored in a window's extra bytes (SetWindowLongPtrA takes a LONG_PTR; the original keeps the
-// window's C++ object there).
-template <typename T>
-__forceinline std::intptr_t WindowLongOf(const T* object) noexcept {
-    return reinterpret_cast<std::intptr_t>(object);
-}
-
-// The object pointer GetWindowLongA reads back from a window's extra bytes (see WindowLongOf).
-template <typename T>
-__forceinline T* WindowLongObject(std::intptr_t value) noexcept {
-    return reinterpret_cast<T*>(value);
-}
-
-// A typed pointer variable given to an API out parameter that is declared `void**` for every type it can return: COM's
-// CoCreateInstance and QueryInterface (the interface the IID names), CreateDIBSection (the bitmap's bits). The SDK's
-// own IID_PPV_ARGS makes the same cast.
-template <typename T>
-__forceinline void** UntypedOutArgument(T** slot) noexcept {
-    return reinterpret_cast<void**>(slot);
-}
-
 // A pointer carried in a window message's WPARAM or LPARAM (an object address the game posts with its own messages,
 // WM_CREATE's CREATESTRUCT): the message parameters are numbers.
 template <typename T>
@@ -49,17 +24,6 @@ __forceinline T* MessagePointer(std::uintptr_t value) noexcept {
 // The LPARAM (or WPARAM) that carries such a pointer in a message the game posts (see MessagePointer).
 __forceinline std::intptr_t MessageParameterOf(const void* object) noexcept {
     return reinterpret_cast<std::intptr_t>(object);
-}
-
-// The object pointer given to timeSetEvent for its callback: the API declares the user value as a number (DWORD_PTR).
-__forceinline std::uintptr_t TimerUserValueOf(const void* object) noexcept {
-    return reinterpret_cast<std::uintptr_t>(object);
-}
-
-// The object pointer a timeSetEvent callback gets back as its user value (see TimerUserValueOf).
-template <typename T>
-__forceinline T* TimerUserObject(std::uintptr_t value) noexcept {
-    return reinterpret_cast<T*>(value);
 }
 
 // A small number an API takes in place of a pointer: DirectInput's predefined properties (DIPROP_BUFFERSIZE is the

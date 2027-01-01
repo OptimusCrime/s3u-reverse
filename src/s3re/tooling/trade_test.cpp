@@ -36,7 +36,6 @@
 
 #include "tooling/trade_test.h"
 
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/enums/terrain.h"

@@ -1,7 +1,6 @@
 // Selection and cell lookup of the list controls.
 
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"

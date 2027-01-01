@@ -8,7 +8,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "system/compiler.h"
 #include "system/handles.h"
 #include "system/registry.h"

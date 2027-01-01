@@ -3,7 +3,6 @@
 // The text drawing helpers of the controls (ui_text_draws.cpp, ui_dialog_fonts.cpp, ui_edit_text.cpp).
 
 #include "game/framework/surface_access.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"

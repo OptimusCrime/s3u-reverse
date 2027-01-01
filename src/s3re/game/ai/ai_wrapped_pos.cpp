@@ -2,7 +2,6 @@
 // (Rainer\CompMapWorkerAgent.cpp).
 
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "registration.h"
 
 #include <cstddef>

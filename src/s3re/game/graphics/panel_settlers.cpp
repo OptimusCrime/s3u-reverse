@@ -7,7 +7,6 @@
 //   goods grid (dimmed where +0xa4 + 4 slot is 0)
 
 #include "game/graphics/graphics_helpers.h"
-#include "game/call.h"
 #include "game/graphics/panel_drawer.h"
 
 #include "game/tables.h"

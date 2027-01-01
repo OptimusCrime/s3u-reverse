@@ -19,7 +19,6 @@
 //   an integer division by zero in both.
 
 #include "game/buildings/building_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"

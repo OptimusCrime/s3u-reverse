@@ -2,7 +2,6 @@
 // destroyed one by one.)
 
 #include "host/game_start.h"
-#include "game/call.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"

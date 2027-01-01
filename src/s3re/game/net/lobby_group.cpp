@@ -1,6 +1,5 @@
 // A chat room or a game of the lobby, with its players and the groups inside it (Dirk\lobbyclient.cpp).
 
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"

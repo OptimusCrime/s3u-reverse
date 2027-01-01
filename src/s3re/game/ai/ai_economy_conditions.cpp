@@ -7,7 +7,6 @@
 #include "game/ai/ai_economy_conditions.h"
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"

@@ -7,7 +7,6 @@
 #include "game/ai/ai_helpers.h"
 #include "game/framework/thread_layout.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"

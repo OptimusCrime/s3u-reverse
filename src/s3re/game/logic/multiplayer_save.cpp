@@ -1,7 +1,6 @@
 // The multiplayer savegame's two steps: every player saves into Save\Multi\temp.mps; then the file is renamed after the
 // game's GUID, or deleted when one of them failed.
 
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"

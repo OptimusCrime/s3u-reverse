@@ -2,7 +2,6 @@
 // one from the texts; a computer player has the text's name; other kinds of players have none.
 
 #include "game/strings.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/layout.h"

@@ -1,7 +1,6 @@
 // The network thread's regular send (Dirk\Net.cpp).
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"

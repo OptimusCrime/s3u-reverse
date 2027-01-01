@@ -9,7 +9,6 @@
 //   execute_commands_net.cpp    DestroyBuilding (0x06, with its message), the multiplayer/UI commands
 //                               0xf2, 0xf4, 0xf7..0xff and the network messages 3, 4, 5, 6, 8, 0x22
 
-#include "game/call.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/class_types.h"
 #include "game/replacements.h"

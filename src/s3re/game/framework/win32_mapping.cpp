@@ -7,7 +7,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "system/files.h"
 #include "system/program.h"
 #include "game/framework/thread_layout.h"

@@ -1,4 +1,3 @@
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/control_building.h"

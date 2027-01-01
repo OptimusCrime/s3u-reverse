@@ -3,11 +3,11 @@
 #include "game/framework/win32_app_start.h"
 #include "game/framework/win32_checksum.h"
 #include "game/debug_log.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "system/compiler.h"
 
@@ -82,7 +82,7 @@ std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, st
     if (message != kThreadExceptionMessage) {
         return 0;
     }
-    const std::unique_ptr<std::exception_ptr> exception(reinterpret_cast<std::exception_ptr*>(lParam));
+    const std::unique_ptr<std::exception_ptr> exception(framework::MessagePointer<std::exception_ptr>(lParam));
     OnException(*exception);
 }
 

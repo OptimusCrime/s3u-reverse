@@ -2,7 +2,6 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/wrapping.h"
-#include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"

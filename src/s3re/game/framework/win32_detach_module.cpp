@@ -9,7 +9,6 @@
 #include "registration.h"
 #include "system/files.h"
 #include "system/program.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "msvc6/address_number.h"
 

@@ -2,7 +2,6 @@
 
 #include "game/ai/ai_agent_factory.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"

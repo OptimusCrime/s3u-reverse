@@ -1,4 +1,3 @@
-#include "game/call.h"
 #include "game/ui/menus_layout.h"
 #include "game/framework/app_not_active.h"
 #include "game/globals.h"

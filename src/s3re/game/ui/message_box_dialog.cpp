@@ -1,6 +1,5 @@
 #include "game/framework/win32_errors.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/texts.h"
 #include "game/ui/control_building.h"

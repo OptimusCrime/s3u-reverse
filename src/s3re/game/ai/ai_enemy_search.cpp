@@ -1,7 +1,6 @@
 // The military AI's enemy counts near a tile (Rainer\CompMapWorkerAgent.cpp, re/computer_players.md).
 
 #include "game/ai/ai_enemy_search.h"
-#include "game/call.h"
 #include "game/ai/ai_layout.h"
 #include "game/enums/settler_types.h"
 #include "game/globals.h"

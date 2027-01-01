@@ -1,4 +1,3 @@
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/app_thread.h"
 #include "game/globals.h"

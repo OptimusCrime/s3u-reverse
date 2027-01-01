@@ -6,7 +6,6 @@
 #include "game/net/net_help_types.h"
 #include "game/net/net_thread_announce.h"
 #include "game/net/event_file_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"

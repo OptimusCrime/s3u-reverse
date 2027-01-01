@@ -1,6 +1,5 @@
 // What the save menu shows for a slot. A savegame counts when its version lies in 150..g_versionNumber.
 
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/strings.h"

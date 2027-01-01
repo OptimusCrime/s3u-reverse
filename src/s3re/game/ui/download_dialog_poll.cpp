@@ -2,7 +2,6 @@
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/ui/dialog_builder.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"

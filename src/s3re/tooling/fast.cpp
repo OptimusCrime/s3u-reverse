@@ -35,7 +35,6 @@
 // WaitForLogicTick (tooling/fast.h) instead, which does the same for its
 // wait when --fast is on (g_fastLogicTicks, read once when the DLL loads).
 
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/fast.h"
 
