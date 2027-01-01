@@ -108,7 +108,7 @@ constexpr std::uint16_t kNoteActive = 0x0004;  // in ComputerPlayer::active_note
 struct BlackBoardNote {
     BlackBoardNote();                           // 0x5801b0
     virtual ~BlackBoardNote() noexcept(false);  // 0x565590; slot 0: 0x5655a0, the derived classes' 0x56f6b0
-    virtual void DeleteThis();                  // slot 1: 0x56faf0
+    // (slot 1, 0x56faf0, deleted the object; nothing called it)
     // slot 2: 0x582530, empty (the derived classes: 0x55ec00, which only calls it)
     virtual void Unknown2(std::uint32_t value);
     virtual void Unknown3(std::uint32_t value);  // slot 3: the same
@@ -202,7 +202,7 @@ struct BlackBoardAgent {
     BlackBoardAgent();  // inlined in AI::CreateAgent 0x56f6d0
     // 0x56fac0; slot 0: 0x56faa0, the derived classes' 0x56fad0
     virtual ~BlackBoardAgent() noexcept(false);
-    virtual void DeleteThis();  // slot 1: 0x56faf0
+    // (slot 1, 0x56faf0, deleted the object; nothing called it)
     // slot 2: writes the note types it handles; how many (0x57cdc0: none)
     virtual std::uint16_t GetNoteTypes(std::uint16_t* types) = 0;
     virtual std::uint32_t TakeNote(BlackBoardNote* note);     // slot 3: 0x57cdc0
@@ -380,9 +380,9 @@ struct ComputerPlayer : framework::CObject {
     std::uint16_t unk27a;
     std::uint16_t timer27c;  // 0x27c
     std::uint16_t unk27e;
-    BlackBoardNote* notes[kMaxNotes];  // 0x280 by id
+    std::unique_ptr<BlackBoardNote> notes[kMaxNotes];  // 0x280 by id
     // 0x730 by kind (0x551400 adds, 0x551490 deletes); 0x550f80 runs slot 8 of [7] (probably T_ATTACK_AGENT) when the player has no nodes
-    BlackBoardAgent* agents[kAgentKinds];
+    std::unique_ptr<BlackBoardAgent> agents[kAgentKinds];
     s3re::game::CGameData* world;  // 0x75c
     // 0x760 the logic->net MessageQueue (commands are pushed there)
     MessageQueue* message_queue;
@@ -401,15 +401,15 @@ struct ComputerPlayer : framework::CObject {
     std::uint32_t ActivateNote(std::uint32_t id);
     std::uint32_t ActivateNoteOf(BlackBoardNote* note);
     void AddActiveNote(std::uint32_t id);
-    void AddAgent(BlackBoardAgent* agentAddress);
-    std::uint32_t AddNote(BlackBoardNote* noteAddress, std::uint32_t parent, const BlackBoardAgent* requesterAddress);
-    std::uint32_t AddNoteUnder(BlackBoardNote* note, const BlackBoardNote* parentAddress,
+    void AddAgent(std::unique_ptr<BlackBoardAgent> agent);
+    std::uint32_t AddNote(std::unique_ptr<BlackBoardNote> note, std::uint32_t parent, const BlackBoardAgent* requester);
+    std::uint32_t AddNoteUnder(std::unique_ptr<BlackBoardNote> note, const BlackBoardNote* parent,
                                const BlackBoardAgent* requester);
     std::uint32_t AddPendingNote(std::uint32_t id);
     void AddRootNote(std::uint32_t id);
     void DeactivateNote(std::uint32_t id);
     void DeactivateNoteOf(BlackBoardNote* note);
-    void DeleteAgent(BlackBoardAgent* agentAddress);
+    void DeleteAgent(std::uint32_t kind);
     void DeleteDoomedNotes();
     std::uint32_t DeleteNote(std::uint32_t id);
     void DispatchNote(BlackBoardNote* noteAddress);

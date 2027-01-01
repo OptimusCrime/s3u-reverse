@@ -120,7 +120,7 @@ void ai::ComputerPlayer::Step() {
     if (LandOf(this)->areas[this->player].empty()) {
         // 0x55103a: without land a computer player can only fight.
         AI_SetCurrentPlayer(this);
-        BlackBoardAgent* attack = agents[Value(AgentKind::Attack)];
+        BlackBoardAgent* attack = agents[Value(AgentKind::Attack)].get();
         attack->Run();
         return;
     }

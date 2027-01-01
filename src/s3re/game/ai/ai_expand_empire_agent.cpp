@@ -77,6 +77,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -339,8 +340,9 @@ void OrderSmallTower(const WrappedPos& pos) {
     if (AI_HasSiteNoteNear(Value(BuildingType::SmallTower), x, y, kTowerNoteDistance) != 0) {
         return;
     }
-    auto* const note = new DoBuildHouseNote(Value(BuildingType::SmallTower), x, y, kTowerNoteValue);
-    g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
+    g_aiPlayer.get()->AddNote(
+        std::make_unique<DoBuildHouseNote>(Value(BuildingType::SmallTower), x, y, kTowerNoteValue), kRootNote,
+        kNoRequester);
 }
 
 }  // namespace

@@ -67,7 +67,6 @@ BlackBoardAgent::BlackBoardAgent() {}
 BlackBoardAgent::~BlackBoardAgent() noexcept(false) {}
 
 // The base class's slots.
-void BlackBoardAgent::DeleteThis() { delete this; }
 std::uint32_t BlackBoardAgent::TakeNote(BlackBoardNote* /*note*/) { return 0; }
 std::uint32_t BlackBoardAgent::WorkOnNote(BlackBoardNote* /*note*/) { return 0; }
 std::uint32_t BlackBoardAgent::IsBusy() { return 0; }

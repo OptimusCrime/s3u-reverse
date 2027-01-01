@@ -197,7 +197,6 @@ BlackBoardNote::BlackBoardNote() {}
 BlackBoardNote::~BlackBoardNote() noexcept(false) {}
 
 // The slots.
-void BlackBoardNote::DeleteThis() { delete this; }
 void BlackBoardNote::Unknown2(std::uint32_t /*value*/) {}
 void BlackBoardNote::Unknown3(std::uint32_t /*value*/) {}
 

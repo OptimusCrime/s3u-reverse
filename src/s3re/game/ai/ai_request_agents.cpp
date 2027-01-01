@@ -46,6 +46,8 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <memory>
+#include <utility>
 
 namespace s3re::game {
 
@@ -203,8 +205,8 @@ namespace {
 constexpr std::uint32_t kNoteFlagTaken = 2;  // kNoteTaken
 // The source lines of the out-of-memory checks (Rainer\CompDoBuildHouseReq.cpp, CompHouseReq.cpp).
 
-std::uint32_t AddNoteUnder(BlackBoardNote* child, RequestNote* parent, const BlackBoardAgent* agent) {
-    return g_aiPlayer.get()->AddNoteUnder(child, parent, agent);
+std::uint32_t AddNoteUnder(std::unique_ptr<BlackBoardNote> child, RequestNote* parent, const BlackBoardAgent* agent) {
+    return g_aiPlayer.get()->AddNoteUnder(std::move(child), parent, agent);
 }
 
 void MarkTaken(const BlackBoardAgent* self, RequestNote* note) {
@@ -217,8 +219,8 @@ void MarkTaken(const BlackBoardAgent* self, RequestNote* note) {
 std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
     MarkTaken(this, note);
-    auto* const request = new HouseRequestNote(note->building_type, note->x, note->y, note->value22);
-    const std::uint32_t added = AddNoteUnder(request, note, this);
+    auto request = std::make_unique<HouseRequestNote>(note->building_type, note->x, note->y, note->value22);
+    const std::uint32_t added = AddNoteUnder(std::move(request), note, this);
     return (added & 0xffff0000u) | kSucceeded;
 }
 
@@ -228,10 +230,10 @@ std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
 std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
     auto* const note = static_cast<HouseRequestNote*>(houseRequest);
     MarkTaken(this, note);
-    auto* const ground = new HouseGroundRequestNote(note->building_type, note->x, note->y, note->value22);
-    AddNoteUnder(ground, note, this);
-    auto* const ware = new LocalWareRequestNote(note->building_type, note->x, note->y);
-    const std::uint32_t added = AddNoteUnder(ware, note, this);
+    auto ground = std::make_unique<HouseGroundRequestNote>(note->building_type, note->x, note->y, note->value22);
+    AddNoteUnder(std::move(ground), note, this);
+    auto ware = std::make_unique<LocalWareRequestNote>(note->building_type, note->x, note->y);
+    const std::uint32_t added = AddNoteUnder(std::move(ware), note, this);
     return (added & 0xffff0000u) | kSucceeded;
 }
 

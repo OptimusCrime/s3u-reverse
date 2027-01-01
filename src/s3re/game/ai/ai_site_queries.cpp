@@ -123,7 +123,7 @@ S3RE_FUNCTION(0x00593f50, AI_ArmyState_Reset);
 // probably so that it doesn't plan the same site twice.
 std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area) {
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
-        const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id]);
+        const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id].get());
         if (note == nullptr) {
             continue;
         }

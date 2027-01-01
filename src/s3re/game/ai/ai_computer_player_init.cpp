@@ -48,6 +48,7 @@
 #include <iterator>
 #include <new>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -59,10 +60,10 @@ void AI_SendToolSetting10(const void* player, const void* area, const void* valu
 void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);
 // ai/ai_commands.cpp
 void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
-void AI_SetCurrentPlayer(ai::ComputerPlayer* player);         // ai/ai_helpers.cpp
-ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);      // ai/ai_agent_factory.cpp
-std::shared_ptr<ai::AiLandEvaluation> AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
-std::uint32_t AI_MarkBuildingTypesInLandGrid();               // ai/ai_evaland_cells.cpp
+void AI_SetCurrentPlayer(ai::ComputerPlayer* player);                     // ai/ai_helpers.cpp
+std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
+std::shared_ptr<ai::AiLandEvaluation> AI_CEvaLand_Acquire();              // ai/ai_area_records.cpp
+std::uint32_t AI_MarkBuildingTypesInLandGrid();                           // ai/ai_evaland_cells.cpp
 
 namespace {
 
@@ -154,8 +155,6 @@ void ai::ComputerPlayer::Init() {
     timer27c = 0;
     AI_SetCurrentPlayer(this);
     std::fill(std::begin(handlers), std::end(handlers), kNoAgent);
-    std::fill(std::begin(notes), std::end(notes), nullptr);
-    std::fill(std::begin(agents), std::end(agents), nullptr);
     std::fill(std::begin(root_notes), std::end(root_notes), kNoNote);
     root_note_count = 0;
     std::fill(std::begin(pending_notes), std::end(pending_notes), kNoNote);
@@ -168,8 +167,7 @@ void ai::ComputerPlayer::Init() {
 
     // 0x550b01: the agents.
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
-        ai::BlackBoardAgent* const agent = AI_CreateAgent(g_aiAgentKinds[k]);
-        AddAgent(agent);
+        AddAgent(AI_CreateAgent(g_aiAgentKinds[k]));
     }
     land_evaluation = AI_CEvaLand_Acquire();
 

@@ -73,6 +73,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -273,8 +274,8 @@ void OutputDebugText(const GameText& text) { TellDebugger(text.c_str()); }
 // 0x580075..0x580092 (and the copies before it): the note, added as a root
 // note.
 void OrderAt(const BuildOrderRule& rule, SitePlace site) {
-    auto* const note = new DoBuildHouseNote(rule.note_type, site.x, site.y, rule.value);
-    g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
+    g_aiPlayer.get()->AddNote(std::make_unique<DoBuildHouseNote>(rule.note_type, site.x, site.y, rule.value), kRootNote,
+                              kNoRequester);
 }
 
 // The types whose site comes from their site tree (step 2 of the header).
