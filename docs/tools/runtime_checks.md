@@ -19,6 +19,7 @@ found: `docs/history/runtime_checks_until_2026-12.md`.
 | Memory, ownership | `python tools/build_clang.py --check address` (or `undefined`, `alignment`), then `simulate.py --program build/portable-address/bin/s3re.exe` | minutes | no |
 | Network | `python tools/check_multiplayer.py` (`--against-original`; `--lobby`, `--relay`, `--players 3`, `--kill`) | minutes | yes |
 | Lobby | `python tools/check_lobby.py --portable`, `python tools/check_s3lobby.py`; `go test ./...` in `tools/lobby_server` | minutes | yes |
+| The simulation rewritten | `python tools/compare_builds.py OLD_PROGRAM --ticks 100000` (eight long games of all races, an older build of ours against the new one); `python tools/simulate.py --max-ticks 0 fullgame` | 5 minutes | no |
 | Saving | `python tools/check_portable_saves.py` | minutes | yes |
 | Quitting, dragging the map | `python tools/check_portable_use.py` | minutes | yes |
 | System layer | `python tools/check_platform.py`, `python tools/check_portable_system.py`, `portable_drawing_check.exe` | a minute | the first |
