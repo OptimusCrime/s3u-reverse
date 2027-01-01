@@ -34,6 +34,19 @@ Linux) in their documents and the archive.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2027-01-01 (114): every network game crashed at its end; the relay is a setting; the rest of the clean-up
+- **Fault of ours, on `main` from 09:40 to 21:00:** every network game ended with a crash (f7c886b8b). The list of what a thread waits for deleted what was in it, and the network thread no longer emptied
+  it first. `check_multiplayer.py` printed the exit codes 139 and passed, so the network checks of entries 112 and 113 say nothing about a game's end. The list deletes nothing now, and
+  `check_multiplayer.py`, `check_menus.py` and `check_lobby.py` fail when our program ends with another code than 0.
+- **The relay is a setting** (`--network-relay`, `s3re --settings NetworkRelay=HOST[:PORT]`; `docs/network_layer.md`), and an address the player types is searched directly too.
+- **A guest looks its map or savegame over** before it uses it.
+- **Clean-up:** 315 always-true 32-bit checks gone (the generator `tools/game_variables.py` checks sizes and overlaps now), clang-tidy worked off outside `game/net/`, 52 of 104 unnamed fields named or gone,
+  `CompareTexts` gone.
+- **For the user to decide:** how the lobby's passwords are encrypted (`docs/todo/network.md`; proposal: TLS with the server's fingerprint).
+- **Checked:** Windows: 46 games, 595 unit tests. Linux: unit tests, all 12 menu scripts, all 38 sets of pictures, a network game of two and one of three through the
+  relay (the first on Linux), all ending with code 0. GitHub: Linux, macOS. **Not on this state:** anything with a window on Windows, the lobby, a Mac.
+- **Next:** on Windows, when the screen is free: menus, pictures, lobby, three players through the relay. Then the lobby's encryption.
+
 ### 2027-01-01 (113): start-up objects, 60 more unit tests, damaged files
 - **The start-up objects are ordinary globals** (`g_config`, `g_gameSettings`, `g_gameFolder`, seven texts), constructed by the language instead of in S3.EXE's memory. Every seed and draw of
   `rand()` at the start and over three games is as before (logged by a temporary build). The program's end no longer takes them apart while other threads may run.
