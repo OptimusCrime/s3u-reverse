@@ -9,6 +9,7 @@
 // animation; then one job per animation: consume each input, produce, and either reserve the next inputs at once or leave
 // the tile and start over. Farmer, fisher and waterworker instead search the offset table around their work spot
 // (Building::work_x/y) for a field, a fishing spot or a well, walk there, work, and walk back.
+#include "game/environment/map_effects.h"
 #include "game/enums/goods.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/objects.h"
@@ -141,15 +142,11 @@ JobResult WalkHome(SettlerContext& ctx, Job job) {
     return JobResult::Next;
 }
 
-// Spawns the work effect at the building's position. The coordinates are read before the handler's other calls, the race
-// at the spawn.
-void SpawnWorkEffect(const SettlerContext& ctx, std::uint32_t buildingNumber, std::uint32_t x, std::uint32_t y,
-                     std::uint32_t variant) {
-    const Building& building = BuildingAt(ctx.world, buildingNumber);
-    const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
-    const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
-    ctx.world->map_effects.Spawn_5449f0(g_gameTick.get(), Value(building.race), variant, buildingNumber, screenX,
-                                        screenY, x, y);
+// Shows the fire or smoke of the settler's workshop.
+void SpawnWorkshopFire(const SettlerContext& ctx, WorkshopFire kind) {
+    const Building& building = BuildingOf(ctx);
+    ctx.world->map_effects.SpawnWorkshopFire(g_gameTick, building.race, kind, ctx.settler.building,
+                                             EffectPlaceOf(ctx.world, building.x, building.y));
 }
 
 // ------------------------------------------------------------ weapon smith
@@ -254,15 +251,11 @@ JobResult RunWeaponSmith(SettlerContext& ctx, Job job) {
     case Job::WeaponSmithTakeCoal:  // 0x83 and 0x88: coal
     case Job::WeaponSmithTakeCoalAgain: Consume(ctx, 0, Good::Coal); return Switch(ctx, Job::WeaponSmithWork, 132);
     case Job::WeaponSmithWork: return Switch(ctx, Job::WeaponSmithTakeIron, 133);  // 0x84
-    case Job::WeaponSmithTakeIron: {                                               // 0x85: iron, and the anvil effect
-        const std::uint32_t building = ctx.settler.building;
-        const std::uint32_t x = BuildingAt(ctx.world, building).x;
-        const std::uint32_t y = BuildingAt(ctx.world, building).y;
+    case Job::WeaponSmithTakeIron:                                                 // 0x85: iron, and the forge
         Consume(ctx, 1, Good::Iron);
         Switch(ctx, Job::WeaponSmithFinish, 134);
-        SpawnWorkEffect(ctx, building, x, y, 1);
+        SpawnWorkshopFire(ctx, WorkshopFire::Weaponsmith);
         return JobResult::Next;
-    }
     case Job::WeaponSmithFinish: return WeaponSmithFinish(ctx);
     case Job::WeaponSmithEndRound: return Restart(ctx, Job::WeaponSmithTakeInputs);  // 0x87
     default: return JobResult::Next;  // not a job of this family (kJobFamily)
@@ -382,20 +375,16 @@ JobResult ProduceAndContinue(SettlerContext& ctx, Good good, std::uint32_t input
 }
 
 // Jobs 0x9e / 0xa2 (0x4f23a9, 0x4f261f, identical): the miller grinds:
-// grain, the mill's sails (MapEffectTable::Spawn_544dc0) and two sound / effect
+// grain, the mill's sails (MapEffectTable::SpawnMillSails) and two sound / effect
 // records (AddTimer) whose values come per race from the
 // table 0x658adc.
 JobResult MillerGrind(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     const std::uint32_t number = ctx.settler.building;
     const Building& building = BuildingAt(world, number);
-    const std::uint32_t x = building.x;
-    const std::uint32_t y = building.y;
     Consume(ctx, 0, Good::Grain);
     Switch(ctx, Job::MillerWork, 162);
-    const std::uint32_t screenY = world->TileScreenY(x, y);
-    const std::uint32_t screenX = world->TileScreenX(x, y);
-    world->map_effects.Spawn_544dc0(g_gameTick.get(), Value(building.race), number, screenX, screenY, x, y);
+    world->map_effects.SpawnMillSails(g_gameTick, building.race, number, EffectPlaceOf(world, building.x, building.y));
     const std::int32_t* const table = g_table658adc.get();
     const std::uint32_t first = static_cast<std::uint32_t>(table[Value(building.race)]);
     world->AddTimer(4, first, number, 2, 0xff, 0, 0, 0, 0, 0);
@@ -433,15 +422,11 @@ JobResult RunMills(SettlerContext& ctx, Job job) {
     case Job::BakerTakeInputs: return TakeInputs(ctx, 2, Job::BakerTakeWater, 166);
     case Job::BakerTakeWater:  // 0xa3 and 0xa8: water
     case Job::BakerTakeWaterAgain: Consume(ctx, 1, Good::Water); return Switch(ctx, Job::BakerTakeFlour, 167);
-    case Job::BakerTakeFlour: {  // 0xa4: flour, and the oven effect
-        const std::uint32_t building = ctx.settler.building;
-        const std::uint32_t x = BuildingAt(ctx.world, building).x;
-        const std::uint32_t y = BuildingAt(ctx.world, building).y;
+    case Job::BakerTakeFlour:  // 0xa4: flour, and smoke from the oven
         Consume(ctx, 0, Good::Flour);
         Switch(ctx, Job::BakerWork, 168);
-        SpawnWorkEffect(ctx, building, x, y, 2);
+        SpawnWorkshopFire(ctx, WorkshopFire::Baker);
         return JobResult::Next;
-    }
     case Job::BakerWork: return Switch(ctx, Job::BakerStoreBread, 169);  // 0xa5
     case Job::BakerStoreBread:
         return ProduceAndContinue(ctx, Good::Bread, 2, Job::BakerTakeWaterAgain, 171, Job::BakerEndRound, 170);

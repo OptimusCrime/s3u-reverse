@@ -39,8 +39,8 @@ using U = std::uint32_t;
 // Timed event type 3: settler flags &= mask when due.
 constexpr U kTimedEventSettlerFlags = 3;
 // Map effects (kind, graphics) of the spells.
-constexpr U kEffectKindSettler = 9;
-constexpr U kEffectKindChange = 12;
+constexpr U kEffectSettlerTicks = 9;
+constexpr U kEffectChangeTicks = 12;
 constexpr U kEffectSettlerGraphics = 0xd0031;  // raw-ok: graphics (group << 16 | index), not an offset
 constexpr U kEffectChangeGraphics = 0xd0030;   // raw-ok: graphics, not an offset
 constexpr U kArrivalDelay = 5;                 // the effect at the new place starts 5 ticks later
@@ -62,13 +62,9 @@ Tile& TileAt(CGameData* world, U x, U y) { return world->tiles[x][y]; }
 
 std::int32_t TeamOf(CGameData* world, U player) { return world->players[player].team; }
 
-// One map effect at the screen position of (x, y).
-void SpawnEffect(CGameData* world, U kind, U x, U y, U graphics, U tick) {
-    const U sy = world->TileScreenY(x, y);
-    const U sx = world->TileScreenX(x, y);
-    MapEffect effect;
-    MapEffect_Make_543930(&effect, tick, kind, sx, sy, x, y, graphics);
-    world->map_effects.Add(&effect);
+// A picture at a tile.
+void AddPicture(CGameData* world, U duration, U x, U y, U graphics, U tick) {
+    world->map_effects.Add(EffectPicture(tick, duration, EffectPlaceOf(world, x, y), graphics));
 }
 
 bool IsSpellTargetType(SettlerType type) {
@@ -259,7 +255,7 @@ void CGameData::SpellConvertSettlers(U player, U x, U y) {
         s.race = caster.race;
         ClearSettlerJob(number);
         done = true;
-        SpawnEffect(this, kEffectKindSettler, tx, ty, kEffectSettlerGraphics, g_gameTick);
+        AddPicture(this, kEffectSettlerTicks, tx, ty, kEffectSettlerGraphics, g_gameTick);
         ++count;
     }
     if (done) {
@@ -276,13 +272,13 @@ void MoveSpellTarget(CGameData* world, U number, Destination destination) {
     world->ReleaseSpellTarget(number);
     Settler& s = world->settlers[number];
     TileAt(world, s.x, s.y).settler = 0;
-    SpawnEffect(world, kEffectKindSettler, s.x, s.y, kEffectSettlerGraphics, g_gameTick);
+    AddPicture(world, kEffectSettlerTicks, s.x, s.y, kEffectSettlerGraphics, g_gameTick);
     U toX = 0;
     U toY = 0;
     destination(toX, toY);
     world->PlaceSettlerNear(number, toX, toY);
     TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(number);
-    SpawnEffect(world, kEffectKindSettler, s.x, s.y, kEffectSettlerGraphics, g_gameTick + kArrivalDelay);
+    AddPicture(world, kEffectSettlerTicks, s.x, s.y, kEffectSettlerGraphics, g_gameTick + kArrivalDelay);
     world->ClearSettlerJob(number);
 }
 
@@ -401,7 +397,7 @@ void CGameData::SpellDisarmBowmen(U player, U x, U y) {
         ClearSettlerJob(number);
         ++count;
         done = true;
-        SpawnEffect(this, kEffectKindChange, tx, ty, kEffectChangeGraphics, g_gameTick);
+        AddPicture(this, kEffectChangeTicks, tx, ty, kEffectChangeGraphics, g_gameTick);
     }
     if (done) {
         this->PayForSpell(player, kSpell);

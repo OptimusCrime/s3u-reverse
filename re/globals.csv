@@ -36,8 +36,8 @@ address,name,type,status,notes
 0x00659db0,g_raceAttackValue659db0,const int32_t[4],classified,"Per race (28, 32, 36, 17); ExecuteCommands MoveUnits stores its low word in path_cache[5] of a unit sent to attack (mode 5, after the 0xfffd marker); meaning to be named. Declared in src/s3re/game/tables.h; used by execute_commands_units.cpp."
 0x00659dc0,g_raceShotTime,const int32_t[4],classified,Per race the length of the shooting animation (the original reads the low word). Declared in src/s3re/game/tables.h; used by settler_walk.cpp.
 0x00659dd0,g_notificationKinds,const NotificationKind[],classified,Per notification type. Declared in src/s3re/game/tables.h; used by notifications.cpp.
-0x0065a19c,g_spawnOffsetsX,const uint32_t[4],classified,Per variant 0..3 the x and y offsets of MapEffects_Spawn_544dc0. Declared in src/s3re/game/tables.h; used by map_effects.cpp.
-0x0065a1ac,g_spawnOffsetsY,const uint32_t[4],classified,Per variant 0..3 the x and y offsets of MapEffects_Spawn_544dc0. Declared in src/s3re/game/tables.h; used by map_effects.cpp.
+0x0065a19c,g_millSailsDelay,const uint32_t[4],classified,Per race: when the sails of a mill start to turn (ticks; was g_spawnOffsetsX). Declared in src/s3re/game/tables.h; used by map_effects.cpp.
+0x0065a1ac,g_millSailsTicks,const uint32_t[4],classified,Per race: for how long the sails of a mill turn (ticks; was g_spawnOffsetsY). Declared in src/s3re/game/tables.h; used by map_effects.cpp.
 0x0065a1c0,g_flightFactor05,const double,classified,Flight-time factors of projectiles (sqrt(distance) * factor). Declared in src/s3re/game/tables.h; used by map_effect_spawns.cpp.
 0x0065a1c8,g_flightFactor2,const double,classified,Flight-time factors of projectiles (sqrt(distance) * factor). Declared in src/s3re/game/tables.h; used by map_effect_spawns.cpp.
 0x0065a1d0,g_flightFactor0,const double,classified,Flight-time factors of projectiles (sqrt(distance) * factor). Declared in src/s3re/game/tables.h; used by map_effect_spawns.cpp.

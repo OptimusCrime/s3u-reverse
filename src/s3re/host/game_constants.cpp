@@ -109,10 +109,10 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_notificationKinds_storage[kConstantMargin + 
 S3RE_TABLE_ALIGNMENT std::uint8_t g_chartGoods_storage[kConstantMargin + 1 + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_goodsChoiceGrid_storage[kConstantMargin + sizeof(decltype(g_goodsChoiceGrid.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_goodsChoiceGrid.get())) <= 132, "g_goodsChoiceGrid overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_spawnOffsetsX_storage[kConstantMargin + sizeof(decltype(g_spawnOffsetsX.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_spawnOffsetsX.get())) <= 16, "g_spawnOffsetsX overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_spawnOffsetsY_storage[kConstantMargin + sizeof(decltype(g_spawnOffsetsY.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_spawnOffsetsY.get())) <= 20, "g_spawnOffsetsY overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_millSailsDelay_storage[kConstantMargin + sizeof(decltype(g_millSailsDelay.get())) + 256];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_millSailsDelay.get())) <= 16, "g_millSailsDelay overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_millSailsTicks_storage[kConstantMargin + sizeof(decltype(g_millSailsTicks.get())) + 256];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_millSailsTicks.get())) <= 20, "g_millSailsTicks overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_flightFactor05_storage[kConstantMargin + sizeof(decltype(g_flightFactor05.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_flightFactor05.get())) <= 8, "g_flightFactor05 overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_flightFactor2_storage[kConstantMargin + sizeof(decltype(g_flightFactor2.get())) + 256];
@@ -331,8 +331,8 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_notificationKinds.original(), g_notificationKinds_storage, 839, sizeof(g_notificationKinds_storage), 839, nullptr},
         {g_chartGoods.original(), g_chartGoods_storage, 1, sizeof(g_chartGoods_storage), 1, nullptr},
         {g_goodsChoiceGrid.original(), g_goodsChoiceGrid_storage, sizeof(decltype(g_goodsChoiceGrid.get())), sizeof(g_goodsChoiceGrid_storage), sizeof(decltype(g_goodsChoiceGrid.get())), nullptr},
-        {g_spawnOffsetsX.original(), g_spawnOffsetsX_storage, sizeof(decltype(g_spawnOffsetsX.get())), sizeof(g_spawnOffsetsX_storage), sizeof(decltype(g_spawnOffsetsX.get())), nullptr},
-        {g_spawnOffsetsY.original(), g_spawnOffsetsY_storage, sizeof(decltype(g_spawnOffsetsY.get())), sizeof(g_spawnOffsetsY_storage), sizeof(decltype(g_spawnOffsetsY.get())), nullptr},
+        {g_millSailsDelay.original(), g_millSailsDelay_storage, sizeof(decltype(g_millSailsDelay.get())), sizeof(g_millSailsDelay_storage), sizeof(decltype(g_millSailsDelay.get())), nullptr},
+        {g_millSailsTicks.original(), g_millSailsTicks_storage, sizeof(decltype(g_millSailsTicks.get())), sizeof(g_millSailsTicks_storage), sizeof(decltype(g_millSailsTicks.get())), nullptr},
         {g_flightFactor05.original(), g_flightFactor05_storage, sizeof(decltype(g_flightFactor05.get())), sizeof(g_flightFactor05_storage), sizeof(decltype(g_flightFactor05.get())), nullptr},
         {g_flightFactor2.original(), g_flightFactor2_storage, sizeof(decltype(g_flightFactor2.get())), sizeof(g_flightFactor2_storage), sizeof(decltype(g_flightFactor2.get())), nullptr},
         {g_flightFactor0.original(), g_flightFactor0_storage, sizeof(decltype(g_flightFactor0.get())), sizeof(g_flightFactor0_storage), sizeof(decltype(g_flightFactor0.get())), nullptr},

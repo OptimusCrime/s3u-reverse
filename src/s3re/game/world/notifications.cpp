@@ -5,6 +5,7 @@
 // into the first free entry of its list (4 lists of 100; nothing if full) with a sound, and with a radius a repeat timer
 // starts (even when the list was full).
 
+#include "game/environment/map_effects.h"
 #include "game/framework/folded_getters.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -98,7 +99,7 @@ namespace {
 
 constexpr std::uint32_t kJumpMemorySeconds = 20;
 constexpr std::uint32_t kTickMilliseconds = 64;
-constexpr std::int32_t kMarkerOffsetX = 3;  // the marker effect's end tile, relative to the entry
+constexpr std::int32_t kMarkerOffsetX = 3;  // the tile whose fog the marker gets, relative to the entry
 constexpr std::int32_t kMarkerOffsetY = 6;
 
 }  // namespace
@@ -117,10 +118,10 @@ std::uint32_t CGameData::GoToNotification(std::uint32_t list) {
     CenterCameraOnTile(entries[0].x, entries[0].y);
     const std::int32_t x = entries[0].x;
     const std::int32_t y = entries[0].y;
-    const std::uint32_t screenY = TileScreenY(x, y);
-    const std::uint32_t screenX = TileScreenX(x, y);
-    map_effects.Spawn_5450d0(g_gameTick, screenX, screenY, static_cast<std::uint32_t>(x + kMarkerOffsetX),
-                             static_cast<std::uint32_t>(y + kMarkerOffsetY));
+    EffectPlace marker = EffectPlaceOf(this, x, y);
+    marker.tile_x += kMarkerOffsetX;
+    marker.tile_y += kMarkerOffsetY;
+    map_effects.SpawnNoticeMarker(g_gameTick, marker);
     for (std::uint32_t k = 0; k + 1 < kListEntries && entries[k].type != 0; ++k) {
         entries[k] = entries[k + 1];
     }

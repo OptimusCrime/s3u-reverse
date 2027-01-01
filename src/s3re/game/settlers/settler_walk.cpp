@@ -4,6 +4,7 @@
 // building last looked at in the target search (+0x38 + 1); when no building was looked at, the original reads an
 // uninitialized variable; ours uses building 0.
 
+#include "game/environment/map_effects.h"
 #include "game/map/map_directions.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -715,15 +716,9 @@ bool SoldierShoot(Walk& w) {
     if (amazon) {
         s.ammunition = 6;
     }
-    const std::uint32_t x = s.x, y = s.y;
-    const std::uint32_t targetScreenY = world->TileScreenY(tx, ty);
-    const std::uint32_t targetScreenX = world->TileScreenX(tx, ty);
-    const std::uint32_t screenY = world->TileScreenY(x, y);
-    const std::uint32_t screenX = world->TileScreenX(s.x, s.y);
-    const std::uint32_t projectile =
-        world->map_effects.SpawnProjectile(static_cast<std::uint32_t>(g_gameTick), static_cast<std::uint32_t>(me.race),
-                                           screenX, screenY, x, y, targetScreenX, targetScreenY, tx, ty);
-    world->AddTimer(kind, projectile, target, delay, 0u, 0u, 0u, 0u, 0u, 0u);
+    const std::uint32_t shotTicks =
+        world->map_effects.SpawnShot(g_gameTick, me.race, EffectPlaceOf(world, s.x, s.y), EffectPlaceOf(world, tx, ty));
+    world->AddTimer(kind, shotTicks, target, delay, 0u, 0u, 0u, 0u, 0u, 0u);
     return true;
 }
 
@@ -934,12 +929,8 @@ std::uint32_t ArriveSoldierAtArea(Walk& w) {
             return w.again;
         }
         if (s.health < 3) {
-            const std::uint32_t raceWord = ((area * 0x2e0u) & 0xffffff00u) | Value(s.race);
-            const std::uint32_t colour = g_playerColourIndex[s.owner];
-            const std::uint32_t screenY = world->TileScreenY(x, y);
-            const std::uint32_t screenX = world->TileScreenX(s.x, s.y);
-            world->map_effects.Spawn_544e70(static_cast<std::uint32_t>(g_gameTick), screenX, screenY, x, y, colour,
-                                            raceWord);
+            world->map_effects.SpawnDyingUnit(g_gameTick, EffectPlaceOf(world, x, y), g_playerColourIndex[s.owner],
+                                              s.race);
             s.owner = kNoOwner;  // the record is free again
             TileAt(world, s.x, s.y).settler = 0;
             s.counter = 0;

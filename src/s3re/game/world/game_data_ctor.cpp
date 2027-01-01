@@ -111,7 +111,7 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 // 0x4fc990: Builds an empty world: every table cleared and its records marked free, the player records set to their
 // starting values, the offset, reciprocal and statistics tables computed.
 CGameData::CGameData() {
-    MapEffects_Construct(&map_effects);
+    map_effects.Init();
     DebugLog(texts::kInitialisingGlobals);
     pending_event_index = {0, 0};
     event_index = {0, 0};

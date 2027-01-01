@@ -64,17 +64,17 @@ in batch 29 they were also merged into the inventory notes:
 | 0x00505fd0 | CGameData::PileNeighbourBuildingByteE | 1 / 0 / 0 |
 | 0x00506080 | CGameData::MakePileEmpty | 1 / 0 / 0 |
 | 0x0050dff0 | CGameData::RemoveSettlerFromLists | 13 / 0 / 0 |
-| 0x00543a10 | MapEffect::Make_543a10 | 998 / 0 / 0 |
-| 0x00543aa0 | MapEffect::Make_543aa0 | 499 / 0 / 0 |
-| 0x00543b40 | MapEffect::Make_543b40 | 34 / 35 / 17 |
-| 0x00543bc0 | MapEffect::Make_543bc0 | 162 / 139 / 67 |
-| 0x00543d60 | MapEffect::Make_543d60 | 35 / 40 / 19 |
-| 0x00543df0 | MapEffect::Make_543df0 | 64 / 52 / 25 |
+| 0x00543a10 | MapEffect::Picture_moving_frames | 998 / 0 / 0 |
+| 0x00543aa0 | MapEffect::Picture_arc_frames | 499 / 0 / 0 |
+| 0x00543b40 | MapEffect::Picture_source | 34 / 35 / 17 |
+| 0x00543bc0 | MapEffect::Picture_source_frames | 162 / 139 / 67 |
+| 0x00543d60 | MapEffect::Picture_source_period | 35 / 40 / 19 |
+| 0x00543df0 | MapEffect::Picture_source_frames_period | 64 / 52 / 25 |
 | 0x00544210 | MapEffect::PositionAt | 600 / 0 / 35512 |
 | 0x00544290 | MapEffect::SetLinks | 4929 / 480 / 259 |
 | 0x005445e0 | MapEffects::Add | 1792 / 266 / 128 |
-| 0x00544dc0 | MapEffects::Spawn_544dc0 | 58 / 14 / 12 |
-| 0x00545120 | MapEffects::Spawn_545120 | 3 / 2 / 2 |
+| 0x00544dc0 | MapEffects::SpawnMillSails | 58 / 14 / 12 |
+| 0x00545120 | MapEffects::SpawnGeologistSignSound | 3 / 2 / 2 |
 | 0x00572050 | AI::ClampToMap | 87 / 27 / 73 |
 
 Suggested note text: "Whole-game check from savegames (slot 1-3.sav,

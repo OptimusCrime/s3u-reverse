@@ -14,6 +14,7 @@
 // harvest animation, +0x10 (next) the search cursor into the offset table while it looks for a field. Building +0x19
 // (kind_bytes[0]) counts the workers that started.
 
+#include "game/environment/map_effects.h"
 #include "game/enums/objects.h"
 #include "game/enums/resources.h"
 #include "game/enums/terrain.h"
@@ -207,11 +208,7 @@ JobResult GeologistWork(SettlerContext& ctx) {
     if (kind != 0) {
         world->NotifyLocalPlayer(ctx.settler.owner, kind, ctx.settler.x, ctx.settler.y);
     }
-    const std::uint32_t x = ctx.settler.x;
-    const std::uint32_t y = ctx.settler.y;
-    const std::uint32_t screenY = world->TileScreenY(ctx.settler.x, ctx.settler.y);
-    const std::uint32_t screenX = world->TileScreenX(ctx.settler.x, ctx.settler.y);
-    world->map_effects.Spawn_545120(CurrentTick(), screenX, screenY, x, y);
+    world->map_effects.SpawnGeologistSignSound(CurrentTick(), EffectPlaceOf(world, ctx.settler.x, ctx.settler.y));
     return JobResult::Next;
 }
 
@@ -747,17 +744,13 @@ JobResult CharcoalFirstBoard(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     const std::uint32_t number = ctx.settler.building;
     const Building& b = BuildingAt(world, number);
-    const std::uint32_t bx = b.x;
-    const std::uint32_t by = b.y;
     const std::uint32_t pile = b.piles[0];
     world->TakeGoodFromPile(pile);
     world->SubtractPlayerCounter(OwnerOf(ctx), Value(G::Board), 1);
     ctx.settler.job = Job::CharcoalBurnerTakeBoard2;
     Anim(ctx, 0x108);
-    const std::uint32_t screenY = world->TileScreenY(bx, by);
-    const std::uint32_t screenX = world->TileScreenX(bx, by);
-    world->map_effects.Spawn_5449f0(CurrentTick(), Value(BuildingAt(world, number).race), 3, number, screenX, screenY,
-                                    bx, by);
+    world->map_effects.SpawnWorkshopFire(CurrentTick(), b.race, WorkshopFire::CharcoalBurner, number,
+                                         EffectPlaceOf(world, b.x, b.y));
     return JobResult::Next;
 }
 

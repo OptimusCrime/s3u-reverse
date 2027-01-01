@@ -39,7 +39,7 @@
 // The spells' ranges (g_spellCastRange, 25 tiles or unlimited) hold for
 // these places.
 // After the spells (at <tick> + 10 + 30 * 8), a catapult battle, for the
-// catapults' shots (SoldierShoot, MapEffects::SpawnProjectile*): every such
+// catapults' shots (SoldierShoot, MapEffects::Spawn*Shot): every such
 // player gets a "defender" catapult (SettlerType::Catapult 41, made with
 // the game's CGameData::CreateSevenTileUnit 0x50dd20 like the map loader)
 // on the first place 6..12 tiles from its home where all seven tiles are

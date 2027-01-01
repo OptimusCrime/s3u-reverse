@@ -10,6 +10,7 @@
 //    and fire spreading), DecayTraffic, fish moving to a neighbouring water tile;
 // 7. every 220 ticks ShiftStatistics, then the map effects' expiry.
 
+#include "game/environment/map_effects.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/goods.h"
@@ -162,11 +163,7 @@ void CatapultHit(CGameData* world, const Timer& e) {
             for (const auto& d : kTiles) {
                 TileAt(world, s.x + static_cast<U>(d[0]), s.y + static_cast<U>(d[1])).settler = 0;
             }
-            const U x = s.x;
-            const U y = s.y;
-            const U sy = world->TileScreenY(x, y);
-            const U sx = world->TileScreenX(x, y);
-            world->map_effects.Spawn_544f80(Tick(), sx, sy, x, y);
+            world->map_effects.SpawnCatapultDestroyed(Tick(), EffectPlaceOf(world, s.x, s.y));
         }
     }
     DebugLog(texts::kCatapultHit, e.params[1]);
@@ -219,11 +216,7 @@ void ShipHit(CGameData* world, const Timer& e) {
                 }
             }
             world->NotifyLocalPlayer(s.owner, kNoticeShipSunk, s.x, s.y);
-            const U x = s.x;
-            const U y = s.y;
-            const U sy = world->TileScreenY(x, y);
-            const U sx = world->TileScreenX(x, y);
-            world->map_effects.Spawn_545070(Tick(), sx, sy, x, y);
+            world->map_effects.SpawnShipSunk(Tick(), EffectPlaceOf(world, s.x, s.y));
             TileAt(world, s.x, s.y).settler = 0;
             s.owner = kNobody;
         }

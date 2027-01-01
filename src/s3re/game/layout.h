@@ -606,47 +606,54 @@ static_assert(sizeof(PlayerSiteCache) == 0x3c2);
 // Map effects (our name; probably visual effects such as smoke or spell
 // effects): the member object at world+0x14d2bc8 (Volker\LogicInit.cpp,
 // constructor 0x5442c0); see map_effects.cpp.
-struct MapEffect {             // constructors 0x543830 / 0x543880 (argument a<i>)
+// Where an effect is shown: pixels of the whole map, and the tile whose fog it gets.
+struct EffectPlace {
+    std::uint32_t screen_x;
+    std::uint32_t screen_y;
+    std::uint32_t tile_x;
+    std::uint32_t tile_y;
+};
+
+// What MapEffectTable::SpawnWorkshopFire shows.
+enum class WorkshopFire : std::uint8_t { Toolsmith = 0, Weaponsmith = 1, Baker = 2, CharcoalBurner = 3 };
+
+struct MapEffect {             // made by EffectPicture and EffectSound (environment/map_effects.h)
     std::uint32_t start_tick;  // 0x00 a1; 0 = free record
-    std::int16_t duration;     // 0x04 a2 (ticks, signed in PositionAt)
-    // 0x06 a3 ticks per animation cycle (MakeDrawRecord: frame = first_frame + elapsed % period * frame_count / period)
+    std::int16_t duration;     // 0x04 (ticks, signed in PositionAt)
+    // 0x06 ticks per animation cycle (MakeDrawRecord: frame = first_frame + elapsed % period * frame_count / period)
     std::uint16_t anim_period;
-    std::int32_t start_x;        // 0x08 a6 (pixels)
-    std::int32_t start_y;        // 0x0c a7
-    std::int32_t end_x;          // 0x10 a8 (gives the block list)
-    std::int32_t end_y;          // 0x14 a9
-    std::uint32_t start_tile_x;  // 0x18 a11 the tile it moves from (MapEffect::TileAt interpolates
-    std::uint32_t start_tile_y;  // 0x1c a12  from the start tile to the end tile over its duration)
+    std::int32_t start_x;        // 0x08 (pixels)
+    std::int32_t start_y;        // 0x0c
+    std::int32_t end_x;          // 0x10 (gives the block list)
+    std::int32_t end_y;          // 0x14
+    std::uint32_t start_tile_x;  // 0x18 the tile it moves from (MapEffect::TileAt interpolates
+    std::uint32_t start_tile_y;  // 0x1c  from the start tile to the end tile over its duration)
     std::uint32_t end_tile_x;    // 0x20 a13
-    std::uint32_t end_tile_y;    // 0x24 a14
-    std::int16_t arc;            // 0x28 a10 hop height (PositionAt)
+    std::uint32_t end_tile_y;    // 0x24
+    std::int16_t arc;            // 0x28 hop height (PositionAt)
     std::uint8_t pad2a[2];       // 0x2a never written (copied garbage)
-    std::uint32_t graphic;       // 0x2c a15 graphics id (-1 default: none, MakeDrawRecord draws frame 0)
-    std::uint16_t first_frame;   // 0x30 a16 (left alone by the default ctor)
+    std::uint32_t graphic;       // 0x2c graphics id (-1 default: none, MakeDrawRecord draws frame 0)
+    std::uint16_t first_frame;   // 0x30 (left alone by the default ctor)
     std::uint16_t frame_count;   // 0x32 a17
-    std::uint32_t sound;         // 0x34 a20 the sound effect it plays (-1: none)
-    std::uint8_t colour;         // 0x38 a18 the palette of its colour layer (0xff: no colour layer)
-    std::uint8_t brightness;     // 0x39 a19 non-zero: overrides the fog brightness in the draw record
-    std::uint8_t source_kind;    // 0x3a a4 what made it (0 = a building; MapEffects::RemoveMatching)
+    std::uint32_t sound;         // 0x34 the sound effect it plays (-1: none)
+    std::uint8_t colour;         // 0x38 the palette of its colour layer (0xff: no colour layer)
+    std::uint8_t brightness;     // 0x39 non-zero: overrides the fog brightness in the draw record
+    std::uint8_t source_kind;    // 0x3a what made it (0 = a building; MapEffects::RemoveMatching)
     std::uint8_t pad3b;          // 0x3b never written
-    std::uint16_t source_id;     // 0x3c a5 its number (CrushBuilding removes a building's effects)
+    std::uint16_t source_id;     // 0x3c its number (CrushBuilding removes a building's effects)
     std::uint8_t pad3e[2];       // 0x3e never written
     std::uint32_t list;          // 0x40 block list (cell) it is linked into
     std::uint32_t previous;      // 0x44 previous slot in that list
     std::uint32_t next;          // 0x48 next slot (0 = end)
 
-    MapEffect* Construct(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                         std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
-                         std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14, std::uint32_t a15,
-                         std::uint32_t a16, std::uint32_t a17, std::uint32_t a18, std::uint32_t a19, std::uint32_t a20);
-    MapEffect* DefaultConstruct();
+    void DefaultConstruct();
     bool IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
     void PositionAt(std::int32_t tick, std::int32_t* x, std::int32_t* y);
-    std::uint32_t SetLinks(std::uint32_t list, std::uint32_t previous, std::uint32_t next);
+    void SetLinks(std::uint32_t list, std::uint32_t previous, std::uint32_t next);
     std::int32_t TileAt(std::uint32_t tick, std::int32_t* x, std::int32_t* y);
 
     bool IsExpired(std::uint32_t tick);
-    std::uint32_t Reset();
+    void Reset();
 };
 static_assert(sizeof(MapEffect) == 0x4c);
 static_assert(offsetof(MapEffect, duration) == 0x04);
@@ -683,42 +690,30 @@ struct MapEffectTable {               // records 1..4999 (0 unused)
     std::int32_t CellOfPosition(std::int32_t x, std::int32_t y);
     void ExpireSome(std::uint32_t tick);
     std::uint32_t FindFreeSlot();
-    std::uint32_t LinkIntoCell(std::uint32_t cell, std::uint32_t slot);
+    void LinkIntoCell(std::uint32_t cell, std::uint32_t slot);
     void RemoveMatching(std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y);
     void SetMapSize(std::int32_t a, std::int32_t b);
-    void SpawnArrow(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                    std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-    std::uint32_t SpawnProjectile(std::uint32_t a1, std::uint32_t kind, std::uint32_t b3, std::uint32_t b4,
-                                  std::uint32_t b5, std::uint32_t b6, std::uint32_t b7, std::uint32_t b8,
-                                  std::uint32_t b9, std::uint32_t b10);
-    std::uint32_t SpawnProjectile0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                   std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
-                                   std::uint32_t a9);
-    std::uint32_t SpawnProjectile1(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                   std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
-                                   std::uint32_t a9);
-    std::uint32_t SpawnProjectile2(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                   std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
-                                   std::uint32_t a9);
-    void Spawn_544630(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                      std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
-    void Spawn_5449f0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                      std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
-    void Spawn_544dc0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                      std::uint32_t a6, std::uint32_t a7);
-    std::uint32_t Spawn_544e70(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                               std::uint32_t a6, std::uint32_t a7);
-    void Spawn_544f20(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-    void Spawn_544f80(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-    void Spawn_545070(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-    void Spawn_5450d0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-    void Spawn_545120(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg4, std::uint32_t arg5);
-    std::uint32_t Spawn_545860(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg4,
-                               std::uint32_t arg5, std::uint32_t arg6, std::uint32_t arg7, std::uint32_t arg8,
-                               std::uint32_t arg9);
+    void SpawnArrow(std::uint32_t tick, const EffectPlace& from, const EffectPlace& to);
+    std::uint32_t SpawnShot(std::uint32_t tick, Race race, const EffectPlace& from, const EffectPlace& to);
+    std::uint32_t SpawnCatapultShot(std::uint32_t tick, const EffectPlace& from, const EffectPlace& to);
+    std::uint32_t SpawnBallistaShot(std::uint32_t tick, const EffectPlace& from, const EffectPlace& to);
+    std::uint32_t SpawnCannonShot(std::uint32_t tick, const EffectPlace& from, const EffectPlace& to);
+    std::uint32_t SpawnGongSounds(std::uint32_t tick, const EffectPlace& place);
+    void SpawnSmelterFurnace(std::uint32_t tick, Race race, bool gold, std::uint32_t building,
+                             const EffectPlace& place);
+    void SpawnWorkshopFire(std::uint32_t tick, Race race, WorkshopFire kind, std::uint32_t building,
+                           const EffectPlace& place);
+    void SpawnMillSails(std::uint32_t tick, Race race, std::uint32_t building, const EffectPlace& place);
+    void SpawnDyingUnit(std::uint32_t tick, const EffectPlace& place, std::uint32_t colour, Race race);
+    void SpawnBuildingCrushed(std::uint32_t tick, const EffectPlace& place);
+    void SpawnCatapultDestroyed(std::uint32_t tick, const EffectPlace& place);
+    void SpawnShipSunk(std::uint32_t tick, const EffectPlace& place);
+    void SpawnNoticeMarker(std::uint32_t tick, const EffectPlace& place);
+    void SpawnGeologistSignSound(std::uint32_t tick, const EffectPlace& place);
 
-    std::uint32_t Add(const MapEffect* effect);
-    std::uint32_t Unlink(std::uint32_t slot);
+    void Init();
+    void Add(const MapEffect& effect);
+    void Unlink(std::uint32_t slot);
 };
 static_assert(sizeof(MapEffectTable) == 0x668bc);
 static_assert(offsetof(MapEffectTable, cell_heads) == 0x5cc60);

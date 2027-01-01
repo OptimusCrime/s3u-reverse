@@ -90,9 +90,9 @@ constexpr std::uint8_t kTreeCurseNeighbourFlags = layout::kTileBlocked | layout:
 constexpr U kStoneChance = 5000;              // of 65536, per ring offset
 constexpr std::int32_t kStoneClearance = 19;  // ring offsets that must be empty
 constexpr U kEffectDelays = 8;                // rand() % 8 ticks
-constexpr U kStoneSparkleA0 = 12;
+constexpr U kStoneSparkleTicks = 12;
 constexpr U kStoneSparkleGraphics = 0xd0030;  // raw-ok: graphics id (file 0xd, image 0x30), not an offset
-constexpr U kSpellFlashKind = 0x60;
+constexpr U kSpellSound = 0x60;
 
 // GodlyEvents.cpp lines of the assertions in NextTransformTerrain.
 constexpr std::int32_t kSwampChainEndLine = 588;  // 0x24c
@@ -132,23 +132,13 @@ bool CanBorder(CGameData* world, TerrainGrid* grid, std::uint8_t a, std::uint8_t
 }
 
 // Two map effects of a spell at (x, y), starting `delay` ticks from now
-// (SpellCreateStones: moving + stationary; SpellTreeCurse: stationary).
-void AddMovingEffect(CGameData* world, U x, U y, U delay, U a0, U graphics) {
-    const U sy = world->TileScreenY(x, y);
-    const U sx = world->TileScreenX(x, y);
-    MapEffect effect;
-    const std::uint32_t tick = g_gameTick + delay;
-    MapEffect_Make_543930(&effect, tick, a0, sx, sy, x, y, graphics);
-    world->map_effects.Add(&effect);
+// (SpellCreateStones: both; SpellTreeCurse: a sound).
+void AddPicture(CGameData* world, U x, U y, U delay, U duration, U graphics) {
+    world->map_effects.Add(EffectPicture(g_gameTick + delay, duration, EffectPlaceOf(world, x, y), graphics));
 }
 
-void AddStationaryEffect(CGameData* world, U x, U y, U delay, U kind) {
-    const U sy = world->TileScreenY(x, y);
-    const U sx = world->TileScreenX(x, y);
-    MapEffect effect;
-    const std::uint32_t tick = g_gameTick + delay;
-    MapEffect_Make_543f70(&effect, tick, sx, sy, kind);
-    world->map_effects.Add(&effect);
+void AddSound(CGameData* world, U x, U y, U delay, U sound) {
+    world->map_effects.Add(EffectSound(g_gameTick + delay, EffectPlaceOf(world, x, y), sound));
 }
 
 // rand() % 8 with C's signed remainder (rand() is never negative).
@@ -492,8 +482,8 @@ void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
             BlockTile(nx, ny);
         }
         const U delay = EffectDelay();
-        AddMovingEffect(this, static_cast<U>(tx), static_cast<U>(ty), delay, kStoneSparkleA0, kStoneSparkleGraphics);
-        AddStationaryEffect(this, static_cast<U>(tx), static_cast<U>(ty), delay, kSpellFlashKind);
+        AddPicture(this, static_cast<U>(tx), static_cast<U>(ty), delay, kStoneSparkleTicks, kStoneSparkleGraphics);
+        AddSound(this, static_cast<U>(tx), static_cast<U>(ty), delay, kSpellSound);
     }
     if (placed) {
         this->PayForSpell(player, kSpell);
@@ -545,7 +535,7 @@ void CGameData::SpellTreeCurse(U player, std::int32_t x, std::int32_t y) {
         ++planted;
         tiles[tx][ty].object = kObjectSapling;
         BlockTile(static_cast<U>(tx), static_cast<U>(ty));
-        AddStationaryEffect(this, static_cast<U>(tx), static_cast<U>(ty), EffectDelay(), kSpellFlashKind);
+        AddSound(this, static_cast<U>(tx), static_cast<U>(ty), EffectDelay(), kSpellSound);
     }
     DebugLog(texts::kTreeCurseTreesSet, planted);
     if (planted != 0) {

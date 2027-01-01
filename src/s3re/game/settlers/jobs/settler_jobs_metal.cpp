@@ -17,6 +17,7 @@
 // done, 0x20 + k: a ship-like order is done) and +0x20 the units still to be put in; +0x19 counts workers starting (also in
 // the other families' start jobs).
 
+#include "game/environment/map_effects.h"
 #include "game/debug_log.h"
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/world.h"
@@ -164,17 +165,12 @@ JobResult SmelterTakeOre(SettlerContext& ctx, Job next, std::uint32_t animation)
 
 // 0x4ee3de / 0x4ee857 (jobs 0x3b / 0x45): take the coal and show the furnace (MapEffects at the building; variant 1
 // gold, 0 iron).
-JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation, std::uint32_t variant) {
-    const std::uint32_t building = ctx.settler.building;
-    const std::uint32_t x = BuildingAt(ctx.world, building).x;
-    const std::uint32_t y = BuildingAt(ctx.world, building).y;
+JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation, bool gold) {
+    const Building& building = WorkBuilding(ctx);
     ConsumeInput(ctx, 0, -1);
     Animate(ctx, next, animation);
-    const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
-    const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
-    const std::uint32_t tick = g_gameTick;
-    ctx.world->map_effects.Spawn_544630(tick, Value(BuildingAt(ctx.world, building).race), variant, building, screenX,
-                                        screenY, x, y);
+    ctx.world->map_effects.SpawnSmelterFurnace(g_gameTick, building.race, gold, ctx.settler.building,
+                                               EffectPlaceOf(ctx.world, building.x, building.y));
     return JobResult::Next;
 }
 
@@ -360,16 +356,11 @@ JobResult ToolsmithTakeCoal(SettlerContext& ctx) {
 
 // 0x4ef486 (job 0x7f): take the iron and show the forge (MapEffects).
 JobResult ToolsmithTakeIron(SettlerContext& ctx) {
-    const std::uint32_t building = ctx.settler.building;
-    const std::uint32_t x = BuildingAt(ctx.world, building).x;
-    const std::uint32_t y = BuildingAt(ctx.world, building).y;
+    const Building& building = WorkBuilding(ctx);
     ConsumeInput(ctx, 1, Value(G::Iron));
     Animate(ctx, Job::ToolsmithToolDone, 128);
-    const std::uint32_t screenY = ctx.world->TileScreenY(x, y);
-    const std::uint32_t screenX = ctx.world->TileScreenX(x, y);
-    const std::uint32_t tick = g_gameTick;
-    ctx.world->map_effects.Spawn_5449f0(tick, Value(BuildingAt(ctx.world, building).race), 0, building, screenX,
-                                        screenY, x, y);
+    ctx.world->map_effects.SpawnWorkshopFire(g_gameTick, building.race, WorkshopFire::Toolsmith, ctx.settler.building,
+                                             EffectPlaceOf(ctx.world, building.x, building.y));
     return JobResult::Next;
 }
 

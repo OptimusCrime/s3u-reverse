@@ -1,41 +1,36 @@
 #pragma once
 
-// What map_effects.cpp offers the other files.
+// The map effects (smoke, arrows, the lights of a spell, sounds at a place): how a record is made. They are added to
+// world->map_effects (layout::MapEffectTable).
 
-#include "game/class_types.h"
+#include "game/layout.h"
+#include "game/world.h"
 
 #include <cstdint>
 
 namespace s3re::game {
 
-layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* MapEffect_Make_543a10(layout::MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543aa0(layout::MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t);
-layout::MapEffect* MapEffect_Make_543b40(layout::MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t);
-layout::MapEffect* MapEffect_Make_543bc0(layout::MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543c40(layout::MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543d60(layout::MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543df0(layout::MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2);
-layout::MapEffect* MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                                         std::uint32_t a6);
+using layout::EffectPlace;
+using layout::WorkshopFire;
+
+// The place of a tile.
+EffectPlace EffectPlaceOf(CGameData* world, std::uint32_t x, std::uint32_t y);
+
+// A graphics id: GFX file << 16 | sequence.
+constexpr std::uint32_t EffectGraphic(std::uint32_t file, std::uint32_t sequence) { return file << 16 | sequence; }
+
+// A picture that stays where it is for `duration` ticks and shows a new frame every tick.
+layout::MapEffect EffectPicture(std::uint32_t tick, std::uint32_t duration, const EffectPlace& place,
+                                std::uint32_t graphic);
+// Only a sound, no picture.
+layout::MapEffect EffectSound(std::uint32_t tick, const EffectPlace& place, std::uint32_t sound);
+
+// Shows the frames first .. first + count - 1, all of them once every `period` ticks.
+void SetEffectFrames(layout::MapEffect& effect, std::uint32_t first, std::uint32_t count, std::uint32_t period);
+inline void SetEffectFrames(layout::MapEffect& effect, std::uint32_t first, std::uint32_t count) {
+    SetEffectFrames(effect, first, count, count);
+}
+// The effect moves from its place to `end` over its duration; `arc`: how high it rises on the way.
+void SetEffectEnd(layout::MapEffect& effect, const EffectPlace& end, std::uint32_t arc = 0);
 
 }  // namespace s3re::game

@@ -15,6 +15,7 @@
 // Phase 2 (approach), when nothing was attacked and the settler isn't in a tower: the first enemy within distance 18 that is
 // a valid target gets the settler sent to a free neighbour tile next to it (bowmen closer than 8 go away from it).
 
+#include "game/environment/map_effects.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
@@ -189,16 +190,19 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         const std::uint32_t toX = world->TileScreenX(ex, ey);
         const std::uint32_t fromY = world->TileScreenY(sx, sy) + offsetY - kArrowHeight;
         const std::uint32_t fromX = world->TileScreenX(sx, sy) + offsetX;
-        effects->SpawnArrow(tick, fromX, fromY, sx, sy, toX, toY, ex, ey);
+        effects->SpawnArrow(tick, {fromX, fromY, sx, sy}, {toX, toY, ex, ey});
     };
     auto arrow = [&](bool fromTarget) {
-        const std::uint32_t ex = e.x, ey = e.y, sx = s.x, sy = s.y;
-        const std::uint32_t toY = world->TileScreenY(ex, ey) - kArrowHeight;
-        const std::uint32_t toX = world->TileScreenX(ex, ey);
-        const std::uint32_t fromY = world->TileScreenY(sx, sy) - kArrowHeight;
-        const std::uint32_t fromX = world->TileScreenX(sx, sy);
-        // (Bowmen 2 and 3 pass the target's tile as the arrow's start tile.)
-        effects->SpawnArrow(tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX, toY, ex, ey);
+        EffectPlace from = EffectPlaceOf(world, s.x, s.y);
+        EffectPlace to = EffectPlaceOf(world, e.x, e.y);
+        from.screen_y -= kArrowHeight;
+        to.screen_y -= kArrowHeight;
+        if (fromTarget) {
+            // (Bowmen 2 and 3 pass the target's tile as the arrow's start tile.)
+            from.tile_x = to.tile_x;
+            from.tile_y = to.tile_y;
+        }
+        effects->SpawnArrow(tick, from, to);
     };
     switch (s.art) {
     case S::Swordsman1: melee(34, 10, 15); break;
@@ -342,9 +346,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
             TileAt(world, victim.x + p[0], victim.y + p[1]).settler = 0;
         }
         g_playerInfo[s.owner].stats.kills += kSevenTileKillScore;
-        const std::uint32_t screenY = world->TileScreenY(victim.x, victim.y);
-        const std::uint32_t screenX = world->TileScreenX(victim.x, victim.y);
-        effects->Spawn_544f80(g_gameTick, screenX, screenY, victim.x, victim.y);
+        effects->SpawnCatapultDestroyed(g_gameTick, EffectPlaceOf(world, victim.x, victim.y));
         return;
     }
     ++g_playerInfo[s.owner].stats.kills;

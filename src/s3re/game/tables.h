@@ -175,9 +175,9 @@ S3RE_CONSTANT(g_table659654, 0x659654, const std::int32_t[4]);
 S3RE_CONSTANT(g_table658ee4, 0x658ee4, const std::int32_t[]);
 
 // ------------------------------------------------------------ effects and spells
-// Per variant 0..3 the x and y offsets of MapEffectTable::Spawn_544dc0.
-S3RE_CONSTANT(g_spawnOffsetsX, 0x65a19c, const std::uint32_t[4]);
-S3RE_CONSTANT(g_spawnOffsetsY, 0x65a1ac, const std::uint32_t[4]);
+// Per race: when the sails of a mill start to turn and for how long (ticks).
+S3RE_CONSTANT(g_millSailsDelay, 0x65a19c, const std::uint32_t[4]);
+S3RE_CONSTANT(g_millSailsTicks, 0x65a1ac, const std::uint32_t[4]);
 // Flight-time factors of projectiles (sqrt(distance) * factor).
 S3RE_CONSTANT(g_flightFactor05, 0x65a1c0, const double);
 S3RE_CONSTANT(g_flightFactor2, 0x65a1c8, const double);

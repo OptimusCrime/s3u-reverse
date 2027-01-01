@@ -66,12 +66,12 @@ address,current_name,instructions,status,package,reached_from,undone_callees,cal
 0x51b640,Logic_sub_51b640,40,classified,C,UpdateSettlers,0x504f70 0x50e980,0x4dbab0 0x4e9670 0x50e9f0 0x519a90,,,,tiles:0x8/0x14,easy,CGameData::ClearTileOwner,medium,"if tile +8 != 0xFF: 0x50E980 (settler) and 0x504F70 (pile) on the tile, tile +8 = 0xFF, 0x4E5D50 for the area"
 0x51ba00,Logic_sub_51ba00,158,classified,C,UpdateSettlers,,0x4e9670,,,,tiles:0x6/0x9 w:0x6/0x9,medium,CGameData::RestoreGrassAt,low,"terrain 0x12/0x13/0x18/0x1C -> 0x10 (grass) on a tile and neighbours, sets the redraw bit; jobs 0x91, 0xE6, 0xF7"
 0x543fd0,Logic_sub_543fd0,26,classified,B,UpdateSettlers,,0x545c80 0x545d40,,,,,easy,MapEffects::sub_543fd0,low,MapEffects helper; callers 0x545C80 and 0x545D40
-0x544630,Logic_sub_544630,209,classified,B,UpdateSettlers,,0x4e9670,,,,,medium,MapEffects::Spawn_544630,high (convention),"as above; work jobs 0x3B, 0x45; fills a 0x138-byte table on the stack"
-0x5449f0,Logic_sub_5449f0,207,classified,B,UpdateSettlers,,0x4e9670,,,,,medium,MapEffects::Spawn_5449f0,high (convention),"same shape as the verified MapEffects::Spawn_* functions; called after TileScreenX/Y by work jobs 0x7F, 0x85, 0xA4, 0x11C, 0x11F"
+0x544630,Logic_sub_544630,209,classified,B,UpdateSettlers,,0x4e9670,,,,,medium,MapEffects::SpawnSmelterFurnace,high (convention),"as above; work jobs 0x3B, 0x45; fills a 0x138-byte table on the stack"
+0x5449f0,Logic_sub_5449f0,207,classified,B,UpdateSettlers,,0x4e9670,,,,,medium,MapEffects::SpawnWorkshopFire,high (convention),"same shape as the verified MapEffects::Spawn_* functions; called after TileScreenX/Y by work jobs 0x7F, 0x85, 0xA4, 0x11C, 0x11F"
 0x545150,Logic_sub_545150,225,classified,B,UpdateSettlers,,0x50e9f0,yes,,0x65a1c0,,medium (x87),MapEffects::SpawnArrow,low,"x87: fild, fmul 0.05, _ftol; builds MapEffect records; called by UpdateSoldier"
-0x5453f0,Logic_sub_5453f0,271,classified,B,UpdateSettlers,,0x545b90,yes,,0x65a1c0,,medium (x87),MapEffects::SpawnProjectile1,low,"x87 fild, fmul 0.05, _ftol"
-0x545730,Logic_sub_545730,103,classified,B,UpdateSettlers,,0x545b90,yes,,0x65a1c8,,easy (x87),MapEffects::SpawnProjectile2,low,"x87 fild of dx*dx+dy*dy, fsqrt, fmul 0.04, _ftol"
-0x5458d0,Logic_sub_5458d0,223,classified,B,UpdateSettlers,,0x545b90,yes,,0x65a1d0,,medium (x87),MapEffects::SpawnProjectile0,low,"x87 fild, fmul 0.1, _ftol"
-0x545b90,Logic_sub_545b90,91,classified,B,UpdateSettlers,0x5453f0 0x545730 0x5458d0,0x500860,,,,,easy,MapEffects::SpawnProjectile,medium,dispatches on kind 0/1/2 to 0x5458D0/0x5453F0/0x545730 with the same 9 arguments (ret 0x28); only caller WalkSettler
+0x5453f0,Logic_sub_5453f0,271,classified,B,UpdateSettlers,,0x545b90,yes,,0x65a1c0,,medium (x87),MapEffects::SpawnBallistaShot,low,"x87 fild, fmul 0.05, _ftol"
+0x545730,Logic_sub_545730,103,classified,B,UpdateSettlers,,0x545b90,yes,,0x65a1c8,,easy (x87),MapEffects::SpawnCannonShot,low,"x87 fild of dx*dx+dy*dy, fsqrt, fmul 0.04, _ftol"
+0x5458d0,Logic_sub_5458d0,223,classified,B,UpdateSettlers,,0x545b90,yes,,0x65a1d0,,medium (x87),MapEffects::SpawnCatapultShot,low,"x87 fild, fmul 0.1, _ftol"
+0x545b90,Logic_sub_545b90,91,classified,B,UpdateSettlers,0x5453f0 0x545730 0x5458d0,0x500860,,,,,easy,MapEffects::SpawnShot,medium,dispatches on kind 0/1/2 to 0x5458D0/0x5453F0/0x545730 with the same 9 arguments (ret 0x28); only caller WalkSettler
 0x545c80,Logic_sub_545c80,72,classified,B,UpdateSettlers,0x543fd0 0x545e40,0x4d9250,,,,effects:0x4,easy,MapEffects::RemoveForBuilding,low,effects +4; only caller CrushBuilding
 0x545e40,Logic_sub_545e40,42,classified,B,UpdateSettlers,,0x545c80 0x545d40,,,,effects:0x4 w:0x4,easy,MapEffects::sub_545e40,low,"MapEffects helper, writes record +4; callers 0x545C80 and 0x545D40"

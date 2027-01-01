@@ -32,20 +32,19 @@ std::int32_t Plus(std::int32_t a, std::int32_t b) {
 
 }  // namespace
 
-// 0x5442c0: Creates the empty map effect table when a world is built.
-MapEffectTable* MapEffects_Construct(MapEffectTable* self) {
-    for (MapEffect& record : self->records) {
+// 0x5442c0: Empties the map effect table when a world is built.
+void layout::MapEffectTable::Init() {
+    for (MapEffect& record : records) {
         record.DefaultConstruct();
     }
-    self->slots_used = 0;
-    self->blocks_x = 0;
-    self->blocks_y = 0;
-    self->expire_cursor = 0;
-    self->block_count_16 = 0;
-    self->width = 0;
-    self->height = 0;
-    std::memset(self->cell_heads, 0, sizeof(self->cell_heads));
-    return self;
+    slots_used = 0;
+    blocks_x = 0;
+    blocks_y = 0;
+    expire_cursor = 0;
+    block_count_16 = 0;
+    width = 0;
+    height = 0;
+    std::memset(cell_heads, 0, sizeof(cell_heads));
 }
 
 // 0x5441c0: Which tile a moving map effect (probably a flying stone or a spell) is over at a given tick, e.g. to check
@@ -80,7 +79,7 @@ bool layout::MapEffect::IsVisibleIn(std::int32_t tick, std::int32_t left, std::i
            Plus(y, -kVisibleMargin) < bottom;
 }
 
-S3RE_FUNCTION(0x005442c0, MapEffects_Construct);
+S3RE_METHOD(0x005442c0, layout::MapEffectTable::Init);
 S3RE_METHOD(0x005441c0, layout::MapEffect::TileAt);
 S3RE_METHOD(0x00544030, layout::MapEffect::IsVisibleIn);
 

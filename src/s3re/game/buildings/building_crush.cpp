@@ -1,5 +1,6 @@
 // Removing buildings and construction sites: CrushBuilding and what it uses.
 
+#include "game/environment/map_effects.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
@@ -685,15 +686,7 @@ bool CGameData::CrushBuilding(std::uint32_t number) {
     QueuePendingEvent(kPendingEventCrushedAt, b.x, b.y);
     QueuePendingEvent(kPendingEventCrushedType, Value(b.art), b.owner);
     QueueEvent(kEventBuildingCrushed, number, Value(b.art), b.owner);
-    layout::MapEffectTable* effects = &map_effects;
-    {
-        // The destruction effect.
-        const std::uint32_t x = b.x;
-        const std::uint32_t y = b.y;
-        const std::uint32_t sy = this->TileScreenY(x, y);
-        const std::uint32_t sx = this->TileScreenX(x, y);
-        (effects)->Spawn_544f20(g_gameTick, sx, sy, x, y);
-    }
+    map_effects.SpawnBuildingCrushed(g_gameTick, EffectPlaceOf(this, b.x, b.y));
     // The war machine workshops, the shipyard and the gong give back their extra tiles (state nibble 0x20
     // and up, extra_tiles set).
     if (IsOneOf(b.art, {B::Shipyard, B::CatapultWorkshop, B::BallistaWorkshop, B::CannonWorkshop, B::LargeGong}) &&
@@ -709,7 +702,7 @@ bool CGameData::CrushBuilding(std::uint32_t number) {
     {
         const std::uint32_t sy = this->TileScreenY(b.x, b.y);
         const std::uint32_t sx = this->TileScreenX(b.x, b.y);
-        (effects)->RemoveMatching(0, number, sx, sy);
+        map_effects.RemoveMatching(0, number, sx, sy);
     }
     DebugLog(texts::kCrush1);
     ClearBuildingFootprint(number);

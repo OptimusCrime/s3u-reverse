@@ -18,53 +18,55 @@ namespace s3re::game {
 namespace {
 
 using layout::MapEffect;
-using layout::MapEffectTable;
 using U = std::uint32_t;
 
-enum class Make : std::uint8_t { Stationary, Moving, Moving7 };
+enum class Make : std::uint8_t { Sound, Picture, BrightPicture };
 
-// One effect: make function, start delay, first argument (moving kinds), tile offsets for the screen x, the screen y and the
-// tile arguments, and the kind (stationary) or graphics id (moving).
+// One effect: a sound or a picture (the bright ones also under fog), when it starts and how long it lasts (ticks), the tiles
+// that give its screen x, its screen y and its fog (relative to the spell's), and the sound or the graphics id.
 struct Step {
     Make make;
     std::uint8_t delay;
-    std::uint8_t a0;
+    std::uint8_t duration;
     std::int8_t sx_dx, sx_dy, sy_dx, sy_dy, dx, dy;
     U value;
 };
 
-constexpr Step Stationary(std::uint8_t delay, std::int8_t sy_dx, std::int8_t sy_dy, U kind) {
-    return {Make::Stationary, delay, 0, 0, 0, sy_dx, sy_dy, 0, 0, kind};
+constexpr Step Sound(std::uint8_t delay, std::int8_t sy_dx, std::int8_t sy_dy, U sound) {
+    return {Make::Sound, delay, 0, 0, 0, sy_dx, sy_dy, 0, 0, sound};
 }
-constexpr Step Moving(std::uint8_t delay, std::uint8_t a0, std::int8_t dx, std::int8_t dy, U graphics) {
-    return {Make::Moving, delay, a0, dx, dy, dx, dy, dx, dy, graphics};
+constexpr Step Picture(std::uint8_t delay, std::uint8_t duration, std::int8_t dx, std::int8_t dy, U graphics) {
+    return {Make::Picture, delay, duration, dx, dy, dx, dy, dx, dy, graphics};
 }
 // Screen x of (x, y), screen y and tile of (x + dx, y + dy).
-constexpr Step MovingAtY(std::uint8_t delay, std::uint8_t a0, std::int8_t dx, std::int8_t dy, U graphics) {
-    return {Make::Moving, delay, a0, 0, 0, dx, dy, dx, dy, graphics};
+constexpr Step PictureAtY(std::uint8_t delay, std::uint8_t duration, std::int8_t dx, std::int8_t dy, U graphics) {
+    return {Make::Picture, delay, duration, 0, 0, dx, dy, dx, dy, graphics};
 }
-constexpr Step Moving7(std::uint8_t delay, std::uint8_t a0, U graphics) {
-    return {Make::Moving7, delay, a0, 0, 0, 0, 0, 0, 0, graphics};
+constexpr Step BrightPicture(std::uint8_t delay, std::uint8_t duration, U graphics) {
+    return {Make::BrightPicture, delay, duration, 0, 0, 0, 0, 0, 0, graphics};
 }
 
-constexpr Step kSpell0[] = {Stationary(0, 0, 0, 0x5e), Stationary(5, 0, 0, 0x4b), Moving(0, 36, 0, 0, 0xd003e)};
-constexpr Step kSpell3[] = {Moving(0, 36, 0, 0, 0xd003c), Stationary(0, 0, 0, 0x61)};
-constexpr Step kRevealSpot[] = {Moving7(70, 30, 0xd003d), Stationary(80, 0, 0, 0x50)};
+constexpr Step kSpell0[] = {Sound(0, 0, 0, 0x5e), Sound(5, 0, 0, 0x4b), Picture(0, 36, 0, 0, 0xd003e)};
+constexpr Step kSpell3[] = {Picture(0, 36, 0, 0, 0xd003c), Sound(0, 0, 0, 0x61)};
+constexpr Step kRevealSpot[] = {BrightPicture(70, 30, 0xd003d), Sound(80, 0, 0, 0x50)};
 constexpr Step kAddFish[] = {
-    Stationary(0, 0, 0, 0x4f),     Stationary(3, -3, 1, 0x4f),     Stationary(10, 1, -1, 0x4f),
-    Stationary(15, 5, 3, 0x4f),    Stationary(20, 4, -5, 0x4f),    Stationary(6, -2, -4, 0x4f),
-    Moving(0, 12, 0, 0, 0xd0036),  Moving(3, 12, -3, 1, 0xd0036),  Moving(10, 12, 1, -1, 0xd0036),
-    Moving(15, 12, 5, 3, 0xd0036), Moving(20, 12, 4, -5, 0xd0036), Moving(6, 12, -2, -4, 0xd0036)};
-constexpr Step kHalveResources[] = {Stationary(0, 0, 0, 0x50),        Moving(0, 12, 0, 0, 0xd0037),
-                                    Moving(3, 12, -3, 1, 0xd0037),    Moving(10, 12, 1, -1, 0xd0037),
-                                    Moving(15, 12, 5, 3, 0xd0037),    MovingAtY(20, 12, 4, -5, 0xd0037),
-                                    MovingAtY(6, 12, -2, -4, 0xd0037)};
-constexpr Step kSpell10[] = {Moving(0, 40, 0, 0, 0xd0033), Stationary(0, 0, 0, 0x4b)};
-constexpr Step kSpell12[] = {Moving(0, 40, 0, 0, 0xd0032), Stationary(0, 0, 0, 0x4b)};
-constexpr Step kSpell24[] = {Moving(0, 40, 0, 0, 0xd0036), Stationary(0, 0, 0, 0x4b)};
-constexpr Step kKind4b[] = {Stationary(0, 0, 0, 0x4b)};
-constexpr Step kKind4bLate[] = {Stationary(5, 0, 0, 0x4b)};
-constexpr Step kRevealMap[] = {Stationary(5, 0, 0, 0x4b), Moving7(10, 30, 0xd003d)};
+    Sound(0, 0, 0, 0x4f),           Sound(3, -3, 1, 0x4f),           Sound(10, 1, -1, 0x4f),
+    Sound(15, 5, 3, 0x4f),          Sound(20, 4, -5, 0x4f),          Sound(6, -2, -4, 0x4f),
+    Picture(0, 12, 0, 0, 0xd0036),  Picture(3, 12, -3, 1, 0xd0036),  Picture(10, 12, 1, -1, 0xd0036),
+    Picture(15, 12, 5, 3, 0xd0036), Picture(20, 12, 4, -5, 0xd0036), Picture(6, 12, -2, -4, 0xd0036)};
+constexpr Step kHalveResources[] = {Sound(0, 0, 0, 0x50),
+                                    Picture(0, 12, 0, 0, 0xd0037),
+                                    Picture(3, 12, -3, 1, 0xd0037),
+                                    Picture(10, 12, 1, -1, 0xd0037),
+                                    Picture(15, 12, 5, 3, 0xd0037),
+                                    PictureAtY(20, 12, 4, -5, 0xd0037),
+                                    PictureAtY(6, 12, -2, -4, 0xd0037)};
+constexpr Step kSpell10[] = {Picture(0, 40, 0, 0, 0xd0033), Sound(0, 0, 0, 0x4b)};
+constexpr Step kSpell12[] = {Picture(0, 40, 0, 0, 0xd0032), Sound(0, 0, 0, 0x4b)};
+constexpr Step kSpell24[] = {Picture(0, 40, 0, 0, 0xd0036), Sound(0, 0, 0, 0x4b)};
+constexpr Step kSoundOnly[] = {Sound(0, 0, 0, 0x4b)};
+constexpr Step kSoundLater[] = {Sound(5, 0, 0, 0x4b)};
+constexpr Step kRevealMap[] = {Sound(5, 0, 0, 0x4b), BrightPicture(10, 30, 0xd003d)};
 
 struct Steps {
     const Step* steps;
@@ -91,11 +93,11 @@ constexpr Steps kSpells[kSpellCount] = {
     Of(kHalveResources),
     Of(kSpell3),
     Of(kSpell10),
-    Of(kKind4b),  // 8 .. 11: 9 GrowCrops
+    Of(kSoundOnly),  // 8 .. 11: 9 GrowCrops
     Of(kSpell12),
-    Of(kKind4b),
-    Of(kKind4bLate),
-    Of(kKind4b),  // 12..15
+    Of(kSoundOnly),
+    Of(kSoundLater),
+    Of(kSoundOnly),  // 12..15
     Of(kSpell10),
     Of(kSpell12),
     kNone,
@@ -135,22 +137,21 @@ void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell)
     if (spell >= kSpellCount) {
         return;
     }
-    MapEffectTable* table = &map_effects;
     const Steps& steps = kSpells[spell];
     for (std::uint32_t i = 0; i < steps.count; ++i) {
         const Step& s = steps.steps[i];
         const U sy = this->TileScreenY(static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
         const U sx = this->TileScreenX(static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
         const std::uint32_t tick = g_gameTick + s.delay;
-        MapEffect effect;
         const U tx = static_cast<U>(x + s.dx);
         const U ty = static_cast<U>(y + s.dy);
-        switch (s.make) {
-        case Make::Stationary: MapEffect_Make_543f70(&effect, tick, sx, sy, s.value); break;
-        case Make::Moving: MapEffect_Make_543930(&effect, tick, s.a0, sx, sy, tx, ty, s.value); break;
-        case Make::Moving7: MapEffect_Make_543e80(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff); break;
+        const EffectPlace place{sx, sy, tx, ty};
+        MapEffect effect =
+            s.make == Make::Sound ? EffectSound(tick, place, s.value) : EffectPicture(tick, s.duration, place, s.value);
+        if (s.make == Make::BrightPicture) {
+            effect.brightness = 0xff;
         }
-        table->Add(&effect);
+        map_effects.Add(effect);
     }
 }
 
