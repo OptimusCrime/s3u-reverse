@@ -103,7 +103,8 @@ bool CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::string* label, std::
 
     // Chunk 0 (0x50b8bc).
     const auto* header = static_cast<const SaveHeaderChunk*>(file.GetChunk(0, 0));
-    if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
+    if (fileformats::IsWholeChunk(header) && header->version >= kOldestLoadableVersion &&
+        header->version <= g_versionNumber) {
         valid = true;
         ReadDate(buffer, header, date);
         ReadRace(header, race);

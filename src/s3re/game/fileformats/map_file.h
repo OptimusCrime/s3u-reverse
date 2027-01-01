@@ -88,6 +88,12 @@ struct ChunkHeader {
 };
 static_assert(sizeof(ChunkHeader) == 8);
 
+// Whether the file has the chunk, and no shorter than `Chunk` (S3.EXE reads a shorter one past its end).
+template <typename Chunk>
+bool IsWholeChunk(const Chunk* chunk) {
+    return chunk != nullptr && chunk->size >= sizeof(Chunk);
+}
+
 // Chunk 1: what a map is (re/file_formats.md, "Map chunks").
 struct MapInfoChunk : ChunkHeader {
     std::uint32_t kind;        // 0 a map file, 1 (unknown), 2 a random map

@@ -78,8 +78,8 @@ void AddSave(CMapSelectDialog* self, const std::string& file) {
     save.Open(&path, kOpenMode);
     const auto* const header = static_cast<const fileformats::SaveHeaderChunk*>(save.GetChunk(kChunkSaveMapName, 0u));
     const auto* const setup = static_cast<const fileformats::SaveSetup1AChunk*>(save.GetChunk(kChunkSaveGuid, 0u));
-    if (header != nullptr && setup != nullptr && NamedAfterItsGame(file, setup) && header->version >= kMinSaveVersion &&
-        header->version <= g_versionNumber.get()) {
+    if (fileformats::IsWholeChunk(header) && fileformats::IsWholeChunk(setup) && NamedAfterItsGame(file, setup) &&
+        header->version >= kMinSaveVersion && header->version <= g_versionNumber.get()) {
         self->file_names.Append(file);
         self->shown_names.Append(msvc6::DateAndTime(header->save_time));
     }

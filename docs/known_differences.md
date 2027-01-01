@@ -39,7 +39,7 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
   (b) reads from address 0 or past a chunk's end when one is missing or shorter than its own counts say (`ReadPartySetup` 0x4a67c0,
   `LoadSaveGame` 0x508fa0, the computer players' state 0x596380, ...; missions and the tutorial don't look at the error of opening either). Ours
   looks the file over first and refuses it as both refuse an unreadable one: the map selection and the two ways to load a game with their own
-  message, missions and the tutorial with the map selection's, `-map` by ending the program. All 250 maps of the game's folder and nine
+  message, missions and the tutorial with the map selection's, `-map` by ending the program; the lists leave out a saved game with a header that is too short. All 250 maps of the game's folder and nine
   savegames count as whole.
 
 - **Choosing a team by clan (`FindTeamForClan`, clean-up, 2026-12-29):** when a player of the same clan has no team

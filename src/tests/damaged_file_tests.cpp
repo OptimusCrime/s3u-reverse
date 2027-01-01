@@ -73,6 +73,15 @@ TEST_F(ChunkSizes, TheSearchEndsAtAnImpossibleSize) {
     }
 }
 
+// The lists of saved games ask this before they read a game's header.
+TEST_F(ChunkSizes, AChunkIsWholeWithAllOfItsFields) {
+    OpenWithSize(8);
+    const auto* const first = file_.GetChunk(1, 0);
+    EXPECT_TRUE(IsWholeChunk(first));
+    EXPECT_FALSE(IsWholeChunk(static_cast<const MapInfoChunk*>(first)));
+    EXPECT_FALSE(IsWholeChunk(file_.GetChunk(3, 0)));  // (there is none)
+}
+
 TEST_F(ChunkSizes, AChunkLargerThanTheFileIsNotThere) {
     for (const std::uint32_t size : {21u, 1000u, 0x7fffffffu}) {
         OpenWithSize(size);

@@ -3,9 +3,8 @@
 Part of the backlog (index: `TODO.md`). Gone through on 2026-12-28 against the code: every one of the 16,779 functions is verified,
 so the older list of missing emulator specs and tests is gone (git history has it).
 
-- **Damaged files, what is left** (`game/fileformats/file_check.h` looks a map or savegame over before it is used): the lists of saved
-  games read chunk 0 without that look, so a header chunk that is too short is read past its end; a guest of a network game does not
-  look its map over; coordinates, owners and indexes inside the chunks are not checked.
+- **Damaged files, what is left** (`game/fileformats/file_check.h` looks a map or savegame over before it is used): a guest of a network
+  game does not look its map over (it only compares the checksum with the host's, whose program did); coordinates, owners and indexes inside the chunks are not checked.
 - **A long game by hand** with the finished program, on the Mac first (the user plans it).
 - **Endings seen once and never explained.** None came back in dozens of later runs; if one does, keep its `s3re.log` before the next run
   overwrites it. In host mode, December: a start that hung after the CD music was opened (0a1365f3), an end with 0xC0000409 before
