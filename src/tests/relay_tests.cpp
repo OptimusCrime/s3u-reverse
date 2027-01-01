@@ -295,7 +295,7 @@ protected:
         game_.name = "The game";
         game_.max_players = 4;
     }
-    ~RelayedSessions() noexcept override {}
+    ~RelayedSessions() noexcept override = default;
 
     std::unique_ptr<NetworkSession> NewSide(const std::string& key = "the key") const {
         return std::make_unique<NetworkSession>(

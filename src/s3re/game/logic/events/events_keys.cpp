@@ -250,7 +250,7 @@ void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::
 
 // 0x5262f9: F8 without Shift: the campaign from the map name.
 void CheatCampaignFromMapName(Run& run) {
-    const std::string name = g_gameSettings.MapName();
+    const std::string& name = g_gameSettings.MapName();
     auto at = [&](std::uint32_t i) { return name[i]; };
     // 0x526378: "Single" with digits at 8 and 9 (each digit is read twice, as
     // the original does).

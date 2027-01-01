@@ -32,10 +32,8 @@ namespace s3re::game {
 
 namespace {
 
-using layout::MapEffect;
 using layout::MapOffset;
 using layout::Settler;
-using layout::Tile;
 
 // Timed event type 3: settler flags &= mask when due.
 // Map effects (kind, graphics) of the spells.

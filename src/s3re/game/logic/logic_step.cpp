@@ -245,8 +245,8 @@ void CheckObjectiveTime(CLogicThread* self) {
     }
     if (world->counters_disabled != 0) {
         g_worldUpdateDisabled = 1;
-        for (std::int16_t x = 0; x < static_cast<std::int32_t>(self->world->map_size); ++x) {
-            for (std::int16_t y = 0; y < static_cast<std::int32_t>(self->world->map_size); ++y) {
+        for (std::uint32_t x = 0; x < self->world->map_size; ++x) {
+            for (std::uint32_t y = 0; y < self->world->map_size; ++y) {
                 self->world->tiles[x][y].draw_flags = kTileDrawAllFog;
             }
         }

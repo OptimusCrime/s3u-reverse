@@ -24,8 +24,6 @@ constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);
 constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bits, not an offset
 constexpr std::uint32_t kDDBltFastWait = 0x10;
 
-using framework::CLandscapeSurface;
-
 }  // namespace
 
 // Turns a failed DirectDraw call into the game's C++ exception (CDirectDrawException with the error code and the name

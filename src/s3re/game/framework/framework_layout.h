@@ -541,6 +541,7 @@ struct CLMMessageBlock {
     CLMMessageBlock(lobby::SocketAddress* key, std::uint32_t messageId);               // 0x601370
     CLMMessageBlock(lobby::SocketAddress* key, const void* data, std::uint32_t size);  // 0x601400
     CLMMessageBlock(const CLMMessageBlock& other);                                     // 0x601470
+    // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): Assign asks for it
     CLMMessageBlock& operator=(const CLMMessageBlock& other) { return *Assign(&other); }
     virtual ~CLMMessageBlock() noexcept(false);  // 0x6014b0
     CMemoryBlock block;

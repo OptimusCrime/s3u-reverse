@@ -28,8 +28,9 @@ void PrintHelp() {
                                              &texts::kHelpDemo,   &texts::kHelpPlay,     &texts::kHelpRecord,
                                              &texts::kHelpNetMon, &texts::kHelpDebug,    &texts::kHelpCdAudio};
     for (const GameText* line : kLines) {
-        std::cout << line->c_str() << std::endl;
+        std::cout << line->c_str() << '\n';
     }
+    std::cout.flush();
     host::HostExit(0);
 }
 

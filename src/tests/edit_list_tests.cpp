@@ -24,7 +24,7 @@ constexpr std::uint8_t kDelete = 0x2e;
 
 class EditField : public FixedFontTest {
 protected:
-    ~EditField() noexcept override {}
+    ~EditField() noexcept override = default;
 
     void Press(std::uint8_t key, int times = 1) {
         ui::Message message{};
@@ -133,7 +133,7 @@ protected:
     static constexpr std::int32_t kTop = 100;
     static constexpr std::int32_t kInset = 4;
 
-    ~List() noexcept override {}
+    ~List() noexcept override = default;
 
     void Fill(int count) {
         ui::CListBox::ItemVector items;

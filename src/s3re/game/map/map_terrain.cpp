@@ -15,8 +15,6 @@ namespace s3re::game {
 
 namespace {
 
-using layout::Tile;
-
 constexpr std::uint8_t kBorderFlag = layout::kTileDrawBorder;
 constexpr std::uint32_t kNoOwner = 0xff;
 constexpr std::uint32_t kAroundEntries = 7;  // world->offsets[0..6]

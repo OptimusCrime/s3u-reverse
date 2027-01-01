@@ -175,7 +175,7 @@ S3RE_METHOD(0x005c2060, framework::CDirectSoundBuffer::DSCreateSoundBuffer);
 void framework::CDirectSoundBuffer::DSCreateSoundBuffer(framework::SoundBufferDescription* description) {
     description->flags |= createFlags;
     CDirectSound* const owner = g_directSound.get();
-    auto* buffer = static_cast<framework::DirectSoundBuffer*>(static_cast<void*>(description));
+    framework::DirectSoundBuffer* buffer = nullptr;
     const std::int32_t hr = owner->sound->CreateSoundBuffer(description, &buffer, nullptr);
     DirectX_CheckDSResult(hr, texts::kDSCreateSoundBuffer);
     this->buffer = buffer;

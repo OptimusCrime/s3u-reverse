@@ -10,8 +10,6 @@ namespace s3re::game {
 
 namespace {
 
-using layout::Player;
-
 constexpr std::uint32_t kNoPlayer = 0xff;
 
 // Player::goods[index] of `player` (not range-checked).

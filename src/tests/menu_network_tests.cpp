@@ -160,7 +160,7 @@ TEST_F(MenuNetwork, AFailedSearchGoesBackToTheStartWithItsError) {
 // Our own game with its player, as the thread leaves it after creating one.
 class OwnGame : public MenuNetwork {
 protected:
-    ~OwnGame() noexcept override {}
+    ~OwnGame() noexcept override = default;
 
     void SetUp() override {
         MenuNetwork::SetUp();
@@ -214,7 +214,7 @@ TEST_F(OwnGame, AnotherRequestMeanwhileIsKept) {
 class CountingSession : public framework::CGameNetSession {
 public:
     using CGameNetSession::CGameNetSession;
-    ~CountingSession() noexcept override {}
+    ~CountingSession() noexcept override = default;
 
     framework::CPlayer* CreateRemotePlayer(const host::Player& player) override { return new Record(player, deleted); }
 

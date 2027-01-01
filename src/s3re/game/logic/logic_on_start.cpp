@@ -362,11 +362,9 @@ void CheckCd(CLogicThread* self) {
 // With g_worldUpdateDisabled, the revealed map: every tile of the map_size x map_size square gets draw flags 0x3f
 // (0x53d9df).
 void RevealWholeMap(CLogicThread* self) {
-    for (std::int16_t a = 0; a < static_cast<std::int32_t>(self->world->map_size); ++a) {
-        for (std::int16_t b = 0; b < static_cast<std::int32_t>(self->world->map_size); ++b) {
-            TileAtOffset(self->world.get(), TileOffset(static_cast<std::uint32_t>(static_cast<std::int32_t>(a)),
-                                                       static_cast<std::uint32_t>(static_cast<std::int32_t>(b))))
-                .draw_flags = kRevealedDrawFlags;
+    for (std::uint32_t x = 0; x < self->world->map_size; ++x) {
+        for (std::uint32_t y = 0; y < self->world->map_size; ++y) {
+            self->world->tiles[x][y].draw_flags = kRevealedDrawFlags;
         }
     }
     self->world->minimap_ready = 1;

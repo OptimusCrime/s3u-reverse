@@ -14,7 +14,6 @@
 
 namespace s3re::game {
 
-using layout::NotificationTimer;
 using layout::PendingEvent;
 using layout::Tile;
 using layout::Timer;

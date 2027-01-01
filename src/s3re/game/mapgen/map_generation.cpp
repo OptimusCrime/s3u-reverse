@@ -16,7 +16,6 @@ namespace s3re::game {
 namespace {
 
 using layout::kTileBlocked;
-using layout::Tile;
 
 // Tiles are carried as 32-bit byte offsets from the world (TileOffset) and stepped to their neighbours.
 constexpr std::int32_t kRow = static_cast<std::int32_t>(kTileRowBytes);  // x + 1

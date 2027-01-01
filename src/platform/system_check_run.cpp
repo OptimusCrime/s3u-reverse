@@ -240,23 +240,10 @@ Lines RUN_FILES(unsigned seed) {
         return text;
     };
     const auto name = [&] {
-        static const char* const kNames[] = {"slot 1.sav",
-                                             "slot 10.sav",
-                                             "slot 2.sav",
-                                             "\xe4lg.sav",
-                                             "\xe5r.map",
-                                             "\xf6l",
-                                             "_first.map",
-                                             "zebra.sav",
-                                             "[1].map",
-                                             "a-b.sav",
-                                             "ab.sav",
-                                             "~x.map",
-                                             "\x9cuvre.sav",
-                                             "stra\xdf"
-                                             "e.map",
-                                             "\x80uro.sav",
-                                             "\xe9t\xe9.map"};
+        static const char* const kNames[] = {"slot 1.sav",   "slot 10.sav",   "slot 2.sav",  "\xe4lg.sav",
+                                             "\xe5r.map",    "\xf6l",         "_first.map",  "zebra.sav",
+                                             "[1].map",      "a-b.sav",       "ab.sav",      "~x.map",
+                                             "\x9cuvre.sav", "stra\337e.map", "\x80uro.sav", "\xe9t\xe9.map"};
         return anyCase(kNames[upto(15)]);
     };
     const auto folder = [&] { return anyCase(upto(1) != 0 ? "save" : "map\\multi"); };

@@ -118,7 +118,7 @@ public:
     void PanelPercent(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     std::uint32_t PanelHundredths(std::uint32_t font, std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void PanelCaption(std::int32_t row, const char* text);
-    void PanelString(std::int32_t row, std::int32_t lines, std::string text);
+    void PanelString(std::int32_t row, std::int32_t lines, const std::string& text);
     void DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value);
     void DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                       std::uint32_t value, std::uint32_t limit);

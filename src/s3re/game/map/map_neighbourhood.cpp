@@ -13,8 +13,6 @@ namespace s3re::game {
 
 namespace {
 
-using layout::Tile;
-
 // Marks of the map generator while it makes ridges (mapgen/world_create.cpp).
 constexpr std::uint8_t kTerrainRidge = 0x70;
 constexpr std::uint8_t kTerrainRidgeLow = 0xf0;

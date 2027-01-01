@@ -34,7 +34,6 @@ namespace s3re::game {
 
 namespace {
 
-using layout::MapEffect;
 using layout::MapOffset;
 using layout::Tile;
 

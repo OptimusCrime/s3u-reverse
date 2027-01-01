@@ -19,7 +19,6 @@
 namespace s3re::game {
 
 using namespace ai;
-using layout::kPlayers;
 using layout::Tile;
 
 namespace {

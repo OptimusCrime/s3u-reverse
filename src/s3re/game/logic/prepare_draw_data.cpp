@@ -37,8 +37,6 @@
 
 namespace s3re::game {
 
-using layout::MapEffectTable;
-
 // The game options' fog value, which decides in which phases of a fading light a cell is redrawn (+0x74).
 std::uint32_t GameConfig::FogSpeed() const { return fog_speed; }
 

@@ -28,8 +28,6 @@ namespace s3re::game {
 
 namespace {
 
-using framework::CTimer;
-
 constexpr std::int64_t kHundredNsPerMs = 10000;
 constexpr std::int64_t kMaxDelay = 0x7fffffff;
 constexpr std::uint32_t kTimeOneShot = 0;   // TIME_ONESHOT

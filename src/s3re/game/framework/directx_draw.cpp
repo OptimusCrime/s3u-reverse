@@ -34,7 +34,6 @@ namespace {
 
 using framework::CDirectDraw;
 using framework::CFlipSurface;
-using framework::CPalette;
 using framework::CSimpleSurface;
 using framework::CSurface;
 

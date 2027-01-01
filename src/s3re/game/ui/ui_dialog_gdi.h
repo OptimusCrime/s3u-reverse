@@ -7,6 +7,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/screen_element.h"
 #include "game/ui/screen_element_layout.h"
 #include "system/program.h"
 
@@ -16,11 +17,8 @@
 namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const std::string* location);
-// graphics/directx_surface.cpp
-// ui/screen_element.cpp
+// ui/ui_dialog_fonts.cpp
 std::uint32_t Dialog_Color(std::uint32_t index);
-void* Dialog_Font(std::uint32_t index);
-// ui/ui_text_draws.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui::gdi {

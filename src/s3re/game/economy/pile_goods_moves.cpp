@@ -20,7 +20,6 @@ namespace s3re::game {
 namespace {
 
 using layout::Area;
-using layout::MapOffset;
 using layout::Pile;
 using layout::Settler;
 using layout::Tile;

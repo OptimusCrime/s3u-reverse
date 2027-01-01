@@ -80,7 +80,6 @@ namespace {
 using fileformats::CMapFile;
 using layout::Building;
 using layout::Pile;
-using layout::Player;
 using layout::Settler;
 using layout::Tile;
 

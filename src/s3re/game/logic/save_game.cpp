@@ -103,8 +103,7 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->mission_minus_one = g_campaignMission - 1;
     header->local_race = Value(world->players[world->local_player].race);
     header->save_time = msvc6::SecondsNow();
-    std::string mapName = g_gameSettings.MapName();
-    CopyText(header->map_name, mapName.c_str());
+    CopyText(header->map_name, g_gameSettings.MapName().c_str());
     WriteChunk(file, SaveChunk::Header, header.get());
 }
 

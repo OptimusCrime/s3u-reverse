@@ -64,7 +64,7 @@ protected:
         game_.version = 160;
         game_.options = 1;
     }
-    ~NetworkSessions() noexcept override {}
+    ~NetworkSessions() noexcept override = default;
 
     static std::unique_ptr<NetworkSession> NewSide() {
         return std::make_unique<NetworkSession>("", NetworkOptions{.loopback_only = true});

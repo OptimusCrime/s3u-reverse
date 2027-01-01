@@ -11,4 +11,5 @@ What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2027-01-01).
   and `LastTextWasTooLong`.
 - **Casts** (`python tools/cleanup.py --list casts`): 40 are left, where memory is read as something else on purpose. **Fields without a name:** 104, their
   meaning unknown.
-- **clang-tidy:** 209 findings on 2027-01-01 after the readability pass, no fault among them; about 100 are left (checked accesses to `std::optional` mostly).
+- **clang-tidy:** six findings are left on 2027-01-01, all in `src/s3re/game/net/`, where somebody else was at work: three unused `using`;
+  a text made only for the exception it may throw (`lobby_patch_infos.cpp`); `operator=` of `socket_address.h` and `protocol_player_index_copy.cpp`.
