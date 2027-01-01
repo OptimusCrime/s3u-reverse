@@ -2,13 +2,6 @@
 // (batch 27). thiscall (ECX = the object) unless noted; names are ours
 // where the RTTI has none.
 //
-// WCIsvListBase_Destroy (0x0060b5a0): vtable 0x655fa4; if the list is not
-//   empty (+8), the library's error hook 0x59f200 (empty in this build);
-//   vtable 0x655438 (the base). EAX = +8. 30 callers.
-// WCIsvList_Insert (0x0060b430): (node) ret 4: an intrusive circular list
-//   with +8 = the last node, +0xc = the count. Empty: node->next = node,
-//   last = node, EAX = node. Otherwise node->next = last->next,
-//   last->next = node (the node becomes the first), EAX = the new count.
 // WCIntVector_Construct (0x004376b0): (capacity, b) ret 8: +4 = 0, vtable
 //   0x655a5c, +0xc = capacity, +0x10 = 0, +8 = new(capacity * 4) (none for
 //   0; capacity = 0 when new fails), +0x14 = 0, +0x18 = b, vtable 0x6559f8.
@@ -77,32 +70,8 @@ using framework::CWin32Waitable;
 
 }  // namespace
 
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
 PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-
-S3RE_FUNCTION(0x0060b5a0, WCIsvListBase_Destroy);
-
-// Purpose: Destructor of a Watcom intrusive list (the library would report
-// a list that still holds nodes; that hook is empty in this build).
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList*) {}
-
-S3RE_FUNCTION(0x0060b430, WCIsvList_Insert);
-
-// Purpose: Puts a node at the front of a Watcom intrusive circular list.
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node) {
-    watcom::IsvSList* const list = self;
-    if (list->last == nullptr) {
-        node->next = node;
-        list->last = node;
-        ++list->count;
-        return static_cast<std::uint32_t>(list->count);
-    }
-    node->next = list->last->next;
-    list->last->next = node;
-    return static_cast<std::uint32_t>(++list->count);
-}
 
 S3RE_METHOD(0x00601470, framework::CLMMessageBlock::Copy);
 

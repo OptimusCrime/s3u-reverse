@@ -31,12 +31,10 @@
 //   at this-0x37c.
 // The inlined ~string is the one of 0x401b60 (split, erase, release).
 
-#include "watcom/isv_slist.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "registration.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

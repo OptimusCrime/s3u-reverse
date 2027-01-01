@@ -51,11 +51,6 @@ set(S3RE_SOURCES
     # containers/: our own containers over std:: with the original's visible behaviour
     containers/dictionary.cpp
 
-    # watcom/: Watcom container library code
-    watcom/isv_slist.cpp
-    watcom/lobby_containers.cpp
-
-
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
     tooling/fast.cpp
     tooling/lan_start.cpp

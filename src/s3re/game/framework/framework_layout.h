@@ -348,16 +348,16 @@ struct CGameDrawer : CDirectDraw {
     virtual std::uint32_t SetConfiguredDisplayMode() = 0;                  // slot 10
     virtual std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) = 0;  // slot 11
 
-    void* window;                           // +0x0c HWND (Initialize)
-    watcom::WCPtrSList<CSurface> surfaces;  // +0x10 every surface (restored / released together)
-    watcom::WCPtrSList<CPalette> palettes;  // +0x28
-    DeviceVector devices;                   // +0x40 (0x30-byte records)
-    ModeVector modes;                       // +0x5c CDisplayMode (DDSURFACEDESC records)
-    CPrimarySurface* primary;               // +0x78 the primary surface (or a CPrimaryFlipSurface)
-    std::uint8_t surfacesMade;              // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
+    void* window;                            // +0x0c HWND (Initialize)
+    containers::Vector<CSurface*> surfaces;  // +0x10 every surface (restored / released together)
+    containers::Vector<CPalette*> palettes;  // +0x28
+    DeviceVector devices;                    // +0x40 (0x30-byte records)
+    ModeVector modes;                        // +0x5c CDisplayMode (DDSURFACEDESC records)
+    CPrimarySurface* primary;                // +0x78 the primary surface (or a CPrimaryFlipSurface)
+    std::uint8_t surfacesMade;               // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
-    void AddSurface(void* surface);
-    CSurface* RemoveSurface(void* surface);
+    void AddSurface(CSurface* surface);
+    CSurface* RemoveSurface(CSurface* surface);
     void SetPrimarySurface(CPrimarySurface* primary);
 };
 

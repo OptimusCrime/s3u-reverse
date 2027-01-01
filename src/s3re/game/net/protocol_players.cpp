@@ -48,11 +48,8 @@
 //   Watcom value vector of CLMGeneric / CPlayerIndex: EAX = the
 //   reallocation 0x60a1d0(n) / 0x60a820(n) on this; when that is not 0 and
 //   the length (+0x14) > n (unsigned), the length = n.
-// WCIsvSListBase::find (0x0060b4e0): (index) EAX = the first dword of
-//   base_bfind(index) (0x60b4b0), or 0 when that is null.
 
 #include "game/net/lobby_message_classes.h"
-#include "watcom/isv_slist.h"
 #include "game/net/protocol_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
@@ -101,7 +98,6 @@ std::int32_t State(lobby_protocol::PlayerProtocol* self) { return Player(self)->
 lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self);
 std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, std::uint32_t t);
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_t t);
-s3re::watcom::SLink* WCIsvSListBase_Find(s3re::watcom::IsvSList* self, std::uint32_t index);
 
 // --- a time stamp -------------------------------------------------------------
 
@@ -270,15 +266,5 @@ S3RE_METHOD(0x00608f70, lobby_protocol::LobbyProtocol::GetPlayerCount);
 
 // Purpose: The number of players in the lobby protocol.
 std::uint32_t lobby_protocol::LobbyProtocol::GetPlayerCount() { return players.size(); }
-
-// --- container wrappers ---------------------------------------------------------
-
-S3RE_FUNCTION(0x0060b4e0, WCIsvSListBase_Find);
-
-// Purpose: The element at an index of a Watcom intrusive list (null if none).
-s3re::watcom::SLink* WCIsvSListBase_Find(watcom::IsvSList* self, std::uint32_t index) {
-    const watcom::SLink* const before = self->BeforeFind(index);
-    return before != nullptr ? before->next : nullptr;
-}
 
 }  // namespace s3re::game

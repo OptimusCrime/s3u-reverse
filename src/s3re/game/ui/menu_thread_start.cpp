@@ -44,12 +44,11 @@
 
 #include "msvc6/dates.h"
 #include "msvc6/random.h"
-#include "watcom/isv_slist.h"
-#include "game/framework/waitable_bag.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/sound/sound_layout.h"
 #include "game/ui/new_screen.h"
+#include "game/logic/logic_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -74,8 +73,6 @@ namespace s3re::game {
 
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// net/net_small.cpp
-s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source);
 
 namespace {
 
@@ -129,27 +126,9 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
 // 0x493622..0x49370d: the timer, the event queue and the net event go into the
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
-    watcom::IsvSList* const list = &thread->waits;
-    void* const timer = thread->timer;
-    watcom::SLink* link = framework::AllocateLink(list);
-    if (link != nullptr) {
-        Net_LinkInit(link, &timer);
-    }
-    framework::AppendLink(list, link);
-    MessageQueue* const queue = thread->event_queue;
-    link = framework::AllocateLink(list);
-    if (link != nullptr) {
-        link->next = nullptr;
-        link->element = queue;
-    }
-    framework::AppendLink(list, link);
-    void* const netEvent = thread->shared->net_from_event;
-    link = framework::AllocateLink(list);
-    if (link != nullptr) {
-        link->next = nullptr;
-        link->element = netEvent;
-    }
-    framework::AppendLink(list, link);
+    thread->waits.Append(thread->timer);
+    thread->waits.Append(thread->event_queue);
+    thread->waits.Append(thread->shared->net_from_event);
 }
 
 }  // namespace

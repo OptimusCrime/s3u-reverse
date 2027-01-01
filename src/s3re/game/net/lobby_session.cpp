@@ -6,42 +6,21 @@
 //   byte +0x7c = 1 (IsConnectionLost); a status message (6, 5, the error's
 //   code: GetMemberDword18 0x613900 on `error`, a Win32 exception) built on
 //   the stack (CStatusMessage(a, b, c) 0x5dc820) and appended to the status
-//   list at +0x18c (WCValSList<CStatusMessage>::append inlined: its
-//   base_new_link 0x5e0c80, then WCIsvList::insert 0x60b430 and last (+8) =
-//   the link; without a link the library's error hook 0x59f200). EAX:
-//   insert's, or 0 without a link (the
-//   hook is a bare `ret` and leaves the null link in EAX).
+//   queue (+0x18c).
 // GetOwnPlayer (0x005c6110) (result) ret 4: the own player (+0x5c) copied
 //   into result (CPlayer(const CPlayer&) 0x5da0a0), or an empty CPlayer
 //   (0x5d9e20) when there is none. EAX = result.
-// TakeStatusMessage (0x005cbc70) (message) ret 4: when the status list
-//   (+0x18c) has entries (count +0x198): its first link taken off
-//   (WCIsvSListBase::get(0) 0x60b500), its value copied to `message` and
-//   the link destroyed (the list's virtual slot 1); a null link gives an
-//   empty message (CStatusMessage() 0x5dc810 on a temporary). AL = 1, the
-//   upper EAX bytes those of `message`. With no entries: an empty message,
-//   EAX = 0.
+// TakeStatusMessage (0x005cbc70) (message) ret 4: the oldest message of the status
+//   queue (+0x18c) taken out into `message`, 1; with none: an empty message, 0.
 
-#include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 #include "game/framework/framework_layout.h"
-#include "watcom/error_hook.h"
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::game {
-// game/framework/framework_helpers.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self,
-                          // watcom/lobby_containers.cpp
-                          const s3re::game::lobby::StatusMessage* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -60,18 +39,8 @@ S3RE_METHOD(0x005c4fe0, lobby::LobbySession::ReportConnectionError);
 // Purpose: marks the session's connection as lost and queues a status
 // message with the error's code for the lobby screens.
 void lobby::LobbySession::ReportConnectionError(framework::CException* error) {
-    LobbySession* const session = this;
-    session->connectionLost = 1;
-    const std::uint32_t code = error->GetCode();
-    const StatusMessage message{kStatusConnectionError, kStatusDetailError, code};
-    lobby::StatusMessageQueue* const list = &session->statusList;
-    watcom::SLink* const link = watcom::StatusList_NewLink(list, &message);
-    if (link == nullptr) {
-        watcom::ErrorHook(list);
-        return;  // the null link (the hook is a bare `ret`)
-    }
-    list->Insert(link);
-    list->last = link;
+    connectionLost = 1;
+    statusList.push_back({kStatusConnectionError, kStatusDetailError, error->GetCode()});
 }
 
 S3RE_METHOD(0x005c6110, lobby::LobbySession::GetOwnPlayer);
@@ -85,20 +54,12 @@ S3RE_METHOD(0x005cbc70, lobby::LobbySession::TakeStatusMessage);
 // Purpose: takes the oldest queued status message (connection errors,
 // server notices) for the lobby screens; false when there is none.
 std::uint32_t lobby::LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMessage* message) {
-    LobbySession* const session = this;
-    StatusMessage* const out = message;
-    StatusMessage value;
-    if (session->statusList.count == 0) {
-        *out = value;
+    if (statusList.empty()) {
+        *message = StatusMessage();
         return 0;
     }
-    lobby::StatusMessageQueue* const list = &session->statusList;
-    watcom::SLink* const link = list->Get(0);
-    if (link != nullptr) {
-        value = list->ValueOf(link);
-        list->DestroyLink(link);
-    }
-    *out = value;
+    *message = statusList.front();
+    statusList.pop_front();
     return 1;
 }
 

@@ -18,12 +18,8 @@
 //   +0x23d[id] = 1, +0x268[id] = timeGetTime(), +0x2b8[id] = 0; then the
 //   inlined operator[](i) (its out-of-range paths unreachable, left out):
 //   +0x251[id] = 0.
-//   Two links into the waitable bag's intrusive list (+0xb0; allocator
-//   function +0xc0 called with ECX = 8, else operator new(8)): for the
-//   local player's +0x2c (0 without one), then for the to-net queue
-//   (+0x48): Net_LinkInit(link, &value) (0x473270), WCIsvList::insert
-//   (0x60b430), list +8 = link; a failed allocation calls the list's empty
-//   error hook (0x59f200, a bare ret).
+//   Into the waitable bag (+0xb0): the local player's +0x2c (0 without one),
+//   then the to-net queue (+0x48).
 //   +0x54..+0x87 (13 dwords) zeroed. -record (+0x89): the event file
 //   (+0x94) opened for writing with the settings' map path (String18
 //   0x431880); else -play (+0x8a): opened for reading, +0x8c = its header
@@ -34,14 +30,10 @@
 //   0x655a5c, the block freed when there is one, after the empty hook).
 //
 // EH map 0x675d78: while unwinding, `ids` is destroyed by 0x4143b0 (states
-// 0..3) and the temporary by 0x4143b0 (state 1); ours: the C++ objects. The
-// states around Net_LinkInit (2, 3) call a folded empty
-// function (DebugLog 0x428720, a bare ret in this build) for the link:
-// left out; state 4 (the inline destructor) calls 0x423a10.
+// 0..3) and the temporary by 0x4143b0 (state 1); ours: the C++ objects.
 
 #include "containers/vector.h"
-#include "watcom/isv_slist.h"
-#include "game/framework/waitable_bag.h"
+#include "game/logic/logic_thread_layout.h"
 #include "game/net/event_file_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -56,16 +48,11 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::game {
-s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source);  // game/net/net_small.cpp
-}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
@@ -118,16 +105,6 @@ void ResetPlayers(NetThread* thread, const containers::SortedVector<int>& ids) {
     }
 }
 
-// 0x46a948..0x46a9f7: one link of the waitable bag's list for `value`.
-void AddWaitable(net::NetThread* view, void* value) {
-    watcom::IsvSList* const waitables = &view->waits;
-    watcom::SLink* const link = framework::AllocateLink(waitables);
-    if (link != nullptr) {
-        Net_LinkInit(link, &value);
-    }
-    framework::AppendLink(waitables, link);
-}
-
 // 0x46aa09..0x46aa5b: the -record / -play event file.
 void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
@@ -154,8 +131,8 @@ void net::NetThread::OnStart() {
     // 0x46a7cb..0x46a816: the settings' player ids of type 1.
     ids = g_gameSettings->SortedPlayerIdsOfType1();
     ResetPlayers(this, ids);
-    AddWaitable(this, framework::CLocalPlayer::WaitableOf(local_player));
-    AddWaitable(this, to_net_queue);
+    waits.Append(framework::CLocalPlayer::WaitableOf(local_player));
+    waits.Append(to_net_queue);
     auto* const cleared = &packets_received;  // the 13 counters up to tick_count
     for (std::size_t i = 0; i < kClearedDwords; ++i) {
         cleared[i] = 0;

@@ -27,9 +27,7 @@
 #include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
-#include "watcom/isv_slist.h"
 #include "game/net/net_thread_layout.h"
-#include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -98,7 +96,7 @@ net::NetThread::~NetThread() noexcept(false) {
         }
     }
     acknowledge_vector.Clear();
-    waits.ClearAndDestroy();
+    waits.Clear();
     delete event_file;
     event_file = 0;
     // (the counters follow each other in the order of the texts)

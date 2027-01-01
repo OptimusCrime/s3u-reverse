@@ -38,45 +38,14 @@
 //   3 and 4 are a and b; bytes 1..11 are left uninitialized (the
 //   original's stack). EAX = PostMessage's.
 
-#include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-
-namespace s3re::watcom {
-// watcom/isv_slist.cpp
-SLink* WCPtrListBase_NewLink(IsvSList* self, void* const* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
-
-// ui/ui_dialog_setters.cpp
-watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, const std::uint8_t* value);
-
-namespace {
-
-// WCPtrSList<CScreenElement>'s NewLink: folded with every pointer list's.
-watcom::SLink* ElementList_NewLink(watcom::IsvSList* self, ui::CScreenElement* const* element) {
-    void* const value = *element;
-    return watcom::WCPtrListBase_NewLink(self, &value);
-}
-
-// A new link for the value pushed on the stack (none: nothing).
-void Push(watcom::IsvSList& stack, watcom::SLink* link) {
-    if (link != nullptr) {
-        stack.Insert(link);
-    }
-}
-void PushElement(watcom::IsvSList& stack, ui::CScreenElement* const& element) {
-    Push(stack, ElementList_NewLink(&stack, &element));
-}
-void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) { Push(stack, WCValSList_bool_NewLink(&stack, &flag)); }
-
-}  // namespace
 
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
@@ -103,16 +72,13 @@ std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
 void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
-    PushElement(this->saved_focus, focus);
-    PushElement(this->saved_captured, captured);
-    std::uint8_t added;
-    if (children.Contains(element)) {
-        added = 0;
-    } else {
+    this->saved_focus.push_back(focus);
+    this->saved_captured.push_back(captured);
+    const bool added = !children.Contains(element);
+    if (added) {
         AddChild(element);
-        added = 1;
     }
-    PushFlag(this->saved_added, added);
+    this->saved_added.push_back(added);
     const auto* const group = dynamic_cast<ui::CScreenGroup*>(element);
     element->SetFocus(group->focus);
     captured = element;

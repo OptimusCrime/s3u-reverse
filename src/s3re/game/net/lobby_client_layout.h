@@ -21,6 +21,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <string>
 
 namespace s3re::game::framework {
@@ -70,10 +71,8 @@ struct StatusMessage {
 };
 static_assert(sizeof(StatusMessage) == 0x0c);
 
-// The session's queue of them (vtable 0x65d0d0) and one of its links
-// (WCNIsvSLink<CStatusMessage>: built by 0x5e0c80, constructor 0x5e1190).
-using StatusMessageQueue = watcom::WCQueue<StatusMessage>;
-using StatusMessageLink = watcom::ValueLink<StatusMessage>;
+// The session's queue of them.
+using StatusMessageQueue = std::deque<StatusMessage>;
 
 // A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
 // lobby message constructors read it (net/lobby_messages.cpp; in this
@@ -490,4 +489,3 @@ struct CHelperThread : framework::CMessagedThread {
 }  // namespace s3re::game::lobby
 
 #include "game/net/lobby_group_access.h"
-#include "watcom/value_slist.h"

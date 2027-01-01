@@ -1,9 +1,7 @@
 // The game's linked lists of pointers (a drawer's surfaces, the threads, what a thread waits for): their order, what
 // a wrong index gives, and what a walk sees of a list that changes under it.
 
-#include "game/framework/waitable_bag.h"
-#include "watcom/value_slist.h"
-#include "watcom/value_slist_iter.h"
+#include "containers/vector.h"
 
 #include <gtest/gtest.h>
 
@@ -11,39 +9,29 @@
 #include <string>
 
 namespace s3re {
-namespace watcom {
-SLink* WCPtrListBase_NewLink(IsvSList* self, void* const* value);
-}
 namespace {
 
 // The list under test, with the operations the game uses.
 class Names {
 public:
-    void Append(const char* name) {
-        void* const element = const_cast<char*>(name);
-        game::framework::AppendLink(&list_, watcom::WCPtrListBase_NewLink(&list_, &element));
-    }
+    void Append(const char* name) { list_.Append(name); }
     // Takes the element at `index` out and returns it; null: the list is empty.
     const char* Take(std::int32_t index) {
-        watcom::SLink* const link = list_.Get(index);
-        if (link == nullptr) {
-            return nullptr;
-        }
-        const auto* const name = static_cast<const char*>(link->element);
-        list_.DestroyLink(link);
+        const char* const name = list_.ValueAt(index);
+        list_.RemoveAt(index);
         return name;
     }
-    std::int32_t Size() const { return list_.count; }
-    void Clear() { list_.ClearAndDestroy(); }
+    std::int32_t Size() const { return static_cast<std::int32_t>(list_.size()); }
+    void Clear() { list_.Clear(); }
     template <typename Visit>
     void ForEach(Visit visit) {
-        for (watcom::WCPtrSListIter<char> walk(&list_); walk.Advance(1) != nullptr;) {
-            visit(walk.Current());
+        for (std::uint32_t i = 0; i < list_.size(); ++i) {
+            visit(list_[i]);
         }
     }
 
 private:
-    watcom::WCPtrSList<char> list_;
+    containers::Vector<const char*> list_;
 };
 
 std::string Text(Names& names) {
@@ -100,6 +88,23 @@ TEST_F(Lists, AWalkSeesWhatIsAppendedMeanwhile) {
         }
     });
     EXPECT_EQ(std::string("abcde"), seen);
+}
+
+// An object in a list that owns it: it says what is left in the list when it goes.
+struct Owned {
+    containers::Vector<Owned*>* list;
+    std::string* told;
+    ~Owned() { *told += std::to_string(list->size()) + (list->Contains(this) ? "! " : " "); }
+};
+
+TEST(OwningList, EachOneIsOutOfTheListBeforeItGoes) {
+    containers::Vector<Owned*> list;
+    std::string told;
+    for (int i = 0; i < 3; ++i) {
+        list.Append(new Owned{&list, &told});
+    }
+    containers::DeleteAll(list);
+    EXPECT_EQ(std::string("2 1 0 "), told);
 }
 
 }  // namespace
