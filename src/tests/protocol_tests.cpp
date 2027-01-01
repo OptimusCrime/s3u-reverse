@@ -113,6 +113,8 @@ struct Side {
 
 class Protocol : public testing::Test {
 protected:
+    ~Protocol() noexcept override {}  // (the players' own destructors may throw)
+
     Protocol() { FillTables(); }
 
     PlayerProtocol* FromA() { return a.protocol.GetPlayer(&b.own); }
@@ -173,6 +175,8 @@ protected:
 
 class ProtocolNumbers : public Protocol {
 protected:
+    ~ProtocolNumbers() noexcept override {}
+
     PlayerProtocol player{&a.listener, &a.own, &b.own, 0};
 };
 
