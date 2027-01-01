@@ -140,42 +140,31 @@ void AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint3
 
 // Draws one bar of the statistics screen (probably a player's value), `length` cells long.
 void CDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t length) {
-    CDrawer* drawer = this;
-    const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
-    const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch) >> 1;  // in pixels
-    const std::uint32_t first = cell * column + g_drawOriginX + (cell * row + g_drawOriginY) * halfPitch;
-    std::uint16_t* pixel = static_cast<std::uint16_t*>(drawer->surface_descriptor.surface) + first;
-    const std::uint32_t colour = Render_PackColour(0, 200, 200);
-    // `length` times a block of g_uiCellSize columns (re-read like the
-    // original; the columns of all blocks follow each other).
-    for (std::uint32_t block = 0; block < length; ++block) {
-        for (std::uint32_t c = 0; c < static_cast<std::uint32_t>(g_uiCellSize.get()); ++c) {
-            std::uint16_t* p = pixel;
-            for (std::uint32_t r = 0; r < 2 * static_cast<std::uint32_t>(g_uiCellSize.get()); ++r) {
-                *p = static_cast<std::uint16_t>(colour);
-                p += halfPitch;
-            }
-            ++pixel;
+    const auto cell = static_cast<std::uint32_t>(g_uiCellSize.get());
+    const std::uint32_t halfPitch = static_cast<std::uint32_t>(surface_descriptor.pitch) >> 1;  // in pixels
+    std::uint16_t* const first = static_cast<std::uint16_t*>(surface_descriptor.surface) + cell * column +
+                                 g_drawOriginX + (cell * row + g_drawOriginY) * halfPitch;
+    const auto colour = static_cast<std::uint16_t>(Render_PackColour(0, 200, 200));
+    for (std::uint32_t x = 0; x < length * cell; ++x) {
+        for (std::uint32_t y = 0; y < 2 * cell; ++y) {
+            first[x + y * halfPitch] = colour;
         }
     }
 }
 
 // Draws one pixel row of a character of the debug text font, with a shadow.
 void CDrawer::DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits) {
-    CDrawer* drawer = this;
     const auto colour = static_cast<std::uint16_t>(Render_PackColour(230, 230, 230));
+    const auto halfPitch = static_cast<std::uint32_t>(surface_descriptor.pitch / 2);  // in pixels
     const bool lastRow = row == static_cast<std::uint32_t>(g_displayHeight.get()) - 1u;
     std::uint32_t mask = 0x80;
     for (std::uint32_t bit = 0; bit < kGlyphWidth; ++bit, mask >>= 1) {
         if ((bits & mask) == 0) {
             continue;
         }
-        // (The pitch is re-read for every pixel, as in the original.)
-        const auto halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch / 2);
-        drawer->pixels_ec[halfPitch * row + column * kGlyphWidth + bit] = colour;
+        pixels_ec[halfPitch * row + column * kGlyphWidth + bit] = colour;
         if (!lastRow) {
-            const auto halfPitchBelow = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch / 2);
-            drawer->pixels_ec[halfPitchBelow * (row + 1) + column * kGlyphWidth + bit + 1] = 0;
+            pixels_ec[halfPitch * (row + 1) + column * kGlyphWidth + bit + 1] = 0;
         }
     }
 }

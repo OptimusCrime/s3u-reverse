@@ -88,7 +88,7 @@ struct Drawing {
     bool NearView() const { return Render_IsNearView(x, ScreenY()); }
     void PlaySound(std::uint32_t id, std::uint32_t volume, std::uint32_t pan) const {
         framework::CSoundEffect* const effect = self->sound->GetEffect(id, kAnyVariant);
-        (effect)->Play(volume, pan, 0);
+        effect->Play(volume, pan, 0);
     }
 
     // The common shape: shadow s (image `shadowFrame`), then sprite a
@@ -426,23 +426,11 @@ void QueueSelection(Drawing& d) {
     const DrawDataView& data = *d.data;
     const SelectionSprite s = SelectionSpriteOf(data);
     const gfx::GfxDword animation = d.Animation(g_raceAnimations[s.slot][d.Race(d.cell->owner)]);
-    // (the selected cell is checked again per frame, as the original)
-    auto selected = [&] {
-        return data.selected_column == static_cast<std::int32_t>(d.column) &&
-               data.selected_row == static_cast<std::int32_t>(d.row);
-    };
-    if (s.frames == 1) {
-        const gfx::GfxDword sprite = Drawing::FrameOf(animation, 0);
-        if (selected()) {
-            d.QueueSprite(kRowSelected, sprite, kParamSelected);
-        } else {
-            d.QueueSprite(d.Row2(), sprite, kParamSelection);
-        }
-        return;
-    }
+    const bool selected = data.selected_column == static_cast<std::int32_t>(d.column) &&
+                          data.selected_row == static_cast<std::int32_t>(d.row);
     for (std::uint32_t frame = 0; frame < s.frames; ++frame) {
         const gfx::GfxDword sprite = Drawing::FrameOf(animation, static_cast<std::int32_t>(frame));
-        if (selected()) {
+        if (selected) {
             d.QueueSprite(kRowSelected, sprite, kParamSelected);
         } else {
             d.QueueSprite(d.Row2(), sprite, kParamSelection);

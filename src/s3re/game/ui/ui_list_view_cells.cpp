@@ -54,33 +54,18 @@ void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId)
 
 // Shows the list view's scroll bar only when not all lines fit, and sizes the client area to match.
 void ui::CListView::UpdateScrollBar() {
-    const std::int32_t elementTop = Element()->rect.top;
     scroll_bar.SetRange(top_line, static_cast<std::int32_t>(lines.size()), fully_visible_lines);
-    std::int32_t y = elementTop;
-    if (headers_shown != 0) {
-        y += header_height;
-    }
-    // The element's rect, read afresh each time (as the original).
-    auto rect = [&]() -> const PixelRect& { return Element()->rect; };
-    PixelRect& client = this->client;
+    const PixelRect& rect = Element()->rect;
+    const std::int32_t top = rect.top + (headers_shown != 0 ? header_height : 0);
     const bool allFit = lines.size() <= static_cast<std::uint32_t>(fully_visible_lines) && top_line <= 0;
-    const std::int32_t left = rect().left;
-    client.top = y + kClientInset;
-    client.left = left + kClientInset;
-    if (allFit) {
-        client.right = rect().right - kClientInset;
-        const std::int32_t bottom = rect().bottom;
-        scroll_bar_shown = 0;
-        client.bottom = bottom - kClientInset;
-    } else {
-        client.right = rect().right - kClientRightWithBar;
-        client.bottom = rect().bottom - kClientInset;
-        const std::int32_t right = rect().right;
-        const std::int32_t bottom = rect().bottom;
-        const PixelRect bar{right - kScrollBarWidth, y, right, bottom};
-        scroll_bar.Element()->SetRect(bar);
-        scroll_bar_shown = 1;
+    client.left = rect.left + kClientInset;
+    client.top = top + kClientInset;
+    client.right = rect.right - (allFit ? kClientInset : kClientRightWithBar);
+    client.bottom = rect.bottom - kClientInset;
+    if (!allFit) {
+        scroll_bar.Element()->SetRect({rect.right - kScrollBarWidth, top, rect.right, rect.bottom});
     }
+    scroll_bar_shown = allFit ? 0 : 1;
     ShowChild(scroll_bar_shown, scroll_bar.Element());
 }
 

@@ -208,7 +208,7 @@ void ShowLoadingScreen(Setup& s) {
         DrawLoadingImage(s, s.loadingImage);
         self->DoFlip();
     }
-    self->ShowPeerConnectionMessages(self->draw_surface, self->graphics.get());
+    self->ShowPeerConnectionMessages(static_cast<framework::CSurface*>(self->draw_surface), self->graphics.get());
 }
 
 // Detached from the medium, the sound data.

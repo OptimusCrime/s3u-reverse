@@ -68,11 +68,11 @@ void ui::CListBox::UpdateLayout() {
         RemoveChild(scrollBar);
     }
     const bool scrollBarShown = scroll_bar_allowed != 0 && items.size() > static_cast<std::uint32_t>(visible);
-    // (the element is looked up for every field, as in the original)
-    text_rect.left = Element()->rect.left + kTextInset;
-    text_rect.top = Element()->rect.top + kTextInset;
-    text_rect.right = Element()->rect.right - (scrollBarShown ? kScrollBarSpace : kTextInset);
-    text_rect.bottom = Element()->rect.bottom - kTextInset;
+    const PixelRect& rect = Element()->rect;
+    text_rect.left = rect.left + kTextInset;
+    text_rect.top = rect.top + kTextInset;
+    text_rect.right = rect.right - (scrollBarShown ? kScrollBarSpace : kTextInset);
+    text_rect.bottom = rect.bottom - kTextInset;
     if (scrollBarShown) {
         AddChild(scrollBar);
     }

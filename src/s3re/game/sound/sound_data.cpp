@@ -172,7 +172,7 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
 
 // ---- Open's strings ----
 
-// file = "siedler3_" + name + ".dat", built like the original.
+// "siedler3_" + name + ".dat".
 std::string SndFileName(const char* group) {
     return std::string(texts::kSiedler3Prefix.c_str()) + group + texts::kDatExtension.c_str();
 }

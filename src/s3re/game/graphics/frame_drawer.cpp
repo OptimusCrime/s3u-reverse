@@ -333,7 +333,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
         }
         if (e.sound != 0xffffffffu && self->sound->IsEnabled()) {
             framework::CSoundEffect* const effect = self->sound->GetEffect(e.sound, kAnyVariant);
-            (effect)->Play(0, 0, 0);
+            effect->Play(0, 0, 0);
         }
     }
 }
@@ -624,7 +624,7 @@ void UnlockDrawSurface(CDrawer* self) { ddraw::UnlockChecked(self->draw_surface,
 void DrawLocked(CDrawer* self, DrawDataView* data) {
     self->pixels_ec = static_cast<std::uint16_t*>(self->surface_descriptor.surface);
     if (static_cast<std::int32_t>(data->sound_volume) != self->sound_volume_set) {
-        (self->sound)->SetVolume(data->sound_volume);
+        self->sound->SetVolume(data->sound_volume);
         self->sound_volume_set = static_cast<std::int32_t>(data->sound_volume);
     }
     self->RenderMessageTexts(data);

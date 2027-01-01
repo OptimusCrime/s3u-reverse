@@ -128,7 +128,7 @@ void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip,
     box.bottom -= 1;
     const std::int32_t maximum = static_cast<std::int32_t>(this->maximum);
     if (maximum != 0) {
-        // imul (32 bits, wrapping) then idiv, as the original.
+        // (the product wraps around at 32 bits)
         const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(box.right - box.left) * value);
         box.right = box.left + scaled / maximum;
     }

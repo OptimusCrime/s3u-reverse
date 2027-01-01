@@ -101,8 +101,7 @@ void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, st
 
 namespace {
 
-// The body of GetEffect (inside the original's try block). `logged` is the
-// value the catch block would log.
+// GetEffect without its error report. `logged` is the value the report shows.
 CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, std::uint32_t* logged) {
     if (sound->enabled == 0) {
         return nullptr;

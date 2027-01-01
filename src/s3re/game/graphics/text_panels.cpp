@@ -58,8 +58,7 @@ constexpr std::uint32_t kCaptionFlags = 0x4a;  // single line, vertically centre
 constexpr std::size_t kHundredthsBuffer = 12;
 constexpr float kHundredth = 0.01f;  // 0x658ad8
 
-// The surface's pitch and locked bits (the surface pointer is read for
-// each call, as the original does).
+// The surface's pitch and locked bits.
 struct LockedSurface {
     std::uint32_t pitch;
     std::uint8_t* bits;
@@ -68,7 +67,7 @@ struct LockedSurface {
 LockedSurface LockTextSurface(CDrawer* drawer) {
     LockedSurface locked;
     locked.pitch = drawer->text_surface->GetPitch();
-    locked.bits = (drawer->text_surface)->Lock();
+    locked.bits = drawer->text_surface->Lock();
     return locked;
 }
 
@@ -79,7 +78,6 @@ void GlyphRow(CDrawer* drawer, std::uint32_t column, std::uint32_t row, std::uin
 // The panel rect at +0x5f684.
 TextRect& PanelRect(CDrawer* drawer) { return drawer->panel_text; }
 
-// Wraps around on overflow, as the original.
 void SetPanelRect(CDrawer* drawer, std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom) {
     drawer->panel_text.top = static_cast<std::int32_t>(top);
     drawer->panel_text.bottom = static_cast<std::int32_t>(bottom);
@@ -159,7 +157,7 @@ S3RE_METHOD(0x004c6f60, CDrawer::InitPanelFonts);
 // Creates the fonts of the panel texts for the current cell size (so they scale with the display mode) and sets the
 // panel area.
 void CDrawer::InitPanelFonts() {
-    const std::uint32_t soundSet = (sound)->GetSetNumber();
+    const std::uint32_t soundSet = sound->GetSetNumber();
     if (soundSet != kSoundSetSansSerif) {
         AddPanelFont(this, static_cast<std::int32_t>(kFont0), texts::kTimesNewRoman,
                      static_cast<std::int32_t>(5 * CellSize()));

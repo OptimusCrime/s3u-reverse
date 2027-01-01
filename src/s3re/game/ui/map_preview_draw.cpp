@@ -33,15 +33,15 @@ constexpr std::int32_t kBriefingSize = 160;   // the briefing's scaled preview (
 
 constexpr std::uint32_t kRed565 = 0xf800;  // a 16-bit RGB565 surface's red mask
 
-// The rectangles (before ScaleBy4).
+// The rectangles, in units of 4 pixels.
 constexpr std::uint32_t kMapSelectRect[4] = {70, 35, 166, 99};
 constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
 
-// The ScaleBy4 rectangle (copied from its result, as the original does).
+// A rectangle given in units of 4 pixels.
 PixelRect ScaledRect(const std::uint32_t (&r)[4]) {
     PixelRect scaled;
-    const PixelRect* const result = Lobby_ScaleBy4_44c450(&scaled, r[0], r[1], r[2], r[3]);
-    return *result;
+    Lobby_ScaleBy4_44c450(&scaled, r[0], r[1], r[2], r[3]);
+    return scaled;
 }
 
 // RGB555 -> RGB565 on a 0xf800 surface.
@@ -93,7 +93,7 @@ void CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect& a, con
     PixelRect rect = ScaledRect(kBriefingRect);
     CScreenGroup::Draw(surface, a, b);
     auto* mapFile = g_gameSettings.get().GetMapFile();
-    const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>((mapFile)->GetChunk(kPreviewChunk, 0));
+    const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(mapFile->GetChunk(kPreviewChunk, 0));
     ddraw::SurfaceDesc desc;
     surface->Lock(&rect, &desc, 0);
     if (chunk != nullptr && chunk->width == kPreviewWidth) {

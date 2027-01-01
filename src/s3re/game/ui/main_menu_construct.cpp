@@ -47,7 +47,7 @@ constexpr PixelRect ButtonAt(std::int32_t top) { return Scaled(20, top, 63, top 
 
 bool Flag(std::uint32_t value) { return static_cast<std::uint8_t>(value) != 0; }
 
-// Every menu button, in the order the original re-skins them.
+// Every menu button.
 std::array<CTextButton*, 13> Buttons(CMainMenu* menu) {
     return {
         &menu->tutorial_button,  &menu->campaign_button,      &menu->mission_cd_button, &menu->amazon_campaign_button,

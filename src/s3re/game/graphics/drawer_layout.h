@@ -198,7 +198,7 @@ struct CDrawer : framework::CGameDrawer {
     std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh,
                                  std::uint32_t arg5);
     void SetMouseCursor(std::int32_t id);
-    void ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics);
+    void ShowPeerConnectionMessages(framework::CSurface* surface, gfx::CGraphicsData* graphics);
     void ShowTextScreen(framework::CSurface* surface, const std::string& text);
     void PanelString(std::int32_t row, std::int32_t lines, const std::string& text);
     std::uint32_t RaceOfPlayer(std::uint32_t player) const;

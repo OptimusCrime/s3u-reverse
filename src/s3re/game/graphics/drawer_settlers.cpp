@@ -608,10 +608,10 @@ void QueueSequence(Drawing& d) {
     d.y += static_cast<std::int16_t>(frame.OffsetY());
     if (d.data->sound_level != -1) {
         const std::uint32_t sound = frame.SoundId();
-        if (frame.SoundHighByte() <= static_cast<std::uint32_t>(d.data->sound_level) && (d.self->sound)->IsEnabled() &&
-            Render_IsNearView(d.x, d.y) && (d.self->sound)->IsEnabled()) {
+        if (frame.SoundHighByte() <= static_cast<std::uint32_t>(d.data->sound_level) && d.self->sound->IsEnabled() &&
+            Render_IsNearView(d.x, d.y) && d.self->sound->IsEnabled()) {
             auto* effect = d.self->sound->GetEffect(sound, 0xffffffffu);
-            (effect)->Play(0, 0, 0);
+            effect->Play(0, 0, 0);
         }
     }
     const std::uint32_t row = d.row + static_cast<std::uint32_t>(static_cast<std::int16_t>(frame.OffsetY()) / 4);

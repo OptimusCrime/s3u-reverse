@@ -33,13 +33,12 @@ void SetScrollRange(ui::CTextView* view) {
 // Fits a text view's client area and scroll bar to its rectangle (the bar only when the text is longer than the view)
 // and rewraps the text.
 void ui::CTextView::UpdateLayout() {
-    // (the element is looked up for every field, as in the original)
     const bool showBar = line_count > visible_lines;
-    PixelRect& client = this->client;
-    client.left = Element()->rect.left + kClientInset;
-    client.top = Element()->rect.top + kClientInset;
-    client.right = Element()->rect.right - (showBar ? kClientRightWithBar : kClientInset);
-    client.bottom = Element()->rect.bottom - kClientInset;
+    const PixelRect& rect = Element()->rect;
+    client.left = rect.left + kClientInset;
+    client.top = rect.top + kClientInset;
+    client.right = rect.right - (showBar ? kClientRightWithBar : kClientInset);
+    client.bottom = rect.bottom - kClientInset;
     ShowChild(showBar, scroll_bar.Element());
     Reflow();
     SetScrollRange(this);

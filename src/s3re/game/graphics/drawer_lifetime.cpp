@@ -47,8 +47,7 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
         record.sprite = {nullptr};
     }
     sound_volume_set = -1;
-    // The original leaves it unset (DrawLabel in frame_drawer.cpp says what
-    // that did); the builds compared with the original do too.
+    // The original leaves it unset (DrawLabel in frame_drawer.cpp says what that did).
     label_text = kNoLabelText;
     primary_surface = nullptr;
     back_surface = nullptr;
