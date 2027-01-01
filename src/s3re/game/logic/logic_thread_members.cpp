@@ -1,7 +1,6 @@
 // Small CLogicThread members: its wiring, the message lines' time, the settler groups and the selection
 // (re/logic_thread.md).
 
-#include "game/logic/logic_thread_members.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/layout.h"
@@ -116,29 +115,12 @@ std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area, std::uint3
     return 0;
 }
 
-// Fills a map-effect draw record (graphic, position, frame and brightness of one visible effect) for the draw thread.
-DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1, std::uint32_t a2,
-                                                std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                                std::uint32_t a7, std::uint32_t a8, std::uint32_t a9) {
-    self->x = static_cast<std::int32_t>(a1);
-    self->y = static_cast<std::int32_t>(a2);
-    self->column = static_cast<std::int32_t>(a3);
-    self->row = static_cast<std::int32_t>(a4);
-    self->animation = a5;
-    self->frame = static_cast<std::int32_t>(a6);
-    self->colour = a7;
-    self->param = static_cast<std::int32_t>(a8);
-    self->sound = a9;
-    return self;
-}
-
 S3RE_METHOD(0x0053c970, CLogicThread::Setup);
 S3RE_METHOD(0x0051e650, CLogicThread::ClearMessages);
 S3RE_METHOD(0x0051e680, CLogicThread::AgeMessages);
 S3RE_METHOD(0x00542630, CLogicThread::ClearSelection);
 S3RE_METHOD(0x00542820, CLogicThread::StoreSettlerGroup);
 S3RE_METHOD(0x00542d40, CLogicThread::GoodsPriorityPosition);
-S3RE_FUNCTION(0x005437e0, DrawExtraSprite_Construct_args);
 
 namespace {
 
@@ -244,7 +226,5 @@ void CLogicThread::SelectSettlersOfType(std::uint32_t type, std::uint32_t mode) 
 
 S3RE_METHOD(0x00542660, CLogicThread::SelectSettlerGroup);
 S3RE_METHOD(0x00542b60, CLogicThread::SelectSettlersOfType);
-
-namespace {}  // namespace
 
 }  // namespace s3re::game

@@ -1,6 +1,5 @@
 // Construction and reset of the game settings (g_gameSettings, game_settings_layout.h).
 
-#include "game/framework/virtuals.h"
 #include "game/framework/framework_layout.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"

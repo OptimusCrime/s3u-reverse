@@ -6,7 +6,6 @@
 #include "game/framework/win32_throwers.h"
 #include "game/graphics/gfx_files.h"
 #include "containers/vector.h"
-#include "game/framework/virtuals.h"
 #include "game/sound/sound_layout.h"
 #include "game/framework/thread_layout.h"
 #include "system/clock.h"

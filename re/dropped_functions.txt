@@ -6933,6 +6933,7 @@
 0x00543790 StaticDtorReg_7acd00
 0x005437a0 StaticDtor_7acd00
 0x005437b0 DrawExtraSprite::DrawExtraSprite
+0x005437e0 DrawExtraSprite::DrawExtraSprite_args
 0x00545f30 StaticInitEntry_7dfd18
 0x00545f40 StaticInit_7dfd18
 0x00545f60 StaticDtorReg_7dfd18

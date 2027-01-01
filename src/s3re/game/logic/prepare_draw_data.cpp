@@ -9,6 +9,7 @@
 // 4. the statistics chart while it is requested;
 // 5. the cells: (visible rows + 1) x (visible columns + 1), every second row shifted by one column.
 
+#include "game/settlers/ship_cargo.h"
 #include "game/logic/message_line.h"
 #include "game/world/player_queries.h"
 #include "game/debug_log.h"
@@ -1326,14 +1327,11 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     }
     if (type == S::TradeShip) {
         cell.building_type = 0;
-        cell.cargo[0] = static_cast<std::uint8_t>(settler.saved_animation);
-        cell.cargo[1] = static_cast<std::uint8_t>(settler.cargo_amounts01 & 0x0f);
-        cell.cargo[2] = static_cast<std::uint8_t>(settler.saved_animation >> 8);
-        cell.cargo[3] = static_cast<std::uint8_t>(settler.cargo_amounts01 >> 4);
-        cell.cargo[4] = static_cast<std::uint8_t>(settler.saved_counter);
-        cell.cargo[5] = static_cast<std::uint8_t>(settler.cargo_amounts23 & 0x0f);
-        cell.cargo[6] = static_cast<std::uint8_t>(settler.saved_counter >> 8);
-        cell.cargo[7] = static_cast<std::uint8_t>(settler.cargo_amounts23 >> 4);
+        for (std::uint32_t place = 0; place < kShipCargoPlaces; ++place) {
+            const ShipCargo cargo = ShipCargoAt(settler, place);
+            cell.cargo[2 * place] = static_cast<std::uint8_t>(cargo.good);
+            cell.cargo[2 * place + 1] = static_cast<std::uint8_t>(cargo.amount);
+        }
     }
 }
 

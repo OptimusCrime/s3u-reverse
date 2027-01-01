@@ -1,7 +1,6 @@
 // Small accessors of the game settings (g_gameSettings, game_settings_layout.h). They take the settings' lock where the
 // network threads use the value too.
 
-#include "game/framework/virtuals.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"

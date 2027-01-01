@@ -3,7 +3,6 @@
 // The menu classes (Menus::*), named after their RTTI classes. Only the fields our code uses are named; unkXXX =
 // unknown.
 
-#include "game/framework/virtuals.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"

@@ -1,6 +1,5 @@
 // CDrawer's constructor and destructor (drawer_layout.h).
 
-#include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/drawer_layout.h"

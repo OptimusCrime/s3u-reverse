@@ -8,7 +8,6 @@
 #include "game/graphics/gfx_spans.h"
 #include "game/strings.h"
 #include "containers/vector.h"
-#include "game/framework/virtuals.h"
 #include "msvc6/format.h"
 #include "system/files.h"
 #include "system/memory.h"
