@@ -30,7 +30,7 @@ void Enter(MessageQueue* queue) { queue->lock.Enter(); }
 
 void Leave(MessageQueue* queue) { queue->lock.Leave(); }
 
-[[noreturn]] void ThrowOverflow() { throw new CEventQueueOverflow(texts::kEmpty.c_str()); }
+[[noreturn]] void ThrowOverflow() { throw CEventQueueOverflow(texts::kEmpty.c_str()); }
 
 void SetEventVerified(const framework::CEvent* event) {
     if (RaiseSignal(event->handle) != 0) {

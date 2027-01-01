@@ -30,17 +30,15 @@ void OpenSocket(lobby::LobbySession* session) {
             try {
                 session->Open(port);
                 return;
-            } catch (lobby::CSocketError* exception) {
-                if (exception->GetCode() != kAddressInUse) {
+            } catch (const lobby::CSocketError& exception) {
+                if (exception.GetCode() != kAddressInUse) {
                     throw;
                 }
-                delete exception;
             }
         }
-    } catch (lobby::CSocketError* exception) {
-        DebugLog(texts::kLogSocketInitFailed, exception->GetCode());
+    } catch (const lobby::CSocketError& exception) {
+        DebugLog(texts::kLogSocketInitFailed, exception.GetCode());
         session->connectionLost = 1;
-        delete exception;
     }
 }
 

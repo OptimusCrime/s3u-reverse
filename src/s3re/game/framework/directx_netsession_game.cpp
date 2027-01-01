@@ -41,13 +41,10 @@ constexpr std::uint32_t kLineSessionLost = 677;
 constexpr std::uint32_t kLineHost = 684;
 constexpr std::uint32_t kGuaranteed = 1;  // a message's flags in the log: every message arrives
 
-std::uint32_t CodeOf(const NetworkException* exception) { return static_cast<std::uint32_t>(exception->error); }
+std::uint32_t CodeOf(const NetworkException& exception) { return static_cast<std::uint32_t>(exception.error); }
 
-// The end of every catch: the error reported to the player's session, the exception deleted.
-void ReportAndDelete(const CPlayer* player, NetworkException* exception) {
-    player->session->ReportError(exception->error);
-    delete exception;
-}
+// The error reported to the player's session.
+void Report(const CPlayer* player, const NetworkException& exception) { player->session->ReportError(exception.error); }
 
 }  // namespace
 
@@ -286,9 +283,9 @@ void framework::CGameLocalPlayer::Clear() {
     }
     try {
         framework::CLocalPlayer::Clear();
-    } catch (NetworkException* exception) {
+    } catch (const NetworkException& exception) {
         DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(exception), id);
-        ReportAndDelete(this, exception);
+        Report(this, exception);
     }
 }
 
@@ -298,9 +295,9 @@ namespace {
 std::vector<std::uint8_t> GetPlayerDataCatching(CPlayer* player) {
     try {
         return player->framework::CPlayer::GetPlayerData();
-    } catch (NetworkException* exception) {
+    } catch (const NetworkException& exception) {
         DebugLog(texts::kDPlayGetPlayerDataError, CodeOf(exception), player->id, 0u);
-        ReportAndDelete(player, exception);
+        Report(player, exception);
         return {};
     }
 }
@@ -312,23 +309,22 @@ std::vector<std::uint8_t> framework::CGameLocalPlayer::GetPlayerData() { return 
 void framework::CGameLocalPlayer::Send(const CPlayer* to, std::span<const std::uint8_t> data) {
     try {
         framework::CLocalPlayer::Send(to, data);
-    } catch (NetworkException* exception) {
+    } catch (const NetworkException& exception) {
         if (to != nullptr) {
             DebugLog(texts::kDPlaySendError, CodeOf(exception), id, to->id, kGuaranteed);
         } else {
             DebugLog(texts::kDPlaySendToAllError, CodeOf(exception), id, kGuaranteed);
         }
-        ReportAndDelete(this, exception);
+        Report(this, exception);
     }
 }
 
 std::uint32_t framework::CGameLocalPlayer::GetMessageCount() {
     try {
         return framework::CLocalPlayer::GetMessageCount();
-    } catch (NetworkException* exception) {
+    } catch (const NetworkException& exception) {
         DebugLog(texts::kDPlayGetMessageCountError, CodeOf(exception), id);
         session->OnSessionLost();
-        delete exception;
         sessionLost = true;
         return 0;
     }
@@ -367,9 +363,9 @@ std::vector<std::uint8_t> framework::CGameRemotePlayer::GetPlayerData() { return
 void framework::CGameRemotePlayer::DestroyPlayer() {
     try {
         framework::CRemotePlayer::DestroyPlayer();
-    } catch (NetworkException* exception) {
+    } catch (const NetworkException& exception) {
         DebugLog(texts::kDPlayKillError, CodeOf(exception), id);
-        ReportAndDelete(this, exception);
+        Report(this, exception);
     }
 }
 

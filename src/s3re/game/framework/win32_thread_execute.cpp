@@ -38,15 +38,11 @@ std::uint32_t framework::CThread::Execute() {
         OnExit();
         state = kStateEnded;
         return result;
-    } catch (framework::CException* exception) {
-        HandleUnhandledException(framework::kUnhandledException, exception);
     } catch (const std::exception& exception) {
         DebugLog(texts::kStlExceptionOccurred, exception.what());
-        HandleUnhandledException(framework::kUnhandledUnknown, nullptr);
-    } catch (unsigned int) {
-        HandleUnhandledException(framework::kUnhandledOutOfMemory, nullptr);
+        HandleUnhandledException(std::current_exception());
     } catch (...) {
-        HandleUnhandledException(framework::kUnhandledUnknown, nullptr);
+        HandleUnhandledException(std::current_exception());
     }
     state = kStateEnded;
     return kExitCodeAfterException;

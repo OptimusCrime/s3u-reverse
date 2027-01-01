@@ -408,7 +408,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void Logout();
     void OpenPrivateChat(const Group* group, const Player* partner, std::uint32_t a3);
     void RemoveGroup(const Group* group, const Group* parent);
-    void ReportConnectionError(framework::CException* error);
+    void ReportConnectionError(const framework::CException& error);
     void RunChatCommand(const Group* group, const std::string* text);
     LobbyServerVector GetLobbyServer();
     void SendChatMessage(const Group* group, const std::string* text);

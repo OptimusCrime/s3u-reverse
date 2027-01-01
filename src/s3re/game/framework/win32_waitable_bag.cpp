@@ -41,7 +41,7 @@ std::vector<Win32Handle> CollectHandles(CWaitableBag* bag) {
     return handles;
 }
 
-[[noreturn]] void ThrowWaitTimeout() { throw new framework::CTimeout(texts::kWaitForXYZ.c_str()); }
+[[noreturn]] void ThrowWaitTimeout() { throw framework::CTimeout(texts::kWaitForXYZ.c_str()); }
 
 // A failed wait (a result beyond the handles) throws the last error, if there is one.
 void CheckLastError(const char* file) {

@@ -1,8 +1,7 @@
 #pragma once
 
 // The framework's exceptions (the original's Win32\Classes.cpp and neighbours, the DirectX wrappers): Win32::CException
-// and the classes below it. Describe is the text of the error report. They are thrown as pointers, built with `new`;
-// who catches one owns it.
+// and the classes below it. Describe is the text of the error report. They are thrown by value and caught by reference.
 
 #include "game/framework/object.h"
 #include "msvc6/virtual_class.h"
@@ -13,42 +12,35 @@
 
 namespace s3re::game::framework {
 
-// What a thread let through, for HandleUnhandledException (the original's 1 was a crash caught as a C++ exception).
-enum UnhandledKind : std::uint32_t {
-    kUnhandledException = 0,    // a CException*
-    kUnhandledOutOfMemory = 2,  // a thrown unsigned int
-    kUnhandledUnknown = 3,      // anything else
-};
-
 // Win32::CException.
 struct CException : CObject {
     explicit CException(const std::string& message);  // 0x611a20
     CException(const CException& other);              // 0x610690
     ~CException() noexcept(false) override;           // 0x610830
-    virtual std::string Describe();                   // 0x611b90
+    virtual std::string Describe() const;             // 0x611b90
 
-    std::string message;  // (the virtual-base pointer is at +0x04)
+    virtual std::uint32_t GetCode() const { return 0; }  // the error's number, for the classes that have one
 
-    std::uint32_t GetCode() const;
+    std::string message;
 };
 
 // Win32::CRunTimeError: the base of nearly all the others.
 struct CRunTimeError : CException {
     explicit CRunTimeError(const std::string& message);  // 0x614c60
     CRunTimeError(const CRunTimeError& other);           // 0x610510
-    std::string Describe() override;                     // 0x614c90
+    std::string Describe() const override;               // 0x614c90
 };
 
 // Win32::CProgrammingError: the base of the failed assertions.
 struct CProgrammingError : CException {
     explicit CProgrammingError(const std::string& message);  // 0x614eb0
-    std::string Describe() override;                         // 0x614f00
+    std::string Describe() const override;                   // 0x614f00
 };
 
 // Win32::CAssertmentFailed: a failed assertion.
 struct CAssertmentFailed : CProgrammingError {
     CAssertmentFailed(const char* expression, const char* file, std::uint32_t line);  // 0x612a20
-    std::string Describe() override;                                                  // 0x612e80
+    std::string Describe() const override;                                            // 0x612e80
 
     const char* expression;  // C text
     const char* file;        // C text
@@ -58,13 +50,13 @@ struct CAssertmentFailed : CProgrammingError {
 // Win32::COutOfMemory.
 struct COutOfMemory : CRunTimeError {
     explicit COutOfMemory(const std::string& message);  // 0x6124a0
-    std::string Describe() override;                    // 0x612890
+    std::string Describe() const override;              // 0x612890
 };
 
 // Win32::CTimeout: a wait for a thread or event took too long.
 struct CTimeout : CRunTimeError {
     explicit CTimeout(const std::string& message);  // 0x615120
-    std::string Describe() override;                // 0x615270
+    std::string Describe() const override;          // 0x615270
 };
 
 // Win32::CFileNotFound: a file that could not be opened (thrown by the
@@ -72,7 +64,7 @@ struct CTimeout : CRunTimeError {
 struct CFileNotFound : CRunTimeError {
     explicit CFileNotFound(const char* name);   // 0x611db0
     ~CFileNotFound() noexcept(false) override;  // 0x612060
-    std::string Describe() override;            // 0x6121f0
+    std::string Describe() const override;      // 0x6121f0
 
     std::string name;  // the file that was not found
 };
@@ -82,7 +74,8 @@ struct CFileNotFound : CRunTimeError {
 struct CHResult : CRunTimeError {
     CHResult(const std::string& message, std::uint32_t code, const std::string& location);  // 0x613220
     ~CHResult() noexcept(false) override;                                                   // 0x613340
-    std::string Describe() override;                                                        // 0x6134d0
+    std::string Describe() const override;                                                  // 0x6134d0
+    std::uint32_t GetCode() const override { return code; }
 
     std::uint32_t code;  // the HRESULT
     std::string location;
@@ -91,7 +84,8 @@ struct CHResult : CRunTimeError {
 // Win32::CMMException: a failed multimedia (winmm) timer call.
 struct CMMException : CRunTimeError {
     CMMException(const std::string& message, std::uint32_t code);  // 0x613a40
-    std::string Describe() override;                               // 0x613cd0
+    std::string Describe() const override;                         // 0x613cd0
+    std::uint32_t GetCode() const override { return code; }
 
     std::uint32_t code;  // the MMRESULT
 };
@@ -99,7 +93,8 @@ struct CMMException : CRunTimeError {
 // Win32::CMCIException: a failed MCI command (the CD music).
 struct CMCIException : CRunTimeError {
     CMCIException(const std::string& message, std::uint32_t code);  // 0x613fc0
-    std::string Describe() override;                                // 0x614250
+    std::string Describe() const override;                          // 0x614250
+    std::uint32_t GetCode() const override { return code; }
 
     std::uint32_t code;  // the MCIERROR
 };
@@ -108,7 +103,7 @@ struct CMCIException : CRunTimeError {
 // restored while the game is not the active application.
 struct CAppNotActiveException : CRunTimeError {
     explicit CAppNotActiveException(const std::string& message);  // 0x5b8890
-    std::string Describe() override;                              // 0x5b89e0
+    std::string Describe() const override;                        // 0x5b89e0
 };
 
 }  // namespace s3re::game::framework

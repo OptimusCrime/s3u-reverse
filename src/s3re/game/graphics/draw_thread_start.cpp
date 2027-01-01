@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
-#include <memory>
 
 namespace s3re::game {
 
@@ -38,7 +37,9 @@ void StartDrawing(CDrawThread* self) {
 }
 
 // DebugLog("DRAW: Error during Init %s", e->Describe()).
-void LogDescription(framework::CException* caught) { DebugLog(texts::kDrawInitErrorText, caught->Describe().c_str()); }
+void LogDescription(const framework::CException& caught) {
+    DebugLog(texts::kDrawInitErrorText, caught.Describe().c_str());
+}
 
 }  // namespace
 
@@ -46,17 +47,15 @@ void LogDescription(framework::CException* caught) { DebugLog(texts::kDrawInitEr
 void gfx::CDrawThread::OnStart() {
     try {
         StartDrawing(this);
-    } catch (framework::CAppNotActiveException* exception) {
+    } catch (const framework::CAppNotActiveException& exception) {
         LogDescription(exception);
-        const std::unique_ptr<framework::CAppNotActiveException> owned(exception);
-    } catch (framework::CDirectDrawException* exception) {
+    } catch (const framework::CDirectDrawException& exception) {
         LogDescription(exception);
-        if (exception->GetCode() != kDDErrNoExclusiveMode) {
+        if (exception.GetCode() != kDDErrNoExclusiveMode) {
             throw;
         }
         DebugLog(texts::kDrawNoExclusiveMode);
-        const std::unique_ptr<framework::CDirectDrawException> owned(exception);
-    } catch (framework::CException* exception) {
+    } catch (const framework::CException& exception) {
         LogDescription(exception);
         throw;
     } catch (...) {

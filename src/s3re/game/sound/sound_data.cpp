@@ -84,7 +84,9 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
     Win32_ThrowWin32Error(expression, texts::kSoundDataFile, line, error, &message);
 }
 
-std::int32_t ExceptionCode(framework::CException* exception) { return static_cast<std::int32_t>(exception->GetCode()); }
+std::int32_t ExceptionCode(const framework::CException& exception) {
+    return static_cast<std::int32_t>(exception.GetCode());
+}
 
 // ---- Open's DirectSound part (three try blocks; no C++ objects in these frames) ----
 
@@ -93,12 +95,11 @@ bool TryConnect(CSoundData* sound) {
     try {
         sound->Connect(nullptr);
         return true;
-    } catch (framework::CDirectSoundException* exception) {
+    } catch (const framework::CDirectSoundException& exception) {
         const std::int32_t code = ExceptionCode(exception);
         if (code != kDSErrAllocated && code != kDSErrNoDriver && code != kEFail) {
             throw;
         }
-        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
     }
     DebugLog(texts::kDSCannotCreate);
     return false;
@@ -115,12 +116,11 @@ bool TryPriorityLevel(CSoundData* sound, WindowHandle window) {
     try {
         SetCooperativeLevel(sound, window, kCoopPriority);
         return true;
-    } catch (framework::CDirectSoundException* exception) {
+    } catch (const framework::CDirectSoundException& exception) {
         const std::int32_t code = ExceptionCode(exception);
         if (code != kDSErrAllocated) {
             throw;
         }
-        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
     }
     DebugLog(texts::kDSNoPriorityLevel);
     SetCooperativeLevel(sound, window, kCoopNormal);
@@ -144,12 +144,11 @@ void TrySetPrimaryFormat(CSoundData* sound) {
     try {
         SetPrimaryFormat(sound);
         return;
-    } catch (framework::CDirectSoundException* exception) {
+    } catch (const framework::CDirectSoundException& exception) {
         const std::int32_t code = ExceptionCode(exception);
         if (code != kDSErrBadFormat) {
             throw;
         }
-        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
     }
     DebugLog(texts::kDSFormatNotCapable);
 }
@@ -251,8 +250,7 @@ std::uint32_t sound::CSoundData::Restore() {
     try {
         RestoreEffects(sound);
         return 0;
-    } catch (framework::CDirectSoundException* exception) {
-        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
+    } catch (const framework::CDirectSoundException&) {
     }
     DebugLog(texts::kDSCannotRestore);
     sound->enabled = 0;
@@ -356,7 +354,7 @@ std::string sound::CSoundData::FindDirectoryContainingFile(const containers::Vec
         ThrowWin32Error(texts::kBResult, kLineFinalRestore);
     }
     if (found.empty()) {
-        throw new framework::CFileNotFound(file.c_str());
+        throw framework::CFileNotFound(file.c_str());
     }
     return found + "\\";
 }

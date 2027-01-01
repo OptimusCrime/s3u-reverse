@@ -23,7 +23,7 @@ struct MessageQueue : framework::CWin32Waitable {
     explicit MessageQueue(std::uint32_t capacity);  // 0x430780
     ~MessageQueue() noexcept(false) override;       // 0x4308e0
     // Until something is in the queue: the number of dwords in it. (Wait waits for the event and throws
-    // Win32::CTimeout* when nothing came.)
+    // Win32::CTimeout when nothing came.)
     virtual void WaitForMessage(std::uint32_t timeout, bool throwOnTimeout);  // 0x430ca0
     std::uint32_t* Pop();
     void Push(const void* data, std::int32_t count, bool signal);

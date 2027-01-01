@@ -22,7 +22,6 @@
 #include <cstring>
 #include <functional>
 #include <vector>
-#include <memory>
 
 namespace s3re::game {
 
@@ -44,8 +43,7 @@ constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
     try {
         directDraw->DDRestoreDisplayMode();
-    } catch (framework::CDirectDrawException* caught) {
-        const std::unique_ptr<framework::CDirectDrawException> owned(caught);
+    } catch (const framework::CDirectDrawException&) {
     }
 }
 

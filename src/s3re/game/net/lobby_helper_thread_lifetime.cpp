@@ -34,16 +34,13 @@ constexpr std::int32_t kSlowWaitMilliseconds = 2000;
 lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { return value; }
 
 // The error reported to the session, the thread told to quit.
-void ReportSocketError(CHelperThread* thread, framework::CException* error) {
+void ReportSocketError(CHelperThread* thread, const framework::CException& error) {
     thread->session->ReportConnectionError(error);
-
-    delete error;
-
     thread->Post(kWmQuit, 0, 0);
 }
 
 // The report under the session's lock.
-void ReportSocketErrorLocked(CHelperThread* thread, framework::CException* error) {
+void ReportSocketErrorLocked(CHelperThread* thread, const framework::CException& error) {
     const GameLock locked(thread->lock);
     ReportSocketError(thread, error);
 }
@@ -78,7 +75,7 @@ void ReceiveFramesLocked(CHelperThread* thread, framework::CLock* lock, char* bu
         try {
             ReceiveFrames(thread, buffer);
             thread->protocol->UpdatePlayers();
-        } catch (lobby::CSocketError* error) {
+        } catch (const lobby::CSocketError& error) {
             ReportSocketError(thread, error);
         }
     } catch (...) {
@@ -108,7 +105,7 @@ void CHelperThread::OnIdle() {
     char buffer[kFrameBytes];
     try {
         WaitForSession(this);
-    } catch (lobby::CSocketError* error) {
+    } catch (const lobby::CSocketError& error) {
         ReportSocketErrorLocked(this, error);
     }
     framework::CLock lock{};  // Win32::CLock (one dword)

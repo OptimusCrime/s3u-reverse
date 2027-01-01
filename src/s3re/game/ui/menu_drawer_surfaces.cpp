@@ -129,13 +129,11 @@ void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     self->SetCursor(static_cast<std::uint32_t>(kCursorWait));
 }
 
-// try { SetUpMouseSurface } catch (CDirectDrawException* e) { delete e; Hide;
-// delete the surface } (0x498557). True when the surface stays.
+// Sets the mouse surface up (0x498557); false, with the surface hidden, when that fails.
 bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     try {
         SetUpMouseSurface(self, desc);
-    } catch (framework::CDirectDrawException* caught) {
-        const std::unique_ptr<framework::CDirectDrawException> owned(caught);
+    } catch (const framework::CDirectDrawException&) {
         self->mouse_surface->Hide();
         return false;
     }

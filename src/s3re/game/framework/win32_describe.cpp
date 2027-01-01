@@ -21,26 +21,26 @@ namespace s3re::game {
 S3RE_METHOD(0x006121f0, framework::CFileNotFound::Describe);
 S3RE_METHOD(0x00611db0, framework::CFileNotFound::CFileNotFound);
 
-std::string framework::CException::Describe() { return texts::kUnspecifiedExceptionAt.c_str() + message; }
+std::string framework::CException::Describe() const { return texts::kUnspecifiedExceptionAt.c_str() + message; }
 
-std::string framework::CRunTimeError::Describe() { return texts::kRunTimeErrorAt.c_str() + message; }
+std::string framework::CRunTimeError::Describe() const { return texts::kRunTimeErrorAt.c_str() + message; }
 
-std::string framework::CProgrammingError::Describe() { return texts::kProgrammingErrorAt.c_str() + message; }
+std::string framework::CProgrammingError::Describe() const { return texts::kProgrammingErrorAt.c_str() + message; }
 
-std::string framework::CTimeout::Describe() { return texts::kTimeoutAt.c_str() + message; }
+std::string framework::CTimeout::Describe() const { return texts::kTimeoutAt.c_str() + message; }
 
-std::string framework::CAppNotActiveException::Describe() { return texts::kAppNotActiveAt.c_str() + message; }
+std::string framework::CAppNotActiveException::Describe() const { return texts::kAppNotActiveAt.c_str() + message; }
 
-std::string lobby::CDataError::Describe() { return texts::kDataErrorAt.c_str() + message; }
+std::string lobby::CDataError::Describe() const { return texts::kDataErrorAt.c_str() + message; }
 
-std::string lobby::CSyncError::Describe() { return texts::kSyncErrorAt.c_str() + message; }
+std::string lobby::CSyncError::Describe() const { return texts::kSyncErrorAt.c_str() + message; }
 
-std::string lobby::CReparseError::Describe() { return texts::kReparseErrorAt.c_str() + message; }
+std::string lobby::CReparseError::Describe() const { return texts::kReparseErrorAt.c_str() + message; }
 
-std::string framework::COutOfMemory::Describe() { return texts::kNotEnoughMemory.c_str(); }
+std::string framework::COutOfMemory::Describe() const { return texts::kNotEnoughMemory.c_str(); }
 
 // The error report's text for a missing file: "File <name> not found!".
-std::string framework::CFileNotFound::Describe() {
+std::string framework::CFileNotFound::Describe() const {
     return texts::kFileTextHead.c_str() + name + texts::kNotFound.c_str();
 }
 

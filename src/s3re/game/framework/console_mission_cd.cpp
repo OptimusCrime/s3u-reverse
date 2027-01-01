@@ -91,8 +91,8 @@ void CopyMissionFile() {
 }
 
 // Without the folder on the CD the installation is broken: a message, and the game ends.
-void HandleCopyError(framework::CHResult* exception) {
-    if (exception->GetCode() == kPathNotFound) {
+void HandleCopyError(const framework::CHResult& exception) {
+    if (exception.GetCode() == kPathNotFound) {
         AskUser(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, kBoxOk);
         Exit(kExitFailure);
     }
@@ -102,7 +102,7 @@ void HandleCopyError(framework::CHResult* exception) {
 void TryCopyMissionFile() {
     try {
         CopyMissionFile();
-    } catch (framework::CHResult* exception) {
+    } catch (const framework::CHResult& exception) {
         HandleCopyError(exception);
     }
 }

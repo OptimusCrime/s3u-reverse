@@ -58,8 +58,8 @@ NetworkError JoinGame(menus::CNetThread* thread) {
     try {
         thread->session->JoinGame(thread->chosen, thread->password);
         return NetworkError::kNone;
-    } catch (framework::NetworkException* caught) {
-        return framework::TakeError(caught);
+    } catch (const framework::NetworkException& caught) {
+        return caught.error;
     }
 }
 
@@ -88,8 +88,8 @@ NetworkError AddLocalPlayer(menus::CNetThread* thread, const std::string* player
     try {
         AddLocalPlayerBody(thread, playerName, lobby, lobbyName);
         return error;
-    } catch (framework::NetworkException* caught) {
-        return framework::TakeError(caught);
+    } catch (const framework::NetworkException& caught) {
+        return caught.error;
     }
 }
 

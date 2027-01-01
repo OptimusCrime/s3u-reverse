@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-#include <memory>
 
 namespace s3re::game {
 
@@ -29,12 +28,11 @@ template <typename Call>
 void KeepError(CMapFileStream* stream, Call call) {
     try {
         call();
-    } catch (framework::CHResult* exception) {
-        stream->error = exception->GetCode();
+    } catch (const framework::CHResult& exception) {
+        stream->error = exception.GetCode();
         if (stream->rethrow != 0) {
             throw;
         }
-        const std::unique_ptr<framework::CHResult> owned(exception);
     }
 }
 
@@ -87,12 +85,11 @@ void fileformats::CMapFileStream::Open(const std::string* path, std::uint32_t mo
         KeepError(this, [&] {
             try {
                 file.Open(name, access, share, nullptr, creation, kFileNormal, nullptr);
-            } catch (framework::CFileNotFound* exception) {
+            } catch (const framework::CFileNotFound&) {
                 error = kFileNotFoundError;
                 if (rethrow != 0) {
                     throw;
                 }
-                const std::unique_ptr<framework::CFileNotFound> owned(exception);
             }
         });
     }

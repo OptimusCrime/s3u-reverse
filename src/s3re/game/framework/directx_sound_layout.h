@@ -78,7 +78,8 @@ struct CSoundEffect {
 // DirectX::CDirectSoundException: a failed DirectSound call.
 struct CDirectSoundException : CRunTimeError {
     CDirectSoundException(std::int32_t result, const char* where);  // 0x5c15d0
-    std::string Describe() override;                                // 0x5c1930
+    std::string Describe() const override;                          // 0x5c1930
+    std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(result); }
 
     std::int32_t result;  // the HRESULT
     const char* where;    // the call's name ("CDirectSoundBuffer::DSPlay", ...)

@@ -105,8 +105,7 @@ void CreateDirectDraw(CConsoleThread* self) {
 void TryAcquire(CConsoleThread* self) {
     try {
         self->mouse->DIAcquire();
-    } catch (framework::CDirectInputException* caught) {
-        const std::unique_ptr<framework::CDirectInputException> owned(caught);
+    } catch (const framework::CDirectInputException&) {
     }
 }
 

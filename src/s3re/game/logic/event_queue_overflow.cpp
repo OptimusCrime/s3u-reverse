@@ -24,6 +24,6 @@ CEventQueueOverflow::CEventQueueOverflow(const std::string& text) : CRunTimeErro
 
 // The text of the queue-overflow exception ("CEventQueueOverflow Die Queue ist voll at: <message>", "the queue is
 // full"), for the error report.
-std::string CEventQueueOverflow::Describe() { return texts::kEventQueueOverflowAt.c_str() + message; }
+std::string CEventQueueOverflow::Describe() const { return texts::kEventQueueOverflowAt.c_str() + message; }
 
 }  // namespace s3re::game

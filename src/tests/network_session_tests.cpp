@@ -44,8 +44,8 @@ NetworkError ErrorOf(const std::function<void()>& call) {
     try {
         call();
         return NetworkError::kNone;
-    } catch (game::framework::NetworkException* caught) {
-        return game::framework::TakeError(caught);
+    } catch (const game::framework::NetworkException& caught) {
+        return caught.error;
     }
 }
 

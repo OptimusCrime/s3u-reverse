@@ -75,8 +75,7 @@ void Connect(CFTPThread* t, const char* user, const char* password) {
 std::int32_t ReadPatchId(framework::CRegistryKey& patches) {
     try {
         return static_cast<std::int32_t>(patches.QueryDword(&g_ftpPatchIdValueName.get()));
-    } catch (framework::CHResult* caught) {
-        delete caught;
+    } catch (const framework::CHResult&) {
     }
     return 1;
 }
@@ -139,10 +138,9 @@ std::uint32_t CFTPThread::Main() {
     SetPriority(kThreadPriorityAboveNormal);
     try {
         DownloadFiles(this);
-    } catch (framework::CHResult* caught) {
-        error = caught->GetCode();
-        status = caught->location.empty() ? caught->Describe() : caught->location;
-        delete caught;
+    } catch (const framework::CHResult& caught) {
+        error = caught.GetCode();
+        status = caught.location.empty() ? caught.Describe() : caught.location;
     }
     done = 1;
     return 0;

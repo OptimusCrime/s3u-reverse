@@ -414,6 +414,7 @@
 0x0040a7c0 CConsoleThread_vf07_subd8_thunk
 0x0040a7d0 AdjustorThunk_40a7d0
 0x0040a7e0 CConsoleThread_vf08_subd8_thunk
+0x0040a7f0 Win32::CWindowedApp::HandleUnhandledException
 0x0040a810 CConsoleThread_DeletingDestructorThunk
 0x0040a820 CConsoleThread::scalar_deleting_destructor
 0x0040a860 CConsoleThread::DestroyMembers

@@ -105,9 +105,8 @@ void gfx::CDrawThread::FetchDrawData() {
     try {
         producer->Wait(App_WaitTime(kDrawDataWaitKind), 1);
         draw_data = shared_slot->Exchange(std::move(draw_data));
-    } catch (framework::CTimeout* timeout) {
+    } catch (const framework::CTimeout&) {
         LogNoDrawData();
-        const std::unique_ptr<framework::CTimeout> owned(timeout);
     }
 }
 

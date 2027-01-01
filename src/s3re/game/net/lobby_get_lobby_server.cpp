@@ -39,7 +39,7 @@ lobby::LobbyServerVector lobby::LobbySession::GetLobbyServer() {
         protocolPending = 0;
         answerReceived = 0;
         if (serverData.empty()) {
-            throw new lobby::CLobbyClientError(texts::kGetLobbyServer.c_str(), kErrorNoServer);
+            throw lobby::CLobbyClientError(texts::kGetLobbyServer.c_str(), kErrorNoServer);
         }
         for (const lobby::ServerData& known : serverData) {
             list.Insert(framework::CLobbyServer{known});

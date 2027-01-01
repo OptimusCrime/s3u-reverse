@@ -1,5 +1,4 @@
-// The framework's handlers of an exception that nobody caught in a thread: CThread::Execute passes it on as a kind
-// (UnhandledKind, exceptions.h) and, for a CException, the object.
+// The framework's handlers of an exception that nobody caught in a thread: CThread::Execute passes it on.
 
 #include "host/game_start.h"
 #include "game/strings.h"
@@ -15,10 +14,11 @@
 #include "system/windowing.h"
 
 #include <cstdint>
+#include <exception>
 #include <iostream>
+#include <new>
 #include <string>
 #include <type_traits>
-#include <memory>
 
 namespace s3re::game {
 
@@ -52,23 +52,27 @@ framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread)
     return static_cast<framework::CWindowedApp*>(g_app.get());
 }
 
-// The message for an exception nobody is told about: the exception's description (the exception is deleted), or the
-// text of the other kinds.
-void DescribeForReport(std::string* message, std::uint32_t kind, void* exception) {
-    switch (kind) {
-    case framework::kUnhandledException: {
-        const std::unique_ptr<framework::CException> thrown(static_cast<framework::CException*>(exception));
-        *message = thrown->Describe();
-        break;
+// The text for an exception nobody is told about.
+std::string DescribeForReport(const std::exception_ptr& exception) {
+    try {
+        std::rethrow_exception(exception);
+    } catch (const framework::CException& thrown) {
+        return thrown.Describe();
+    } catch (const std::bad_alloc&) {
+        return texts::kNoMemoryForExceptionHandling.c_str();
+    } catch (...) {
+        return texts::kUnknownExceptionShouldnt.c_str();
     }
-    case framework::kUnhandledOutOfMemory:
-    case framework::kUnhandledUnknown: {
-        const char* const text = kind == framework::kUnhandledOutOfMemory ? texts::kNoMemoryForExceptionHandling.c_str()
-                                                                          : texts::kUnknownExceptionShouldnt.c_str();
-        *message = text;
-        break;
-    }
-    default: break;
+}
+
+// One of the game's own classes.
+bool IsKnown(const std::exception_ptr& exception) {
+    try {
+        std::rethrow_exception(exception);
+    } catch (const framework::CException&) {
+        return true;
+    } catch (...) {
+        return false;
     }
 }
 
@@ -79,29 +83,23 @@ S3RE_METHOD(0x0060f010, framework::CApplication::HandleUnhandledException);
 
 // Reports an exception that ended a framework thread: tells the parent (or the application) thread by a message so that
 // it can react; without one, writes the description to the error stream.
-void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
-    std::string message;
-    if (kind != framework::kUnhandledException) {
+void framework::CThread::HandleUnhandledException(const std::exception_ptr& exception) {
+    if (!IsKnown(exception)) {
         DebugLog(texts::kThreadUnknownException);
     }
-
     if (framework::CMessagedThread* const target = FindMessagedThread(this); target != nullptr) {
-        target->Post(kMessageUnhandledException, kind,
-                     static_cast<std::uintptr_t>(framework::MessageParameterOf(exception)));
+        auto* const sent = new std::exception_ptr(exception);  // (CWindowedApp::OnThreadMessage takes it)
+        target->Post(kMessageUnhandledException, 0, static_cast<std::uintptr_t>(framework::MessageParameterOf(sent)));
         return;
     }
-
-    DescribeForReport(&message, kind, exception);
-    std::cerr << message.c_str() << std::endl;
+    std::cerr << DescribeForReport(exception) << std::endl;
 }
 
 // The application's last resort for an exception nobody caught: shows its description in an error box and ends the
 // process.
-void framework::CApplication::HandleUnhandledException(std::uint32_t kind, void* exception) {
-    std::string message;
+void framework::CApplication::HandleUnhandledException(const std::exception_ptr& exception) {
     DebugLog(texts::kApplicationTerminating);
-    DescribeForReport(&message, kind, exception);
-    ShowErrorBox(message.c_str());
+    ShowErrorBox(DescribeForReport(exception).c_str());
     ExitProcessNow();
 }
 

@@ -227,15 +227,9 @@ void CConsoleThread::OnExit() {
     RunPatches();
 }
 
-// Passes an exception nobody caught in a windowed application's thread on to the application's handler.
-void framework::CWindowedApp::HandleUnhandledException(std::uint32_t kind, void* exception) {
-    framework::CApplication::HandleUnhandledException(kind, exception);
-}
-
 CConsoleThread::~CConsoleThread() noexcept(false) = default;
 
 S3RE_METHOD(0x00404b10, CConsoleThread::OnExit);
-S3RE_METHOD(0x0040a7f0, framework::CWindowedApp::HandleUnhandledException);
 S3RE_METHOD(0x00405450, CConsoleThread::EnterMenus);
 
 S3RE_METHOD(0x00405d90, CConsoleThread::CountStartupStep);

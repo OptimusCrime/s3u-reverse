@@ -15,7 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <memory>
 
 namespace s3re::game {
 
@@ -35,20 +34,17 @@ using MouseEvent = framework::DirectInputEvent;
 void TryAcquire(CConsoleThread* thread) {
     try {
         thread->mouse->DIAcquire();
-    } catch (framework::CDirectInputException* exception) {
-        const std::unique_ptr<framework::CDirectInputException> owned(exception);
+    } catch (const framework::CDirectInputException&) {
     }
 }
 
 // A lost mouse frees the pointer, one not taken yet is taken again; other errors go on.
-void HandleInputError(CConsoleThread* thread, framework::CDirectInputException* exception) {
-    if (exception->GetCode() == kInputLost) {
-        const std::unique_ptr<framework::CDirectInputException> owned(exception);
+void HandleInputError(CConsoleThread* thread, const framework::CDirectInputException& exception) {
+    if (exception.GetCode() == kInputLost) {
         thread->main_window->ReleaseCursorClip();
         return;
     }
-    if (exception->GetCode() == kNotAcquired) {
-        const std::unique_ptr<framework::CDirectInputException> owned(exception);
+    if (exception.GetCode() == kNotAcquired) {
         TryAcquire(thread);
         return;
     }
@@ -80,7 +76,7 @@ void GuardedMouseEvents(CConsoleThread* thread, MouseEvent* events, bool feed) {
         } else {
             DropMouseEvents(thread, events);
         }
-    } catch (framework::CDirectInputException* exception) {
+    } catch (const framework::CDirectInputException& exception) {
         HandleInputError(thread, exception);
     }
 }

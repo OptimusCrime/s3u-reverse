@@ -130,7 +130,7 @@ S3RE_METHOD(0x005c1930, framework::CDirectSoundException::Describe);
 
 // The text of a DirectSound error for the error report: "DirectSound Error <name of the code> ocurred at <call>".
 
-std::string framework::CDirectSoundException::Describe() {
+std::string framework::CDirectSoundException::Describe() const {
     return std::string(texts::kDirectSoundError.c_str()) + OrEmpty(DirectX_DSErrorText(result)) +
            texts::kOcurredAt.c_str() + OrEmpty(where);
 }

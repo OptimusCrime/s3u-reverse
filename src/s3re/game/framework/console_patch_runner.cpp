@@ -25,7 +25,6 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
-#include <memory>
 
 namespace s3re::game {
 
@@ -145,8 +144,7 @@ template <typename Body>
 bool TryCHResult(Body body) {
     try {
         body();
-    } catch (framework::CHResult* caught) {
-        const std::unique_ptr<framework::CHResult> owned(caught);
+    } catch (const framework::CHResult&) {
         return false;
     }
     return true;

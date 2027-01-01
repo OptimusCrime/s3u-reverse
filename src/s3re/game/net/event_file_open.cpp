@@ -37,7 +37,7 @@ void OpenInGameFolder(CEventFile* file, const std::string* path) {
     file->stream.Open(joined.c_str(), GameFile::Mode::kRead, false);
 }
 
-[[noreturn]] void ThrowFileNotFound(const std::string* path) { throw new framework::CFileNotFound(path->c_str()); }
+[[noreturn]] void ThrowFileNotFound(const std::string* path) { throw framework::CFileNotFound(path->c_str()); }
 
 // The header, then the rest of the file into a buffer.
 void ReadWholeFile(CEventFile* file) {

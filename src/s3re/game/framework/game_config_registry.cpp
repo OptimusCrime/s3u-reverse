@@ -21,7 +21,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-#include <memory>
 
 namespace s3re::game {
 using namespace config_registry;
@@ -41,8 +40,7 @@ void TryReadText(framework::CRegistryKey* key, std::string* raw) {
         if (key->ValueExists(g_serialValueName.c_str())) {
             *raw = key->QueryString(&g_serialValueName);
         }
-    } catch (framework::CHResult* caught) {
-        const std::unique_ptr<framework::CHResult> owned(caught);
+    } catch (const framework::CHResult&) {
     }
 }
 
@@ -57,8 +55,7 @@ bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists
             *seed = key->QueryDword(&g_seedValueName);
             return true;
         }
-    } catch (framework::CHResult* caught) {
-        const std::unique_ptr<framework::CHResult> owned(caught);
+    } catch (const framework::CHResult&) {
     }
     return false;
 }
@@ -143,8 +140,7 @@ void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaign
             key->QueryValue(g_campaignsPlusValueName.c_str(), &plus->type, plus->bytes, &plus->size);
             *found = true;
         }
-    } catch (framework::CHResult* caught) {
-        const std::unique_ptr<framework::CHResult> owned(caught);
+    } catch (const framework::CHResult&) {
     }
 }
 
@@ -233,8 +229,7 @@ void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaig
         key->Open(LocalMachineKey(), g_settingsKeyPath.c_str(), kKeyAllAccess);
         key->SetValue(g_campaignsValueName.c_str(), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
         key->SetValue(g_campaignsPlusValueName.c_str(), kRegBinary, plus->bytes, kCampaignBufferBytes);
-    } catch (framework::CHResult* caught) {
-        const std::unique_ptr<framework::CHResult> owned(caught);
+    } catch (const framework::CHResult&) {
     }
 }
 

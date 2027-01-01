@@ -86,8 +86,7 @@ void StepBody(NetThread* thread);
 void net::NetThread::Step() {
     try {
         StepBody(this);
-    } catch (framework::CTimeout* caught) {
-        delete caught;
+    } catch (const framework::CTimeout&) {
     }
 }
 

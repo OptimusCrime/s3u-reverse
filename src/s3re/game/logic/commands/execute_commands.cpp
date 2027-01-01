@@ -34,7 +34,6 @@
 #include "tooling/wrapped.h"
 
 #include <cstring>
-#include <memory>
 
 namespace s3re::game {
 
@@ -730,8 +729,7 @@ std::uint32_t CLogicThread::ExecuteCommands() {
     std::uint32_t stepped = 0;
     try {
         commands::ExecuteMessages(this, frame, stepped);
-    } catch (framework::CTimeout* timeout) {  // 0x53b823: no message in time
-        const std::unique_ptr<framework::CTimeout> owned(timeout);
+    } catch (const framework::CTimeout&) {  // 0x53b823: no message in time
     }
     return stepped;
 }

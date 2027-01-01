@@ -1,4 +1,4 @@
-// Members the exceptions with a code or a location share.
+// The copies of exceptions.
 
 #include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
@@ -20,8 +20,5 @@ using framework::CException;
 framework::CException::CException(const CException& other) : CObject(other), message(other.message) {}
 
 framework::CRunTimeError::CRunTimeError(const CRunTimeError& other) : CException(other) {}
-
-// The error code of a caught exception.
-std::uint32_t framework::CException::GetCode() const { return static_cast<const framework::CHResult*>(this)->code; }
 
 }  // namespace s3re::game

@@ -46,7 +46,7 @@ lobby::CLobbyClientError::CLobbyClientError(const std::string& text, std::uint32
 S3RE_METHOD(0x005d9cc0, lobby::CLobbyClientError::Describe);
 
 // The error's message, "Lobby Client error #<code> occurred at <text>".
-std::string lobby::CLobbyClientError::Describe() {
+std::string lobby::CLobbyClientError::Describe() const {
     char buffer[kDescribeBytes];
     msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code, message.c_str());
     return buffer;

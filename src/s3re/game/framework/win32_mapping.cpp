@@ -47,7 +47,7 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
     Win32_ThrowWin32Error(expression, texts::kMappingFile, line, error, &message);
 }
 
-[[noreturn]] void ThrowFileNotFound(const char* name) { throw new framework::CFileNotFound(name); }
+[[noreturn]] void ThrowFileNotFound(const char* name) { throw framework::CFileNotFound(name); }
 
 // The checks of Seek and GetSize: without a high dword only -1 fails; with one, VERIFY((r != -1) && (GetLastError() !=
 // NO_ERROR)).

@@ -52,7 +52,7 @@ S3RE_FUNCTION(0x005c1c40, DirectX_CheckDSResult);
 // call's name.
 void DirectX_CheckDSResult(std::int32_t hr, const char* where) {
     if (hr != 0) {
-        throw new framework::CDirectSoundException(hr, where);
+        throw framework::CDirectSoundException(hr, where);
     }
 }
 

@@ -102,12 +102,11 @@ void RestoreSavedDirectory(const char* saved) {
 void RestoreSavedDirectoryGuarded(const char* saved) {
     try {
         RestoreSavedDirectory(saved);
-    } catch (framework::CHResult* exception) {
-        const std::unique_ptr<framework::CHResult> owned(exception);
+    } catch (const framework::CHResult&) {
     }
 }
 
-[[noreturn]] void ThrowFileNotFound(const char* name) { throw new framework::CFileNotFound(name); }
+[[noreturn]] void ThrowFileNotFound(const char* name) { throw framework::CFileNotFound(name); }
 
 // ---- Open's strings ----
 

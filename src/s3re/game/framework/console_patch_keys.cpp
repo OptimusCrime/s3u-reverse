@@ -12,7 +12,6 @@
 
 #include <cstdint>
 #include <string>
-#include <memory>
 
 namespace s3re::game {
 
@@ -50,8 +49,7 @@ int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, 
         if (HandleSubKey(key, sub, number, name)) {
             return index;
         }
-    } catch (framework::CHResult* caught) {
-        const std::unique_ptr<framework::CHResult> owned(caught);
+    } catch (const framework::CHResult&) {
     }
     return index + 1;
 }

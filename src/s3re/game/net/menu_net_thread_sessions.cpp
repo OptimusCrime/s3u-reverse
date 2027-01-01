@@ -36,8 +36,8 @@ NetworkError FindSessions(const menus::CNetThread* thread, SessionVector* list) 
     try {
         *list = thread->session->FindSessions(thread->password);
         return NetworkError::kNone;
-    } catch (framework::NetworkException* caught) {
-        return framework::TakeError(caught);
+    } catch (const framework::NetworkException& caught) {
+        return caught.error;
     }
 }
 
@@ -54,8 +54,8 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players
                           NetworkError* error) {
     try {
         *players = thread->session->PlayersOf(*copy);
-    } catch (framework::NetworkException* caught) {
-        *error = framework::TakeError(caught);
+    } catch (const framework::NetworkException& caught) {
+        *error = caught.error;
     }
 }
 

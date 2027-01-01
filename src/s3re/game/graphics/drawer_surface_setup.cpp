@@ -232,10 +232,9 @@ void OpenSound(Setup& s) {
     g_soundData.get() = self->sound.get();
 }
 
-// catch (CDirectDrawException* e) of the mouse surface's set-up: e deleted, the surface hidden, deleted, forgotten.
-void DropMouseSurface(framework::CException* caught, Setup& s) {
+// The mouse surface's set-up failed: the surface hidden, deleted, forgotten.
+void DropMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
-    const std::unique_ptr<framework::CException> owned(caught);
     self->mouse_surface->Hide();
     s.mouse.reset();
     self->mouse_surface = nullptr;
@@ -250,8 +249,8 @@ void TryMouseSurface(Setup& s) {
         self->mouse_surface->Create(self->back_surface, kMouseSurfaceSize, kMouseSurfaceSize, 0, 0);
         self->SetMouseCursor(kCursorWait);
         self->software_cursor = 1;
-    } catch (framework::CDirectDrawException* caught) {
-        DropMouseSurface(caught, s);
+    } catch (const framework::CDirectDrawException&) {
+        DropMouseSurface(s);
     }
 }
 

@@ -39,7 +39,7 @@ S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 lobby::CSocketError::CSocketError(const std::string& text, std::int32_t code_) : CRunTimeError(text), code(code_) {}
 
 // The error report's text of the lobby's WinSock exception: "Winsock Error #<code> at <message>".
-std::string lobby::CSocketError::Describe() {
+std::string lobby::CSocketError::Describe() const {
     return std::string(texts::kWinsockError.c_str()) + std::to_string(static_cast<std::uint32_t>(code)) +
            texts::kSpaceAt.c_str() + message;
 }
@@ -47,9 +47,9 @@ std::string lobby::CSocketError::Describe() {
 // Throws the lobby's WinSock exception with a message naming the failed condition, the source file and line, and the
 // WinSock error code.
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line, std::int32_t code) {
-    throw new lobby::CSocketError(std::string(OrEmpty(condition)) + texts::kCommaFile.c_str() + OrEmpty(file) +
-                                      texts::kCommaLine.c_str() + std::to_string(line),
-                                  code);
+    throw lobby::CSocketError(std::string(OrEmpty(condition)) + texts::kCommaFile.c_str() + OrEmpty(file) +
+                                  texts::kCommaLine.c_str() + std::to_string(line),
+                              code);
 }
 
 // Resolves the host name of a lobby network address (a name given instead of an IP address) with gethostbyname, once,

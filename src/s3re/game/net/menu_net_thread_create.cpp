@@ -40,8 +40,8 @@ NetworkError OpenGame(const menus::CNetThread* thread) {
     try {
         thread->session->CreateGame(thread->game_name, thread->password);
         return NetworkError::kNone;
-    } catch (framework::NetworkException* caught) {
-        return framework::TakeError(caught);
+    } catch (const framework::NetworkException& caught) {
+        return caught.error;
     }
 }
 

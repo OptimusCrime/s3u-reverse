@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <type_traits>
 #include <memory>
 
@@ -137,7 +138,7 @@ struct CThread : CWin32Waitable {
     virtual std::uint32_t Main();         // 0x610310; its result is the exit code
     virtual void OnExit();                // (empty)
     virtual std::uint32_t Execute();      // 0x60e2d0
-    virtual void HandleUnhandledException(std::uint32_t kind, void* exception);  // 0x60e5e0
+    virtual void HandleUnhandledException(const std::exception_ptr& exception);  // 0x60e5e0
 
     std::uint32_t threadId;
     std::uint32_t
@@ -247,7 +248,7 @@ struct CApplication : virtual CThread {
     void OnStart() override { CThread::OnStart(); }  // 0x60e5d0
     void OnExit() override { CThread::OnExit(); }
     std::uint32_t Execute() override { return CThread::Execute(); }               // 0x60f000
-    void HandleUnhandledException(std::uint32_t kind, void* exception) override;  // 0x60f010
+    void HandleUnhandledException(const std::exception_ptr& exception) override;  // 0x60f010
     std::uint64_t ChecksumCode();
     void DetachFromMedium(bool all);
 
@@ -260,11 +261,10 @@ struct CWindowedApp : CApplication, CMessagedThread {
     CWindowedApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x60f6b0
     ~CWindowedApp() noexcept(false) override;                                          // 0x60f7c0
     void Start() override;                                                             // 0x60f860
-    virtual std::uint32_t OnException(std::uint32_t kind, std::uintptr_t exception);   // 0x60f8b0
+    [[noreturn]] void OnException(const std::exception_ptr& exception);                // 0x60f8b0
     void OnStart() override;                                                           // 0x60f880
     std::uint32_t Main() override { return CMessagedThread::Main(); }                  // 0x5b8710
     std::uint32_t Execute() override { return CApplication::Execute(); }               // 0x40a7d0
-    void HandleUnhandledException(std::uint32_t kind, void* exception) override;       // 0x40a7f0
     // 0x60f940
     std::uint32_t OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;
 

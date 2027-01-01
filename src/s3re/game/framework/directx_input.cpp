@@ -39,7 +39,7 @@ constexpr std::uint32_t kAllItems = 0xFFFFFFFF;                               //
 // Checks the result of a DirectInput call: a failure becomes the game's DirectInput exception.
 void CheckInputResult(std::int32_t hr, const char* where) {
     if (hr < 0) {
-        throw new framework::CDirectInputException(hr, where);
+        throw framework::CDirectInputException(hr, where);
     }
 }
 
@@ -81,7 +81,7 @@ std::string framework::NameOf(NetworkError error) {
 S3RE_METHOD(0x005b95c0, framework::CDirectInputException::Describe);
 
 // The text of a DirectInput error for the error report: "DirectInput Error <name of the code> occured at <call>".
-std::string framework::CDirectInputException::Describe() {
+std::string framework::CDirectInputException::Describe() const {
     return DescribeResult(texts::kDirectInputError.c_str(), NameOfCode(result, g_diErrorNames.get()), where);
 }
 
@@ -91,18 +91,12 @@ framework::NetworkException::NetworkException(NetworkError error_, const char* w
 S3RE_METHOD(0x005c0110, framework::NetworkException::Describe);
 
 // The text of a network error for the error report: "DirectPlay Error <name of the code> occured at <call>".
-std::string framework::NetworkException::Describe() {
+std::string framework::NetworkException::Describe() const {
     return DescribeResult(texts::kDirectPlayError.c_str(), NameOf(error), where);
 }
 
 void framework::ThrowNetworkError(NetworkError error, const GameText& where) {
-    throw new NetworkException(error, where.c_str());
-}
-
-framework::NetworkError framework::TakeError(NetworkException* caught) {
-    const NetworkError error = caught->error;
-    delete caught;
-    return error;
+    throw NetworkException(error, where.c_str());
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
@@ -111,7 +105,7 @@ framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, cons
 S3RE_METHOD(0x005be4e0, framework::CDirectDrawException::Describe);
 
 // The text of a DirectDraw error for the error report: "DirectDraw Error <name of the code> occured at <call>".
-std::string framework::CDirectDrawException::Describe() {
+std::string framework::CDirectDrawException::Describe() const {
     return DescribeResult(texts::kDirectDrawError.c_str(), NameOfCode(result, g_ddErrorNames.get()), where);
 }
 

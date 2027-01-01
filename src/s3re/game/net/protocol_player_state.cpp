@@ -149,7 +149,7 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
     p->connection->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
     static_cast<lobby_protocol::PlayerProtocol*>(this)->Reset();
     Answer(true, value);
-    throw new lobby::CReparseError(texts::kReceivedOpenConnection.c_str());
+    throw lobby::CReparseError(texts::kReceivedOpenConnection.c_str());
 }
 
 // The peer closed the connection: an open one waits for the idle check and tells the listener; one this side asked to

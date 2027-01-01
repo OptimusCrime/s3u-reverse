@@ -89,7 +89,7 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
 
 }  // namespace
 
-[[noreturn]] void framework::ThrowAppNotActive() { throw new framework::CAppNotActiveException(texts::kEmpty.c_str()); }
+[[noreturn]] void framework::ThrowAppNotActive() { throw framework::CAppNotActiveException(texts::kEmpty.c_str()); }
 
 namespace {
 

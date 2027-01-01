@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <memory>
 #include <vector>
 
 namespace s3re::game {
@@ -28,8 +27,7 @@ constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
 void WaitForVerticalBlank(CDrawer* self) {
     try {
         self->DDWaitForVerticalBlank(kWaitBlankBegin, nullptr);
-    } catch (framework::CDirectDrawException* caught) {
-        const std::unique_ptr<framework::CDirectDrawException> owned(caught);
+    } catch (const framework::CDirectDrawException&) {
         g_config->bytes58[kVsyncEnabled] = 0;
     }
 }

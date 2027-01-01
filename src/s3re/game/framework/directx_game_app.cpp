@@ -20,7 +20,6 @@
 #include <cstring>
 #include <string>
 #include <vector>
-#include <memory>
 
 namespace s3re::game {
 
@@ -106,9 +105,8 @@ void framework::CGameApp::StopThreads() {
         for (framework::CGameThread* const thread : threads) {
             try {
                 thread->Wait(DirectX_GetTimeout(kStopTimeoutKind), true);
-            } catch (framework::CTimeout* timeout) {
+            } catch (const framework::CTimeout&) {
                 DebugLog(texts::kSuppressingTimeout);
-                const std::unique_ptr<framework::CTimeout> owned(timeout);
             }
         }
         while (!threads.empty()) {

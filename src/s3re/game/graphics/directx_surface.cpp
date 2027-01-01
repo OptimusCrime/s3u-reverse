@@ -34,7 +34,7 @@ S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
 // of the call); the framework catches it and reports the error.
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     if (hr < 0) {
-        throw new framework::CDirectDrawException(hr, where);
+        throw framework::CDirectDrawException(hr, where);
     }
     return 0;
 }

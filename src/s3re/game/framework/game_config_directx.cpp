@@ -15,7 +15,6 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
-#include <memory>
 
 namespace s3re::game {
 
@@ -26,8 +25,7 @@ void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
         input->Create(&g_guidSysMouse.get());
         input->Release();
         self->has_direct_input = 1;
-    } catch (framework::CDirectInputException* exception) {
-        const std::unique_ptr<framework::CDirectInputException> owned(exception);
+    } catch (const framework::CDirectInputException&) {
     }
 }
 
@@ -36,8 +34,7 @@ void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
         draw->framework::CDirectDraw::Connect(nullptr);
         draw->framework::CDirectDraw::Disconnect();
         self->has_direct_draw = 1;
-    } catch (framework::CDirectDrawException* exception) {
-        const std::unique_ptr<framework::CDirectDrawException> owned(exception);
+    } catch (const framework::CDirectDrawException&) {
     }
 }
 
@@ -46,8 +43,7 @@ void TrySound(GameConfig* self, framework::CDirectSound* sound) {
         sound->Connect(nullptr);
         sound->Disconnect();
         self->has_direct_sound = 1;
-    } catch (framework::CDirectSoundException* exception) {
-        const std::unique_ptr<framework::CDirectSoundException> owned(exception);
+    } catch (const framework::CDirectSoundException&) {
     }
 }
 

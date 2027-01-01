@@ -14,6 +14,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <exception>
+#include <memory>
 #include <vector>
 
 namespace s3re::game {
@@ -23,9 +25,6 @@ namespace {
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;      // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;                    // PM_NOREMOVE
 constexpr std::size_t kMessageBytes = sizeof(QueuedMessage);  // 0x1c
-constexpr std::uint32_t kExceptionKindInt = 2;
-constexpr std::uint32_t kExceptionKindChar = 3;
-constexpr char kThrownChar = 'a';
 
 void CreateMessageQueue() {
     alignas(void*) std::uint8_t message[kMessageBytes];
@@ -72,25 +71,19 @@ void framework::CWindowedApp::OnStart() {
 
 // An exception that another thread caught and posted to the application thread is thrown again here, so it reaches the
 // application's error report.
-std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uintptr_t exception) {
+void framework::CWindowedApp::OnException(const std::exception_ptr& exception) {
     DebugLog(texts::kWindowedAppOnException);
-    switch (kind) {
-    case 0:
-    case 1: throw reinterpret_cast<framework::CException*>(exception);
-    case kExceptionKindInt: throw 0;
-    case kExceptionKindChar: throw kThrownChar;
-    default: return kind;
-    }
+    std::rethrow_exception(exception);
 }
 
 // The application thread's handling of thread messages: the "exception in a thread" message is passed to OnException.
-std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,
+std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t /*wParam*/,
                                                        std::uintptr_t lParam) {
     if (message != kThreadExceptionMessage) {
         return 0;
     }
-    // x64-ok: a number, no address
-    return OnException(static_cast<std::uint32_t>(wParam), lParam);
+    const std::unique_ptr<std::exception_ptr> exception(reinterpret_cast<std::exception_ptr*>(lParam));
+    OnException(*exception);
 }
 
 // Two thread objects are the same thread (the same thread id).

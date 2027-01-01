@@ -23,7 +23,6 @@
 #include <functional>
 #include <iterator>
 #include <vector>
-#include <memory>
 
 namespace s3re::game {
 
@@ -69,8 +68,7 @@ void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, 
 void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
     try {
         self->mouse_surface->SetPosition(x, y);
-    } catch (framework::CDirectDrawException* caught) {
-        const std::unique_ptr<framework::CDirectDrawException> owned(caught);
+    } catch (const framework::CDirectDrawException&) {
         self->SetSoftwareCursor(hwnd, nullptr);
     }
 }

@@ -52,8 +52,7 @@ namespace {
 void CloseAndForgetErrors(net::NetSession* self) {
     try {
         self->DPClose();
-    } catch (framework::NetworkException* caught) {
-        delete caught;
+    } catch (const framework::NetworkException&) {
     }
 }
 

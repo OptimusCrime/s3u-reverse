@@ -78,7 +78,7 @@ S3RE_METHOD(0x006134d0, framework::CHResult::Describe);
 
 // The text of a Windows error for the error report: "Windows error #<code> (<the system's message>) occured at
 // <where>".
-std::string framework::CHResult::Describe() {
+std::string framework::CHResult::Describe() const {
     char buffer[kDescribeBufferBytes];
     char* systemText = nullptr;  // uninitialized in the original (see the header)
     if ((code & kFacilityMask) == kFacilityWin32) {
@@ -100,7 +100,7 @@ namespace {
 
 void ThrowHResultObject(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const std::string* location) {
-    throw new framework::CHResult(Win32_PlaceMessage(text, file, line), hr, *location);
+    throw framework::CHResult(Win32_PlaceMessage(text, file, line), hr, *location);
 }
 
 }  // namespace
@@ -134,7 +134,7 @@ S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
 
 // Throws CTimeout with the place of the wait that timed out.
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
-    throw new framework::CTimeout(Win32_PlaceMessage(text, file, line));
+    throw framework::CTimeout(Win32_PlaceMessage(text, file, line));
 }
 
 // --- CMMException, CMCIException
@@ -148,7 +148,7 @@ framework::CMMException::CMMException(const std::string& text, std::uint32_t cod
 S3RE_METHOD(0x00613cd0, framework::CMMException::Describe);
 
 // The text of a multimedia error: "Multimedia Error #<code> at <where>".
-std::string framework::CMMException::Describe() {
+std::string framework::CMMException::Describe() const {
     return std::string(texts::kMultimediaError.c_str()) + std::to_string(code) + texts::kSpaceAt.c_str() + message;
 }
 
@@ -156,7 +156,7 @@ S3RE_FUNCTION(0x006112a0, Win32_ThrowMMError);
 
 // Throws CMMException for a failed multimedia timer call.
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
-    throw new framework::CMMException(Win32_PlaceMessage(text, file, line), code);
+    throw framework::CMMException(Win32_PlaceMessage(text, file, line), code);
 }
 
 S3RE_METHOD(0x00613fc0, framework::CMCIException::CMCIException);
@@ -168,7 +168,7 @@ framework::CMCIException::CMCIException(const std::string& text, std::uint32_t c
 S3RE_METHOD(0x00614250, framework::CMCIException::Describe);
 
 // The text of an MCI error: "MCI Error #<code> (<MCI's message>) at <where>".
-std::string framework::CMCIException::Describe() {
+std::string framework::CMCIException::Describe() const {
     char mciText[kMciTextBytes] = {};
     PlayerErrorText(code, mciText, kMciTextBytes);  // result not checked
     return std::string(texts::kMciError.c_str()) + std::to_string(code) + texts::kOpenParenthesis.c_str() + mciText +
@@ -179,7 +179,7 @@ S3RE_FUNCTION(0x006114f0, Win32_ThrowMCIError);
 
 // Throws CMCIException for a failed MCI command of the CD music.
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
-    throw new framework::CMCIException(Win32_PlaceMessage(text, file, line), code);
+    throw framework::CMCIException(Win32_PlaceMessage(text, file, line), code);
 }
 
 framework::CException::~CException() noexcept(false) = default;

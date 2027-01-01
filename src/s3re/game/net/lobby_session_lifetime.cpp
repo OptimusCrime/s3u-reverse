@@ -38,8 +38,7 @@ void lobby::LobbySession::StopHelperThread() {
     if (session->helperThread != nullptr) {
         try {
             QuitAndWait(session->helperThread.get());
-        } catch (framework::CHResult* error) {
-            delete error;
+        } catch (const framework::CHResult&) {
         }
         delete session->helperThread.release();  // (throws if the thread still runs)
     }

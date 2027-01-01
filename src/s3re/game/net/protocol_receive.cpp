@@ -250,14 +250,11 @@ void OnSyncError(ReceiveFrame* f) {
 bool ReceivePass(ReceiveFrame* f) {
     try {
         ReceiveOnce(f);
-    } catch (lobby::CDataError* exception) {
+    } catch (const lobby::CDataError&) {
         OnDataError(f);
-        delete exception;
-    } catch (lobby::CSyncError* exception) {
+    } catch (const lobby::CSyncError&) {
         OnSyncError(f);
-        delete exception;
-    } catch (lobby::CReparseError* exception) {
-        delete exception;
+    } catch (const lobby::CReparseError&) {
         return true;
     }
     return false;

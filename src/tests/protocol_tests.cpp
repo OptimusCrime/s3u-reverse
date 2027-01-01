@@ -13,7 +13,6 @@
 
 #include <cstdint>
 #include <cstring>
-#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -235,8 +234,7 @@ TEST_F(ProtocolNumbers, HighestNumberIsRefused) {
     try {
         player.TakeInSequence(0xffffffff);
         ADD_FAILURE() << "taken";
-    } catch (lobby::CDataError* error) {
-        delete error;
+    } catch (const lobby::CDataError&) {
     }
 }
 
@@ -287,8 +285,7 @@ TEST_F(ProtocolNumbers, AcknowledgingWhatWasNeverSent) {
     try {
         player.ReceivedAcknowledge(1);
         ADD_FAILURE() << "accepted";
-    } catch (lobby::CDataError* error) {
-        delete error;
+    } catch (const lobby::CDataError&) {
     }
 }
 

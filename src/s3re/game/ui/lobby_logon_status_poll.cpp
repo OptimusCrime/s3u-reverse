@@ -26,7 +26,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-#include <memory>
 
 namespace s3re::game {
 using namespace ui;
@@ -150,12 +149,11 @@ void LogOnFailed(CLogonStatusDialog* self, std::uint32_t code) {
 void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     try {
         LogOn(self, infos);
-    } catch (lobby::CLobbyClientError* error) {
-        const std::uint32_t code = error->GetCode();
+    } catch (const lobby::CLobbyClientError& error) {
+        const std::uint32_t code = error.GetCode();
         if (!IsLogonCode(code)) {
             throw;
         }
-        const std::unique_ptr<lobby::CLobbyClientError> owned(error);
         LogOnFailed(self, code);
     }
 }
@@ -174,10 +172,9 @@ void ListServers(CLogonStatusDialog* self) {
 void TryListServers(CLogonStatusDialog* self) {
     try {
         ListServers(self);
-    } catch (lobby::CLobbyClientError* error) {
+    } catch (const lobby::CLobbyClientError& error) {
         // Only this code says something, the others are swallowed.
-        const bool timedOut = error->GetCode() == poll::kErrorCodeServerList;
-        const std::unique_ptr<lobby::CLobbyClientError> owned(error);  // (the original frees only the first kind)
+        const bool timedOut = error.GetCode() == poll::kErrorCodeServerList;
         if (timedOut) {
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
             self->Close(poll::kCloseCommand);

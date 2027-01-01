@@ -56,7 +56,7 @@ std::string PlaceMessage(const std::string& text, const std::string& file, std::
 // Both throwers: a new Exception with the place in its message.
 template <class Exception>
 [[noreturn]] void ThrowWithLocation(const std::string* text, const std::string* file, std::int32_t line) {
-    throw new Exception(PlaceMessage(*text, *file, line));
+    throw Exception(PlaceMessage(*text, *file, line));
 }
 
 }  // namespace

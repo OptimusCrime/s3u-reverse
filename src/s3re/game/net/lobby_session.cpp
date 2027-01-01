@@ -24,9 +24,9 @@ constexpr std::uint32_t kStatusDetailError = 5;      // ... and second, for a lo
 S3RE_METHOD(0x005c4fe0, lobby::LobbySession::ReportConnectionError);
 
 // Marks the session's connection as lost and queues a status message with the error's code for the lobby screens.
-void lobby::LobbySession::ReportConnectionError(framework::CException* error) {
+void lobby::LobbySession::ReportConnectionError(const framework::CException& error) {
     connectionLost = 1;
-    statusList.push_back({kStatusConnectionError, kStatusDetailError, error->GetCode()});
+    statusList.push_back({kStatusConnectionError, kStatusDetailError, error.GetCode()});
 }
 
 S3RE_METHOD(0x005c6110, lobby::LobbySession::GetOwnPlayer);

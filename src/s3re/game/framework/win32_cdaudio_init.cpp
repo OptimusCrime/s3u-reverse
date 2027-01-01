@@ -11,7 +11,6 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
-#include <memory>
 
 namespace s3re::game {
 
@@ -27,8 +26,7 @@ void CreateAndOpen(CCDAudio* self) {
     try {
         self->CreateCallbackWindow();
         self->Open();
-    } catch (framework::CMCIException* caught) {
-        const std::unique_ptr<framework::CMCIException> owned(caught);
+    } catch (const framework::CMCIException&) {
     }
 }
 
@@ -47,7 +45,7 @@ void framework::CCDAudio::Init(void* instance, void* notifyWindow) {
     try {
         SetTimeFormatTMSF();
         return;
-    } catch (framework::CMCIException*) {
+    } catch (const framework::CMCIException&) {
         Close();
         return;
     } catch (...) {

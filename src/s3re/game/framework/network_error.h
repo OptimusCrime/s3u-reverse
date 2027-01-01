@@ -42,18 +42,16 @@ enum class NetworkError : std::uint32_t {
 // The name ("DPERR_TIMEOUT"), or "Unknown Error Code #<hex>" (0x5c0430).
 std::string NameOf(NetworkError error);
 
-// DirectX::CDirectPlayException. Thrown as a pointer, as all the game's exceptions.
+// DirectX::CDirectPlayException.
 struct NetworkException : CRunTimeError {
     NetworkException(NetworkError error, const char* where);  // 0x5bfdb0
-    std::string Describe() override;                          // 0x5c0110
+    std::string Describe() const override;                    // 0x5c0110
+    std::uint32_t GetCode() const override { return static_cast<std::uint32_t>(error); }
 
     NetworkError error;
     const char* where;  // the call's name
 };
 
 [[noreturn]] void ThrowNetworkError(NetworkError error, const GameText& where);
-
-// Takes an exception that was caught: its error.
-NetworkError TakeError(NetworkException* caught);
 
 }  // namespace s3re::game::framework
