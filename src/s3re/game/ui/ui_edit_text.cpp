@@ -33,21 +33,6 @@ constexpr std::int32_t kKeyLeft = 0x25;
 constexpr std::int32_t kKeyRight = 0x27;
 constexpr std::int32_t kKeyDelete = 0x2e;
 
-// 0x4190e5..0x419202: removes the character at the cursor.
-void RemoveAtCursor(std::u16string* text, std::uint32_t cursor) { text->erase(cursor, 1); }
-
-// 0x41933f..0x419475: inserts `c` at the cursor.
-void InsertAtCursor(std::u16string* text, std::uint32_t& cursor, std::uint32_t c) {
-    text->insert(cursor, std::u16string(1, static_cast<char16_t>(c)));
-    ++cursor;
-}
-
-// 0x41949b..0x4195c7: removes the character before the cursor.
-void RemoveBeforeCursor(std::u16string* text, std::uint32_t& cursor) {
-    text->erase(cursor - 1, 1);
-    cursor = cursor - 1;
-}
-
 void NotifyChange(ui::CEditControl* self) {
     if (self->change_functor != nullptr) {
         self->change_functor->Invoke(self->Element());
@@ -221,7 +206,7 @@ bool ui::CEditControl::OnKeyDown(ui::Message message) {
             cursor = 0;
             *text = std::u16string();
         } else if (cursor < text->size()) {
-            RemoveAtCursor(text, cursor);
+            text->erase(cursor, 1);
         } else {
             break;
         }
@@ -241,16 +226,15 @@ bool ui::CEditControl::OnChar(ui::Message message) {
         // The 32 bits at +6 of the message (a character message keeps its code there).
         const std::uint32_t c = message.unk05[1] | static_cast<std::uint32_t>(message.unk05[2]) << 8 |
                                 static_cast<std::uint32_t>(message.x) << 16;
-        auto& cursor = this->cursor;
-        auto* text = &this->text;
         const auto typed = static_cast<char16_t>(c);
         if (msvc6::IsPrintable(typed)) {
             if (ascii_only != 0 && typed >= kFirstNonAscii) {
                 NotifyRejectedChar();
             } else {
                 handled = true;
-                if (text->size() < max_length) {
-                    InsertAtCursor(text, cursor, c);
+                if (text.size() < max_length) {
+                    text.insert(cursor, 1, typed);
+                    ++cursor;
                 }
                 NotifyChange(this);
             }
@@ -259,7 +243,8 @@ bool ui::CEditControl::OnChar(ui::Message message) {
                 return false;
             }
             if (static_cast<std::int32_t>(cursor) > 0) {
-                RemoveBeforeCursor(text, cursor);
+                --cursor;
+                text.erase(cursor, 1);
                 handled = true;
                 NotifyChange(this);
             }

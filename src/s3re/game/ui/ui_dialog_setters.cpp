@@ -3,7 +3,6 @@
 #include "game/framework/win32_errors.h"
 #include "game/ui/screen_element.h"
 #include "game/ui/ui_dialog_init.h"
-#include "game/ui/ui_dialog_setters.h"
 #include "game/strings.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
@@ -47,7 +46,7 @@ ui::CListBox::ItemVector& ui::CListBox::GetItems() { return items; }
 std::uint32_t ui::CListBox::GetSelection() { return static_cast<std::uint32_t>(selection); }
 
 // The selected item of a dropdown (-1: none): its list's.
-std::uint32_t CDropdown_GetSelection(CDropdown* self) { return self->list.GetSelection(); }
+std::uint32_t CDropdown::GetSelection() { return list.GetSelection(); }
 
 // How many lines of a list view fit into its client area.
 std::uint32_t ui::CListView::GetFullyVisibleLineCount() { return static_cast<std::uint32_t>(fully_visible_lines); }
@@ -226,9 +225,9 @@ ui::CScreenElement* ui::CListView::GetCell(std::uint32_t line, std::uint32_t col
 }
 
 // Scrolls a list box to a line.
-void CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line) {
-    self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    self->Element()->Invalidate();
+void ui::CListBox::ScrollTo(std::uint32_t line) {
+    scroll_bar.SetPosition(static_cast<std::int32_t>(line));
+    Element()->Invalidate();
 }
 
 // Gets a GDI device context for a DirectDraw surface (text drawing).

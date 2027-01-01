@@ -62,6 +62,9 @@ struct CLogonDialog : ui::CDialog {
     void LogOn(ui::CScreenElement* sender);
     void OnCancel(ui::CScreenElement* arg1);
     void OnPoll(ui::CScreenElement* arg1);
+    std::string AskSerial();
+    void ForgetLogin(bool close);
+    void OnRejectedCharacter(ui::CScreenElement* sender);
 };
 
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
@@ -131,7 +134,6 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint8_t unk046c[0x4];
     ui::CDefaultFunctor<CCreatePlayerDialog> ok_functor;  // 0x0470
 
-    void GetTexts(std::string* name, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
     void SetNameText(const std::string& text);
 };
@@ -155,9 +157,8 @@ struct CCreateGroupDialog : ui::CDialog {
     ui::CDefaultFunctor<CCreateGroupDialog> ok_functor;     // 0x0500
     ui::CDefaultFunctor<CCreateGroupDialog> third_functor;  // 0x0518
 
-    void GetTexts(std::string* name, std::string* description, std::string* password);
     void OnConfirm(ui::CScreenElement* arg1);
-    const gfx::GfxDword* OnThirdButton(ui::CScreenElement* arg1);
+    void OnThirdButton(ui::CScreenElement* arg1);
 };
 
 }  // namespace s3re::game

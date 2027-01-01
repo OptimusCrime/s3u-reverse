@@ -32,21 +32,21 @@ std::string TextOf(const CMainMenu* menu, std::uint32_t id) {
     return OrEmpty(menu->graphics->TextAddress(id, kAnyRace));
 }
 
-bool Valid(const std::string* serial) { return static_cast<std::uint8_t>(Config()->IsValidSerial(serial)) != 0; }
+bool Valid(const std::string& serial) { return static_cast<std::uint8_t>(Config()->IsValidSerial(&serial)) != 0; }
 
 // The loop: asks until a valid serial number is entered (true) or the
 // box is cancelled (false; an empty serial number is stored).
-bool AskForSerial(const CMainMenu* menu, std::string* serial) {
+bool AskForSerial(const CMainMenu* menu, std::string& serial) {
     for (;;) {
         const std::string prompt = TextOf(menu, kTextPrompt);
-        const bool ok = (menu->draw_thread)->ShowMessageBox3(prompt, serial, kSerialLength) == kBoxOk;
+        const bool ok = (menu->draw_thread)->AskInMessageBox(prompt, serial, kSerialLength) == kBoxOk;
         if (!ok) {
             const std::string empty;
             Config()->SetSerial(&empty);
             return false;
         }
         if (Valid(serial)) {
-            Config()->SetSerial(serial);
+            Config()->SetSerial(&serial);
             return true;
         }
         const std::string message = TextOf(menu, kTextInvalid);
@@ -54,24 +54,13 @@ bool AskForSerial(const CMainMenu* menu, std::string* serial) {
     }
 }
 
-bool CheckSerial(const CMainMenu* menu, std::string* serial) {
-    *serial = Config()->SerialNumber();
-    if (!serial->empty() && Valid(serial)) {
-        return true;
-    }
-    return AskForSerial(menu, serial);
-}
-
 }  // namespace
 
 // Makes sure a valid serial number is configured, asking the player for one (again and again until it is valid or
 // cancelled); multiplayer and the campaigns need it.
 bool CMainMenu::CheckSerialNumber() {
-    const CMainMenu* menu = this;
-    std::string serial;
-    bool result = false;
-    result = CheckSerial(menu, &serial);
-    return result;
+    std::string serial = Config()->SerialNumber();
+    return (!serial.empty() && Valid(serial)) || AskForSerial(this, serial);
 }
 
 S3RE_METHOD(0x00476920, CMainMenu::CheckSerialNumber);

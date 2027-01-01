@@ -99,21 +99,21 @@ struct CGraphicsData : framework::CObject {
     std::uint32_t languageCount;                     // +0xc3c zeroed by the constructor and Close
     std::uint32_t language;                          // +0xc40 the current language (TextAddress uses it for -1)
 
-    GfxDword* AnimationPointer(GfxDword* out, std::uint32_t id);
+    GfxDword AnimationPointer(std::uint32_t id);
     void Close();
-    GfxDword* ColorIndexedAnimationPointer(GfxDword* out, std::uint32_t id);
+    GfxDword ColorIndexedAnimationPointer(std::uint32_t id);
     void DetachFromMedium(bool always);
-    ddraw::PixelFormat* GetPixelFormat(ddraw::PixelFormat* out);
-    SequenceFrame* GetSequenceFrame(SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
-    GfxDword* GuiImagePointer(GfxDword* out, std::uint32_t id);
-    GfxDword* GuiImagePointerAt(GfxDword* out, std::uint32_t id, std::uint32_t add);
-    GfxDword* LandscapeTexturePointer(GfxDword* out, std::uint32_t id);
+    const ddraw::PixelFormat& GetPixelFormat() const { return pixelFormat; }
+    SequenceFrame GetSequenceFrame(std::uint32_t id, std::uint32_t frame);
+    GfxDword GuiImagePointer(std::uint32_t id);
+    GfxDword GuiImagePointerAt(std::uint32_t id, std::uint32_t add);
+    GfxDword LandscapeTexturePointer(std::uint32_t id);
     std::uint32_t LanguageCount();
     void Open(const void* format, const std::string& basePath, std::uint32_t detachMode, std::uint32_t groupSet);
     const std::uint16_t* PalettePointer(std::uint32_t id, std::uint32_t brightness);
     std::uint16_t SequenceFrameCount(std::uint32_t id);
     void SetLanguage(std::uint32_t language);
-    GfxDword* ShadowAnimationPointer(GfxDword* out, std::uint32_t id);
+    GfxDword ShadowAnimationPointer(std::uint32_t id);
 
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);
 

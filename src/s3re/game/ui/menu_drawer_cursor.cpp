@@ -33,10 +33,9 @@ constexpr std::uint32_t kMessageSetCursor = 0x802;  // to the window: wParam = c
 // 0x49877c..0x4987c3, the try block: the image drawn at its negated offset.
 void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
-    gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
-    gfx::Point16 negated{};
+    const gfx::Point16 position = gfx::RecordOf<gfx::SpriteStart>(*image)->offset.Negate();
     try {
-        image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
+        image->DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
     } catch (...) {
         ddraw::UnlockChecked(self->mouse_surface, desc->surface);
         throw;
@@ -49,7 +48,7 @@ void DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     if (self->cursor == kNoCursor) {
         mouse->Show();
     }
-    const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
+    const gfx::GfxDword cursors = self->graphics->AnimationPointer(kCursorAnimation);
     gfx::GfxDword image = gfx::FrameOf(cursors, cursor);
     const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);

@@ -1,5 +1,4 @@
 #include "game/framework/win32_errors.h"
-#include "game/ui/ui_static_text.h"
 #include "game/debug_log.h"
 #include "game/call.h"
 #include "game/framework/critical_section.h"
@@ -67,7 +66,7 @@ const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) { return self->gra
 
 std::string TextOrNone(const char* text) { return text != nullptr ? std::string(text) : std::string(); }
 
-void SetLabel(ui::CStaticText& label, const std::string& argument) { CStaticText_SetText(&label, argument); }
+void SetLabel(ui::CStaticText& label, const std::string& argument) { label.SetText(argument); }
 
 // --- 0x48e212: the net status under the lock ----------------------------
 

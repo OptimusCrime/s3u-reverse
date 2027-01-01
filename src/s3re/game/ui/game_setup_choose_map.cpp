@@ -1,4 +1,3 @@
-#include "game/ui/ui_static_text.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -98,7 +97,7 @@ void CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     const std::unique_ptr<CMapSelectDialog> dialog = NewMapSelectDialog(this);
     dialog->SetCurrentMap(map_folder, map_name, std::move(map_file));
     const std::uint32_t result = draw_thread->RunModalDialog(dialog.get());
-    map_file = dialog->GetSelectedMap(&map_folder, &map_name, &teams_locked);
+    map_file = dialog->GetSelectedMap(map_folder, map_name, teams_locked);
     if (result == kResultOk) {
         if (IsSavedMultiFolder(this)) {
             OnOk(Element());
@@ -108,7 +107,7 @@ void CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     } else if (sender == Element()) {
         Element()->PostCommand(kCommandCancel, 0u);
     }
-    CStaticText_SetText(&map_folder_text, map_name);
+    map_folder_text.SetText(map_name);
     UpdateControls();
 }
 

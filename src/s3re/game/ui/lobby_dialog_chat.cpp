@@ -1,6 +1,6 @@
 // The lobby dialog's chat room.
 
-#include "game/ui/ui_static_text.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/ui/lobby_dialog_kit.h"
 #include "game/ui/upper_case.h"
 #include "registration.h"
@@ -172,7 +172,7 @@ void CLobbyDialog::Refresh(const game::lobby::ChatMessages& received) {
     const std::uint32_t oldFirstShown = first_shown;
     const std::uint32_t oldShownOffset = shown_offset;
     LayoutChatZone();
-    CStaticText_SetText(&title, std::string(TextOf(*this, kTextChatRoom)) + std::string(texts::kSpace) + group_name);
+    title.SetText(std::string(TextOf(*this, kTextChatRoom)) + std::string(texts::kSpace) + group_name);
     FillPlayers(*this);
     PlacePlayerSelection(*this, oldSelected, oldFirstShown, oldShownOffset);
     FillGameList(&room_game_list);

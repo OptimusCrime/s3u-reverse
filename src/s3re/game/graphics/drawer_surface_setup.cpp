@@ -4,7 +4,6 @@
 
 #include "game/framework/directx_surface_copy.h"
 #include "game/framework/win32_throwers.h"
-#include "game/graphics/landscape_surface.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/gfx_lookup.h"
@@ -188,10 +187,9 @@ void DrawLoadingImage(Setup& s, std::uint32_t image) {
     const gfx::Point16 point =
         gfx::MakePoint(static_cast<std::uint32_t>((g_displayWidth.get() - kLoadingImageWidth) / 2),
                        static_cast<std::uint32_t>((g_displayHeight.get() - kLoadingImageHeight) / 2));
-    gfx::GfxDword slot{};
-    gfx::GfxDword* const picture = s.self->graphics->GuiImagePointer(&slot, image);
+    gfx::GfxDword picture = s.self->graphics->GuiImagePointer(image);
     const SetupRect clip{0, 0, s.displayWidth, s.displayHeight};  // the size at the start
-    picture->DrawGuiImage(&s.desc, point, clip, kFullBrightness);
+    picture.DrawGuiImage(&s.desc, point, clip, kFullBrightness);
     ddraw::UnlockChecked(back, s.desc.surface);
 }
 
@@ -278,9 +276,9 @@ void CreateMouseSurface(Setup& s) {
 
 // Create(width, height, back, view rect) of the landscape surface.
 void CreateLandscape(CDrawer* self, std::uint32_t width, std::uint32_t height) {
-    CLandscapeSurface_Create(self->surface_5f6cc, static_cast<std::int32_t>(width), static_cast<std::int32_t>(height),
-                             self->draw_surface, self->landscape_view[0], self->landscape_view[1],
-                             self->landscape_view[2], self->landscape_view[3]);
+    self->surface_5f6cc->Create(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), self->draw_surface,
+                                self->landscape_view[0], self->landscape_view[1], self->landscape_view[2],
+                                self->landscape_view[3]);
 }
 
 bool PitchMatchesWidth(const ddraw::SurfaceDesc& desc) {
@@ -339,9 +337,8 @@ void BuildSurfaces(Setup& s) {
     if (!s.keepGraphics) {
         s.reopen = true;
     } else {
-        ddraw::PixelFormat format;
-        const ddraw::PixelFormat* const current = self->graphics->GetPixelFormat(&format);
-        if (std::memcmp(&s.desc.pixel_format, current, sizeof(s.desc.pixel_format)) != 0) {
+        const ddraw::PixelFormat& current = self->graphics->GetPixelFormat();
+        if (std::memcmp(&s.desc.pixel_format, &current, sizeof(s.desc.pixel_format)) != 0) {
             DebugLog(texts::kDrawReopening);
             s.reopen = true;
         }
@@ -376,7 +373,7 @@ void BuildSurfaces(Setup& s) {
         self->landscape_blit = SurfaceCopy_SelectFastest(self->surface_5f6cc, self->draw_surface);
         self->draw_thread->SetPriority(kPriorityNormal);
     }
-    CLandscapeSurface_SetBlitFunction(self->surface_5f6cc, self->landscape_blit);
+    self->surface_5f6cc->SetBlitFunction(self->landscape_blit);
     self->text_surface = std::make_unique<CTextSurface>();
     self->text_surface->Create(static_cast<std::uint32_t>(g_displayWidth.get()),
                                static_cast<std::uint32_t>(g_displayHeight.get()));

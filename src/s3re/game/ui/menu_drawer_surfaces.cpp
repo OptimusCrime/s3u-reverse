@@ -93,7 +93,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, static_cast<std::int32_t>(kMouseSurfaceSize),
                              static_cast<std::int32_t>(kMouseSurfaceSize)};
     try {
-        const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
+        const gfx::GfxDword cursors = self->graphics->AnimationPointer(kCursorAnimation);
         gfx::GfxDword image{cursors.image + gfx::RecordOf<gfx::ImageList>(cursors)->offsets[0]};
         const gfx::Point16 position = gfx::MakePoint(kMouseHotspot, kMouseHotspot);
         image.DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);

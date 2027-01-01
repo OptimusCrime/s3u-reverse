@@ -1,5 +1,4 @@
 #include "game/framework/win32_errors.h"
-#include "game/ui/lobby_serial_prompt.h"
 #include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -40,21 +39,18 @@ void PostResult(const ui::CDialog* self, std::uint32_t result) { self->Element()
 }  // namespace
 
 // The logon dialog's Cancel button: closes it without logging on (and probably forgets the half-entered login).
-void CLogonDialog::OnCancel(ui::CScreenElement*) { Lobby_ForgetLogin(this, 1); }
+void CLogonDialog::OnCancel(ui::CScreenElement*) { ForgetLogin(true); }
 
 // The Cancel button of the "logging on" status dialog.
 void CLogonStatusDialog::OnCancel(ui::CScreenElement*) { Close(1); }
 
 // The create-group dialog's third button: shows the extra fields, hides the button and switches to the larger
 // background (probably the "more options" view).
-const gfx::GfxDword* CCreateGroupDialog::OnThirdButton(ui::CScreenElement*) {
+void CCreateGroupDialog::OnThirdButton(ui::CScreenElement*) {
     ShowChild(true, password_edit.Element());
     ShowChild(true, &password_caption);
     ShowChild(false, third_button.Element());
-    gfx::GfxDword image;
-    const gfx::GfxDword* const got = graphics->GuiImagePointer(&image, kExpandedImage);
-    background = *got;
-    return got;
+    background = graphics->GuiImagePointer(kExpandedImage);
 }
 
 // The lobby's exit button (the side menu's last): marks the lobby as left and closes it.

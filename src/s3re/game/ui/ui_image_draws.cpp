@@ -54,8 +54,7 @@ struct ControlDrawState : DrawState {
 };
 
 void BeginDraw(DrawState& state, ui::CScreenElement* element) {
-    static_cast<gfx::Point16*>(&state.point)
-        ->Construct(static_cast<std::uint16_t>(element->rect.left), static_cast<std::uint16_t>(element->rect.top));
+    state.point = {static_cast<std::uint16_t>(element->rect.left), static_cast<std::uint16_t>(element->rect.top)};
 }
 
 void LockSurface(DrawState& state) {
@@ -83,8 +82,7 @@ gfx::CGraphicsData& GraphicsData() { return *Dialog_GraphicsData(); }
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
 void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
-    gfx::GfxDword slot{};
-    state.sprite = gfx::FrameOf(*GraphicsData().AnimationPointer(&slot, file), frame);
+    state.sprite = gfx::FrameOf(GraphicsData().AnimationPointer(file), frame);
     state.sprite.DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
 
@@ -102,9 +100,9 @@ void StaticImageBody(ControlDrawState<CStaticImage>& state) {
         state.nothingDrawn = true;
         return;
     }
-    gfx::GfxDword slot{};
-    gfx::GfxDword* const picture = GraphicsData().GuiImagePointer(&slot, static_cast<std::uint32_t>(image));
-    picture->DrawGuiImage(&state.desc, state.point, *state.clip, kOpaque);
+    GraphicsData()
+        .GuiImagePointer(static_cast<std::uint32_t>(image))
+        .DrawGuiImage(&state.desc, state.point, *state.clip, kOpaque);
 }
 
 void StaticFrameBody(ControlDrawState<CStaticFrame>& state) {
@@ -134,12 +132,10 @@ void AnimatedButtonBody(ControlDrawState<CAnimatedButton>& state) {
         state.nothingDrawn = true;
         return;
     }
-    gfx::SequenceFrame slot;
-    gfx::GfxDword image{};
     GraphicsData()
-        .GetSequenceFrame(&slot, sequence, frame)
-        ->BodyImage(&image)
-        ->DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
+        .GetSequenceFrame(sequence, frame)
+        .BodyImage()
+        .DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
 
 bool PressedOrChecked(CButton& button) { return button.IsPressed() || button.IsChecked(); }
@@ -187,9 +183,6 @@ void ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface, const Pixe
     ControlDrawState<CStaticColorIndexedFrame> state{{surface, &clip}, this};
     BeginDraw(state, this);
     state.nothingDrawn = false;
-    gfx::GfxDword unused[2];  // two locals of the original, never drawn
-    unused[0].Construct(nullptr);
-    unused[1].Construct(nullptr);
     LockSurface(state);
     GuardedBody(state, &ColorIndexedFrameBody);
     EndStatic(state, this, b);

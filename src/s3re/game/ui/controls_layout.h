@@ -214,6 +214,7 @@ struct CListBox : CGroupControl {
     void UpdateLayout();
 
     void OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t position);
+    void ScrollTo(std::uint32_t line);
 };
 
 // CTextView: several lines of text with a scroll bar.
@@ -440,6 +441,7 @@ struct CDropdown : ui::CGroupControl {
 
     void OnArrowClicked(ui::CScreenElement* arg1);
     void OnListSelect(ui::CScreenElement* list, std::uint32_t index);
+    std::uint32_t GetSelection();
 };
 
 }  // namespace s3re::game

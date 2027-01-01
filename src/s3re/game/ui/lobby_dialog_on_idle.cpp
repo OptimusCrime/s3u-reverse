@@ -1,7 +1,7 @@
 // The lobby dialog's work while it is open: takes what the lobby manager collected and shows it on the page of the
 // lobby's state.
 
-#include "game/ui/ui_static_text.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/app_thread.h"
 #include "game/net/ftp_thread_layout.h"
@@ -42,8 +42,7 @@ struct News {
     game::lobby::TextVector lines;
     bool textReceived = false;
     bool textChanged = false;
-    std::uint32_t textIndex = 0;
-    std::uint32_t textCount = 0;
+    CLobbyManager::Selection selection{};
     std::uint32_t serverNumbers[6]{};
     game::lobby::ImageDescription banner{};
     bool subjectChosen = false;
@@ -90,7 +89,7 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
         news.subjectChosen = manager.GetStateGroup(kGroupSecond).IsValid();
         TakeText(manager, news);
         dialog.selection_position = manager.GetSelectionPosition();
-        manager.GetSelection(&news.textIndex, &news.textCount);
+        news.selection = manager.GetSelection();
         break;
     default: break;
     }
@@ -218,9 +217,7 @@ void FillSubjects(CListBox& list, const game::lobby::Groups& subjects) {
 void ShowInfoPage(CLobbyDialog& dialog, News& news) {
     FillSubjects(dialog.group_list, dialog.groups);
     CTextView& view = dialog.info_view;
-    const auto setCaption = [&dialog](const char* text) {
-        CStaticText_SetText(&dialog.info_caption, std::string(text));
-    };
+    const auto setCaption = [&dialog](const char* text) { dialog.info_caption.SetText(std::string(text)); };
     if (!news.subjectChosen || !news.textReceived) {
         view.Clear();
         setCaption(TextOf(dialog, news.subjectChosen ? kTextLoading : kTextNoSubject));
@@ -235,7 +232,7 @@ void ShowInfoPage(CLobbyDialog& dialog, News& news) {
     } else {
         char caption[1024];
         msvc6::Sprintf(caption, texts::kDownloadProgressFormat.c_str(), TextOf(dialog, kTextPosition1),
-                       news.textIndex + 1, TextOf(dialog, kTextPosition2), news.textCount,
+                       news.selection.index + 1, TextOf(dialog, kTextPosition2), news.selection.count,
                        TextOf(dialog, kTextPosition3));
         setCaption(caption);
         news.lines.InsertAt(0, news.title);

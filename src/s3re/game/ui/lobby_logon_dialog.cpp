@@ -1,5 +1,3 @@
-#include "game/ui/lobby_message_functor.h"
-#include "game/ui/lobby_serial_prompt.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/control_building.h"
@@ -36,7 +34,7 @@ const std::string& StoredLoginName() { return *g_config.get().String14(); }
 CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                            std::uint32_t unknown, std::uint32_t fillIn, const std::string& nameText,
                            const std::string& passwordText, std::uint32_t remember)
-    : CDialog(kScreen, ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackground)),
       shared(sharedData),
       graphics(graphicsData),
       draw_thread(drawThread),
@@ -55,7 +53,7 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       remember_box(PixelRect{480, 200, 580, 224}, 0x9013c, 1, kButtonGfx),
       log_on_functor(this, ui::On<&CLogonDialog::LogOn>),
       cancel_functor(this, ui::On<&CLogonDialog::OnCancel>),
-      edit_functor(this, ui::On<&Lobby_ShowMessage90159>),
+      edit_functor(this, ui::On<&CLogonDialog::OnRejectedCharacter>),
       poll_functor(this, ui::On<&CLogonDialog::OnPoll>) {
     for (ui::CEditControl* const edit : {&name_edit, &password_edit}) {
         edit->ascii_only = 1;
@@ -97,8 +95,8 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     SetDefaultButton(&button370);
     SetCancelButton(&cancel_button);
 
-    Lobby_AskSerial(this);  // 0x4393b8: a serial asked for and dropped at once
-    Lobby_ForgetLogin(this, 0);
+    AskSerial();  // 0x4393b8: a serial asked for and dropped at once
+    ForgetLogin(false);
 }
 
 }  // namespace s3re::game

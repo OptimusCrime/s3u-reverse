@@ -14,8 +14,6 @@ namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-void CStaticText_SetText(ui::CStaticText* self, std::string text);  // ui/ui_static_text.cpp
-
 // For a text without a caption.
 inline constexpr std::string kNoCaption{};
 
@@ -25,6 +23,6 @@ constexpr PixelRect Scaled(std::int32_t left, std::int32_t top, std::int32_t rig
 }
 
 // label.SetText(text) with the game's by-value string argument.
-inline void SetLabel(ui::CStaticText& label, const char* text) { CStaticText_SetText(&label, OrEmpty(text)); }
+inline void SetLabel(ui::CStaticText& label, const char* text) { label.SetText(OrEmpty(text)); }
 
 }  // namespace s3re::game

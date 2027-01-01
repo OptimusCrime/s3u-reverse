@@ -1,7 +1,6 @@
 // Opening the map chosen in the map selection dialog.
 
 #include "game/ui/map_checksum_check.h"
-#include "game/ui/ui_static_text.h"
 #include "game/debug_log.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/dates.h"
@@ -90,8 +89,8 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
     } else if (amazons != nullptr && amazons->random_race_amazons != 0 && !AmazonsInstalled()) {
         result = kResultNeedsAmazons;
     } else {
-        CStaticText_SetText(&self->saved_text1, header->map_name);
-        CStaticText_SetText(&self->saved_text2, msvc6::DateAndTime(header->save_time));
+        self->saved_text1.SetText(header->map_name);
+        self->saved_text2.SetText(msvc6::DateAndTime(header->save_time));
         self->player_list.Clear();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
             if (players->players[i].type != kPlayerKindNone) {

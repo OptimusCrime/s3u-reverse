@@ -1,6 +1,5 @@
 // The text screens shown at the end of the drawer's set-up while a network game starts.
 
-#include "game/graphics/drawer_init_surfaces.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "game/globals.h"
@@ -43,7 +42,7 @@ const char* Text(gfx::CGraphicsData* graphics, std::uint32_t id) { return graphi
 // A screen: a copy of the message (string(message, 0, -1) with `make`),
 // shown and destroyed by ShowTextScreen.
 void Show(CDrawer* self, void* surface, const std::string& copy) {
-    CDrawer_ShowTextScreen(self, static_cast<s3re::game::framework::CSurface*>(surface), copy);
+    self->ShowTextScreen(static_cast<s3re::game::framework::CSurface*>(surface), copy);
 }
 
 void ShowCopy(CDrawer* self, void* surface, const std::string& message) {
@@ -56,13 +55,12 @@ void ShowCopy(CDrawer* self, void* surface, const std::string& message) {
 bool HasPlayer(std::uint32_t index) { return index < Settings()->SortedPlayerIdsOfType1().size(); }
 
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
-void AppendPlayerName(std::string* message, std::uint32_t index) {
+// The name of the index-th human player.
+std::string HumanPlayerName(std::uint32_t index) {
     const auto id =
         static_cast<std::uint32_t>(Settings()->SortedPlayerIdsOfType1().At(static_cast<std::int32_t>(index)));
     const DirkPlayer* const setup = Settings()->PlayerSetupById(id);
-    std::string name = setup->Name();
-    std::string line = name + texts::kNewline.c_str();
-    *message += line;
+    return setup->Name();
 }
 
 }  // namespace
@@ -78,7 +76,7 @@ void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* grap
         message = OrEmpty(Text(graphics, kTextInitiating)) + std::string(texts::kNewline.c_str());
         ShowCopy(this, surface, message);
         for (std::uint32_t i = 0; HasPlayer(i); ++i) {
-            AppendPlayerName(&message, i);
+            message += HumanPlayerName(i) + texts::kNewline.c_str();
             ShowCopy(this, surface, message);
             PauseThread(kPlayerPause);
         }

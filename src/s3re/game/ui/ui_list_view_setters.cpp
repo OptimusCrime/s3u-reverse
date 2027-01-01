@@ -1,6 +1,5 @@
 // List view: cell contents, selection, clicks, cell layout, removal of columns and lines.
 
-#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message.h"
@@ -71,7 +70,7 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const 
     }
     auto* label = CellAs<ui::CStaticText>(this, key);
     std::string copy = text;
-    CStaticText_SetText(label, copy);
+    label->SetText(copy);
 }
 
 // Sets the image of a list view cell (an image or an image button).

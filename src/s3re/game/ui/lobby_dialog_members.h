@@ -6,6 +6,6 @@
 
 namespace s3re::game {
 
-void Lobby_ClearSerial(CLogonStatusDialog*);
+void Lobby_ClearSerial();
 
 }  // namespace s3re::game

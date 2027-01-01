@@ -14,6 +14,5 @@
 namespace s3re::game::ui::build {
 
 // A picture of the menus' graphics file.
-inline gfx::GfxDword GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) { return gfx::GuiImage(graphics, id); }
 
 }  // namespace s3re::game::ui::build

@@ -33,7 +33,7 @@ constexpr std::uint32_t kDefaultLineHeight = 0xffffffffu;
 // Builds the "load game" screen: a list of savegames or campaigns with two tab buttons to switch between them and a
 // load button.
 CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CDialog(Scaled(0, 0, 200, 150), build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(Scaled(0, 0, 200, 150), graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       campaign_tab(0),

@@ -48,14 +48,14 @@ void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column, st
     const std::uint32_t screenY = y - cell.lift;
 
     // The shadow.
-    const std::uint32_t k = Render_Entry204(this, owner);
-    const gfx::GfxDword shadows = gfx::ShadowAnimation(graphics.get(), AnimationId(typeBase + k));
-    const gfx::GfxDword shadow = gfx::ListImageChecked(shadows, static_cast<std::uint32_t>(frame));
+    const std::uint32_t k = RaceOfPlayer(owner);
+    const gfx::GfxDword shadows = graphics->ShadowAnimationPointer(AnimationId(typeBase + k));
+    const gfx::GfxDword shadow = shadows.ListImageChecked(static_cast<std::uint32_t>(frame));
     QueueShadow(2 * row, x, screenY, shadow);
 
     // The sprite.
-    const std::uint32_t k2 = Render_Entry204(this, owner);
-    const gfx::GfxDword sprites = gfx::Animation(graphics.get(), AnimationId(typeBase + kSpriteAnimations + k2));
+    const std::uint32_t k2 = RaceOfPlayer(owner);
+    const gfx::GfxDword sprites = graphics->AnimationPointer(AnimationId(typeBase + kSpriteAnimations + k2));
     QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame), param);
 }
 

@@ -1,7 +1,5 @@
 // Filling the list controls: a list box's items, a dropdown's items and selection, a progress bar's value.
 
-#include "game/ui/ui_dialog_setters.h"
-#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -76,7 +74,7 @@ void ui::CListBox::AddItem(const std::string& item, std::uint32_t scrollTo) {
             const std::int32_t margin = page > kScrollMargin ? kScrollMargin : page;
             const auto target =
                 static_cast<std::int32_t>(static_cast<std::uint32_t>(index) - static_cast<std::uint32_t>(margin));
-            CListBox_ScrollTo(this, target < 0 ? 0u : static_cast<std::uint32_t>(target));
+            ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
         }
     }
     UpdateLayout();
@@ -114,7 +112,7 @@ void ui::CProgressBar::SetProgress(std::uint32_t maximum, std::uint32_t value) {
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), value);
     const std::string argument = buffer;
-    CStaticText_SetText(&text, argument);
+    text.SetText(argument);
 }
 
 S3RE_METHOD(0x0041f0f0, ui::CListBox::SetItems);

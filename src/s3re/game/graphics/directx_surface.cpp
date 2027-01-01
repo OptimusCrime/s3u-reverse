@@ -30,8 +30,6 @@ using framework::CLandscapeSurface;
 
 }  // namespace
 
-std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
-
 namespace {}  // namespace
 
 S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);

@@ -343,7 +343,7 @@ std::uint32_t menus::CDrawThread::RunModalDialog(s3re::game::ui::CDialog* dialog
 
 namespace {
 
-// ShowMessageBox / ShowMessageBox3 after the box was made.
+// ShowMessageBox / AskInMessageBox after the box was made.
 std::uint32_t RunMessageBox(CDrawThread* self, std::unique_ptr<CMessageBox> box) {
     self->message_box = box.get();
     self->current_screen->PushModal(ui::ElementOrNull(box.get()));
@@ -360,17 +360,18 @@ std::uint32_t RunMessageBox(CDrawThread* self, std::unique_ptr<CMessageBox> box)
 
 }  // namespace
 
-// Shows a message box with two texts and waits for it.
-std::uint32_t menus::CDrawThread::ShowMessageBox3(const std::string& a, std::string* b, std::uint32_t c) {
+// Shows a message box with a question and an input field, which starts with `answer` and ends in it; waits for it.
+std::uint32_t menus::CDrawThread::AskInMessageBox(const std::string& question, std::string& answer,
+                                                  std::uint32_t kind) {
     unk134 = 1;
-    return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), a, b, c));
+    return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), question, &answer, kind));
 }
 
 // Shows a message box with one text and waits for it.
-std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string& a, std::uint32_t c) {
+std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string& message, std::uint32_t kind) {
     std::string empty;
     unk134 = 1;
-    return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), a, &empty, c));
+    return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), message, &empty, kind));
 }
 
 // Whether the CD with the given value is in a drive.
@@ -467,7 +468,7 @@ S3RE_METHOD(0x00495fb0, menus::CDrawThread::OnGameSetupResult);
 S3RE_METHOD(0x00496c50, menus::CDrawThread::PopEvent);
 S3RE_METHOD(0x00496c90, menus::CDrawThread::ExitMenus);
 S3RE_METHOD(0x00496cd0, menus::CDrawThread::RunModalDialog);
-S3RE_METHOD(0x00496f20, menus::CDrawThread::ShowMessageBox3);
+S3RE_METHOD(0x00496f20, menus::CDrawThread::AskInMessageBox);
 S3RE_METHOD(0x00496d50, menus::CDrawThread::ShowMessageBox);
 S3RE_METHOD(0x00497020, menus::CDrawThread::IsCDPresent);
 S3RE_METHOD(0x00497c40, menus::CDrawThread::OnVideoFinished);

@@ -1,4 +1,3 @@
-#include "game/graphics/landscape_colours.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
@@ -23,12 +22,12 @@ constexpr std::uint32_t kLastSlot = kSlots - 1;
 
 // Builds a palette for drawing the landscape: returns the palette slot of a colour, adding the colour if it isn't in
 // the palette yet (at most 255 colours).
-std::uint32_t Landscape_FindOrAddColour(CLandscapeSurface* self, std::uint32_t colour) {
+std::uint32_t framework::CLandscapeSurface::ColourSlot(std::uint32_t colour) {
     const auto wanted = static_cast<std::uint16_t>(colour);
     if (wanted == 0) {
         return 0;
     }
-    std::vector<std::uint16_t>& table = self->colours;
+    std::vector<std::uint16_t>& table = colours;
     for (std::uint32_t slot = 1; slot < kSlots; ++slot) {
         if (table[slot] == wanted) {
             return slot;
@@ -46,6 +45,6 @@ std::uint32_t Landscape_FindOrAddColour(CLandscapeSurface* self, std::uint32_t c
     return slot;
 }
 
-S3RE_FUNCTION(0x0054c940, Landscape_FindOrAddColour);
+S3RE_METHOD(0x0054c940, framework::CLandscapeSurface::ColourSlot);
 
 }  // namespace s3re::game

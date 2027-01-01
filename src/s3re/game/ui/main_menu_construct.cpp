@@ -16,7 +16,7 @@ namespace s3re::game {
 
 // The handler of the main menu's quit button: nothing (the button's result ends the menu): NoOp_ret4 (0x582530) under
 // this type.
-void CMainMenu_OnQuitButton(CMainMenu* /*self*/, ui::CScreenElement* /*sender*/) {}
+void CMainMenu::OnQuitButton(ui::CScreenElement* /*sender*/) {}
 
 namespace {
 
@@ -69,7 +69,7 @@ void SetGraphics(CMainMenu* menu, std::uint32_t file) {
 // credits, quit and others; the Amazon add-on or another graphics set re-skins them), the handlers behind them and the
 // version text.
 CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       tutorial_button(ButtonAt(5), 0x900e9, 0, kButtonGfx),
@@ -94,7 +94,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       single_player_functor(this, ui::On<&CMainMenu::OnSinglePlayerButton>),
       lan_functor(this, ui::On<&CMainMenu::OnLanButton>),
       internet_functor(this, ui::On<&CMainMenu::OnInternetButton>),
-      quit_functor(this, ui::On<&CMainMenu_OnQuitButton>) {
+      quit_functor(this, ui::On<&CMainMenu::OnQuitButton>) {
     GameConfig& config = g_config.get();
     option_button.SetChecked(config.GetByte189());
     // 0x474818 / 0x474a2c: the option button's text.
@@ -103,14 +103,14 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
 
     // 0x474c4a: the background and the button graphics.
     if (config.Dword28() == 0) {
-        background = gfx::GuiImage(graphics, kPlainBackground);
+        background = graphics->GuiImagePointer(kPlainBackground);
     }
     if (Flag(config.HasAmazons())) {
-        background = gfx::GuiImage(graphics, config.Dword28() == 0 ? kAmazonBackground : kAmazonBackground2);
+        background = graphics->GuiImagePointer(config.Dword28() == 0 ? kAmazonBackground : kAmazonBackground2);
         SetGraphics(this, kAmazonGfx);
     }
     if (Flag(config.GfxGroup61())) {
-        background = gfx::GuiImage(graphics, config.Dword28() == 0 ? kGroup61Background : kGroup61Background2);
+        background = graphics->GuiImagePointer(config.Dword28() == 0 ? kGroup61Background : kGroup61Background2);
         SetGraphics(this, kGroup61Gfx);
     }
     for (CTextButton* const button : Buttons(this)) {

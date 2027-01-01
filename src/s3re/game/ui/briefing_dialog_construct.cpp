@@ -36,7 +36,7 @@ void FillView(ui::CTextView& view, const std::string& text) {
 // with two buttons (start and back, probably).
 CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  const std::string& text, const std::string& title)
-    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       text_view(Scaled(21, 15, 175, 72), 1),

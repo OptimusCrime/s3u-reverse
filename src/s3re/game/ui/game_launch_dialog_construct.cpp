@@ -104,7 +104,7 @@ void SetUpButtons(CGameLaunchDialog* dialog) {
 // the race buttons, cancel / warp / start buttons and captions, then fills the player list.
 CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                      MenuSharedData* sharedData, std::uint32_t inLobby)
-    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       shared(sharedData),
       graphics(graphicsData),

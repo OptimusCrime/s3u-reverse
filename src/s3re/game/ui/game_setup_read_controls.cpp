@@ -1,4 +1,3 @@
-#include "game/ui/ui_dialog_setters.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
@@ -34,12 +33,12 @@ S3RE_METHOD(0x00488ac0, CGameSetupDialog::ReadControls);
 // Reads everything the player set in the game setup dialog (dropdowns, check boxes, up-downs, the game name and the
 // per-team list) into the dialog's settings, before they are checked or used.
 void CGameSetupDialog::ReadControls() {
-    goods_choice = CDropdown_GetSelection(&goods_dropdown);
-    timeout_choice = CDropdown_GetSelection(&timeout_dropdown);
+    goods_choice = goods_dropdown.GetSelection();
+    timeout_choice = timeout_dropdown.GetSelection();
     random_amazons = amazons_button.IsChecked();
     goods_objective = goods_objective_button.IsChecked();
-    team_setup = CDropdown_GetSelection(&team_setup_dropdown);
-    team_variant = CDropdown_GetSelection(&team_variant_dropdown);
+    team_setup = team_setup_dropdown.GetSelection();
+    team_variant = team_variant_dropdown.GetSelection();
     team_count = static_cast<std::uint32_t>(team_count_updown.GetValue());
     humans_default = static_cast<std::uint32_t>(humans_updown.GetValue());
     computers_default = static_cast<std::uint32_t>(computers_updown.GetValue());

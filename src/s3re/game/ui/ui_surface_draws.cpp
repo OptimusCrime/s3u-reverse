@@ -54,9 +54,7 @@ gfx::ClipRect AsClip(const PixelRect& rect) { return {rect.left, rect.top, rect.
 void DrawPart(SurfaceDesc* desc, const PixelRect& clip, const PixelRect& part, std::uint32_t image) {
     const gfx::Point16 point =
         gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
-    gfx::GfxDword found{};  // GuiImagePointer's out value (unused here)
-    gfx::GfxDword* const picture = Dialog_GraphicsData()->GuiImagePointer(&found, image);
-    picture->DrawGuiImage(desc, point, AsClip(Overlap(clip, part)), kOpaque);
+    Dialog_GraphicsData()->GuiImagePointer(image).DrawGuiImage(desc, point, AsClip(Overlap(clip, part)), kOpaque);
 }
 
 // The scroll bar's thumb: the whole track when there is nothing to scroll, else as high and as far down as the visible

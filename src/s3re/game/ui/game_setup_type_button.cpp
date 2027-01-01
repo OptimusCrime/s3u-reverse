@@ -5,6 +5,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
+#include "game/strings.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -29,30 +30,16 @@ constexpr std::uint32_t kVariantPairs = 4;           // the variant chosen for t
 constexpr std::uint32_t kTextNgoQuestion = 0x90174;  // raw-ok: a text id
 constexpr std::uint32_t kTextNgoRange = 0x90175;     // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
-constexpr std::uint32_t kAskValue = 5;  // ShowMessageBox3's kind: probably a value input
+constexpr std::uint32_t kAskValue = 5;  // AskInMessageBox's kind: probably a value input
 constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::int32_t kMinMinutes = 15;
 constexpr std::int32_t kMaxMinutes = 120;
 constexpr std::uint32_t kDefaultMinutes = 60;
 constexpr std::uint32_t kPairTeams = 2;
 constexpr std::int32_t kMinPairSize = 2;
-constexpr std::size_t kFormatBytes = 0xd0;  // the original's sprintf buffer
 
-void AssignViaCopies(std::string* s, const char* text) { *s = text; }
-
-// A game text in a message box (the question with the value, or a plain
-// message): built, shown, erased and freed with the original's states.
-void ShowText(CGameSetupDialog* self, std::uint32_t textId, std::string* value) {
-    const char* text = self->graphics->TextAddress(textId, kAnyRace);
-    std::string message;
-    if (text != nullptr) {
-        AssignViaCopies(&message, text);
-    }
-    if (value != nullptr) {
-        self->draw_thread->ShowMessageBox3(message, value, kAskValue);
-    } else {
-        self->draw_thread->ShowMessageBox(message, kMessageBoxOk);
-    }
+std::string TextOf(const CGameSetupDialog* self, std::uint32_t textId) {
+    return OrEmpty(self->graphics->TextAddress(textId, kAnyRace));
 }
 
 void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant) {
@@ -79,29 +66,21 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
     SetSetup(self, kSetupFixed, kVariantPairs);
 }
 
-// The goods objective's button (0x487294..0x48762a), while `value` is live.
-void AskNgoMinutes(CGameSetupDialog* self, std::string* value) {
-    ShowText(self, kTextNgoQuestion, value);
-    const char* digits = value->c_str();
-    const std::uint32_t minutes = static_cast<std::uint32_t>(msvc6::NumberOf(digits));
+// The goods objective's button: asks for its minutes.
+void OnGoodsObjective(CGameSetupDialog* self) {
+    std::string value = std::to_string(static_cast<std::int32_t>(self->ngo_minutes));
+    self->draw_thread->AskInMessageBox(TextOf(self, kTextNgoQuestion), value, kAskValue);
+    const std::uint32_t minutes = static_cast<std::uint32_t>(msvc6::NumberOf(value.c_str()));
     self->ngo_minutes = minutes;
     if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {
         self->ngo_minutes = kDefaultMinutes;
-        ShowText(self, kTextNgoRange, nullptr);
+        self->draw_thread->ShowMessageBox(TextOf(self, kTextNgoRange), kMessageBoxOk);
     }
     ChooseGoodsObjectiveTeams(self);
     self->ApplyTeamSetup();
     self->ladder = 0;
     self->by_clan = 0;
     self->goods_objective = 1;
-}
-
-void OnGoodsObjective(CGameSetupDialog* self) {
-    char number[kFormatBytes];
-    msvc6::Sprintf(number, texts::kIntFormat.c_str(), self->ngo_minutes);
-    std::string value;
-    AssignViaCopies(&value, number);
-    AskNgoMinutes(self, &value);
 }
 
 // Two equal teams of at least two players (0x4876b3..0x487851).

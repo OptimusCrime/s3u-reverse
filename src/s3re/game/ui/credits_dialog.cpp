@@ -28,7 +28,7 @@ constexpr std::uint32_t kTrackDefault = 12;
 // Builds the credits screen: a full-screen background with the scrolling credits view, one invisible button over the
 // whole screen that closes it, and starts the credits music on the CD audio.
 CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
-    : CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)), close_button(kScreen, 0) {
+    : CDialog(kScreen, graphics->GuiImagePointer(kBackgroundImage)), close_button(kScreen, 0) {
     view.Init(Dialog_Surface());
     close_button.command_id = kCloseResult;
     SetDefaultButton(&close_button);

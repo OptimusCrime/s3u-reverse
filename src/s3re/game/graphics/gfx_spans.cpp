@@ -333,9 +333,6 @@ S3RE_FUNCTION(0x005fb180, MaskedSpan16_Level7);
 
 void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell, std::uint32_t parity);
 void ShadowSpan_Halve(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell, std::uint32_t parity);
-void SelectBrightnessSpans(std::uint32_t brightness);
-void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c,
-                   std::uint32_t method);
 
 S3RE_FUNCTION(0x005fd080, ShadowSpan_Dither);
 

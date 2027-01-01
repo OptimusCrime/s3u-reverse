@@ -2,7 +2,6 @@
 
 #include "game/framework/wait_times.h"
 #include "game/ui/lobby_dialog_members.h"
-#include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -85,9 +84,7 @@ std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint3
 }
 
 // The status text shows text `id` (a string by value).
-void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) {
-    CStaticText_SetText(&self->status_text, OrEmpty(Text(self, id)));
-}
+void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) { self->status_text.SetText(OrEmpty(Text(self, id))); }
 
 std::int32_t State(const CLogonStatusDialog* self) { return static_cast<std::int32_t>(self->state); }
 
@@ -218,7 +215,7 @@ void Connect(CLogonStatusDialog* self) {
     case 5: id = newPlayer != 0 ? poll::kTextRefusedNew : poll::kTextRefused; break;
     case 8:
         ShowMessage(self, poll::kTextResult8, poll::kBoxOk);
-        Lobby_ClearSerial(self);
+        Lobby_ClearSerial();
         Close(self);
         return;
     case 7: id = poll::kTextResult7; break;

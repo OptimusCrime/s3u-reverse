@@ -1,4 +1,3 @@
-#include "game/ui/ui_dialog_setters.h"
 #include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/dates.h"
@@ -117,7 +116,7 @@ void CMapSelectDialog::FillMapList() {
     for (const std::string& name : shown_names) {
         map_list.AddItem(name, 0u);
     }
-    CListBox_ScrollTo(&map_list, 0u);
+    map_list.ScrollTo(0u);
     owner->SetCursor(kNormalCursor);
 }
 

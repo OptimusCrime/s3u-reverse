@@ -1,5 +1,4 @@
 #include "game/framework/win32_throwers.h"
-#include "game/graphics/drawer_init_surfaces.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -31,13 +30,11 @@ constexpr std::uint32_t kLineSetBkMode = 28;  // DrawInitSurfaces.cpp
 
 }  // namespace
 
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text);
-
-S3RE_FUNCTION(0x0042dbb0, CDrawer_ShowTextScreen);
+S3RE_METHOD(0x0042dbb0, CDrawer::ShowTextScreen);
 
 // Shows a full-screen text (probably the start-up and network status messages) on a surface through GDI and flips it to
 // the screen.
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text) {
+void CDrawer::ShowTextScreen(framework::CSurface* surface, const std::string& text) {
     PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
@@ -49,7 +46,7 @@ void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surf
     }
     DrawTextInside(dc, text.c_str(), -1, &rect, kWordBreak);
     ddraw::ReleaseDCChecked(surface, dc);
-    self->DoFlip();
+    DoFlip();
 }
 
 }  // namespace s3re::game

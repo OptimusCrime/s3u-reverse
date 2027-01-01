@@ -138,20 +138,19 @@ S3RE_METHOD(0x005fac70, gfx::CGraphicsData::GuiImagePointer);
 
 // Purpose: The address of a GUI image (menus, buttons) in the loaded
 // graphics (group << 16 | index).
-s3re::game::gfx::GfxDword* gfx::CGraphicsData::GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
+gfx::GfxDword gfx::CGraphicsData::GuiImagePointer(std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = this;
     const std::uint32_t offset = gfx->guiImageTables[group]->offsets[frame];
-    out->image = gfx::ImageAddress(gfx->views[group], offset);
-    return out;
+    return {gfx::ImageAddress(gfx->views[group], offset)};
 }
 
 S3RE_METHOD(0x005faaf0, gfx::CGraphicsData::AnimationPointer);
 
 // Purpose: The address of an animation's data in the loaded graphics, with
 // the original's (only logged) range check.
-s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
+gfx::GfxDword gfx::CGraphicsData::AnimationPointer(std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = this;
@@ -160,8 +159,7 @@ s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx:
     }
     // Read again after the call, as the original does.
     const std::uint32_t offset = gfx->animationTables[group]->offsets[frame];
-    out->image = gfx::ImageAddress(gfx->views[group], offset);
-    return out;
+    return {gfx::ImageAddress(gfx->views[group], offset)};
 }
 
 }  // namespace s3re::game

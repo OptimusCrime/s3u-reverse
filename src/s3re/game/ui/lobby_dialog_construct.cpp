@@ -73,7 +73,7 @@ void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
 // private chats) with all their controls, the lobby's lists and the button handlers, then passes the stored lobby
 // options on to the lobby manager.
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
-    : CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(PixelRect{0, 0, 800, 600}, graphicsData->GuiImagePointer(kBackground)),
       menu_thread(owner),
       graphics(graphicsData),
       shared(sharedData),

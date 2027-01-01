@@ -82,7 +82,11 @@ struct CLobbyManager {
     bool FetchText(std::uint32_t key);
     lobby::TextVector GetSelectedStrings();
     std::string GetSelectedText();
-    void GetSelection(std::uint32_t* index, std::uint32_t* count);
+    struct Selection {
+        std::uint32_t index;  // -1: none
+        std::uint32_t count;
+    };
+    Selection GetSelection() const;
     std::uint32_t GetSelectionPosition();
     lobby::Group GetStateGroup(std::uint32_t which);
     void HostGame(std::uint32_t optionMask, const std::string& name, const framework::Guid* guid,

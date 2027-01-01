@@ -6,7 +6,6 @@
 // vertices can share them; of three, neighbouring ones are merged first. Edges, texture coordinates and shade run in
 // 8.8 fixed point from the apex.
 
-#include "game/graphics/landscape_render.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -580,30 +579,28 @@ void DrawRowsUnlockingOnException(const Frame& f) {
 
 }  // namespace
 
-void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, const DrawDataView* data);
-
-S3RE_FUNCTION(0x0054cbd0, CLandscapeSurface_RenderTerrain);
+S3RE_METHOD(0x0054cbd0, framework::CLandscapeSurface::RenderTerrain);
 
 // Draws the map's terrain (textured, lit triangles between the cell heights) into the landscape surface: the parts that
 // scrolled into view and the cells that changed.
-void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, const DrawDataView* data) {
+void framework::CLandscapeSurface::RenderTerrain(const DrawDataView* data) {
     ddraw::SurfaceDesc desc;
     desc.size = sizeof(desc);
-    self->Lock(nullptr, &desc, kLockFlags);
-    Frame f{self, data, static_cast<std::uint16_t*>(desc.surface), desc.pitch, 0};
-    const auto rows = static_cast<std::uint32_t>(self->height - kHiddenBand);
+    Lock(nullptr, &desc, kLockFlags);
+    Frame f{this, data, static_cast<std::uint16_t*>(desc.surface), desc.pitch, 0};
+    const auto rows = static_cast<std::uint32_t>(height - kHiddenBand);
     std::uint32_t gridY = static_cast<std::uint32_t>(data->grid_y);
     if (data->grid_y < 0) {
-        gridY = gridY - kHiddenBand + static_cast<std::uint32_t>(self->height);
+        gridY = gridY - kHiddenBand + static_cast<std::uint32_t>(height);
     }
     while (gridY >= rows) {
-        gridY += static_cast<std::uint32_t>(kHiddenBand - self->height);
+        gridY += static_cast<std::uint32_t>(kHiddenBand - height);
     }
     f.wrappedGridY = gridY;
-    self->scroll_x = data->scroll_add_x + data->grid_x;
-    self->scroll_y = data->scroll_add_y + data->grid_y;
+    scroll_x = data->scroll_add_x + data->grid_x;
+    scroll_y = data->scroll_add_y + data->grid_y;
     DrawRowsUnlockingOnException(f);
-    Unlock(self, desc.surface);
+    Unlock(this, desc.surface);
 }
 
 }  // namespace s3re::game

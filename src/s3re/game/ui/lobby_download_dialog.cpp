@@ -59,7 +59,7 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
 // downloads it.
 CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  MenuSharedData* sharedData)
-    : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, dld::kBackground)),
+    : CDialog(Scaled(50, 40, 150, 90), graphicsData->GuiImagePointer(dld::kBackground)),
       draw_thread(drawThread),
       shared(sharedData),
       graphics(graphicsData),

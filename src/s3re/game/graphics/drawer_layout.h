@@ -199,6 +199,12 @@ struct CDrawer : framework::CGameDrawer {
                                  std::uint32_t arg5);
     std::uint32_t SetMouseCursor(std::int32_t id);
     void ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics);
+    void ShowTextScreen(framework::CSurface* surface, const std::string& text);
+    void PanelString(std::int32_t row, std::int32_t lines, const std::string& text);
+    std::uint32_t RaceOfPlayer(std::uint32_t player) const;
+    void PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour);
+    void DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
+                      std::uint32_t value, std::uint32_t limit);
 };
 
 }  // namespace s3re::game

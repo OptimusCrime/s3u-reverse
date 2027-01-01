@@ -106,7 +106,7 @@ void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& max
 // Builds the statistics screen shown after a game: a title that says whether the game was won, and a table with one row
 // per player (row number, colour, name and nine statistics as bars against the best player's value).
 CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
-    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       graphics(graphicsData),
       title(Scaled(0, 6, 200, 14), kNoCaption, kTitleFont),
       list(Scaled(4, 21, 196, 145), kListFlags, LineHeight(Element())),

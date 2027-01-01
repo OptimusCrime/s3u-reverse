@@ -69,23 +69,11 @@ gfx::Point16 Unpacked(std::uint32_t point) {
 }
 
 // Point16::Add (0x5fdb00), the sum as a packed point.
-std::uint32_t AddPoints(gfx::Point16 a, gfx::Point16 b) {
-    gfx::Point16 sum;
-    a.Add(&sum, &b);
-    return Packed(sum);
-}
+std::uint32_t AddPoints(gfx::Point16 a, gfx::Point16 b) { return Packed(a.Add(b)); }
 
 // The image's size (PointAt4; PointAt0 for a GUI image) as a packed point.
-std::uint32_t SpriteSize(GfxDword* image) {
-    gfx::Point16 size;
-    image->PointAt4(&size);
-    return Packed(size);
-}
-std::uint32_t GuiSize(GfxDword* image) {
-    gfx::Point16 size;
-    image->PointAt0(&size);
-    return Packed(size);
-}
+std::uint32_t SpriteSize(GfxDword* image) { return Packed(image->PointAt4()); }
+std::uint32_t GuiSize(GfxDword* image) { return Packed(image->PointAt0()); }
 
 // The sprite's top-left pixel (as gfx_rle.cpp's blitters).
 std::uint16_t* SpriteRowStart(const SurfaceDesc& desc, std::uint32_t pos) {
@@ -167,10 +155,7 @@ S3RE_METHOD(0x005f64c0, gfx::GfxDword::DrawGuiImage);
 // Draws a GUI image (menus, buttons, panels) at a position and brightness, clipped.
 void gfx::GfxDword::DrawGuiImage(const SurfaceDesc* desc, s3re::game::gfx::Point16 pos, ClipRect clip,
                                  std::uint32_t brightness) {
-    MakePoint(0, 0);
-    gfx::Point16 offset;
-    PointAt4(&offset);  // (a GUI image has its offset there)
-    const std::uint32_t position = AddPoints(pos, offset);
+    const std::uint32_t position = AddPoints(pos, PointAt4());  // (a GUI image has its offset there)
     SelectBrightnessSpans(brightness);
     const std::int32_t x = PointX(position);
     const std::int32_t y = PointY(position);

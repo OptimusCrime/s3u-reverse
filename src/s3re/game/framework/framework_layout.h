@@ -397,8 +397,15 @@ struct CLandscapeSurface : COffscreenSurface {
     gfx::CGraphicsData* graphics;  // +0x90 (game/graphics/gfx_layout.h)
     std::vector<std::uint32_t> texture_starts;  // +0x94 per landscape texture 0..216 where it starts in `texels`
     std::vector<std::uint8_t> texels;           // +0x9c the textures as colour slots, each after a type byte
-    std::vector<std::uint16_t> colours;         // +0xa0 colour slots 0..256 (Landscape_FindOrAddColour)
+    std::vector<std::uint16_t> colours;         // +0xa0 colour slots 0..256 (ColourSlot)
     std::vector<std::uint16_t> shades;          // +0xa4 per colour slot 128 shades of it (pixels)
+    void Create(std::int32_t width, std::int32_t height, CSimpleSurface* target, std::int32_t left, std::int32_t top,
+                std::int32_t right, std::int32_t bottom);
+    void SetBlitFunction(SurfaceCopyFn fn);
+    void BlitVisibleArea();
+    void RenderTerrain(const DrawDataView* data);
+    // Which slot of `colours` has the colour; a new one goes into the first free slot.
+    std::uint32_t ColourSlot(std::uint32_t colour);
 };
 
 // DirectX::CDirectSound (vtable 0x65ceb8): the

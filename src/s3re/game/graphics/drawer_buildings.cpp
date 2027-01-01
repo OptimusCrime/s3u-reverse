@@ -91,16 +91,14 @@ struct Drawing {
     std::uint32_t Race() const { return cell->race_or_resources; }
     std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
 
-    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics.get(), id); }
-    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics.get(), id); }
-    gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics.get(), id); }
-    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImage(list, frame); }
+    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return self->graphics->ShadowAnimationPointer(id); }
+    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return self->graphics->ColorIndexedAnimationPointer(id); }
+    gfx::GfxDword Animation(std::uint32_t id) const { return self->graphics->AnimationPointer(id); }
+    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return list.ListImage(frame); }
     // Frame 0 when out of range.
-    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) {
-        return gfx::ListImageChecked(list, frame);
-    }
+    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) { return list.ListImageChecked(frame); }
     static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::uint32_t frame) {
-        return gfx::ListImageChecked_4b19c0(animation, frame);
+        return animation.ListImageChecked(frame);
     }
     gfx::GfxDword Shadow(std::uint32_t slot, std::uint32_t frame) const {
         return Drawing::ImageChecked(ShadowAnimation(RaceAnimation(slot)), frame);
@@ -208,11 +206,11 @@ void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t coun
         const std::uint32_t sx = static_cast<std::uint32_t>(entry[0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(entry[1]) - d.cell->lift) + d.y;
         const std::uint16_t* const palette = d.Palette();
-        const std::uint32_t k = Render_Entry204(d.self, owner);
+        const std::uint32_t k = d.self->RaceOfPlayer(owner);
         const gfx::GfxDword colour = d.ColourAnimation(g_raceAnimations[kExtraWorkerColourSlot][k]);
         const gfx::GfxDword colourImage = Drawing::ImageAt(colour, static_cast<std::uint32_t>(entry[2]));
         const std::uint32_t layer = d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
-        const std::uint32_t k2 = Render_Entry204(d.self, owner);
+        const std::uint32_t k2 = d.self->RaceOfPlayer(owner);
         const gfx::GfxDword sprite = Drawing::FrameOf(d.Animation(g_raceAnimations[kExtraWorkerSpriteSlot][k2]),
                                                       static_cast<std::uint32_t>(entry[2]));
         d.self->QueueSpriteWithColour(d.Row2(), sx, sy, sprite, d.param, layer);
@@ -277,15 +275,12 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
     for (std::uint32_t i = 0; i < d.cell->sequences; ++i) {
         const std::uint32_t phase = d.PositionPhase(shift, offset);
         const std::uint32_t frames = d.self->graphics->SequenceFrameCount(sequence);
-        gfx::SequenceFrame slot;
-        gfx::SequenceFrame frame = *d.self->graphics->GetSequenceFrame(&slot, sequence, phase % frames);
-        gfx::GfxDword out{};
-        const gfx::GfxDword body = *frame.BodyImage(&out);
+        gfx::SequenceFrame frame = d.self->graphics->GetSequenceFrame(sequence, phase % frames);
+        const gfx::GfxDword body = frame.BodyImage();
         const std::uint32_t sx = static_cast<std::uint32_t>(positions[i][0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(positions[i][1]) - d.cell->lift) + d.y;
         if (coloured) {
-            gfx::GfxDword out2{};
-            const gfx::GfxDword colour = *frame.ColorIndexedImage(&out2);
+            const gfx::GfxDword colour = frame.ColorIndexedImage();
             const std::uint16_t* const palette = d.Palette();
             d.QueueColoured(d.Row2() + 1, sx, sy, colour, palette, body);
         } else {

@@ -1,4 +1,3 @@
-#include "game/ui/lobby_serial_prompt.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "game/globals.h"
@@ -26,12 +25,12 @@ namespace {
 constexpr std::uint32_t kModalOk = 2;
 constexpr std::uint32_t kModalCancel = 1;
 
-void LogOnBody(CLogonDialog* d, std::string* serial, const ui::CScreenElement* sender) {
+void LogOnBody(CLogonDialog* d, const ui::CScreenElement* sender) {
     d->name = d->name_edit.GetText();
     d->password = d->password_edit.GetText();
-    *serial = Lobby_AskSerial(d);
+    const std::string serial = d->AskSerial();
     const std::uint32_t remember = d->remember_box.IsChecked();
-    if (serial->empty()) {
+    if (serial.empty()) {
         return;
     }
     const bool newPlayer = sender == d->log_on_button.Element();
@@ -42,7 +41,8 @@ void LogOnBody(CLogonDialog* d, std::string* serial, const ui::CScreenElement* s
         if (d->draw_thread->RunModalDialog(dialog.get()) != kModalOk) {
             return;
         }
-        dialog->GetTexts(&d->name, &d->password);
+        d->name = dialog->name_edit.GetText();
+        d->password = dialog->password_edit.GetText();
     }
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
@@ -64,10 +64,7 @@ void LogOnBody(CLogonDialog* d, std::string* serial, const ui::CScreenElement* s
 
 // Logs on to the internet lobby with the name and password typed into the logon dialog: asks for the serial, maybe
 // creates a new player first, then shows the logon status dialog and remembers the login.
-void CLogonDialog::LogOn(ui::CScreenElement* sender) {
-    std::string serial;
-    LogOnBody(this, &serial, sender);
-}
+void CLogonDialog::LogOn(ui::CScreenElement* sender) { LogOnBody(this, sender); }
 
 S3RE_METHOD(0x0043a130, CLogonDialog::LogOn);
 

@@ -1,5 +1,4 @@
 #include "game/graphics/graphics_helpers.h"
-#include "game/graphics/value_bar.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -20,39 +19,32 @@ constexpr std::uint32_t kGradientRange = 180;  // 0xb4 added per column, divided
 
 std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) { return Render_PackColour(c1, c2, c3); }
 
-void PutPixel(CDrawer* target, std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
-    Render_PutPixel16(target, x, y, colour);
-}
-
 void DrawColumn(CDrawer* target, std::uint32_t x, std::uint32_t top, std::uint32_t bottom, std::uint32_t colour) {
     for (std::uint32_t y = top; y <= bottom; ++y) {
-        PutPixel(target, x, y, colour);
+        target->PutPixel(x, y, colour);
     }
 }
 
 }  // namespace
 
-void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top, std::uint32_t right,
-                         std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);
-
-S3RE_FUNCTION(0x004d79c0, Render_DrawValueBar);
+S3RE_METHOD(0x004d79c0, CDrawer::DrawValueBar);
 
 // Draws a framed bar for a value against a limit: a gradient filled in proportion when the value is above the limit,
 // otherwise stripes (probably one bar of a statistics screen).
-void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top, std::uint32_t right,
-                         std::uint32_t bottom, std::uint32_t value, std::uint32_t limit) {
+void CDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
+                           std::uint32_t value, std::uint32_t limit) {
     const std::uint32_t dark = PackColour(0, kDarkShade, kDarkShade);
     const std::uint32_t light = PackColour(0, kLightShade, kLightShade);
     const std::uint32_t white = PackColour(kWhite, kWhite, kWhite);
 
     // The frame (0x4d7a1d..0x4d7a67).
     for (std::uint32_t x = left; x <= right; ++x) {
-        PutPixel(target, x, top, white);
-        PutPixel(target, x, bottom, white);
+        PutPixel(x, top, white);
+        PutPixel(x, bottom, white);
     }
     for (std::uint32_t y = top; y <= bottom; ++y) {
-        PutPixel(target, left, y, white);
-        PutPixel(target, right, y, white);
+        PutPixel(left, y, white);
+        PutPixel(right, y, white);
     }
 
     const std::uint32_t innerLeft = left + 1;
@@ -66,7 +58,7 @@ void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top,
         std::uint32_t shade = 0;
         for (std::uint32_t i = 0; i <= last; ++i, shade += kGradientRange) {
             const std::uint32_t c = shade / width + kGradientStart;
-            DrawColumn(target, innerLeft + i, innerTop, innerBottom, PackColour(0, c, c));
+            DrawColumn(this, innerLeft + i, innerTop, innerBottom, PackColour(0, c, c));
         }
         return;
     }
@@ -84,7 +76,7 @@ void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top,
             mark += step;
             colour = static_cast<std::uint16_t>(colour) == static_cast<std::uint16_t>(dark) ? light : dark;
         }
-        DrawColumn(target, innerLeft + i, innerTop, innerBottom, colour);
+        DrawColumn(this, innerLeft + i, innerTop, innerBottom, colour);
     }
 }
 

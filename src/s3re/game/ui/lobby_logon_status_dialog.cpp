@@ -39,7 +39,7 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
                                        MenuSharedData* sharedData, const std::string& nameText,
                                        const std::string& passwordText, std::uint32_t newPlayer,
                                        std::uint32_t rememberLogin)
-    : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(Scaled(50, 40, 150, 90), graphicsData->GuiImagePointer(kBackground)),
       shared(sharedData),
       graphics(graphicsData),
       draw_thread(drawThread),

@@ -515,9 +515,8 @@ bool CLobbyManager::TakeSelectionChanged() {
 bool CLobbyManager::FindSelectedEntry() { return selected_index == -1 || SelectedEntry() != nullptr; }
 
 // The selection's position and the number of texts.
-void CLobbyManager::GetSelection(std::uint32_t* index, std::uint32_t* count) {
-    *index = static_cast<std::uint32_t>(selected_index);
-    *count = entries.size();
+CLobbyManager::Selection CLobbyManager::GetSelection() const {
+    return {static_cast<std::uint32_t>(selected_index), entries.size()};
 }
 
 // The selected text's title.

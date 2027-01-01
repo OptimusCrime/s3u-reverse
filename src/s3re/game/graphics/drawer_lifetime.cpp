@@ -38,13 +38,13 @@ S3RE_METHOD(0x0042ca00, CDrawer::~CDrawer);
 CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag)
     : CGameDrawer(directDraw) {
     for (ShadowRecord& record : shadows.records) {
-        record.sprite.Construct(nullptr);
+        record.sprite = {nullptr};
     }
     for (SpriteRecord& record : sprites.records) {
         record.sprite.image = nullptr;
     }
     for (ColourRecord& record : colour_layers.records) {
-        record.sprite.Construct(nullptr);
+        record.sprite = {nullptr};
     }
     unk05f6b4 = -1;
     // The original leaves it unset (DrawLabel in frame_drawer.cpp says what

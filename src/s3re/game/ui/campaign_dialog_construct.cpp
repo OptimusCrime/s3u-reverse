@@ -96,7 +96,7 @@ void AddCampaignMissions(const CCampaignDialog* dialog) {
 // back buttons; asks for the mission's CD and plays the spoken briefing, and marks the missions of the group up to this
 // one as available (probably).
 CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number)
-    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       mission(number),

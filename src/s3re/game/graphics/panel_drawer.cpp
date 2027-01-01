@@ -9,8 +9,6 @@
 // Names of menus and values are guesses from what is drawn; the values by offset are in re/structs.md ("DrawDataView").
 
 #include "game/graphics/graphics_helpers.h"
-#include "game/graphics/text_panels.h"
-#include "game/graphics/value_bar.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_records.h"
@@ -51,19 +49,18 @@ std::int32_t PanelDrawer::Value(std::uint32_t offset) const {
 }
 
 void PanelDrawer::Gui(std::uint32_t id, std::uint32_t x, std::uint32_t y, std::uint32_t brightness) {
-    gfx::GfxDword image{};
-    self_->graphics->GuiImagePointerAt(&image, id, g_displayMode - 1);
+    gfx::GfxDword image = self_->graphics->GuiImagePointerAt(id, g_displayMode - 1);
     image.DrawGuiImage(&self_->surface_descriptor, gfx::MakePoint(x, y), screen_, brightness);
 }
 
 void PanelDrawer::SelectSpriteInline(std::uint32_t animation, std::int32_t index) {
-    list_ = gfx::Animation(self_->graphics.get(), animation);
+    list_ = self_->graphics->AnimationPointer(animation);
     sprite_ = gfx::FrameOf(list_, index);
 }
 
 void PanelDrawer::SelectSprite(std::uint32_t animation, std::int32_t index) {
-    list_ = gfx::Animation(self_->graphics.get(), animation);
-    sprite_ = gfx::ListImageChecked_4b19c0(list_, static_cast<std::uint32_t>(index));
+    list_ = self_->graphics->AnimationPointer(animation);
+    sprite_ = list_.ListImageChecked(static_cast<std::uint32_t>(index));
 }
 
 void PanelDrawer::DrawSprite(std::uint32_t x, std::uint32_t y, const Rect* clip, std::uint32_t brightness) {
@@ -93,8 +90,7 @@ void PanelDrawer::ClearPanelText() {
 }
 
 void PanelDrawer::DrawTextFormat(const Rect& rect, const char* format, std::uint32_t value) {
-    Rect result{};
-    CTextSurface_DrawTextF(self_->text_surface.get(), &result, kFont1, &rect, kCentered, format, value);
+    self_->text_surface->DrawTextF(kFont1, rect, kCentered, format, value);
 }
 
 void PanelDrawer::TextInRect(const Rect& rect, const char* format, std::uint32_t value) {
@@ -148,19 +144,17 @@ std::uint32_t PanelDrawer::PanelHundredths(std::uint32_t font, std::uint32_t x, 
 }
 void PanelDrawer::PanelCaption(std::int32_t row, const char* text) { self_->PanelCaption(row, text); }
 void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, std::string text) {
-    CDrawer_PanelString(self_, row, lines, text);
+    self_->PanelString(row, lines, text);
 }
 void PanelDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value) {
     self_->DrawStatisticsBar(column, row, value);
 }
 void PanelDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                                std::uint32_t value, std::uint32_t limit) {
-    Render_DrawValueBar(self_, left, top, right, bottom, value, limit);
+    self_->DrawValueBar(left, top, right, bottom, value, limit);
 }
-void PanelDrawer::PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
-    Render_PutPixel16(self_, x, y, colour);
-}
-std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) { return Render_Entry204(self_, player); }
+void PanelDrawer::PutPixel(std::uint32_t x, std::uint32_t y, std::uint32_t colour) { self_->PutPixel(x, y, colour); }
+std::uint32_t PanelDrawer::RaceOfPlayer(std::uint32_t player) { return self_->RaceOfPlayer(player); }
 std::uint32_t PanelDrawer::BuildingAnimationSlot(std::uint32_t type) { return self_->BuildingAnimationSlot(type); }
 
 // ---- 0x4b4de3..0x4b5449: the minimap buttons, the panel background sprites and the menu tabs (each tab drawn pressed when its menu is open). ----
@@ -255,7 +249,7 @@ void PanelDrawer::DrawPlayers() {
         // The player's colour (0x4c20f0..0x4c2199).
         const std::uint16_t* const palette =
             self_->graphics->PalettePointer(kPlayerColours + g_playerColourIndex[player], kAnyPalette);
-        gfx::GfxDword figure = gfx::ListImage(gfx::ColourAnimation(self_->graphics.get(), kPlayerFigure), 0);
+        gfx::GfxDword figure = self_->graphics->ColorIndexedAnimationPointer(kPlayerFigure).ListImage(0);
         const gfx::Point16 position = gfx::MakePoint(X(3), Y(row + 35));
         figure.DrawColorIndexed(&self_->surface_descriptor, &position, &screen_, palette);
         SelectSprite(kPlayerIcons, entry.icon * 2);

@@ -348,10 +348,9 @@ void PanelDrawer::DrawTradePage() {
             rect.left = static_cast<std::int32_t>(centreX - 6 * Cell());
             rect.right = static_cast<std::int32_t>(centreX + 6 * Cell());
             const std::int32_t count = Value(0xb0 + 4 * static_cast<std::uint32_t>(g_tradeMenuGoods[slot]));
-            Rect result{};
             if (count == kTradeArrow) {
                 std::string arrow(texts::kArrow.c_str());
-                game::CTextSurface_DrawText(self_->text_surface.get(), &result, 1, &rect, kCentered, &arrow);
+                self_->text_surface->DrawText(1, rect, kCentered, arrow);
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));
             }

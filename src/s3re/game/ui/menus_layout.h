@@ -107,7 +107,7 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     void SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen = nullptr);
     void SetCursor(std::uint32_t cursor);
     std::uint32_t ShowMessageBox(const std::string& a, std::uint32_t c);
-    std::uint32_t ShowMessageBox3(const std::string& a, std::string* b, std::uint32_t c);
+    std::uint32_t AskInMessageBox(const std::string& question, std::string& answer, std::uint32_t kind);
 
     void ExitMenus(std::uint32_t code);
 

@@ -111,7 +111,7 @@ void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<std::string>& it
 // for the first tab.
 CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    std::uint32_t showSavedTab)
-    : CDialog(Scaled(25, 25, 175, 125), build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(Scaled(25, 25, 175, 125), graphicsData->GuiImagePointer(kBackgroundImage)),
       owner(drawThread),
       graphics(graphicsData),
       tab_random(TabPlace(0), 0x90033, 1, kTabStyle),

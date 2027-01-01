@@ -1,6 +1,5 @@
 // CStaticText, the text label of the menus and the tooltip.
 
-#include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -61,17 +60,13 @@ S3RE_METHOD(0x0041ca60, ui::CStaticText::SetFontType);
 // Sets a text label's font type (the Dialog font and colour index; the tooltip uses 0xc).
 void ui::CStaticText::SetFontType(std::uint32_t fontType) { font_type = fontType; }
 
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
-S3RE_FUNCTION(0x0041c810, CStaticText_SetText);
-
-namespace {}  // namespace
+S3RE_METHOD(0x0041c810, ui::CStaticText::SetText);
 
 // Changes a text label's text (and redraws it). Used by the menus for every label whose text changes: numbers of
 // spinners and progress bars, list cells, dialog titles.
-void CStaticText_SetText(ui::CStaticText* self, std::string text) {
-    self->text = text;
-    self->Invalidate();
-    // The by-value argument's destructor (0x41c93f..0x41c9d7).
+void ui::CStaticText::SetText(const std::string& text) {
+    this->text = text;
+    Invalidate();
 }
 
 }  // namespace s3re::game

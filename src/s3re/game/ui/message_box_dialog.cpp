@@ -51,7 +51,7 @@ void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line)
 // writes back into the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
 CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string& title, std::string* callersText,
                          std::uint32_t flags)
-    : CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),
+    : CDialog(Scaled(50, 40, 150, 90), graphics->GuiImagePointer(kBoxImage)),
       text(callersText),
       ok_functor(this, ui::On<&CMessageBox::OnOk>) {
     if ((flags & kFlagOk) != 0) {  // 0x492909
@@ -70,7 +70,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string& title,
     if ((flags & kFlagInput) != 0) {  // 0x492a32
         input_field = std::make_unique<ui::CEditControl>(Scaled(55, 69, 145, 75), *callersText);
         CScreenGroup::AddChild(input_field->Element());
-        background = gfx::GuiImage(graphics, kInputImage);
+        background = graphics->GuiImagePointer(kInputImage);
         if ((flags & kFlagAsciiOnly) != 0) {
             input_field->ascii_only = 1;
         }

@@ -204,8 +204,8 @@ struct CMapSelectDialog : ui::CDialog {
 
     void FillMapList();
     // The chosen map, which is the caller's from now on.
-    std::unique_ptr<fileformats::CMapFile> GetSelectedMap(std::string* directory, std::string* name,
-                                                          std::uint8_t* isType1);
+    std::unique_ptr<fileformats::CMapFile> GetSelectedMap(std::string& folder, std::string& name,
+                                                          std::uint8_t& isType1);
     std::uint32_t OpenSelectedMap();
     void SetCurrentMap(const std::string& directory, const std::string& name,
                        std::unique_ptr<fileformats::CMapFile> map);

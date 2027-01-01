@@ -1,4 +1,3 @@
-#include "game/ui/ui_static_text.h"
 #include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -122,8 +121,8 @@ void CGameSetupDialog::UpdateControls() {
     }
 
     // 0x489e7f: the texts.
-    CStaticText_SetText(&map_folder_text, map_name);
-    CStaticText_SetText(&map_name_text, Text(this, locked ? kTextTitleLocked : kTextTitle));
+    map_folder_text.SetText(map_name);
+    map_name_text.SetText(Text(this, locked ? kTextTitleLocked : kTextTitle));
     const bool c4 = ladder != 0;
     goods_objective_button.SetChecked(goods_objective);
     SetChecked(fixed_setup_button, !c4 && goods_objective == 0);

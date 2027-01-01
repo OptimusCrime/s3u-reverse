@@ -166,16 +166,12 @@ void CTextSurface::DestroyBitmapAndFonts() {
     surface->fonts.Clear();
 }
 
-S3RE_FUNCTION(0x004a8a20, CTextSurface_DrawWideText);
+S3RE_METHOD(0x004a8a20, CTextSurface::DrawWideText);
 
 // DrawText for a wide (16-bit) string, e.g. a chat message.
-TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                    std::uint32_t flags, const std::u16string* text) {
-    const std::string narrow = WideToNarrowString(*text);
-    TextRect drawn;
-    const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags, &narrow);
-    *result = *area;
-    return result;
+void CTextSurface::DrawWideText(std::int32_t font, const TextRect& rect, std::uint32_t flags,
+                                const std::u16string& text) {
+    DrawText(font, rect, flags, WideToNarrowString(text));
 }
 
 S3RE_METHOD(0x004a78f0, CTextSurface::Create);
@@ -257,22 +253,19 @@ S3RE_METHOD(0x004a8e00, CTextSurface::Unlock);
 // Ends a Lock (the panel text code is done with the pixels).
 void CTextSurface::Unlock() { busy = 0; }
 
-S3RE_FUNCTION(0x004a8090, CTextSurface_DrawText);
+S3RE_METHOD(0x004a8090, CTextSurface::DrawText);
 
-// Renders a text with one of the surface's fonts into a rectangle of the 1-bit surface (white on black) and tells the
-// caller how high the text came out.
-TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                std::uint32_t flags, const std::string* text) {
-    CTextSurface* const surface = self;
-    TextRect area = *rect;
-    surface->busy = 1;
+// Renders a text with one of the surface's fonts into a rectangle of the 1-bit surface (white on black).
+void CTextSurface::DrawText(std::int32_t font, const TextRect& rect, std::uint32_t flags, const std::string& text) {
+    TextRect area = rect;
+    busy = 1;
     const std::uint32_t format = DrawTextFormat(flags);
 
     void* const dc = NewDeviceContext(nullptr);
     if (dc == nullptr) {
         ThrowVerify(texts::kDcNotNull, kLineCreateDc);
     }
-    if (UseForDrawing(dc, surface->bitmap) == nullptr) {
+    if (UseForDrawing(dc, bitmap) == nullptr) {
         ThrowVerify(texts::kSelectBitmap, kLineSelectBitmap);
     }
     if (SetPaperMode(dc, kOpaque) == 0) {
@@ -284,39 +277,27 @@ TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32
     if (SetTextColour(dc, kWhite) == kClrInvalid) {
         ThrowVerify(texts::kSetTextColorWhite, kLineTextColor);
     }
-    void* const fontHandle = FontHandle(surface, font);
+    void* const fontHandle = FontHandle(this, font);
     if (UseForDrawing(dc, fontHandle) == nullptr) {
         ThrowVerify(texts::kSelectFont, kLineSelectFont);
     }
-    const char* const characters = text->c_str();
-    const std::int32_t height = DrawTextInside(dc, characters, static_cast<std::int32_t>(text->size()), &area, format);
+    DrawTextInside(dc, text.c_str(), static_cast<std::int32_t>(text.size()), &area, format);
     if (DropDeviceContext(dc) == 0) {
         ThrowVerify(texts::kDeleteDc, kLineDeleteDc);
     }
-    surface->busy = 0;
-    result->left = area.left;
-    result->top = area.top;
-    result->right = area.right;
-    result->bottom = area.top + height;
-    return result;
+    busy = 0;
 }
 
-S3RE_FUNCTION(0x004a87d0, CTextSurface_DrawTextF);
+S3RE_METHOD(0x004a87d0, CTextSurface::DrawTextF);
 
 // DrawText with a printf-style text (the panels pass their texts as the format, with or without arguments).
-TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                 std::uint32_t flags, const char* format, ...) {
+void CTextSurface::DrawTextF(std::int32_t font, const TextRect& rect, std::uint32_t flags, const char* format, ...) {
     char buffer[kFormatBuffer];
     va_list args;
     va_start(args, format);
     msvc6::FormatText(buffer, format, args);
     va_end(args);
-
-    const std::string text = buffer;
-    TextRect drawn;
-    const TextRect* const area = CTextSurface_DrawText(self, &drawn, font, rect, flags, &text);
-    *result = *area;
-    return result;
+    DrawText(font, rect, flags, buffer);
 }
 
 }  // namespace s3re::game

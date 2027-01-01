@@ -1627,6 +1627,7 @@
 0x00431760 StaticDtorReg_7a8670
 0x00431770 StaticDtor_7a8670
 0x00434680 JmpThunk_434680
+0x00437430 GameSettings::SavedTickAndSeed
 0x00437480 std::string::ConcatChars2
 0x00437530 WCValOrderedVector_Dirk_CPlayer::base_equivalent
 0x00437550 WCValSortedVector_Dirk_CTeam::base_less_than
@@ -1748,8 +1749,10 @@
 0x00438d50 StaticDtorReg_7a87f0
 0x00438d60 StaticDtor_7a87f0
 0x00439520 CompleteDestructor_439520
+0x0043c460 Menus::priv::CCreatePlayerDialog::GetTexts
 0x0043d090 Menus::priv::CDownloadDialog::~CDownloadDialog
 0x0043d8e0 std::string::string_concat_cstr_left_43d8e0
+0x0043e2c0 Menus::priv::CCreateGroupDialog::GetTexts
 0x00441690 std::string::compare_string
 0x004416e0 CompleteDestructor_4416e0
 0x00441700 CompleteDestructor_441700
@@ -4051,6 +4054,7 @@
 0x004a9920 StaticInit_7aa080
 0x004a9940 StaticDtorReg_7aa080
 0x004a9950 StaticDtor_7aa080
+0x004b19c0 GfxDword::ListImageChecked_4b19c0
 0x004b1cb0 StaticInitEntry_7aa330
 0x004b1cc0 StaticInit_7aa330
 0x004b1ce0 StaticDtorReg_7aa330
@@ -13808,10 +13812,13 @@
 0x005f6410 StaticDtorReg_7e8c78
 0x005f6420 StaticDtor_7e8c78
 0x005f6890 CGraphicsData::scalar_deleting_destructor
+0x005fa730 CGraphicsData::GetPixelFormat
+0x005fc540 GfxDword::Construct
 0x005fd7d0 SequenceFrame::SequenceFrame_default
 0x005fda00 WCValOrderedVector_String::WCValOrderedVector_String_5fda00
 0x005fda80 StaticInitEntry_guard7e9724_a
 0x005fdaa0 AtexitReg_5fdaa0
+0x005fdab0 Point16::Point16
 0x005fdb30 StaticInitEntry_guard7e9724_b
 0x005fdb50 AtexitReg_5fdb50
 0x005fdc70 CSoundData::scalar_deleting_destructor

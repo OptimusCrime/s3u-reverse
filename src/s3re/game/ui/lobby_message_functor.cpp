@@ -1,6 +1,6 @@
-#include "game/ui/lobby_message_functor.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/strings.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
@@ -20,17 +20,12 @@ constexpr std::uint32_t kShowFlag = 1;  // ShowMessageBox's second argument
 
 }  // namespace
 
-// Probably a lobby dialog button that shows a fixed message box (text 0x90159) through the menu thread.
-void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* /*sender*/) {
-    auto* owner = self;
-    const char* text = (owner->graphics)->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
-    std::string message;
-    if (text != nullptr) {
-        message = text;
-    }
-    (owner->draw_thread)->ShowMessageBox(message, kShowFlag);
+// The name or password field refused a character: says so in a message box.
+void CLogonDialog::OnRejectedCharacter(ui::CScreenElement* /*sender*/) {
+    const char* const text = graphics->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
+    draw_thread->ShowMessageBox(OrEmpty(text), kShowFlag);
 }
 
-S3RE_FUNCTION(0x00439f40, Lobby_ShowMessage90159);
+S3RE_METHOD(0x00439f40, CLogonDialog::OnRejectedCharacter);
 
 }  // namespace s3re::game

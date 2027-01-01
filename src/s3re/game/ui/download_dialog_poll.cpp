@@ -1,4 +1,3 @@
-#include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
@@ -63,11 +62,11 @@ void SetProgressLine(CDownloadDialog* dialog) {
     char line[kLineBytes];
     msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress, position, of, total, unit);
     std::string argument = static_cast<const char*>(line);
-    CStaticText_SetText(dialog->text.get(), argument);
+    dialog->text->SetText(argument);
 }
 
-// The error message for the FTP thread's error code into `message`.
-void BuildErrorMessage(CDownloadDialog* dialog, std::string* message) {
+// The error message for the FTP thread's error code.
+std::string ErrorMessage(CDownloadDialog* dialog) {
     struct ByChars {
         std::uint32_t code;
         std::uint32_t text;
@@ -78,27 +77,22 @@ void BuildErrorMessage(CDownloadDialog* dialog, std::string* message) {
                                            {kErrorLoginFailure, kTextCannotConnect}};
     for (const ByChars& entry : kByChars) {
         if (Error(dialog) == entry.code) {
-            const char* text = Text(dialog, entry.text);
-            *message = OrEmpty(text);
-            return;
+            return OrEmpty(Text(dialog, entry.text));
         }
     }
-    std::uint32_t constructed = 0;
+    std::uint32_t text = 0;
     if (Error(dialog) == kErrorIncorrectPassword || Error(dialog) == kErrorIncorrectUser) {
-        constructed = kTextTimeout;
+        text = kTextTimeout;
     } else if (Error(dialog) == kErrorExtended) {
-        *message = OrEmpty(Text(dialog, kTextResponse)) + dialog->thread->ResponseText();
-        return;
+        return OrEmpty(Text(dialog, kTextResponse)) + dialog->thread->ResponseText();
     } else if (Error(dialog) == kErrorFtpDropped) {
-        constructed = kTextConnectionLost;
+        text = kTextConnectionLost;
     } else if (Error(dialog) == kErrorModNotFound) {
-        constructed = kTextModuleNotFound;
+        text = kTextModuleNotFound;
     } else {
-        *message = dialog->thread->ResponseText();
-        return;
+        return dialog->thread->ResponseText();
     }
-    const char* text = Text(dialog, constructed);
-    *message = OrEmpty(text);
+    return OrEmpty(Text(dialog, text));
 }
 
 }  // namespace
@@ -114,7 +108,7 @@ void CDownloadDialog::OnPoll(ui::CScreenElement*) {
         if (Error(this) == 0) {
             Element()->PostCommand(kDoneCommand, 0u);
         } else {
-            BuildErrorMessage(this, &message);
+            message = ErrorMessage(this);
             draw_thread->ShowMessageBox(message, kShowFlag);
             Element()->PostCommand(kFailedCommand, 0u);
         }

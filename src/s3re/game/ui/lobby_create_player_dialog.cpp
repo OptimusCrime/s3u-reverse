@@ -28,7 +28,7 @@ constexpr std::uint32_t kCancelResult = 1;
 // Builds the lobby's "create player" dialog: three labelled input lines (name, password and its repetition), OK (runs
 // OnConfirm) and Cancel.
 CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(Scaled(50, 40, 150, 90), graphicsData->GuiImagePointer(kBackground)),
       owner(drawThread),
       graphics(graphicsData),
       name_edit(Scaled(87, 45, 145, 51), kNoCaption),

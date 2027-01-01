@@ -62,7 +62,7 @@
 //              above the thumb: CVScrollBar::OnLButtonDown 0x41e470 /
 //              OnButtonClicked / ScrollBy), the game setup's type buttons
 //              (the goods objective asks for its minutes in a message box
-//              with an edit field: ShowMessageBox3 0x496f20), the screen
+//              with an edit field: AskInMessageBox 0x496f20), the screen
 //              after a campaign's last mission (CCampaignEndDialog
 //              0x476d60, shown with SetActualScreen as OnGameEnded does
 //              after every eighth mission of the Mission CD), the credits

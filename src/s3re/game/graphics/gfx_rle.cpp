@@ -115,17 +115,6 @@ enum class Edges { None, Left, Right, Both };
 
 }  // namespace
 
-void BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                        std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-void BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                        std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-void BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                         std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-void BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                      std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-void BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                          std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-
 S3RE_FUNCTION(0x005fc160, BlitRle16_Shaded);
 
 // Draws a 16-bit sprite that lies inside the clip rectangle's columns, at a brightness below full.
@@ -398,14 +387,6 @@ void BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc 
 }
 
 // ---- Row helpers ----
-
-void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
-                              std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
-                        std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle, std::uint16_t** dst);
-void ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
-                    std::uint16_t** dst);
 
 S3RE_FUNCTION(0x005fb050, Rle16VerticalClip);
 

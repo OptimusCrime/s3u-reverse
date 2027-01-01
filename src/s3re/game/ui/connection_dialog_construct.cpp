@@ -62,7 +62,7 @@ void WakeNetThread(CConnectionDialog* dialog) {
 // name and address fields and their captions; then signals the network side through the shared data's events.
 CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                      MenuSharedData* sharedData)
-    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       shared(sharedData),
       draw_thread(drawThread),
       graphics(graphicsData),

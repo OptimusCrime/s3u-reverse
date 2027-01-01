@@ -72,20 +72,19 @@ bool GameSettings::AreSlotInfosRequested() const { return slot_infos_requested; 
 constexpr std::uint32_t kRandomMapChunkType = 5;
 
 // Gives the network session the random map's parameters (size, symmetry, seed) and the game's seed.
-void GameSettings::RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry,
-                                   std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const {
+RandomMapValues GameSettings::RandomMapParams() const {
+    RandomMapValues values{};
     const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(map_file->GetChunk(kRandomMapChunkType, 0));
     if (chunk != nullptr) {
-        *mapSize = chunk->map_size;
-        *field0c = chunk->field0c;
-        *symmetry = chunk->symmetry;
-        *mapSeed = chunk->seed;
+        values.map_size = chunk->map_size;
+        values.field0c = chunk->field0c;
+        values.symmetry = chunk->symmetry;
+        values.map_seed = chunk->seed;
         map_file->ReleaseChunk(kRandomMapChunkType, 0);
     }
     // Reads the seed and the two bytes after it, as the original.
-    std::uint32_t seed;
-    std::memcpy(&seed, &this->seed, sizeof(seed));
-    *settingsSeed = seed;
+    std::memcpy(&values.settings_seed, &seed, sizeof(values.settings_seed));
+    return values;
 }
 
 // Frees the map or savegame file once the world has been built from it.

@@ -2,7 +2,6 @@
 // directions, and 40 rows at its bottom are left out. Each horizontal wrap also moves the rows one down, as in the
 // original.
 
-#include "game/graphics/landscape_blit.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "registration.h"
@@ -27,17 +26,15 @@ PixelRect Rect(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::
 
 }  // namespace
 
-void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self);
-
-S3RE_FUNCTION(0x0054c9d0, CLandscapeSurface_BlitVisibleArea);
+S3RE_METHOD(0x0054c9d0, framework::CLandscapeSurface::BlitVisibleArea);
 
 // Copies the visible part of the landscape (the scrolled map view) onto the screen, splitting it where the surface
 // wraps around.
-void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self) {
-    const auto surfaceWidth = static_cast<std::uint32_t>(self->width);
-    const auto surfaceHeight = static_cast<std::uint32_t>(self->height);
+void framework::CLandscapeSurface::BlitVisibleArea() {
+    const auto surfaceWidth = static_cast<std::uint32_t>(width);
+    const auto surfaceHeight = static_cast<std::uint32_t>(height);
     const std::uint32_t shownHeight = surfaceHeight - kBottomBand;
-    std::uint32_t top = self->scroll_y + kTopMargin;
+    std::uint32_t top = scroll_y + kTopMargin;
     while (top >= shownHeight) {
         top += kBottomBand - surfaceHeight;
     }
@@ -45,7 +42,7 @@ void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self) {
     if (bottom > shownHeight) {
         bottom = surfaceHeight - kBottomBand;
     }
-    std::uint32_t left = self->scroll_x + kLeftMargin;
+    std::uint32_t left = scroll_x + kLeftMargin;
     std::uint32_t wraps = 0;
     while (left >= surfaceWidth) {  // each wrap also moves the rows down (as the original)
         left -= surfaceWidth;
@@ -87,7 +84,7 @@ void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self) {
             ++count;
         }
     }
-    self->blit(self, self->target, count, source, destination);
+    blit(this, target, count, source, destination);
 }
 
 }  // namespace s3re::game

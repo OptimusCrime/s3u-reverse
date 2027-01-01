@@ -1,7 +1,6 @@
 // What the connection dialog does while it is open. The network thread works on the shared menu data; this shows what
 // it found.
 
-#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
@@ -111,7 +110,7 @@ void FillPlayers(CConnectionDialog* self) {
         self->player_list->AddItem(*self->shared->players.At(i)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
-    CStaticText_SetText(self->status_text.get(), text != nullptr ? std::string(text) : std::string());
+    self->status_text->SetText(text != nullptr ? std::string(text) : std::string());
 }
 
 }  // namespace

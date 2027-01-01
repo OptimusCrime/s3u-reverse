@@ -17,7 +17,6 @@ using ClipRect = PixelRect;
 struct GfxDword {
     const std::uint8_t* image;  // +0x00 its first byte in a mapped GFX file (null: none)
 
-    GfxDword* Construct(const std::uint8_t* value);
     void DrawColorIndexed(const ddraw::SurfaceDesc* desc, const Point16* pos, const ClipRect* clip,
                           const std::uint16_t* palette);
     void DrawGuiImage(const ddraw::SurfaceDesc* desc, Point16 pos, ClipRect clip, std::uint32_t brightness);
@@ -28,12 +27,11 @@ struct GfxDword {
     const std::uint8_t* GuiExtraBytes();
     std::uint32_t GuiExtraCount();
     const std::uint8_t* GuiRleData();
-    bool IsValid();
-    GfxDword* ListImage(GfxDword* out, std::uint32_t index);
-    GfxDword* ListImageChecked(GfxDword* out, std::uint32_t index);
-    GfxDword* ListImageChecked_4b19c0(GfxDword* out, std::uint32_t index);
-    Point16* PointAt0(Point16* out);
-    Point16* PointAt4(Point16* out);
+    bool IsValid() const;
+    GfxDword ListImage(std::uint32_t index) const;
+    GfxDword ListImageChecked(std::uint32_t index) const;
+    Point16 PointAt0() const;
+    Point16 PointAt4() const;
     const std::uint8_t* SpriteExtraBytes();
     std::uint32_t SpriteExtraCount();
     const std::uint8_t* SpriteRleData();
@@ -49,9 +47,8 @@ struct Point16 {
     std::uint16_t x;  // +0x00
     std::uint16_t y;  // +0x02
 
-    Point16* Add(Point16* out, const Point16* other);
-    Point16* Construct(std::uint32_t x, std::uint32_t y);
-    Point16* Negate(Point16* out);
+    Point16 Add(Point16 other) const;
+    Point16 Negate() const;
 };
 
 // A frame record of a sequence (24 bytes in the file), what a SequenceFrame
@@ -75,12 +72,12 @@ struct SequenceFrame {
     GfxDword shadow;        // +0x0c
     std::uint32_t sound;    // +0x10
 
-    GfxDword* BodyImage(GfxDword* out);
-    GfxDword* ColorIndexedImage(GfxDword* out);
-    SequenceFrame* Construct(CGraphicsData* gfx, const SequenceRecord* record);
+    GfxDword BodyImage();
+    GfxDword ColorIndexedImage();
+    void Construct(CGraphicsData* graphics, const SequenceRecord* record);
     std::uint32_t OffsetX();
     std::uint32_t OffsetY();
-    GfxDword* ShadowImage(GfxDword* out);
+    GfxDword ShadowImage();
     std::uint32_t SoundHighByte();
     std::uint32_t SoundId();
 };

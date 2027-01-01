@@ -68,6 +68,7 @@ struct CMainMenu : ui::CDialog {
     void OnOptionButton(ui::CScreenElement* sender);
     void OnSinglePlayerButton(ui::CScreenElement* sender);
     void OnTutorialButton(ui::CScreenElement* sender);
+    void OnQuitButton(ui::CScreenElement* sender);
 };
 
 // CNationSelectDialog: the choice of a race or of a campaign, as pictures.

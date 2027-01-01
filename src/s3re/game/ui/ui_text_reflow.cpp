@@ -26,7 +26,7 @@ constexpr std::int32_t kWholeText = -1;     // DrawTextA's length: up to the zer
 
 // 0x4210c0..0x4211d8: the text after its first "\n" (all of it when there
 // is none: npos + 1 = 0).
-void DropFirstLine(std::string* text) { *text = text->substr(text->find('\n') + 1); }
+void DropFirstLine(std::string& text) { text.erase(0, text.find('\n') + 1); }
 
 framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
@@ -57,7 +57,7 @@ std::int32_t ui::CTextView::Reflow() {
         if (limit == kNoLimit || line_count <= limit) {
             break;
         }
-        DropFirstLine(text);
+        DropFirstLine(*text);
     }
     return static_cast<std::int32_t>(max_lines);
 }

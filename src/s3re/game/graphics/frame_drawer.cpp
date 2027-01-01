@@ -1,8 +1,6 @@
 // CDrawer::DrawFrame: one in-game frame from the draw data of the logic thread, in the numbered steps below. Fields:
 // drawer_layout.h, draw_data_layout.h.
 
-#include "game/graphics/landscape_blit.h"
-#include "game/graphics/landscape_render.h"
 #include "game/strings.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
@@ -64,7 +62,7 @@ constexpr std::uint32_t kOutcomeTexts[3] = {0x80113, 0x80115, 0x8015c};
 
 // --- small accessors ----------------------------------------------------------
 
-gfx::GfxDword Animation(const CDrawer* self, std::uint32_t id) { return gfx::Animation(self->graphics.get(), id); }
+gfx::GfxDword Animation(const CDrawer* self, std::uint32_t id) { return self->graphics->AnimationPointer(id); }
 
 const char* TextAddress(gfx::CGraphicsData* graphics, std::uint32_t id) {
     return graphics->TextAddress(id, kAnyVariant);
@@ -111,11 +109,10 @@ void MarkBuildSites(DrawDataView* data) {
 void DrawCaption(CDrawer* self, const DrawDataView* data) {
     const TextRect rect = self->panel;
     ClearTextRect(self, rect);
-    TextRect result;
     if (data->caption_format != 0) {
         const char* const format = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(data->caption_text));
-        CTextSurface_DrawTextF(self->text_surface.get(), &result, kCaptionFont, &rect, 0, format, data->caption_args[0],
-                               data->caption_args[1], data->caption_args[2]);
+        self->text_surface->DrawTextF(kCaptionFont, rect, 0, format, data->caption_args[0], data->caption_args[1],
+                                      data->caption_args[2]);
         return;
     }
     const char* const text = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(data->caption_text));
@@ -123,7 +120,7 @@ void DrawCaption(CDrawer* self, const DrawDataView* data) {
     if (text != nullptr) {
         caption = OrEmpty(text);
     }
-    CTextSurface_DrawText(self->text_surface.get(), &result, kCaptionFont, &rect, kCaptionFlags, &caption);
+    self->text_surface->DrawText(kCaptionFont, rect, kCaptionFlags, caption);
 }
 
 // --- 7. the minimap -------------------------------------------------------------
@@ -329,8 +326,8 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
             if (e.colour != kNoColour) {
                 const std::uint16_t* const palette =
                     self->graphics->PalettePointer(e.colour + kPaletteGroup, static_cast<std::uint32_t>(e.param));
-                const gfx::GfxDword list = gfx::ColourAnimation(self->graphics.get(), e.animation);
-                const gfx::GfxDword layer = gfx::ListImage(list, static_cast<std::uint32_t>(e.frame));
+                const gfx::GfxDword list = self->graphics->ColorIndexedAnimationPointer(e.animation);
+                const gfx::GfxDword layer = list.ListImage(static_cast<std::uint32_t>(e.frame));
                 const std::uint32_t record = self->QueueColourLayer(queueRow, x, y, layer, palette);
                 self->QueueSpriteWithColour(queueRow, x, y, gfx::GfxDword{}, static_cast<std::uint32_t>(e.param),
                                             record);
@@ -570,11 +567,10 @@ void DrawLabel(CDrawer* self, const DrawDataView* data) {
     if (self->label_text == kNoLabelText) {
         return;
     }
-    const TextRect* const rect = &self->number_label;
-    ClearTextRect(self, *rect);
+    const TextRect& rect = self->number_label;
+    ClearTextRect(self, rect);
     const char* const text = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(self->label_text));
-    TextRect result;
-    CTextSurface_DrawTextF(self->text_surface.get(), &result, kLabelFont, rect, kLabelFlags, text);
+    self->text_surface->DrawTextF(kLabelFont, rect, kLabelFlags, text);
     BlitTextRect(self, self->number_label);
 }
 
@@ -606,8 +602,7 @@ void DrawPlayTime(CDrawer* self) {
     text[8] = 0;
     const TextRect rect{g_displayWidth - 80, g_displayHeight - 20, g_displayWidth, g_displayHeight};
     ClearTextRect(self, rect);
-    TextRect result;
-    CTextSurface_DrawTextF(self->text_surface.get(), &result, kLabelFont, &rect, kLabelFlags, text);
+    self->text_surface->DrawTextF(kLabelFont, rect, kLabelFlags, text);
     BlitTextRect(self, rect);
 }
 
@@ -617,8 +612,7 @@ void DrawOutcome(CDrawer* self, const DrawDataView* data) {
     ClearTextRect(self, rect);
     if (outcome >= 0 && outcome <= 2) {
         const char* const text = TextAddress(g_gfxData.get(), kOutcomeTexts[outcome]);
-        TextRect result;
-        CTextSurface_DrawTextF(self->text_surface.get(), &result, kCaptionFont, &rect, kCaptionFlags, text);
+        self->text_surface->DrawTextF(kCaptionFont, rect, kCaptionFlags, text);
     }
     if (data->unk4fe != 0 && data->unk4ff != 0) {
         g_revealMap = 1;
@@ -714,8 +708,8 @@ std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
         return changed;
     }
     MarkBuildSites(data);
-    CLandscapeSurface_RenderTerrain(surface_5f6cc, data);
-    CLandscapeSurface_BlitVisibleArea(surface_5f6cc);
+    surface_5f6cc->RenderTerrain(data);
+    surface_5f6cc->BlitVisibleArea();
     std::memset(&surface_descriptor, 0, sizeof(surface_descriptor));
     surface_descriptor.size = sizeof(surface_descriptor);
     draw_surface->Lock(nullptr, &surface_descriptor, 0);

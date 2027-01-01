@@ -118,6 +118,7 @@ struct CStaticText : CStaticControl {
     void SetFormat(std::uint32_t format);
     void SetHighlight(bool highlight);
     void SetTextId(std::uint32_t textId);
+    void SetText(const std::string& text);
 };
 
 using ChildVector = containers::Vector<CScreenElement*>;

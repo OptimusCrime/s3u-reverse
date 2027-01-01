@@ -33,17 +33,13 @@ struct CTextSurface : framework::CObject {
                  std::uint32_t italic);
     void Create(std::int32_t width, std::int32_t height);
     void DestroyBitmapAndFonts();
+    void DrawText(std::int32_t font, const TextRect& rect, std::uint32_t flags, const std::string& text);
+    void DrawTextF(std::int32_t font, const TextRect& rect, std::uint32_t flags, const char* format, ...);
+    void DrawWideText(std::int32_t font, const TextRect& rect, std::uint32_t flags, const std::u16string& text);
     std::uint8_t* Lock();
     void Unlock();
 
     std::uint32_t GetPitch() const;
 };
-
-TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                std::uint32_t flags, const std::string* text);
-TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                    std::uint32_t flags, const std::u16string* text);
-TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                 std::uint32_t flags, const char* format, ...);
 
 }  // namespace s3re::game

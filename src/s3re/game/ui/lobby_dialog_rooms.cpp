@@ -27,7 +27,7 @@ constexpr std::uint32_t kTextPassword = 0x90088;  // raw-ok
 constexpr std::uint32_t kTextNoZone = 0x9008a;    // raw-ok
 constexpr std::uint32_t kTextCantMove = 0x9008b;  // raw-ok
 constexpr std::uint32_t kTextBusy = 0x900b3;      // raw-ok
-constexpr std::uint32_t kPasswordBox = 7;         // ShowMessageBox3's buttons
+constexpr std::uint32_t kPasswordBox = 7;         // AskInMessageBox's buttons
 constexpr std::uint32_t kCreateRoom = 2;          // RunModalDialog's result: create
 constexpr std::uint32_t kCommandCreateGame = 12;  // PostCommand
 constexpr std::int32_t kInvalidSenderLine = 1675;
@@ -107,7 +107,7 @@ void CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index) {
     std::string password;
     if ((room.flags & kGroupFlagPassword) != 0) {
         const std::string question = TextOf(*this, kTextPassword);
-        if (menu_thread->ShowMessageBox3(question, &password, kPasswordBox) != kAnswerYes) {
+        if (menu_thread->AskInMessageBox(question, password, kPasswordBox) != kAnswerYes) {
             return;
         }
     }
@@ -131,10 +131,9 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*) {
     const std::unique_ptr<ui::CDialog> owned(new CCreateGroupDialog(graphics, menu_thread));
     auto* const dialog = static_cast<CCreateGroupDialog*>(owned.get());
     if (menu_thread->RunModalDialog(dialog) == kCreateRoom) {
-        std::string name;
-        std::string description;
-        std::string password;
-        dialog->GetTexts(&name, &description, &password);
+        const std::string name = dialog->name_edit.GetText();
+        const std::string description = dialog->description_edit.GetText();
+        const std::string password = dialog->password_edit.GetText();
         const GameLock locked(shared->GetLock());
         shared->lobby_manager->CreateChatGroup(name, description, password);
     }

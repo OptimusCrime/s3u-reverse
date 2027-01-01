@@ -38,7 +38,7 @@ void LimitLength(ui::CEditControl& edit, std::uint32_t length) {
 // larger view) and three buttons: OK, Cancel and the one that switches to the larger view.
 CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
     : CScreenElement(),
-      CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
+      CDialog(Scaled(50, 40, 150, 90), graphicsData->GuiImagePointer(kBackground)),
       owner(drawThread),
       graphics(graphicsData),
       name_edit(Scaled(87, 45, 145, 51), kNoCaption),

@@ -147,6 +147,33 @@ static_assert(offsetof(CTeam, player_ids) == 0x08);
 
 using TeamVector = containers::SortedVector<CTeam>;  // sorted by id
 
+// The data of a slot message (GameSettings_ApplySlotInfo).
+struct SlotInfo {
+    std::uint32_t netId;  // +0x00 AttachNetPlayer's second argument
+    std::uint8_t id;      // +0x04 the player id (AttachNetPlayer's first; the local player id)
+    std::uint8_t slot;    // +0x05 the player setup's index
+    std::uint8_t party;   // +0x06 the team
+    std::uint8_t type;    // +0x07 Set's type
+    std::uint8_t race;    // +0x08
+    std::uint8_t byte09;  // +0x09 the race; Set gets this byte and the next three
+    std::uint8_t colour;  // +0x0a
+    std::uint8_t unk0b;
+    std::uint32_t a;  // +0x0c Set's arguments 6..8
+    std::uint32_t b;  // +0x10
+    std::uint32_t c;  // +0x14
+};
+static_assert(sizeof(SlotInfo) == 24);
+static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa && offsetof(SlotInfo, a) == 0xc);
+
+// A random map's parameters as the network session sends them (0 when the map is no random map).
+struct RandomMapValues {
+    std::uint32_t map_size;
+    std::uint32_t field0c;
+    std::uint32_t symmetry;
+    std::uint32_t map_seed;
+    std::uint32_t settings_seed;
+};
+
 struct GameSettings {
     GameSettings();  // 0x431780 (the destructor: 0x40cf10)
 
@@ -220,8 +247,7 @@ struct GameSettings {
     bool Option2A() const;
     DirkPlayer* PlayerSetup(std::int32_t index);
     DirkPlayer* PlayerSetupById(std::uint32_t id);
-    void RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry,
-                         std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const;
+    RandomMapValues RandomMapParams() const;
     std::uint32_t RandomMapSize() const;
     std::uint32_t RandomMapSymmetry() const;
     std::uint8_t RandomRaceAmazons() const;
@@ -235,7 +261,6 @@ struct GameSettings {
     void Reset();
     void ResolveTeamRequests();
     void SaveSetup(fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
-    void SavedTickAndSeed(std::uint32_t* tick, std::uint16_t* seed);
     void SetPlayerType(std::int32_t index, std::uint32_t type);
     void SetValue80(net::NetSession* value);
     void SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t clan);
@@ -265,25 +290,8 @@ struct GameSettings {
     fileformats::CMapFile* GetMapFile() const;
 
     bool AreSlotInfosRequested() const;
+    void ApplySlotInfo(const SlotInfo& info, framework::CPlayer* netPlayer, std::uint32_t isLocal);
 };
-
-// The data of a slot message (GameSettings_ApplySlotInfo).
-struct SlotInfo {
-    std::uint32_t netId;  // +0x00 AttachNetPlayer's second argument
-    std::uint8_t id;      // +0x04 the player id (AttachNetPlayer's first; the local player id)
-    std::uint8_t slot;    // +0x05 the player setup's index
-    std::uint8_t party;   // +0x06 the team
-    std::uint8_t type;    // +0x07 Set's type
-    std::uint8_t race;    // +0x08
-    std::uint8_t byte09;  // +0x09 the race; Set gets this byte and the next three
-    std::uint8_t colour;  // +0x0a
-    std::uint8_t unk0b;
-    std::uint32_t a;  // +0x0c Set's arguments 6..8
-    std::uint32_t b;  // +0x10
-    std::uint32_t c;  // +0x14
-};
-static_assert(sizeof(SlotInfo) == 24);
-static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa && offsetof(SlotInfo, a) == 0xc);
 
 }  // namespace s3re::game
 

@@ -42,9 +42,9 @@ constexpr std::uint32_t kUpDownMax = 20;
 constexpr PixelRect kScreen{0, 0, 800, 600};
 
 // The game name gets "' game" after an 's', else "'s game" (0x485162).
-void AppendGameSuffix(std::string* name) {
-    const bool endsInS = !name->empty() && name->back() == 's';
-    *name += endsInS ? texts::kGameNameSuffixS.c_str() : texts::kGameNameSuffix.c_str();
+void AppendGameSuffix(std::string& name) {
+    const bool endsInS = !name.empty() && name.back() == 's';
+    name += endsInS ? texts::kGameNameSuffixS.c_str() : texts::kGameNameSuffix.c_str();
 }
 
 // 0x4851f9: the map file; the ASSERT "lpMapFile".
@@ -153,7 +153,7 @@ void AddMultiplayerControls(CGameSetupDialog* dialog) {
 // controls.
 CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    MenuSharedData* sharedData, std::uint32_t singlePlayer)
-    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, graphicsData->GuiImagePointer(kBackgroundImage)),
       draw_thread(drawThread),
       shared(sharedData),
       graphics(graphicsData),
@@ -226,7 +226,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     if (static_cast<std::uint8_t>(singlePlayer) != 0 || shared->online == 0) {
         team_variant = 1;
     }
-    AppendGameSuffix(&game_name);
+    AppendGameSuffix(game_name);
     MakeMapFile(this);
     name_edit.Element()->MakeTransparent();
     SetUpDropdowns(this, items);

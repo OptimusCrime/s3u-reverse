@@ -223,19 +223,17 @@ struct Drawing {
     std::uint32_t owner;  // whose race and colour (the cell's player; a disguised thief: the cell owner's)
     std::int32_t frame;
 
-    std::uint32_t Race() const { return Render_Entry204(self, owner); }
+    std::uint32_t Race() const { return self->RaceOfPlayer(owner); }
     std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
 
-    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics.get(), id); }
-    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics.get(), id); }
-    gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics.get(), id); }
-    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImage(list, frame); }
+    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return self->graphics->ShadowAnimationPointer(id); }
+    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return self->graphics->ColorIndexedAnimationPointer(id); }
+    gfx::GfxDword Animation(std::uint32_t id) const { return self->graphics->AnimationPointer(id); }
+    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return list.ListImage(frame); }
     // Frame 0 when out of range.
-    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) {
-        return gfx::ListImageChecked(list, frame);
-    }
+    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) { return list.ListImageChecked(frame); }
     static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::uint32_t frame) {
-        return gfx::ListImageChecked_4b19c0(animation, frame);
+        return animation.ListImageChecked(frame);
     }
     const std::uint16_t* Palette(std::uint32_t player) const {
         return self->graphics->PalettePointer(g_playerColourIndex[player] + 0x10000u, param);
@@ -364,9 +362,8 @@ void QueueNumberLabel(const Drawing& d, bool checkRace) {
     const std::int32_t left = drawer.number_label.left;
     d.self->ClearTextRect(left, drawer.number_label.top, d.x + 5 - left,
                           drawer.number_label.bottom - drawer.number_label.top);
-    TextRect result;
-    CTextSurface_DrawTextF(drawer.text_surface.get(), &result, kLabelFont, &drawer.number_label, kLabelFlags,
-                           texts::kFormatUnsigned, d.cell->settler_slot);
+    drawer.text_surface->DrawTextF(kLabelFont, drawer.number_label, kLabelFlags, texts::kFormatUnsigned,
+                                   d.cell->settler_slot);
     // (the rect is read back after the drawing)
     d.self->BlitTextRect(drawer.number_label.left, drawer.number_label.top,
                          drawer.number_label.right - drawer.number_label.left,
@@ -611,8 +608,7 @@ void QueueCatapult(Drawing& d) {
 
 void QueueSequence(Drawing& d) {
     const DrawCell& cell = *d.cell;
-    gfx::SequenceFrame slot;
-    gfx::SequenceFrame frame = *d.self->graphics->GetSequenceFrame(&slot, cell.settler_animation, cell.settler_counter);
+    gfx::SequenceFrame frame = d.self->graphics->GetSequenceFrame(cell.settler_animation, cell.settler_counter);
     d.x += static_cast<std::int16_t>(frame.OffsetX());
     d.y += static_cast<std::int16_t>(frame.OffsetY());
     if (d.data->sound_level != -1) {
@@ -629,20 +625,17 @@ void QueueSequence(Drawing& d) {
     if (HasSequenceHitArea(cell.settler_type) && d.GetsHitAreas()) {
         d.AddHitArea(static_cast<std::uint16_t>(g_settlerTypeClass[cell.settler_type]), d.x);
     }
-    gfx::GfxDword shadowSlot{};
-    gfx::GfxDword shadow = *frame.ShadowImage(&shadowSlot);
+    gfx::GfxDword shadow = frame.ShadowImage();
     if (shadow.IsValid()) {
         d.QueueShadow(row, d.x, d.y, shadow);
     }
     const std::uint16_t* const palette = d.Palette(cell.settler_owner);
-    gfx::GfxDword colourSlot{};
-    gfx::GfxDword colour = *frame.ColorIndexedImage(&colourSlot);
+    gfx::GfxDword colour = frame.ColorIndexedImage();
     std::uint32_t layer = 0;
     if (colour.IsValid()) {
         layer = d.QueueColourLayer(row, d.x, d.y, colour, palette);
     }
-    gfx::GfxDword bodySlot{};
-    gfx::GfxDword body = *frame.BodyImage(&bodySlot);
+    gfx::GfxDword body = frame.BodyImage();
     if (body.IsValid()) {
         d.QueueSpriteWithColour(row, d.x, d.y, body, layer);
     }

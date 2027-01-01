@@ -1,6 +1,5 @@
 // Selection and cell lookup of the list controls.
 
-#include "game/ui/ui_dialog_setters.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
@@ -81,7 +80,7 @@ void ui::CListView::SelectLine(std::uint32_t line, std::uint32_t scroll) {
 void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible) {
     selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
-        EnsureVisible(selection, first_visible, visible, [&](std::uint32_t top) { CListBox_ScrollTo(this, top); });
+        EnsureVisible(selection, first_visible, visible, [&](std::uint32_t top) { ScrollTo(top); });
     }
     Element()->Invalidate();
 }

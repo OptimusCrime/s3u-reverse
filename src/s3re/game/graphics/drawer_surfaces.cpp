@@ -38,10 +38,9 @@ constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock'
 // 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
 void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
-    gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
-    gfx::Point16 negated{};
+    const gfx::Point16 position = gfx::RecordOf<gfx::SpriteStart>(*image)->offset.Negate();
     try {
-        image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
+        image->DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
     } catch (...) {
         ddraw::UnlockChecked(mouseSurface, desc->surface);
         throw;
@@ -50,7 +49,7 @@ void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, con
 
 // 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.
 std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
-    gfx::GfxDword image = gfx::FrameOf(gfx::Animation(self->graphics.get(), kCursorAnimation), id);
+    gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(kCursorAnimation), id);
     const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
     const auto y = static_cast<std::int16_t>(offset.y);

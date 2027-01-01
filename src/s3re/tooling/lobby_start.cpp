@@ -107,7 +107,7 @@
 //                 functor Lobby_ShowMessage90159 0x439f40 shows text
 //                 0x90159); the box confirmed;
 //   cancel        Click on the dialog's third button (+0x404, its functor
-//                 CLogonDialog::OnCancel 0x439f30: Lobby_ForgetLogin(1),
+//                 CLogonDialog::OnCancel 0x439f30: 1->ForgetLogin(),
 //                 the main menu);
 //   status-cancel name and password, the log-on click; in the logon status
 //                 dialog (for a server that holds the attempt), after

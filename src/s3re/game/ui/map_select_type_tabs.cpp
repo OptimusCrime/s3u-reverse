@@ -38,17 +38,14 @@ void CMapSelectDialog::UpdateMapTypeTabs() {
     ui::CScreenElement* const saved = saved_page.Element();
     ShowChild(static_cast<std::uint32_t>(map_type) == kTypeSavedMulti, saved);
 
-    gfx::GfxDword picture{};
     const std::uint32_t type = static_cast<std::uint32_t>(map_type);
     if (type == kTypeRandom) {
-        // 0x482df7
-        auto* name = &map_name;
-        *name = g_randomMapFolder;
-        background = *this->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved);
+        map_name = g_randomMapFolder;
+        background = graphics->GuiImagePointer(kPictureRandomOrSaved);
         return;
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
-    background = *this->graphics->GuiImagePointer(&picture, id);
+    background = graphics->GuiImagePointer(id);
 }
 
 }  // namespace s3re::game

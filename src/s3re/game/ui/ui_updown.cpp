@@ -1,7 +1,6 @@
 // CUpDown, the number spinner of the menus: a text with the value and two buttons.
 
 #include "game/framework/win32_errors.h"
-#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -68,7 +67,7 @@ void CUpDown::UpdateText() {
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat, value);
     const std::string argument = buffer;
-    CStaticText_SetText(&this->text, argument);
+    this->text.SetText(argument);
 }
 
 // Reacts to a click on a spinner's up or down button: one step up or down within the range.
