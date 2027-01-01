@@ -156,10 +156,10 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
     };
     Mark mark{};
     switch (static_cast<Spell>(spell)) {
-    case Spell::Spell10: mark = {layout::kSettlerHalfDamage, false, 0}; break;
-    case Spell::Spell12: mark = {layout::kSettlerDoubleDamage, true, 1}; break;
-    case Spell::Spell17: mark = {layout::kSettlerStrongHit, true, 2}; break;
-    case Spell::Spell16: mark = {layout::kSettlerThreeQuarters, true, 3}; break;
+    case Spell::HalfDamage: mark = {layout::kSettlerHalfDamage, false, 0}; break;
+    case Spell::DoubleDamage: mark = {layout::kSettlerDoubleDamage, true, 1}; break;
+    case Spell::StrongHit: mark = {layout::kSettlerStrongHit, true, 2}; break;
+    case Spell::ThreeQuarterDamage: mark = {layout::kSettlerThreeQuarters, true, 3}; break;
     case Spell::Spell24: mark = {layout::kSettlerSpell24, false, 4}; break;
     case Spell::Spell25: mark = {layout::kSettlerSpotted, true, 5}; break;
     default:
@@ -208,7 +208,7 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
 
 // 0x54a370: Spell 11 (Roman): converts enemy soldiers and units around a spot to the caster's side.
 void CGameData::SpellConvertSettlers(U player, U x, U y) {
-    constexpr U kSpell = Value(Spell::Spell11);
+    constexpr U kSpell = Value(Spell::ConvertEnemies);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
@@ -276,7 +276,7 @@ void MoveSpellTarget(CGameData* world, U number, Destination destination) {
 // 0x54a7c0: Spell 13 (Egyptian): pulls the enemy units standing around one of the caster's settlers over to a chosen
 // spot.
 void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
-    constexpr U kSpell = Value(Spell::Spell13);
+    constexpr U kSpell = Value(Spell::TeleportEnemies);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
@@ -314,7 +314,7 @@ void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
 
 // 0x54a540: Spell 14 (Asian): gathers the own team's units around a spot at one of the caster's settlers.
 void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
-    constexpr U kSpell = Value(Spell::Spell14);
+    constexpr U kSpell = Value(Spell::GatherUnits);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
@@ -353,7 +353,7 @@ void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
 
 // 0x54a1e0: Spell 15 (Egyptian): turns the enemy bowmen around a spot into unarmed pioneers.
 void CGameData::SpellDisarmBowmen(U player, U x, U y) {
-    constexpr U kSpell = Value(Spell::Spell15);
+    constexpr U kSpell = Value(Spell::DisarmBowmen);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }

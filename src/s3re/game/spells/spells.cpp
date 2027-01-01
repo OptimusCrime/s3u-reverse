@@ -219,16 +219,16 @@ void CGameData::ExecuteSpell(U player, std::int32_t x, std::int32_t y, U a4, U s
     case Spell::AddFish: SpellAddFish(player, ux, uy); return;
     case Spell::HalveResources: SpellHalveResources(player, ux, uy); return;
     case Spell::GrowCrops: SpellGrowCrops(player, ux, uy); return;
-    case Spell::Spell10:
-    case Spell::Spell12:
-    case Spell::Spell16:
-    case Spell::Spell17:
+    case Spell::HalfDamage:
+    case Spell::DoubleDamage:
+    case Spell::ThreeQuarterDamage:
+    case Spell::StrongHit:
     case Spell::Spell24:
     case Spell::Spell25: SpellMarkSoldiers(player, ux, uy, spell); return;
-    case Spell::Spell11: SpellConvertSettlers(player, ux, uy); return;
-    case Spell::Spell13: SpellTeleportEnemies(player, ux, uy, a4); return;
-    case Spell::Spell14: SpellGatherUnits(player, ux, uy, a4); return;
-    case Spell::Spell15: SpellDisarmBowmen(player, ux, uy); return;
+    case Spell::ConvertEnemies: SpellConvertSettlers(player, ux, uy); return;
+    case Spell::TeleportEnemies: SpellTeleportEnemies(player, ux, uy, a4); return;
+    case Spell::GatherUnits: SpellGatherUnits(player, ux, uy, a4); return;
+    case Spell::DisarmBowmen: SpellDisarmBowmen(player, ux, uy); return;
     case Spell::ConvertGoodsRoman:
     case Spell::ConvertGoodsEgyptian:
     case Spell::ConvertGoodsAsian:

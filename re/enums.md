@@ -315,8 +315,8 @@ Each race has eight spells (int32[4][8] at 0x658d64, the slots of
 | 7 | AddFish | high | SpellAddFish: fish in water tiles |
 | 8 | HalveResources | high | SpellHalveResources |
 | 9 | GrowCrops | high | SpellGrowCrops: the crops grain, vines, rice +3 stages (was GrowTrees) |
-| 10, 12, 16, 17, 24, 25 | Spell10 ... | placeholder | shared handler 0x549f40 |
-| 11, 13, 14, 15 | Spell11 ... | placeholder | handlers 0x54a370, 0x54a7c0, 0x54a540, 0x54a1e0 |
+| 10, 12, 16, 17, 24, 25 | HalfDamage, DoubleDamage, ThreeQuarterDamage, StrongHit, Spell24, Spell25 | the last two placeholders | shared handler 0x549f40 |
+| 11, 13, 14, 15 | ConvertEnemies, TeleportEnemies, GatherUnits, DisarmBowmen | from the handlers | handlers 0x54a370, 0x54a7c0, 0x54a540, 0x54a1e0 |
 | 18, 19, 20, 27 | ConvertGoods{Roman,Egyptian,Asian,Amazon} | high | "EventConvertGoods", handler 0x549bd0 |
 | 21, 22, 23, 26 | GodlyGoods{Roman,Egyptian,Asian,Amazon} | high | "EventGodlyGoods", handler 0x5499b0 |
 | 28 | GoodsBan | high | "EventGoodsBan", handler 0x54aa40 |

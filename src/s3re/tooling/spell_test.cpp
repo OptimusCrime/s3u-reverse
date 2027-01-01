@@ -401,16 +401,16 @@ void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spel
     priest = caster.homePriest;
     forward = false;
     switch (spell) {
-    case Spell::Spell10:
-    case Spell::Spell11:
-    case Spell::Spell15:
+    case Spell::HalfDamage:
+    case Spell::ConvertEnemies:
+    case Spell::DisarmBowmen:
     case Spell::Spell24:
         x = enemy.castleX;
         y = enemy.castleY;
         priest = caster.forwardPriest;
         forward = true;
         return;
-    case Spell::Spell13:
+    case Spell::TeleportEnemies:
     case Spell::GoodsBan:
         priest = caster.forwardPriest;
         forward = true;

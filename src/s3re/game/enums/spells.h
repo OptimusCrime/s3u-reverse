@@ -29,16 +29,16 @@ enum class Spell : std::uint32_t {
     AddFish = 7,         // Asian: fish in the waters nearby
     HalveResources = 8,  // Roman: halves the resources nearby
     GrowCrops = 9,       // Roman: crops (grain, vines, rice) grow three stages; was GrowTrees
-    // Roman: enemy soldiers get flag 1 (half damage); 10, 12, 16, 17, 24, 25: SpellMarkSoldiers 0x549f40
-    Spell10 = 10,
-    Spell11 = 11,            // Roman: enemy units change sides (SpellConvertSettlers 0x54a370)
-    Spell12 = 12,            // Egyptian: own soldiers get flag 2 (double damage)
-    Spell13 = 13,            // Egyptian: enemy units near a settler move to a spot (SpellTeleportEnemies 0x54a7c0)
-    Spell14 = 14,            // Asian: own units near a spot gather at a settler (SpellGatherUnits 0x54a540)
-    Spell15 = 15,            // Egyptian: enemy bowmen become pioneers (SpellDisarmBowmen 0x54a1e0)
-    Spell16 = 16,            // Asian: own soldiers get flag 8 (damage * 3/4)
-    Spell17 = 17,            // Asian: own soldiers get flag 4 (the strong hit)
-    ConvertGoodsRoman = 18,  // "EventConvertGoods" (handler 0x549bd0)
+    // The battle spells. 10, 12, 16, 17, 24 and 25 mark soldiers with a flag for a while (SpellMarkSoldiers 0x549f40).
+    HalfDamage = 10,          // Roman: enemy soldiers deal half damage
+    ConvertEnemies = 11,      // Roman: enemy units change sides
+    DoubleDamage = 12,        // Egyptian: own soldiers deal double damage
+    TeleportEnemies = 13,     // Egyptian: enemy units near a settler move to a spot
+    GatherUnits = 14,         // Asian: own units near a spot gather at a settler
+    DisarmBowmen = 15,        // Egyptian: enemy bowmen become pioneers
+    ThreeQuarterDamage = 16,  // Asian: own soldiers deal three quarters of their damage (as the original has it)
+    StrongHit = 17,           // Asian: own soldiers get the strong hit
+    ConvertGoodsRoman = 18,   // "EventConvertGoods" (handler 0x549bd0)
     ConvertGoodsEgyptian = 19,
     ConvertGoodsAsian = 20,
     GodlyGoodsRoman = 21,  // "EventGodlyGoods" (handler 0x5499b0)
