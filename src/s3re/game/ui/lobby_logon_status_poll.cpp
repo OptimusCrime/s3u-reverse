@@ -49,6 +49,9 @@
 // when a callee inside a try block throws is not mirrored (the locals of
 // the whole function and the serial number string around SetTexts are).
 
+#include "game/framework/wait_times.h"
+#include "game/ui/lobby_dialog_members.h"
+#include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -75,17 +78,10 @@
 #include <string>
 #include <memory>
 
-namespace s3re::game {
-// framework/wait_times.cpp
-std::uint32_t App_WaitTime(std::uint32_t kind);
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;
-// ui/lobby_dialog_members.cpp
-void Lobby_ClearSerial(CLogonStatusDialog*);
 
 namespace {
 

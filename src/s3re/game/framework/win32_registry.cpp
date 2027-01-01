@@ -87,6 +87,7 @@
 //   ~CRegistryValueInfo 0x616320: vtable = CRegistryValueInfo's, the name
 //     destroyed (erase, then free). EAX is not used by the callers.
 
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -104,10 +105,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

@@ -27,6 +27,7 @@
 //   The second call site passes only 4 arguments; the fifth (y) is then
 //   whatever its caller's stack holds there (ours reads the same slot).
 
+#include "game/graphics/graphics_helpers.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/global_access.h"
@@ -43,9 +44,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
 
 namespace {
 

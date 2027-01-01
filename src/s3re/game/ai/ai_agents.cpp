@@ -20,6 +20,8 @@
 //     records of g_aiWorld with Player::active != 0 (0x551b80 stores it in
 //     0x7e02f0).
 
+#include "game/ai/ai_agents.h"
+#include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -32,9 +34,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// ai_helpers.cpp
-void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);
 
 using namespace ai;
 using layout::kPlayers;

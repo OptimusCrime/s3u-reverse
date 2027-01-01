@@ -19,6 +19,10 @@
 // CLogicThread::OnStart and Step are the game's, unchanged and complete,
 // the check for the CD included.
 
+#include "game/framework/console_config_read_settings.h"
+#include "game/framework/win32_synchronize.h"
+#include "game/graphics/screen_layout.h"
+#include "game/net/net_thread_base.h"
 #include "tooling/simulate.h"
 
 #include "game/framework/console_thread_layout.h"
@@ -49,18 +53,9 @@
 #include <utility>
 #include <memory>
 
-namespace s3re::game {
-void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session, MessageQueue* toNetQueue,
-                                   MessageQueue* fromNetQueue, std::uint32_t gameCounter);  // net/net_thread_base.cpp
-std::uint32_t Render_SetScreenLayout(std::uint32_t mode);  // graphics/screen_layout.cpp
-void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
-                              std::uint32_t maximum,
-                              const char* name);  // framework/win32_synchronize.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
-namespace s3re::game::config_registry {
-void GameConfig_ReadSettings(GameConfig* self);  // framework/console_config_read_settings.cpp
-}  // namespace s3re::game::config_registry
+namespace s3re::game::config_registry {}  // namespace s3re::game::config_registry
 
 namespace s3re::tooling {
 

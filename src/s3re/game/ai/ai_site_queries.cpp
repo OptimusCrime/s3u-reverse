@@ -47,6 +47,9 @@
 //              attack delays 1..9 = 10 + 2 * group, the scalars (300, 500,
 //              2000000) and g_aiCatapultHuntSteps = 0. EAX = this.
 
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -66,10 +69,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kPlayers;
-
-// Our replacements called here.
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);              // ai/ai_helpers.cpp
 
 namespace {
 

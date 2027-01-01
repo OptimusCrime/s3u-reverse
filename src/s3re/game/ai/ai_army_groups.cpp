@@ -112,6 +112,11 @@
 //              AssignSoldier 0x592820, mages to AssignMage 0x5926e0, until
 //              all ten chains ended. EAX is not used by the caller.
 
+#include "game/ai/ai_army.h"
+#include "game/ai/ai_army_groups.h"
+#include "game/ai/ai_building_queries.h"
+#include "game/ai/ai_enemy_search.h"
+#include "game/ai/ai_site_queries.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/settler_types.h"
@@ -135,15 +140,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kPlayers;
-
-// Our replacements called here.
-ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);                               // ai/ai_army.cpp
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);                  // ai/ai_site_queries.cpp
-std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
-std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);          // ai/ai_building_queries.cpp
-// ai/ai_enemy_search.cpp
-std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                                std::uint32_t player);
 
 namespace {
 

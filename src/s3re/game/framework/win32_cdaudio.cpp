@@ -47,6 +47,7 @@
 // The parameter blocks' callback fields are uninitialized locals in the
 // original (MCI_NOTIFY is not set, so they are not read); ours are 0.
 
+#include "game/framework/win32_throwers.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -64,10 +65,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
-                         std::uint32_t code);  // framework/win32_throwers.cpp
 
 namespace {
 

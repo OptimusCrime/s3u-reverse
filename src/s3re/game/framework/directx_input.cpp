@@ -81,6 +81,7 @@
 //
 // Freed temporaries get 0.
 
+#include "game/framework/directx_gamebase.h"
 #include "game/strings.h"
 #include "game/framework/direct_input.h"
 #include "game/framework/win32_api_idioms.h"
@@ -108,8 +109,6 @@ namespace s3re::game {
 // Our replacements called here.
 std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::int32_t hr,
                                                           const char* where);  // framework/directx_input.cpp
-// framework/directx_gamebase.cpp
-s3re::game::framework::CApplication* DirectX_GetApplication();
 
 namespace {
 

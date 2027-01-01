@@ -41,6 +41,8 @@
 //     +0x2658; the chunks released; not accepted: result 1.
 //     Unwinding: funcinfo of 0x63dd31 (35 states, below).
 
+#include "game/ui/map_checksum_check.h"
+#include "game/ui/ui_static_text.h"
 #include "game/debug_log.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/dates.h"
@@ -59,15 +61,9 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game::ui {
-// ui/map_checksum_check.cpp
-std::uint32_t CheckMapChecksum(void*, const std::string* mapName, std::uint32_t checksum, std::uint32_t kind);
-}  // namespace s3re::game::ui
+namespace s3re::game::ui {}  // namespace s3re::game::ui
 
 namespace s3re::game {
-
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

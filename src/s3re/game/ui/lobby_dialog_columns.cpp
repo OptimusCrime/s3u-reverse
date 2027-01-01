@@ -49,6 +49,7 @@
 //              - LayoutColumns 0x44c020; then, when +0x5ea0 is set,
 //                CDialog::SetDefaultButton 0x427920 (+0x5ea0).
 
+#include "game/framework/framework_small.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
@@ -60,10 +61,7 @@
 #include <cstring>
 #include <iterator>
 
-namespace s3re::game {
-// framework/framework_small.cpp
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;

@@ -21,6 +21,7 @@
 //   pass their caller's EDX (uninitialized) as a1. EAX = this. ret 0x50.
 // thiscall (ECX = the record).
 
+#include "game/environment/map_effects.h"
 #include "game/debug_log.h"
 #include "game/layout.h"
 #include "game/raw.h"

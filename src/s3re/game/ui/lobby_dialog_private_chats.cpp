@@ -1,6 +1,7 @@
 // The lobby dialog's private chats (CLobbyDialog, Dirk\LobbyDialogs.cpp):
 // up to three beside the chat room, each with a view and an edit line.
 
+#include "game/framework/win32_errors.h"
 #include "game/ui/lobby_dialog_kit.h"
 #include "registration.h"
 
@@ -10,7 +11,6 @@
 namespace s3re::game {
 
 // Our replacement called here.
-[[noreturn]] void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 
 using namespace ui;
 using namespace ui::lobby_pages;

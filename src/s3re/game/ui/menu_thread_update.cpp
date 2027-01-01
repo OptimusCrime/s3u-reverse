@@ -70,6 +70,8 @@
 // or zeros. On an exception the original's unwinding frees the temporary
 // strings; ours frees the two vectors and the map file block only.
 
+#include "game/framework/wait_times.h"
+#include "game/ui/ui_dialog_globals.h"
 #include "containers/vector.h"
 #include "game/framework/critical_section.h"
 #include "game/logic/logic_thread_layout.h"
@@ -100,11 +102,6 @@
 #include <utility>
 
 namespace s3re::game {
-
-// framework/wait_times.cpp
-std::uint32_t App_WaitTime(std::uint32_t kind);
-// ui/ui_dialog_globals.cpp
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 
 namespace {
 

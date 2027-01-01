@@ -16,6 +16,7 @@
 //     e.g. CLMChatMessage2::GetText 0x5e2b50). EAX = result.
 // (Argument names a, b, c: what the lobby manager passes is not yet known.)
 
+#include "game/net/lobby_game_description.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"

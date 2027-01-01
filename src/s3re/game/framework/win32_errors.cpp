@@ -44,6 +44,7 @@
 // differs; the allocator of MSVC 6.0's string is an empty class that is
 // never read, so it has no effect (see CLAUDE.md, "Allocator bytes").
 
+#include "game/framework/win32_errors.h"
 #include "game/strings.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"

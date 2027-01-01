@@ -31,6 +31,7 @@
 //  - The computer players' chunks are written once per computer player,
 //    the same three global tables each time (the loader finds the first).
 
+#include "game/ai/ai_state.h"
 #include "game/strings.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -58,9 +59,6 @@ namespace s3re::game {
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
-
-// Our replacements called here.
-std::uint32_t AI_SaveGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
 
 namespace {
 

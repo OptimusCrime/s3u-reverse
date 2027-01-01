@@ -30,6 +30,7 @@
 //   0x410c01. The pen = CreatePen(kPenSolid, 2, 0x00dcff) -> g_dialogPen and
 //   EAX.
 
+#include "game/ui/ui_dialog_init.h"
 #include "game/call.h"
 #include "system/drawing.h"
 #include "system/fonts.h"

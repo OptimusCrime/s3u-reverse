@@ -58,6 +58,9 @@
 //
 // The panel values per menu and page are listed at the helpers below.
 
+#include "game/environment/map_effect_queries.h"
+#include "game/logic/message_lines.h"
+#include "game/world/player_queries.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
@@ -83,14 +86,6 @@
 namespace s3re::game {
 
 using layout::MapEffectTable;
-
-// Our replacements called here.
-std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
-
-MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x);  // logic/message_lines.cpp
-std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick, std::int32_t left,
-                                       std::int32_t top, std::int32_t right, std::int32_t bottom, DrawExtraSprite* out,
-                                       std::int32_t max);  // environment/map_effect_queries.cpp
 
 // Purpose: The game options' value at +0x74, a player's setting the panel
 // drawing needs (the code of GameSettings::StartGoods 0x412300).

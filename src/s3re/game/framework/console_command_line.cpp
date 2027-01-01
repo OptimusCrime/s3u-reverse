@@ -23,6 +23,7 @@
 // The options are found anywhere in the line ("-play" also matches
 // "-player"). EAX: _Tidy's (the caller, OnStart, ignores it).
 
+#include "host/game_start.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -36,9 +37,7 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::host {
-void HostExit(int code);  // ../host/game_start.cpp
-}  // namespace s3re::host
+namespace s3re::host {}  // namespace s3re::host
 
 namespace s3re::game {
 

@@ -25,6 +25,9 @@
 //              argument points at g_aiPlayerNumber widened to a word, the
 //              area argument at the agent's area.
 
+#include "game/ai/ai_economy_snapshot.h"
+#include "game/ai/ai_force_production.h"
+#include "game/ai/ai_has_basic_economy.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -41,14 +44,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_force_production.cpp
-void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-// ai/ai_force_production.cpp
-void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-std::uint32_t AI_HasBasicEconomy();                                       // ai/ai_has_basic_economy.cpp
-std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent);  // ai/ai_economy_snapshot.cpp
 
 namespace {
 

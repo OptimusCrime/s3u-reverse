@@ -42,6 +42,9 @@
 // ours: one framework::UndoOnUnwind per state, nested as the map chains
 // them (c5; the state numbers are in the comments).
 
+#include "game/framework/win32_app_start.h"
+#include "game/framework/win32_synchronize.h"
+#include "game/framework/win32_thread_members.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
@@ -65,15 +68,6 @@
 namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initialOwner,
-                         const char* name);  // framework/win32_synchronize.cpp
-void Win32_CApplication_DetachFromMedium(framework::CApplication* self,
-                                         // framework/win32_thread_members.cpp
-                                         std::uint32_t all);
-// framework/directx_game_app.cpp
-std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);  // framework/win32_app_start.cpp
 
 namespace {
 

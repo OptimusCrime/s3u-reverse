@@ -60,6 +60,11 @@
 // register leftovers; every callee reads only the low words (checked), so
 // ours pass the values.
 
+#include "game/ai/ai_evaland_cells.h"
+#include "game/ai/ai_map_queries.h"
+#include "game/ai/ai_site_notes.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -82,21 +87,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);  // ai/ai_map_queries.cpp
-// ai/ai_map_queries.cpp
-std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);
-
-// ai/ai_site_notes.cpp
-std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);
-// ai/ai_site_queries.cpp
-std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);               // ai/ai_small_helpers.cpp
-std::uint32_t AI_TerritoryRadius(const std::uint16_t* type);                            // ai/ai_map_queries.cpp
-std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);   // ai/ai_evaland_cells.cpp
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);             // ai/ai_small_helpers.cpp
-std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
 
 namespace {
 

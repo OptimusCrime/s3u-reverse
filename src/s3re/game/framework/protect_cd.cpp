@@ -43,6 +43,7 @@
 // platform id from uninitialized stack; ours from a zeroed structure (it
 // never fails with a correct size).
 
+#include "game/framework/protect_cd.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"

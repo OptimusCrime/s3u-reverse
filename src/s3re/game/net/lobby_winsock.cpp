@@ -20,6 +20,7 @@
 // WSAGetLastError / WSACleanup, which jump to the entry point. htons and
 // ntohs set only AX to 10014 (EAX is 0 there, so EAX is 10014 too).
 
+#include "game/net/lobby_winsock.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "game/net/socket_address.h"

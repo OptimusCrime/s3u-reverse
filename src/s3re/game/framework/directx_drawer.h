@@ -4,6 +4,7 @@
 // CGameDrawThread::RequestFullRedraw (directx_drawer.cpp): our
 // replacements, callable from other replacements and tests.
 
+#include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include <cstdint>

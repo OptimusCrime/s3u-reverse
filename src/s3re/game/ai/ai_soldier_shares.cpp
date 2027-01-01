@@ -14,6 +14,7 @@
 // 0x58e740 with the player, the area, the kind and the direction byte 1 up /
 // 0 down), the current value read once per share.
 
+#include "game/ai/ai_commands.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -31,10 +32,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_commands.cpp
-void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);
 
 namespace {
 

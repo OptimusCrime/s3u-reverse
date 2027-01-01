@@ -22,6 +22,14 @@
 //      (AI::SendDestroyBuilding 0x58e5c0; all buildings through
 //      AI::GetBuilding 0x58e170 until its error flag).
 
+#include "game/ai/ai_building_finished.h"
+#include "game/ai/ai_building_orders.h"
+#include "game/ai/ai_commands.h"
+#include "game/ai/ai_force_production.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_small_helpers.h"
+#include "game/ai/ai_work_area_finders.h"
+#include "game/ai/ai_work_areas.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -41,27 +49,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_commands.cpp
-void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);
-// ai/ai_force_production.cpp
-std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);
-void AI_SendDestroyBuilding(const void* building, const void* player);                      // ai/ai_commands.cpp
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);                   // ai/ai_small_helpers.cpp
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);                               // ai/ai_helpers.cpp
-void AI_ClearToolGoodsSettings(const std::uint16_t* building);                              // ai/ai_building_orders.cpp
-void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);  // ai/ai_commands.cpp
-// ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-// ai/ai_work_areas.cpp
-std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-// ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-// ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-// ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
 
 namespace {
 

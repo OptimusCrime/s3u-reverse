@@ -58,6 +58,9 @@
 // locals; ours doesn't (their buffers stay allocated): only on the way to a
 // fatal error.
 
+#include "game/net/menu_net_thread_open.h"
+#include "game/net/menu_net_thread_requests.h"
+#include "game/net/net_small.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/local_player.h"
 #include "game/strings.h"
@@ -83,17 +86,7 @@
 #include <string>
 
 // Our replacements called here.
-namespace s3re::game {
-void MenuCNetThread_OpenConnection(
-    // game/net/menu_net_thread_requests.cpp
-    menus::CNetThread* self, const std::optional<std::string>& address);
-void MenuCNetThread_SelectSession(menus::CNetThread* self,
-                                  const framework::CRunningSession& session);  // menu_net_thread_requests.cpp
-void MenuCNetThread_OpenSession(menus::CNetThread* self, framework::CRunningSession& session,
-                                const std::string* playerName, const std::string* password,
-                                std::uint32_t lobby);              // game/net/menu_net_thread_open.cpp
-void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self);  // game/net/net_small.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

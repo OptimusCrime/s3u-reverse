@@ -90,6 +90,8 @@
 //   ret 4: memmove of 16-bit characters (backwards when the ranges overlap
 //   with from < to). EAX = to.
 
+#include "game/ui/screen_element.h"
+#include "game/ui/ui_constant_slots.h"
 #include "game/strings.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
@@ -115,11 +117,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-gfx::CGraphicsData* Dialog_GraphicsData();
-// ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
 
 namespace {
 

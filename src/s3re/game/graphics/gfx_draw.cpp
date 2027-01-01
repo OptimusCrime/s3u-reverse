@@ -49,6 +49,8 @@
 //   BlitShadow_Unclipped (0x5fd120), _ClipRight (0x5fd310), _ClipLeft
 //   (0x5fd570).
 
+#include "game/graphics/gfx_rle.h"
+#include "game/graphics/gfx_spans.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -63,32 +65,7 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-void SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
-// graphics/gfx_rle.cpp
-void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
-                              std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);
-// graphics/gfx_rle.cpp
-void ColorIndexedSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle,
-                          std::uint16_t** dst);
-// graphics/gfx_rle.cpp
-void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t,
-                        std::int32_t top, std::int32_t, std::int32_t bottom);
-// graphics/gfx_rle.cpp
-void ShadowSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
-                    std::uint16_t** dst);
-
 // The blitters the Draw methods choose from (graphics/gfx_rle.cpp and below).
-void BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, gfx::SurfaceDesc desc, std::uint32_t pos,
-                        std::uint32_t size, const std::uint8_t* rle, gfx::ClipRect clip);
-void BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, gfx::SurfaceDesc desc, std::uint32_t pos,
-                        std::uint32_t size, const std::uint8_t* rle, gfx::ClipRect clip);
-void BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, gfx::SurfaceDesc desc, std::uint32_t pos,
-                         std::uint32_t size, const std::uint8_t* rle, gfx::ClipRect clip);
-void BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, gfx::SurfaceDesc desc, std::uint32_t pos,
-                      std::uint32_t size, const std::uint8_t* rle, gfx::ClipRect clip);
-void BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, gfx::SurfaceDesc desc, std::uint32_t pos,
-                          std::uint32_t size, const std::uint8_t* rle, gfx::ClipRect clip);
 void BlitColorIndexed_Unclipped(const std::uint8_t* rle, const std::uint16_t* palette, gfx::SurfaceDesc desc,
                                 std::uint32_t pos, std::uint32_t size, gfx::ClipRect clip);
 void BlitColorIndexed_ClipRight(const std::uint8_t* rle, const std::uint16_t* palette, gfx::SurfaceDesc desc,

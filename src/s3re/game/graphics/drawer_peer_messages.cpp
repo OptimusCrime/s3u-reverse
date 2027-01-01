@@ -33,6 +33,7 @@
 // throws for DirectDraw failures) unwinds through the original's frame,
 // which destroys the message and the live temporaries; ours leaks them.
 
+#include "game/graphics/drawer_init_surfaces.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "game/globals.h"
@@ -57,10 +58,6 @@ struct DirkPlayer;
 }  // namespace s3re::game
 
 namespace s3re::game {
-
-// Our replacements called here.
-// graphics/drawer_init_surfaces.cpp
-void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, std::string text);
 
 namespace {
 

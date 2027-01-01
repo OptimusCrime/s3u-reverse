@@ -119,6 +119,12 @@
 //              flag, 900 - r % 225 delay ("Start Steal ...") and goes there.
 //              EAX is not used by the caller.
 
+#include "game/ai/ai_army_attack.h"
+#include "game/ai/ai_army_orders.h"
+#include "game/ai/ai_census.h"
+#include "game/ai/ai_enemy_search.h"
+#include "game/ai/ai_map_queries.h"
+#include "game/ai/ai_site_queries.h"
 #include "game/world.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
@@ -145,19 +151,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kPlayers;
-
-// Our replacements called here.
-std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player);                  // ai/ai_map_queries.cpp
-std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);              // ai/ai_census.cpp
-// ai/ai_enemy_search.cpp
-std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                       std::uint32_t player);
-// ai/ai_army_orders.cpp
-std::uint32_t AI_WeakestFrontierMilitaryBuilding(void*, std::uint32_t, std::uint32_t player, std::int32_t region);
-// ai/ai_army_orders.cpp
-std::uint32_t AI_NearestInteriorMilitaryBuilding(void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-void AI_Mission56FinalAssault(void*);  // ai/ai_army_orders.cpp
 
 namespace {
 

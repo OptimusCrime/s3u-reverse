@@ -38,6 +38,7 @@
 //   stdcall: a local CDisplayMode(desc) (0x5b6c30) appended to the mode
 //   vector (+0x5c) the same way (records copied as dwords). EAX = 1.
 
+#include "game/framework/directx_devices.h"
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"

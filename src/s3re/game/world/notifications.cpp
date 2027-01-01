@@ -18,6 +18,7 @@
 //   when the list was full). EAX: callers don't use it. ret 0x10.
 // thiscall (ECX = world).
 
+#include "game/framework/folded_getters.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/replacements.h"
@@ -30,8 +31,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-std::uint32_t GameConfig_NotificationLevel(const GameConfig* self);
 
 namespace {
 

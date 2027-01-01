@@ -1,6 +1,7 @@
 // The lobby dialog's side menu, its page of zones and chat rooms and the
 // info page's list and arrows (CLobbyDialog, Dirk\LobbyDialogs.cpp).
 
+#include "game/framework/win32_errors.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_dialog_kit.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
@@ -13,7 +14,6 @@
 namespace s3re::game {
 
 // Our replacement called here.
-[[noreturn]] void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 
 using namespace ui;
 using namespace ui::lobby_pages;

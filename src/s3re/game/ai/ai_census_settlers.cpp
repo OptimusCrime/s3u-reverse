@@ -35,6 +35,7 @@
 //              from address 4 on; std::uninitialized_fill_n). EAX = first +
 //              4 * n.
 
+#include "game/ai/ai_census_settlers.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/settler_types.h"

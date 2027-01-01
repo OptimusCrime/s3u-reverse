@@ -29,6 +29,7 @@
 // only throw "string too long", impossible for these lengths; operator new
 // returns null).
 
+#include "game/ui/screen_element.h"
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -44,9 +45,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 

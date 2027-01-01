@@ -37,6 +37,7 @@
 //   0x56f6b0 the request notes' scalar deleting destructor (flags): the
 //     same through 0x565590 (shared by all four subclasses' vtables).
 
+#include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
 #include "game/ai/ai_map_access.h"
 #include "game/call.h"
@@ -51,7 +52,6 @@
 namespace s3re::game {
 
 // ai_helpers.cpp, ai_computer_player.cpp
-void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);
 
 using namespace ai;
 

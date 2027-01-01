@@ -32,6 +32,7 @@
 //
 // Both wrap the drawing in catch (...) { unlock; throw; }.
 
+#include "game/ui/screen_element.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -50,9 +51,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 

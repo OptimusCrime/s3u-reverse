@@ -32,6 +32,7 @@
 //   running them. This one is running. So what?" (Classes.cpp lines 274,
 //   432).
 
+#include "game/framework/win32_app_members.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"

@@ -63,6 +63,9 @@
 // when the exception unwinds (the original's frame frees it), as in the
 // other throwers (win32_errors.cpp).
 
+#include "game/framework/directx_com_start.h"
+#include "game/framework/directx_gamebase.h"
+#include "game/framework/win32_errors.h"
 #include "containers/vector.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/directx_sound.h"
@@ -87,14 +90,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
-// framework/directx_gamebase.cpp
-s3re::game::framework::CApplication* DirectX_GetApplication();
-// framework/directx_com_start.cpp
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
 
 namespace {
 

@@ -72,6 +72,11 @@
 //   CFileNotFound; a full heap), the original's exception frame frees the
 //   local strings, ours leak them (only on the way to a fatal error).
 
+#include "game/framework/win32_detach.h"
+#include "game/framework/win32_mapping.h"
+#include "game/framework/win32_throwers.h"
+#include "game/graphics/gfx_files.h"
+#include "game/graphics/gfx_spans.h"
 #include "game/strings.h"
 #include "containers/vector.h"
 #include "game/framework/virtuals.h"
@@ -106,25 +111,6 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
-// graphics/gfx_files.cpp
-std::uint32_t IsPathOnRemovableDrive(void*, const std::string* path, std::uint32_t otherwise);
-std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
-// framework/win32_throwers.cpp
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const std::string* location);
-// framework/win32_mapping.cpp
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
-                       void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);
-// framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);
-// graphics/gfx_spans.cpp
-void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c,
-                   std::uint32_t method);
 
 namespace {
 

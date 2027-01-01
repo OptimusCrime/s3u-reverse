@@ -17,6 +17,7 @@
 // 0x4156b0) only when this constructor built it (most derived). Here: the
 // CButton part (~CButton) around GraphicsData / SequenceFrameCount.
 
+#include "game/ui/screen_element.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
@@ -27,9 +28,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 

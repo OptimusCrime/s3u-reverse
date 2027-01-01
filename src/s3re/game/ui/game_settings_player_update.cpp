@@ -67,6 +67,7 @@
 // Known difference (as elsewhere): an exception in a callee leaves the
 // local setup undestroyed (the original's EH frame destroys it).
 
+#include "game/net/net_help_types.h"
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"
@@ -80,9 +81,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// net/net_help_types.cpp
-std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
 
 namespace {
 

@@ -3,6 +3,7 @@
 //
 // Win32::CThread::HandleUnhandledException (0x0060e5e0), Win32::CApplication::HandleUnhandledException (0x0060f010).
 
+#include "host/game_start.h"
 #include "game/strings.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -21,9 +22,7 @@
 #include <type_traits>
 #include <memory>
 
-namespace s3re::host {
-void HostExit(int code);  // ../host/game_start.cpp
-}  // namespace s3re::host
+namespace s3re::host {}  // namespace s3re::host
 
 namespace s3re::game {
 

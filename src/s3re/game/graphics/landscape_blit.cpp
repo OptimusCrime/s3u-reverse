@@ -22,6 +22,7 @@
 // rects) through the function pointer +0x84 (it pops its arguments). EAX =
 // what it returns. Rects are (left, top, right, bottom).
 
+#include "game/graphics/landscape_blit.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "registration.h"

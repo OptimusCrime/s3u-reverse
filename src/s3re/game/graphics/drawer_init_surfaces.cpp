@@ -18,6 +18,8 @@
 //   are: the parameter dies). EAX: 0 without a buffer, the buffer pointer
 //   when only the count was decremented, else operator delete's.
 
+#include "game/framework/win32_throwers.h"
+#include "game/graphics/drawer_init_surfaces.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -41,11 +43,6 @@ struct CDrawer;
 }  // namespace s3re::game
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
 
 namespace {
 

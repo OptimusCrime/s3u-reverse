@@ -21,6 +21,7 @@
 //   then 0x41f3a0). No result: the callers (CGameSetupDialog 0x487988,
 //   0x487cb9) write EAX before they read it.
 
+#include "game/ui/ui_dialog_setters.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -37,7 +38,6 @@
 #include <string>
 
 namespace s3re::game {
-std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
 
 namespace {
 

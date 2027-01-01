@@ -30,6 +30,7 @@
 // free the location's temporaries when their construction throws (out of
 // memory); ours frees only the location and the alias then.
 
+#include "game/framework/win32_throwers.h"
 #include "game/framework/virtuals.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
@@ -54,10 +55,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
 
 namespace {
 

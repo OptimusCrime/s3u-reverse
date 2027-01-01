@@ -37,6 +37,7 @@
 //              the walk still advances, so the entry moved into the erased
 //              slot is skipped. EAX = the vector's end.
 
+#include "game/ai/ai_army.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/job_ids.h"

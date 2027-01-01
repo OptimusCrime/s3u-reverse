@@ -31,6 +31,7 @@
 // then ReadNetPlayerData. EAX: ReadNetPlayerData's, without a network
 // player SendSetup's.
 
+#include "game/net/net_help_types.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -42,13 +43,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// net/net_help_types.cpp
-std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
-std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self);
-std::string CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self);
-std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self);
-std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self);
 
 namespace {
 

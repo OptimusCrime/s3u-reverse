@@ -19,6 +19,9 @@
 //   only the original's unwinding would free them (known difference of the
 //   throwers, see framework/win32_exceptions.cpp).
 
+#include "game/framework/win32_exceptions.h"
+#include "game/net/lobby_invalid_message.h"
+#include "game/net/lobby_message_handler.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -35,15 +38,9 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-void Lobby_CLMMessageHandler_OnInvalidMessage(void*, const void*,
-                                              framework::CLMGeneric* message);  // game/net/lobby_invalid_message.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
-
-// framework/win32_exceptions.cpp
-void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);
 
 namespace {}  // namespace
 

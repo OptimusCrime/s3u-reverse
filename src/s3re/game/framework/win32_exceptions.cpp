@@ -46,6 +46,7 @@
 // exception unwinds, and the block is freed if the constructor throws, in
 // the orders of the original's EH states (ThrowWithLocation).
 
+#include "game/framework/win32_exceptions.h"
 #include "game/framework/exceptions.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/tables.h"

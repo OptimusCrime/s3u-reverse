@@ -33,6 +33,7 @@
 //   lobbyclient.cpp, 2730). Then its SetVector60 (0x5c5040) with +8. EAX:
 //   SetVector60's (no caller reads it).
 
+#include "game/framework/win32_errors.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/virtuals.h"
 #include "game/net/socket_address.h"
@@ -52,10 +53,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

@@ -14,6 +14,7 @@
 // found" message 0x7a4da8 is dead). Called by CInternetHandle's
 // constructor (0x618510).
 
+#include "game/framework/win32_wininet_loader.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"

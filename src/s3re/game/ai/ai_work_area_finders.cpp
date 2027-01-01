@@ -47,6 +47,11 @@
 //              (AI::CellCentreOwner 0x554850) and whose 3 x 3 fish sum
 //              (AiGridCell::resources_around[kGridFish]) is not 0.
 
+#include "game/ai/ai_cell_resources.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_queries.h"
+#include "game/ai/ai_work_area_finders.h"
+#include "game/ai/ai_work_areas.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -65,20 +70,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_cell_resources.cpp
-std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                           std::uint32_t goods);
-// ai/ai_cell_resources.cpp
-std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
-                                             const std::uint16_t* player, const std::uint16_t* goods);
-std::uint32_t AI_BuildingAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-// ai/ai_work_areas.cpp
-std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
-                                         const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t AI_BuildingRecordArea(const layout::Building* building);                   // ai/ai_map_queries.cpp
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 
 namespace {
 

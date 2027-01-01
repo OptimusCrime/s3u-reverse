@@ -22,6 +22,8 @@
 //   a non-empty list; insertAt 0x428d10), the announce handled locally
 //   (CNetThread::OnNetAnnounce 0x46cbd0) and step_changed (+0x23c) = 1.
 
+#include "game/framework/win32_errors.h"
+#include "game/net/net_thread_request.h"
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -37,10 +39,7 @@
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

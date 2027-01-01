@@ -19,6 +19,7 @@
 //   interface's ReleaseDC, checked by CheckResult "CSurface::DDReleaseDC",
 //   once more on DDERR_SURFACELOST. EAX = CheckResult's.
 
+#include "game/ui/screen_element.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
@@ -30,9 +31,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-framework::CSurface* Dialog_Surface();
 
 namespace {
 

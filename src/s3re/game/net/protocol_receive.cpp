@@ -111,6 +111,7 @@
 // 0x68d4d0) then destroys the blocks (0x6014b0) and vMsgs (0x609940), as
 // ours does in __finally blocks. A null exception pointer is not deleted.
 
+#include "game/net/protocol_player_state.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
@@ -131,10 +132,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-std::uint32_t Lobby_MessagesHaveOnlyIds0And1(
-    void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {

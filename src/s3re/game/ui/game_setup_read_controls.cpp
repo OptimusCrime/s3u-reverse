@@ -32,6 +32,7 @@
 // in a __finally (ReadGameName). The inlined erase is msvc6::detail::Erase
 // (same effect).
 
+#include "game/ui/ui_dialog_setters.h"
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
@@ -45,7 +46,6 @@
 #include <cstring>
 
 namespace s3re::game {
-std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
 
 namespace {
 

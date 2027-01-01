@@ -47,6 +47,8 @@
 //   - 6 and others: left in the buffer as they are.
 //   EAX: left over; CGameThread::Main ignores it.
 
+#include "game/framework/wait_times.h"
+#include "game/framework/win32_errors.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/net/net_bounce_thread_layout.h"
@@ -67,11 +69,7 @@
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t App_WaitTime(std::uint32_t kind);  // game/framework/wait_times.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

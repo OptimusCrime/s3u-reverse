@@ -26,6 +26,7 @@
 // constructor of the inlined resize throwing, cannot happen: 0x606630 does
 // not throw.) The library's empty error-hook calls (0x59f200) are left out.
 
+#include "game/net/protocol_lifetime.h"
 #include "game/framework/virtuals.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
@@ -40,11 +41,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a,
-                               lobby::SocketAddress* b, std::uint32_t c, std::uint32_t accept,
-                               std::uint32_t value);  // game/net/protocol_lifetime.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {

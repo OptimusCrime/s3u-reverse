@@ -22,6 +22,7 @@
 //   +0x263c = 0. Unwinding (funcinfo 0x678640): the temporaries
 // (_Tidy_free 0x401d20; ~string 0x401b60 around SetText).
 
+#include "game/framework/win32_errors.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
@@ -41,9 +42,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// framework/win32_errors.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 
 namespace {
 

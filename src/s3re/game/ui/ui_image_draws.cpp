@@ -49,6 +49,7 @@
 //   frame; else flag. A frame is drawn as in CStaticFrame. Fallback: the
 //   empty 0x41abd0 on this-0x10 (EAX = the clip rect's address).
 
+#include "game/ui/screen_element.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
@@ -67,9 +68,6 @@
 #include <utility>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 

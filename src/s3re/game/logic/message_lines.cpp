@@ -42,6 +42,7 @@
 // The inlined assign(x, 0, npos) of all three is std::wstring::assign
 // 0x428400's x != this path; ours calls that function (verified).
 
+#include "game/logic/message_lines.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"

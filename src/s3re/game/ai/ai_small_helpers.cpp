@@ -45,6 +45,7 @@
 //   deleting destructor) with 1. EAX: the destructor's (null: left over;
 //   nothing calls the slot).
 
+#include "game/ai/ai_small_helpers.h"
 #include "game/framework/virtuals.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"

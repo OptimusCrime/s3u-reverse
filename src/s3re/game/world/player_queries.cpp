@@ -29,6 +29,7 @@
 //   Logs each sum halved. EAX (the only caller ignores it) = land / 2.
 //   thiscall, ret 4.
 
+#include "game/world/player_queries.h"
 #include "game/debug_log.h"
 #include "game/enums/goods.h"
 #include "game/enums/objects.h"

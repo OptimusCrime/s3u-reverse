@@ -16,6 +16,7 @@
 //              Callers MakeBuildOrders 0x56cd90 / 0x57ce90 and
 //              T_SAFETY_AGENT 0x5868a0.
 
+#include "game/ai/ai_site_notes.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"

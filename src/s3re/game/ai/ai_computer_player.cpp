@@ -83,6 +83,8 @@
 //     next_sibling, ids into g_aiPlayer->notes) for one whose type equals
 //     the low word; EAX = it, or 0.
 
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_queries.h"
 #include "game/framework/virtuals.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
@@ -103,18 +105,9 @@
 
 namespace s3re::game {
 
-// ai_helpers.cpp
-void AI_SetCurrentPlayer(ai::ComputerPlayer* player);
-std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
-std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
-
 using namespace ai;
 
 // Package A3: the note tree, the agents, destruction.
-
-// Our replacements called here.
-std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-void AI_TakeBestCandidate(std::uint32_t typeArg);                                          // ai/ai_map_queries.cpp
 
 namespace {
 

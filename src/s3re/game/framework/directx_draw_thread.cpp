@@ -43,6 +43,7 @@
 // CGameDrawThread::OnActivate (0x005b6710): vtable slot 10, (active) ret 4:
 //   +0x50 = 1 (redraw completely), then CGameThread::OnActivate. EAX: its.
 
+#include "game/framework/win32_errors.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -61,10 +62,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

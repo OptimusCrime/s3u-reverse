@@ -25,6 +25,8 @@
 //   (value). Another sender: assert "Invalid sender" (dialog.cpp line 3075).
 //   EAX = SetValue's.
 
+#include "game/framework/win32_errors.h"
+#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -41,11 +43,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// framework/win32_errors.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

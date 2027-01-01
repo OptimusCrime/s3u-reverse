@@ -12,6 +12,7 @@
 // is a leftover of 0x60b840's own frame (or of our frame for the texts
 // built by 0x53ba60); 0x51e440 doesn't keep it, so it doesn't matter.
 
+#include "game/logic/message_lines.h"
 #include "game/strings.h"
 #include "game/ai/ai_layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -46,7 +47,6 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 // Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::commands {

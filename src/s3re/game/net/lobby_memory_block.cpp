@@ -45,6 +45,8 @@
 // original logs in the handler after the inner frames are unwound and
 // rethrows; DebugLog is silent in the release build).
 
+#include "game/framework/framework_helpers.h"
+#include "game/framework/win32_errors.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -57,12 +59,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-// framework_helpers.cpp
-s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self);
-void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
-// win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
 

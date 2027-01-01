@@ -35,6 +35,7 @@
 // are an uninitialized byte of the original's frame ([esp+0xf]); ours
 // stores 0. The byte is never read (MSVC 6 std::string's empty allocator).
 
+#include "game/framework/directx_drawer.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -54,9 +55,7 @@
 #include <string>
 
 // The functions called here.
-namespace s3re::game {
-void* ReturnThis(void* self);  // 0x5b6c20
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

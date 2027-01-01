@@ -45,6 +45,9 @@
 // CWindowBase::Destroy 0x60fbf0 (): VERIFY(DestroyWindow(hwnd)), line 526;
 //   then +4 = 0. EAX: the result.
 
+#include "game/framework/win32_app_start.h"
+#include "game/framework/win32_synchronize.h"
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -64,14 +67,6 @@
 #include <string>
 
 namespace s3re::game {
-
-std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);  // framework/win32_app_start.cpp
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
-void Win32_ThrowTimeout(const char* text, const char* file,
-                        std::int32_t line);  // framework/win32_throwers.cpp
 
 namespace {
 

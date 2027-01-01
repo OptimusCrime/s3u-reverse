@@ -39,6 +39,8 @@
 //   copied to the address (+8) and the host name set to "" (0x413d70). EAX:
 //   none (callers ignore it).
 
+#include "game/net/lobby_socket_error.h"
+#include "game/net/lobby_winsock.h"
 #include "game/strings.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_errors_layout.h"
@@ -57,10 +59,7 @@
 #include <string>
 
 // Our replacements called here.
-namespace s3re::game {
-const lobby::HostEnt* Lobby_Winsock_gethostbyname(const char* name);  // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_WSAGetLastError();                        // game/net/lobby_winsock.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {

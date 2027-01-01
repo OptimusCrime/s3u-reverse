@@ -18,6 +18,8 @@
 //   computer player deleted (vtable slot 0, the deleting destructor, with
 //   1) and its slot cleared.
 
+#include "game/framework/win32_synchronize.h"
+#include "game/framework/win32_timer.h"
 #include "game/ai/ai_layout.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/call.h"
@@ -43,11 +45,6 @@ struct CTimer;
 }  // namespace s3re::game::framework
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
-// framework/win32_synchronize.cpp
-std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);
 
 namespace {
 

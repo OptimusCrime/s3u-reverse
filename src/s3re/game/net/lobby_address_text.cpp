@@ -19,6 +19,7 @@
 // (once assigned) the result are freed; ours: one framework::UndoOnUnwind
 // per state, nested as the map chains them (c5; states in the comments).
 
+#include "game/net/lobby_winsock.h"
 #include "game/net/socket_address.h"
 #include "game/strings.h"
 #include "game/globals.h"
@@ -32,9 +33,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value);
-char* Lobby_Winsock_inet_ntoa(std::uint32_t address);
 
 S3RE_METHOD(0x005ecee0, lobby::SocketAddress::GetText);
 

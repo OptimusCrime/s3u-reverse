@@ -43,6 +43,7 @@
 // 2 are ever asked for); `code` is uninitialized until ProcessMessage
 // writes it (it does when it returns 1).
 
+#include "game/framework/directx_com_start.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/console_thread_layout.h"
@@ -60,10 +61,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/directx_com_start.cpp
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
 
 namespace {
 

@@ -9,6 +9,7 @@
 // ignored. Edge scrolling (scroll mode 1) moves it by the time since the
 // last step * g_scrollSpeed / 20 when the mouse is on a screen edge.
 
+#include "game/logic/events/events_panel.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/logic/events/process_events.h"
@@ -125,8 +126,6 @@ void EdgeScroll(CLogicThread* thread) {
         MoveCameraY(world, step);
     }
 }
-
-void CenterCameraOnMinimapPoint(Run& run);  // events_panel.cpp
 
 // 0x5250a6..0x52544d: g_worldUpdateDisabled is set (the world stands still,
 // probably the end of a game): only Escape (leaves the game), mouse moves,

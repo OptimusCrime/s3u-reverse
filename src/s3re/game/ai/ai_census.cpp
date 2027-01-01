@@ -34,6 +34,8 @@
 //   cell of the land evaluation grid, rows (y) outside, the sizes re-read
 //   after each call. EAX = the grid height.
 
+#include "game/ai/ai_census.h"
+#include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
@@ -46,10 +48,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// ai_helpers.cpp
-bool AI_IsOnMap(std::int32_t v);
-std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);
 
 using namespace ai;
 using layout::kPlayers;

@@ -33,6 +33,7 @@
 //   GetFileSize without a high dword), also with an error pending. EAX =
 //   -1 if an error is pending afterwards, else the size.
 
+#include "game/framework/win32_mapping.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -49,19 +50,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
-                       void* security, std::uint32_t disposition, std::uint32_t flags,
-                       void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_Read(framework::CFile* self, void* buffer, std::uint32_t size, std::uint32_t* transferred,
-                               void* overlapped);  // framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_Write(framework::CFile* self, const void* buffer, std::uint32_t size,
-                                std::uint32_t* transferred, void* overlapped);  // framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t low, std::int32_t* high,
-                               std::uint32_t method);  // framework/win32_mapping.cpp
 
 using fileformats::CMapFileStream;
 

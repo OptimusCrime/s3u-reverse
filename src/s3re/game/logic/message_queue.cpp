@@ -25,6 +25,7 @@
 // (0x7a7868) built through temporaries, exactly as the original (no
 // allocation; the bytes are only on the stack).
 
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/logic/event_queue_overflow.h"
 #include "game/call.h"
@@ -45,11 +46,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
 
 namespace {
 

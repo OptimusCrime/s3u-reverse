@@ -12,6 +12,7 @@
 //   0x00572fa0 AI::IsForceProduction(player, area): the record's force_production. No null check: an area without a
 //              record faults, in ours as in the original.
 
+#include "game/ai/ai_area_records.h"
 #include "game/ai/ai_layout.h"
 #include "game/globals.h"
 #include "game/layout.h"

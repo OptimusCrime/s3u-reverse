@@ -18,6 +18,7 @@
 //
 // Every announced packet is logged when S3RE_LOG_COMMANDS is set (`--log-commands`); the function itself:
 
+#include "game/net/net_thread_announce.h"
 #include "game/globals.h"
 #include "registration.h"
 #include "log.h"
@@ -35,8 +36,6 @@ namespace s3re::game {
 namespace net {
 struct NetThread;
 }  // namespace net
-
-std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet);
 
 namespace {
 

@@ -23,6 +23,8 @@
 //   right, y - 30 < bottom (signed). Only AL is the result (the original
 //   leaves other bytes of EAX; its caller CollectVisible tests AL).
 
+#include "game/environment/map_effect_queries.h"
+#include "game/logic/logic_thread_members.h"
 #include "game/call.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/layout.h"
@@ -37,12 +39,6 @@
 #include <initializer_list>
 
 namespace s3re::game {
-
-// Our replacements called here.
-DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1, std::uint32_t a2,
-                                                std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                                // logic/logic_thread_members.cpp
-                                                std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
 
 using layout::MapEffect;
 using layout::MapEffectTable;

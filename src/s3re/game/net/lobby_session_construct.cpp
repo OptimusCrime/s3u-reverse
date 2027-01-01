@@ -1,5 +1,6 @@
 // CLobbySession's constructor (0x005c4930, Dirk\lobbyclient.cpp).
 
+#include "game/framework/win32_errors.h"
 #include "game/debug_log.h"
 #include "game/framework/app_thread.h"
 #include "game/framework/framework_layout.h"
@@ -13,8 +14,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-// game/framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
 

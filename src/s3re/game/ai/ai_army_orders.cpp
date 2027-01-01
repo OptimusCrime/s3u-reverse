@@ -105,6 +105,12 @@
 //              variables are not initialized by the original (only read
 //              after a search step wrote them; ours start at 0).
 
+#include "game/ai/ai_army_orders.h"
+#include "game/ai/ai_census.h"
+#include "game/ai/ai_enemy_search.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_land_queries.h"
+#include "game/ai/ai_site_queries.h"
 #include "game/world.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -132,17 +138,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
-
-// Our replacements called here.
-bool AI_IsOnMap(std::int32_t v);                                // ai/ai_helpers.cpp
-std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y);  // ai/ai_helpers.cpp
-// ai/ai_enemy_search.cpp
-std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                       std::uint32_t player);
-std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);            // ai/ai_site_queries.cpp
-std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y);                         // ai/ai_helpers.cpp
-std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);                        // ai/ai_census.cpp
-void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t* dy);  // ai/ai_land_queries.cpp
 
 namespace {
 

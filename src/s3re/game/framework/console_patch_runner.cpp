@@ -60,6 +60,8 @@
 // "KeyName" argument's allocator byte differs (the argument is destroyed by
 // SetString; nothing reads it).
 
+#include "game/framework/win32_throwers.h"
+#include "host/game_start.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -84,15 +86,9 @@
 #include <string>
 #include <memory>
 
-namespace s3re::host {
-void HostExit(int code);  // ../host/game_start.cpp
-}  // namespace s3re::host
+namespace s3re::host {}  // namespace s3re::host
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

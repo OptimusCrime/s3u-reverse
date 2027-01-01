@@ -31,6 +31,7 @@
 // block being constructed, 1 the CDialog part, 0 (most derived) the element,
 // as the C++ compiler does for ours.
 
+#include "game/framework/win32_errors.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
 #include "game/strings.h"
@@ -48,7 +49,6 @@
 
 namespace s3re::game {
 // Our replacement called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

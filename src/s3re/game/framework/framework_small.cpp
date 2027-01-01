@@ -41,6 +41,8 @@
 //   +0x494, and DebugLog "GFX: Animation not found %u:%u" (group, frame)
 //   when frame >= the word +6 of the group's table (it reads on anyway).
 
+#include "game/framework/framework_helpers.h"
+#include "game/framework/framework_small.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -57,9 +59,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// framework_helpers.cpp
-void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 
 namespace {
 

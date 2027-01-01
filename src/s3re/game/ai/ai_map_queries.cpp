@@ -57,6 +57,8 @@
 //              with Player::active == 1 is in the player's team (itself
 //              included), else 0 (g_aiMapWorld).
 
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -76,9 +78,6 @@ using namespace ai;
 using layout::kMapRowTiles;
 using layout::kPlayers;
 using layout::Tile;
-
-// Our replacements called here.
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 

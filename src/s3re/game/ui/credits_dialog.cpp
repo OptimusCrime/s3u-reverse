@@ -22,6 +22,7 @@
 // Unwinding (funcinfo 0x67a2b8): the button, the view, the CDialog part and
 // (most derived) the element, as the C++ compiler does for ours.
 
+#include "game/ui/screen_element.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -37,7 +38,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-framework::CSurface* Dialog_Surface();  // ui/screen_element.cpp
 
 namespace {
 

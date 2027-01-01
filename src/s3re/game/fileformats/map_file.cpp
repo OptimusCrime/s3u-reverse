@@ -30,6 +30,7 @@
 // The chunk cache is two dictionaries (map_file.h); every entry that is
 // put in draws from rand() (containers/dictionary.h).
 
+#include "game/framework/win32_errors.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "system/files.h"
@@ -43,10 +44,6 @@
 #include <utility>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFileStream;

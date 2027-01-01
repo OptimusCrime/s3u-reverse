@@ -23,6 +23,9 @@
 //   not initialized, so a path shorter than 3 characters would pass stack
 //   leftovers to GetDriveTypeA (module paths are never that short).
 
+#include "game/framework/win32_detach.h"
+#include "game/framework/win32_detach_module.h"
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -40,15 +43,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const std::string* location);  // framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
-std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section,
-                                         const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
 

@@ -23,6 +23,7 @@
 // file name's local string is destroyed inline at the end (_Split, erase(0,
 // npos), _Tidy(true)); EAX is _Tidy's (OnStart ignores it).
 
+#include "host/game_start.h"
 #include "game/framework/game_file.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -39,9 +40,7 @@
 #include <type_traits>
 
 // Our replacements called here.
-namespace s3re::host {
-void HostExit(int code);  // ../host/game_start.cpp
-}  // namespace s3re::host
+namespace s3re::host {}  // namespace s3re::host
 
 namespace s3re::game {
 

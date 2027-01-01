@@ -58,6 +58,10 @@
 //   +0x380[p] / +0x378 - +0x268[p] for p = +0xa8. EAX: the callers ignore
 //   it.
 
+#include "game/framework/wait_times.h"
+#include "game/net/net_thread_send_mask.h"
+#include "game/net/net_thread_tick_message.h"
+#include "tooling/net_schedule.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
@@ -78,19 +82,8 @@
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::game {
-void CNetThread_SendToPlayerMask(net::NetThread* self,
-                                 const net::NetMessageHead* message);  // game/net/net_thread_send_mask.cpp
-void CNetThread_OnLogicCurrentStep(net::NetThread* self,
-                                   const net::TickMessage* message);  // game/net/net_thread_tick_message.cpp
-std::uint32_t App_WaitTime(std::uint32_t kind);                       // game/framework/wait_times.cpp
-}  // namespace s3re::game
-namespace s3re::tooling {
-std::uint32_t OnLogicRequestWithTooling(game::net::NetThread* self,
-                                        const std::uint8_t* message);  // tooling/net_schedule.cpp
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, const std::uint8_t* message,
-                                      std::uint32_t player);  // tooling/net_schedule.cpp
-}  // namespace s3re::tooling
+namespace s3re::game {}  // namespace s3re::game
+namespace s3re::tooling {}  // namespace s3re::tooling
 
 namespace s3re::game {
 

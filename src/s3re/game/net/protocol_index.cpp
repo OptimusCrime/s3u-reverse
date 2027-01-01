@@ -57,6 +57,7 @@
 //   to itself (0x600e80), the local and the argument destroyed (0x602190).
 //   EAX: the last destructor's.
 
+#include "game/net/protocol_lifetime.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -70,14 +71,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-void Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a,
-                             lobby::SocketAddress* b,
-                             std::uint32_t c);  // game/net/protocol_lifetime.cpp
-void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a,
-                               lobby::SocketAddress* b, std::uint32_t c, std::uint32_t accept,
-                               std::uint32_t value);  // game/net/protocol_lifetime.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {

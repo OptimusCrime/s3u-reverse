@@ -35,6 +35,7 @@
 //   +0x3250 cleared, the iterator and the list destroyed (inline; state 60).
 //   Unwinding: funcinfo of 0x63e988 (61 states, below).
 
+#include "game/ui/ui_static_text.h"
 #include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -50,9 +51,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

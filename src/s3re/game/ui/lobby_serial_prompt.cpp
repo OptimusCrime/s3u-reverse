@@ -40,6 +40,7 @@
 //   the SEH chain pointer with the low byte 0 (ours 0; the only such caller
 //   ignores it).
 
+#include "game/ui/lobby_serial_prompt.h"
 #include "game/strings.h"
 #include "game/call.h"
 #include "game/globals.h"

@@ -56,6 +56,10 @@
 //   EH states: the new blocks of CRequestType / CExecuteType / the pair
 //   are deleted when their constructors throw (as ours).
 
+#include "game/framework/folded_getters.h"
+#include "game/framework/win32_errors.h"
+#include "game/net/net_help_types.h"
+#include "game/net/net_thread_announce.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -74,15 +78,10 @@
 #include <vector>
 
 // The functions called here.
-namespace s3re::game {
-std::uint32_t CRequestType_GetValue(const net::CRequestType* self);  // game/framework/folded_getters.cpp
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);           // 0x49d980
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 // game/net/lobby_client_records.cpp, game/framework/framework_helpers.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

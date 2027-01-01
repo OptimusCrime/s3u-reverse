@@ -73,6 +73,7 @@
 //   narrow text, _Tidy(true) of the wide one (EAX = its leftover EAX). The
 //   two texts are destroyed while unwinding should a VERIFY throw.
 
+#include "game/ui/screen_element.h"
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -93,10 +94,6 @@
 namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-void* Dialog_Pen();
-framework::CSurface* Dialog_Surface();
 
 namespace {
 

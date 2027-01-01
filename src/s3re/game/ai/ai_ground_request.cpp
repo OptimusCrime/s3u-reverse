@@ -47,6 +47,9 @@
 //              step in direction 4); EAX = 0 (and no step) once the ring
 //              reaches +0x42 (the maximum radius), else 1.
 
+#include "game/ai/ai_land_queries.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -68,13 +71,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
-
-// Our replacements called here.
-std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);  // ai/ai_land_queries.cpp
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);                 // ai/ai_small_helpers.cpp
-// ai/ai_site_queries.cpp
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                 std::uint32_t player);
 
 namespace {
 

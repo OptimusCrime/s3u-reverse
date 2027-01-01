@@ -47,6 +47,7 @@
 // CGameDrawThread::RequestFullRedraw (0x005b6730): +0x50 = 1 (the next
 //   frame is drawn completely).
 
+#include "game/framework/directx_devices.h"
 #include "game/framework/directx_drawer.h"
 
 #include "game/framework/framework_layout.h"
@@ -62,11 +63,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
-                                                      void* drawer);                  // framework/directx_devices.cpp
-std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);  // framework/directx_devices.cpp
 
 namespace {
 

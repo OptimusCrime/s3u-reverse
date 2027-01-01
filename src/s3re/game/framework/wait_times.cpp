@@ -10,6 +10,7 @@
 //   table in the original (other stack slots); all callers pass constants
 //   0..8.
 
+#include "game/framework/wait_times.h"
 #include "game/globals.h"
 #include "registration.h"
 

@@ -28,6 +28,8 @@
 //   the icon LoadIconA(the application's instance, 142); copied to
 //   *result. EAX = result.
 
+#include "game/framework/main_window_members.h"
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/thread_layout.h"
@@ -46,10 +48,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

@@ -17,6 +17,9 @@
 //              CGameData::CountAreaSettlersOfClass0(g_aiWorld, *area)
 //              (0x50e750); EAX = its result.
 
+#include "game/ai/ai_economy_snapshot.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -35,11 +38,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-// ai/ai_map_queries.cpp
-std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
 
 namespace {
 

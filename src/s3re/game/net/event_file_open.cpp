@@ -28,6 +28,7 @@
 //   Finally +0x68 = mode. EAX: not read by the callers (CNetThread::OnStart
 //   0x46a710); ours returns the mode.
 
+#include "game/framework/win32_errors.h"
 #include "game/framework/exceptions.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
@@ -45,10 +46,7 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

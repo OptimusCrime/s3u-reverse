@@ -29,6 +29,7 @@
 //   original's order, short-circuited like the original). Other steps do
 //   nothing.
 
+#include "game/logic/message_lines.h"
 #include "game/world.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -51,9 +52,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 
 namespace {
 

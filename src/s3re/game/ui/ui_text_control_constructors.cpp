@@ -85,6 +85,7 @@
 //   listener (+0x180) = the arrow callback; the field's and the arrow's
 //   elements added to the group.
 
+#include "game/ui/screen_element.h"
 #include "game/graphics/direct_draw.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -117,9 +118,6 @@ struct CScreenElement;
 }  // namespace s3re::game::ui
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-framework::CSurface* Dialog_Surface();
 
 namespace {
 

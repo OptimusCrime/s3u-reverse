@@ -33,6 +33,7 @@
 //   with result %x: %s" (ErrorCodeToString 0x5c0430). The strings, the
 //   list and the session argument's name destroyed (the callee owns it).
 
+#include "game/net/menu_net_thread_open.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"

@@ -54,6 +54,9 @@
 // Left out: the start by a DirectPlay lobby program (IsLobbyConnected, EnterMenus' argument): there are none for ours; and
 // the check for DirectPlay (+0xb2): our network layer is always there.
 
+#include "game/framework/main_window_members.h"
+#include "game/graphics/directx_surface.h"
+#include "host/game_start.h"
 #include "containers/vector.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
@@ -87,16 +90,9 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::host {
-void HostExit(int code);  // ../host/game_start.cpp
-}  // namespace s3re::host
+namespace s3re::host {}  // namespace s3re::host
 
 namespace s3re::game {
-
-// Our replacements called here.
-void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self,
-                                 framework::CDIMouse* mouse);               // framework/main_window_members.cpp
-std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 

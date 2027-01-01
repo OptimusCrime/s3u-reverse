@@ -33,6 +33,8 @@
 // (the reporters overwrite AX), which CComputerPlayer::WorkOnNote ignores;
 // so EAX of NoteReported is not used (the emulator specs leave it out).
 
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -52,11 +54,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-// ai/ai_helpers.cpp
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
 
 namespace {
 

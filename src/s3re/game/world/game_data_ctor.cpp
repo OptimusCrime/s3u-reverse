@@ -27,6 +27,7 @@
 // g_syncChecksums 0x7deb58 (the checksum table and what follows it, up to
 // g_syncRandomHistory) = 0.
 
+#include "game/environment/map_effect_queries.h"
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -45,9 +46,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// environment/map_effect_queries.cpp
-layout::MapEffectTable* MapEffects_Construct(layout::MapEffectTable* self);
 
 namespace {
 

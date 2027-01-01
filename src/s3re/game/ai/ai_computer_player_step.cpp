@@ -30,6 +30,12 @@
 //              callee's or ProcessPendingEvents' result; CLogicThread::Step
 //              doesn't use it (void here).
 
+#include "game/ai/ai_area_events.h"
+#include "game/ai/ai_building_orders.h"
+#include "game/ai/ai_evaland_cells.h"
+#include "game/ai/ai_force_production.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_site_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -45,14 +51,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-void AI_SetCurrentPlayer(ai::ComputerPlayer* player);                                 // ai/ai_helpers.cpp
-void AI_DiscountExploitedResources(std::uint32_t player);                             // ai/ai_evaland_cells.cpp
-void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
-void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);    // ai/ai_force_production.cpp
-void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);       // ai/ai_area_events.cpp
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiArea* data);    // ai/ai_site_queries.cpp
 
 namespace {
 

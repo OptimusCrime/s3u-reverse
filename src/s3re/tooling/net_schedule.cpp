@@ -30,6 +30,9 @@
 // The issuing step is 16 bits on the wire; the host extends it with its
 // last_step's high bits.
 
+#include "game/net/net_thread_command_message.h"
+#include "game/net/net_thread_request.h"
+#include "tooling/net_schedule.h"
 #include "game/call.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
@@ -42,12 +45,7 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game {
-
-std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, const std::uint8_t* message, std::uint32_t player);
-std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message);
-
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::tooling {
 

@@ -39,6 +39,7 @@
 // game exceptions). Mirrored: the serial's destruction and the operator
 // delete of a dialog whose constructor throws.
 
+#include "game/ui/lobby_serial_prompt.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "game/globals.h"
@@ -60,9 +61,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// ui/lobby_serial_prompt.cpp
-std::string Lobby_AskSerial(s3re::game::CLogonDialog* self);
 
 namespace {
 

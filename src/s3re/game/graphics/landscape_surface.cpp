@@ -37,6 +37,8 @@
 // CLandscapeSurface::SetBlitFunction (0x0054c930): (fn) thiscall, ret 4:
 //   +0x84 = fn (the blit function of BlitVisibleArea 0x54c9d0). EAX = fn.
 
+#include "game/graphics/landscape_colours.h"
+#include "game/graphics/landscape_surface.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
@@ -56,10 +58,6 @@
 namespace s3re::game {
 
 using framework::CLandscapeSurface;
-
-// Our replacements called here.
-// graphics/landscape_colours.cpp
-std::uint32_t Landscape_FindOrAddColour(framework::CLandscapeSurface* self, std::uint32_t colour);
 
 namespace {
 

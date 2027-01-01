@@ -49,6 +49,8 @@
 //   upper bytes of EAX are those of this->+0 (EAX was loaded with it), on
 //   the second they are 0.
 
+#include "game/net/lobby_socket_address.h"
+#include "game/net/lobby_winsock.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
@@ -66,13 +68,7 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-
 namespace s3re::game {
-
-lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self);
-std::uint32_t Lobby_Winsock_htonl(std::uint32_t value);
-std::uint32_t Lobby_Winsock_htons(std::uint32_t value);
 
 namespace {
 

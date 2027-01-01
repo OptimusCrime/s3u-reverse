@@ -30,6 +30,10 @@
 //   "") (its message string built from "" through two temporaries, the
 //   allocator bytes the low byte of `all`). EAX = the result.
 
+#include "game/framework/win32_app_members.h"
+#include "game/framework/win32_detach_module.h"
+#include "game/framework/win32_thread_members.h"
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -46,12 +50,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t Win32_GetTimeout(std::uint32_t kind);                   // framework/win32_app_members.cpp
-std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);  // framework/win32_detach_module.cpp
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

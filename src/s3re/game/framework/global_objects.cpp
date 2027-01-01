@@ -4,6 +4,8 @@
 // destroy it, and the table's entry that calls the first two): 3,675 objects, of which 3,493 have no reader. These
 // are the others (re/dropped_functions.txt lists the functions).
 
+#include "game/ai/ai_army_groups.h"
+#include "game/ai/ai_census.h"
 #include "containers/vector.h"
 #include "game/framework/global_objects.h"
 
@@ -21,10 +23,6 @@
 #include <string>
 
 namespace s3re::game {
-
-ai::AiAgentData* AI_Census_Construct(ai::AiAgentData* self);     // ai/ai_census.cpp
-ai::AiGroupOrders* AI_Army_Army(ai::AiGroupOrders* self);        // ai/ai_army_groups.cpp
-ai::AiArmyState* AI_ArmyState_ArmyState(ai::AiArmyState* self);  // ai/ai_army_groups.cpp
 
 // The registry's keys and values, file names, folders: the original constructed them at start-up too.
 const std::string g_patchBaseKey = "Software\\BlueByte\\Siedler3\\1.0";

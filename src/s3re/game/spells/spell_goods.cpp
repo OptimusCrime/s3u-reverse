@@ -47,6 +47,7 @@
 //   DebugLog before. ret 0x10.
 // thiscall (ECX = world). EAX is not used by the callers.
 
+#include "game/environment/map_effects.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
@@ -65,12 +66,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// environment/map_effects.cpp
-layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2);  // environment/map_effects.cpp
 
 namespace {
 

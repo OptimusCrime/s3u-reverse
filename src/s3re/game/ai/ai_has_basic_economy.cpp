@@ -4,6 +4,7 @@
 // through the nop padding after it. Caller: T_ECONOMY_AGENT::
 // UpdateMaterialShortages 0x56aa60.
 
+#include "game/ai/ai_has_basic_economy.h"
 #include "game/ai/ai_layout.h"
 #include "game/globals.h"
 #include "registration.h"

@@ -27,6 +27,8 @@
 //   bytes the caller's. Every caller uses AL only (test/cmp al, or push eax
 //   into CGameThread::SetActive, which keeps the low byte); ours are 0.
 
+#include "game/framework/directx_com_start.h"
+#include "game/framework/win32_throwers.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/strings.h"
@@ -44,10 +46,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

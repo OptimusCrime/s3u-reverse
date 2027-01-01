@@ -40,6 +40,8 @@
 //   one right, except on the last screen row (g_displayHeight - 1). The half
 //   pitch is a signed division. Called by the debug text routine 0x4d6740.
 
+#include "game/graphics/drawer_queues.h"
+#include "game/graphics/graphics_helpers.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -50,10 +52,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-// Our replacements called here.
-// graphics/graphics_helpers.cpp
-std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 
 namespace {
 

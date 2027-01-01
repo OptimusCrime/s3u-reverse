@@ -39,6 +39,7 @@
 //     a3 + 4 * a2 (0..15); other indices read other stack data and are not
 //     reproduced (callers pass a race 0..3 and a small variant).
 
+#include "game/environment/map_effects.h"
 #include "game/layout.h"
 #include "game/raw.h"
 #include "game/tables.h"
@@ -56,34 +57,6 @@ namespace s3re::game {
 
 using layout::MapEffect;
 using layout::MapEffectTable;
-
-// map_effects.cpp
-layout::MapEffect* MapEffect_Make_543930(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543a10(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543aa0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t);
-layout::MapEffect* MapEffect_Make_543b40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t);
-layout::MapEffect* MapEffect_Make_543bc0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543c40(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543d60(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543df0(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                         std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-layout::MapEffect* MapEffect_Make_543f70(MapEffect* self, std::uint32_t edx, std::uint32_t, std::uint32_t,
-                                         std::uint32_t);
 
 namespace {
 

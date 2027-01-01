@@ -95,6 +95,7 @@
 // nothing) and compute the byte columns with unsigned shifts, as the
 // original.
 
+#include "game/graphics/text_panels.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"

@@ -49,6 +49,7 @@
 //     edge anyway).
 // The dither masks: g_ditherMasks (0x7a2b58), 8 rows of 16 bytes.
 
+#include "game/graphics/gfx_rle.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"

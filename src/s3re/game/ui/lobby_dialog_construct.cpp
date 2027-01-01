@@ -58,6 +58,7 @@
 // receives a bool in the low byte; the original pushes a whole register
 // whose upper bytes are leftovers, ours pushes 0 / 1.
 
+#include "game/framework/string_members.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -79,9 +80,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void SetStringMember10_4181f0(ui::CControl* self, const std::string* x);  // framework/string_members.cpp
 
 namespace {
 

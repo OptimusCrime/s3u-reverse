@@ -37,6 +37,7 @@
 // ThrowWin32Error (0x610de0, never returns), which destroys them, is not
 // reached.
 
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/thread_layout.h"
@@ -55,10 +56,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

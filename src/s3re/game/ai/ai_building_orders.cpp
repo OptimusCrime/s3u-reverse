@@ -30,6 +30,10 @@
 //              one of the player's apiaries (type 51) within 32. EAX =
 //              GetBuilding's end flag (1).
 
+#include "game/ai/ai_building_orders.h"
+#include "game/ai/ai_commands.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_site_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -49,16 +53,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_commands.cpp
-// ai/ai_site_queries.cpp
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                 std::uint32_t player);
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);                                   // ai/ai_helpers.cpp
-void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);          // ai/ai_commands.cpp
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);         // ai/ai_helpers.cpp
-void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 
 namespace {
 

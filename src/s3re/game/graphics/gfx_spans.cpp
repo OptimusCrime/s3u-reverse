@@ -50,6 +50,7 @@
 // don't read EAX afterwards; ours return nothing (the emulator specs don't
 // compare EAX).
 
+#include "game/graphics/gfx_spans.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/call.h"
 #include "game/globals.h"

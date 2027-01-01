@@ -4,6 +4,7 @@
 // leaves them. What arrives from the server is taken over by Update
 // (lobby_manager_update.cpp), once a poll.
 
+#include "game/framework/win32_errors.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -21,7 +22,6 @@
 namespace s3re::game {
 
 // Our replacement called here.
-[[noreturn]] void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 
 using ui::LobbyState;
 

@@ -44,6 +44,8 @@
 //   hook and calls this.
 //
 
+#include "game/framework/win32_throwers.h"
+#include "game/framework/win32_waitable_bag.h"
 #include "game/framework/exceptions.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -64,10 +66,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 using framework::CWaitableBag;
 using framework::CWin32Waitable;

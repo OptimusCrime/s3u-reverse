@@ -31,6 +31,7 @@
 // +0x10 = -1; EAX = this. ret. 100 of them are built at +0xc690c of the
 // object constructed by 0x523480.
 
+#include "game/graphics/graphics_helpers.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_records.h"

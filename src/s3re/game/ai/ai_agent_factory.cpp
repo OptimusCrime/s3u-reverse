@@ -8,6 +8,7 @@
 //              ("agentPtr", "E:\Siedler3\Rainer\compGlobs.cpp", the line of
 //              the kind). EAX = the agent; 0 for a kind above 10.
 
+#include "game/ai/ai_agent_factory.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"

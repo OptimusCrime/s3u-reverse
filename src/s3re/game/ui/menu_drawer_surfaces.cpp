@@ -51,6 +51,9 @@
 // constructor throws are reproduced (NewObject); the frees of the VERIFY
 // location's temporaries when their construction throws are not.
 
+#include "game/framework/directx_draw.h"
+#include "game/framework/directx_drawer.h"
+#include "game/framework/win32_throwers.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
@@ -79,14 +82,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// framework/directx_draw.cpp
-void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self);
-// framework/directx_drawer.cpp
-std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t);
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
 
 namespace {
 

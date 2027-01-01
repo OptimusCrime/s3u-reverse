@@ -24,6 +24,7 @@
 // not unwound the same way (the key's constructor runs in an EH state that
 // frees the block; ours leaks it). Out of memory only.
 
+#include "game/net/net_help_types.h"
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -38,9 +39,7 @@
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::game {
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

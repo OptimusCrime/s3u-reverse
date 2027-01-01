@@ -68,6 +68,8 @@
 //   finds the view and the entries after it move down one place, length
 //   and filled - 1. EAX = the new `filled`, or 0 (empty list / not found).
 
+#include "game/framework/win32_mapping.h"
+#include "game/framework/win32_throwers.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -85,10 +87,6 @@
 #include <utility>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

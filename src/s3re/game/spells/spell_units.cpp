@@ -55,6 +55,7 @@
 // thiscall (ECX = world). The handlers' EAX is not used (ExecuteSpell's
 // caller overwrites it).
 
+#include "game/environment/map_effects.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
@@ -73,10 +74,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// environment/map_effects.cpp
-layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 
 namespace {
 

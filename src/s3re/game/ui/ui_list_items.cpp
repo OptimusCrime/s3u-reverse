@@ -47,6 +47,8 @@
 //   label (+0xb4) CStaticText::SetText 0x41c810 with it by value (built as
 //   CUpDown::UpdateText does, ui_updown.cpp). EAX = SetText's.
 
+#include "game/ui/ui_dialog_setters.h"
+#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -63,11 +65,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/ui_dialog_setters.cpp
-std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

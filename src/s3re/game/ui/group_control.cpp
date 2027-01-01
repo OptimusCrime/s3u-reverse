@@ -19,6 +19,7 @@
 // 0x4156b0) only when this constructor built it (most derived). Here: the
 // CControl part (~CControl) around CScreenGroup's constructor.
 
+#include "game/ui/ui_constant_slots.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -32,9 +33,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-
-// ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* self);
 
 // Builds a control that is also a group.
 ui::CGroupControl::CGroupControl(PixelRect place) : CScreenElement(&place), CControl(place), CScreenGroup(&place) {}

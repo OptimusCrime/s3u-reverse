@@ -46,6 +46,8 @@
 // destroys loc (~string 0x401b60) and the strings of the enclosing block
 // (~string).
 
+#include "game/framework/win32_throwers.h"
+#include "host/game_start.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
@@ -69,15 +71,9 @@
 #include <string>
 
 // Our replacements called here.
-namespace s3re::host {
-void HostExit(int code);  // ../host/game_start.cpp
-}  // namespace s3re::host
+namespace s3re::host {}  // namespace s3re::host
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

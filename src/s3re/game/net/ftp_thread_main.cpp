@@ -58,6 +58,9 @@
 // gives them (~string 0x401b60, _Tidy_free 0x401d20, the temporary session
 // 0x464de0), mirrored with a state variable; the locals with __finally.
 
+#include "game/framework/folded_getters.h"
+#include "game/framework/win32_internet.h"
+#include "game/framework/win32_throwers.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
@@ -82,21 +85,8 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game {
-framework::CFTPSession Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self,
-                                                            const char* server, std::uint32_t port, const char* user,
-                                                            const char* password,
-                                                            std::uint32_t flags);  // game/framework/win32_internet.cpp
-std::uint32_t Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, const char* agent,
-                                             std::uint32_t accessType, const char* proxy, const char* proxyBypass,
-                                             std::uint32_t flags);  // game/framework/win32_internet.cpp
-// game/framework/folded_getters.cpp
-std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);
-}  // namespace s3re::game
-namespace s3re::game {
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // game/framework/win32_throwers.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

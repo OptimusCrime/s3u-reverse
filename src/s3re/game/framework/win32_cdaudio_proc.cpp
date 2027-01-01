@@ -1,6 +1,7 @@
 // The window procedure of Win32::CCDAudio's hidden callback window (Win32\cdaudio.cpp; registered by
 // CreateCallbackWindow 0x6157c0).
 
+#include "game/framework/win32_cdaudio_proc.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"

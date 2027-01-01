@@ -97,6 +97,10 @@
 //   local strings and the folder vector, ours leak them (only on the way to a
 //   fatal error: missing SND files, no memory).
 
+#include "game/framework/win32_detach.h"
+#include "game/framework/win32_mapping.h"
+#include "game/framework/win32_throwers.h"
+#include "game/graphics/gfx_files.h"
 #include "containers/vector.h"
 #include "game/framework/virtuals.h"
 #include "game/sound/sound_layout.h"
@@ -130,20 +134,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
-std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const std::string* path,
-                                     std::uint32_t otherwise);      // graphics/gfx_files.cpp
-std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const std::string* location);  // framework/win32_throwers.cpp
-void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share,
-                       void* security, std::uint32_t disposition, std::uint32_t flags,
-                       void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self,
-                                  std::uint32_t* high);  // framework/win32_mapping.cpp
 
 namespace {
 

@@ -23,6 +23,7 @@
 //              0x82, 0x83 (probably the three soldier kinds with bit 7
 //              set; ExecuteCommands' PromoteSoldiers handler reads them).
 
+#include "game/ai/ai_commands.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -39,10 +40,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-void AI_SendPromoteSoldiers(const void* player, const void* kind);      // ai/ai_commands.cpp
 
 namespace {
 

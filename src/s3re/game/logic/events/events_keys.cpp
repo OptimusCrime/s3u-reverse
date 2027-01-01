@@ -26,6 +26,8 @@
 //   F12        single player: fast-forward 882 steps
 //   O I U J K  the cheat sequence; any other key resets it
 
+#include "game/framework/win32_throwers.h"
+#include "game/logic/message_lines.h"
 #include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -53,10 +55,6 @@ namespace s3re::game {
 void GameConfig_SetScreenLayout(GameConfig* self, std::uint32_t layout) { self->screen_layout = layout; }
 
 // Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
 }  // namespace s3re::game
 
 namespace s3re::game::events {

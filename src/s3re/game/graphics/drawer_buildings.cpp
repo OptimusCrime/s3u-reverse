@@ -30,6 +30,8 @@
 //      (+0x13), smoke (+0x1c), sequence animations (+0x11), an extra
 //      sprite (frame +0xe).
 
+#include "game/graphics/drawer_queues.h"
+#include "game/graphics/graphics_helpers.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
@@ -51,12 +53,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
-// graphics/drawer_queues.cpp
-std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1,
-                                 std::uint32_t value2);
 
 namespace {
 

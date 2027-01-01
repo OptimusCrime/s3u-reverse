@@ -96,6 +96,7 @@
 // this touches the logic thread or the world, so it cannot change the
 // simulation's results; activation changes are logged ("stay-active:").
 
+#include "game/framework/directx_com_start.h"
 #include "system/environment_variables.h"
 #include "tooling/lan_start.h"
 
@@ -118,10 +119,7 @@
 #include <string>
 #include <vector>
 
-namespace s3re::game {
-// framework/directx_com_start.cpp
-std::uint32_t DirectX_CApplication_IsActive(const framework::CDirectXApplication* self);
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::tooling {
 

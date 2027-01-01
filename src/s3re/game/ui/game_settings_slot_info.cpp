@@ -25,6 +25,7 @@
 // The library's empty error hooks (NoOp 0x59f200) on the way are left out.
 // EAX: LogSlot's with the low byte replaced by isLocal's (unused).
 
+#include "game/ui/game_settings_slot_info.h"
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"

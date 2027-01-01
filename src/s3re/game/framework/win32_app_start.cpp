@@ -47,6 +47,8 @@
 //   (+8, its HINSTANCE), a tail jump: the 64-bit checksum in EDX:EAX
 //   (CConsoleThread::OnStart keeps it).
 
+#include "game/framework/win32_app_start.h"
+#include "game/framework/win32_checksum.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -63,9 +65,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint64_t Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
 
 namespace {
 

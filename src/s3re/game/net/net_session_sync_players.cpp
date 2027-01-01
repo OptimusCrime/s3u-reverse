@@ -39,6 +39,7 @@
 // throws, the original's frame destroys the locals; ours leaks their
 // blocks (fatal paths only).
 
+#include "game/ui/game_settings_slot_info.h"
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -57,10 +58,7 @@
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::game {
-void GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
-                                std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

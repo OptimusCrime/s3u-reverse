@@ -87,6 +87,10 @@
 // OVERLAY|VIDEOMEMORY, Hide 0x005bfc50, DDUpdateOverlay 0x005bfc70),
 // CPalette::Release 0x005bfd60.
 
+#include "game/framework/directx_com_start.h"
+#include "game/framework/directx_gamebase.h"
+#include "game/framework/win32_errors.h"
+#include "game/graphics/directx_surface.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/surface_access.h"
@@ -113,15 +117,6 @@
 namespace s3re::game {
 
 // The surfaces' constructors and destructors as functions (msvc6/virtual_base.h).
-// Our replacements called here.
-std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-// framework/directx_gamebase.cpp
-s3re::game::framework::CApplication* DirectX_GetApplication();
-// framework/directx_com_start.cpp
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
-
 namespace {
 
 using framework::CDirectDraw;

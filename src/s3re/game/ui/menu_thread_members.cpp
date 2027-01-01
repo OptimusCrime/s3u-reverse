@@ -96,6 +96,10 @@
 // RestoreSurfaces (0x00498690, slot 4): CGameDrawer::RestoreSurfaces,
 //   SetCursor(+0xa0). EAX: SetCursor's.
 
+#include "game/framework/win32_timer.h"
+#include "game/logic/message_queue.h"
+#include "game/ui/ui_constant_slots.h"
+#include "game/ui/ui_dialog_globals.h"
 #include "game/sound/sound_layout.h"
 #include "system/windowing.h"
 #include "game/ui/new_screen.h"
@@ -123,15 +127,6 @@
 #include <utility>
 
 namespace s3re::game {
-
-// framework/win32_timer.cpp
-std::uint32_t Win32_CTimer_Stop(game::framework::CTimer* self);
-// logic/message_queue.cpp
-std::uint32_t* MessageQueue_Pop(MessageQueue* self);
-// ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
-// ui/ui_dialog_globals.cpp
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 
 namespace {
 

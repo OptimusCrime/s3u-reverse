@@ -19,6 +19,7 @@
 //   0x60d0a0(&due, ms, 0) with due = ms * 10000 (a 32-bit product, sign
 //   extended to 64 bits: 100 ns units).
 
+#include "game/framework/win32_timer_queue.h"
 #include "game/globals.h"
 #include "registration.h"
 #include "system/handles.h"
@@ -34,10 +35,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t Win32_CTimer_Start(framework::CTimer* self, const std::int64_t* due, std::uint32_t period,
-                                 std::uint32_t resume);  // framework/win32_timer.cpp
 
 namespace {
 

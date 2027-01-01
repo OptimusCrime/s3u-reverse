@@ -65,6 +65,10 @@
 //              EAX = the sum (32 bits). The goods and player words are read
 //              again for every cell, as in the original.
 
+#include "game/ai/ai_cell_resources.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_queries.h"
+#include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -90,14 +94,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
-
-// Our replacements called here.
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);         // ai/ai_small_helpers.cpp
-std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);     // ai/ai_map_queries.cpp
-std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);          // ai/ai_map_queries.cpp
-std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);    // ai/ai_map_queries.cpp
-std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);                       // ai/ai_helpers.cpp
 
 namespace {
 

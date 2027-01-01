@@ -74,6 +74,8 @@
 // unwinding, as the original's); the original's unwind actions for the
 // caption's string temporaries are left out.
 
+#include "game/graphics/landscape_blit.h"
+#include "game/graphics/landscape_render.h"
 #include "game/strings.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
@@ -108,11 +110,6 @@ struct CLandscapeSurface;
 }  // namespace s3re::game::framework
 
 namespace s3re::game {
-
-// Our replacements called here.
-// graphics/landscape_render.cpp
-void CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, const DrawDataView* data);
-void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self);  // graphics/landscape_blit.cpp
 
 namespace {
 

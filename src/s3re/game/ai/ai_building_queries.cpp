@@ -30,6 +30,8 @@
 //              Caller CCentrumCheckAgent::vf08 0x560e00 (compares it with
 //              a threshold to give up a mine).
 
+#include "game/ai/ai_building_queries.h"
+#include "game/ai/ai_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -48,9 +50,6 @@ using namespace ai;
 using layout::Building;
 using layout::kMapRowTiles;
 using layout::Tile;
-
-// Our replacements called here.
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 

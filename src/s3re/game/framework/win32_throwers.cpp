@@ -77,6 +77,8 @@
 // ours starts as null and then skips the text. Both only happen on the
 // way to a fatal error report.
 
+#include "game/framework/win32_errors.h"
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
@@ -98,9 +100,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// win32_errors.cpp
-std::string Win32_PlaceMessage(const char* text, const char* file, std::int32_t line);
 
 namespace {
 

@@ -68,6 +68,15 @@
 //              percentage * 16 / 100 (logged per mine). Integer division
 //              as the original's idiv; a sum of 0 ends it. EAX: left over.
 
+#include "game/ai/ai_area_events.h"
+#include "game/ai/ai_building_finished.h"
+#include "game/ai/ai_commands.h"
+#include "game/ai/ai_economy_snapshot.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_queries.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_small_helpers.h"
+#include "game/ai/ai_work_area_finders.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -95,25 +104,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_commands.cpp
-void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);    // ai/ai_helpers.cpp
-std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiArea* data);         // ai/ai_site_queries.cpp
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);                  // ai/ai_small_helpers.cpp
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);                              // ai/ai_helpers.cpp
-// ai/ai_commands.cpp
-void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);
-void AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
-std::uint32_t AI_AreaPopulation(const std::uint16_t* area);             // ai/ai_economy_snapshot.cpp
-void AI_OnBuildingFinished(std::uint32_t id);                           // ai/ai_building_finished.cpp
-// ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-// ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
 
 namespace {
 

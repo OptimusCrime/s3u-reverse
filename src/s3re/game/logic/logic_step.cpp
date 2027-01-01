@@ -68,6 +68,8 @@
 // freed); their allocator bytes are uninitialized stack bytes in the
 // original and never copied, ours are 0.
 
+#include "game/framework/wait_times.h"
+#include "game/logic/message_lines.h"
 #include "game/call.h"
 #include "game/ai/ai_layout.h"
 #include "game/logic/message_queue.h"
@@ -101,10 +103,6 @@ namespace s3re::replay {
 }  // namespace s3re::replay
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t App_WaitTime(std::uint32_t kind);                                             // framework/wait_times.cpp
-void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 
 namespace {
 

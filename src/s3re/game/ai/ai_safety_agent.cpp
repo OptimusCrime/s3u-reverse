@@ -35,6 +35,9 @@
 //              as dwords whose upper halves are uninitialized stack in the
 //              original (ours 0); the callees use only the low words.
 
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_site_notes.h"
+#include "game/ai/ai_site_queries.h"
 #include "game/world.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
@@ -55,15 +58,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_site_queries.cpp
-std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                    std::uint32_t player);
-// ai/ai_site_notes.cpp
-std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);
-// ai/ai_helpers.cpp
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
 
 namespace {
 

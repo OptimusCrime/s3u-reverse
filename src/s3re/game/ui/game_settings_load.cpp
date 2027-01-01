@@ -62,6 +62,7 @@
 //    original does; the string is not freed when ThrowHResult throws (the
 //    original's unwind would free it; it holds no buffer).
 
+#include "game/framework/win32_throwers.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -83,10 +84,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// framework/win32_throwers.cpp
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const std::string* location);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;

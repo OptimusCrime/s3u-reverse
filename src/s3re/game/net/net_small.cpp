@@ -118,6 +118,9 @@
 //   ~CThread on the part, operator delete of the object with bit 0. EAX =
 //   the object.
 
+#include "game/framework/folded_getters.h"
+#include "game/framework/win32_timer.h"
+#include "game/net/net_small.h"
 #include "game/net/message_bytes.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/framework/win32_internet_layout.h"
@@ -145,9 +148,7 @@
 #include <cstdint>
 
 // The functions called here.
-namespace s3re::game {
-std::uint32_t Win32_CTimer_Stop(s3re::game::framework::CTimer* self);  // 0x60d3e0
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game::framework {
 struct CTimer;
 }  // namespace s3re::game::framework
@@ -161,8 +162,7 @@ namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
-std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);  // game/framework/folded_getters.cpp
-s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);              // game/net/net_small.cpp
+s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;

@@ -18,6 +18,7 @@
 //   else AL = the low byte of `otherwise`; the rest of EAX is the drive
 //   type's (0 for every type Windows returns).
 
+#include "game/graphics/gfx_files.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"

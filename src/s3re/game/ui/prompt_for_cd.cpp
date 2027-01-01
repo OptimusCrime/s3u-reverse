@@ -42,6 +42,9 @@
 // when its flag is set; the others the local strings (~string 0x401b60 or
 // _Tidy_free 0x401d20) as the map gives them. Ours the same in a __finally.
 
+#include "game/framework/game_config_cd.h"
+#include "game/framework/protect_cd.h"
+#include "game/framework/win32_errors.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -59,13 +62,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// framework/game_config_cd.cpp
-std::string GameConfig_FindCDDrive(const std::string& file);
-// framework/protect_cd.cpp
-std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
-// framework/win32_errors.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 
 namespace {
 

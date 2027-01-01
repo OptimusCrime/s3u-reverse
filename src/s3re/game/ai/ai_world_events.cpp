@@ -65,6 +65,9 @@
 //              tie) if any; else the nearest large tower, else the nearest
 //              small tower; 0 if none.
 
+#include "game/ai/ai_enemy_search.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_world_events.h"
 #include "game/world.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -93,11 +96,7 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here.
-std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::int32_t AI_MilitaryBuildingNearestStart(void*, std::uint32_t player);   // below
-// ai/ai_enemy_search.cpp
-std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                       std::uint32_t player);
+std::int32_t AI_MilitaryBuildingNearestStart(void*, std::uint32_t player);  // below
 
 namespace {
 

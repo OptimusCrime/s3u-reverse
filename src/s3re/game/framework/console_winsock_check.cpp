@@ -24,6 +24,7 @@
 // the temporaries and `local` by DestroyStringMember14 (0x411980), which is
 // the inline destroy (String::Destroy of the host name at +0x14).
 
+#include "game/net/lobby_winsock.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
@@ -40,11 +41,6 @@
 namespace s3re::game {
 
 // net/lobby_socket_address.cpp, net/lobby_winsock.cpp, framework/string_members.cpp
-std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
-std::uintptr_t Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
-std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length);
-std::uint32_t Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length);
-std::uint32_t Lobby_Winsock_WSACleanup();
 
 namespace {
 

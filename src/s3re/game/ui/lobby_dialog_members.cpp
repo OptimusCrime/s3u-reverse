@@ -44,6 +44,8 @@
 //              (+0xc8, +0x158, +0x1e8), each assign(local, 0, npos) through
 //              0x401d60. EAX unused (the only caller is 0x442fb0).
 
+#include "game/ui/lobby_dialog_members.h"
+#include "game/ui/ui_static_text.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/menus_layout.h"
@@ -63,10 +65,7 @@
 #include <string>
 #include <memory>
 
-namespace s3re::game {
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;

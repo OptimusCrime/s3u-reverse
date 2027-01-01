@@ -45,6 +45,7 @@
 //     an exception leaves the drawing (the original: catch (...) { unlock;
 //     throw; }; ours: __finally).
 
+#include "game/graphics/landscape_render.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/debug_log.h"

@@ -41,6 +41,7 @@
 // order, the CDialog part and (most derived) the element, as the C++ compiler
 // does for ours.
 
+#include "game/ui/briefing_audio.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -57,9 +58,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/briefing_audio.cpp
-void Menus_PlayBriefingAudio(const std::string* file);
 
 namespace {
 

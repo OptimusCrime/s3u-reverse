@@ -41,6 +41,8 @@
 // EAX above AL is not reproduced (it is whatever the last callee left in
 // the original; the only caller tests AL).
 
+#include "game/framework/win32_errors.h"
+#include "game/ui/map_checksum_check.h"
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -59,15 +61,9 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game::ui {
-// ui/map_checksum_check.cpp
-std::uint32_t CheckMapChecksum(void*, const std::string* mapName, std::uint32_t checksum, std::uint32_t kind);
-}  // namespace s3re::game::ui
+namespace s3re::game::ui {}  // namespace s3re::game::ui
 
 namespace s3re::game {
-
-// framework/win32_errors.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 
 namespace {
 

@@ -34,6 +34,7 @@
 // the constructor's own frames are unwound; ours does the same with a
 // __finally around the constructor call.
 
+#include "game/graphics/directx_surface.h"
 #include "game/graphics/direct_draw.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"

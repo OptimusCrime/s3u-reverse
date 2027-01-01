@@ -51,6 +51,7 @@
 //   screen (group slot 0). EAX = AddChild's; an existing tooltip: EAX = it;
 //   an empty text: 0.
 
+#include "game/ui/screen_element.h"
 #include "game/framework/surface_access.h"
 #include "msvc6/address_number.h"
 #include "game/ui/controls_layout.h"
@@ -73,11 +74,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-framework::CSurface* Dialog_Surface();
-void* Dialog_Font(std::uint32_t index);
-void* Dialog_PixelFormat(void* out);
 
 namespace {
 

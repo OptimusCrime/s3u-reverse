@@ -21,6 +21,7 @@
 //   unwind action. Ours: one framework::UndoOnUnwind per state, nested as
 //   the map chains them (c5; states in the comments).
 
+#include "game/net/lobby_winsock.h"
 #include "game/strings.h"
 #include "msvc6/format.h"
 #include "registration.h"
@@ -34,9 +35,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-std::uint32_t Lobby_Winsock_htons(std::uint32_t value);
-std::uint32_t Lobby_Winsock_inet_addr(const char* text);
 
 S3RE_METHOD(0x005eca70, lobby::SocketAddress::SocketAddress);
 

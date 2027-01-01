@@ -4,6 +4,7 @@
 // message_queue.cpp. The command recorder goes around Push
 // (tooling/replay/command_log.cpp).
 
+#include "game/class_types.h"
 #include "game/logic/logic_thread_layout.h"
 
 #include <cstdint>

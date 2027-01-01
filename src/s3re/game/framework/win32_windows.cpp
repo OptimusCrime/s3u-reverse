@@ -64,6 +64,7 @@
 //   (0x005b5d30) vtable 0x65c9c8, the game's main window pointer 0x7e8be8 =
 //   0, then ~CWindow.
 
+#include "game/framework/directx_gamebase.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
@@ -83,10 +84,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/directx_gamebase.cpp
-s3re::game::framework::CApplication* DirectX_GetApplication();
 
 namespace {
 

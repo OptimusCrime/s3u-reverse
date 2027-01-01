@@ -1,6 +1,7 @@
 // Getters of several classes, which the original's linker shares: identical code is one function there, so an address
 // can stand for getters of other classes, too (0x618250: the field at +4, 132 calls; 0x49dec0: +0x70).
 
+#include "game/framework/folded_getters.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"

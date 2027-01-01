@@ -64,6 +64,10 @@
 //   (LobbyIdObject::GetId 0x618250), AddThread (0x5b56e0) and
 //   CGameApp::Initialize (0x5b5550). EAX: Initialize's.
 
+#include "game/framework/directx_com_start.h"
+#include "game/framework/directx_game_app.h"
+#include "game/framework/win32_app_members.h"
+#include "game/framework/win32_errors.h"
 #include "system/program.h"
 #include "game/framework/directx_game_app_layout.h"
 #include "game/debug_log.h"
@@ -84,14 +88,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/directx_com_start.cpp
-std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);
-// framework/directx_com_start.cpp
-std::uint32_t DirectX_GetTimeout(std::uint32_t kind);  // framework/win32_app_members.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 

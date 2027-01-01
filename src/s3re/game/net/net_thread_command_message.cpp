@@ -23,6 +23,9 @@
 //   or the tail moved up one; length and filled counted up.
 //   EAX: unused by the caller (not compared).
 
+#include "game/framework/win32_errors.h"
+#include "game/net/net_thread_command_message.h"
+#include "tooling/net_schedule.h"
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -36,14 +39,8 @@
 #include <cstring>
 
 // Our replacements called here.
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
-namespace s3re::tooling {
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, const std::uint8_t* message,
-                                      std::uint32_t player);  // tooling/net_schedule.cpp
-}  // namespace s3re::tooling
+namespace s3re::game {}  // namespace s3re::game
+namespace s3re::tooling {}  // namespace s3re::tooling
 
 namespace s3re::game {
 

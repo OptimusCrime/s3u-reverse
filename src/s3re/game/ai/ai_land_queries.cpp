@@ -35,6 +35,8 @@
 //              after each write (the pointers may alias). EAX = the new
 //              index. Caller AI::RandomPointNearSettler... 0x595050.
 
+#include "game/ai/ai_land_queries.h"
+#include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -54,8 +56,6 @@ using namespace ai;
 
 // Our replacements called here.
 std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
-std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);    // ai/ai_map_queries.cpp
-std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
 

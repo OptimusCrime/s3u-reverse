@@ -1,6 +1,7 @@
 // LobbyClient::priv::CLobbySession (Dirk\lobbyclient.cpp): what the player
 // asks of the lobby server (logon, logout, groups, texts).
 
+#include "game/net/lobby_socket_address.h"
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_client_layout.h"
@@ -18,7 +19,6 @@
 namespace s3re::game {
 
 // Our replacement called here (net/lobby_socket_address.cpp).
-void Lobby_AppendSizedBlock(framework::CLMGeneric* self, const void* bytes, std::uint32_t size);
 
 using namespace lobby_handlers;
 

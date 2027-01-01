@@ -57,6 +57,10 @@
 // pushes with leftover upper halves are passed as their low words here (all
 // callees read words; checked, CEvaLand::RefillAreaSiteList included).
 
+#include "game/ai/ai_request_execute.h"
+#include "game/ai/ai_site_notes.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -78,18 +82,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
-// ai/ai_site_notes.cpp
-std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);
-// ai/ai_site_queries.cpp
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                 std::uint32_t player);
-std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
-// ai/ai_site_queries.cpp
-std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 
 namespace {
 

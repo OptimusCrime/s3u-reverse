@@ -52,6 +52,7 @@
 //     0x80 are blocked (flag 0x01).
 // 16. LogBorderErrors again, then BuildRegionsAndAreas (0x51a580).
 
+#include "game/world/random.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
@@ -68,9 +69,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void CGameData_SeedRandom(CGameData* world, std::uint32_t seed);  // world/random.cpp
 
 namespace {
 

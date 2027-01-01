@@ -24,6 +24,7 @@
 //   (slot 3: (string, 1, &index)); found: SetSelection 0x41f3b0(index,
 //   bool), otherwise (or without items) SetSelection(-1, bool). EAX = its.
 
+#include "game/ui/ui_dialog_setters.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
@@ -36,9 +37,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/ui_dialog_setters.cpp
-std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
 
 namespace {
 

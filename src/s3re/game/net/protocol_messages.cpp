@@ -105,6 +105,9 @@
 // strings are freed as the original's unwinding does (since r21-part4: the
 // receive loop 0x6075b0 catches the CDataError and goes on).
 
+#include "game/framework/framework_helpers.h"
+#include "game/framework/win32_exceptions.h"
+#include "game/net/protocol_messages.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
@@ -128,11 +131,6 @@
 // The functions called here.
 namespace s3re::game {
 // 0x600e00
-s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* block);
-void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* block);                         // 0x601250
-void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);  // 0x5ffcc0
-void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* file, std::int32_t line,
-                                   const char* format, ...);  // 0x5fff00
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CMemoryBlock;

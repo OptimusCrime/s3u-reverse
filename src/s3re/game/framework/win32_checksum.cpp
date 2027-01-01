@@ -20,6 +20,9 @@
 //   module + VirtualAddress), chaining the result. In the game that is
 //   S3.EXE's .text alone.
 
+#include "game/framework/win32_checksum.h"
+#include "game/framework/win32_detach.h"
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -34,12 +37,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const std::string* location);  // framework/win32_throwers.cpp
-std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section,
-                                         const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
 

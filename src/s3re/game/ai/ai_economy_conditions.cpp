@@ -97,6 +97,9 @@
 //              medium below 15, else large; DebugLog "Stufe 1/2/3" in
 //              stages 0..2). Priority 0: all three get 0, without a draw.
 
+#include "game/ai/ai_building_queries.h"
+#include "game/ai/ai_economy_conditions.h"
+#include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -122,14 +125,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_building_queries.cpp
-std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);
-// ai/ai_helpers.cpp
-std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
-std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);         // ai/ai_helpers.cpp
 
 namespace {
 

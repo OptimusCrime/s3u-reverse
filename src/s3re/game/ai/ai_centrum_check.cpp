@@ -29,6 +29,15 @@
 // Pointer arguments the original passes point at its stack copies of words;
 // the callees read words.
 
+#include "game/ai/ai_building_queries.h"
+#include "game/ai/ai_cell_resources.h"
+#include "game/ai/ai_commands.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_land_queries.h"
+#include "game/ai/ai_map_queries.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_work_area_finders.h"
+#include "game/ai/ai_work_areas.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -46,32 +55,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_commands.cpp
-void AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);
-void AI_SendDestroyBuilding(const void* building, const void* player);                   // ai/ai_commands.cpp
-std::uint32_t AI_BuildingRecordArea(const layout::Building* building);                   // ai/ai_map_queries.cpp
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-// ai/ai_work_areas.cpp
-std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
-                                         const std::uint16_t* x, const std::uint16_t* y);
-// ai/ai_land_queries.cpp
-std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);
-// ai/ai_site_queries.cpp
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                 std::uint32_t player);
-std::uint32_t AI_MineSuccessPercent(const std::uint16_t* id);                  // ai/ai_building_queries.cpp
-std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);   // ai/ai_cell_resources.cpp
-std::uint32_t AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
-std::uint32_t AI_WorkCellHasTrees(const layout::Building* building);           // ai/ai_cell_resources.cpp
-std::uint32_t AI_WorkCellHasStones(const layout::Building* building);          // ai/ai_cell_resources.cpp
-// ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-// ai/ai_work_area_finders.cpp
-std::uint32_t AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
-// ai/ai_work_areas.cpp
-std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);
 
 namespace {
 

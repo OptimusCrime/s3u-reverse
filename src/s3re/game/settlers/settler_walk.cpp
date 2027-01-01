@@ -38,6 +38,7 @@
 //   looked at, the original reads an uninitialized local; ours uses
 //   building 0.
 
+#include "game/map/map_directions.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
@@ -61,11 +62,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// map/map.cpp
-std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
-// environment/map_effects.cpp
-std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number);  // pathing/pathing.cpp
 
 namespace {
 

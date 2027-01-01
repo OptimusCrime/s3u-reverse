@@ -88,6 +88,10 @@
 //     no parent: Win32::ThrowAssertmentFailed 0x6119b0("Not connected to
 //     screen", dialog.cpp, 434). EAX = the call's.
 
+#include "game/framework/win32_errors.h"
+#include "game/ui/screen_element.h"
+#include "game/ui/ui_dialog_init.h"
+#include "game/ui/ui_dialog_setters.h"
 #include "game/strings.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/controls_layout.h"
@@ -107,13 +111,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-// framework/win32_errors.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// ui/screen_element.cpp
-gfx::CGraphicsData* Dialog_GraphicsData();
-// ui/ui_dialog_init.cpp
-void* Dialog_Init(ui::CScreenElement*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
 
 namespace {
 

@@ -65,6 +65,11 @@
 // are whatever ECX held after operator new in the original (the constructor
 // reads only the low byte); ours passes 0 or 1.
 
+#include "game/ai/ai_state.h"
+#include "game/framework/wait_times.h"
+#include "game/framework/win32_timer_queue.h"
+#include "game/logic/message_lines.h"
+#include "game/world/random.h"
 #include "game/ai/ai_layout.h"
 #include "game/fileformats/map_file.h"
 #include "game/world.h"
@@ -97,18 +102,9 @@
 // The functions called here.
 namespace s3re::game {
 // 0x60d040
-void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttributes* security, std::uint32_t manualReset,
-                          char* name);
-std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, std::uint32_t ms);  // 0x60d3a0
 }  // namespace s3re::game
 
 namespace s3re::game {
-
-// Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
-std::uint32_t App_WaitTime(std::uint32_t kind);                                             // framework/wait_times.cpp
-std::uint32_t AI_LoadGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);        // ai/ai_state.cpp
-void CGameData_SeedRandom(CGameData* world, std::uint32_t seed);                            // world/random.cpp
 
 namespace {
 

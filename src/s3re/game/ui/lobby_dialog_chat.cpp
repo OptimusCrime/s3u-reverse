@@ -1,5 +1,6 @@
 // The lobby dialog's chat room (CLobbyDialog, Dirk\LobbyDialogs.cpp).
 
+#include "game/ui/ui_static_text.h"
 #include "game/ui/lobby_dialog_kit.h"
 #include "game/ui/upper_case.h"
 #include "registration.h"
@@ -10,7 +11,6 @@
 namespace s3re::game {
 
 // Our replacement called here.
-void CStaticText_SetText(ui::CStaticText* self, std::string text);  // ui/ui_static_text.cpp
 
 using namespace ui;
 using namespace ui::lobby_pages;

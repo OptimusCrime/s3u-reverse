@@ -59,6 +59,9 @@
 //   with whatever sprite was queued last in this call (0 when none: the
 //   original's local keeps it); the hit area's column/row are words.
 
+#include "game/graphics/drawer_queues.h"
+#include "game/graphics/graphics_helpers.h"
+#include "game/graphics/screen_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
@@ -79,13 +82,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);    // graphics/graphics_helpers.cpp
-std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-// graphics/drawer_queues.cpp
-std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1,
-                                 std::uint32_t value2);
 
 namespace {
 

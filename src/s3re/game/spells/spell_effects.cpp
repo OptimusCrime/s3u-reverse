@@ -23,6 +23,7 @@
 //   effect; the determinism trace and the emulator spec leave them out).
 // thiscall (ECX = world).
 
+#include "game/environment/map_effects.h"
 #include "game/call.h"
 #include "game/enums/spells.h"
 #include "game/globals.h"
@@ -34,15 +35,6 @@
 #include <initializer_list>
 
 namespace s3re::game {
-
-// environment/map_effects.cpp
-layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
-                                         std::uint32_t a6);  // environment/map_effects.cpp
-layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
-                                         std::uint32_t a2);  // environment/map_effects.cpp
 
 namespace {
 

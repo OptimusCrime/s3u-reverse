@@ -57,6 +57,8 @@
 //   bool as `sete dl` with the rest of EDX left from Flag54; SetFlag54 reads
 //   the low byte only.
 
+#include "game/framework/win32_errors.h"
+#include "game/ui/lobby_serial_prompt.h"
 #include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -79,11 +81,6 @@
 #include <iterator>
 
 namespace s3re::game {
-
-// framework/win32_errors.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// ui/lobby_serial_prompt.cpp
-void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close);
 
 namespace {
 

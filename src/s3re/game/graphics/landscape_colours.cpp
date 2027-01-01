@@ -11,6 +11,7 @@
 //   overwrites slot 255. EAX = the slot. (The original's searches also read
 //   slot 256, without effect.) thiscall, ret 4.
 
+#include "game/graphics/landscape_colours.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"

@@ -30,6 +30,7 @@
 // - The lock released; the message destroyed (erase(0, npos) 0x407b10,
 //   _Tidy(true) 0x402170, whose EAX is the function's).
 
+#include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
@@ -51,9 +52,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

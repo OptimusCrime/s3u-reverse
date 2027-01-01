@@ -59,6 +59,7 @@
 //   750, 600, 450, 300 ms: 7 minus the number of limits above it (0..7); 0
 //   without pings.
 
+#include "game/framework/win32_errors.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -72,10 +73,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

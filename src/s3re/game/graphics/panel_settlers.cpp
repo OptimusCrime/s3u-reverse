@@ -13,6 +13,7 @@
 //           grid (dimmed where +0xa4 + 4 slot is 0)
 // Pages 2 and 3 only when +0xa4 is not 0.
 
+#include "game/graphics/graphics_helpers.h"
 #include "game/call.h"
 #include "game/graphics/panel_drawer.h"
 
@@ -23,8 +24,6 @@
 
 namespace s3re::game {
 // Our replacements called here.
-// graphics/graphics_helpers.cpp
-std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 }  // namespace s3re::game
 
 namespace s3re::game::panel {

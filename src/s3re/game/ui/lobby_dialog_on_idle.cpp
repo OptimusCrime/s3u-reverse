@@ -2,6 +2,7 @@
 // work while it is open: takes what the lobby manager collected and shows it
 // on the page of the lobby's state.
 
+#include "game/ui/ui_static_text.h"
 #include "game/debug_log.h"
 #include "game/framework/app_thread.h"
 #include "game/net/ftp_thread_layout.h"
@@ -15,7 +16,6 @@
 namespace s3re::game {
 
 // Our replacement called here.
-void CStaticText_SetText(ui::CStaticText* self, std::string text);  // ui/ui_static_text.cpp
 
 using namespace ui;
 using namespace ui::lobby_pages;

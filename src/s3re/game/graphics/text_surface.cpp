@@ -58,6 +58,7 @@
 //   pointer; a failed insert writes to address 0, a crash in the original).
 //   EAX = the dictionary's pointer.
 
+#include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
@@ -83,9 +84,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
 // below
 
 namespace {

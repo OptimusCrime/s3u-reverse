@@ -31,6 +31,9 @@
 //              (AI::OwnersLandHasResource, goods 26): its centre
 //              (TileCentre 0x554880) goes to *x, *y, EAX = 1. Else 0.
 
+#include "game/ai/ai_cell_resources.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_work_areas.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -50,12 +53,6 @@ namespace s3re::game {
 
 using namespace ai;
 using B = BuildingType;
-
-// Our replacements called here.
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-// ai/ai_cell_resources.cpp
-std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                       std::uint32_t goods);
 
 namespace {
 

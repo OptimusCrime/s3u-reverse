@@ -82,6 +82,7 @@
 // constructor throws; the original's frame destroys the half-built message
 // while unwinding, ours leaks it (as protocol_messages.cpp).
 
+#include "game/net/net_help_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/event_file_layout.h"

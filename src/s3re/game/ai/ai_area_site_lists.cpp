@@ -34,6 +34,7 @@
 // centre tile; the value's padding byte (+1) is an uninitialized stack
 // byte in the original (ours 0).
 
+#include "game/ai/ai_cell_resources.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -55,14 +56,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-// ai/ai_cell_resources.cpp
-std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                           std::uint32_t goods);
-// ai/ai_cell_resources.cpp
-std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
-                                             const std::uint16_t* player, const std::uint16_t* goods);
 
 namespace {
 

@@ -43,6 +43,7 @@
 //   std::string) through the iterator with ~string 0x401b60. Callers:
 //   LeaveGame, CDrawThread::OnExit, CLogicThread::OnExit. Was App_sub_405a50.
 
+#include "game/graphics/directx_surface.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
@@ -68,9 +69,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 

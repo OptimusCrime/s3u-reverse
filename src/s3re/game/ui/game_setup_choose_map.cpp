@@ -39,6 +39,7 @@
 // 1..7) as the original's unwind map does (UnwindTeamSetup). The inlined
 // erase of the name (state 7) is msvc6::detail::Erase (same effect).
 
+#include "game/ui/ui_static_text.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -59,9 +60,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

@@ -108,6 +108,7 @@
 // frame's leftovers: ExecuteCommands 0xf2 reads only the player, byte 4,
 // so they can't change the simulation); ours sends 0 there.
 
+#include "game/logic/message_lines.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/strings.h"
@@ -146,9 +147,6 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-
-// Our replacements called here.
-void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind);  // logic/message_lines.cpp
 
 namespace {
 

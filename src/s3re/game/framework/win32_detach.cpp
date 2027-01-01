@@ -31,6 +31,8 @@
 // Both get an empty std::string as their message; the original's has an
 // allocator byte from an uninitialized local, ours 0.
 
+#include "game/framework/win32_detach.h"
+#include "game/framework/win32_throwers.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -43,12 +45,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

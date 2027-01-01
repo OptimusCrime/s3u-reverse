@@ -4,6 +4,7 @@
 // and the functions other files call. See pathing.cpp for what each function
 // does.
 
+#include "game/class_types.h"
 #include "game/world.h"
 
 #include <cstddef>
@@ -104,5 +105,11 @@ inline bool IsPlainStep(std::uint32_t result) { return (result & (kPathWait | kP
 // CDrawThread::Draw (0x42c746, 0x42c7e0, next to the global 0x7dfd28):
 // probably a report of where the logic thread was. Each update is three stores (phase, then
 // sector type, then area), done the same way here.
+
+}  // namespace s3re::game
+
+namespace s3re::game {
+
+std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number);
 
 }  // namespace s3re::game

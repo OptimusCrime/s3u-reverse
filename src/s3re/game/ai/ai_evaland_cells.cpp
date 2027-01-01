@@ -82,6 +82,8 @@
 //              out_of_range). EAX = the end flag (1). Called once by the
 //              computer player set-up 0x550a30.
 
+#include "game/ai/ai_evaland_cells.h"
+#include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -105,12 +107,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
-
-// Our replacements called here.
-std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);     // ai/ai_map_queries.cpp
-std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);          // ai/ai_map_queries.cpp
-std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);    // ai/ai_map_queries.cpp
-std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
 

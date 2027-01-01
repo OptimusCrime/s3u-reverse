@@ -31,6 +31,9 @@
 // (String::Default 0x407880, ~string 0x401b60). Its two GfxDword::Construct
 // calls only zero stack temporaries and are left out.
 
+#include "game/graphics/graphics_helpers.h"
+#include "game/graphics/text_panels.h"
+#include "game/graphics/value_bar.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_records.h"
@@ -48,16 +51,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacements called here.
-// graphics/text_panels.cpp
-void CDrawer_PanelString(CDrawer* self, std::int32_t row, std::int32_t lines, std::string text);
-// graphics/value_bar.cpp
-void Render_DrawValueBar(CDrawer* self, std::uint32_t left, std::uint32_t top, std::uint32_t right,
-                         std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);
-// graphics/graphics_helpers.cpp
-std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour);
-std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
 
 namespace panel {
 

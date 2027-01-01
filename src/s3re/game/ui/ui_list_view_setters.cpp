@@ -69,6 +69,8 @@
 //   the line removed as above (CLine::operator= 0x427800, ~CLine 0x4277d0);
 //   then LayoutLines 0x4252c0 and LayoutCells.
 
+#include "game/ui/ui_constant_slots.h"
+#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message.h"
@@ -83,11 +85,6 @@
 #include <utility>
 
 namespace s3re::game {
-
-// ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

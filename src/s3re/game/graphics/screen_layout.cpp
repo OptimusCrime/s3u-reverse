@@ -38,6 +38,7 @@
 //   dB: the source count (at most `high`), (count - low) * 1500 / (high -
 //   low) + offset - 1500, clamped to -10000..0 (signed).
 
+#include "game/graphics/screen_layout.h"
 #include "game/net/event_file_layout.h"
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"

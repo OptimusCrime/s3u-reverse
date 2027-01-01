@@ -73,6 +73,8 @@
 //   message's id (0x6021a0, read twice through the checked index
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
+#include "game/net/protocol_player_state.h"
+#include "game/net/protocol_players.h"
 #include "game/strings.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"
@@ -100,15 +102,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp* self,
-                                                      std::uint32_t t);            // game/net/protocol_players.cpp
-lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self);  // game/net/protocol_players.cpp
-std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self,
-                                     std::uint32_t t);  // game/net/protocol_players.cpp
-std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self,
-                                   std::uint32_t t);  // game/net/protocol_players.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {

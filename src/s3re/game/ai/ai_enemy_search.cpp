@@ -21,6 +21,7 @@
 // TileDistance (0x4ff320, stdcall) is called through its S3.EXE address, in
 // the original's order.
 
+#include "game/ai/ai_enemy_search.h"
 #include "game/call.h"
 #include "game/ai/ai_layout.h"
 #include "game/enums/settler_types.h"

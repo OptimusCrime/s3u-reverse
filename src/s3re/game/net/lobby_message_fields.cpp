@@ -71,6 +71,7 @@
 // The code after the noreturn ThrowDataError (the check strings' cleanup)
 // is dead.
 
+#include "game/net/lobby_message_handler.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -91,8 +92,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-[[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
 
 namespace {
 

@@ -25,6 +25,8 @@
 // _Tidy. The original's unwinding (FuncInfo 0x68a1d0) destroys a live
 // temporary's string; ours does the same in __finally blocks.
 
+#include "game/net/lobby_socket_error.h"
+#include "game/net/lobby_winsock.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/net/lobby_udp_session_layout.h"
@@ -39,14 +41,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-std::uint32_t Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length, std::uint32_t flags,
-                                     void* from,
-                                     std::uint32_t* fromLength);  // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_WSAGetLastError();                    // game/net/lobby_winsock.cpp
-void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
-                            std::int32_t code);  // game/net/lobby_socket_error.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

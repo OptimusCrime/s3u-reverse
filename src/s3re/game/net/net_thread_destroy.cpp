@@ -23,6 +23,7 @@
 //   bag (0x463020 on +0xac), ~CNetThreadBase 0x46a050 (the handle part).
 //   EAX: ~CNetThreadBase's.
 
+#include "game/net/net_help_types.h"
 #include "game/net/event_file_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
@@ -42,9 +43,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

@@ -16,6 +16,8 @@
 // The original's unwind map deletes the new bag if a constructor throws
 // (none can).
 
+#include "game/framework/win32_errors.h"
+#include "game/framework/win32_waitable_bag.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -31,16 +33,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
-framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(
-    framework::CWaitableBag* self, framework::CMessageQueue* queue, std::uint32_t timeout,
-    std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
-framework::CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(
-    // framework/win32_waitable_bag.cpp
-    framework::CWaitableBag* self, std::uint32_t timeout, std::uint32_t wakeMask);
 
 namespace {
 

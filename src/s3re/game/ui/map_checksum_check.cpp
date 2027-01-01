@@ -22,6 +22,7 @@
 //              folder patterns "Single\*", "Multi\*", "User\*") and
 //              0x48b204 (kind 1, the known maps).
 
+#include "game/ui/map_checksum_check.h"
 #include "game/strings.h"
 #include "game/ui/upper_case.h"
 #include "game/call.h"

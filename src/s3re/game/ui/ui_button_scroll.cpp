@@ -62,6 +62,7 @@
 //   ret 0xc: the same close, then CScreenGroup::Draw 0x417480 of the group
 //   (this - 0x5b4). EAX = Draw's.
 
+#include "game/ui/ui_constant_slots.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/ui_message.h"
@@ -78,9 +79,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// ui/ui_constant_slots.cpp
-std::uint32_t CScreenElement_OnFocusChanged(ui::CScreenElement* self, std::uint32_t focused);
 
 namespace {
 

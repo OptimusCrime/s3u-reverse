@@ -57,6 +57,8 @@
 // the other locals leak when a callee throws (the PulseEvent and start
 // goods failures throw on purpose and end the game).
 
+#include "game/framework/win32_errors.h"
+#include "game/ui/ui_static_text.h"
 #include "game/debug_log.h"
 #include "game/call.h"
 #include "game/framework/critical_section.h"
@@ -83,11 +85,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// framework/win32_errors.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

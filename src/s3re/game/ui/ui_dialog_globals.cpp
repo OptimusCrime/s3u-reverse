@@ -1,5 +1,6 @@
 // The end of the dialogs' drawing resources, which Dialog_Init (ui_dialog_init.cpp) made.
 
+#include "game/ui/ui_dialog_globals.h"
 #include "game/call.h"
 #include "system/drawing.h"
 #include "game/globals.h"

@@ -46,6 +46,7 @@
 // Known difference: CreateDrawer's unwind runs as a __finally (during the
 // unwinding, as the original's).
 
+#include "game/framework/wait_times.h"
 #include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/draw_data_slot.h"
 #include "game/call.h"
@@ -73,9 +74,6 @@ namespace s3re::game {
 }  // namespace s3re::game
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 
 namespace {
 

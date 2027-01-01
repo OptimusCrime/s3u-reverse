@@ -79,6 +79,12 @@
 //              ReportToRequester(note, 100 if CheckWorkerOrTool else 0, 0).
 //              AX = 100 (the upper half is a leftover, nobody reads it).
 
+#include "game/ai/ai_area_records.h"
+#include "game/ai/ai_commands.h"
+#include "game/ai/ai_force_production.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_queries.h"
+#include "game/ai/ai_prioritize_site.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -104,18 +110,7 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here.
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);         // ai/ai_helpers.cpp
-std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
-// ai/ai_map_queries.cpp
-std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);
-// ai/ai_commands.cpp
-void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
-void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
-std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);            // ai/ai_area_records.cpp
 void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // below
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);                                   // ai/ai_helpers.cpp
-void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
-void AI_SendPrioritizeSite(const std::uint32_t*, const std::uint8_t*);  // ai/ai_prioritize_site.cpp
 
 namespace {
 

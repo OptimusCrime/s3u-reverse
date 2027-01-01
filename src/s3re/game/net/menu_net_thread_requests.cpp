@@ -5,6 +5,7 @@
 // DirectX::CRunningSession, its string at +0xc0). Both take their argument
 // by value and destroy it at the end.
 
+#include "game/net/menu_net_thread_requests.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"

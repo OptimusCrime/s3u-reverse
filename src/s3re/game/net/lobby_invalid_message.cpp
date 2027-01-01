@@ -14,6 +14,8 @@
 // file (~string 0x401b60). The code after the throw (copies of the two
 // arguments handed to 0x60abf0 / 0x60ac70) is never reached.
 
+#include "game/framework/win32_exceptions.h"
+#include "game/net/lobby_invalid_message.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -27,10 +29,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-void Lobby_ThrowDataError(const std::string* text, const std::string* file,
-                          std::int32_t line);  // game/framework/win32_exceptions.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

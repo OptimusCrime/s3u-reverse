@@ -30,6 +30,8 @@
 //   CD of g_installedCdCopy0 is present: state 4 and ExitMenus(1). AL = 1; any
 //   other code: AL = 0 (the rest of EAX is code - 13).
 
+#include "game/framework/win32_errors.h"
+#include "game/ui/ui_dialog_globals.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/new_screen.h"
 #include "game/call.h"
@@ -55,12 +57,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// framework/win32_errors.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/ui_dialog_globals.cpp
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 
 namespace {
 

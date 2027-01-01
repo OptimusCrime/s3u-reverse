@@ -34,6 +34,7 @@
 // The order of the stores matters only where pixels of the diamond overlap
 // (a pitch smaller than the picture): kept as in the original.
 
+#include "game/framework/framework_small.h"
 #include "game/framework/surface_access.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -53,9 +54,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// framework/framework_small.cpp
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
 namespace {
 

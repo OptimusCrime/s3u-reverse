@@ -15,6 +15,7 @@
 // All five: two or one stack arguments, callee pops (ret 8 / ret 4), ECX not
 // used, the full EAX is the result.
 
+#include "game/map/map_directions.h"
 #include "registration.h"
 
 #include <cstdint>

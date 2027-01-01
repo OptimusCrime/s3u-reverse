@@ -28,6 +28,7 @@
 // get whatever byte the original copies there, sometimes the low byte of an
 // unrelated stack slot; we copy the same byte.
 
+#include "game/framework/string_members.h"
 #include "game/strings.h"
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"

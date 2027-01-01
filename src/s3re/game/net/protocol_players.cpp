@@ -49,6 +49,7 @@
 //   reallocation 0x60a1d0(n) / 0x60a820(n) on this; when that is not 0 and
 //   the length (+0x14) > n (unsigned), the length = n.
 
+#include "game/net/protocol_players.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
 #include "game/framework/virtuals.h"

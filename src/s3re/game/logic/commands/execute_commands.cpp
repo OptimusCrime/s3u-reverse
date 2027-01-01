@@ -25,6 +25,7 @@
 // the frame and the simple world commands, the spell, and the ship
 // commands.
 
+#include "game/framework/wait_times.h"
 #include "game/framework/virtuals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
@@ -54,9 +55,6 @@ namespace s3re::replay {
 }  // namespace s3re::replay
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 
 namespace commands {
 

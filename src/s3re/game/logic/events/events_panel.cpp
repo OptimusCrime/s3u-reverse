@@ -13,6 +13,7 @@
 // real click (hover_state 0) and sets its tooltip on the hover event.
 // At the end, a hover event that found a tooltip asks for a UI refresh.
 
+#include "game/logic/events/events_panel.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/logic/events/process_events.h"

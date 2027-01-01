@@ -35,6 +35,12 @@
 //   0x00551210 AI::LoadGlobals(CMapFile*) stdcall: LoadState; EAX its.
 //   0x00551220 AI::SaveGlobals(CMapFile*) stdcall: SaveState; EAX its.
 
+#include "game/ai/ai_agents.h"
+#include "game/ai/ai_area_records.h"
+#include "game/ai/ai_army.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_state.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/ai/ai_layout.h"
@@ -56,13 +62,6 @@ struct CMapFile;
 namespace s3re::game {
 
 using namespace ai;
-
-// Our replacements called here.
-void AI_CEvaLand_ResetGlobals();                                         // ai/ai_area_records.cpp
-std::uint32_t AI_CountPlayersTakingPart();                               // ai/ai_agents.cpp
-ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);               // ai/ai_army.cpp
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);  // ai/ai_site_queries.cpp
-std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);      // ai/ai_helpers.cpp
 
 namespace {
 

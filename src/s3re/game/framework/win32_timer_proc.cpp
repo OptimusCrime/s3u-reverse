@@ -7,6 +7,7 @@
 //   function start in Ghidra's list (re/extra_functions.tsv, manual,
 //   console-r12).
 
+#include "game/framework/win32_timer_proc.h"
 #include "game/framework/framework_layout.h"
 #include "registration.h"
 #include "game/call.h"

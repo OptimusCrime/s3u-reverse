@@ -85,6 +85,9 @@
 // The throwers never return; the original's clean-up after
 // them is not reached, ours returns.
 
+#include "game/framework/win32_internet.h"
+#include "game/framework/win32_throwers.h"
+#include "game/framework/win32_wininet_loader.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/strings.h"
@@ -111,12 +114,8 @@ std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, st
                                                         std::uint32_t length);
 
 // Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 std::uint32_t Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
                                                                 std::uint32_t* length);  // below
-// framework/win32_wininet_loader.cpp
-framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self);
 
 namespace framework {
 

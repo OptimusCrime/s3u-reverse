@@ -1,6 +1,7 @@
 // The lobby dialog's lists of games (CLobbyDialog, Dirk\LobbyDialogs.cpp):
 // the page with all games of the chosen options and the chat room's list.
 
+#include "game/net/lobby_game_description.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/simulation_version.h"
 #include "game/ui/lobby_dialog_kit.h"
@@ -14,7 +15,6 @@
 namespace s3re::game {
 
 // Our replacement called here.
-std::string CLMGameDescription_GetName(framework::CLMGeneric* self);  // 0x450590
 
 using namespace ui;
 using namespace ui::lobby_pages;

@@ -17,6 +17,7 @@
 //   destroyed with the erase inlined, "close" first.
 // The null checks of the constant texts (always taken) are left out.
 
+#include "game/ui/briefing_audio.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"

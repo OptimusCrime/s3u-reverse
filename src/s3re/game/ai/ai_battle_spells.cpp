@@ -83,6 +83,9 @@
 // teleports enemies, 14 gathers own units, 15 enemy bowmen become pioneers,
 // 16 own soldiers' damage * 3/4, 17 the strong hit.
 
+#include "game/ai/ai_battle_spells.h"
+#include "game/ai/ai_enemy_search.h"
+#include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/enums/races.h"
@@ -100,12 +103,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
-
-// Our replacements called here.
-bool AI_IsOnMap(std::int32_t v);  // ai/ai_helpers.cpp
-// ai/ai_enemy_search.cpp
-std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                       std::uint32_t player);
 
 namespace {
 

@@ -36,6 +36,7 @@
 // this-0x78. The 0x429xxx functions are this-adjusting entry points of
 // derived classes that forward to them.
 
+#include "game/ui/screen_element.h"
 #include "game/graphics/direct_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"

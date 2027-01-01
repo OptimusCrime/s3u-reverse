@@ -56,6 +56,7 @@
 //              takes that tile's area (at x = map size, the tile just past
 //              the row, as the original reads it). EAX = the word.
 
+#include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
 #include "game/globals.h"
 #include "game/layout.h"

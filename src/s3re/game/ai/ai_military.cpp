@@ -78,6 +78,16 @@
 //              building and, when found, the counter becomes 5 + Random % 4
 //              (the only unlogged draw). EAX is not used by the caller.
 
+#include "game/ai/ai_army.h"
+#include "game/ai/ai_army_attack.h"
+#include "game/ai/ai_army_orders.h"
+#include "game/ai/ai_battle_spells.h"
+#include "game/ai/ai_census.h"
+#include "game/ai/ai_census_settlers.h"
+#include "game/ai/ai_enemy_search.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_world_events.h"
 #include "game/world.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
@@ -104,31 +114,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kPlayers;
-
-// Our replacements called here.
-// ai/ai_enemy_search.cpp
-std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                                std::uint32_t player);
-void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio);                  // ai/ai_army_orders.cpp
-void AI_StartAttack(std::uint32_t player, float ratio);                             // ai/ai_army_attack.cpp
-void AI_SendThieves(std::uint32_t player);                                          // ai/ai_army_orders.cpp
-void AI_SendGeologists(std::uint32_t player);                                       // ai/ai_army_orders.cpp
-ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);                          // ai/ai_army.cpp
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);             // ai/ai_site_queries.cpp
-std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);                 // ai/ai_helpers.cpp
-void AI_CastBattleSpells(ai::AiGroupOrders* self, std::uint32_t player);            // ai/ai_battle_spells.cpp
-void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders*);                            // ai/ai_army_attack.cpp
-std::uint32_t AI_Census_CountSettlers(ai::AiAgentData* self);                       // ai/ai_census_settlers.cpp
-std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self);          // ai/ai_census.cpp
-ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self);  // ai/ai_census.cpp
-// ai/ai_army_orders.cpp
-std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void*, std::uint32_t player, std::uint32_t x,
-                                                             std::uint32_t y);
-// ai/ai_army_orders.cpp
-std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-std::uint32_t AI_FirstUnassignedMilitaryBuilding(void*, std::uint32_t player);  // ai/ai_army_orders.cpp
-void AI_ArmyState_TickAttackDelays(ai::AiArmyState* self);                      // ai/ai_army_attack.cpp
-void AI_ProcessWorldEvents(void*);                                              // ai/ai_world_events.cpp
 
 namespace {
 

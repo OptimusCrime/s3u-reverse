@@ -32,6 +32,8 @@
 //     to DefWindowProcA(hwnd, WM_SYSCOMMAND, command, MAKELPARAM(x, y)).
 // DirectX::GetApplication (0x005b8c00): EAX = g_app.
 
+#include "game/framework/directx_gamebase.h"
+#include "game/framework/win32_app_members.h"
 #include "game/globals.h"
 #include "registration.h"
 #include "game/call.h"
@@ -44,9 +46,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-
-// Our replacements called here.
-std::uint32_t DirectX_GetTimeout(std::uint32_t kind);  // framework/win32_app_members.cpp
 
 namespace {
 

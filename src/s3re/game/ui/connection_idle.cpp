@@ -43,6 +43,7 @@
 // callees by contents.
 // Unwinding: funcinfo of 0x63cf03 (37 states, table below).
 
+#include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
@@ -65,9 +66,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/ui_static_text.cpp
-void CStaticText_SetText(ui::CStaticText* self, std::string text);
 
 namespace {
 

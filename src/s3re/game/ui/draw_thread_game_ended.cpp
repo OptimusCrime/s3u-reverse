@@ -40,6 +40,7 @@
 // The original tests the constant "" 0x7a7868 for null (never) before two
 // comparisons; ours leaves that out.
 
+#include "game/ui/ui_dialog_globals.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/new_screen.h"
 #include "game/framework/framework_layout.h"
@@ -60,9 +61,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// ui/ui_dialog_globals.cpp
-std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 
 namespace {
 

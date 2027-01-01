@@ -22,6 +22,7 @@
 //   "CNetThread: Initialisierung abgeschlossen". EAX: PostThreadMessage's
 //   (DebugLog keeps EAX in the original).
 
+#include "game/net/net_thread_base.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"

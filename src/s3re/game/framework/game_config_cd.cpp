@@ -26,6 +26,7 @@
 //   0 and 1 are destroyed with the out-of-line erase (0x407b10) and
 //   _Tidy(true), those of case 3 with ~string (0x401b60).
 
+#include "game/framework/game_config_cd.h"
 #include "game/strings.h"
 #include "game/globals.h"
 #include "game/tables.h"

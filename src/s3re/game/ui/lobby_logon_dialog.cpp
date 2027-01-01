@@ -56,6 +56,8 @@
 // Unwinding (funcinfo 0x633fed, states 0..0xd): the members built so far, the CDialog
 // part and, most derived, the element, as the C++ compiler does for ours.
 
+#include "game/ui/lobby_message_functor.h"
+#include "game/ui/lobby_serial_prompt.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/control_building.h"
@@ -70,10 +72,6 @@
 #include <string>
 
 namespace s3re::game {
-
-std::string Lobby_AskSerial(CLogonDialog* self);                              // ui/lobby_serial_prompt.cpp
-void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close);              // ui/lobby_serial_prompt.cpp
-void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
 
 namespace {
 

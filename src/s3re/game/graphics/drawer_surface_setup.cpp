@@ -82,6 +82,9 @@
 //   the primary, through its virtual base, and the back surface), forgets
 //   the three surface pointers, rethrows.
 
+#include "game/framework/directx_surface_copy.h"
+#include "game/framework/win32_throwers.h"
+#include "game/graphics/landscape_surface.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/gfx_lookup.h"
@@ -122,20 +125,6 @@ struct CLandscapeSurface;
 }  // namespace s3re::game::framework
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/directx_surface_copy.cpp
-framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);
-// graphics/landscape_surface.cpp
-std::uint32_t CLandscapeSurface_Create(framework::CLandscapeSurface* self, std::int32_t width, std::int32_t height,
-                                       framework::CSimpleSurface* target, std::int32_t left, std::int32_t top,
-                                       std::int32_t right, std::int32_t bottom);
-// framework/win32_throwers.cpp
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
-// graphics/landscape_surface.cpp
-framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self,
-                                                           framework::SurfaceCopyFn fn);
 
 namespace {
 

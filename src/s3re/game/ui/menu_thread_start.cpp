@@ -42,6 +42,7 @@
 // Known differences: the original's EH state around the timer link's
 // constructor (0x473270, which cannot throw) is not reproduced.
 
+#include "game/framework/win32_errors.h"
 #include "msvc6/dates.h"
 #include "msvc6/random.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -71,9 +72,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// framework/win32_errors.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
 

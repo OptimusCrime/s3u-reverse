@@ -59,6 +59,9 @@
 //   on socket", Lobby.cpp, 2558) (0x610ba0); else AL = 1. EAX's upper bytes
 //   are select's result's.
 
+#include "game/framework/win32_throwers.h"
+#include "game/net/lobby_socket_error.h"
+#include "game/net/lobby_winsock.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
@@ -73,29 +76,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-std::uint32_t Lobby_Winsock_WSAGetLastError();  // game/net/lobby_winsock.cpp
-void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
-                            std::int32_t code);  // game/net/lobby_socket_error.cpp
-std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version,
-                                       void* data);  // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_WSACleanup();            // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_select(std::uint32_t count, void* read, void* write, void* except,
-                                   const void* timeout);  // game/net/lobby_winsock.cpp
-std::uintptr_t Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type,
-                                    std::uint32_t protocol);  // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name,
-                                 std::uint32_t length);  // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_getsockname(std::uintptr_t s, void* name,
-                                        std::uint32_t* length);             // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_shutdown(std::uintptr_t s, std::uint32_t how);  // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_closesocket(std::uintptr_t s);                  // game/net/lobby_winsock.cpp
-std::uint32_t Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::uint32_t length, std::uint32_t flags,
-                                   const void* to,
-                                   std::uint32_t toLength);  // game/net/lobby_winsock.cpp
-void Win32_ThrowTimeout(const char* text, const char* file,
-                        std::int32_t line);  // game/framework/win32_throwers.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

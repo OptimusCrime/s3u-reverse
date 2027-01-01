@@ -56,6 +56,7 @@
 // value info and the key (__finally blocks in place of the original's
 // unwind map, as in game_config_registry.cpp).
 
+#include "game/framework/console_config_read_settings.h"
 #include "containers/vector.h"
 #include "game/framework/game_config_registry.h"
 #include "system/program.h"

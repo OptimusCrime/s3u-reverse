@@ -48,6 +48,7 @@
 // erased (t1: the temporaries were not unwound before; the in-process
 // test's throwing cases found it).
 
+#include "game/ui/ui_dialog_setters.h"
 #include "containers/vector.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/dates.h"
@@ -71,9 +72,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// ui/ui_dialog_setters.cpp
-std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
 
 namespace {
 

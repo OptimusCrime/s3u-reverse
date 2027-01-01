@@ -49,6 +49,9 @@
 // location string again; ours stops there (the emulator spec exempts those
 // blocks).
 
+#include "game/framework/win32_throwers.h"
+#include "game/framework/win32_timer.h"
+#include "game/framework/win32_timer_proc.h"
 #include "game/strings.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
@@ -74,14 +77,7 @@
 namespace s3re::game {
 
 // Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
-void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
-                        std::uint32_t code);               // framework/win32_throwers.cpp
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
-std::uint32_t Win32_CTimer_TimeProc(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
-                                    // framework/win32_timer_proc.cpp
-                                    std::uintptr_t reserved1, std::uintptr_t reserved2);
 
 namespace {
 

@@ -36,6 +36,7 @@
 // execute-type vector (2, ~WCPtrSortedVector<CExecuteType> 0x4721c0); ours:
 // framework::UndoOnUnwind per state (c5).
 
+#include "tooling/net_schedule.h"
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -51,10 +52,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::tooling {
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, const std::uint8_t* message,
-                                      std::uint32_t player);  // tooling/net_schedule.cpp
-}  // namespace s3re::tooling
+namespace s3re::tooling {}  // namespace s3re::tooling
 
 namespace s3re::game {
 

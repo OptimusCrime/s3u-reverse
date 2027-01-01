@@ -118,6 +118,10 @@
 //   Win32::CThread::~CThread 0x60dff0 on the thread + 0xdc, operator delete
 //   with bit 0 of flags. Was App_sub_40a820.
 
+#include "game/framework/directx_game_app.h"
+#include "game/framework/win32_errors.h"
+#include "game/framework/win32_synchronize.h"
+#include "game/net/net_thread_base.h"
 #include "game/framework/main_window_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/debug_log.h"
@@ -161,21 +165,6 @@ struct CSiedlerMainWindow;
 }  // namespace s3re::game
 
 namespace s3re::game {
-
-// Our replacements called here.
-// framework/directx_game_app.cpp
-void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session,
-                                   s3re::game::MessageQueue* toNetQueue, s3re::game::MessageQueue* fromNetQueue,
-                                   std::uint32_t gameCounter);  // net/net_thread_base.cpp
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t DirectX_CGameApp_AddThread(s3re::game::framework::CGameApp* self,
-                                         // framework/directx_game_app.cpp
-                                         s3re::game::framework::CGameThread* thread);
-// framework/directx_game_app.cpp
-void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security, std::uint32_t initial,
-                              std::uint32_t maximum,
-                              const char* name);  // framework/win32_synchronize.cpp
 
 std::unique_ptr<framework::CSemaphore> g_graphicsDataLock;
 std::unique_ptr<framework::CEvent> g_mouseTypeChanged;

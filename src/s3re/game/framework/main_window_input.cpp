@@ -79,6 +79,7 @@
 // location's allocator byte is the low byte of an argument in the original,
 // 0 in ours (never read). The code after ThrowWin32Error is not reached.
 
+#include "game/framework/win32_throwers.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/strings.h"
@@ -106,10 +107,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-// Our replacements called here.
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);  // framework/win32_throwers.cpp
 
 namespace {
 

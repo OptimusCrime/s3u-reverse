@@ -102,6 +102,10 @@
 //              and stays put while that is above 0 (EAX = the count). 12
 //              bytes: player, group, x, y.
 
+#include "game/ai/ai_commands.h"
+#include "game/ai/ai_enemy_search.h"
+#include "game/ai/ai_helpers.h"
+#include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -126,13 +130,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
-
-// Our replacements called here.
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);             // ai/ai_helpers.cpp
-std::uint32_t AI_AreaAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-// ai/ai_enemy_search.cpp
-std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                                std::uint32_t player);
 
 namespace {
 

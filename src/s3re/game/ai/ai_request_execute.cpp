@@ -40,6 +40,10 @@
 //              is the API's EAX; the caller 0x5655c0 tests AX). Else
 //              ExecuteAtHandler(child)'s EAX.
 
+#include "game/ai/ai_building_orders.h"
+#include "game/ai/ai_request_execute.h"
+#include "game/ai/ai_site_queries.h"
+#include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -61,14 +65,6 @@ namespace s3re::game {
 
 using namespace ai;
 using B = BuildingType;
-
-// Our replacements called here.
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiArea* data);  // ai/ai_site_queries.cpp
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);         // ai/ai_small_helpers.cpp
-// ai/ai_building_orders.cpp
-std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);
-// ai/ai_building_orders.cpp
-std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
 
 namespace {
 

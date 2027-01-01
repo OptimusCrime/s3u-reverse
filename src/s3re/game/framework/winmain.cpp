@@ -30,6 +30,7 @@
 // function's frame would move them. The in-process test compares the
 // callees' ECX and stack pointers and those leftover bytes.
 
+#include "host/game_start.h"
 #include "game/call.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
@@ -48,7 +49,6 @@
 
 namespace s3re::host {
 // Our replacement called here.
-void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 namespace s3re::game {
 

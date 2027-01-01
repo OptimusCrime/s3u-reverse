@@ -26,6 +26,7 @@
 //   sequence) & 0xffff) - 1 (Dialog::GraphicsData 0x4168c0). Always
 //   Invalidate (vbptr this - 0x64); AL = 1 over its EAX.
 
+#include "game/ui/screen_element.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
@@ -40,9 +41,6 @@
 #include <cstring>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 

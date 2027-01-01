@@ -16,6 +16,7 @@
 //   4): probably sends the checksummed message to that player. The local
 //   destroyed inline at the end. EAX: unused by the caller (not compared).
 
+#include "game/net/net_thread_send_mask.h"
 #include "game/net/message_bytes.h"
 #include "containers/vector.h"
 #include "game/framework/local_player.h"

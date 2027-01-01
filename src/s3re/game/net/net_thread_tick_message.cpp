@@ -16,6 +16,8 @@
 //   dword, 0); finally a local message {2, 0, 8, 1, +0x224} pushed (2
 //   dwords, 1). EAX: the last Push's.
 
+#include "game/net/net_help_types.h"
+#include "game/net/net_thread_tick_message.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/message_queue.h"
@@ -32,9 +34,7 @@
 #include <new>
 
 // Our replacements called here.
-namespace s3re::game {
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

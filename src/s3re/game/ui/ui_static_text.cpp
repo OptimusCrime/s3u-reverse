@@ -33,6 +33,7 @@
 //   decrement path is dead). Callers (CUpDown::UpdateText, CProgressBar::
 //   SetProgress, CListView::SetCellText) return it.
 
+#include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"

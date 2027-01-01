@@ -8,6 +8,7 @@
 //   second Dialog::Surface() (repeated once on DDERR_SURFACELOST). EAX =
 //   tmAscent + tmDescent + tmExternalLeading.
 
+#include "game/ui/screen_element.h"
 #include "game/call.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "registration.h"
@@ -17,9 +18,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-
-// ui/screen_element.cpp
-framework::CSurface* Dialog_Surface();
 
 namespace {
 

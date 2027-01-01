@@ -98,6 +98,9 @@
 // byte block is freed while the exception unwinds, as the originals' EH
 // frames do (ConstructProtocol).
 
+#include "game/framework/win32_exceptions.h"
+#include "game/net/protocol_lifetime.h"
+#include "game/net/protocol_messages.h"
 #include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/protocol_layout.h"
@@ -121,12 +124,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-// game/net/protocol_messages.cpp
-lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);
-// game/framework/win32_exceptions.cpp
-void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 

@@ -14,6 +14,7 @@
 //   what the inlined release leaves (0, the decremented count over the
 //   buffer address, or operator delete's).
 
+#include "game/ui/lobby_message_functor.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"

@@ -5,6 +5,7 @@
 // callable from other replacements and tests. Pointer arguments the game
 // passes through to DirectDraw unchanged are plain pointers.
 
+#include "game/class_types.h"
 #include "game/framework/framework_layout.h"
 #include <cstdint>
 

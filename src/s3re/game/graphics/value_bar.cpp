@@ -25,6 +25,8 @@
 // original. The pixel colours come from Render::PackColour 0x4c7b00 (the
 // colours are packed once, in the original's order: dark, light, white).
 
+#include "game/graphics/graphics_helpers.h"
+#include "game/graphics/value_bar.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -34,12 +36,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-// Our replacements called here.
-// graphics/graphics_helpers.cpp
-std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
-// graphics/graphics_helpers.cpp
-std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour);
 
 namespace {
 
