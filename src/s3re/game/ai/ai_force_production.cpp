@@ -8,7 +8,6 @@
 #include "game/ai/ai_force_production.h"
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_map_queries.h"
-#include "game/ai/ai_prioritize_site.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"

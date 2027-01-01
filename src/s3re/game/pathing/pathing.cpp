@@ -187,7 +187,7 @@ std::int32_t Pathing_TileCost(CGameData* world, PathState* state, std::int32_t x
         return kBlocked;
     }
     if (static_cast<std::uint8_t>(blockBusy) != 0 && tile.settler != 0 &&
-        static_cast<std::uint8_t>(world->IsStationaryJob(Value(SettlerAt(world, tile.settler).job))) != 0) {
+        CGameData::IsStationaryJob(SettlerAt(world, tile.settler).job)) {
         return kBlocked;
     }
     if (static_cast<std::uint8_t>(withCost) == 0) {
@@ -626,9 +626,7 @@ std::uint32_t Pathing_ResolveBlocker(CGameData* world, PathState* state, std::ui
     const std::uint16_t ownArea = TileAt(world, s.x, s.y).area;
     // An idle settler in the same area swaps places.
     const Tile& next = TileAt(world, StepX(s.x, first), StepY(s.y, first));
-    if (next.settler != 0 &&
-        static_cast<std::uint8_t>(world->IsSettlerJob01Or37(Value(SettlerAt(world, next.settler).job))) != 0 &&
-        next.area == ownArea) {
+    if (next.settler != 0 && CGameData::IsIdleJob(SettlerAt(world, next.settler).job) && next.area == ownArea) {
         return direction | kPathSwap;
     }
     // Follow the settlers that wait for each other: a queue that leads back
@@ -645,7 +643,7 @@ std::uint32_t Pathing_ResolveBlocker(CGameData* world, PathState* state, std::ui
             return direction | kPathWait;
         }
         const Settler& other = SettlerAt(world, number);
-        if (static_cast<std::uint8_t>(world->IsWalkingJob(Value(other.job))) == 0) {
+        if (!CGameData::IsWalkingJob(other.job)) {
             return direction | kPathWait;
         }
         if ((other.path_mode & layout::kPathWaiting) == 0 && number != static_cast<std::uint32_t>(s.settler)) {

@@ -22,14 +22,10 @@ static_assert(sizeof(Player::spell_mana) == kSpellSlots * sizeof(std::int32_t));
 
 }  // namespace
 
-namespace {
-
-template <bool kSigned>
-std::uint32_t HasManaFor(CGameData* world, std::uint32_t player, std::uint32_t spell) {
-    Player& record = world->players[player];  // player is not checked
-    const auto race = static_cast<std::uint32_t>(record.race);
-    // The original walks from g_raceSpells[race] (32-bit address arithmetic).
-    const auto* spells = g_raceSpells[race];
+// 0x54b240: Whether a player has enough mana (collected through their temples) to cast a given spell ('god event').
+bool CGameData::HasManaForSpell(std::uint32_t player, std::uint32_t spell) {
+    const Player& record = players[player];  // player is not checked
+    const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
     std::uint32_t slot = 0;
     while (slot < kSpellSlots && spells[slot] != spell) {
         ++slot;
@@ -37,17 +33,7 @@ std::uint32_t HasManaFor(CGameData* world, std::uint32_t player, std::uint32_t s
     // Slot 8 (spell not in the list) reads the number after spell_mana (Player::promotion_cost), like the original.
     const auto needed = static_cast<std::uint32_t>(record.spell_mana[slot]);
     DebugLog(texts::kManaNeeded, needed, slot);
-    const auto mana = static_cast<std::uint32_t>(record.mana);
-    const bool enough = kSigned ? static_cast<std::int32_t>(mana) >= static_cast<std::int32_t>(needed) : mana >= needed;
-    return (needed & 0xffffff00u) | (enough ? 1u : 0u);
-}
-
-}  // namespace
-
-// 0x54b240: Whether a player has enough mana (collected through their temples) to cast a given spell ('god event').
-// Used by the computer players before they cast.
-std::uint32_t CGameData::HasManaForSpell(std::uint32_t player, std::uint32_t spell) {
-    return HasManaFor<false>(this, player, spell);
+    return static_cast<std::uint32_t>(record.mana) >= needed;
 }
 
 // 0x54b2b0: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.

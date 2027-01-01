@@ -107,8 +107,6 @@ bool IsOneOf(U value, std::initializer_list<U> values) {
     return false;
 }
 
-bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
-
 bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
     const auto size = static_cast<std::int32_t>(world->map_size);
     return x >= 0 && x < size && y >= 0 && y < size;
@@ -117,18 +115,6 @@ bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
 // The tile at map (x, y), wrapping (the grid may reach before the map on maps smaller than it).
 Tile& TileAtMap(CGameData* world, std::int32_t x, std::int32_t y) {
     return TileAtOffset(world, TileOffset(static_cast<U>(x), static_cast<U>(y)));
-}
-
-bool IsTransformable(CGameData* world, U kind, std::uint8_t terrain) {
-    return (world->IsTransformableTerrain(kind, terrain) & 0xff) != 0;
-}
-
-std::uint8_t NextTerrain(CGameData* world, TerrainGrid* grid, U from, U to) {
-    return static_cast<std::uint8_t>(world->NextTransformTerrain(grid, from, to));
-}
-
-bool CanBorder(CGameData* world, TerrainGrid* grid, std::uint8_t a, std::uint8_t b) {
-    return (world->CanTerrainsBorder(grid, a, b) & 0xff) != 0;
 }
 
 // Two map effects of a spell at (x, y), starting `delay` ticks from now
@@ -161,8 +147,7 @@ std::int32_t GridOrigin(std::int32_t centre, std::int32_t half, std::int32_t lim
 }  // namespace
 
 // 0x548a10: Tells whether a land-changing spell (or the fire of a burning tree) may change a tile of this terrain.
-U CGameData::IsTransformableTerrain(U kind, U terrain) {
-    // 0x548a10 by kind.
+bool CGameData::IsTransformableTerrain(U kind, U terrain) {
     switch (kind) {
     case kKindSwamp: return IsOneOf(terrain, {kTerrainClassSwamp, kTerrainSwampEdge, kTerrainSwampyGrass});
     case kKindSnow: return IsOneOf(terrain, {kTerrainClassSnow, kTerrainSnowEdge, kTerrainSnowyMountain});
@@ -177,17 +162,17 @@ U CGameData::IsTransformableTerrain(U kind, U terrain) {
     case kKindBurntGround:
         return IsOneOf(terrain, {kTerrainGrass, kTerrainGrass18, kTerrainGrass19, kTerrainGrass24, kTerrainMuddyGrass,
                                  kTerrainMudEdge});
-    default: return 0;
+    default: return false;
     }
 }
 
 // 0x548bb0: The terrain a tile gets when the transform reaches it from a tile of terrain `from`: each kind changes the
 // land along a chain (e.g. swamp: grass in the middle, then grass-swamp edges).
-U CGameData::NextTransformTerrain(const TerrainGrid* grid, U from, U) {
-    // 0x548bb0 by kind. Each chain: start, then the terrain after each element; 0 for anything else.
+std::uint8_t CGameData::NextTransformTerrain(U kind, U from) {
+    // Each chain: start, then the terrain after each element; 0 for anything else.
     struct Chain {
-        U start;
-        U steps[3][2];
+        std::uint8_t start;
+        std::uint8_t steps[3][2];
         std::int32_t assert_line;  // the last element is an assertion (0: none)
         U last;
     };
@@ -216,7 +201,7 @@ U CGameData::NextTransformTerrain(const TerrainGrid* grid, U from, U) {
                                            0,
                                            0};
     const Chain* chain = nullptr;
-    switch (grid->kind) {
+    switch (kind) {
     case kKindSwamp: chain = &kSwamp; break;
     case kKindSnow: chain = &kSnow; break;
     case kKindDesertify: chain = &kDesertify; break;
@@ -240,8 +225,7 @@ U CGameData::NextTransformTerrain(const TerrainGrid* grid, U from, U) {
 
 // 0x548d50: Tells whether a tile of terrain b may lie next to one of terrain a, so that the transform needs no edge
 // between them.
-U CGameData::CanTerrainsBorder(const TerrainGrid*, U a, U b) {
-    // 0x548d50.
+bool CGameData::CanTerrainsBorder(U a, U b) {
     switch (a) {
     case kTerrainGrass:
         // 0x11: grass at a mountain's edge; 0x60..0x63: streams; 0x70, 0x71: unknown.
@@ -260,7 +244,7 @@ U CGameData::CanTerrainsBorder(const TerrainGrid*, U a, U b) {
     case kTerrainClassMud: return IsOneOf(b, {kTerrainClassMud, kTerrainMudEdge});
     case kTerrainMudEdge: return IsOneOf(b, {kTerrainClassMud, kTerrainMudEdge, kTerrainMuddyGrass});
     case kTerrainMuddyGrass: return IsOneOf(b, {kTerrainMudEdge, kTerrainMuddyGrass, kTerrainGrass});
-    default: return 0;
+    default: return false;
     }
 }
 
@@ -283,7 +267,7 @@ void CGameData::SpreadTerrainTransform(TerrainGrid* grid, U gx, U gy) {
     index.write = 1;
     ring[0].y = static_cast<std::uint16_t>(gy);
     const U start = gx * kGridStride + gy;
-    terrain[start] = NextTerrain(this, grid, kChainStart, kChainStart);
+    terrain[start] = NextTransformTerrain(grid->kind, kChainStart);
     marks[start] = kMarkDone;
     (&grid->can_change[0][0])[start] = 0;
 
@@ -297,11 +281,11 @@ void CGameData::SpreadTerrainTransform(TerrainGrid* grid, U gx, U gy) {
             const U next = nx * kGridStride + ny;
             std::uint8_t& mark = marks[next];
             // A done neighbour that can't border this cell spoils the fill.
-            if (mark == kMarkDone && !CanBorder(this, grid, terrain[current], terrain[next])) {
+            if (mark == kMarkDone && !CanTerrainsBorder(terrain[current], terrain[next])) {
                 failed = true;
                 continue;
             }
-            if (CanBorder(this, grid, terrain[current], terrain[next])) {
+            if (CanTerrainsBorder(terrain[current], terrain[next])) {
                 continue;
             }
             if (mark == kMarkFixed) {
@@ -311,7 +295,7 @@ void CGameData::SpreadTerrainTransform(TerrainGrid* grid, U gx, U gy) {
             if (mark != kMarkOpen) {
                 continue;
             }
-            terrain[next] = NextTerrain(this, grid, terrain[current], terrain[next]);
+            terrain[next] = NextTransformTerrain(grid->kind, terrain[current]);
             ring[index.write].x = static_cast<std::uint16_t>(nx);
             mark = kMarkDone;
             ring[index.write].y = static_cast<std::uint16_t>(ny);
@@ -349,7 +333,7 @@ bool CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
             const std::uint8_t terrain = TileAtMap(this, grid.x0 + gx, grid.y0 + gy).terrain;
             grid.terrain[gx][gy] = terrain;
             const bool border = gx == 0 || gx == grid.side - 1 || gy == 0 || gy == grid.side - 1;
-            grid.can_change[gx][gy] = border ? 0 : static_cast<std::uint8_t>(IsTransformable(this, kind, terrain));
+            grid.can_change[gx][gy] = border ? 0 : static_cast<std::uint8_t>(IsTransformableTerrain(kind, terrain));
         }
     }
 
@@ -416,11 +400,10 @@ bool CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
 
 // 0x548340: Spells 0..3: change the land around a spot (dry a swamp, melt snow, turn land into desert, green a desert).
 void CGameData::SpellTransformLand(U player, std::int32_t x, std::int32_t y, U spell) {
-    if (!HasMana(this, player, spell)) {
+    if (!HasManaForSpell(player, spell)) {
         return;
     }
-    const U changed = TransformTerrainAround(spell, static_cast<U>(x), static_cast<U>(y));
-    if ((changed & 0xff) != 0) {
+    if (TransformTerrainAround(spell, x, y)) {
         this->PayForSpell(player, spell);
     }
 }
@@ -428,7 +411,7 @@ void CGameData::SpellTransformLand(U player, std::int32_t x, std::int32_t y, U s
 // 0x548fb0: Spell 4: puts stones on free land around a spot.
 void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::Spell4);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool placed = false;
@@ -444,11 +427,11 @@ void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
         }
         Tile& tile = tiles[tx][ty];
         // 0x549047: the tile and its neighbours on the map must be land for stones.
-        bool blocked = !IsTransformable(this, kKindStones, tile.terrain);
+        bool blocked = !IsTransformableTerrain(kKindStones, tile.terrain);
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
             const auto nx = static_cast<std::int32_t>(NeighbourX(static_cast<U>(tx), static_cast<U>(direction)));
             const auto ny = static_cast<std::int32_t>(NeighbourY(static_cast<U>(ty), static_cast<U>(direction)));
-            if (OnMap(this, nx, ny) && !IsTransformable(this, kKindStones, tiles[nx][ny].terrain)) {
+            if (OnMap(this, nx, ny) && !IsTransformableTerrain(kKindStones, tiles[nx][ny].terrain)) {
                 blocked = true;
             }
         }
@@ -520,7 +503,7 @@ bool CanPlantCursedTree(CGameData* world, std::int32_t x, std::int32_t y) {
 // building land.
 void CGameData::SpellTreeCurse(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::TreeCurse);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     DebugLog(texts::kTreeCurseOffsets, g_spellRingCounts[kSpell]);

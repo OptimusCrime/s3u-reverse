@@ -37,8 +37,6 @@ constexpr std::int32_t kGrowStages = 3;
 constexpr std::uint8_t kMaxFish = 15;
 constexpr U kFishVariants = 4;  // AddFish adds 1..4
 
-bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
-
 // Calls visit(tile) for the map tiles among the first g_spellRingCounts[spell]
 // offsets around (x, y).
 template <typename Visit>
@@ -59,7 +57,7 @@ void ForArea(CGameData* world, Spell spell, std::int32_t x, std::int32_t y, Visi
 // 0x549530: Spell 5: lets the casting (local) player see a spot of the map for a while.
 void CGameData::SpellRevealSpot(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::RevealSpot);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     if (player == static_cast<U>(local_player)) {
@@ -85,7 +83,7 @@ void CGameData::SpellRevealSpot(U player, std::int32_t x, std::int32_t y) {
 // 0x5495d0: Spell 31: shows the local player the whole map.
 void CGameData::SpellRevealMap(U player) {
     constexpr U kSpell = Value(Spell::RevealMap);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     if (player == static_cast<U>(local_player)) {
@@ -107,7 +105,7 @@ void CGameData::SpellRevealMap(U player) {
 // 0x549650: Spell 6: sets the trees around a spot on fire.
 void CGameData::SpellBurnTrees(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::BurnTrees);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool done = false;
@@ -125,7 +123,7 @@ void CGameData::SpellBurnTrees(U player, std::int32_t x, std::int32_t y) {
 // 0x549700: Spell 7: fills the waters around a spot with fish.
 void CGameData::SpellAddFish(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::AddFish);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool done = false;
@@ -150,7 +148,7 @@ void CGameData::SpellAddFish(U player, std::int32_t x, std::int32_t y) {
 // 0x5497f0: Spell 8: halves the resources (ore, fish) around a spot, probably to harm an enemy.
 void CGameData::SpellHalveResources(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::HalveResources);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool done = false;
@@ -169,7 +167,7 @@ void CGameData::SpellHalveResources(U player, std::int32_t x, std::int32_t y) {
 // the objects were known; the ranges are the three crops of game/enums/objects.h, not trees.)
 void CGameData::SpellGrowCrops(U player, std::int32_t x, std::int32_t y) {
     constexpr U kSpell = Value(Spell::GrowCrops);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool done = false;

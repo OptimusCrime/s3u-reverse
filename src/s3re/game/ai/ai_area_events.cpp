@@ -335,10 +335,7 @@ void Refill(AiLandEvaluation* land, std::uint32_t player, std::uint32_t area, B 
 // type goes into its cell's bitset and its area record's counts; the
 // candidates of the types that depend on it are rated again.
 void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Building& site) {
-    // The player as passed on: the owner in the low word, the event
-    // argument's high word left in the register.
     const std::uint32_t owner = site.owner;
-    const std::uint32_t player = (id & 0xffff0000u) | owner;
     const std::uint32_t type = Value(site.art);
     AiGridCell* cell = CurrentLand()->GridCellOfTile(site.x, site.y);
     BuildingTypeWord(cell, owner, type) |= 1u << (type % 32);
@@ -350,19 +347,19 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
     }
     switch (type) {
     case Value(B::Woodcutter):
-        Refill(self, player, area, B::Forester);
-        Refill(self, player, area, B::Sawmill);
+        Refill(self, owner, area, B::Forester);
+        Refill(self, owner, area, B::Sawmill);
         break;
     case Value(B::CoalMine):
-        Refill(self, player, area, B::Toolsmith);
-        Refill(self, player, area, B::Weaponsmith);
-        Refill(self, player, area, B::IronSmelter);
-        Refill(self, player, area, B::GoldSmelter);
+        Refill(self, owner, area, B::Toolsmith);
+        Refill(self, owner, area, B::Weaponsmith);
+        Refill(self, owner, area, B::IronSmelter);
+        Refill(self, owner, area, B::GoldSmelter);
         break;
-    case Value(B::IronMine): Refill(self, player, area, B::IronSmelter); break;
+    case Value(B::IronMine): Refill(self, owner, area, B::IronSmelter); break;
     case Value(B::IronSmelter):
-        Refill(self, player, area, B::Toolsmith);
-        Refill(self, player, area, B::Weaponsmith);
+        Refill(self, owner, area, B::Toolsmith);
+        Refill(self, owner, area, B::Weaponsmith);
         break;
     case Value(B::SmallTower):
         if (record != nullptr) {
@@ -370,11 +367,11 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
         }
         break;
     case Value(B::Mill):
-    case Value(B::Waterworks): Refill(self, player, area, B::Bakery); break;
-    case Value(B::Bakery): Refill(self, player, area, B::Mill); break;
+    case Value(B::Waterworks): Refill(self, owner, area, B::Bakery); break;
+    case Value(B::Bakery): Refill(self, owner, area, B::Mill); break;
     case Value(B::Farm):
-        Refill(self, player, area, B::Mill);
-        Refill(self, player, area, B::Bakery);
+        Refill(self, owner, area, B::Mill);
+        Refill(self, owner, area, B::Bakery);
         break;
     default: break;
     }

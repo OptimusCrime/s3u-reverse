@@ -19,8 +19,7 @@ namespace {
 constexpr std::uint32_t kNeighbourCount = 19;  // the first 19 entries of world->offsets (radius 0..2)
 constexpr std::uint32_t kPileSlots = 3;        // Building::piles, numbered 1..3 by the callers
 
-constexpr std::uint8_t kNoOwner = 0xff;     // Tile::owner of land nobody owns
-constexpr std::uint8_t kNoBuilding = 0xff;  // PileNeighbourBuildingByteE: no building next to the pile
+constexpr std::uint8_t kNoOwner = 0xff;  // Tile::owner of land nobody owns
 
 // Piles of kinds 0..8 (storehouse piles are kind 0) and dropped piles count
 // towards a player's goods at game start; output, order and trade piles
@@ -74,9 +73,8 @@ std::uint32_t RecountPlayerGoodsBody(CGameData* world, std::uint8_t lastCountedK
 // their land. Done once at game start.
 void CGameData::RecountPlayerGoods() { RecountPlayerGoodsBody(this, kLastCountedPileKind); }
 
-// 0x505fd0: Finds the building next to a goods pile and returns the low byte of its word +0xe: for a storehouse, the
-// goods type its piles hold (TakeGoodFromPile gives an emptied storehouse pile that type back).
-std::uint32_t CGameData::PileNeighbourBuildingByteE(std::uint32_t pile) {
+// 0x505fd0: The goods type of the storehouse next to a pile (Good::Empty: none), which an emptied pile of it gets back.
+Good CGameData::StorehouseGoodOfPile(std::uint32_t pile) {
     const Pile& p = piles[pile];
     std::uint32_t building = 0;
     for (std::uint32_t i = 0; i < kNeighbourCount && building == 0; ++i) {
@@ -89,15 +87,14 @@ std::uint32_t CGameData::PileNeighbourBuildingByteE(std::uint32_t pile) {
         }
     }
     if (building == 0) {
-        return kNoBuilding;
+        return Good::Empty;
     }
-    // The original reads only the low byte of the word +0xe (pile_ring).
-    const std::uint8_t byteE = static_cast<std::uint8_t>(buildings[building].pile_ring);
-    return ((building * 7) & 0xffffff00u) | byteE;
+    // A storehouse keeps its goods type in the low byte of pile_ring.
+    return static_cast<Good>(static_cast<std::uint8_t>(buildings[building].pile_ring));
 }
 
 S3RE_METHOD(0x004df9b0, CGameData::BuildingPileHasGoods);
 S3RE_METHOD(0x004ffa50, CGameData::RecountPlayerGoods);
-S3RE_METHOD(0x00505fd0, CGameData::PileNeighbourBuildingByteE);
+S3RE_METHOD(0x00505fd0, CGameData::StorehouseGoodOfPile);
 
 }  // namespace s3re::game

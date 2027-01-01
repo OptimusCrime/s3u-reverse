@@ -54,8 +54,6 @@ constexpr std::int32_t kGodlyMaxAmount = 8;
 constexpr std::int32_t kConvertAssertLine = 0x456;  // 1110
 constexpr std::int32_t kGodlyAssertLine = 0x411;    // 1041
 
-bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
-
 int CrtRand() { return static_cast<int>(msvc6::Rand()); }
 
 // A picture at a tile.
@@ -92,7 +90,7 @@ U PileOn(CGameData* world, U x, U y) {
 // with the unit's good (read before the call) in `good`.
 bool StealUnit(CGameData* world, U pile, U& good) {
     good = Value(world->piles[pile].good);
-    return (world->StealGoodFromPile(pile) & 0xff) != 0;
+    return world->StealGoodFromPile(pile);
 }
 
 // The owner of the pile's tile loses the unit from its tallies.
@@ -114,7 +112,7 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
     if (!SpellOfRace(race, kSpells, kConvertAssertLine, spell)) {
         return;
     }
-    if (!HasMana(this, player, spell)) {
+    if (!HasManaForSpell(player, spell)) {
         return;
     }
     DebugLog(texts::kConvertGoodsMax, g_spellMaxObjects[spell]);
@@ -173,7 +171,7 @@ void CGameData::SpellGodlyGoods(U player, U x, U y) {
     if (!SpellOfRace(race, kSpells, kGodlyAssertLine, spell)) {
         return;
     }
-    if (!HasMana(this, player, spell)) {
+    if (!HasManaForSpell(player, spell)) {
         return;
     }
     Random();  // 0x549a33: the first number is thrown away
@@ -238,7 +236,7 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
 void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsBan);
     DebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool done = false;
@@ -273,7 +271,7 @@ void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
 // 0x54acd0: Spell 29 (Amazon): fetches the caster's goods lying around a spot to one of its settlers.
 void CGameData::SpellGoodsSummon(U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsSummon);
-    if (!HasMana(this, player, kSpell)) {
+    if (!HasManaForSpell(player, kSpell)) {
         return;
     }
     bool done = false;

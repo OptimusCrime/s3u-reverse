@@ -425,7 +425,7 @@ handler and the job that sets it):
 |---|---|---|---|---|---|
 | 0 | 0x0 | New | high | handler 0x4e971c | job 0 handler 0x4e971c: a new settler; sets job 1 (class 0) or 0x37 and links it into an idle list |
 | 1 | 0x1 | Nothing | high | handler 0x4ea855 | DebugLog "JobNothing/StepAside auf economysector 0" (ResetSettlerToIdle, jobs 1 and 2); idle civilian |
-| 2 | 0x2 | StepAside | high | walking, handler 0x4ead27 | same string; JobAfter01Or37 turns job 1 into 2 when a settler must make room; walking, back to 1 on arrival |
+| 2 | 0x2 | StepAside | high | walking, handler 0x4ead27 | same string; JobToMakeRoom turns job 1 into 2 when a settler must make room; walking, back to 1 on arrival |
 | 3 | 0x3 | WalkToWork | medium | walking, handler 0x4ead27 | walking, becomes 4 (ArriveAtWork) on arrival; set by 0x69 after a carrier took its tool |
 | 4 | 0x4 | ArriveAtWork | high | handler 0x4ead38 | handler 0x4ead38: per settler type, moves the worker into its building and starts its work chain |
 | 5 | 0x5 | DiggerDig | high | handler 0x4eb43b | start job of type 1 (digger) in job 4; reaches DebugLog "digger!" / "Digger trouble" |
@@ -476,7 +476,7 @@ handler and the job that sets it):
 | 50 | 0x32 | SawmillerBoardDone | high | handler 0x4ee114 | handler 0x4ee114: a board onto the output pile; again (52) or 51 |
 | 51 | 0x33 | SawmillerEndRound | high | handler 0x4ee21f | handler 0x4ee21f leaves the work tile, back to 26 |
 | 52 | 0x34 | SawmillerTakeLogAgain | high | handler 0x4ee0c1 | set by 50 when the next log is there; same handler as 49 |
-| 53 | 0x35 | UnitWalk | medium | walking, handler 0x4eacfc | walking job of units in the player's idle lists (JobAfter01Or37: 0x37 -> 0x35, like 1 -> 2); on arrival the walk states of +0x1a (board a ship, shoot, thief) |
+| 53 | 0x35 | UnitWalk | medium | walking, handler 0x4eacfc | walking job of units in the player's idle lists (JobToMakeRoom: 0x37 -> 0x35, like 1 -> 2); on arrival the walk states of +0x1a (board a ship, shoot, thief) |
 | 54 | 0x36 | SettlerDies | high | handler 0x4eef33 | handler 0x4eef33 counts the death per player (soldiers_lost / civilians_lost); UpdateSoldier sets it on a kill; killed by a soldier (UpdateSoldier, with animation 70) |
 | 55 | 0x37 | UnitIdle | high | handler 0x4e98be | idle soldier or special unit (class != 0); job 0 sets it, it wanders (handler 0x4e98be) |
 | 56 | 0x38 | GoldSmelterGoIn | high | handler 0x4ecf4a | ArriveAtWork for a smelter at a gold smelter; handler 0x4ecf4a, then 65 |

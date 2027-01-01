@@ -282,7 +282,6 @@ set(S3RE_SOURCES
     game/ai/ai_map_queries.cpp
     game/ai/ai_map_worker_agent.cpp
     game/ai/ai_military.cpp
-    game/ai/ai_prioritize_site.cpp
     game/ai/ai_request_agents.cpp
     game/ai/ai_request_execute.cpp
     game/ai/ai_request_notes.cpp

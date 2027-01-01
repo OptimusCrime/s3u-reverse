@@ -288,7 +288,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     }
     victim.flags &= static_cast<std::uint8_t>(~kFlagNoFight);
     // In campaigns computer players' soldiers take half again.
-    if (g_campaignMission != 0 && (g_config->GetByte189() & 0xff) != 0 &&
+    if (g_campaignMission != 0 && g_config->GetByte189() != 0 &&
         world->players[victim.owner].active == kComputerPlayer) {
         damage += damage >> 1;
     }

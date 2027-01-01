@@ -14,12 +14,6 @@ using layout::Player;
 
 constexpr std::uint32_t kNoPlayer = 0xff;
 
-// The index of a goods counter in words, from the first player's: a player record is 164 words long. (Its low 16 bits show up
-// in SubtractPlayerCounter's result.)
-std::uint32_t CounterIndex(std::uint32_t player, std::uint32_t index) {
-    return index + player * static_cast<std::uint32_t>(sizeof(Player) / 2);
-}
-
 // Player::goods[index] of `player` (not range-checked).
 std::uint16_t* Counter(CGameData* world, std::uint32_t player, std::uint32_t index) {
     return &world->players[player].goods[index];
@@ -42,19 +36,12 @@ void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index, std:
 }
 
 // 0x4ffb40: Takes away from one of a player's per-goods counters, never going below zero. Used when goods are used up.
-std::uint32_t CGameData::SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
+void CGameData::SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount) {
     if (CountersFrozen(this, player)) {
-        return player;
+        return;
     }
-    const std::uint32_t slot = CounterIndex(player, index);
     std::uint16_t* counter = Counter(this, player, index);
-    const std::uint32_t eax = (slot & 0xffff0000u) | *counter;
-    if (amount > *counter) {
-        *counter = 0;
-        return eax;
-    }
-    *counter = static_cast<std::uint16_t>(*counter - amount);
-    return eax - amount;
+    *counter = static_cast<std::uint16_t>(amount > *counter ? 0 : *counter - amount);
 }
 
 // 0x50c9c0: Empties the ten per-player lists of settlers (probably lists of settlers assigned to tasks) for all

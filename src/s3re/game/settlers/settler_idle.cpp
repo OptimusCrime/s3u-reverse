@@ -208,10 +208,10 @@ void ReleasePileOfJobs76To79(CGameData* world, Settler& settler) {
     }
     // The pile is empty and nothing comes: it is freed, then gets the goods
     // type of its building's pile again (unless that has none).
-    const std::uint32_t buildingGood = world->PileNeighbourBuildingByteE(pileNumber);
+    const Good storehouseGood = world->StorehouseGoodOfPile(pileNumber);
     world->MakePileEmpty(pileNumber);
-    if ((buildingGood & 0xff) != Value(Good::Empty)) {
-        world->SetPileGood(pileNumber, buildingGood & 0xff);
+    if (storehouseGood != Good::Empty) {
+        world->SetPileGood(pileNumber, Value(storehouseGood));
     }
 }
 

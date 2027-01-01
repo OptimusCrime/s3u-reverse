@@ -19,4 +19,6 @@ void AI_SendPromoteSoldiers(std::uint8_t player, std::uint8_t kind);
 void AI_SendRaiseGoodsPriority(std::uint8_t good, std::uint8_t player, std::uint16_t area);
 void AI_SendChangeToolSettings(std::uint8_t player, std::uint16_t area, std::uint8_t kind, std::uint8_t value);
 
+void AI_SendPrioritizeSite(std::uint32_t building, std::uint8_t player);
+
 }  // namespace s3re::game

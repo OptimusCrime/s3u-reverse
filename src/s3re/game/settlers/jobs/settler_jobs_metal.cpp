@@ -397,7 +397,7 @@ JobResult WorkshopPutInput(SettlerContext& ctx, const Workshop& shop) {
     const Good goods[3] = {G::Board, G::Iron, shop.third};
     std::uint32_t slot = 3;
     for (std::uint32_t k = 0; k < 3; ++k) {
-        if (ctx.world->BuildingPileHasGoods(number, k + 1) & 0xff) {
+        if (ctx.world->BuildingPileHasGoods(number, k + 1)) {
             if (building.workshop.wanted[k] != 0) {
                 slot = k;
                 break;

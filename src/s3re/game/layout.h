@@ -889,7 +889,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t BuildingInputWord2A(std::uint32_t building, std::uint32_t goods);
     bool BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot);
     bool CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType);
-    std::uint32_t CanTerrainsBorder(const TerrainGrid* arg1, std::uint32_t a, std::uint32_t b);
+    static bool CanTerrainsBorder(std::uint32_t a, std::uint32_t b);
     void ChooseNewGameObjectives();
     void ClearBuildingFootprint(std::uint32_t number);
     void ClearDiagonalTileByteB(std::uint32_t flags);
@@ -941,7 +941,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t GoodsRequestPriority(std::uint32_t amount, std::uint32_t coming);
     std::uint32_t GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent);
     bool HasAtMostTwoType70Neighbours(std::uint32_t x, std::uint32_t y);
-    std::uint32_t HasManaForSpell(std::uint32_t player, std::uint32_t spell);
+    bool HasManaForSpell(std::uint32_t player, std::uint32_t spell);
     void InitAfterMapLoad();
     void InitArea(std::uint32_t area, std::uint32_t player);
     void InitPlayerInfo();
@@ -958,17 +958,17 @@ struct CGameData : layout::CGameDataFields {
     bool IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::uint32_t terrain);
     bool IsNgoObjectiveChosen(std::uint32_t id);
     bool IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t player);
-    std::uint32_t IsSettlerJob01Or37(std::uint32_t job);
+    static bool IsIdleJob(SettlerJob job);
     bool IsSpellTarget(std::uint32_t settler);
-    bool IsStationaryJob(std::uint32_t job);
-    std::uint32_t IsTransformableTerrain(std::uint32_t kind, std::uint32_t terrain);
+    static bool IsStationaryJob(SettlerJob job);
+    static bool IsTransformableTerrain(std::uint32_t kind, std::uint32_t terrain);
     std::uint32_t IsUiField298(std::uint32_t value);
     std::uint32_t IsUiSelectionMode(std::uint32_t mode);
     std::uint32_t IsUiSelectionMode4Field298Is2();
     std::uint32_t IsUiSelectionParam1(std::uint32_t value);
     std::uint32_t IsUiSelectionParam2(std::uint32_t value);
-    bool IsWalkingJob(std::uint32_t job);
-    std::uint32_t JobAfter01Or37(std::uint32_t job);
+    static bool IsWalkingJob(SettlerJob job);
+    static SettlerJob JobToMakeRoom(SettlerJob idleJob);
     void JoinAreasAtTile(std::uint32_t x, std::uint32_t y);
     void LeaveBuildingSlot(std::uint32_t settlerId);
     void LoadMap(fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);
@@ -990,7 +990,7 @@ struct CGameData : layout::CGameDataFields {
     void MoveSettlerToBuildingTileA(std::uint32_t settler);
     void MoveSettlerToBuildingTileB(std::uint32_t settler);
     void MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea);
-    std::uint32_t NextTransformTerrain(const TerrainGrid* grid, std::uint32_t from, std::uint32_t arg3);
+    static std::uint8_t NextTransformTerrain(std::uint32_t kind, std::uint32_t from);
     std::uint32_t NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y);
     void OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player);
     void PayForSpell(std::uint32_t player, std::uint32_t spell);
@@ -998,7 +998,7 @@ struct CGameData : layout::CGameDataFields {
     void PileDecAmountLeaving(std::uint32_t pile);
     void PileIncAmountComing(std::uint32_t pile);
     void PileIncAmountLeaving(std::uint32_t pile);
-    std::uint32_t PileNeighbourBuildingByteE(std::uint32_t pile);
+    Good StorehouseGoodOfPile(std::uint32_t pile);
     void PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y);
     std::uint32_t PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
                                     std::uint32_t height);
@@ -1090,7 +1090,7 @@ struct CGameData : layout::CGameDataFields {
                                         std::uint32_t percent);
     void SpreadTerrainTransform(TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy);
     void StartTutorialWait();
-    std::uint32_t StealGoodFromPile(std::uint32_t pile);
+    bool StealGoodFromPile(std::uint32_t pile);
     void TakeBuildingExtraTiles(std::uint32_t building);
     void TakeGoodFromPile(std::uint32_t pile);
     std::uint32_t TileShade(std::uint32_t x, std::uint32_t y);
@@ -1149,8 +1149,8 @@ struct CGameData : layout::CGameDataFields {
     void SetBuildingFlag08(std::uint32_t b);
     void SetBuildingFlag10(std::uint32_t b);
     void SetPromotionCost(std::uint32_t player);
-    std::uint32_t SettlerStartHealth(std::uint32_t settler);
-    std::uint32_t SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount);
+    std::uint16_t SettlerStartHealth(std::uint32_t settler);
+    void SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount);
     void TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY);
     std::uint32_t TileScreenX(std::uint32_t x, std::uint32_t y);
     std::uint32_t TileScreenY(std::uint32_t x, std::uint32_t y);

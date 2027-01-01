@@ -480,7 +480,7 @@ JobResult HealerWait(SettlerContext& ctx) {
             const Settler& p = SettlerAt(world, patient);
             const std::int32_t pClass = (&g_settlerTypeClass[0])[Value(p.art)];
             if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && pClass >= 1 && pClass <= 39 &&
-                static_cast<std::uint16_t>(world->SettlerStartHealth(patient)) != p.health) {
+                world->SettlerStartHealth(patient) != p.health) {
                 s.prev = static_cast<std::uint16_t>(patient);
                 ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
                 s.job = Job::HealerHeal;
@@ -513,8 +513,7 @@ JobResult HealerWait(SettlerContext& ctx) {
                 const Settler& p = SettlerAt(world, candidate);
                 const std::int32_t pClass = (&g_settlerTypeClass[0])[Value(p.art)];
                 if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && pClass >= 1 && pClass <= 39 &&
-                    p.job == Job::UnitIdle &&
-                    static_cast<std::uint16_t>(world->SettlerStartHealth(candidate)) != p.health) {
+                    p.job == Job::UnitIdle && world->SettlerStartHealth(candidate) != p.health) {
                     found = true;
                     patient = candidate;
                     continue;  // k stays
@@ -550,7 +549,7 @@ JobResult HealerHeal(SettlerContext& ctx) {
     if (patient != 0) {
         Settler& p = SettlerAt(world, patient);
         if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && (&g_settlerTypeClass[0])[Value(p.art)] != 0 &&
-            static_cast<std::uint16_t>(world->SettlerStartHealth(patient)) != p.health) {
+            world->SettlerStartHealth(patient) != p.health) {
             p.health = static_cast<std::uint8_t>(world->SettlerStartHealth(patient));
         }
     }
@@ -650,7 +649,7 @@ JobResult ThiefSteal(SettlerContext& ctx) {
     } else {
         ctx.lastPile = pileNumber;
         const std::uint8_t good = Value(PileAt(world, pileNumber).good);
-        if ((world->StealGoodFromPile(pileNumber) & 0xff) == 0) {
+        if (!world->StealGoodFromPile(pileNumber)) {
             DebugLog(texts::kThiefStealFail, ctx.number, static_cast<std::uint32_t>(s.x),
                      static_cast<std::uint32_t>(s.y));
         } else {

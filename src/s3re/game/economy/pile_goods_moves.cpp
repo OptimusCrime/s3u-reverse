@@ -177,14 +177,11 @@ void CGameData::TakeGoodFromPile(std::uint32_t pile) {
         if (p.amount != 0 || p.coming != 0) {
             return;
         }
-        const std::uint32_t goods = PileNeighbourBuildingByteE(pile);
-        const std::uint32_t argument = (pile & 0xffffff00u) | (goods & 0xff);
-        if ((goods & 0xff) == Value(Good::Empty)) {
-            MakePileEmpty(pile);
-            return;
-        }
+        const Good good = StorehouseGoodOfPile(pile);
         MakePileEmpty(pile);
-        SetPileGood(pile, argument);
+        if (good != Good::Empty) {
+            SetPileGood(pile, Value(good));
+        }
         return;
     }
     if (p.amount != 0 || p.art != PileKind::Dropped) {
@@ -240,19 +237,18 @@ void CancelFirstTradeRingFetcher(CGameData* world, std::uint32_t pile) {
 }  // namespace
 
 // 0x505c20: A thief takes one unit from a pile. If every unit is already promised to a carrier, the first carrier on its way
-// there is sent back idle; a building's order pile that is fully promised can't be robbed. Returns whether the theft worked
-// (the low byte).
-std::uint32_t CGameData::StealGoodFromPile(std::uint32_t pile) {
+// there is sent back idle; a building's order pile that is fully promised can't be robbed. Returns whether the theft worked.
+bool CGameData::StealGoodFromPile(std::uint32_t pile) {
     Pile& p = piles[pile];
     if (p.amount == 0) {
-        return (pile * 7u) & 0xffffff00u;
+        return false;
     }
     const std::int32_t free = static_cast<std::int32_t>(p.amount) - static_cast<std::int32_t>(p.leaving);
     const PileKind kind = p.art;
     if (Value(p.art) <= kLastStoragePileKind || kind == PileKind::Output) {
         if (free <= 0) {
             if (p.leaving == 0) {
-                return kind == PileKind::Output ? 0 : 1;
+                return kind != PileKind::Output;
             }
             CancelFirstFetcher(this, p);
         }
@@ -260,25 +256,25 @@ std::uint32_t CGameData::StealGoodFromPile(std::uint32_t pile) {
         const std::uint32_t leaving = p.leaving & kTradeRingLeavingMask;
         if (static_cast<std::int32_t>(p.amount) - static_cast<std::int32_t>(leaving) <= 0) {
             if (leaving == 0) {
-                return 0;
+                return false;
             }
             CancelFirstTradeRingFetcher(this, pile);
         }
     } else if (kind == PileKind::Order) {
         if (free <= 0) {
             DebugLog(texts::kOrderPileFull);
-            return 0;
+            return false;
         }
     } else if (kind == PileKind::Dropped) {
         if (free <= 0 && p.leaving != 0) {
             CancelFirstFetcher(this, p);
         }
     } else {
-        return 1;  // kinds 51..251 (0x33..0xfb): nothing happens
+        return true;  // kinds 51..251 (0x33..0xfb): nothing happens
     }
     PileIncAmountLeaving(pile);
     TakeGoodFromPile(pile);
-    return 1;
+    return true;
 }
 
 S3RE_METHOD(0x00505c20, CGameData::StealGoodFromPile);

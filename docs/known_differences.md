@@ -12,7 +12,7 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
 
 ## Differences with a reason of their own
 
-- **AI::SendPrioritizeSite 0x58e510 (`ai_prioritize_site.cpp`; the only one that could change a game):** a computer
+- **AI::SendPrioritizeSite 0x58e510 (`ai_commands.cpp`; the only one that could change a game):** a computer
   player in need of stone asks for priority for its stonecutters' sites with a message of which the original never writes bytes 3,
   6 and 7; the receiver (ExecuteCommands 0x53a608) takes byte 6 for the player and does nothing unless that is the site's owner. In
   the original it is a leftover of an earlier call on the stack. Observed 2026-12-11 (`tools/check_spells.py`, four

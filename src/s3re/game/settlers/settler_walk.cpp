@@ -114,13 +114,11 @@ void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
 }
 
 // 0x4fa6d0: Whether a job is one of the walking jobs (the settler is on its way somewhere).
-bool CGameData::IsWalkingJob(std::uint32_t job) { return InWalkingList(job); }
+bool CGameData::IsWalkingJob(SettlerJob job) { return InWalkingList(Value(job)); }
 
 // 0x4fa880: Whether a settler with this job stays where it is (it is neither walking nor idle), so the pathfinder
 // treats its tile as blocked.
-bool CGameData::IsStationaryJob(std::uint32_t job) {
-    return !InWalkingList(job) && job != Value(Job::Nothing) && job != Value(Job::UnitIdle);
-}
+bool CGameData::IsStationaryJob(SettlerJob job) { return !IsWalkingJob(job) && !IsIdleJob(job); }
 
 S3RE_METHOD(0x00503940, CGameData::AddTileTraffic);
 S3RE_METHOD(0x004fa6d0, CGameData::IsWalkingJob);
@@ -562,11 +560,10 @@ std::uint32_t WalkOne(Walk& w) {
     }
     Settler& o = SwapPlaces(w, d, nx, ny, next, other);
     // An idle settler pushed aside starts stepping aside (job 1 -> 2, 55 -> 53).
-    if ((world->IsSettlerJob01Or37(static_cast<std::uint32_t>(o.job)) & 0xff) != 0) {
+    if (CGameData::IsIdleJob(o.job)) {
         o.target_x = o.x;
         o.target_y = o.y;
-        o.job = static_cast<SettlerJob>(
-            static_cast<std::uint16_t>(world->JobAfter01Or37(static_cast<std::uint32_t>(Value(o.job)))));
+        o.job = CGameData::JobToMakeRoom(o.job);
     }
     return w.again;
 }

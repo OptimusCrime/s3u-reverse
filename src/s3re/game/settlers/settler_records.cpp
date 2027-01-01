@@ -30,19 +30,16 @@ constexpr std::uint32_t kCounterMask = 0x1f;
 }  // namespace
 
 // 0x510470: The health a new settler starts with, by its type (soldiers of one race start a little weaker).
-std::uint32_t CGameData::SettlerStartHealth(std::uint32_t settler) {
+std::uint16_t CGameData::SettlerStartHealth(std::uint32_t settler) {
     const Settler& record = settlers[settler];
     const std::uint32_t type = Value(record.art);
-    std::uint32_t upper = (settler << 6) & 0xffff0000u;
     if (record.race == Race::Amazon) {
         const std::int32_t typeClass = Value(ClassOf(record));
         if (typeClass >= kFirstSoldierClass && typeClass <= kLastSoldierClass) {
-            return static_cast<std::uint32_t>(g_settlerTypeStartHealth[type] - kAmazonSoldierHealthMalus);
+            return static_cast<std::uint16_t>(g_settlerTypeStartHealth[type] - kAmazonSoldierHealthMalus);
         }
-        upper = 0;  // type * 4
     }
-    const std::uint32_t health = static_cast<std::uint16_t>(g_settlerTypeStartHealth[type]);
-    return upper | health;
+    return static_cast<std::uint16_t>(g_settlerTypeStartHealth[type]);
 }
 
 // 0x50c9e0: Creates a new settler (or ship) of a type for a player on a tile: takes a free settler record, fills in its
@@ -116,26 +113,19 @@ S3RE_METHOD(0x0050e380, CGameData::RestoreSettlerAnimation);
 // Job helpers
 // ---------------------------------------------------------------------------
 
-// 0x4fa6b0: Whether a settler's job is one of two (Nothing 1 or UnitIdle 55, 0x37) that are probably "standing around"
-// states, which the settler update and the path finder treat specially.
-std::uint32_t CGameData::IsSettlerJob01Or37(std::uint32_t job) {
-    const bool idle = job == Value(SettlerJob::Nothing) || job == Value(SettlerJob::UnitIdle);
-    return (job & 0xffffff00u) | (idle ? 1u : 0u);
+// 0x4fa6b0: Whether a settler only stands around, so that another one may push it aside.
+bool CGameData::IsIdleJob(SettlerJob job) { return job == SettlerJob::Nothing || job == SettlerJob::UnitIdle; }
+
+// 0x4faa40: The job with which an idle settler makes room.
+SettlerJob CGameData::JobToMakeRoom(SettlerJob idleJob) {
+    switch (idleJob) {
+    case SettlerJob::Nothing: return SettlerJob::StepAside;
+    case SettlerJob::UnitIdle: return SettlerJob::UnitWalk;
+    default: return SettlerJob::New;
+    }
 }
 
-// 0x4faa40: The job that follows job Nothing (StepAside) or UnitIdle (UnitWalk), probably when the settler has to make
-// room; 0 for other jobs.
-std::uint32_t CGameData::JobAfter01Or37(std::uint32_t job) {
-    if (job == Value(SettlerJob::Nothing)) {
-        return Value(SettlerJob::StepAside);
-    }
-    if (job == Value(SettlerJob::UnitIdle)) {
-        return Value(SettlerJob::UnitWalk);
-    }
-    return 0;
-}
-
-S3RE_METHOD(0x004fa6b0, CGameData::IsSettlerJob01Or37);
-S3RE_METHOD(0x004faa40, CGameData::JobAfter01Or37);
+S3RE_METHOD(0x004fa6b0, CGameData::IsIdleJob);
+S3RE_METHOD(0x004faa40, CGameData::JobToMakeRoom);
 
 }  // namespace s3re::game

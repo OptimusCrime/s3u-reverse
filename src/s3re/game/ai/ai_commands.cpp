@@ -26,10 +26,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::replay {
-// MessageQueue::Push, recorder and replay)
-}  // namespace s3re::replay
-
 namespace s3re::game {
 
 using namespace ai;
@@ -62,7 +58,7 @@ void PutWord(std::uint8_t* at, std::uint32_t value) {
     at[1] = Low(value);
 }
 
-std::uint32_t IsHost() { return g_gameSettings->IsHost(); }
+bool IsHost() { return Low(g_gameSettings->IsHost()) != 0; }
 
 void Push(MessageQueue* queue, const std::uint8_t* message) {
     replay::Hooked_MessageQueue_Push(queue, message, message[kSizeByte] >> 2, 1);
@@ -71,14 +67,14 @@ void Push(MessageQueue* queue, const std::uint8_t* message) {
 // Sends a finished message on the current computer player's queue (if this
 // machine is the host).
 void SendFromPlayer(const std::uint8_t* message) {
-    if (Low(IsHost()) != 0) {
+    if (IsHost()) {
         Push(g_aiPlayer.get()->message_queue, message);
     }
 }
 
 // The same for the military senders' buffer and queue.
 void SendFromSender(AiCommandSender* sender) {
-    if (Low(IsHost()) != 0) {
+    if (IsHost()) {
         Push(g_aiMilitaryQueue, sender->message);
     }
 }
@@ -337,5 +333,27 @@ void ai::AiCommandSender::SendMoveGroup(std::uint32_t player, std::uint32_t grou
     PutWord(&message[8], y);
     SendFromSender(this);
 }
+
+// 0x58e510: Lets a computer player give one of its construction sites priority (its stonecutter sites during a stone
+// emergency), while fewer than 10 of its building requests are open. The command's player byte was never written by the
+// original; it is 0 here, as in the games observed (docs/known_differences.md), so the command does nothing for another
+// player's site.
+void AI_SendPrioritizeSite(std::uint32_t building, std::uint8_t player) {
+    constexpr std::uint8_t kSiteRequested = 0x01;   // Building::request_flags bit 0
+    constexpr std::uint16_t kMaxOpenRequests = 10;  // Player::settler_lists[2]
+    constexpr std::size_t kOpenRequests = 2;
+    const CGameData* world = g_aiWorld;
+    const layout::Building& site = (&world->buildings[0])[building];  // (not range-checked)
+    if (site.buildup == 0 || (&world->players[0])[player].settler_lists[kOpenRequests] >= kMaxOpenRequests ||
+        (site.request_flags & kSiteRequested) == 0) {
+        return;
+    }
+    Message message{};
+    Header(message, CommandId::PrioritizeSite, kShortCommand);
+    PutWord(&message[4], building);
+    SendFromPlayer(message);
+}
+
+S3RE_FUNCTION(0x0058e510, AI_SendPrioritizeSite);
 
 }  // namespace s3re::game
