@@ -228,9 +228,7 @@ void OrderFromTree(const BuildOrderRule& rule, std::uint32_t type) {
     OrderAt(rule, site);
 }
 
-bool IsAllowed(const BuildOrderRule& rule) {
-    return AI_IsAllowedBeforeBasicEconomy(rule.allowed_type, g_aiPlayer.get()->area) != 0;
-}
+bool IsAllowed(const BuildOrderRule& rule) { return AI_IsAllowedBeforeBasicEconomy(rule.allowed_type) != 0; }
 
 // 0x57da85 / 0x57db41: the large tower and the castle, at the taken
 // candidate's place.
@@ -338,10 +336,8 @@ std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::ui
     }
 }
 
-void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, std::uint16_t x, std::uint16_t y);
-
 S3RE_METHOD(0x0057cde0, MapWorkerAgent::Run);
-S3RE_FUNCTION(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders);
+S3RE_METHOD(0x0057ce90, ai::MapWorkerAgent::MakeBuildOrders);
 
 // 0x57cde0: Every 14th run the map worker turns each building type the computer player has taken for building into a
 // build order, and clears the taken candidate.
@@ -359,7 +355,7 @@ void MapWorkerAgent::Run() {
         }
         const std::uint16_t x = taken.a;
         const std::uint16_t y = taken.b;
-        T_MAP_WORKER_AGENT_MakeBuildOrders(this, type, x, y);
+        MakeBuildOrders(type, x, y);
         // (g_aiPlayerData is read again for each store)
         g_aiPlayerData->best[kOrderedCandidates + type].score = 0;
         g_aiPlayerData->best[kOrderedCandidates + type].a = kNoPlace;
@@ -373,7 +369,7 @@ void MapWorkerAgent::Run() {
 // order or building of the kind is already near, and posts a build order for it. Types of their own: the large tower
 // and the castle are built at (x, y), the castle only where another own castle is within 60 (sic); the small residence
 // goes to the next garrisoned military building; the medium and large residences take a farm's site.
-void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, std::uint16_t x, std::uint16_t y) {
+void ai::MapWorkerAgent::MakeBuildOrders(std::uint32_t type, std::uint16_t x, std::uint16_t y) {
     const std::uint32_t index = type & 0xffff;  // the jump table covers 1..55
     if (index == 0 || index >= kRuleCount) {
         return;
@@ -389,7 +385,7 @@ void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type
     }
     switch (rule.kind) {
     case Kind::FromTree: OrderFromTree(rule, type); break;
-    case Kind::AtMilitary: OrderAtMilitary(rule, self); break;
+    case Kind::AtMilitary: OrderAtMilitary(rule, this); break;
     case Kind::FromFarmTree: OrderFromFarmTree(rule); break;
     default: break;
     }

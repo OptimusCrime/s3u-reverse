@@ -23,10 +23,7 @@ namespace {
 
 using B = BuildingType;
 
-// For the types without a condition.
-void NoCondition(EconomyAgent* /*agent*/) {}
-
-using ConditionFn = decltype(&T_ECONOMY_AGENT_ConsiderResidences);
+using Condition = void (EconomyAgent::*)();
 
 constexpr B kResidenceTypes[] = {B::SmallResidence, B::MediumResidence, B::LargeResidence};
 
@@ -35,79 +32,70 @@ bool TypeFree(B type) {
     return data->candidate_values[Value(type)] == 0 && data->type_blocked[Value(type)] == 0;
 }
 
-void Consider(EconomyAgent* agent, B type, ConditionFn condition) {
+void Consider(EconomyAgent* agent, B type, Condition condition) {
     if (TypeFree(type)) {
-        condition(agent);
+        (agent->*condition)();
     }
 }
 
 // The order counts. (The residences' entry is checked separately: it needs all three types free.)
 void ConsiderCommonBeforeResidences(EconomyAgent* agent) {
-    Consider(agent, B::Woodcutter, &T_ECONOMY_AGENT_ConsiderWoodcutter);
-    Consider(agent, B::Stonecutter, &T_ECONOMY_AGENT_ConsiderStonecutter);
-    Consider(agent, B::Sawmill, &T_ECONOMY_AGENT_ConsiderSawmill);
-    Consider(agent, B::Forester, &T_ECONOMY_AGENT_ConsiderForester);
+    Consider(agent, B::Woodcutter, &EconomyAgent::ConsiderWoodcutter);
+    Consider(agent, B::Stonecutter, &EconomyAgent::ConsiderStonecutter);
+    Consider(agent, B::Sawmill, &EconomyAgent::ConsiderSawmill);
+    Consider(agent, B::Forester, &EconomyAgent::ConsiderForester);
 }
 
 void ConsiderCommonAfterResidences(EconomyAgent* agent) {
-    Consider(agent, B::CoalMine, &T_ECONOMY_AGENT_ConsiderCoalMine);
-    Consider(agent, B::IronMine, &T_ECONOMY_AGENT_ConsiderIronMine);
-    Consider(agent, B::IronSmelter, &T_ECONOMY_AGENT_ConsiderIronSmelter);
-    Consider(agent, B::Toolsmith, &T_ECONOMY_AGENT_ConsiderToolsmith);
-    Consider(agent, B::Weaponsmith, &T_ECONOMY_AGENT_ConsiderWeaponsmith);
-    Consider(agent, B::Fishery, &T_ECONOMY_AGENT_ConsiderFishery);
-    Consider(agent, B::Farm, &T_ECONOMY_AGENT_ConsiderFarm);
-    Consider(agent, B::Mill, &T_ECONOMY_AGENT_ConsiderMill);
-    Consider(agent, B::Bakery, &T_ECONOMY_AGENT_ConsiderBakery);
-    Consider(agent, B::Waterworks, &T_ECONOMY_AGENT_ConsiderWaterworks);
-    Consider(agent, B::PigFarm, &T_ECONOMY_AGENT_ConsiderPigFarm);
-    Consider(agent, B::Slaughterhouse, &T_ECONOMY_AGENT_ConsiderSlaughterhouse);
-    Consider(agent, B::DonkeyFarm, &NoCondition);
-    Consider(agent, B::Barracks, &T_ECONOMY_AGENT_ConsiderBarracks);
-    Consider(agent, B::GoldMine, &T_ECONOMY_AGENT_ConsiderGoldMine);
-    Consider(agent, B::GoldSmelter, &T_ECONOMY_AGENT_ConsiderGoldSmelter);
-    Consider(agent, B::Storehouse, &T_ECONOMY_AGENT_ConsiderStorehouse);
-    Consider(agent, B::Hospital, &T_ECONOMY_AGENT_ConsiderHospital);
-    Consider(agent, B::Harbour, &NoCondition);
-    Consider(agent, B::Shipyard, &NoCondition);
-    Consider(agent, B::Marketplace, &NoCondition);
+    Consider(agent, B::CoalMine, &EconomyAgent::ConsiderCoalMine);
+    Consider(agent, B::IronMine, &EconomyAgent::ConsiderIronMine);
+    Consider(agent, B::IronSmelter, &EconomyAgent::ConsiderIronSmelter);
+    Consider(agent, B::Toolsmith, &EconomyAgent::ConsiderToolsmith);
+    Consider(agent, B::Weaponsmith, &EconomyAgent::ConsiderWeaponsmith);
+    Consider(agent, B::Fishery, &EconomyAgent::ConsiderFishery);
+    Consider(agent, B::Farm, &EconomyAgent::ConsiderFarm);
+    Consider(agent, B::Mill, &EconomyAgent::ConsiderMill);
+    Consider(agent, B::Bakery, &EconomyAgent::ConsiderBakery);
+    Consider(agent, B::Waterworks, &EconomyAgent::ConsiderWaterworks);
+    Consider(agent, B::PigFarm, &EconomyAgent::ConsiderPigFarm);
+    Consider(agent, B::Slaughterhouse, &EconomyAgent::ConsiderSlaughterhouse);
+    Consider(agent, B::Barracks, &EconomyAgent::ConsiderBarracks);
+    Consider(agent, B::GoldMine, &EconomyAgent::ConsiderGoldMine);
+    Consider(agent, B::GoldSmelter, &EconomyAgent::ConsiderGoldSmelter);
+    Consider(agent, B::Storehouse, &EconomyAgent::ConsiderStorehouse);
+    Consider(agent, B::Hospital, &EconomyAgent::ConsiderHospital);
 }
 
 // The races' own buildings (jump table 0x56a830).
 void ConsiderRoman(EconomyAgent* agent) {
-    Consider(agent, B::CharcoalBurner, &T_ECONOMY_AGENT_ConsiderCharcoalBurner);
-    Consider(agent, B::Vineyard, &T_ECONOMY_AGENT_ConsiderDrinkBuilding);
-    Consider(agent, B::SmallTemple, &T_ECONOMY_AGENT_ConsiderSmallTemple);
-    Consider(agent, B::LargeTemple, &T_ECONOMY_AGENT_ConsiderLargeTemple);
-    Consider(agent, B::CatapultWorkshop, &NoCondition);
+    Consider(agent, B::CharcoalBurner, &EconomyAgent::ConsiderCharcoalBurner);
+    Consider(agent, B::Vineyard, &EconomyAgent::ConsiderDrinkBuilding);
+    Consider(agent, B::SmallTemple, &EconomyAgent::ConsiderSmallTemple);
+    Consider(agent, B::LargeTemple, &EconomyAgent::ConsiderLargeTemple);
 }
 
 void ConsiderEgyptian(EconomyAgent* agent) {
-    Consider(agent, B::GemMine, &T_ECONOMY_AGENT_ConsiderGemMine);
-    Consider(agent, B::Brewery, &T_ECONOMY_AGENT_ConsiderDrinkBuilding);
-    Consider(agent, B::Sphinx, &T_ECONOMY_AGENT_ConsiderSmallTemple);
-    Consider(agent, B::Pyramid, &T_ECONOMY_AGENT_ConsiderLargeTemple);
-    Consider(agent, B::BallistaWorkshop, &NoCondition);
+    Consider(agent, B::GemMine, &EconomyAgent::ConsiderGemMine);
+    Consider(agent, B::Brewery, &EconomyAgent::ConsiderDrinkBuilding);
+    Consider(agent, B::Sphinx, &EconomyAgent::ConsiderSmallTemple);
+    Consider(agent, B::Pyramid, &EconomyAgent::ConsiderLargeTemple);
 }
 
 void ConsiderAsian(EconomyAgent* agent) {
-    Consider(agent, B::SulfurMine, &T_ECONOMY_AGENT_ConsiderSulfurMine);
-    Consider(agent, B::PowderMaker, &T_ECONOMY_AGENT_ConsiderPowderMaker);
-    Consider(agent, B::RiceFarm, &T_ECONOMY_AGENT_ConsiderRiceFarm);
-    Consider(agent, B::Distillery, &T_ECONOMY_AGENT_ConsiderDrinkBuilding);
-    Consider(agent, B::SmallPagoda, &T_ECONOMY_AGENT_ConsiderSmallTemple);
-    Consider(agent, B::Pyramid, &T_ECONOMY_AGENT_ConsiderLargeTemple);
-    Consider(agent, B::CannonWorkshop, &NoCondition);
+    Consider(agent, B::SulfurMine, &EconomyAgent::ConsiderSulfurMine);
+    Consider(agent, B::PowderMaker, &EconomyAgent::ConsiderPowderMaker);
+    Consider(agent, B::RiceFarm, &EconomyAgent::ConsiderRiceFarm);
+    Consider(agent, B::Distillery, &EconomyAgent::ConsiderDrinkBuilding);
+    Consider(agent, B::SmallPagoda, &EconomyAgent::ConsiderSmallTemple);
+    Consider(agent, B::Pyramid, &EconomyAgent::ConsiderLargeTemple);
 }
 
 void ConsiderAmazon(EconomyAgent* agent) {
-    Consider(agent, B::AmazonSulfurMine, &T_ECONOMY_AGENT_ConsiderSulfurMine);
-    Consider(agent, B::Meadery, &T_ECONOMY_AGENT_ConsiderDrinkBuilding);
-    Consider(agent, B::Laboratory, &NoCondition);
-    Consider(agent, B::Apiary, &T_ECONOMY_AGENT_ConsiderApiary);
-    Consider(agent, B::AmazonSmallTemple, &T_ECONOMY_AGENT_ConsiderSmallTemple);
-    Consider(agent, B::AmazonLargeTemple, &T_ECONOMY_AGENT_ConsiderLargeTemple);
-    Consider(agent, B::LargeGong, &NoCondition);
+    Consider(agent, B::AmazonSulfurMine, &EconomyAgent::ConsiderSulfurMine);
+    Consider(agent, B::Meadery, &EconomyAgent::ConsiderDrinkBuilding);
+    Consider(agent, B::Apiary, &EconomyAgent::ConsiderApiary);
+    Consider(agent, B::AmazonSmallTemple, &EconomyAgent::ConsiderSmallTemple);
+    Consider(agent, B::AmazonLargeTemple, &EconomyAgent::ConsiderLargeTemple);
 }
 
 }  // namespace
@@ -123,7 +111,7 @@ void ai::EconomyAgent::ConsiderBuildings() {
         residencesFree = residencesFree && TypeFree(type);
     }
     if (residencesFree) {
-        T_ECONOMY_AGENT_ConsiderResidences(this);
+        ConsiderResidences();
     }
     ConsiderCommonAfterResidences(this);
     switch (static_cast<std::uint32_t>(race)) {

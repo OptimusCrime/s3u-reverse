@@ -9,6 +9,5 @@
 namespace s3re::game {
 
 std::uint32_t AI_AreaPopulation(std::uint16_t area);
-std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent);
 
 }  // namespace s3re::game

@@ -4,6 +4,6 @@
 
 namespace s3re::game {
 
-void AI_ProcessWorldEvents(void*);
+void AI_ProcessWorldEvents();
 
 }  // namespace s3re::game

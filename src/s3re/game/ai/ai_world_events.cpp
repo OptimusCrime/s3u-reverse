@@ -32,7 +32,7 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-std::int32_t AI_MilitaryBuildingNearestStart(void*, std::uint32_t player);  // below
+std::int32_t AI_MilitaryBuildingNearestStart(std::uint32_t player);  // below
 
 namespace {
 
@@ -311,7 +311,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
 
 // Every group with members retreats into the castle (or tower) nearest to the start.
 void DigIn(std::uint32_t player) {
-    const std::int32_t castle = AI_MilitaryBuildingNearestStart(&g_aiEnemySearch.get(), player);
+    const std::int32_t castle = AI_MilitaryBuildingNearestStart(player);
     if (castle <= 0) {
         return;
     }
@@ -392,8 +392,7 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
         return;
     }
     const layout::Building& record = BuildingAt(building);
-    const std::int32_t enemies =
-        AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), record.x, record.y, kThreatDistance, defender);
+    const std::int32_t enemies = AI_CountEnemySoldiersNear(record.x, record.y, kThreatDistance, defender);
     g_aiGroupOrders->CountSpareSoldiers(defender);
     const std::int32_t attackers = CensusSoldiers(attacker);
     const std::int32_t own = CensusSoldiers(defender);
@@ -437,7 +436,7 @@ S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);
 
 // 0x590da0: Lets the computer players react to what happened in the world since their last turn: dead settlers and
 // catapults, lost, captured and attacked buildings, changed areas.
-void AI_ProcessWorldEvents(void* /*ecx*/) {
+void AI_ProcessWorldEvents() {
     bool areasChanged = false;
     while (g_aiMapWorld.get()->event_index.write != g_aiMapWorld.get()->event_index.read) {
         CGameData* world = g_aiMapWorld;
@@ -477,7 +476,7 @@ void AI_ProcessWorldEvents(void* /*ecx*/) {
 
 // 0x58b1a0: The computer player's castle (else large, else small tower) nearest to its start position: where its unit
 // groups retreat when it is attacked by a much stronger enemy.
-std::int32_t AI_MilitaryBuildingNearestStart(void* /*self*/, std::uint32_t player) {
+std::int32_t AI_MilitaryBuildingNearestStart(std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     const auto startX = static_cast<std::uint32_t>(record.start_x);
     const auto startY = static_cast<std::uint32_t>(record.start_y);

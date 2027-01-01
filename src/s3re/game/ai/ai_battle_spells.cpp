@@ -112,26 +112,16 @@ void CastAtSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool
 
 }  // namespace
 
-void AI_CastRomanSpell10(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum);
-void AI_CastRomanSpell11(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum);
-void AI_CastEgyptianSpell12(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                            std::int32_t minimum);
-void AI_CastEgyptianSpell13(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                            std::int32_t minimum);
-void AI_CastEgyptianSpell15(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                            std::int32_t minimum);
-void AI_CastAsianSpell16(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum);
-void AI_CastAsianSpell17(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum);
-void AI_CastAsianSpell14(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum);
-void AI_CastAmazonSpell24(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                          std::int32_t minimum);
-void AI_CastAmazonSpell25(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                          std::int32_t minimum);
+void AI_CastRomanSpell10(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastRomanSpell11(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastEgyptianSpell12(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastEgyptianSpell13(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastEgyptianSpell15(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastAsianSpell16(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastAsianSpell17(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastAsianSpell14(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastAmazonSpell24(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
+void AI_CastAmazonSpell25(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
 
 S3RE_FUNCTION(0x005957c0, AI_CastRomanSpell10);
 S3RE_FUNCTION(0x00595910, AI_CastRomanSpell11);
@@ -146,8 +136,7 @@ S3RE_FUNCTION(0x00596210, AI_CastAmazonSpell25);
 
 // 0x5957c0: A Roman computer player's mage weakens nearby enemy soldiers (they deal half damage) when enough enemies
 // are close.
-void AI_CastRomanSpell10(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum) {
+void AI_CastRomanSpell10(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies <= minimum) {
         return;
     }
@@ -155,8 +144,7 @@ void AI_CastRomanSpell10(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
 }
 
 // 0x595910: A Roman computer player's mage turns nearby enemy units to its side when at least five enemies are close.
-void AI_CastRomanSpell11(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t /*minimum*/) {
+void AI_CastRomanSpell11(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t /*minimum*/) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies < kManyEnemies) {
         return;
     }
@@ -165,8 +153,7 @@ void AI_CastRomanSpell11(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
 
 // 0x595a60: An Egyptian computer player's mage doubles the damage of its own soldiers near it when enough enemies are
 // close.
-void AI_CastEgyptianSpell12(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                            std::int32_t minimum) {
+void AI_CastEgyptianSpell12(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -175,8 +162,7 @@ void AI_CastEgyptianSpell12(AiGroupOrders* /*self*/, std::uint32_t player, std::
 
 // 0x595bb0: An Egyptian computer player's mage casts its teleport spell at a random map position when at least four
 // enemies are close (probably meant to scatter them).
-void AI_CastEgyptianSpell13(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                            std::int32_t /*minimum*/) {
+void AI_CastEgyptianSpell13(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t /*minimum*/) {
     if (enemies < kTeleportEnemies) {
         return;
     }
@@ -192,8 +178,7 @@ void AI_CastEgyptianSpell13(AiGroupOrders* /*self*/, std::uint32_t player, std::
 
 // 0x595c10: An Egyptian computer player's mage turns a nearby enemy bowman into a pioneer when enough enemies are
 // close.
-void AI_CastEgyptianSpell15(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                            std::int32_t minimum) {
+void AI_CastEgyptianSpell15(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -201,8 +186,7 @@ void AI_CastEgyptianSpell15(AiGroupOrders* /*self*/, std::uint32_t player, std::
 }
 
 // 0x595d30: An Asian computer player's mage strengthens its own soldiers near it when enough enemies are close.
-void AI_CastAsianSpell16(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum) {
+void AI_CastAsianSpell16(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -211,8 +195,7 @@ void AI_CastAsianSpell16(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
 
 // 0x595e80: An Asian computer player's mage gives its own soldiers near it the strong hit when enough enemies are
 // close.
-void AI_CastAsianSpell17(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum) {
+void AI_CastAsianSpell17(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -221,8 +204,7 @@ void AI_CastAsianSpell17(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
 
 // 0x595fd0: An Asian computer player's mage gathers its units at the start position when enough enemies are close and
 // its unit groups have lost two thirds of their health.
-void AI_CastAsianSpell14(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                         std::int32_t minimum) {
+void AI_CastAsianSpell14(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     const CGameData* world = g_aiMapWorld;
     std::uint32_t startHealth = 0;  // (both sums wrap)
     std::uint32_t health = 0;
@@ -247,8 +229,7 @@ void AI_CastAsianSpell14(AiGroupOrders* /*self*/, std::uint32_t player, std::uin
 
 // 0x5960d0: An Amazon computer player's mage casts its first battle spell at a nearby enemy soldier when at least five
 // enemies are close.
-void AI_CastAmazonSpell24(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                          std::int32_t /*minimum*/) {
+void AI_CastAmazonSpell24(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t /*minimum*/) {
     if (enemies < kManyEnemies) {
         return;
     }
@@ -257,8 +238,7 @@ void AI_CastAmazonSpell24(AiGroupOrders* /*self*/, std::uint32_t player, std::ui
 
 // 0x596210: An Amazon computer player's mage casts its second battle spell at a nearby enemy bowman when enough enemies
 // are close.
-void AI_CastAmazonSpell25(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                          std::int32_t minimum) {
+void AI_CastAmazonSpell25(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     if (enemies <= minimum) {
         return;
     }
@@ -281,19 +261,18 @@ enum class Caster : std::uint8_t {
 };
 
 // Lets a mage cast one of the race's spells (the casters ignore `self`).
-void StartCaster(Caster caster, AiGroupOrders* self, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                 std::int32_t minimum) {
+void StartCaster(Caster caster, std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     switch (caster) {
-    case Caster::RomanSpell10: AI_CastRomanSpell10(self, player, mage, enemies, minimum); break;
-    case Caster::RomanSpell11: AI_CastRomanSpell11(self, player, mage, enemies, minimum); break;
-    case Caster::EgyptianSpell12: AI_CastEgyptianSpell12(self, player, mage, enemies, minimum); break;
-    case Caster::EgyptianSpell13: AI_CastEgyptianSpell13(self, player, mage, enemies, minimum); break;
-    case Caster::EgyptianSpell15: AI_CastEgyptianSpell15(self, player, mage, enemies, minimum); break;
-    case Caster::AsianSpell16: AI_CastAsianSpell16(self, player, mage, enemies, minimum); break;
-    case Caster::AsianSpell17: AI_CastAsianSpell17(self, player, mage, enemies, minimum); break;
-    case Caster::AsianSpell14: AI_CastAsianSpell14(self, player, mage, enemies, minimum); break;
-    case Caster::AmazonSpell24: AI_CastAmazonSpell24(self, player, mage, enemies, minimum); break;
-    case Caster::AmazonSpell25: AI_CastAmazonSpell25(self, player, mage, enemies, minimum); break;
+    case Caster::RomanSpell10: AI_CastRomanSpell10(player, mage, enemies, minimum); break;
+    case Caster::RomanSpell11: AI_CastRomanSpell11(player, mage, enemies, minimum); break;
+    case Caster::EgyptianSpell12: AI_CastEgyptianSpell12(player, mage, enemies, minimum); break;
+    case Caster::EgyptianSpell13: AI_CastEgyptianSpell13(player, mage, enemies, minimum); break;
+    case Caster::EgyptianSpell15: AI_CastEgyptianSpell15(player, mage, enemies, minimum); break;
+    case Caster::AsianSpell16: AI_CastAsianSpell16(player, mage, enemies, minimum); break;
+    case Caster::AsianSpell17: AI_CastAsianSpell17(player, mage, enemies, minimum); break;
+    case Caster::AsianSpell14: AI_CastAsianSpell14(player, mage, enemies, minimum); break;
+    case Caster::AmazonSpell24: AI_CastAmazonSpell24(player, mage, enemies, minimum); break;
+    case Caster::AmazonSpell25: AI_CastAmazonSpell25(player, mage, enemies, minimum); break;
     }
 }
 
@@ -337,7 +316,7 @@ std::uint32_t AffordableSlots(const layout::Player& owner, std::uint8_t race, st
 }
 
 // One mage's turn.
-void CastWithMage(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage) {
+void CastWithMage(std::uint32_t player, std::uint32_t mage) {
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];
     const std::uint32_t x = caster.x, y = caster.y;
@@ -350,14 +329,14 @@ void CastWithMage(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage)
     if (bits == 0) {
         return;
     }
-    const std::int32_t enemies = AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), x, y, kEnemySearchDistance, player);
+    const std::int32_t enemies = AI_CountEnemySoldiersNear(x, y, kEnemySearchDistance, player);
     for (std::size_t i = 0; i < raceOptions.count; ++i) {
         const CastOption& option = raceOptions.options[i];
         if ((bits & option.bit) == 0) {
             continue;
         }
         if (static_cast<std::uint16_t>(g_aiMapWorld->Random()) > kCastDrawAbove) {
-            StartCaster(option.caster, self, player, mage, enemies, kNoMinimum);
+            StartCaster(option.caster, player, mage, enemies, kNoMinimum);
             return;
         }
     }
@@ -386,11 +365,11 @@ S3RE_METHOD(0x00590870, ai::AiCommandSender::InitBattleSpellSlots);
 
 // 0x5953b0: Lets every mage of a computer player cast one of its race's battle spells that the player can pay for, now
 // and then (each try about one in four), when enemies are near.
-void AI_CastBattleSpells(AiGroupOrders* self, std::uint32_t player) {
+void AI_CastBattleSpells(std::uint32_t player) {
     const CGameData* world = g_aiMapWorld;
     std::uint32_t mage = (&world->players[0])[player].settler_lists[Value(SettlerType::Mage)];
     while (mage != 0) {
-        CastWithMage(self, player, mage);
+        CastWithMage(player, mage);
         world = g_aiMapWorld;
         mage = world->settlers[mage].next;
     }

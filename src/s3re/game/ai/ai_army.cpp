@@ -36,46 +36,45 @@ constexpr AiGroupPosition kGatherOffsets[kUnitGroups] = {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00591e00, AI_Army_Reset);
+S3RE_METHOD(0x00591e00, ai::AiGroupOrders::Reset);
+S3RE_METHOD(0x00591c10, ai::AiGroupOrders::Reset);  // the constructor, which does nothing else
 S3RE_METHOD(0x00593040, ai::AiGroupOrders::GroupFightingShareAbove);
 S3RE_METHOD(0x005934a0, ai::AiGroupOrders::PruneHunters);
 
 // 0x591e00: Resets the computer players' military orders (unit groups, targets, gather points, hunters) at game start,
 // when the AI state is loaded and when the military AI asks for a fresh start.
-AiGroupOrders* AI_Army_Reset(AiGroupOrders* self) {
-    for (std::uint32_t& bits : self->settlers_with_orders) {
+void ai::AiGroupOrders::Reset() {
+    for (std::uint32_t& bits : settlers_with_orders) {
         bits = 0;
     }
     for (std::size_t p = 0; p < kPlayers; ++p) {
-        self->highest_group[p] = 0;
+        highest_group[p] = 0;
         g_aiHunterVectors[p].clear();
-        self->gather_buildings[p] = 0;
-        self->thief_cursors[p] = 0;
+        gather_buildings[p] = 0;
+        thief_cursors[p] = 0;
         for (std::size_t group = 0; group < kUnitGroups; ++group) {
-            self->patrol_steps[p][group] = 0;
-            self->group_targets[p][group] = AiGroupTarget{0, 0, 0};
-            self->home_areas[p][group] = 0;
-            self->home_buildings[p][group] = 0;
-            self->group_flags[p][group] = 0;
-            self->group_mages[p][group] = 0;
+            patrol_steps[p][group] = 0;
+            group_targets[p][group] = AiGroupTarget{0, 0, 0};
+            home_areas[p][group] = 0;
+            home_buildings[p][group] = 0;
+            group_flags[p][group] = 0;
+            group_mages[p][group] = 0;
         }
-        self->group_size[p] = kInitialGroupSize;
+        group_size[p] = kInitialGroupSize;
     }
     for (std::size_t group = 1; group < kUnitGroups; ++group) {
-        self->gather_offsets[group] = kGatherOffsets[group];
+        gather_offsets[group] = kGatherOffsets[group];
     }
-    return self;
 }
 
 // 0x593040: Whether more than a given share of a computer player's unit group is fighting, for the military AI's
 // decision to gather or attack.
-std::uint32_t ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint32_t group,
-                                                         std::int32_t percent) {
+bool ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint32_t group, std::int32_t percent) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
     const auto length = static_cast<std::uint32_t>((&world->active_settler_counts[0][0])[index]);
     if (length == 0) {
-        return index & 0xffffff00u;  // AL = 0 on top of the index arithmetic
+        return false;
     }
     const std::uint16_t* members = &world->active_settlers[0][0][0] + index * kGroupSlots;
     double fighting = 0.0;

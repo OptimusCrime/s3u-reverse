@@ -26,37 +26,16 @@ namespace {
 constexpr std::uint32_t kSoldierWeight = 8;
 constexpr std::uint32_t kTowerWeight = 16;
 
-// An MSVC 6 std::vector (allocator byte at +0).
-struct PtrVector {
-    std::uint32_t allocator;
-    std::int32_t first;  // +4
-    std::int32_t last;   // +8
-    std::int32_t end;    // +0xc
-};
-static_assert(offsetof(PtrVector, first) == 4);
-
 }  // namespace
 
-S3RE_FUNCTION(0x0055b6b0, AI_Census_Construct);
-
-// 0x55b6b0: Constructor of the computer players' census of the world.
-ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self) {
-    for (std::uint32_t& value : self->dwords18e4) {
-        value = 0;
-    }
-    AI_ResetAgentData(self);
-    return self;
-}
-
-S3RE_FUNCTION(0x0055be00, AI_Census_CountBuildings);
+S3RE_METHOD(0x0055be00, ai::AiAgentData::CountBuildings);
 
 // 0x55be00: Counts every player's finished buildings per type, for the computer players' planning.
-std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self) {
-    AiAgentData* census = self;
-    std::memset(census->buildings, 0, sizeof(census->buildings));
-    census->buildings_counted = 0;
+void ai::AiAgentData::CountBuildings() {
+    std::memset(buildings, 0, sizeof(buildings));
+    buildings_counted = 0;
     // One row per owner; types are not range-checked and may run into the next row.
-    std::uint32_t* counts = &census->buildings[0][0];
+    std::uint32_t* counts = &buildings[0][0];
     const CGameData* world = g_aiMapWorld;
     for (std::uint32_t id = 1; id < world->building_high_water + 1; ++id) {
         const layout::Building& building = world->buildings[id];
@@ -65,19 +44,17 @@ std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self) {
             world = g_aiMapWorld;
         }
     }
-    census->unk002 = 1;
-    census->buildings_counted = 1;
-    return world->building_high_water + 1;
+    unk002 = 1;
+    buildings_counted = 1;
 }
 
-S3RE_FUNCTION(0x0055bea0, AI_Census_ComputeTeamStrength);
+S3RE_METHOD(0x0055bea0, ai::AiAgentData::ComputeTeamStrength);
 
 // 0x55bea0: Rates the military strength of each player's team (soldiers and towers of all players in it), probably for
 // the computer players' attack and defence decisions.
-ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self) {
-    AiAgentData* census = self;
+void ai::AiAgentData::ComputeTeamStrength() {
     for (std::size_t i = 0; i < kPlayers; ++i) {
-        census->team_strength[i] = 0;
+        team_strength[i] = 0;
         const CGameData* world = g_aiMapWorld;
         if (world->players[i].active == 0) {
             continue;
@@ -89,19 +66,18 @@ ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self
             if (i != j && world->players[j].team != world->players[i].team) {
                 continue;
             }
-            const std::uint32_t* s = census->soldiers[j];
+            const std::uint32_t* s = soldiers[j];
             const std::uint32_t soldiers = s[0] + 2 * (s[2] + s[8] + s[5]) + s[1] + s[3] + s[7] + s[4] + s[6];
-            census->team_strength[i] += soldiers * kSoldierWeight;
-            const std::uint32_t* b = census->buildings[j];
+            team_strength[i] += soldiers * kSoldierWeight;
+            const std::uint32_t* b = buildings[j];
             const auto type = [&b](BuildingType t) { return b[static_cast<std::size_t>(t)]; };
             const std::uint32_t towers =
                 type(BuildingType::SmallTower) + 2 * type(BuildingType::Castle) + type(BuildingType::LargeTower);
-            census->team_strength[i] += towers * kTowerWeight;
+            team_strength[i] += towers * kTowerWeight;
             world = g_aiMapWorld;
         }
     }
-    census->team_strength_valid = 1;
-    return self;
+    team_strength_valid = 1;
 }
 
 S3RE_FUNCTION(0x0055b6e0, AI_StartPositionWalkRegion);

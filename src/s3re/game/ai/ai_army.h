@@ -4,8 +4,4 @@
 
 #include "game/ai/ai_layout.h"
 
-namespace s3re::game {
-
-ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);
-
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game

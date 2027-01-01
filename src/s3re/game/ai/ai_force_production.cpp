@@ -60,7 +60,7 @@ struct AreaCondition {
 
 }  // namespace
 
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, RequestNote* note);
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note);
 
 S3RE_FUNCTION(0x00572fc0, COMP_ForceProduction);
 S3RE_FUNCTION(0x00573670, COMP_EmergencyPowersActWood);
@@ -299,7 +299,7 @@ void AI_OrderMissingTools(std::uint16_t player, std::uint16_t area) {
 
 // 0x57abc0: Checks whether the worker of a building a computer player wants can start: no tool needed, a worker already
 // waiting in the area, or the tool can be had (EnsureGoodsSupply); logs "no suitable tool" otherwise.
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, RequestNote* note) {
+std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note) {
     const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[note->building_type];  // (not range-checked)
     const std::uint16_t tool = entry.tool;
     if (tool == 0) {
@@ -321,7 +321,7 @@ std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
     auto* const note = static_cast<RequestNote*>(wareRequest);
     g_aiPlayer->DeactivateNoteOf(note);
     note->SetFlags(kNoteFlagWorkedOn);
-    const std::uint32_t found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(this, note);
+    const std::uint32_t found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(note);
     note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
     return kWorkOnNoteResult;
 }

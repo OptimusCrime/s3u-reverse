@@ -1,7 +1,6 @@
 // The request agents' and request notes' constructors (re/computer_players.md). Each note type is handled by the request
 // agent of the same number (ai::NoteType, ai::AgentKind).
 
-#include "game/ai/ai_helpers.h"
 #include "game/ai/ai_layout.h"
 #include "game/ai/ai_map_access.h"
 #include "game/call.h"
@@ -10,111 +9,31 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <vector>
 
 namespace s3re::game {
 
-// ai_helpers.cpp, ai_computer_player.cpp
-
 using namespace ai;
-
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self);
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self);
-std::uint32_t HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self);
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self);
-void LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, std::uint32_t type, std::uint32_t x, std::uint32_t y);
-void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                             std::uint32_t value);
-void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                std::uint32_t value);
-
-namespace {
-
-void SetKind(BlackBoardAgent* self, AgentKind kind) { BLACK_BOARD_AGENT_Init(self, Value(kind)); }
-
-// 0x578760 / T_DO_BUILD_HOUSE_NOTE::Init: the four words and two cleared ones after Init.
-void SetRequest(TrackedRequestNote* note, NoteType type, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                std::uint32_t value) {
-    note->BlackBoardNote::Init(Value(type));
-    note->building_type = static_cast<std::uint16_t>(buildingType);
-    note->x = static_cast<std::uint16_t>(x);
-    note->y = static_cast<std::uint16_t>(y);
-    note->value22 = static_cast<std::uint16_t>(value);
-    note->state = 0;
-    note->reports = 0;
-}
-
-}  // namespace
 
 // ---------------------------------------------------------------- request agents
 
-S3RE_FUNCTION(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Init);
+S3RE_METHOD(0x0057ab50, ai::LocalWareRequestAgent::LocalWareRequestAgent);
+S3RE_METHOD(0x005764f0, ai::HouseGroundRequestAgent::HouseGroundRequestAgent);
+S3RE_METHOD(0x005787a0, ai::HouseRequestAgent::HouseRequestAgent);
+S3RE_METHOD(0x005654b0, ai::DoBuildHouseAgent::DoBuildHouseAgent);
 
-// 0x57ab50: Sets up the agent that handles requests for goods at a building site, probably.
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self) {
-    SetKind(self, AgentKind::LocalWareRequest);
-    return 0;
-}
+// 0x57ab50: The agent that handles requests for the worker or tool of a building.
+ai::LocalWareRequestAgent::LocalWareRequestAgent() : BlackBoardAgent(AgentKind::LocalWareRequest) {}
 
-S3RE_FUNCTION(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Init);
+// 0x5764f0: The agent that finds ground for a requested building.
+ai::HouseGroundRequestAgent::HouseGroundRequestAgent() : BlackBoardAgent(AgentKind::HouseGroundRequest) {}
 
-// 0x5764f0: Sets up the agent that finds ground for a requested building, probably.
-std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self) {
-    SetKind(self, AgentKind::HouseGroundRequest);
-    return 0;
-}
+// 0x5787a0: The agent that handles building requests (it asks for ground and goods with sub-notes).
+ai::HouseRequestAgent::HouseRequestAgent() : BlackBoardAgent(AgentKind::HouseRequest) {}
 
-S3RE_FUNCTION(0x005787a0, HOUSE_REQUEST_AGENT_Init);
-
-// 0x5787a0: Sets up the agent that handles building requests (it asks for ground and goods with sub-notes).
-std::uint32_t HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self) {
-    SetKind(self, AgentKind::HouseRequest);
-    return 0;
-}
-
-S3RE_FUNCTION(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Init);
-
-// 0x5654b0: Sets up the agent that carries out "build this house" orders (it turns them into building requests).
-std::uint32_t T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self) {
-    SetKind(self, AgentKind::DoBuildHouse);
-    return 0;
-}
-
-// The agents' constructors.
-LocalWareRequestAgent::LocalWareRequestAgent() { LOCAL_WARE_REQUEST_AGENT_Init(this); }
-HouseGroundRequestAgent::HouseGroundRequestAgent() { HOUSE_GROUND_REQUEST_AGENT_Init(this); }
-HouseRequestAgent::HouseRequestAgent() { HOUSE_REQUEST_AGENT_Init(this); }
-DoBuildHouseAgent::DoBuildHouseAgent() { T_DO_BUILD_HOUSE_AGENT_Init(this); }
+// 0x5654b0: The agent that carries out "build this house" orders (it turns them into building requests).
+ai::DoBuildHouseAgent::DoBuildHouseAgent() : BlackBoardAgent(AgentKind::DoBuildHouse) {}
 
 // ---------------------------------------------------------------- request notes
-
-S3RE_FUNCTION(0x0057ab20, LOCAL_WARE_REQUEST_NOTE_Init);
-
-// 0x57ab20: Sets up a request for goods for a building (made by the house request agent from its house request).
-void LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, std::uint32_t buildingType, std::uint32_t x,
-                                  std::uint32_t y) {
-    self->BlackBoardNote::Init(Value(NoteType::LocalWareRequest));
-    self->building_type = static_cast<std::uint16_t>(buildingType);
-    self->x = static_cast<std::uint16_t>(x);
-    self->y = static_cast<std::uint16_t>(y);
-}
-
-S3RE_FUNCTION(0x00578760, HOUSE_REQUEST_NOTE_Init);
-
-// 0x578760: Sets up a building request (made by the build-house agent from its order).
-void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                             std::uint32_t value) {
-    SetRequest(self, NoteType::HouseRequest, buildingType, x, y, value);
-}
-
-S3RE_FUNCTION(0x00565470, T_DO_BUILD_HOUSE_NOTE_Init);
-
-// 0x565470: Sets up an order to build a house (e.g. a small tower to expand the land).
-void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, std::uint32_t buildingType, std::uint32_t x,
-                                std::uint32_t y, std::uint32_t value) {
-    SetRequest(self, NoteType::DoBuildHouse, buildingType, x, y, value);
-}
 
 namespace {
 
@@ -146,25 +65,48 @@ void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t 
 
 // ---------------------------------------------------------------- the note classes
 
-BlackBoardNote::BlackBoardNote() = default;
-BlackBoardNote::~BlackBoardNote() noexcept(false) = default;
+ai::BlackBoardNote::BlackBoardNote() = default;
+ai::BlackBoardNote::~BlackBoardNote() noexcept(false) = default;
 
 void BlackBoardNote::Unknown2(std::uint32_t /*value*/) {}
 void BlackBoardNote::Unknown3(std::uint32_t /*value*/) {}
 
-// The requests' constructors.
-LocalWareRequestNote::LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y) {
-    LOCAL_WARE_REQUEST_NOTE_Init(this, buildingType, x, y);
+S3RE_METHOD(0x0057ab20, ai::LocalWareRequestNote::LocalWareRequestNote);
+S3RE_METHOD(0x00578760, ai::HouseRequestNote::HouseRequestNote);
+S3RE_METHOD(0x00565470, ai::DoBuildHouseNote::DoBuildHouseNote);
+
+// 0x57ab20: A request for a building's worker or tool (made by the house request agent from its house request).
+ai::LocalWareRequestNote::LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y) {
+    Init(Value(NoteType::LocalWareRequest));
+    building_type = static_cast<std::uint16_t>(buildingType);
+    this->x = static_cast<std::uint16_t>(x);
+    this->y = static_cast<std::uint16_t>(y);
 }
-HouseRequestNote::HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    HOUSE_REQUEST_NOTE_Init(this, buildingType, x, y, value);
+
+// What a house request and a build order have in common.
+ai::TrackedRequestNote::TrackedRequestNote(NoteType type, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
+                                           std::uint32_t value) {
+    Init(Value(type));
+    building_type = static_cast<std::uint16_t>(buildingType);
+    this->x = static_cast<std::uint16_t>(x);
+    this->y = static_cast<std::uint16_t>(y);
+    value22 = static_cast<std::uint16_t>(value);
+    state = 0;
+    reports = 0;
 }
-DoBuildHouseNote::DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    T_DO_BUILD_HOUSE_NOTE_Init(this, buildingType, x, y, value);
-}
-HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
-                                               std::uint32_t radius) {
-    spiral.Construct();
+
+// 0x578760: A building request (made by the build-house agent from its order).
+ai::HouseRequestNote::HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
+                                       std::uint32_t value)
+    : TrackedRequestNote(NoteType::HouseRequest, buildingType, x, y, value) {}
+
+// 0x565470: An order to build a house (e.g. a small tower to expand the land).
+ai::DoBuildHouseNote::DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
+                                       std::uint32_t value)
+    : TrackedRequestNote(NoteType::DoBuildHouse, buildingType, x, y, value) {}
+
+ai::HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
+                                                   std::uint32_t radius) {
     Init(buildingType, x, y, radius);
 }
 

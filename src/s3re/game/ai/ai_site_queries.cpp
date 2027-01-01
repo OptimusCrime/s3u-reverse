@@ -58,7 +58,8 @@ S3RE_FUNCTION(0x00571ee0, AI_NextGarrisonedMilitaryBuilding);
 S3RE_FUNCTION(0x005720c0, AI_CheckBasicEconomy);
 S3RE_FUNCTION(0x00572420, AI_CountNodeBuildingsByType);
 S3RE_FUNCTION(0x005930f0, AI_ResetUnitGroup);
-S3RE_FUNCTION(0x00593f50, AI_ArmyState_Reset);
+S3RE_METHOD(0x00593f50, ai::AiArmyState::Reset);
+S3RE_METHOD(0x00593f40, ai::AiArmyState::Reset);  // the constructor, which does nothing else
 
 // 0x571d00: Whether the computer player already has a building order for this type (or a ground request for another
 // type) in an economy area, probably so that it doesn't plan the same site twice.
@@ -99,7 +100,7 @@ std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint3
 }
 
 // 0x571e30: How many of the player's buildings of a type (0xffff: of any type) lie within a distance of a position.
-std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+std::uint16_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                                     std::uint32_t player) {
     std::uint32_t error = 0;
     std::uint32_t count = 0;
@@ -115,7 +116,7 @@ std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::ui
             }
         }
     } while (error == 0);
-    return (error & 0xffff0000u) | (count & 0xffff);
+    return static_cast<std::uint16_t>(count);
 }
 
 // 0x571ee0: The player's next military building with soldiers inside, going round the building ids from start + 1
@@ -197,7 +198,7 @@ void AI_CountNodeBuildingsByType(std::uint16_t player, std::uint16_t area) {
 
 // 0x5930f0: Forgets what the computer players planned for one of a player's unit groups (probably when the group is
 // disbanded or re-formed).
-std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
+void AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     // Flat index, not range-checked.
     const std::uint32_t index = player * kUnitGroups + group;
     AiAgentData& census = g_aiCensus;
@@ -211,32 +212,30 @@ std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     target.patrol1 = 0;
     target.prey = 0;
     (&orders.group_flags[0][0])[index] = 0;
-    return index;
 }
 
 // 0x593f50: Resets the computer players' shared army state (at game start and when the AI state is loaded).
-s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self) {
+void ai::AiArmyState::Reset() {
     for (std::size_t p = 0; p < kPlayers; ++p) {
-        self->military_steps[p] = kPlayerStep000 * static_cast<std::uint32_t>(p);
-        self->spell_steps[p] = 0;
-        self->gather_countdowns[p] = 0;
-        self->thief_hunt_steps[p] = 0;
-        self->mage_hunt_steps[p] = 0;
+        military_steps[p] = kPlayerStep000 * static_cast<std::uint32_t>(p);
+        spell_steps[p] = 0;
+        gather_countdowns[p] = 0;
+        thief_hunt_steps[p] = 0;
+        mage_hunt_steps[p] = 0;
         g_aiCatapultHuntSteps[p] = 0;
-        self->geologist_timers[p] = kFar;
+        geologist_timers[p] = kFar;
         // Groups 1..9.
         for (std::uint32_t group = 1; group < kUnitGroups; ++group) {
-            self->attack_delays[p][group] = 10 + 2 * group;
+            attack_delays[p][group] = 10 + 2 * group;
         }
     }
-    self->start_attack_calls = 0;
-    self->disband_steps = kUnk504;
-    self->recruit_steps = kUnk50c;
-    for (std::uint32_t* value : {&self->settler_census_steps, &self->building_census_steps, &self->unk518}) {
+    start_attack_calls = 0;
+    disband_steps = kUnk504;
+    recruit_steps = kUnk50c;
+    for (std::uint32_t* value : {&settler_census_steps, &building_census_steps, &unk518}) {
         *value = kFar;
     }
-    self->rebuild_steps = 0;
-    return self;
+    rebuild_steps = 0;
 }
 
 }  // namespace s3re::game

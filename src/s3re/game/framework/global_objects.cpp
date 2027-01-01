@@ -143,11 +143,11 @@ void SetComputerPlayersSlopes() {
 
 void CreateComputerPlayersObjects() {
     SetComputerPlayersSlopes();
-    AI_Census_Construct(&g_aiCensus);
+    g_aiCensus->Reset();
     g_aiCommandSender->InitBattleSpellSlots();
     g_aiEnemySearch = kFirstEnemySearch;
-    AI_ArmyState_ArmyState(&g_aiArmyState);
-    AI_Army_Army(&g_aiGroupOrders);
+    g_aiArmyState->Reset();
+    g_aiGroupOrders->Reset();
 }
 
 }  // namespace

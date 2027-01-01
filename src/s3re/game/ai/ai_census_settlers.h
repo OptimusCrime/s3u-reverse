@@ -6,8 +6,4 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t AI_Census_CountSettlers(ai::AiAgentData* self);
-
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game

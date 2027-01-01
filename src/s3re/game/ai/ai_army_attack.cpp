@@ -86,10 +86,7 @@ std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x
     return TileDistance(x0, y0, x1, y1);
 }
 
-void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
-    using Fn = std::uint32_t (*)(void*, std::uint32_t player, std::uint32_t group);
-    AI_ResetUnitGroup(player, group);
-}
+void ResetUnitGroup(std::uint32_t player, std::uint32_t group) { AI_ResetUnitGroup(player, group); }
 
 template <typename... Args>
 void Format(char* text, const GameText& format, Args... args) {
@@ -223,7 +220,6 @@ void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
             continue;
         }
         if (record.active != kHumanPlayer) {
-            using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
             if (!AI_TeamHasActivePlayer(other)) {
                 continue;
             }
@@ -259,22 +255,16 @@ std::uint32_t CensusTowers(std::uint32_t player) {
            CensusBuildings(player, BuildingType::SmallTower);
 }
 
-std::uint32_t StartRegion(std::uint32_t player) {
-    using Fn = std::uint32_t (*)(void*, std::uint32_t player);
-    return AI_StartPositionWalkRegion(player);
-}
+std::uint32_t StartRegion(std::uint32_t player) { return AI_StartPositionWalkRegion(player); }
 
-bool TeamHasActivePlayer(std::uint32_t player) {
-    using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
-    return AI_TeamHasActivePlayer(player);
-}
+bool TeamHasActivePlayer(std::uint32_t player) { return AI_TeamHasActivePlayer(player); }
 
 std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
     return g_aiGroupOrders.get().FindSpareGroup(player, building, static_cast<std::uint8_t>(anyDelay));
 }
 
 std::uint32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
-    return AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), x, y, distance, player);
+    return AI_CountEnemySoldiersNear(x, y, distance, player);
 }
 
 const layout::Building& BuildingAt(const CGameData* world, std::uint32_t id) { return (&world->buildings[0])[id]; }
@@ -321,7 +311,7 @@ std::int32_t ChooseEnemy(std::uint32_t player) {
 // (or its barracks), or a gathering first.
 void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, bool enemyWithoutTowers) {
     const std::uint32_t region = StartRegion(player);
-    std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(&g_aiEnemySearch.get(), player, enemy, region);
+    std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(enemy, region);
     const layout::Building& weakest = BuildingAt(g_aiMapWorld, target);
     const auto defenders =
         static_cast<std::int32_t>(CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player));
@@ -350,8 +340,7 @@ void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, boo
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (static_cast<std::int32_t>(target) > 0) {
         const layout::Building& record = BuildingAt(g_aiMapWorld, target);
-        const std::int32_t gather =
-            AI_NearestInteriorMilitaryBuilding(&g_aiEnemySearch.get(), player, record.x, record.y);
+        const std::int32_t gather = AI_NearestInteriorMilitaryBuilding(player, record.x, record.y);
         if (gather > 0) {
             orders.gather_buildings[player] = static_cast<std::uint32_t>(gather);
             g_aiArmyState.get().gather_countdowns[player] = kGatherCountdown;
@@ -445,7 +434,7 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00594000, AI_ArmyState_TickAttackDelays);
+S3RE_METHOD(0x00594000, ai::AiArmyState::TickAttackDelays);
 S3RE_METHOD(0x00593180, ai::AiGroupOrders::AttackEnemyCatapults);
 S3RE_METHOD(0x005935b0, ai::AiGroupOrders::SendHunter);
 S3RE_METHOD(0x00593ad0, ai::AiGroupOrders::HuntEnemyThieves);
@@ -455,10 +444,10 @@ S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
 
 // 0x594000: Counts down the computer players' attack delays; a group whose delay runs out gives up its attack (or hunt)
 // and is reset.
-void AI_ArmyState_TickAttackDelays(AiArmyState* self) {
+void ai::AiArmyState::TickAttackDelays() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-            std::uint32_t& delay = self->attack_delays[player][group];
+            std::uint32_t& delay = attack_delays[player][group];
             if (static_cast<std::int32_t>(delay) <= 0) {
                 continue;
             }
@@ -479,7 +468,6 @@ void ai::AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
             continue;
         }
         if (record.active != kHumanPlayer) {
-            using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
             if (!AI_TeamHasActivePlayer(other)) {
                 continue;
             }
@@ -492,7 +480,7 @@ void ai::AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
 
 // 0x592e60: Has the computer players turn carriers into geologists and thieves, one of each per 64 settlers, once they
 // have residences.
-void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/) {
+void AI_RecruitGeologistsAndThieves() {
     AiAgentData& census = g_aiCensus.get();
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (g_aiMapWorld.get()->players[player].active != kComputerControlled || census.buildings_counted == 0) {
@@ -591,7 +579,7 @@ void ai::AiGroupOrders::HuntEnemyMages(std::uint32_t player) { HuntEnemies(this,
 // 56, 70 and 72 have rules of their own.
 void AI_StartAttack(std::uint32_t player, float ratio) {
     if (g_campaignMission == kFinalAssaultMission && g_gameTick >= kFinalAssaultTick) {
-        AI_Mission56FinalAssault(nullptr);
+        AI_Mission56FinalAssault();
         return;
     }
     std::uint32_t& warmUp = g_aiArmyState.get().start_attack_calls;

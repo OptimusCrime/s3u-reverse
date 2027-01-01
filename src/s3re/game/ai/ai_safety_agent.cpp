@@ -139,35 +139,33 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
 
 }  // namespace
 
-void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self);
-
-S3RE_FUNCTION(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell);
+S3RE_METHOD(0x005868a0, ai::SafetyAgent::CheckNextGridCell);
 S3RE_METHOD(0x00586850, SafetyAgent::Run);
 
 // 0x5868a0: Checks the next cell of the land grid for valuable buildings of the computer player that lack military
 // protection. Over the 5 x 5 cells around it each building type found adds its weight (the setup's, by race) to a
 // 16-bit danger sum, large towers and castles lower it. From 100 on, sometimes, a large tower is asked for, above 200
 // maybe a castle, unless three of them or an order for one are near.
-void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self) {
+void ai::SafetyAgent::CheckNextGridCell() {
     const AiLandEvaluation& land = *g_aiLandEvaluation.get();
     const std::uint32_t width = land.width;
     const std::uint32_t height = land.height;
-    if (++self->cell_x == width) {
-        ++self->cell_y;
-        self->cell_x = 0;
-        if (self->cell_y == height) {
-            self->cell_y = 0;
+    if (++cell_x == width) {
+        ++cell_y;
+        cell_x = 0;
+        if (cell_y == height) {
+            cell_y = 0;
         }
     }
-    const std::uint16_t owner = AI_CellCentreOwner(self->cell_x, self->cell_y);
+    const std::uint16_t owner = AI_CellCentreOwner(cell_x, cell_y);
     const std::uint8_t player = g_aiPlayerNumber;
     if (owner != player) {
         return;
     }
-    const auto [centreX, centreY] = AI_CellCentre(self->cell_x, self->cell_y);
+    const auto [centreX, centreY] = AI_CellCentre(cell_x, cell_y);
     const std::uint16_t race = static_cast<std::uint16_t>(g_aiWorld.get()->players[g_aiPlayerNumber].race);
-    const auto left = static_cast<std::int16_t>(self->cell_x - kAround);
-    const auto top = static_cast<std::int16_t>(self->cell_y - kAround);
+    const auto left = static_cast<std::int16_t>(cell_x - kAround);
+    const auto top = static_cast<std::int16_t>(cell_y - kAround);
     std::int16_t sum = 0;
     for (int i = 0; i <= 2 * kAround; ++i) {
         const auto x = static_cast<std::int16_t>(left + i);
@@ -193,8 +191,7 @@ void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self) {
     }
     const std::uint32_t type = Value(castle ? BuildingType::Castle : BuildingType::LargeTower);
     const std::uint32_t distance = castle ? kCastleDistance : kLargeTowerDistance;
-    const auto nearby =
-        static_cast<std::uint16_t>(AI_CountBuildingsNear(type, centreX, centreY, distance, g_aiPlayerNumber));
+    const auto nearby = AI_CountBuildingsNear(type, centreX, centreY, distance, g_aiPlayerNumber);
     if (nearby >= kEnoughProtection) {
         return;
     }
@@ -212,7 +209,7 @@ void SafetyAgent::Run() {
     }
     run_count = 0;
     for (std::uint16_t k = 0; k < g_aiPlayerSetup.get()->safety_cells_per_check; ++k) {
-        T_SAFETY_AGENT_CheckNextGridCell(this);
+        CheckNextGridCell();
     }
 }
 

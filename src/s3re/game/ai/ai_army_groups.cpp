@@ -141,8 +141,6 @@ bool IsMeleeSoldier(SettlerType type) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00591c10, AI_Army_Army);
-S3RE_FUNCTION(0x00593f40, AI_ArmyState_ArmyState);
 S3RE_METHOD(0x00591fb0, ai::AiGroupOrders::CountSpareGroups);
 S3RE_METHOD(0x00592100, ai::AiGroupOrders::CountSpareSoldiers);
 S3RE_METHOD(0x00592240, ai::AiGroupOrders::MoveLastGroupInto);
@@ -153,21 +151,6 @@ S3RE_METHOD(0x005923e0, ai::AiGroupOrders::FindSpareGroup);
 S3RE_METHOD(0x00591c40, ai::AiGroupOrders::RebuildAssignedSettlers);
 S3RE_METHOD(0x00593cd0, ai::AiGroupOrders::AssignIdleUnits);
 S3RE_METHOD(0x00592620, ai::AiGroupOrders::ReturnGroupHome);
-
-// 0x591c10: Builds the computer players' army object at program start.
-AiGroupOrders* AI_Army_Army(AiGroupOrders* self) {
-    for (std::uint32_t& bits : self->settlers_with_orders) {  // the bitset's constructor
-        bits = 0;
-    }
-    AI_Army_Reset(self);
-    return self;
-}
-
-// 0x593f40: Builds the computer players' attack timers object at program start.
-AiArmyState* AI_ArmyState_ArmyState(AiArmyState* self) {
-    AI_ArmyState_Reset(self);
-    return self;
-}
 
 // 0x591fb0: How many of a computer player's unit groups could join an attack (groups that share their home area with
 // another group and are at least half full), for the decision to start one.
@@ -247,11 +230,11 @@ void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t gr
 
 // 0x5926e0: Puts a computer player's new mage into the unit group (1..97 members) with the fewest mages, so that every
 // group gets magic support. Returns whether it was put into one.
-std::uint32_t ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t mage) {
+bool ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t mage) {
     std::uint32_t* bits = settlers_with_orders;
     const std::uint32_t mask = OrderMask(mage);
     if (OrderWord(bits, mage) & mask) {
-        return mask & 0xffffff00u;  // AL = 0 (EAX: the mask's upper bytes)
+        return false;
     }
     CGameData* world = g_aiMapWorld;
     const std::uint32_t base = player * kUnitGroups;
@@ -266,25 +249,23 @@ std::uint32_t ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t 
         }
     }
     if (chosen == 0) {
-        return player & 0xffffff00u;  // AL = 0 (EAX: the player's upper bytes)
+        return false;
     }
     const std::uint32_t index = base + chosen;
     ListMembers(g_aiMapWorld, index)[ListLength(g_aiMapWorld, index)] = static_cast<std::uint16_t>(mage);
     ListLength(g_aiMapWorld, index) += 1;
     (&group_mages[0][0])[index] += 1;
-    std::uint32_t& word = OrderWord(bits, mage);
-    word |= mask;
-    return (word & 0xffffff00u) | 1;  // AL = 1 on the bitset dword's upper bytes
+    OrderWord(bits, mage) |= mask;
+    return true;
 }
 
 // 0x592820: Puts a computer player's new soldier into the first unit group with room (growing the groups when all are
 // full); a new group's gather point is set next to the player's nearest building. Returns whether it was put into one.
-std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldier) {
+bool ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldier) {
     std::uint32_t* bits = settlers_with_orders;
     const std::uint32_t mask = OrderMask(soldier);
-    const std::uint32_t wordOffset = (soldier >> 5) * 4;
     if (OrderWord(bits, soldier) & mask) {
-        return wordOffset & 0xffffff00u;  // AL = 0 on the dword offset's upper bytes
+        return false;
     }
     CGameData* world = g_aiMapWorld;
     std::int32_t& size = group_size[player];
@@ -301,7 +282,7 @@ std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32
         size = grown;
         if (grown > kLargestGroupSize) {
             size = kLargestGroupSize;
-            return static_cast<std::uint32_t>(grown) & 0xffffff00u;  // AL = 0
+            return false;
         }
     }
     const std::uint32_t index = base + group;
@@ -354,7 +335,7 @@ std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32
         highest_group[player] = static_cast<std::int32_t>(group);
     }
     OrderWord(bits, soldier) |= mask;
-    return (wordOffset & 0xffffff00u) | 1;  // AL = 1 on the dword offset's upper bytes
+    return true;
 }
 
 // 0x592bf0: Dissolves the computer players' unit groups that are too small (at most a quarter of the group size,
@@ -395,8 +376,7 @@ void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t grou
         return;  // a leftover of the index arithmetic
     }
     const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
-    const std::int32_t bowmen =
-        AI_CountEnemyBowmenOnTerritoryNear(&g_aiEnemySearch.get(), first.x, first.y, kBowmenDistance, player);
+    const std::int32_t bowmen = AI_CountEnemyBowmenOnTerritoryNear(first.x, first.y, kBowmenDistance, player);
     if (bowmen != 0) {
         return;
     }

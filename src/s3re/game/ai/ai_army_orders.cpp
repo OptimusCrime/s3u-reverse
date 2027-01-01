@@ -78,7 +78,7 @@ std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x
 bool IsOnMap(std::int32_t v) { return AI_IsOnMap(v); }
 
 std::int32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
-    return AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(), x, y, distance, player);
+    return AI_CountEnemySoldiersNear(x, y, distance, player);
 }
 
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) { AI_ResetUnitGroup(player, group); }
@@ -287,28 +287,25 @@ S3RE_FUNCTION(0x00595050, AI_SendGeologists);
 
 // 0x58aa70: Finds the computer player's nearest military building inside its land (not at the border, not used by a
 // unit group), as a unit group's patrol point.
-std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(void* /*self*/, std::uint32_t player, std::uint32_t x,
-                                                     std::uint32_t y) {
+std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return FindInteriorMilitaryBuilding(player, x, y, kNearestFreeSearch);
 }
 
 // 0x58acd0: Finds the computer player's nearest military building inside its land (not at the border), as the place a
 // new attack's soldiers gather (AI_StartAttack).
-std::uint32_t AI_NearestInteriorMilitaryBuilding(void* /*self*/, std::uint32_t player, std::uint32_t x,
-                                                 std::uint32_t y) {
+std::uint32_t AI_NearestInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return FindInteriorMilitaryBuilding(player, x, y, kNearestSearch);
 }
 
 // 0x58af60: Meant to find a free interior tower or castle near a point as a unit group's patrol point. Original bug,
 // kept: its best distance starts at 0 and only a smaller one is taken, so it never finds one.
-std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(void* /*self*/, std::uint32_t player, std::uint32_t x,
-                                                             std::uint32_t y) {
+std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return FindInteriorMilitaryBuilding(player, x, y, kAlwaysNoneSearch);
 }
 
 // 0x58ae90: Finds the computer player's first tower or castle that has no garrison (and none on the way) and that no
 // unit group patrols, so that a group can be sent to guard it.
-std::uint32_t AI_FirstUnassignedMilitaryBuilding(void* /*self*/, std::uint32_t player) {
+std::uint32_t AI_FirstUnassignedMilitaryBuilding(std::uint32_t player) {
     for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
         const layout::Building& building = BuildingAt(g_aiMapWorld, id);
         if (building.owner != player) {
@@ -331,8 +328,7 @@ std::uint32_t AI_FirstUnassignedMilitaryBuilding(void* /*self*/, std::uint32_t p
 // 0x58a7e0: Finds the computer player's weakest guarded military building at the frontier (in a walk region), as the
 // target of an attack by another player (mission 56) or the place to strengthen (AI_StartAttack). "Frontier": a tile a
 // little beyond its territory radius, in one of four directions, lies in another area.
-std::uint32_t AI_WeakestFrontierMilitaryBuilding(void* /*self*/, std::uint32_t /*unused*/, std::uint32_t player,
-                                                 std::int32_t region) {
+std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, std::int32_t region) {
     std::int32_t fewest = kMostSoldiers;
     std::uint32_t result = 0;
     for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
@@ -385,10 +381,9 @@ std::uint32_t AI_WeakestFrontierMilitaryBuilding(void* /*self*/, std::uint32_t /
 
 // 0x594d40: The scripted final assault of campaign mission 56: all of player 1's unit groups attack player 0's weakest
 // frontier building.
-void AI_Mission56FinalAssault(void* /*ecx*/) {
+void AI_Mission56FinalAssault() {
     const std::uint32_t region = AI_StartPositionWalkRegion(kAttacker);
-    const std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(&g_aiEnemySearch.get(), kAttacker, kDefender,
-                                                                    static_cast<std::int32_t>(region));
+    const std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(kDefender, static_cast<std::int32_t>(region));
     if (target == 0) {
         return;
     }

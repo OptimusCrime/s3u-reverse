@@ -25,10 +25,6 @@ namespace {
 
 // A free slot of the AI's fixed-size id lists (AI_WordListInsert/Remove).
 constexpr std::uint16_t kFreeSlot = 0xffff;
-// Tile::area as a 24-byte index from the world: (tiles + Tile::area) / 24.
-// The original keeps (tile index + this) * 3 in a register, so the upper
-// half of its EAX shows it.
-constexpr std::uint32_t kTileAreaIndex = 0x44d9;
 // AI_AreaAlongRow looks at most this many tiles further in +x.
 constexpr int kAreaSearchSteps = 16;
 // x * 100 / 576 (the 3x3 cells of 64 tiles) as the compiler's multiply:
@@ -171,29 +167,17 @@ s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCell(std::uint32_t x, std:
     return cells.data() + index;
 }
 
-S3RE_FUNCTION(0x0055ca60, BLACK_BOARD_AGENT_Init);
-
-// 0x55ca60: Sets the tag of a computer player's record (probably its kind; called by the records' constructors).
-void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value) {
-    self->kind = static_cast<std::uint16_t>(value);
-}
-
 S3RE_FUNCTION(0x00599610, AI_BuildingArea);
 
 // 0x599610: The economy area a building stands in, for the computer players (0xffff for a position off the map).
 std::uint16_t AI_BuildingArea(std::uint16_t building) {
-    CGameData* world = g_aiWorld.get();
-    const std::uint32_t id = building;
-    const layout::Building& record = world->buildings[id];
-    const std::uint16_t x = record.door_x;
-    const std::uint16_t y = record.door_y;
+    const CGameData* world = g_aiWorld;
+    const std::uint16_t x = world->buildings[building].door_x;
+    const std::uint16_t y = world->buildings[building].door_y;
     if (x >= g_aiMapSizeX || y >= g_aiMapSizeY) {
-        return ((id * 29) & 0xffff0000u) | 0xffffu;  // `or ax, 0FFFFh` on 29 * id
+        return 0xffff;
     }
-    // The original indexes [world + (tile + kTileAreaIndex) * 24], the
-    // tile's area word; the upper half of EAX keeps that index's.
-    const std::uint32_t index = x * static_cast<std::uint32_t>(layout::kMapRowTiles) + y + kTileAreaIndex;
-    return (index & 0xffff0000u) | TileAtOffset(world, TileOffset(x, y)).area;
+    return world->tiles[x][y].area;
 }
 
 S3RE_FUNCTION(0x0058b480, AI_FreeTileArea);
@@ -329,36 +313,36 @@ void ai::AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
     cell->rice_land_around = percent(sumD);
 }
 
-S3RE_FUNCTION(0x0055b770, AI_ResetAgentData);
+S3RE_METHOD(0x0055b770, ai::AiAgentData::Reset);
+S3RE_METHOD(0x0055b6b0, ai::AiAgentData::Reset);  // the constructor, which does nothing else
 
 // 0x55b770: Clears the computer players' census (at the start of a game or when it is created), and empties the
 // players' hunter vectors.
-void AI_ResetAgentData(AiAgentData* data) {
-    for (std::uint32_t& value : data->dwords18e4) {
+void ai::AiAgentData::Reset() {
+    for (std::uint32_t& value : dwords18e4) {
         value = 0;
     }
-    std::memset(data->buildings, 0, sizeof(data->buildings));
-    data->buildings_counted = 0;
-    std::memset(data->soldiers, 0, sizeof(data->soldiers));
-    for (std::int32_t* array :
-         {data->other_settlers, data->pioneers, data->geologists, data->thieves, data->all_settlers}) {
-        std::memset(array, 0, sizeof(data->other_settlers));
+    std::memset(buildings, 0, sizeof(buildings));
+    buildings_counted = 0;
+    std::memset(soldiers, 0, sizeof(soldiers));
+    for (std::int32_t* array : {other_settlers, pioneers, geologists, thieves, all_settlers}) {
+        std::memset(array, 0, sizeof(other_settlers));
     }
     for (std::vector<std::uint32_t>& catapults : g_aiCatapultVectors) {
         catapults.clear();
     }
-    data->settlers_counted = 0;
-    data->unk002 = 0;
-    data->team_strength_valid = 0;
+    settlers_counted = 0;
+    unk002 = 0;
+    team_strength_valid = 0;
     for (std::size_t p = 0; p < layout::kPlayers; ++p) {
-        data->team_strength[p] = 0;
-        data->geologists[p] = 0;
-        data->thieves[p] = 0;
-        data->pioneers[p] = 0;
-        data->all_settlers[p] = 0;
+        team_strength[p] = 0;
+        geologists[p] = 0;
+        thieves[p] = 0;
+        pioneers[p] = 0;
+        all_settlers[p] = 0;
         for (std::size_t group = 0; group < kUnitGroups; ++group) {
-            data->group_target_buildings[p][group] = 0;
-            data->group_defending[p][group] = 0;
+            group_target_buildings[p][group] = 0;
+            group_defending[p][group] = 0;
         }
     }
 }

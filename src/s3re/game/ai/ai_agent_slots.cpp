@@ -24,9 +24,9 @@ std::uint16_t WriteOneType(std::uint16_t* types, NoteType type) {
 }
 
 // A request agent takes a note: it becomes the note's handler, and the note is active.
-std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) {
+void TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) {
     note->handler = agent.kind;
-    return g_aiPlayer->ActivateNoteOf(note) & 0xffff0000u;
+    g_aiPlayer->ActivateNoteOf(note);
 }
 
 }  // namespace
@@ -35,12 +35,11 @@ S3RE_METHOD(0x0056fac0, BlackBoardAgent::~BlackBoardAgent);
 
 // ---------------------------------------------------------------- the classes
 
-BlackBoardAgent::BlackBoardAgent() = default;
 // 0x56fac0: The computer-player agent base class's destructor.
 BlackBoardAgent::~BlackBoardAgent() noexcept(false) = default;
 
 // The base class's answers.
-std::uint32_t BlackBoardAgent::TakeNote(BlackBoardNote* /*note*/) { return 0; }
+void BlackBoardAgent::TakeNote(BlackBoardNote* /*note*/) {}
 std::uint32_t BlackBoardAgent::WorkOnNote(BlackBoardNote* /*note*/) { return 0; }
 std::uint32_t BlackBoardAgent::IsBusy() { return 0; }
 void BlackBoardAgent::Unknown6(std::uint32_t /*a*/, std::uint32_t /*b*/) {}
@@ -65,8 +64,8 @@ std::uint16_t LocalWareRequestAgent::GetNoteTypes(std::uint16_t* types) {
     return WriteOneType(types, NoteType::LocalWareRequest);
 }
 
-std::uint32_t HouseGroundRequestAgent::TakeNote(BlackBoardNote* note) { return TakeAsHandler(*this, note); }
-std::uint32_t LocalWareRequestAgent::TakeNote(BlackBoardNote* note) { return TakeAsHandler(*this, note); }
+void HouseGroundRequestAgent::TakeNote(BlackBoardNote* note) { TakeAsHandler(*this, note); }
+void LocalWareRequestAgent::TakeNote(BlackBoardNote* note) { TakeAsHandler(*this, note); }
 
 void EconomyAgent::Unknown11(std::uint32_t value) {
     BlackBoardAgent::Unknown11(value);

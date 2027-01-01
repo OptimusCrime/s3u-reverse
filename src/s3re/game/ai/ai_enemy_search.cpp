@@ -45,8 +45,7 @@ S3RE_FUNCTION(0x0058a610, AI_CountEnemyBowmenOnTerritoryNear);
 
 // 0x58a2c0: How many enemy soldiers are near a tile; the military AI uses it to decide whether a mage should cast a
 // battle spell.
-std::int32_t AI_CountEnemySoldiersNear(void* /*self*/, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                       std::uint32_t player) {
+std::int32_t AI_CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
     std::int32_t count = 0;
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const CGameData* world = g_aiMapWorld;
@@ -70,8 +69,8 @@ std::int32_t AI_CountEnemySoldiersNear(void* /*self*/, std::uint32_t x, std::uin
 
 // 0x58a610: How many enemy bowmen stand on a player's own land near a tile; a defending unit group of the military AI
 // stays put while there are any.
-std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void* /*self*/, std::uint32_t x, std::uint32_t y,
-                                                std::uint32_t distance, std::uint32_t player) {
+std::int32_t AI_CountEnemyBowmenOnTerritoryNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                                                std::uint32_t player) {
     std::int32_t count = 0;
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const CGameData* world = g_aiMapWorld;

@@ -96,10 +96,8 @@ void ai::ComputerPlayer::Step() {
 
     ++timer278;
     if (timer278 > this->player + kResourcePeriod) {
-        // 0x551108
         timer278 = static_cast<std::uint16_t>(this->player + kResourceStart);
-        const std::uint32_t ecx = ((this->player + kResourcePeriod) & 0xffff0000) | (this->player & 0xffff);
-        AI_DiscountExploitedResources(ecx);
+        AI_DiscountExploitedResources(this->player);
         const std::uint32_t area = WordSlot(this->area);
         const std::uint32_t player = WordSlot(this->player);
         AI_SetForestersWorking(area, player);

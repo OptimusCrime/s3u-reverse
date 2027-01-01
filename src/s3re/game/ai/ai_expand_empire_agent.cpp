@@ -267,8 +267,7 @@ void OrderSmallTower(const WrappedPos& pos) {
 
 }  // namespace
 
-void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* self, std::uint32_t x, std::uint32_t y,
-                                                std::uint32_t radius);
+void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(std::uint32_t x, std::uint32_t y, std::uint32_t radius);
 
 S3RE_METHOD(0x0056cd20, ExpandEmpireAgent::Run);
 S3RE_FUNCTION(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
@@ -290,22 +289,20 @@ void ExpandEmpireAgent::Run() {
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     const std::uint16_t type = Value(building->art);
     const std::uint32_t radius = AI_TerritoryRadius(type);
-    GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(this, building->x, building->y, radius);
+    GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(building->x, building->y, radius);
 }
 
 // 0x56cd90: The expand agent's decision where to put a small tower beyond a military building's territory: in a
 // direction where the land is another area of the same walkable region next to foreign land. After a long time without
 // expanding in any such direction, otherwise in a random one. In the random case every kind of site the area has none
 // of adds an option to a second draw: 0 builds at once, anything else only when such a resource is near.
-void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, std::uint32_t x, std::uint32_t y,
-                                                std::uint32_t radius) {
+void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
     const auto area = AI_AreaAlongRow(x, y);
     if (area == kNone) {
         return;
     }
     const auto region = static_cast<std::uint8_t>(AI_WalkRegionAlongRow(x, y));
-    WrappedPos pos;  // (the constructor sets every field)
-    pos.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
+    WrappedPos pos(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const std::uint32_t steps = radius + kExtraSteps;
     DebugLog(texts::kExpandStart);
     AiArea* data = g_aiPlayerData;

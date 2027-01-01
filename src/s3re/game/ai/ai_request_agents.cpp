@@ -155,24 +155,22 @@ void MarkTaken(const BlackBoardAgent* self, RequestNote* note) {
 
 }  // namespace
 
-std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
+void DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
     MarkTaken(this, note);
     auto request = std::make_unique<HouseRequestNote>(note->building_type, note->x, note->y, note->value22);
-    const std::uint32_t added = AddNoteUnder(std::move(request), note, this);
-    return (added & 0xffff0000u) | kSucceeded;
+    AddNoteUnder(std::move(request), note, this);
 }
 
 // 0x5787c0: The house request agent takes a house request and asks for the ground (a HOUSE_GROUND_REQUEST_NOTE) and the
 // worker's tool (a LOCAL_WARE_REQUEST_NOTE) under it.
-std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
+void HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
     auto* const note = static_cast<HouseRequestNote*>(houseRequest);
     MarkTaken(this, note);
     auto ground = std::make_unique<HouseGroundRequestNote>(note->building_type, note->x, note->y, note->value22);
     AddNoteUnder(std::move(ground), note, this);
     auto ware = std::make_unique<LocalWareRequestNote>(note->building_type, note->x, note->y);
-    const std::uint32_t added = AddNoteUnder(std::move(ware), note, this);
-    return (added & 0xffff0000u) | kSucceeded;
+    AddNoteUnder(std::move(ware), note, this);
 }
 
 // ---------------------------------------------------------------- the build agent's turn on its order

@@ -81,12 +81,12 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x0055b880, AI_Census_CountSettlers);
+S3RE_METHOD(0x0055b880, ai::AiAgentData::CountSettlers);
 
 // 0x55b880: Counts the settlers of every player for the computer players (soldiers by kind, geologists, thieves,
 // pioneers, catapults), one step of nine per call: step 0 clears the counts, steps 1..7 count a slice of an eighth of
 // the settler array each, step 8 the rest and marks the counts as valid. A small map is counted in one go every time.
-std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
+void ai::AiAgentData::CountSettlers() {
     const std::uint32_t slice = (g_aiMapWorld.get()->settler_high_water + 1) >> 3;
     std::uint32_t& step = g_aiCensusStep.get();
     std::uint32_t& cursor = g_aiCensusCursor.get();
@@ -95,9 +95,9 @@ std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
     bool defined = true;
     switch (step) {
     case 0:
-        ClearCounts(self);
+        ClearCounts(this);
         ++step;
-        return 0;
+        return;
     case 1:
         cursor = slice + 1;
         step = 2;
@@ -108,8 +108,8 @@ std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
         step = 0;
         first = static_cast<std::int32_t>(cursor + 1);
         end = static_cast<std::int32_t>(g_aiMapWorld.get()->settler_high_water + 1);
-        self->unk002 = 1;
-        self->settlers_counted = 1;
+        unk002 = 1;
+        settlers_counted = 1;
         break;
     default:
         if (step < kLastStep) {  // steps 2..7
@@ -125,20 +125,19 @@ std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
     static_assert(kSlices == 8);
     if (g_aiMapWorld.get()->settler_high_water + 1 < kSmallMap) {
         step = 0;
-        ClearCounts(self);
+        ClearCounts(this);
         first = 1;
-        self->unk002 = 1;
+        unk002 = 1;
         end = static_cast<std::int32_t>(g_aiMapWorld.get()->settler_high_water + 1);
-        self->settlers_counted = 1;
+        settlers_counted = 1;
         defined = true;
     }
     if (!defined) {
-        return 0;
+        return;
     }
     for (std::int32_t id = first; id < end; ++id) {
-        CountSettler(self, static_cast<std::uint32_t>(id));
+        CountSettler(this, static_cast<std::uint32_t>(id));
     }
-    return 0;
 }
 
 }  // namespace s3re::game

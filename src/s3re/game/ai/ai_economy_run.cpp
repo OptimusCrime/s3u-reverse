@@ -61,7 +61,7 @@ S3RE_METHOD(0x0056aa60, ai::EconomyAgent::UpdateMaterialShortages);
 void EconomyAgent::Run() {
     area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
     race = PlayerRace(g_aiPlayerNumber);
-    T_ECONOMY_AGENT_TakeAreaSnapshot(this);
+    TakeAreaSnapshot();
     ConsiderBuildings();
     ++run_count;
     if (static_cast<std::int32_t>(run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {

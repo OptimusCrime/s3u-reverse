@@ -40,7 +40,7 @@ S3RE_METHOD(0x00576430, ai::HouseGroundRequestNote::PlaceBuilding);
 
 // 0x5721a0: Whether a computer player may already place a building of this type: anything once its basic economy
 // stands; before that only its first woodcutter, stonecutter, sawmill and forester and up to four small towers.
-std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /*edx*/) {
+std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type) {
     AiArea* data = g_aiPlayerData;
     if (data->basic_economy != 0) {
         return 1;
@@ -82,7 +82,7 @@ std::uint32_t ai::HouseGroundRequestNote::PlaceBuilding() {
         }
     }
     const std::uint32_t area = AI_AreaAlongRow(x, y);
-    if (AI_IsAllowedBeforeBasicEconomy(type, area) == 0) {
+    if (AI_IsAllowedBeforeBasicEconomy(type) == 0) {
         return 0;
     }
     const auto typeByte = static_cast<std::uint8_t>(type);

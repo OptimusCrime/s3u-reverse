@@ -353,7 +353,7 @@ bool CLogicThread::SaveGame(const std::string* name) {
     // 0x50a9de..0x50a9ff: the computer players' state.
     for (const std::unique_ptr<ai::ComputerPlayer>& computerPlayer : computer_players) {
         if (computerPlayer != nullptr) {
-            AI_SaveGlobals(computerPlayer.get(), file);
+            AI_SaveGlobals(file);
         }
     }
     WriteVersionedChunks(this->world.get(), file);

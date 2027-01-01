@@ -10,7 +10,6 @@
 namespace s3re::game {
 
 void AI_StartAttack(std::uint32_t player, float ratio);
-void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders*);
-void AI_ArmyState_TickAttackDelays(ai::AiArmyState* self);
+void AI_RecruitGeologistsAndThieves();
 
 }  // namespace s3re::game

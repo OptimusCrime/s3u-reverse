@@ -71,8 +71,8 @@ std::uint32_t FoldedDelta(std::int16_t delta, std::uint16_t size) {
 
 }  // namespace
 
-S3RE_METHOD(0x00597070, ai::WrappedPos::Construct);
-S3RE_METHOD(0x00597090, ai::WrappedPos::ConstructXywh);
+S3RE_METHOD(0x00597070, ai::WrappedPos::WrappedPos);
+S3RE_METHOD(0x00597090, ai::WrappedPos::WrappedPos);
 S3RE_METHOD(0x005970c0, ai::WrappedPos::SetPosition);
 S3RE_METHOD(0x005970f0, ai::WrappedPos::SetSize);
 S3RE_METHOD(0x00597110, ai::WrappedPos::Step);
@@ -81,19 +81,10 @@ S3RE_METHOD(0x00597250, ai::WrappedPos::Wrap);
 S3RE_METHOD(0x00597260, ai::WrappedPos::WrapCoords);
 S3RE_METHOD(0x00597300, ai::WrappedPos::Advance);
 
-// 0x597070: Makes a 1 x 1 wrapping position at (0, 0) (a site search's cursor before it gets its real size).
-WrappedPos* ai::WrappedPos::Construct() {
-    SetSize(1, 1);
-    SetPosition(0, 0);
-    return this;
-}
-
-// 0x597090: Makes a wrapping position on a grid of the given size (a site search's cursor, starting at the search's
-// centre).
-WrappedPos* ai::WrappedPos::ConstructXywh(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
-    SetSize(width, height);
+// 0x597090: A wrapping position on a grid of the given size (a site search's cursor, starting at the search's centre).
+ai::WrappedPos::WrappedPos(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height)
+    : width(static_cast<std::uint16_t>(width)), height(static_cast<std::uint16_t>(height)) {
     SetPosition(x, y);
-    return this;
 }
 
 // 0x5970c0: Moves a wrapping position to a new place (wrapped onto the grid).
