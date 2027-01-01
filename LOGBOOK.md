@@ -34,6 +34,19 @@ Linux) in their documents and the archive.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2027-01-01 (112): no Watcom, no DirectPlay, owners for the memory, headers
+- **The last Watcom containers are gone** (lists, dictionaries: `containers::Dictionary` over `std::map`, which keeps the original's random draws).
+- **The network session is a class of ours** (`src/s3re/host/network_session.h`) instead of DirectPlay's interface. **Players whose simulation has another version are refused**, with the
+  original's text: `kSimulationVersion` in `game/net/simulation_version.h`, raised by hand whenever the simulation's behaviour changes.
+- **Memory has owners:** 64 places free by hand, of 206, most of them in `game/net`.
+- **Headers:** 581 declarations of other files' functions, written by hand in 221 files, are includes now.
+- clang-tidy's findings (696) are worked off or switched off with a reason; 1,539 assertions about 32 bits, Windows' crash exception and 118 unused texts are gone.
+- **143 unit tests** (66 before): map grid, counting, queues, containers, the lobby's protocol, two and three network sessions in one process. GitHub runs each in a process of its own: some
+  of the protocol tests failed there and passed together (a random counter set only by the game's start).
+- **Checked on the state with all of this:** all 46 games (also with the undefined-behaviour checker: nothing found; the memory checker before the headers), all 12 menu scripts, all 38 sets
+  of pictures, a network game and saving and loading (Linux); a lobby game, three players through the relay, the lobby scripts against S3.EXE, another version refused (Windows). The pictures
+  and menus on Windows: on the state of the evening before, 2 of 50 failed while the PC was overloaded and passed alone.
+
 ### 2026-12-31 (111): formatting, linting, one program, no DirectPlay, no old C runtime
 - **Tools:** clang-format (also puts braces around every body) and clang-tidy, GoogleTest, `checks.yml` on every push (sources, Linux, macOS, lobby server).
   The progress page is published after every push: a run under way is no longer cancelled by the next push.
@@ -71,21 +84,3 @@ Linux) in their documents and the archive.
 - **Not run on the merged state, as they need the screen:** pictures and menus of the Windows programs, the lobby, mixed network games (all passed on `67432282`, before the last batches
   and before the Mac's fixes, which also touch `platform_sdl.cpp` for Windows).
 - **Next, for the user:** update and rebuild on the Mac, the long game (`docs/todo/macos.md`), a copy of `evidence/` on another disk.
-
-### 2026-12-29 (109): the clean-up goes on, on the branch only
-- All of this was made on `cleanup/drop-32bit` (merged since, entry 110).
-- **Steps 6 and 7 of `docs/cleanup_plan.md` are mostly done there** (against `main`: 471,000 lines out, 46,000 in, generated files included). Member functions are members, calls are plain calls;
-  classes, their members and the global objects are built and freed by C++'s own constructors and destructors; strings are values; locks free themselves; the imitated
-  `__finally` is gone. What is left, by place: `docs/todo/cleanup.md` on the branch.
-- **Faults found by it and put right on the branch:** an exception while the mouse overlay was updated ended the program; the report of a credits text that can't
-  be read was never written (whether `main` has these two was not checked; both only on errors). Made by the clean-up itself and caught by the memory
-  checker or the lobby check: faults in the lobby logon, an edit field's text freed twice.
-- The lobby check that seemed to hang after "Result 9" was only a window without the focus, not a fault.
-- **Checks of the newest state** (code of `67432282`): 46 of 46 simulations with the 64-bit Windows program, the portable one and Linux; mixed network games with
-  the original, either one as host; lobby (`features`, `coverage`) and all 12 menu scripts; no findings by the memory checker; pictures: all 38 sets
-  the same.
-- **Three of these failed once and passed when repeated alone:** menus `single-player` (its log: the window lost the focus, `WM_ACTIVATEAPP 0`, and never got it
-  back), lobby `features` (the *original* didn't finish its script; cause unknown, its log was overwritten), pictures `place-egyptian` (the draw thread didn't answer; probably the
-  focus too, the user was at the PC, but its log was overwritten). To do: the menu and picture checks should notice a lost focus and say so.
-- Known differences new with the clean-up (a clan's team search that hangs in the original, empty lists, out of memory, the order of frees after an
-  exception): `docs/known_differences.md` on the branch.
