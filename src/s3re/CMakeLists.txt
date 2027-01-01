@@ -524,7 +524,6 @@ set(S3RE_SOURCES
     game/net/lobby_socket_error.cpp
     game/net/lobby_address_compare.cpp
     game/net/lobby_udp_session.cpp
-    game/net/lobby_udp_senders.cpp
     game/net/lobby_message_readers.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp

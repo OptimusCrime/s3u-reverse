@@ -29,7 +29,7 @@ void DestroyIfExists(const framework::CPlayer* player) {
 }  // namespace
 
 // 0x5c1140.
-framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEvent(new CEvent()) {
+framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEvent(std::make_unique<CEvent>()) {
     messageEvent->Create(nullptr, 0, 0, nullptr);
 }
 
@@ -37,7 +37,6 @@ framework::CLocalPlayer::~CLocalPlayer() noexcept(false) {
     if (id != 0) {
         framework::CLocalPlayer::Clear();
     }
-    delete messageEvent;
 }
 
 // Creates the player in the session; the object a thread waits for is its message event from now on.

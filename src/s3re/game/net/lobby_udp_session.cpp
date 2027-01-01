@@ -10,6 +10,7 @@
 #include "game/texts.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -89,6 +90,7 @@ S3RE_METHOD(0x005ee0e0, lobby::CUDPSession::~CUDPSession);
 S3RE_METHOD(0x005ee280, lobby::CUDPSession::Open);
 S3RE_METHOD(0x005ee520, lobby::CUDPSession::Close);
 S3RE_METHOD(0x005ee580, lobby::CUDPSession::SendTo);
+S3RE_METHOD(0x005ee8a0, lobby::CUDPSession::AddSender);
 S3RE_METHOD(0x005eea60, lobby::CUDPSession::RemoveSender);
 S3RE_METHOD(0x005eeaf0, lobby::CUDPSession::IsReadable);
 S3RE_METHOD(0x005eeb60, lobby::CUDPSession::Wait);
@@ -96,16 +98,13 @@ S3RE_METHOD(0x005eeb60, lobby::CUDPSession::Wait);
 // Constructor of the lobby's UDP socket object: no socket yet, an empty sender list, and WinSock started.
 lobby::CUDPSession::CUDPSession() : socket(kInvalidSocket) { StartWinsock(); }
 
-// Destructor of the lobby's UDP socket object: closes the socket, stops WinSock and frees the sender list.
+// Destructor of the lobby's UDP socket object: closes the socket and stops WinSock.
 lobby::CUDPSession::~CUDPSession() noexcept(false) {
     if (socket != kInvalidSocket) {
         Close();
     }
     if (static_cast<std::int32_t>(Lobby_Winsock_WSACleanup()) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineCleanup, LastError());
-    }
-    for (const SocketAddress* const sender : senders) {
-        delete sender;
     }
 }
 
@@ -156,15 +155,18 @@ std::int32_t lobby::CUDPSession::SendTo(s3re::game::lobby::SocketAddress* to, co
     return sent;
 }
 
+// The session's entry for a sender address, added when it is not there yet.
+lobby::SocketAddress* lobby::CUDPSession::AddSender(const SocketAddress* address) {
+    const auto known = std::ranges::find(senders, *address);
+    return known != senders.end() ? &*known : &senders.emplace_back(*address);
+}
+
 // Forgets an address in the list of addresses the UDP socket has received from (when that player or server leaves,
 // probably).
-void lobby::CUDPSession::RemoveSender(s3re::game::lobby::SocketAddress* address) {
-    const std::int32_t index = senders.IndexOf(address);
-    if (index < 0) {
-        return;
+void lobby::CUDPSession::RemoveSender(const SocketAddress* address) {
+    if (const auto known = std::ranges::find(senders, *address); known != senders.end()) {
+        senders.erase(known);
     }
-    delete senders[static_cast<std::uint32_t>(index)];
-    senders.RemoveAt(index);
 }
 
 // Tells whether a datagram is waiting on the UDP socket (without waiting).

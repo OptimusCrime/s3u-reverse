@@ -4,8 +4,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <list>
 
-#include "containers/vector.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/socket_address.h"
 #include "msvc6/virtual_class.h"
@@ -17,16 +17,16 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
     bool Wait(std::uint32_t milliseconds, bool throwOnTimeout) override;  // 0x5eeb60
     virtual ~CUDPSession() noexcept(false);                               // 0x5ee0c0: 0x5ee0e0
 
-    SocketAddress local;                                     // (built and destroyed in place)
-    std::uintptr_t socket;                                   // a SOCKET
-    containers::SortedPointerVector<SocketAddress> senders;  // (owned)
+    SocketAddress local;
+    std::uintptr_t socket;             // a SOCKET
+    std::list<SocketAddress> senders;  // (a list: others keep pointers to them)
 
     SocketAddress* AddSender(const SocketAddress* address);
     void Close();
     bool IsReadable();
     void Open(std::uint32_t port);
     std::uint32_t Receive(char* buffer, std::uint32_t length, SocketAddress** lplpFrom);
-    void RemoveSender(SocketAddress* address);
+    void RemoveSender(const SocketAddress* address);
     std::int32_t SendTo(SocketAddress* to, const void* data, std::uint32_t size);
 };
 

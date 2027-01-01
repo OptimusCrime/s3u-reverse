@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -34,7 +35,7 @@ struct CLocalPlayer : CPlayer, CWin32Waitable {
     void Close() override { Clear(); }
     bool HasMessages() { return GetMessageCount() != 0; }  // 0x5c1440
 
-    CEvent* messageEvent;
+    std::unique_ptr<CEvent> messageEvent;
 
     // The part the threads wait on (null without a player).
     static CWin32Waitable* WaitableOf(CLocalPlayer* player) { return player; }
