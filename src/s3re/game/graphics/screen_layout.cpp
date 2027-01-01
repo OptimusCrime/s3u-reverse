@@ -30,9 +30,9 @@ struct ScreenLayout {
 };
 
 constexpr ScreenLayout kLayouts[] = {
-    {1, 640, 480, 16, 504, 480, 437, 136, 128, 5, 10, 142, 3, 8},
-    {2, 800, 600, 16, 624, 600, 540, 176, 160, 8, 5, 170, 4, 8},
-    {3, 1024, 768, 16, 808, 768, 697, 216, 208, 6, 8, 224, 5, 8},
+    {1, 640, 480, 16, 504, 480, 437, 136, 128, 5, 10, 142, 3, 8, 152},
+    {2, 800, 600, 16, 624, 600, 540, 176, 160, 8, 5, 170, 4, 8, 171},
+    {3, 1024, 768, 16, 808, 768, 697, 216, 208, 6, 8, 224, 5, 8, 228},
 };
 
 constexpr std::int32_t kViewMargin = 30;    // IsNearView: pixels around the drawn area
@@ -134,11 +134,11 @@ constexpr AmbientSound kAmbientSounds[] = {
     {3, 800, 32000, 2000, -2000, 0x46},
 };
 
-bool SoundOn(const CDrawer* drawer) { return (drawer->sound)->IsEnabled(); }
+bool SoundOn(const CDrawer* drawer) { return drawer->sound->IsEnabled(); }
 
 void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
     framework::CSoundEffect* const effect = drawer->sound->GetEffect(id, kAnyVariant);
-    (effect)->Play(volume, pan, 0);
+    effect->Play(volume, pan, 0);
 }
 
 }  // namespace
