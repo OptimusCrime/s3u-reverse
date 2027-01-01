@@ -3,6 +3,11 @@
 Part of the backlog (index: `TODO.md`). Gone through on 2026-12-28 against the code: every one of the 16,779 functions is verified,
 so the older list of missing emulator specs and tests is gone (git history has it).
 
+- **Unit tests worth adding** (`python tools/coverage.py --missing`): the game setup's dialog (`SetUpTeams`, `UpdateGameTypeOptions`, `Validate`,
+  `CheckLadder`), edit field and list (with a font of fixed widths), the menus' network thread (`RefreshSessionLists`, `LeaveSession`), the relay's
+  connection (`OwnTransport::ConnectToRelay`, `ReadRelay`, `TendRelay`), the landscape's triangles, reading sounds.
+- **Damaged files:** a chunk of size 0 makes `ReadChunkFromFile` loop for ever when a map is opened without the check of its checksum, and some
+  loaders use a missing chunk without a look. Whether the original does the same is not checked.
 - **A long game by hand** with the finished program, on the Mac first (the user plans it).
 - **Endings seen once and never explained.** None came back in dozens of later runs; if one does, keep its `s3re.log` before the next run
   overwrites it. In host mode, December: a start that hung after the CD music was opened (0a1365f3), an end with 0xC0000409 before

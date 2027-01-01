@@ -93,6 +93,29 @@
       },
       "files": 827,
       "filesLeft": 669
+    },
+    {
+      "date": "2027-01-01",
+      "gameLines": 144811,
+      "scaffolding": {
+        "tests": 20,
+        "hooks": 381,
+        "generated": 2570,
+        "tooling": 9121,
+        "emulator": 0,
+        "libraries": 761
+      },
+      "habits": {
+        "conventions": 0,
+        "casts": 40,
+        "addresses": 2507,
+        "hooks": 0,
+        "unknown": 104,
+        "ownership": 12,
+        "layout": 317
+      },
+      "files": 880,
+      "filesLeft": 603
     }
   ],
   "steps": [
@@ -198,98 +221,80 @@
   "folders": [
     {
       "name": "game/ui",
-      "files": 203,
-      "left": 181,
-      "places": 937
+      "files": 207,
+      "left": 171,
+      "places": 601
     },
     {
       "name": "game/net",
-      "files": 156,
-      "left": 143,
-      "places": 916
+      "files": 153,
+      "left": 127,
+      "places": 578
     },
     {
       "name": "game/framework",
-      "files": 128,
-      "left": 100,
-      "places": 852
+      "files": 139,
+      "left": 89,
+      "places": 539
     },
     {
       "name": "game/ai",
-      "files": 59,
-      "left": 58,
-      "places": 627
+      "files": 87,
+      "left": 52,
+      "places": 356
     },
     {
       "name": "game/graphics",
-      "files": 52,
-      "left": 49,
-      "places": 551
+      "files": 56,
+      "left": 36,
+      "places": 198
     },
     {
-      "name": "host",
-      "files": 37,
-      "left": 10,
-      "places": 300
+      "name": "game",
+      "files": 19,
+      "left": 6,
+      "places": 127
     },
     {
       "name": "game/logic",
       "files": 55,
-      "left": 37,
-      "places": 244
+      "left": 34,
+      "places": 116
     },
     {
-      "name": "game",
-      "files": 17,
-      "left": 7,
-      "places": 217
+      "name": "game/map",
+      "files": 16,
+      "left": 15,
+      "places": 82
     },
     {
       "name": "game/fileformats",
       "files": 6,
       "left": 6,
-      "places": 92
-    },
-    {
-      "name": "game/map",
-      "files": 15,
-      "left": 15,
-      "places": 84
+      "places": 76
     },
     {
       "name": "game/world",
-      "files": 17,
+      "files": 18,
       "left": 16,
       "places": 50
     },
     {
       "name": "game/environment",
-      "files": 5,
+      "files": 6,
       "left": 5,
       "places": 49
     },
     {
-      "name": "game/sound",
-      "files": 3,
-      "left": 3,
-      "places": 46
-    },
-    {
       "name": "game/settlers",
-      "files": 17,
-      "left": 11,
-      "places": 42
+      "files": 18,
+      "left": 10,
+      "places": 37
     },
     {
       "name": "game/buildings",
-      "files": 6,
+      "files": 7,
       "left": 6,
-      "places": 36
-    },
-    {
-      "name": "game/pathing",
-      "files": 3,
-      "left": 3,
       "places": 35
     },
     {
@@ -299,10 +304,28 @@
       "places": 32
     },
     {
-      "name": "game/economy",
-      "files": 6,
+      "name": "host",
+      "files": 37,
       "left": 6,
+      "places": 24
+    },
+    {
+      "name": "game/pathing",
+      "files": 3,
+      "left": 2,
       "places": 23
+    },
+    {
+      "name": "game/economy",
+      "files": 7,
+      "left": 6,
+      "places": 22
+    },
+    {
+      "name": "game/sound",
+      "files": 3,
+      "left": 3,
+      "places": 20
     },
     {
       "name": "game/mapgen",
@@ -312,13 +335,13 @@
     },
     {
       "name": "system",
-      "files": 21,
+      "files": 20,
       "left": 5,
       "places": 7
     },
     {
       "name": "game/enums",
-      "files": 13,
+      "files": 15,
       "left": 0,
       "places": 0
     }

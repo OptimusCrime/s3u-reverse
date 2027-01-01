@@ -102,6 +102,5 @@ advances its loop on an area tile off the map, so it hangs when cast near
 the map edge (reproduced); spells 13/28 work around a settler given as the
 fourth argument (ExecuteSpell's a4), spells 14/29 move to that settler.
 
-Spells are only cast by players and computer players; none of the
-recorded games or savegames casts one (all spell call counts 0, session
-45), so the spells have test evidence only.
+Spells are only cast by players and computer players. The random maps of
+`tools/simulate.py` with `--spell-test` cast them.

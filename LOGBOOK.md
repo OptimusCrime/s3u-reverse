@@ -41,12 +41,14 @@ Linux) in their documents and the archive.
 - **Memory has owners:** 64 places free by hand, of 206, most of them in `game/net`.
 - **Headers:** 581 declarations of other files' functions, written by hand in 221 files, are includes now.
 - clang-tidy's findings (696) are worked off or switched off with a reason; 1,539 assertions about 32 bits, Windows' crash exception and 118 unused texts are gone.
-- **143 unit tests** (66 before): map grid, counting, queues, containers, the lobby's protocol, two and three network sessions in one process. GitHub runs each in a process of its own: some
-  of the protocol tests failed there and passed together (a random counter set only by the game's start).
-- **Checked on the state with all of this:** all 46 games (also with the undefined-behaviour checker: nothing found; the memory checker before the headers), all 12 menu scripts, all 38 sets
-  of pictures, a network game and saving and loading (Linux); a lobby game, three players through the relay, the lobby scripts against S3.EXE, another version refused (Windows). The pictures
-  and menus on Windows: on the state of the evening before, 2 of 50 failed while the PC was overloaded and passed alone.
-
+- **The code reads like code of today** in every folder (two rounds, six branches): comments about the 1998 compiler are gone, results are returned by value, yes/no is `bool`, functions with
+  a self pointer are methods, names instead of addresses; 52 functions for sprites became one loop. Casts between unrelated types: 244 to 40; unnamed fields: 252 to 104.
+- **Exceptions are thrown by value**; one that ends a thread goes to the application as a `std::exception_ptr`.
+- **527 unit tests** (66 before). `tools/coverage.py` measures them: 26 % of the lines by unit tests alone (7 % in the morning), 55 % with the 46 simulated games.
+- **`tools/compare_builds.py`:** an older build and the new one play eight long games of all races (for professions the original's short traces hardly reach).
+- **Own faults found and put right:** a failed save was reported as successful (an error compared as unsigned, from the clean-up); a savegame's chunk read after it was freed
+  when a guest's savegame differs from the host's; addresses read before WinSock was loaded; temporary files' numbers in lower case; the side panel's place (found by the pictures, never on `main`).
+@@CHECKS@@
 ### 2026-12-31 (111): formatting, linting, one program, no DirectPlay, no old C runtime
 - **Tools:** clang-format (also puts braces around every body) and clang-tidy, GoogleTest, `checks.yml` on every push (sources, Linux, macOS, lobby server).
   The progress page is published after every push: a run under way is no longer cancelled by the next push.

@@ -229,7 +229,7 @@ C++ code.
     never asked for; no `long` in records (`tools/portable_names.py`; `portable_abi.py`, also `--long` and `--extensions`).
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
     C++ interface: SDL 3 and FreeType; `tools/check_platform.py` compares it with what Windows' own functions did.
-  - `src/tests/`: unit tests (GoogleTest, `s3re_tests`), without the game's files, run after every push. New code that can be
+  - `src/tests/`: unit tests (GoogleTest, `s3re_tests`), without the game's files, run after every push. `tools/coverage.py` says what they reach. New code that can be
     tested alone gets one; expected values come from the original or are worked out apart from our code.
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and
