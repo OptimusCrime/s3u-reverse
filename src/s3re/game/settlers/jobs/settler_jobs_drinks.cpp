@@ -36,26 +36,10 @@ constexpr std::uint32_t kRingSize = 10000;  // tile_ring2
 // ------------------------------------------------------------------ helpers
 
 Tile& DoorTile(CGameData* world, const Building& b) { return TileAt(world, b.door_x, b.door_y); }
-// 0x4ece3b: the worker starts in its building (and its field search starts over).
-JobResult StartWork(SettlerContext& ctx, Job first) {
-    ctx.settler.next = 0;
-    return StartAtWorkplace(ctx, first);
-}
-
-// 0x4f73bb: frees the tile and runs the new job at once.
-JobResult ReleaseTileAndRepeat(SettlerContext& ctx) {
-    ctx.OwnTile().settler = 0;
-    ctx.settler.counter = 0;
-    return JobResult::Again;
-}
-
 // Leaves the building towards a field (0xe4, 0xea, 0xf5, 0xfb).
 JobResult LeaveBuilding(SettlerContext& ctx, std::uint8_t slot, Job walk) {
-    ctx.world->MoveSettlerToDoor(ctx.number);
     ctx.settler.slot = slot;
-    ctx.settler.counter = 0;
-    ctx.settler.job = walk;
-    return JobResult::Again;
+    return WalkOut(ctx, walk);
 }
 
 // ------------------------------------------------------------------ geologist
@@ -434,8 +418,7 @@ JobResult PlantRice(SettlerContext& ctx) {
     const std::uint32_t offset = TileOffset(x, y);
     if (!IsFreeFieldTile(world, ctx.Workplace(), offset) ||
         TileAtOffset(world, offset).terrain != kTerrainSwampyGrass) {
-        ctx.settler.job = Job::RiceFarmerWalkHome;
-        return WalkToDoor(ctx);
+        return WalkHome(ctx, Job::RiceFarmerWalkHome);
     }
     world->MakeFieldTile(x, y);
     // The six neighbours, each with the settler's position read again.
@@ -456,8 +439,7 @@ JobResult PlantVine(SettlerContext& ctx) {
     const std::uint32_t x = ctx.settler.x;
     const std::uint32_t y = ctx.settler.y;
     if (!CanPlantVineAt(ctx, x, y, TileOffset(x, y))) {
-        ctx.settler.job = Job::WinegrowerWalkHome;
-        return WalkToDoor(ctx);  // 0x4f4d46 -> 0x4f323b
+        return WalkHome(ctx, Job::WinegrowerWalkHome);  // 0x4f4d46 -> 0x4f323b
     }
     world->MakeFieldTile(ctx.settler.x, ctx.settler.y);
     ctx.settler.job = Job::WinegrowerPlanted;
@@ -470,8 +452,7 @@ JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t las
                        Job walkHome) {
     const std::uint8_t object = ctx.OwnTile().object;
     if (object < first || object > last) {
-        ctx.settler.job = walkHome;
-        return WalkToDoor(ctx);
+        return WalkHome(ctx, walkHome);
     }
     ctx.settler.job = harvest;
     ctx.Animate(animation);
@@ -489,8 +470,7 @@ JobResult HarvestRice(SettlerContext& ctx) {
     }
     if (step == 2) {
         ctx.OwnTile().object = kObjectRiceDone;
-        ctx.settler.job = Job::RiceFarmerWalkHomeLoaded;
-        return WalkToDoor(ctx);
+        return WalkHome(ctx, Job::RiceFarmerWalkHomeLoaded);
     }
     return JobResult::Next;
 }
@@ -503,16 +483,7 @@ JobResult HarvestVine(SettlerContext& ctx) {
     }
     ctx.settler.slot = 2;
     ctx.OwnTile().object = kObjectVineDone;
-    ctx.settler.job = Job::WinegrowerWalkHomeLoaded;
-    return WalkToDoor(ctx);
-}
-
-// 0xee / 0xf0: back at the rice farm.
-JobResult RiceEnter(SettlerContext& ctx) {
-    ctx.world->MoveSettlerIntoBuilding(ctx.number);
-    ctx.settler.job = Job::RiceFarmerRest;
-    ctx.Animate(0xde);
-    return JobResult::Next;
+    return WalkHome(ctx, Job::WinegrowerWalkHomeLoaded);
 }
 
 JobResult RiceArrive(SettlerContext& ctx) {
@@ -521,26 +492,15 @@ JobResult RiceArrive(SettlerContext& ctx) {
         ctx.Animate(0xe5);
         return JobResult::Next;
     }
-    return RiceEnter(ctx);
-}
-
-// 0x104: back in the winery.
-JobResult WineEnter(SettlerContext& ctx) {
-    ctx.world->MoveSettlerIntoBuilding(ctx.number);
-    ctx.settler.job = Job::WinegrowerRest;
-    ctx.Animate(0xe7);
-    return JobResult::Next;
+    return GoIn(ctx, Job::RiceFarmerRest, 0xde);
 }
 
 // 0xff: at the winery's door.
 JobResult WineArrive(SettlerContext& ctx) {
     if (ctx.settler.slot == 0) {
-        return WineEnter(ctx);
+        return GoIn(ctx, Job::WinegrowerRest, 0xe7);
     }
-    ctx.world->MoveSettlerIntoBuilding(ctx.number);
-    ctx.Animate(0xe7);
-    ctx.settler.job = Job::WinegrowerEnterLoaded;
-    return JobResult::Next;
+    return GoIn(ctx, Job::WinegrowerEnterLoaded, 0xe7);
 }
 
 // ------------------------------------------------------------------ workshops
@@ -678,23 +638,22 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     case Job::PioneerWork: return PioneerWork(ctx);
 
     // Rice farmer.
-    case Job::RiceFarmerGoIn: return StartWork(ctx, Job::RiceFarmerSearch);
+    case Job::RiceFarmerGoIn: return StartSearching(ctx, Job::RiceFarmerSearch);
     case Job::RiceFarmerSearch: return SearchField(ctx, kRiceSearchParams);
     case Job::RiceFarmerLeaveToPlant: return LeaveBuilding(ctx, 1, Job::RiceFarmerWalkToPlant);
     case Job::RiceFarmerPlant: return PlantRice(ctx);
     case Job::RiceFarmerPlanted:
         ctx.OwnTile().object = kObjectRicePlanted;
-        ctx.settler.job = Job::RiceFarmerWalkHome;
-        return WalkToDoor(ctx);
+        return WalkHome(ctx, Job::RiceFarmerWalkHome);
     case Job::RiceFarmerBackIn:  // 0xe9
-    case Job::RiceFarmerRest: ctx.settler.job = Job::RiceFarmerSearch; return ReleaseTileAndRepeat(ctx);
+    case Job::RiceFarmerRest: return LeaveTileAgain(ctx, Job::RiceFarmerSearch);
     case Job::RiceFarmerLeaveToHarvest: return LeaveBuilding(ctx, 0, Job::RiceFarmerWalkToHarvest);
     case Job::RiceFarmerAtField:
         return StartHarvest(ctx, kObjectRiceRipeFirst, kObjectRiceRipeLast, Job::RiceFarmerHarvest, 0xe2,
                             Job::RiceFarmerWalkHome);
     case Job::RiceFarmerHarvest: return HarvestRice(ctx);
     case Job::RiceFarmerHome: return RiceArrive(ctx);  // 0xee
-    case Job::RiceFarmerGoInAgain: return RiceEnter(ctx);
+    case Job::RiceFarmerGoInAgain: return GoIn(ctx, Job::RiceFarmerRest, 0xde);
     case Job::RiceFarmerStore:
         StoreProduct(ctx, G::Rice);
         ctx.settler.job = Job::RiceFarmerGoInAgain;
@@ -703,16 +662,15 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
         return JobResult::Next;
 
     // Winegrower.
-    case Job::WinegrowerGoIn: return StartWork(ctx, Job::WinegrowerSearch);  // 0xf3
+    case Job::WinegrowerGoIn: return StartSearching(ctx, Job::WinegrowerSearch);  // 0xf3
     case Job::WinegrowerSearch: return SearchField(ctx, kVineSearchParams);
     case Job::WinegrowerLeaveToPlant: return LeaveBuilding(ctx, 1, Job::WinegrowerWalkToPlant);
     case Job::WinegrowerPlant: return PlantVine(ctx);  // 0xf7
     case Job::WinegrowerPlanted:
         ctx.OwnTile().object = kObjectVinePlanted;
-        ctx.settler.job = Job::WinegrowerWalkHome;
-        return WalkToDoor(ctx);
+        return WalkHome(ctx, Job::WinegrowerWalkHome);
     case Job::WinegrowerBackIn:  // 0xfa
-    case Job::WinegrowerRest: ctx.settler.job = Job::WinegrowerSearch; return ReleaseTileAndRepeat(ctx);
+    case Job::WinegrowerRest: return LeaveTileAgain(ctx, Job::WinegrowerSearch);
     case Job::WinegrowerLeaveToHarvest: return LeaveBuilding(ctx, 0, Job::WinegrowerWalkToHarvest);
     case Job::WinegrowerAtField:
         return StartHarvest(ctx, kObjectVineRipeFirst, kObjectVineRipeLast, Job::WinegrowerHarvest, 0xeb,
@@ -730,7 +688,7 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
         ctx.Animate(0xef);
         ctx.settler.slot = 0;
         return JobResult::Next;
-    case Job::WinegrowerGoInAgain: return WineEnter(ctx);
+    case Job::WinegrowerGoInAgain: return GoIn(ctx, Job::WinegrowerRest, 0xe7);
 
     // Distiller, brewer, powder maker.
     case Job::DistillerGoIn: return StartAtWorkplace(ctx, Job::DistillerCheck);      // 0x105

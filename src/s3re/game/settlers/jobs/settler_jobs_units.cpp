@@ -585,14 +585,6 @@ JobResult Walk(SettlerContext& ctx) { return ctx.world->WalkSettler(ctx.number) 
 
 // ------------------------------------------------------------------ job 4
 
-// The common start of a work chain: into the building, first job, its animation.
-JobResult StartWork(SettlerContext& ctx, Job job, std::uint32_t animation) {
-    ctx.world->MoveSettlerIntoBuilding(ctx.number);
-    ctx.settler.job = job;
-    ctx.Animate(animation);
-    return JobResult::Next;
-}
-
 // Soldiers: into the building, first job, the soldier animation of its place.
 JobResult StartGuard(SettlerContext& ctx, Job job) {
     ctx.world->MoveSettlerIntoBuilding(ctx.number);
@@ -625,12 +617,12 @@ JobResult CarrierArrives(SettlerContext& ctx) {
 // 0x4eafac: a miner, by the type of its mine.
 JobResult MinerArrives(SettlerContext& ctx, std::uint8_t mine) {
     switch (static_cast<B>(mine)) {
-    case B::CoalMine: return StartWork(ctx, Job::MinerEnterCoalMine, 0x5b);
-    case B::GoldMine: return StartWork(ctx, Job::MinerEnterGoldMine, 0x5c);
-    case B::IronMine: return StartWork(ctx, Job::MinerEnterIronMine, 0x5d);
-    case B::GemMine: return StartWork(ctx, Job::MinerEnterGemMine, 0xd6);
+    case B::CoalMine: return GoIn(ctx, Job::MinerEnterCoalMine, 0x5b);
+    case B::GoldMine: return GoIn(ctx, Job::MinerEnterGoldMine, 0x5c);
+    case B::IronMine: return GoIn(ctx, Job::MinerEnterIronMine, 0x5d);
+    case B::GemMine: return GoIn(ctx, Job::MinerEnterGemMine, 0xd6);
     case B::SulfurMine:
-    case B::AmazonSulfurMine: return StartWork(ctx, Job::MinerEnterSulfurMine, 0xd7);
+    case B::AmazonSulfurMine: return GoIn(ctx, Job::MinerEnterSulfurMine, 0xd7);
     default: return JobResult::Next;
     }
 }
@@ -638,12 +630,12 @@ JobResult MinerArrives(SettlerContext& ctx, std::uint8_t mine) {
 // 0x4eb08b: a smith, by its building (tool / weapon smith, war machines, gong).
 JobResult SmithArrives(SettlerContext& ctx, BuildingType building) {
     switch (building) {
-    case B::Toolsmith: return StartWork(ctx, Job::ToolsmithGoIn, 0x74);
-    case B::Weaponsmith: return StartWork(ctx, Job::WeaponSmithGoIn, 0x75);
-    case B::CatapultWorkshop: return StartWork(ctx, Job::CatapultWorkshopGoIn, 0x112);
-    case B::BallistaWorkshop: return StartWork(ctx, Job::BallistaWorkshopGoIn, 0x112);
-    case B::CannonWorkshop: return StartWork(ctx, Job::CannonWorkshopGoIn, 0x112);
-    case B::LargeGong: return StartWork(ctx, Job::GongGoIn, 0x112);
+    case B::Toolsmith: return GoIn(ctx, Job::ToolsmithGoIn, 0x74);
+    case B::Weaponsmith: return GoIn(ctx, Job::WeaponSmithGoIn, 0x75);
+    case B::CatapultWorkshop: return GoIn(ctx, Job::CatapultWorkshopGoIn, 0x112);
+    case B::BallistaWorkshop: return GoIn(ctx, Job::BallistaWorkshopGoIn, 0x112);
+    case B::CannonWorkshop: return GoIn(ctx, Job::CannonWorkshopGoIn, 0x112);
+    case B::LargeGong: return GoIn(ctx, Job::GongGoIn, 0x112);
     default: return JobResult::Next;
     }
 }
@@ -663,8 +655,8 @@ JobResult ArriveAtWork(SettlerContext& ctx) {
         ++BuildingAt(world, settler.building).site.builders_at_work;
         settler.job = Job::BuilderStart;
         return Wait(ctx);
-    case S::Woodcutter: return StartWork(ctx, Job::WoodcutterGoIn, 4);
-    case S::Stonecutter: return StartWork(ctx, Job::StonecutterGoIn, 15);
+    case S::Woodcutter: return GoIn(ctx, Job::WoodcutterGoIn, 4);
+    case S::Stonecutter: return GoIn(ctx, Job::StonecutterGoIn, 15);
     case S::Swordsman1:
     case S::Swordsman2:
     case S::Swordsman3: return StartGuard(ctx, Job::SwordsmanEnterTower);
@@ -674,13 +666,13 @@ JobResult ArriveAtWork(SettlerContext& ctx) {
     case S::Pikeman1:
     case S::Pikeman2:
     case S::Pikeman3: return StartGuard(ctx, Job::PikemanEnterTower);
-    case S::Sawmiller: return StartWork(ctx, Job::SawmillerGoIn, 0x15);
-    case S::Forester: return StartWork(ctx, Job::ForesterGoIn, 0x1b);
+    case S::Sawmiller: return GoIn(ctx, Job::SawmillerGoIn, 0x15);
+    case S::Forester: return GoIn(ctx, Job::ForesterGoIn, 0x1b);
     case S::Smelter:
         if (buildingType() == B::GoldSmelter) {
-            return StartWork(ctx, Job::GoldSmelterGoIn, 0x47);
+            return GoIn(ctx, Job::GoldSmelterGoIn, 0x47);
         }
-        return StartWork(ctx, Job::IronSmelterGoIn, 0x50);
+        return GoIn(ctx, Job::IronSmelterGoIn, 0x50);
     case S::Miner: {
         const std::uint32_t mine = Value(buildingType());
         if (mine - 7 > 49) {
@@ -689,33 +681,33 @@ JobResult ArriveAtWork(SettlerContext& ctx) {
         return MinerArrives(ctx, static_cast<std::uint8_t>(mine));
     }
     case S::Smith: return SmithArrives(ctx, buildingType());
-    case S::Miller: return StartWork(ctx, Job::MillerGoIn, 0x7a);
-    case S::Baker: return StartWork(ctx, Job::BakerGoIn, 0x7b);
-    case S::Butcher: return StartWork(ctx, Job::ButcherGoIn, 0x78);
-    case S::Farmer: return StartWork(ctx, Job::FarmerGoIn, 0x79);
-    case S::Fisher: return StartWork(ctx, Job::FisherGoIn, 0x76);
-    case S::Waterworker: return StartWork(ctx, Job::WaterworkerGoIn, 0x7c);
-    case S::ShipyardWorker: return StartWork(ctx, Job::ShipyardGoIn, 0x114);
-    case S::Healer: return StartWork(ctx, Job::HealerGoIn, 0x120);
-    case S::CharcoalBurner: return StartWork(ctx, Job::CharcoalBurnerGoIn, 0x105);
-    case S::Distiller: return StartWork(ctx, Job::DistillerGoIn, 0xf0);
-    case S::Brewer: return StartWork(ctx, Job::BrewerGoIn, 0xf7);
-    case S::PowderMaker: return StartWork(ctx, Job::PowderMakerGoIn, 0xfe);
+    case S::Miller: return GoIn(ctx, Job::MillerGoIn, 0x7a);
+    case S::Baker: return GoIn(ctx, Job::BakerGoIn, 0x7b);
+    case S::Butcher: return GoIn(ctx, Job::ButcherGoIn, 0x78);
+    case S::Farmer: return GoIn(ctx, Job::FarmerGoIn, 0x79);
+    case S::Fisher: return GoIn(ctx, Job::FisherGoIn, 0x76);
+    case S::Waterworker: return GoIn(ctx, Job::WaterworkerGoIn, 0x7c);
+    case S::ShipyardWorker: return GoIn(ctx, Job::ShipyardGoIn, 0x114);
+    case S::Healer: return GoIn(ctx, Job::HealerGoIn, 0x120);
+    case S::CharcoalBurner: return GoIn(ctx, Job::CharcoalBurnerGoIn, 0x105);
+    case S::Distiller: return GoIn(ctx, Job::DistillerGoIn, 0xf0);
+    case S::Brewer: return GoIn(ctx, Job::BrewerGoIn, 0xf7);
+    case S::PowderMaker: return GoIn(ctx, Job::PowderMakerGoIn, 0xfe);
     case S::PigFarmer: {  // 0x4eb1f5
         const B farm = buildingType();
         if (farm == B::PigFarm) {
-            return StartWork(ctx, Job::PigFarmGoIn, 0x77);
+            return GoIn(ctx, Job::PigFarmGoIn, 0x77);
         }
         if (farm == B::DonkeyFarm) {
-            return StartWork(ctx, Job::DonkeyFarmGoIn, 0x111);
+            return GoIn(ctx, Job::DonkeyFarmGoIn, 0x111);
         }
         return JobResult::Next;
     }
-    case S::Winegrower: return StartWork(ctx, Job::WinegrowerGoIn, 0xe7);
-    case S::RiceFarmer: return StartWork(ctx, Job::RiceFarmerGoIn, 0xde);
-    case S::Beekeeper: return StartWork(ctx, Job::BeekeeperGoIn, 0x1fd);
-    case S::MeadMaker: return StartWork(ctx, Job::MeadMakerGoIn, 0x206);
-    case S::Alchemist: return StartWork(ctx, Job::AlchemistGoIn, 0x1f0);
+    case S::Winegrower: return GoIn(ctx, Job::WinegrowerGoIn, 0xe7);
+    case S::RiceFarmer: return GoIn(ctx, Job::RiceFarmerGoIn, 0xde);
+    case S::Beekeeper: return GoIn(ctx, Job::BeekeeperGoIn, 0x1fd);
+    case S::MeadMaker: return GoIn(ctx, Job::MeadMakerGoIn, 0x206);
+    case S::Alchemist: return GoIn(ctx, Job::AlchemistGoIn, 0x1f0);
     default: return Wait(ctx);  // types 20, 22, 23, 36, 37, 39..44: 0x4f91fb
     }
 }
@@ -734,8 +726,8 @@ JobResult RunUnitJobs(SettlerContext& ctx) {
     case Job::UnitWalkCountdown: return WalkCountingDown(ctx);
     case Job::UnitWalk: return UnitWalk(ctx);
     case Job::ArriveAtWork: return ArriveAtWork(ctx);
-    case Job::BeekeeperGoInAgain: return StartWork(ctx, Job::BeekeeperGoIn, 0x1fd);  // 0x4eb3d2, shared with type 45
-    default: return Walk(ctx);                                                       // the 45 walking jobs
+    case Job::BeekeeperGoInAgain: return GoIn(ctx, Job::BeekeeperGoIn, 0x1fd);  // 0x4eb3d2, shared with type 45
+    default: return Walk(ctx);                                                  // the 45 walking jobs
     }
 }
 

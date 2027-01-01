@@ -113,6 +113,12 @@ inline JobResult StartAtWorkplace(SettlerContext& ctx, Job first) {
     return JobResult::Next;
 }
 
+// 0x4ece3b: the same for a worker that searches: from the work point on.
+inline JobResult StartSearching(SettlerContext& ctx, Job first) {
+    ctx.settler.next = 0;
+    return StartAtWorkplace(ctx, first);
+}
+
 // Off its tile, and on with the next job.
 inline JobResult LeaveTile(SettlerContext& ctx, Job next) {
     ctx.settler.job = next;
@@ -121,12 +127,50 @@ inline JobResult LeaveTile(SettlerContext& ctx, Job next) {
     return JobResult::Next;
 }
 
+// 0x4f73bb: the same, and the next job's turn comes at once.
+inline JobResult LeaveTileAgain(SettlerContext& ctx, Job next) {
+    LeaveTile(ctx, next);
+    return JobResult::Again;
+}
+
+// Out of the door, and off on the walk `walk` to the target set before.
+inline JobResult WalkOut(SettlerContext& ctx, Job walk) {
+    ctx.world->MoveSettlerToDoor(ctx.number);
+    ctx.settler.counter = 0;
+    ctx.settler.job = walk;
+    return JobResult::Again;
+}
+
 // 0x4f4328: walks to the building's door.
 inline JobResult WalkToDoor(SettlerContext& ctx) {
     ctx.settler.counter = 0;
     const Building& building = ctx.Workplace();
     ctx.SetTarget(building.door_x, building.door_y);
     return JobResult::Next;
+}
+inline JobResult WalkHome(SettlerContext& ctx, Job job) {
+    ctx.settler.job = job;
+    return WalkToDoor(ctx);
+}
+// 0x4f827f: the same, with the first step at once.
+inline JobResult WalkHomeAgain(SettlerContext& ctx, Job job) {
+    WalkHome(ctx, job);
+    return JobResult::Again;
+}
+
+// 0x4f221a, 0x4f2eda, 0x4f3294: into the building.
+inline JobResult GoIn(SettlerContext& ctx, Job job, std::uint32_t animation) {
+    ctx.world->MoveSettlerIntoBuilding(ctx.number);
+    return NextStep(ctx, job, animation);
+}
+
+// Back at the door: puts down what it carries, or goes in without.
+inline JobResult ComeHome(SettlerContext& ctx, Job deliver, std::uint32_t deliverAnimation, Job goIn,
+                          std::uint32_t goInAnimation) {
+    if (ctx.settler.slot != 0) {
+        return NextStep(ctx, deliver, deliverAnimation);
+    }
+    return GoIn(ctx, goIn, goInAnimation);
 }
 
 inline bool WantsWork(const SettlerContext& ctx) { return (ctx.Workplace().request_flags & kRequestWork) != 0; }

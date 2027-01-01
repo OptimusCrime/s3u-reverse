@@ -57,12 +57,6 @@ PlayerSiteCache* SiteEntry(CGameData* world, std::uint32_t slot, std::uint32_t o
     return &world->site_cache[0][0] + (slot + owner * 30);
 }
 
-// 0x4f827f / 0x4f82a0: walks to the building's door; runs again.
-JobResult WalkToDoorAgain(SettlerContext& ctx) {
-    WalkToDoor(ctx);
-    return JobResult::Again;
-}
-
 // ------------------------------------------------------------------- diggers
 
 // The digger releases its slot at the site (one bit of digger_slots).
@@ -102,13 +96,11 @@ JobResult DiggerDig(SettlerContext& ctx) {
     const std::uint32_t r2 = world->Random() & 0xffff;
     std::uint32_t column = (r2 * 31) >> 16;
     const std::uint8_t* entry = SiteEntry(world, BuildingAt(world, b).levelling_slot, settler.owner)->grid;
-    std::uint32_t tries = 0;
     std::uint32_t tx = 0;
     std::uint32_t ty = 0;
     bool found = false;
-    for (;;) {
+    for (std::uint32_t tries = 0; tries < kSiteGridCells && !found; ++tries) {
         row += 13;
-        ++tries;
         if (row >= kSiteGridSide) {
             row -= kSiteGridSide;
             if (++column >= kSiteGridSide) {
@@ -116,25 +108,16 @@ JobResult DiggerDig(SettlerContext& ctx) {
             }
         }
         const std::uint8_t wanted = entry[row * kSiteGridSide + column];
-        if (wanted != 0) {
-            const Building& building = BuildingAt(world, b);
-            tx = building.x + row - kSiteGridCentre;
-            ty = building.y + column - kSiteGridCentre;
-            const std::uint32_t offset = TileOffset(tx, ty);
-            const Tile& tile = TileAtOffset(world, offset);
-            if (wanted != tile.height && (tile.flags & kTileClaimed) == 0 &&
-                LevelStepAllowed(world, offset, tile.height, wanted)) {
-                found = true;
-            }
+        if (wanted == 0) {
+            continue;
         }
-        if (found && tries <= kSiteGridCells) {
-            break;
-        }
-        if (tries > kSiteGridCells) {
-            found = false;
-            break;
-        }
-        found = false;
+        const Building& building = BuildingAt(world, b);
+        tx = building.x + row - kSiteGridCentre;
+        ty = building.y + column - kSiteGridCentre;
+        const std::uint32_t offset = TileOffset(tx, ty);
+        const Tile& tile = TileAtOffset(world, offset);
+        found = wanted != tile.height && (tile.flags & kTileClaimed) == 0 &&
+                LevelStepAllowed(world, offset, tile.height, wanted);
     }
     if (found) {
         // 0x4eb79c: walk there.
@@ -228,21 +211,9 @@ JobResult DiggerLevel(SettlerContext& ctx) {
 JobResult RecruitAtBarracks(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
-    std::uint32_t missing = 0;
-    const std::uint16_t slot = settler.saved_counter;
-    if (slot == 1) {
-        if (PileAt(world, BuildingAt(world, settler.building).piles[0]).amount == 0) {
-            missing = 1;
-        }
-    } else if (slot == 2) {
-        if (PileAt(world, BuildingAt(world, settler.building).piles[1]).amount == 0) {
-            missing = 1;
-        }
-    }
-    if (settler.saved_counter == 3 && PileAt(world, BuildingAt(world, settler.building).piles[2]).amount == 0) {
-        ++missing;
-    }
-    if (static_cast<std::uint16_t>(missing) != 0) {
+    Building& building = ctx.Workplace();
+    const std::uint32_t kind = settler.saved_counter;
+    if (kind >= 1 && kind <= 3 && PileAt(world, building.piles[kind - 1]).amount == 0) {
         world->ResetSettlerToIdle(ctx.number);  // 0x4eabc5
         return JobResult::Next;
     }
@@ -252,34 +223,27 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
     static constexpr T kSoldiers[3][3] = {{T::Swordsman1, T::Swordsman2, T::Swordsman3},
                                           {T::Bowman1, T::Bowman2, T::Bowman3},
                                           {T::Pikeman1, T::Pikeman2, T::Pikeman3}};
-    const std::uint32_t kind = settler.saved_counter;
     if (kind >= 1 && kind <= 3) {
-        const std::int32_t level = player.soldier_levels[kind - 1];  // +0xb8 / +0xbc / +0xc0
+        const std::int32_t level = player.soldier_levels[kind - 1];
         if (level >= 0 && level <= 2) {
             settler.art = kSoldiers[kind - 1][level];
         }
     }
     settler.health = static_cast<std::uint8_t>(world->SettlerStartHealth(ctx.number));
-    const std::uint32_t b = settler.building;
-    Building& building = BuildingAt(world, b);
-    // Take the weapon from the input pile of the soldier's class.
-    for (std::int32_t typeClass = 1; typeClass <= 3; ++typeClass) {
-        if (Value(ClassOf(settler)) != typeClass) {
-            continue;
-        }
-        const std::uint32_t input = static_cast<std::uint32_t>(typeClass - 1);
+    // Takes the weapon from the input pile of the soldier's class.
+    const std::uint32_t input = static_cast<std::uint32_t>(Value(ClassOf(settler))) - 1;
+    if (input < 3) {
         world->PileIncAmountLeaving(building.piles[input]);
         world->TakeGoodFromPile(building.piles[input]);
         --building.recruiting.recruits[input];
-        world->SubtractPlayerCounter(settler.owner, 18 + input,
-                                     1);  // goods 18..20: sword, bow, pike
+        world->SubtractPlayerCounter(settler.owner, Value(Good::Sword) + input, 1);  // sword, bow, spear
     }
     world->ClearSettlerJob(ctx.number);
     return JobResult::Next;
 }
 
 // A carrier on a tool pile picks up the tool and walks to its building as a new worker, if its area still wants workers
-// of that kind (area shares +0x23e.. in percent of the carriers); otherwise it goes idle.
+// of that kind (settings_extra: shares in percent of the civilians); otherwise it goes idle.
 // 0x4ebe0f (job 0x69)
 JobResult CarrierTakeTool(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -292,16 +256,9 @@ JobResult CarrierTakeTool(SettlerContext& ctx) {
         world->ResetSettlerToIdle(ctx.number);
         return JobResult::Next;
     }
-    bool go = false;
-    if (settler.tool_type == 1) {
-        const std::uint32_t count = world->CountAreaSettlersOfType(areaNumber, 1);
-        go = (area.settings_extra[1] * carriers) / 100 > count;
-    }
-    if (!go && settler.tool_type == 2) {
-        const std::uint32_t count = world->CountAreaSettlersOfType(areaNumber, 2);
-        go = (area.settings_extra[2] * carriers) / 100 > count;
-    }
-    if (!go && (settler.tool_type == 1 || settler.tool_type == 2)) {
+    const std::uint32_t tool = settler.tool_type;
+    if ((tool == Value(T::Digger) || tool == Value(T::Builder)) &&
+        (area.settings_extra[tool] * carriers) / 100 <= world->CountAreaSettlersOfType(areaNumber, tool)) {
         world->ResetSettlerToIdle(ctx.number);
         return JobResult::Next;
     }
@@ -650,28 +607,13 @@ JobResult SoldierEnter(SettlerContext& ctx, J next, std::uint8_t& coming) {
 
 // Job 0x6a: a bowman enters its building and takes a place at a window.
 JobResult BowmanEnter(SettlerContext& ctx) {
-    CGameData* world = ctx.world;
-    Settler& settler = ctx.settler;
-    settler.job = J::BowmanInTower;
-    --BuildingAt(world, settler.building).military.class2_coming;
-    ctx.OwnTile().settler = 0;
-    settler.next = BuildingAt(world, settler.building).garrison;
-    BuildingAt(world, settler.building).garrison = static_cast<std::uint16_t>(ctx.number);
-    if (settler.next == 0) {
-        world->RecalculateTerritory(settler.x, settler.y);
-    }
-    world->EnterBuildingSlot(ctx.number);
-    settler.counter = 0;
+    SoldierEnter(ctx, J::BowmanInTower, ctx.Workplace().military.class2_coming);
+    ctx.world->EnterBuildingSlot(ctx.number);
+    ctx.settler.counter = 0;
     return JobResult::Next;
 }
 
 // ------------------------------------------------------------------- woodcutter, stonecutter, forester
-
-// The worker goes into its building: counted there, it leaves its tile.
-void EnterWorkplace(SettlerContext& ctx) {
-    ++ctx.Workplace().production.worker_inside;
-    ctx.OwnTile().settler = 0;
-}
 
 // The search of the woodcutter (trees, 0x18) and the stonecutter (stones, 0x19): 50 entries of the offset table around
 // the building's work point, from the settler's cursor (+0x10). After 3000 entries without success the player is told
@@ -751,15 +693,6 @@ constexpr CutterSearch kWoodcutterSearch{1,    true, kObjectFirstTree,   kObject
 constexpr CutterSearch kStonecutterSearch{2,     false, kObjectFirstStone,   kObjectLastStone,
                                           false, 0x13,  J::StonecutterLeave, 0x10};
 
-// The worker steps out of the building and walks to its spot.
-// 0x4ed4a4 (job 0x1e) and 0x4ed4c3 (job 0x1f)
-JobResult LeaveBuilding(SettlerContext& ctx, J walk) {
-    ctx.world->MoveSettlerToDoor(ctx.number);
-    ctx.settler.counter = 0;
-    ctx.settler.job = walk;
-    return JobResult::Again;
-}
-
 // The woodcutter at a tree (up-left of it) starts cutting, or walks home if the tree is gone.
 // 0x4ed4e2 (job 0x20)
 JobResult WoodcutterAtTree(SettlerContext& ctx) {
@@ -771,8 +704,7 @@ JobResult WoodcutterAtTree(SettlerContext& ctx) {
         settler.food = 0;  // +0x17: cutting state
         return JobResult::Next;
     }
-    settler.job = J::WoodcutterWalkHome;
-    return WalkToDoorAgain(ctx);  // 0x4f827f
+    return WalkHomeAgain(ctx, J::WoodcutterWalkHome);  // 0x4f827f
 }
 
 // The stonecutter at a stone (two tiles up-left) starts cutting, or walks home if the stone is gone.
@@ -786,8 +718,7 @@ JobResult StonecutterAtStone(SettlerContext& ctx) {
         settler.food = 0;
         return JobResult::Next;
     }
-    settler.job = J::StonecutterWalkHome;  // 0x4ed7eb
-    return WalkToDoorAgain(ctx);
+    return WalkHomeAgain(ctx, J::StonecutterWalkHome);
 }
 
 // The woodcutter cuts the tree in nine steps (table 0x4f99d0 on
@@ -805,8 +736,7 @@ JobResult WoodcutterCut(SettlerContext& ctx) {
     if (state == 9) {
         world->UnblockTile(settler.x - 1u, settler.y - 1u);  // 0x4ed774
         settler.slot = 3;                                    // carries a log
-        settler.job = J::WoodcutterWalkHome;
-        return WalkToDoorAgain(ctx);  // 0x4f82a0
+        return WalkHomeAgain(ctx, J::WoodcutterWalkHome);    // 0x4f82a0
     }
     static constexpr std::uint32_t kAnimations[8] = {7, 7, 7, 8, 9, 0xa, 0xb, 0xc};
     if (state == 1) {
@@ -829,8 +759,7 @@ JobResult StonecutterCut(SettlerContext& ctx) {
     const std::uint8_t state = ++settler.food;
     if (state == 2) {
         settler.slot = 2;  // carries a stone
-        settler.job = J::StonecutterWalkHome;
-        return WalkToDoorAgain(ctx);
+        return WalkHomeAgain(ctx, J::StonecutterWalkHome);
     }
     if (state != 1) {
         return JobResult::Next;
@@ -852,32 +781,12 @@ JobResult StonecutterCut(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-JobResult GoInside(SettlerContext& ctx, J inside, std::uint32_t animation);
-
-// Back home with something (+0x15) the worker puts it down; otherwise it goes inside (job 0x66 / 0x67).
-// 0x4ed92f (job 0x24; 0x4ed951 is job 0x26) and 0x4eda06 (job 0x27; 0x4eda28 is job 0x29)
-JobResult HomeWithGoods(SettlerContext& ctx, J put, std::uint32_t putAnimation, J inside,
-                        std::uint32_t insideAnimation) {
-    if (ctx.settler.slot != 0) {
-        ctx.settler.job = put;
-        ctx.Animate(putAnimation);
-        return JobResult::Next;
-    }
-    return GoInside(ctx, inside, insideAnimation);
-}
-
 // The worker puts its log / stone on the output pile.
 // 0x4ed971 (job 0x25) and 0x4eda48 (job 0x28)
 JobResult PutOnPile(SettlerContext& ctx, Good good, J next, std::uint32_t animation) {
-    CGameData* world = ctx.world;
-    Settler& settler = ctx.settler;
-    world->PileIncAmountComing(BuildingAt(world, settler.building).pile_ring);
-    world->AddGoodsToPile(BuildingAt(world, settler.building).pile_ring);
-    world->AddStatistic(settler.owner, Value(good), 1);
-    world->AddPlayerCounter(settler.owner, Value(good), 1);
-    settler.job = next;
-    ctx.Animate(animation);
-    settler.slot = 0;
+    StoreProduct(ctx, good);
+    NextStep(ctx, next, animation);
+    ctx.settler.slot = 0;
     return JobResult::Next;
 }
 
@@ -937,11 +846,8 @@ JobResult ForesterSearch(SettlerContext& ctx) {
 // The forester leaves the building with a sapling.
 // 0x4eddbe (job 0x2c)
 JobResult ForesterLeave(SettlerContext& ctx) {
-    ctx.world->MoveSettlerToDoor(ctx.number);
     ctx.settler.slot = 1;
-    ctx.settler.counter = 0;
-    ctx.settler.job = J::ForesterWalkToSpot;
-    return JobResult::Again;
+    return WalkOut(ctx, J::ForesterWalkToSpot);
 }
 
 // At the spot (one tile below the planting tile) the forester checks the tile again and starts planting, or walks home.
@@ -971,8 +877,7 @@ JobResult ForesterAtSpot(SettlerContext& ctx) {
             return JobResult::Next;
         }
     }
-    settler.job = J::ForesterWalkHome;  // 0x4edfd7
-    return WalkToDoor(ctx);             // 0x4f4328
+    return WalkHome(ctx, J::ForesterWalkHome);  // 0x4f4328
 }
 
 // Planting: state 1 animation, state 2 puts the sapling (object
@@ -990,8 +895,7 @@ JobResult ForesterPlant(SettlerContext& ctx) {
         return JobResult::Next;
     }
     TileNear(ctx.world, TileOffset(settler.x, settler.y), 0, 1).object = kObjectSapling;
-    settler.job = J::ForesterWalkHome;
-    return WalkToDoor(ctx);
+    return WalkHome(ctx, J::ForesterWalkHome);
 }
 
 // The sawmill worker takes a log from the input pile if there is one and the output pile has room.
@@ -1014,13 +918,6 @@ JobResult SawmillStart(SettlerContext& ctx) {
     ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
     settler.job = J::SawmillerTakeLog;
     ctx.Animate(0x17);
-    return JobResult::Next;
-}
-
-JobResult GoInside(SettlerContext& ctx, J inside, std::uint32_t animation) {
-    ctx.world->MoveSettlerIntoBuilding(ctx.number);
-    ctx.settler.job = inside;
-    ctx.Animate(animation);
     return JobResult::Next;
 }
 
@@ -1051,11 +948,9 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
         world->ClearSettlerJob(ctx.number);  // 0x4ec67f
         return JobResult::Next;
     case J::BuilderBuild: return BuilderBuild(ctx);
-    case J::SwordsmanEnterTower:
-        return SoldierEnter(ctx, J::SwordsmanInTower, BuildingAt(world, settler.building).military.class1_coming);
+    case J::SwordsmanEnterTower: return SoldierEnter(ctx, J::SwordsmanInTower, ctx.Workplace().military.class1_coming);
     case J::BowmanEnterTower: return BowmanEnter(ctx);
-    case J::PikemanEnterTower:
-        return SoldierEnter(ctx, J::PikemanInTower, BuildingAt(world, settler.building).military.class3_coming);
+    case J::PikemanEnterTower: return SoldierEnter(ctx, J::PikemanInTower, ctx.Workplace().military.class3_coming);
     case J::BowmanInTower:
         // 0x4ece16: a bowman in its building; it waits while it doesn't shoot.
         if (!world->UpdateSoldier(ctx.number)) {
@@ -1063,61 +958,34 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
         }
         return JobResult::Next;
     case J::WoodcutterGoIn:  // 0x4ece32: the woodcutter goes in
-        settler.job = J::WoodcutterSearch;
-        EnterWorkplace(ctx);
-        settler.next = 0;
-        settler.counter = 0;
-        return JobResult::Next;
+        return StartSearching(ctx, J::WoodcutterSearch);
     case J::ForesterGoIn:  // 0x4ecf66: the forester goes in
-        settler.job = J::ForesterSearch;
-        EnterWorkplace(ctx);
-        settler.next = 0;
-        settler.counter = 0;
-        return JobResult::Next;
+        return StartSearching(ctx, J::ForesterSearch);
     case J::StonecutterGoIn:  // 0x4ecea1: the stonecutter goes in
-        settler.job = J::StonecutterSearch;
-        EnterWorkplace(ctx);
-        settler.next = 0;
-        settler.counter = 0;
+        StartSearching(ctx, J::StonecutterSearch);
         return JobResult::Again;
     case J::WoodcutterBackIn:  // 0x4ece93 -> 0x4f73bb: back inside, search again
-        settler.job = J::WoodcutterSearch;
-        ctx.OwnTile().settler = 0;
-        settler.counter = 0;
-        return JobResult::Again;
+        return LeaveTileAgain(ctx, J::WoodcutterSearch);
     case J::ForesterBackIn:  // 0x4ecf74 -> 0x4f73bb
-        settler.job = J::ForesterSearch;
-        ctx.OwnTile().settler = 0;
-        settler.counter = 0;
-        return JobResult::Again;
+        return LeaveTileAgain(ctx, J::ForesterSearch);
     case J::StonecutterBackIn:  // 0x4ecf09
-        settler.job = J::StonecutterSearch;
-        ctx.OwnTile().settler = 0;
-        settler.counter = 0;
-        return JobResult::Next;
-    case J::SawmillerGoIn:    // 0x4ecf3c -> 0x4f8f44: the sawmill worker goes in
-    case J::GoldSmelterGoIn:  // 0x4ecf4a: smelter
-    case J::IronSmelterGoIn:  // 0x4ecf58: smelter
-        settler.job = ctx.job == J::SawmillerGoIn     ? J::SawmillerStart
-                      : ctx.job == J::GoldSmelterGoIn ? J::GoldSmelterStart
-                                                      : J::IronSmelterStart;
-        ++ctx.Workplace().production.worker_inside;
-        ctx.OwnTile().settler = 0;  // 0x4ecf12
-        settler.counter = 0;
-        return JobResult::Next;
+        return LeaveTile(ctx, J::StonecutterSearch);
+    case J::SawmillerGoIn: return StartAtWorkplace(ctx, J::SawmillerStart);      // 0x4ecf3c
+    case J::GoldSmelterGoIn: return StartAtWorkplace(ctx, J::GoldSmelterStart);  // 0x4ecf4a
+    case J::IronSmelterGoIn: return StartAtWorkplace(ctx, J::IronSmelterStart);  // 0x4ecf58
     case J::WoodcutterSearch: return CutterSearchJob(ctx, kWoodcutterSearch);
     case J::StonecutterSearch: return CutterSearchJob(ctx, kStonecutterSearch);
-    case J::WoodcutterLeave: return LeaveBuilding(ctx, J::WoodcutterWalkToTree);
-    case J::StonecutterLeave: return LeaveBuilding(ctx, J::StonecutterWalkToStone);
+    case J::WoodcutterLeave: return WalkOut(ctx, J::WoodcutterWalkToTree);
+    case J::StonecutterLeave: return WalkOut(ctx, J::StonecutterWalkToStone);
     case J::WoodcutterAtTree: return WoodcutterAtTree(ctx);
     case J::WoodcutterCut: return WoodcutterCut(ctx);
     case J::StonecutterAtStone: return StonecutterAtStone(ctx);
     case J::StonecutterCut: return StonecutterCut(ctx);
-    case J::WoodcutterHome: return HomeWithGoods(ctx, J::WoodcutterPutLog, 0xd, J::WoodcutterBackIn, 4);
-    case J::WoodcutterGoInAgain: return GoInside(ctx, J::WoodcutterBackIn, 4);
+    case J::WoodcutterHome: return ComeHome(ctx, J::WoodcutterPutLog, 0xd, J::WoodcutterBackIn, 4);
+    case J::WoodcutterGoInAgain: return GoIn(ctx, J::WoodcutterBackIn, 4);
     case J::WoodcutterPutLog: return PutOnPile(ctx, Good::Log, J::WoodcutterGoInAgain, 0xe);
-    case J::StonecutterHome: return HomeWithGoods(ctx, J::StonecutterPutStone, 0x13, J::StonecutterBackIn, 0xf);
-    case J::StonecutterGoInAgain: return GoInside(ctx, J::StonecutterBackIn, 0xf);
+    case J::StonecutterHome: return ComeHome(ctx, J::StonecutterPutStone, 0x13, J::StonecutterBackIn, 0xf);
+    case J::StonecutterGoInAgain: return GoIn(ctx, J::StonecutterBackIn, 0xf);
     case J::StonecutterPutStone: return PutOnPile(ctx, Good::Stone, J::StonecutterGoInAgain, 0x14);
     case J::ForesterSearch: return ForesterSearch(ctx);
     case J::ForesterLeave: return ForesterLeave(ctx);

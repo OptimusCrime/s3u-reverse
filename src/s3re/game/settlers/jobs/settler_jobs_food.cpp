@@ -41,24 +41,6 @@ constexpr std::uint32_t kWeapons[3] = {Value(Good::Sword), Value(Good::Bow), Val
 // The worker occupies (n) or leaves (0) its tile.
 void OccupyTile(const SettlerContext& ctx) { ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number); }
 
-// 0x4f73bb: leaves the tile and runs again with the next job.
-JobResult RestartNow(SettlerContext& ctx, Job job) {
-    LeaveTile(ctx, job);
-    return JobResult::Again;
-}
-
-// 0x4ece3b: a worker that searches (farmer, fisher, waterworker) starts, its search (Settler::next) from the beginning.
-JobResult StartSearching(SettlerContext& ctx, Job first) {
-    ctx.settler.next = 0;
-    return StartAtWorkplace(ctx, first);
-}
-
-// 0x4f4328 (drinks range): counter 0, walk to the building's door.
-JobResult WalkHome(SettlerContext& ctx, Job job) {
-    ctx.settler.job = job;
-    return WalkToDoor(ctx);
-}
-
 // Shows the fire or smoke of the settler's workshop.
 void SpawnWorkshopFire(const SettlerContext& ctx, WorkshopFire kind) {
     const Building& building = ctx.Workplace();
@@ -460,44 +442,22 @@ JobResult FarmerHarvest(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Go into the building (MoveSettlerIntoBuilding): 0x4f221a, 0x4f2eda,
-// 0x4f3294.
-JobResult GoIn(SettlerContext& ctx, Job job, std::uint32_t animation) {
-    ctx.world->MoveSettlerIntoBuilding(ctx.number);
-    return NextStep(ctx, job, animation);
-}
-
-// Back at the building: drop the grain if it carries one (Settler::slot), else go in.
-JobResult ComeHome(SettlerContext& ctx, Job deliver, std::uint32_t deliverAnimation, Job goIn,
-                   std::uint32_t goInAnimation) {
-    if (ctx.settler.slot != 0) {
-        return NextStep(ctx, deliver, deliverAnimation);
-    }
-    return GoIn(ctx, goIn, goInAnimation);
-}
-
 JobResult RunFarmer(SettlerContext& ctx, Job job) {
     switch (job) {
     case Job::FarmerGoIn: return StartSearching(ctx, Job::FarmerSearch);  // 0x70
     case Job::FarmerSearch: return FarmerSearch(ctx);
     case Job::FarmerLeaveToSow:  // 0x8f: walk out to sow
-        ctx.world->MoveSettlerToDoor(ctx.number);
         ctx.settler.slot = 1;
-        ctx.settler.counter = 0;
-        ctx.settler.job = Job::FarmerWalkToSow;
-        return JobResult::Again;
+        return WalkOut(ctx, Job::FarmerWalkToSow);
     case Job::FarmerSow: return FarmerSow(ctx);
     case Job::FarmerSown:  // 0x92: sown
         ctx.OwnTile().object = kObjectGrainSown;
         return WalkHome(ctx, Job::FarmerWalkHome);
     case Job::FarmerBackIn:  // 0x94 and 0x9d
-    case Job::FarmerRest: return RestartNow(ctx, Job::FarmerSearch);
+    case Job::FarmerRest: return LeaveTileAgain(ctx, Job::FarmerSearch);
     case Job::FarmerLeaveToHarvest:  // 0x95: walk out to harvest
-        ctx.world->MoveSettlerToDoor(ctx.number);
         ctx.settler.slot = 0;
-        ctx.settler.counter = 0;
-        ctx.settler.job = Job::FarmerWalkToHarvest;
-        return JobResult::Again;
+        return WalkOut(ctx, Job::FarmerWalkToHarvest);
     case Job::FarmerAtField: {  // 0x96: at the field, still ripe?
         const std::uint8_t object = ctx.OwnTile().object;
         if (object < kObjectGrainRipeFirst || object > kObjectGrainRipeLast) {
@@ -608,10 +568,7 @@ JobResult RunFisher(SettlerContext& ctx, Job job) {
     case Job::FisherGoIn: return StartSearching(ctx, Job::FisherSearch);  // 0x6d
     case Job::FisherSearch: return FisherSearch(ctx);
     case Job::FisherLeave:  // 0xb1: walk out
-        ctx.world->MoveSettlerToDoor(ctx.number);
-        ctx.settler.counter = 0;
-        ctx.settler.job = Job::FisherWalkToWater;
-        return JobResult::Again;
+        return WalkOut(ctx, Job::FisherWalkToWater);
     case Job::FisherCast: return FisherCast(ctx);
     case Job::FisherCastDone: return WalkHome(ctx, Job::FisherWalkHome);                      // 0xb4
     case Job::FisherHome: return ComeHome(ctx, Job::FisherStore, 204, Job::FisherRest, 118);  // 0xb6
@@ -621,8 +578,8 @@ JobResult RunFisher(SettlerContext& ctx, Job job) {
         NextStep(ctx, Job::FisherGoInAgain, 205);
         ctx.settler.slot = 0;
         return JobResult::Next;
-    case Job::FisherRest: return RestartNow(ctx, Job::FisherSearch);  // 0xb9
-    default: return JobResult::Next;                                  // not a job of this family (kJobFamily)
+    case Job::FisherRest: return LeaveTileAgain(ctx, Job::FisherSearch);  // 0xb9
+    default: return JobResult::Next;                                      // not a job of this family (kJobFamily)
     }
 }
 
@@ -667,10 +624,7 @@ JobResult RunWaterworker(SettlerContext& ctx, Job job) {
     case Job::WaterworkerGoIn: return StartSearching(ctx, Job::WaterworkerSearch);  // 0x73
     case Job::WaterworkerSearch: return WaterworkerSearch(ctx);
     case Job::WaterworkerLeave:  // 0xba: walk out
-        ctx.world->MoveSettlerToDoor(ctx.number);
-        ctx.settler.counter = 0;
-        ctx.settler.job = Job::WaterworkerWalkToWater;
-        return JobResult::Again;
+        return WalkOut(ctx, Job::WaterworkerWalkToWater);
     case Job::WaterworkerDraw:  // 0xbd: draw water, if still there
         if ((ctx.OwnTile().terrain & kTerrainClassMask) != kTerrainClassStream) {
             return WalkHome(ctx, Job::WaterworkerWalkHome);
@@ -687,8 +641,8 @@ JobResult RunWaterworker(SettlerContext& ctx, Job job) {
         NextStep(ctx, Job::WaterworkerGoInAgain, 190);
         ctx.settler.slot = 0;
         return JobResult::Next;
-    case Job::WaterworkerRest: return RestartNow(ctx, Job::WaterworkerSearch);  // 0xc2
-    default: return JobResult::Next;                                            // not a job of this family (kJobFamily)
+    case Job::WaterworkerRest: return LeaveTileAgain(ctx, Job::WaterworkerSearch);  // 0xc2
+    default: return JobResult::Next;  // not a job of this family (kJobFamily)
     }
 }
 

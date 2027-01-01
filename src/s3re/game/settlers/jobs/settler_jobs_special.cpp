@@ -38,11 +38,6 @@ Tile& TileRows(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t 
 Tile& TileSteps(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t steps) {
     return TileAtOffset(world, TileOffset(x, y) + static_cast<std::uint32_t>(steps) * kTileBytes);
 }
-void SetTargetToDoor(SettlerContext& ctx) {
-    const Building& b = ctx.Workplace();
-    ctx.SetTarget(b.door_x, b.door_y);
-}
-
 // ---------------------------------------------------------------- trade routes
 // A route has up to four points (route_x/route_y, 0xffff = unset); the last
 // one is the destination harbour or marketplace.
@@ -342,12 +337,8 @@ JobResult ShipyardTake(SettlerContext& ctx, int pileSlot, Good good, Job next, s
 constexpr std::uint8_t kShipyardWorkSteps = 10;
 
 JobResult ShipyardToSlipway(SettlerContext& ctx) {
-    Settler& s = ctx.settler;
-    ctx.world->MoveSettlerToDoor(ctx.number);
-    s.counter = 0;
-    s.job = Job::ShipyardWalkToSlipway;
-    s.countdown = kShipyardWorkSteps;
-    return JobResult::Again;
+    ctx.settler.countdown = kShipyardWorkSteps;
+    return WalkOut(ctx, Job::ShipyardWalkToSlipway);
 }
 
 // The settler where the ship being built stands.
@@ -679,14 +670,6 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f8065 / 0x4f81c4, jobs 356 / 361: to the spot.
-JobResult BeekeeperGo(SettlerContext& ctx, Job next) {
-    ctx.world->MoveSettlerToDoor(ctx.number);
-    ctx.settler.counter = 0;
-    ctx.settler.job = next;
-    return JobResult::Again;
-}
-
 // 0x4f8084, job 358 (0x166): sets up a hive two tiles above if
 // the spot is free (BlockTile), else back to the door.
 JobResult BeekeeperPlaceHive(SettlerContext& ctx) {
@@ -705,21 +688,15 @@ JobResult BeekeeperPlaceHive(SettlerContext& ctx) {
         ctx.Animate(0x202);
         return JobResult::Next;
     }
-    s.job = Job::BeekeeperWalkHome;
-    s.counter = 0;  // 0x4f323b
-    SetTargetToDoor(ctx);
-    return JobResult::Next;
+    return WalkHome(ctx, Job::BeekeeperWalkHome);  // 0x4f323b
 }
 
 // 0x4f8181, job 359 (0x167): the hive (object 247) is set up.
 JobResult BeekeeperHiveDone(SettlerContext& ctx) {
     Settler& s = ctx.settler;
-    s.job = Job::BeekeeperWalkHome;
     s.slot = 0;
-    s.counter = 0;
     TileSteps(ctx.world, s.x, s.y, -2).object = kObjectHive;
-    SetTargetToDoor(ctx);  // 0x4f4331
-    return JobResult::Next;
+    return WalkHome(ctx, Job::BeekeeperWalkHome);
 }
 
 // 0x4f81e3, job 363 (0x16b): harvests the hive two tiles above
@@ -733,44 +710,21 @@ JobResult BeekeeperHarvest(SettlerContext& ctx) {
         s.slot = Value(G::Honey);
         return JobResult::Next;
     }
-    s.job = Job::BeekeeperWalkHomeLoaded;
     s.slot = 2;
-    SetTargetToDoor(ctx);  // 0x4f4331
-    return JobResult::Next;
+    return WalkHome(ctx, Job::BeekeeperWalkHomeLoaded);
 }
 
 // 0x4f8246, job 364 (0x16c): the hive is emptied by three steps.
 JobResult BeekeeperHarvested(SettlerContext& ctx) {
     Settler& s = ctx.settler;
     TileSteps(ctx.world, s.x, s.y, -2).object -= 3;
-    s.job = Job::BeekeeperWalkHomeLoaded;
-    s.counter = 0;
-    SetTargetToDoor(ctx);
-    return JobResult::Again;
-}
-
-// Job 366: home; with honey (slot != 0) on to store it, else into the building.
-JobResult BeekeeperHome(SettlerContext& ctx) {
-    Settler& s = ctx.settler;
-    if (s.slot == 0) {
-        ctx.world->MoveSettlerIntoBuilding(ctx.number);
-        s.job = Job::BeekeeperGoIn;
-        ctx.Animate(0x1fd);
-        return JobResult::Next;
-    }
-    s.job = Job::BeekeeperStore;
-    ctx.Animate(0x204);
-    return JobResult::Next;
+    return WalkHomeAgain(ctx, Job::BeekeeperWalkHomeLoaded);
 }
 
 // 0x4f82ea, job 367 (0x16f): one honey onto the output pile.
 JobResult BeekeeperStore(SettlerContext& ctx) {
-    CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    world->PileIncAmountComing(ctx.Workplace().pile_ring);
-    world->AddGoodsToPile(ctx.Workplace().pile_ring);
-    world->AddStatistic(s.owner, Value(G::Honey), 1);
-    world->AddPlayerCounter(s.owner, Value(G::Honey), 1);
+    StoreProduct(ctx, G::Honey);
     s.slot = 0;
     s.job = Job::BeekeeperGoInAgain;
     ctx.Animate(0x204);
@@ -921,11 +875,7 @@ JobResult MeadStart(SettlerContext& ctx) {
 // again if it can.
 JobResult MeadStore(SettlerContext& ctx) {
     CGameData* world = ctx.world;
-    Settler& s = ctx.settler;
-    world->PileIncAmountComing(ctx.Workplace().pile_ring);
-    world->AddGoodsToPile(ctx.Workplace().pile_ring);
-    world->AddPlayerCounter(s.owner, Value(G::Mead), 1);
-    world->AddStatistic(s.owner, Value(G::Mead), 1);
+    StoreProduct(ctx, G::Mead);
     if (HasInput(ctx, 1) && HasInput(ctx, 2)) {
         const Building& b = ctx.Workplace();
         if ((b.request_flags & kRequestWork) != 0 && PileAt(world, b.pile_ring).amount <= 7) {
@@ -985,15 +935,9 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
     case Job::ShipyardBuild: return ShipyardBuild(ctx);
     case Job::ShipyardLeaveSlipway:  // 0x4f735e
         s.slot = 0;
-        s.job = Job::ShipyardWalkHome;
-        SetTargetToDoor(ctx);
-        s.counter = 0;
-        return JobResult::Again;
+        return WalkHomeAgain(ctx, Job::ShipyardWalkHome);
     case Job::ShipyardBackIn:  // 0x4f73b2
-        s.job = Job::ShipyardFetch;
-        ctx.OwnTile().settler = 0;
-        s.counter = 0;
-        return JobResult::Again;
+        return LeaveTileAgain(ctx, Job::ShipyardFetch);
     // Healer.
     case Job::HealerGoIn:  // 0x4f73ec
         s.countdown = 0;
@@ -1012,13 +956,13 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
         s.next = 0;
         return StartAtWorkplace(ctx, Job::BeekeeperSearch);
     case Job::BeekeeperSearch: return BeekeeperSearch(ctx);
-    case Job::BeekeeperLeaveToPlaceHive: return BeekeeperGo(ctx, Job::BeekeeperWalkToHiveSpot);
+    case Job::BeekeeperLeaveToPlaceHive: return WalkOut(ctx, Job::BeekeeperWalkToHiveSpot);
     case Job::BeekeeperPlaceHive: return BeekeeperPlaceHive(ctx);
     case Job::BeekeeperHivePlaced: return BeekeeperHiveDone(ctx);
-    case Job::BeekeeperLeaveToHarvest: return BeekeeperGo(ctx, Job::BeekeeperWalkToHive);
+    case Job::BeekeeperLeaveToHarvest: return WalkOut(ctx, Job::BeekeeperWalkToHive);
     case Job::BeekeeperHarvest: return BeekeeperHarvest(ctx);
     case Job::BeekeeperHarvested: return BeekeeperHarvested(ctx);
-    case Job::BeekeeperHome: return BeekeeperHome(ctx);
+    case Job::BeekeeperHome: return ComeHome(ctx, Job::BeekeeperStore, 0x204, Job::BeekeeperGoIn, 0x1fd);
     case Job::BeekeeperStore: return BeekeeperStore(ctx);
     case Job::BeekeeperEndRound:
         return LeaveTile(ctx, Job::BeekeeperSearch);  // 0x4f838b
