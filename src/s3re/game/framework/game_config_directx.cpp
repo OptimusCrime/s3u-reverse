@@ -17,6 +17,7 @@
 //      (catch CDirectSoundException*).
 //   Then the four objects destroyed: ~CDirectInputDevice 0x5b9e40,
 //   ~CDirectSound 0x5c1d00, ~CDirectPlay 0x5c0740, ~CDirectDraw 0x5beb30.
+//   (3. is left out: our network layer is always there.)
 //   The flags are not cleared here (the constructor does). The try blocks'
 //   code after the first is in the rows 0x4115cc, 0x411605 and 0x411645
 //   (not real function starts). Caller: CConsoleThread::vf04.
@@ -61,17 +62,6 @@ void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
     }
 }
 
-void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
-    try {
-        play->Connect();
-        const std::uint32_t version = play->version;
-        play->Disconnect();
-        self->directplay = version;
-    } catch (framework::CDirectPlayException* exception) {
-        delete exception;
-    }
-}
-
 void TrySound(GameConfig* self, framework::CDirectSound* sound) {
     try {
         sound->Connect(nullptr);
@@ -84,17 +74,15 @@ void TrySound(GameConfig* self, framework::CDirectSound* sound) {
 
 }  // namespace
 
-// Purpose: At startup, finds out whether the DirectInput mouse, DirectDraw,
-// DirectPlay (its version) and DirectSound work, by creating and releasing
+// Purpose: At startup, finds out whether the DirectInput mouse, DirectDraw
+// and DirectSound work, by creating and releasing
 // each once.
 void GameConfig::DetectDirectX() {
     framework::CDirectDraw draw(nullptr);
-    framework::CDirectPlay play;
     framework::CDirectSound sound;
     framework::CDirectInputDevice input;
     TryInput(this, &input);
     TryDraw(this, &draw);
-    TryPlay(this, &play);
     TrySound(this, &sound);
 }
 

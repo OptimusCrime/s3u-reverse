@@ -118,8 +118,6 @@ struct GameConfig {
     std::uint8_t has_direct_draw = 0;   // +0x30 DirectDraw works (GameConfig::DetectDirectX; getter 0x4120d0, checked
                                         //       by CConsoleThread::OnStart)
     std::uint8_t has_direct_sound = 0;  // +0x31 DirectSound works (DetectDirectX)
-    std::uint32_t directplay = 0;       // +0x34 non-zero when DirectPlay 6 is installed (0x4120e0; DetectDirectX
-                                        //       stores the dword the DirectPlay object's +4 getter returns)
     std::uint8_t has_direct_input = 0;  // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
                                         //       by CConsoleThread::OnStart)
     std::uint8_t winsock_works = 0;     // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
@@ -199,7 +197,6 @@ struct GameConfig {
     std::uint32_t HasCampaignId(std::int32_t id);
     std::uint32_t HasDirectDraw() const;
     std::uint32_t HasDirectInput() const;
-    std::uint32_t HasDirectPlay() const;
     std::uint32_t HasMissionCD() const;
     std::uint32_t IsValidSerial(const std::string* serial);
     std::uint32_t LobbyValue68() const;

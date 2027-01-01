@@ -23,9 +23,6 @@
 //   in the original, zero in ours).
 // Address getters: () -> this + 0x3c (0x00412110), this + 0x14 (the string
 //   0x412130 sets; 0x00412120).
-// GameConfig::HasDirectPlay (0x004120e0): () -> 1 if the dword at +0x34 is
-//   not 0, else 0 (CConsoleThread::OnStart logs "DirectPlay 6.0 nicht
-//   installiert" when it is 0).
 // GameConfig::FontSize (0x004131a0): () -> the dword +0x144 (Dialog::Init
 //   scales the dialog fonts by it). Was App_sub_4131a0.
 // GameConfig::FindCDByValue (0x004131b0): (int which) ret 4 -> EAX of
@@ -167,9 +164,6 @@ const containers::Vector<std::string>& GameConfig::IndexServers() const { return
 // Purpose: Gives the address of the configuration's string at +0x14.
 const std::string* GameConfig::String14() const { return &player_name; }
 
-// Purpose: Whether DirectPlay (needed for multiplayer) was found at startup.
-std::uint32_t GameConfig::HasDirectPlay() const { return directplay != 0 ? 1 : 0; }
-
 // Purpose: The base height of the dialog fonts (15 unless the registry
 // says otherwise, probably).
 std::uint32_t GameConfig::FontSize() const { return font_size; }
@@ -205,7 +199,6 @@ S3RE_METHOD(0x00412280, GameConfig::SetByte24);
 S3RE_METHOD(0x00414040, GameConfig::SetByte189);
 S3RE_METHOD(0x00412110, GameConfig::IndexServers);
 S3RE_METHOD(0x00412120, GameConfig::String14);
-S3RE_METHOD(0x004120e0, GameConfig::HasDirectPlay);
 S3RE_METHOD(0x004131a0, GameConfig::FontSize);
 S3RE_METHOD(0x004131b0, GameConfig::FindCDByValue);
 

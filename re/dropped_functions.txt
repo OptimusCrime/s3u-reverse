@@ -757,6 +757,7 @@
 0x00411520 ofstream::vbase_destructor
 0x00411980 DestroyStringMember14_411980
 0x00411fc0 std::string::c_str
+0x004120e0 GameConfig::HasDirectPlay
 0x004122f0 GameConfig::SetByte5C
 0x00412340 GetMemberDword84
 0x00413ad0 std::string::not_equal_cstr
@@ -13819,6 +13820,7 @@
 0x0060dfc0 ScalarDeletingDestructor_60dfc0
 0x0060dff0 Win32::CThread::~CThread
 0x0060e480 StaticDtor_7e8e30
+0x0060e490 Win32::CStructuredException::~CStructuredException
 0x0060e590 ScalarDeletingDestructor_60e590
 0x0060e5b0 ScalarDeletingDestructor_60e5b0
 0x0060e5d0 JmpThunk_60e5d0
@@ -13859,6 +13861,7 @@
 0x00610360 AtexitReg_610360
 0x00610380 Win32::TranslateStructuredException
 0x006103b0 CTrace_CopyConstruct
+0x006103c0 Win32::CStructuredException::CStructuredException_copy
 0x00610510 Win32_CRunTimeError_CopyConstruct
 0x00610690 Win32_CException_CopyConstruct
 0x00610810 ScalarDeletingDestructor_610810
@@ -13881,6 +13884,8 @@
 0x00613bd0 Win32_CMMException_Destroy
 0x00614130 ScalarDeletingDestructor_614130
 0x00614150 Win32_CMCIException_Destroy
+0x00614610 Win32::CStructuredException::CStructuredException
+0x00614870 Win32::CStructuredException::Describe
 0x00614c40 ostrstream::CompleteDestructor
 0x00614c60 Win32_CRunTimeError_Construct
 0x00614c90 Win32_CRunTimeError_Describe
@@ -14070,7 +14075,3 @@
 0x0062de10 Crt_strchr
 0x0062decc __mbsnbicoll
 0x0062e9ce __crtCompareStringA
-0x0060e490 Win32::CStructuredException::~CStructuredException
-0x006103c0 Win32::CStructuredException::CStructuredException_copy
-0x00614610 Win32::CStructuredException::CStructuredException
-0x00614870 Win32::CStructuredException::Describe

@@ -86,7 +86,6 @@ struct CConsoleThread : framework::CGameAppDraw {
         lobby_manager;           // +0xac "lpLobbyManager" (0xf30 bytes, vf04 0x4050f8, made from +0xa8)
     std::uint8_t ready_b0;       // +0xb0 set when CountStartupStep reaches 4, cleared by LeaveGame
     std::uint8_t exiting_b1;     // +0xb1 set by OnExit; LeaveState then also destroys the objects vf04 made
-    std::uint8_t network_b2;     // +0xb2 a network session (EnterMenus starts the menu net thread)
     std::uint8_t winsock_b3;     // +0xb3 WinSock works (EnterState: GameConfig::Byte39); the lobby objects need it
     std::uint32_t steps_b4;      // +0xb4 CountStartupStep's counter
     std::uint32_t step_key_b8;   // +0xb8 the value CountStartupStep counts

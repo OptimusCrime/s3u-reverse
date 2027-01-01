@@ -51,7 +51,8 @@
 // line) (0x610960) reports. A constructor that throws frees its block
 // (the original's unwind actions; ours __finally).
 //
-// Left out: the start by a DirectPlay lobby program (IsLobbyConnected, EnterMenus' argument): there are none for ours.
+// Left out: the start by a DirectPlay lobby program (IsLobbyConnected, EnterMenus' argument): there are none for ours; and
+// the check for DirectPlay (+0xb2): our network layer is always there.
 
 #include "containers/vector.h"
 #include "game/framework/directx_input_layout.h"
@@ -130,10 +131,6 @@ void CheckDevices(CConsoleThread* self) {
     ConfigAddress()->DetectDirectX();
     if (!AlOf(ConfigAddress()->HasDirectDraw()) || !AlOf(ConfigAddress()->HasDirectInput())) {
         FailWithoutDirectX();
-    }
-    self->network_b2 = static_cast<std::uint8_t>(ConfigAddress()->HasDirectPlay());
-    if (self->network_b2 == 0) {
-        DebugLog(texts::kNoDirectPlay6);
     }
     ConfigAddress()->CheckWinsock();
     self->winsock_b3 = static_cast<std::uint8_t>(ConfigAddress()->Byte39());
@@ -248,13 +245,11 @@ void CConsoleThread::EnterState() {
     CreateMainWindowBody(this);
     CreateDirectDraw(this);
     CreateMouse(this);
-    if (network_b2 != 0) {
-        if (winsock_b3 != 0) {
-            CreateLobby(this);
-        }
-        if (network_b2 != 0 && net_session == nullptr) {
-            CreateNetSession(this);
-        }
+    if (winsock_b3 != 0) {
+        CreateLobby(this);
+    }
+    if (net_session == nullptr) {
+        CreateNetSession(this);
     }
     switch (game_state) {
     case kStateMenus: EnterMenus(); return;
