@@ -37,6 +37,8 @@ void DecodeChunkData(std::uint8_t* data, std::uint32_t size, std::uint8_t key) {
 
 namespace {
 
+constexpr std::int32_t kFirstChunk = 8;  // after the checksum and the file type
+
 std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
 
 void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) { stream->Seek(offset, origin); }
@@ -45,10 +47,13 @@ bool StreamHasError(CMapFileStream* stream) { return stream->HasError(); }
 
 ChunkHeader* HeaderOf(std::vector<std::uint8_t>& chunk) { return reinterpret_cast<ChunkHeader*>(chunk.data()); }
 
+// Whether a chunk can have this size. The original steps on by whatever stands there: it never comes to an end with 0
+// (or a step backwards), and hands out a chunk shorter than its header. Here the file ends at such a chunk.
+bool IsChunkSize(std::uint32_t size) { return size >= sizeof(ChunkHeader) && size <= 0x7fffffffu; }
+
 // Scans the file's chunks for `key` and reads the matching chunk (header included); empty if it isn't there or the read
 // came up short (0x4a619d).
 std::vector<std::uint8_t> ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
-    constexpr std::int32_t kFirstChunk = 8;  // after the checksum and the file type
     StreamSeek(stream, kFirstChunk, kSeekFromStart);
     std::vector<std::uint8_t> buffer;
     ChunkHeader header;
@@ -60,9 +65,15 @@ std::vector<std::uint8_t> ReadChunkFromFile(CMapFileStream* stream, std::uint32_
         if (headerBytes != sizeof(ChunkHeader)) {
             continue;  // the loop condition ends the scan
         }
+        if (!IsChunkSize(header.size)) {
+            break;
+        }
         if (header.key != key) {
             StreamSeek(stream, static_cast<std::int32_t>(header.size), kSeekFromHere);
             continue;
+        }
+        if (header.size > stream->GetSize()) {
+            break;
         }
         buffer.resize(header.size);
         if (static_cast<std::uint32_t>(StreamRead(stream, buffer.data(), header.size)) != header.size) {
@@ -118,6 +129,38 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t s
     chunk = std::move(read);
     references.ValueOf(key) = 1;
     return HeaderOf(chunk);
+}
+
+std::map<std::uint32_t, std::uint32_t> fileformats::CMapFile::ChunkSizes() {
+    std::map<std::uint32_t, std::uint32_t> sizes;
+    if (memory_only != 0) {
+        for (const auto& [key, chunk] : chunks) {
+            sizes.emplace(key, static_cast<std::uint32_t>(chunk.size()));
+        }
+        return sizes;
+    }
+    const std::uint32_t fileSize = stream.GetSize();
+    std::uint64_t position = kFirstChunk;
+    ChunkHeader header;
+    while (!stream.HasError() && position + sizeof(header) <= fileSize) {
+        stream.Seek(static_cast<std::int32_t>(position), kSeekFromStart);
+        if (stream.Read(&header, sizeof(header)) != sizeof(header) || !IsChunkSize(header.size)) {
+            break;
+        }
+        position += header.size;
+        if (position <= fileSize) {
+            sizes.emplace(header.key, header.size);  // (of two with the same key the first one counts)
+        }
+    }
+    return sizes;
+}
+
+std::vector<std::uint8_t> fileformats::CMapFile::CopyOfChunk(std::uint32_t type, std::uint32_t subIndex) {
+    const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
+    if (references.Contains(key)) {
+        return chunks.ValueOf(key);
+    }
+    return memory_only != 0 ? std::vector<std::uint8_t>() : ReadChunkFromFile(&stream, key);
 }
 
 // The loaders hand a chunk back when they are done with it; the last release frees it. The result is 0 when the chunk

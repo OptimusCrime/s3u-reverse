@@ -6,6 +6,7 @@
 #include "msvc6/dates.h"
 #include "msvc6/random.h"
 #include "game/fileformats/savegame_chunks.h"
+#include "game/fileformats/file_check.h"
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -79,7 +80,8 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
     const auto* const header = Chunk<fileformats::SaveHeaderChunk>(self, kChunkSaveMapName);
     const auto* const general = Chunk<fileformats::SaveGeneralChunk>(self, kChunkSavePlayerNames);
     std::uint32_t result = kResultDone;
-    if (players == nullptr || setup == nullptr || header == nullptr || general == nullptr) {
+    if (players == nullptr || setup == nullptr || header == nullptr || general == nullptr ||
+        !fileformats::IsWholeSavegame(*self->map_file)) {
         result = kResultUnreadable;
     } else if (amazons != nullptr && amazons->random_race_amazons != 0 && !AmazonsInstalled()) {
         result = kResultNeedsAmazons;
@@ -133,7 +135,7 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
     const auto* const players = Chunk<fileformats::MapSlotsChunk>(self, kChunkPlayers);
     const auto* const extra = Chunk<fileformats::ChunkHeader>(self, kChunkMapExtra);
     std::uint32_t result = kResultDone;
-    if (info != nullptr && players != nullptr && extra == nullptr) {
+    if (info != nullptr && players != nullptr && extra == nullptr && fileformats::IsWholeMap(*self->map_file)) {
         for (std::uint32_t i = 0; i < info->slot_count; ++i) {
             if (players->slots[i].race == kRaceAmazons && !AmazonsInstalled()) {
                 result = kResultNeedsAmazons;

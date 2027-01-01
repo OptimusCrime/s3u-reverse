@@ -1,4 +1,5 @@
 #include "containers/vector.h"
+#include "game/fileformats/file_check.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -27,9 +28,10 @@ namespace {
 
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
-constexpr std::uint32_t kCommandNoCd = 1;          // PostCommand(1, 0): no CD, back
-constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mission is set up
-constexpr std::uint32_t kNewGameLast = 60;         // NewGame's 13th argument
+constexpr std::uint32_t kCommandNoCd = 1;              // PostCommand(1, 0): no CD, back
+constexpr std::uint32_t kCommandStartMission = 2;      // PostCommand(2, 0): the mission is set up
+constexpr std::uint32_t kUnreadableMapText = 0x9009c;  // raw-ok: a text id, the map selection's
+constexpr std::uint32_t kNewGameLast = 60;             // NewGame's 13th argument
 
 void PostToElement(CCampaignDialog* dialog, std::uint32_t command) { dialog->Element()->PostCommand(command, 0); }
 
@@ -70,6 +72,10 @@ void StartMission(CCampaignDialog* self, containers::Vector<int>& listA, contain
     }
     auto map = std::make_unique<fileformats::CMapFile>(0);
     OpenMissionMap(map.get(), dialog->mission);
+    if (!fileformats::IsWholeMission(*map)) {
+        dialog->draw_thread->ShowText(kUnreadableMapText);
+        return;
+    }
     std::uint8_t flag = 0;  // (not read)
     map->ReadPartySetup(0, listA, listB, &flag);
     StartGame(settings, std::move(map), dialog->mission, listA, listB);

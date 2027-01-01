@@ -19,7 +19,9 @@
 #include <filesystem>
 #include <initializer_list>
 #include <memory>
+#include <set>
 #include <string>
+#include <vector>
 
 namespace s3re::game {
 namespace {
@@ -281,6 +283,67 @@ TEST_F(SaveGames, ABrokenOrMissingFileIsNotLoaded) {
     std::filesystem::resize_file(PathOf(name), 5000);
     EXPECT_EQ(1u, g_gameSettings.LoadSaveGame(PathOf(name), 0));
     EXPECT_EQ(nullptr, g_gameSettings.map_file);
+}
+
+// A file with a right checksum that lacks a chunk, or has one of a single byte: S3.EXE reads from address 0 or past the
+// chunk. The chunk numbers: re/file_formats.md, "Savegame chunks".
+TEST_F(SaveGames, AFileWithoutAChunkIsNotLoaded) {
+    FillWorld(*saved_.world);
+    AddPlayer(kLocal, 0, 0, Race::Roman);
+    const std::string name = "whole.sav";
+    ASSERT_TRUE(saved_.SaveGame(&name));
+    struct Chunk {
+        std::uint32_t key;
+        std::vector<std::uint8_t> data;
+    };
+    std::vector<Chunk> chunks;
+    {
+        fileformats::CMapFile file(0);
+        const std::string path = PathOf(name);
+        file.Open(&path, fileformats::kOpenRead);
+        for (const auto& [key, size] : file.ChunkSizes()) {
+            const auto bytes = file.CopyOfChunk(key & 0xffff, key >> 16);
+            ASSERT_EQ(size, bytes.size());
+            chunks.push_back({key, {bytes.begin() + sizeof(fileformats::ChunkHeader), bytes.end()}});
+        }
+    }
+    const std::string path = PathOf("changed.sav");
+    const auto load = [&] {
+        fileformats::CMapFile file(0);
+        file.Open(&path, fileformats::kOpenWrite);
+        for (const Chunk& chunk : chunks) {
+            file.WriteChunkData(chunk.key & 0xffff, chunk.key >> 16, static_cast<std::uint32_t>(chunk.data.size()),
+                                chunk.data.data());
+        }
+        file.Close();
+        return g_gameSettings.LoadSaveGame(path, 0);
+    };
+    ASSERT_EQ(0u, load());
+    std::set<std::uint32_t> needed;
+    for (std::size_t k = 0; k < chunks.size(); ++k) {
+        const Chunk whole = chunks[k];
+        chunks.erase(chunks.begin() + static_cast<std::ptrdiff_t>(k));
+        if (load() != 0) {
+            needed.insert(whole.key & 0xffff);
+        }
+        chunks.insert(chunks.begin() + static_cast<std::ptrdiff_t>(k), {whole.key, {0}});
+        if (needed.contains(whole.key & 0xffff)) {
+            EXPECT_EQ(1u, load()) << std::hex << whole.key;
+        }
+        chunks[k] = whole;
+    }
+    // Not the setup's later parts (0x1a, 0x1b, 0x1e), which have defaults.
+    EXPECT_EQ((std::set<std::uint32_t>{0,  1,  2,  3,  4,  6,    7,    8,    9,    10,   11,
+                                       12, 13, 14, 15, 16, 0x14, 0x18, 0x19, 0x1c, 0x1d, 0x1f}),
+              needed);
+
+    // The computer players' state: nothing or all three parts.
+    chunks.push_back({0x15, std::vector<std::uint8_t>(0x20f8)});
+    EXPECT_EQ(1u, load());
+    chunks.push_back({0x16, std::vector<std::uint8_t>(0x1ad8)});
+    EXPECT_EQ(1u, load());
+    chunks.push_back({0x17, std::vector<std::uint8_t>(0x51c)});
+    EXPECT_EQ(0u, load());
 }
 
 // (0x50abd6 looks at the sign of the error: the save menu then says that saving failed.)

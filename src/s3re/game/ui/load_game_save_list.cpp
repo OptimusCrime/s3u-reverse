@@ -63,7 +63,7 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const std::
     const std::string path = folder + fileName;
     mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(mapFile->GetChunk(kHeaderChunk, 0u));
-    if (chunk != nullptr) {
+    if (fileformats::IsWholeChunk(chunk)) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             self->chunks.Append(*chunk);
