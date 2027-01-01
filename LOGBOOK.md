@@ -17,7 +17,7 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 a time (`docs/tools/game_lock.md`). In parallel, for the user: a long game on the Mac (`docs/todo/macos.md`) and a copy of `evidence/` outside this PC (one is on `D:` since 2026-12-31).
 After it: network games of our own (`docs/todo/network.md`), and the enhancements (`docs/enhancements_plan.md`: a switch in the one program, off by default) as the very last thing.
 
-**Decided by the user on 2026-12-31:** no games with S3.EXE or other versions (DirectPlay's packets are gone, its interface follows); one program on Windows (the one with Windows' own
+**Decided by the user on 2026-12-31:** no games with S3.EXE or other versions (DirectPlay is gone); one program on Windows (the one with Windows' own
 functions is gone); maps and savegames of the original stay readable for good; GoogleTest; a body always in braces (clang-format puts them in).
 
 **Rules for now:** no large downloads (the PC's Wi-Fi driver `bcmwl63a.sys` crashes Windows, probably under load), at most three or four agents. After each step
@@ -34,11 +34,11 @@ Linux) in their documents and the archive.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
-### 2027-01-01 (112): no Watcom, no DirectPlay, owners for the memory, headers
+### 2027-01-01 (112): no Watcom, no DirectPlay, owners for the memory, readable code, 527 unit tests
 - **The last Watcom containers are gone** (lists, dictionaries: `containers::Dictionary` over `std::map`, which keeps the original's random draws).
 - **The network session is a class of ours** (`src/s3re/host/network_session.h`) instead of DirectPlay's interface. **Players whose simulation has another version are refused**, with the
   original's text: `kSimulationVersion` in `game/net/simulation_version.h`, raised by hand whenever the simulation's behaviour changes.
-- **Memory has owners:** 64 places free by hand, of 206, most of them in `game/net`.
+- **Memory has owners:** 12 places free by hand, of 206, each for a reason (`docs/todo/cleanup.md`).
 - **Headers:** 581 declarations of other files' functions, written by hand in 221 files, are includes now.
 - clang-tidy's findings (696) are worked off or switched off with a reason; 1,539 assertions about 32 bits, Windows' crash exception and 118 unused texts are gone.
 - **The code reads like code of today** in every folder (two rounds, six branches): comments about the 1998 compiler are gone, results are returned by value, yes/no is `bool`, functions with
@@ -48,7 +48,13 @@ Linux) in their documents and the archive.
 - **`tools/compare_builds.py`:** an older build and the new one play eight long games of all races (for professions the original's short traces hardly reach).
 - **Own faults found and put right:** a failed save was reported as successful (an error compared as unsigned, from the clean-up); a savegame's chunk read after it was freed
   when a guest's savegame differs from the host's; addresses read before WinSock was loaded; temporary files' numbers in lower case; the side panel's place (found by the pictures, never on `main`).
-@@CHECKS@@
+- **Checked on Windows, nearly the final state:** all 46 games, the recorded full game to its end (138,402 ticks), 12 menu scripts, 38 sets of pictures, a lobby game, three players through the
+  relay, another version refused, the lobby scripts against S3.EXE. **Linux, final state:** a network game, 5 menu scripts, 8 sets of pictures, saving and loading; all menus and sets on the branches
+  before. GitHub builds and tests on macOS; **nobody has played this state on a Mac.**
+- **One standstill, cause not proven:** the set `place-roman` timed out once on Windows (the draw thread stood still from some moment on) and passed alone. Probably the window lost the focus
+  when another check was started; the log says so from now on (`the window lost the focus`). `check_all_screens.py` with a name no set has passed "0 of 0": an error now.
+- **Next:** the long game on the Mac; what is left in `docs/todo/cleanup.md` (start-up objects first) and the unit tests listed in `docs/todo/evidence.md`; then `docs/todo/network.md`.
+
 ### 2026-12-31 (111): formatting, linting, one program, no DirectPlay, no old C runtime
 - **Tools:** clang-format (also puts braces around every body) and clang-tidy, GoogleTest, `checks.yml` on every push (sources, Linux, macOS, lobby server).
   The progress page is published after every push: a run under way is no longer cancelled by the next push.
