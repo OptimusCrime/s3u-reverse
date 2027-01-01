@@ -312,7 +312,7 @@ std::uint32_t WalkSevenTileUnit(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    const std::uint32_t path = Pathing_FindPath(world, w.n);
+    const std::uint32_t path = FindPath(world, w.n);
     if (IsPlainStep(path)) {
         for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
             TileNear(world, at, kSixDx[d], kSixDy[d]).settler = 0;
@@ -428,7 +428,7 @@ std::uint32_t WalkShip(Walk& w) {
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         savedAreas[d] = TileNear(world, at, kSixDx[d], kSixDy[d]).area;
     }
-    const std::uint32_t first = Pathing_FindPath(world, w.n);
+    const std::uint32_t first = FindPath(world, w.n);
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         if (CrowdedAhead(world, s, d)) {
             const std::uint32_t nx = NeighbourX(s.x, d);
@@ -437,7 +437,7 @@ std::uint32_t WalkShip(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    std::uint32_t path = Pathing_FindPath(world, w.n);
+    std::uint32_t path = FindPath(world, w.n);
     {
         const std::uint8_t count = s.ship_walk;
         const std::uint32_t direction = count & kShipWalkDirection;
@@ -499,7 +499,7 @@ std::uint32_t WalkOne(Walk& w) {
                  static_cast<std::uint32_t>(s.job));
         TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(w.n);
     }
-    const std::uint32_t path = Pathing_FindPath(world, w.n);
+    const std::uint32_t path = FindPath(world, w.n);
     if (path == kPathNoWay) {
         if (!IsShip(s.art)) {
             world->ResetSettlerToIdle(w.n);
@@ -592,7 +592,7 @@ bool Guarded(CGameData* world, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t j = 0; world->offsets[j].distance < 7; ++j) {
         const std::uint32_t qx = static_cast<std::uint32_t>(world->offsets[j].dx) + x;
         const std::uint32_t qy = static_cast<std::uint32_t>(world->offsets[j].dy) + y;
-        if (world->IsOnMap(qx, qy) == 0) {
+        if (!world->IsOnMap(qx, qy)) {
             continue;
         }
         const std::uint32_t guard = TileAt(world, qx, qy).settler;
@@ -624,7 +624,7 @@ bool SoldierShoot(Walk& w) {
     for (std::uint32_t i = 0; world->offsets[i].distance < 5 && hit == TimerType::Free; ++i) {
         const std::uint32_t px = static_cast<std::uint32_t>(world->offsets[i].dx) + cx;
         const std::uint32_t py = static_cast<std::uint32_t>(world->offsets[i].dy) + cy;
-        if (world->IsOnMap(px, py) == 0) {
+        if (!world->IsOnMap(px, py)) {
             continue;
         }
         const Tile& t = TileAt(world, px, py);
@@ -693,7 +693,7 @@ bool SoldierShoot(Walk& w) {
         // Aim a little off: one of the offsets 36..98 (rings 3..5).
         const std::uint32_t k = Scale(roll(), 63) + 36;
         const layout::MapOffset& off = world->offsets[k];
-        if (world->IsOnMap(tx + static_cast<std::uint32_t>(off.dx), ty + static_cast<std::uint32_t>(off.dy)) != 0) {
+        if (world->IsOnMap(tx + static_cast<std::uint32_t>(off.dx), ty + static_cast<std::uint32_t>(off.dy))) {
             tx += static_cast<std::uint32_t>(world->offsets[k].dx);
             ty += static_cast<std::uint32_t>(world->offsets[k].dy);
         }
@@ -949,7 +949,7 @@ std::uint32_t ArriveShipLeg(Walk& w, Job stop, Same same) {
 }
 
 std::uint32_t MoveIntoBuilding(Walk& w, Job job, std::uint32_t animation) {
-    w.world->MoveSettlerToBuildingTileA(w.n);
+    w.world->MoveSettlerIntoBuilding(w.n);
     w.s.job = job;
     w.world->SetSettlerAnimation(w.n, animation);
     return w.again;
