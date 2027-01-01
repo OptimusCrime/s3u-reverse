@@ -4,6 +4,7 @@
 
 #include "game/framework/win32_throwers.h"
 #include "game/debug_log.h"
+#include "game/fileformats/file_check.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/framework/critical_section.h"
@@ -187,7 +188,7 @@ std::uint32_t GameSettings::LoadSaveGame(const std::string& path, std::uint32_t 
     map_file = std::make_unique<CMapFile>(0);
     map_file->Open(&path, fileformats::kOpenRead);
     std::uint32_t result = kUnreadable;
-    if (static_cast<std::int32_t>(map_file->GetError()) >= 0) {
+    if (static_cast<std::int32_t>(map_file->GetError()) >= 0 && fileformats::IsWholeSavegame(*map_file)) {
         result = ReadSetup(this, multiplayer);
     }
     if (result != kLoaded) {

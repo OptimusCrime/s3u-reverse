@@ -295,6 +295,7 @@ set(S3RE_SOURCES
     game/ai/ai_wrapped_pos.cpp
 
     # game/fileformats/: the map and savegame container (Dirk::CMapFile)
+    game/fileformats/file_check.cpp
     game/fileformats/map_file.cpp
     game/fileformats/map_file_io.cpp
     game/fileformats/map_file_stream.cpp

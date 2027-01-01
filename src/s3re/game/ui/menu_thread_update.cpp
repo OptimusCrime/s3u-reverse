@@ -6,6 +6,8 @@
 #include "containers/vector.h"
 #include "game/framework/critical_section.h"
 #include "game/logic/logic_thread_layout.h"
+#include "game/debug_log.h"
+#include "game/fileformats/file_check.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/framework/framework_layout.h"
@@ -71,6 +73,13 @@ void StartStartupMap(CDrawThread* self) {
     IntVector computers;
     auto mapFile = std::make_unique<fileformats::CMapFile>(0);
     mapFile->Open(&g_config->StartMap(), 1);
+    if (!fileformats::IsWholeMission(*mapFile)) {
+        DebugLog("-map: the map can't be read");
+        g_config->ClearStartMap();
+        self->menuState = kStateQuit;
+        self->ExitMenus(kExitCancel);
+        return;
+    }
     std::uint8_t hasComputer = 0;
     mapFile->ReadPartySetup(0, players, computers, &hasComputer);
     const bool special = mapFile->GetChunk(kSpecialChunk, 0) != nullptr;

@@ -1,4 +1,5 @@
 #include "containers/vector.h"
+#include "game/fileformats/file_check.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -28,8 +29,9 @@ namespace {
 constexpr std::uint32_t kCdPromptMode = 2;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
-constexpr std::uint32_t kCommandStartGame = 0x17;  // the command PostCommand sends (probably "start the game")
-constexpr std::uint32_t kNewGameLast = 60;         // NewGame's 13th argument
+constexpr std::uint32_t kCommandStartGame = 0x17;      // the command PostCommand sends (probably "start the game")
+constexpr std::uint32_t kUnreadableMapText = 0x9009c;  // raw-ok: a text id, the map selection's
+constexpr std::uint32_t kNewGameLast = 60;             // NewGame's 13th argument
 
 // The CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CMainMenu* menu) { return !menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).empty(); }
@@ -53,6 +55,10 @@ void StartTutorial(CMainMenu* self, containers::Vector<int>& listA, containers::
     }
     auto map = std::make_unique<fileformats::CMapFile>(0);
     OpenTutorialMap(map.get());
+    if (!fileformats::IsWholeMission(*map)) {
+        self->draw_thread->ShowText(kUnreadableMapText);
+        return;
+    }
     std::uint8_t flag = 0;  // never read back
     map->ReadPartySetup(0, listA, listB, &flag);
     const std::uint32_t race = (&g_config.get())->HasAmazons();

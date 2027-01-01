@@ -19,6 +19,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -74,6 +75,10 @@ struct CMapFile {
     ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     bool ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
+
+    // Ours, for file_check.h: they leave the cache alone.
+    std::map<std::uint32_t, std::uint32_t> ChunkSizes();  // key -> size, as GetChunk finds them
+    std::vector<std::uint8_t> CopyOfChunk(std::uint32_t type, std::uint32_t subIndex);  // empty: it isn't there
 };
 
 // The 8-byte header in front of every chunk.

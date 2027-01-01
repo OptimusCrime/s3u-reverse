@@ -70,7 +70,8 @@ every distinct chunk key twice with the original and our GetChunk:
 - GetChunk finds the **first** chunk with the key. The decoding key starts at
   the low byte of the type *argument* (the same as the stored key's, since
   the keys match). A chunk header with a size below 8 would make the scan
-  step backwards or loop forever (size 0); no file of the game has one.
+  step backwards or loop forever (size 0); no file of the game has one. Ours ends the
+  search there (docs/known_differences.md, "Damaged maps and savegames").
 - CMapFileStream (CMapFile + 8, 0x14 bytes): +0 a "rethrow" flag (every
   caller passes 0 to the CMapFile constructor), +4 Win32::CFile (0xc bytes),
   +0x10 the error code. Each member wraps its CFile call in
