@@ -50,8 +50,6 @@ namespace s3re::game {
 namespace {
 
 using gfx::CGraphicsData;
-using gfx::GfxDword;
-using gfx::Point16;
 
 }  // namespace
 

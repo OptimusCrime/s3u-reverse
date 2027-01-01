@@ -300,7 +300,7 @@ std::uint32_t menus::CDrawThread::OnCreditsResult(std::uint32_t, std::uint32_t, 
     if (code != kResultBack) {
         return 0;
     }
-    SetActualScreen(kStateMainMenu, 0);
+    SetActualScreen(kStateMainMenu, nullptr);
     return 1;
 }
 
@@ -310,7 +310,7 @@ std::uint32_t menus::CDrawThread::OnCampaignEndResult(std::uint32_t, std::uint32
     if (code != kResultNext) {
         return 0;
     }
-    SetActualScreen(kStateMainMenu, 0);
+    SetActualScreen(kStateMainMenu, nullptr);
     return 1;
 }
 
@@ -319,10 +319,10 @@ std::uint32_t menus::CDrawThread::OnCampaignEndResult(std::uint32_t, std::uint32
 std::uint32_t menus::CDrawThread::OnLoadGameResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                    std::uint32_t value) {
     switch (code) {
-    case kResultBack: SetActualScreen(kStateMainMenu, 0); return 1;
+    case kResultBack: SetActualScreen(kStateMainMenu, nullptr); return 1;
     case kResultLoad:
         unk144 = static_cast<std::int32_t>(value);
-        SetActualScreen(kStateCampaign, 0);
+        SetActualScreen(kStateCampaign, nullptr);
         return 1;
     case kResultStartMission:
         StartGameIfCD(this, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4));
@@ -337,14 +337,14 @@ std::uint32_t menus::CDrawThread::OnCampaignSelectResult(std::uint32_t, std::uin
     unk144 = -1;
     if (code == kResultBack) {
         unk144 = -1;
-        SetActualScreen(kStateMainMenu, 0);
+        SetActualScreen(kStateMainMenu, nullptr);
     } else if (code >= kResultFirstRace && code < kResultFirstRace + 8) {
         unk144 = kFirstMission[code - kResultFirstRace];
     } else {
         return 0;
     }
     if (static_cast<std::uint32_t>(unk144) != kNoMission) {
-        SetActualScreen(kStateCampaign, 0);
+        SetActualScreen(kStateCampaign, nullptr);
     }
     return 1;
 }

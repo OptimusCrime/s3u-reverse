@@ -80,13 +80,13 @@ S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
 S3RE_METHOD(0x0060d720, framework::CMessageQueue::OnIdle);
 
 // Purpose: Constructor of a framework window (no window handle yet).
-framework::CWindow::CWindow() {}
+framework::CWindow::CWindow() = default;
 
 // Purpose: Constructor of the framework's main window class.
-framework::CMainWindow::CMainWindow() {}
+framework::CMainWindow::CMainWindow() = default;
 
 // Purpose: Constructor of the DirectX layer's main window class.
-framework::CDirectXMainWindow::CDirectXMainWindow() {}
+framework::CDirectXMainWindow::CDirectXMainWindow() = default;
 
 // Purpose: Constructor of the game's main window; remembers it globally.
 framework::CGameMainWindow::CGameMainWindow() { g_gameMainWindow = this; }

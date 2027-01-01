@@ -98,7 +98,7 @@ net::NetThread::~NetThread() noexcept(false) {
     acknowledge_vector.Clear();
     waits.Clear();
     delete event_file;
-    event_file = 0;
+    event_file = nullptr;
     // (the counters follow each other in the order of the texts)
     DebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {

@@ -100,7 +100,6 @@ namespace s3re::game {
 
 namespace {
 
-using net::kNetPlayers;
 using net::NetThread;
 
 constexpr std::uint32_t kWaitKindNet = 1;             // App::WaitTime's kind for this wait

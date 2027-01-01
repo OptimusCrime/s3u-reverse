@@ -183,7 +183,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
                                              0, amazons, 0, kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
 
-    if (mapFile->GetChunk(kSpecialChunk, 0) != 0) {
+    if (mapFile->GetChunk(kSpecialChunk, 0) != nullptr) {
         self->unk144 = kSpecialMission;
         mapFile->ReleaseChunk(kSpecialChunk, 0);
         self->menuState = kStateStartGame;

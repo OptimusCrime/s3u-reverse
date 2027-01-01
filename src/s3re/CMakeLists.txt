@@ -701,7 +701,6 @@ set(S3RE_SOURCES
     game/framework/win32_synchronize.cpp
     game/framework/win32_registry.cpp
     game/framework/win32_throwers.cpp
-    game/framework/win32_structured_exception.cpp
     game/framework/win32_unhandled.cpp
     game/framework/win32_thread_execute.cpp
     game/framework/win32_thread_members.cpp

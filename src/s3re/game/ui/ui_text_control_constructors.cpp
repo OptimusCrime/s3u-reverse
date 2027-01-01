@@ -197,7 +197,7 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place)
     std::uint8_t fx[kBltFxBytes] = {};
     const std::uint32_t size = kBltFxBytes;
     std::memcpy(fx, &size, 4);
-    surface->DDBlt(0, 0, 0, ddraw::kBltColorFill, fx);
+    surface->DDBlt(nullptr, nullptr, nullptr, ddraw::kBltColorFill, fx);
 }
 
 // Purpose: Destroys a surface control: frees its off-screen surface and

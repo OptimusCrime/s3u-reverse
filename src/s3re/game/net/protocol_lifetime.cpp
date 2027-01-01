@@ -136,8 +136,6 @@ using lobby_protocol::PlayerProtocol;
 
 using lobby_protocol::PlayerIndex;
 
-using lobby_protocol::LobbyProtocol;
-
 constexpr std::int32_t kPlayerContainedLine = 2135;
 constexpr std::int32_t kIdleCheckLine = 1536;
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;  // USHRT_MAX
@@ -160,7 +158,7 @@ std::uint32_t StampTwice() {
 // open / answer).
 void EnsureProtocol(PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b, std::uint32_t c,
                     std::int32_t /*checkLine*/) {
-    if (self->protocol != 0) {
+    if (self->protocol != nullptr) {
         return;
     }
     self->protocol = new PlayerProtocol(a, b, self->key, c);

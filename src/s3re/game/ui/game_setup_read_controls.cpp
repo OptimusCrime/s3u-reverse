@@ -71,8 +71,8 @@ S3RE_METHOD(0x00488ac0, CGameSetupDialog::ReadControls);
 void CGameSetupDialog::ReadControls() {
     goods_choice = CDropdown_GetSelection(&goods_dropdown);
     timeout_choice = CDropdown_GetSelection(&timeout_dropdown);
-    random_amazons = static_cast<std::uint8_t>(amazons_button.IsChecked());
-    goods_objective = static_cast<std::uint8_t>(goods_objective_button.IsChecked());
+    random_amazons = amazons_button.IsChecked();
+    goods_objective = goods_objective_button.IsChecked();
     team_setup = CDropdown_GetSelection(&team_setup_dropdown);
     team_variant = CDropdown_GetSelection(&team_variant_dropdown);
     team_count = static_cast<std::uint32_t>(team_count_updown.GetValue());
@@ -88,8 +88,7 @@ void CGameSetupDialog::ReadControls() {
         humans_per_team.Append(static_cast<int>(CellValue(this, team, kColumnA)));
         computers_per_team.Append(static_cast<int>(CellValue(this, team, kColumnB)));
     }
-    const bool either = static_cast<std::uint8_t>(duel_button.IsChecked()) != 0 ||
-                        static_cast<std::uint8_t>(clan_button.IsChecked()) != 0;
+    const bool either = duel_button.IsChecked() != 0 || clan_button.IsChecked() != 0;
     ladder = either ? 1 : 0;
     by_clan = clan_button.IsChecked();
 }

@@ -87,8 +87,6 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const std::string* location);
 // below
-TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                std::uint32_t flags, const std::string* text);
 
 namespace {
 

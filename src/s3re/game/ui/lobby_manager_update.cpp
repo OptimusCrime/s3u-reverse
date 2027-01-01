@@ -65,7 +65,7 @@ void CLobbyManager::UpdateLobbyTexts() {
     }
     if (selected_index == -1) {
         entries = lobby_group.text_ids;
-        if (entries.size() == 0) {
+        if (entries.empty()) {
             return;
         }
         const std::int32_t wanted = FindEntry(kWelcomeTextId + (language != 0 ? 1 : 0));
@@ -87,7 +87,7 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
     };
     RefreshGroupFromVector(groups, group824);
     RefreshGroupFromVector(groups, group940);
-    if (group824.IsValid() && !group940.IsValid() && group824.groups.size() != 0) {
+    if (group824.IsValid() && !group940.IsValid() && !group824.groups.empty()) {
         const auto wanted = static_cast<std::int32_t>(language);
         lobby::Group english;
         for (const lobby::Group& theme : group824.groups) {
@@ -107,7 +107,7 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
     entries = group_a5c.text_ids;
     if (selected_index != -1) {
         selected_index = FindEntry(key);
-    } else if (entries.size() != 0) {
+    } else if (!entries.empty()) {
         selected_index = static_cast<std::int32_t>(entries.size() - 1);
         key = entries[selected_index];
         selection_changed = 1;

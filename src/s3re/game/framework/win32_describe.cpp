@@ -66,13 +66,6 @@
 
 namespace s3re::game {
 
-namespace {
-
-using framework::CException;
-using framework::CFileNotFound;
-
-}  // namespace
-
 // The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x006121f0, framework::CFileNotFound::Describe);
 S3RE_METHOD(0x00611db0, framework::CFileNotFound::CFileNotFound);
@@ -109,6 +102,6 @@ framework::CFileNotFound::CFileNotFound(const char* fileName) : CRunTimeError(te
     }
 }
 
-framework::CFileNotFound::~CFileNotFound() noexcept(false) {}
+framework::CFileNotFound::~CFileNotFound() noexcept(false) = default;
 
 }  // namespace s3re::game

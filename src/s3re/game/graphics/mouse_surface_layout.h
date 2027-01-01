@@ -13,8 +13,8 @@
 namespace s3re::game::gfx {
 
 struct CMouseSurface : framework::COverlaySurface {
-    CMouseSurface();                           // 0x468fe0
-    virtual ~CMouseSurface() noexcept(false);  // 0x469070; slot 0: 0x469050
+    CMouseSurface();                            // 0x468fe0
+    ~CMouseSurface() noexcept(false) override;  // 0x469070; slot 0: 0x469050
 
     framework::CCriticalSection lock;    // +0x4c the section guarding the cursor
     framework::CPrimarySurface* target;  // +0x64 the surface the overlay is shown on

@@ -28,7 +28,7 @@ struct CFTPThread : framework::CMessagedThread {
                const containers::Vector<std::uint32_t>& sizes,
                std::uint32_t threadOwner);                                               // 0x464a10
     CFTPThread(const std::string* url, std::uint32_t value, std::uint32_t threadOwner);  // 0x464df0
-    virtual ~CFTPThread() noexcept(false);                                               // 0x466280; slot 0: 0x466240
+    ~CFTPThread() noexcept(false) override;                                              // 0x466280; slot 0: 0x466240
     std::uint32_t Main() override;                                                       // slot 5: 0x465520
 
     framework::CInternetConnection connection;  // +0x08

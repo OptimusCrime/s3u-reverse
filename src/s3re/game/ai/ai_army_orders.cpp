@@ -132,7 +132,6 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
-using layout::kPlayers;
 
 // Our replacements called here.
 bool AI_IsOnMap(std::int32_t v);                                // ai/ai_helpers.cpp
@@ -241,7 +240,7 @@ bool UsedByGroup(std::uint32_t player, std::uint32_t building) {
 
 // 0x58ab44..0x58abfe: FreeTileArea at a probe is another area (and not 0).
 bool OtherAreaAt(std::uint32_t x, std::uint32_t y, std::uint32_t area) {
-    const auto found = static_cast<std::uint32_t>(AI_FreeTileArea(x, y));
+    const auto found = AI_FreeTileArea(x, y);
     return found != area && found != 0;
 }
 

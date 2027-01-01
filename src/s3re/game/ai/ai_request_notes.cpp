@@ -193,9 +193,9 @@ void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType, std::uint32_t 
 
 // ---------------------------------------------------------------- the note classes
 
-BlackBoardNote::BlackBoardNote() {}
+BlackBoardNote::BlackBoardNote() = default;
 // Purpose: The base notes' destructor (only the vtable).
-BlackBoardNote::~BlackBoardNote() noexcept(false) {}
+BlackBoardNote::~BlackBoardNote() noexcept(false) = default;
 
 // The slots.
 void BlackBoardNote::DeleteThis() { delete this; }

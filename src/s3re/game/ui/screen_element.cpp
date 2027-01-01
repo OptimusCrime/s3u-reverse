@@ -57,16 +57,10 @@
 
 namespace s3re::game {
 
-using ui::CControl;
-using ui::CGroupControl;
-using ui::CScreen;
 using ui::CScreenElement;
 using ui::CScreenGroup;
 
 namespace {
-
-namespace slot = ui::element_slot;
-namespace group_slot = ui::group_slot;
 
 // The background colour a new element fills with (CScreenElement +0x04).
 constexpr std::uint32_t kDefaultBackground = 0x1111;
@@ -196,7 +190,7 @@ std::uint32_t ui::CScreenElement::SetParent(ui::CScreenGroup* parent) {
         return parent != nullptr ? 1 : 0;
     }
     this->parent = parent;
-    return OnParentChanged(static_cast<std::uint32_t>(parent != 0 ? 1 : 0));
+    return OnParentChanged(static_cast<std::uint32_t>(parent != nullptr ? 1 : 0));
 }
 
 S3RE_METHOD(0x00415830, ui::CScreenElement::NeedsRedraw);
@@ -208,7 +202,7 @@ S3RE_METHOD(0x00415840, ui::CScreenElement::IsOffScreen);
 
 // Purpose: Whether the element is not on a screen (GetScreen, slot 0x78,
 // returns 0). Was IsQuery78Zero.
-std::uint32_t ui::CScreenElement::IsOffScreen() { return GetScreen() == 0 ? 1 : 0; }
+std::uint32_t ui::CScreenElement::IsOffScreen() { return GetScreen() == nullptr ? 1 : 0; }
 
 S3RE_METHOD(0x00415ba0, ui::CScreenElement::SetFocus);
 
@@ -272,7 +266,7 @@ S3RE_METHOD(0x004160d0, ui::CScreenElement::GetScreen);
 ui::CScreenGroup* ui::CScreenElement::GetScreen() {
     ui::CScreenGroup* const parent = this->parent;
     if (parent == nullptr) {
-        return 0;
+        return nullptr;
     }
     return ParentBase(parent)->GetScreen();
 }
@@ -476,7 +470,7 @@ S3RE_METHOD(0x00417680, ui::CScreenGroup::KillFocus);
 // of EAX is defined.
 std::uint32_t ui::CScreenGroup::KillFocus() {
     auto* const old = focus;
-    focus = 0;
+    focus = nullptr;
     if (old != nullptr) {
         old->KillFocus();
     }
@@ -708,7 +702,7 @@ void ui::CControl::DeleteTooltip() {
         return;
     }
     delete tooltip;  // scalar deleting destructor
-    this->tooltip = 0;
+    this->tooltip = nullptr;
 }
 
 S3RE_METHOD(0x00418380, ui::CControl::OnLButtonDown);

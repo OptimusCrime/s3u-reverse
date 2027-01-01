@@ -59,7 +59,7 @@ net::NetThread::NetThread() {
     playing = 0;
     play_last_step = 0;
     play_next_step = 0;
-    event_file = 0;
+    event_file = nullptr;
     local_player = nullptr;
     local_index = kNone;
     host_player = nullptr;

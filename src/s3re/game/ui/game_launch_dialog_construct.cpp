@@ -110,19 +110,19 @@ constexpr PixelRect RacePlace(std::int32_t race) { return Scaled(5 + 15 * race, 
 void AddColumns(CGameLaunchDialog* dialog) {
     ui::CListView& list = dialog->player_list;
     const bool inLobby = dialog->in_lobby != 0;
-    list.AddColumnWithTextId(0x900f5, 0, 120, 32, 0);
+    list.AddColumnWithTextId(0x900f5, 0, 120, 32, nullptr);
     if (inLobby) {
-        list.AddColumn(0, 60, 32, 0);
+        list.AddColumn(0, 60, 32, nullptr);
     } else {
-        list.AddColumnWithTextId(0x90168, 0, 60, 32, 0);
+        list.AddColumnWithTextId(0x90168, 0, 60, 32, nullptr);
     }
-    list.AddColumnWithTextId(0x900f6, 0, 80, 32, 0);
+    list.AddColumnWithTextId(0x900f6, 0, 80, 32, nullptr);
     list.AddColumn(3, 24, 0, inLobby ? nullptr : &dialog->team_functor);
     list.SetColumnTooltip(3, 0x900f8);
-    list.AddColumn(5, 24, 0, 0);
+    list.AddColumn(5, 24, 0, nullptr);
     list.SetColumnTooltip(4, 0x900f9);
     if (inLobby) {
-        list.AddColumn(2, 380, 0, 0);
+        list.AddColumn(2, 380, 0, nullptr);
         return;
     }
     list.AddColumnWithTextId(0x900f7, 2, 380, 0, &dialog->chat_functor);

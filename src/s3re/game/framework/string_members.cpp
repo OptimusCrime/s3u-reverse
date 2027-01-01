@@ -51,10 +51,6 @@ namespace s3re::game {
 
 namespace {
 
-using framework::CRegistryValueInfo;
-using framework::CRunningSession;
-using framework::DirectDrawDevice;
-
 void CopyDwords(void* to, const void* from, std::uint32_t count) {
     auto* t = static_cast<std::uint32_t*>(to);
     const auto* f = static_cast<const std::uint32_t*>(from);

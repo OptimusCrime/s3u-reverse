@@ -446,12 +446,6 @@ void BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc 
 // Row helpers
 // ---------------------------------------------------------------------------
 
-void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size,
-                       std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom,
-                       std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);
-void Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
-                   std::uint16_t** dst);
-
 void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
                               std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
 void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,

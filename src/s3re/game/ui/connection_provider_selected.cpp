@@ -38,7 +38,6 @@
 
 #include "game/framework/critical_section.h"
 #include "game/framework/running_session.h"
-#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"

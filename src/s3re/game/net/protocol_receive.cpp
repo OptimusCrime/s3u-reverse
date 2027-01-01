@@ -142,8 +142,6 @@ namespace {
 using lobby_protocol::IdVector;
 using lobby_protocol::MessageVector;
 
-using lobby_protocol::LobbyProtocol;
-
 // The listener's (Lobby::CLMMessageHandler) slots.
 
 // Message ids (the first header byte).
@@ -354,7 +352,7 @@ void ReceiveOnce(ReceiveFrame* f) {
 
 // 0x60773a..0x60789e: catch (CDataError*).
 void OnDataError(ReceiveFrame* f) {
-    lobby::SocketAddress* const address = dynamic_cast<lobby::SocketAddress*>(f->key);
+    lobby::SocketAddress* const address = f->key;
     const std::string text = address->GetText(kWithPort);
     DebugLog(texts::kGotDataError, text.c_str(), f->index);
     if (KnowsPlayer(f->self, f->key)) {

@@ -85,7 +85,7 @@ bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 // 0x46136a..0x461387: OpenGame (the try block); hr from the catch.
 std::int32_t OpenGame(const menus::CNetThread* thread) {
     try {
-        thread->session->OpenGame(0, &thread->game_name, &thread->password, thread->in_session);
+        thread->session->OpenGame(nullptr, &thread->game_name, &thread->password, thread->in_session);
         return 0;
     } catch (framework::CDirectPlayException* caught) {
         const auto hr = static_cast<std::int32_t>(caught->GetCode());

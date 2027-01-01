@@ -14102,3 +14102,7 @@
 0x0060b5a0 WCIsvListBase::~WCIsvListBase
 0x0060b5f0 WCIsvSListIter::operator_plus_assign
 0x0059f200 NoOp
+0x0060e490 Win32::CStructuredException::~CStructuredException
+0x006103c0 Win32::CStructuredException::CStructuredException_copy
+0x00614610 Win32::CStructuredException::CStructuredException
+0x00614870 Win32::CStructuredException::Describe

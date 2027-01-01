@@ -46,8 +46,6 @@ namespace s3re::game {
 
 namespace {
 
-using net::NetThread;
-
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
 void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
     auto* const key = new net::CRequestType(entry->block[4], entry->block[5]);

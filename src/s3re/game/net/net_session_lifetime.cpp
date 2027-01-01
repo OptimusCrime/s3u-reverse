@@ -85,7 +85,7 @@ namespace {}  // namespace
 
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
-net::NetSession::~NetSession() noexcept(false) {}
+net::NetSession::~NetSession() noexcept(false) = default;
 
 // Purpose: closes the network session when a multiplayer game is left:
 // resets the game settings, forgets the local player and the sync entries

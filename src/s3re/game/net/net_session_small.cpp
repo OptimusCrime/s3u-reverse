@@ -90,9 +90,6 @@ namespace s3re::game {
 
 namespace {
 
-using net::kNetPlayers;
-using net::NetThread;
-
 constexpr std::uint8_t kMessageMaxExecuteTo = 0x17;
 constexpr std::uint32_t kMaxExecuteToBytes = 12;
 constexpr std::uint32_t kMaxExecuteToDwords = 3;

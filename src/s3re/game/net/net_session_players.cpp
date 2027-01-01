@@ -53,7 +53,6 @@ framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint
 }  // namespace
 
 std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message);
-std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, const std::uint32_t* message);
 
 S3RE_FUNCTION(0x00470980, CNetSession_OnDeletePlayer);
 

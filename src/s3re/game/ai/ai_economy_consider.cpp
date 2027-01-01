@@ -60,7 +60,7 @@ void T_ECONOMY_AGENT_ConsiderHospital(ai::EconomyAgent* agent);
 void T_ECONOMY_AGENT_ConsiderCharcoalBurner(ai::EconomyAgent* agent);
 void T_ECONOMY_AGENT_ConsiderDrinkBuilding(ai::EconomyAgent* agent);
 void T_ECONOMY_AGENT_ConsiderSmallTemple(ai::EconomyAgent* agent);
-void T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent);
+
 void T_ECONOMY_AGENT_ConsiderGemMine(ai::EconomyAgent* agent);
 void T_ECONOMY_AGENT_ConsiderSulfurMine(ai::EconomyAgent* agent);
 void T_ECONOMY_AGENT_ConsiderPowderMaker(ai::EconomyAgent* agent);

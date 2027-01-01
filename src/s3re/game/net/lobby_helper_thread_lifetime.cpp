@@ -79,9 +79,9 @@ lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { r
 // the thread told to quit.
 void ReportSocketError(CHelperThread* thread, framework::CException* error) {
     thread->session->ReportConnectionError(error);
-    if (error != nullptr) {
-        delete error;
-    }
+
+    delete error;
+
     thread->Post(kWmQuit, 0, 0);
 }
 
@@ -138,7 +138,7 @@ static void StoreHelperThreadVtables([[maybe_unused]] CHelperThread* self) {}
 CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
                              framework::CCriticalSection* sessionLock)
     : CThread(0, 0),
-      CMessageQueue(0u),
+      CMessageQueue(nullptr),
       CMessagedThread(0, 0),
       protocol(frameHandler),
       session(servedSession),

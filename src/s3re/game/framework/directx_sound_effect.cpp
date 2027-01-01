@@ -95,7 +95,6 @@ std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirect
 
 namespace {
 
-using framework::CDirectSoundBuffer;
 using framework::CSoundEffect;
 using framework::CSoundEffectBuffer;
 

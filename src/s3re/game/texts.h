@@ -17,7 +17,6 @@ S3RE_TEXT(kFullStop, 0x6974a4, ".");
 S3RE_TEXT(kCommaLine, 0x7a2a34, ", line ");
 S3RE_TEXT(kCommaFile, 0x7a2a3c, ", file ");
 S3RE_TEXT(kAssertmentFailed, 0x7a4758, "Assertment failed: ");
-S3RE_TEXT(kNotEnoughMemoryAt, 0x7a4694, "Not enough memory at ");
 
 // ------------------------------------------------------------ Win32\*.cpp
 // The VERIFY expressions and files Win32\Mapping.cpp and Win32\Detach.cpp
@@ -204,7 +203,6 @@ S3RE_TEXT(kLpMapping, 0x7a2c94, "lpMapping [i]");        // the constructor's ou
 S3RE_TEXT(kDwResultNotZero, 0x7a2cc8, "dwResult != 0");  // GetCurrentDirectoryA
 S3RE_TEXT(kBResult, 0x696fec, "bResult");                // SetCurrentDirectoryA, FindClose
 S3RE_TEXT(kSiedler3Prefix, 0x7a2d98, "siedler3_");
-S3RE_TEXT(kSiedler3Pattern, 0x7a2dac, "siedler3_?\?.");
 S3RE_TEXT(kDatExtension, 0x7a2da4, ".dat");
 S3RE_TEXT(kGfxFolder, 0x7a2d94, "Gfx");
 S3RE_TEXT(kDotGfxFolder, 0x7a2d8c, ".\\Gfx");
@@ -252,8 +250,7 @@ S3RE_TEXT(kCDGetTrackCountError, 0x7a4b2c, "CD: Error during GetTrackCount: %u")
 // session 58 (wip/framework-errors)
 S3RE_TEXT(kCDPlayError, 0x7a4af4, "CD: Error during play: %u");
 S3RE_TEXT(kCDAudioFile, 0x7a4a60, "E:\\Siedler3\\Win32\\cdaudio.cpp");
-S3RE_TEXT(kCDAudioDevice, 0x7a4a80, "cdaudio");                // the MCI device type
-S3RE_TEXT(kCDOpenError, 0x7a4a48, "CD: Error during open: ");  // r18-part7
+S3RE_TEXT(kCDAudioDevice, 0x7a4a80, "cdaudio");  // the MCI device type
 
 // CSoundData (Dirk\SoundData.cpp; the sound loader, sound/sound_data.cpp)
 S3RE_TEXT(kSoundDataFile, 0x7a3120, "E:\\Siedler3\\Dirk\\SoundData.cpp");
@@ -839,31 +836,6 @@ S3RE_TEXT(kSpellChosenLog, 0x72ffcc, "xxx GE to exec: #%u (LogicHandleInput)"); 
 // --- events-r8 end ---
 //
 // --- small-r9 (thirdparty/exception_handler.cpp): GetExceptionDescription's texts ---
-S3RE_TEXT(kExceptionControlC, 0x7a55f8, "a Control-C");
-S3RE_TEXT(kExceptionControlBreak, 0x7a55e8, "a Control-Break");
-S3RE_TEXT(kExceptionMisalignment, 0x7a55d0, "a Datatype Misalignment");
-S3RE_TEXT(kExceptionBreakpoint, 0x7a55c0, "a Breakpoint");
-S3RE_TEXT(kExceptionAccessViolation, 0x7a55ac, "an Access Violation");
-S3RE_TEXT(kExceptionInPageError, 0x7a5598, "an In Page Error");
-S3RE_TEXT(kExceptionNoMemory, 0x7a558c, "a No Memory");
-S3RE_TEXT(kExceptionIllegalInstruction, 0x7a5574, "an Illegal Instruction");
-S3RE_TEXT(kExceptionNoncontinuable, 0x7a5558, "a Noncontinuable Exception");
-S3RE_TEXT(kExceptionInvalidDisposition, 0x7a5540, "an Invalid Disposition");
-S3RE_TEXT(kExceptionArrayBounds, 0x7a5528, "a Array Bounds Exceeded");
-S3RE_TEXT(kExceptionFloatDenormal, 0x7a550c, "a Float Denormal Operand");
-S3RE_TEXT(kExceptionFloatDivideByZero, 0x7a54f4, "a Float Divide by Zero");
-S3RE_TEXT(kExceptionFloatInexact, 0x7a54dc, "a Float Inexact Result");
-S3RE_TEXT(kExceptionFloatInvalid, 0x7a54c0, "a Float Invalid Operation");
-S3RE_TEXT(kExceptionFloatOverflow, 0x7a54ac, "a Float Overflow");
-S3RE_TEXT(kExceptionFloatStackCheck, 0x7a5498, "a Float Stack Check");
-S3RE_TEXT(kExceptionFloatUnderflow, 0x7a5484, "a Float Underflow");
-S3RE_TEXT(kExceptionIntegerDivideByZero, 0x7a5468, "an Integer Divide by Zero");
-S3RE_TEXT(kExceptionIntegerOverflow, 0x7a5454, "an Integer Overflow");
-S3RE_TEXT(kExceptionPrivileged, 0x7a5438, "a Privileged Instruction");
-S3RE_TEXT(kExceptionStackOverflow, 0x7a5424, "a Stack Overflow");
-S3RE_TEXT(kExceptionDllInitFailed, 0x7a5408, "a DLL Initialization Failed");
-S3RE_TEXT(kExceptionCpp, 0x7a53ec, "a Microsoft C++ Exception");
-S3RE_TEXT(kExceptionUnknown, 0x7a53d4, "Unknown exception type");
 // (end of the part)
 // --- dialog-r9 (Dirk\dialog.cpp) ---
 // --- dialog-r9 end ---
@@ -904,7 +876,6 @@ S3RE_TEXT(kDPReceive, 0x7a0b44, "CDirectPlay::DPReceive");
 S3RE_TEXT(kDPGetMessageCount, 0x7a0b5c, "CDirectPlay::DPGetMessageCount");
 S3RE_TEXT(kDIOccuredAt, 0x79ec48, " occured at ");
 S3RE_TEXT(kDIUnknownErrorCode, 0x79ec58, "Unknown Error Code #");
-S3RE_TEXT(kDISpecialReturnCode, 0x79ec78, "Special return code from DirectInput: ");
 S3RE_TEXT(kDInputDll, 0x79ed90, "dinput.dll");
 S3RE_TEXT(kDirectInputCreateA, 0x79ed5c, "DirectInputCreateA");
 S3RE_TEXT(kDICreate1, 0x79ed70, "CDirectInputDevice::Create.1");
@@ -978,37 +949,8 @@ S3RE_TEXT(kWishOrderedLog, 0x72ff18, "Wunsch, bestellt %u %u %u %u %u %u");  // 
 // libs-r10: std::bitset::_Xran (0x559550 and its copies).
 S3RE_TEXT(kInvalidBitsetPosition, 0x731448, "invalid bitset<N> position");
 // libs-r10: Dawson's crash report (Win32::RecordExceptionInfo 0x61b990 and its helpers).
-S3RE_TEXT(kCrashUnknown, 0x7a52c4, "Unknown");
-S3RE_TEXT(kCrashLogFile, 0x7a52b4, "errorlog.txt");
-S3RE_TEXT(kCrashLogCreateError, 0x7a5294, "Error creating exception report");
-S3RE_TEXT(kCrashSeparator, 0x7a5288, "\r\n\r\n\r\n\r\n");
-S3RE_TEXT(kCrashCaused, 0x7a525c, "%s caused %s in module %s at %04x:%08x.\r\n");
-S3RE_TEXT(kCrashHandlerCalledIn, 0x7a5238, "Exception handler called in %s.\r\n");
-S3RE_TEXT(kCrashReadFrom, 0x7a522c, "Read from");
-S3RE_TEXT(kCrashWriteTo, 0x7a5220, "Write to");
-S3RE_TEXT(kCrashAccessViolation, 0x7a51f0, "%s location %08x caused an access violation.\r\n");
 S3RE_TEXT(kCrashNewLine, 0x7a51ec, "\r\n");
-S3RE_TEXT(kCrashRegisters, 0x7a51dc, "Registers:\r\n");
-S3RE_TEXT(kCrashRegistersEax, 0x7a51b4, "EAX=%08x CS=%04x EIP=%08x EFLGS=%08x\r\n");
-S3RE_TEXT(kCrashRegistersEbx, 0x7a518c, "EBX=%08x SS=%04x ESP=%08x EBP=%08x\r\n");
-S3RE_TEXT(kCrashRegistersEcx, 0x7a5168, "ECX=%08x DS=%04x ESI=%08x FS=%04x\r\n");
-S3RE_TEXT(kCrashRegistersEdx, 0x7a5144, "EDX=%08x ES=%04x EDI=%08x GS=%04x\r\n");
-S3RE_TEXT(kCrashCodeBytes, 0x7a5130, "Bytes at CS:EIP:\r\n");
-S3RE_TEXT(kCrashCodeByte, 0x7a5128, "%02x ");
-S3RE_TEXT(kCrashUnreadableByte, 0x7a5124, "?\? ");
-S3RE_TEXT(kCrashStackDump, 0x7a5114, "\r\nStack dump:\r\n");
-S3RE_TEXT(kCrashStackAddress, 0x7a510c, "%08x: ");
 S3RE_TEXT(kSpace, 0x6974e0, " ");
-S3RE_TEXT(kCrashStackValue, 0x7a5104, "%08x%s");
-S3RE_TEXT(kCrashStackDumpFailed, 0x7a50d8, "Exception encountered during stack dump.\r\n");
-S3RE_TEXT(kCrashModuleList, 0x7a52cc, "\r\n\tModule list: names, addresses, sizes, time stamps and file times:\r\n");
-S3RE_TEXT(kCrashFileDate, 0x7a5340, " - file date is ");
-S3RE_TEXT(kCrashModuleLine, 0x7a5314, "%s, loaded at 0x%08x - %d bytes - %08x%s\r\n");
-S3RE_TEXT(kCrashTime, 0x7a5354, "%d/%d/%d %02d:%02d:%02d");
-S3RE_TEXT(kCrashOccurredAt, 0x7a53bc, "Error occurred at %s.\r\n");
-S3RE_TEXT(kCrashRunBy, 0x7a53a8, "%s, run by %s.\r\n");
-S3RE_TEXT(kCrashProcessors, 0x7a538c, "%d processor(s), type %d.\r\n");
-S3RE_TEXT(kCrashMemory, 0x7a536c, "%d MBytes physical memory.\r\n");
 // --- listview-r10 (Dirk\dialog.cpp): CListView::CreateCell's out-of-memory checks ---
 S3RE_TEXT(kLpText, 0x698bac, "lpText");
 // --- listview-r10 end ---
@@ -1217,15 +1159,6 @@ S3RE_TEXT(kOnlyOneApplication, 0x7a4474, "Only one instance of CApplication allo
 // as this text ("1234567890" repeated, 53 digits; GameConfig::ReadCampaigns).
 S3RE_TEXT(kCampaignBufferTemplate, 0x69743c, "12345678901234567890123456789012345678901234567890123");
 S3RE_TEXT(kLpBag, 0x7a4078, "lpBag");  // CWin32Waitable's out-of-memory checks
-// framework-r12: Win32::CStructuredException (framework/win32_structured_exception.cpp)
-S3RE_TEXT(kCouldNotBeSpecified, 0x7a4868, "could not be specified");     // its message
-S3RE_TEXT(kStructuredExceptionTitle, 0x7a4850, "Structured Exception");  // the crash report's title
-S3RE_TEXT(kStructuredExceptionHead, 0x7a4978, "Structured Exception ");
-S3RE_TEXT(kOccurredAt, 0x7a4968, " occurred at ");
-S3RE_TEXT(kPeriodSpace, 0x7a4964, ". ");
-S3RE_TEXT(kReadFrom, 0x7a4958, "Read from ");
-S3RE_TEXT(kWriteTo, 0x7a494c, "Write to ");
-S3RE_TEXT(kFailedPeriod, 0x7a4940, " failed.");
 S3RE_TEXT(kIntegerDivisionByZero, 0x7a4924, "Integer division by zero.");
 S3RE_TEXT(kStackOverflow, 0x7a4914, "Stack overflow.");
 S3RE_TEXT(kFloatDivisionByZero, 0x7a48fc, "Float division by zero");
@@ -1546,7 +1479,6 @@ S3RE_TEXT(kGetLobbyServer, 0x7a1a3c, "LobbyClient::CLobbySession::GetLobbyServer
 
 // r20-part5: CLobbySession::SendChatMessage (0x5c62b0)
 S3RE_TEXT(kSlash, 0x69c014, "/");  // the chat command prefix in SendChatMessage; the FTP path separator in CFTPThread
-S3RE_TEXT(kChatSpaceRun, 0x7a1a88, "     ");  // five spaces
 
 // r21-part2: CLobbySession::IgnorePlayer (0x5c8630, net/lobby_ignore_player.cpp)
 S3RE_TEXT(kLogIgnoringPlayer, 0x7a1c00, "LOBBY: Ignoring Player %s");

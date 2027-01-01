@@ -50,7 +50,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "system/exceptions.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
 
@@ -66,7 +65,6 @@ namespace {
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
 
-using framework::CAssertmentFailed;
 using framework::CException;
 
 }  // namespace

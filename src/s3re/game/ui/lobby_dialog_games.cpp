@@ -106,7 +106,7 @@ S3RE_METHOD(0x0044aeb0, CLobbyDialog::FillGameList);
 void CLobbyDialog::FillGameList(ui::CListView* list) {
     const auto oldTop = static_cast<std::int32_t>(list->scroll_bar.GetPosition());
     list->RemoveAllLines();
-    if (games.size() == 0) {
+    if (games.empty()) {
         const bool joined = shared->lobby_manager->GetStateGroup(0).IsJoined();
         list->AddLine(kNone, 0);
         SetCell(*list, 0, 0, TextOf(*this, joined ? kTextNoGamesJoined : kTextNoGames));
@@ -124,7 +124,7 @@ void CLobbyDialog::FillGameList(ui::CListView* list) {
 // Purpose: A click on a game in one of the lists: joins it, or says why
 // not; asks for the CD first.
 void CLobbyDialog::OnJoinGame(ui::CScreenElement*, std::uint32_t index) {
-    if (index == kNone || games.size() == 0) {
+    if (index == kNone || games.empty()) {
         return;
     }
     game::lobby::Group game;

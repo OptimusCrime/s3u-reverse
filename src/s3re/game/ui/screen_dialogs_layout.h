@@ -29,7 +29,7 @@ namespace s3re::game {
 // CMainMenu: the main menu.
 struct CMainMenu : ui::CDialog {
     CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x474010
-    virtual ~CMainMenu() noexcept(false);                                         // 0x49a7e0
+    ~CMainMenu() noexcept(false) override;                                        // 0x49a7e0
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
@@ -73,7 +73,7 @@ struct CMainMenu : ui::CDialog {
 struct CNationSelectDialog : ui::CDialog {
     // 0x476f10
     CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused, std::uint32_t page);
-    virtual ~CNationSelectDialog() noexcept(false);  // 0x49ad10
+    ~CNationSelectDialog() noexcept(false) override;  // 0x49ad10
 
     std::uint32_t mode;                 // 0x00c0 0 a race, 1 and 2 a campaign
     CButton race_picture0;              // 0x00c4 mode 0
@@ -110,7 +110,7 @@ struct CNationSelectDialog : ui::CDialog {
 struct CCampaignDialog : ui::CDialog {
     // 0x478b90
     CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number);
-    virtual ~CCampaignDialog() noexcept(false);  // 0x4797e0
+    ~CCampaignDialog() noexcept(false) override;  // 0x4797e0
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
@@ -131,8 +131,8 @@ struct CCampaignDialog : ui::CDialog {
 // CBriefingDialog: the briefing of a map.
 struct CBriefingDialog : ui::CDialog {
     CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const std::string* text,
-                    const std::string* title);   // 0x479de0
-    virtual ~CBriefingDialog() noexcept(false);  // 0x49b1c0
+                    const std::string* title);    // 0x479de0
+    ~CBriefingDialog() noexcept(false) override;  // 0x49b1c0
     // slot 10: 0x47a0c0
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
@@ -149,7 +149,7 @@ struct CBriefingDialog : ui::CDialog {
 // CGameStatsDialog: the statistics after a game.
 struct CGameStatsDialog : ui::CDialog {
     explicit CGameStatsDialog(gfx::CGraphicsData* graphicsData);  // 0x491820
-    virtual ~CGameStatsDialog() noexcept(false);                  // 0x492270
+    ~CGameStatsDialog() noexcept(false) override;                 // 0x492270
 
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c0
     ui::CStaticText title;                     // 0x00c4
@@ -162,7 +162,7 @@ struct CGameStatsDialog : ui::CDialog {
 struct CCampaignEndDialog : ui::CDialog {
     CCampaignEndDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                        std::int32_t pictureNumber);  // 0x476d60
-    virtual ~CCampaignEndDialog() noexcept(false);   // 0x49a1d0
+    ~CCampaignEndDialog() noexcept(false) override;  // 0x49a1d0
 
     ui::CStaticImage picture;  // 0x00c0
     CButton close_button;      // 0x00e4 the whole screen
@@ -171,7 +171,7 @@ struct CCampaignEndDialog : ui::CDialog {
 // CCreditsDialog: the credits.
 struct CCreditsDialog : ui::CDialog {
     explicit CCreditsDialog(gfx::CGraphicsData* graphics);  // 0x4923d0
-    virtual ~CCreditsDialog() noexcept(false);              // 0x492620
+    ~CCreditsDialog() noexcept(false) override;             // 0x492620
     // slot 10: 0x492790
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
     std::uint32_t OnMessage20(ui::Message message) override;  // slot 20: 0x492750
@@ -183,8 +183,8 @@ struct CCreditsDialog : ui::CDialog {
 // CMessageBox: a text with OK and Cancel, or an input field.
 struct CMessageBox : ui::CDialog {
     CMessageBox(gfx::CGraphicsData* graphics, const std::string* title, std::string* callersText,
-                std::uint32_t flags);        // 0x4927e0
-    virtual ~CMessageBox() noexcept(false);  // 0x492c50
+                std::uint32_t flags);         // 0x4927e0
+    ~CMessageBox() noexcept(false) override;  // 0x492c50
 
     std::string* text;                           // 0x00c0 the caller's string for the input field's text
     s3re::game::ui::CStaticText* text_control;   // 0x00c4

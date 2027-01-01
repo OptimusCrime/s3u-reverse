@@ -120,7 +120,6 @@ namespace {
 
 using framework::CDIMouse;
 using framework::CDirectInputDevice;
-using framework::CDirectInputException;
 using framework::CWin32Waitable;
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
@@ -130,8 +129,6 @@ std::int32_t CheckResult(framework::CDirectInputDevice* self, std::int32_t hr, c
     return DirectX_CDirectInputErrorHandler_CheckResult(self, hr, where);
 }
 }  // namespace
-
-std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32_t hr, const char* where);
 
 // ---------------------------------------------------------------------------
 // CDirectInputException and CheckResult
@@ -226,7 +223,7 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::i
 
 S3RE_METHOD(0x005b9d80, framework::CDirectInputDevice::CDirectInputDevice);
 
-framework::CDirectInputErrorHandler::CDirectInputErrorHandler() {}
+framework::CDirectInputErrorHandler::CDirectInputErrorHandler() = default;
 
 // Purpose: constructor of a DirectInput device (no device yet; Create makes
 // it).
@@ -337,7 +334,7 @@ S3RE_METHOD(0x005ba0d0, framework::CDIMouse::CDIMouse);
 // Purpose: constructor of the DirectInput mouse: the device and the event
 // DirectInput signals for new mouse input.
 framework::CDIMouse::CDIMouse() : event(new framework::CEvent()) {
-    event->Create(0, 0, 0, 0);
+    event->Create(nullptr, 0, 0, nullptr);
     Set(event->GetHandle(), 0);
 }
 

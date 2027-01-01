@@ -67,9 +67,7 @@ void lobby::LobbySession::StopHelperThread() {
         try {
             QuitAndWait(session->helperThread);
         } catch (framework::CHResult* error) {
-            if (error != nullptr) {
-                delete error;
-            }
+            delete error;
         }
         if (session->helperThread != nullptr) {
             delete static_cast<framework::CThread*>(session->helperThread);

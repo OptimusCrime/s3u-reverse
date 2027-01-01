@@ -869,7 +869,7 @@ struct CGameDataFields : framework::CObject {
 struct CGameData : layout::CGameDataFields {
     CGameData();  // 0x4fc990
     CGameData(const CGameData&) = delete;
-    virtual ~CGameData() noexcept(false);  // 0x4fce80; slot 0: 0x4fce60
+    ~CGameData() noexcept(false) override;  // 0x4fce80; slot 0: 0x4fce60
 
     void AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount,
                                  std::uint32_t condition);

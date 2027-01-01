@@ -73,11 +73,8 @@ namespace s3re::game {
 namespace {
 
 using framework::CLMGeneric;
-using lobby_protocol::PlayerIndex;
 
 using lobby_protocol::PlayerProtocol;
-
-using lobby_protocol::LobbyProtocol;
 
 // The connection states (+0x278) the members here test (names from what
 // they do; 1..4 are the states in which messages are sent).

@@ -187,8 +187,6 @@ constexpr std::uint8_t kMessageKillPlayer = 5;  // the KillPlayer message's firs
 constexpr std::uint8_t kKillPlayerSize = 8;     // its third byte and its size
 constexpr std::uint32_t kSendGuaranteed = 1;    // the send slot's second argument (probably a flag)
 
-using net::BounceThread;
-
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);

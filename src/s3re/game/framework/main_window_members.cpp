@@ -82,7 +82,7 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
     cursor = nullptr;
     unk30 = 0;
     lead_byte_waits = 0;
-    mouse_surface = 0;
+    mouse_surface = nullptr;
     cursor_hidden = 0;
 }
 

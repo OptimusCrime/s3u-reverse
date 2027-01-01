@@ -39,8 +39,6 @@ namespace s3re::game {
 
 namespace {
 
-using net::NetThread;
-
 constexpr std::uint8_t kMessageCorrectExecuteTo = 0x18;
 constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kMessageDwords = 2;

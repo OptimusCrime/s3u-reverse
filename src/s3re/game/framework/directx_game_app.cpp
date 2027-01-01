@@ -94,8 +94,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 
 namespace {
 
-using framework::CGameAppDraw;
-
 constexpr std::int32_t kLineMainWindow = 193;
 constexpr std::int32_t kLineDrawThread = 197;
 constexpr std::uint32_t kStopTimeoutKind = 0;  // GetTimeout(0): 25 s (INFINITE with -debug)

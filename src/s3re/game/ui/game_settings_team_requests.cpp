@@ -153,7 +153,7 @@ void Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
 // 0x436433..0x4367eb: moves players as long as the moves asked for so far,
 // taken together, leave no team with too many.
 void Resolver::MovePlayers() {
-    while (players_.size() != 0) {
+    while (!players_.empty()) {
         IdVector missing;
         for (CTeam& team : self_->teams) {
             missing.Append(team.MissingFreeSlots());

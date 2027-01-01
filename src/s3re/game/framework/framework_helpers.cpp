@@ -54,11 +54,7 @@ namespace s3re::game {
 namespace {
 
 using framework::CMemoryBlock;
-using framework::CPlayer;
-using framework::CRunningSession;
-using framework::CThread;
 using framework::CWin32Handle;
-using lobby_protocol::PlayerIndex;
 
 }  // namespace
 
@@ -136,7 +132,7 @@ S3RE_METHOD(0x0060df70, framework::CThread::CThread);
 // game's logic, draw and network threads); the thread itself is started
 // later.
 framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
-    : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {}
+    : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(nullptr) {}
 
 // ---------------------------------------------------------------------------
 // DirkPlayer::Destruct (0x0049ec80)

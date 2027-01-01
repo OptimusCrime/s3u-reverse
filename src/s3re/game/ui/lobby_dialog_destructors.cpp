@@ -74,13 +74,13 @@ constexpr std::uint32_t kStopTimeout = 5000;
 namespace s3re::game {
 using namespace ui;  // (the helpers above)
 
-CCreatePlayerDialog::~CCreatePlayerDialog() noexcept(false) {}
+CCreatePlayerDialog::~CCreatePlayerDialog() noexcept(false) = default;
 
-CCreateGroupDialog::~CCreateGroupDialog() noexcept(false) {}
+CCreateGroupDialog::~CCreateGroupDialog() noexcept(false) = default;
 
-CLogonDialog::~CLogonDialog() noexcept(false) {}
+CLogonDialog::~CLogonDialog() noexcept(false) = default;
 
-CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) {}
+CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) = default;
 
 CDownloadDialog::~CDownloadDialog() noexcept(false) {
     thread->Stop(kStopTimeout, 1);

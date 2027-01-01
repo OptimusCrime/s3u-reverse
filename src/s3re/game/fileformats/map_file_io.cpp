@@ -84,7 +84,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 
 using fileformats::ChunkHeader;
-using fileformats::CMapFile;
 using fileformats::CMapFileStream;
 
 namespace fileformats {

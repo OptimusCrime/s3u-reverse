@@ -262,7 +262,7 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
         return;
     }
     const auto& ids = g.text_ids;
-    if (ids.size() > 0) {
+    if (!ids.empty()) {
         S3RE_LOG("lobby-dump: %s  ids=%s", indent, Dwords(ids.data(), ids.size()).c_str());
     }
     const auto& images = g.images;
@@ -495,11 +495,11 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
         }
         const auto line = static_cast<std::uint32_t>(index);
         if (word == "cell") {
-            dialog->OnChatPlayerCell(0, line);
+            dialog->OnChatPlayerCell(nullptr, line);
         } else if (word == "selected") {
-            dialog->OnChatPlayerSelected(0, line);
+            dialog->OnChatPlayerSelected(nullptr, line);
         } else {
-            dialog->OnChatPlayerSelection(0, line);
+            dialog->OnChatPlayerSelection(nullptr, line);
         }
     } else if (word == "private-open") {
         OpenPrivateChat(dialog, rest);
@@ -517,7 +517,7 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
             S3RE_LOG("lobby-script: the group page has no entry %u", n);
             return;
         }
-        dialog->OnGroupListCell(0, n);
+        dialog->OnGroupListCell(nullptr, n);
     } else if (word == "modal-group" || word == "modal-third") {
         // (A modal CCreateGroupDialog shown) its name, then its OK functor;
         // or its third button.
@@ -532,7 +532,7 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
             return;
         }
         SetEditText(&created->name_edit, rest);
-        created->OnConfirm(0);
+        created->OnConfirm(nullptr);
     } else if (word == "char") {
         unsigned char c = rest.empty() ? ' ' : static_cast<unsigned char>(rest[0]);
         if (rest.size() == 4 && rest[0] == '\\' && rest[1] == 'x') {
@@ -555,7 +555,7 @@ void RunStep(game::menus::CDrawThread* thread, game::CLobbyDialog* dialog, const
         }
         Click(button);
     } else if (word == "leave") {
-        dialog->OnLeaveButton(0);
+        dialog->OnLeaveButton(nullptr);
     } else if (word == "box" || word == "box?") {
         // N 1 / 2: that button; none: the first the box has.
         const int n = std::atoi(rest.c_str());
@@ -592,12 +592,12 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     if (!LobbyScriptGiven()) {
         return false;
     }
-    const bool messageBox = thread->unk134 != 0 && thread->message_box != 0;
-    const bool idle = !messageBox && thread->modal_depth == 0 && thread->current_screen != 0;
+    const bool messageBox = thread->unk134 != 0 && thread->message_box != nullptr;
+    const bool idle = !messageBox && thread->modal_depth == 0 && thread->current_screen != nullptr;
     const bool lastDone = s.next >= s.steps.size();
     const bool wantsBox = !lastDone && s.steps[s.next].rfind("box", 0) == 0;
     const bool wantsModal = !lastDone && s.steps[s.next].rfind("modal", 0) == 0;
-    const bool modal = !messageBox && thread->modal_depth != 0 && thread->current_screen != 0;
+    const bool modal = !messageBox && thread->modal_depth != 0 && thread->current_screen != nullptr;
     // "box?" and the modal steps wait at most kOptionalBoxMillis for their
     // box or dialog (a box that may not come; a dialog S3.EXE may refuse
     // with a box instead), then are skipped.

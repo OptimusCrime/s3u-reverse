@@ -187,8 +187,6 @@ void InitHead(SiteTree* tree) {
 SiteTreeInsertResult* AI_SiteTree_insert(SiteTree* self, SiteTreeInsertResult* out, const SiteValue* value);
 SiteTreeNode** AI_SiteTree_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x, SiteTreeNode* y,
                                        const SiteValue* value);
-void AI_SiteTree_iterator_Dec(SiteTreeNode** self);
-void AI_SiteTree_iterator_Inc(SiteTreeNode** self);
 
 S3RE_METHOD(0x005590a0, ai::SiteTree::Construct);
 S3RE_METHOD(0x00559170, ai::SiteTree::Destruct);

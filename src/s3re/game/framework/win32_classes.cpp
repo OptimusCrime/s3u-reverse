@@ -49,26 +49,21 @@ namespace s3re::game {
 
 namespace {
 
-using framework::CDirectSoundBuffer;
-using framework::CMessageQueue;
 using framework::CObject;
 using framework::CSimpleSurface;
-using framework::CSurface;
 using framework::CWin32Handle;
-using framework::CWin32Waitable;
-using framework::CWindowBase;
 
 }  // namespace
 
 // Purpose: Constructor of the root class of the game's Win32 framework
 // (threads, handles, windows, exceptions and the world object derive from it).
-framework::CObject::CObject() {}
+framework::CObject::CObject() = default;
 
-framework::CObject::CObject(const CObject& /*other*/) {}
+framework::CObject::CObject(const CObject& /*other*/) = default;
 
 // Purpose: Destructor of the framework root class; the last step of every
 // framework object's destruction.
-framework::CObject::~CObject() noexcept(false) {}
+framework::CObject::~CObject() noexcept(false) = default;
 
 S3RE_METHOD(0x00610320, framework::CObject::CObject);
 
@@ -78,7 +73,7 @@ S3RE_METHOD(0x00610330, framework::CObject::~CObject);
 // threads, files).
 framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {}
 
-framework::CWaitable::CWaitable() {}
+framework::CWaitable::CWaitable() = default;
 
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).

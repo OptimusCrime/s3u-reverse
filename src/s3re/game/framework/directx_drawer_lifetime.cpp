@@ -37,11 +37,7 @@
 
 namespace s3re::game {
 
-namespace {
-
-using framework::CGameDrawer;
-
-}  // namespace
+namespace {}  // namespace
 
 S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::operator==);
 S3RE_METHOD(0x005b6c80, framework::CGameDrawer::CGameDrawer);

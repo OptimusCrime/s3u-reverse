@@ -73,7 +73,6 @@
 
 namespace s3re::game {
 
-using layout::Event;
 using layout::NotificationTimer;
 using layout::PendingEvent;
 using layout::Tile;

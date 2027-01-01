@@ -379,11 +379,11 @@ void ClickCells(game::CGameLaunchDialog* dialog) {
     const auto row = static_cast<std::uint32_t>(open);
     for (int click = 0; click < 2; ++click) {
         S3RE_LOG("lan: host: cells: close slot on row %d", open);
-        dialog->OnCloseSlotCell(0, row, 0);
+        dialog->OnCloseSlotCell(nullptr, row, 0);
     }
     for (int click = 0; click < 2; ++click) {
         S3RE_LOG("lan: host: cells: remove player on row %d", open);
-        dialog->OnRemovePlayerCell(0, row, 0);
+        dialog->OnRemovePlayerCell(nullptr, row, 0);
     }
     LogSlotTypes(dialog, "after");
 }
@@ -542,7 +542,7 @@ bool HostKick(LanState& s, game::CGameLaunchDialog* dialog) {
             LogSlotTypes(dialog, "before the kick");
             S3RE_LOG("lan: host: kick: remove player on row %u", row);
             s.inKick = true;
-            dialog->OnRemovePlayerCell(0, row, 0);
+            dialog->OnRemovePlayerCell(nullptr, row, 0);
             s.inKick = false;
             s.kickStage = 1;
             break;
@@ -598,7 +598,7 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
             const int row = LocalPlayerRow(dialog);
             S3RE_LOG("lan: %s: clicking Ready in row %d", role, row);
             if (row >= 0) {
-                dialog->OnReadyCell(0, static_cast<std::uint32_t>(row), 0);
+                dialog->OnReadyCell(nullptr, static_cast<std::uint32_t>(row), 0);
             }
             return;
         }
@@ -624,7 +624,7 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
                 const std::int32_t player = dialog->PlayerIdForRow(row);
                 if (player != kNoPlayer && Settings().PlayerSetup(player)->type == 0) {
                     S3RE_LOG("lan: host: open slot: closing row %u (player %u)", row, player);
-                    dialog->OnCloseSlotCell(0, row, 0);
+                    dialog->OnCloseSlotCell(nullptr, row, 0);
                 }
             }
             LogSlotTypes(dialog, "after closing");
@@ -703,7 +703,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         S3RE_LOG("lan: %u provider(s); choosing TCP/IP (index %d); name '%s', address '%s'", providers, index,
                  s.name.c_str(), s.role == Role::Join ? s.address.c_str() : "");
         dialog->provider_list->SetSelection(static_cast<std::uint32_t>(index), 1);
-        dialog->OnProviderSelected(0, index);  // (the sender, the list, is not read)
+        dialog->OnProviderSelected(nullptr, index);  // (the sender, the list, is not read)
         SetEditText(dialog->name_edit.get(), s.name);
         SetEditText(dialog->address_edit.get(), s.role == Role::Join ? s.address : std::string());
         s.step = s.role == Role::Host ? Step::HostNewGame : Step::JoinSearch;
@@ -731,7 +731,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         }
         S3RE_LOG("lan: join: %u session(s) found; selecting the first", sessions);
         dialog->game_list->SetSelection(0, 1);
-        dialog->OnGameSelected(0, 0);
+        dialog->OnGameSelected(nullptr, 0);
         s.step = Step::JoinClick;  // Join once the selection's request is done (busy: a message box)
         return;
     }
@@ -869,7 +869,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (s.step == Step::Done) {
         return;
     }
-    const bool messageBox = thread->unk134 != 0 && thread->message_box != 0;
+    const bool messageBox = thread->unk134 != 0 && thread->message_box != nullptr;
     if (messageBox && s.inKick) {
         // "Really kick this player?": yes.
         const game::CMessageBox* const box = thread->message_box;
@@ -932,7 +932,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         }
         return;
     }
-    const bool idle = thread->modal_depth == 0 && screen != 0;
+    const bool idle = thread->modal_depth == 0 && screen != nullptr;
     if (!idle || ++s.frames < kSettleFrames) {
         return;
     }

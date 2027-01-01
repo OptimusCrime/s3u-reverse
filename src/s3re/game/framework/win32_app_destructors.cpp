@@ -77,20 +77,7 @@
 
 namespace s3re::game {
 
-using framework::CApplication;
-using framework::CDirectXApplication;
-using framework::CGameApp;
-using framework::CGameAppDraw;
-using framework::CMessagedThread;
-using framework::CWindowedApp;
-
-namespace {
-
-using framework::CMessageQueue;
-using framework::CThread;
-using framework::CWin32Handle;
-
-}  // namespace
+namespace {}  // namespace
 
 // ---------------------------------------------------------------------------
 // The destructors (of the class's own part: the virtual bases are destroyed
@@ -101,12 +88,12 @@ namespace framework {
 
 CMessagedThread::~CMessagedThread() noexcept(false) { delete startedEvent; }
 
-CWindowedApp::~CWindowedApp() noexcept(false) {}
+CWindowedApp::~CWindowedApp() noexcept(false) = default;
 
 // (The thread bag deletes the threads still in it.)
-CGameApp::~CGameApp() noexcept(false) {}
+CGameApp::~CGameApp() noexcept(false) = default;
 
-CGameAppDraw::~CGameAppDraw() noexcept(false) {}
+CGameAppDraw::~CGameAppDraw() noexcept(false) = default;
 
 }  // namespace framework
 

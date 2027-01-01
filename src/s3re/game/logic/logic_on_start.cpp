@@ -410,7 +410,7 @@ void LogGameSetup(CLogicThread* self) {
 void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
     self->SetPriority(1);
-    Win32_CTimer_Create(self->timer, 0, 0, 0);
+    Win32_CTimer_Create(self->timer, nullptr, 0, nullptr);
     Win32_CTimer_StartPeriodic(self->timer, kTimerPeriodMs);
     self->wait_set.Append(self->timer);
     self->wait_set.Append(self->draw_request_event);

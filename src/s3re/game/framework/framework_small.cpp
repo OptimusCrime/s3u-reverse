@@ -64,8 +64,6 @@ void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 namespace {
 
 using framework::CLMMessageBlock;
-using framework::CRegistryKey;
-using framework::CWin32Handle;
 using framework::CWin32Waitable;
 
 }  // namespace

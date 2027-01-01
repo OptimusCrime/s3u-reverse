@@ -47,7 +47,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "system/exceptions.h"
 #include "system/threads.h"
 #include "msvc6/virtual_class.h"
 
@@ -71,7 +70,6 @@ constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bit
 constexpr std::uint32_t kDDBltFastWait = 0x10;
 
 using framework::CLandscapeSurface;
-using framework::CSimpleSurface;
 
 }  // namespace
 

@@ -88,7 +88,7 @@ namespace {
 // (0x427989..0x427b74).
 void MoveFocus(ui::CDialog* self, bool backwards) {
     ui::ChildVector& children = self->children;
-    if (children.size() == 0) {
+    if (children.empty()) {
         return;
     }
     std::uint32_t start = 0xffffffffu;

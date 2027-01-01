@@ -124,7 +124,7 @@ menus::CNetThread::~CNetThread() noexcept(false) { delete timer; }
 
 void menus::CNetThread::OnStart() {
     framework::CGameThread::OnStart();
-    Win32_CTimer_Create(timer, 0, 0, 0);
+    Win32_CTimer_Create(timer, nullptr, 0, nullptr);
     Win32_CTimer_StartPeriodic(timer, kTimerPeriodMs);
     {
         const GameLock locked(shared->GetLock());
@@ -156,7 +156,7 @@ void menus::CNetThread::PollSession() {
 }
 
 // The FTP thread's destructor (its members' and the messaged thread's).
-menus::CFTPThread::~CFTPThread() noexcept(false) {}
+menus::CFTPThread::~CFTPThread() noexcept(false) = default;
 
 // The destructor under its second name: it gets the
 // CThread, the hooked function its CWin32Handle part.

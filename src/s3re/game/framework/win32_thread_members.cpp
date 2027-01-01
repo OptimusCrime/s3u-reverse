@@ -71,7 +71,7 @@ namespace {
 
 // 0x5b5ff2..0x5b603b, the try block: Create, the critical section.
 void CreateEventAndSection(framework::CGameThread* thread) {
-    thread->event->Create(0, 1, 1, 0);
+    thread->event->Create(nullptr, 1, 1, nullptr);
     thread->section = new framework::CCriticalSection();
 }
 
@@ -102,7 +102,7 @@ framework::CGameThread::CGameThread()
 std::uint32_t framework::CMessagedThread::Start(void* parent) {
     auto* const thread = this;
     thread->startedEvent = new framework::CEvent();
-    thread->startedEvent->Create(0, 0, 0, 0);
+    thread->startedEvent->Create(nullptr, 0, 0, nullptr);
     framework::CThread* const threadPart = thread;
     threadPart->Start(static_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = Win32_GetTimeout(kTimeoutStart);

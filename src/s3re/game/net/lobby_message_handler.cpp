@@ -27,7 +27,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/compiler.h"
-#include "system/exceptions.h"
 
 #include <cstdint>
 #include <cstring>
