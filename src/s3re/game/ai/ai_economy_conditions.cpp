@@ -504,8 +504,7 @@ void T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent) {
 // Purpose: Asks for the first toolsmith once coal and iron are available
 // (and none is already being built).
 void T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent) {
-    if (g_aiPlayerData.get()->value.best[kOrderedCandidates + Value(B::Toolsmith)].score != 0 ||
-        agent->toolsmiths != 0) {
+    if (g_aiPlayerData->best[kOrderedCandidates + Value(B::Toolsmith)].score != 0 || agent->toolsmiths != 0) {
         return;
     }
     if (agent->coal_mines == 0 && agent->coal == 0) {
@@ -627,7 +626,7 @@ void T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent) {
 // Purpose: Asks for fisheries (food for the mines): one at least, then one
 // per two mines.
 void T_ECONOMY_AGENT_ConsiderFishery(Agent* agent) {
-    if (g_aiPlayerData.get()->value.site_trees[kFishSiteTree].size == 0) {
+    if (g_aiPlayerData->site_trees[kFishSiteTree].empty()) {
         return;
     }
     if (agent->fisheries == 0) {
@@ -758,7 +757,7 @@ void T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent) {
 // storehouses have few piles.
 void T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent) {
     constexpr std::uint16_t kFewPiles = 3;
-    const std::uint16_t storehouses = g_aiPlayerData.get()->value.building_counts[Value(B::Storehouse)];
+    const std::uint16_t storehouses = g_aiPlayerData->building_counts[Value(B::Storehouse)];
     const std::uint16_t finished = FinishedInArea(*agent, B::Storehouse);
     if (storehouses > finished) {
         return;  // one is still being built

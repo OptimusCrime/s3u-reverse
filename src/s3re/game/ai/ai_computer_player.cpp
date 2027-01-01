@@ -29,7 +29,7 @@
 //   start at 0x551637, inside it.)
 // 0x551610 DeactivateNoteOf(note): the same with note->id (`mov dx`).
 // 0x551b10 RaiseBuildPriorities(): for each building type 0..56 of the
-//   current AiAreaNode (+0x778): a non-zero priority (best[type].score)
+//   current AiArea (+0x778): a non-zero priority (best[type].score)
 //   below cap - step (signed) grows by step (g_aiBuildPrioritySteps /
 //   g_aiBuildPriorityCaps). EAX: not used (it flows into 0x550f80's return,
 //   which CLogicThread::Step ignores).
@@ -91,7 +91,6 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <algorithm>
@@ -111,9 +110,6 @@ std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::u
 using namespace ai;
 
 // Package A3: the note tree, the agents, destruction.
-
-// ai_evaland.cpp, win32_classes.cpp
-std::uint32_t AI_CEvaLand_Release();
 
 // Our replacements called here.
 std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
@@ -251,14 +247,14 @@ void ai::ComputerPlayer::RaiseBuildPriorities() {
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         // 0x551b1d: the node pointer is read again for every type.
         auto* data = this->data;
-        const std::uint16_t priority = data->value.best[type].score;
+        const std::uint16_t priority = data->best[type].score;
         if (priority == 0) {
             continue;
         }
         const std::uint16_t step = g_aiBuildPrioritySteps[type];
         const std::uint16_t cap = g_aiBuildPriorityCaps[type];
         if (static_cast<std::int32_t>(priority) < static_cast<std::int32_t>(cap) - static_cast<std::int32_t>(step)) {
-            data->value.best[type].score = static_cast<std::uint16_t>(priority + step);
+            data->best[type].score = static_cast<std::uint16_t>(priority + step);
         }
     }
 }
@@ -632,7 +628,7 @@ void ai::ComputerPlayer::Shutdown() {
             DeleteAgent(agent);
         }
     }
-    AI_CEvaLand_Release();  // a tail call in the original
+    land_evaluation.reset();
 }
 
 S3RE_METHOD(0x005509d0, ai::ComputerPlayer::~ComputerPlayer);
@@ -667,7 +663,7 @@ void ai::ComputerPlayer::StartBestBuilding() {
     std::uint32_t bestType = kBuildingTypeCount;
     std::uint16_t bestPriority = 0;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
-        const std::uint16_t priority = data->value.best[type].score;
+        const std::uint16_t priority = data->best[type].score;
         if (priority > bestPriority) {  // the first of equal priorities wins
             bestPriority = priority;
             bestType = type;
@@ -679,10 +675,10 @@ void ai::ComputerPlayer::StartBestBuilding() {
     if (bestType == kBuildingTypeCount) {
         return;  // no type wanted
     }
-    if (data->value.short_of_stone != 0 && !HelpsAgainstStoneShortage(bestType)) {
+    if (data->short_of_stone != 0 && !HelpsAgainstStoneShortage(bestType)) {
         return;
     }
-    if (data->value.short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType)) {
+    if (data->short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType)) {
         return;
     }
     AI_TakeBestCandidate(bestType);

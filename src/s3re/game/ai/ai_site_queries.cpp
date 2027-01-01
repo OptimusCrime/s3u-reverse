@@ -28,8 +28,8 @@
 //              and Amazon: stonecutter and forester; Egyptian: stonecutter;
 //              Asian: forester), else 0 (also for a race above 3). EAX = it.
 //   0x00572420 AI_CountNodeBuildingsByType(const u16* player, const u16*
-//              area) fastcall: the player's AiAreaNode of that area
-//              (CEvaLand list g_aiLandEvaluation->lists[player], node word
+//              area) fastcall: the player's AiArea of that area
+//              (CEvaLand list g_aiLandEvaluation->areas[player], node word
 //              +8); none: EAX = the list head. Otherwise its building_counts
 //              are cleared and refilled: per building id (AI_GetBuilding,
 //              until it reports the end) of that player whose door tile
@@ -104,7 +104,7 @@ std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint3
 std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                                     std::uint32_t player);
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, std::uint32_t player);
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiAreaNode* data);
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiArea* data);
 void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
 s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self);
@@ -214,8 +214,8 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
 // Purpose: Whether a computer player's node has its basic economy (a
 // sawmill, woodcutters, a small tower and the race's stone and forestry
 // buildings), stored in the node.
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiAreaNode* data) {
-    const auto& counts = data->value.building_counts;
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiArea* data) {
+    const auto& counts = data->building_counts;
     // The race is compared as a word (0x5720d0).
     const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race);
     const bool sawmill = counts[Value(BuildingType::Sawmill)] != 0;
@@ -233,27 +233,19 @@ std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, AiAreaNode* data
         default: break;
         }
     }
-    data->value.basic_economy = ready ? 1 : 0;
-    return data->value.basic_economy;
+    data->basic_economy = ready ? 1 : 0;
+    return data->basic_economy;
 }
 
 // Purpose: Recounts the player's buildings per type in one of its economy
 // areas (the T_ECONOMY_AGENT's build decisions read these counts), when
 // the land evaluation adds or updates the area.
 void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
-    const auto* land = g_aiLandEvaluation.get();
-    const AiAreaNode* head = land->lists[*player].head;
-    AiAreaNode* node = nullptr;
-    for (AiAreaNode* at = head->next; at != head; at = at->next) {
-        if (at->value.area == *area) {
-            node = at;
-            break;
-        }
-    }
-    if (node == nullptr) {
+    AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+    if (record == nullptr) {
         return;
     }
-    for (std::uint16_t& count : node->value.building_counts) {
+    for (std::uint16_t& count : record->building_counts) {
         count = 0;
     }
     std::uint32_t error = 0;
@@ -263,7 +255,7 @@ void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_
         const auto* building = ai::BuildingOf(id, &error);
         if (building != nullptr && *player == building->owner &&
             *area == static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(id)))) {
-            ++(&node->value.building_counts[0])[Value(building->art)];  // not range-checked, as in the original
+            ++(&record->building_counts[0])[Value(building->art)];  // not range-checked, as in the original
         }
     } while (error == 0);
 }

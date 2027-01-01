@@ -4,7 +4,7 @@
 // agent").
 //
 //   0x0056cd20 GLOBAL_EXPAND_EMPIRE_AGENT::Run(), slot 8: only when a small
-//              tower was taken for building (g_aiPlayerData->value.best[57 + 15]
+//              tower was taken for building (g_aiPlayerData->best[57 + 15]
 //              .score, the candidate StartBestBuilding 0x551a70 moved
 //              there): clears that score, steps military_cursor (dword) to
 //              the next garrisoned military building of the player
@@ -72,7 +72,6 @@
 #include "game/texts.h"
 #include "game/world.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -138,7 +137,9 @@ enum SiteKind : std::size_t {
     kRiceSites = 29,      // rice farm
 };
 
-std::uint32_t SiteCount(const AiAreaNode* data, SiteKind kind) { return data->value.site_trees[kind].size; }
+std::uint32_t SiteCount(const AiArea* record, SiteKind kind) {
+    return static_cast<std::uint32_t>(record->site_trees[kind].size());
+}
 
 std::uint32_t WalkRegionAlongRow(std::uint32_t x, std::uint32_t y) { return AI_WalkRegionAlongRow(x, y); }
 
@@ -211,7 +212,7 @@ void Ask(bool missing, const GameText& question, WantedResources& wanted, bool* 
     DebugLog(question);
 }
 
-WantedResources FindMissingSites(const AiAreaNode* data, std::uint16_t race) {
+WantedResources FindMissingSites(const AiArea* data, std::uint16_t race) {
     WantedResources wanted;
     Ask(SiteCount(data, kTreeSites) == 0, texts::kExpandTreesQ, wanted, &wanted.trees);
     Ask(SiteCount(data, kStoneSites) == 0, texts::kExpandStonesQ, wanted, &wanted.stones);
@@ -354,8 +355,8 @@ S3RE_FUNCTION(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 // the expand agent picks its next garrisoned military building and looks
 // for a place to expand beyond that building's territory.
 void ExpandEmpireAgent::Run() {
-    AiAreaNode* data = g_aiPlayerData;
-    AiCandidate& tower = data->value.best[kOrderedCandidates + Value(BuildingType::SmallTower)];
+    AiArea* data = g_aiPlayerData;
+    AiCandidate& tower = data->best[kOrderedCandidates + Value(BuildingType::SmallTower)];
     if (tower.score == 0) {
         return;
     }
@@ -387,8 +388,8 @@ void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*self*/, std
     pos.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const std::uint32_t steps = radius + kExtraSteps;
     DebugLog(texts::kExpandStart);
-    AiAreaNode* data = g_aiPlayerData;
-    if (data->value.steps_since_expansion > kLongNotExpanded) {
+    AiArea* data = g_aiPlayerData;
+    if (data->steps_since_expansion > kLongNotExpanded) {
         // 0x56ce1c..0x56cf19: every direction from the building.
         for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
             pos.SetPosition(x, y);

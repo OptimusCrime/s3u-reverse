@@ -1,13 +1,10 @@
 {
- "g_aiEvaLand": 4,
- "g_aiFieldMapNil": 4,
  "g_aiLandEvaluation": 4,
  "g_aiMapWorld": 4,
  "g_aiMilitaryQueue": 4,
  "g_aiPlayer": 4,
  "g_aiPlayerData": 4,
  "g_aiPlayerSetup": 4,
- "g_aiSiteTreeNil": 4,
  "g_aiWorld": 4,
  "g_amazonsCampaignVideos": 28,
  "g_amazonsCdMarker": 16,

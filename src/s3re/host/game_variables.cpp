@@ -198,16 +198,12 @@ constinit const GameVariable<std::int32_t> g_cheatMode{0x7dfda8};  // raw-ok
 constinit const GameVariable<std::int32_t> g_cheatKeys{0x7dfdac};  // raw-ok
 constinit const GameVariable<std::int32_t> g_campaignMission{0x7dfdb0};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiPlayersTakingPart{0x7e02f0};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_aiEvaLandRefCount{0x7e0568};  // raw-ok
-constinit const GameVariable<ai::AiLandEvaluation*> g_aiEvaLand{0x7e056c};  // raw-ok
-constinit const GameVariable<ai::SiteTreeNode*> g_aiSiteTreeNil{0x7e0570};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_aiSiteTreeNilRefs{0x7e0574};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiCensusCursor{0x7e0578};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiCensusStep{0x7e06e0};  // raw-ok
 constinit const GameVariable<float[8][4]> g_aiStonecutterSlopes{0x7e1280};  // raw-ok
 constinit const GameVariable<float[8][4]> g_aiWoodcutterSlopes{0x7e1300};  // raw-ok
 constinit const GameVariable<float[4]> g_aiResidenceSlopes{0x7e1380};  // raw-ok
-constinit const GameVariable<ai::AiAreaNode*> g_aiPlayerData{0x7e2eb0};  // raw-ok
+constinit const GameVariable<ai::AiArea*> g_aiPlayerData{0x7e2eb0};  // raw-ok
 constinit const GameVariable<ai::AiPlayerSetup*> g_aiPlayerSetup{0x7e2eb4};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_aiPlayerNumber{0x7e2eb8};  // raw-ok
 constinit const GameVariable<ai::ComputerPlayer*> g_aiPlayer{0x7e3130};  // raw-ok
@@ -229,8 +225,6 @@ constinit const GameVariable<std::uint8_t> g_aiRebuildSettlersPending{0x7e7cc8};
 constinit const GameVariable<std::uint8_t> g_aiSkipMilitaryReset{0x7e7cc9};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiUnk7e7ccc{0x7e7ccc};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_aiUnk7e7cd0{0x7e7cd0};  // raw-ok
-constinit const GameVariable<ai::SiteTreeNode*> g_aiFieldMapNil{0x7e80a8};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_aiFieldMapNilRefs{0x7e80ac};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_isWindowsNT{0x7e8bc0};  // raw-ok
 constinit const GameVariable<framework::CGameMainWindow*> g_gameMainWindow{0x7e8be8};  // raw-ok
 constinit const GameVariable<framework::CGameDrawThread*> g_drawThread{0x7e8bec};  // raw-ok
@@ -451,11 +445,7 @@ static_assert(sizeof(void*) != 4 || 0x7dfd98 + sizeof(decltype(g_panelInputColum
 static_assert(sizeof(void*) != 4 || 0x7dfda8 + sizeof(decltype(g_cheatMode.get())) <= 0x7dfdac, "g_cheatMode overlaps g_cheatKeys");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7dfdac + sizeof(decltype(g_cheatKeys.get())) <= 0x7dfdb0, "g_cheatKeys overlaps g_campaignMission");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7dfdb0 + sizeof(decltype(g_campaignMission.get())) <= 0x7e02f0, "g_campaignMission overlaps g_aiPlayersTakingPart");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e02f0 + sizeof(decltype(g_aiPlayersTakingPart.get())) <= 0x7e0568, "g_aiPlayersTakingPart overlaps g_aiEvaLandRefCount");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e0568 + sizeof(decltype(g_aiEvaLandRefCount.get())) <= 0x7e056c, "g_aiEvaLandRefCount overlaps g_aiEvaLand");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e056c + sizeof(decltype(g_aiEvaLand.get())) <= 0x7e0570, "g_aiEvaLand overlaps g_aiSiteTreeNil");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e0570 + sizeof(decltype(g_aiSiteTreeNil.get())) <= 0x7e0574, "g_aiSiteTreeNil overlaps g_aiSiteTreeNilRefs");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e0574 + sizeof(decltype(g_aiSiteTreeNilRefs.get())) <= 0x7e0578, "g_aiSiteTreeNilRefs overlaps g_aiCensusCursor");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e02f0 + sizeof(decltype(g_aiPlayersTakingPart.get())) <= 0x7e0578, "g_aiPlayersTakingPart overlaps g_aiCensusCursor");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e0578 + sizeof(decltype(g_aiCensusCursor.get())) <= 0x7e06e0, "g_aiCensusCursor overlaps g_aiCensusStep");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e06e0 + sizeof(decltype(g_aiCensusStep.get())) <= 0x7e1280, "g_aiCensusStep overlaps g_aiStonecutterSlopes");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get())) <= 0x7e1300, "g_aiStonecutterSlopes overlaps g_aiWoodcutterSlopes");  // raw-ok
@@ -482,9 +472,7 @@ static_assert(sizeof(void*) != 4 || 0x7e7b60 + sizeof(decltype(g_aiMapWorld.get(
 static_assert(sizeof(void*) != 4 || 0x7e7cc8 + sizeof(decltype(g_aiRebuildSettlersPending.get())) <= 0x7e7cc9, "g_aiRebuildSettlersPending overlaps g_aiSkipMilitaryReset");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e7cc9 + sizeof(decltype(g_aiSkipMilitaryReset.get())) <= 0x7e7ccc, "g_aiSkipMilitaryReset overlaps g_aiUnk7e7ccc");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e7ccc + sizeof(decltype(g_aiUnk7e7ccc.get())) <= 0x7e7cd0, "g_aiUnk7e7ccc overlaps g_aiUnk7e7cd0");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e80a8, "g_aiUnk7e7cd0 overlaps g_aiFieldMapNil");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
-static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8bc0, "g_aiFieldMapNilRefs overlaps g_isWindowsNT");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e8bc0, "g_aiUnk7e7cd0 overlaps g_isWindowsNT");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bc0 + sizeof(decltype(g_isWindowsNT.get())) <= 0x7e8be8, "g_isWindowsNT overlaps g_gameMainWindow");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8be8 + sizeof(decltype(g_gameMainWindow.get())) <= 0x7e8bec, "g_gameMainWindow overlaps g_drawThread");  // raw-ok
 static_assert(sizeof(void*) != 4 || 0x7e8bec + sizeof(decltype(g_drawThread.get())) <= 0x7e8bf0, "g_drawThread overlaps g_drawer");  // raw-ok
@@ -608,8 +596,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirSingle.get())) == 16
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_randomMapFolder.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_amazonsCdMarker.get())) == 16);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_playerInfo.get())) == 1360);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiEvaLand.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiSiteTreeNil.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerData.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerSetup.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayer.get())) == 4);
@@ -617,7 +603,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiLandEvaluation.get())) =
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiWorld.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMilitaryQueue.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMapWorld.get())) == 4);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiFieldMapNil.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameMainWindow.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawThread.get())) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawer.get())) == 4);
@@ -818,10 +803,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_cheatKeys", g_cheatKeys.original(), reinterpret_cast<std::uint8_t*>(g_cheatKeys.address()), sizeof(decltype(g_cheatKeys.get())), sizeof(decltype(g_cheatKeys.get())), nullptr},
         {"g_campaignMission", g_campaignMission.original(), reinterpret_cast<std::uint8_t*>(g_campaignMission.address()), sizeof(decltype(g_campaignMission.get())), sizeof(decltype(g_campaignMission.get())), nullptr},
         {"g_aiPlayersTakingPart", g_aiPlayersTakingPart.original(), reinterpret_cast<std::uint8_t*>(g_aiPlayersTakingPart.address()), sizeof(decltype(g_aiPlayersTakingPart.get())), sizeof(decltype(g_aiPlayersTakingPart.get())), nullptr},
-        {"g_aiEvaLandRefCount", g_aiEvaLandRefCount.original(), reinterpret_cast<std::uint8_t*>(g_aiEvaLandRefCount.address()), sizeof(decltype(g_aiEvaLandRefCount.get())), sizeof(decltype(g_aiEvaLandRefCount.get())), nullptr},
-        {"g_aiEvaLand", g_aiEvaLand.original(), reinterpret_cast<std::uint8_t*>(g_aiEvaLand.address()), sizeof(decltype(g_aiEvaLand.get())), 4, WidenOf<decltype(g_aiEvaLand.get())>()},
-        {"g_aiSiteTreeNil", g_aiSiteTreeNil.original(), reinterpret_cast<std::uint8_t*>(g_aiSiteTreeNil.address()), sizeof(decltype(g_aiSiteTreeNil.get())), 4, WidenOf<decltype(g_aiSiteTreeNil.get())>()},
-        {"g_aiSiteTreeNilRefs", g_aiSiteTreeNilRefs.original(), reinterpret_cast<std::uint8_t*>(g_aiSiteTreeNilRefs.address()), sizeof(decltype(g_aiSiteTreeNilRefs.get())), sizeof(decltype(g_aiSiteTreeNilRefs.get())), nullptr},
         {"g_aiCensusCursor", g_aiCensusCursor.original(), reinterpret_cast<std::uint8_t*>(g_aiCensusCursor.address()), sizeof(decltype(g_aiCensusCursor.get())), sizeof(decltype(g_aiCensusCursor.get())), nullptr},
         {"g_aiCensusStep", g_aiCensusStep.original(), reinterpret_cast<std::uint8_t*>(g_aiCensusStep.address()), sizeof(decltype(g_aiCensusStep.get())), sizeof(decltype(g_aiCensusStep.get())), nullptr},
         {"g_aiStonecutterSlopes", g_aiStonecutterSlopes.original(), reinterpret_cast<std::uint8_t*>(g_aiStonecutterSlopes.address()), sizeof(decltype(g_aiStonecutterSlopes.get())), sizeof(decltype(g_aiStonecutterSlopes.get())), nullptr},
@@ -849,8 +830,6 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         {"g_aiSkipMilitaryReset", g_aiSkipMilitaryReset.original(), reinterpret_cast<std::uint8_t*>(g_aiSkipMilitaryReset.address()), sizeof(decltype(g_aiSkipMilitaryReset.get())), sizeof(decltype(g_aiSkipMilitaryReset.get())), nullptr},
         {"g_aiUnk7e7ccc", g_aiUnk7e7ccc.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e7ccc.address()), sizeof(decltype(g_aiUnk7e7ccc.get())), sizeof(decltype(g_aiUnk7e7ccc.get())), nullptr},
         {"g_aiUnk7e7cd0", g_aiUnk7e7cd0.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e7cd0.address()), sizeof(decltype(g_aiUnk7e7cd0.get())), sizeof(decltype(g_aiUnk7e7cd0.get())), nullptr},
-        {"g_aiFieldMapNil", g_aiFieldMapNil.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNil.address()), sizeof(decltype(g_aiFieldMapNil.get())), 4, WidenOf<decltype(g_aiFieldMapNil.get())>()},
-        {"g_aiFieldMapNilRefs", g_aiFieldMapNilRefs.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNilRefs.address()), sizeof(decltype(g_aiFieldMapNilRefs.get())), sizeof(decltype(g_aiFieldMapNilRefs.get())), nullptr},
         {"g_isWindowsNT", g_isWindowsNT.original(), reinterpret_cast<std::uint8_t*>(g_isWindowsNT.address()), sizeof(decltype(g_isWindowsNT.get())), sizeof(decltype(g_isWindowsNT.get())), nullptr},
         {"g_gameMainWindow", g_gameMainWindow.original(), reinterpret_cast<std::uint8_t*>(g_gameMainWindow.address()), sizeof(decltype(g_gameMainWindow.get())), 4, WidenOf<decltype(g_gameMainWindow.get())>()},
         {"g_drawThread", g_drawThread.original(), reinterpret_cast<std::uint8_t*>(g_drawThread.address()), sizeof(decltype(g_drawThread.get())), 4, WidenOf<decltype(g_drawThread.get())>()},

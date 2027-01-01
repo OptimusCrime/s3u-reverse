@@ -6,7 +6,7 @@
 // EcoSector gehoert nicht dem Spieler !?!": the economy sector doesn't
 // belong to the player).
 //
-// The per-area node (AiAreaNode, found in g_aiLandEvaluation's list of
+// The per-area record (AiArea, found in g_aiLandEvaluation's list of
 // the player by its area word, inlined like AI::FindNode 0x573be0) holds
 // the flags; the changes reach the game as commands (ai_commands.cpp).
 //
@@ -15,7 +15,7 @@
 //              "FORCEPRODUCTION AUS (sic: for on) / AN (for off) player: %u,
 //              ecosector %u"; the area's node, or OutputDebugStringA "...
 //              EcoSector gehoert nicht dem Spieler" and return;
-//              node->value.force_production = *on. Then SetAreaCondition
+//              record->force_production = *on. Then SetAreaCondition
 //              commands (AI::SendSetAreaCondition 0x58ea30; kind, value):
 //              on: with less than 5 coal (AI_AreaGoodsAmount) (3, 16), with
 //              more than 3 iron (1, 4), Asians (5, 4) (6, 4), then (2, 4)
@@ -29,7 +29,7 @@
 //   0x00573670 COMP_EmergencyPowersActWood(const u16* player, const u16*
 //              area, stack const u8* on) fastcall, ret 4: the area's node
 //              (else OutputDebugStringA "COMP_EmergencyPowersActWood -
-//              EcoSector ..." and return), node->value.short_of_wood = *on; then
+//              EcoSector ..." and return), record->short_of_wood = *on; then
 //              every construction site of the player (byte owner widened
 //              to a word) in the area (AI_BuildingArea) that still misses
 //              boards (BuildingSiteBytes::boards_missing), except
@@ -39,7 +39,7 @@
 //   0x00573560 COMP_EmergencyPowersActStone(const u16* player, const u16*
 //              area, stack const u8* on) fastcall, ret 4 (round 13): the
 //              stone version (its own "...ActStone - EcoSector ..." text):
-//              node->value.short_of_stone = *on; then over the same construction
+//              record->short_of_stone = *on; then over the same construction
 //              sites a stonecutter site gets AI::SendPrioritizeSite
 //              (0x58e510, ai_prioritize_site.cpp; ECX = the id dword, EDX =
 //              the player byte), whatever *on is; woodcutters, sawmills,
@@ -111,7 +111,7 @@ std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::ui
 // ai/ai_commands.cpp
 void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
 void AI_SendRaiseGoodsPriority(const void* good, const void* player, const void* area);  // ai/ai_commands.cpp
-std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);            // ai/ai_player_nodes.cpp
+std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);            // ai/ai_area_records.cpp
 void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // below
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);                                   // ai/ai_helpers.cpp
 void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
@@ -125,19 +125,6 @@ constexpr std::uint32_t kEnoughIron = 3;
 constexpr std::uint16_t kNoteFlagWorkedOn = 8;  // BLACK_BOARD_NOTE::SetFlags(8) before the report
 constexpr std::uint32_t kToolFound = 100;
 constexpr std::uint16_t kWorkOnNoteResult = 100;
-
-// The player's node for an area (AI::FindNode 0x573be0, inlined in both
-// COMP functions), or null.
-AiAreaNode* AreaNode(std::uint16_t player, std::uint16_t area) {
-    const auto* land = g_aiLandEvaluation.get();
-    const AiAreaNode* head = land->lists[player].head;  // (not range-checked)
-    for (AiAreaNode* node = head->next; node != head; node = node->next) {
-        if (node->value.area == area) {
-            return node;
-        }
-    }
-    return nullptr;
-}
 
 std::uint32_t GoodsInArea(std::uint8_t goods, const std::uint16_t* area) { return AI_AreaGoodsAmount(&goods, area); }
 
@@ -264,12 +251,12 @@ void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area
     const GameText& format = *on != 0 ? texts::kForceProductionOff : texts::kForceProductionOn;
     msvc6::Sprintf(text, format.c_str(), static_cast<std::uint32_t>(*player), static_cast<std::uint32_t>(*area));
     LogDebugString(text);
-    AiAreaNode* node = AreaNode(*player, *area);
-    if (node == nullptr) {
+    AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+    if (record == nullptr) {
         LogDebugString(texts::kForceProductionNotOwner.c_str());
         return;
     }
-    node->value.force_production = *on;
+    record->force_production = *on;
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>((&world->players[0])[*player].race);  // (not range-checked)
     if (*on != 0) {
@@ -294,12 +281,12 @@ bool KeepsWorking(BuildingType art) {
 // (or, when it is over, restarts) the construction sites still waiting for
 // boards, except those of the wood industry and small towers.
 void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
-    AiAreaNode* node = AreaNode(*player, *area);
-    if (node == nullptr) {
+    AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+    if (record == nullptr) {
         LogDebugString(texts::kEmergencyWoodNotOwner.c_str());
         return;
     }
-    node->value.short_of_wood = *on;
+    record->short_of_wood = *on;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
@@ -337,12 +324,12 @@ bool KeepsStones(BuildingType art) {
 // the other construction sites still waiting for stones, except those of the
 // wood industry and small towers.
 void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
-    AiAreaNode* node = AreaNode(*player, *area);
-    if (node == nullptr) {
+    AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+    if (record == nullptr) {
         LogDebugString(texts::kEmergencyStoneNotOwner.c_str());
         return;
     }
-    node->value.short_of_stone = *on;
+    record->short_of_stone = *on;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {

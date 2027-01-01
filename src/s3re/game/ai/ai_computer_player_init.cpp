@@ -59,10 +59,10 @@ void AI_SendToolSetting10(const void* player, const void* area, const void* valu
 void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);
 // ai/ai_commands.cpp
 void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
-void AI_SetCurrentPlayer(ai::ComputerPlayer* player);     // ai/ai_helpers.cpp
-ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
-ai::AiLandEvaluation* AI_CEvaLand_Acquire();              // ai/ai_area_records.cpp
-std::uint32_t AI_MarkBuildingTypesInLandGrid();           // ai/ai_evaland_cells.cpp
+void AI_SetCurrentPlayer(ai::ComputerPlayer* player);         // ai/ai_helpers.cpp
+ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);      // ai/ai_agent_factory.cpp
+std::shared_ptr<ai::AiLandEvaluation> AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
+std::uint32_t AI_MarkBuildingTypesInLandGrid();               // ai/ai_evaland_cells.cpp
 
 namespace {
 
@@ -128,7 +128,6 @@ ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue
     promotions = 0;
     player = number;
     setup_index = 0;
-    land_evaluation = nullptr;
     data = nullptr;
     const auto firstByte = static_cast<std::uint8_t>(first);
     if (firstByte != 0) {
@@ -172,7 +171,7 @@ void ai::ComputerPlayer::Init() {
         ai::BlackBoardAgent* const agent = AI_CreateAgent(g_aiAgentKinds[k]);
         AddAgent(agent);
     }
-    land_evaluation = static_cast<ai::AiLandEvaluation*>(AI_CEvaLand_Acquire());
+    land_evaluation = AI_CEvaLand_Acquire();
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).

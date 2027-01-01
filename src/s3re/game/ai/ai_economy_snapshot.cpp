@@ -8,7 +8,7 @@
 //              per-player figure, else AI::AreaPopulation); logs, boards,
 //              stones, coal, iron and sulfur on the area's piles
 //              (AI_AreaGoodsAmount); and the node's buildings per type
-//              (g_aiPlayerData->value.building_counts): the common ones, then by
+//              (g_aiPlayerData->building_counts): the common ones, then by
 //              race the war machine workshop, the temples, the drink
 //              building and the race-only buildings (0 for the other
 //              races); a race above 3 leaves the race-specific fields as
@@ -55,7 +55,7 @@ std::uint16_t GoodsInArea(const Agent& agent, Good good) {
 
 // The node's buildings of a type (g_aiPlayerData is re-read each time, as
 // in the original).
-std::uint16_t NodeCount(B type) { return g_aiPlayerData.get()->value.building_counts[Value(type)]; }
+std::uint16_t NodeCount(B type) { return g_aiPlayerData->building_counts[Value(type)]; }
 
 }  // namespace
 

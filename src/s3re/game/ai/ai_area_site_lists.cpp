@@ -44,7 +44,6 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <array>
 #include <cstddef>
@@ -58,9 +57,6 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-// ai/ai_site_tree.cpp
-ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out,
-                                             const ai::SiteValue* value);
 // ai/ai_cell_resources.cpp
 std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
                                            std::uint32_t goods);
@@ -84,15 +80,6 @@ constexpr std::uint8_t kRiceLandAround = 5;     // rice farms
 
 SiteTree& TreeOf(AiArea& record, B type) { return record.site_trees[kSiteTreeOfType[Value(type)]]; }
 
-// erase(begin(), end()) as the original calls it (the end read first).
-void EraseAll(SiteTree& tree) {
-    SiteTreeNode* const end = tree.head;
-    SiteTreeNode* first;
-    SiteTreeNode* next;
-    tree.begin(&first);
-    tree.erase_range(&next, first, end);
-}
-
 // A grid cell of the area being rated.
 struct CellScan {
     AiLandEvaluation* land;
@@ -102,11 +89,7 @@ struct CellScan {
     const AiGridCell* cell;
 };
 
-void Insert(SiteTree& tree, const CellScan& scan, std::uint8_t key) {
-    const SiteValue value{key, 0, scan.x, scan.y};
-    SiteTreeInsertResult result;
-    AI_SiteTree_insert(&tree, &result, &value);
-}
+void Insert(SiteTree& tree, const CellScan& scan, std::uint8_t key) { tree.emplace(key, SitePlace{scan.x, scan.y}); }
 
 // A rating > 0 goes in with its low byte as the key.
 void InsertRating(SiteTree& tree, const CellScan& scan, std::int32_t rating) {
@@ -349,27 +332,9 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
 
 // ---- RefillAreaSiteList
 
-// How RefillAreaSiteList empties a type's tree (jump table 0x558cac).
-enum class Emptying : std::uint8_t { None, Clear, EraseAll };
-
-Emptying EmptyingOf(std::uint32_t type) {
+// Whether RefillAreaSiteList empties the type's tree first (jump table 0x558cac).
+bool EmptiesTree(std::uint32_t type) {
     switch (type) {
-    case Value(B::Woodcutter):
-    case Value(B::Stonecutter):
-    case Value(B::Sawmill):
-    case Value(B::Forester):
-    case Value(B::CoalMine):
-    case Value(B::GoldMine):
-    case Value(B::IronMine):
-    case Value(B::IronSmelter):
-    case Value(B::Toolsmith):
-    case Value(B::Vineyard):
-    case Value(B::Farm):
-    case Value(B::Fishery):
-    case Value(B::SulfurMine):
-    case Value(B::RiceFarm):
-    case Value(B::GemMine):
-    case Value(B::AmazonSulfurMine): return Emptying::Clear;
     case Value(B::None):
     case Value(B::LookoutTower):
     case Value(B::SmallTower):
@@ -378,8 +343,8 @@ Emptying EmptyingOf(std::uint32_t type) {
     case Value(B::SmallResidence):
     case Value(B::MediumResidence):
     case Value(B::LargeResidence):
-    case Value(B::Hospital): return Emptying::None;
-    default: return type < kBuildingTypeCount ? Emptying::EraseAll : Emptying::None;
+    case Value(B::Hospital): return false;
+    default: return type < kBuildingTypeCount;
     }
 }
 
@@ -521,7 +486,7 @@ void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record, std::uint32_t playe
     const std::uint16_t area = record->area;
     const std::uint16_t race = RaceOfPlayer(player);
     for (SiteTree& tree : record->site_trees) {
-        EraseAll(tree);
+        tree.clear();
     }
     ForEachAreaCell(this, player, area, [&](const CellScan& scan) {
         RateResources(*record, scan, race);
@@ -533,21 +498,15 @@ void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record, std::uint32_t playe
 // (after a building of a related type was placed there, the candidates
 // change).
 void ai::AiLandEvaluation::RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type) {
-    auto* const head = lists[player & 0xffff].head;
-    AiAreaNode* node = head->next;
-    while (node != head && node->value.area != static_cast<std::uint16_t>(area)) {
-        node = node->next;
-    }
-    if (node == head) {
+    AiArea* const found = FindArea(player, area);
+    if (found == nullptr) {
         return;
     }
-    AiArea& record = node->value;
+    AiArea& record = *found;
     const std::uint16_t race = RaceOfPlayer(player);
     type &= 0xffff;
-    switch (EmptyingOf(type)) {
-    case Emptying::Clear: (&record.site_trees[kSiteTreeOfType[type]])->clear(); break;
-    case Emptying::EraseAll: EraseAll(record.site_trees[kSiteTreeOfType[type]]); break;
-    case Emptying::None: break;
+    if (EmptiesTree(type)) {
+        record.site_trees[kSiteTreeOfType[type]].clear();
     }
     ForEachAreaCell(this, player, static_cast<std::uint16_t>(area), [&](const CellScan& scan) {
         RefillResources(record, scan, type);

@@ -80,7 +80,6 @@
 #include "game/texts.h"
 #include "msvc6/range_errors.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "msvc6/format.h"
 
@@ -93,11 +92,6 @@
 #include <utility>
 #include <vector>
 
-namespace s3re::game::ai {
-// Types of the declarations below.
-struct AiAreaNode;
-}  // namespace s3re::game::ai
-
 namespace s3re::game {
 
 using namespace ai;
@@ -107,12 +101,8 @@ using namespace ai;
 void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);    // ai/ai_helpers.cpp
 std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
-// ai/ai_area_records.cpp
-ai::AiAreaNode** AI_AreaList_insert(ai::AiList* self, ai::AiAreaNode** out, ai::AiAreaNode* where,
-                                    const ai::AiArea* value);
 void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);     // ai/ai_site_queries.cpp
-void AI_CEvaLand_Area_Destruct(ai::AiArea* self);                                          // ai/ai_area_records.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiArea* data);         // ai/ai_site_queries.cpp
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);                  // ai/ai_small_helpers.cpp
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);                              // ai/ai_helpers.cpp
 // ai/ai_commands.cpp
@@ -160,16 +150,6 @@ std::uint32_t GoodsInArea(Good goods, const std::uint16_t* area) {
     return AI_AreaGoodsAmount(&kind, area);
 }
 
-AiAreaNode* FindAreaNode(const AiLandEvaluation* land, std::uint16_t player, std::uint16_t area) {
-    auto* const head = land->lists[player].head;
-    for (AiAreaNode* node = head->next; node != head; node = node->next) {
-        if (node->value.area == area) {
-            return node;
-        }
-    }
-    return nullptr;
-}
-
 // One mine's food: three conditions (kinds a, b, c) with their values when
 // the food is in stock and when it isn't; the log line in between or before.
 struct MineFood {
@@ -193,9 +173,8 @@ S3RE_METHOD(0x00555260, ai::AiLandEvaluation::AddArea);
 // mines"), food in stock lets them go off.
 void COMP_FoodForMinesOptimum(const std::uint16_t* player, const std::uint16_t* area) {
     LogDebugString(texts::kFoodForMinesHeader, static_cast<std::uint32_t>(*player), static_cast<std::uint32_t>(*area));
-    const auto* land = g_aiLandEvaluation.get();
-    const AiAreaNode* node = FindAreaNode(land, *player, *area);
-    if (node == nullptr) {
+    const AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+    if (record == nullptr) {
         LogDebugString(texts::kFoodForMinesNotOwned);
         return;
     }
@@ -203,7 +182,7 @@ void COMP_FoodForMinesOptimum(const std::uint16_t* player, const std::uint16_t* 
     const std::uint32_t fish = GoodsInArea(Good::Fish, area);
     const std::uint32_t bread = GoodsInArea(Good::Bread, area);
     const std::uint32_t rice = GoodsInArea(Good::Rice, area);
-    const std::uint16_t* counts = node->value.building_counts;
+    const std::uint16_t* counts = record->building_counts;
     const auto owner = static_cast<std::uint8_t>(*player);
     const auto set = [&](std::uint8_t kind, std::uint8_t value) { SetAreaCondition(owner, area, kind, value); };
 
@@ -278,13 +257,12 @@ bool Within(std::int32_t a, std::int32_t b) { return a <= b + kOptimumSpread && 
 // is scarcest gets most food); when the shares are about even it falls
 // back to the plain food settings (COMP_FoodForMinesOptimum).
 void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area) {
-    const auto* land = g_aiLandEvaluation.get();
-    const AiAreaNode* node = FindAreaNode(land, *player, *area);
-    if (node == nullptr) {
+    const AiArea* record = g_aiLandEvaluation->FindArea(*player, *area);
+    if (record == nullptr) {
         LogDebugString(texts::kMineFoodNotOwned);
         return;
     }
-    const std::uint16_t* counts = node->value.building_counts;
+    const std::uint16_t* counts = record->building_counts;
     const std::uint16_t coalMines = counts[Value(B::CoalMine)];
     const std::uint16_t ironMines = counts[Value(B::IronMine)];
     const std::uint16_t goldMines = counts[Value(B::GoldMine)];
@@ -303,7 +281,7 @@ void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area) {
 
     // 0x5725a7: forced production without coal or iron ore: the gold and gem
     // mines' food off.
-    if (node->value.force_production != 0 && (coal == 0 || ironOre == 0)) {
+    if (record->force_production != 0 && (coal == 0 || ironOre == 0)) {
         LogDebugString(texts::kMineFoodForceProduction);
         if (goldMines != 0) {
             setAll(kGoldFood, kConditionOff);
@@ -354,38 +332,11 @@ void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area) {
 
 namespace {
 
-// 0x55570a..0x5557c4: the stack record's fields before FillAreaSiteLists.
-void InitRecordFields(AiArea& record, std::uint32_t area) {
-    record.area = static_cast<std::uint16_t>(area);
-    record.basic_economy = 0;
-    record.short_of_wood = 0;
-    record.short_of_stone = 0;
-    record.force_production = 1;
-    record.share_stage = 0xff;
-    record.steps_since_expansion = 0;
-    record.sites = 0;
-    for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
-        record.best[type] = AiCandidate{0, 0, 0};
-        record.best[kOrderedCandidates + type] = AiCandidate{0, 0, 0};
-        record.candidate_values[type] = 0;
-        record.type_blocked[type] = 0;
-        record.building_counts[type] = 0;
-    }
-    for (std::uint8_t type : kResidenceTypes) {
-        record.candidate_values[type] = g_aiCandidateDefaults[type];
-    }
-}
-
-// 0x55584d..0x555aa9: the new node's sites, mine food and tree pointers.
-void SetUpNewNode(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
+// 0x55584d..0x555aa9: the new record's sites and mine food.
+void SetUpNewRecord(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
     const auto playerByte = static_cast<std::uint8_t>(*player);
     value.sites = static_cast<std::uint16_t>(AI_CountSitesInArea(&playerByte, ai::LowWord(*area)));
     COMP_FoodForMinesOptimum(ai::LowWord(*player), ai::LowWord(*area));
-    for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
-        if (kSiteTreeOfType[type] >= 0) {
-            value.site_tree_of_type[type] = &value.site_trees[kSiteTreeOfType[type]];
-        }
-    }
 }
 
 }  // namespace
@@ -395,33 +346,21 @@ void SetUpNewNode(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
 // changes owner): its candidate places per building type and its building
 // counts; sends the mine food settings.
 void ai::AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t player) {
-    // The original constructs the trees with pointers to uninitialized stack
-    // bytes (the comparator and allocator bytes, copied into the node's
-    // trees, never read); ours 0.
-    static constexpr std::uint8_t kEmptyObject = 0;
-    alignas(void*) ai::AiArea storage;
-    auto* record = &storage;
-    for (SiteTree& tree : record->site_trees) {
-        tree.Construct(&kEmptyObject, &kEmptyObject);
+    AiArea record;
+    record.area = static_cast<std::uint16_t>(area);
+    for (std::uint8_t type : kResidenceTypes) {
+        record.candidate_values[type] = g_aiCandidateDefaults[type];
     }
-    InitRecordFields(*record, area);
-    FillAreaSiteLists(record, player);
+    FillAreaSiteLists(&record, player);
 
-    AiList& list = lists[player & 0xffff];
-    AiAreaNode* inserted;
-    AI_AreaList_insert(&list, &inserted, list.head, record);
-    using CountFn = std::uint32_t (*)(const void* player, const void* area);
+    AiArea& added = areas[player & 0xffff].emplace_back(std::move(record));
     AI_CountNodeBuildingsByType(ai::LowWord(player), ai::LowWord(area));
-
-    // The new node is the list's last (re-read from the list).
-    AiAreaNode* node = lists[player & 0xffff].head->prev;
-    if (AI_CheckBasicEconomy(ai::LowWord(player), node) == 0) {
-        node->value.candidate_values[Value(B::IronSmelter)] = kIronCountdown;
-        node->value.candidate_values[Value(B::CoalMine)] = kCoalMineCountdown;
-        node->value.candidate_values[Value(B::IronMine)] = kIronCountdown;
+    if (AI_CheckBasicEconomy(ai::LowWord(player), &added) == 0) {
+        added.candidate_values[Value(B::IronSmelter)] = kIronCountdown;
+        added.candidate_values[Value(B::CoalMine)] = kCoalMineCountdown;
+        added.candidate_values[Value(B::IronMine)] = kIronCountdown;
     }
-    SetUpNewNode(node->value, &area, &player);
-    AI_CEvaLand_Area_Destruct(record);
+    SetUpNewRecord(added, &area, &player);
 }
 
 // ---- the AI event ring
@@ -479,16 +418,6 @@ std::uint32_t BuildingAreaOf(const std::uint32_t* building) {
     return AI_BuildingArea(ai::LowWord(*building));
 }
 
-AiAreaNode* FindAreaNode(AiList& list, std::uint16_t area) {
-    auto* const head = list.head;
-    for (AiAreaNode* node = head->next; node != head; node = node->next) {
-        if (node->value.area == area) {
-            return node;
-        }
-    }
-    return nullptr;
-}
-
 void Reevaluate(std::uint32_t x, std::uint32_t y) { CurrentLand()->ReevaluateAroundTile(x, y); }
 
 using WorkAreaFinder = decltype(&AI_FindWoodcutterWorkArea);
@@ -529,11 +458,10 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
     AiGridCell* cell = GridCellOfTile(CurrentLand(), site.x, site.y);
     BuildingTypeWord(cell, owner, type) |= 1u << (type % 32);
     const std::uint32_t area = BuildingAreaOf(&id);
-    AiList& list = CurrentLand()->lists[owner];
-    AiAreaNode* node = FindAreaNode(list, static_cast<std::uint16_t>(area));
-    if (node != nullptr) {
-        ++(&node->value.building_counts[0])[type];
-        ++node->value.sites;
+    AiArea* record = CurrentLand()->FindArea(owner, area);
+    if (record != nullptr) {
+        ++(&record->building_counts[0])[type];
+        ++record->sites;
     }
     switch (type) {
     case Value(B::Woodcutter):
@@ -552,9 +480,9 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
         Refill(self, player, area, B::Weaponsmith);
         break;
     case Value(B::SmallTower):
-        // Without a record of the area this writes the list head's bytes
-        // (a full node block), as the original does.
-        (node != nullptr ? node : list.head)->value.steps_since_expansion = 0;
+        if (record != nullptr) {
+            record->steps_since_expansion = 0;
+        }
         break;
     case Value(B::Mill):
     case Value(B::Waterworks): Refill(self, player, area, B::Bakery); break;
@@ -571,10 +499,10 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
 // records follow the area's current owner.
 void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
     std::uint32_t found = kNoPlayer;  // the player with a record of the area
-    AiAreaNode* node = nullptr;
-    for (std::uint32_t p = 0; p < std::size(self->lists); ++p) {
-        node = FindAreaNode(self->lists[p], static_cast<std::uint16_t>(area));
-        if (node != nullptr) {
+    AiArea* record = nullptr;
+    for (std::uint32_t p = 0; p < std::size(self->areas); ++p) {
+        record = self->FindArea(p, area);
+        if (record != nullptr) {
             found = p;
             break;
         }
@@ -597,8 +525,7 @@ void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
             return;
         }
         if (AreaPopulation(&area) != 0) {
-            self->FillAreaSiteLists(&node->value, owner);
-            using CountFn = std::uint32_t (*)(const void* player, const void* area);
+            self->FillAreaSiteLists(record, owner);
             AI_CountNodeBuildingsByType(ai::LowWord(owner), ai::LowWord(area));
         } else {
             RemoveArea(self, area, owner);
@@ -661,11 +588,11 @@ void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t pl
     }
     // The area at the block's last tile (the loops' last position).
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(tx, ty));
-    AiAreaNode* node = FindAreaNode(self->lists[player], area);
-    if (node == nullptr) {
+    AiArea* record = self->FindArea(player, area);
+    if (record == nullptr) {
         return;
     }
-    std::uint16_t& count = (&node->value.building_counts[0])[type];  // (not range-checked)
+    std::uint16_t& count = (&record->building_counts[0])[type];  // (not range-checked)
     --count;
     if (another && count == 0) {
         DebugLog(texts::kAiDemolitionMixup);

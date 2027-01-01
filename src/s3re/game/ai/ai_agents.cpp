@@ -16,16 +16,6 @@
 //   0x00560dd0 CCentrumCheckAgent          kind 10, dwords +8..+0x24 = 0, then word +8 = 140
 //
 // Helpers:
-//   std_multimap_end_580220 (0x00580220; was AI::List::begin_580220):
-//     (iterator* out) thiscall, ret 4: *out = dword +4 (the MSVC6 _Tree's
-//     _Head, i.e. end()); EAX = out. The container is the build-order tree
-//     at AiAreaNode value +0x68c: MakeBuildOrders 0x57ce90 does end(),
-//     -- (0x580270), * (0x580260), erase (0x580240), taking the last
-//     (highest-key, best) entry.
-//   std_multimap_empty_580230 (0x00580230; was AI::List::empty_580230):
-//     () thiscall: EAX = (dword +0xc == 0) (_Size).
-//   AI_Pair5_Construct (0x0059c5a0): (const u32* a, const u8* b) thiscall,
-//     ret 8: dword +0 = *a, byte +4 = *b; EAX = this.
 //   AI_CountPlayersTakingPart (0x00572370): () the number of the 20 player
 //     records of g_aiWorld with Player::active != 0 (0x551b80 stores it in
 //     0x7e02f0).
@@ -57,15 +47,6 @@ constexpr std::uint16_t kCentrumCheckInitial = 140;  // 0x560dd0: word +8 after 
 
 void SetKind(BlackBoardAgent* self, AgentKind kind) { BLACK_BOARD_AGENT_Init(self, static_cast<std::uint16_t>(kind)); }
 
-// An MSVC6 std::_Tree (map/multimap) object: the build-order tree.
-struct TreeHeader {
-    std::uint32_t unk0;   // +0 comparator and allocator (empty objects)
-    std::uint32_t head;   // +4 _Head (end())
-    std::uint32_t unk8;   // +8 _Multi
-    std::uint32_t count;  // +0xc _Size
-};
-static_assert(offsetof(TreeHeader, count) == 0xc);
-
 }  // namespace
 
 std::uint32_t GLOBAL_EXPAND_EMPIRE_AGENT_Init(s3re::game::ai::ExpandEmpireAgent* self);
@@ -75,8 +56,6 @@ std::uint32_t T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self);
 std::uint32_t T_ECONOMY_AGENT_Init(s3re::game::ai::EconomyAgent* self);
 std::uint32_t T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self);
 std::uint32_t CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self);
-SiteTreeInsertResult* AI_Pair5_Construct(SiteTreeInsertResult* self, SiteTreeNode* const* where,
-                                         const std::uint8_t* inserted);
 std::uint32_t AI_CountPlayersTakingPart();
 
 // ---------------------------------------------------------------- the agents' Init and constructors
@@ -179,17 +158,6 @@ SafetyAgent::SafetyAgent() { T_SAFETY_AGENT_Init(this); }
 CentrumCheckAgent::CentrumCheckAgent() { CCentrumCheckAgent_Init(this); }
 
 // ---------------------------------------------------------------- helpers
-
-S3RE_FUNCTION(0x0059c5a0, AI_Pair5_Construct);
-
-// Purpose: Constructs a tree insertion's result, std::pair<iterator, bool>
-// (container code; used by 0x59c330).
-SiteTreeInsertResult* AI_Pair5_Construct(SiteTreeInsertResult* self, SiteTreeNode* const* where,
-                                         const std::uint8_t* inserted) {
-    self->where = *where;
-    self->inserted = *inserted;
-    return self;
-}
 
 S3RE_FUNCTION(0x00572370, AI_CountPlayersTakingPart);
 

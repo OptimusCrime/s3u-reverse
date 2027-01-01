@@ -26,7 +26,7 @@
 //              timer27c = p + 4, OrderMissingTools 0x59bf70 (&p, &area),
 //              COMP_FoodForMines 0x5724e0 (&p, &area), CheckBasicEconomy
 //              0x5720c0 (&p, data). Last RaiseBuildPriorities 0x551b10 and
-//              ++data->value.steps_since_expansion (data re-read). EAX: the last
+//              ++data->steps_since_expansion (data re-read). EAX: the last
 //              callee's or ProcessPendingEvents' result; CLogicThread::Step
 //              doesn't use it (void here).
 
@@ -47,12 +47,12 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void AI_SetCurrentPlayer(ai::ComputerPlayer* player);                                   // ai/ai_helpers.cpp
-void AI_DiscountExploitedResources(std::uint32_t player);                               // ai/ai_evaland_cells.cpp
-void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);    // ai/ai_building_orders.cpp
-void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);      // ai/ai_force_production.cpp
-void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);         // ai/ai_area_events.cpp
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
+void AI_SetCurrentPlayer(ai::ComputerPlayer* player);                                 // ai/ai_helpers.cpp
+void AI_DiscountExploitedResources(std::uint32_t player);                             // ai/ai_evaland_cells.cpp
+void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
+void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);    // ai/ai_force_production.cpp
+void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);       // ai/ai_area_events.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiArea* data);    // ai/ai_site_queries.cpp
 
 namespace {
 
@@ -65,41 +65,34 @@ constexpr std::uint32_t kEconomyPeriod = 844;  // timer27c: tools, mine food, ba
 constexpr std::uint32_t kEconomyStart = 4;
 constexpr std::uint32_t kNoArea = 0xffffffff;  // area before the first step (Init)
 
-AiLandEvaluation* LandOf(const ComputerPlayer* self) { return self->land_evaluation; }
+AiLandEvaluation* LandOf(const ComputerPlayer* self) { return self->land_evaluation.get(); }
 
-AiAreaNode* FirstNode(const AiList& list) { return list.head->next; }
-
-// 0x550fb4: every node's countdowns one lower.
+// 0x550fb4: every record's countdowns one lower.
 void CountDownCandidates(const ComputerPlayer* self) {
-    auto* node = FirstNode(LandOf(self)->lists[self->player]);
-    while (node != LandOf(self)->lists[self->player].head) {
-        for (std::uint16_t& value : node->value.candidate_values) {
+    for (AiArea& record : LandOf(self)->areas[self->player]) {
+        for (std::uint16_t& value : record.candidate_values) {
             if (value != 0) {
                 --value;
             }
         }
-        node = node->next;
     }
 }
 
-// 0x551052: the next node, round robin (the first one after a change of
+// 0x551052: the next record, round robin (the first one after a change of
 // the player's areas).
-void MoveToNextNode(ComputerPlayer* self) {
+void MoveToNextArea(ComputerPlayer* self) {
     AiLandEvaluation* land = LandOf(self);
-    const std::uint32_t p = self->player;
-    if (self->area != kNoArea && land->areas_changed[p] == 0) {
-        self->data = self->data->next;
-        const AiAreaNode* head = LandOf(self)->lists[self->player].head;
-        if (self->data == head) {
-            self->data = head->next;
+    std::list<AiArea>& records = land->areas[self->player];
+    auto next = records.begin();
+    if (self->area != kNoArea && land->areas_changed[self->player] == 0) {
+        next = std::find_if(records.begin(), records.end(), [self](const AiArea& one) { return &one == self->data; });
+        if (next == records.end() || ++next == records.end()) {
+            next = records.begin();
         }
-        self->area = self->data->value.area;
-    } else {
-        land->areas_changed[p] = 0;
-        AiList& list = LandOf(self)->lists[self->player];
-        self->area = FirstNode(list)->value.area;
-        self->data = FirstNode(list);
     }
+    land->areas_changed[self->player] = 0;
+    self->data = &*next;
+    self->area = next->area;
 }
 
 // A word passed by address in a stack dword, as the original does.
@@ -124,14 +117,14 @@ void ai::ComputerPlayer::Step() {
     if (LandOf(this)->ProcessPendingEvents() != 0) {
         return;
     }
-    if (LandOf(this)->lists[this->player].count == 0) {
+    if (LandOf(this)->areas[this->player].empty()) {
         // 0x55103a: without land a computer player can only fight.
         AI_SetCurrentPlayer(this);
         BlackBoardAgent* attack = agents[Value(AgentKind::Attack)];
         attack->Run();
         return;
     }
-    MoveToNextNode(this);
+    MoveToNextArea(this);
     AI_SetCurrentPlayer(this);
 
     ++timer278;
@@ -158,7 +151,7 @@ void ai::ComputerPlayer::Step() {
         AI_CheckBasicEconomy(ai::LowWord(player), data);
     }
     RaiseBuildPriorities();
-    ++data->value.steps_since_expansion;
+    ++data->steps_since_expansion;
 }
 
 }  // namespace s3re::game

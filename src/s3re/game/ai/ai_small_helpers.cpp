@@ -95,19 +95,6 @@ S3RE_METHOD(0x00551760, ai::ComputerPlayer::DoomNoteOf);
 // note's id).
 void ai::ComputerPlayer::DoomNoteOf(s3re::game::ai::BlackBoardNote* note) { DoomNoteId(note->id); }
 
-S3RE_METHOD(0x00554070, ai::AiLandEvaluation::ResetGrid);
-
-// Purpose: Forgets the land evaluation grid of a computer player (sizes and
-// pointer to 0, after the grid was freed).
-void ai::AiLandEvaluation::ResetGrid() {
-    auto* evaluation = this;
-    evaluation->width = 0;
-    evaluation->height = 0;
-    evaluation->cell_count = 0;
-    evaluation->tiles_per_cell = 0;
-    evaluation->cells = nullptr;
-}
-
 S3RE_FUNCTION(0x00554880, AI_TileCentre_554880);
 
 // Purpose: The tile in the middle of an 8x8 block of the computer players'

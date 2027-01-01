@@ -41,7 +41,6 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -271,11 +270,9 @@ constexpr std::uint16_t kMaxTries = 5;
 // 0x565617: the order's building type may be tried again in the area.
 void UnblockTypeInArea(const RequestNote* note) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(note->x, note->y));
-    const auto* land = g_aiLandEvaluation.get();
-    for (AiAreaNode* node = land->lists[g_aiPlayerNumber].head->next; node != land->lists[g_aiPlayerNumber].head;
-         node = node->next) {
-        if (node->value.area == area) {
-            node->value.type_blocked[note->building_type] = 0;
+    for (AiArea& record : g_aiLandEvaluation->areas[g_aiPlayerNumber]) {
+        if (record.area == area) {
+            record.type_blocked[note->building_type] = 0;
         }
     }
 }

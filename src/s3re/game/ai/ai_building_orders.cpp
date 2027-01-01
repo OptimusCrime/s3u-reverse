@@ -55,11 +55,9 @@ void AI_SendPlaceBuilding(const void* x, const void* y, const void* type, const 
 // ai/ai_site_queries.cpp
 std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                                  std::uint32_t player);
-std::uint32_t AI_BuildingArea(const std::uint16_t* building);                            // ai/ai_helpers.cpp
-void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);   // ai/ai_commands.cpp
-std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
-// ai/ai_player_nodes.cpp
-ai::AiAreaNode** AI_FindNode(ai::AiAreaNode** out, std::uint32_t player, std::uint32_t area);
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);                                   // ai/ai_helpers.cpp
+void AI_SendClearGoodsSetting(const void* good, const void* player, const void* area);          // ai/ai_commands.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);         // ai/ai_helpers.cpp
 void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 
 namespace {
@@ -116,13 +114,12 @@ void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* play
     const auto race = static_cast<std::uint16_t>(world->players[*player].race);
     const std::uint8_t logs = Value(Good::Log);
     const std::uint32_t amount = AI_AreaGoodsAmount(&logs, area);
-    AiAreaNode* node = nullptr;
-    const AiAreaNode* found = *AI_FindNode(&node, *player, *area);
+    const AiArea* found = g_aiLandEvaluation->FindArea(*player, *area);
     if (found == nullptr) {
         return;
     }
     const std::uint8_t working =
-        amount / kLogsPerWoodcutter < found->value.building_counts[Value(BuildingType::Woodcutter)] ? 1 : 0;
+        amount / kLogsPerWoodcutter < found->building_counts[Value(BuildingType::Woodcutter)] ? 1 : 0;
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0;) {
         const layout::Building* building = ai::BuildingOf(id, &end);

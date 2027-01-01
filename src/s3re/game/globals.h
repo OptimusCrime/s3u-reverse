@@ -47,7 +47,7 @@ struct AiArmyState;
 struct AiCommandSender;
 struct AiGroupOrders;
 struct AiLandEvaluation;
-struct AiAreaNode;
+struct AiArea;
 struct AiPlayerSetup;
 struct AiToolAndWorker;
 // One of a computer player's hunters (g_aiHunterVectors).
@@ -56,7 +56,6 @@ struct HunterEntry {
     std::uint32_t target;  // +4 the settler it hunts, 0 = none
 };
 struct ComputerPlayer;
-struct SiteTreeNode;
 }  // namespace ai
 
 namespace gfx {
@@ -552,7 +551,7 @@ S3RE_GLOBAL(g_aiWorld, 0x7e3408, CGameData*);
 S3RE_GLOBAL(g_aiPlayer, 0x7e3130, ai::ComputerPlayer*);
 S3RE_GLOBAL(g_aiPlayerNumber, 0x7e2eb8, std::uint8_t);
 S3RE_GLOBAL(g_aiPlayerSetup, 0x7e2eb4, ai::AiPlayerSetup*);
-S3RE_GLOBAL(g_aiPlayerData, 0x7e2eb0, ai::AiAreaNode*);
+S3RE_GLOBAL(g_aiPlayerData, 0x7e2eb0, ai::AiArea*);
 // The settings table g_aiPlayerSetup points into (0x180-byte entries).
 S3RE_GLOBAL(g_aiPlayerSetups, 0x731488, ai::AiPlayerSetup[4]);
 // The map size as the AI sees it (copied from the world by 0x551b80).
@@ -560,23 +559,11 @@ S3RE_GLOBAL(g_aiMapSizeY, 0x7e3412, std::uint16_t);
 S3RE_GLOBAL(g_aiMapSizeX, 0x7e3414, std::uint16_t);
 // A second copy of the AI's world pointer (0x58fa7b).
 S3RE_GLOBAL(g_aiMapWorld, 0x7e7b60, CGameData*);
-// The shared land evaluation object: reference count and instance.
-S3RE_GLOBAL(g_aiEvaLandRefCount, 0x7e0568, std::uint32_t);
-S3RE_GLOBAL(g_aiEvaLand, 0x7e056c, ai::AiLandEvaluation*);
-// The CEvaLand in use (the same object as g_aiEvaLand): set to `this` at the
-// end of CEvaLand::Init (0x553ea0), cleared by AiLandEvaluation::Destroy and by
+// The computer players' shared land evaluation: set at the end of its Init
+// (0x553ea0), cleared by its destructor and by
 // CComputerPlayer::InitAiGlobals (0x551b80); the AI code reads the land grid
 // and the per-player area lists through it.
 S3RE_GLOBAL(g_aiLandEvaluation, 0x7e3134, ai::AiLandEvaluation*);
-// The nil node shared by every AI::SiteTree (MSVC6 _Tree::_Nil; black, made
-// by the first tree, freed with the last) and the number of trees using it.
-S3RE_GLOBAL(g_aiSiteTreeNil, 0x7e0570, ai::SiteTreeNode*);
-S3RE_GLOBAL(g_aiSiteTreeNilRefs, 0x7e0574, std::uint32_t);
-// The nil node and its reference count of the farm, rice farm and vineyard
-// finders' std::map<u8, position, greater<u8>> (a second MSVC6 _Tree
-// instance; library code 0x59cb70.., ai_work_area_finders.cpp).
-S3RE_GLOBAL(g_aiFieldMapNil, 0x7e80a8, ai::SiteTreeNode*);
-S3RE_GLOBAL(g_aiFieldMapNilRefs, 0x7e80ac, std::uint32_t);
 // 1 until the first computer player's set-up (0x550a30) has run
 // AI::MarkBuildingTypesInLandGrid (0x5723a0); set by InitAiGlobals.
 S3RE_GLOBAL(g_aiMarkBuildingTypesPending, 0x7312ac, std::uint32_t);

@@ -43,7 +43,7 @@
 //              2 storehouse, 3 military, 4 mine, 5 field (vineyard, farm,
 //              rice farm), else 1.
 //   0x0058ecb0 AI_TakeBestCandidate(type) fastcall (CX): moves
-//              g_aiPlayerData->value.best[type] to best[57 + type] (the candidate
+//              g_aiPlayerData->best[type] to best[57 + type] (the candidate
 //              taken for building) and clears it. EAX = g_aiPlayerData.
 //   0x0059dbb0 AI_CountSitesInArea(player, area) fastcall (const u8*,
 //              const u16*): construction sites (Building::buildup != 0) of
@@ -287,10 +287,10 @@ std::uint32_t AI_SiteKindOf(std::uint32_t typeArg) {
 // it: moves it to the "taken" candidates and clears it.
 void AI_TakeBestCandidate(std::uint32_t typeArg) {
     const std::uint32_t type = typeArg & 0xffff;
-    AiAreaNode* data = g_aiPlayerData;
+    AiArea* data = g_aiPlayerData;
     // (Not range-checked, like the original's address arithmetic.)
-    AiCandidate& best = data->value.best[type];
-    AiCandidate& taken = data->value.best[kOrderedCandidates + type];
+    AiCandidate& best = data->best[type];
+    AiCandidate& taken = data->best[kOrderedCandidates + type];
     taken.score = best.score;
     taken.a = best.a;
     taken.b = best.b;

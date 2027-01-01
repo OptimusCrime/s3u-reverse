@@ -67,8 +67,6 @@ struct ComputerPlayer;
 struct EconomyAgent;
 struct RequestNote;
 struct SafetyAgent;
-struct SiteTree;
-struct SiteTreeNode;
 struct WrappedPos;
 }  // namespace ai
 namespace ddraw {

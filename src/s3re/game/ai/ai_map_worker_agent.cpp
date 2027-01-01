@@ -5,7 +5,7 @@
 //
 //   0x0057cde0 T_MAP_WORKER_AGENT::Run(), slot 8: every 14th run (byte
 //              run_count, reset to 0): for each building type 0..56 whose
-//              taken candidate g_aiPlayerData->value.best[57 + type] has a score,
+//              taken candidate g_aiPlayerData->best[57 + type] has a score,
 //              MakeBuildOrders(type, &its x, &its y), then that candidate
 //              is cleared (score 0, x = y = 0xffff; g_aiPlayerData re-read
 //              for each store). EAX is not used (CComputerPlayer::RunAgents
@@ -67,7 +67,6 @@
 #include "game/world.h"
 #include "msvc6/range_errors.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/program.h"
 
 #include <cstddef>
@@ -80,16 +79,12 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self);  // ai/ai_site_tree.cpp
-// ai/ai_site_tree.cpp
-ai::SiteTreeNode** AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, ai::SiteTreeNode** out, std::uint32_t);
 std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
 // ai/ai_site_notes.cpp
 std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);
 // ai/ai_site_queries.cpp
 std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                                  std::uint32_t player);
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);   // framework/win32_errors.cpp
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
 // ai/ai_site_queries.cpp
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);
@@ -131,10 +126,8 @@ struct BuildOrderRule {
     std::uint8_t note_type;     // the type ordered (6 orders 7)
     std::uint8_t allowed_type;  // the type asked about before the basic economy (55 asks about 45)
     std::uint8_t tree;          // AiArea::site_trees index (FromTree)
-    bool wrappers;              // the tree is used through the library wrappers (types 35..55)
     SiteCheck checks[2];
     std::uint8_t value;  // the note's value
-    std::uint16_t line;  // the out-of-memory check's source line
 };
 
 constexpr SiteCheck kNoCheck{Check::None, 0, 0};
@@ -146,113 +139,90 @@ constexpr SiteCheck BuildingNear(std::uint8_t type, std::uint8_t distance) {
 constexpr SiteCheck TypeInCells(std::uint8_t type, std::uint8_t cells) { return {Check::NoTypeInCells, type, cells}; }
 
 constexpr BuildOrderRule Tree(std::uint8_t type, std::uint8_t tree, SiteCheck first, SiteCheck second,
-                              std::uint8_t value, std::uint16_t line) {
-    return {Kind::FromTree, type, type, tree, false, {first, second}, value, line};
+                              std::uint8_t value) {
+    return {Kind::FromTree, type, type, tree, {first, second}, value};
 }
-constexpr BuildOrderRule Wrapped(std::uint8_t type, std::uint8_t tree, SiteCheck first, SiteCheck second,
-                                 std::uint8_t value, std::uint16_t line) {
-    return {Kind::FromTree, type, type, tree, true, {first, second}, value, line};
-}
-constexpr BuildOrderRule kNothing{Kind::None, 0, 0, 0, false, {kNoCheck, kNoCheck}, 0, 0};
+constexpr BuildOrderRule kNothing{Kind::None, 0, 0, 0, {kNoCheck, kNoCheck}, 0};
 
 // Per building type 0..55 (the switch at 0x57ced5; the case addresses in
 // the comments). Site tree indexes: 0 trees (woodcutter), 1 stones, 2 iron,
 // 3 coal, 4 gold, 5 sulfur, 6 gems, 7 fish, 8 water, ...; the expand agent
 // (ai_expand_empire_agent.cpp) reads the same trees.
 constexpr BuildOrderRule kRules[] = {
-    kNothing,                                                   //  0
-    Tree(1, 23, InArea(1), kNoCheck, 16, 251),                  //  1 storehouse 0x57cee6
-    Tree(2, 0, NoteNear(2, 32), kNoCheck, 16, 291),             //  2 woodcutter 0x57cfb8
-    Tree(3, 1, NoteNear(3, 32), BuildingNear(3, 16), 16, 340),  //  3 stonecutter 0x57d088
-    Tree(4, 13, InArea(4), kNoCheck, 40, 385),                  //  4 sawmill 0x57d176
-    Tree(5, 14, TypeInCells(5, 3), InArea(5), 32, 428),         //  5 forester 0x57d252
+    kNothing,                                              //  0
+    Tree(1, 23, InArea(1), kNoCheck, 16),                  //  1 storehouse 0x57cee6
+    Tree(2, 0, NoteNear(2, 32), kNoCheck, 16),             //  2 woodcutter 0x57cfb8
+    Tree(3, 1, NoteNear(3, 32), BuildingNear(3, 16), 16),  //  3 stonecutter 0x57d088
+    Tree(4, 13, InArea(4), kNoCheck, 40),                  //  4 sawmill 0x57d176
+    Tree(5, 14, TypeInCells(5, 3), InArea(5), 32),         //  5 forester 0x57d252
     // 6 lookout tower: the coal mine's case (0x57d365; the refill gets type 6)
-    {Kind::FromTree, 7, 7, 3, false, {InArea(7), BuildingNear(7, 8)}, 6, 508},
-    Tree(7, 3, InArea(7), BuildingNear(7, 8), 6, 508),  //  7 coal mine 0x57d365
-    Tree(8, 4, InArea(8), BuildingNear(8, 8), 6, 547),  //  8 gold mine 0x57d45f
-    Tree(9, 2, InArea(9), BuildingNear(9, 8), 6, 586),  //  9 iron mine 0x57d552
-    Tree(10, 12, InArea(10), kNoCheck, 32, 625),        // 10 gold smelter 0x57d64b
-    Tree(11, 9, InArea(11), kNoCheck, 32, 664),         // 11 iron smelter 0x57d721
-    Tree(12, 10, InArea(12), kNoCheck, 32, 704),        // 12 toolsmith 0x57d7fd
-    Tree(13, 11, InArea(13), kNoCheck, 48, 744),        // 13 weaponsmith 0x57d8d3
-    Tree(14, 24, InArea(14), kNoCheck, 32, 783),        // 14 vineyard 0x57d9af
-    kNothing,                                           // 15 small tower
+    {Kind::FromTree, 7, 7, 3, {InArea(7), BuildingNear(7, 8)}, 6},
+    Tree(7, 3, InArea(7), BuildingNear(7, 8), 6),  //  7 coal mine 0x57d365
+    Tree(8, 4, InArea(8), BuildingNear(8, 8), 6),  //  8 gold mine 0x57d45f
+    Tree(9, 2, InArea(9), BuildingNear(9, 8), 6),  //  9 iron mine 0x57d552
+    Tree(10, 12, InArea(10), kNoCheck, 32),        // 10 gold smelter 0x57d64b
+    Tree(11, 9, InArea(11), kNoCheck, 32),         // 11 iron smelter 0x57d721
+    Tree(12, 10, InArea(12), kNoCheck, 32),        // 12 toolsmith 0x57d7fd
+    Tree(13, 11, InArea(13), kNoCheck, 48),        // 13 weaponsmith 0x57d8d3
+    Tree(14, 24, InArea(14), kNoCheck, 32),        // 14 vineyard 0x57d9af
+    kNothing,                                      // 15 small tower
     // 16 large tower 0x57da85
-    {Kind::AtPosition, 16, 16, 0, false, {InArea(16), kNoCheck}, 24, 821},
-    Tree(17, 16, InArea(17), BuildingNear(30, 24), 32, 878),  // 17 mill 0x57dc19 (near waterworks, sic)
+    {Kind::AtPosition, 16, 16, 0, {InArea(16), kNoCheck}, 24},
+    Tree(17, 16, InArea(17), BuildingNear(30, 24), 32),  // 17 mill 0x57dc19 (near waterworks, sic)
     // 18 castle 0x57db41
-    {Kind::AtPosition, 18, 18, 0, false, {BuildingNear(18, 60), InArea(18)}, 48, 844},
-    Tree(19, 22, InArea(19), kNoCheck, 32, 918),               // 19 barracks 0x57dd12
-    Tree(20, 17, InArea(20), BuildingNear(20, 24), 32, 957),   // 20 bakery 0x57dde8
-    Tree(21, 19, InArea(21), BuildingNear(21, 12), 32, 996),   // 21 slaughterhouse 0x57dee1
-    Tree(22, 31, InArea(22), BuildingNear(22, 24), 32, 1037),  // 22 distillery 0x57dfd4
-    Tree(23, 18, InArea(23), BuildingNear(23, 24), 32, 1076),  // 23 pig farm 0x57e0cd
-    Tree(24, 15, InArea(24), kNoCheck, 32, 1115),              // 24 farm 0x57e1c0
-    Tree(25, 7, InArea(25), BuildingNear(25, 24), 32, 1155),   // 25 fishery 0x57e29c
+    {Kind::AtPosition, 18, 18, 0, {BuildingNear(18, 60), InArea(18)}, 48},
+    Tree(19, 22, InArea(19), kNoCheck, 32),              // 19 barracks 0x57dd12
+    Tree(20, 17, InArea(20), BuildingNear(20, 24), 32),  // 20 bakery 0x57dde8
+    Tree(21, 19, InArea(21), BuildingNear(21, 12), 32),  // 21 slaughterhouse 0x57dee1
+    Tree(22, 31, InArea(22), BuildingNear(22, 24), 32),  // 22 distillery 0x57dfd4
+    Tree(23, 18, InArea(23), BuildingNear(23, 24), 32),  // 23 pig farm 0x57e0cd
+    Tree(24, 15, InArea(24), kNoCheck, 32),              // 24 farm 0x57e1c0
+    Tree(25, 7, InArea(25), BuildingNear(25, 24), 32),   // 25 fishery 0x57e29c
     // 26..28 small, medium, large residence 0x57e38f, 0x57e44b, 0x57e521
-    {Kind::AtMilitary, 26, 26, 0, false, {InArea(26), kNoCheck}, 16, 1186},
-    {Kind::FromFarmTree, 27, 27, 0, false, {InArea(27), kNoCheck}, 18, 1219},
-    {Kind::FromFarmTree, 28, 28, 0, false, {InArea(28), kNoCheck}, 24, 1251},
-    Tree(29, 5, InArea(29), BuildingNear(29, 8), 6, 1339),    // 29 sulfur mine 0x57e5fe
-    Tree(30, 8, InArea(30), BuildingNear(30, 12), 48, 1378),  // 30 waterworks 0x57e6f2
-    Tree(31, 35, InArea(31), kNoCheck, 48, 1417),             // 31 catapult workshop 0x57e7e5
-    Tree(32, 25, InArea(32), kNoCheck, 48, 1456),             // 32 shipyard 0x57e8bb
-    Tree(33, 26, InArea(33), kNoCheck, 48, 1495),             // 33 harbour 0x57e991
+    {Kind::AtMilitary, 26, 26, 0, {InArea(26), kNoCheck}, 16},
+    {Kind::FromFarmTree, 27, 27, 0, {InArea(27), kNoCheck}, 18},
+    {Kind::FromFarmTree, 28, 28, 0, {InArea(28), kNoCheck}, 24},
+    Tree(29, 5, InArea(29), BuildingNear(29, 8), 6),    // 29 sulfur mine 0x57e5fe
+    Tree(30, 8, InArea(30), BuildingNear(30, 12), 48),  // 30 waterworks 0x57e6f2
+    Tree(31, 35, InArea(31), kNoCheck, 48),             // 31 catapult workshop 0x57e7e5
+    Tree(32, 25, InArea(32), kNoCheck, 48),             // 32 shipyard 0x57e8bb
+    Tree(33, 26, InArea(33), kNoCheck, 48),             // 33 harbour 0x57e991
     // 34 marketplace 0x57ea67
-    {Kind::FromTree, 34, 34, 27, false, {InArea(34), kNoCheck}, 48, 1534},
-    Wrapped(35, 28, InArea(35), kNoCheck, 24, 1573),           // 35 hospital 0x57eb44
-    Wrapped(36, 29, InArea(36), kNoCheck, 32, 1612),           // 36 rice farm 0x57ec4f
-    Wrapped(37, 6, InArea(37), BuildingNear(37, 8), 6, 1651),  // 37 gem mine 0x57ed5a
-    Wrapped(38, 31, InArea(38), kNoCheck, 32, 1690),           // 38 brewery 0x57ee94
-    Wrapped(39, 30, InArea(39), kNoCheck, 32, 1729),           // 39 charcoal burner 0x57ef9f
-    Wrapped(40, 32, InArea(40), kNoCheck, 32, 1768),           // 40 powder maker 0x57f0aa
-    Wrapped(41, 34, InArea(41), kNoCheck, 48, 1807),           // 41 pyramid 0x57f1b5
-    Wrapped(42, 33, InArea(42), kNoCheck, 32, 1846),           // 42 sphinx 0x57f2c6
-    Wrapped(43, 34, InArea(43), kNoCheck, 48, 1885),           // 43 large temple 0x57f3d7
-    Wrapped(44, 33, InArea(44), kNoCheck, 32, 1924),           // 44 small temple 0x57f4e8
-    Wrapped(45, 34, InArea(45), kNoCheck, 32, 1963),           // 45 large pagoda 0x57f5f9
-    Wrapped(46, 33, InArea(46), kNoCheck, 32, 2002),           // 46 small pagoda 0x57f70a
-    Wrapped(47, 35, InArea(47), kNoCheck, 32, 2041),           // 47 ballista workshop 0x57f81b
-    Wrapped(48, 35, InArea(48), kNoCheck, 32, 2080),           // 48 cannon workshop 0x57f92c
-    kNothing,                                                  // 49 donkey farm
-    Wrapped(50, 35, InArea(50), kNoCheck, 32, 2182),           // 50 large gong 0x57fc62
-    Wrapped(51, 37, InArea(51), kNoCheck, 32, 2214),           // 51 apiary 0x57fd69
-    Wrapped(52, 31, InArea(52), kNoCheck, 32, 2246),           // 52 meadery 0x57fe70
-    Wrapped(53, 38, InArea(53), kNoCheck, 32, 2278),           // 53 laboratory 0x57ff77
-    Wrapped(54, 33, InArea(54), kNoCheck, 32, 2150),           // 54 Amazon small temple 0x57fb5b
+    {Kind::FromTree, 34, 34, 27, {InArea(34), kNoCheck}, 48},
+    Tree(35, 28, InArea(35), kNoCheck, 24),           // 35 hospital 0x57eb44
+    Tree(36, 29, InArea(36), kNoCheck, 32),           // 36 rice farm 0x57ec4f
+    Tree(37, 6, InArea(37), BuildingNear(37, 8), 6),  // 37 gem mine 0x57ed5a
+    Tree(38, 31, InArea(38), kNoCheck, 32),           // 38 brewery 0x57ee94
+    Tree(39, 30, InArea(39), kNoCheck, 32),           // 39 charcoal burner 0x57ef9f
+    Tree(40, 32, InArea(40), kNoCheck, 32),           // 40 powder maker 0x57f0aa
+    Tree(41, 34, InArea(41), kNoCheck, 48),           // 41 pyramid 0x57f1b5
+    Tree(42, 33, InArea(42), kNoCheck, 32),           // 42 sphinx 0x57f2c6
+    Tree(43, 34, InArea(43), kNoCheck, 48),           // 43 large temple 0x57f3d7
+    Tree(44, 33, InArea(44), kNoCheck, 32),           // 44 small temple 0x57f4e8
+    Tree(45, 34, InArea(45), kNoCheck, 32),           // 45 large pagoda 0x57f5f9
+    Tree(46, 33, InArea(46), kNoCheck, 32),           // 46 small pagoda 0x57f70a
+    Tree(47, 35, InArea(47), kNoCheck, 32),           // 47 ballista workshop 0x57f81b
+    Tree(48, 35, InArea(48), kNoCheck, 32),           // 48 cannon workshop 0x57f92c
+    kNothing,                                         // 49 donkey farm
+    Tree(50, 35, InArea(50), kNoCheck, 32),           // 50 large gong 0x57fc62
+    Tree(51, 37, InArea(51), kNoCheck, 32),           // 51 apiary 0x57fd69
+    Tree(52, 31, InArea(52), kNoCheck, 32),           // 52 meadery 0x57fe70
+    Tree(53, 38, InArea(53), kNoCheck, 32),           // 53 laboratory 0x57ff77
+    Tree(54, 33, InArea(54), kNoCheck, 32),           // 54 Amazon small temple 0x57fb5b
     // 55 Amazon large temple 0x57fa4f (asks about the large pagoda, sic)
-    {Kind::FromTree, 55, 45, 34, true, {InArea(55), kNoCheck}, 32, 2118},
+    {Kind::FromTree, 55, 45, 34, {InArea(55), kNoCheck}, 32},
 };
 constexpr std::size_t kRuleCount = sizeof(kRules) / sizeof(kRules[0]);
 static_assert(kRuleCount == 56);
 
-// A site taken out of a tree.
-struct Site {
-    std::uint16_t x, y;
-};
+AiArea& CurrentArea() { return *g_aiPlayerData; }
 
-AiArea& CurrentArea() { return g_aiPlayerData.get()->value; }
-
-// 0x57cf0d..0x57cf3d (and every case like it): the tree's last site,
-// erased from it.
-Site TakeLastSite(SiteTree* tree) {
-    SiteTreeNode* it = tree->head;
-    AI_SiteTree_iterator_Dec(&it);
-    const Site site{it->value.x, it->value.y};
-    SiteTreeNode* next = nullptr;
-    tree->erase(&next, it);
-    return site;
-}
-
-// 0x57eb56..0x57ebdc (types 35..55): the same through the library's
-// wrappers (it = end(); it--; *it; erase(it)).
-Site TakeLastSiteWrapped(SiteTree* tree) {
-    SiteTreeNode* it = tree->head;  // end() 0x580220
-    SiteTreeNode* before = nullptr;
-    AI_SiteTree_iterator_PostDecrement(&it, &before, 0);
-    const Site site{it->value.x, it->value.y};  // *it 0x580260
-    SiteTreeNode* next = nullptr;
-    tree->EraseIterator(&next, it);
+// 0x57cf0d..0x57cf3d (and every case like it): the tree's best site, taken
+// out of it.
+SitePlace TakeLastSite(SiteTree& tree) {
+    const auto last = std::prev(tree.end());
+    const SitePlace site = last->second;
+    tree.erase(last);
     return site;
 }
 
@@ -268,7 +238,7 @@ void RefillSiteList(std::uint32_t type) {
 }
 
 // True when the check lets the order through.
-bool Passes(const SiteCheck& check, Site site) {
+bool Passes(const SiteCheck& check, SitePlace site) {
     switch (check.kind) {
     case Check::None: return true;
     case Check::NoOrderInArea: {
@@ -289,7 +259,7 @@ bool Passes(const SiteCheck& check, Site site) {
     return true;
 }
 
-bool PassesAll(const BuildOrderRule& rule, Site site) {
+bool PassesAll(const BuildOrderRule& rule, SitePlace site) {
     for (const SiteCheck& check : rule.checks) {
         if (!Passes(check, site)) {
             return false;
@@ -301,33 +271,20 @@ bool PassesAll(const BuildOrderRule& rule, Site site) {
 void OutputDebugText(const GameText& text) { TellDebugger(text.c_str()); }
 
 // 0x580075..0x580092 (and the copies before it): the note, added as a root
-// note. The site is read after the allocation (the large tower and castle
-// read their position there).
-template <typename SiteFn>
-void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAfterNew) {
-    void* const memory = msvc6::GameOperatorNew(sizeof(DoBuildHouseNote));
-    DoBuildHouseNote* note = nullptr;
-    if (memory != nullptr) {
-        const Site site = siteAfterNew();
-        note = ::new (memory) DoBuildHouseNote(type, site.x, site.y, rule.value);
-    } else {
-        Win32_ThrowOutOfMemory(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(), rule.line);
-    }
+// note.
+void OrderAt(const BuildOrderRule& rule, SitePlace site) {
+    auto* const note = new DoBuildHouseNote(rule.note_type, site.x, site.y, rule.value);
     g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
-}
-
-void OrderAt(const BuildOrderRule& rule, Site site) {
-    OrderBuilding(rule, rule.note_type, [site] { return site; });
 }
 
 // The types whose site comes from their site tree (step 2 of the header).
 void OrderFromTree(const BuildOrderRule& rule, std::uint32_t type) {
     SiteTree& tree = CurrentArea().site_trees[rule.tree];
-    if (tree.size == 0) {
+    if (tree.empty()) {
         RefillSiteList(type);
         return;
     }
-    const Site site = rule.wrappers ? TakeLastSiteWrapped(&tree) : TakeLastSite(&tree);
+    const SitePlace site = TakeLastSite(tree);
     if (!PassesAll(rule, site)) {
         return;
     }
@@ -347,20 +304,20 @@ void OrderAtPosition(const BuildOrderRule& rule, const std::uint16_t* x, const s
         return;
     }
     // The castle's first check is inverted: it needs an own castle near (sic).
-    if (castle && Passes(rule.checks[0], Site{*x, *y})) {
+    if (castle && Passes(rule.checks[0], SitePlace{*x, *y})) {
         return;
     }
-    if (!Passes(rule.checks[castle ? 1 : 0], Site{*x, *y})) {
+    if (!Passes(rule.checks[castle ? 1 : 0], SitePlace{*x, *y})) {
         return;
     }
     OutputDebugText(castle ? texts::kBuildCastleGo : texts::kBuildLargeTowerGo);
-    OrderBuilding(rule, rule.note_type, [x, y] { return Site{*x, *y}; });
+    OrderAt(rule, SitePlace{*x, *y});
 }
 
 // 0x57e38f: the small residence goes to the next garrisoned military
 // building.
 void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
-    if (!PassesAll(rule, Site{0, 0})) {
+    if (!PassesAll(rule, SitePlace{0, 0})) {
         return;
     }
     const std::uint16_t id = AI_NextGarrisonedMilitaryBuilding(self->residence_cursor, g_aiPlayerNumber);
@@ -369,17 +326,17 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
     if (building == nullptr) {
         return;
     }
-    OrderAt(rule, Site{building->x, building->y});
+    OrderAt(rule, SitePlace{building->x, building->y});
 }
 
 // 0x57e44b / 0x57e521: the medium and large residence take a site of the
 // tree the farm's type points at; nothing when it is empty.
 void OrderFromFarmTree(const BuildOrderRule& rule) {
-    if (!PassesAll(rule, Site{0, 0})) {
+    if (!PassesAll(rule, SitePlace{0, 0})) {
         return;
     }
-    SiteTree* tree = CurrentArea().site_tree_of_type[kResidenceSiteTreeType];
-    if (tree->size == 0) {
+    SiteTree& tree = CurrentArea().site_trees[kSiteTreeOfType[kResidenceSiteTreeType]];
+    if (tree.empty()) {
         return;
     }
     OrderAt(rule, TakeLastSite(tree));
@@ -455,12 +412,6 @@ std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::ui
     }
 }
 
-// The library wrappers' dereferences, which the original types 35..55 call
-// (MSVC6 iterators; ours read the fields inline):
-//   0x00580290 std::list<CEvaLand::Area>::iterator::operator*: EAX = the
-//              node + 8 (its value). The callers pass &g_aiPlayerData.
-//   0x00580260 AI::SiteTree::iterator::operator*: EAX = the node + 0xc.
-
 void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type, const std::uint16_t* x,
                                         const std::uint16_t* y);
 
@@ -476,9 +427,9 @@ void MapWorkerAgent::Run() {
         return;
     }
     run_count = 0;
-    AiAreaNode* data = g_aiPlayerData;
+    AiArea* data = g_aiPlayerData;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
-        const AiCandidate& taken = data->value.best[kOrderedCandidates + type];
+        const AiCandidate& taken = data->best[kOrderedCandidates + type];
         if (taken.score == 0) {
             continue;
         }
@@ -486,9 +437,9 @@ void MapWorkerAgent::Run() {
         const std::uint16_t y = taken.b;
         T_MAP_WORKER_AGENT_MakeBuildOrders(this, type, &x, &y);
         // (g_aiPlayerData is read again for each store, 0x57ce40..0x57ce6b)
-        g_aiPlayerData.get()->value.best[kOrderedCandidates + type].score = 0;
-        g_aiPlayerData.get()->value.best[kOrderedCandidates + type].a = kNoPlace;
-        g_aiPlayerData.get()->value.best[kOrderedCandidates + type].b = kNoPlace;
+        g_aiPlayerData->best[kOrderedCandidates + type].score = 0;
+        g_aiPlayerData->best[kOrderedCandidates + type].a = kNoPlace;
+        g_aiPlayerData->best[kOrderedCandidates + type].b = kNoPlace;
         data = g_aiPlayerData;
     }
 }

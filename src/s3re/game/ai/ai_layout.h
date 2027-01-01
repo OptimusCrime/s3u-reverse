@@ -1,7 +1,7 @@
 #pragma once
 
 // Globals and object layouts shared by the computer-player helpers
-// (Rainer\*.cpp; ai_helpers.cpp, ai_small_helpers.cpp, ai_evaland.cpp).
+// (Rainer\*.cpp; ai_helpers.cpp, ai_small_helpers.cpp, ai_area_records.cpp).
 // Only the fields our replacements touch are named; the rest is padding
 // (unkXX) whose meaning is unknown. Offsets are checked by static_asserts.
 
@@ -12,13 +12,17 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <list>
+#include <map>
+#include <memory>
+#include <vector>
 
 namespace s3re::game {
 struct CGameData;
 }
 namespace s3re::game::ai {
 struct AiLandEvaluation;
-struct AiAreaNode;
+struct AiArea;
 }  // namespace s3re::game::ai
 
 namespace s3re::game::ai {
@@ -389,9 +393,9 @@ struct ComputerPlayer : framework::CObject {
     std::uint32_t player;       // 0x76c the player index (constructor argument)
     std::uint32_t setup_index;  // 0x770 index into g_aiPlayerSetups
     // 0x774 (CEvaLand::Acquire 0x553d30, stored by CComputerPlayer::Init 0x550a30; ECX of 0x5547a0 / 0x554980)
-    s3re::game::ai::AiLandEvaluation* land_evaluation;
-    s3re::game::ai::AiAreaNode* data;  // 0x778 (the current node of that list)
-    // 0x77c the current node's economy area (node word +8; a tile area id, 0x551a70)
+    std::shared_ptr<AiLandEvaluation> land_evaluation;
+    AiArea* data;  // 0x778 the current one of the player's area records in it
+    // 0x77c that record's economy area (a tile area id, 0x551a70)
     std::uint32_t area;
 
     std::uint32_t ActivateNote(std::uint32_t id);
@@ -743,15 +747,6 @@ static_assert(offsetof(AiAgentData, buildings) == 0x714);
 static_assert(offsetof(AiAgentData, dwords18e4) == 0x18e4);
 static_assert(sizeof(AiAgentData) == 0x1ad8);
 
-// ---------------------------------------------------------------- linked list
-// A 12-byte list object (MSVC6 std::list of AiArea; the element destructor
-// 0x5591e0 frees its nodes).
-struct AiList {
-    std::uint32_t unk0;
-    s3re::game::ai::AiAreaNode* head;  // +4 the sentinel node (its value is never made)
-    std::uint32_t count;               // +8 probably the node count
-};
-
 // ---------------------------------------------------------------- land evaluation
 // A cell of the land evaluation grid (0xc4 bytes; one per 8x8 tiles).
 // +0x00..+0x0e are written by AI::CEvaLand::EvaluateCell 0x5540f0 from the
@@ -760,9 +755,8 @@ struct AiList {
 // Amounts are halved and capped at 250 (EvaluateCell).
 // std::bitset<57>: a bit per building type.
 struct BuildingTypeBits {
-    std::uint32_t words[2];
+    std::uint32_t words[2] = {};
 };
-static_assert(sizeof(BuildingTypeBits) == 8);
 
 struct AiGridCell {
     std::uint16_t flags;                // 0x00 kGridCellHasLand / NoWater / HasWater / NoLand
@@ -803,10 +797,14 @@ constexpr std::uint16_t kGridCellNoLand = 0x8;
 // AiGridCell::resources indexes.
 enum GridResource : std::uint8_t { kGridIron, kGridCoal, kGridGold, kGridSulfur, kGridGems, kGridFish };
 
-// CEvaLand (our name, from Rainer\Cevaland.cpp; 0x15c bytes): the computer
-// players' shared land evaluation object.
+// CEvaLand (our name, from Rainer\Cevaland.cpp): the computer players' shared
+// land evaluation object.
 struct AiLandEvaluation {
-    AiList lists[20];                 // 0x000
+    AiLandEvaluation();
+    AiLandEvaluation(const AiLandEvaluation&) = delete;
+    ~AiLandEvaluation();
+
+    std::list<AiArea> areas[20];      // 0x000 per player a record of each economy area it owns
     std::uint32_t areas_changed[20];  // 0x0f0 per player: set by RemoveArea 0x558e80, read by CComputerPlayer::Step
     std::uint32_t width;              // 0x140 grid width (cells)
     std::uint32_t height;             // 0x144 grid height
@@ -814,15 +812,13 @@ struct AiLandEvaluation {
     std::uint32_t tiles_per_cell;     // 0x14c 64 (Init); EvaluateCell's percentages divide by it
     std::uint32_t cursor_x;           // 0x150 UpdateNextCells' position on the grid
     std::uint32_t cursor_y;           // 0x154
-    AiGridCell* cells;                // 0x158 the grid
+    std::vector<AiGridCell> cells;    // 0x158 the grid
 
     void AddArea(std::uint32_t area, std::uint32_t player);
-    AiLandEvaluation* Construct();
-    void Destroy();
     void EvaluateAllCells();
     void EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);
     void FillAreaSiteLists(AiArea* record, std::uint32_t player);
-    void FreeGrid();
+    AiArea* FindArea(std::uint32_t player, std::uint32_t area);
     AiGridCell* GridCell(std::uint32_t x, std::uint32_t y);
     AiGridCell* GridCellOfTile(std::uint32_t x, std::uint32_t y);
     AiGridCell* GridCellWrapped(std::uint32_t x, std::uint32_t y);
@@ -833,7 +829,6 @@ struct AiLandEvaluation {
     void ReevaluateAroundTile(std::uint32_t x, std::uint32_t y);
     void RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type);
     void RemoveArea(std::uint32_t area, std::uint32_t player);
-    void ResetGrid();
     void SumAllCells();
     void UpdateNextCells();
 };
@@ -942,63 +937,15 @@ struct AttackAgent : BlackBoardAgent {  // kind 7, vtable 0x65a668
 #pragma pack(pop)
 
 // ---------------------------------------------------------------- site trees
-// AI::SiteTree (ai_site_tree.cpp): an MSVC6 std::_Tree instance
-// (multiset/multimap) of 6-byte site values ordered by their first byte;
-// the CEvaLand area records hold 38 of them (node+0x4d4..+0x734, stride
-// 0x10). All instances share the nil node g_aiSiteTreeNil (0x7e0570),
-// created on first use and freed with the last tree (g_aiSiteTreeNilRefs).
-struct SiteValue {
-    std::uint8_t key;  // +0 the order (probably a rating)
-    std::uint8_t pad;  // +1 copied along (dword + word copies), never read
-    std::uint16_t x;   // +2 (probably)
-    std::uint16_t y;   // +4
-};
-static_assert(sizeof(SiteValue) == 6);
-
-struct SiteTreeNode {
-    SiteTreeNode* left;    // 0x00
-    SiteTreeNode* parent;  // 0x04
-    SiteTreeNode* right;   // 0x08
-    SiteValue value;       // 0x0c
-    std::uint16_t unk12;   // 0x12 never written (heap leftovers)
-    std::uint32_t color;   // 0x14 kTreeRed / kTreeBlack
+// A place where a building could stand.
+struct SitePlace {
+    std::uint16_t x;
+    std::uint16_t y;
 };
 
-constexpr std::uint32_t kTreeRed = 0;  // MSVC6 _Redbl
-constexpr std::uint32_t kTreeBlack = 1;
-
-// The head node: parent = root, left = leftmost, right = rightmost (the
-// head itself in an empty tree).
-struct SiteTree {
-    std::uint8_t allocator;   // 0x00 empty allocator object (copied, never read)
-    std::uint8_t comparator;  // 0x01 empty std::less<uint8_t> (copied, never read)
-    std::uint16_t unk02;
-    SiteTreeNode* head;  // 0x04
-    std::uint8_t multi;  // 0x08 _Multi: 1 = equal keys allowed (the site trees)
-    std::uint8_t unk09[3];
-    std::uint32_t size;  // 0x0c
-
-    SiteTree* Construct(const std::uint8_t* pred, const std::uint8_t* alloc);
-    void Copy(const SiteTree* other);
-    SiteTree* CopyConstruct(const SiteTree* other);
-    SiteTreeNode* CopySubtree(SiteTreeNode* node, SiteTreeNode* parent);
-    void Destruct();
-    SiteTreeNode** EraseIterator(SiteTreeNode** out, SiteTreeNode* where);
-    void EraseSubtree(SiteTreeNode* node);
-    void Init();
-    SiteTreeNode** begin(SiteTreeNode** out);
-    SiteTreeNode** clear();
-    SiteTreeNode** erase(SiteTreeNode** out, SiteTreeNode* where);
-    SiteTreeNode** erase_range(SiteTreeNode** out, SiteTreeNode* first, SiteTreeNode* last);
-};
-
-// SiteTree::insert's result (std::pair<iterator, bool>): bytes 5..7 are
-// padding the original leaves as stack leftovers.
-struct SiteTreeInsertResult {
-    SiteTreeNode* where;    // 0x0
-    std::uint8_t inserted;  // 0x4
-    std::uint8_t pad[3];
-};
+// The places rated for a building type, by the low byte of their rating: the best last, equal ones in the order they
+// were found (the original's std::multimap).
+using SiteTree = std::multimap<std::uint8_t, SitePlace>;
 
 // ---------------------------------------------------------------- area records
 struct AiCandidate {
@@ -1008,69 +955,49 @@ struct AiCandidate {
 };
 static_assert(sizeof(AiCandidate) == 6);
 
-// CEvaLand::Area (ai_area_records.cpp): the 0x73c-byte value of a node of
-// CEvaLand::lists[player], one per economy area the computer player owns
-// (AddArea 0x555260 / RemoveArea 0x558e80); the node is AiAreaNode below.
-// The copy constructor 0x55a440 copies the fields below (the padding bytes
-// +0x02, +0x15..+0x17, +0x3e7 are not copied) and copy-constructs the 39
-// site trees; the type -> tree pointers are copied as they are (they still
-// point at the source record's trees; AddArea 0x555260 resets them in the
-// new node at once, see kSiteTreeOfType).
+// CEvaLand::Area: one per economy area the computer player owns
+// (AddArea 0x555260 / RemoveArea 0x558e80), in AiLandEvaluation::areas.
 struct AiArea {
-    // 0x000 the node's key: the economy area (AI::FindNode 0x573be0, 0x572420)
-    std::uint16_t area;
-    std::uint16_t unk002;
+    // 0x000 the economy area (AI::FindNode 0x573be0, 0x572420)
+    std::uint16_t area = 0;
     // 0x004 1 once a sawmill, woodcutter, small tower and the race's basics (stonecutter, forester) stand (AI::CheckBasicEconomy 0x5720c0)
-    std::uint32_t basic_economy;
+    std::uint32_t basic_economy = 0;
     // G: the economy lacks wood / stone; 0x551a70 then only starts a
     // woodcutter, sawmill, forester (wood) / a stonecutter (stone) or a
     // small tower.
-    std::uint32_t short_of_wood;   // 0x008
-    std::uint32_t short_of_stone;  // 0x00c
+    std::uint32_t short_of_wood = 0;   // 0x008
+    std::uint32_t short_of_stone = 0;  // 0x00c
     // 0x010 set by COMP_ForceProduction 0x572fc0, read by AI::IsForceProduction 0x572fa0
-    std::uint32_t force_production;
+    std::uint32_t force_production = 1;
     // 0x014 the population stage the weapon shares were last set for
     // (T_ECONOMY_AGENT::AdjustSoldierShares 0x56a840; 0xff = not yet, from
     // AddArea).
-    std::uint8_t share_stage;
-    std::uint8_t unk015[3];
+    std::uint8_t share_stage = 0xff;
     // 0x018 +1 per computer-player step (0x550f80 step 9); above 4200 the
     // expand agent's MakeBuildOrders 0x56cd90 looks around in all six
     // directions ("LANGE NICHT MEHR AUSGEDEHNT", G: steps since the last
     // expansion; reset to 0 by ProcessPendingEvents 0x554980 when a small
     // tower site is placed).
-    std::uint32_t steps_since_expansion;
+    std::uint32_t steps_since_expansion = 0;
     // 0x01c construction sites in the area (AddArea; +1 on a new site)
-    std::uint16_t sites;
+    std::uint16_t sites = 0;
     // Indexes 0..56 are building types: best[type].score is the build
     // priority that 0x551b10 raises by g_aiBuildPrioritySteps[type] up to
     // g_aiBuildPriorityCaps[type] (only while non-zero); candidate_values
     // are per-type countdowns (0x550f80 lowers 57 of them by one per step
-    // in every node of the list). best[57 + type] is the candidate taken
+    // in every record of the list). best[57 + type] is the candidate taken
     // for building (0x58ecb0 moves best[type] there and clears it; the
     // T_ECONOMY_AGENT's toolsmith condition 0x569160 waits while one is
     // there).
-    AiCandidate best[114];                               // 0x01e
-    std::uint16_t candidate_values[kBuildingTypeCount];  // 0x2ca (0x56a1a0 skips a type while non-zero)
-    std::uint16_t building_counts[kBuildingTypeCount];   // 0x33c per type; filled by 0x572420, copied by 0x567910
+    AiCandidate best[114] = {};                               // 0x01e
+    std::uint16_t candidate_values[kBuildingTypeCount] = {};  // 0x2ca (0x56a1a0 skips a type while non-zero)
+    std::uint16_t building_counts[kBuildingTypeCount] = {};   // 0x33c per type; filled by 0x572420, copied by 0x567910
     // 0x3ae per type; non-zero: 0x56a1a0 skips the type (cleared by 0x565630, 0x573890)
-    std::uint8_t type_blocked[kBuildingTypeCount];
-    std::uint8_t unk3e7;
-    // 0x3e8 per building type: one of site_trees (shared by types)
-    SiteTree* site_tree_of_type[kBuildingTypeCount];
-    SiteTree site_trees[39];  // 0x4cc
+    std::uint8_t type_blocked[kBuildingTypeCount] = {};
+    SiteTree site_trees[39];  // 0x4cc (a building type's: kSiteTreeOfType)
 };
-static_assert(offsetof(AiArea, basic_economy) == 0x4);
-static_assert(offsetof(AiArea, force_production) == 0x10);
-static_assert(offsetof(AiArea, steps_since_expansion) == 0x18);
-static_assert(offsetof(AiArea, best) == 0x1e);
-static_assert(offsetof(AiArea, candidate_values) == 0x2ca);
-static_assert(offsetof(AiArea, building_counts) == 0x33c);
-static_assert(offsetof(AiArea, type_blocked) == 0x3ae);
-static_assert(offsetof(AiArea, site_tree_of_type) == 0x3e8);
 
-// The site tree of each building type (AiArea::site_trees index; AddArea
-// 0x555260 points site_tree_of_type[type] at it, -1: left as it was): the
+// The site tree of each building type (AiArea::site_trees index, -1: none): the
 // military buildings (small / large tower, castle) and type 0 have none;
 // trees 5, 31, 33, 34, 35, 36 are shared by the races' variants
 // (re/computer_players.md "The area site lists").
@@ -1081,13 +1008,6 @@ inline constexpr std::int8_t kSiteTreeOfType[kBuildingTypeCount] = {
 // The fishery's tree: the fishery condition 0x5693c0 asks whether it is empty.
 constexpr std::size_t kFishSiteTree = kSiteTreeOfType[Value(BuildingType::Fishery)];
 static_assert(kFishSiteTree == 7);
-
-// A node of CEvaLand::lists[player] (0x744 bytes; MSVC6 std::list node).
-struct AiAreaNode {
-    AiAreaNode* next;  // 0x0
-    AiAreaNode* prev;  // 0x4
-    AiArea value;      // 0x8
-};
 
 // CCentrumCheckAgent's counters (0x28 bytes; the constructor 0x560dd0 sets
 // +8 to 140 and clears the rest).

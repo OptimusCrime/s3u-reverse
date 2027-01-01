@@ -9,7 +9,7 @@
 //
 //   0x005721a0 AI::IsAllowedBeforeBasicEconomy(type) fastcall (CX; EDX is
 //              passed on unchanged to CheckBasicEconomy, which ignores it):
-//              1 when g_aiPlayerData->value.basic_economy is set or
+//              1 when g_aiPlayerData->basic_economy is set or
 //              AI::CheckBasicEconomy 0x5720c0 (player g_aiPlayerNumber as a
 //              word, the data) says so; else only the first woodcutter or
 //              stonecutter (building_counts[type] == 0; for races 0..3,
@@ -63,8 +63,8 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here.
-std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
-std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);             // ai/ai_small_helpers.cpp
+std::uint32_t AI_CheckBasicEconomy(const std::uint16_t* player, ai::AiArea* data);  // ai/ai_site_queries.cpp
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);         // ai/ai_small_helpers.cpp
 // ai/ai_building_orders.cpp
 std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);
 // ai/ai_building_orders.cpp
@@ -88,8 +88,8 @@ S3RE_METHOD(0x00576430, ai::HouseGroundRequestNote::PlaceBuilding);
 // woodcutter, stonecutter, sawmill and forester and up to four small
 // towers.
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /*edx*/) {
-    AiAreaNode* data = g_aiPlayerData;
-    if (data->value.basic_economy != 0) {
+    AiArea* data = g_aiPlayerData;
+    if (data->basic_economy != 0) {
         return 1;
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
@@ -98,7 +98,7 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
     }
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[g_aiPlayerNumber].race);
-    const auto& counts = data->value.building_counts;
+    const auto& counts = data->building_counts;
     switch (static_cast<std::uint16_t>(type)) {
     case Value(B::Woodcutter):
     case Value(B::Stonecutter):

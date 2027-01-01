@@ -39,9 +39,6 @@
 //   0x00554700 AI grid cell(x, y) thiscall: [this+0x158] + (y * [this+0x140]
 //              + x) * 0xc4 (cells of 0xc4 bytes). ret 8.
 //   0x00554040 AI grid free() thiscall: operator delete [this+0x158], then 0.
-//   0x0055a420 AI_CopySixBytes(dst, src) fastcall: if dst, copies a dword and
-//              a word (a 3-word record; probably a container's copy
-//              construction in place). EAX not used.
 //   0x0055ca60 AI record set word(value) thiscall: calls the empty function
 //              0x59f200 (an inlined empty base call), then word +4 = value.
 //              ret 4. Only AX is defined (callers don't use EAX).
@@ -64,7 +61,6 @@
 #include "game/layout.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -77,15 +73,6 @@ namespace s3re::game {
 using namespace ai;
 
 namespace {
-
-// The 6-byte record AI_CopySixBytes copies (a dword and a word).
-#pragma pack(push, 1)
-struct SixByteRecord {
-    std::uint32_t dword0;
-    std::uint16_t word4;
-};
-#pragma pack(pop)
-static_assert(sizeof(SixByteRecord) == 6);
 
 // A free slot of the AI's fixed-size id lists (AI_WordListInsert/Remove).
 constexpr std::uint16_t kFreeSlot = 0xffff;
@@ -115,7 +102,6 @@ std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y);
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);
 s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
-void AI_CopySixBytes(void* dst, const void* src);
 void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);
 
 S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
@@ -235,11 +221,11 @@ S3RE_FUNCTION(0x0058ec50, AI_RecordBestCandidate);
 // value to its default.
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b) {
     const std::uint32_t i = index & 0xffff;
-    AiAreaNode* data = g_aiPlayerData;
+    AiArea* data = g_aiPlayerData;
     // (The index is not range-checked: the arrays are indexed past their
     // declared ends like the original's address arithmetic.)
-    data->value.candidate_values[i] = g_aiCandidateDefaults[i];
-    AiCandidate& candidate = data->value.best[i];
+    data->candidate_values[i] = g_aiCandidateDefaults[i];
+    AiCandidate& candidate = data->best[i];
     if (candidate.score >= static_cast<std::uint16_t>(score)) {
         return i * 6;
     }
@@ -254,35 +240,10 @@ S3RE_METHOD(0x00554700, ai::AiLandEvaluation::GridCell);
 // Purpose: The cell at (x, y) of a computer player's map evaluation grid
 // (Cevaland, "evaluate land").
 s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCell(std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = this;
     // The index wraps like the original's for any x, y (callers pass
     // sign-extended coordinates left of or above the grid).
-    const auto index = static_cast<std::int32_t>(y * evaluation->width + x);
-    return evaluation->cells + index;
-}
-
-S3RE_METHOD(0x00554040, ai::AiLandEvaluation::FreeGrid);
-
-// Purpose: Frees a computer player's map evaluation grid.
-void ai::AiLandEvaluation::FreeGrid() {
-    AiGridCell*& grid = cells;
-    if (grid != nullptr) {
-        msvc6::GameOperatorDelete(grid);
-        grid = nullptr;
-    }
-}
-
-S3RE_FUNCTION(0x0055a420, AI_CopySixBytes);
-
-// Purpose: Copies a small 6-byte record into place (probably when a
-// container of the computer player grows).
-void AI_CopySixBytes(void* dst, const void* src) {
-    if (dst != nullptr) {
-        auto* to = static_cast<SixByteRecord*>(dst);
-        const auto* from = static_cast<const SixByteRecord*>(src);
-        to->dword0 = from->dword0;
-        to->word4 = from->word4;
-    }
+    const auto index = static_cast<std::int32_t>(y * width + x);
+    return cells.data() + index;
 }
 
 S3RE_FUNCTION(0x0055ca60, BLACK_BOARD_AGENT_Init);
@@ -375,16 +336,10 @@ std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
 //              (20), 20x10 words at +4 and 20x10 bytes at +0x194) and empties
 //              the 20 vectors at 0x7e7a24 (end = begin, 16-byte entries).
 //              EAX = 10.
-//   0x00553e00 AI_CEvaLand_ResetGlobals(): 0x7e0568 = 0x7e056c = 0; EAX = 0.
-//   0x00559260 SiteTree::begin(out) thiscall, ret 4: *out = **(this+4)
-//              (MSVC6 std::_Tree::begin(): _Left(_Head), the first node of
-//              a CEvaLand area record's site tree); EAX = out. Was
-//              AI_ListFirst until session 50.
 
 std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
 std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);
-std::uint32_t AI_CEvaLand_ResetGlobals();
 
 S3RE_FUNCTION(0x0059dac0, AI_CountBuildings);
 
@@ -464,11 +419,9 @@ S3RE_METHOD(0x00554730, ai::AiLandEvaluation::GridCellWrapped);
 // Purpose: A cell of a computer player's map evaluation grid, with the
 // coordinates wrapped around the grid size.
 s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellWrapped(std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = this;
-    const std::uint32_t width = evaluation->width;
-    const std::uint32_t row = y % evaluation->height;
+    const std::uint32_t row = y % height;
     const std::uint32_t column = x % width;
-    return evaluation->cells + (row * width + column);
+    return cells.data() + (row * width + column);
 }
 
 S3RE_METHOD(0x00554530, ai::AiLandEvaluation::GridSumAround);
@@ -552,25 +505,6 @@ std::uint32_t AI_ResetAgentData(AiAgentData* data) {
         }
     }
     return kResetAgentDataResult;
-}
-
-S3RE_FUNCTION(0x00553e00, AI_CEvaLand_ResetGlobals);
-
-// Purpose: Resets two AI globals (0x7e0568, 0x7e056c; meaning unknown)
-// when a computer player's turn is set up.
-std::uint32_t AI_CEvaLand_ResetGlobals() {
-    g_aiEvaLandRefCount = 0;
-    g_aiEvaLand = nullptr;
-    return 0;
-}
-
-S3RE_METHOD(0x00559260, ai::SiteTree::begin);
-
-// Purpose: begin() of a CEvaLand area's site tree (an MSVC6 std::_Tree:
-// the head's left link, the leftmost node), as an iterator written to `out`.
-ai::SiteTreeNode** ai::SiteTree::begin(ai::SiteTreeNode** out) {
-    *out = head->left;
-    return out;
 }
 
 }  // namespace s3re::game

@@ -282,7 +282,6 @@ set(S3RE_SOURCES
     game/ai/ai_economy_run.cpp
     game/ai/ai_economy_snapshot.cpp
     game/ai/ai_enemy_search.cpp
-    game/ai/ai_evaland.cpp
     game/ai/ai_expand_empire_agent.cpp
     game/ai/ai_evaland_cells.cpp
     game/ai/ai_force_production.cpp
@@ -292,13 +291,11 @@ set(S3RE_SOURCES
     game/ai/ai_map_queries.cpp
     game/ai/ai_map_worker_agent.cpp
     game/ai/ai_military.cpp
-    game/ai/ai_player_nodes.cpp
     game/ai/ai_prioritize_site.cpp
     game/ai/ai_request_agents.cpp
     game/ai/ai_request_execute.cpp
     game/ai/ai_request_notes.cpp
     game/ai/ai_safety_agent.cpp
-    game/ai/ai_site_tree.cpp
     game/ai/ai_site_notes.cpp
     game/ai/ai_site_queries.cpp
     game/ai/ai_small_helpers.cpp
@@ -308,7 +305,6 @@ set(S3RE_SOURCES
     game/ai/ai_work_area_finders.cpp
     game/ai/ai_world_events.cpp
     game/ai/ai_wrapped_pos.cpp
-    game/ai/ai_field_map.cpp
 
     # game/fileformats/: the map and savegame container (Dirk::CMapFile)
     game/fileformats/map_file.cpp

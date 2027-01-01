@@ -7,7 +7,7 @@
 //              the agent's race, +8; a race above 3, compared unsigned,
 //              has none) calls the entry's condition (thiscall on the
 //              agent, no arguments) unless one of its building types has a
-//              running countdown (g_aiPlayerData->value.candidate_values[type]
+//              running countdown (g_aiPlayerData->candidate_values[type]
 //              != 0) or is blocked (type_blocked[type] != 0); the
 //              residences' entry needs all three types (26, 27, 28) free.
 //              g_aiPlayerData is re-read after every call. Some entries
@@ -79,8 +79,8 @@ using ConditionFn = decltype(&T_ECONOMY_AGENT_ConsiderResidences);
 constexpr B kResidenceTypes[] = {B::SmallResidence, B::MediumResidence, B::LargeResidence};
 
 bool TypeFree(B type) {
-    const AiAreaNode* data = g_aiPlayerData;
-    return data->value.candidate_values[Value(type)] == 0 && data->value.type_blocked[Value(type)] == 0;
+    const AiArea* data = g_aiPlayerData;
+    return data->candidate_values[Value(type)] == 0 && data->type_blocked[Value(type)] == 0;
 }
 
 void Consider(EconomyAgent* agent, B type, ConditionFn condition) {

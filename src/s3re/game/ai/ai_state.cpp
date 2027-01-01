@@ -58,7 +58,7 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t AI_CEvaLand_ResetGlobals();                                // ai/ai_helpers.cpp
+void AI_CEvaLand_ResetGlobals();                                         // ai/ai_area_records.cpp
 std::uint32_t AI_CountPlayersTakingPart();                               // ai/ai_agents.cpp
 ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);               // ai/ai_army.cpp
 s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);  // ai/ai_site_queries.cpp

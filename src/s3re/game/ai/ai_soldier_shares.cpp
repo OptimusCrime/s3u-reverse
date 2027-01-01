@@ -67,13 +67,13 @@ S3RE_METHOD(0x0056a840, ai::EconomyAgent::AdjustSoldierShares);
 // through the stages, the computer player sends ChangeToolSettings commands
 // that move the area's three weapon shares towards the stage's split.
 void ai::EconomyAgent::AdjustSoldierShares() {
-    AiAreaNode* data = g_aiPlayerData;
-    const std::int32_t stage = NewStage(population, data->value.share_stage);
+    AiArea* data = g_aiPlayerData;
+    const std::int32_t stage = NewStage(population, data->share_stage);
     if (stage < 0) {
         return;
     }
-    data->value.share_stage = static_cast<std::uint8_t>(stage);
-    const std::uint8_t* targets = g_aiWeaponShares[g_aiPlayerData.get()->value.share_stage];
+    data->share_stage = static_cast<std::uint8_t>(stage);
+    const std::uint8_t* targets = g_aiWeaponShares[g_aiPlayerData->share_stage];
     for (std::size_t k = 0; k < kShares; ++k) {
         // The area is not range-checked (the original's address arithmetic).
         const layout::Area* area = g_aiWorld.get()->areas + this->area;

@@ -131,7 +131,6 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "msvc6/format.h"
 

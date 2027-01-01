@@ -42,7 +42,6 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
