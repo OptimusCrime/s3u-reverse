@@ -4,7 +4,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/inline_message_kit.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -34,13 +33,11 @@ const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& butt
     return ui::ElementOrNull(&button);
 }
 
-bool SerialOk(CMainMenu* self) { return self->CheckSerialNumber(); }
-
 void Post(const CMainMenu* menu, std::uint32_t command) { menu->Element()->PostCommand(command, 0); }
 
 // Asks for the CD, checks the serial number, then goes on.
 void StartWithCd(CMainMenu* self, std::uint32_t which, std::uint32_t command) {
-    if (!self->draw_thread->PromptForCD(which, kCdPromptFlag).empty() && SerialOk(self)) {
+    if (!self->draw_thread->PromptForCD(which, kCdPromptFlag).empty() && self->CheckSerialNumber()) {
         Post(self, command);
     }
 }
@@ -56,7 +53,7 @@ void CMainMenu::OnCampaignButton(ui::CScreenElement* sender) {
         if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
             StartWithCd(this, kCdMissionCd, kCommandMissionCd);
         } else {
-            ui::message::ShowTextMessage(graphics, draw_thread, kTextNeedsMissionCd);
+            draw_thread->ShowText(kTextNeedsMissionCd);
         }
     } else if (sender == ElementOf(amazon_campaign_button)) {
         StartWithCd(this, kCdAmazons, kCommandAmazons);

@@ -4,7 +4,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -61,8 +60,8 @@ void CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t index) {
     const std::string path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.At(index);
     switch (g_gameSettings.get().LoadSaveGame(path, 0)) {
     case 0: Element()->PostCommand(kGameLoaded, 0); break;
-    case 1: ui::message::ShowTextMessage(graphics, draw_thread, kCannotOpenText); break;
-    case 2: ui::message::ShowTextMessage(graphics, draw_thread, kWrongVersionText); break;
+    case 1: draw_thread->ShowText(kCannotOpenText); break;
+    case 2: draw_thread->ShowText(kWrongVersionText); break;
     default: break;
     }
 }

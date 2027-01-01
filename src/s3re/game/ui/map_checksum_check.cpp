@@ -20,8 +20,6 @@ namespace s3re::game::ui {
 
 namespace {
 
-constexpr std::uint32_t kNotFound = 0xffffffffu;
-
 // The exact comparison of a pattern without "*" (0x45e335..0x45e3f6).
 bool MatchesExactly(const std::string& mapName, const KnownMapEntry& entry, std::uint32_t checksum) {
     if (UpperCase(OrEmpty(entry.name)) != UpperCase(mapName)) {

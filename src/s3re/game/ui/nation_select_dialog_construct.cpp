@@ -19,7 +19,6 @@ namespace {
 using ui::CScreenElement;
 using ui::CStaticText;
 
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 constexpr std::uint32_t kCaptionText = 0x900e7;  // raw-ok: a text id
 constexpr std::uint32_t kFont = 0x24;
@@ -108,8 +107,8 @@ void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
     dialog->campaign_button4.command_id = 21;
     dialog->amazon_picture1.command_id = 21;
     SetCaption(dialog->caption2);
-    SetText(dialog->amazon_text0, graphics->TextAddress(0x90164, kAnyVariant));
-    SetText(dialog->amazon_text1, graphics->TextAddress(0x90165, kAnyVariant));
+    SetText(dialog->amazon_text0, graphics->TextAddress(0x90164));
+    SetText(dialog->amazon_text1, graphics->TextAddress(0x90165));
     AddChildren(dialog, {dialog->close_button.Element(), dialog->campaign_button3.Element(),
                          dialog->campaign_button4.Element(), &dialog->amazon_text0, &dialog->amazon_text1,
                          dialog->amazon_picture0.Element(), dialog->amazon_picture1.Element(), &dialog->caption2});

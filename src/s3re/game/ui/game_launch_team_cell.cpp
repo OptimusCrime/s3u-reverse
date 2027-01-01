@@ -23,22 +23,8 @@ constexpr std::int32_t kStateSetupToo = 5;
 constexpr std::uint32_t kTextHost = 0x900b1;      // raw-ok: a text id
 constexpr std::uint32_t kTextSavegame = 0x9012a;  // raw-ok: a text id
 constexpr std::uint32_t kTextOption2A = 0x90144;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;   // TextAddress's second argument
-constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::uint32_t kNoPlayer = 0xFFFFFFFFu;  // PlayerIdForRow: no player in the row
 constexpr std::uint32_t kNotReady = 0;
-
-GameSettings& Settings() { return g_gameSettings.get(); }
-
-// The text in a message box (0x48da56..0x48db37 and its two copies).
-void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
-    const char* text = self->graphics->TextAddress(textId, kAnyRace);
-    std::string message;
-    if (text != nullptr) {
-        message = text;
-    }
-    self->draw_thread->ShowMessageBox(message, kMessageBoxOk);
-}
 
 // The local player joins the row's player's team (leaving "ready" when the
 // team changes).
@@ -47,12 +33,12 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
     if (id == kNoPlayer) {
         return;
     }
-    const std::uint32_t local = Settings().LocalPlayerId();
-    const std::uint32_t team = Settings().PlayerSetup(id)->Party();
-    if (Settings().PlayerSetupById(local)->Party() != team) {
-        Settings().PlayerSetupById(local)->SetFlag54(kNotReady);
+    const std::uint32_t local = g_gameSettings.get().LocalPlayerId();
+    const std::uint32_t team = g_gameSettings.get().PlayerSetup(id)->Party();
+    if (g_gameSettings.get().PlayerSetupById(local)->Party() != team) {
+        g_gameSettings.get().PlayerSetupById(local)->SetFlag54(kNotReady);
     }
-    Settings().PlayerSetupById(local)->RequestParty(team);
+    g_gameSettings.get().PlayerSetupById(local)->RequestParty(team);
 }
 
 }  // namespace
@@ -60,7 +46,7 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 // A click on a player's team cell in the game launch dialog: the local player asks to join that player's team, unless
 // the game's settings don't allow team changes (host, savegame, fixed teams: then a message says so).
 void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t row, std::uint32_t /*c*/) {
-    if (!Settings().FirstSetupHasParty()) {
+    if (!g_gameSettings.get().FirstSetupHasParty()) {
         return;
     }
     framework::CLock lock{};  // a Win32::CLock (one pointer)
@@ -70,16 +56,16 @@ void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t
     if (state != kStateSetup && state != kStateSetupToo) {
         return;
     }
-    if (Settings().IsHost()) {
-        ShowText(this, kTextHost);
+    if (g_gameSettings.get().IsHost()) {
+        draw_thread->ShowText(kTextHost);
         return;
     }
-    if (Settings().IsSavegame()) {
-        ShowText(this, kTextSavegame);
+    if (g_gameSettings.get().IsSavegame()) {
+        draw_thread->ShowText(kTextSavegame);
         return;
     }
-    if (Settings().Option2A()) {
-        ShowText(this, kTextOption2A);
+    if (g_gameSettings.get().Option2A()) {
+        draw_thread->ShowText(kTextOption2A);
         return;
     }
     JoinTeamOfRow(this, row);

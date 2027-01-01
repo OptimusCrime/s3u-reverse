@@ -48,7 +48,6 @@ constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation l
 constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;  // DrawSprite's visible fraction (16.16)
 
-GameConfig* Config() { return &g_config.get(); }
 // 0x497f36..0x4980c7: the primary surface (cleared, its description read)
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
@@ -83,7 +82,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
         static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(self->graphics->LanguageCount())) {
         language = 0;
     }
-    Config()->SetDword28(language);
+    g_config->SetDword28(language);
     self->graphics->SetLanguage(language);
     self->sound->Close();
 }
@@ -162,7 +161,7 @@ void WaitForMouseType() { g_mouseTypeChanged->Wait(kLockTimeout, 1); }
 // Creates the menus' drawing surfaces (the screen, the back buffer the menus are drawn into, the software mouse
 // cursor), opens the graphics and sound data and shows the wait cursor.
 std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
-    const bool noSoftwareCursor = (Config()->Byte59() & 0xff) != 0;
+    const bool noSoftwareCursor = (g_config->Byte59() & 0xff) != 0;
     SetMemberByte7CToOne(this, keepGraphics);
     ddraw::SurfaceDesc desc;
     CreateMainSurfaces(this, &desc);

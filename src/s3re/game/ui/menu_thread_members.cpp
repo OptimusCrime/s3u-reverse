@@ -51,7 +51,6 @@ constexpr std::int32_t kMenuWidthFixed = 640;
 constexpr std::int32_t kMenuHeightFixed = 480;
 constexpr std::uint32_t kNoMission = 0xffffffffu;
 constexpr std::uint32_t kVideoErrorText = 0x900da;  // raw-ok: a text id
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 
 // Result codes of the dialogs (message +0xc).
 constexpr std::uint32_t kResultBack = 1;
@@ -367,6 +366,10 @@ std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string& message, std
     return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), message, &empty, kind));
 }
 
+std::uint32_t menus::CDrawThread::ShowText(std::uint32_t textId, std::uint32_t buttons) {
+    return ShowMessageBox(graphics->Text(textId), buttons);
+}
+
 // Whether the CD with the given value is in a drive.
 bool menus::CDrawThread::IsCDPresent(std::uint32_t value) { return g_config.get().FindCDByValue(value); }
 
@@ -401,8 +404,8 @@ void menus::CDrawThread::PlayCDVideo(std::uint32_t directory, const std::string&
     }
     OnVideoFinished();
     char text[0x800];
-    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), graphics->TextAddress(kVideoErrorText, kAnyVariant), code);
-    ShowMessageBox(text, 1);
+    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), graphics->TextAddress(kVideoErrorText), code);
+    ShowMessageBox(text);
 }
 
 // Sets the menus' mouse cursor.

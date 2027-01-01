@@ -8,7 +8,8 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 
@@ -43,8 +44,6 @@ std::array<RaceButton, 5> RaceButtons(CGameLaunchDialog* self) {
     }};
 }
 
-GameSettings* Settings() { return &g_gameSettings.get(); }
-
 std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) {
     std::int32_t state = 0;
     if (self->in_lobby == 0) {
@@ -65,11 +64,6 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) 
     return static_cast<std::uint32_t>(framework::MessageParameterOf(sender));  // x64-ok: no race, as in the original
 }
 
-// The message 0x900ac (0x48df94..0x48e148).
-void ShowRaceLocked(CGameLaunchDialog* self) {
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked);
-}
-
 }  // namespace
 
 S3RE_METHOD(0x0048ddf0, CGameLaunchDialog::OnRaceButton);
@@ -77,20 +71,20 @@ S3RE_METHOD(0x0048ddf0, CGameLaunchDialog::OnRaceButton);
 // A race button of the game launch dialog: the local player asks for that race (or a random one), unless the player's
 // choice is locked; then a message says so.
 void CGameLaunchDialog::OnRaceButton(ui::CScreenElement* sender) {
-    if (!Settings()->FirstSetupHasParty()) {
+    if (!g_gameSettings->FirstSetupHasParty()) {
         return;
     }
     const std::uint32_t race = RaceOf(this, sender);
-    if (!Settings()->FirstSetupHasParty()) {
+    if (!g_gameSettings->FirstSetupHasParty()) {
         return;
     }
-    const std::uint32_t local = Settings()->LocalPlayerId();
-    if (!Settings()->PlayerSetupById(local)->RaceLocked()) {
-        Settings()->PlayerSetupById(local)->SetRequestedRace(race);
+    const std::uint32_t local = g_gameSettings->LocalPlayerId();
+    if (!g_gameSettings->PlayerSetupById(local)->RaceLocked()) {
+        g_gameSettings->PlayerSetupById(local)->SetRequestedRace(race);
         return;
     }
-    ShowRaceLocked(this);
-    Settings()->PlayerSetupById(local)->Race();
+    draw_thread->ShowText(kTextRaceLocked);
+    g_gameSettings->PlayerSetupById(local)->Race();
 }
 
 }  // namespace s3re::game

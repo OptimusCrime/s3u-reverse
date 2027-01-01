@@ -62,12 +62,6 @@ constexpr std::uint32_t kOutcomeTexts[3] = {0x80113, 0x80115, 0x8015c};
 
 // --- small accessors ----------------------------------------------------------
 
-gfx::GfxDword Animation(const CDrawer* self, std::uint32_t id) { return self->graphics->AnimationPointer(id); }
-
-const char* TextAddress(gfx::CGraphicsData* graphics, std::uint32_t id) {
-    return graphics->TextAddress(id, kAnyVariant);
-}
-
 void ClearTextRect(CDrawer* self, const TextRect& r) {
     self->ClearTextRect(static_cast<std::uint32_t>(r.left), static_cast<std::uint32_t>(r.top),
                         static_cast<std::uint32_t>(r.right - r.left), static_cast<std::uint32_t>(r.bottom - r.top));
@@ -110,12 +104,12 @@ void DrawCaption(CDrawer* self, const DrawDataView* data) {
     const TextRect rect = self->panel;
     ClearTextRect(self, rect);
     if (data->caption_format != 0) {
-        const char* const format = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(data->caption_text));
+        const char* const format = self->graphics->TextAddress(static_cast<std::uint32_t>(data->caption_text));
         self->text_surface->DrawTextF(kCaptionFont, rect, 0, format, data->caption_args[0], data->caption_args[1],
                                       data->caption_args[2]);
         return;
     }
-    const char* const text = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(data->caption_text));
+    const char* const text = self->graphics->TextAddress(static_cast<std::uint32_t>(data->caption_text));
     std::string caption;
     if (text != nullptr) {
         caption = OrEmpty(text);
@@ -234,7 +228,8 @@ void QueueWave(const CellPass& p, const DrawCell& cell, std::uint32_t column, st
     const std::uint32_t frame = ((d->clock >> 3) + static_cast<std::uint32_t>(d->origin_row) +
                                  static_cast<std::uint32_t>(d->origin_column) + column + row) &
                                 31;
-    const gfx::GfxDword image = gfx::FrameOf(Animation(p.self, kWaveAnimation), static_cast<std::int32_t>(frame));
+    const gfx::GfxDword image =
+        gfx::FrameOf(p.self->graphics->AnimationPointer(kWaveAnimation), static_cast<std::int32_t>(frame));
     p.self->QueueSprite(1, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y - cell.lift), image, light);
 }
 
@@ -332,7 +327,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                 self->QueueSpriteWithColour(queueRow, x, y, gfx::GfxDword{}, static_cast<std::uint32_t>(e.param),
                                             record);
             } else {
-                const gfx::GfxDword image = gfx::FrameOf(Animation(self, e.animation), e.frame);
+                const gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(e.animation), e.frame);
                 self->QueueSpriteWithColour(queueRow, x, y, image, static_cast<std::uint32_t>(e.param), 0);
             }
         }
@@ -400,7 +395,7 @@ void DrawMinimapBesidePanel(CDrawer* self, const DrawDataView* data) {
 }
 
 void DrawFrameSprite(CDrawer* self, std::uint32_t id, std::int32_t y, const Clip& display) {
-    gfx::GfxDword image = gfx::FrameOf(Animation(self, id), g_displayMode - 1);
+    gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(id), g_displayMode - 1);
     const gfx::Point16 pos = Point(g_sidebarWidth, y);
     image.DrawSprite(&self->surface_descriptor, &pos, &display, kFrameBrightness, kWhole);
 }
@@ -569,7 +564,7 @@ void DrawLabel(CDrawer* self, const DrawDataView* data) {
     }
     const TextRect& rect = self->number_label;
     ClearTextRect(self, rect);
-    const char* const text = TextAddress(self->graphics.get(), static_cast<std::uint32_t>(self->label_text));
+    const char* const text = self->graphics->TextAddress(static_cast<std::uint32_t>(self->label_text));
     self->text_surface->DrawTextF(kLabelFont, rect, kLabelFlags, text);
     BlitTextRect(self, self->number_label);
 }
@@ -611,7 +606,7 @@ void DrawOutcome(CDrawer* self, const DrawDataView* data) {
     const TextRect rect{g_displayWidth - g_layout730f20, 20, g_displayWidth, 47};
     ClearTextRect(self, rect);
     if (outcome >= 0 && outcome <= 2) {
-        const char* const text = TextAddress(g_gfxData.get(), kOutcomeTexts[outcome]);
+        const char* const text = g_gfxData.get()->TextAddress(kOutcomeTexts[outcome]);
         self->text_surface->DrawTextF(kCaptionFont, rect, kCaptionFlags, text);
     }
     if (data->objectives_enabled != 0 && data->counters_disabled != 0) {

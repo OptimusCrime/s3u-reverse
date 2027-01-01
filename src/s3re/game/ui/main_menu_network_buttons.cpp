@@ -23,17 +23,6 @@ namespace {
 constexpr std::uint32_t kCommandLan = 7;  // PostCommand's command (the main menu's result)
 constexpr std::uint32_t kCommandInternet = 8;
 constexpr std::uint32_t kTextNoInternet = 0x900db;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;     // TextAddress's second argument
-constexpr std::uint32_t kMessageBoxOk = 1;
-
-// The text in a message box.
-void ShowText(const CMainMenu* menu, std::uint32_t textId) {
-    std::string message;
-    if (const char* const text = menu->graphics->TextAddress(textId, kAnyRace)) {
-        message = OrEmpty(text);
-    }
-    menu->draw_thread->ShowMessageBox(message, kMessageBoxOk);
-}
 
 // The serial number check, then the menu's command.
 void StartNetwork(CMainMenu* self, std::uint32_t command) {
@@ -54,7 +43,7 @@ void CMainMenu::OnLanButton(ui::CScreenElement* /*sender*/) { StartNetwork(this,
 // (otherwise a message).
 void CMainMenu::OnInternetButton(ui::CScreenElement* /*sender*/) {
     if (!ConfigFlag(g_config.get().Byte39())) {
-        ShowText(this, kTextNoInternet);
+        draw_thread->ShowText(kTextNoInternet);
     } else {
         StartNetwork(this, kCommandInternet);
     }

@@ -14,7 +14,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/framework/critical_section.h"
-#include "game/ui/inline_message_kit.h"
 #include "registration.h"
 
 #include <cstddef>
@@ -44,7 +43,7 @@ constexpr std::uint32_t kAnswerYes = 1;
 
 // A game text in a message box; whether the player answered yes.
 bool Show(CGameLaunchDialog* self, std::uint32_t textId, std::uint32_t buttons = kButtonsOk) {
-    return ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, buttons) == kAnswerYes;
+    return self->draw_thread->ShowText(textId, buttons) == kAnswerYes;
 }
 
 void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t type) {

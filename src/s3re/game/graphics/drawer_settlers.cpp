@@ -209,9 +209,6 @@ bool HasSequenceHitArea(std::uint8_t type) {
     }
 }
 
-// The frame of an image list, frame 0 when out of range.
-gfx::GfxDword InlineFrame(gfx::GfxDword list, std::int32_t frame) { return gfx::FrameOf(list, frame); }
-
 struct Drawing {
     CDrawer* self;
     const DrawDataView* data;
@@ -337,9 +334,9 @@ bool QueueGroupMarker(const Drawing& d, std::int32_t raise) {
     }
     const std::int32_t top = d.y + raise;
     d.QueueSprite(kRowGroupBar, d.x, top - 30,
-                  InlineFrame(d.Animation(kGroupBarAnimation), static_cast<std::int32_t>(kGroupBarFrames) - level),
+                  gfx::FrameOf(d.Animation(kGroupBarAnimation), static_cast<std::int32_t>(kGroupBarFrames) - level),
                   kMarkerParam);
-    d.QueueSprite(kRowGroupMarker, d.x, top - 15, InlineFrame(d.Animation(kGroupMarkerAnimation), 0), kMarkerParam);
+    d.QueueSprite(kRowGroupMarker, d.x, top - 15, gfx::FrameOf(d.Animation(kGroupMarkerAnimation), 0), kMarkerParam);
     return true;
 }
 
@@ -448,7 +445,7 @@ void QueuePassengers(const Drawing& d, std::uint32_t firstOrder, std::uint32_t q
         const gfx::GfxDword colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), image);
         const std::uint32_t layer = d.QueueColourLayer(queueRow, sx, sy, colour, palette);
         d.QueueSpriteWithColour(queueRow, sx, sy,
-                                InlineFrame(d.Animation(d.RaceAnimation(slot + 2)), static_cast<std::int32_t>(image)),
+                                gfx::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), static_cast<std::int32_t>(image)),
                                 layer);
     }
 }
@@ -500,7 +497,7 @@ void QueueShip(Drawing& d) {
             quotient < kFractionKnee ? quotient >> 1 : (quotient * 0xb1dfu + 0x936fa440u) / 25535u + 20000u;
         const gfx::GfxDword shadow = Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame);
         d.self->QueueShadowPart(d.row, d.x, d.y, shadow, fraction);
-        const gfx::GfxDword sprite = InlineFrame(d.Animation(d.RaceAnimation(slot + 5)), d.frame);
+        const gfx::GfxDword sprite = gfx::FrameOf(d.Animation(d.RaceAnimation(slot + 5)), d.frame);
         d.self->QueueSpritePart(d.row, d.x, d.y, sprite, d.param, fraction);
         return;
     }
@@ -512,8 +509,8 @@ void QueueShip(Drawing& d) {
         d.QueueSprite(d.row - 2, d.x, d.y, Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), frame), d.param);
         QueueCargo(d, kPassengerOrdersBehind, d.row - 1);
     } else {
-        d.QueueSprite(d.row - 2, d.x, d.y, InlineFrame(d.Animation(d.RaceAnimation(slot)), d.frame), d.param);
-        d.QueueSprite(d.row - 2, d.x, d.y, InlineFrame(d.Animation(d.RaceAnimation(slot + 1)), d.frame), d.param);
+        d.QueueSprite(d.row - 2, d.x, d.y, gfx::FrameOf(d.Animation(d.RaceAnimation(slot)), d.frame), d.param);
+        d.QueueSprite(d.row - 2, d.x, d.y, gfx::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), d.frame), d.param);
         if (cell.cargo[0] != 0) {
             QueuePassengers(d, kPassengerOrdersBehind, d.row - 1);
         }
@@ -522,7 +519,7 @@ void QueueShip(Drawing& d) {
     const gfx::GfxDword colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 3)), frame);
     const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
     const gfx::GfxDword hull = trade ? Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame)
-                                     : InlineFrame(d.Animation(d.RaceAnimation(slot + 2)), d.frame);
+                                     : gfx::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), d.frame);
     d.QueueSpriteWithColour(d.row, d.x, d.y, hull, layer);
     if (trade) {
         QueueCargo(d, kPassengerOrdersFront, d.row + 1);

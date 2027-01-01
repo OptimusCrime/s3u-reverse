@@ -30,7 +30,6 @@ using namespace ui::dialog;
 using framework::NetworkError;
 
 constexpr std::uint32_t kTextOtherBuild = 0x9016b;  // raw-ok: a text id
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kScrollTo = 0;
@@ -80,7 +79,7 @@ std::string GameLine(CConnectionDialog* self, framework::CRunningSession& sessio
     if (net::SameNetworkBuild(session.build)) {
         if ((session.options & 1) != 0) {
             line += texts::kSpace.c_str();
-            line += self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
+            line += self->graphics->TextAddress(kTextOtherBuild);
         }
         return line;
     }
@@ -109,7 +108,7 @@ void FillPlayers(CConnectionDialog* self) {
     for (std::uint32_t i = 0; i < self->shared->players.size(); ++i) {
         self->player_list->AddItem(*self->shared->players.At(i)->GetName(), kScrollTo);
     }
-    const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
+    const char* const text = self->graphics->TextAddress(self->shared->status_text);
     self->status_text->SetText(text != nullptr ? std::string(text) : std::string());
 }
 

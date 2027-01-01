@@ -21,28 +21,18 @@ namespace {
 
 constexpr std::uint32_t kPromptText = 0x90004;   // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::uint32_t kInvalidText = 0x90017;  // raw-ok: a text id
-constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 the original pushes as n
-constexpr std::uint32_t kInputFlags = 15;    // AskInMessageBox's third argument
-constexpr std::uint32_t kInputOk = 1;        // AskInMessageBox's result for OK
-constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
-constexpr std::uint32_t kCancelCommand = 1;  // PostCommand(1, 0)
-
-GameConfig* Config() { return &g_config.get(); }
-
-// The text `id` (none: empty).
-std::string TextOf(const CLogonDialog* owner, std::uint32_t id) {
-    return OrEmpty(owner->graphics->TextAddress(id, kAllVariants));
-}
+constexpr std::uint32_t kInputFlags = 15;        // AskInMessageBox's third argument
+constexpr std::uint32_t kInputOk = 1;            // AskInMessageBox's result for OK
+constexpr std::uint32_t kCancelCommand = 1;      // PostCommand(1, 0)
 
 // Asks for the serial until a valid one is entered (stored) or the prompt
 // is cancelled (the stored serial cleared, the answer "").
 std::string PromptForSerial(CLogonDialog* owner) {
     std::string serial;
-    GameConfig* const config = Config();
+    GameConfig* const config = &g_config.get();
     menus::CDrawThread* const drawThread = owner->draw_thread;
     for (;;) {
-        const std::string prompt = TextOf(owner, kPromptText);
+        const std::string prompt = owner->graphics->Text(kPromptText);
         const bool ok = drawThread->AskInMessageBox(prompt, serial, kInputFlags) == kInputOk;
         if (!ok) {
             break;
@@ -51,8 +41,7 @@ std::string PromptForSerial(CLogonDialog* owner) {
             config->SetSerial(&serial);
             return serial;
         }
-        const std::string message = TextOf(owner, kInvalidText);
-        drawThread->ShowMessageBox(message, kShowFlag);
+        drawThread->ShowText(kInvalidText);
     }
     owner->Element()->PostCommand(kCancelCommand, 0u);
     const std::string cleared;
@@ -65,7 +54,7 @@ std::string PromptForSerial(CLogonDialog* owner) {
 // Returns the CD-key serial for logging on to the lobby: the stored one, or one the player is asked for (an invalid
 // entry is refused and asked again; cancelling closes the dialog and leaves it empty).
 std::string CLogonDialog::AskSerial() {
-    std::string serial = Config()->SerialNumber();
+    std::string serial = g_config->SerialNumber();
     if (serial.empty()) {
         serial = PromptForSerial(this);
     }
@@ -85,7 +74,7 @@ void CLogonDialog::ForgetLogin(bool close) {
     }
     Element()->PostCommand(kCloseCommand, 0u);
     const std::string none;
-    Config()->SetLobbyLogin(0u, &none, &none, 0u);
+    g_config->SetLobbyLogin(0u, &none, &none, 0u);
 }
 
 S3RE_METHOD(0x00439540, CLogonDialog::AskSerial);

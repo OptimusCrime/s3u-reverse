@@ -29,7 +29,6 @@ constexpr std::uint32_t kTabStyle = 0x20003;
 constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kDetailText = 0x90094;  // raw-ok: a text id, not a world offset
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::int32_t kMinMapSize = 384;
 constexpr std::int32_t kMaxMapSize = 768;
 constexpr std::int32_t kMapSizeStep = 64;
@@ -91,11 +90,11 @@ void SetUpSavedPage(CMapSelectDialog* dialog) {
 void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<std::string>& items) {
     items.Clear();
     for (const std::uint32_t text : g_randomMapSymmetryTexts.get()) {
-        items.Append(OrEmpty(dialog->graphics->TextAddress(text, kAnyVariant)));
+        items.Append(dialog->graphics->Text(text));
     }
     dialog->symmetry_dropdown.SetItems(items);
     items.Clear();
-    items.Append(OrEmpty(dialog->graphics->TextAddress(kDetailText, kAnyVariant)));
+    items.Append(dialog->graphics->Text(kDetailText));
     dialog->detail_dropdown.SetItems(items);
     items.Clear();
     for (std::int32_t size = kMinMapSize; size <= kMaxMapSize; size += kMapSizeStep) {

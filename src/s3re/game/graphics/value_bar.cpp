@@ -17,8 +17,6 @@ constexpr std::uint32_t kWhite = 255;
 constexpr std::uint32_t kGradientStart = 40;   // 0x28
 constexpr std::uint32_t kGradientRange = 180;  // 0xb4 added per column, divided by the width
 
-std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) { return Render_PackColour(c1, c2, c3); }
-
 void DrawColumn(CDrawer* target, std::uint32_t x, std::uint32_t top, std::uint32_t bottom, std::uint32_t colour) {
     for (std::uint32_t y = top; y <= bottom; ++y) {
         target->PutPixel(x, y, colour);
@@ -33,9 +31,9 @@ S3RE_METHOD(0x004d79c0, CDrawer::DrawValueBar);
 // otherwise stripes (probably one bar of a statistics screen).
 void CDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom,
                            std::uint32_t value, std::uint32_t limit) {
-    const std::uint32_t dark = PackColour(0, kDarkShade, kDarkShade);
-    const std::uint32_t light = PackColour(0, kLightShade, kLightShade);
-    const std::uint32_t white = PackColour(kWhite, kWhite, kWhite);
+    const std::uint32_t dark = Render_PackColour(0, kDarkShade, kDarkShade);
+    const std::uint32_t light = Render_PackColour(0, kLightShade, kLightShade);
+    const std::uint32_t white = Render_PackColour(kWhite, kWhite, kWhite);
 
     // The frame (0x4d7a1d..0x4d7a67).
     for (std::uint32_t x = left; x <= right; ++x) {
@@ -58,7 +56,7 @@ void CDrawer::DrawValueBar(std::uint32_t left, std::uint32_t top, std::uint32_t 
         std::uint32_t shade = 0;
         for (std::uint32_t i = 0; i <= last; ++i, shade += kGradientRange) {
             const std::uint32_t c = shade / width + kGradientStart;
-            DrawColumn(this, innerLeft + i, innerTop, innerBottom, PackColour(0, c, c));
+            DrawColumn(this, innerLeft + i, innerTop, innerBottom, Render_PackColour(0, c, c));
         }
         return;
     }

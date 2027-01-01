@@ -29,18 +29,12 @@ constexpr std::uint32_t kSetupFixed = 2;
 constexpr std::uint32_t kVariantPairs = 4;           // the variant chosen for two equal teams
 constexpr std::uint32_t kTextNgoQuestion = 0x90174;  // raw-ok: a text id
 constexpr std::uint32_t kTextNgoRange = 0x90175;     // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
-constexpr std::uint32_t kAskValue = 5;  // AskInMessageBox's kind: probably a value input
-constexpr std::uint32_t kMessageBoxOk = 1;
+constexpr std::uint32_t kAskValue = 5;               // AskInMessageBox's kind: probably a value input
 constexpr std::int32_t kMinMinutes = 15;
 constexpr std::int32_t kMaxMinutes = 120;
 constexpr std::uint32_t kDefaultMinutes = 60;
 constexpr std::uint32_t kPairTeams = 2;
 constexpr std::int32_t kMinPairSize = 2;
-
-std::string TextOf(const CGameSetupDialog* self, std::uint32_t textId) {
-    return OrEmpty(self->graphics->TextAddress(textId, kAnyRace));
-}
 
 void SetSetup(CGameSetupDialog* self, std::uint32_t setup, std::uint32_t variant) {
     self->team_setup = setup;
@@ -69,12 +63,12 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
 // The goods objective's button: asks for its minutes.
 void OnGoodsObjective(CGameSetupDialog* self) {
     std::string value = std::to_string(static_cast<std::int32_t>(self->ngo_minutes));
-    self->draw_thread->AskInMessageBox(TextOf(self, kTextNgoQuestion), value, kAskValue);
+    self->draw_thread->AskInMessageBox(self->graphics->Text(kTextNgoQuestion), value, kAskValue);
     const std::uint32_t minutes = static_cast<std::uint32_t>(msvc6::NumberOf(value.c_str()));
     self->ngo_minutes = minutes;
     if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {
         self->ngo_minutes = kDefaultMinutes;
-        self->draw_thread->ShowMessageBox(TextOf(self, kTextNgoRange), kMessageBoxOk);
+        self->draw_thread->ShowMessageBox(self->graphics->Text(kTextNgoRange));
     }
     ChooseGoodsObjectiveTeams(self);
     self->ApplyTeamSetup();

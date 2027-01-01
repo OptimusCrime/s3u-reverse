@@ -5,7 +5,8 @@
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
@@ -40,7 +41,7 @@ void SelectConnection(CConnectionDialog* self) {
 // menu's net thread to drop the current connection (refused while a network task runs).
 void CConnectionDialog::OnProviderSelected(ui::CScreenElement* /*sender*/, std::int32_t /*index*/) {
     if (shared->busy != 0) {
-        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy);
+        draw_thread->ShowText(kTextBusy);
         return;
     }
     const GameLock locked(shared->GetLock());

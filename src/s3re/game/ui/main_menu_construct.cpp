@@ -99,7 +99,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     option_button.SetChecked(config.GetByte189());
     // 0x474818 / 0x474a2c: the option button's text.
     const std::uint32_t optionText = config.GetByte189() != 0 ? kOptionTextOn : kOptionTextOff;
-    option_button.SetText(OrEmpty(graphics->TextAddress(optionText, kAnyVariant)));
+    option_button.SetText(graphics->Text(optionText));
 
     // 0x474c4a: the background and the button graphics.
     if (config.Dword28() == 0) {

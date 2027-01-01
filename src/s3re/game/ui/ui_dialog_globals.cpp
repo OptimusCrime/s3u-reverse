@@ -13,19 +13,13 @@
 
 namespace s3re::game {
 
-namespace {
-
-void DeleteGdiObject(void* handle) { DropDrawingObject(handle); }
-
-}  // namespace
-
 // Frees the dialog fonts and the pen when the UI shuts down.
 void Dialog_Shutdown() {
     for (void* const font : g_dialogFontHandles) {
-        DeleteGdiObject(font);
+        DropDrawingObject(font);
     }
     g_dialogFontHandles.clear();
-    DeleteGdiObject(g_dialogPen);
+    DropDrawingObject(g_dialogPen);
 }
 
 S3RE_FUNCTION(0x00416760, Dialog_Shutdown);

@@ -40,22 +40,16 @@ constexpr std::uint32_t kColour10 = 0x410c01;       // raw-ok: a colour
 constexpr std::size_t kColourSlots = 14;
 constexpr int kPenWidth = 2;
 
-game::GameConfig* Config() { return &g_config.get(); }
-
-// A font, or the default font after a log line when it fails; `append` puts
-// a created font into the font vector.
-template <typename Append>
-void* CreateFont(const FontDescription* font, void* defaultFont, Append append) {
+// A font (to be deleted with the dialogs' others), or the default font after a log line when it fails.
+void* CreateFont(const FontDescription* font, void* defaultFont) {
     void* const handle = NewFontLike(font);
     if (handle == nullptr) {
         DebugLog(texts::kDlgFontFailed);
         return defaultFont;
     }
-    append(handle);
+    g_dialogFontHandles.push_back(handle);
     return handle;
 }
-
-void AppendFont(void* font) { g_dialogFontHandles.push_back(font); }
 
 std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
     return static_cast<std::int32_t>(size * static_cast<std::uint32_t>(scale)) / kScaleBase;
@@ -93,24 +87,24 @@ void Dialog_Init(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* g
         char overflow[256];
     } logFont{};
     FontDescription& font = logFont.font;
-    std::strcpy(font.face, Config()->FontName().c_str());
+    std::strcpy(font.face, g_config->FontName().c_str());
 
-    font.height = static_cast<std::int32_t>(Config()->FontSize());
-    font.char_set = Config()->Dword28() == kJapanese ? kShiftJisCharset : kDefaultCharset;
-    void* const normal = CreateFont(&font, defaultFont, &AppendFont);
+    font.height = static_cast<std::int32_t>(g_config->FontSize());
+    font.char_set = g_config->Dword28() == kJapanese ? kShiftJisCharset : kDefaultCharset;
+    void* const normal = CreateFont(&font, defaultFont);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;
     }
     font.weight = kBold;
-    void* const bold = CreateFont(&font, defaultFont, &AppendFont);
+    void* const bold = CreateFont(&font, defaultFont);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
-    font.height = Scaled(Config()->FontSize(), kLargeScale);
-    void* const large = CreateFont(&font, defaultFont, &AppendFont);
+    font.height = Scaled(g_config->FontSize(), kLargeScale);
+    void* const large = CreateFont(&font, defaultFont);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
-    font.height = Scaled(Config()->FontSize(), kLargestScale);
-    void* const largest = CreateFont(&font, defaultFont, AppendFont);
+    font.height = Scaled(g_config->FontSize(), kLargestScale);
+    void* const largest = CreateFont(&font, defaultFont);
     g_dialogFonts[kLargestSlot] = largest;
 
     for (std::size_t i = 0; i < kColourSlots; ++i) {

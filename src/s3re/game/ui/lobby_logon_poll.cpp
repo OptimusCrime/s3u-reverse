@@ -7,7 +7,8 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
@@ -29,8 +30,7 @@ constexpr std::uint32_t kAnswerYes = 1;
 constexpr std::uint32_t kCommandNameChanged = 2;  // PostCommand's command
 
 void AskLogOn(CLogonDialog* self) {
-    const std::uint32_t answer =
-        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kMessageBoxQuestion);
+    const std::uint32_t answer = self->draw_thread->ShowText(kTextAskLogOn, kMessageBoxQuestion);
     if (answer == kAnswerYes) {
         self->LogOn(self->log_on_button.Element());
     }

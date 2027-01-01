@@ -33,7 +33,7 @@ ui::CTextButton::CTextButton(const PixelRect& place, std::uint32_t textId, std::
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     style = kTextButtonStyle;
-    text = OrEmpty(TextById(textId));
+    text = TextById(textId);
 }
 
 // 0x42ab70

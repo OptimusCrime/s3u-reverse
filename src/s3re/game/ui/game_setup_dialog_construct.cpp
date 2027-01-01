@@ -32,7 +32,6 @@ constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kTitleFont = 7;
 constexpr std::uint32_t kTitleFormat = 0x25;
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 constexpr std::uint32_t kNameMaxLength = 32;
 constexpr std::uint32_t kDefaultTimeout = 2;
@@ -47,15 +46,12 @@ void AppendGameSuffix(std::string& name) {
     name += endsInS ? texts::kGameNameSuffixS.c_str() : texts::kGameNameSuffix.c_str();
 }
 
-// 0x4851f9: the map file; the ASSERT "lpMapFile".
-void MakeMapFile(CGameSetupDialog* dialog) { dialog->map_file = std::make_unique<fileformats::CMapFile>(0); }
-
 // One drop-down list's entries, by text id (0x485353 and on). `items` was
 // emptied, unless it is new.
 void AddItems(const CGameSetupDialog* dialog, containers::Vector<std::string>& items,
               std::initializer_list<std::uint32_t> textIds) {
     for (const std::uint32_t id : textIds) {
-        items.Append(OrEmpty(dialog->graphics->TextAddress(id, kAnyVariant)));
+        items.Append(dialog->graphics->Text(id));
     }
 }
 
@@ -227,7 +223,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
         team_variant = 1;
     }
     AppendGameSuffix(game_name);
-    MakeMapFile(this);
+    map_file = std::make_unique<fileformats::CMapFile>(0);
     name_edit.Element()->MakeTransparent();
     SetUpDropdowns(this, items);
     SetUpTeamControls(this);

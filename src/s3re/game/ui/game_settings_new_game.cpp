@@ -39,8 +39,6 @@ constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkStartPositions = 2;
 constexpr std::uint32_t kChunkSetups = 3;
 
-std::int32_t CrtRand() { return msvc6::Rand(); }
-
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, std::uint32_t type, std::uint32_t subIndex) {
     return static_cast<const Chunk*>(file->GetChunk(type, subIndex));
@@ -86,7 +84,7 @@ std::uint32_t TypeFromCounts(NewGameState& s, std::int32_t party, std::int32_t p
 std::uint32_t TakeRandomStartPosition(NewGameState& s) {
     int position = 0;
     do {
-        position = CrtRand() % static_cast<std::int32_t>(s.startPositions);
+        position = msvc6::Rand() % static_cast<std::int32_t>(s.startPositions);
     } while (s.taken.Contains(position));
     s.taken.Insert(position);
     return static_cast<std::uint32_t>(position);
@@ -143,7 +141,7 @@ void StoreOptions(GameSettings* self, std::uint32_t multiplayer, std::uint32_t o
     self->by_clan = static_cast<std::uint8_t>(byClan);
     self->start_goods = startGoods;
     self->valueC8 = valueC8;
-    const std::int32_t seed = CrtRand();
+    const std::int32_t seed = msvc6::Rand();
     std::memcpy(&self->seed, &seed, sizeof(seed));  // the seed and the two bytes after it, as the original
     CreateGameGuid(self, kGuidErrorLine);
     self->randomRaceAmazons = static_cast<std::uint8_t>(randomRaceAmazons);

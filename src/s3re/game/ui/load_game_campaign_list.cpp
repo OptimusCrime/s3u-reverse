@@ -4,7 +4,8 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -24,7 +25,6 @@ using namespace ui::dialog;
 constexpr std::uint32_t kColumnTitle = 0x900e6;  // raw-ok: a text id
 constexpr std::uint32_t kColumnWidth = 400;
 constexpr std::uint32_t kColumnHeight = 32;
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kAppendRow = 0xffffffffu;
 
 constexpr std::int32_t kMissionsBase = 24;
@@ -50,7 +50,7 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t mission) {
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
     for (const Campaign& c : kCampaigns) {
         if (mission < c.end) {
-            const char* const name = self->graphics->TextAddress(c.text, kAnyRace);
+            const char* const name = self->graphics->TextAddress(c.text);
             msvc6::Sprintf(label, texts::kMissionLabelFormat.c_str(), mission - c.first + 1, name);
             break;
         }

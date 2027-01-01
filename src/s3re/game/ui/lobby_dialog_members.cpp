@@ -41,7 +41,7 @@ void CLogonStatusDialog::Close(std::uint32_t command) {
     shared->DisconnectFromLobby();
     DebugLog(texts::kSurvived);
     Element()->PostCommand(command, 0u);
-    const auto text = graphics->TextAddress(logon_status::kClosedTextId, 0xffffffffu);
+    const auto text = graphics->TextAddress(logon_status::kClosedTextId);
     std::string argument;
     if (text != nullptr) {
         argument = text;

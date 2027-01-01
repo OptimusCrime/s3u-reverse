@@ -10,7 +10,8 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "registration.h"
 
 #include "game/ui/menu_dialogs_layout.h"
@@ -27,8 +28,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-namespace msg = ui::message;
-
 constexpr std::uint32_t kTextBytes = 0x800;
 constexpr std::uint32_t kOpenMode = 5;
 constexpr std::uint32_t kHeaderChunk = 0;
@@ -85,7 +84,7 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     for (const Campaign& campaign : kCampaigns) {
         if (Header(self, row).mission_minus_one < campaign.end) {
             const SaveHeaderChunk& header = Header(self, row);
-            const char* const name = self->graphics->TextAddress(campaign.text, msg::kAnyRace);
+            const char* const name = self->graphics->TextAddress(campaign.text);
             msvc6::Sprintf(buffer, texts::kMissionLabelFormat.c_str(), header.mission_minus_one - campaign.first + 1,
                            name);
             return;
@@ -102,7 +101,7 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
         return;
     }
     if (Header(self, row).mission_minus_one == kMission98) {
-        const char* text = self->graphics->TextAddress(kTextMission98, msg::kAnyRace);
+        const char* text = self->graphics->TextAddress(kTextMission98);
         SetCell(self, row, 1, text);
         return;
     }

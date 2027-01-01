@@ -23,6 +23,8 @@ struct CMessageBox;
 
 namespace s3re::game::menus {
 
+inline constexpr std::uint32_t kMessageBoxOk = 1;  // ShowMessageBox's buttons: only OK
+
 // The menu thread; its Update runs the menu state machine.
 struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw* directDraw, MenuSharedData* sharedData,
@@ -107,7 +109,9 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint32_t RunModalDialog(ui::CDialog* dialog);
     void SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen = nullptr);
     void SetCursor(std::uint32_t cursor);
-    std::uint32_t ShowMessageBox(const std::string& a, std::uint32_t c);
+    std::uint32_t ShowMessageBox(const std::string& message, std::uint32_t buttons = kMessageBoxOk);
+    // The same with a text of the game.
+    std::uint32_t ShowText(std::uint32_t textId, std::uint32_t buttons = kMessageBoxOk);
     std::uint32_t AskInMessageBox(const std::string& question, std::string& answer, std::uint32_t kind);
 
     void ExitMenus(std::uint32_t code);

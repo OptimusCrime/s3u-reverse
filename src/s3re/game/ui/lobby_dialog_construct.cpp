@@ -55,7 +55,7 @@ void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
         std::uint32_t id, row, column;
     } kTitles[] = {{0x900b4, 0, 1}, {0x900b5, 0, 2}, {0x900b6, 2, 0}, {0x900b7, 4, 0}, {0x900b8, 5, 0}};
     for (const auto& title : kTitles) {
-        list.SetCellText(title.row, title.column, OrEmpty(graphics->TextAddress(title.id, kAll)));
+        list.SetCellText(title.row, title.column, graphics->Text(title.id));
     }
     static constexpr std::uint32_t kFormatted[][2] = {{0, 1}, {0, 2}, {2, 1}, {2, 2}, {4, 1}, {4, 2}, {5, 1}, {5, 2}};
     for (const auto& cell : kFormatted) {

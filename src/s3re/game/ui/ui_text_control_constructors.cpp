@@ -53,10 +53,7 @@ PixelRect ScrollBarPlace(const PixelRect& rect) {
     return {Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom};
 }
 
-// The drawer that owns the dialog surface.
-framework::CDirectDraw* CSimpleSurface_GetOwner(const framework::CSimpleSurface* self) { return self->owner; }
-
-framework::CDirectDraw* DialogDirectDraw() { return CSimpleSurface_GetOwner(Dialog_Surface()); }
+framework::CDirectDraw* DialogDirectDraw() { return Dialog_Surface()->owner; }
 
 // The same as the game drawer.
 framework::CGameDrawer* GameDrawer() { return dynamic_cast<framework::CGameDrawer*>(DialogDirectDraw()); }

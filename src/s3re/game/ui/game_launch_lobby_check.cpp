@@ -11,7 +11,6 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/framework/critical_section.h"
-#include "game/ui/inline_message_kit.h"
 #include "registration.h"
 
 #include <cstddef>
@@ -45,7 +44,7 @@ void CGameLaunchDialog::CheckLobbyConnection() {
         }
     } while (status.GetKind() != kNetPlayerLost || status.GetValue() == 0);
 
-    ui::message::ShowTextMessage(graphics, draw_thread, kLobbyLostText);
+    draw_thread->ShowText(kLobbyLostText);
     shared->DisconnectFromLobby();
     shared->RequestLeaveSession();
     const std::string none(texts::kEmpty.c_str());

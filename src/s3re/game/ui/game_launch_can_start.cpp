@@ -2,7 +2,8 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 
@@ -15,35 +16,27 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-namespace msg = ui::message;
-
 constexpr std::uint32_t kTextNotSynchronized = 0x900af;  // raw-ok: text ids
 constexpr std::uint32_t kTextNotReady = 0x900ae;         // raw-ok
 constexpr std::uint32_t kTextSlotsOpen = 0x900b0;        // raw-ok
-
-GameSettings& Settings() { return g_gameSettings.get(); }
-
-void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId);
-}
 
 // Whether every player is synchronized and ready and has a slot; false after a message.
 bool CheckPlayers(CGameLaunchDialog* self) {
     bool ok = true;
     std::int32_t i = 0;
     do {
-        if (i >= static_cast<std::int32_t>(Settings().PlayerCount())) {
+        if (i >= static_cast<std::int32_t>(g_gameSettings.get().PlayerCount())) {
             break;
         }
-        DirkPlayer player(*Settings().PlayerSetup(i));
+        DirkPlayer player(*g_gameSettings.get().PlayerSetup(i));
         if (player.Value58() != 0) {
-            ShowText(self, kTextNotSynchronized);
+            self->draw_thread->ShowText(kTextNotSynchronized);
             ok = false;
         } else if ((player.Flag54() & 0xff) == 0) {
-            ShowText(self, kTextNotReady);
+            self->draw_thread->ShowText(kTextNotReady);
             ok = false;
         } else if (player.Type() == 0) {
-            ShowText(self, kTextSlotsOpen);
+            self->draw_thread->ShowText(kTextSlotsOpen);
             ok = false;
         }
         ++i;
@@ -52,7 +45,7 @@ bool CheckPlayers(CGameLaunchDialog* self) {
 }
 
 bool PlayersAreReady(CGameLaunchDialog* self) {
-    return Settings().FirstSetupHasParty() && (self->in_lobby != 0 || CheckPlayers(self));
+    return g_gameSettings.get().FirstSetupHasParty() && (self->in_lobby != 0 || CheckPlayers(self));
 }
 
 }  // namespace

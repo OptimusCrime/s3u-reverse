@@ -39,13 +39,11 @@ constexpr Dword kKindDisconnected = 6;
 constexpr Dword kValueWrongPassword = 6;
 constexpr Dword kValueChatRefused = 3;
 constexpr Dword kConnectionLostText = 0x900a7;  // raw-ok: a text id
-constexpr Dword kAnyLanguage = 0xffffffffu;
-constexpr Dword kMessageBoxOk = 1;
-constexpr Dword kCommandLeave = 1;  // PostCommand(1, 0)
+constexpr Dword kCommandLeave = 1;              // PostCommand(1, 0)
 
 void ShowMessage(CLobbyDialog* self, const char* text) {
     const std::string message = OrEmpty(text);
-    self->menu_thread->ShowMessageBox(message, kMessageBoxOk);
+    self->menu_thread->ShowMessageBox(message);
 }
 
 bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
@@ -92,7 +90,7 @@ std::uint32_t CLobbyDialog::ProcessStatusMessages() {
             }
         } else if (kind == kKindDisconnected) {
             if (message.GetValue() != 0) {
-                const char* const text = graphics->TextAddress(kConnectionLostText, kAnyLanguage);
+                const char* const text = graphics->TextAddress(kConnectionLostText);
                 ShowMessage(this, text);
                 leaving = 1;
                 result = 0;

@@ -8,18 +8,14 @@
 #include "game/ui/screen_element_layout.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
 
-inline constexpr std::uint32_t kAllTextIds = 0xffffffffu;  // TextAddress's second argument
-
-// The text with this id from the graphics data (null when there is none).
-inline const char* TextById(std::uint32_t textId) {
-    auto* graphics = Dialog_GraphicsData();
-    return (graphics)->TextAddress(textId, kAllTextIds);
-}
+// The game text with this id.
+inline std::string TextById(std::uint32_t textId) { return Dialog_GraphicsData()->Text(textId); }
 
 }  // namespace s3re::game

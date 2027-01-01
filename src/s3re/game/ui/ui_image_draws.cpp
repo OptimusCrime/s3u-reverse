@@ -77,12 +77,10 @@ void GuardedBody(ControlDrawState<Control>& state, void (*body)(ControlDrawState
     }
 }
 
-gfx::CGraphicsData& GraphicsData() { return *Dialog_GraphicsData(); }
-
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
 void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
-    state.sprite = gfx::FrameOf(GraphicsData().AnimationPointer(file), frame);
+    state.sprite = gfx::FrameOf(Dialog_GraphicsData()->AnimationPointer(file), frame);
     state.sprite.DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
 
@@ -100,8 +98,8 @@ void StaticImageBody(ControlDrawState<CStaticImage>& state) {
         state.nothingDrawn = true;
         return;
     }
-    GraphicsData()
-        .GuiImagePointer(static_cast<std::uint32_t>(image))
+    Dialog_GraphicsData()
+        ->GuiImagePointer(static_cast<std::uint32_t>(image))
         .DrawGuiImage(&state.desc, state.point, *state.clip, kOpaque);
 }
 
@@ -118,7 +116,7 @@ void StaticFrameBody(ControlDrawState<CStaticFrame>& state) {
 
 void ColorIndexedFrameBody(ControlDrawState<CStaticColorIndexedFrame>& state) {
     const CStaticColorIndexedFrame& picture = *state.control;
-    GraphicsData().PalettePointer(picture.colour, kOpaque);
+    Dialog_GraphicsData()->PalettePointer(picture.colour, kOpaque);
     if (picture.file == kNoPicture || picture.frame == kNoPicture) {
         state.nothingDrawn = true;
     }
@@ -132,8 +130,8 @@ void AnimatedButtonBody(ControlDrawState<CAnimatedButton>& state) {
         state.nothingDrawn = true;
         return;
     }
-    GraphicsData()
-        .GetSequenceFrame(sequence, frame)
+    Dialog_GraphicsData()
+        ->GetSequenceFrame(sequence, frame)
         .BodyImage()
         .DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }

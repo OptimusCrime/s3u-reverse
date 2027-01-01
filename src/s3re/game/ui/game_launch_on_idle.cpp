@@ -35,8 +35,6 @@ using namespace ui::dialog;
 // The shared data (CMenuSharedData).
 
 constexpr std::int32_t kStateSetup = 4;  // requested states below this end the launch screen
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kInvalidGoodsLine = 4508;
 
 // Text ids.
@@ -60,14 +58,6 @@ constexpr std::uint32_t kTextOtherObjective = 0x9013e;  // raw-ok: a text id
 constexpr std::size_t kLabelBufferSize = 2048;  // the original's frame buffer (esp+0x168) is about as large
 constexpr std::size_t kNumberBufferSize = 112;
 
-GameSettings* Settings() { return &g_gameSettings.get(); }
-
-const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) { return self->graphics->TextAddress(id, kAnyVariant); }
-
-std::string TextOrNone(const char* text) { return text != nullptr ? std::string(text) : std::string(); }
-
-void SetLabel(ui::CStaticText& label, const std::string& argument) { label.SetText(argument); }
-
 // --- 0x48e212: the net status under the lock ----------------------------
 
 using framework::NetworkError;
@@ -81,7 +71,7 @@ struct NetStatus {
 // The host of a lobby game sees the game flag toggle and the start button
 // only while the lobby manager allows them.
 void ShowHostButtons(CGameLaunchDialog* self) {
-    if (!Settings()->IsHost() || self->shared->online == 0) {
+    if (!g_gameSettings->IsHost() || self->shared->online == 0) {
         return;
     }
     self->ShowChild(self->shared->lobby_manager->CanToggleGameFlag(), self->start_button.Element());
@@ -93,7 +83,7 @@ NetStatus ShowNetStatus(CGameLaunchDialog* self) {
     ShowHostButtons(self);
     const MenuSharedData& shared = *self->shared;
     const NetStatus status{shared.net_state, shared.error_flag, shared.last_error};
-    SetLabel(self->status_text, TextOrNone(TextOf(self, shared.status_text)));
+    self->status_text.SetText(self->graphics->Text(shared.status_text));
     return status;
 }
 
@@ -115,19 +105,17 @@ std::uint32_t ErrorTextId(NetworkError error) {
     }
 }
 
-void ShowBox(CGameLaunchDialog* self, const std::string& text) { self->draw_thread->ShowMessageBox(text, kButtonsOk); }
-
 void ReportError(CGameLaunchDialog* self, NetworkError error) {
     if (error == NetworkError::kCancelled) {
         return;
     }
     const std::uint32_t id = ErrorTextId(error);
     if (id != 0) {
-        ShowBox(self, TextOrNone(TextOf(self, id)));
+        self->draw_thread->ShowText(id);
         return;
     }
     // 0x48eb87: "DirectPlay error: " + the code's name.
-    ShowBox(self, texts::kDirectPlayErrorPrefix.c_str() + framework::NameOf(error));
+    self->draw_thread->ShowMessageBox(texts::kDirectPlayErrorPrefix.c_str() + framework::NameOf(error));
 }
 
 // 0x48ec27: under the lock the error is acknowledged: the flag cleared, the
@@ -149,24 +137,24 @@ void AcknowledgeError(CGameLaunchDialog* self) {
 
 // 0x48edc2: "<map text> <name>_<size>_<symmetry>".
 void ShowRandomMapLabel(CGameLaunchDialog* self) {
-    const char* chars = Settings()->MapName().c_str();
-    const std::uint32_t symmetry = Settings()->RandomMapSymmetry();
-    const char* symmetryText = TextOf(self, (&g_randomMapSymmetryTexts.get()[0])[symmetry]);
-    const std::uint32_t size = Settings()->RandomMapSize();
-    const char* title = TextOf(self, kTextMap);
+    const char* chars = g_gameSettings->MapName().c_str();
+    const std::uint32_t symmetry = g_gameSettings->RandomMapSymmetry();
+    const char* symmetryText = self->graphics->TextAddress((&g_randomMapSymmetryTexts.get()[0])[symmetry]);
+    const std::uint32_t size = g_gameSettings->RandomMapSize();
+    const char* title = self->graphics->TextAddress(kTextMap);
     char buffer[kLabelBufferSize];
     msvc6::Sprintf(buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size, symmetryText);
-    SetLabel(self->map_text, buffer);
+    self->map_text.SetText(buffer);
 }
 
 // 0x48eeff: "<map text> <map name>".
 void ShowNamedMapLabel(CGameLaunchDialog* self) {
-    std::string map = Settings()->MapName();
-    SetLabel(self->map_text, std::string(TextOf(self, kTextMap)) + texts::kSpace.c_str() + map);
+    std::string map = g_gameSettings->MapName();
+    self->map_text.SetText(self->graphics->Text(kTextMap) + texts::kSpace.c_str() + map);
 }
 
 void ShowMapLabel(CGameLaunchDialog* self) {
-    const bool random = Settings()->MapName() == texts::kRandomMapPath.c_str();
+    const bool random = g_gameSettings->MapName() == texts::kRandomMapPath.c_str();
     if (random) {
         ShowRandomMapLabel(self);
     } else {
@@ -176,12 +164,12 @@ void ShowMapLabel(CGameLaunchDialog* self) {
 
 // "<title> <value>" on a label.
 void ShowTitledLabel(CGameLaunchDialog* self, ui::CStaticText& label, std::uint32_t titleId, std::uint32_t valueId) {
-    SetLabel(label, std::string(TextOf(self, titleId)) + texts::kSpace.c_str() + TextOf(self, valueId));
+    label.SetText(self->graphics->Text(titleId) + texts::kSpace.c_str() + self->graphics->TextAddress(valueId));
 }
 
 // 0x48f02a: the start goods.
 void ShowGoodsLabel(CGameLaunchDialog* self) {
-    const std::uint32_t goods = Settings()->StartGoods();
+    const std::uint32_t goods = g_gameSettings->StartGoods();
     if (goods >= sizeof(kGoodsTexts) / sizeof(kGoodsTexts[0])) {
         Win32_ThrowAssertmentFailed(texts::kInvalidResourceType.c_str(), texts::kNetdialogsFile.c_str(),
                                     kInvalidGoodsLine);
@@ -193,19 +181,19 @@ void ShowGoodsLabel(CGameLaunchDialog* self) {
 // 0x48f6be: "<objective> <goods objective> (<minutes> min)".
 void ShowTimedObjectiveLabel(CGameLaunchDialog* self) {
     char minutes[kNumberBufferSize];
-    msvc6::Sprintf(minutes, texts::kIntFormat.c_str(), Settings()->NgoTimeout());
-    SetLabel(self->objective_text, std::string(TextOf(self, kTextObjective)) + texts::kSpace.c_str() +
-                                       TextOf(self, kTextGoodsObjective) + texts::kOpenParenthesis.c_str() + minutes +
-                                       texts::kMinutesClose.c_str());
+    msvc6::Sprintf(minutes, texts::kIntFormat.c_str(), g_gameSettings->NgoTimeout());
+    self->objective_text.SetText(self->graphics->Text(kTextObjective) + texts::kSpace.c_str() +
+                                 self->graphics->TextAddress(kTextGoodsObjective) + texts::kOpenParenthesis.c_str() +
+                                 minutes + texts::kMinutesClose.c_str());
 }
 
 // 0x48f487: the game's objective.
 void ShowObjectiveLabel(CGameLaunchDialog* self) {
-    if (Settings()->ByClan()) {
+    if (g_gameSettings->ByClan()) {
         ShowTitledLabel(self, self->objective_text, kTextObjective, kTextByClan);
-    } else if (Settings()->Option2A()) {
+    } else if (g_gameSettings->Option2A()) {
         ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOption2A);
-    } else if (Settings()->GoodsObjective() != 0) {
+    } else if (g_gameSettings->GoodsObjective() != 0) {
         ShowTimedObjectiveLabel(self);
     } else {
         ShowTitledLabel(self, self->objective_text, kTextObjective, kTextOtherObjective);
@@ -221,7 +209,7 @@ S3RE_METHOD(0x0048e180, CGameLaunchDialog::OnIdle);
 // and the player list.
 void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
     CheckLobbyConnection();
-    ShowChild(Settings()->RandomRaceAmazons(), race_button4.Element());
+    ShowChild(g_gameSettings->RandomRaceAmazons(), race_button4.Element());
 
     bool refresh = true;
     if (in_lobby == 0) {

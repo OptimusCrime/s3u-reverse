@@ -72,9 +72,8 @@ constexpr std::uint32_t kLoadingMissions2 = 0x3c0000;  // 25..48  // raw-ok: a G
 constexpr std::uint32_t kLoadingMissions3 = 0x300000;  // 49..72  // raw-ok: a GUI image id
 constexpr std::uint32_t kMissionsPerSet = 24;
 
-GameConfig* Config() { return &g_config.get(); }
 using ConfigByteFn = std::uint32_t (GameConfig::*)() const;
-std::uint32_t ConfigByte(ConfigByteFn getter) { return (Config()->*getter)() & 0xff; }
+std::uint32_t ConfigByte(ConfigByteFn getter) { return (g_config.get().*getter)() & 0xff; }
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.
 void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc) {
@@ -148,11 +147,11 @@ void OpenGraphics(Setup& s) {
     DebugLog(texts::kDrawOpen1);
     g_gfxData.get() = graphics;
     DebugLog(texts::kDrawOpen2);
-    std::uint32_t language = Config()->Dword28();
+    std::uint32_t language = g_config->Dword28();
     DebugLog(texts::kDrawOpen3);
     if (static_cast<std::int32_t>(language) >= static_cast<std::int32_t>(graphics->LanguageCount())) {
         language = 0;
-        Config()->SetDword28(language);
+        g_config->SetDword28(language);
     }
     DebugLog(texts::kDrawOpen4);
     graphics->SetLanguage(language);

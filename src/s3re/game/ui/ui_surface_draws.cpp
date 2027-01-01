@@ -48,13 +48,11 @@ void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
 
 void Unlock(framework::CSurface* surface, const SurfaceDesc& desc) { ddraw::UnlockChecked(surface, desc.surface); }
 
-gfx::ClipRect AsClip(const PixelRect& rect) { return {rect.left, rect.top, rect.right, rect.bottom}; }
-
 // One GUI image at `part`'s top-left, clipped to `clip`.
 void DrawPart(SurfaceDesc* desc, const PixelRect& clip, const PixelRect& part, std::uint32_t image) {
     const gfx::Point16 point =
         gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
-    Dialog_GraphicsData()->GuiImagePointer(image).DrawGuiImage(desc, point, AsClip(Overlap(clip, part)), kOpaque);
+    Dialog_GraphicsData()->GuiImagePointer(image).DrawGuiImage(desc, point, Overlap(clip, part), kOpaque);
 }
 
 // The scroll bar's thumb: the whole track when there is nothing to scroll, else as high and as far down as the visible
@@ -123,7 +121,7 @@ void ui::CDialog::FillBackground(framework::CSurface* surface, const PixelRect& 
     SurfaceDesc desc;
     Lock(surface, &desc);
     try {
-        image->DrawGuiImage(&desc, point, AsClip(clip), kOpaque);
+        image->DrawGuiImage(&desc, point, clip, kOpaque);
     } catch (...) {
         Unlock(surface, desc);
         throw;

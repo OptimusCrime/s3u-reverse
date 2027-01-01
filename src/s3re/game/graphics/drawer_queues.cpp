@@ -20,8 +20,6 @@ constexpr std::uint32_t kFullFraction = 0x10000;  // 16.16: draw all of the imag
 constexpr std::int32_t kHitAreasPerHalf = 10000;
 constexpr std::uint32_t kGlyphWidth = 8;
 
-std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) { return Render_PackColour(c1, c2, c3); }
-
 bool IsDrawRow(std::int32_t row) { return row >= 0 && row < static_cast<std::int32_t>(kDrawRows); }
 
 // The row's empty last record gets filled by `fill` (in the original's field
@@ -152,7 +150,7 @@ void CDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::ui
     const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch) >> 1;  // in pixels
     const std::uint32_t first = cell * column + g_drawOriginX + (cell * row + g_drawOriginY) * halfPitch;
     std::uint16_t* pixel = static_cast<std::uint16_t*>(drawer->surface_descriptor.surface) + first;
-    const std::uint32_t colour = PackColour(0, 200, 200);
+    const std::uint32_t colour = Render_PackColour(0, 200, 200);
     // `length` times a block of g_uiCellSize columns (re-read like the
     // original; the columns of all blocks follow each other).
     for (std::uint32_t block = 0; block < length; ++block) {
@@ -170,7 +168,7 @@ void CDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::ui
 // Draws one pixel row of a character of the debug text font, with a shadow.
 void CDrawer::DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits) {
     CDrawer* drawer = this;
-    const auto colour = static_cast<std::uint16_t>(PackColour(230, 230, 230));
+    const auto colour = static_cast<std::uint16_t>(Render_PackColour(230, 230, 230));
     const bool lastRow = row == static_cast<std::uint32_t>(g_displayHeight.get()) - 1u;
     std::uint32_t mask = 0x80;
     for (std::uint32_t bit = 0; bit < kGlyphWidth; ++bit, mask >>= 1) {

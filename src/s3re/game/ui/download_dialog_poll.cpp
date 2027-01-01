@@ -22,8 +22,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kShowFlag = 1;
 constexpr std::uint32_t kDoneCommand = 2;    // PostCommand(2, 0): downloaded
 constexpr std::uint32_t kFailedCommand = 1;  // PostCommand(1, 0): after the error message
 constexpr std::size_t kLineBytes = 0x400;
@@ -50,15 +48,14 @@ constexpr std::uint32_t kErrorExtended = 0x80072ee3;           // ERROR_INTERNET
 constexpr std::uint32_t kErrorFtpDropped = 0x80072f4f;         // ERROR_FTP_DROPPED
 constexpr std::uint32_t kErrorModNotFound = 0x8007007e;        // ERROR_MOD_NOT_FOUND
 
-const char* Text(CDownloadDialog* dialog, std::uint32_t id) { return dialog->graphics->TextAddress(id, kAllVariants); }
 std::uint32_t Error(CDownloadDialog* dialog) { return dialog->thread->GetError(); }
 
 void SetProgressLine(CDownloadDialog* dialog) {
-    const char* unit = Text(dialog, kTextUnit);
+    const char* unit = dialog->graphics->TextAddress(kTextUnit);
     const std::uint32_t total = dialog->shared->patch_offered;  // probably the download's size
-    const char* of = Text(dialog, kTextOf);
+    const char* of = dialog->graphics->TextAddress(kTextOf);
     const std::uint32_t position = dialog->thread->Position();
-    const char* progress = Text(dialog, kTextProgress);
+    const char* progress = dialog->graphics->TextAddress(kTextProgress);
     char line[kLineBytes];
     msvc6::Sprintf(line, texts::kDownloadProgressFormat.c_str(), progress, position, of, total, unit);
     std::string argument = static_cast<const char*>(line);
@@ -77,14 +74,14 @@ std::string ErrorMessage(CDownloadDialog* dialog) {
                                            {kErrorLoginFailure, kTextCannotConnect}};
     for (const ByChars& entry : kByChars) {
         if (Error(dialog) == entry.code) {
-            return OrEmpty(Text(dialog, entry.text));
+            return dialog->graphics->Text(entry.text);
         }
     }
     std::uint32_t text = 0;
     if (Error(dialog) == kErrorIncorrectPassword || Error(dialog) == kErrorIncorrectUser) {
         text = kTextTimeout;
     } else if (Error(dialog) == kErrorExtended) {
-        return OrEmpty(Text(dialog, kTextResponse)) + dialog->thread->ResponseText();
+        return dialog->graphics->Text(kTextResponse) + dialog->thread->ResponseText();
     } else if (Error(dialog) == kErrorFtpDropped) {
         text = kTextConnectionLost;
     } else if (Error(dialog) == kErrorModNotFound) {
@@ -92,7 +89,7 @@ std::string ErrorMessage(CDownloadDialog* dialog) {
     } else {
         return dialog->thread->ResponseText();
     }
-    return OrEmpty(Text(dialog, text));
+    return dialog->graphics->Text(text);
 }
 
 }  // namespace
@@ -109,7 +106,7 @@ void CDownloadDialog::OnPoll(ui::CScreenElement*) {
             Element()->PostCommand(kDoneCommand, 0u);
         } else {
             message = ErrorMessage(this);
-            draw_thread->ShowMessageBox(message, kShowFlag);
+            draw_thread->ShowMessageBox(message);
             Element()->PostCommand(kFailedCommand, 0u);
         }
     }

@@ -11,6 +11,7 @@
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/framework_layout.h"
+#include "game/strings.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -72,6 +73,8 @@ static_assert(offsetof(SequenceTable, sequences) == 0x08);
 // pointer to the Draw* functions and by value to the blitters).
 using ddraw::SurfaceDesc;
 
+inline constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;  // TextAddress's language
+
 // CGraphicsData (RTTI; base Win32::CObject), 0xc44 bytes.
 // RTTI base: Win32::CObject (re/classes.json).
 struct CGraphicsData : framework::CObject {
@@ -115,7 +118,9 @@ struct CGraphicsData : framework::CObject {
     void SetLanguage(std::uint32_t language);
     GfxDword ShadowAnimationPointer(std::uint32_t id);
 
-    const char* TextAddress(std::uint32_t id, std::uint32_t variant);
+    const char* TextAddress(std::uint32_t id, std::uint32_t language = kCurrentLanguage);
+    // A game text in the current language ("" when there is none).
+    std::string Text(std::uint32_t id) { return OrEmpty(TextAddress(id)); }
 
     std::string FindDirectoryContainingFile(containers::Vector<std::string>& folders, const std::string* file);
     void SetShadowMethod(std::uint32_t method);

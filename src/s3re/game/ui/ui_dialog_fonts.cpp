@@ -17,14 +17,12 @@ constexpr std::uint32_t kLineHeightFont = 2;  // the list box font (iFontTypeLis
 constexpr std::uint32_t kLineSelectListBoxFont = 0x25e;
 constexpr std::uint32_t kLineTextMetrics = 0x260;
 
-framework::CSurface* DialogSurface() { return Dialog_Surface(); }
-
 }  // namespace
 
 // The height of one line of list box text (rows of text views, list views and the game launch dialog).
 std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
     DeviceContext dc = nullptr;
-    SurfaceGetDC(DialogSurface(), &dc);
+    SurfaceGetDC(Dialog_Surface(), &dc);
     if (UseForDrawing(dc, Font(kLineHeightFont)) == nullptr) {
         ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont);
     }
@@ -33,7 +31,7 @@ std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
         ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics);
     }
     const std::int32_t height = metrics.external_leading + metrics.descent + metrics.ascent;
-    SurfaceReleaseDC(DialogSurface(), dc);
+    SurfaceReleaseDC(Dialog_Surface(), dc);
     return height;
 }
 

@@ -50,7 +50,7 @@ ui::CStaticText::CStaticText(const PixelRect& place, std::uint32_t textId, std::
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
     transparent = 1;
-    text = OrEmpty(TextById(textId));
+    text = TextById(textId);
 }
 
 S3RE_METHOD(0x0041c680, ui::CStaticText::CStaticText);

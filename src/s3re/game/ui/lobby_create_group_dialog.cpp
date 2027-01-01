@@ -18,7 +18,6 @@ constexpr std::uint32_t kPasswordText = 0x90026;     // raw-ok: text id
 constexpr std::uint32_t kOkText = 0x90021;           // raw-ok: text id
 constexpr std::uint32_t kCancelText = 0x90022;       // raw-ok: text id
 constexpr std::uint32_t kThirdText = 0x90023;        // raw-ok: text id
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kBackground = 0x2001a;
 constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kButtonGfx = 0x20001;
@@ -44,10 +43,9 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
       name_edit(Scaled(87, 45, 145, 51), kNoCaption),
       description_edit(Scaled(87, 53, 145, 59), kNoCaption),
       password_edit(Scaled(87, 61, 145, 67), kNoCaption),
-      name_caption(Scaled(55, 45, 85, 51), OrEmpty(graphics->TextAddress(kNameText, kAnyVariant)), kTextFlags),
-      description_caption(Scaled(55, 53, 85, 59), OrEmpty(graphics->TextAddress(kDescriptionText, kAnyVariant)),
-                          kTextFlags),
-      password_caption(Scaled(55, 61, 85, 67), OrEmpty(graphics->TextAddress(kPasswordText, kAnyVariant)), kTextFlags),
+      name_caption(Scaled(55, 45, 85, 51), graphics->Text(kNameText), kTextFlags),
+      description_caption(Scaled(55, 53, 85, 59), graphics->Text(kDescriptionText), kTextFlags),
+      password_caption(Scaled(55, 61, 85, 67), graphics->Text(kPasswordText), kTextFlags),
       ok_button(Scaled(120, 79, 145, 85), kOkText, 0, kButtonGfx),
       cancel_button(Scaled(90, 79, 115, 85), kCancelText, 0, kButtonGfx),
       third_button(Scaled(55, 79, 80, 85), kThirdText, 0, kButtonGfx),

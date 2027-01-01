@@ -1,5 +1,4 @@
 #include "game/framework/critical_section.h"
-#include "game/ui/inline_message_kit.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
@@ -35,7 +34,7 @@ S3RE_METHOD(0x0047ecc0, CConnectionDialog::OnGameSelected);
 // the shared menu data and wakes the network thread; while the network side is busy only a message is shown.
 void CConnectionDialog::OnGameSelected(ui::CScreenElement*, std::uint32_t index) {
     if (shared->busy != 0) {
-        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy);
+        draw_thread->ShowText(kTextBusy);
         return;
     }
     const GameLock locked(shared->GetLock());

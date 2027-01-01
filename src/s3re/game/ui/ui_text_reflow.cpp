@@ -28,8 +28,6 @@ constexpr std::int32_t kWholeText = -1;     // DrawTextA's length: up to the zer
 // is none: npos + 1 = 0).
 void DropFirstLine(std::string& text) { text.erase(0, text.find('\n') + 1); }
 
-framework::CSurface* DialogSurface() { return Dialog_Surface(); }
-
 }  // namespace
 
 // Releases a surface's GDI device context (repeated once when the surface was lost).
@@ -42,12 +40,12 @@ std::int32_t ui::CTextView::Reflow() {
     auto* text = &this->text;
     for (;;) {
         DeviceContext dc = nullptr;
-        SurfaceGetDC(DialogSurface(), &dc);
+        SurfaceGetDC(Dialog_Surface(), &dc);
         if (UseForDrawing(dc, Font(kStaticTextFont)) == nullptr) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont);
         }
         const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box, format | kCalcRect);
-        DialogSurface()->ReleaseDC(dc);
+        Dialog_Surface()->ReleaseDC(dc);
         const std::int32_t lineHeight = line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
         const auto sum =

@@ -22,10 +22,6 @@ constexpr std::uint32_t kTextMessageSet = 0x90172;    // raw-ok: a text id
 constexpr std::uint32_t kTextLabelSet = 0x90170;      // raw-ok: a text id
 constexpr std::uint32_t kTextMessageClear = 0x90173;  // raw-ok: a text id
 constexpr std::uint32_t kTextLabelClear = 0x90171;    // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;       // TextAddress's second argument
-constexpr std::uint32_t kMessageBoxOk = 1;
-
-const char* Text(const CMainMenu* menu, std::uint32_t id) { return (menu->graphics)->TextAddress(id, kAnyRace); }
 
 }  // namespace
 
@@ -37,9 +33,8 @@ void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     GameConfig* config = &g_config.get();
     config->SetByte189(button->IsChecked());
     const bool set = config->GetByte189() != 0;
-    const std::string message = OrEmpty(Text(menu, set ? kTextMessageSet : kTextMessageClear));
-    (menu->draw_thread)->ShowMessageBox(message, kMessageBoxOk);
-    const std::string label = OrEmpty(Text(menu, set ? kTextLabelSet : kTextLabelClear));
+    menu->draw_thread->ShowText(set ? kTextMessageSet : kTextMessageClear);
+    const std::string label = menu->graphics->Text(set ? kTextLabelSet : kTextLabelClear);
     button->SetText(label);
 }
 

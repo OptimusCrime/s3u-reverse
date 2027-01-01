@@ -46,8 +46,7 @@ constexpr std::uint32_t kSoundSetSansSerif = 4;  // the sound set that gets MS S
 constexpr std::int32_t kSmallFont = 99;          // the font id of "Small Fonts"
 constexpr std::int32_t kSmallFontHeight = 8;     // pixels
 
-constexpr std::uint32_t kAnyLanguage = 0xffffffff;  // TextAddress's second argument
-constexpr std::int32_t kPanelCells = 40;            // panel width in cells
+constexpr std::int32_t kPanelCells = 40;  // panel width in cells
 constexpr std::int32_t kHalfPanelCells = 20;
 constexpr std::int32_t kLineCells = 5;  // one text line
 constexpr std::uint32_t kFont0 = 0;
@@ -72,8 +71,6 @@ LockedSurface LockTextSurface(CDrawer* drawer) {
     locked.bits = (drawer->text_surface)->Lock();
     return locked;
 }
-
-void UnlockTextSurface(CDrawer* drawer) { (drawer->text_surface)->Unlock(); }
 
 void GlyphRow(CDrawer* drawer, std::uint32_t column, std::uint32_t row, std::uint32_t bits) {
     drawer->DrawGlyphRow(column, row, bits);
@@ -104,8 +101,6 @@ void BlitPanelRect(CDrawer* drawer) {
                          static_cast<std::uint32_t>(drawer->panel_text.bottom) - top);
 }
 
-const char* GameText(CDrawer* drawer, std::uint32_t id) { return drawer->graphics->TextAddress(id, kAnyLanguage); }
-
 std::uint32_t CellSize() { return static_cast<std::uint32_t>(g_uiCellSize.get()); }
 
 std::uint32_t Cells(std::int32_t n) { return static_cast<std::uint32_t>(n) * CellSize(); }
@@ -124,7 +119,7 @@ void SetLinesRect(CDrawer* drawer, std::int32_t row, std::int32_t lines, std::in
 // Draws a game text used as the format, optionally with one value.
 void DrawGameText(CDrawer* drawer, std::uint32_t id, std::uint32_t font, std::uint32_t flags) {
     ClearPanelRect(drawer);
-    const char* const format = GameText(drawer, id);
+    const char* const format = drawer->graphics->TextAddress(id);
     drawer->text_surface->DrawTextF(font, PanelRect(drawer), flags, format);
     BlitPanelRect(drawer);
 }
@@ -132,7 +127,7 @@ void DrawGameText(CDrawer* drawer, std::uint32_t id, std::uint32_t font, std::ui
 void DrawGameTextWith(CDrawer* drawer, std::uint32_t id, std::uint32_t argument, std::uint32_t font,
                       std::uint32_t flags) {
     ClearPanelRect(drawer);
-    const char* const format = GameText(drawer, id);
+    const char* const format = drawer->graphics->TextAddress(id);
     drawer->text_surface->DrawTextF(font, PanelRect(drawer), flags, format, argument);
     BlitPanelRect(drawer);
 }
@@ -176,7 +171,7 @@ void CDrawer::InitPanelFonts() {
         AddPanelFont(this, static_cast<std::int32_t>(kFont1), texts::kMsSansSerif,
                      static_cast<std::int32_t>(4 * CellSize()));
         std::string face(texts::kSmallFonts);
-        (text_surface)->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
+        text_surface->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
     }
     panel.top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
     panel.bottom = static_cast<std::int32_t>(OriginY() + 90 * CellSize());
@@ -235,12 +230,9 @@ void CDrawer::RenderMessageTexts(const DrawDataView* data) {
 
 namespace {
 
-// Image 0 of a list (the count is not checked).
-gfx::GfxDword FirstImage(gfx::GfxDword list) { return {list.image + gfx::RecordOf<gfx::ImageList>(list)->offsets[0]}; }
-
 // A sprite icon: image 0 of the animation by DrawSprite.
 void DrawIconSprite(CDrawer* drawer, std::uint32_t animation, std::uint32_t x, std::uint32_t y, const TextRect* clip) {
-    gfx::GfxDword image = FirstImage(drawer->graphics->AnimationPointer(animation));
+    gfx::GfxDword image = gfx::FrameOf(drawer->graphics->AnimationPointer(animation), 0);
     const gfx::Point16 position = gfx::MakePoint(x, y);
     image.DrawSprite(&drawer->surface_descriptor, &position, clip, kFullBrightness, kWholeSprite);
 }
@@ -293,7 +285,7 @@ void CDrawer::BlitMessageTexts(const DrawDataView* data) {
                 const std::uint32_t animation = kindBits == kKindFd   ? kIconSpriteFd
                                                 : kindBits == kKindFe ? kIconSpriteFe
                                                                       : kIconSpriteFc;
-                gfx::GfxDword image = FirstImage(graphics->AnimationPointer(animation));
+                gfx::GfxDword image = gfx::FrameOf(graphics->AnimationPointer(animation), 0);
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX() + (kindBits == kKindFc ? 8u : 0u);
                 const gfx::Point16 position = gfx::MakePoint(x, y);
@@ -335,7 +327,7 @@ void CDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t widt
             }
         }
     }
-    UnlockTextSurface(this);
+    text_surface->Unlock();
 }
 
 S3RE_METHOD(0x004d6740, CDrawer::BlitTextRect);
@@ -376,7 +368,7 @@ void CDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width
             GlyphRow(this, last, row, rightBits);
         }
     }
-    UnlockTextSurface(this);
+    text_surface->Unlock();
 }
 
 // ---- The panel text helpers ----

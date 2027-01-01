@@ -8,7 +8,8 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
@@ -28,14 +29,6 @@ constexpr std::uint32_t kTextNoConnection = 0x90018;  // raw-ok: a text id
 constexpr std::uint32_t kTextNoName = 0x90070;        // raw-ok: a text id
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
-
-void ShowText(CConnectionDialog* self, std::uint32_t textId) {
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId);
-}
-
-bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
-
-std::uint32_t Selection(CConnectionDialog* self) { return self->provider_list->GetSelection(); }
 
 void OpenConnection(CConnectionDialog* self, const std::string& address) {
     self->shared->RequestOpenConnection(&address);
@@ -61,13 +54,13 @@ S3RE_METHOD(0x0047efd0, CConnectionDialog::OnNewGame);
 // The connection dialog's "search games" button: opens the chosen connection (with the address typed in) so that the
 // running games can be listed; refused while another network task runs or without a connection.
 void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
-    if (Busy(this)) {
-        ShowText(this, kTextBusy);
+    if (shared->busy != 0) {
+        draw_thread->ShowText(kTextBusy);
         return;
     }
-    const std::uint32_t selection = Selection(this);
+    const std::uint32_t selection = provider_list->GetSelection();
     if (selection == kNoSelection) {
-        ShowText(this, kTextNoConnection);
+        draw_thread->ShowText(kTextNoConnection);
         return;
     }
     const std::string address = address_edit->GetText();
@@ -77,18 +70,18 @@ void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
 // The connection dialog's "new game" button: with a connection and a player name, stores the name, opens the connection
 // if needed and moves on to the game setup.
 void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
-    if (Busy(this)) {
-        ShowText(this, kTextBusy);
+    if (shared->busy != 0) {
+        draw_thread->ShowText(kTextBusy);
         return;
     }
-    const std::uint32_t selection = Selection(this);
+    const std::uint32_t selection = provider_list->GetSelection();
     if (selection == kNoSelection) {
-        ShowText(this, kTextNoConnection);
+        draw_thread->ShowText(kTextNoConnection);
         return;
     }
     std::string name = name_edit->GetText();
     if (name == texts::kEmpty.c_str()) {
-        ShowText(this, kTextNoName);
+        draw_thread->ShowText(kTextNoName);
         return;
     }
     const GameLock locked(shared->GetLock());

@@ -7,7 +7,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/inline_message_kit.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 
@@ -58,7 +57,7 @@ bool FindCD(std::int32_t index) { return static_cast<std::uint8_t>(g_config.get(
 
 // A message with OK and Cancel; true: cancelled.
 bool Cancelled(menus::CDrawThread* self, std::uint32_t textId) {
-    return ui::message::ShowTextMessage(self->graphics.get(), self, textId, kMessageButtons) != kMessageOk;
+    return self->ShowText(textId, kMessageButtons) != kMessageOk;
 }
 
 // The first of these CDs that is there.

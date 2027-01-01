@@ -43,7 +43,6 @@ constexpr std::uint32_t kBoxYesNo = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 constexpr std::uint32_t kCloseCommand = 1;
 constexpr std::uint32_t kConnectedCommand = 2;
-constexpr std::uint32_t kAllChars = 0xffffffffu;
 // Text ids (CGraphicsData::TextAddress).
 constexpr std::uint32_t kTextTimeout = 0x90062;        // raw-ok: a text id
 constexpr std::uint32_t kTextLoggedOn = 0x90061;       // raw-ok: a text id
@@ -71,26 +70,17 @@ constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 
-const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
-    return self->graphics->TextAddress(id, poll::kAllChars);
-}
-
 // A message box with text `id`. Returns the answer.
 std::uint32_t ShowMessage(CLogonStatusDialog* self, std::uint32_t id, std::uint32_t kind) {
-    const std::string message = OrEmpty(Text(self, id));
-    return self->draw_thread->ShowMessageBox(message, kind);
+    return self->draw_thread->ShowText(id, kind);
 }
 
 // The status text shows text `id` (a string by value).
-void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) { self->status_text.SetText(OrEmpty(Text(self, id))); }
+void SetStatusText(CLogonStatusDialog* self, std::uint32_t id) { self->status_text.SetText(self->graphics->Text(id)); }
 
 std::int32_t State(const CLogonStatusDialog* self) { return static_cast<std::int32_t>(self->state); }
 
-void Close(CLogonStatusDialog* self) { self->Close(poll::kCloseCommand); }
-
 // --- the catch blocks ---
-
-std::uint32_t ErrorCode(framework::CException* error) { return error->GetCode(); }
 
 // The codes state 1 handles; an error with another one goes on.
 bool IsLogonCode(std::uint32_t code) {
@@ -113,7 +103,7 @@ void CheckTimeout(CLogonStatusDialog* self) {
     if (State(self) == poll::kConnecting) {
         Client(self)->Logout();
     }
-    Close(self);
+    self->Close(poll::kCloseCommand);
 }
 
 // 0x43b128..0x43b1bf: the download the lobby offered was accepted.
@@ -144,7 +134,7 @@ void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     if (ShowMessage(self, poll::kTextDownload, poll::kBoxYesNo) == poll::kAnswerYes) {
         AcceptDownload(self, infos);
     } else {
-        Close(self);
+        self->Close(poll::kCloseCommand);
     }
 }
 
@@ -154,14 +144,14 @@ void LogOnFailed(CLogonStatusDialog* self, std::uint32_t code) {
                              : code == poll::kErrorCode6 ? poll::kTextError6
                                                          : poll::kTextError7;
     ShowMessage(self, id, poll::kBoxOk);
-    Close(self);
+    self->Close(poll::kCloseCommand);
 }
 
 void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     try {
         LogOn(self, infos);
     } catch (lobby::CLobbyClientError* error) {
-        const std::uint32_t code = ErrorCode(error);
+        const std::uint32_t code = error->GetCode();
         if (!IsLogonCode(code)) {
             throw;
         }
@@ -186,11 +176,11 @@ void TryListServers(CLogonStatusDialog* self) {
         ListServers(self);
     } catch (lobby::CLobbyClientError* error) {
         // 0x43b600..0x43b6e8: only this code says something, the others are swallowed.
-        const bool timedOut = ErrorCode(error) == poll::kErrorCodeServerList;
+        const bool timedOut = error->GetCode() == poll::kErrorCodeServerList;
         const std::unique_ptr<lobby::CLobbyClientError> owned(error);  // (the original frees only the first kind)
         if (timedOut) {
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);
-            Close(self);
+            self->Close(poll::kCloseCommand);
         }
     }
 }
@@ -214,7 +204,7 @@ void Connect(CLogonStatusDialog* self) {
     case 8:
         ShowMessage(self, poll::kTextResult8, poll::kBoxOk);
         Lobby_ClearSerial();
-        Close(self);
+        self->Close(poll::kCloseCommand);
         return;
     case 7: id = poll::kTextResult7; break;
     case 9: id = poll::kTextResult9; break;
@@ -224,12 +214,12 @@ void Connect(CLogonStatusDialog* self) {
     default: {
         DebugLog(texts::kLogonResult, result);
         ShowMessage(self, poll::kTextOtherResult, poll::kBoxOk);
-        Close(self);
+        self->Close(poll::kCloseCommand);
         return;
     }
     }
     ShowMessage(self, id, poll::kBoxOk);
-    Close(self);
+    self->Close(poll::kCloseCommand);
 }
 
 void PollStates(CLogonStatusDialog* self, lobby::PatchInfos& infos) {

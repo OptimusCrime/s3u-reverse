@@ -70,9 +70,7 @@ void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
         tooltip_text.clear();
         return;
     }
-    auto* graphics = Dialog_GraphicsData();
-    const char* const text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
-    tooltip_text = OrEmpty(text);
+    tooltip_text = Dialog_GraphicsData()->Text(textId);
 }
 
 // Whether a screen has UI messages waiting.

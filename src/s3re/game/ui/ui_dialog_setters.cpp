@@ -25,8 +25,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::int32_t kPostMessageLine = 434;         // dialog.cpp line of the "connected to a screen" assert
-constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
+constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "connected to a screen" assert
 
 using Message = ui::Message;
 }  // namespace
@@ -169,9 +168,7 @@ void ui::CListView::ScrollTo(std::uint32_t line) {
 
 // Sets a static text to one of the game's texts (by text id).
 void ui::CStaticText::SetTextId(std::uint32_t textId) {
-    auto* graphics = Dialog_GraphicsData();
-    const char* const text = (graphics)->TextAddress(textId, kNoTextVariant);
-    this->text = OrEmpty(text);
+    text = Dialog_GraphicsData()->Text(textId);
     Invalidate();
 }
 

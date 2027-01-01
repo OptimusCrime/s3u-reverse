@@ -21,8 +21,6 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
-
 std::uint32_t InsertColumn(ui::CListView* self, const std::string& caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.size();
@@ -57,7 +55,7 @@ void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint
 // Appends a column with a caption (a text id) to a list view.
 void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a,
                                         s3re::game::ui::CellCallback* listener) {
-    const std::string caption = OrEmpty(Dialog_GraphicsData()->TextAddress(textId, kAnyLanguage));
+    const std::string caption = Dialog_GraphicsData()->Text(textId);
     const std::uint32_t index = InsertColumn(this, caption, type, width, a);
     FinishColumn(this, index, listener);
 }

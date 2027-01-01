@@ -9,7 +9,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
@@ -25,8 +24,6 @@ namespace s3re::game {
 namespace {
 
 using namespace ui::dialog;
-namespace msg = ui::message;
-
 constexpr std::uint32_t kTextMapNeedsS3 = 0x9016f;      // raw-ok: text ids
 constexpr std::uint32_t kTextNoTeamSetups = 0x90095;    // raw-ok
 constexpr std::uint32_t kTextDefaultName = 0x90035;     // raw-ok
@@ -47,16 +44,12 @@ constexpr std::uint32_t kKnownMapKind = 1;  // CheckMapChecksum's kind: the know
 
 std::int32_t Sum(const containers::Vector<int>& values) { return std::accumulate(values.begin(), values.end(), 0); }
 
-void Show(CGameSetupDialog* self, std::uint32_t textId) {
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId);
-}
-
 bool HasNoGameName(CGameSetupDialog* self) {
     const std::string& name = self->game_name;
     if (name == texts::kEmpty.c_str()) {
         return true;
     }
-    const char* defaultName = self->graphics->TextAddress(kTextDefaultName, msg::kAnyRace);
+    const char* defaultName = self->graphics->TextAddress(kTextDefaultName);
     if (defaultName != nullptr) {
         return name == defaultName;
     }
@@ -110,7 +103,7 @@ bool CheckLadder(CGameSetupDialog* self) {
             }
         }
     }
-    Show(self, text);
+    self->draw_thread->ShowText(text);
     return false;
 }
 
@@ -145,20 +138,20 @@ bool CGameSetupDialog::Validate() {
     bool ok = true;
     ReadControls();
     if (map_needs_s3 != 0 && random_amazons == 0) {
-        Show(this, kTextMapNeedsS3);
+        draw_thread->ShowText(kTextMapNeedsS3);
         ok = false;
     }
     if (team_setup == 0 && team_setups.empty()) {
-        Show(this, kTextNoTeamSetups);
+        draw_thread->ShowText(kTextNoTeamSetups);
         ok = false;
     }
     if (HasNoGameName(this)) {
-        Show(this, kTextNoGameName);
+        draw_thread->ShowText(kTextNoGameName);
         ok = false;
     }
     const std::int32_t humans = Sum(humans_per_team);
     if (humans > static_cast<std::int32_t>(max_players)) {
-        Show(this, kTextTooManyPlayers);
+        draw_thread->ShowText(kTextTooManyPlayers);
         return false;
     }
     if (!ok) {
@@ -177,7 +170,7 @@ bool CGameSetupDialog::Validate() {
     if (goods_objective != 0 && single_player == 0) {
         if (!ok || !EconomicWarAllowed(this)) {
             ok = false;
-            Show(this, kTextEconomicWar);
+            draw_thread->ShowText(kTextEconomicWar);
         }
     }
     return ok;

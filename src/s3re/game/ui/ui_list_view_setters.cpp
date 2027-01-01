@@ -28,9 +28,6 @@ void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) 
     CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column))->SetHighlight(on);
 }
 
-// The cell (if any) and its dictionary entry.
-void DeleteCell(ui::CListView* self, std::uint32_t key) { self->cells.Remove(static_cast<std::int32_t>(key)); }
-
 // The first line under y (the line count if none).
 std::uint32_t LineUnder(ui::CListView* self, std::int32_t y) {
     std::uint32_t line = 0;
@@ -231,7 +228,7 @@ bool ui::CListView::OnRButtonDown(ui::Message message) {
 void ui::CListView::RemoveColumn(std::uint32_t column) {
     std::uint32_t key = column;
     for (std::uint32_t line = 0; line < lines.size(); ++line, key += kNextLineKey) {
-        DeleteCell(this, key);
+        cells.Remove(static_cast<std::int32_t>(key));
     }
     columns.RemoveAt(static_cast<std::int32_t>(column));
     LayoutColumns();
@@ -242,7 +239,7 @@ void ui::CListView::RemoveColumn(std::uint32_t column) {
 void ui::CListView::RemoveLine(std::uint32_t line) {
     std::uint32_t key = line << 16;
     for (std::uint32_t column = 0; column < columns.size(); ++column, ++key) {
-        DeleteCell(this, key);
+        cells.Remove(static_cast<std::int32_t>(key));
     }
     auto& top = top_line;
     if (top == static_cast<std::int32_t>(line)) {

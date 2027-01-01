@@ -47,21 +47,18 @@ std::uint16_t gfx::CGraphicsData::SequenceFrameCount(std::uint32_t id) {
     return *AtFileOffset<std::uint16_t>(view, entry);
 }
 
-// CGraphicsData::TextAddress's `variant` -1: the current language.
-constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;
-
 S3RE_METHOD(0x005faaa0, gfx::CGraphicsData::TextAddress);
 
 // The address of a game text (a C string in the loaded text groups of the GFX files), in one language or the current
 // one.
-const char* gfx::CGraphicsData::TextAddress(std::uint32_t id, std::uint32_t variant) {
+const char* gfx::CGraphicsData::TextAddress(std::uint32_t id, std::uint32_t language) {
     const std::uint32_t group = id >> 16;
     const CGraphicsData* const gfx = this;
-    if (variant == kCurrentLanguage) {
-        variant = gfx->language;
+    if (language == kCurrentLanguage) {
+        language = this->language;
     }
     const gfx::TextTable* const table = gfx->textTables[group];
-    const std::uint32_t index = table->textsPerLanguage * variant + (id & 0xffff);
+    const std::uint32_t index = table->textsPerLanguage * language + (id & 0xffff);
     return AtFileOffset<char>(gfx->views[group], table->offsets[index]);
 }
 

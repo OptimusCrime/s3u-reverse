@@ -3,7 +3,8 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/ui/menus_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "registration.h"
 
@@ -26,7 +27,7 @@ constexpr std::uint32_t kTextRefused = 0x90156;     // raw-ok: a text id
 void ClearName(CMapSelectDialog* self) { self->map_name = texts::kEmpty.c_str(); }
 
 void Refuse(CMapSelectDialog* self, std::uint32_t textId) {
-    ui::message::ShowTextMessage(self->graphics, self->owner, textId);
+    self->owner->ShowText(textId);
     ClearName(self);
 }
 

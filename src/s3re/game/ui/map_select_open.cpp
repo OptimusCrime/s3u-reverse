@@ -48,8 +48,6 @@ template <typename T>
 const T* Chunk(CMapSelectDialog* self, std::uint32_t id) {
     return static_cast<const T*>(self->map_file->GetChunk(id, 0u));
 }
-void Release(CMapSelectDialog* self, std::uint32_t id) { self->map_file->ReleaseChunk(id, 0u); }
-
 bool AmazonsInstalled() { return static_cast<std::uint8_t>(g_config.get().HasAmazons()) != 0; }
 
 // The random map tab: a map in memory with the generator's settings.
@@ -98,19 +96,19 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
         }
     }
     if (players != nullptr) {
-        Release(self, kChunkSavePlayers);
+        self->map_file->ReleaseChunk(kChunkSavePlayers, 0u);
     }
     if (setup != nullptr) {
-        Release(self, kChunkSaveTime);
+        self->map_file->ReleaseChunk(kChunkSaveTime, 0u);
     }
     if (amazons != nullptr) {
-        Release(self, kChunkSaveAmazons);
+        self->map_file->ReleaseChunk(kChunkSaveAmazons, 0u);
     }
     if (header != nullptr) {
-        Release(self, kChunkSaveMapName);
+        self->map_file->ReleaseChunk(kChunkSaveMapName, 0u);
     }
     if (general != nullptr) {
-        Release(self, kChunkSavePlayerNames);
+        self->map_file->ReleaseChunk(kChunkSavePlayerNames, 0u);
     }
     return result;
 }
@@ -147,13 +145,13 @@ std::uint32_t OpenMap(CMapSelectDialog* self) {
         result = kResultUnreadable;
     }
     if (info != nullptr) {
-        Release(self, kChunkMapInfo);
+        self->map_file->ReleaseChunk(kChunkMapInfo, 0u);
     }
     if (players != nullptr) {
-        Release(self, kChunkPlayers);
+        self->map_file->ReleaseChunk(kChunkPlayers, 0u);
     }
     if (extra != nullptr) {
-        Release(self, kChunkMapExtra);
+        self->map_file->ReleaseChunk(kChunkMapExtra, 0u);
     }
     return result;
 }

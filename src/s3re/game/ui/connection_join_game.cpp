@@ -7,7 +7,7 @@
 #include "game/texts.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/inline_message_kit.h"
+#include "game/graphics/gfx_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -38,10 +38,6 @@ constexpr std::uint32_t kCdNormal = 8;  // PromptForCD's CD argument
 constexpr std::uint32_t kCdAmazons = 9;
 constexpr std::int32_t kRequestJoin = 4;   // the requested net state: join a game
 constexpr std::uint32_t kCommandJoin = 9;  // PostCommand's command (probably "continue to the game launch")
-
-void ShowText(CConnectionDialog* self, std::uint32_t textId) {
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId);
-}
 
 // The name edit's text.
 std::string Name(CConnectionDialog* self) {
@@ -75,7 +71,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
     const std::string name = Name(self);
     g_config->SetPlayerName(&name);
     if (self->shared->busy != 0) {
-        ShowText(self, kTextBusy);
+        self->draw_thread->ShowText(kTextBusy);
         return;
     }
     {
@@ -84,19 +80,19 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
     }
     const std::uint32_t selection = self->game_list->GetSelection();
     if (selection == kNoSelection) {
-        ShowText(self, kTextNoGame);
+        self->draw_thread->ShowText(kTextNoGame);
         return;
     }
     if (g_debugSwitch.get() == 0 && !net::SameNetworkBuild(session.build)) {
-        ShowText(self, kTextOtherBuild);
+        self->draw_thread->ShowText(kTextOtherBuild);
         return;
     }
     if (AmazonsGame(session) && (g_config.get().HasAmazons() & 0xff) == 0) {
-        ShowText(self, kTextNoAmazons);
+        self->draw_thread->ShowText(kTextNoAmazons);
         return;
     }
     if (Name(self) == texts::kEmpty.c_str()) {
-        ShowText(self, kTextNoName);
+        self->draw_thread->ShowText(kTextNoName);
         return;
     }
     if (!CdPresent(self, session)) {

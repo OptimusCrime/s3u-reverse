@@ -25,11 +25,8 @@ constexpr std::uint32_t kCancelText = 0x90060;  // raw-ok: text id
 constexpr std::uint32_t kButtonGfx = 0x20001;
 constexpr std::uint32_t kTextFormat = 0x10;
 constexpr std::uint32_t kConnectingText = 0x90061;  // raw-ok: text id
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kStateStart = 0;
 constexpr std::uint32_t kStateConnecting = 1;
-
-std::uint32_t Now() { return Milliseconds(); }
 
 }  // namespace
 
@@ -44,7 +41,7 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
       graphics(graphicsData),
       draw_thread(drawThread),
       state(kStateStart),
-      state_time(Now()),
+      state_time(Milliseconds()),
       new_player(static_cast<std::uint8_t>(newPlayer)),
       remember(static_cast<std::uint8_t>(rememberLogin)),
       name(nameText),
@@ -64,9 +61,9 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
         shared->player_name = name;
         shared->ConnectToLobby();
         state = kStateConnecting;
-        state_time = Now();
+        state_time = Milliseconds();
     });
-    SetLabel(status_text, graphics->TextAddress(kConnectingText, kAnyVariant));
+    status_text.SetText(graphics->Text(kConnectingText));
 }
 
 }  // namespace s3re::game
