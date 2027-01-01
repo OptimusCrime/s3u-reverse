@@ -53,7 +53,7 @@ std::uint32_t lobby::LobbySession::Logon(const lobby::SocketAddressVector& addre
     if (IsConnectionLost()) {
         return kConnectionLost;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     lobbyServer = 1;
     if (logonRetval == kLoggedOut) {
         logonRetval = kLogonPending;
@@ -81,7 +81,7 @@ void lobby::LobbySession::Logout() {
     if (IsConnectionLost()) {
         return;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     if (server != nullptr) {
         lobby::CLMLogout message;
         connection->SendProtocolMessage(server, &message, 0);
@@ -94,8 +94,7 @@ void lobby::LobbySession::Logout() {
     text.clear();
     textArguments.Clear();
     connectionLost = 0;
-    delete ownPlayer;
-    ownPlayer = nullptr;
+    ownPlayer.reset();
     serverData.Clear();
     serverAddresses.Clear();
     groups.Clear();
@@ -107,7 +106,7 @@ bool lobby::LobbySession::GetTextMessage(std::uint32_t id, std::string* result, 
     if (IsConnectionLost()) {
         return true;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     if (textId != id) {
         text.clear();
         textArguments.Clear();
@@ -131,7 +130,7 @@ void lobby::LobbySession::JoinGroup(const lobby::Group* group, const std::string
     if (IsConnectionLost()) {
         return;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     lobby::CLMAddPlayerToGroup message(group->id, ownPlayer->id, password, &ownPlayer->address, &ownPlayer->name);
     connection->SendProtocolMessage(server, &message, 0);
 }
@@ -146,7 +145,7 @@ void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const std:
     if (IsConnectionLost()) {
         return;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     lobby::GroupRecord entry;
     entry.address = ownPlayer->address;
     std::memcpy(entry.guid, guid, sizeof(entry.guid));

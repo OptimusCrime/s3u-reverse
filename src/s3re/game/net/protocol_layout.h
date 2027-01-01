@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 namespace s3re::game::lobby_protocol {
 
@@ -107,7 +108,7 @@ struct PlayerIndex {
     PlayerIndex& operator=(const PlayerIndex& other);           // 0x606ae0 (clones it, too)
     virtual ~PlayerIndex() noexcept(false);                     // 0x606950
     lobby::SocketAddress* key;  // +4 the player's address (a sender of the UDP session); the order is by pointer
-    PlayerProtocol* protocol;   // +8 the player's CPlayerProtocol (owned)
+    std::unique_ptr<PlayerProtocol> protocol;  // the player's connection
 
     bool operator==(const PlayerIndex& other) const { return key == other.key; }
 };

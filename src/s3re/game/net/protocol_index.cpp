@@ -5,7 +5,6 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -57,7 +56,7 @@ s3re::game::lobby::SocketAddress* lobby_protocol::LobbyProtocol::GetPlayerKeyAt(
 // The protocol state of the player with this key (an unknown key gives the first entry's; an empty index first gets an
 // entry).
 lobby_protocol::PlayerProtocol* lobby_protocol::LobbyProtocol::GetPlayer(s3re::game::lobby::SocketAddress* key) {
-    return FindEntry(&players, key)->protocol;
+    return FindEntry(&players, key)->protocol.get();
 }
 
 namespace {

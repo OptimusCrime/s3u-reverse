@@ -4,16 +4,15 @@
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/game_new.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 #include <vector>
 
 namespace s3re::game {
@@ -46,19 +45,21 @@ void net::NetThread::PlayEventsFromFile() {
         }
     }
     for (;;) {
-        std::uint8_t* const packet = event_file->ReadEvent();
-        if (packet == nullptr) {
+        net::PacketBytes event = event_file->ReadEvent();
+        if (event == nullptr) {
             return;
         }
-        play_next_step = ExecuteStepOf(packet);
+        const std::uint8_t* const packet = event.get();
+        const std::uint32_t step = ExecuteStepOf(packet);
+        play_next_step = step;
         if (debug_log != 0) {
-            DebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
+            DebugLog(texts::kNetEventQueued, step);
         }
-        pending.Insert(new net::CAnnounceType(packet, now, player_active));
+        pending.Insert(net::CAnnounceType(std::move(event), now, player_active));
         Hooked_CNetThread_OnNetAnnounce(this, packet);
         step_changed = 1;
         const std::uint32_t limit = MinActivePlayerStep() + kLookAheadSteps;
-        if (ExecuteStepOf(packet) > limit) {
+        if (step > limit) {
             return;
         }
     }

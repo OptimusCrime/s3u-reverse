@@ -7,7 +7,6 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/compiler.h"
 
 #include <cstddef>

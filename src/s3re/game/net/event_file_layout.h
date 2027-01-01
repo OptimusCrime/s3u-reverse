@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace s3re::game::net {
@@ -17,15 +18,15 @@ struct CEventFile : framework::CObject {
     ~CEventFile() noexcept(false) override;  // 0x49dab0
 
     framework::GameFile stream;
-    std::uint32_t mode;       // 1: writing (-record), 0: reading (-play)
-    std::uint32_t header[2];  // the file header: a magic number and the last step (SetHeaderValue)
-    std::uint8_t* buffer;     // the whole file when reading (operator new)
-    std::int32_t size;        // its size
-    std::int32_t position;    // the read position
+    std::uint32_t mode;                      // 1: writing (-record), 0: reading (-play)
+    std::uint32_t header[2];                 // the file header: a magic number and the last step (SetHeaderValue)
+    std::unique_ptr<std::uint8_t[]> buffer;  // the whole file when reading
+    std::int32_t size;                       // its size
+    std::int32_t position;                   // the read position
 
     void Close();
     void Open(const std::string* path, std::uint32_t mode);
-    std::uint8_t* ReadEvent();
+    std::unique_ptr<std::uint8_t[]> ReadEvent();
     void SetHeaderValue(std::uint32_t value);
     void WriteEvent(const std::uint8_t* packet);
 

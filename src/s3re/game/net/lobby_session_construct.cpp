@@ -12,6 +12,7 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <memory>
 
 namespace s3re::game {
 
@@ -20,16 +21,6 @@ namespace {
 constexpr std::uint32_t kFirstPort = 3343;
 constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
 constexpr std::uint32_t kProtocolArg = 250;
-
-constexpr std::int32_t kGuardLine = 263;
-constexpr std::int32_t kProtocolLine = 296;
-constexpr std::int32_t kHelperLine = 300;
-
-void CheckMemory(const void* object, const GameText& what, std::int32_t line) {
-    if (object == nullptr) {
-        Win32_ThrowOutOfMemory(what.c_str(), texts::kLobbyClientSourceFile.c_str(), line);
-    }
-}
 
 // Opens the session's socket on the first free port. Without a socket the
 // session is one whose connection is lost.
@@ -59,13 +50,10 @@ S3RE_METHOD(0x005c4930, lobby::LobbySession::LobbySession);
 
 // The lobby client's session: its socket, the connection's protocol and the thread that serves them.
 lobby::LobbySession::LobbySession() {
-    lock = new framework::CCriticalSection();
-    CheckMemory(lock, texts::kLpGuard, kGuardLine);
+    lock = std::make_unique<framework::CCriticalSection>();
     OpenSocket(this);
-    connection = new lobby_protocol::LobbyProtocol(this, &local, kProtocolArg);
-    CheckMemory(connection, texts::kLpProtocol, kProtocolLine);
-    helperThread = new lobby::CHelperThread(connection, this, lock);
-    CheckMemory(helperThread, texts::kLpHelperThread, kHelperLine);
+    connection = std::make_unique<lobby_protocol::LobbyProtocol>(this, &local, kProtocolArg);
+    helperThread = std::make_unique<lobby::CHelperThread>(connection.get(), this, lock.get());
     helperThread->CMessagedThread::Start(framework::AppThread());
 }
 

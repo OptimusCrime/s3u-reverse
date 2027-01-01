@@ -5,7 +5,6 @@
 #include "game/strings.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"
-#include "game/framework/game_new.h"
 #include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
@@ -18,7 +17,6 @@
 #include "game/texts.h"
 #include "msvc6/random.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/clock.h"
 #include "msvc6/virtual_class.h"
 

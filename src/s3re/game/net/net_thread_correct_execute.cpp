@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <utility>
 #include <vector>
 
 namespace s3re::tooling {}  // namespace s3re::tooling
@@ -25,13 +26,6 @@ constexpr std::uint8_t kMessageExecuteTo = 0x11;
 constexpr std::uint8_t kMessageBytes = 8;
 
 using net::ExecuteToMessage;
-
-// Deletes the entry's execute types (in a copy of its vector; the dictionary's own vector is left as it is).
-void DeleteExecuteTypes(const net::ExecuteTypes& types) {
-    for (const net::CExecuteType* const type : types) {
-        delete type;
-    }
-}
 
 }  // namespace
 
@@ -57,7 +51,6 @@ void net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) {
     containers::SortedVector<std::uint32_t> later_steps;
     for (const auto& [step, types] : execute_types) {
         if (step > message->step) {
-            DeleteExecuteTypes(types);
             later_steps.Insert(step);
         }
     }
@@ -68,12 +61,11 @@ void net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) {
     // the queued requests, handled here or sent again
     if (is_host != 0) {
         for (std::uint32_t i = 0; i < requests_sorted.size(); ++i) {
-            const net::CRequestType* const request = requests_sorted[i];
-            tooling::OnNetRequestWithTooling(this, request->packet, local_index);
+            tooling::OnNetRequestWithTooling(this, requests_sorted[i].packet.get(), local_index);
         }
     } else {
-        for (net::CRequestType* const request : requests_sorted) {
-            outgoing.Append(request);
+        for (net::CRequestType& request : requests_sorted) {
+            outgoing.Append(std::move(request));
         }
     }
     requests_sorted.Clear();

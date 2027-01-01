@@ -12,7 +12,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
@@ -29,10 +28,6 @@ using lobby::LobbySession;
 namespace {
 
 constexpr std::uint32_t kGetLobbyServerListId = 5;
-constexpr std::uint32_t kNewSessionLine = 2730;
-
-// A new session.
-lobby::LobbySession* AllocateSession() { return new lobby::LobbySession(); }
 
 }  // namespace
 
@@ -47,7 +42,7 @@ S3RE_METHOD(0x005cba60, lobby::LobbySession::AdjustConnectionTimeout);
 // connection is lost.
 void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     LobbySession* const session = this;
-    const GameLock locked(session->lock);
+    const GameLock locked(session->lock.get());
     if (!IsConnectionLost()) {
         session->connection->AdjustPlayerTimeout(session->server, timeout);
     }
@@ -71,10 +66,7 @@ void lobby::LobbyClient::NewSession() {
     client->session = nullptr;
     client->unkB1 = 0;
     client->loggedIn = 0;
-    client->session = AllocateSession();
-    if (client->session == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
-    }
+    client->session = new lobby::LobbySession();
     client->session->SetIndexServers(client->indexServerAddresses);
 }
 

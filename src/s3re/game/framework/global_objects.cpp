@@ -9,7 +9,6 @@
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/random.h"
 
 #include <cstddef>

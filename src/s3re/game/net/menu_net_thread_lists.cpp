@@ -26,9 +26,6 @@ constexpr std::int32_t kNoPlayer = -1;
 constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionsReset = 0x90010;         // raw-ok: text id
 
-using Member0 = std::uint32_t (*)(std::uint32_t);
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-
 }  // namespace
 
 S3RE_METHOD(0x00460120, menus::CNetThread::RefreshConnections);

@@ -8,7 +8,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "system/files.h"
 #include "system/program.h"
@@ -16,6 +15,7 @@
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <utility>
 

@@ -69,7 +69,7 @@ bool lobby::LobbySession::GetPatchInfos(const GameVersion& version, PatchInfos* 
     if (connectionLost != 0) {
         Fail(texts::kLobbyGetPatchInfos, kErrorLost);
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     if (protocolPending == 0) {
         indexServer = 1;
         patch = PatchInfos();

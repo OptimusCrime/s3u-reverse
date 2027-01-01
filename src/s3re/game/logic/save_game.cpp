@@ -20,7 +20,6 @@
 #include "game/world.h"
 #include "msvc6/dates.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/files.h"
 
 #include <cstddef>

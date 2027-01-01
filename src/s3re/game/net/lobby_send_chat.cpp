@@ -26,7 +26,7 @@ S3RE_METHOD(0x005c62b0, lobby::LobbySession::SendChatMessage);
 // Sends a chat line typed in the lobby to the other players of a group (and keeps it in the session's chat), or runs it
 // as a command when it starts with "/".
 void lobby::LobbySession::SendChatMessage(const lobby::Group* group, const std::string* text) {
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     if (connectionLost != 0) {
         return;
     }
@@ -42,7 +42,7 @@ void lobby::LobbySession::SendChatMessage(const lobby::Group* group, const std::
     ShortenSpaceRuns(line);
     lobby::Group known = *found;
     for (lobby::Player& player : known.players) {
-        if (!player.IsSame(ownPlayer)) {
+        if (!player.IsSame(ownPlayer.get())) {
             lobby::CLMChatMessage2 message(known.id, ownPlayer->id, &line, 0);
             connection->SendProtocolMessage(&player.address, &message, kSendDirect);
         }

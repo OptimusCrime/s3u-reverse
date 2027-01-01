@@ -11,7 +11,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/clock.h"
 
 #include <cstddef>
@@ -29,8 +28,6 @@ constexpr std::uint32_t kSyncDelete = 2;
 constexpr std::size_t kRecordBytes = 24;
 
 using IdVector = containers::SortedVector<std::uint32_t>;
-
-using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 // Logs the old entries and clears the dictionary.
 void ClearSyncList(net::NetSession* session) {

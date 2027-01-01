@@ -10,7 +10,6 @@
 #include "game/logic/message_queue.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -51,12 +50,12 @@ void net::NetThread::ReportSilentPlayers() {
         // the oldest packet this player hasn't acknowledged
         for (std::uint32_t k = 0; k < pending.size(); ++k) {
             const int player = players[i];
-            net::CAnnounceType* const packet = pending[k];
-            if ((packet->IsAcknowledged(static_cast<std::uint32_t>(player)) & 0xff) != 0) {
+            const net::CAnnounceType& packet = pending[k];
+            if (packet.IsAcknowledged(static_cast<std::uint32_t>(player))) {
                 continue;
             }
-            if (static_cast<std::int32_t>(pending[k]->GetSentTime()) < static_cast<std::int32_t>(oldest)) {
-                oldest = pending[k]->GetSentTime();
+            if (static_cast<std::int32_t>(packet.GetSentTime()) < static_cast<std::int32_t>(oldest)) {
+                oldest = packet.GetSentTime();
             }
         }
         if (now - oldest <= silence_timeout + kPendingGraceMs && !late) {

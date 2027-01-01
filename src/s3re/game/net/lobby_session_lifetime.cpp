@@ -8,7 +8,6 @@
 #include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstdint>
 #include <cstring>
@@ -38,15 +37,12 @@ void lobby::LobbySession::StopHelperThread() {
     LobbySession* const session = this;
     if (session->helperThread != nullptr) {
         try {
-            QuitAndWait(session->helperThread);
+            QuitAndWait(session->helperThread.get());
         } catch (framework::CHResult* error) {
             delete error;
         }
-        if (session->helperThread != nullptr) {
-            delete static_cast<framework::CThread*>(session->helperThread);
-        }
+        delete session->helperThread.release();  // (throws if the thread still runs)
     }
-    session->helperThread = nullptr;
 }
 
 S3RE_METHOD(0x005c4d30, lobby::LobbySession::~LobbySession);
@@ -55,10 +51,8 @@ S3RE_METHOD(0x005c4d30, lobby::LobbySession::~LobbySession);
 // its lists.
 lobby::LobbySession::~LobbySession() noexcept(false) {
     StopHelperThread();
-    delete connection;
-    connection = nullptr;
-    delete lock;
-    lock = nullptr;
+    connection.reset();
+    lock.reset();
     Close();
 }
 

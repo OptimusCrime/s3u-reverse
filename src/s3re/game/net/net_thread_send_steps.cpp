@@ -7,7 +7,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -24,7 +23,7 @@ struct StepMessage : net::ExecuteToMessage {  // header {0x11, 0, 8, 1}
 
 // The step of the first pending entry.
 std::uint32_t FirstPendingValue(net::NetThread* thread) {
-    const std::uint8_t* const record = thread->pending[0]->data;
+    const std::uint8_t* const record = thread->pending[0].data.get();
     std::uint32_t value;
     std::memcpy(&value, record + 6, 4);
     return value;

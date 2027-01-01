@@ -8,7 +8,6 @@
 
 namespace s3re::game {
 
-std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);
 std::uint32_t CLMPlayerdata_ClanPack(framework::CLMGeneric* self);
 std::uint32_t CLMPlayerdata_IsFlagSet(framework::CLMGeneric* self);
 std::string CLMPlayerdata_Text(framework::CLMGeneric* self);

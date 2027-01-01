@@ -15,8 +15,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kLessLowByte = 0xFFFFFF01;
-
 using lobby::ServerData;
 using lobby::SocketAddress;
 

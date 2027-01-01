@@ -8,7 +8,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/thread_layout.h"

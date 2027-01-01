@@ -25,7 +25,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/framework/app_thread.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "system/threads.h"

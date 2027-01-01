@@ -10,12 +10,10 @@
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/strings.h"
-#include "game/framework/game_new.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/handles.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -39,6 +37,7 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -155,10 +154,6 @@ void CConsoleThread::LeaveMenus() {
 
 namespace {
 
-constexpr std::uint32_t kMenuSharedBytes = sizeof(MenuSharedData);    // 0x2dc
-constexpr std::uint32_t kMenuDrawBytes = sizeof(menus::CDrawThread);  // 0x170
-constexpr std::uint32_t kMenuNetBytes = sizeof(menus::CNetThread);    // 0xfc
-
 void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
     using ThrowFn = void (*)(const char* name, const char* file, std::int32_t line);
     Win32_ThrowOutOfMemory(name.c_str(), texts::kConsoleFile.c_str(), line);
@@ -179,14 +174,7 @@ void CConsoleThread::EnterMenus() {
 
 namespace {
 
-constexpr std::uint32_t kQueueBytes = sizeof(MessageQueue);  // 0x34
 constexpr std::uint32_t kQueueSize = 0x1000;
-constexpr std::uint32_t kSemaphoreBytes = sizeof(framework::CSemaphore);  // 0x14
-constexpr std::uint32_t kNetThreadBytes = sizeof(net::NetThread);         // 0x1278
-constexpr std::uint32_t kBounceMessageBytes = 0x4000;                     // the message buffer, from its last member on
-constexpr std::uint32_t kBounceThreadBytes = offsetof(net::BounceThread, messages) + kBounceMessageBytes;  // 0x4074
-constexpr std::uint32_t kDrawThreadBytes = sizeof(gfx::CDrawThread);                                       // 0x74
-constexpr std::uint32_t kLogicThreadBytes = sizeof(CLogicThread);                                          // 0x678
 constexpr std::int32_t kDrawThreadLine = 0x214;
 
 void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {

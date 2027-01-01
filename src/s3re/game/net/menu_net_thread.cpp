@@ -7,7 +7,6 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
-#include "game/framework/game_new.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_timer.h"
@@ -18,13 +17,13 @@
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/framework/running_session.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <string>
 
 namespace s3re::game {
@@ -36,9 +35,6 @@ constexpr std::uint32_t kStateJoin = 4;  // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 std::uint32_t Now() { return Milliseconds(); }
 
 }  // namespace
@@ -48,24 +44,22 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     session = session_;
     shared = shared_;
     local_player = nullptr;
-    this->timer = nullptr;
     poll_countdown = -1;
     Now();
     poll_time = Now();
-    framework::CTimer* const timer = new framework::CTimer(0);
-    this->timer = timer;
+    timer = std::make_unique<framework::CTimer>(0);
 }
 
-menus::CNetThread::~CNetThread() noexcept(false) { delete timer; }
+menus::CNetThread::~CNetThread() noexcept(false) = default;
 
 void menus::CNetThread::OnStart() {
     framework::CGameThread::OnStart();
-    Win32_CTimer_Create(timer, nullptr, 0, nullptr);
-    Win32_CTimer_StartPeriodic(timer, kTimerPeriodMs);
+    Win32_CTimer_Create(timer.get(), nullptr, 0, nullptr);
+    Win32_CTimer_StartPeriodic(timer.get(), kTimerPeriodMs);
     {
         const GameLock locked(shared->GetLock());
-        waits.Append(shared->net_to_event);
-        waits.Append(timer);
+        waits.Append(shared->net_to_event.get());
+        waits.Append(timer.get());
     }
     DebugLog(texts::kMenuNetThreadInitDone);
 }

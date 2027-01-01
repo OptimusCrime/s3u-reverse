@@ -4,7 +4,6 @@
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstdint>
 #include <cstring>

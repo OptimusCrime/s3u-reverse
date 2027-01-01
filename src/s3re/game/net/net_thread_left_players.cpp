@@ -13,7 +13,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -51,10 +50,6 @@ struct NetMessage {
 };
 static_assert(sizeof(NetMessage) == kMessageBytes);
 
-using Member0 = std::uint32_t (*)(std::uint32_t);
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-
 // The player's record as a remote player (null: another kind).
 framework::CRemotePlayer* RemotePlayerOf(const net::NetThread* thread, std::uint32_t p) {
     return dynamic_cast<framework::CRemotePlayer*>(thread->session->PlayerOfId(p));
@@ -66,14 +61,11 @@ using PendingVector = net::AnnounceVector;
 void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     PendingVector& pending = thread->pending;
     for (std::uint32_t i = 0; i < pending.size();) {
-        net::CAnnounceType* const packet = pending[i];
-        if (!packet->Acknowledge(p)) {
+        if (pending[i].Acknowledge(p)) {
+            pending.RemoveAt(static_cast<std::int32_t>(i));
+        } else {
             ++i;
-            continue;
         }
-        pending.RemoveAt(static_cast<std::int32_t>(i));
-        packet->FreeData();
-        msvc6::GameOperatorDelete(packet);
     }
 }
 
@@ -82,17 +74,16 @@ void LogPendingPackets(net::NetThread* thread) {
     const PendingVector& pending = thread->pending;
     DebugLog(texts::kNetNowAnnouncesPending, pending.size());
     if (!pending.empty()) {
-        const net::CAnnounceType* const first = pending[0];
         std::uint32_t step = 0;
-        std::memcpy(&step, first->data + 6, 4);
+        std::memcpy(&step, pending[0].data.get() + 6, 4);
         DebugLog(texts::kNetFirstForStep, step);
     }
     for (std::uint32_t i = 0; i < pending.size(); ++i) {
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0
-            acks[k] = pending[i]->IsAcknowledged(k) & 0xff;
+            acks[k] = pending[i].IsAcknowledged(k) ? 1 : 0;
         }
-        const std::uint8_t* const data = pending[i]->data;
+        const net::PacketBytes& data = pending[i].data;
         DebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]), acks[0],
                  acks[1], acks[2], acks[3], acks[4], acks[5], acks[6], acks[7], acks[8], acks[9], acks[10]);
     }

@@ -82,9 +82,9 @@ std::uint32_t RunNetRequest(NetThread* self, const std::uint8_t* message, std::u
 // The request of the vector's last CRequestType gets the issuing step.
 template <typename Requests>
 void StampLast(const Requests& requests, std::uint32_t step) {
-    const game::net::CRequestType* const type = requests.back();
+    const game::net::CRequestType& type = requests.back();
     const auto stamp = static_cast<std::uint16_t>(step);
-    std::memcpy(type->packet + kIssueStepOffset, &stamp, 2);
+    std::memcpy(type.packet.get() + kIssueStepOffset, &stamp, 2);
 }
 
 // The 16-bit step from the wire, extended around `reference`.

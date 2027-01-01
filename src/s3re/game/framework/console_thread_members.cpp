@@ -12,7 +12,6 @@
 #include "game/texts.h"
 #include "game/logic/logic_thread_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"

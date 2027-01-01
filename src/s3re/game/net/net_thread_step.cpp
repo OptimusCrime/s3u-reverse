@@ -69,10 +69,6 @@ constexpr std::uint8_t kMessagePingInfo = 0x22;  // FillPingInfo's message
 // Does nothing.
 void NetThread_IgnoreMessage(const net::NetThread* /*self*/, const std::uint8_t* /*message*/,
                              std::uint32_t /*sender*/) {}
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(net::NetThread*, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 // A message from the logic thread, popped as dwords.
 union LogicMessageBuffer {

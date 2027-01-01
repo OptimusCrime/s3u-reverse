@@ -48,7 +48,7 @@ void lobby::LobbySession::OpenPrivateChat(const lobby::Group* group, const Playe
     if (connectionLost != 0) {
         return;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     lobby::Player player = KnownPlayer(this, *group, *partner);
     lobby::SocketAddress* const peer = AddSender(&player.address);
     connection->OpenPlayer(peer);

@@ -33,8 +33,6 @@ constexpr std::uint32_t kLobbyStateJoined = 5;
 using framework::NetworkError;
 using RunningSession = framework::CRunningSession;
 
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b);
 bool Superseded(const menus::CNetThread* thread) { return thread->shared->IsRequestSuperseded(); }
 
 // The session looked up in the lobby (0x460730).

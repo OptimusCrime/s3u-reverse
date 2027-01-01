@@ -7,7 +7,6 @@
 namespace s3re::game {
 
 std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);
-std::uint32_t CRequestType_GetValue(const net::CRequestType* self);
 std::uint32_t GameConfig_NotificationLevel(const GameConfig* self);
 
 }  // namespace s3re::game

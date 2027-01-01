@@ -3565,6 +3565,9 @@
 0x0049d740 StaticDtorReg_7a9978
 0x0049d750 StaticDtor_7a9978
 0x0049d790 CRequestType::scalar_deleting_destructor
+0x0049d7d0 CRequestType::~CRequestType
+0x0049d870 CAnnounceType::FreeData
+0x0049d980 CExecuteType::~CExecuteType
 0x0049da90 ScalarDeletingDestructor_49da90
 0x0049dee0 StaticInitEntry_7a9c28
 0x0049def0 StaticInit_7a9c28

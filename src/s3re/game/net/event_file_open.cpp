@@ -11,11 +11,11 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <string>
 
 namespace s3re::game {}  // namespace s3re::game
@@ -29,7 +29,6 @@ using net::CEventFile;
 constexpr std::uint32_t kReadMode = 0;   // -play
 constexpr std::uint32_t kWriteMode = 1;  // -record
 constexpr std::uint32_t kHeaderBytes = 8;
-constexpr std::int32_t kOutOfMemoryLine = 270;
 constexpr std::int32_t kWrongModeLine = 289;
 
 using framework::GameFile;
@@ -48,11 +47,8 @@ void ReadWholeFile(CEventFile* file) {
     stream.Read(file->header, kHeaderBytes);
     file->size = stream.Size() - static_cast<std::int32_t>(kHeaderBytes);
     stream.MoveTo(kHeaderBytes);
-    file->buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(file->size)));
-    if (file->buffer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kFilebufText.c_str(), texts::kNetHelpSourceFile.c_str(), kOutOfMemoryLine);
-    }
-    const std::int32_t bytesRead = stream.Read(file->buffer, static_cast<std::uint32_t>(file->size));
+    file->buffer = std::make_unique<std::uint8_t[]>(static_cast<std::uint32_t>(file->size));
+    const std::int32_t bytesRead = stream.Read(file->buffer.get(), static_cast<std::uint32_t>(file->size));
     DebugLog(texts::kEventFileSizesLog, bytesRead, file->size);
     stream.Close();
     file->position = 0;

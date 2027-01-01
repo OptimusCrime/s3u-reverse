@@ -21,9 +21,11 @@ constexpr std::uint32_t kFirstPacketsAlways = 3;  // the first three pending pac
 constexpr std::uint32_t kBundleDwords = 125;      // then only while the bundle is below this
 constexpr int kSendTimes = 2;
 
-net::CAnnounceType* Pending(net::NetThread* thread, std::uint32_t index) { return thread->pending[index]; }
+net::CAnnounceType* Pending(net::NetThread* thread, std::uint32_t index) { return &thread->pending[index]; }
 // The packet of pending[index].
-std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) { return thread->pending[index]->data; }
+std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
+    return thread->pending[index].data.get();
+}
 
 }  // namespace
 

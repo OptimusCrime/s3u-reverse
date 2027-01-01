@@ -135,7 +135,7 @@ S3RE_METHOD(0x005c67a0, lobby::LobbySession::RunChatCommand);
 // Runs a "/" command typed into the lobby chat: ignoring or no longer ignoring a player, switching the chat log,
 // whispering to a player of the group; any other command goes to the lobby server.
 void lobby::LobbySession::RunChatCommand(const lobby::Group* group, const std::string* text) {
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     Command{this, group, *text}.Run();
 }
 

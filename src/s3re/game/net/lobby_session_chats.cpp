@@ -30,7 +30,7 @@ S3RE_METHOD(0x005ca5e0, lobby::LobbySession::LeaveGroup);
 
 // Closes the connection of a private chat.
 void lobby::LobbySession::ClosePrivateChat(const lobby::PrivateChat* key) {
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     const lobby::PrivateChat* const chat = FindSame(privateChats, *key);
     connection->Update_608ea0(chat != nullptr ? chat->address : nullptr);
 }
@@ -40,7 +40,7 @@ void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, 
     if (IsConnectionLost()) {
         return;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     const lobby::PrivateChat* const found = FindSame(privateChats, *key);
     const lobby::PrivateChat chat = found != nullptr ? *found : lobby::PrivateChat();
     lobby::CLMChatMessage2 message(0, ownPlayer->id, text, 0);
@@ -51,7 +51,7 @@ void lobby::LobbySession::SendPrivateChatMessage(const lobby::PrivateChat* key, 
 
 // Answers an invitation to a private chat.
 void lobby::LobbySession::AnswerPrivateChat(const lobby::PrivateChat* key, std::uint32_t accept) {
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     lobby::PrivateChat* chat = FindSame(privateChats, *key);
     if (chat == nullptr && !privateChats.empty()) {
         chat = &privateChats[0];  // (an unknown chat counts as the first one)
@@ -69,7 +69,7 @@ void lobby::LobbySession::LeaveGroup(const lobby::Group* group) {
     if (IsConnectionLost()) {
         return;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     lobby::CLMRemovePlayerFromGroup message(group->id, ownPlayer->id);
     connection->SendProtocolMessage(server, &message, 0);
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(privateChats.size());) {

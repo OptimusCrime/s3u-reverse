@@ -6,7 +6,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -19,8 +18,6 @@ namespace {
 
 constexpr std::uint32_t kSilenceMs = 5000;  // a player silent this long is overdue
 constexpr std::uint32_t kRepeatMs = 30000;  // the check's own repeat interval
-
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 }  // namespace
 

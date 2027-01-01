@@ -33,8 +33,6 @@ constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kHostedLobbyState1 = 3;  // the lobby manager's states that host the game
 constexpr std::uint32_t kHostedLobbyState2 = 4;
 
-using Member0 = std::uint32_t (*)(std::uint32_t);
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using framework::NetworkError;
 
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }

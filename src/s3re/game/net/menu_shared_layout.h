@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <memory>
 #include <string>
 
 namespace s3re::game {
@@ -49,13 +50,13 @@ struct MenuSharedData {
     void ForgetPlayers();
     void ForgetSessions();
 
-    s3re::game::framework::CEvent* net_to_event = nullptr;    // CEvent* lpNetToEvent
-    s3re::game::framework::CEvent* net_from_event = nullptr;  // CEvent* lpNetFromEvent
-    std::int32_t net_state = 0;                               // written by the net thread (MenuNetState)
-    std::int32_t requested_state = 0;                         // the dialogs' request (MenuNetState)
-    std::int32_t processing_request = -1;                     // the request the net thread works on (-1: none)
-    std::uint8_t busy = 0;                                    // inside a blocking network call
-    containers::Vector<std::string> connections;              // the names of the connections there are
+    std::unique_ptr<framework::CEvent> net_to_event;    // wakes the net thread
+    std::unique_ptr<framework::CEvent> net_from_event;  // wakes the menus
+    std::int32_t net_state = 0;                         // written by the net thread (MenuNetState)
+    std::int32_t requested_state = 0;                   // the dialogs' request (MenuNetState)
+    std::int32_t processing_request = -1;               // the request the net thread works on (-1: none)
+    std::uint8_t busy = 0;                              // inside a blocking network call
+    containers::Vector<std::string> connections;        // the names of the connections there are
     containers::SortedVector<framework::CRunningSession> sessions;
     containers::SortedPointerVector<framework::CPlayer> players;
     framework::NetworkError last_error = framework::NetworkError::kNone;

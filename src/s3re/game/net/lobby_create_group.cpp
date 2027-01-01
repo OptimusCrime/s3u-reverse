@@ -15,7 +15,7 @@ S3RE_METHOD(0x005cab50, lobby::LobbySession::CreateGroup);
 
 // Asks the lobby server to add a group (probably a new game or chat room) to a parent group.
 void lobby::LobbySession::CreateGroup(const lobby::Group* group, const lobby::Group* parent) {
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     if (connectionLost != 0) {
         return;
     }

@@ -18,7 +18,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
@@ -28,6 +27,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 namespace s3re::game {
 

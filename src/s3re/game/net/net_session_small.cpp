@@ -29,9 +29,6 @@ constexpr std::uint32_t kMaxExecuteToBytes = 12;
 constexpr std::uint32_t kMaxExecuteToDwords = 3;
 constexpr std::uint32_t kPacketBytes = 16;  // CRC + the message
 
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-
 }  // namespace
 
 // Takes a player's "max execute to" message: up to which step the player may run, and its current step (lockstep pacing
@@ -71,7 +68,7 @@ void net::NetThread::OnNetNewHost(const net::NewHostMessage*, std::uint32_t play
     local_player->Send(host_player, AsBytes(packet, kPacketBytes));
 }
 
-net::BounceThread::~BounceThread() noexcept(false) { delete event_file; }
+net::BounceThread::~BounceThread() noexcept(false) = default;
 
 // Sets the session's player limit (never below its minimum).
 void net::NetSession::SetMaxPlayers(std::uint32_t count) {
@@ -133,6 +130,5 @@ S3RE_METHOD(0x00471510, net::NetSession::CloseJoining);
 S3RE_METHOD(0x00470aa0, net::NetSession::OnSetPlayerData);
 S3RE_METHOD(0x00470d50, net::NetSession::CreateRemotePlayer);
 S3RE_METHOD(0x00471df0, net::NetSession::CombinedSyncFlags);
-using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
 
 }  // namespace s3re::game

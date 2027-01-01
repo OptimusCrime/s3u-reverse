@@ -6,7 +6,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -16,13 +15,15 @@ namespace s3re::game {
 
 namespace {
 
-using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-
-// Takes `packet` out of the vector.
-void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
-    if (const std::int32_t at = pending->IndexOf(packet); at >= 0) {
-        pending->RemoveAt(at);
+// The pending packet `message` is for, or -1.
+std::int32_t FindPending(const net::AnnounceVector& pending, const std::uint8_t* message) {
+    for (std::uint32_t i = 0; i < pending.size(); ++i) {
+        const net::PacketBytes& data = pending[i].data;
+        if (data[4] == message[4] && data[5] == message[5]) {
+            return static_cast<std::int32_t>(i);
+        }
     }
+    return -1;
 }
 
 }  // namespace
@@ -44,28 +45,18 @@ void net::NetThread::OnNetAcknowledge(const std::uint8_t* message, std::uint32_t
                  static_cast<std::uint32_t>(message[5]));
     }
     ++view->acknowledges;
-    net::CAnnounceType* packet = nullptr;
-    for (std::uint32_t i = 0; i < view->pending.size() && packet == nullptr; ++i) {
-        packet = view->pending[i];
-        const std::uint8_t* const data = packet->data;
-        if (data[4] != message[4] || data[5] != message[5]) {
-            packet = nullptr;
-        }
-    }
-    if (packet == nullptr) {
+    const std::int32_t at = FindPending(view->pending, message);
+    if (at < 0) {
         ++view->unmatched;
         return;
     }
-    if ((packet->IsAcknowledged(player) & 0xff) == 0) {
-        const std::uint32_t sent = packet->GetSentTime();
-        OnPingTimeReceived(player, now - sent);
+    net::CAnnounceType& packet = view->pending[static_cast<std::uint32_t>(at)];
+    if (!packet.IsAcknowledged(player)) {
+        OnPingTimeReceived(player, now - packet.GetSentTime());
     }
-    if (!packet->Acknowledge(player)) {
-        return;
+    if (packet.Acknowledge(player)) {
+        view->pending.RemoveAt(at);
     }
-    RemovePending(&view->pending, packet);
-    packet->FreeData();
-    msvc6::GameOperatorDelete(packet);
 }
 
 }  // namespace s3re::game

@@ -9,7 +9,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -51,16 +50,9 @@ void CNetThread_OnLogicCurrentStep(net::NetThread* self, const TickMessage* mess
     if (tick < self->last_step) {
         if (const net::ExecuteTypes* const types = self->execute_types.Find(tick + 1); types != nullptr) {
             // pass each stored message on
-            for (const net::CExecuteType* const type : *types) {
-                const std::uint32_t dwords = static_cast<std::uint32_t>(type->block[kBlockSize]) >> 2;
-                Push(self->from_net_queue, type->block, dwords, 0);
-            }
-            // delete them and forget the step
-            for (net::CExecuteType* const object : *types) {
-                if (object != nullptr) {
-                    CExecuteType_Destroy(object);
-                    msvc6::GameOperatorDelete(object);
-                }
+            for (const net::CExecuteType& type : *types) {
+                const std::uint32_t dwords = static_cast<std::uint32_t>(type.command[kBlockSize]) >> 2;
+                Push(self->from_net_queue, type.command.get(), dwords, 0);
             }
             self->execute_types.Remove(tick + 1);
         }

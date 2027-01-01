@@ -22,8 +22,6 @@ namespace s3re::game {
 
 namespace {
 
-using Self = CSiedlerMainWindow;
-
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
 constexpr std::uint32_t kNoCursorResource = 0xFFFFFFFFu;
 constexpr std::uint32_t kLineArrow = 138;  // Dirk\mainwindow.cpp

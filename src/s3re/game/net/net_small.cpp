@@ -24,7 +24,6 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -40,15 +39,9 @@ namespace rtti {
 struct TypeDescriptor;
 }  // namespace rtti
 }  // namespace s3re::msvc6
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
 namespace s3re::game {
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
 }  // namespace s3re::game
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
 
 namespace s3re::game {
 
@@ -67,13 +60,6 @@ constexpr std::uint32_t kSharedStateLeaving = 6;  // CMenuSharedData +8 (net sta
 constexpr std::uint8_t kMessageKillPlayer = 5;  // the KillPlayer message's first byte
 constexpr std::uint8_t kKillPlayerSize = 8;     // its third byte and its size
 
-using Member0 = std::uint32_t (*)(std::uintptr_t);
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using Std1 = std::uint32_t (*)(std::uint32_t a);
-using Std2 = std::uint32_t (*)(std::uint32_t a, std::uint32_t b);
-
 // The end of the two in-game network threads: the event file is closed.
 void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFile* file, std::uint32_t headerValue) {
     if (recording != 0) {
@@ -90,12 +76,12 @@ void FinishEventFile(std::uint8_t recording, std::uint8_t playing, net::CEventFi
 
 void net::NetThread::OnExit() {
     framework::CGameThread::OnExit();
-    FinishEventFile(recording, playing, event_file, last_step);
+    FinishEventFile(recording, playing, event_file.get(), last_step);
 }
 
 void net::BounceThread::OnExit() {
     framework::CGameThread::OnExit();
-    FinishEventFile(recording, playing, event_file, execute_step + kBounceHeaderExtra);
+    FinishEventFile(recording, playing, event_file.get(), execute_step + kBounceHeaderExtra);
 }
 
 // Marks the packet's player (probably as having answered) and re-evaluates the thread's state.
@@ -209,7 +195,7 @@ void GameSettings_SetIsHost(GameSettings* self, std::uint32_t) { self->is_host =
 
 void menus::CNetThread::OnExit() {
     waits.Clear();
-    Win32_CTimer_Stop(timer);
+    Win32_CTimer_Stop(timer.get());
     framework::CGameThread::OnExit();
 }
 

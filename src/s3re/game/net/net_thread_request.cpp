@@ -5,16 +5,16 @@
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/game_new.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <utility>
 
 namespace s3re::game {}  // namespace s3re::game
 
@@ -24,13 +24,10 @@ namespace {
 
 using net::NetThread;
 
-constexpr std::uint32_t kLineNew = 1155;
 constexpr std::uint8_t kMessageAnnounce = 0x12;
 constexpr std::uint32_t kAnnounceExtra = 4;    // the announce is 4 bytes longer (the step)
 constexpr std::uint32_t kAnnounceHeader = 12;  // bytes before the copied payload
 constexpr std::uint32_t kRequestPayload = 8;   // the request's payload offset
-
-using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t AheadStep(NetThread* self) {
     return self->MinActivePlayerStep() + static_cast<std::uint32_t>(self->ping_steps22c);
@@ -38,10 +35,8 @@ std::uint32_t AheadStep(NetThread* self) {
 
 // The request turned into a pending announce (0x46ca47).
 void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message) {
-    std::uint8_t* const bytes = framework::AllocateObject<std::uint8_t>(message[2] + kAnnounceExtra);
-    if (bytes == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpNew.c_str(), texts::kNetCppFile.c_str(), kLineNew);
-    }
+    auto packet = std::make_unique<std::uint8_t[]>(message[2] + kAnnounceExtra);
+    std::uint8_t* const bytes = packet.get();
     std::memcpy(bytes, message, 4);
     const std::uint8_t size = static_cast<std::uint8_t>(bytes[2] + kAnnounceExtra);
     bytes[0] = kMessageAnnounce;
@@ -58,7 +53,7 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     const std::int32_t payload = static_cast<std::int32_t>(bytes[2]) - static_cast<std::int32_t>(kAnnounceHeader);
     std::memcpy(bytes + kAnnounceHeader, message + kRequestPayload, static_cast<std::size_t>(payload));
-    view->pending.Insert(new net::CAnnounceType(bytes, self->now, self->player_active));
+    view->pending.Insert(net::CAnnounceType(std::move(packet), self->now, self->player_active));
     Hooked_CNetThread_OnNetAnnounce(self, bytes);
     self->step_changed = 1;
 }
@@ -86,7 +81,7 @@ std::uint32_t CNetThread_OnNetRequest(NetThread* self, const std::uint8_t* messa
     ++view->requests;
     std::uint32_t i = 0;
     for (; i < view->pending.size(); ++i) {
-        const std::uint8_t* const data = view->pending[i]->data;
+        const net::PacketBytes& data = view->pending[i].data;
         if (data[4] == message[4] && data[5] == message[5]) {
             break;
         }

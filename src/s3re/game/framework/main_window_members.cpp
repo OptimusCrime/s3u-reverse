@@ -23,8 +23,6 @@ namespace s3re::game {
 
 namespace {
 
-using Self = CSiedlerMainWindow;
-
 constexpr std::uint32_t kDefaultStyle = 0x90c80000u;  // WS_POPUP | WS_VISIBLE | WS_CAPTION | WS_SYSMENU
 constexpr std::uint32_t kDefaultCursorId = 0x73;
 constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW

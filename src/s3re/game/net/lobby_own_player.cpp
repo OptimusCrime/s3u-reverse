@@ -8,6 +8,7 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace s3re::game {
@@ -36,7 +37,7 @@ void CheckNoPlayerYet(const LobbySession* session, const lobby::SocketAddress* s
 void SetOwnPlayer(LobbySession* session, std::uint32_t id, std::uint32_t clan, const std::string& text,
                   const Lines& lines) {
     const std::string noName;
-    session->ownPlayer = new lobby::Player(id, clan, &noName, &text, session->local, 0);
+    session->ownPlayer = std::make_unique<lobby::Player>(id, clan, &noName, &text, session->local, 0);
 }
 
 }  // namespace

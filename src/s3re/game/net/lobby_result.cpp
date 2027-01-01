@@ -82,7 +82,7 @@ bool FromChatPartner(const LobbySession* session, const lobby::SocketAddress* se
 }
 
 void UpdatePlayers(LobbySession* session, const lobby::SocketAddress* sender, bool keepSender) {
-    auto* const protocol = session->connection;
+    auto* const protocol = session->connection.get();
     for (std::uint32_t i = 0; i < protocol->GetPlayerCount(); ++i) {
         lobby::SocketAddress* const key = protocol->GetPlayerKeyAt(i);
         if (!keepSender || key != sender) {

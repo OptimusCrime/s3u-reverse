@@ -354,7 +354,7 @@ void Dump(const game::CLobbyDialog* dialog, const char* when) {
         S3RE_LOG("lobby-dump: no session");
         return;
     }
-    const game::GameLock locked(session->lock);
+    const game::GameLock locked(session->lock.get());
     DumpSession(session);
 }
 

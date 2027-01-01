@@ -24,7 +24,7 @@ namespace {
 // connection is lost, with the session locked.
 template <typename Build>
 void SendLocked(LobbySession* session, Build build) {
-    const GameLock locked(session->lock);
+    const GameLock locked(session->lock.get());
     if (!session->IsConnectionLost()) {
         auto message = build();
         session->connection->SendProtocolMessage(session->server, &message, 0);

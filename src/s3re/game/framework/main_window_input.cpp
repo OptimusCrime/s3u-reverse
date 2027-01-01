@@ -10,7 +10,6 @@
 #include "game/texts.h"
 #include "msvc6/characters.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -144,8 +143,6 @@ void ShowWindowsCursor(CSiedlerMainWindow* self) {
 }
 
 }  // namespace
-
-using Self = CSiedlerMainWindow;
 
 // The main window is destroyed: the Windows cursor comes back and the application is told to quit.
 std::uint32_t CSiedlerMainWindow::OnDestroy(SystemWindow* hwnd) {

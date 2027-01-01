@@ -7,7 +7,6 @@
 #include "game/tables.h"
 #include "msvc6/characters.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>

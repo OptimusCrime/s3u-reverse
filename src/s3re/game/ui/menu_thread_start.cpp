@@ -124,7 +124,7 @@ std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
 void AddWaitables(CDrawThread* thread) {
     thread->waits.Append(&thread->timer);
     thread->waits.Append(thread->event_queue);
-    thread->waits.Append(thread->shared->net_from_event);
+    thread->waits.Append(thread->shared->net_from_event.get());
 }
 
 }  // namespace

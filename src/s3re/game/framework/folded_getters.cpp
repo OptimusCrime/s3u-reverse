@@ -63,9 +63,6 @@ std::uint32_t GameConfig_NotificationLevel(const GameConfig* self) { return self
 // The bytes an FTP session has received.
 std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self) { return self->bytesReceived; }
 
-// The number kept with a network request (when it was sent).
-std::uint32_t CRequestType_GetValue(const net::CRequestType* self) { return self->value; }
-
 // The screen layout of the game's configuration.
 std::uint32_t GameConfig::GetScreenLayout() const { return screen_layout; }
 

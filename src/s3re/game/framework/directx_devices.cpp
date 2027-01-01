@@ -6,7 +6,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
 #include "system/compiler.h"

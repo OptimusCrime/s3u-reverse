@@ -16,7 +16,6 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
-#include "msvc6/game_heap.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
 

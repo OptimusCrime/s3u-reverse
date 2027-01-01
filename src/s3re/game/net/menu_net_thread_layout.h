@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace s3re::game {
@@ -43,7 +44,7 @@ struct CNetThread : framework::CGameThread {
     s3re::game::net::NetSession* session;               // net::NetSession*
     s3re::game::framework::CLocalPlayer* local_player;  // (null: none)
     framework::CWaitableBag waits;                      // what Step waits for
-    s3re::game::framework::CTimer* timer;               // framework::CTimer* every 500 ms
+    std::unique_ptr<framework::CTimer> timer;           // every 500 ms
     framework::CRunningSession chosen;                  // the chosen session
     std::string game_name;
     std::string password;

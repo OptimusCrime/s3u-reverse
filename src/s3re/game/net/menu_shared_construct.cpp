@@ -9,6 +9,7 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <memory>
 
 namespace s3re::game {
 
@@ -19,9 +20,9 @@ S3RE_METHOD(0x00467070, MenuSharedData::~MenuSharedData);
 // already (after a lobby game), the lobby is shown again.
 MenuSharedData::MenuSharedData(lobby::LobbyClient* lobbyClient, CLobbyManager* lobbyManager)
     : lobby_client(lobbyClient), lobby_manager(lobbyManager) {
-    net_to_event = new framework::CEvent();
+    net_to_event = std::make_unique<framework::CEvent>();
     net_to_event->Create(nullptr, 0, 0, nullptr);
-    net_from_event = new framework::CEvent();
+    net_from_event = std::make_unique<framework::CEvent>();
     net_from_event->Create(nullptr, 0, 0, nullptr);
     if (lobby_client != nullptr && lobby_client->IsLoggedIn()) {
         lobby_manager->Start(&player_name, g_config->Dword28(), false);
@@ -36,8 +37,8 @@ MenuSharedData::~MenuSharedData() noexcept(false) {
     if (online != 0 && unlinked == 0) {
         DisconnectFromLobby();
     }
-    delete net_to_event;
-    delete net_from_event;
+    net_to_event.reset();
+    net_from_event.reset();
 }
 
 void MenuSharedData::ForgetPlayers() {

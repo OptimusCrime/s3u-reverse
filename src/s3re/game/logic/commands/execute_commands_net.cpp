@@ -15,7 +15,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "msvc6/format.h"
-#include "msvc6/game_heap.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/graphics/gfx_layout.h"

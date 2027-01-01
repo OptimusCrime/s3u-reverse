@@ -27,7 +27,7 @@ lobby::LobbyServerVector lobby::LobbySession::GetLobbyServer() {
     if (connectionLost != 0) {
         return list;
     }
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     if (protocolPending == 0) {
         serverData.Clear();
         protocolPending = 1;

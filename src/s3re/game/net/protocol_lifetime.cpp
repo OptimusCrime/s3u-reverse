@@ -14,13 +14,13 @@
 #include "game/texts.h"
 #include "game/net/protocol.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <new>
 #include <string>
 #include <vector>
@@ -58,7 +58,7 @@ void EnsureProtocol(PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::Socke
     if (self->protocol != nullptr) {
         return;
     }
-    self->protocol = new PlayerProtocol(a, b, self->key, c);
+    self->protocol = std::make_unique<PlayerProtocol>(a, b, self->key, c);
 }
 
 }  // namespace

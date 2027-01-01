@@ -30,8 +30,6 @@ using PlayerVector = containers::SortedPointerVector<framework::CPlayer>;
 
 using framework::CRunningSession;
 using framework::NetworkError;
-using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
-using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 // Looks for sessions; returns the error.
 NetworkError FindSessions(const menus::CNetThread* thread, SessionVector* list) {

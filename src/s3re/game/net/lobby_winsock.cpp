@@ -86,21 +86,6 @@ S3RE_FUNCTION(0x005ec550, Lobby_CWinsockLoader_Construct);
 // --- The wrappers
 
 using Api0 = std::uint32_t (*)();
-using Api1 = std::uint32_t (*)(std::uint32_t);
-using Api2 = std::uint32_t (*)(std::uint32_t, std::uint32_t);
-using Api3 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t);
-using Api5 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Api6 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                               std::uint32_t);
-
-// The functions' types.
-using Wrap0 = std::uint32_t (*)();
-using Wrap1 = std::uint32_t (*)(std::uint32_t);
-using Wrap2 = std::uint32_t (*)(std::uint32_t, std::uint32_t);
-using Wrap3 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t);
-using Wrap5 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Wrap6 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                std::uint32_t);
 
 namespace {
 
@@ -193,7 +178,6 @@ S3RE_FUNCTION(0x005ec810, Lobby_Winsock_htonl);
 S3RE_FUNCTION(0x005ec830, Lobby_Winsock_htons);
 S3RE_FUNCTION(0x005ec850, Lobby_Winsock_inet_addr);
 S3RE_FUNCTION(0x005ec870, Lobby_Winsock_ntohs);
-using WrapStack1 = decltype(&Lobby_Winsock_inet_ntoa);
 S3RE_FUNCTION(0x005ec890, Lobby_Winsock_inet_ntoa);
 S3RE_FUNCTION(0x005ec8b0, Lobby_Winsock_gethostbyname);
 S3RE_FUNCTION(0x005ec8c0, Lobby_Winsock_WSAGetLastError);

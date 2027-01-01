@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <string>
 
 namespace s3re::game::framework {
@@ -348,14 +349,14 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5d4e50
 
     // the members lock it
-    s3re::game::framework::CCriticalSection* lock = nullptr;
+    std::unique_ptr<framework::CCriticalSection> lock;
     // serves the socket
-    s3re::game::lobby::CHelperThread* helperThread = nullptr;
+    std::unique_ptr<CHelperThread> helperThread;
     // the protocol of the server connection
-    s3re::game::lobby_protocol::LobbyProtocol* connection = nullptr;
+    std::unique_ptr<lobby_protocol::LobbyProtocol> connection;
     // the server's address (null: none), the key of its player in the protocol
     SocketAddress* server = nullptr;
-    Player* ownPlayer = nullptr;               // the own CPlayer record, or 0
+    std::unique_ptr<Player> ownPlayer;         // the own CPlayer record, or 0
     SocketAddressVector indexServerAddresses;  // probably the index servers (SetIndexServers 0x5c5040)
     std::uint8_t connectionLost = 0;           // set by ReportConnectionError (0x5c4fe0)
     std::uint8_t protocolPending = 0;          // bProtocolPending: a request (patch infos, server list) sent,

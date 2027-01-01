@@ -6,12 +6,12 @@
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 namespace s3re::game {
@@ -50,19 +50,16 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
 // vector grows or is copied).
 lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
     key = other.key;
-    protocol = nullptr;
-    if (other.protocol == nullptr) {
-        return;
+    if (other.protocol != nullptr) {
+        protocol = std::make_unique<PlayerProtocol>(*other.protocol);
     }
-    protocol = new PlayerProtocol(*other.protocol);
 }
 
 // Assigns an entry of the lobby protocol's player index: frees the player's protocol state and clones the other
 // entry's.
 lobby_protocol::PlayerIndex& lobby_protocol::PlayerIndex::operator=(const PlayerIndex& other) {
     key = other.key;
-    delete protocol;
-    protocol = other.protocol != nullptr ? new PlayerProtocol(*other.protocol) : nullptr;
+    protocol = other.protocol != nullptr ? std::make_unique<PlayerProtocol>(*other.protocol) : nullptr;
     return *this;
 }
 

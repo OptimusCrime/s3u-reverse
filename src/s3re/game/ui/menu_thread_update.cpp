@@ -331,7 +331,7 @@ std::uint32_t MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
     Event event{};
     DispatchEvents(self, event);
 
-    if (signalled == &self->timer || signalled == self->shared->net_from_event) {
+    if (signalled == &self->timer || signalled == self->shared->net_from_event.get()) {
         event.type = kEventCodeTick;
         SendToScreen(self, event);
     }

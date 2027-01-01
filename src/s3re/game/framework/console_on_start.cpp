@@ -13,7 +13,6 @@
 #include "system/program.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/game_heap.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>

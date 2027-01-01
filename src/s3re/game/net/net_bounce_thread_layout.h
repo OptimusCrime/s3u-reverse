@@ -5,10 +5,7 @@
 #include "game/net/net_thread_layout.h"
 #include <cstddef>
 #include <cstdint>
-
-namespace s3re::game::net {
-struct CEventFile;
-}
+#include <memory>
 
 namespace s3re::game::net {
 
@@ -18,14 +15,14 @@ struct BounceThread : NetThreadBase {
     void OnExit() override;                    // 0x46f6b0
     void Step() override;                      // 0x46f6f0
 
-    CEventFile* event_file;  // the CEventFile of -record / -play (0: none)
-    std::uint8_t netmon;     // -netmon: log the events
-    std::uint8_t recording;  // -record
-    std::uint8_t playing;    // -play
+    std::unique_ptr<CEventFile> event_file;  // of -record / -play (else null)
+    std::uint8_t netmon;                     // -netmon: log the events
+    std::uint8_t recording;                  // -record
+    std::uint8_t playing;                    // -play
     std::uint8_t unk05b;
-    std::uint8_t* event;        // the event being written, or the next one to replay
-    std::uint32_t last_step;    // the replay file's last step (its header value)
-    std::uint8_t event_serial;  // the recorded events' running number
+    std::unique_ptr<std::uint8_t[]> event;  // the next one to replay
+    std::uint32_t last_step;                // the replay file's last step (its header value)
+    std::uint8_t event_serial;              // the recorded events' running number
     std::uint8_t unk065[3];
     std::uint32_t command_at;        // the recorded command's index in the buffer
     std::uint32_t execute_step;      // the step the logic thread reported last

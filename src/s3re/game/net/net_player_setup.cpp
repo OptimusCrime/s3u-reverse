@@ -8,12 +8,12 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/clock.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 namespace s3re::game {}  // namespace s3re::game
 
@@ -25,13 +25,10 @@ using net::CEventFile;
 
 constexpr std::uint32_t kWriteMode = 1;  // CEventFile +0x68
 constexpr std::uint32_t kHeaderBytes = 8;
-constexpr std::uint32_t kReadOutOfMemoryLine = 336;
 constexpr std::uint32_t kLocalPlayerType = 1;  // Dirk::CPlayer::type
 constexpr std::uint32_t kNoRequest = 0xffffffffu;
 constexpr std::int32_t kPingSlots = 10;
 constexpr std::int32_t kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
-
-using Member0 = std::uint32_t (*)(std::uintptr_t);
 
 }  // namespace
 
@@ -49,8 +46,7 @@ void net::CEventFile::Close() {
         file->stream.Close();
         return;
     }
-    msvc6::GameOperatorDelete(file->buffer);
-    file->buffer = nullptr;
+    file->buffer.reset();
 }
 
 // Appends one packet to the recording.
@@ -58,30 +54,26 @@ void net::CEventFile::WriteEvent(const std::uint8_t* packet) {
     stream.Write(packet, packet[2]);  // (its third byte is its size)
 }
 
-// Takes the next packet of a replay (a new block the caller frees), or null at the end.
-std::uint8_t* net::CEventFile::ReadEvent() {
+// Takes the next packet of a replay or null at the end.
+std::unique_ptr<std::uint8_t[]> net::CEventFile::ReadEvent() {
     CEventFile* const file = this;
     const std::int32_t start = file->position;
     if (start + 4 > file->size) {
         return nullptr;
     }
     std::uint32_t first;
-    std::memcpy(&first, file->buffer + start, 4);
+    std::memcpy(&first, file->buffer.get() + start, 4);
     file->position = start + 4;
     const std::uint32_t size = (first >> 16) & 0xff;  // the packet's byte 2
-    auto* const packet = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
-    if (packet == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpMsg.c_str(), texts::kNetHelpSourceFile.c_str(), kReadOutOfMemoryLine);
-    }
-    std::memcpy(packet, &first, 4);
+    auto packet = std::make_unique<std::uint8_t[]>(size);
+    std::memcpy(packet.get(), &first, 4);
     const std::uint32_t position = static_cast<std::uint32_t>(file->position);
     const std::uint32_t rest = size - 4;
     if (position + rest > static_cast<std::uint32_t>(file->size)) {
         file->position = file->size;
-        msvc6::GameOperatorDelete(packet);
         return nullptr;
     }
-    const std::uint8_t* const source = file->buffer + position;
+    const std::uint8_t* const source = file->buffer.get() + position;
     for (std::uint32_t i = 0; i < rest; ++i) {
         packet[4 + i] = source[i];
     }

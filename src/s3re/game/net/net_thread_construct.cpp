@@ -8,13 +8,13 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 namespace s3re::game {
 
@@ -58,7 +58,7 @@ net::NetThread::NetThread() {
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {
-        event_file = new net::CEventFile();
+        event_file = std::make_unique<net::CEventFile>();
     }
     ping = kSlot37cInitial;
     for (std::uint32_t player = 0; player < net::kNetPlayers; ++player) {

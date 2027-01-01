@@ -8,6 +8,7 @@
 #include "game/framework/thread_layout.h"
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 
 namespace s3re::game {
 struct MessageQueue;
@@ -28,10 +29,10 @@ struct NewHostMessage;
 struct PingInfoMessage;
 
 // The commands of one ExecuteStep.
-using ExecuteTypes = containers::SortedPointerVector<CExecuteType>;
-using RequestVector = containers::PointerVector<CRequestType>;
-using AnnounceVector = containers::SortedPointerVector<CAnnounceType>;
-using AcknowledgeVector = containers::PointerVector<CAcknowledgeType>;
+using ExecuteTypes = containers::SortedVector<CExecuteType>;
+using RequestVector = containers::Vector<CRequestType>;
+using AnnounceVector = containers::SortedVector<CAnnounceType>;
+using AcknowledgeVector = containers::Vector<CAcknowledgeType>;
 
 // What the two in-game network threads have in common (net_thread_base.cpp).
 struct NetThreadBase : framework::CGameThread {
@@ -69,9 +70,9 @@ struct NetThread : NetThreadBase {
     std::uint8_t recording;  // the game's -record option
     std::uint8_t playing;    // the game's -play option
     std::uint8_t unk08b;
-    std::uint32_t play_last_step;           // -play: the event file's header value (its last step)
-    std::uint32_t play_next_step;           // -play: the ExecuteStep of the last packet played
-    CEventFile* event_file;                 // the CEventFile
+    std::uint32_t play_last_step;  // -play: the event file's header value (its last step)
+    std::uint32_t play_next_step;  // -play: the ExecuteStep of the last packet played
+    std::unique_ptr<CEventFile> event_file;
     framework::CLocalPlayer* local_player;  // (a CGameLocalPlayer)
     std::uint32_t local_index;              // the local player's index in the per-player arrays
     // the host's player record
@@ -81,7 +82,7 @@ struct NetThread : NetThreadBase {
     std::uint32_t host_index;       // the host's index (-1: none); PostStatus reports it
     framework::CWaitableBag waits;  // what Step waits for
     containers::Dictionary<std::uint32_t, ExecuteTypes> execute_types;  // the commands per ExecuteStep
-    RequestVector outgoing;  // CRequestType*: requests to send, our announces not seen back yet
+    RequestVector outgoing;  // requests to send, our announces not seen back yet
     RequestVector requests_sorted;
     AnnounceVector pending;  // sent, not yet acknowledged by everyone
     AcknowledgeVector acknowledge_vector;

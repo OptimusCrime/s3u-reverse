@@ -11,7 +11,6 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/framework/virtuals.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -20,6 +19,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <utility>
 #include <vector>
 
 namespace s3re::game {}  // namespace s3re::game
@@ -36,8 +37,6 @@ constexpr std::uint32_t kAnnounceHeader = 12;  // the packet's payload starts he
 constexpr std::uint32_t kCommandHeader = 4;    // the logic's command block's payload starts here
 constexpr std::uint8_t kCommandMessage = 1;    // the command block's type byte
 constexpr std::uint8_t kAcknowledgeMessage = 0x13;
-constexpr std::uint32_t kLineCommand = 1250;
-constexpr std::uint32_t kLineAcknowledge = 1289;
 
 // The packet's fields (net_thread.cpp).
 constexpr std::size_t kPacketCommand = 1;
@@ -46,11 +45,6 @@ constexpr std::size_t kPacketSender = 4;
 constexpr std::size_t kPacketSequence = 5;
 constexpr std::size_t kPacketStep = 6;  // unaligned dword
 
-[[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
-    Win32_ThrowOutOfMemory(what.c_str(), texts::kNetCppFile.c_str(), line);
-    S3RE_UNREACHABLE();
-}
-
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;
     std::memcpy(&step, packet + kPacketStep, 4);
@@ -58,38 +52,28 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 }
 
 // Our own announce came back: its sent request is answered. Returns whether none was found (`missed`).
-bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uint8_t* packet) {
-    net::CRequestType* const request = new net::CRequestType(packet[kPacketSender], packet[kPacketSequence]);
-    net::CRequestType* entry = nullptr;
-    if (const std::int32_t index = view->outgoing.IndexOf(request); index >= 0) {
-        entry = view->outgoing[static_cast<std::uint32_t>(index)];
-        view->outgoing.RemoveAt(index);
+bool MatchSentRequest(net::NetThread* self, const std::uint8_t* packet) {
+    const std::int32_t index =
+        self->outgoing.IndexOf(net::CRequestType(packet[kPacketSender], packet[kPacketSequence]));
+    if (index < 0) {
+        ++self->misses;
+        return true;
     }
-    bool missed = false;
-    if (entry != nullptr) {
-        const std::uint32_t sent = CRequestType_GetValue(entry);
-        self->OnPingTimeReceived(self->host_index, self->now - sent);
-        view->requests_sorted.Append(entry);
-    } else {
-        missed = true;
-        ++view->misses;
-    }
-    delete request;
-    return missed;
+    net::CRequestType request = std::move(self->outgoing[static_cast<std::uint32_t>(index)]);
+    self->outgoing.RemoveAt(index);
+    self->OnPingTimeReceived(self->host_index, self->now - request.sent_time);
+    self->requests_sorted.Append(std::move(request));
+    return false;
 }
 
 // The block the logic executes: the packet without its network header.
-std::uint8_t* NewCommandBlock(const std::uint8_t* packet) {
-    auto* const block =
-        static_cast<std::uint8_t*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(packet[kPacketSize]) - 6));
-    if (block == nullptr) {
-        ThrowOutOfMemory(texts::kNetExe, kLineCommand);
-    }
-    std::memcpy(block, packet, 4);
+std::unique_ptr<std::uint8_t[]> NewCommandBlock(const std::uint8_t* packet) {
+    auto block = std::make_unique<std::uint8_t[]>(static_cast<std::uint32_t>(packet[kPacketSize]) - 6);
+    std::memcpy(block.get(), packet, 4);
     block[0] = kCommandMessage;
     block[2] = static_cast<std::uint8_t>(block[2] - 8);
     block[3] = 0;
-    std::memcpy(block + kCommandHeader, packet + kAnnounceHeader, static_cast<std::uint32_t>(block[2]) - 4);
+    std::memcpy(block.get() + kCommandHeader, packet + kAnnounceHeader, static_cast<std::uint32_t>(block[2]) - 4);
     return block;
 }
 
@@ -113,17 +97,12 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
     ++view->announces;
     bool missed = false;
     if (self->is_host == 0 && packet[kPacketSender] == self->local_index) {
-        missed = MatchSentRequest(self, view, packet);
+        missed = MatchSentRequest(self, packet);
     }
 
-    std::uint8_t* const command = NewCommandBlock(packet);
-    auto* const message = new net::CExecuteType{command, packet[kPacketSender], packet[kPacketSequence]};
-
-    if (view->execute_types.ValueOf(ExecuteStepOf(packet)).Contains(message)) {
-        if (message != nullptr) {
-            CExecuteType_Destroy(message);
-            msvc6::GameOperatorDelete(message);
-        }
+    net::CExecuteType command{NewCommandBlock(packet), packet[kPacketSender], packet[kPacketSequence]};
+    net::ExecuteTypes& commands = view->execute_types.ValueOf(ExecuteStepOf(packet));
+    if (commands.Contains(command)) {
         if (packet[kPacketSender] == self->local_index) {
             if (!missed) {
                 DebugLog(texts::kNetMultipleFalse);
@@ -141,23 +120,20 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
         self->event_file->WriteEvent(packet);
     }
 
-    view->execute_types.ValueOf(ExecuteStepOf(packet)).Insert(message);
+    commands.Insert(std::move(command));
 
-    auto* const acknowledge = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kAcknowledgeBytes));
-    if (acknowledge == nullptr) {
-        ThrowOutOfMemory(texts::kNetAck, kLineAcknowledge);
-    }
+    auto acknowledge = std::make_unique<std::uint8_t[]>(kAcknowledgeBytes);
     acknowledge[0] = kAcknowledgeMessage;
     acknowledge[2] = static_cast<std::uint8_t>(kAcknowledgeBytes);
     acknowledge[3] = 0;
     acknowledge[4] = packet[kPacketSender];
     acknowledge[5] = packet[kPacketSequence];
     if (self->is_host != 0) {
-        self->OnNetAcknowledge(acknowledge, self->local_index);
-        return msvc6::GameOperatorDelete(acknowledge);
+        self->OnNetAcknowledge(acknowledge.get(), self->local_index);
+        return 0;
     }
     const std::uint32_t step = ExecuteStepOf(packet);
-    view->acknowledge_vector.Append(new net::CAcknowledgeType{acknowledge, step});
+    view->acknowledge_vector.Append(net::CAcknowledgeType{std::move(acknowledge), step});
     self->step_changed = 1;
     return 0;
 }

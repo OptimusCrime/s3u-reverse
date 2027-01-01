@@ -22,14 +22,14 @@ constexpr std::uint32_t kBundleDwords = 125;
 constexpr std::uint8_t kClientMessageType = 0x20;
 constexpr int kSendTimes = 2;
 
-using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-
 // acknowledge_vector[index]'s packet: byte 2 its size, byte 3 counts how often it was sent.
 std::uint8_t* RepeatedPacket(const net::NetThread* thread, std::uint32_t index) {
-    return thread->acknowledge_vector[index]->block;
+    return thread->acknowledge_vector[index].packet.get();
 }
 // outgoing[index]'s packet.
-std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) { return thread->outgoing[index]->packet; }
+std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
+    return thread->outgoing[index].packet.get();
+}
 
 }  // namespace
 

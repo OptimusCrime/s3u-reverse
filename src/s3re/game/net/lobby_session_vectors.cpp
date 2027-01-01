@@ -12,7 +12,7 @@ S3RE_METHOD(0x005c9e20, lobby::LobbySession::GetPrivateChats);
 
 // The chat messages received since the last call; they leave the session.
 lobby::ChatMessages lobby::LobbySession::TakeChatMessages() {
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     ChatMessages taken = chatMessages;
     chatMessages.Clear();
     return taken;

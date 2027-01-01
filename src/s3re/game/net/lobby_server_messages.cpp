@@ -224,7 +224,7 @@ void lobby::LobbySession::OnMessage06(lobby::SocketAddress* sender, framework::C
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kServerListLine);
     AssertAnswerAwaited(session, kServerListLine + 1);
-    auto* const connection = session->connection;
+    auto* const connection = session->connection.get();
     connection->Update_608ec0(sender);
     session->answerReceived = 1;
     session->serverData = Lobby_CLMLobbyServerList_GetServers(message);
@@ -245,7 +245,7 @@ void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::C
         FailWithDataError(texts::kNoServer, kPatchInfosLine + 1);
     }
     AssertAnswerAwaited(session, kPatchInfosLine + 2);
-    auto* const connection = session->connection;
+    auto* const connection = session->connection.get();
     connection->Update_608ec0(sender);
     session->answerReceived = 1;
     session->answerCode = kPatchInfosAnswered;
