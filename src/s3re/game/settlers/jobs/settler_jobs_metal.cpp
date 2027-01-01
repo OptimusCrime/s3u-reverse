@@ -372,16 +372,16 @@ JobResult ToolsmithToolDone(SettlerContext& ctx) {
 // and the jobs.
 struct Workshop {
     Good third;
-    Job work;              // 0x129 / 0x12b / 0x12d: waits for inputs
-    Job check;             // 0x137 / 0x138 / 0x139: after putting a unit in
-    std::uint32_t notify;  // NotifyLocalPlayer kind when a unit is done
+    Job work;     // 0x129 / 0x12b / 0x12d: waits for inputs
+    Job check;    // 0x137 / 0x138 / 0x139: after putting a unit in
+    Notice done;  // a unit is
 };
-constexpr Workshop kWorkshops[3] = {{G::Stone, Job::CatapultWorkshopPutInput, Job::CatapultProduction, 13},
-                                    {G::Log, Job::BallistaWorkshopPutInput, Job::BallistaProduction, 14},
-                                    {G::Gunpowder, Job::CannonWorkshopPutInput, Job::CannonProduction, 15}};
+constexpr Workshop kWorkshops[3] = {
+    {G::Stone, Job::CatapultWorkshopPutInput, Job::CatapultProduction, Notice::kCatapultDone},
+    {G::Log, Job::BallistaWorkshopPutInput, Job::BallistaProduction, Notice::kBallistaDone},
+    {G::Gunpowder, Job::CannonWorkshopPutInput, Job::CannonProduction, Notice::kCannonDone}};
 constexpr std::uint8_t kStateUnitDone = 0x10;    // + k
 constexpr std::uint8_t kStateAmmunition = 0x20;  // + k
-constexpr std::uint32_t kNotifyAmmunitionDone = 23;
 constexpr std::uint8_t kAmmunitionPerOrder = 6;  // shots
 
 // 0x4f0229 / 0x4f04cc / 0x4f0730 (jobs 0x137..0x139): once all units are in
@@ -402,15 +402,15 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
             if (k == 0) {
                 DebugLog(texts::kCatapultProduction, ctx.settler.owner);
                 building.workshop.state = 0;
-                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.notify, ctx.settler.x, ctx.settler.y);
+                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.done, ctx.settler.x, ctx.settler.y);
             } else {
-                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.notify, ctx.settler.x, ctx.settler.y);
+                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.done, ctx.settler.x, ctx.settler.y);
                 building.workshop.state = 0;
             }
         } else if (state == kStateAmmunition + k) {
             ctx.world->ReleaseBuildingExtraTiles(number);
             building.ammunition = static_cast<std::uint8_t>(building.ammunition + kAmmunitionPerOrder);
-            ctx.world->NotifyLocalPlayer(ctx.settler.owner, kNotifyAmmunitionDone, ctx.settler.x, ctx.settler.y);
+            ctx.world->NotifyLocalPlayer(ctx.settler.owner, Notice::kAmmunitionDone, ctx.settler.x, ctx.settler.y);
             building.workshop.state = 0;
         }
     }

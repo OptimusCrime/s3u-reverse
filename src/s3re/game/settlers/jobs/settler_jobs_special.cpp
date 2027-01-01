@@ -367,10 +367,10 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
             ctx.Workplace().workshop.state = 0;
             ship.slot = 0;
             if (ship.art == SettlerType::TradeShip) {
-                world->NotifyLocalPlayer(s.owner, 21, s.x, s.y);
+                world->NotifyLocalPlayer(s.owner, Notice::kTradeShipDone, s.x, s.y);
             }
             if (ship.art == SettlerType::Ferry) {
-                world->NotifyLocalPlayer(s.owner, 22, s.x, s.y);
+                world->NotifyLocalPlayer(s.owner, Notice::kFerryDone, s.x, s.y);
             }
         }
         s.job = Job::ShipyardLeaveSlipway;
@@ -904,7 +904,7 @@ JobResult GongProduction(SettlerContext& ctx) {
         world->CreateSevenTileUnit(Value(SettlerType::Catapult), s.owner, x, y);
         DebugLog(texts::kGongProduction, static_cast<std::uint32_t>(s.owner));
         b.workshop.state = 0;
-        world->NotifyLocalPlayer(s.owner, 41, x, y);
+        world->NotifyLocalPlayer(s.owner, Notice::kGongDone, x, y);
     }
     s.job = Job::GongFetch;
     s.counter = 0;

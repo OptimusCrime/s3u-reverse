@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include "game/enums/notices.h"
 #include "game/raw.h"
 #include "game/class_types.h"
 #include "game/framework/object.h"
@@ -1021,7 +1022,7 @@ struct CGameData : layout::CGameDataFields {
     void MoveSettlerToDoor(std::uint32_t settler);
     void MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea);
     static std::uint8_t NextTransformTerrain(std::uint32_t kind, std::uint32_t from);
-    void NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y);
+    void NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint32_t x, std::uint32_t y);
     void OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player);
     void PayForSpell(std::uint32_t player, std::uint32_t spell);
     void PileDecAmountComing(std::uint32_t pile);

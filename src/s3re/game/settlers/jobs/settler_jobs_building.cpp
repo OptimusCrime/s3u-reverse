@@ -617,13 +617,13 @@ JobResult BowmanEnter(SettlerContext& ctx) {
 
 // The search of the woodcutter (trees, 0x18) and the stonecutter (stones, 0x19): 50 entries of the offset table around
 // the building's work point, from the settler's cursor. After 3000 entries without success the player is told
-// once (notification 0x12 / 0x13).
+// once.
 struct CutterSearch {
     std::int32_t step;    // the tree / stone is `step` tiles right and down of the found spot
     bool onMapByIsOnMap;  // woodcutter: IsOnMap; stonecutter: below map_size - 2
     std::uint8_t firstObject, lastObject;
     bool cursorStepsWhenNone;  // woodcutter: cursor + 1 when the first entry matched
-    std::uint32_t notification;
+    Notice noneLeft;
     J next;
     std::uint32_t animation;
 };
@@ -672,7 +672,7 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
         settler.next = 0;
         if (settler.tool_type == 0) {  // nothing found since the search began
             world->QueuePendingEvent(7, settler.building, 0);
-            world->NotifyLocalPlayer(settler.owner, kind.notification, settler.x, settler.y);
+            world->NotifyLocalPlayer(settler.owner, kind.noneLeft, settler.x, settler.y);
         }
         settler.tool_type = 0;
     }
@@ -687,11 +687,11 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
 }
 
 // 0x4ecf82 (job 0x18)
-constexpr CutterSearch kWoodcutterSearch{1,    true, kObjectFirstTree,   kObjectLastCuttableTree,
-                                         true, 0x12, J::WoodcutterLeave, 5};
+constexpr CutterSearch kWoodcutterSearch{
+    1, true, kObjectFirstTree, kObjectLastCuttableTree, true, Notice::kNoTreesLeft, J::WoodcutterLeave, 5};
 // 0x4ed213 (job 0x19)
-constexpr CutterSearch kStonecutterSearch{2,     false, kObjectFirstStone,   kObjectLastStone,
-                                          false, 0x13,  J::StonecutterLeave, 0x10};
+constexpr CutterSearch kStonecutterSearch{
+    2, false, kObjectFirstStone, kObjectLastStone, false, Notice::kNoStonesLeft, J::StonecutterLeave, 0x10};
 
 // The woodcutter at a tree (up-left of it) starts cutting, or walks home if the tree is gone.
 // 0x4ed4e2 (job 0x20)

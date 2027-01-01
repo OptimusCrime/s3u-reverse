@@ -86,7 +86,6 @@ constexpr std::uint32_t kCampaignComputerFailAbove = 22000;  // 0x55f0
 constexpr std::uint8_t kMaxDigsCounted = 32;
 constexpr std::uint8_t kDigsBeforeExhaustedNotice = 16;
 constexpr std::uint16_t kHistoryTopBit = 0x8000;
-constexpr std::uint32_t kNoticeMineExhausted = 17;  // NotifyLocalPlayer type 0x11
 constexpr std::int32_t kGemPointsForEgyptians = 4;
 
 // MinerJobEnter.
@@ -246,7 +245,7 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
         SetSettlerAnimation(settler, failAnimation);
         const layout::Building& after = buildings[miner.building];
         if (after.production.digs >= kDigsBeforeExhaustedNotice && after.work_x == 0) {
-            NotifyLocalPlayer(miner.owner, kNoticeMineExhausted, miner.x, miner.y);
+            NotifyLocalPlayer(miner.owner, Notice::kMineExhausted, miner.x, miner.y);
         }
         return;
     }

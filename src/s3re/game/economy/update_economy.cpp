@@ -97,7 +97,6 @@ constexpr std::uint16_t kNoDirection = 0xffff;  // Building::dock_direction
 constexpr std::uint16_t kRouteUnset = 0xffff;   // Trade::route_x
 
 // NotifyLocalPlayer kind 16: probably "military building without soldiers".
-constexpr std::uint32_t kNotifyBuildingUnmanned = 16;
 
 // The ring of six piles of the harbour and the marketplace.
 constexpr std::uint32_t kRingPiles = 6;
@@ -426,7 +425,7 @@ void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
     }
     if (building.garrison == 0 && building.military.class1_coming == 0 && building.military.class2_coming == 0 &&
         building.military.class3_coming == 0) {
-        world->NotifyLocalPlayer(building.owner, kNotifyBuildingUnmanned, building.x, building.y);
+        world->NotifyLocalPlayer(building.owner, Notice::kBuildingUnmanned, building.x, building.y);
     }
 }
 

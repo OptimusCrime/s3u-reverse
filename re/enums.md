@@ -395,6 +395,11 @@ geologist's signs, LogLand, IsGoodStartPosition, the map generator's
 ScatterResources calls). High confidence. Session 51: the copies in
 building_sites, player_queries and miner_jobs moved here.
 
+## Notices (`Notice`, `notices.h`; the argument of CGameData::NotifyLocalPlayer 0x4fec10)
+
+Named by what the sender has just done; every number is the index of `g_notificationKinds` (0x659dd0: list, level, icon, repeat time,
+radius). 1, 2 and 20 have no sender found in our code; 20 gives the same sound as 3.
+
 ## Settler jobs (`SettlerJob`, uint16; Settler::job)
 
 405 values (0..0x194), 375 named (session 51: 315 names from the
