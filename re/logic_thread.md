@@ -211,7 +211,7 @@ Field names (wip/logic-r8, in layout.h and re/world_layout.md):
 
 - Music fields named in logic_thread_layout.h: +0x654 `music_stopped`, +0x658 `music_track`,
   +0x65c `music_fixed_playlist` (-1 = cycle), +0x660 `music_playlist`; +0x234 `game_finished`
-  (FinishGame runs once). g_installedCd 0x7a7c18, the track tables in tables.h.
+  (FinishGame runs once). g_config.cd_copies[2] 0x7a7c18, the track tables in tables.h.
 - FinishGame's score: info +0x20 = +0x28 + +0x2c + +0x30 + +0x34 + +0x38 + 2 * (+0x24 + +0x3c)
   + 5 * +0x40 (then +0x34 halved); ranks 1..20 in info +0x04 (ties: the later player).
 - The destructor (ECX = object + 4, the CWin32Handle virtual base): timer +0x3bc, world +0x3a0,

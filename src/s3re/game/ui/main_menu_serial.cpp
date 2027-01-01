@@ -23,7 +23,7 @@ constexpr std::uint32_t kTextInvalid = 0x90017;  // raw-ok: a text id
 constexpr std::uint32_t kSerialLength = 15;      // the input box's maximum length
 constexpr std::uint32_t kBoxOk = 1;
 
-bool Valid(const std::string& serial) { return static_cast<std::uint8_t>(g_config->IsValidSerial(&serial)) != 0; }
+bool Valid(const std::string& serial) { return static_cast<std::uint8_t>(g_config.IsValidSerial(&serial)) != 0; }
 
 // The loop: asks until a valid serial number is entered (true) or the
 // box is cancelled (false; an empty serial number is stored).
@@ -33,11 +33,11 @@ bool AskForSerial(const CMainMenu* menu, std::string& serial) {
         const bool ok = menu->draw_thread->AskInMessageBox(prompt, serial, kSerialLength) == kBoxOk;
         if (!ok) {
             const std::string empty;
-            g_config->SetSerial(&empty);
+            g_config.SetSerial(&empty);
             return false;
         }
         if (Valid(serial)) {
-            g_config->SetSerial(&serial);
+            g_config.SetSerial(&serial);
             return true;
         }
         menu->draw_thread->ShowText(kTextInvalid);
@@ -49,7 +49,7 @@ bool AskForSerial(const CMainMenu* menu, std::string& serial) {
 // Makes sure a valid serial number is configured, asking the player for one (again and again until it is valid or
 // cancelled); multiplayer and the campaigns need it.
 bool CMainMenu::CheckSerialNumber() {
-    std::string serial = g_config->SerialNumber();
+    std::string serial = g_config.SerialNumber();
     return (!serial.empty() && Valid(serial)) || AskForSerial(this, serial);
 }
 

@@ -32,7 +32,7 @@ constexpr std::uint32_t kTimeout1 = 60000;
 constexpr std::uint32_t kTimeout2 = 240000;
 constexpr std::size_t kClearedDwords = 13;  // ..+0x87 zeroed
 
-std::uint32_t PlayerNetId(const framework::CPlayer* player) { return g_gameSettings->NetIdOfPlayer(player->id); }
+std::uint32_t PlayerNetId(const framework::CPlayer* player) { return g_gameSettings.NetIdOfPlayer(player->id); }
 // The local player, which player is the time server (0x46a749).
 void FindPlayers(NetThread* thread) {
     thread->InitCrcTable();
@@ -72,15 +72,15 @@ void ResetPlayers(NetThread* thread, const containers::SortedVector<int>& ids) {
 // The -record / -play event file (0x46aa09).
 void OpenEventFile(NetThread* thread) {
     if (thread->recording != 0) {
-        thread->event_file->Open(g_gameSettings->String18(), kWriteMode);
+        thread->event_file->Open(g_gameSettings.String18(), kWriteMode);
     } else if (thread->playing != 0) {
-        thread->event_file->Open(g_gameSettings->String18(), kReadMode);
+        thread->event_file->Open(g_gameSettings.String18(), kReadMode);
         thread->play_last_step = thread->event_file->GetLastStep();
     }
 }
 
 std::uint32_t SilenceTimeout() {
-    switch (g_gameSettings->SilenceChoice()) {
+    switch (g_gameSettings.SilenceChoice()) {
     case 1: return kTimeout1;
     case 2: return kTimeout2;
     default: return kTimeoutDefault;
@@ -92,7 +92,7 @@ std::uint32_t SilenceTimeout() {
 void net::NetThread::OnStart() {
     containers::SortedVector<int> ids;
     FindPlayers(this);
-    ids = g_gameSettings->SortedPlayerIdsOfType1();
+    ids = g_gameSettings.SortedPlayerIdsOfType1();
     ResetPlayers(this, ids);
     waits.Append(framework::CLocalPlayer::WaitableOf(local_player));
     waits.Append(to_net_queue);

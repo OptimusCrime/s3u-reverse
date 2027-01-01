@@ -52,7 +52,7 @@ std::uint32_t InsertCDText(std::int32_t which) {
     }
 }
 
-bool FindCD(std::int32_t index) { return static_cast<std::uint8_t>(g_config.get().FindCDByValue(index)) != 0; }
+bool FindCD(std::int32_t index) { return static_cast<std::uint8_t>(g_config.FindCDByValue(index)) != 0; }
 
 // A message with OK and Cancel; true: cancelled.
 bool Cancelled(menus::CDrawThread* self, std::uint32_t textId) {
@@ -73,7 +73,7 @@ bool FindAnyCD(std::initializer_list<std::int32_t> cds, std::int32_t& which) {
 // Looks for the CD on all drives; for "any of ..." the
 // one found is put into `which`.
 bool LookForCD(std::int32_t& which) {
-    const GameConfig& config = g_config.get();
+    const GameConfig& config = g_config;
     switch (which) {
     case kAnyMainCD:
         return FindAnyCD({0, 1}, which) || (config.has_mission_cd != 0 && FindAnyCD({2}, which)) ||
@@ -102,7 +102,7 @@ bool LookForCD(std::int32_t& which) {
     if (drive.empty() && !marker2.empty()) {
         drive = GameConfig_FindCDDrive(marker2);
     }
-    g_config.get().SetCDDrive(which, drive);
+    g_config.SetCDDrive(which, drive);
     return !drive.empty();
 }
 
@@ -114,7 +114,7 @@ S3RE_METHOD(0x00497040, menus::CDrawThread::PromptForCD);
 // the player cancels, runs the embedded copy protection check for the Amazons CD, and returns the CD's path (empty when
 // cancelled).
 std::string menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck) {
-    std::int32_t which = static_cast<std::int32_t>(g_config.get().PathIndexForFileKind(fileKind));
+    std::int32_t which = static_cast<std::int32_t>(g_config.PathIndexForFileKind(fileKind));
     const std::uint32_t insertText = InsertCDText(which);
     bool found = false;
     bool cancelled = false;
@@ -139,10 +139,10 @@ std::string menus::CDrawThread::PromptForCD(std::uint32_t fileKind, std::uint32_
             DebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(amazons_cd_checked), foundFlag);
         }
     }
-    for (std::uint32_t& index : g_config->cd_copies) {
+    for (std::uint32_t& index : g_config.cd_copies) {
         index = static_cast<std::uint32_t>(which);
     }
-    return found ? g_config.get().PathString(which) : std::string();
+    return found ? g_config.PathString(which) : std::string();
 }
 
 }  // namespace s3re::game

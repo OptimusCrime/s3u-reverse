@@ -183,7 +183,7 @@ void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y
     RecalculateTerritory(x, y);
     GarrisonStartTower(this, building, player, x, y);
 
-    const std::uint32_t level = g_gameSettings->StartGoods();
+    const std::uint32_t level = g_gameSettings.StartGoods();
     if (level == kGoodsLow) {
         PlaceStartGoods(this, player, x, y, kLowSettlers, kLowGoods);
     } else if (level == kGoodsMapOwn || level == kGoodsMedium) {

@@ -87,7 +87,7 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
     replay::Hooked_MessageQueue_Push(thread->from_net_queue, &left, 2, false);
-    if (thread->is_host != 0 && g_gameSettings->HasPlayerId(p)) {
+    if (thread->is_host != 0 && g_gameSettings.HasPlayerId(p)) {
         if (RemotePlayerOf(thread, p) != nullptr) {
             RemotePlayerOf(thread, p)->DestroyPlayer();
         } else {

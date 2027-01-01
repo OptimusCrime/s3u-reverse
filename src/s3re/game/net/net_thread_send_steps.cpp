@@ -70,7 +70,7 @@ void net::NetThread::SendStepMessages() {
             PostStatus(&status);
         }
         // the players
-        ids = g_gameSettings->SortedPlayerIdsOfType1();
+        ids = g_gameSettings.SortedPlayerIdsOfType1();
         const std::uint32_t flag = message.flag;
         for (std::uint32_t i = 0; i < ids.size(); ++i) {
             const int id = ids[i];

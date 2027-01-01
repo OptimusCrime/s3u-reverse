@@ -42,7 +42,7 @@ S3RE_METHOD(0x0047a860, CLoadGameDialog::OnEntryChosen);
 
 // Starts the chosen campaign mission or loads the chosen saved game, once its CD is there.
 void CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t index) {
-    if (index == kNoEntry || g_gameSettings.get().FirstSetupHasParty()) {
+    if (index == kNoEntry || g_gameSettings.FirstSetupHasParty()) {
         return;
     }
     if (campaign_tab != 0) {
@@ -56,8 +56,8 @@ void CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t index) {
     if (draw_thread->PromptForCD(kSaveGameCD, 1).empty()) {
         return;
     }
-    const std::string path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.At(index);
-    switch (g_gameSettings.get().LoadSaveGame(path, 0)) {
+    const std::string path = g_gameFolder + texts::kSaveFolderPrefix.c_str() + names.At(index);
+    switch (g_gameSettings.LoadSaveGame(path, 0)) {
     case 0: Element()->PostCommand(kGameLoaded, 0); break;
     case 1: draw_thread->ShowText(kCannotOpenText); break;
     case 2: draw_thread->ShowText(kWrongVersionText); break;

@@ -150,7 +150,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       shown_offset(0),
       download(nullptr),
       slot_ids{kAll, kAll, kAll},
-      option_mask(g_config.get().GameZoneSelection()),
+      option_mask(g_config.GameZoneSelection()),
       default_send_button(nullptr),
       leaving(0),
       idle_functor(this, ui::On<&CLobbyDialog::OnIdle>),
@@ -328,7 +328,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     last_button.click_functor = &move_selection_functor;
     group_list.listener = &group_cell_functor;
 
-    g_config.get().GetBannerIds(&banner_image.id, &banner_image.second);
+    g_config.GetBannerIds(&banner_image.id, &banner_image.second);
     LoadBanner();
 }
 

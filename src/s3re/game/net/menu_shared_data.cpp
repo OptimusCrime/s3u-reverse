@@ -26,7 +26,7 @@ constexpr std::uint32_t kStatusTextNetError = 0x90010;  // a text id, not an off
 }  // namespace
 
 // The critical section that guards the menus' shared data.
-framework::CCriticalSection* MenuSharedData::GetLock() { return &g_gameSettings->lock; }
+framework::CCriticalSection* MenuSharedData::GetLock() { return &g_gameSettings.lock; }
 
 // Locks the menus' shared data.
 void MenuSharedData::Lock() { GetLock()->Enter(); }

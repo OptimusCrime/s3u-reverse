@@ -83,7 +83,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
     const std::uint32_t startGoods = static_cast<std::uint32_t>(static_cast<std::int32_t>(setup->start_goods));
-    const bool accepted = g_gameSettings->RemoteSetup(
+    const bool accepted = g_gameSettings.RemoteSetup(
         setup->player_count, alliances != 0 ? 1 : 0, alliances == 2 ? 1 : 0, &name, setup->map_checksum, startGoods,
         setup->random_map[4], setup->random_map[0], setup->random_map[1], setup->random_map[2], setup->random_map[3],
         flags & 1, setup->game_guid, setup->saved_tick, setup->saved_seed, static_cast<std::uint32_t>(flags >> 3),
@@ -96,46 +96,46 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
         }
         return;
     }
-    if (!g_gameSettings->IsSavegame()) {
+    if (!g_gameSettings.IsSavegame()) {
         return;
     }
-    DebugLog(texts::kNetRequestingNetId, g_gameSettings->LocalNetId());
+    DebugLog(texts::kNetRequestingNetId, g_gameSettings.LocalNetId());
     NetIdMessage request{{kMessageLoadGameInfo, 0, 8, 0}, 0};
-    request.net_id = g_gameSettings->LocalNetId();
+    request.net_id = g_gameSettings.LocalNetId();
     self->local_player->Send(self->remote_player, AsBytes(&request, sizeof(request)));
 }
 
 // Message 0x10.
 void HandlePing(const net::NetSession* session, framework::CPlayer* from, const std::uint8_t* message) {
-    if (g_gameSettings->NetIdOfPlayer(PlayerIdOf(from)) == kNone) {
+    if (g_gameSettings.NetIdOfPlayer(PlayerIdOf(from)) == kNone) {
         return;
     }
     const std::uint32_t player = message[4];
-    if (player == g_gameSettings->LocalPlayerId()) {
-        const std::uint32_t index = g_gameSettings->NetIdOfPlayer(PlayerIdOf(from));
+    if (player == g_gameSettings.LocalPlayerId()) {
+        const std::uint32_t index = g_gameSettings.NetIdOfPlayer(PlayerIdOf(from));
         std::uint32_t value = 0;
         std::memcpy(&value, message + 8, 4);
-        g_gameSettings->PlayerSetupById(index)->AddPing(value);
+        g_gameSettings.PlayerSetupById(index)->AddPing(value);
         return;
     }
-    if (g_gameSettings->PlayerSetupById(player)->IsLocal() == 0) {
+    if (g_gameSettings.PlayerSetupById(player)->IsLocal() == 0) {
         session->local_player->Send(from, AsBytes(message, message[2]));
     }
 }
 
 // Message 0x1b.
 void HandleChatKeys(framework::CPlayer* from, const std::uint8_t* message, std::uint32_t size) {
-    if (g_gameSettings->NetIdOfPlayer(PlayerIdOf(from)) == kNone) {
+    if (g_gameSettings.NetIdOfPlayer(PlayerIdOf(from)) == kNone) {
         return;
     }
-    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(PlayerIdOf(from));
+    const std::uint32_t index = g_gameSettings.NetIdOfPlayer(PlayerIdOf(from));
     if (((size - 4) & ~1u) == 0) {
         return;
     }
     for (std::uint32_t k = 0; k < (size - 4) >> 1; ++k) {
         std::uint16_t key = 0;
         std::memcpy(&key, message + 4 + 2 * k, 2);
-        g_gameSettings->PlayerSetupById(index)->TypeChatKey(key);
+        g_gameSettings.PlayerSetupById(index)->TypeChatKey(key);
     }
 }
 
@@ -144,15 +144,15 @@ void UpdateWhileOpen(net::NetSession* self) {
     if (self->closed != 0) {
         return;
     }
-    if (g_gameSettings->IsHost() && g_gameSettings->AreSlotInfosRequested()) {
+    if (g_gameSettings.IsHost() && g_gameSettings.AreSlotInfosRequested()) {
         DebugLog(texts::kNetSendSlotinfos);
         self->SendPlayerSetups(false);
     }
-    if (self->closed != 0 || g_gameSettings->LocalPlayerId() == kNone) {
+    if (self->closed != 0 || g_gameSettings.LocalPlayerId() == kNone) {
         return;
     }
     const std::uint32_t flags = self->CombinedSyncFlags();
-    g_gameSettings->PlayerSetupById(g_gameSettings->LocalPlayerId())->SetSyncFlags(flags);
+    g_gameSettings.PlayerSetupById(g_gameSettings.LocalPlayerId())->SetSyncFlags(flags);
 }
 
 }  // namespace
@@ -201,7 +201,7 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
             DebugLog(texts::kNetLoadGameInfoReceived);
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
-            if (!g_gameSettings->AddNetPlayer(from, slot)) {
+            if (!g_gameSettings.AddNetPlayer(from, slot)) {
                 SendKillPlayer(from, kNone, kKillReasonGameFull);
             }
             break;

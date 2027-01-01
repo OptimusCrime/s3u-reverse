@@ -24,10 +24,10 @@ bool CheckPlayers(CGameLaunchDialog* self) {
     bool ok = true;
     std::int32_t i = 0;
     do {
-        if (i >= static_cast<std::int32_t>(g_gameSettings.get().PlayerCount())) {
+        if (i >= static_cast<std::int32_t>(g_gameSettings.PlayerCount())) {
             break;
         }
-        DirkPlayer player(*g_gameSettings.get().PlayerSetup(i));
+        DirkPlayer player(*g_gameSettings.PlayerSetup(i));
         if (player.SyncFlags() != 0) {
             self->draw_thread->ShowText(kTextNotSynchronized);
             ok = false;
@@ -44,7 +44,7 @@ bool CheckPlayers(CGameLaunchDialog* self) {
 }
 
 bool PlayersAreReady(CGameLaunchDialog* self) {
-    return g_gameSettings.get().FirstSetupHasParty() && (self->in_lobby != 0 || CheckPlayers(self));
+    return g_gameSettings.FirstSetupHasParty() && (self->in_lobby != 0 || CheckPlayers(self));
 }
 
 }  // namespace

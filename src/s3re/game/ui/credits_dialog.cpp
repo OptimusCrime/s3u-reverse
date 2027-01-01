@@ -34,7 +34,7 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     SetCancelButton(&close_button);
     CScreenGroup::AddChild(close_button.Element());
     // 0x492556: the credits music.
-    const bool group61 = (g_config.get().GfxGroup61() & 0xff) != 0;
+    const bool group61 = (g_config.GfxGroup61() & 0xff) != 0;
     const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;
     g_cdAudio.Play(track, track);
 }

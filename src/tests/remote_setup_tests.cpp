@@ -4,6 +4,7 @@
 #include "game/fileformats/savegame_chunks.h"
 #include "game/globals.h"
 #include "game/ui/game_settings_layout.h"
+#include "tests/game_settings.h"
 
 #include <gtest/gtest.h>
 
@@ -38,19 +39,19 @@ protected:
         std::filesystem::remove_all(folder_);
         std::filesystem::create_directories(folder_ / "Map");
         std::filesystem::create_directories(folder_ / "Save" / "Multi");
-        std::construct_at(&g_gameFolder, folder_.string() + "/");
-        std::construct_at(&g_gameSettings);
+        g_gameFolder = folder_.string() + "/";
+        RenewGameSettings();
     }
     ~RemoteSetup() noexcept override {
-        std::destroy_at(&g_gameSettings);
-        std::destroy_at(&g_gameFolder);
+        RenewGameSettings();
+        g_gameFolder.clear();
         std::filesystem::remove_all(folder_);
     }
 
     static bool Follow(const Host& host) {
         constexpr std::uint32_t kPlayers = 5;
-        return g_gameSettings->RemoteSetup(kPlayers, 0, 1, &host.map, host.checksum, 2, 0x1234, host.map_size, 1, 3,
-                                           0xabcd, host.savegame ? 1 : 0, kGuid, host.tick, host.seed, 4, 1, 0, 60);
+        return g_gameSettings.RemoteSetup(kPlayers, 0, 1, &host.map, host.checksum, 2, 0x1234, host.map_size, 1, 3,
+                                          0xabcd, host.savegame ? 1 : 0, kGuid, host.tick, host.seed, 4, 1, 0, 60);
     }
 
     // Writes a file with one chunk; returns its checksum as the host reads it.
@@ -76,17 +77,17 @@ protected:
 
 TEST_F(RemoteSetup, ARandomMapIsMadeFromTheHostsNumbers) {
     ASSERT_TRUE(Follow({}));
-    EXPECT_FALSE(g_gameSettings->IsHost());
-    EXPECT_EQ(5u, g_gameSettings->player_setups.size());
-    EXPECT_EQ(2u, g_gameSettings->start_goods);
-    EXPECT_EQ(60u, g_gameSettings->ngo_timeout);
-    const RandomMapValues values = g_gameSettings->RandomMapParams();
+    EXPECT_FALSE(g_gameSettings.IsHost());
+    EXPECT_EQ(5u, g_gameSettings.player_setups.size());
+    EXPECT_EQ(2u, g_gameSettings.start_goods);
+    EXPECT_EQ(60u, g_gameSettings.ngo_timeout);
+    const RandomMapValues values = g_gameSettings.RandomMapParams();
     EXPECT_EQ(384u, values.map_size);
     EXPECT_EQ(1u, values.field0c);
     EXPECT_EQ(3u, values.symmetry);
     EXPECT_EQ(0xabcdu, values.map_seed);
     EXPECT_EQ(0x1234u, values.settings_seed);
-    const auto* const info = static_cast<const fileformats::MapInfoChunk*>(g_gameSettings->map_file->GetChunk(1, 0));
+    const auto* const info = static_cast<const fileformats::MapInfoChunk*>(g_gameSettings.map_file->GetChunk(1, 0));
     ASSERT_NE(nullptr, info);
     EXPECT_EQ(2u, info->kind);
     EXPECT_EQ(8u, info->slot_count);  // 352 * 352 tiles, one for every 16384 begun
@@ -94,7 +95,7 @@ TEST_F(RemoteSetup, ARandomMapIsMadeFromTheHostsNumbers) {
 
 TEST_F(RemoteSetup, ALargeRandomMapHasTwentyPlacesAtMost) {
     ASSERT_TRUE(Follow({.map_size = 640}));
-    const auto* const info = static_cast<const fileformats::MapInfoChunk*>(g_gameSettings->map_file->GetChunk(1, 0));
+    const auto* const info = static_cast<const fileformats::MapInfoChunk*>(g_gameSettings.map_file->GetChunk(1, 0));
     ASSERT_NE(nullptr, info);
     EXPECT_EQ(20u, info->slot_count);
 }
@@ -122,10 +123,10 @@ TEST_F(RemoteSetup, ASavedGameMustBeOfTheSameMoment) {
     Write("Save/Multi/00112233-6677-4455-bbaa-9988ffeeddcc.mps", kGameChunk, game);
     EXPECT_FALSE(Follow({.savegame = true, .tick = 9001, .seed = 77}));
     EXPECT_FALSE(Follow({.savegame = true, .tick = 9000, .seed = 78}));
-    EXPECT_EQ(0, g_gameSettings->is_savegame);
+    EXPECT_EQ(0, g_gameSettings.is_savegame);
     EXPECT_TRUE(Follow({.savegame = true, .tick = 9000, .seed = 77}));
-    EXPECT_EQ(1, g_gameSettings->is_savegame);
-    EXPECT_EQ(3u, g_gameSettings->local_net_id);
+    EXPECT_EQ(1, g_gameSettings.is_savegame);
+    EXPECT_EQ(3u, g_gameSettings.local_net_id);
 }
 
 TEST_F(RemoteSetup, WithoutTheSavedGameItFails) { EXPECT_FALSE(Follow({.savegame = true})); }

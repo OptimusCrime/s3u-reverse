@@ -7,9 +7,9 @@
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
-#include "game/ui/game_settings_layout.h"
 #include "host/network_session.h"
 #include "system/program.h"
+#include "tests/game_settings.h"
 #include "tests/game_tables.h"
 
 #include <gtest/gtest.h>
@@ -46,7 +46,7 @@ class MenuNetwork : public testing::Test {
 protected:
     MenuNetwork() {
         StayOnThisComputer();
-        std::construct_at(&g_gameSettings);
+        RenewGameSettings();
         Guid application{};  // (so that no other game is found)
         NewUniqueNumber(&application);
         SetTable(g_applicationGuid, 0, {application});
@@ -62,7 +62,7 @@ protected:
         shared_.reset();
         session_.reset();
         SetTable(g_applicationGuid, 0, {Guid{}});
-        std::destroy_at(&g_gameSettings);
+        RenewGameSettings();
     }
 
     void SetUp() override { ASSERT_TRUE(host::NetworkOptionsOfLauncher().loopback_only); }

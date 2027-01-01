@@ -102,7 +102,7 @@ void CGameData_SeedRandom(CGameData* world, std::uint32_t seed) {
     // Settings that change the start of a game besides the seed: whether a random race is drawn from four (Amazons included) or
     // three.
     S3RE_LOG("game settings: random race includes Amazons=%u (config byte %u)",
-             static_cast<unsigned>(g_gameSettings->randomRaceAmazons), static_cast<unsigned>(g_config->has_amazons));
+             static_cast<unsigned>(g_gameSettings.randomRaceAmazons), static_cast<unsigned>(g_config.has_amazons));
     g_lastSeed = static_cast<std::int32_t>(seed & 0xFFFF);
     CGameData_SeedRandom_Impl(world, seed);
 }

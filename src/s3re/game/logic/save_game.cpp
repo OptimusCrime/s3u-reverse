@@ -82,13 +82,13 @@ void CopyText(char* target, const char* text) {
 
 // Makes g_gameFolder + folder; whether that worked doesn't matter.
 void MakeFolder(const GameText& folder) {
-    std::string path = g_gameFolder.get() + OrEmpty(folder.c_str());
+    std::string path = g_gameFolder + OrEmpty(folder.c_str());
     CreateFolder(path.c_str(), nullptr);
 }
 
 // Opens g_gameFolder + "Save\" + name for writing (0x509b79).
 void OpenSaveFile(CMapFile* file, const std::string* name) {
-    std::string folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
+    std::string folder = g_gameFolder + texts::kSaveFolderPrefix.c_str();
     std::string path = folder + *name;
     file->Open(&path, fileformats::kOpenWrite);
 }
@@ -103,7 +103,7 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->mission_minus_one = g_campaignMission - 1;
     header->local_race = Value(world->players[world->local_player].race);
     header->save_time = msvc6::SecondsNow();
-    std::string mapName = g_gameSettings->MapName();
+    std::string mapName = g_gameSettings.MapName();
     CopyText(header->map_name, mapName.c_str());
     WriteChunk(file, SaveChunk::Header, header.get());
 }
@@ -296,7 +296,7 @@ bool CLogicThread::SaveGame(const std::string* name) {
 
     WriteHeader(this->world.get(), file);
     // Chunks 0x14, 0x1a, 0x1b, 0x1e (0x50a03c).
-    g_gameSettings->SaveSetup(file, tick, this->world->random_state[0]);
+    g_gameSettings.SaveSetup(file, tick, this->world->random_state[0]);
     CGameData* world = this->world.get();
     WriteGeneral(world, file);
     WriteEvents(world, file);

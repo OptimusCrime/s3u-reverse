@@ -8,6 +8,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
+#include "tests/game_settings.h"
 
 #include <gtest/gtest.h>
 
@@ -72,15 +73,15 @@ protected:
                   (std::string("s3re-") + testing::UnitTest::GetInstance()->current_test_info()->name())) {
         std::filesystem::remove_all(folder_);
         std::filesystem::create_directories(folder_);
-        std::construct_at(&g_gameFolder, folder_.string() + "/");
-        std::construct_at(&g_gameSettings);
+        g_gameFolder = folder_.string() + "/";
+        RenewGameSettings();
         g_versionNumber = kVersion;
         saved_.world = std::make_unique<CGameData>();
         loaded_.world = std::make_unique<CGameData>();
     }
     ~SaveGames() noexcept override {
-        std::destroy_at(&g_gameSettings);
-        std::destroy_at(&g_gameFolder);
+        RenewGameSettings();
+        g_gameFolder.clear();
         std::filesystem::remove_all(folder_);
     }
 
@@ -132,16 +133,16 @@ protected:
         }
     }
     void AddPlayer(std::uint32_t type, std::uint32_t id, std::uint32_t party, Race race) {
-        while (g_gameSettings->teams.size() <= party) {
-            g_gameSettings->teams.Insert(CTeam(static_cast<std::int32_t>(g_gameSettings->teams.size())));
+        while (g_gameSettings.teams.size() <= party) {
+            g_gameSettings.teams.Insert(CTeam(static_cast<std::int32_t>(g_gameSettings.teams.size())));
         }
         DirkPlayer player;
         player.type = type;
         player.player_id = id;
         player.party = party;
         player.race = static_cast<std::uint32_t>(Value(race));
-        g_gameSettings->teams[party].AddPlayerId(static_cast<std::int32_t>(g_gameSettings->player_setups.size()));
-        g_gameSettings->player_setups.Append(player);
+        g_gameSettings.teams[party].AddPlayerId(static_cast<std::int32_t>(g_gameSettings.player_setups.size()));
+        g_gameSettings.player_setups.Append(player);
     }
     std::string PathOf(const std::string& name) const { return (folder_ / "Save" / name).string(); }
 
@@ -151,8 +152,8 @@ protected:
         AddPlayer(kComputer, 1, 1, Race::Asian);
         const std::string name = "test.sav";
         ASSERT_TRUE(saved_.SaveGame(&name));
-        ASSERT_EQ(0u, g_gameSettings->LoadSaveGame(PathOf(name), 0));
-        loaded_.LoadSaveGame(g_gameSettings->map_file.get());
+        ASSERT_EQ(0u, g_gameSettings.LoadSaveGame(PathOf(name), 0));
+        loaded_.LoadSaveGame(g_gameSettings.map_file.get());
     }
 
     std::filesystem::path folder_;
@@ -172,7 +173,7 @@ TEST_F(SaveGames, TheWorldComesBack) {
     g_gameTick = 0;
     g_campaignMission = 0;
     g_playerInfo[2] = {};
-    loaded_.LoadSaveGame(g_gameSettings->map_file.get());
+    loaded_.LoadSaveGame(g_gameSettings.map_file.get());
 
     EXPECT_EQ(12345u, g_gameTick);
     EXPECT_EQ(7, g_campaignMission);
@@ -221,7 +222,7 @@ TEST_F(SaveGames, WhatIsLostOnTheWay) {
     for (std::uint16_t k = 0; k < 20; ++k) {
         g_playerColourIndex[k] = 0;
     }
-    loaded_.LoadSaveGame(g_gameSettings->map_file.get());
+    loaded_.LoadSaveGame(g_gameSettings.map_file.get());
     EXPECT_EQ(0xff, after.areas[kArea + 1].player);
     constexpr std::size_t kEventBytes = 12000;  // of 16000
     EXPECT_TRUE(Same(before.events, after.events, kEventBytes));
@@ -259,8 +260,7 @@ TEST_F(SaveGames, TheSetupComesBackWithTheLocalPlayer) {
     AddPlayer(kLocal, 4, 2, Race::Asian);
     const std::string name = "setup.sav";
     ASSERT_TRUE(saved_.SaveGame(&name));
-    std::destroy_at(&g_gameSettings);
-    std::construct_at(&g_gameSettings);
+    RenewGameSettings();
 
     ASSERT_EQ(0u, settings.LoadSaveGame(PathOf(name), 0));
     EXPECT_EQ("Three rivers", settings.MapName());
@@ -277,12 +277,12 @@ TEST_F(SaveGames, TheSetupComesBackWithTheLocalPlayer) {
 TEST_F(SaveGames, ABrokenOrMissingFileIsNotLoaded) {
     saved_.world->map_size = kSize;
     const std::string name = "broken.sav";
-    EXPECT_EQ(1u, g_gameSettings->LoadSaveGame(PathOf(name), 0));
+    EXPECT_EQ(1u, g_gameSettings.LoadSaveGame(PathOf(name), 0));
     AddPlayer(kLocal, 0, 0, Race::Roman);
     ASSERT_TRUE(saved_.SaveGame(&name));
     std::filesystem::resize_file(PathOf(name), 5000);
-    EXPECT_EQ(1u, g_gameSettings->LoadSaveGame(PathOf(name), 0));
-    EXPECT_EQ(nullptr, g_gameSettings->map_file);
+    EXPECT_EQ(1u, g_gameSettings.LoadSaveGame(PathOf(name), 0));
+    EXPECT_EQ(nullptr, g_gameSettings.map_file);
 }
 
 // A file with a right checksum that lacks a chunk, or has one of a single byte: S3.EXE reads from address 0 or past the
@@ -316,7 +316,7 @@ TEST_F(SaveGames, AFileWithoutAChunkIsNotLoaded) {
                                 chunk.data.data());
         }
         file.Close();
-        return g_gameSettings->LoadSaveGame(path, 0);
+        return g_gameSettings.LoadSaveGame(path, 0);
     };
     ASSERT_EQ(0u, load());
     std::set<std::uint32_t> needed;

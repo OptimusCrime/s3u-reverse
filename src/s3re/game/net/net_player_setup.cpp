@@ -123,8 +123,8 @@ void DirkPlayer::SetRace(std::uint32_t race) {
 
 // In a network game, asks for fresh slot infos.
 void DirkPlayer::RefreshSlots() {
-    if (g_gameSettings->IsMultiplayer()) {
-        g_gameSettings->RequestSlotInfos();
+    if (g_gameSettings.IsMultiplayer()) {
+        g_gameSettings.RequestSlotInfos();
     }
 }
 
@@ -132,7 +132,7 @@ void DirkPlayer::RefreshSlots() {
 void DirkPlayer::SetRequestedRace(std::uint32_t race) {
     DirkPlayer* const setup = this;
     setup->requested_race = race;
-    if (g_gameSettings->IsHost()) {
+    if (g_gameSettings.IsHost()) {
         SetRace(setup->requested_race);
     }
     SendSetup();
@@ -147,10 +147,10 @@ void DirkPlayer::RequestParty(std::uint32_t party) {
         setup->request_stamp = 0;
         return;
     }
-    setup->request_stamp = g_gameSettings->NextRequestStamp();
+    setup->request_stamp = g_gameSettings.NextRequestStamp();
     setup->requested_party = party;
-    if (g_gameSettings->IsHost()) {
-        g_gameSettings->ResolveTeamRequests();
+    if (g_gameSettings.IsHost()) {
+        g_gameSettings.ResolveTeamRequests();
     }
     SendSetup();
 }

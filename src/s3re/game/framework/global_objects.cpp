@@ -1,4 +1,6 @@
-// The game's global objects: created before WinMain, destroyed at the end of the program.
+// The game's global objects, and what has to be done with them before WinMain. The language constructs them before the
+// user's S3.EXE is read: none of their constructors may need its data. The program's end doesn't destroy them, because
+// other threads may still run then (EndProgram).
 
 #include "game/ai/ai_army_groups.h"
 #include "game/ai/ai_census.h"
@@ -6,15 +8,14 @@
 #include "game/framework/global_objects.h"
 
 #include "game/ai/ai_layout.h"
-#include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
+#include "game/ui/game_settings_layout.h"
+#include "msvc6/dates.h"
 #include "msvc6/random.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <initializer_list>
-#include <memory>
 #include <string>
 
 namespace s3re::game {
@@ -80,39 +81,23 @@ const std::string g_patchesKeyPath = g_patchBaseKey + "\\Patches";
 const std::string g_settingsKeyPath = g_settingsBaseKey + "\\General";
 const std::string g_indexServerKeyPath = g_settingsBaseKey + "\\Index Server";
 
+const std::string g_savedGameName = "Saved Game";
+const std::string g_ftpBaseKey = "Software\\BlueByte\\Siedler3\\1.0";
+const std::string g_ftpPatchIdValueName = "PatchId";
+const std::string g_ftpFileNameValueName = "FileName";
+const std::string g_ftpInstalledValueName = "Installed";
+const std::string g_ftpVersionValueName = "Version";
+const std::string g_ftpPatchesKeyPath = g_ftpBaseKey + "\\Patches";
+
+std::string g_gameFolder;
+GameConfig g_config;
+GameSettings g_gameSettings;
 PlayerInfo g_playerInfo[20];
 
 namespace {
 
 constexpr std::size_t kStages = 4;               // the AI's population stages with a slope
 constexpr std::int32_t kFirstEnemySearch = 500;  // (AI::RunMilitary sets it again)
-
-// The texts the network code uses too, and the game's folder.
-std::initializer_list<std::string*> VariableTexts() {
-    static const std::initializer_list<std::string*> kTexts = {
-        &g_savedGameName,         &g_ftpBaseKey,          &g_ftpPatchIdValueName, &g_ftpFileNameValueName,
-        &g_ftpInstalledValueName, &g_ftpVersionValueName, &g_ftpPatchesKeyPath,   &g_gameFolder};
-    return kTexts;
-}
-
-void CreateTexts() {
-    for (std::string* const text : VariableTexts()) {
-        ::new (text) std::string;
-    }
-    g_savedGameName = "Saved Game";
-    g_ftpBaseKey = "Software\\BlueByte\\Siedler3\\1.0";
-    g_ftpPatchIdValueName = "PatchId";
-    g_ftpFileNameValueName = "FileName";
-    g_ftpInstalledValueName = "Installed";
-    g_ftpVersionValueName = "Version";
-    g_ftpPatchesKeyPath = g_ftpBaseKey.get() + "\\Patches";
-}
-
-void DestroyTexts() {
-    for (std::string* const text : VariableTexts()) {
-        std::destroy_at(text);
-    }
-}
 
 // How many more of something are wanted per additional settler, for each population stage; stored last stage first.
 // (Calculated in double and stored as float, as the original does.)
@@ -136,7 +121,7 @@ void SetComputerPlayersSlopes() {
     }
 }
 
-void CreateComputerPlayersObjects() {
+void PrepareComputerPlayers() {
     SetComputerPlayersSlopes();
     g_aiCensus->Reset();
     g_aiCommandSender->InitBattleSpellSlots();
@@ -147,21 +132,11 @@ void CreateComputerPlayersObjects() {
 
 }  // namespace
 
-// Constructs the game's global objects, before WinMain.
-void CreateGlobalObjects() {
-    CreateTexts();
-    ::new (&g_config.get()) GameConfig();
-    ::new (&g_gameSettings.get()) GameSettings();
-    CreateComputerPlayersObjects();
+// The order matters: the first random number after the seed belongs to the dictionaries.
+void PrepareGlobalObjects() {
+    msvc6::SeedRand(static_cast<std::uint32_t>(msvc6::SecondsNow()));
+    PrepareComputerPlayers();
     g_skipListRandomBits = msvc6::Rand();
-}
-
-// Destroys the game's global objects at the end of the program.
-void DestroyGlobalObjects() {
-    g_cdAudio.CloseDevice();
-    g_gameSettings->~GameSettings();
-    g_config->~GameConfig();
-    DestroyTexts();
 }
 
 }  // namespace s3re::game

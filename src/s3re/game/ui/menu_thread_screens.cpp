@@ -80,7 +80,7 @@ std::unique_ptr<ui::CDialog> NewMainMenu(CDrawThread* self) { return NewScreen<C
 // prompt gives a text (0x4945e1), else the main menu in state 0.
 std::unique_ptr<ui::CDialog> NewCampaignScreen(CDrawThread* self) {
     const auto mission = static_cast<std::uint32_t>(self->campaign_mission);
-    if (!self->PromptForCD(g_config.get().CampaignMissionCD(mission), 1).empty()) {
+    if (!self->PromptForCD(g_config.CampaignMissionCD(mission), 1).empty()) {
         return NewScreen<CCampaignDialog>(self->graphics.get(), self, mission);
     }
     self->menuState = kStateMainMenu;
@@ -172,8 +172,8 @@ bool menus::CDrawThread::OnGameLaunchResult(std::uint32_t code, std::uint32_t) {
                         NewMainMenu(this));  // state 2, as the original
         return true;
     case kResultStart: {
-        if (!g_gameSettings.get().IsMultiplayer()) {
-            fileformats::CMapFile* const map = g_gameSettings.get().GetMapFile();
+        if (!g_gameSettings.IsMultiplayer()) {
+            fileformats::CMapFile* const map = g_gameSettings.GetMapFile();
             const auto* const briefingChunk =
                 static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefing, 0));
             if (briefingChunk != nullptr) {
@@ -181,7 +181,7 @@ bool menus::CDrawThread::OnGameLaunchResult(std::uint32_t code, std::uint32_t) {
                 return true;
             }
         }
-        if (IsCDPresent(static_cast<std::uint32_t>(g_installedCdCopy0))) {
+        if (IsCDPresent(g_config.cd_copies[0])) {
             menuState = kStateStartGame;
             ExitMenus(1);
         }
@@ -215,7 +215,7 @@ enum MainMenuResult : std::uint32_t {
 // Code 8 (0x494e5d): the lobby logon.
 void ShowLogon(CDrawThread* self) {
     self->campaign_mission = kNoMission;
-    const std::uint32_t flag = g_config.get().FirstLogon() & 0xff;
+    const std::uint32_t flag = g_config.FirstLogon() & 0xff;
     const std::string none;
     self->SetActualScreen(
         kStateLogon, std::make_unique<CLogonDialog>(self->graphics.get(), self, self->shared, flag, 0, none, none, 0));
@@ -263,15 +263,14 @@ bool menus::CDrawThread::OnMainMenuResult(std::uint32_t code, std::uint32_t) {
     }
     case kMainLogon: ShowLogon(this); return true;
     case kMainSavegameLoaded:
-        StartIfCD(this, static_cast<std::uint32_t>((g_installedCdCopy1 & g_installedCdCopy3) | g_installedCdCopy4),
-                  kNoMission);
+        StartIfCD(this, (g_config.cd_copies[1] & g_config.cd_copies[3]) | g_config.cd_copies[4], kNoMission);
         return true;
     case kMainLoadGame:
         campaign_mission = kNoMission;
         SetActualScreen(kStateLoadGame, nullptr);
         return true;
     case kMainAmazonsCampaign:
-        StartIfCD(this, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4), kAmazonsCampaignMission);
+        StartIfCD(this, g_config.cd_copies[2] & g_config.cd_copies[4], kAmazonsCampaignMission);
         return true;
     case kMainCredits: SetActualScreen(kStateCredits, nullptr); return true;
     default: return false;

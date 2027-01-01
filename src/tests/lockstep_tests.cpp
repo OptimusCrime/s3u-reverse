@@ -7,6 +7,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
+#include "tests/game_settings.h"
 
 #include <gtest/gtest.h>
 
@@ -34,7 +35,7 @@ constexpr std::uint8_t kCommand = 0x2a;      // any
 class Lockstep : public testing::Test {
 protected:
     Lockstep() {
-        std::construct_at(&g_gameSettings);
+        RenewGameSettings();
         thread.from_net_queue = &to_logic;
         thread.now = 100000;
         thread.step_changed = 0;
@@ -50,13 +51,13 @@ protected:
             DirkPlayer player;
             player.type = kNetworkPlayer;
             player.player_id = id;
-            g_gameSettings->player_setups.Append(player);
+            g_gameSettings.player_setups.Append(player);
             thread.player_active[id] = 1;
         }
         thread.local_index = 0;
         thread.last_overdue = thread.now;
     }
-    ~Lockstep() noexcept override { std::destroy_at(&g_gameSettings); }
+    ~Lockstep() noexcept override { RenewGameSettings(); }
 
     void BeHost() {
         thread.is_host = 1;

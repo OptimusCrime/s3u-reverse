@@ -39,8 +39,10 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
   (b) reads from address 0 or past a chunk's end when one is missing or shorter than its own counts say (`ReadPartySetup` 0x4a67c0,
   `LoadSaveGame` 0x508fa0, the computer players' state 0x596380, ...; missions and the tutorial don't look at the error of opening either). Ours
   looks the file over first and refuses it as both refuse an unreadable one: the map selection and the two ways to load a game with their own
-  message, missions and the tutorial with the map selection's, `-map` by ending the program; the lists leave out a saved game with a header that is too short. All 250 maps of the game's folder and nine
-  savegames count as whole.
+  message, missions and the tutorial with the map selection's, `-map` by ending the program; the lists leave out a saved game with a header that is too short. All 250 maps of the game's folder and all
+  173 savegames found on the development machine count as whole. All of those are of version 160; of the older ones that are still accepted (150 to 159)
+  none was at hand. The chunks that S3.EXE does without in an older savegame are asked for from the same versions on; it reads all others
+  in full at every version, without a default.
 
 - **Choosing a team by clan (`FindTeamForClan`, clean-up, 2026-12-29):** when a player of the same clan has no team
   yet, the original never leaves its loop (the game hangs); ours goes on to the free teams.

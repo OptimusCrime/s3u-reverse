@@ -93,7 +93,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       lan_functor(this, ui::On<&CMainMenu::OnLanButton>),
       internet_functor(this, ui::On<&CMainMenu::OnInternetButton>),
       quit_functor(this, ui::On<&CMainMenu::OnQuitButton>) {
-    GameConfig& config = g_config.get();
+    GameConfig& config = g_config;
     option_button.SetChecked(config.IsNewbie());
     // 0x474818 / 0x474a2c: the option button's text.
     const std::uint32_t optionText = config.IsNewbie() != 0 ? kOptionTextOn : kOptionTextOff;

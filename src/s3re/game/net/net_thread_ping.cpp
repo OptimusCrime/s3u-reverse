@@ -68,7 +68,7 @@ void net::NetThread::OnPingTimeReceived(std::uint32_t player, std::uint32_t ping
     }
     // the worst average
     this->ping = 0;
-    ids = g_gameSettings->SortedPlayerIdsOfType1();
+    ids = g_gameSettings.SortedPlayerIdsOfType1();
     auto worst = static_cast<std::uint32_t>(slot);
     for (std::uint32_t i = 0; i < ids.size(); ++i) {
         if (view->average_ping[ids[i]] > this->ping) {

@@ -73,7 +73,7 @@ void GameConfig::ClearStartMap() { start_map.clear(); }
 // Which of the configured data paths holds the files of a kind (maps, savegames, ...); negative values are special
 // slots.
 std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
-    const bool group61 = static_cast<std::uint8_t>(g_config->GfxGroup61()) != 0;
+    const bool group61 = static_cast<std::uint8_t>(g_config.GfxGroup61()) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
     if (index < 16) {
         return group61 ? kPathSlotGroup61[index] : kPathSlotDefault[index];

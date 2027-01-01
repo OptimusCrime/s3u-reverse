@@ -131,10 +131,10 @@ void CConsoleThread::LeaveGame() {
     framework::CWin32Waitable* const draw = &draw_data_event;
     drawRequest->Close();
     draw->Close();
-    if (g_gameSettings->IsMultiplayer()) {
+    if (g_gameSettings.IsMultiplayer()) {
         net_session->CloseSession();
     } else {
-        g_gameSettings->Reset();
+        g_gameSettings.Reset();
     }
 }
 
@@ -186,10 +186,10 @@ void CConsoleThread::EnterGame() {
     from_net_queue = std::make_unique<MessageQueue>(kQueueSize);
     draw_request_event.Create(nullptr, 0, 1, nullptr);
     draw_data_event.Create(nullptr, 0, 0, nullptr);
-    const std::uint32_t localPlayer = g_gameSettings.get().LocalPlayerId() & 0xff;
+    const std::uint32_t localPlayer = g_gameSettings.LocalPlayerId() & 0xff;
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
     g_graphicsDataLock->Create(nullptr, 0, 1, nullptr);
-    const bool multiplayer = g_gameSettings.get().IsMultiplayer();
+    const bool multiplayer = g_gameSettings.IsMultiplayer();
     net::NetThreadBase* netThread = nullptr;
     if (multiplayer) {
         netThread = new net::NetThread;
@@ -221,7 +221,7 @@ S3RE_METHOD(0x00405630, CConsoleThread::EnterGame);
 void CConsoleThread::OnExit() {
     exiting = 1;
     framework::CGameApp::OnExit();
-    g_config.get().WriteSettings();
+    g_config.WriteSettings();
     g_mouseTypeChanged.reset();
     RunPatches();
 }

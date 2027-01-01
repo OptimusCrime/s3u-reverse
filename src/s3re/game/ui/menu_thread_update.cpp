@@ -27,6 +27,7 @@
 #include "msvc6/format.h"
 #include "tooling/wrapped.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -53,6 +54,7 @@ constexpr std::int32_t kSpecialMission = 0x61;
 constexpr std::int32_t kNoMission = -1;
 constexpr std::uint32_t kStartMapCD = 14;             // PromptForCD's CD for the startup map
 constexpr std::uint32_t kIntroCD = 1;                 // and for the intro video
+constexpr std::uint32_t kAnyCd = 0xffffffffu;         // in GameConfig::cd_copies
 constexpr std::uint32_t kGoodsObjectiveMinutes = 60;  // NewGame's last argument
 constexpr std::uint32_t kIntroVideoDirectory = 0;     // GetCDVideoDirectory's argument
 constexpr std::uint32_t kWaitKindMenu = 6;            // App::WaitTime's kind
@@ -72,10 +74,10 @@ void StartStartupMap(CDrawThread* self) {
     IntVector players;
     IntVector computers;
     auto mapFile = std::make_unique<fileformats::CMapFile>(0);
-    mapFile->Open(&g_config->StartMap(), 1);
+    mapFile->Open(&g_config.StartMap(), 1);
     if (!fileformats::IsWholeMission(*mapFile)) {
         DebugLog("-map: the map can't be read");
-        g_config->ClearStartMap();
+        g_config.ClearStartMap();
         self->menuState = kStateQuit;
         self->ExitMenus(kExitCancel);
         return;
@@ -93,34 +95,30 @@ void StartStartupMap(CDrawThread* self) {
         computers.At(static_cast<std::int32_t>(party)) = players[party];
     }
 
-    const std::string* const mapName = &g_config->StartMap();
-    const std::uint32_t amazons = g_config.get().HasAmazons();
+    const std::string* const mapName = &g_config.StartMap();
+    const std::uint32_t amazons = g_config.HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
-    tooling::GameSettings_NewGameWithTooling(&g_gameSettings.get(), 0, 0, 0, players, computers, std::move(mapFile),
-                                             mapName, 0, 0, 0, amazons, 0, kGoodsObjectiveMinutes);
+    tooling::GameSettings_NewGameWithTooling(&g_gameSettings, 0, 0, 0, players, computers, std::move(mapFile), mapName,
+                                             0, 0, 0, amazons, 0, kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
 
     if (special) {
         self->campaign_mission = kSpecialMission;
         self->menuState = kStateStartGame;
         self->ExitMenus(kExitStart);
-        g_installedCdCopy0 = -1;
-        g_installedCdCopy1 = -1;
-        g_installedCd = -1;
-        g_installedCdCopy3 = -1;
-        g_installedCdCopy4 = -1;
-        g_config->ClearStartMap();
+        std::ranges::fill(g_config.cd_copies, kAnyCd);
+        g_config.ClearStartMap();
     } else if (PromptForCD(self, kStartMapCD)) {
         self->campaign_mission = kNoMission;
         self->menuState = kStateStartGame;
         self->ExitMenus(kExitStart);
-        g_config->ClearStartMap();
+        g_config.ClearStartMap();
     } else {
         self->menuState = kStateQuit;
         self->ExitMenus(kExitCancel);
     }
     self->ExitMenus(kExitStart);
-    g_config->ClearStartMap();
+    g_config.ClearStartMap();
 }
 
 // The start (state 13): the CD check and the intro video.
@@ -151,7 +149,7 @@ void DispatchEvents(CDrawThread* self, Event& event) {
             continue;
         }
         event = self->PopEvent();
-        if (static_cast<std::uint8_t>(g_config.get().IsFairVersion()) != 0 && event.type == kEventCodeIgnored) {
+        if (static_cast<std::uint8_t>(g_config.IsFairVersion()) != 0 && event.type == kEventCodeIgnored) {
             continue;
         }
         self->Element()->OnMessage(event);
@@ -163,7 +161,7 @@ void FollowLobbyGame(CDrawThread* self) {
     MenuSharedData* const shared = self->shared;
     const GameLock locked(shared->GetLock());
     if (shared->net_state == kNetStateGameStarts) {
-        const std::uint32_t cd = static_cast<std::uint32_t>(g_installedCdCopy3.get() | g_installedCdCopy0.get());
+        const std::uint32_t cd = g_config.cd_copies[3] | g_config.cd_copies[0];
         if (self->IsCDPresent(cd)) {
             if (self->menuState != kStateLobbyGame) {
                 self->ExitMenus(kExitStart);

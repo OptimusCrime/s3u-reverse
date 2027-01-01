@@ -6,11 +6,11 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/controls_layout.h"
-#include "game/ui/game_settings_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "tests/fixed_font.h"
+#include "tests/game_settings.h"
 
 #include <gtest/gtest.h>
 
@@ -103,8 +103,7 @@ public:
 class GameSetupDialogs : public FixedFontTest {
 protected:
     GameSetupDialogs() {
-        std::construct_at(&g_gameSettings);
-        std::construct_at(&g_config);
+        RenewGameSettings();
         g_dialogGraphicsData = &texts_.graphics;
         shared_ = std::make_unique<MenuSharedData>(nullptr, nullptr);
         menus_ = std::make_unique<Menus>(shared_.get(), &texts_.graphics);
@@ -115,8 +114,7 @@ protected:
         menus_.reset();
         shared_.reset();
         g_dialogGraphicsData = nullptr;
-        std::destroy_at(&g_config);
-        std::destroy_at(&g_gameSettings);
+        RenewGameSettings();
     }
 
     void Open(bool singlePlayer) {

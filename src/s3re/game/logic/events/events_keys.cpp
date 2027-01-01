@@ -135,7 +135,7 @@ void ChatEnter(Run& run) {
     if (thread->chat_open == 0) {
         // Open: the prompt is "<player name>: ".
         thread->chat_open = 1;
-        *chat = game::NarrowToWideString(g_gameSettings->PlayerSetupById(thread->setup_3b8)->Name()) +
+        *chat = game::NarrowToWideString(g_gameSettings.PlayerSetupById(thread->setup_3b8)->Name()) +
                 texts::kChatPromptSuffix.c_str();
         thread->chat_prompt_length = static_cast<std::uint32_t>(chat->size());
         thread->chat_dirty = 1;
@@ -178,7 +178,7 @@ void SwitchDisplayMode(std::int32_t mode) {
     if (g_logicStartState != 0 || g_displayMode == mode) {
         return;
     }
-    g_config.get().SetScreenLayout(static_cast<std::uint32_t>(mode - 1));
+    g_config.SetScreenLayout(static_cast<std::uint32_t>(mode - 1));
     const auto handle = g_graphicsDataLock->handle;
     if (AddToSemaphore(handle, 1, nullptr) == 0) {
         std::string message(texts::kEmpty.c_str());
@@ -250,7 +250,7 @@ void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::
 
 // 0x5262f9: F8 without Shift: the campaign from the map name.
 void CheatCampaignFromMapName(Run& run) {
-    const std::string name = g_gameSettings->MapName();
+    const std::string name = g_gameSettings.MapName();
     auto at = [&](std::uint32_t i) { return name[i]; };
     // 0x526378: "Single" with digits at 8 and 9 (each digit is read twice, as
     // the original does).

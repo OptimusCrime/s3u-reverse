@@ -9,6 +9,7 @@
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/ui/game_settings_layout.h"
+#include "tests/game_settings.h"
 #include "tests/job_world.h"
 
 #include <gtest/gtest.h>
@@ -37,9 +38,9 @@ protected:
     static constexpr std::uint32_t kMapSize = 48;
 
     LoadMap() : landscape_(4 + kMapSize * kMapSize * 6) {
-        std::construct_at(&g_gameSettings);
+        RenewGameSettings();
         for (std::uint32_t k = 0; k < 20; ++k) {
-            g_gameSettings->player_setups.Append(DirkPlayer());
+            g_gameSettings.player_setups.Append(DirkPlayer());
         }
         // Nothing of the jobs' country but its tables.
         std::memset(world->tiles, 0, sizeof(world->tiles));
@@ -64,7 +65,7 @@ protected:
         file_.SetMemoryOnly();
     }
     ~LoadMap() noexcept override {
-        std::destroy_at(&g_gameSettings);
+        RenewGameSettings();
         g_campaignMission = 0;
         g_worldUpdateDisabled = 0;
     }

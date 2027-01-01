@@ -61,10 +61,10 @@ void CConsoleThread::ParseCommandLine() {
         thread->game_state = 1;
     }
     if (Has(&line, texts::kOptionDetach.c_str())) {
-        g_config.get().SetDetachFlags(kDetachAlways);
+        g_config.SetDetachFlags(kDetachAlways);
     }
     if (Has(&line, texts::kOptionNoDetach.c_str())) {
-        g_config.get().SetDetachFlags(kDetachNever);
+        g_config.SetDetachFlags(kDetachNever);
     }
     if (Has(&line, texts::kOptionNoPatch.c_str())) {
         g_optionNoPatch = 1;

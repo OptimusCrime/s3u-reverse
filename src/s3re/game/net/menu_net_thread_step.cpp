@@ -179,7 +179,7 @@ void UpdateSession(menus::CNetThread& thread) {
     thread.PollSession();
     thread.SendTypedKeys();
     if (thread.shared->net_state == static_cast<std::int32_t>(MenuNetState::kCreate)) {
-        const std::uint32_t humans = g_gameSettings->HumanPlayerCount();
+        const std::uint32_t humans = g_gameSettings.HumanPlayerCount();
         thread.session->SetMaxPlayers(humans);
     }
 }

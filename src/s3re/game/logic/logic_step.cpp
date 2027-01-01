@@ -222,7 +222,7 @@ void AdvancePileClaims(CLogicThread* self) {
 
 // 9. The reminder to save, every 30 minutes after the last save.
 void RemindToSave(CLogicThread* self) {
-    if (g_gameSettings->option2a != 0 || g_gameOutcome == kOutcomeLost) {
+    if (g_gameSettings.option2a != 0 || g_gameOutcome == kOutcomeLost) {
         return;
     }
     const std::uint32_t tick = g_gameTick;

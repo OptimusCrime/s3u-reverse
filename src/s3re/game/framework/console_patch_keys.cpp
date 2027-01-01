@@ -24,7 +24,7 @@ const std::string* const kPatchValue7a7758 = &g_patchValue7a7758Name;
 constexpr std::uint32_t kKeyNameBytes = 0x400;
 
 void DeleteFile(const std::string& file) {
-    const std::string path = g_gameFolder.get() + file;
+    const std::string path = g_gameFolder + file;
     RemoveFile(path.c_str());
 }
 

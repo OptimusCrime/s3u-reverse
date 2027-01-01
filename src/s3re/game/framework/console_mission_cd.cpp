@@ -56,7 +56,7 @@ constexpr int kExitFailure = -1;
     S3RE_UNREACHABLE();
 }
 
-std::string MissionFile() { return g_gameFolder.get() + texts::kMissionGfxFile.c_str(); }
+std::string MissionFile() { return g_gameFolder + texts::kMissionGfxFile.c_str(); }
 
 bool MissionFileExists() {
     std::uint8_t data[kFindDataBytes];
@@ -75,7 +75,7 @@ void AskForMissionCD() {
     if (AskUser(nullptr, texts::kMissionFilesMissing, texts::kTheSettlers3, kBoxQuestion) == kIdCancel) {
         Exit(kExitFailure);
     }
-    while (!g_config.get().FindCDByValue(kCDDrive)) {
+    while (!g_config.FindCDByValue(kCDDrive)) {
         if (AskUser(nullptr, texts::kInsertMissionCD, texts::kTheSettlers3, kBoxQuestion) != kIdOk) {
             Exit(kExitFailure);
         }
@@ -83,7 +83,7 @@ void AskForMissionCD() {
 }
 
 void CopyMissionFile() {
-    const std::string source = g_config.get().PathString(kCDDrive) + texts::kMissionCDUpdateFile.c_str();
+    const std::string source = g_config.PathString(kCDDrive) + texts::kMissionCDUpdateFile.c_str();
     if (CopyFileTo(source.c_str(), MissionFile().c_str(), 0) == 0) {
         ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
     }
@@ -114,7 +114,7 @@ void MakeMissionFileWritable() {
 
 // The program's path in quotes.
 std::string QuotedPath(const std::string& name) {
-    return std::string(texts::kDoubleQuote.c_str()) + g_gameFolder.get() + name + texts::kDoubleQuote.c_str();
+    return std::string(texts::kDoubleQuote.c_str()) + g_gameFolder + name + texts::kDoubleQuote.c_str();
 }
 
 // Update.exe converts the graphics; the game ends.
@@ -133,7 +133,7 @@ std::string QuotedPath(const std::string& name) {
     const std::string fileConvert = QuotedPath(g_fileConvertExeName);
     const std::string game = QuotedPath(g_s3ExeName);
     const std::string update = QuotedPath(g_updateExeName);
-    const std::string program = g_gameFolder.get() + g_updateExeName;
+    const std::string program = g_gameFolder + g_updateExeName;
     msvc6::ReplaceProgram(program.c_str(), {update.c_str(), game.c_str(), fileConvert.c_str(), mode,
                                             texts::kConvertMode565to555.c_str(), number});
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
@@ -145,7 +145,7 @@ std::string QuotedPath(const std::string& name) {
 // At startup with the Mission CD installed, checks that its graphics file (Gfx\Siedler3_60.f8007e01f.dat) is there; if
 // not, asks for the CD, copies the file and starts Update.exe (with FileConvert.exe) to convert it, then ends the game.
 void CConsoleThread::InstallMissionCDGraphics() {
-    if (!g_config.get().HasMissionCD()) {
+    if (!g_config.HasMissionCD()) {
         return;
     }
     if (MissionFileExists()) {

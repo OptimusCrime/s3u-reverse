@@ -105,7 +105,7 @@ std::uint32_t GameSettings::FindTeamForClan(std::uint32_t clan) {
 // The first clan set among a team's players (0: none), so that a team without one can be offered to a clan.
 std::uint32_t CTeam::FirstClan() {
     for (const int id : player_ids) {
-        const std::uint32_t clan = g_gameSettings->PlayerSetup(id)->clan;
+        const std::uint32_t clan = g_gameSettings.PlayerSetup(id)->clan;
         if (clan != 0) {
             return clan;
         }
@@ -144,7 +144,7 @@ void DirkPlayer::SetType(std::uint32_t type) {
             race = kRandomRace;
         }
     }
-    if (g_gameSettings.get().IsHost()) {
+    if (g_gameSettings.IsHost()) {
         RefreshSlots();
     }
 }

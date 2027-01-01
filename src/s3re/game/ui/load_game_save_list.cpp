@@ -114,8 +114,8 @@ S3RE_METHOD(0x0047b1d0, CLoadGameDialog::FillSaveGameList);
 // Fills the load dialog's list with the savegames in "Save\": their date and, for campaign saves, the mission, for free
 // games the save's name; keeps each save's header and file name for loading.
 void CLoadGameDialog::FillSaveGameList() {
-    const std::string folder = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str();
-    const std::string pattern = g_gameFolder.get() + texts::kSaveGamePattern.c_str();
+    const std::string folder = g_gameFolder + texts::kSaveFolderPrefix.c_str();
+    const std::string pattern = g_gameFolder + texts::kSaveGamePattern.c_str();
     fileformats::CMapFile mapFile(0u);
     FoundFile found;
     char buffer[kTextBytes];

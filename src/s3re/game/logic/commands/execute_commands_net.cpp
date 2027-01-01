@@ -86,7 +86,7 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 
 // Shows the text `id` formatted with the player's name (from the game setup / lobby).
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
-    const std::string& name = g_gameSettings->PlayerSetup(player)->Name();
+    const std::string& name = g_gameSettings.PlayerSetup(player)->Name();
     char buffer[2048];
     Format(buffer, g_gfxData->TextAddress(id), name.c_str());
     ShowBuffer(run, buffer, colourPlayer);

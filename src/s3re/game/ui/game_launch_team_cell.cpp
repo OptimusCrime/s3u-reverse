@@ -31,12 +31,12 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
     if (id == kNoPlayer) {
         return;
     }
-    const std::uint32_t local = g_gameSettings.get().LocalPlayerId();
-    const std::uint32_t team = g_gameSettings.get().PlayerSetup(id)->Party();
-    if (g_gameSettings.get().PlayerSetupById(local)->Party() != team) {
-        g_gameSettings.get().PlayerSetupById(local)->SetReady(false);
+    const std::uint32_t local = g_gameSettings.LocalPlayerId();
+    const std::uint32_t team = g_gameSettings.PlayerSetup(id)->Party();
+    if (g_gameSettings.PlayerSetupById(local)->Party() != team) {
+        g_gameSettings.PlayerSetupById(local)->SetReady(false);
     }
-    g_gameSettings.get().PlayerSetupById(local)->RequestParty(team);
+    g_gameSettings.PlayerSetupById(local)->RequestParty(team);
 }
 
 }  // namespace
@@ -44,7 +44,7 @@ void JoinTeamOfRow(CGameLaunchDialog* self, std::uint32_t row) {
 // A click on a player's team cell in the game launch dialog: the local player asks to join that player's team, unless
 // the game's settings don't allow team changes (host, savegame, fixed teams: then a message says so).
 void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t row, std::uint32_t /*c*/) {
-    if (!g_gameSettings.get().FirstSetupHasParty()) {
+    if (!g_gameSettings.FirstSetupHasParty()) {
         return;
     }
     framework::CLock lock{};  // a Win32::CLock (one pointer)
@@ -54,15 +54,15 @@ void CGameLaunchDialog::OnTeamCell(ui::CScreenElement* /*column*/, std::uint32_t
     if (state != kStateSetup && state != kStateSetupToo) {
         return;
     }
-    if (g_gameSettings.get().IsHost()) {
+    if (g_gameSettings.IsHost()) {
         draw_thread->ShowText(kTextHost);
         return;
     }
-    if (g_gameSettings.get().IsSavegame()) {
+    if (g_gameSettings.IsSavegame()) {
         draw_thread->ShowText(kTextSavegame);
         return;
     }
-    if (g_gameSettings.get().Option2A()) {
+    if (g_gameSettings.Option2A()) {
         draw_thread->ShowText(kTextOption2A);
         return;
     }

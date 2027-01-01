@@ -47,7 +47,7 @@ void CGameLaunchDialog::CheckLobbyConnection() {
     shared->DisconnectFromLobby();
     shared->RequestLeaveSession();
     const std::string none(texts::kEmpty.c_str());
-    g_config->SetLobbyLogin(0, &none, &none, 0);  // no name and password for the next logon
+    g_config.SetLobbyLogin(0, &none, &none, 0);  // no name and password for the next logon
     Element()->PostCommand(kCommandLobbyLost, 0);
 }
 

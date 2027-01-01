@@ -120,7 +120,7 @@ void AcceptDownload(CLogonStatusDialog* self, const lobby::PatchInfos& infos) {
 // The try block of state 1.
 void LogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
     const lobby::GameVersion version{static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(),
-                                     g_config.get().Language()};
+                                     g_config.Language()};
     if (!Client(self)->GetPatchInfos(version, &infos)) {
         return;
     }
@@ -164,7 +164,7 @@ void ListServers(CLogonStatusDialog* self) {
         return;
     }
     self->state = poll::kConnecting;
-    Client(self)->SetTexts(&g_config->SerialNumber(), &self->name, &self->password);
+    Client(self)->SetTexts(&g_config.SerialNumber(), &self->name, &self->password);
     SetStatusText(self, poll::kTextServersListed);
 }
 

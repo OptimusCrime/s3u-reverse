@@ -86,10 +86,10 @@ void Dialog_Init(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* g
         char overflow[256];
     } logFont{};
     FontDescription& font = logFont.font;
-    std::strcpy(font.face, g_config->FontName().c_str());
+    std::strcpy(font.face, g_config.FontName().c_str());
 
-    font.height = static_cast<std::int32_t>(g_config->FontSize());
-    font.char_set = g_config->Language() == kJapanese ? kShiftJisCharset : kDefaultCharset;
+    font.height = static_cast<std::int32_t>(g_config.FontSize());
+    font.char_set = g_config.Language() == kJapanese ? kShiftJisCharset : kDefaultCharset;
     void* const normal = CreateFont(&font, defaultFont);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;
@@ -98,11 +98,11 @@ void Dialog_Init(s3re::game::framework::CSurface* surface, gfx::CGraphicsData* g
     void* const bold = CreateFont(&font, defaultFont);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
-    font.height = Scaled(g_config->FontSize(), kLargeScale);
+    font.height = Scaled(g_config.FontSize(), kLargeScale);
     void* const large = CreateFont(&font, defaultFont);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
-    font.height = Scaled(g_config->FontSize(), kLargestScale);
+    font.height = Scaled(g_config.FontSize(), kLargestScale);
     void* const largest = CreateFont(&font, defaultFont);
     g_dialogFonts[kLargestSlot] = largest;
 

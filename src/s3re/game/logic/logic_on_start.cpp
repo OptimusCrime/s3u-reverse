@@ -71,7 +71,7 @@ constexpr std::int32_t kActiveNone = 0;
 constexpr std::int32_t kActiveHuman = 1;
 constexpr std::int32_t kActiveComputer = 2;
 
-GameSettings* Settings() { return &g_gameSettings.get(); }
+GameSettings* Settings() { return &g_gameSettings; }
 
 Player& PlayerOf(CGameData* world, std::uint32_t i) { return world->players[i]; }
 
@@ -113,9 +113,9 @@ void ResetGameState(CLogicThread* self) {
     for (std::uint8_t& flag : self->player_flags) {
         flag = 0;
     }
-    g_scrollMode = static_cast<std::int32_t>(g_config.get().ScrollMode());
-    g_scrollSpeed = static_cast<std::int32_t>(g_config.get().ScrollSpeed() << 2);
-    g_buildHelp = static_cast<std::int32_t>(g_config.get().BuildHelp());
+    g_scrollMode = static_cast<std::int32_t>(g_config.ScrollMode());
+    g_scrollSpeed = static_cast<std::int32_t>(g_config.ScrollSpeed() << 2);
+    g_buildHelp = static_cast<std::int32_t>(g_config.BuildHelp());
     g_placeOneBuilding = 1;
     g_minimapMode = 2;
     g_minimapShowBuildings = 1;
@@ -332,19 +332,19 @@ void StartTimers(CLogicThread* self) {
 void CheckCd(CLogicThread* self) {
     if (g_worldUpdateDisabled == 0) {
         for (std::uint32_t tries = 0; tries < kCdTries; ++tries) {
-            if (g_config.get().FindCDByValue(g_installedCdCopy0.get())) {
+            if (g_config.FindCDByValue(g_config.cd_copies[0])) {
                 break;
             }
             PauseThread(kCdRetryMs);
         }
-        if (!g_config.get().FindCDByValue(g_installedCd.get())) {
+        if (!g_config.FindCDByValue(g_config.cd_copies[2])) {
             g_gameOutcome = 0;
             ShowWideText(self, texts::kWideNeedsCd);
-            if ((g_installedCdCopy4.get() & g_installedCd.get()) == 0) {
+            if ((g_config.cd_copies[4] & g_config.cd_copies[2]) == 0) {
                 ShowWideText(self, texts::kWideInsertCd1);
-            } else if ((g_installedCdCopy3.get() | g_installedCdCopy0.get()) == 1) {
+            } else if ((g_config.cd_copies[3] | g_config.cd_copies[0]) == 1) {
                 ShowWideText(self, texts::kWideInsertCd2);
-            } else if ((g_installedCdCopy3.get() | g_installedCdCopy0.get()) == 2) {
+            } else if ((g_config.cd_copies[3] | g_config.cd_copies[0]) == 2) {
                 ShowWideText(self, texts::kWideInsertMissionCd);
             } else {
                 ShowWideText(self, texts::kWideInsertCd);
@@ -400,7 +400,7 @@ void CLogicThread::OnStart() {
         LogGameSetup(this);
         StartTimers(this);
         CheckCd(this);
-        if (static_cast<std::uint8_t>(g_config.get().CdAudioAbove1()) != 0) {
+        if (static_cast<std::uint8_t>(g_config.CdAudioAbove1()) != 0) {
             StartMusic(kAllPlaylists);
         } else {
             CGameData* world = this->world.get();
