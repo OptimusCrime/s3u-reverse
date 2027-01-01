@@ -251,7 +251,7 @@ S3RE_METHOD(0x00540f40, CLogicThread::PollLobbyChat);
 // list; other players' chat messages are dropped here.
 void CLogicThread::PollLobbyChat() {
     for (const lobby::ChatMessage& message : lobby_client->TakeChatMessages()) {
-        if (message.GetMember8() == kServerSender) {
+        if (message.player_id == kServerSender) {
             ShowServerMessage(this, message);
         }
     }

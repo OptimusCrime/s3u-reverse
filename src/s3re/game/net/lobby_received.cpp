@@ -126,7 +126,7 @@ std::string ChatLine::Text() const {
 
 std::uint32_t ChatLine2::GroupId() const { return message_->FirstDword(); }
 std::uint32_t ChatLine2::PlayerId() const { return message_->DwordAt4(); }
-std::uint32_t ChatLine2::Kind() const { return message_->DwordAt8(); }
+std::uint32_t ChatLine2::Flags() const { return message_->DwordAt8(); }
 std::string ChatLine2::Text() const { return ReadText(message_, 12); }
 
 std::uint32_t ChatResponse::GroupId() const { return message_->FirstDword(); }
@@ -173,7 +173,7 @@ std::string AddedPlayer2::ClanText() const {
     message_->ReadDword(&cursor);
     return message_->ReadString(&cursor);
 }
-std::uint32_t AddedPlayer3::LastNumber() const {
+std::uint32_t AddedPlayer3::Flags() const {
     std::int32_t cursor = BehindName();
     message_->ReadString(&cursor);
     message_->ReadDword(&cursor);
@@ -431,7 +431,7 @@ S3RE_METHOD(0x005e6dc0, AddedPlayer3::Address);
 S3RE_METHOD(0x005e7040, AddedPlayer3::Name);
 S3RE_METHOD(0x005e7530, AddedPlayer3::Clan);
 S3RE_METHOD(0x005e7720, AddedPlayer3::ClanText);
-S3RE_METHOD(0x005e7900, AddedPlayer3::LastNumber);
+S3RE_METHOD(0x005e7900, AddedPlayer3::Flags);
 S3RE_METHOD(0x005e7b60, RemovedPlayer::GroupId);
 S3RE_METHOD(0x005e7db0, RemovedPlayer::PlayerId);
 S3RE_METHOD(0x005e8000, OwnPlayer::Id);

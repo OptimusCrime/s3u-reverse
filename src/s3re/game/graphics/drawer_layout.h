@@ -97,10 +97,7 @@ struct CDrawer : framework::CGameDrawer {
     gfx::ClipRect panel;                           // +0x05f654 the panel area (CDrawer::InitPanelFonts
                                                    //   0x4c6f60: X, Y + 24 C, X + 40 C, Y + 90 C;
                                                    //   C = g_uiCellSize, (X, Y) = the drawing origin)
-    std::int32_t unk05f664;                        // +0x05f664 set to g_sidebarWidth by InitPanelFonts
-    std::int32_t unk05f668;                        // +0x05f668 set to 0 by InitPanelFonts
-    std::int32_t unk05f66c;                        // +0x05f66c set to g_displayWidth by InitPanelFonts
-    std::int32_t unk05f670;                        // +0x05f670 set to g_displayHeight by InitPanelFonts
+    gfx::ClipRect map_area;                        // +0x05f664 the screen without the panel (nothing reads it)
     gfx::ClipRect number_label;                    // +0x05f674 the rect of a settler's number label (catapult
                                                    //   stones; CDrawer::QueueSettler 0x4c85a0 sets
                                                    //   it, passes it to DrawTextF and re-reads it)

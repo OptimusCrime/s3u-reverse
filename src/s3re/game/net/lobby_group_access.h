@@ -32,9 +32,6 @@ inline std::uint32_t StatusMessage::GetId() const { return id; }
 
 // --- CChatMessage
 
-inline std::uint32_t ChatMessage::GetMember4() const { return unk04; }
-inline std::uint32_t ChatMessage::GetMember8() const { return unk08; }
-
 // --- the players and private chats
 
 inline bool Group::IsJoined() const { return joined != 0; }

@@ -19,7 +19,7 @@ namespace {
 // CLMResult's answers to an invitation.
 constexpr std::uint32_t kResultAccepted = 100;
 constexpr std::uint32_t kResultDeclined = 101;
-constexpr std::uint32_t kPrivateMessage = 1;  // ChatMessage::unk1c
+constexpr std::uint32_t kPrivateMessage = 1;  // ChatMessage::flags
 
 }  // namespace
 

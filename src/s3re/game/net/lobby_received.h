@@ -43,7 +43,7 @@ struct ChatLine : Message {
     using Message::Message;
     std::uint32_t GroupId() const;  // (0: a private chat)
     std::uint32_t PlayerId() const;
-    std::uint32_t Kind() const { return 0; }
+    std::uint32_t Flags() const { return 0; }
     std::string Text() const;
 };
 // 30: the same with one more field.
@@ -51,7 +51,7 @@ struct ChatLine2 : Message {
     using Message::Message;
     std::uint32_t GroupId() const;
     std::uint32_t PlayerId() const;
-    std::uint32_t Kind() const;
+    std::uint32_t Flags() const;
     std::string Text() const;
 };
 // 35: the answer to a chat command.
@@ -95,7 +95,7 @@ protected:
 class AddedPlayer3 : public AddedPlayer2 {
 public:
     explicit AddedPlayer3(framework::CLMGeneric* message) : AddedPlayer2(message, 948) {}
-    std::uint32_t LastNumber() const;
+    std::uint32_t Flags() const;
 };
 // 13: a player left a group.
 struct RemovedPlayer : Message {

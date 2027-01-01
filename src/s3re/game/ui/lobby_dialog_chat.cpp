@@ -35,9 +35,9 @@ void FillPlayers(CLobbyDialog& dialog) {
     for (const game::lobby::Player& player : dialog.players) {
         list.AddLine(kNone, 0);
         list.SetCellText(line, 0, player.name);
-        list.SetCellText(line, 1, player.text1c);
-        if ((player.unk50 & 1) != 0) {
-            const std::uint32_t colour = player.text1c == texts::kBb.c_str() ? kBlueByteBlue : kGreen;
+        list.SetCellText(line, 1, player.clan_name);
+        if ((player.flags & 1) != 0) {
+            const std::uint32_t colour = player.clan_name == texts::kBb.c_str() ? kBlueByteBlue : kGreen;
             list.SetCellTextColor(line, 0, colour);
             list.SetCellTextColor(line, 1, colour);
         }
@@ -66,14 +66,14 @@ void PlacePlayerSelection(CLobbyDialog& dialog, std::uint32_t selected, std::uin
 
 void AppendMessage(CLobbyDialog& dialog, const game::lobby::ChatMessage& message) {
     std::string line;
-    if (message.unk08 == 0) {  // from the server
+    if (message.player_id == 0) {  // from the server
         line = std::string(texts::kServerPrefix) + message.text;
     } else {
-        const std::int32_t sender = PlayerIndex(dialog, message.unk08);
+        const std::int32_t sender = PlayerIndex(dialog, message.player_id);
         if (sender < 0) {
             return;
         }
-        const bool whispered = (message.unk1c & 1) != 0;
+        const bool whispered = (message.flags & 1) != 0;
         line = dialog.players[sender].name + std::string(whispered ? texts::kWhispered : texts::kColonSpace) +
                message.text;
     }

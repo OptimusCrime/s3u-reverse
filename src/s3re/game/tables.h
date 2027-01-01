@@ -39,7 +39,7 @@ struct ShipyardInputs {
     std::int32_t first;   // +0x0 Building byte 0x1a
     std::int32_t second;  // +0x4 Building byte 0x1b
     std::int32_t third;   // +0x8 Building byte 0x1c
-    std::int32_t unkc;
+    std::int32_t rounds;  // +0xc its building takes this many rounds of 10 steps (the drawer shows as much of it)
 };
 static_assert(sizeof(ShipyardInputs) == 0x10);
 

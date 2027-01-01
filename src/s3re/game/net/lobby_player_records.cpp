@@ -32,9 +32,9 @@ lobby::Player::Player() = default;
 lobby::Player::Player(std::uint32_t id_) : id(id_) {}
 
 // A player from the server's data.
-lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const std::string* name_, const std::string* text,
-                      const SocketAddress& address_, std::uint32_t unk50_)
-    : id(id_), clan(clan_), name(*name_), text1c(*text), address(address_), unk50(unk50_) {}
+lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const std::string* name_, const std::string* clan_name_,
+                      const SocketAddress& address_, std::uint32_t flags_)
+    : id(id_), clan(clan_), name(*name_), clan_name(*clan_name_), address(address_), flags(flags_) {}
 
 S3RE_METHOD(0x005d9a30, lobby::CLobbyClientError::CLobbyClientError);
 

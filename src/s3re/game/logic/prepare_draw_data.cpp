@@ -219,11 +219,11 @@ void CopyTexts(const Frame& f) {
     draw->message_header.text = self->chat_text;
     draw->message_header.shown = self->chat_dirty;
     self->chat_dirty = 0;
-    draw->message_header.unk10 = 0;
+    draw->message_header.to_enemies = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         const Player& player = world->players[p];
         if (player.chat_recipient != 0 && player.active != 0 && player.team != LocalPlayer(world).team) {
-            draw->message_header.unk10 = 1;
+            draw->message_header.to_enemies = 1;
         }
     }
     for (std::uint32_t line = 0; line < kDrawMessageLines; ++line) {

@@ -125,7 +125,8 @@ struct GameConfig {
     std::uint8_t bytes58[8] = {0, 1, 1, 1,
                                1, 1, 1, 0};  // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
                                              //       +0x59 registry "GDIMouse", +0x5c "WaitVBlank"
-    std::uint8_t unk060[4] = {1};            // +0x60 registry "Intro" (a byte)
+    std::uint8_t shows_intro = 1;            // +0x60 registry "Intro"
+    std::uint8_t unk061[3] = {};
     std::uint32_t notification_level =
         9;  // +0x64 notifications shown if their level >= 9 - this (GameConfig::NotificationLevel)
     std::uint32_t game_zone_selection = 0x1ff;  // +0x68 registry "GameZoneSelection"; read and set by the lobby dialogs

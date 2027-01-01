@@ -19,7 +19,7 @@ using framework::GameFile;
 
 constexpr std::uint32_t kStampChars = 24;  // asctime's text without its line end
 constexpr std::uint32_t kBacklogLines = 100;
-constexpr std::uint32_t kWhispered = 1;  // ChatMessage::unk1c's bit of a whispered line
+constexpr std::uint32_t kWhispered = 1;  // ChatMessage::flags' bit of a whispered line
 
 void OpenIfClosed(GameFile& log) {
     if (log.IsOpen()) {
@@ -38,19 +38,19 @@ struct LineNames {
     std::string sender = texts::kChatNone.c_str();
 
     void Resolve(LobbySession* session, const lobby::ChatMessage& line, bool showUnknownIds) {
-        lobby::Group* const known = FindGroup(session, line.unk04);
+        lobby::Group* const known = FindGroup(session, line.group_id);
         if (known == nullptr) {
             return;
         }
         group = known->name;
-        if (line.unk08 == 0) {
+        if (line.player_id == 0) {
             sender = texts::kServerName.c_str();
-        } else if (const lobby::Player* const player = FindSame(known->players, lobby::Player(line.unk08));
+        } else if (const lobby::Player* const player = FindSame(known->players, lobby::Player(line.player_id));
                    player != nullptr) {
             sender = player->name;
         } else if (showUnknownIds) {
             char id[64];
-            msvc6::Sprintf(id, texts::kPidName.c_str(), line.unk08);
+            msvc6::Sprintf(id, texts::kPidName.c_str(), line.player_id);
             sender = id;
         }
     }
@@ -58,7 +58,7 @@ struct LineNames {
 
 void WriteLine(GameFile& log, const lobby::ChatMessage& line, std::int32_t now, const LineNames& names) {
     const std::string stamp = msvc6::PlainDateAndTime(now);
-    const bool whispered = (line.unk1c & kWhispered) != 0;
+    const bool whispered = (line.flags & kWhispered) != 0;
     log << stamp.substr(0, kStampChars).c_str() << texts::kSpaceBracket << names.group.c_str() << texts::kBracketSpace
         << names.sender.c_str() << (whispered ? texts::kWhispered : texts::kColonSpace) << line.text.c_str();
     log.EndLine();

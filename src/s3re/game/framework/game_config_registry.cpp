@@ -270,7 +270,7 @@ void GameConfig::WriteSettings() {
     key.SetDword(&g_clanFlagValueName, clan_flag);
     key.SetDword(&g_waitVBlankValueName, bytes58[4]);
     key.SetDword(&g_resolutionValueName, screen_layout);
-    key.SetDword(&g_introValueName, unk060[0]);
+    key.SetDword(&g_introValueName, shows_intro);
     key.SetDword(&g_gdiMouseValueName, bytes58[1]);
     key.SetDword(&g_gameZoneSelectionValueName, game_zone_selection);
     key.SetDword(&g_firstLogonValueName, first_logon);

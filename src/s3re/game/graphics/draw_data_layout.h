@@ -95,9 +95,9 @@ static_assert(sizeof(DrawPlayerRow) == 12);
 // The message texts of the draw data (filled by PrepareDrawData 0x51f110
 // from the logic thread; drawn by CDrawer::RenderMessageTexts 0x4d82b0).
 struct DrawMessageHeader {
-    std::u16string text;  // +0x00 the text (16-bit characters)
-    std::uint32_t unk10;  // +0x10 set by PrepareDrawData
-    std::uint8_t shown;   // +0x14 drawn when set
+    std::u16string text;       // +0x00 the text (16-bit characters)
+    std::uint32_t to_enemies;  // +0x10 1: the line goes to a player of another team, too (shown by an icon)
+    std::uint8_t shown;        // +0x14 drawn when set
     std::uint8_t unk15[3];
 };
 

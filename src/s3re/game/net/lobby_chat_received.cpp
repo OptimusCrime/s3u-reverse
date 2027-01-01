@@ -38,7 +38,7 @@ void OnGroupMessage(LobbySession* session, const Line& received, std::int32_t li
         return;
     }
     const std::string text = received.Text();
-    lobby::ChatMessage message(groupId, playerId, &text, received.Kind());
+    lobby::ChatMessage message(groupId, playerId, &text, received.Flags());
     session->AddChatMessage(&message);
 }
 

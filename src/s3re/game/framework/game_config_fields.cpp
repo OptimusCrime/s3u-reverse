@@ -57,7 +57,7 @@ bool GameConfig::HasDirectDraw() const { return has_direct_draw != 0; }
 bool CSiedlerMainWindow::IsRightButtonHeld() const { return clip_button_held != 0; }
 
 // The setting "Intro": whether the films at the start are shown.
-std::uint32_t GameConfig::ShowsIntro() const { return unk060[0]; }
+std::uint32_t GameConfig::ShowsIntro() const { return shows_intro; }
 
 bool GameConfig::HasDirectInput() const { return has_direct_input != 0; }
 

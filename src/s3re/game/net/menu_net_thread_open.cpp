@@ -76,7 +76,7 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const std::string* playerName
     if (lobby) {
         const lobby::Player player = thread->shared->lobby_client->GetOwnPlayer();
         id = player.clan;
-        *lobbyName = player.text1c;
+        *lobbyName = player.clan_name;
         DebugLog(texts::kNetClanCreate, id, lobbyName->c_str());
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);

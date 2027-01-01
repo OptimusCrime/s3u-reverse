@@ -76,8 +76,8 @@ struct Player {
     Player();                           // 0x5d9e20
     explicit Player(std::uint32_t id);  // 0x5d9ec0
     // 0x5d9f40
-    Player(std::uint32_t id, std::uint32_t clan, const std::string* name, const std::string* text,
-           const SocketAddress& address, std::uint32_t unk50);
+    Player(std::uint32_t id, std::uint32_t clan, const std::string* name, const std::string* clan_name,
+           const SocketAddress& address, std::uint32_t flags);
     Player(const Player& other) = default;             // 0x5da0a0
     Player& operator=(const Player& other) = default;  // 0x5da500
     virtual ~Player() = default;                       // 0x5da200
@@ -85,9 +85,9 @@ struct Player {
     std::uint32_t id = 0;    // (the comparisons use it)
     std::uint32_t clan = 0;  // probably the clan's id, 0 = none (the game setup shows the clan button)
     std::string name;
-    std::string text1c;
+    std::string clan_name;
     SocketAddress address;
-    std::uint32_t unk50 = 0;
+    std::uint32_t flags = 0;  // bit 0: the chat room shows the clan's name in colour
 
     std::uint32_t GetId() const;
     std::uint32_t GetClan() const;
@@ -154,8 +154,8 @@ struct GameVersion {
 struct Group {
     Group();  // 0x5da750
     // 0x5da8a0: from the server's data
-    Group(std::uint32_t id, std::uint32_t unk28, const std::string* name, const std::string* text, std::uint32_t unk2c,
-          const GroupRecord* entry, const void* data, std::uint32_t size);
+    Group(std::uint32_t id, std::uint32_t joined, const std::string* name, const std::string* description,
+          std::uint32_t flags, const GroupRecord* entry, const void* data, std::uint32_t size);
     Group(const Group& other) = default;             // 0x5daa50
     Group& operator=(const Group& other) = default;  // 0x5db590
     virtual ~Group() = default;                      // 0x5dac50
@@ -208,20 +208,15 @@ struct Group {
 struct ChatMessage {
     ChatMessage() = default;  // 0x5dc1e0
     // 0x5dc210
-    ChatMessage(std::uint32_t unk04, std::uint32_t unk08, const std::string* text, std::uint32_t unk1c);
+    ChatMessage(std::uint32_t group_id, std::uint32_t player_id, const std::string* text, std::uint32_t flags);
     ChatMessage(const ChatMessage& other) = default;
     ChatMessage& operator=(const ChatMessage& other) = default;
     virtual ~ChatMessage() = default;  // 0x5dc350
 
-    std::uint32_t unk04 = 0;
-    std::uint32_t unk08 = 0;
+    std::uint32_t group_id = 0;
+    std::uint32_t player_id = 0;  // who says it; 0: the server
     std::string text;
-    std::uint32_t unk1c = 0;
-
-    std::uint32_t GetMember4() const;
-    std::uint32_t GetMember8() const;
-
-    bool operator==(const ChatMessage& other) const;
+    std::uint32_t flags = 0;  // bit 0: whispered
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = ChatMessage(); }

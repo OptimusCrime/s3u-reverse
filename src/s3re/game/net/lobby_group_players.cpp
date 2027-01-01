@@ -29,8 +29,8 @@ void lobby::LobbySession::OnAddPlayerToGroup(lobby::SocketAddress* sender, frame
     const AddedPlayer added(message);
     lobby::Group* const group = GroupOf(SessionOf(this), sender, added, 1936);
     const std::string name = added.Name();
-    const std::string clanText;
-    group->players.Insert(lobby::Player(added.PlayerId(), 0, &name, &clanText, added.Address(), 0));
+    const std::string clanName;
+    group->players.Insert(lobby::Player(added.PlayerId(), 0, &name, &clanName, added.Address(), 0));
 }
 
 // Probably the lobby server's full player record for a group (message 37: a player with two texts and a count) added to
@@ -39,8 +39,8 @@ void lobby::LobbySession::OnAddPlayerToGroup2(lobby::SocketAddress* sender, fram
     const AddedPlayer2 added(message);
     lobby::Group* const group = GroupOf(SessionOf(this), sender, added, 1950);
     const std::string name = added.Name();
-    const std::string clanText = added.ClanText();
-    group->players.Insert(lobby::Player(added.PlayerId(), added.Clan(), &name, &clanText, added.Address(), 0));
+    const std::string clanName = added.ClanText();
+    group->players.Insert(lobby::Player(added.PlayerId(), added.Clan(), &name, &clanName, added.Address(), 0));
 }
 
 // As message 37 with one more count (message 38).
@@ -48,9 +48,9 @@ void lobby::LobbySession::OnAddPlayerToGroup3(lobby::SocketAddress* sender, fram
     const AddedPlayer3 added(message);
     lobby::Group* const group = GroupOf(SessionOf(this), sender, added, 1964);
     const std::string name = added.Name();
-    const std::string clanText = added.ClanText();
+    const std::string clanName = added.ClanText();
     group->players.Insert(
-        lobby::Player(added.PlayerId(), added.Clan(), &name, &clanText, added.Address(), added.LastNumber()));
+        lobby::Player(added.PlayerId(), added.Clan(), &name, &clanName, added.Address(), added.Flags()));
 }
 
 S3RE_METHOD(0x005d5990, lobby::LobbySession::OnAddPlayerToGroup);
