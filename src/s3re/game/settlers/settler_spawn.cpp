@@ -180,7 +180,7 @@ void CGameData::CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, st
     std::uint32_t previous = main;
     for (const Step& step : kParts) {
         const std::uint32_t part = CreateSettler(x + step.dx, y + step.dy, kPartType, player);
-        settlers[previous].saved_counter = static_cast<std::uint16_t>(part);  // +0x20: the next part
+        settlers[previous].saved_counter = static_cast<std::uint16_t>(part);  // the next part
         settlers[part].job = kPartJob;
         previous = part;
     }

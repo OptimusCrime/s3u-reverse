@@ -217,7 +217,7 @@ constexpr std::uint32_t kMirrorTeam1 = 1;
 constexpr std::uint32_t kMirrorTeam2 = 2;
 constexpr std::uint32_t kMirrorTeam3 = 3;
 
-// world+0x2d274, the random map's symmetry.
+// The random map's symmetry.
 constexpr std::int32_t kSymmetryNone = 0;
 constexpr std::int32_t kSymmetryAntiDiagonal = 2;  // (x, y) <-> (size - y - 1, size - x - 1)
 constexpr std::int32_t kSymmetryFour = 3;          // both, and their combination
@@ -415,7 +415,7 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t
 void CGameData::AddPlayerTowns() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         Player& record = players[player];
-        if (record.active == 0 || record.town_placed != 0) {  // +0x18: the town is placed
+        if (record.active == 0 || record.town_placed != 0) {
             continue;
         }
         DebugLog(texts::kPlacingPlayer, player);

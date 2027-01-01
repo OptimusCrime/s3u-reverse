@@ -269,7 +269,6 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
     b.race = static_cast<Race>(race);  // the owner's race
     b.art = Truncated<BuildingType>(type);
     b.buildup = 1;  // a construction site
-    // Words +0x0e..+0x14.
     b.pile_ring = 0;
     b.piles[0] = 0;
     b.piles[1] = 0;
@@ -285,7 +284,6 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
     b.site.builders_at_work = 0;
     b.site.materials_total = static_cast<std::uint8_t>(b.site.boards_missing + b.site.stones_missing);
     b.site.materials_used = 0;
-    // Words +0x24..+0x34.
     for (std::uint16_t& word : b.input_amount) {
         word = 0;
     }
@@ -331,7 +329,7 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
     b.piles[1] =
         static_cast<std::uint16_t>(CreatePile(doorX + 1u, doorY, Value(Good::Stone), 0, Value(PileKind::Order)));
 
-    // Work centre: words +0x0e (x) and +0x14 (y) of a construction site.
+    // Work centre: pile_ring (x) and piles[2] (y) of a construction site.
     if (IsType(type, {B::Storehouse})) {
         b.pile_ring = Value(Good::Empty);  // the storehouse's production good (BuildingDone logs it): none yet
         return building;
@@ -562,7 +560,7 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
     }
 
     b.levelling_slot = static_cast<std::uint16_t>(slot);
-    b.work_x = static_cast<std::uint16_t>(earth);  // a construction site: the earth to move
+    b.earth_left = static_cast<std::uint16_t>(earth);
     // Probably the number of diggers: 2 plus one per 32 units of earth (rounded), at most 8; the
     // original computes it in 8 bits.
     constexpr std::uint8_t kMaxDiggers = 8;
@@ -572,7 +570,7 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
     // The levelling job: target heights where the ground changes.
     PlayerSiteCache& cache = site_cache[player][slot];
     cache.valid = 1;
-    std::uint16_t moved = b.input_amount[2];  // word +0x28: the height differences
+    std::uint16_t moved = b.input_amount[2];  // the height differences
     for (std::int32_t j = 0; j < kGrid; ++j) {
         for (std::int32_t i = 0; i < kGrid; ++i) {
             Tile& tile = TileAt(this, x - kGridCentre + i, y - kGridCentre + j);

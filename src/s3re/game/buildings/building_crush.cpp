@@ -433,7 +433,7 @@ constexpr std::uint32_t kCampaign70Protected[17][2] = {
     {372, 544}, {365, 586}, {348, 594}, {326, 596}, {305, 591}, {297, 578}, {331, 570}, {429, 542},
 };
 
-// Types whose worker in +0x8 is sent away when the finished building goes.
+// Types whose worker is sent away when the finished building goes.
 bool HasWorker(BuildingType type) {
     return IsOneOf(type, {B::Woodcutter,
                           B::Stonecutter,

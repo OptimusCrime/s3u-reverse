@@ -60,7 +60,7 @@ std::uint32_t CGameData::AllocBuildingExtra(std::uint32_t value) {
     Trade& trade = trades[record];
     trade.kind = static_cast<std::uint8_t>(value);
     trade.mode = 1;
-    // The words +0x2..+0x10 in address order: route_x[0..3], route_y[0..3].
+    // In address order: route_x[0..3], route_y[0..3].
     for (std::uint16_t& word : trade.route_x) {
         word = 0xffff;
     }

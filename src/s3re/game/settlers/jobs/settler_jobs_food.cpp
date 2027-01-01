@@ -3,7 +3,7 @@
 // 0xc3..0xc7), the farmer (0x70, 0x79, 0x8f..0x9d), the miller (0x71, 0x7a, 0x9e..0xa2), the baker (0x72, 0x7b,
 // 0xa3..0xa8), the fisher (0x6d, 0x76, 0xb1..0xb9) and the waterworker (0x73, 0x7c, 0xba..0xc2).
 //
-// Most workshops follow one cycle: a start job counts the worker in at its building (kind byte +0x19) and goes to the
+// Most workshops follow one cycle: a start job counts the worker in at its building and goes to the
 // "take inputs" job; that one waits (counter 10) unless the building wants to work (request flag bit 0), its input piles
 // hold goods and its output pile has room, reserves the inputs, puts the worker on its tile and starts the first
 // animation; then one job per animation: consume each input, produce, and either reserve the next inputs at once or leave
@@ -163,7 +163,7 @@ JobResult RunWeaponSmith(SettlerContext& ctx, Job job) {
 
 // ------------------------------------------- pig farm (0x77) and donkey farm (0x132)
 
-// Jobs 0x77 / 0x132: feed (grain and water) while fewer than `animals` animals are in the pen (kind byte +0x1d), or
+// Jobs 0x77 / 0x132: feed (grain and water) while fewer than `animals` animals are in the pen, or
 // take one out once it is full. Only the pig farm (`pileOutput`) checks its output pile; the donkeys walk out.
 JobResult FarmTakeInputs(SettlerContext& ctx, bool pileOutput, std::uint8_t animals, Job feedJob,
                          std::uint32_t feedAnimation, Job takeOutJob, std::uint32_t takeOutAnimation) {
@@ -426,10 +426,10 @@ JobResult FarmerSow(SettlerContext& ctx) {
     return NextStep(ctx, Job::FarmerSown, 156);
 }
 
-// Job 0x97: harvest in two steps (Settler +0x17 counts them).
+// Job 0x97: harvest in two steps (work_step counts them).
 JobResult FarmerHarvest(SettlerContext& ctx) {
-    const auto step = static_cast<std::uint8_t>(ctx.settler.food + 1);
-    ctx.settler.food = step;
+    const auto step = static_cast<std::uint8_t>(ctx.settler.work_step + 1);
+    ctx.settler.work_step = step;
     if (step == 1) {
         ctx.Animate(159);
         ctx.settler.slot = 2;
@@ -464,7 +464,7 @@ JobResult RunFarmer(SettlerContext& ctx, Job job) {
             return WalkHome(ctx, Job::FarmerWalkHome);
         }
         NextStep(ctx, Job::FarmerHarvest, 158);
-        ctx.settler.food = 0;
+        ctx.settler.work_step = 0;
         return JobResult::Next;
     }
     case Job::FarmerHarvest: return FarmerHarvest(ctx);

@@ -27,7 +27,7 @@ constexpr std::uint8_t kFreeOwner = 0xff;      // Tile::owner
 constexpr Good kPileGoodNone = Good::Empty;    // Pile::good of an empty building pile
 constexpr std::uint8_t kTileNoThief = 0x20;    // Tile::flags: a thief takes nothing here (probably)
 constexpr std::uint8_t kTileBlocking = 0x09;   // Tile::flags bits 0 and 3: occupied
-constexpr std::uint8_t kGongOrdered = 0x13;    // Building kind byte +0x1f: a gong is ordered (UpdateEconomy)
+constexpr std::uint8_t kGongOrdered = 0x13;    // BuildingWorkshopBytes::state: a gong is ordered (UpdateEconomy)
 
 Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
 // The tile `rows` x-steps from (x, y) (one row = 0x300 tiles).
@@ -142,8 +142,8 @@ Trade* RouteBackFromHere(SettlerContext& ctx, BuildingType type, bool byArea) {
 }
 
 // 0x4f5f79, job 308 (0x134): a donkey (probably; it unloads at
-// the marketplace, job 310) loaded at a pile (the pile under it; pile +0xa
-// is its building) sets off along the trade route, or gives the route up
+// the marketplace, job 310) loaded at a pile (the pile under it, which
+// knows its building) sets off along the trade route, or gives the route up
 // when a point is in another walk region. Some take a second unit.
 JobResult DonkeyLoad(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -290,7 +290,7 @@ JobResult ShipUnload(SettlerContext& ctx) {
 // ---------------------------------------------------------------- shipyard (worker type 19)
 
 // 0x4f6e92, job 315 (0x13b): fetch boards or iron for the ship
-// (+0x20 steps left), go to the work point.
+// (units_left), go to the work point.
 JobResult ShipyardFetch(SettlerContext& ctx) {
     Settler& s = ctx.settler;
     const std::uint32_t number = s.building;
@@ -333,7 +333,7 @@ JobResult ShipyardTake(SettlerContext& ctx, int pileSlot, Good good, Job next, s
 }
 
 // 0x4f70ae, jobs 317 / 319: to the slipway, for ten work steps
-// (+0x1a, counted down by job 323).
+// (countdown, by job 323).
 constexpr std::uint8_t kShipyardWorkSteps = 10;
 
 JobResult ShipyardToSlipway(SettlerContext& ctx) {
@@ -348,7 +348,7 @@ std::uint32_t ShipTileSettler(SettlerContext& ctx, const Building& b) {
 }
 
 // 0x4f70d4, job 323 (0x143): works on the ship; the ship (job 325)
-// counts the work in +0x1c. After the last step of the last unit the ship is
+// counts the work in saved_animation. After the last step of the last unit the ship is
 // launched (its records cleared, the player notified).
 JobResult ShipyardBuild(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -449,7 +449,7 @@ JobResult HealerWait(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// 0x4f776f, job 334 (0x14e): the patient (+0x12) gets its full
+// 0x4f776f, job 334 (0x14e): the patient (prev) gets its full
 // health back.
 JobResult HealerHeal(SettlerContext& ctx) {
     CGameData* world = ctx.world;

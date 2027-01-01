@@ -68,7 +68,6 @@ std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y, std::ui
     record.counter = static_cast<std::uint16_t>(Random() & kCounterMask);
     record.next = 0;
     record.prev = 0;
-    // Bytes +0x15..+0x1a, in this order.
     record.slot = 0;
     record.frame = 0;
     record.second_unit = 0;

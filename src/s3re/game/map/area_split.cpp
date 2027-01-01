@@ -70,7 +70,7 @@ std::uint8_t* AreaBytes(Area& area, AreaByteArray array) {
     }
 }
 
-// InitArea's fixed defaults (Area::settings_extra, +0x23e..+0x240).
+// InitArea's fixed defaults (Area::settings_extra).
 constexpr std::uint8_t kSettingsExtraDefaults[3] = {20, 25, 25};
 
 // One byte store of InitArea: AreaBytes(array)[index] = value (values in
@@ -475,7 +475,7 @@ using layout::Building;
 
 using B = BuildingType;
 
-// Building::workshop.units_left (+0x20) once the extra tiles are taken.
+// Building::workshop.units_left once the extra tiles are taken.
 constexpr std::uint8_t kExtraDone = 0xfe;
 constexpr BuildingType kShipyard = B::Shipyard;
 constexpr BuildingType kCastle = B::Castle;
@@ -506,7 +506,7 @@ const std::int32_t* ExtraTilesOffset(BuildingType type) {
 // The seven extra tiles around the centre (cx, cy), in order.
 constexpr std::int32_t kExtraTiles[7][2] = {{-1, -1}, {0, -1}, {-1, 0}, {0, 0}, {1, 0}, {0, 1}, {1, 1}};
 
-// The shipyard's ship tile: two steps from the ship position (Building::work_x/work_y, +0x30/+0x32) in
+// The shipyard's ship tile: two steps from the ship position (Building::work_x/work_y) in
 // direction (Building::dock_direction + 3) % 6.
 void ShipTile(const Building& record, std::uint32_t& direction, std::uint32_t& x, std::uint32_t& y) {
     direction = (record.dock_direction + kDirectionCount / 2) % kDirectionCount;  // the opposite direction

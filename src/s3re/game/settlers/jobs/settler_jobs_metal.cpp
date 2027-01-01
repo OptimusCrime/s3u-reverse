@@ -163,7 +163,7 @@ void RemoveSettler(SettlerContext& ctx) {
 
 // 0x4eef33 (job 0x36): a settler dies: counted per player (soldier-like
 // classes 1..9 in soldiers_lost, others in civilians_lost); a thief drops the goods
-// it carries (byte +0x15).
+// it carries (slot).
 JobResult SettlerDies(SettlerContext& ctx) {
     const std::uint32_t owner = ctx.settler.owner;
     if (IsSoldier(ctx.typeClass)) {

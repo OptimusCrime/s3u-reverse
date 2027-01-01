@@ -54,7 +54,7 @@ std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, Good go
     return PileAt(world, x, y, static_cast<std::uint32_t>(Value(good)), kind);
 }
 
-// The output pile at the door (stored in +0xe by the callers).
+// The output pile at the door (the callers store it in pile_ring).
 std::uint16_t DoorPile(CGameData* world, const Building& building, std::uint32_t good) {
     return static_cast<std::uint16_t>(PileAt(world, building.door_x, building.door_y, good, PileKind::Output));
 }
@@ -69,7 +69,7 @@ void PileNextToDoor(CGameData* world, const Building& building, std::int32_t dx,
            good, PileKind::Output);
 }
 
-// The work tile becomes the position kept in +0xe/+0x14 during construction.
+// The work tile becomes the position kept in pile_ring and piles[2] during construction.
 void WorkFromSite(Building& building) {
     building.work_x = building.pile_ring;
     building.work_y = building.piles[2];
@@ -85,7 +85,7 @@ void ResetSite(Building& building) {
     building.site.stones_missing = 0;
     building.site.diggers = 0;
     building.site.builders = 0;
-    building.site.builders_at_work = 0;  // +0x1d (diggers_at_work) stays
+    building.site.builders_at_work = 0;  // (diggers_at_work stays)
     building.site.materials_total = 0;
     building.site.materials_used = 0;
     building.request_flags = 1;
@@ -156,7 +156,7 @@ void FinishLargeTemple(CGameData* world, Building& building) {
     g_playerInfo[building.owner].stats.offerings += kTempleMana;
 }
 
-// The war machine workshops and the large gong (BuildingWorkshopBytes, bytes +0x1a..+0x20).
+// The war machine workshops and the large gong (BuildingWorkshopBytes).
 void ClearWorkshopBytes(Building& building) {
     building.workshop.wanted[0] = 0;
     building.workshop.wanted[1] = 0;

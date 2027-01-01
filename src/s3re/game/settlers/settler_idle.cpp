@@ -113,7 +113,7 @@ bool IsWorkJob(Job job) {
     return false;
 }
 
-// The good a carrier has in its hands is kept in byte +0x15 (the `slot`
+// The good a carrier has in its hands is kept in the field `slot` (the `slot`
 // byte of other jobs).
 std::uint8_t& CarriedGood(Settler& settler) { return settler.slot; }
 
@@ -169,13 +169,13 @@ void LeaveWorkplace(CGameData* world, Settler& settler) {
     }
 }
 
-// Step 11: jobs 76..79 drop their good and release the pile in word +0x22.
+// Step 11: jobs 76..79 drop their good and release the pile in `building`.
 void ReleasePileOfJobs76To79(CGameData* world, Settler& settler) {
     if (CarriedGood(settler) != Value(Good::Nothing)) {
         world->DropGoodNear(CarriedGood(settler), 1, settler.x, settler.y);
         world->SubtractPlayerCounter(settler.owner, CarriedGood(settler), 1);
     }
-    const std::uint32_t pileNumber = settler.building;  // word +0x22 holds a pile in these jobs
+    const std::uint32_t pileNumber = settler.building;  // (a pile in these jobs)
     Pile& pile = world->piles[pileNumber];
     if (pile.art == PileKind::TradeRing) {
         pile.leaving = static_cast<std::uint8_t>(pile.leaving + kLeavingHighNibbleMinusOne);
@@ -301,8 +301,8 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
                               Job::CarrierAtTargetPile})) {
         ReleasePileOfJobs76To79(this, settler);
     }
-    // 12. Before the pick-up the good is the ordered one (+0x1a), after it
-    // the carried one (+0x15).
+    // 12. Before the pick-up the good is the ordered one (good), after it
+    // the carried one (slot).
     if (IsOneOf(settler.job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp, Job::CarrierLeavePile,
                               Job::CarrierWalkToBuilding, Job::CarrierAtBuilding, Job::CarrierDeliver})) {
         const bool pickedUp = !IsOneOf(settler.job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp});

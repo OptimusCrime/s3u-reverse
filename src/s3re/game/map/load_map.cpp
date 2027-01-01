@@ -445,7 +445,7 @@ constexpr std::int32_t kMissionBurningTrees = 59;
 constexpr std::int32_t kMissionMana60 = 61;
 constexpr std::int32_t kMissionAmazonTowers = 70;
 
-// 0x4fe5dc, mission 49: every resource amount (tile +0x11, low
+// 0x4fe5dc, mission 49: every resource amount (the tile's resources, low
 // nibble) is halved; only the first 250 tiles of each column.
 constexpr std::uint32_t kHalvedRows = 250;
 

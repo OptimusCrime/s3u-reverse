@@ -530,7 +530,7 @@ std::int32_t CountAround(std::int32_t x, std::int32_t y, Test test) {
     return count;
 }
 
-// One stream from (x, y). The scratch byte (+0x5) holds, on a finished
+// One stream from (x, y). The scratch byte holds, on a finished
 // stream, the direction towards its source plus 1 (2..7), 0x0e at a source
 // and source+6 where a stream joins another; while a stream is being traced
 // it holds 1.

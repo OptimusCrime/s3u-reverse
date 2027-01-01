@@ -10,8 +10,8 @@
 //   sulfur -> gunpowder) and the brewer (water and grain -> beer), and the charcoal burner (0x11a..0x127: five boards ->
 //   coal).
 //
-// Settler fields as used here: +0x15 slot (0 / 1 / 2: what the worker carries out or in), +0x17 a step counter of the
-// harvest animation, +0x10 (next) the search cursor into the offset table while it looks for a field. Building +0x19
+// Settler fields as used here: slot (0 / 1 / 2: what the worker carries out or in), work_step counts the steps of the
+// harvest animation, next is the search cursor into the offset table while it looks for a field. Building
 // (production.worker_inside) counts the workers that started.
 
 #include "game/environment/map_effects.h"
@@ -284,7 +284,7 @@ JobResult PioneerWork(SettlerContext& ctx) {
 
 // ------------------------------------------------------------------ fields
 
-// The search of the rice farmer and the winegrower: up to 50 offset-table entries from the settler's cursor (+0x10)
+// The search of the rice farmer and the winegrower: up to 50 offset-table entries from the settler's cursor
 // around the building's work point. 2 = a ripe field, 1 = a spot to plant.
 struct FieldSearch {
     std::uint32_t margin;  // positions closer than this to the map edge are skipped
@@ -456,13 +456,13 @@ JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t las
     }
     ctx.settler.job = harvest;
     ctx.Animate(animation);
-    ctx.settler.second_unit = 0;  // +0x17: harvest step
+    ctx.settler.work_step = 0;
     return JobResult::Next;
 }
 
 // 0xec: two steps of rice harvest.
 JobResult HarvestRice(SettlerContext& ctx) {
-    const std::uint8_t step = ++ctx.settler.second_unit;
+    const std::uint8_t step = ++ctx.settler.work_step;
     if (step == 1) {
         ctx.Animate(0xe3);
         ctx.settler.slot = 2;
@@ -477,7 +477,7 @@ JobResult HarvestRice(SettlerContext& ctx) {
 
 // 0xfd: one step of vine harvest.
 JobResult HarvestVine(SettlerContext& ctx) {
-    const std::uint8_t step = ++ctx.settler.second_unit;
+    const std::uint8_t step = ++ctx.settler.work_step;
     if (step != 1) {
         return JobResult::Next;
     }

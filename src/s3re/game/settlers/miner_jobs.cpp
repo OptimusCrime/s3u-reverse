@@ -95,7 +95,7 @@ constexpr std::uint8_t kFoodOnEntering = 10;
 }  // namespace
 
 // 0x4f9b80: A miner going down into his mine eats if he is hungry: one food from the mine's input piles (the preferred
-// food first) fills his food level (+0x17); with food left he starts the dig cycle for the mine type, otherwise he
+// food first) fills his food level; with food left he starts the dig cycle for the mine type, otherwise he
 // waits.
 void CGameData::MinerJobFood(std::uint32_t settler) {
     layout::Settler& miner = settlers[settler];
@@ -175,7 +175,7 @@ void CGameData::MinerJobFood(std::uint32_t settler) {
 // long, the local player is told that it is exhausted.
 void CGameData::MinerJobDig(std::uint32_t settler) {
     layout::Settler& miner = settlers[settler];
-    // Resource kind (tile +0x11 high nibble), jobs and animation kinds after a failed / successful dig. Only mines call this.
+    // Resource kind (the tile's resources, high nibble), jobs and animation kinds after a failed / successful dig. Only mines call this.
     std::uint32_t kind = 0, failJob = 0, failAnimation = 0, foundJob = 0, foundAnimation = 0;
     switch (buildings[miner.building].art) {
     case B::CoalMine:

@@ -599,7 +599,7 @@ JobResult Wait(SettlerContext& ctx) {
 }
 
 // 0x4ead4c: a carrier arriving at a barracks area: recruited only while the
-// area keeps its share (+0x23e, percent of the civilians) of carriers.
+// area keeps its share (settings_extra, percent of the civilians) of carriers.
 JobResult CarrierArrives(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     const std::uint32_t area = ctx.OwnTile().area;

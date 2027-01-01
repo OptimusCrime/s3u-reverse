@@ -173,9 +173,12 @@ struct Settler {
     };
     // 0x16 animation frame while walking (WalkSettler: + step_time per step, modulo 12 or 36)
     std::uint8_t frame;
-    union {                        // 0x17 job data
-        std::uint8_t second_unit;  //   carrier (jobs 0x133/0x134): 1 = takes a second unit (SendNearestSettlerToPile)
-        std::uint8_t food;         //   miner: meals left (MinerJobFood, MinerJobEnter sets 10)
+    union {                          // 0x17 job data
+        std::uint8_t second_unit;    //   carrier (jobs 0x133/0x134): 1 = takes a second unit (SendNearestSettlerToPile)
+        std::uint8_t food;           //   miner: meals left (MinerJobFood, MinerJobEnter sets 10)
+        std::uint8_t wanted_height;  //   digger: of the tile it levels
+        std::uint8_t work_animation;  //   builder: which way it stands at its spot (layout, 0: animation 2, else 3)
+        std::uint8_t work_step;       //   woodcutter, stonecutter, forester, farmers: of the work at the spot
         // ship 0x2b: units of cargo goods 0 / 1 (low / high nibble; goods in saved_animation)
         std::uint8_t cargo_amounts01;  // (ship_cargo.h)
         std::uint8_t iron_yield;       //   alchemist: units that came out
@@ -386,11 +389,14 @@ struct Building {
     };
     std::uint16_t input_amount[3];  // 0x24 "word 24"
     std::uint16_t input_next[3];    // 0x2a "word 2A"
-    std::uint16_t work_x;           // 0x30
-    std::uint16_t work_y;           // 0x32
-    std::uint16_t trade;            // 0x34 Trade record number
-    std::uint8_t ammunition;        // 0x36 war machine workshop: shots in stock (+6 per order, no new order above 24)
-    std::uint8_t unused37;          // 0x37 never accessed
+    union {                         // 0x30
+        std::uint16_t work_x;       //   the work point
+        std::uint16_t earth_left;   //   a construction site: levelling steps still to do
+    };
+    std::uint16_t work_y;     // 0x32
+    std::uint16_t trade;      // 0x34 Trade record number
+    std::uint8_t ammunition;  // 0x36 war machine workshop: shots in stock (+6 per order, no new order above 24)
+    std::uint8_t unused37;    // 0x37 never accessed
     // 0x38 100 when done (military: S3.EXE 0x659664, healed by UpdateEconomy); lowered by hits (UpdateEnvironment)
     std::uint16_t hit_points;
 };

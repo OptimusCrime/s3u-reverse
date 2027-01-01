@@ -277,11 +277,11 @@ void UpdateConstructionSite(CGameData* world, std::uint32_t n) {
         RequestSiteWorkers(world, n, &Building::digger_slots, site.site.diggers, SettlerType::Digger);
     }
     // Builders come once material lies there and the site is levelled (or,
-    // early, while diggers work and work_x, unknown here, is below 40).
+    // early, while diggers work and little earth is left).
     const std::uint32_t material =
         std::uint32_t{PileAt(world, site.piles[1]).amount} + std::uint32_t{PileAt(world, site.piles[0]).amount};
     if (((site.request_flags & kRequestForceBuilders) != 0 || playerCounter(kBuildersCounter) == 0) && material != 0 &&
-        (site.buildup >= kSiteLevelled || (site.work_x < 40 && site.site.diggers_at_work != 0)) && wantsInputs()) {
+        (site.buildup >= kSiteLevelled || (site.earth_left < 40 && site.site.diggers_at_work != 0)) && wantsInputs()) {
         RequestSiteWorkers(world, n, &Building::builder_slots, site.site.builders, SettlerType::Builder);
     }
     if (site.buildup == kSiteLevelled) {

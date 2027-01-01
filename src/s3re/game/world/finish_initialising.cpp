@@ -37,7 +37,7 @@ void CGameData::FinishInitialising() {
     ui_cursor_mode = kStartCursorMode;
     landscape_x = 0;
     landscape_step = kStartLandscapeStep;
-    // +0x2d284 .. +0x2d2c8: selection mode and parameters, special menu, ...
+    // Selection mode and parameters, special menu, ...
     ui_selection_mode = 0;
     ui_selection_param1 = 0;
     ui_selection_param2 = 0;

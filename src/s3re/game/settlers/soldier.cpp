@@ -129,7 +129,7 @@ bool AttackableJob(Job job, std::int32_t attackerClass, std::int32_t distance, b
     }
 }
 
-// Removes a settler from its player's idle list for its type (links +0x10/+0x12).
+// Removes a settler from its player's idle list for its type.
 void UnlinkIdle(CGameData* world, Settler& s) {
     Unlink(world->settlers, world->players[s.owner].settler_lists[Value(s.art)], s);
 }

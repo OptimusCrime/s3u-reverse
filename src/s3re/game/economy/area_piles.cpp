@@ -141,7 +141,7 @@ void CGameData::PileIncAmountLeaving(std::uint32_t pile) {
 
 S3RE_METHOD(0x005058c0, CGameData::PileIncAmountLeaving);
 
-// 0x505bc0: One more unit of goods is on its way to a pile (counted in byte +0x3).
+// 0x505bc0: One more unit of goods is on its way to a pile.
 void CGameData::PileIncAmountComing(std::uint32_t pile) {
     std::uint8_t& coming = piles[pile].coming;
     coming = static_cast<std::uint8_t>(coming + 1);
