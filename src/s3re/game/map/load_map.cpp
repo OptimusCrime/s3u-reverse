@@ -10,6 +10,7 @@
 // slot as their player (not the mapped player); mission 49 halves only y 0..249; a pile record without a kind retypes and
 // relinks the tile's pile (no game map has one).
 
+#include "game/buildings/building_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
@@ -172,17 +173,6 @@ void LoadLandscape(CGameData* world, const fileformats::SaveDataChunk* chunk, co
     }
 }
 
-// Building layout markers (building_sites.cpp, player_towns.cpp).
-constexpr std::uint32_t kMarkFootprint = 0x80000000;
-constexpr std::uint32_t kMarkNoStakes = 0x80000001;
-constexpr std::uint32_t kMarkBorder = 0x80000002;
-constexpr std::uint32_t kMarkEnd = 0x80000003;
-
-// The tile (x + dx, y + dy) of a layout entry (wrapping).
-Tile& LayoutTile(CGameData* world, std::uint32_t x, std::uint32_t y, const std::uint32_t* entry) {
-    return TileAt(world, x + entry[0], y + entry[1]);
-}
-
 // Chunk 8, first pass: the buildings of map slots that no player took leave no trace in the landscape: their tile's object is
 // cleared, and the footprint flag (and on the footprint proper also the blocked flag) of their layout's tiles. The layout is
 // the one of the race of *player number* `slot`, not of a mapped player.
@@ -201,27 +191,14 @@ void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk
         const std::uint32_t y = Word16(record + 4);
         const std::uint32_t race = static_cast<std::uint32_t>(PlayerAt(world, slot).race);
         TileAt(world, x, y).object = kObjectNone;
-        // The footprint starts after the first marker 0x80000000.
-        const std::uint32_t* entry = g_buildingLayouts[race * kBuildingTypeCount + type];
-        while (*entry != kMarkFootprint) {
-            ++entry;
-        }
-        ++entry;
-        for (; *entry != kMarkNoStakes; entry += 2) {
-            LayoutTile(world, x, y, entry).flags &= static_cast<std::uint8_t>(~layout::kTileBuildingFootprint);
-            LayoutTile(world, x, y, entry).flags &= static_cast<std::uint8_t>(~layout::kTileBlocked);
-        }
-        // The border (up to 0x80000003; a 0x80000002 where a pair would start
-        // is skipped, and the pair after it is read without checking for the
-        // end, as in PlaceTown).
-        ++entry;
-        while (*entry != kMarkEnd) {
-            if (*entry == kMarkBorder) {
-                ++entry;
-            }
-            LayoutTile(world, x, y, entry).flags &= static_cast<std::uint8_t>(~layout::kTileBuildingFootprint);
-            entry += 2;
-        }
+        const auto clear = [&](std::uint32_t dx, std::uint32_t dy, std::uint8_t flags) {
+            TileAt(world, x + dx, y + dy).flags &= static_cast<std::uint8_t>(~flags);
+        };
+        const BuildingLayout tiles(race, type);
+        tiles.ForBlockedTiles([&](std::uint32_t dx, std::uint32_t dy) {
+            clear(dx, dy, layout::kTileBuildingFootprint | layout::kTileBlocked);
+        });
+        tiles.ForOtherTiles([&](std::uint32_t dx, std::uint32_t dy) { clear(dx, dy, layout::kTileBuildingFootprint); });
     }
 }
 

@@ -15,6 +15,7 @@
 // Phase 2 (approach), when nothing was attacked and the settler isn't in a tower: the first enemy within distance 18 that is
 // a valid target gets the settler sent to a free neighbour tile next to it (bowmen closer than 8 go away from it).
 
+#include "game/buildings/building_layout.h"
 #include "game/environment/map_effects.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -48,10 +49,6 @@ using layout::Tile;
 
 using Job = SettlerJob;
 using S = SettlerType;
-
-// The building layout lists' end markers (table 0x6aa170).
-constexpr std::uint32_t kLayoutEnd1 = 0x80000000u, kLayoutEnd2 = 0x80000001u, kLayoutSkip = 0x80000002u,
-                        kLayoutEnd = 0x80000003u;
 
 // Settler::flags bits as UpdateSoldier uses them (layout.h).
 constexpr std::uint8_t kFlagHalfDamage = layout::kSettlerHalfDamage;
@@ -416,33 +413,14 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     world->settlers[guard].health = 1;
     b.guard = static_cast<std::uint16_t>(guard);
 
-    // Re-own the building's land: the layout's second and third lists.
-    const std::uint32_t* item =
-        g_buildingLayouts[kBuildingTypeCount * static_cast<std::uint32_t>(Value(b.race)) + Value(b.art)] + 1;
-    if (item[-1] != kLayoutEnd1) {
-        while (*item++ != kLayoutEnd1) {
-        }
-    }
-    auto reown = [&](const std::uint32_t* pair) {
-        // The original reads the building's position again for each call.
-        const std::uint32_t x = world->buildings[tower].x + pair[0], y = world->buildings[tower].y + pair[1];
-        world->ClearTileOwner(x, y);
-        world->SetOwnerOfFreeTile(world->buildings[tower].x + pair[0], world->buildings[tower].y + pair[1], s.owner);
+    // The building's land changes hands too.
+    const auto reown = [&](std::uint32_t dx, std::uint32_t dy) {
+        world->ClearTileOwner(b.x + dx, b.y + dy);
+        world->SetOwnerOfFreeTile(b.x + dx, b.y + dy, s.owner);
     };
-    while (item[0] != kLayoutEnd2) {
-        reown(item);
-        item += 2;
-    }
-    ++item;
-    if (item[0] != kLayoutEnd) {
-        do {
-            if (item[0] == kLayoutSkip) {
-                ++item;
-            }
-            reown(item);
-            item += 2;
-        } while (item[0] != kLayoutEnd);
-    }
+    const BuildingLayout layout(b.race, b.art);
+    layout.ForFootprint(reown);
+    layout.ForBorder(reown);
 
     // The attacker is the new garrison.
     b.garrison = static_cast<std::uint16_t>(settler);

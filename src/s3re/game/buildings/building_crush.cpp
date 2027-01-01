@@ -1,5 +1,6 @@
 // Removing buildings and construction sites: CrushBuilding and what it uses.
 
+#include "game/buildings/building_layout.h"
 #include "game/environment/map_effects.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -36,21 +37,11 @@ using layout::Tile;
 using B = BuildingType;
 using Job = SettlerJob;
 
-constexpr std::uint32_t kLayoutTypes = kBuildingTypeCount;
-constexpr std::uint32_t kMarkFootprint = 0x80000000;
-constexpr std::uint32_t kMarkFootprintEnd = 0x80000001;
-constexpr std::uint32_t kMarkBorder = 0x80000002;
-constexpr std::uint32_t kMarkEnd = 0x80000003;
-
 constexpr std::uint8_t kTileFootprint = 0x08;  // Tile::flags: part of a building
 constexpr std::uint8_t kTileLevelling = 0x04;  // Tile::flags: being levelled
 constexpr std::uint32_t kGrid = 31;
 constexpr std::uint32_t kGridCentre = 15;
 constexpr std::uint32_t kSlotsPerPlayer = 30;
-
-const std::uint32_t* Layout(Race race, BuildingType type) {
-    return g_buildingLayouts[Value(type) + Value(race) * kLayoutTypes];
-}
 
 // Clears the footprint mark and a stake on one tile.
 void ClearFootprintTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
@@ -105,25 +96,12 @@ void CGameData::ClearBuildingFootprint(std::uint32_t number) {
     const std::uint32_t x = building.x;
     const std::uint32_t y = building.y;
     TileAt(this, x, y).object = 0;
-    const std::uint32_t* p = Layout(building.race, building.art);
-    while (*p++ != kMarkFootprint) {
-    }
-    // The part of the footprint that was blocked: also unblocked.
-    for (; *p != kMarkFootprintEnd; p += 2) {
-        const std::uint32_t tx = x + p[0];
-        const std::uint32_t ty = y + p[1];
-        ClearFootprintTile(this, tx, ty);
-        UnblockTile(tx, ty);
-    }
-    // The rest of the footprint and the border.
-    ++p;
-    while (*p != kMarkEnd) {
-        if (*p == kMarkBorder) {
-            ++p;
-        }
-        ClearFootprintTile(this, x + p[0], y + p[1]);
-        p += 2;
-    }
+    const BuildingLayout layout(building.race, building.art);
+    layout.ForBlockedTiles([&](std::uint32_t dx, std::uint32_t dy) {
+        ClearFootprintTile(this, x + dx, y + dy);
+        UnblockTile(x + dx, y + dy);
+    });
+    layout.ForOtherTiles([&](std::uint32_t dx, std::uint32_t dy) { ClearFootprintTile(this, x + dx, y + dy); });
     if (building.buildup != 1) {  // only a site in its levelling stage
         return;
     }
@@ -425,12 +403,10 @@ void CGameData::RemoveBuildingGoods(std::uint32_t number) {
     }
     RemoveBuildingFromAreaRequests(number);
 
-    // Half of the construction materials (layout header word 1: boards in
-    // bits 8..15, stones in bits 0..7); for a site only what was delivered
-    // (the still missing amounts +0x19/+0x1a subtracted, 32-bit).
-    const std::uint32_t materials = Layout(b.race, b.art)[1];
-    std::uint32_t boards = (materials >> 8) & 0xff;
-    std::uint32_t stones = materials & 0xff;
+    // Half of the construction materials; for a site only of what was delivered (32-bit).
+    const BuildingLayout layout(b.race, b.art);
+    std::uint32_t boards = layout.Boards();
+    std::uint32_t stones = layout.Stones();
     if (b.buildup != 0) {
         boards -= b.site.boards_missing;
         stones -= b.site.stones_missing;
@@ -699,34 +675,24 @@ bool CGameData::CrushBuilding(std::uint32_t number) {
 // 0x4d97b0: Destroys the building standing on tile (x, y): searches outwards over the offset table for a building whose
 // layout covers the tile and crushes it. Logs every step past 9900 entries and keeps searching.
 void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
-    std::uint32_t found = 0;
+    bool found = false;
     std::uint32_t number = y;
-    for (std::uint32_t k = 0; found == 0; ++k) {
+    for (std::uint32_t k = 0; !found; ++k) {
         const layout::MapOffset& entry = *(offsets + k);
         const std::uint32_t tx = x + static_cast<std::uint32_t>(entry.dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(entry.dy);
         if (this->IsOnMap(tx, ty) && (TileAt(this, tx, ty).flags & layout::kTileHasBuilding) != 0) {
             number = TileAt(this, tx, ty).object_number;
             const Building& b = buildings[number];
-            // Whether (x, y) is one of its footprint or border tiles (the whole layout is scanned).
-            const std::uint32_t* p = Layout(b.race, b.art);
-            while (*p++ != kMarkFootprint) {
-            }
-            for (; *p != kMarkFootprintEnd; p += 2) {
-                if (p[0] + tx == x && p[1] + ty == y) {
-                    found = 1;
+            // Whether (x, y) is one of its footprint or border tiles.
+            const auto compare = [&](std::uint32_t dx, std::uint32_t dy) {
+                if (tx + dx == x && ty + dy == y) {
+                    found = true;
                 }
-            }
-            ++p;
-            while (*p != kMarkEnd) {
-                if (*p == kMarkBorder) {
-                    ++p;
-                }
-                if (p[0] + tx == x && p[1] + ty == y) {
-                    found = 1;
-                }
-                p += 2;
-            }
+            };
+            const BuildingLayout layout(b.race, b.art);
+            layout.ForFootprint(compare);
+            layout.ForBorder(compare);
         }
         if (k + 1 >= kSearchWarning) {
             DebugLog(texts::kBuildingNotInRange, x, y);

@@ -18,6 +18,7 @@
 // - Phase 17 divides by the best pile's distance score, which is 0 if a free-standing pile lies at the building's position:
 //   an integer division by zero in both.
 
+#include "game/buildings/building_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
@@ -212,54 +213,31 @@ void RequestSiteWorkers(CGameData* world, std::uint32_t n, std::uint8_t Building
     }
 }
 
-// The levelling list of a site: (dx, dy) lists per race and type (see building_sites.cpp): the tiles to block (ended by
-// 0x80000001), then tiles whose object is cleared (ended by 0x80000003; a 0x80000002 at a pair start is skipped). Original
-// quirk, kept: the second list is read from the first list's end marker on, i.e. one number off the list's pairs:
-// (0x80000001, dy) and (dx, 0x80000002) act as offsets 1 and 2 through the 32-bit wrap of the tile offset, and no 0x80000002
-// of the game's table lands on a pair start.
-constexpr std::uint32_t kEndFirstList = 0x80000000u;
-constexpr std::uint32_t kEndBlockList = 0x80000001u;
-constexpr std::uint32_t kSkipEntry = 0x80000002u;
-constexpr std::uint32_t kEndClearList = 0x80000003u;
-
-const std::uint32_t* SiteTileList(const Building& site) {
-    const std::uint32_t* entry =
-        g_buildingLayouts[std::uint32_t{Value(site.race)} * kBuildingTypeCount + std::uint32_t{Value(site.art)}];
-    const std::uint32_t* p = entry + 1;
-    if (entry[0] != kEndFirstList) {
-        std::uint32_t value;
-        do {
-            value = *p++;
-        } while (value != kEndFirstList);
-    }
-    return p;
-}
-
 // Once IsFreeOfCatapultsNearby holds for every tile of the footprint, the site's tiles are blocked and their objects
 // cleared.
 void FinishLevelling(CGameData* world, Building& site) {
-    const auto tileX = [&](const std::uint32_t* p) { return std::uint32_t{site.x} + p[0]; };
-    const auto tileY = [&](const std::uint32_t* p) { return std::uint32_t{site.y} + p[1]; };
+    const BuildingLayout layout(site.race, site.art);
     bool blocked = false;
-    for (const std::uint32_t* p = SiteTileList(site); *p != kEndBlockList; p += 2) {
-        if (!world->IsFreeOfCatapultsNearby(tileX(p), tileY(p))) {
+    layout.ForBlockedTiles([&](std::uint32_t dx, std::uint32_t dy) {
+        if (!world->IsFreeOfCatapultsNearby(site.x + dx, site.y + dy)) {
             blocked = true;
         }
-    }
+    });
     if (blocked) {
         return;
     }
     site.buildup = kSiteBuilding;
-    const std::uint32_t* p = SiteTileList(site);
-    for (; *p != kEndBlockList; p += 2) {
-        world->BlockTile(tileX(p), tileY(p));
-        TileAt(world, tileX(p), tileY(p)).object = 0;
-    }
-    for (; *p != kEndClearList; p += 2) {
-        if (*p == kSkipEntry) {
+    layout.ForBlockedTiles([&](std::uint32_t dx, std::uint32_t dy) {
+        world->BlockTile(site.x + dx, site.y + dy);
+        TileAt(world, site.x + dx, site.y + dy).object = 0;
+    });
+    // Original quirk, kept: the other tiles are read from the blocked ones' end marker on, one number off the list's pairs, so
+    // that (0x80000001, dy) and (dx, 0x80000002) act as offsets 1 and 2 through the 32-bit wrap of the tile offset.
+    for (const std::uint32_t* p = layout.After(BuildingLayout::kBlockedEnd) - 1; *p != BuildingLayout::kEnd; p += 2) {
+        if (*p == BuildingLayout::kBorder) {
             ++p;
         }
-        Tile& tile = TileAt(world, tileX(p), tileY(p));
+        Tile& tile = TileAt(world, site.x + p[0], site.y + p[1]);
         if (tile.object != 0xff) {
             tile.object = 0;
         }

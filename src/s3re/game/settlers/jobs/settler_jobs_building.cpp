@@ -12,6 +12,7 @@
 //   0x27..0x29, 0x67), the sawmill start (0x15, 0x1a) and the forester (0x16, 0x1b, 0x2c, 0x2e, 0x2f, 0x65); the smelter
 //   starts 0x38 and 0x42 share the sawmill's code.
 
+#include "game/buildings/building_layout.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/enums/terrain.h"
@@ -33,8 +34,7 @@ using T = SettlerType;
 constexpr std::uint32_t kSiteGridSide = 31;    // PlayerSiteCache::grid is 31 x 31 tiles ...
 constexpr std::uint32_t kSiteGridCentre = 15;  // ... centred on the building
 constexpr std::uint32_t kSiteGridCells = kSiteGridSide * kSiteGridSide;
-constexpr std::uint32_t kSearchSteps = 50;          // offset-table entries a worker looks at per try
-constexpr std::uint32_t kLayoutStart = 0x80000005;  // building layout list: start of the builder spots
+constexpr std::uint32_t kSearchSteps = 50;  // offset-table entries a worker looks at per try
 
 // Tile flags used here (layout::kTile*).
 using layout::kTileClaimed;
@@ -511,33 +511,18 @@ JobResult BuilderStart(SettlerContext& ctx) {
         buildup >= 4 ||
         (buildup == 3 && PileAt(world, building.piles[1]).amount + PileAt(world, building.piles[0]).amount != 0);
     if (goBuild) {
-        // 0x4ec891: the first spot after the layout's start marker that no
-        // other builder has taken.
-        const std::uint32_t* list = &g_buildingLayouts[0][0] + (Value(building.race) * 57 + Value(building.art)) * 600;
-        std::uint32_t k = 0;
-        while (list[k] != kLayoutStart) {
-            ++k;
-        }
-        const std::uint32_t* spot = list + k + 1;
-        const std::uint32_t bx = building.x;
-        const std::uint32_t by = building.y;
-        std::uint32_t x;
-        std::uint32_t y;
-        std::uint32_t value;
-        for (;;) {
-            x = bx + spot[0];
-            y = by + spot[1];
-            value = spot[2];
+        // 0x4ec891: the first spot that no other builder has taken.
+        const std::uint32_t* spot = BuildingLayout(building.race, building.art).After(BuildingLayout::kBuilderSpots);
+        while ((TileAt(world, building.x + spot[0], building.y + spot[1]).flags & kTileClaimed) != 0) {
             spot += 3;
-            if ((TileAt(world, x, y).flags & kTileClaimed) == 0) {
-                break;
-            }
         }
+        const std::uint32_t x = building.x + spot[0];
+        const std::uint32_t y = building.y + spot[1];
         TileAt(world, x, y).flags |= kTileClaimed;
         ctx.SetTarget(x, y);
         settler.job = J::BuilderWalkToSpot;
         settler.counter = 0;
-        settler.food = static_cast<std::uint8_t>(value);  // +0x17: the builder's animation variant
+        settler.food = static_cast<std::uint8_t>(spot[2]);  // the builder's animation variant
         return JobResult::Next;
     }
     if (buildup == 0) {

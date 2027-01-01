@@ -12,6 +12,7 @@
 // player before placing the teams 2 and 3: a missing one gets PlaceTown(-1, ...), which writes outside the player table
 // (symmetric random maps have no start positions, so the game never does this).
 
+#include "game/buildings/building_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
@@ -23,6 +24,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -34,6 +36,7 @@ namespace {
 
 using layout::Player;
 using layout::Settler;
+using layout::Tile;
 
 using B = BuildingType;
 using G = Good;
@@ -41,14 +44,6 @@ using S = SettlerType;
 
 // The start building: a small tower (the castle would be 18).
 constexpr B kStartBuilding = B::SmallTower;
-constexpr std::uint32_t kLayoutTypes = kBuildingTypeCount;
-
-// Building layout markers (building_sites.cpp).
-constexpr std::uint32_t kMarkFootprint = 0x80000000;
-constexpr std::uint32_t kMarkNoStakes = 0x80000001;
-constexpr std::uint32_t kMarkBorder = 0x80000002;
-constexpr std::uint32_t kMarkEnd = 0x80000003;
-
 // The levelling window (digger_footprints[0]): 31 x 31 heights around the
 // building, cell i * 31 + j for tile (x - 15 + i, y - 15 + j).
 constexpr std::int32_t kGrid = 31;
@@ -132,28 +127,18 @@ void PlaceStartGoods(CGameData* world, std::uint32_t player, std::uint32_t x, st
 // The tower's footprint becomes a building's ground: the first part is blocked and loses its landscape objects, the rest only
 // gets the footprint flag; all of it is walked on.
 void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t* p = g_buildingLayouts[race * kLayoutTypes + Value(kStartBuilding)];
-    while (*p++ != kMarkFootprint) {
-    }
-    for (; *p != kMarkNoStakes; p += 2) {
-        const std::uint32_t tx = p[0] + x;
-        const std::uint32_t ty = p[1] + y;
-        TileAtOffset(world, TileOffset(tx, ty)).flags |= layout::kTileBuildingFootprint;
-        world->BlockTile(tx, ty);
-        TileAtOffset(world, TileOffset(tx, ty)).object = 0;
-        world->WearPath(tx, ty);
-    }
-    ++p;
-    while (*p != kMarkEnd) {
-        if (*p == kMarkBorder) {
-            ++p;  // the pair after it is read without an end check
-        }
-        const std::uint32_t tx = p[0] + x;
-        const std::uint32_t ty = p[1] + y;
-        TileAtOffset(world, TileOffset(tx, ty)).flags |= layout::kTileBuildingFootprint;
-        world->WearPath(tx, ty);
-        p += 2;
-    }
+    const BuildingLayout tiles(race, Value(kStartBuilding));
+    tiles.ForBlockedTiles([&](std::uint32_t dx, std::uint32_t dy) {
+        Tile& tile = TileAt(world, x + dx, y + dy);
+        tile.flags |= layout::kTileBuildingFootprint;
+        world->BlockTile(x + dx, y + dy);
+        tile.object = 0;
+        world->WearPath(x + dx, y + dy);
+    });
+    tiles.ForOtherTiles([&](std::uint32_t dx, std::uint32_t dy) {
+        TileAt(world, x + dx, y + dy).flags |= layout::kTileBuildingFootprint;
+        world->WearPath(x + dx, y + dy);
+    });
 }
 
 // 0x506e3a: the levelled heights from the window, then the
@@ -161,8 +146,7 @@ void MarkStartFootprint(CGameData* world, std::uint32_t race, std::uint32_t x, s
 void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
     for (std::int32_t j = 0; j < kGrid; ++j) {
         for (std::int32_t i = 0; i < kGrid; ++i) {
-            TileAtOffset(world, TileOffset(x - kGridCentre + i, y - kGridCentre + j)).height =
-                world->digger_footprints[0][i * kGrid + j];
+            TileAt(world, x - kGridCentre + i, y - kGridCentre + j).height = world->digger_footprints[0][i * kGrid + j];
         }
     }
     for (std::int32_t j = 0; j < kGrid; ++j) {
@@ -181,7 +165,7 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
     soldier.next = 0;
     soldier.job = SettlerJob::SwordsmanInTower;
     soldier.building = static_cast<std::uint16_t>(building);
-    TileAtOffset(world, TileOffset(soldier.x, soldier.y)).settler = 0;
+    TileAt(world, soldier.x, soldier.y).settler = 0;
     soldier.counter = 0;
 }
 

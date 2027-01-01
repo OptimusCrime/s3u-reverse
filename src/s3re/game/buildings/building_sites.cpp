@@ -1,18 +1,6 @@
 // Building sites: where a building may go, how much the ground has to be levelled for it, and putting down a new
 // construction site.
 //
-// Building layouts. The game's data holds one layout per race and building type (types 1..56 are filled for all four races):
-// a header followed by lists of (dx, dy) tile offsets from the building's position, each list ended by a marker:
-//   [0]          a small number (copied to building +0x1c when a site is placed)
-//   [1]          construction materials: high byte -> building +0x19 (boards), low byte -> +0x1a (stones)
-//   0x80000005   (a list not used here)
-//   0x80000004   door offset (dx, dy), then more offsets whose object byte is cleared to 0xff for some types
-//                (see AddBuildingSite)
-//   0x80000000   footprint: the tiles the building stands on; they are levelled to one height. A 0x80000001 inside the list
-//                ends the part whose outermost tile per direction gets a stake when the site is placed.
-//   0x80000002   border: tiles around the footprint that must be free but keep their height
-//   0x80000003   end
-//
 // CheckBuildingSite: mode 0 only checks, mode 1 also places the construction site; mode + 2 does the same for unowned land
 // (used for the start castle). Returns 0 if the building cannot go there, else a size class 1..10 of the earth to move (1:
 // flat). Mines only need mountain under the building's own tile and are never levelled; the shipyard and the harbour also need
@@ -23,6 +11,7 @@
 // fixed (the window's edge, tiles off the map, blocked or not the player's, ...). The footprint gets the target height and
 // state 1; then in rounds every state-1 cell becomes fixed and pulls its neighbours into range (PullNeighbour).
 
+#include "game/buildings/building_layout.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/directions.h"
@@ -83,13 +72,6 @@ constexpr std::int32_t kGridCentre = 15;
 
 constexpr std::uint32_t kBuildingLimit = 3999;  // 0xf9f: records 1..3998
 
-constexpr std::uint32_t kLayoutTypes = kBuildingTypeCount;
-constexpr std::uint32_t kMarkFootprint = 0x80000000;
-constexpr std::uint32_t kMarkNoStakes = 0x80000001;
-constexpr std::uint32_t kMarkBorder = 0x80000002;
-constexpr std::uint32_t kMarkEnd = 0x80000003;
-constexpr std::uint32_t kMarkDoor = 0x80000004;
-
 // The building type IsFreeSmallTowerSite and IsGoodStartPosition check: the small tower, not the castle.
 constexpr std::uint32_t kStartSiteType = Value(B::SmallTower);
 constexpr std::uint32_t kModeCheck = 0;
@@ -127,17 +109,6 @@ bool ClearsObjectsAfterDoor(std::uint32_t type) {
     return IsType(type, {B::Storehouse, B::Forester, B::LookoutTower, B::SmallTower, B::LargeTower, B::Castle,
                          B::Barracks, B::SmallResidence, B::MediumResidence, B::LargeResidence, B::CatapultWorkshop,
                          B::Shipyard, B::Harbour, B::AmazonSmallTemple, B::AmazonLargeTemple});
-}
-
-const std::uint32_t* Layout(std::uint32_t race, std::uint32_t type) {
-    return g_buildingLayouts[race * kLayoutTypes + type];
-}
-
-// The entry after the first `marker` of the layout.
-const std::uint32_t* After(const std::uint32_t* p, std::uint32_t marker) {
-    while (*p++ != marker) {
-    }
-    return p;
 }
 
 bool IsMine(std::uint32_t type) {
@@ -222,17 +193,11 @@ std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std
     }
 
     // The footprint is levelled to `height`.
-    const std::uint32_t* p = After(Layout(PlayerRace(this, player), type), kMarkFootprint);
-    while (*p != kMarkBorder) {
-        if (*p == kMarkNoStakes) {
-            ++p;
-        }
-        const std::int32_t cell = static_cast<std::int32_t>(p[0]) * kGrid + static_cast<std::int32_t>(p[1]) +
-                                  kGridCentre * kGrid + kGridCentre;
-        p += 2;
+    BuildingLayout(PlayerRace(this, player), type).ForFootprint([&](std::uint32_t dx, std::uint32_t dy) {
+        const std::int32_t cell = static_cast<std::int32_t>(dx * kGrid + dy) + kGridCentre * kGrid + kGridCentre;
         HeightCell(this, cell) = static_cast<std::uint8_t>(height);
         StateCell(this, cell) = kCellPending;
-    }
+    });
 
     // Spread the slope limits outwards until nothing changes.
     bool failed = false;
@@ -296,7 +261,7 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
     Building& b = buildings[building];
     layout::Player& playerRecord = players[player];
     const std::uint32_t race = static_cast<std::uint32_t>(playerRecord.race);
-    const std::uint32_t* const layout = Layout(race, type);
+    const BuildingLayout layout(race, type);
 
     b.x = static_cast<std::uint16_t>(x);
     b.y = static_cast<std::uint16_t>(y);
@@ -312,8 +277,8 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
     b.digger_slots = 0;
     b.builder_slots = 0;
     b.request_flags = 1;
-    b.site.boards_missing = static_cast<std::uint8_t>(static_cast<std::int32_t>(layout[1]) >> 8);  // materials
-    b.site.stones_missing = static_cast<std::uint8_t>(layout[1]);
+    b.site.boards_missing = static_cast<std::uint8_t>(layout.Boards());
+    b.site.stones_missing = static_cast<std::uint8_t>(layout.Stones());
     b.site.diggers = 0;
     b.site.builders = 0;
     b.site.diggers_at_work = 0;
@@ -349,13 +314,13 @@ std::uint32_t CGameData::AddBuildingSite(std::uint32_t x, std::uint32_t y, std::
     tile.flags |= kFlagBuilding;
 
     // The door, then the tiles listed after it (the door included).
-    const std::uint32_t* p = After(Layout(Value(b.race), type), kMarkDoor);
+    const std::uint32_t* p = layout.After(BuildingLayout::kDoor);
     const std::uint16_t doorX = static_cast<std::uint16_t>(p[0] + x);
     const std::uint16_t doorY = static_cast<std::uint16_t>(p[1] + y);
     b.door_x = doorX;
     b.door_y = doorY;
-    for (; *p != kMarkFootprint; p += 2) {
-        if (ClearsObjectsAfterDoor(type)) {
+    if (ClearsObjectsAfterDoor(type)) {
+        for (; *p != BuildingLayout::kFootprint; p += 2) {
             TileAt(this, x + p[0], y + p[1]).object = kObjectCleared;
         }
     }
@@ -493,14 +458,8 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
     bool unsuitable = false;
     std::uint32_t heightSum = 0;
     std::uint32_t tileCount = 0;
-    const std::uint32_t* p = After(Layout(race, type), kMarkFootprint);
-    while (*p != kMarkBorder) {
-        if (*p == kMarkNoStakes) {
-            ++p;
-        }
-        const std::int32_t dx = static_cast<std::int32_t>(p[0]);
-        const std::int32_t dy = static_cast<std::int32_t>(p[1]);
-        p += 2;
+    const BuildingLayout layout(race, type);
+    layout.ForFootprint([&](std::uint32_t dx, std::uint32_t dy) {
         const Tile& tile = TileAt(this, x + dx, y + dy);
         if (!TileSuitsSite(tile, owner, area, group, true, dx == 0 && dy == 0)) {
             unsuitable = true;
@@ -508,41 +467,30 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
             heightSum += tile.height;
             ++tileCount;
         }
-    }
-    for (++p; *p != kMarkEnd; p += 2) {
-        const std::int32_t dx = static_cast<std::int32_t>(p[0]);
-        const std::int32_t dy = static_cast<std::int32_t>(p[1]);
-        const std::uint32_t tx = x + dx;
-        const std::uint32_t ty = y + dy;
-        if (!IsOnMap(tx, ty)) {
-            DebugLog(texts::kIllegalBuildingOffset, x, y, dx, dy);
+    });
+    layout.ForBorder([&](std::uint32_t dx, std::uint32_t dy) {
+        if (!IsOnMap(x + dx, y + dy)) {
+            DebugLog(texts::kIllegalBuildingOffset, x, y, static_cast<std::int32_t>(dx), static_cast<std::int32_t>(dy));
         }
-        if (!TileSuitsSite(TileAt(this, tx, ty), owner, area, group, false, false)) {
+        if (!TileSuitsSite(TileAt(this, x + dx, y + dy), owner, area, group, false, false)) {
             unsuitable = true;
         }
-    }
+    });
     if (unsuitable) {
         return 0;
     }
 
     if (IsType(type, {B::Shipyard, B::Harbour})) {
         // Needs water within distance 20 (the offset table is ordered by distance).
-        const MapOffset* entry = offsets;
-        if (entry->distance > kWaterDistance) {
-            return 0;
-        }
         bool water = false;
-        do {
-            const std::int32_t tx = static_cast<std::int32_t>(x) + entry->dx;
-            const std::int32_t ty = static_cast<std::int32_t>(y) + entry->dy;
-            const std::int32_t size = static_cast<std::int32_t>(mapSize);
-            if (tx >= 0 && tx < size && ty >= 0 && ty < size &&
-                TileAt(this, static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty)).terrain ==
-                    kTerrainHarbourWater) {
+        for (const MapOffset* entry = offsets; entry->distance <= kWaterDistance; ++entry) {
+            const std::uint32_t tx = x + static_cast<std::uint32_t>(entry->dx);
+            const std::uint32_t ty = y + static_cast<std::uint32_t>(entry->dy);
+            if (IsOnMap(tx, ty) && TileAt(this, tx, ty).terrain == kTerrainHarbourWater) {
                 water = true;
+                break;
             }
-            ++entry;
-        } while (entry->distance <= kWaterDistance);
+        }
         if (!water) {
             return 0;
         }
@@ -576,41 +524,31 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
     }
     QueuePendingEvent(kEventSitePlaced, building, 0);
 
-    const std::uint32_t* const layout = Layout(PlayerRace(this, player), type);
     Building& b = buildings[building];
-    b.site.builders = static_cast<std::uint8_t>(layout[0]);  // +0x1c
+    b.site.builders = static_cast<std::uint8_t>(layout.Builders());
 
     // Footprint and border tiles get the footprint flag; per direction
     // sector the outermost tile of the first part of the footprint gets a stake.
-    Stake stakes[kDirectionCount];
-    for (Stake& stake : stakes) {
-        stake.ring = 0;
-    }
-    bool stakeCandidates = true;
-    for (p = After(layout, kMarkFootprint); *p != kMarkEnd; p += 2) {
-        if (*p == kMarkNoStakes) {
-            ++p;
-            stakeCandidates = false;
-        }
-        if (*p == kMarkBorder) {
-            ++p;
-        }
-        const std::int32_t dx = static_cast<std::int32_t>(p[0]);
-        const std::int32_t dy = static_cast<std::int32_t>(p[1]);
+    Stake stakes[kDirectionCount] = {};
+    layout.ForBlockedTiles([&](std::uint32_t dx, std::uint32_t dy) {
         TileAt(this, x + dx, y + dy).flags |= kFlagFootprint;
-        if (!stakeCandidates || (dx == 0 && dy == 0)) {
-            continue;
+        if (dx == 0 && dy == 0) {
+            return;
         }
+        const auto stakeX = static_cast<std::int32_t>(dx);
+        const auto stakeY = static_cast<std::int32_t>(dy);
         const MapOffset* entry = offsets;
-        while (entry->dx != dx || entry->dy != dy) {
+        while (entry->dx != stakeX || entry->dy != stakeY) {
             ++entry;
         }
         const auto ring = static_cast<std::uint32_t>(entry->distance);
-        const auto sector = static_cast<std::uint32_t>(entry->sector);
-        if (ring >= stakes[sector].ring) {
-            stakes[sector] = {ring, dx, dy};
+        Stake& stake = stakes[entry->sector];
+        if (ring >= stake.ring) {
+            stake = {ring, stakeX, stakeY};
         }
-    }
+    });
+    layout.ForOtherTiles(
+        [&](std::uint32_t dx, std::uint32_t dy) { TileAt(this, x + dx, y + dy).flags |= kFlagFootprint; });
     for (const Stake& stake : stakes) {
         if (stake.ring >= 1) {
             TileAt(this, x + stake.dx, y + stake.dy).object = kObjectStake;
@@ -625,7 +563,7 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
 
     b.levelling_slot = static_cast<std::uint16_t>(slot);
     b.work_x = static_cast<std::uint16_t>(earth);  // a construction site: the earth to move
-    // +0x1b, probably the number of diggers: 2 plus one per 32 units of earth (rounded), at most 8; the
+    // Probably the number of diggers: 2 plus one per 32 units of earth (rounded), at most 8; the
     // original computes it in 8 bits.
     constexpr std::uint8_t kMaxDiggers = 8;
     const std::uint8_t work = static_cast<std::uint8_t>(static_cast<std::uint8_t>((earth + 16) / 32) + 2);
@@ -721,14 +659,10 @@ bool CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::
     }
     if (attempts < 30000) {
         return unowned >= 2900 && grass >= 2000 && trees >= 20 && trees <= 30 && stone >= 50 && stone <= 100 &&
-                       coal >= 40 && iron >= 20 && gold >= 10 && sulfur >= 5 && gems >= 5
-                   ? 1
-                   : 0;
+               coal >= 40 && iron >= 20 && gold >= 10 && sulfur >= 5 && gems >= 5;
     }
     if (attempts < 60000) {
-        return unowned >= 2500 && grass >= 1500 && trees >= 12 && stone >= 30 && coal >= 30 && iron >= 15 && gold >= 5
-                   ? 1
-                   : 0;
+        return unowned >= 2500 && grass >= 1500 && trees >= 12 && stone >= 30 && coal >= 30 && iron >= 15 && gold >= 5;
     }
     if (attempts < 100000) {
         return unowned >= 1500 && grass >= 1000 && trees >= 5 && stone >= 15 && coal >= 20 && iron >= 10;
