@@ -20,10 +20,12 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/record_lists.h"
 #include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
@@ -57,26 +59,16 @@ constexpr std::uint32_t kDirections = kDirectionCount;
 constexpr std::uint32_t kPendingAreaEvent = 4;
 constexpr std::uint32_t kAreaEvent = 6;
 
-// The byte arrays of an area record: five with a byte per kind of goods, and Area::condition_enabled.
-enum AreaByteArray : std::uint8_t { kGoodsOrdered, kGoodsShare, kGoodsMade, kTransportRank, kGoodsStored, kConditions };
+enum AreaByteArray : std::uint8_t { kGoodsShare, kTransportRank, kGoodsStored, kConditions };
 
 std::uint8_t* AreaBytes(Area& area, AreaByteArray array) {
     switch (array) {
-    case kGoodsOrdered: return area.goods_ordered;
     case kGoodsShare: return area.goods_share;
-    case kGoodsMade: return area.goods_made;
     case kTransportRank: return area.transport_rank;
     case kGoodsStored: return area.goods_stored;
     default: return area.condition_enabled;
     }
 }
-
-// Byte arrays per goods type, in the order InitArea clears them.
-constexpr AreaByteArray kGoodsArraysInitOrder[] = {kGoodsOrdered, kTransportRank, kGoodsShare, kGoodsStored,
-                                                   kGoodsMade};
-// ... and in the order MoveAreaContents copies them.
-constexpr AreaByteArray kGoodsArraysCopyOrder[] = {kGoodsOrdered, kGoodsShare, kGoodsMade, kTransportRank,
-                                                   kGoodsStored};
 
 // InitArea's fixed defaults (Area::settings_extra, +0x23e..+0x240).
 constexpr std::uint8_t kSettingsExtraDefaults[3] = {20, 25, 25};
@@ -89,79 +81,45 @@ struct ByteStore {
     std::uint8_t value;
 };
 
-// InitArea's defaults for every race (after the clearing loops).
+// What a new area has for every race, and what each race adds; the rest is 0.
 constexpr ByteStore kAreaDefaults[] = {
-    {kConditions, 1, 16},  {kConditions, 2, 16},  {kConditions, 3, 12},  {kConditions, 4, 6},   {kConditions, 7, 16},
-    {kConditions, 8, 16},  {kConditions, 9, 8},   {kConditions, 13, 16}, {kConditions, 14, 8},  {kConditions, 16, 16},
-    {kConditions, 18, 16}, {kConditions, 22, 16}, {kConditions, 23, 16}, {kConditions, 24, 8},  {kConditions, 26, 16},
-    {kConditions, 27, 16}, {kConditions, 28, 8},  {kConditions, 30, 16}, {kConditions, 31, 0},  {kConditions, 32, 0},
-    {kConditions, 35, 16}, {kConditions, 36, 0},  {kConditions, 37, 0},  {kConditions, 39, 16}, {kConditions, 40, 0},
-    {kConditions, 41, 0},  {kConditions, 46, 0},  {kConditions, 47, 0},  {kConditions, 48, 0},  {kConditions, 49, 0},
-    {kConditions, 50, 0},  {kGoodsShare, 18, 16}, {kGoodsShare, 19, 12}, {kGoodsShare, 20, 8},  {kGoodsStored, 13, 1},
-    {kGoodsStored, 12, 1}, {kGoodsStored, 14, 1}, {kGoodsStored, 15, 1}, {kGoodsStored, 16, 1}, {kGoodsStored, 32, 1},
-    {kGoodsStored, 17, 1}, {kGoodsStored, 18, 1}, {kGoodsStored, 19, 1}, {kGoodsStored, 20, 1}, {kGoodsStored, 10, 1},
+    {kConditions, 1, 16},     {kConditions, 2, 16},     {kConditions, 3, 12},     {kConditions, 4, 6},
+    {kConditions, 7, 16},     {kConditions, 8, 16},     {kConditions, 9, 8},      {kConditions, 13, 16},
+    {kConditions, 14, 8},     {kConditions, 16, 16},    {kConditions, 18, 16},    {kConditions, 22, 16},
+    {kConditions, 23, 16},    {kConditions, 24, 8},     {kConditions, 26, 16},    {kConditions, 27, 16},
+    {kConditions, 28, 8},     {kConditions, 30, 16},    {kConditions, 35, 16},    {kConditions, 39, 16},
+    {kGoodsShare, 18, 16},    {kGoodsShare, 19, 12},    {kGoodsShare, 20, 8},     {kGoodsStored, 10, 1},
+    {kGoodsStored, 12, 1},    {kGoodsStored, 13, 1},    {kGoodsStored, 14, 1},    {kGoodsStored, 15, 1},
+    {kGoodsStored, 16, 1},    {kGoodsStored, 17, 1},    {kGoodsStored, 18, 1},    {kGoodsStored, 19, 1},
+    {kGoodsStored, 20, 1},    {kGoodsStored, 32, 1},    {kTransportRank, 1, 1},   {kTransportRank, 2, 2},
+    {kTransportRank, 3, 3},   {kTransportRank, 4, 7},   {kTransportRank, 5, 6},   {kTransportRank, 6, 24},
+    {kTransportRank, 7, 5},   {kTransportRank, 8, 8},   {kTransportRank, 9, 11},  {kTransportRank, 10, 25},
+    {kTransportRank, 11, 4},  {kTransportRank, 12, 17}, {kTransportRank, 13, 18}, {kTransportRank, 14, 19},
+    {kTransportRank, 15, 20}, {kTransportRank, 16, 21}, {kTransportRank, 17, 22}, {kTransportRank, 18, 14},
+    {kTransportRank, 19, 15}, {kTransportRank, 20, 16}, {kTransportRank, 22, 10}, {kTransportRank, 23, 12},
+    {kTransportRank, 24, 9},  {kTransportRank, 26, 13}, {kTransportRank, 32, 23},
 };
 
-constexpr ByteStore kRace0Defaults[] = {
-    {kConditions, 5, 0},      {kConditions, 6, 0},      {kConditions, 10, 8},     {kConditions, 11, 0},
-    {kConditions, 12, 0},     {kConditions, 43, 8},     {kConditions, 44, 0},     {kConditions, 45, 0},
-    {kConditions, 15, 4},     {kConditions, 17, 8},     {kConditions, 19, 0},     {kConditions, 20, 0},
-    {kConditions, 21, 0},     {kConditions, 25, 0},     {kConditions, 29, 0},     {kConditions, 33, 0},
-    {kConditions, 34, 0},     {kConditions, 38, 0},     {kConditions, 42, 0},     {kTransportRank, 1, 1},
-    {kTransportRank, 2, 2},   {kTransportRank, 3, 3},   {kTransportRank, 4, 7},   {kTransportRank, 5, 6},
-    {kTransportRank, 6, 24},  {kTransportRank, 7, 5},   {kTransportRank, 8, 8},   {kTransportRank, 9, 11},
-    {kTransportRank, 10, 25}, {kTransportRank, 11, 4},  {kTransportRank, 12, 17}, {kTransportRank, 13, 18},
-    {kTransportRank, 14, 19}, {kTransportRank, 15, 20}, {kTransportRank, 16, 21}, {kTransportRank, 17, 22},
-    {kTransportRank, 18, 14}, {kTransportRank, 19, 15}, {kTransportRank, 20, 16}, {kTransportRank, 22, 10},
-    {kTransportRank, 23, 12}, {kTransportRank, 24, 9},  {kTransportRank, 26, 13}, {kTransportRank, 32, 23},
-    {kTransportRank, 21, 26},
+constexpr ByteStore kRomanDefaults[] = {
+    {kConditions, 10, 8}, {kConditions, 15, 4}, {kConditions, 17, 8}, {kConditions, 43, 8}, {kTransportRank, 21, 26},
 };
 
-constexpr ByteStore kRace1Defaults[] = {
-    {kConditions, 5, 0},      {kConditions, 6, 0},      {kConditions, 10, 0},     {kConditions, 11, 8},
-    {kConditions, 12, 0},     {kConditions, 43, 0},     {kConditions, 44, 8},     {kConditions, 45, 0},
-    {kConditions, 15, 0},     {kConditions, 17, 0},     {kConditions, 19, 4},     {kConditions, 20, 0},
-    {kConditions, 21, 0},     {kConditions, 25, 8},     {kConditions, 29, 8},     {kConditions, 33, 0},
-    {kConditions, 34, 0},     {kConditions, 38, 0},     {kConditions, 42, 16},    {kTransportRank, 1, 1},
-    {kTransportRank, 2, 2},   {kTransportRank, 3, 3},   {kTransportRank, 4, 7},   {kTransportRank, 5, 6},
-    {kTransportRank, 6, 24},  {kTransportRank, 7, 5},   {kTransportRank, 8, 8},   {kTransportRank, 9, 11},
-    {kTransportRank, 10, 25}, {kTransportRank, 11, 4},  {kTransportRank, 12, 17}, {kTransportRank, 13, 18},
-    {kTransportRank, 14, 19}, {kTransportRank, 15, 20}, {kTransportRank, 16, 21}, {kTransportRank, 17, 22},
-    {kTransportRank, 18, 14}, {kTransportRank, 19, 15}, {kTransportRank, 20, 16}, {kTransportRank, 22, 10},
-    {kTransportRank, 23, 12}, {kTransportRank, 24, 9},  {kTransportRank, 26, 13}, {kTransportRank, 32, 23},
-    {kTransportRank, 29, 26}, {kTransportRank, 28, 27}, {kGoodsStored, 28, 1},
+constexpr ByteStore kEgyptianDefaults[] = {
+    {kConditions, 11, 8},  {kConditions, 19, 4},     {kConditions, 25, 8},
+    {kConditions, 29, 8},  {kConditions, 42, 16},    {kConditions, 44, 8},
+    {kGoodsStored, 28, 1}, {kTransportRank, 28, 27}, {kTransportRank, 29, 26},
 };
 
-constexpr ByteStore kRace2Defaults[] = {
-    {kConditions, 5, 8},      {kConditions, 6, 4},      {kConditions, 10, 0},     {kConditions, 11, 0},
-    {kConditions, 12, 8},     {kConditions, 43, 0},     {kConditions, 44, 0},     {kConditions, 45, 8},
-    {kConditions, 15, 0},     {kConditions, 17, 0},     {kConditions, 19, 0},     {kConditions, 20, 16},
-    {kConditions, 21, 16},    {kConditions, 25, 0},     {kConditions, 29, 0},     {kConditions, 33, 0},
-    {kConditions, 34, 0},     {kConditions, 38, 0},     {kConditions, 42, 0},     {kTransportRank, 1, 1},
-    {kTransportRank, 2, 2},   {kTransportRank, 3, 3},   {kTransportRank, 4, 7},   {kTransportRank, 5, 6},
-    {kTransportRank, 6, 24},  {kTransportRank, 7, 5},   {kTransportRank, 8, 8},   {kTransportRank, 9, 11},
-    {kTransportRank, 10, 25}, {kTransportRank, 11, 4},  {kTransportRank, 12, 17}, {kTransportRank, 13, 18},
-    {kTransportRank, 14, 19}, {kTransportRank, 15, 20}, {kTransportRank, 16, 21}, {kTransportRank, 17, 22},
-    {kTransportRank, 18, 14}, {kTransportRank, 19, 15}, {kTransportRank, 20, 16}, {kTransportRank, 22, 10},
-    {kTransportRank, 23, 12}, {kTransportRank, 24, 9},  {kTransportRank, 26, 13}, {kTransportRank, 32, 23},
-    {kTransportRank, 33, 26}, {kTransportRank, 30, 28}, {kTransportRank, 27, 27}, {kTransportRank, 25, 29},
+constexpr ByteStore kAsianDefaults[] = {
+    {kConditions, 5, 8},      {kConditions, 6, 4},      {kConditions, 12, 8},     {kConditions, 20, 16},
+    {kConditions, 21, 16},    {kConditions, 45, 8},     {kTransportRank, 25, 29}, {kTransportRank, 27, 27},
+    {kTransportRank, 30, 28}, {kTransportRank, 33, 26},
 };
 
-constexpr ByteStore kRace3Defaults[] = {
-    {kConditions, 5, 0},      {kConditions, 6, 0},      {kConditions, 10, 0},     {kConditions, 11, 0},
-    {kConditions, 12, 0},     {kConditions, 43, 0},     {kConditions, 44, 0},     {kConditions, 45, 0},
-    {kConditions, 15, 0},     {kConditions, 17, 0},     {kConditions, 19, 0},     {kConditions, 20, 0},
-    {kConditions, 21, 0},     {kConditions, 25, 0},     {kConditions, 29, 0},     {kConditions, 33, 0},
-    {kConditions, 34, 0},     {kConditions, 38, 0},     {kConditions, 42, 8},     {kConditions, 46, 8},
-    {kConditions, 47, 8},     {kConditions, 48, 8},     {kConditions, 49, 8},     {kConditions, 50, 8},
-    {kTransportRank, 1, 1},   {kTransportRank, 2, 2},   {kTransportRank, 3, 3},   {kTransportRank, 4, 7},
-    {kTransportRank, 5, 6},   {kTransportRank, 6, 24},  {kTransportRank, 7, 5},   {kTransportRank, 8, 8},
-    {kTransportRank, 9, 11},  {kTransportRank, 10, 25}, {kTransportRank, 11, 4},  {kTransportRank, 12, 17},
-    {kTransportRank, 13, 18}, {kTransportRank, 14, 19}, {kTransportRank, 15, 20}, {kTransportRank, 16, 21},
-    {kTransportRank, 17, 22}, {kTransportRank, 18, 14}, {kTransportRank, 19, 15}, {kTransportRank, 20, 16},
-    {kTransportRank, 22, 10}, {kTransportRank, 23, 12}, {kTransportRank, 24, 9},  {kTransportRank, 26, 13},
-    {kTransportRank, 32, 23}, {kTransportRank, 34, 26}, {kTransportRank, 35, 27}, {kTransportRank, 28, 28},
-    {kTransportRank, 25, 29},
+constexpr ByteStore kAmazonDefaults[] = {
+    {kConditions, 42, 8},     {kConditions, 46, 8},     {kConditions, 47, 8},     {kConditions, 48, 8},
+    {kConditions, 49, 8},     {kConditions, 50, 8},     {kTransportRank, 25, 29}, {kTransportRank, 28, 28},
+    {kTransportRank, 34, 26}, {kTransportRank, 35, 27},
 };
 
 std::uint32_t TileAreaWord(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAt(world, x, y).area; }
@@ -175,75 +133,40 @@ void StoreAll(Area& area, const ByteStore (&stores)[N]) {
     }
 }
 
-// The fields that link records of a doubly linked list (piles or settlers)
-// and give their tile.
+// Moves the members of a list whose tile is in area `area` to the front of another.
 template <typename Record>
-struct ListLinks {
-    std::uint16_t Record::* x;
-    std::uint16_t Record::* y;
-    std::uint16_t Record::* previous;
-    std::uint16_t Record::* next;
-};
-constexpr ListLinks<Pile> kPileLinks{&Pile::x, &Pile::y, &Pile::prev, &Pile::next};
-constexpr ListLinks<Settler> kSettlerLinks{&Settler::x, &Settler::y, &Settler::prev, &Settler::next};
-
-// Moves the members of a doubly linked list (head `from`) whose tile is in
-// area `area` to the front of the list with head `to`.
-template <typename Record>
-void MoveListMembers(CGameData* world, std::uint16_t& from, std::uint16_t& to, std::uint32_t area, Record* table,
-                     const ListLinks<Record>& links) {
-    std::uint32_t member = from;
-    while (member != 0) {
-        Record& r = table[member];
-        const std::uint16_t next = r.*links.next;
-        if (TileAreaWord(world, r.*links.x, r.*links.y) == area) {
-            const std::uint16_t previous = r.*links.previous;
-            if (previous != 0) {
-                table[previous].*links.next = next;
-            } else {
-                from = next;
-            }
-            const std::uint16_t after = r.*links.next;
-            if (after != 0) {
-                table[after].*links.previous = r.*links.previous;
-            }
-            const std::uint16_t head = to;
-            r.*links.next = head;
-            if (head != 0) {
-                table[head].*links.previous = static_cast<std::uint16_t>(member);
-            }
-            r.*links.previous = 0;
-            to = static_cast<std::uint16_t>(member);
+void MoveListMembers(CGameData* world, Record* records, std::uint16_t& from, std::uint16_t& to, std::uint32_t area) {
+    for (std::uint32_t member = from; member != 0;) {
+        const Record& record = records[member];
+        const std::uint32_t next = record.next;
+        if (TileAreaWord(world, record.x, record.y) == area) {
+            Unlink(records, from, record);
+            PushFront(records, to, member);
         }
         member = next;
     }
 }
 
-void MovePiles(CGameData* world, std::uint16_t& from, std::uint16_t& to, std::uint32_t area) {
-    MoveListMembers(world, from, to, area, world->piles, kPileLinks);
-}
-
-void MoveSettlers(CGameData* world, std::uint16_t& from, std::uint16_t& to, std::uint32_t area) {
-    MoveListMembers(world, from, to, area, world->settlers, kSettlerLinks);
-}
-
-// Puts every member of the list with head `source` at the front of the list
-// with head `target` (one by one, so in reverse order; `source` keeps its head).
+// Puts every member of a list at the front of another (one by one, so in reverse order; `source` keeps its head).
 template <typename Record>
-void PrependAll(std::uint16_t& source, std::uint16_t& target, Record* table, const ListLinks<Record>& links) {
-    std::uint32_t member = source;
-    while (member != 0) {
-        Record& r = table[member];
-        const std::uint16_t next = r.*links.next;
-        const std::uint16_t head = target;
-        r.*links.next = head;
-        if (head != 0) {
-            table[head].*links.previous = static_cast<std::uint16_t>(member);
-        }
-        r.*links.previous = 0;
-        target = static_cast<std::uint16_t>(member);
+void PrependAll(Record* records, std::uint16_t source, std::uint16_t& target) {
+    for (std::uint32_t member = source; member != 0;) {
+        const std::uint32_t next = records[member].next;
+        PushFront(records, target, member);
         member = next;
     }
+}
+
+// The economy settings of an area: what its player sets, and the made goods they are compared with.
+void CopySettings(Area& to, const Area& from) {
+    std::ranges::copy(from.goods_ordered, to.goods_ordered);
+    std::ranges::copy(from.goods_share, to.goods_share);
+    std::ranges::copy(from.goods_made, to.goods_made);
+    std::ranges::copy(from.transport_rank, to.transport_rank);
+    std::ranges::copy(from.goods_stored, to.goods_stored);
+    std::ranges::copy(from.settings_extra, to.settings_extra);
+    std::ranges::copy(from.condition_enabled, to.condition_enabled);
+    to.setting_241 = from.setting_241;
 }
 
 }  // namespace
@@ -257,43 +180,25 @@ void CGameData::InitArea(std::uint32_t area, std::uint32_t player) {
     r.player = static_cast<std::uint8_t>(player);
     r.tile_count = 0;
     r.pile_list = 0;
-    r.settings_extra[0] = kSettingsExtraDefaults[0];
-    r.settings_extra[1] = kSettingsExtraDefaults[1];
-    r.settings_extra[2] = kSettingsExtraDefaults[2];
+    std::ranges::copy(kSettingsExtraDefaults, r.settings_extra);
     r.setting_241 = 1;
-    r.counters_242[0] = 0;
-    r.counters_242[1] = 0;
-    r.counters_242[2] = 0;
-    for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
-        r.piles_by_goods[i] = 0;
-        r.requests_by_goods[i] = 0;
-        r.trade_last[i] = 0;
-        r.trade_first[i] = 0;
-        for (const AreaByteArray array : kGoodsArraysInitOrder) {
-            AreaBytes(r, array)[i] = 0;
-        }
+    std::ranges::fill(r.counters_242, std::uint8_t{0});
+    for (std::uint16_t* const list : {r.piles_by_goods, r.requests_by_goods, r.trade_last, r.trade_first}) {
+        std::fill_n(list, kGoodsTypes, std::uint16_t{0});
     }
-    for (std::uint16_t& count : r.settlers_by_type) {
-        count = 0;
+    for (std::uint8_t* const array : {r.goods_ordered, r.transport_rank, r.goods_share, r.goods_stored, r.goods_made}) {
+        std::fill_n(array, kGoodsTypes, std::uint8_t{0});
     }
-    for (std::uint32_t i = 0; i < kAreaCount51; ++i) {
-        r.condition_enabled[i] = 0;
-        r.counters_278[i] = 0;
-    }
+    std::ranges::fill(r.settlers_by_type, std::uint16_t{0});
+    std::ranges::fill(r.condition_enabled, std::uint8_t{0});
+    std::ranges::fill(r.counters_278, std::uint16_t{0});
     StoreAll(r, kAreaDefaults);
-    // The race (player record +0x4) is read again for each check.
-    const layout::Player& owner = players[player];
-    if (owner.race == Race::Roman) {
-        StoreAll(r, kRace0Defaults);
-    }
-    if (owner.race == Race::Egyptian) {
-        StoreAll(r, kRace1Defaults);
-    }
-    if (owner.race == Race::Asian) {
-        StoreAll(r, kRace2Defaults);
-    }
-    if (owner.race == Race::Amazon) {
-        StoreAll(r, kRace3Defaults);
+    switch (players[player].race) {
+    case Race::Roman: StoreAll(r, kRomanDefaults); break;
+    case Race::Egyptian: StoreAll(r, kEgyptianDefaults); break;
+    case Race::Asian: StoreAll(r, kAsianDefaults); break;
+    case Race::Amazon: StoreAll(r, kAmazonDefaults); break;
+    default: break;
     }
 }
 
@@ -325,30 +230,21 @@ void CGameData::MoveAreaContents(std::uint32_t oldArea, std::uint32_t newArea) {
     QueueEvent(kAreaEvent, newArea, 0, 0);
     Area& from = areas[oldArea];
     Area& to = areas[newArea];
-    MovePiles(this, from.pile_list, to.pile_list, newArea);
+    MoveListMembers(this, piles, from.pile_list, to.pile_list, newArea);
     for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
-        MovePiles(this, from.piles_by_goods[i], to.piles_by_goods[i], newArea);
+        MoveListMembers(this, piles, from.piles_by_goods[i], to.piles_by_goods[i], newArea);
         for (Area* list : {&from, &to}) {
             list->requests_by_goods[i] = 0;
             list->trade_last[i] = 0;
             list->trade_first[i] = 0;
         }
-        for (const AreaByteArray array : kGoodsArraysCopyOrder) {
-            AreaBytes(to, array)[i] = AreaBytes(from, array)[i];
-        }
     }
     for (std::uint32_t i = 0; i < kAreaSettlerListCount; ++i) {
-        MoveSettlers(this, from.settlers_by_type[i], to.settlers_by_type[i], newArea);
+        MoveListMembers(this, settlers, from.settlers_by_type[i], to.settlers_by_type[i], newArea);
     }
-    for (std::uint32_t k = 0; k < 3; ++k) {
-        to.settings_extra[k] = from.settings_extra[k];
-    }
-    for (std::uint32_t i = 0; i < kAreaCount51; ++i) {
-        to.condition_enabled[i] = from.condition_enabled[i];
-        to.counters_278[i] = 0;
-        from.counters_278[i] = 0;
-    }
-    to.setting_241 = from.setting_241;
+    std::ranges::fill(from.counters_278, std::uint16_t{0});
+    std::ranges::fill(to.counters_278, std::uint16_t{0});
+    CopySettings(to, from);
 }
 
 // 0x4e5a20: When two areas grow together, moves all goods piles and settlers of one area into the other's lists; the
@@ -360,36 +256,23 @@ void CGameData::MergeAreaContents(std::uint32_t into, std::uint32_t from) {
     QueueEvent(kAreaEvent, from, 0, 0);
     Area& a = areas[into];
     Area& b = areas[from];
-    PrependAll(b.pile_list, a.pile_list, piles, kPileLinks);
+    PrependAll(piles, b.pile_list, a.pile_list);
     for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
-        PrependAll(b.piles_by_goods[i], a.piles_by_goods[i], piles, kPileLinks);
+        PrependAll(piles, b.piles_by_goods[i], a.piles_by_goods[i]);
         a.requests_by_goods[i] = 0;
         a.trade_last[i] = 0;
         a.trade_first[i] = 0;
     }
     for (std::uint32_t i = 0; i < kAreaSettlerListCount; ++i) {
-        PrependAll(b.settlers_by_type[i], a.settlers_by_type[i], settlers, kSettlerLinks);
+        PrependAll(settlers, b.settlers_by_type[i], a.settlers_by_type[i]);
     }
     for (std::uint32_t k = 0; k < 3; ++k) {
         a.counters_242[k] = static_cast<std::uint8_t>(a.counters_242[k] + b.counters_242[k]);
     }
     if (a.tile_count < b.tile_count) {
-        for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
-            for (const AreaByteArray array : kGoodsArraysCopyOrder) {
-                AreaBytes(a, array)[i] = AreaBytes(b, array)[i];
-            }
-        }
-        for (std::uint32_t k = 0; k < 3; ++k) {
-            a.settings_extra[k] = b.settings_extra[k];
-        }
-        for (std::uint32_t i = 0; i < kAreaCount51; ++i) {
-            a.condition_enabled[i] = b.condition_enabled[i];
-        }
-        a.setting_241 = b.setting_241;
+        CopySettings(a, b);
     }
-    for (std::uint16_t& count : a.counters_278) {
-        count = 0;
-    }
+    std::ranges::fill(a.counters_278, std::uint16_t{0});
 }
 
 // 0x4e6150: When a tile becomes part of the land again (probably when it is no longer blocked), puts it into the area
