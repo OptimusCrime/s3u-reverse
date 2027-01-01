@@ -22,7 +22,6 @@
 // advance the tick, which depends on timing, is skipped). "tutorial-walk:"
 // lines in s3re.log.
 
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/tutorial_walk.h"
 

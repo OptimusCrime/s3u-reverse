@@ -1,7 +1,6 @@
 #include "game/framework/game_config_cd.h"
 #include "game/framework/protect_cd.h"
 #include "game/framework/win32_errors.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"

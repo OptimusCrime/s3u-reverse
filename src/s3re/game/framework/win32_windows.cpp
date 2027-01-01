@@ -10,7 +10,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -54,7 +53,6 @@ S3RE_METHOD(0x0060fea0, framework::CWindow::Create);
 S3RE_METHOD(0x0060ff00, framework::CWindow::CreateEx);
 S3RE_METHOD(0x0060ffa0, framework::CWindow::GetWindowClass);
 S3RE_METHOD(0x00610020, framework::CWindow::WindowProc);
-S3RE_FUNCTION(0x00610040, Win32_CWindow_StaticWindowProc);
 S3RE_METHOD(0x006100d0, framework::CMainWindow::OnDestroy);
 S3RE_METHOD(0x006100e0, framework::CMainWindow::WindowProc);
 S3RE_METHOD(0x005b9000, framework::CDirectXMainWindow::OnActivateApp);
@@ -114,15 +112,17 @@ std::uintptr_t framework::CWindow::WindowProc(SystemWindow* hwnd, std::uint32_t 
 // on the first message) and passes the message to its WindowProc.
 std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                              std::intptr_t lParam) {
-    auto* object = framework::WindowLongObject<framework::CWindow>(WindowValue(hwnd, g_windowObjectOffset));
+    auto* object = static_cast<framework::CWindow*>(WindowObject(hwnd, g_windowObjectOffset));
     if (object == nullptr) {
         object = g_windowBeingCreated.get();
-        SetWindowValue(hwnd, g_windowObjectOffset, framework::WindowLongOf(object));
+        SetWindowObject(hwnd, g_windowObjectOffset, object);
         object->window = hwnd;
         g_windowBeingCreated = nullptr;
     }
     return static_cast<std::intptr_t>(object->WindowProc(hwnd, message, wParam, static_cast<std::uintptr_t>(lParam)));
 }
+
+S3RE_FUNCTION(0x00610040, Win32_CWindow_StaticWindowProc);
 
 // WM_DESTROY of the main window: ends the message loop.
 std::uint32_t framework::CMainWindow::OnDestroy(SystemWindow* /*hwnd*/) {

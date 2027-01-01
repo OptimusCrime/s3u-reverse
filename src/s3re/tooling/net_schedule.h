@@ -8,8 +8,7 @@
 
 namespace s3re::tooling {
 
-std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self, const std::uint8_t* message,
-                                      std::uint32_t player);
-std::uint32_t OnLogicRequestWithTooling(s3re::game::net::NetThread* self, const std::uint8_t* message);
+void OnNetRequestWithTooling(::s3re::game::net::NetThread* self, const std::uint8_t* message, std::uint32_t player);
+void OnLogicRequestWithTooling(s3re::game::net::NetThread* self, const std::uint8_t* message);
 
 }  // namespace s3re::tooling

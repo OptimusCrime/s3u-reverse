@@ -18,7 +18,6 @@
 
 #include "tooling/showroom.h"
 
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/objects.h"

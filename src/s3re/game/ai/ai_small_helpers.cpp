@@ -2,9 +2,7 @@
 
 #include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
-#include "game/framework/virtuals.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/raw.h"
@@ -31,8 +29,6 @@ S3RE_METHOD(0x00551760, ai::ComputerPlayer::DoomNoteOf);
 // 0x551760: Marks a computer player's blackboard note for deletion (by the note's id).
 void ai::ComputerPlayer::DoomNoteOf(s3re::game::ai::BlackBoardNote* note) { DoomNoteId(note->id); }
 
-S3RE_FUNCTION(0x00599570, AI_TileOwner);
-
 // 0x599570: The owner of a tile's ground for the computer players, or 0xffff off the map.
 std::uint16_t AI_TileOwner(std::uint16_t x, std::uint16_t y) {
     if (x >= g_aiMapSizeX || y >= g_aiMapSizeY) {
@@ -41,6 +37,8 @@ std::uint16_t AI_TileOwner(std::uint16_t x, std::uint16_t y) {
     return g_aiWorld.get()->tiles[x][y].owner;
 }
 
+S3RE_FUNCTION(0x00599570, AI_TileOwner);
+
 S3RE_FUNCTION(0x00554880, AI_CellCentre);
 
 // 0x554880: The tile in the middle of a cell (8x8 tiles) of the computer players' land grid.
@@ -48,13 +46,13 @@ SitePlace AI_CellCentre(std::uint32_t cellX, std::uint32_t cellY) {
     return {static_cast<std::uint16_t>(cellX * 8 + 4), static_cast<std::uint16_t>(cellY * 8 + 4)};
 }
 
-S3RE_FUNCTION(0x00554850, AI_CellCentreOwner);
-
 // 0x554850: The owner of the ground at the centre of a cell (8x8 tiles) of the computer players' land grid.
 std::uint16_t AI_CellCentreOwner(std::uint32_t cellX, std::uint32_t cellY) {
     const SitePlace centre = AI_CellCentre(cellX, cellY);
     return AI_TileOwner(centre.x, centre.y);
 }
+
+S3RE_FUNCTION(0x00554850, AI_CellCentreOwner);
 
 S3RE_METHOD(0x00554770, ai::AiLandEvaluation::GridCellOfTile);
 
@@ -62,8 +60,6 @@ S3RE_METHOD(0x00554770, ai::AiLandEvaluation::GridCellOfTile);
 ai::AiGridCell* ai::AiLandEvaluation::GridCellOfTile(std::uint32_t x, std::uint32_t y) {
     return GridCellWrapped((x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
-
-S3RE_FUNCTION(0x0058e1c0, AI_UsedBuilding);
 
 // 0x58e1c0: The record of a building for the computer players, or null for an id past the building count or an unused
 // slot.
@@ -76,5 +72,7 @@ s3re::game::layout::Building* AI_UsedBuilding(std::uint32_t id) {
     layout::Building* record = &world->buildings[id];
     return record->owner != 0xff ? record : nullptr;
 }
+
+S3RE_FUNCTION(0x0058e1c0, AI_UsedBuilding);
 
 }  // namespace s3re::game

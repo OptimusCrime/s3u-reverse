@@ -139,7 +139,6 @@
 // dialog, or a manager error, stops them.
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/lobby_start.h"
 
@@ -199,8 +198,6 @@ void ReplaceIndexServers(containers::Vector<std::string>& servers, const char* s
     servers.Clear();
     servers.Append(std::string(server));
 }
-
-namespace {}  // namespace
 
 void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
     self->ReadSettings();

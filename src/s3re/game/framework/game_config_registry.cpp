@@ -260,8 +260,6 @@ void GameConfig::WriteCampaigns() {
 
 S3RE_METHOD(0x00410910, GameConfig::WriteCampaigns);
 
-namespace {}  // namespace
-
 // Stores the settings (player name, display and mouse options, font, lobby banner, ...), with the serial number and the
 // campaign progress; called when the program ends and when a serial was entered.
 void GameConfig::WriteSettings() {
@@ -272,7 +270,7 @@ void GameConfig::WriteSettings() {
     key.SetDword(&g_clanFlagValueName, clan_flag);
     key.SetDword(&g_waitVBlankValueName, bytes58[4]);
     key.SetDword(&g_resolutionValueName, screen_layout);
-    key.SetDword(&g_introValueName, unk060[0]);
+    key.SetDword(&g_introValueName, shows_intro);
     key.SetDword(&g_gdiMouseValueName, bytes58[1]);
     key.SetDword(&g_gameZoneSelectionValueName, game_zone_selection);
     key.SetDword(&g_firstLogonValueName, first_logon);

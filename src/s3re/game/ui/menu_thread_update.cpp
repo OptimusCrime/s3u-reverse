@@ -6,7 +6,6 @@
 #include "containers/vector.h"
 #include "game/framework/critical_section.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/framework/framework_layout.h"
@@ -60,8 +59,6 @@ constexpr std::uint8_t kEventCodeTick = 0x30;         // sent on the timer / sha
 constexpr std::uint32_t kNetStateGameStarts = 6;
 
 using Event = ui::Message;  // a menu event / message (its code: `type`)
-
-// CWin32WaitableBag::WaitFor(ms, throw): the signalled object, null on a timeout.
 
 // Whether a CD path was chosen.
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) { return !self->PromptForCD(cd, 1).empty(); }
@@ -197,10 +194,10 @@ void MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
         StartupVideo(self);
     }
 
-    const void* signalled = nullptr;
+    const framework::CWin32Waitable* signalled = nullptr;
     if (self->menuState != kStateCredits && self->menuState != kStateStartGame && self->menuState != kStateLobbyGame) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindMenu);
-        signalled = Win32_CWin32WaitableBag_WaitFor(&self->waits, timeout, 0);
+        signalled = self->waits.WaitFor(timeout, false);
     }
 
     Event event{};

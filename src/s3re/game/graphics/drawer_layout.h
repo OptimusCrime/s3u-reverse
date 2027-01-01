@@ -10,7 +10,6 @@
 
 #include "game/enums/races.h"
 #include "game/framework/framework_layout.h"
-#include "game/framework/virtuals.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/class_types.h"
@@ -98,10 +97,7 @@ struct CDrawer : framework::CGameDrawer {
     gfx::ClipRect panel;                           // +0x05f654 the panel area (CDrawer::InitPanelFonts
                                                    //   0x4c6f60: X, Y + 24 C, X + 40 C, Y + 90 C;
                                                    //   C = g_uiCellSize, (X, Y) = the drawing origin)
-    std::int32_t unk05f664;                        // +0x05f664 set to g_sidebarWidth by InitPanelFonts
-    std::int32_t unk05f668;                        // +0x05f668 set to 0 by InitPanelFonts
-    std::int32_t unk05f66c;                        // +0x05f66c set to g_displayWidth by InitPanelFonts
-    std::int32_t unk05f670;                        // +0x05f670 set to g_displayHeight by InitPanelFonts
+    gfx::ClipRect map_area;                        // +0x05f664 the screen without the panel (nothing reads it)
     gfx::ClipRect number_label;                    // +0x05f674 the rect of a settler's number label (catapult
                                                    //   stones; CDrawer::QueueSettler 0x4c85a0 sets
                                                    //   it, passes it to DrawTextF and re-reads it)
@@ -128,7 +124,6 @@ struct CDrawer : framework::CGameDrawer {
     std::uint8_t lobby;  // +0x05f6d4 the constructor's lobby flag (CDrawThread +0x70)
     // +0x05f6d5 the cursor is drawn into mouse_surface (else Windows' cursor)
     std::uint8_t software_cursor;
-    std::uint8_t unk05f6d6[0x5f6d8 - 0x5f6d6];
     gfx::CMouseSurface* mouse_surface;  // +0x05f6d8 the Dirk::CMouseSurface of the software cursor
     // +0x05f6dc the current mouse cursor (0..8; -1 none), SetMouseCursor 0x42cb60
     std::int32_t cursor_id;
@@ -136,7 +131,6 @@ struct CDrawer : framework::CGameDrawer {
     std::unique_ptr<CTextSurface> text_surface;
     // +0x05f6e4 1: primary_surface is a flip chain (InitSurfaces 0x42e430)
     std::uint8_t flipping;
-    std::uint8_t unk05f6e5[0x5f6e8 - 0x5f6e5];
     // +0x05f6e8 the landscape surface's view rect (left = g_sidebarWidth,
     //   top = g_layout7dfd58, + g_screenWidth / Height; InitSurfaces)
     std::int32_t landscape_view[4];

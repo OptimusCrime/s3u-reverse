@@ -4,7 +4,6 @@
 #include "game/framework/surface_access.h"
 #include "msvc6/address_number.h"
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -26,8 +25,6 @@ namespace s3re::game {
 
 namespace {
 
-using ddraw::BltFx;
-
 // Dialog::PixelFormat's copy of the screen format (0x7a8020, 8 dwords).
 struct ScreenPixelFormat {
     std::uint32_t unk00[4];
@@ -38,8 +35,6 @@ struct ScreenPixelFormat {
 };
 static_assert(sizeof(ScreenPixelFormat) == 0x20);
 
-constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
-
 constexpr std::uint32_t kTooltipFont = 12;        // Dialog::Font index for measuring
 constexpr std::uint32_t kTooltipTextFont = 0x20;  // the CStaticText's font argument
 constexpr std::uint32_t kTooltipStyle = 0xc;
@@ -49,15 +44,6 @@ constexpr std::int32_t kTooltipBelowMouse = 30;  // the box starts this far belo
 // RGB565 (the masks of a 16-bit 5-6-5 screen); anything else is packed
 // as RGB555.
 constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0, kBlue565 = 0x1f;
-
-// A COM method of the IDirectDrawSurface (`slot` is the byte offset).
-// The colour-fill blit both FillBackgrounds end with.
-void ColourFill(framework::CSurface* surface, const PixelRect* area, std::uint32_t colour) {
-    BltFx fx;
-    fx.size = sizeof(BltFx);
-    fx.fill_colour = colour;
-    surface->DDBlt(area, nullptr, nullptr, kBltColourFill, &fx);
-}
 
 // An RGB colour (red in the low byte) as a 16-bit pixel.
 std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
@@ -83,7 +69,7 @@ void ui::CTextView::FillBackground(framework::CSurface* surface, const PixelRect
     PixelRect area;
     Intersect(&area, rect, client);
     CScreenGroup::FillBackground(surface, rect);
-    ColourFill(surface, &area, background_colour);
+    surface->Fill(&area, background_colour);
 }
 
 // Fills a list box's background in its colour; a transparent list box is filled anyway when it is a dropdown's list.
@@ -99,7 +85,7 @@ void ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect&
     PixelRect area;
     Intersect(&area, rect, text_rect);
     CScreenGroup::FillBackground(surface, rect);
-    ColourFill(surface, &area, background_colour);
+    surface->Fill(&area, background_colour);
 }
 
 // Draws a progress bar: the background, the filled part for the current value, then its children.
@@ -111,16 +97,13 @@ void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip,
     const std::uint32_t background = PackColour(back_colour, rgb565);
     const std::uint32_t bar = PackColour(bar_colour, rgb565);
 
-    BltFx fx;  // shared by both fills, as in the original
     box.left += 2;
     box.top += 1;
     box.right -= 2;
     box.bottom -= 1;
     Intersect(&box, box, clip);
     if (box.right - box.left > 0) {
-        fx.size = sizeof(BltFx);
-        fx.fill_colour = background;
-        surface->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
+        surface->Fill(&box, background);
     }
     box.left += 1;
     box.top += 1;
@@ -134,9 +117,7 @@ void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip,
     }
     Intersect(&box, box, clip);
     if (box.right - box.left > 0) {
-        fx.size = sizeof(BltFx);
-        fx.fill_colour = bar;
-        surface->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
+        surface->Fill(&box, bar);
     }
     CScreenGroup::Draw(surface, clip, b);
 }

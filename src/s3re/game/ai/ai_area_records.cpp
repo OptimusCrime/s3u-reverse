@@ -31,7 +31,6 @@ S3RE_METHOD(0x00573be0, ai::AiLandEvaluation::FindArea);
 S3RE_METHOD(0x00553e10, ai::AiLandEvaluation::AiLandEvaluation);
 S3RE_METHOD(0x00553fe0, ai::AiLandEvaluation::~AiLandEvaluation);
 S3RE_METHOD(0x00553ea0, ai::AiLandEvaluation::Init);
-S3RE_FUNCTION(0x00572fa0, AI_IsForceProduction);
 
 // 0x558e80: Removes the record of an economy area from a computer player's list when the player loses the area; marks
 // the list as changed.
@@ -97,5 +96,7 @@ void ai::AiLandEvaluation::Init() {
 bool AI_IsForceProduction(std::uint32_t player, std::uint32_t area) {
     return g_aiLandEvaluation->FindArea(player, area)->force_production != 0;
 }
+
+S3RE_FUNCTION(0x00572fa0, AI_IsForceProduction);
 
 }  // namespace s3re::game

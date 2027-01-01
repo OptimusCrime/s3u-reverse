@@ -10,7 +10,6 @@
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "registration.h"
@@ -49,7 +48,6 @@ constexpr std::uint32_t kArmyStateBytes = 0x51c;
 }  // namespace
 
 S3RE_METHOD(0x00551b80, ai::ComputerPlayer::InitAiGlobals);
-S3RE_FUNCTION(0x00596330, AI_SaveState);
 S3RE_METHOD(0x00551220, AI_SaveState);
 
 // 0x551b80: Points the computer players' globals at the game's world when a computer player is made (map size, no
@@ -76,6 +74,8 @@ void AI_SaveState(CMapFile* file) {
     WriteChunk(file, kChunkArmyState, kArmyStateBytes, &g_aiArmyState.get());
 }
 
+S3RE_FUNCTION(0x00596330, AI_SaveState);
+
 namespace {
 
 // Copies a chunk's data into a global and releases the chunk.
@@ -95,7 +95,6 @@ void EmptyMilitaryVectors() {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00596380, AI_LoadState);
 S3RE_METHOD(0x00551210, AI_LoadState);
 
 // 0x596380: Restores the computer players' military orders, census and army state from a savegame, or resets them for a
@@ -123,5 +122,7 @@ bool AI_LoadState(CMapFile* file) {
     g_aiSkipMilitaryReset = 1;
     return true;
 }
+
+S3RE_FUNCTION(0x00596380, AI_LoadState);
 
 }  // namespace s3re::game

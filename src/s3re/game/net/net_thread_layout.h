@@ -71,10 +71,9 @@ struct NetThread : NetThreadBase {
     std::uint32_t unmatched;
     std::uint32_t late_ticks;
     std::uint32_t tick_count;
-    std::uint8_t debug_log;  // network debug logging on
-    std::uint8_t recording;  // the game's -record option
-    std::uint8_t playing;    // the game's -play option
-    std::uint8_t unk08b;
+    std::uint8_t debug_log;        // network debug logging on
+    std::uint8_t recording;        // the game's -record option
+    std::uint8_t playing;          // the game's -play option
     std::uint32_t play_last_step;  // -play: the event file's header value (its last step)
     std::uint32_t play_next_step;  // -play: the ExecuteStep of the last packet played
     std::unique_ptr<CEventFile> event_file;
@@ -82,8 +81,7 @@ struct NetThread : NetThreadBase {
     std::uint32_t local_index;              // the local player's index in the per-player arrays
     // the host's player record
     framework::CPlayer* host_player;
-    std::uint8_t is_host;  // we are the host (the log's "time server"): requests are handled locally,
-    std::uint8_t unk0a5[3];
+    std::uint8_t is_host;           // we are the host (the log's "time server"): requests are handled locally,
     std::uint32_t host_index;       // the host's index (-1: none); PostStatus reports it
     framework::CWaitableBag waits;  // what Step waits for
     containers::Dictionary<std::uint32_t, ExecuteTypes> execute_types;  // the commands per ExecuteStep
@@ -91,25 +89,22 @@ struct NetThread : NetThreadBase {
     RequestVector requests_sorted;
     AnnounceVector pending;  // sent, not yet acknowledged by everyone
     AcknowledgeVector acknowledge_vector;
-    std::uint8_t sequence;  // of the requests we send (OnLogicRequest counts it up)
-    std::uint8_t unk1d1[3];
-    std::uint32_t player_steps[kNetPlayers];  // each player's current step (net)
-    std::uint32_t last_step;                  // the last ExecuteStep
-    std::int32_t ping_steps228;               // clamp(2.4 * ping, 500, 6500) / 68 (SetTimesFromPing 0x46f100)
-    std::int32_t ping_steps22c;               // clamp(2.5 * ping, 500, 7000) / 68 (SetTimesFromPing)
-    std::int32_t transfer_interval;           // Step: after this many ms the step counts as changed
-    std::uint32_t last_transfer;              // Step: when it last transferred (ms)
-    std::int32_t transfer_min;                // Step: the shortest time between two transfers (ms)
-    std::uint8_t step_changed;                // the combined step changed
-    std::uint8_t player_active[kNetPlayers];  // per player: packets accepted from it
-    std::uint8_t player_marks[kNetPlayers];   // per player (MarkPlayerAndUpdate); packets then ignored
-    std::uint8_t unk265[0x268 - 0x265];
+    std::uint8_t sequence;                     // of the requests we send (OnLogicRequest counts it up)
+    std::uint32_t player_steps[kNetPlayers];   // each player's current step (net)
+    std::uint32_t last_step;                   // the last ExecuteStep
+    std::int32_t ping_steps228;                // clamp(2.4 * ping, 500, 6500) / 68 (SetTimesFromPing 0x46f100)
+    std::int32_t ping_steps22c;                // clamp(2.5 * ping, 500, 7000) / 68 (SetTimesFromPing)
+    std::int32_t transfer_interval;            // Step: after this many ms the step counts as changed
+    std::uint32_t last_transfer;               // Step: when it last transferred (ms)
+    std::int32_t transfer_min;                 // Step: the shortest time between two transfers (ms)
+    std::uint8_t step_changed;                 // the combined step changed
+    std::uint8_t player_active[kNetPlayers];   // per player: packets accepted from it
+    std::uint8_t player_marks[kNetPlayers];    // per player (MarkPlayerAndUpdate); packets then ignored
     std::uint32_t player_times[kNetPlayers];   // per player: when its last packet came (PostStatus: now - it)
     std::uint32_t player_misses[kNetPlayers];  // per player: zeroed by every packet from it
     std::uint32_t silence_timeout;  // ms, by GameSettings::SilenceChoice (probably when a player counts as silent)
     std::uint8_t ttp_refused;       // (log: "CurrentStep due to TTP not accepted")
-    std::uint8_t unk30d[0x310 - 0x30d];
-    std::uint32_t new_host_time;                     // OnNetNewHost: `now` when the host changed
+    std::uint32_t new_host_time;    // OnNetNewHost: `now` when the host changed
     std::uint32_t max_execute_to[kNetPlayers];       // per player: the step it may execute to (MaxExecuteTo)
     std::uint8_t max_execute_received[kNetPlayers];  // per player: a MaxExecuteTo came
     std::uint32_t now;                               // the current time (ms; timeGetTime at each Step)
@@ -136,6 +131,9 @@ struct NetThread : NetThreadBase {
     void InitCrcTable();
     void MarkPlayerAndUpdate(const std::uint8_t* packet);
     void OnMaxExecuteTo(const MaxExecuteToMessage* message, std::uint32_t player);
+    void OnLogicRequest(const std::uint8_t* message);
+    void OnNetAnnounce(const std::uint8_t* packet);
+    void OnNetRequest(const std::uint8_t* message, std::uint32_t player);
     void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
     void OnNetCurrentStep(const CurrentStepMessage* message, std::uint32_t player);
     void OnNetExecuteTo(const ExecuteToMessage* message);

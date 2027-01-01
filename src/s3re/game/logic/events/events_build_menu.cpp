@@ -17,6 +17,7 @@
 // table kButtons, checked in the original's order (the buttons don't
 // overlap, so at most one acts).
 
+#include "game/enums/menus.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/logic/events/process_events.h"
@@ -29,7 +30,6 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kMenuBuild = 1;
 constexpr std::int32_t kTab = 0;       // Button::page of the four page tabs (on every page)
 constexpr std::int32_t kAnyRace = -1;  // Button::race of the items every race has
 // The campaign mission in which the forester (page 1, item 4) is not

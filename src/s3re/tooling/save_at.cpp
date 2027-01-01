@@ -37,7 +37,6 @@
 // re/file_formats.md), which the map effects' delays also use: identically
 // in both modes.
 
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "system/files.h"
 #include "tooling/save_at.h"

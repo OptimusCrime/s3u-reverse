@@ -8,7 +8,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/framework/win32_api_idioms.h"
 #include "system/compiler.h"
 #include "system/windowing.h"

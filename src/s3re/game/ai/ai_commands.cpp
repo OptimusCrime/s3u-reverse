@@ -12,7 +12,6 @@
 #include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/enums/commands.h"
 #include "game/globals.h"
@@ -93,18 +92,6 @@ void SendAreaCommand(CommandId id, std::uint8_t first, std::uint8_t second, std:
 
 }  // namespace
 
-S3RE_FUNCTION(0x0058e220, AI_SendSetWorkArea);
-S3RE_FUNCTION(0x0058e5c0, AI_SendDestroyBuilding);
-S3RE_FUNCTION(0x0058e630, AI_SendChangeGarrison);
-S3RE_FUNCTION(0x0058e6a0, AI_SendPlaceBuilding);
-S3RE_FUNCTION(0x0058e740, AI_SendChangeToolSettings);
-S3RE_FUNCTION(0x0058e7d0, AI_SendRaiseGoodsPriority);
-S3RE_FUNCTION(0x0058e850, AI_SendPromoteSoldiers);
-S3RE_FUNCTION(0x0058e8b0, AI_SendClearGoodsSetting);
-S3RE_FUNCTION(0x0058ea30, AI_SendSetAreaCondition);
-S3RE_FUNCTION(0x0058eac0, AI_SendSetBuildingWorking);
-S3RE_FUNCTION(0x0058eb40, AI_SendToolSetting10);
-S3RE_FUNCTION(0x0058ebc0, AI_SendChangeTransportOrder);
 S3RE_METHOD(0x00590990, ai::AiCommandSender::SendCastSpell);
 S3RE_METHOD(0x00590a30, ai::AiCommandSender::SendMoveSettler);
 S3RE_METHOD(0x00590af0, ai::AiCommandSender::SendPatrolSettler);
@@ -146,6 +133,8 @@ void AI_SendSetWorkArea(std::uint16_t building, std::uint8_t player, std::uint16
     SendFromPlayer(message);
 }
 
+S3RE_FUNCTION(0x0058e220, AI_SendSetWorkArea);
+
 // 0x58e5c0: Tears down a building of a computer player.
 void AI_SendDestroyBuilding(std::uint16_t building, std::uint8_t player) {
     Message message{};
@@ -154,6 +143,8 @@ void AI_SendDestroyBuilding(std::uint16_t building, std::uint8_t player) {
     message[6] = player;
     SendFromPlayer(message);
 }
+
+S3RE_FUNCTION(0x0058e5c0, AI_SendDestroyBuilding);
 
 // 0x58e630: Changes the soldiers a computer player wants in a tower or castle (probably). AI_OnBuildingFinished passes
 // (owner, building, 1) for a finished large tower or castle.
@@ -165,6 +156,8 @@ void AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32
     message[7] = Low(third);
     SendFromPlayer(message);
 }
+
+S3RE_FUNCTION(0x0058e630, AI_SendChangeGarrison);
 
 // 0x58e6a0: Places a new building site for a computer player.
 void AI_SendPlaceBuilding(std::uint16_t x, std::uint16_t y, std::uint8_t type, std::uint8_t player) {
@@ -178,15 +171,21 @@ void AI_SendPlaceBuilding(std::uint16_t x, std::uint16_t y, std::uint8_t type, s
     SendFromPlayer(message);
 }
 
+S3RE_FUNCTION(0x0058e6a0, AI_SendPlaceBuilding);
+
 // 0x58e740: Changes one of the tool-making settings of a computer player's economy area.
 void AI_SendChangeToolSettings(std::uint8_t player, std::uint16_t area, std::uint8_t kind, std::uint8_t value) {
     SendAreaCommand(CommandId::ChangeToolSettings, kind, value, player, area);
 }
 
+S3RE_FUNCTION(0x0058e740, AI_SendChangeToolSettings);
+
 // 0x58e7d0: Raises the delivery priority of a good in a computer player's economy area by one step.
 void AI_SendRaiseGoodsPriority(std::uint8_t good, std::uint8_t player, std::uint16_t area) {
     SendAreaCommand(CommandId::ChangeGoodsPriority, good, 1, player, area);
 }
+
+S3RE_FUNCTION(0x0058e7d0, AI_SendRaiseGoodsPriority);
 
 // 0x58e850: Promotes a computer player's soldiers of a kind (paid with mana).
 void AI_SendPromoteSoldiers(std::uint8_t player, std::uint8_t kind) {
@@ -197,17 +196,23 @@ void AI_SendPromoteSoldiers(std::uint8_t player, std::uint8_t kind) {
     SendFromPlayer(message);
 }
 
+S3RE_FUNCTION(0x0058e850, AI_SendPromoteSoldiers);
+
 // 0x58e8b0: Sets a goods setting of a computer player's economy area to 0 (probably: stops a good from being stored or
 // produced there).
 void AI_SendClearGoodsSetting(std::uint8_t good, std::uint8_t player, std::uint16_t area) {
     SendAreaCommand(CommandId::SetGoodsSetting, good, 0, player, area);
 }
 
+S3RE_FUNCTION(0x0058e8b0, AI_SendClearGoodsSetting);
+
 // 0x58ea30: Switches an area condition of a computer player's economy area (e.g. its "force production" switch,
 // COMP_ForceProduction).
 void AI_SendSetAreaCondition(std::uint8_t player, std::uint16_t area, std::uint8_t kind, std::uint8_t value) {
     SendAreaCommand(CommandId::SetAreaCondition, kind, value, player, area);
 }
+
+S3RE_FUNCTION(0x0058ea30, AI_SendSetAreaCondition);
 
 // 0x58eac0: Lets a computer player's building work or stop working.
 void AI_SendSetBuildingWorking(std::uint8_t player, std::uint16_t building, bool working) {
@@ -219,15 +224,21 @@ void AI_SendSetBuildingWorking(std::uint8_t player, std::uint16_t building, bool
     SendFromPlayer(message);
 }
 
+S3RE_FUNCTION(0x0058eac0, AI_SendSetBuildingWorking);
+
 // 0x58eb40: Sets the tool setting of kind 10 of a computer player's economy area.
 void AI_SendToolSetting10(std::uint8_t player, std::uint16_t area, std::uint8_t value) {
     SendAreaCommand(CommandId::ChangeToolSettings, kToolSetting10, value, player, area);
 }
 
+S3RE_FUNCTION(0x0058eb40, AI_SendToolSetting10);
+
 // 0x58ebc0: Moves a good in the transport order of a computer player's economy area.
 void AI_SendChangeTransportOrder(std::uint8_t player, std::uint16_t area, std::uint8_t good, std::uint8_t op) {
     SendAreaCommand(CommandId::ChangeTransportOrder, good, op, player, area);
 }
+
+S3RE_FUNCTION(0x0058ebc0, AI_SendChangeTransportOrder);
 
 // 0x590990: Has a computer player's priest cast one of its race's battle spells at a place.
 void ai::AiCommandSender::SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x,

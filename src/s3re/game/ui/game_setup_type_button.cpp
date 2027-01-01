@@ -1,7 +1,6 @@
 // The four buttons of the game setup dialog that choose a kind of game with its team setup.
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"

@@ -1,4 +1,4 @@
-#include "game/net/net_help_types.h"
+#include "game/net/net_help_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -14,15 +14,15 @@ namespace s3re::game {
 namespace {
 
 // The fields read from the message.
-void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
-    setup->ready = static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
+void CopyFields(DirkPlayer* setup, lobby::CLMPlayerdata* message) {
+    setup->ready = message->IsReady() ? 1 : 0;
     setup->sync_flags = message->DwordAt4();
     setup->requested_party = message->DwordAt12();
-    setup->request_stamp = CLMPlayerdata_Value4(message);
+    setup->request_stamp = message->RequestStamp();
     setup->requested_race = message->DwordAt8();
-    setup->version = CLMPlayerdata_Value5(message);
-    setup->clan = CLMPlayerdata_ClanPack(message);
-    setup->clan_text = CLMPlayerdata_Text(message);
+    setup->version = message->Version();
+    setup->clan = message->Clan();
+    setup->clan_text = message->ClanText();
 }
 
 void ReadInto(DirkPlayer* setup) {

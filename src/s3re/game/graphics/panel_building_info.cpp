@@ -10,7 +10,8 @@
 // - 14, 15: a building with race pictures by the low byte of +0xc0 and its input goods
 // - 18: the goods grid with ticks (+0x140..), the chosen good +0xac
 
-#include "game/call.h"
+#include "game/enums/menus.h"
+#include "game/enums/buildings.h"
 #include "game/graphics/panel_drawer.h"
 
 #include "game/globals.h"
@@ -26,7 +27,6 @@ namespace s3re::game::panel {
 
 namespace {
 
-constexpr std::int32_t kMenuBuilding = 4;
 constexpr std::uint32_t kTicks = 0x40006;    // raw-ok: animation (group 4), image 0 on, 7 off
 constexpr std::uint32_t kEmptySlot = 0xff;   // an input slot's value: an empty place
 constexpr std::uint32_t kLockedSlot = 0xfe;  // probably a locked place
@@ -382,18 +382,17 @@ void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
     DrawSprite(X(28), page14 ? Y(60) : Y(65), PanelArea(), kFullBrightness);
     PanelText(32, 2, g_buildingNameTexts[data_->building_type]);
     Gui(Img(kPanelGui, 198), X(33), Y(23));
-    const std::uint32_t state = static_cast<std::uint32_t>(Value(0xc0)) & 0xf0;
+    const std::uint32_t order = static_cast<std::uint32_t>(Value(0xc0)) & kOrderKindMask;
     if (page14) {
-        // {state 0x10 ? a : b} at row 42, {state 0x20 ? c : d} at row 56.
+        // Per race: the war machine's button while it is made and otherwise, the ammunition's.
         static constexpr std::uint16_t kPictures[4][4] = {
             {237, 234, 243, 240}, {231, 228, 237, 234}, {246, 243, 252, 249}, {240, 237, 0, 0}};
         if (race < 4) {
             const std::uint16_t* p = kPictures[race];
-            // noqa-style: production states
-            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x10 ? p[0] : p[1]), X(1), Y(42));
+            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), order == kOrderWarMachine ? p[0] : p[1]), X(1), Y(42));
             if (race != 3) {
-                // noqa-style: production states
-                Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x20 ? p[2] : p[3]), X(1), Y(56));
+                Gui(Img(RaceGui(static_cast<std::int32_t>(race)), order == kOrderAmmunition ? p[2] : p[3]), X(1),
+                    Y(56));
             }
         }
     } else {
@@ -402,10 +401,8 @@ void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
             {279, 276, 273, 270}, {267, 264, 273, 270}, {288, 285, 282, 279}, {282, 279, 276, 273}};
         if (race < 4) {
             const std::uint16_t* p = kPictures[race];
-            // noqa-style: production states
-            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x30 ? p[0] : p[1]), X(1), Y(35));
-            // noqa-style: production states
-            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x40 ? p[2] : p[3]), X(1), Y(45));
+            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), order == kOrderTradeShip ? p[0] : p[1]), X(1), Y(35));
+            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), order == kOrderFerry ? p[2] : p[3]), X(1), Y(45));
         }
     }
     Gui(Img(kPanelGui, 366), X(1), Y(23));

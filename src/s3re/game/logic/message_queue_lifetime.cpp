@@ -1,6 +1,5 @@
 // The message queue's constructor and destructor.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/logic/logic_thread_layout.h"

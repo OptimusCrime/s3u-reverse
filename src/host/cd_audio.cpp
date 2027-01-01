@@ -165,9 +165,9 @@ int TrackOf(std::uint32_t position, std::uint32_t timeFormat) {
 }
 
 // After a command with kNotify that completed at once.
-void NotifyDone(std::uintptr_t flags, std::uintptr_t parameters) {
-    if ((flags & kNotify) != 0 && parameters != 0) {
-        PostNotify(*reinterpret_cast<void**>(parameters), kNotifySuccessful);
+void NotifyDone(std::uintptr_t flags, const void* parameters) {
+    if ((flags & kNotify) != 0 && parameters != nullptr) {
+        PostNotify(static_cast<const CommonParameters*>(parameters)->callback, kNotifySuccessful);
     }
 }
 
@@ -185,7 +185,7 @@ std::uint32_t Open(std::uintptr_t flags, OpenParameters* p) {
     }
     ++d.openCount;
     p->device = kDeviceId;
-    NotifyDone(flags, reinterpret_cast<std::uintptr_t>(p));
+    NotifyDone(flags, p);
     return 0;
 }
 
@@ -209,7 +209,7 @@ std::uint32_t Play(std::uintptr_t flags, PlayParameters* p) {
     return 0;
 }
 
-std::uint32_t Stop(std::uintptr_t flags, std::uintptr_t parameters) {
+std::uint32_t Stop(std::uintptr_t flags, const void* parameters) {
     Device& d = TheDevice();
     std::lock_guard<std::mutex> lock(d.mutex);
     StopPlayer(d);
@@ -218,7 +218,7 @@ std::uint32_t Stop(std::uintptr_t flags, std::uintptr_t parameters) {
     return 0;
 }
 
-std::uint32_t Close(std::uintptr_t flags, std::uintptr_t parameters) {
+std::uint32_t Close(std::uintptr_t flags, const void* parameters) {
     Device& d = TheDevice();
     std::lock_guard<std::mutex> lock(d.mutex);
     if (d.openCount > 0 && --d.openCount == 0) {
@@ -238,7 +238,7 @@ std::uint32_t Set(std::uintptr_t flags, SetParameters* p) {
         }
         d.timeFormat = p->timeFormat;
     }
-    NotifyDone(flags, reinterpret_cast<std::uintptr_t>(p));
+    NotifyDone(flags, p);
     return 0;
 }
 
@@ -256,7 +256,7 @@ std::uint32_t Status(std::uintptr_t flags, StatusParameters* p) {
     case kCurrentTrack: p->result = static_cast<std::uintptr_t>(d.currentTrack.load()); break;
     default: return kUnsupportedFunction;
     }
-    NotifyDone(flags, reinterpret_cast<std::uintptr_t>(p));
+    NotifyDone(flags, p);
     return 0;
 }
 
@@ -267,10 +267,9 @@ void CdAudioSetup(const std::filesystem::path& gameDir, LogFn log) {
     g_log = log;
 }
 
-std::uint32_t CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags,
-                                 std::uintptr_t parameters) {
+std::uint32_t CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, void* parameters) {
     if (message == kOpen) {
-        auto* p = reinterpret_cast<OpenParameters*>(parameters);
+        auto* p = static_cast<OpenParameters*>(parameters);
         const bool byName = (flags & kDeviceType) != 0 && (flags & kDeviceTypeIsNumber) == 0;
         if (p != nullptr && byName && p->deviceType != nullptr &&
             s3re::system_c::CompareIgnoringCase(p->deviceType, "cdaudio") == 0) {
@@ -282,12 +281,12 @@ std::uint32_t CdAudioSendCommand(std::uint32_t device, std::uint32_t message, st
         return OtherDevice(device, message, flags, parameters);
     }
     switch (message) {
-    case kPlay: return Play(flags, reinterpret_cast<PlayParameters*>(parameters));
+    case kPlay: return Play(flags, static_cast<PlayParameters*>(parameters));
     case kStop:
     case kPause: return Stop(flags, parameters);
     case kClose: return Close(flags, parameters);
-    case kSet: return Set(flags, reinterpret_cast<SetParameters*>(parameters));
-    case kStatus: return Status(flags, reinterpret_cast<StatusParameters*>(parameters));
+    case kSet: return Set(flags, static_cast<SetParameters*>(parameters));
+    case kStatus: return Status(flags, static_cast<StatusParameters*>(parameters));
     default: return kUnsupportedFunction;
     }
 }
@@ -295,40 +294,40 @@ std::uint32_t CdAudioSendCommand(std::uint32_t device, std::uint32_t message, st
 void CdAudioSetLoggedTarget(SendCommandFn target) { g_loggedTarget = target; }
 
 std::uint32_t CdAudioLoggedSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags,
-                                       std::uintptr_t parameters) {
+                                       void* parameters) {
     const auto start = std::chrono::steady_clock::now();
     // The parameter block's fields as the game fills them (kOpen: the
     // type text; kPlay: from/to; kSet: the time format; kStatus:
     // the item).
     char details[160] = "";
-    if (parameters != 0) {
+    if (parameters != nullptr) {
         if (message == kOpen) {
-            const auto* p = reinterpret_cast<const OpenParameters*>(parameters);
+            const auto* p = static_cast<const OpenParameters*>(parameters);
             std::snprintf(details, sizeof(details), " type '%s'",
                           (flags & kDeviceType) != 0 && (flags & kDeviceTypeIsNumber) == 0 && p->deviceType
                               ? p->deviceType
                               : "?");
         } else if (message == kPlay) {
-            const auto* p = reinterpret_cast<const PlayParameters*>(parameters);
+            const auto* p = static_cast<const PlayParameters*>(parameters);
             std::snprintf(details, sizeof(details), " from %08lx to %08lx", static_cast<unsigned long>(p->from),
                           static_cast<unsigned long>(p->to));
         } else if (message == kSet) {
             std::snprintf(details, sizeof(details), " format %lu",
-                          static_cast<unsigned long>(reinterpret_cast<const SetParameters*>(parameters)->timeFormat));
+                          static_cast<unsigned long>(static_cast<const SetParameters*>(parameters)->timeFormat));
         } else if (message == kStatus) {
             std::snprintf(details, sizeof(details), " item %lu",
-                          static_cast<unsigned long>(reinterpret_cast<const StatusParameters*>(parameters)->item));
+                          static_cast<unsigned long>(static_cast<const StatusParameters*>(parameters)->item));
         }
     }
     const std::uint32_t result = g_loggedTarget(device, message, flags, parameters);
     char returned[64] = "";
-    if (result == 0 && parameters != 0) {
+    if (result == 0 && parameters != nullptr) {
         if (message == kOpen) {
             std::snprintf(returned, sizeof(returned), " -> device %u",
-                          reinterpret_cast<const OpenParameters*>(parameters)->device);
+                          static_cast<const OpenParameters*>(parameters)->device);
         } else if (message == kStatus) {
             std::snprintf(returned, sizeof(returned), " -> %lu",
-                          static_cast<unsigned long>(reinterpret_cast<const StatusParameters*>(parameters)->result));
+                          static_cast<unsigned long>(static_cast<const StatusParameters*>(parameters)->result));
         }
     }
     CdAudioLog(

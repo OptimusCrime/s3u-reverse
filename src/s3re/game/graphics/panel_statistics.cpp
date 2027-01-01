@@ -5,6 +5,7 @@
 // - 4: 30 goods on a map of their positions, each with a tick sprite (+0x140 + 4 i) and a marker on the chosen one
 //   (+0x80)
 
+#include "game/enums/menus.h"
 #include "game/graphics/panel_drawer.h"
 
 #include "game/tables.h"
@@ -15,7 +16,6 @@ namespace s3re::game::panel {
 
 namespace {
 
-constexpr std::int32_t kMenuStatistics = 2;
 constexpr std::uint32_t kTicks = 0x40006;  // raw-ok: animation (group 4), image 0 on, 7 off
 constexpr std::int32_t kGridSize = 6;
 constexpr std::uint32_t kPercentScale = 10000;

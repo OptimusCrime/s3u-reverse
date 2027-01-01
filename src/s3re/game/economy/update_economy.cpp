@@ -19,7 +19,6 @@
 //   an integer division by zero in both.
 
 #include "game/buildings/building_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
@@ -98,7 +97,6 @@ constexpr std::uint16_t kNoDirection = 0xffff;  // Building::dock_direction
 constexpr std::uint16_t kRouteUnset = 0xffff;   // Trade::route_x
 
 // NotifyLocalPlayer kind 16: probably "military building without soldiers".
-constexpr std::uint32_t kNotifyBuildingUnmanned = 16;
 
 // The ring of six piles of the harbour and the marketplace.
 constexpr std::uint32_t kRingPiles = 6;
@@ -427,7 +425,7 @@ void UpdateMilitaryBuilding(CGameData* world, std::uint32_t n) {
     }
     if (building.garrison == 0 && building.military.class1_coming == 0 && building.military.class2_coming == 0 &&
         building.military.class3_coming == 0) {
-        world->NotifyLocalPlayer(building.owner, kNotifyBuildingUnmanned, building.x, building.y);
+        world->NotifyLocalPlayer(building.owner, Notice::kBuildingUnmanned, building.x, building.y);
     }
 }
 
@@ -519,7 +517,7 @@ void UpdateResidence(CGameData* world, std::uint32_t n, std::uint32_t animation)
 // (and their sum); requests inputs below that.
 struct WorkshopSpec {
     SettlerType worker;
-    std::uint8_t stateA, wantA[3];  // state high nibble 0x10..0x40: the machine being built
+    std::uint8_t stateA, wantA[3];  // kOrder... + race: what is made
     std::uint8_t stateB, wantB[3];
     InputSpec inputs[3];  // good and consumer slot used
     bool logGong;         // "Gong bauen - nach SecureProduction ..."
@@ -564,9 +562,6 @@ void UpdateWorkshop(CGameData* world, std::uint32_t n, const WorkshopSpec& spec)
 
 // The shipyard: like a workshop, but the wanted amounts of its two inputs (boards, iron) come from tables by the ship
 // being built.
-constexpr int kTradeShipOrder =
-    3;  // BuildingWorkshopBytes::state, the high nibble; the low one is the ship's part, 0..3
-constexpr int kFerryOrder = 4;
 void UpdateShipyard(CGameData* world, std::uint32_t n) {
     Building& shipyard = BuildingAt(world, n);
     if (shipyard.worker == 0) {
@@ -576,10 +571,10 @@ void UpdateShipyard(CGameData* world, std::uint32_t n) {
     if (shipyard.workshop.state != 0 && shipyard.workshop.units_left == kNoExtraTilesYet) {
         world->TakeBuildingExtraTiles(n);
         if (shipyard.workshop.units_left == kExtraTilesTaken) {
-            const int ship = shipyard.workshop.state >> 4;
-            const int part = shipyard.workshop.state & 0xf;
-            if ((ship == kTradeShipOrder || ship == kFerryOrder) && part < 4) {
-                const ShipyardInputs& inputs = g_shipyardInputs[part][ship == kFerryOrder ? 1 : 0];
+            const int ship = shipyard.workshop.state & kOrderKindMask;
+            const int race = shipyard.workshop.state & kOrderRaceMask;
+            if ((ship == kOrderTradeShip || ship == kOrderFerry) && race < 4) {
+                const ShipyardInputs& inputs = g_shipyardInputs[race][ship == kOrderFerry ? 1 : 0];
                 shipyard.workshop.wanted[0] = static_cast<std::uint8_t>(inputs.first);
                 shipyard.workshop.wanted[1] = static_cast<std::uint8_t>(inputs.second);
                 shipyard.workshop.wanted[2] = static_cast<std::uint8_t>(inputs.third);
@@ -734,28 +729,28 @@ void UpdateLaboratory(CGameData* world, std::uint32_t n) {
 }
 
 const WorkshopSpec kCatapultWorkshop = {SettlerType::Smith,
-                                        0x10,
+                                        kOrderWarMachine + Value(Race::Roman),
                                         {6, 3, 6},
-                                        0x20,
+                                        kOrderAmmunition + Value(Race::Roman),
                                         {0, 0, 6},
                                         {{Good::Board, 0, 0, 43}, {Good::Iron, 0, 0, 10}, {Good::Stone, 0, 0, 17}},
                                         false};
 const WorkshopSpec kBallistaWorkshop = {SettlerType::Smith,
-                                        0x11,
+                                        kOrderWarMachine + Value(Race::Egyptian),
                                         {5, 6, 6},
-                                        0x21,
+                                        kOrderAmmunition + Value(Race::Egyptian),
                                         {0, 3, 6},
                                         {{Good::Board, 0, 0, 44}, {Good::Iron, 0, 0, 11}, {Good::Log, 0, 0, 19}},
                                         false};
 const WorkshopSpec kCannonWorkshop = {SettlerType::Smith,
-                                      0x12,
+                                      kOrderWarMachine + Value(Race::Asian),
                                       {3, 8, 6},
-                                      0x22,
+                                      kOrderAmmunition + Value(Race::Asian),
                                       {0, 3, 6},
                                       {{Good::Board, 0, 0, 45}, {Good::Iron, 0, 0, 12}, {Good::Gunpowder, 0, 0, 0}},
                                       false};
 const WorkshopSpec kLargeGong = {SettlerType::Smith,
-                                 0x13,
+                                 kOrderWarMachine + Value(Race::Amazon),
                                  {8, 4, 6},
                                  0,
                                  {0, 0, 0},

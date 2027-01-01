@@ -10,7 +10,6 @@
 #include "game/framework/surface_access.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/graphics/mouse_surface_layout.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
@@ -38,7 +37,6 @@ namespace {
 using menus::CDrawer;
 
 constexpr std::uint32_t kLineGetCursorPos = 6471;
-constexpr std::uint32_t kColorFill = 0x400;  // DDBLT_COLORFILL
 constexpr std::uint32_t kNoLanguage = 0xffffffffu;
 constexpr std::uint32_t kMessageSurfacesChanged = 0x803;
 constexpr std::uint32_t kLockTimeout = 5000;  // ms
@@ -57,10 +55,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     primary->SetDirectDraw(self);
     primary->Create();
     self->CGameDrawer::SetPrimarySurface(primary);
-    ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
-    fx.size = sizeof(fx);
-    fx.fill_colour = 0;
-    primary->DDBlt(nullptr, nullptr, nullptr, kColorFill, &fx);
+    primary->Fill(nullptr, 0);
     framework::CSurface* const primaryBase = primary;
     primaryBase->Lock(nullptr, desc, 0);
     ddraw::UnlockChecked(primary, desc->surface);

@@ -2,7 +2,6 @@
 
 #include "tooling/net_schedule.h"
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
 #include "game/net/net_help_layout.h"

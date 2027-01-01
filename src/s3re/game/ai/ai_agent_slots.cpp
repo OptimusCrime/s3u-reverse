@@ -2,7 +2,6 @@
 // a request agent handles, and how it takes one.
 
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "registration.h"
 

@@ -3,11 +3,11 @@
 #include "game/framework/win32_app_start.h"
 #include "game/framework/win32_checksum.h"
 #include "game/debug_log.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "system/compiler.h"
 
@@ -33,17 +33,13 @@ void CreateMessageQueue() {
 
 }  // namespace
 
-std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);
-
 S3RE_METHOD(0x00610370, framework::CThread::OnStart);
 S3RE_METHOD(0x0060f430, framework::CMessagedThread::OnStart);
 S3RE_METHOD(0x0060f470, framework::CMessagedThread::Main);
 S3RE_METHOD(0x0060f880, framework::CWindowedApp::OnStart);
 S3RE_METHOD(0x0060f8b0, framework::CWindowedApp::OnException);
 S3RE_METHOD(0x0060f940, framework::CWindowedApp::OnThreadMessage);
-S3RE_METHOD(0x0060ec00, framework::CThread::Equal);
 S3RE_METHOD(0x0060eff0, framework::CApplication::ChecksumCode);
-S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 
 // Start-up of every framework thread. (The original turned Windows' exceptions in the thread, access violations and the
 // like, into the framework's C++ exception here; with us such a fault ends the program.)
@@ -82,13 +78,8 @@ std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, st
     if (message != kThreadExceptionMessage) {
         return 0;
     }
-    const std::unique_ptr<std::exception_ptr> exception(reinterpret_cast<std::exception_ptr*>(lParam));
+    const std::unique_ptr<std::exception_ptr> exception(framework::MessagePointer<std::exception_ptr>(lParam));
     OnException(*exception);
-}
-
-// Two thread objects are the same thread (the same thread id).
-std::uint32_t framework::CThread::Equal(const void* other) {
-    return threadId == static_cast<const framework::CThread*>(other)->threadId ? 1 : 0;
 }
 
 // The entry point of every framework thread: runs the thread's Execute (start-up, body, end) and returns its exit code.
@@ -99,6 +90,8 @@ std::uint32_t Win32_CThread_ThreadProcedure(void* parameter) {
     DebugLog(texts::kThreadEnded);
     return result;
 }
+
+S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 
 // A checksum of the game's own code (probably a tamper check; CConsoleThread::OnStart keeps it).
 std::uint64_t framework::CApplication::ChecksumCode() { return Win32_ChecksumModuleCode(instance); }

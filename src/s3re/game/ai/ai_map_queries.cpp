@@ -6,7 +6,6 @@
 #include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -56,21 +55,6 @@ std::uint16_t AreaOfTile(std::uint16_t x, std::uint16_t y) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00599510, AI_BuildingAt);
-S3RE_FUNCTION(0x005995c0, AI_AreaAt);
-S3RE_FUNCTION(0x00599670, AI_BuildingRecordArea);
-S3RE_FUNCTION(0x00599870, AI_WalkRegionAlongRow);
-S3RE_FUNCTION(0x00599910, AI_StoneAmountAt);
-S3RE_FUNCTION(0x00599950, AI_IsTreeAt);
-S3RE_FUNCTION(0x00599990, AI_ResourceAmountAt);
-S3RE_FUNCTION(0x005999e0, AI_ResourceKindAt);
-S3RE_FUNCTION(0x0058ed30, AI_TerritoryRadius);
-S3RE_FUNCTION(0x0058ed70, AI_SiteKindOf);
-S3RE_FUNCTION(0x0058ecb0, AI_TakeBestCandidate);
-S3RE_FUNCTION(0x0059dbb0, AI_CountSitesInArea);
-S3RE_FUNCTION(0x0059dc70, AI_CountAreaSettlersOfType);
-S3RE_FUNCTION(0x00593140, AI_TeamHasActivePlayer);
-
 // 0x599510: The building standing on a map position, for the computer players (0xffff if none or off the map).
 std::uint16_t AI_BuildingAt(std::uint16_t x, std::uint16_t y) {
     if (!OnAiMap(x, y)) {
@@ -83,13 +67,19 @@ std::uint16_t AI_BuildingAt(std::uint16_t x, std::uint16_t y) {
     return kNone;
 }
 
+S3RE_FUNCTION(0x00599510, AI_BuildingAt);
+
 // 0x5995c0: The economy area of a map position, for the computer players.
 std::uint16_t AI_AreaAt(std::uint16_t x, std::uint16_t y) { return AreaOfTile(x, y); }
+
+S3RE_FUNCTION(0x005995c0, AI_AreaAt);
 
 // 0x599670: The economy area of a building (of its door tile), for the computer players.
 std::uint16_t AI_BuildingRecordArea(const layout::Building* building) {
     return AreaOfTile(building->door_x, building->door_y);
 }
+
+S3RE_FUNCTION(0x00599670, AI_BuildingRecordArea);
 
 // 0x599870: The walk region at a map position for the computer players; on a tile without one it looks a few tiles
 // further in +x (0xffff off the map).
@@ -109,6 +99,8 @@ std::uint16_t AI_WalkRegionAlongRow(std::uint16_t x, std::uint16_t y) {
     return AiTile(x, y).walk_region;
 }
 
+S3RE_FUNCTION(0x00599870, AI_WalkRegionAlongRow);
+
 // 0x599910: How many stones a stone object on a map position still holds (0 if there is none), for the computer
 // players.
 std::uint16_t AI_StoneAmountAt(std::uint16_t x, std::uint16_t y) {
@@ -119,11 +111,15 @@ std::uint16_t AI_StoneAmountAt(std::uint16_t x, std::uint16_t y) {
     return static_cast<std::uint16_t>(kStoneUnitsBase - object);
 }
 
+S3RE_FUNCTION(0x00599910, AI_StoneAmountAt);
+
 // 0x599950: Whether a tree stands on a map position, for the computer players.
 bool AI_IsTreeAt(std::uint16_t x, std::uint16_t y) {
     const std::uint8_t object = AiTile(x, y).object;
     return object >= kFirstTree && object <= kLastTree;
 }
+
+S3RE_FUNCTION(0x00599950, AI_IsTreeAt);
 
 // 0x599990: The amount of the resource (ore, coal,... in the ground) on a map position, for the computer players (0 off
 // the map).
@@ -134,6 +130,8 @@ std::uint16_t AI_ResourceAmountAt(std::uint16_t x, std::uint16_t y) {
     return AiTile(x, y).resources & kResourceAmountMask;
 }
 
+S3RE_FUNCTION(0x00599990, AI_ResourceAmountAt);
+
 // 0x5999e0: The kind of resource in the ground of a map position (high nibble), for the computer players (0xffff off
 // the map).
 std::uint16_t AI_ResourceKindAt(std::uint16_t x, std::uint16_t y) {
@@ -142,6 +140,8 @@ std::uint16_t AI_ResourceKindAt(std::uint16_t x, std::uint16_t y) {
     }
     return AiTile(x, y).resources & kResourceKindMask;
 }
+
+S3RE_FUNCTION(0x005999e0, AI_ResourceKindAt);
 
 // 0x58ed30: The radius of the land a military building claims (the distance within which its 3500 / 4000 / 5000 nearest
 // tiles lie), for the computer players' planning.
@@ -156,6 +156,8 @@ std::uint16_t AI_TerritoryRadius(std::uint16_t type) {
     const CGameData* world = g_aiWorld;
     return static_cast<std::uint16_t>(world->offsets[offset].distance);
 }
+
+S3RE_FUNCTION(0x0058ed30, AI_TerritoryRadius);
 
 // 0x58ed70: What kind of building site a building type needs (a mine, a field, a military building, a storehouse or an
 // ordinary one), for the computer players' site search.
@@ -180,6 +182,8 @@ GroundKind AI_SiteKindOf(std::uint16_t type) {
     return kind;
 }
 
+S3RE_FUNCTION(0x0058ed70, AI_SiteKindOf);
+
 // 0x58ecb0: Takes the best place found for a building type for building it: moves it to the "taken" candidates (57 +
 // type) and clears it.
 void AI_TakeBestCandidate(std::uint32_t typeArg) {
@@ -195,6 +199,8 @@ void AI_TakeBestCandidate(std::uint32_t typeArg) {
     best.a = 0;
     best.b = 0;
 }
+
+S3RE_FUNCTION(0x0058ecb0, AI_TakeBestCandidate);
 
 // 0x59dbb0: How many construction sites a player has in an economy area, for the computer players.
 std::uint16_t AI_CountSitesInArea(std::uint8_t player, std::uint16_t area) {
@@ -213,6 +219,8 @@ std::uint16_t AI_CountSitesInArea(std::uint8_t player, std::uint16_t area) {
     return count;
 }
 
+S3RE_FUNCTION(0x0059dbb0, AI_CountSitesInArea);
+
 // 0x59dc70: How many settlers of a type an economy area has (the length of its settler list for the type), for the
 // computer players.
 std::uint32_t AI_CountAreaSettlersOfType(std::uint8_t type, std::uint16_t area) {
@@ -225,6 +233,8 @@ std::uint32_t AI_CountAreaSettlersOfType(std::uint8_t type, std::uint16_t area) 
     }
     return count;
 }
+
+S3RE_FUNCTION(0x0059dc70, AI_CountAreaSettlersOfType);
 
 // 0x593140: Whether a player's team still has a player taking part (Player::active == 1; the player itself counts), for
 // the computer players.
@@ -239,7 +249,7 @@ bool AI_TeamHasActivePlayer(std::uint32_t player) {
     return false;
 }
 
-S3RE_FUNCTION(0x00599760, AI_AreaInDirection);
+S3RE_FUNCTION(0x00593140, AI_TeamHasActivePlayer);
 
 namespace {
 
@@ -286,5 +296,7 @@ std::uint16_t AI_AreaInDirection(std::uint16_t x, std::uint16_t y, std::uint16_t
     const auto fx = static_cast<std::uint16_t>(tx), fy = static_cast<std::uint16_t>(ty);
     return AiTile(fx, fy).area;
 }
+
+S3RE_FUNCTION(0x00599760, AI_AreaInDirection);
 
 }  // namespace s3re::game

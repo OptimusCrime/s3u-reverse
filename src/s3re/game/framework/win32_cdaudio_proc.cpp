@@ -6,7 +6,6 @@
 #include "game/globals.h"
 #include "registration.h"
 #include "system/windowing.h"
-#include "game/call.h"
 
 #include <cstddef>
 #include <cstdint>

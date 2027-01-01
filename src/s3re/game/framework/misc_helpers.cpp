@@ -1,7 +1,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "game/call.h"
 
 #include <cstdint>
 #include <cstring>

@@ -146,8 +146,8 @@ void CLobbyManager::Update() {
     }
 
     for (const lobby::ChatMessage& message : messages) {
-        const lobby::Group room = GroupWithId(message.unk04);
-        if (chat_group.IsSame(&room) || message.unk08 == 0) {
+        const lobby::Group room = GroupWithId(message.group_id);
+        if (chat_group.IsSame(&room) || message.player_id == 0) {
             chat_messages.Append(message);
         }
     }

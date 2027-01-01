@@ -1,6 +1,5 @@
 #include "game/graphics/graphics_helpers.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/global_access.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"

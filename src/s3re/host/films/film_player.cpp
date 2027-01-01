@@ -137,9 +137,8 @@ private:
             }
             if (picture != nullptr && !late) {
                 const std::lock_guard guard(host::screen::Lock());
-                host::screen::Show(reinterpret_cast<const std::uint8_t*>(pixels.data()),
-                                   {static_cast<std::uint32_t>(picture->planes[0].width * 2),
-                                    static_cast<std::uint32_t>(picture->planes[0].height * 2)});
+                host::screen::Show(pixels.data(), {static_cast<std::uint32_t>(picture->planes[0].width * 2),
+                                                   static_cast<std::uint32_t>(picture->planes[0].height * 2)});
                 ++shown;
             }
         }

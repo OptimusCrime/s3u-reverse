@@ -1,5 +1,4 @@
 #include "game/net/menu_shared_layout.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/tables.h"

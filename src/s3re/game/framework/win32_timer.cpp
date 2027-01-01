@@ -13,7 +13,6 @@
 #include "system/clock.h"
 #include "system/program.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
 #include "game/framework/thread_layout.h"
@@ -140,7 +139,7 @@ void framework::CTimer::Start(const std::int64_t* due, std::uint32_t period, std
             Assert(texts::kAssertDueTimePeriod, kLinePeriod);
         }
     }
-    timer_id = StartTimer(delay, 0, &Win32_CTimer_TimeProc, framework::TimerUserValueOf(this), flags);
+    timer_id = StartTimer(delay, 0, &Win32_CTimer_TimeProc, this, flags);
     DebugLog(texts::kTimeSetEventLog, timer_id, delay, flags);
     if (timer_id == 0) {
         ThrowMMError(texts::kVerifyTimerId, kLineTimerId, 0);

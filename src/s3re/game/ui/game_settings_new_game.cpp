@@ -2,7 +2,6 @@
 // and tutorial buttons and the -map option. The arguments are described in re/game_setup.md.
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "msvc6/random.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"

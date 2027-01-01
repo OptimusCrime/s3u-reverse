@@ -1,7 +1,6 @@
 // The world object's (CGameData) destructors: its members own no memory.
 
 #include "game/framework/thread_layout.h"
-#include "game/call.h"
 #include "game/world.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"

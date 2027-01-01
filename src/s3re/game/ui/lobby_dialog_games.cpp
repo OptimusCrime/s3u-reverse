@@ -1,6 +1,5 @@
 // The lobby dialog's lists of games: the page with all games of the chosen options and the chat room's list.
 
-#include "game/net/lobby_game_description.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/simulation_version.h"
 #include "game/ui/lobby_dialog_kit.h"
@@ -57,7 +56,7 @@ void AddGame(CLobbyDialog& dialog, CListView& list, std::uint32_t line, game::lo
         msvc6::Sprintf(buffer, texts::kPercentS.c_str(), game.name.c_str());
     }
     SetCell(list, line, 0, buffer);
-    std::string map = CLMGameDescription_GetName(&description);
+    std::string map = description.GetName();
     SetCell(list, line, 1, map);
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), description.FirstDword());  // the number of teams
     SetCell(list, line, 2, buffer);

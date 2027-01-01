@@ -2,7 +2,6 @@
 
 // The coding of the campaign progress in the registry (game_config_registry.cpp).
 
-#include "game/call.h"
 #include "game/globals.h"
 
 #include <cstdint>

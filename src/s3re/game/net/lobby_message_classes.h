@@ -121,12 +121,19 @@ struct CLMAddGroupToGroup2 : framework::CLMGeneric {
 struct CLMGameDescription : framework::CLMGeneric {
     CLMGameDescription(const std::string* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
     CLMGameDescription(const void* data, std::uint32_t size);                                        // 0x450560
+    std::string GetName();                                                                           // 0x450590
 };
 // A player's data (seven values and a text).
 struct CLMPlayerdata : framework::CLMGeneric {
     CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                   std::uint32_t v5, std::uint32_t clanPack, const std::string* text);  // 0x49ca80
     CLMPlayerdata(const void* data, std::uint32_t size);                               // 0x49cb70
+
+    bool IsReady();                // 0x49cba0: the flag
+    std::uint32_t RequestStamp();  // 0x49cbc0: v4
+    std::uint32_t Version();       // 0x49cbe0: v5
+    std::uint32_t Clan();          // 0x49cc00
+    std::string ClanText();        // 0x49cc20
 };
 
 static_assert(sizeof(CLMLogon) == sizeof(framework::CLMGeneric));

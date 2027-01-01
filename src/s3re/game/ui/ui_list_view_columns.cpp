@@ -4,7 +4,6 @@
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"

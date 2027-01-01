@@ -5,7 +5,6 @@
 #include "game/framework/surface_access.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"

@@ -1,7 +1,6 @@
 #include "game/ui/screen_element.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/call.h"
 #include "registration.h"
 #include "game/graphics/gfx_layout.h"
 

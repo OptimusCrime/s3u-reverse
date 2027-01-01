@@ -129,7 +129,6 @@ struct CLobbyDialog : ui::CDialog {
     std::uint32_t option_mask;                 // 0x5e9c of the game list
     s3re::game::CButton* default_send_button;  // 0x5ea0 the send button of the active edit line
     std::uint8_t leaving;  // 0x5ea4 the lobby is being left (the exit button, or the connection is lost)
-    std::uint8_t unk5ea5[3];
     // The buttons' and lists' actions.
     ui::CDefaultFunctor<CLobbyDialog> idle_functor;                  // 0x5ea8
     ui::CDefaultFunctor<CLobbyDialog> zone_functor;                  // 0x5ec0

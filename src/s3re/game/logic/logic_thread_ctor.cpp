@@ -2,7 +2,6 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/framework/framework_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
@@ -19,8 +18,6 @@
 #include <memory>
 
 namespace s3re::game {
-
-namespace {}  // namespace
 
 S3RE_METHOD(0x0053c5e0, CLogicThread::CLogicThread);
 

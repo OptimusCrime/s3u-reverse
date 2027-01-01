@@ -35,7 +35,6 @@
 // for --lan-host / --lan-join (tooling/lan_start.cpp), and the scripted
 // menu runs of --menu-script (tooling/menu_script.cpp).
 
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/menu_thread_update.h"
 #include "game/ui/menus_layout.h"
@@ -54,13 +53,7 @@
 
 namespace s3re::game {
 
-namespace {}  // namespace
-
-void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t redraw);
-
 namespace {
-
-S3RE_FUNCTION(0x00493880, MenuDrawThread_UpdateWithTooling);
 
 constexpr std::uint32_t kMenuStartupMap = 0x14;
 constexpr std::uint32_t kMenuStartGame = 4;
@@ -104,5 +97,7 @@ void MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, std::uint32_t re
     tooling::DriveMenuScript(self);    // --menu-script (menu_script.cpp)
     MenuDrawThread_Update(self, redraw);
 }
+
+S3RE_FUNCTION(0x00493880, MenuDrawThread_UpdateWithTooling);
 
 }  // namespace s3re::game

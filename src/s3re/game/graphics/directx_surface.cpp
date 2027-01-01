@@ -28,8 +28,6 @@ using framework::CLandscapeSurface;
 
 }  // namespace
 
-S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
-
 // Turns a failed DirectDraw call into the game's C++ exception (CDirectDrawException with the error code and the name
 // of the call); the framework catches it and reports the error.
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
@@ -38,6 +36,8 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     }
     return 0;
 }
+
+S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
 
 S3RE_METHOD(0x005bf2e0, framework::CSimpleSurface::CheckResult);
 
@@ -70,6 +70,13 @@ std::uint32_t framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game:
         }
     } while (hr != 0);
     return 0;
+}
+
+void framework::CSimpleSurface::Fill(const PixelRect* area, std::uint32_t colour) {
+    ddraw::BltFx fx{};
+    fx.size = sizeof(fx);
+    fx.fill_colour = colour;
+    DDBlt(area, nullptr, nullptr, ddraw::kBltColorFill, &fx);
 }
 
 S3RE_METHOD(0x005bf130, framework::CSimpleSurface::DDBltFast);

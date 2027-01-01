@@ -19,15 +19,13 @@ struct BounceThread : NetThreadBase {
     std::uint8_t netmon;                     // -netmon: log the events
     std::uint8_t recording;                  // -record
     std::uint8_t playing;                    // -play
-    std::uint8_t unk05b;
-    std::unique_ptr<std::uint8_t[]> event;  // the next one to replay
-    std::uint32_t last_step;                // the replay file's last step (its header value)
-    std::uint8_t event_serial;              // the recorded events' running number
-    std::uint8_t unk065[3];
-    std::uint32_t command_at;        // the recorded command's index in the buffer
-    std::uint32_t execute_step;      // the step the logic thread reported last
-    std::uint32_t count;             // dwords in the buffer
-    std::uint32_t messages[0x1000];  // the message buffer (for the net -> logic queue)
+    std::unique_ptr<std::uint8_t[]> event;   // the next one to replay
+    std::uint32_t last_step;                 // the replay file's last step (its header value)
+    std::uint8_t event_serial;               // the recorded events' running number
+    std::uint32_t command_at;                // the recorded command's index in the buffer
+    std::uint32_t execute_step;              // the step the logic thread reported last
+    std::uint32_t count;                     // dwords in the buffer
+    std::uint32_t messages[0x1000];          // the message buffer (for the net -> logic queue)
 };
 
 }  // namespace s3re::game::net

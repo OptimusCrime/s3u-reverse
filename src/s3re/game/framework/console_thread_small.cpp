@@ -13,7 +13,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/handles.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/game_config_registry.h"
 #include "game/framework/thread_layout.h"

@@ -1,6 +1,5 @@
 // The file stream of CMapFile: a CFile whose errors are caught and kept as a code.
 
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"

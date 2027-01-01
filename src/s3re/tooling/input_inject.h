@@ -46,8 +46,4 @@ bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t c
 // The middle of line `line` of a CListBox.
 void ListBoxLineCenter(std::uintptr_t listBox, std::uint32_t line, int* x, int* y);
 
-// The game's screen point of the last injected mouse message (GetMessagePos
-// answers it while an injected message is handled).
-void LastInjectedPoint(int* x, int* y);
-
 }  // namespace s3re::tooling

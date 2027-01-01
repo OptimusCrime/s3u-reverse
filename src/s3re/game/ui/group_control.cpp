@@ -3,7 +3,6 @@
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "registration.h"
 #include "msvc6/address_number.h"

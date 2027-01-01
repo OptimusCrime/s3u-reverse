@@ -1,6 +1,5 @@
 // A debug dump of a world table when the players' worlds disagree (execute_commands_net.cpp).
 
-#include "game/call.h"
 #include "game/framework/game_file.h"
 #include "game/layout.h"
 #include "game/texts.h"

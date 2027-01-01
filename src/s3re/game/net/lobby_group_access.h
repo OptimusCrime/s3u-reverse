@@ -2,7 +2,6 @@
 
 // Small members of the lobby client's records, included by lobby_client_layout.h.
 
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
 #include "game/net/lobby_client_layout.h"
@@ -32,9 +31,6 @@ inline std::uint32_t StatusMessage::GetValue() const { return value; }
 inline std::uint32_t StatusMessage::GetId() const { return id; }
 
 // --- CChatMessage
-
-inline std::uint32_t ChatMessage::GetMember4() const { return unk04; }
-inline std::uint32_t ChatMessage::GetMember8() const { return unk08; }
 
 // --- the players and private chats
 

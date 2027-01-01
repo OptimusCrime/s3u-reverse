@@ -14,8 +14,6 @@ struct DirectDrawDevice {
 
     DirectDrawDevice() = default;
     DirectDrawDevice(const void* guid, const char* description, const char* name);  // null: GUID_NULL, empty texts
-
-    bool operator==(const DirectDrawDevice& other) const;  // the same GUID
 };
 static_assert(offsetof(DirectDrawDevice, description) == 0x10);
 

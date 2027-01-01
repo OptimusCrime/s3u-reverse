@@ -11,7 +11,6 @@
 #include "game/ui/menus_layout.h"
 #include "system/clock.h"
 #include "game/ui/dialog_builder.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/globals.h"

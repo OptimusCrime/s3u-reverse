@@ -5,7 +5,6 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/protocol.h"
@@ -63,7 +62,6 @@ S3RE_METHOD(0x00604ff0, lobby_protocol::PlayerProtocol::SendQueuedMessages);
 S3RE_METHOD(0x00604790, lobby_protocol::PlayerProtocol::Close);
 S3RE_METHOD(0x00605e90, lobby_protocol::PlayerProtocol::ReceivedOpenConnection);
 S3RE_METHOD(0x00606050, lobby_protocol::PlayerProtocol::ReceivedCloseConnection);
-S3RE_FUNCTION(0x00608080, Lobby_MessagesHaveOnlyIds0And1);
 
 // Resets a player's protocol state for a new connection: empties its message lists, restarts its timers, picks a new
 // random id and the default timeout.
@@ -288,5 +286,7 @@ bool Lobby_MessagesHaveOnlyIds0And1(lobby_protocol::MessageVector& messages) {
     }
     return true;
 }
+
+S3RE_FUNCTION(0x00608080, Lobby_MessagesHaveOnlyIds0And1);
 
 }  // namespace s3re::game

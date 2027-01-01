@@ -3,7 +3,6 @@
 #include "game/globals.h"
 #include "registration.h"
 #include "system/threads.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 
 #include <cstdint>

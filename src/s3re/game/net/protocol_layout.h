@@ -42,7 +42,6 @@ struct PlayerProtocol {
     std::uint32_t acknowledgedInOrder;                          // the last id of ours acknowledged in sequence
     std::uint32_t acknowledged;
     std::uint8_t closeRequested;  // set by ReceiveBlock's flag
-    std::uint8_t unknown1a1[3];
     MessageBlocks blocks;         // received ahead of their turn, held back
     std::uint32_t pendingBlocks;  // the highest id of a block held back
     std::uint32_t lastSent;       // ms
@@ -62,7 +61,6 @@ struct PlayerProtocol {
     std::uint32_t ackedBytes;              // bytes sent of the acknowledged blocks (resends included)
     std::uint32_t sentBytes;               // the size of every block sent
     std::uint8_t accepted;
-    std::uint8_t unknown29d[3];
     std::uint32_t randomId;  // rand() % 255 + 1
     std::uint32_t peerRandomId;
     std::uint32_t timeout;

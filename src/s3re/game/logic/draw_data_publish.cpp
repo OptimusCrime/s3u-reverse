@@ -1,6 +1,5 @@
 // Hands over the draw data that CLogicThread::PrepareDrawData filled.
 
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/draw_data_slot.h"
 #include "game/globals.h"

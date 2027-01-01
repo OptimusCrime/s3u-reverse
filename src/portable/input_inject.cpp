@@ -40,9 +40,4 @@ bool InjectKey(unsigned vk, bool down) {
     return InjectMessage(down ? kKeyDownMessage : kKeyUpMessage, vk, static_cast<std::int32_t>(down ? 1 : 0xc0000001));
 }
 
-void LastInjectedPoint(int* x, int* y) {
-    *x = g_pointX;
-    *y = g_pointY;
-}
-
 }  // namespace s3re::tooling

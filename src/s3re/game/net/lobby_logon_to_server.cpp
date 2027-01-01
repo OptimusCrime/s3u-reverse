@@ -31,8 +31,8 @@ S3RE_METHOD(0x005dd090, lobby::LobbyClient::LogonToServer);
 std::uint32_t lobby::LobbyClient::LogonToServer(const std::string* server, bool a, bool b) {
     const std::uint32_t flags =
         (a ? kFlagA : 0) | (b ? kFlagB : 0) | (loginArg == kLoginArgFlagged ? kFlagLoginArg : 0);
-    if (unkB1 == 0) {
-        unkB1 = 1;
+    if (logonRunning == 0) {
+        logonRunning = 1;
         serverName = *server;
         addresses.Clear();
         for (const framework::CLobbyServer& known : servers) {
@@ -46,7 +46,7 @@ std::uint32_t lobby::LobbyClient::LogonToServer(const std::string* server, bool 
         loggedIn = 1;
     }
     if (result != kLogonPending) {
-        unkB1 = 0;
+        logonRunning = 0;
     }
     return result;
 }

@@ -7,7 +7,6 @@
 #include "game/globals.h"
 #include "registration.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/main_window_layout.h"
 #include "system/compiler.h"

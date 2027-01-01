@@ -8,7 +8,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "system/compiler.h"
 #include "system/handles.h"
 #include "system/registry.h"
@@ -55,15 +54,6 @@ void ThrowRegistryError(std::int32_t result, std::uint32_t line) {
 void Check(std::int32_t result, std::uint32_t line) {
     if (result != 0) {
         ThrowRegistryError(result, line);
-    }
-}
-
-// Opens a second handle to `other`'s key into `self` (the copy and the
-// assignment).
-void Reopen(framework::CRegistryKey* self, const framework::CRegistryKey* other) {
-    const RegistryKeyHandle key = other->key;
-    if (key != nullptr) {
-        self->Open(key, nullptr, kKeyAllAccess);
     }
 }
 
@@ -227,19 +217,18 @@ void framework::CRegistryKey::SetDword(const std::string* name, std::uint32_t va
 
 framework::CRegistryKey::~CRegistryKey() noexcept(false) { Close(); }
 
-framework::CRegistryKey::CRegistryKey(const CRegistryKey& other) : key(nullptr) { Reopen(this, &other); }
-
 S3RE_METHOD(0x00618260, framework::CRegistryKey::operator=);
-S3RE_METHOD(0x00616460, framework::CRegistryKey::CRegistryKey);  // the copy
 S3RE_METHOD(0x00616490, framework::CRegistryKey::~CRegistryKey);
 S3RE_METHOD(0x00617eb0, framework::CRegistryKey::SetString);
 S3RE_METHOD(0x00616320, framework::CRegistryValueInfo::~CRegistryValueInfo);
 
-// Assigns a key object (closes its key, opens the other's).
+// Closes its key and opens the other's with a handle of its own.
 framework::CRegistryKey& framework::CRegistryKey::operator=(const CRegistryKey& other) {
     if (this != &other) {
         Close();
-        Reopen(this, &other);
+        if (other.key != nullptr) {
+            Open(other.key, nullptr, kKeyAllAccess);
+        }
     }
     return *this;
 }

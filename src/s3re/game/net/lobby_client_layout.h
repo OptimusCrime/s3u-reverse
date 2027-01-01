@@ -14,6 +14,7 @@
 #include "game/framework/game_file.h"
 #include "msvc6/virtual_class.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -75,8 +76,8 @@ struct Player {
     Player();                           // 0x5d9e20
     explicit Player(std::uint32_t id);  // 0x5d9ec0
     // 0x5d9f40
-    Player(std::uint32_t id, std::uint32_t clan, const std::string* name, const std::string* text,
-           const SocketAddress& address, std::uint32_t unk50);
+    Player(std::uint32_t id, std::uint32_t clan, const std::string* name, const std::string* clan_name,
+           const SocketAddress& address, std::uint32_t flags);
     Player(const Player& other) = default;             // 0x5da0a0
     Player& operator=(const Player& other) = default;  // 0x5da500
     virtual ~Player() = default;                       // 0x5da200
@@ -84,9 +85,9 @@ struct Player {
     std::uint32_t id = 0;    // (the comparisons use it)
     std::uint32_t clan = 0;  // probably the clan's id, 0 = none (the game setup shows the clan button)
     std::string name;
-    std::string text1c;
+    std::string clan_name;
     SocketAddress address;
-    std::uint32_t unk50 = 0;
+    std::uint32_t flags = 0;  // bit 0: the chat room shows the clan's name in colour
 
     std::uint32_t GetId() const;
     std::uint32_t GetClan() const;
@@ -122,8 +123,6 @@ struct ImageDescription {
     std::uint32_t id = 0;      // 0 = none
     std::uint32_t second = 0;  // probably its version
     std::string name;          // the file on the FTP server
-
-    bool operator==(const ImageDescription& other) const;  // 0x5ebfd0: its two ids
 };
 
 // The lobby's lists of these records.
@@ -155,8 +154,8 @@ struct GameVersion {
 struct Group {
     Group();  // 0x5da750
     // 0x5da8a0: from the server's data
-    Group(std::uint32_t id, std::uint32_t unk28, const std::string* name, const std::string* text, std::uint32_t unk2c,
-          const GroupRecord* entry, const void* data, std::uint32_t size);
+    Group(std::uint32_t id, std::uint32_t joined, const std::string* name, const std::string* description,
+          std::uint32_t flags, const GroupRecord* entry, const void* data, std::uint32_t size);
     Group(const Group& other) = default;             // 0x5daa50
     Group& operator=(const Group& other) = default;  // 0x5db590
     virtual ~Group() = default;                      // 0x5dac50
@@ -170,8 +169,8 @@ struct Group {
     GroupRecord entry;               // CGroupEntry: the address, game and build
     std::uint32_t player_count = 0;  // the count the server told, used while players is empty
     std::uint32_t max_players = 0;
-    std::uint32_t settings80 = 0;       // bit 0: the dialogs show it in another colour
-    std::uint32_t server_numbers[6]{};  // the server's statistics (constructor 0x5ec1e0)
+    std::uint32_t settings80 = 0;                   // bit 0: the dialogs show it in another colour
+    std::array<std::uint32_t, 6> server_numbers{};  // the server's statistics (constructor 0x5ec1e0)
     containers::SortedVector<Player> players{0};
     containers::SortedVector<Group> groups{0};            // the groups inside this one
     containers::SortedVector<std::uint32_t> text_ids{0};  // the ids of its texts
@@ -193,12 +192,12 @@ struct Group {
     std::string GetAddressText();
     const framework::Guid* GetGuid(framework::Guid* result);
     std::uint32_t GetPlayerCount();
-    std::uint32_t* GetServerNumbers(std::uint32_t* result);
+    const std::array<std::uint32_t, 6>& GetServerNumbers() const { return server_numbers; }  // 0x5db500
     const std::string& GetText() const { return description; }
     bool operator==(const Group& other) const { return id == other.id; }
     bool operator<(const Group& other) const;
     void RemovePlayer(Player* player);
-    void SetBlock84(const std::uint32_t* source);
+    void SetServerNumbers(const std::array<std::uint32_t, 6>& numbers) { server_numbers = numbers; }  // 0x5dc1c0
     void SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
     // Releases what it holds; an empty one remains.
@@ -209,20 +208,15 @@ struct Group {
 struct ChatMessage {
     ChatMessage() = default;  // 0x5dc1e0
     // 0x5dc210
-    ChatMessage(std::uint32_t unk04, std::uint32_t unk08, const std::string* text, std::uint32_t unk1c);
+    ChatMessage(std::uint32_t group_id, std::uint32_t player_id, const std::string* text, std::uint32_t flags);
     ChatMessage(const ChatMessage& other) = default;
     ChatMessage& operator=(const ChatMessage& other) = default;
     virtual ~ChatMessage() = default;  // 0x5dc350
 
-    std::uint32_t unk04 = 0;
-    std::uint32_t unk08 = 0;
+    std::uint32_t group_id = 0;
+    std::uint32_t player_id = 0;  // who says it; 0: the server
     std::string text;
-    std::uint32_t unk1c = 0;
-
-    std::uint32_t GetMember4() const;
-    std::uint32_t GetMember8() const;
-
-    bool operator==(const ChatMessage& other) const;
+    std::uint32_t flags = 0;  // bit 0: whispered
 
     // Releases what it holds; an empty one remains.
     void Destroy() { *this = ChatMessage(); }
@@ -273,8 +267,7 @@ struct LobbyClient : framework::CObject {
     std::string logon90;                       // passed to Logon
     std::string serverName;                    // the server LogonToServer was given
     std::uint8_t loggedIn;                     // cleared by Logout (0x5dd380)
-    std::uint8_t unkB1;                        // cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
-    std::uint8_t unkB2[2];
+    std::uint8_t logonRunning;                 // LogonToServer has the addresses and waits for the answer
 
     void AnswerPrivateChat(const PrivateChat* chat, bool accept);
     void ClosePrivateChat(const PrivateChat* a0);
@@ -320,30 +313,30 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     explicit LobbySession();                   // 0x5c4930
     ~LobbySession() noexcept(false) override;  // 0x5c4d30
 
-    void Send(const framework::CLMMessageBlock* block) override;                             // 0x5cbad0
-    void OnConnectionClosed(SocketAddress* player, bool lost, std::uint32_t kind) override;  // 0x5cc840
-    void OnMessage15(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d2790
-    void OnMessage32(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d3b50
-    void OnMessage12(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d5990
-    void OnMessage37(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d5f60
-    void OnMessage38(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d6520
-    void OnMessage11(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d0800
-    void OnMessage30(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d1610
-    void OnMessage35(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d2420
-    void OnMessage26(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d8580
-    void OnMessage06(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5cd310
-    void OnMessage16(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d5360
-    void OnMessage13(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d6af0
-    void OnMessage18(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5ccc50
-    void OnMessage09(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5cd820
-    void OnMessage27(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d96b0
-    void OnMessage14(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d7300
-    void OnMessage36(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d7830
-    void OnMessage21(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d8270
-    void OnMessage20(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d7d60
-    void OnMessage25(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d8a50
-    void OnMessage33(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d9090
-    void OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d4e50
+    void Send(const framework::CLMMessageBlock* block) override;                                   // 0x5cbad0
+    void OnConnectionClosed(SocketAddress* player, bool lost, std::uint32_t kind) override;        // 0x5cc840
+    void OnAddGroupToGroup(SocketAddress* sender, framework::CLMGeneric* message) override;        // 0x5d2790
+    void OnAddGroupToGroup2(SocketAddress* sender, framework::CLMGeneric* message) override;       // 0x5d3b50
+    void OnAddPlayerToGroup(SocketAddress* sender, framework::CLMGeneric* message) override;       // 0x5d5990
+    void OnAddPlayerToGroup2(SocketAddress* sender, framework::CLMGeneric* message) override;      // 0x5d5f60
+    void OnAddPlayerToGroup3(SocketAddress* sender, framework::CLMGeneric* message) override;      // 0x5d6520
+    void OnChatMessage(SocketAddress* sender, framework::CLMGeneric* message) override;            // 0x5d0800
+    void OnChatMessage2(SocketAddress* sender, framework::CLMGeneric* message) override;           // 0x5d1610
+    void OnChatResponse(SocketAddress* sender, framework::CLMGeneric* message) override;           // 0x5d2420
+    void OnPlayerCounts(SocketAddress* sender, framework::CLMGeneric* message) override;           // 0x5d8580
+    void OnServerList(SocketAddress* sender, framework::CLMGeneric* message) override;             // 0x5cd310
+    void OnRemoveGroup(SocketAddress* sender, framework::CLMGeneric* message) override;            // 0x5d5360
+    void OnRemovePlayerFromGroup(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d6af0
+    void OnPatchInfos(SocketAddress* sender, framework::CLMGeneric* message) override;             // 0x5ccc50
+    void OnResult(SocketAddress* sender, framework::CLMGeneric* message) override;                 // 0x5cd820
+    void OnServerNumbers(SocketAddress* sender, framework::CLMGeneric* message) override;          // 0x5d96b0
+    void OnOwnPlayer(SocketAddress* sender, framework::CLMGeneric* message) override;              // 0x5d7300
+    void OnClanLogon(SocketAddress* sender, framework::CLMGeneric* message) override;              // 0x5d7830
+    void OnText(SocketAddress* sender, framework::CLMGeneric* message) override;                   // 0x5d8270
+    void OnGroupTextIds(SocketAddress* sender, framework::CLMGeneric* message) override;           // 0x5d7d60
+    void OnUpdateGroup(SocketAddress* sender, framework::CLMGeneric* message) override;            // 0x5d8a50
+    void OnUpdateGroup2(SocketAddress* sender, framework::CLMGeneric* message) override;           // 0x5d9090
+    void OnGroupImages(SocketAddress* sender, framework::CLMGeneric* message) override;            // 0x5d4e50
 
     // the members lock it
     std::unique_ptr<framework::CCriticalSection> lock;

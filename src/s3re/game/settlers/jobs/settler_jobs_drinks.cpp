@@ -36,6 +36,7 @@ constexpr std::uint32_t kRingSize = 10000;  // tile_ring2
 // ------------------------------------------------------------------ helpers
 
 Tile& DoorTile(CGameData* world, const Building& b) { return TileAt(world, b.door_x, b.door_y); }
+
 // Leaves the building towards a field (0xe4, 0xea, 0xf5, 0xfb).
 JobResult LeaveBuilding(SettlerContext& ctx, std::uint8_t slot, Job walk) {
     ctx.settler.slot = slot;
@@ -44,91 +45,79 @@ JobResult LeaveBuilding(SettlerContext& ctx, std::uint8_t slot, Job walk) {
 
 // ------------------------------------------------------------------ geologist
 
-struct GeologistSign {
-    std::uint8_t first, last;  // resource byte range (Tile::resources)
-    std::uint8_t sign;         // object placed
-    std::uint8_t found;        // the sign pair reported (sign or sign - 1); 0 = not reported
-    int raceA, raceB;          // reported only for these races (-1 = any)
+// The signs of a resource: a poor and a rich one, and the notices for the first of them and for a deposit (five or more
+// near). Gems and sulfur are told only to the races that use them; the others just see the sign.
+struct GeologistSigns {
+    std::uint8_t resource;  // Tile::resources' kind
+    std::uint8_t poor;      // the object; the next one is the rich sign
+    Notice found, deposit;
+    bool (*wants)(Race race);
 };
 
-// 0x4f335a: resource -> sign. Coal 0x11..0x1f, iron 0x21..0x2f,
-// gold 0x31..0x3f, then two more kinds reported only for races 1 / 3 and 2 / 3.
-constexpr GeologistSign kSigns[] = {
-    {0x11, 0x17, 0xe9, 0xe9, -1, -1}, {0x18, 0x1f, 0xea, 0xe9, -1, -1}, {0x21, 0x27, 0xeb, 0xeb, -1, -1},
-    {0x28, 0x2f, 0xec, 0xeb, -1, -1}, {0x31, 0x37, 0xed, 0xed, -1, -1}, {0x38, 0x3f, 0xee, 0xed, -1, -1},
-    {0x41, 0x47, 0xef, 0xef, 1, 3},   {0x48, 0x4f, 0xf0, 0xef, 1, 3},   {0x51, 0x57, 0xf1, 0xf1, 2, 3},
-    {0x58, 0x5f, 0xf2, 0xf1, 2, 3},
+bool EveryRace(Race) { return true; }
+bool WantsGems(Race race) { return race == Race::Egyptian || race == Race::Amazon; }
+bool WantsSulfur(Race race) { return race == Race::Asian || race == Race::Amazon; }
+
+constexpr std::uint32_t kRichAmount = 8;  // from here on the rich sign
+
+constexpr GeologistSigns kSigns[] = {
+    {kResourceCoal, 0xe9, Notice::kCoalFound, Notice::kCoalDeposit, EveryRace},
+    {kResourceIron, 0xeb, Notice::kIronFound, Notice::kIronDeposit, EveryRace},
+    {kResourceGold, 0xed, Notice::kGoldFound, Notice::kGoldDeposit, EveryRace},
+    {kResourceGems, 0xef, Notice::kGemsFound, Notice::kGemsDeposit, WantsGems},
+    {kResourceSulfur, 0xf1, Notice::kSulfurFound, Notice::kSulfurDeposit, WantsSulfur},
 };
 
-// Notification kinds per reported sign: [0] a deposit (five or more signs
-// near), [1] a first sign of its kind (none near).
-std::uint32_t SignNotification(std::uint32_t found, bool deposit) {
-    switch (found) {
-    case 0xe9: return deposit ? 0x24 : 0x1f;  // noqa-style: object ids and notification kinds
-    case 0xeb: return deposit ? 0x25 : 0x20;  // noqa-style: object ids and notification kinds
-    case 0xed: return deposit ? 0x26 : 0x21;  // noqa-style: object ids and notification kinds
-    case 0xef: return deposit ? 0x27 : 0x22;  // noqa-style: object ids and notification kinds
-    case 0xf1: return deposit ? 0x28 : 0x23;  // noqa-style: object ids and notification kinds
-    default: return 0;
+// How many signs of a kind (`poor` or the next one) are around a tile, within distance 4.
+std::uint32_t CountSignsNear(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t poor) {
+    constexpr std::int32_t kSignDistance = 4;
+    std::uint32_t count = 0;
+    for (std::uint32_t k = 1; world->offsets[k].distance <= kSignDistance; ++k) {
+        const auto [nearX, nearY] = TileAround(world, x, y, k);
+        if (world->IsOnMap(nearX, nearY)) {
+            const std::uint32_t object = TileAt(world, nearX, nearY).object;
+            if (object == poor || object == poor + 1) {
+                ++count;
+            }
+        }
     }
+    return count;
 }
 
 // 0xd4: the geologist examines its tile.
 JobResult GeologistWork(SettlerContext& ctx) {
+    constexpr std::uint32_t kDepositSigns = 5;
     CGameData* const world = ctx.world;
     ctx.settler.job = Job::GeologistDone;
     ctx.Animate(0xd5);
     Tile& tile = ctx.OwnTile();
     const std::uint32_t resources = tile.resources;
-    std::uint32_t found = 0;
+    const std::uint32_t amount = resources & kResourceAmountMask;
+    const GeologistSigns* told = nullptr;
     tile.object = kObjectSignNothing;
-    for (const GeologistSign& s : kSigns) {
-        if (resources < s.first || resources > s.last) {
-            continue;
+    for (const GeologistSigns& signs : kSigns) {
+        if (signs.resource == (resources & kResourceKindMask) && amount != 0) {
+            tile.object = static_cast<std::uint8_t>(signs.poor + (amount >= kRichAmount ? 1 : 0));
+            if (signs.wants(PlayerAt(world, ctx.settler.owner).race)) {
+                told = &signs;
+            }
         }
-        tile.object = s.sign;
-        const std::int32_t race = Value(PlayerAt(world, ctx.settler.owner).race);
-        if (s.raceA < 0 || race == s.raceA || race == s.raceB) {
-            found = s.found;
-        }
-        break;
     }
     if (resources == 0) {
         return JobResult::Next;
     }
-    // Count the signs of the same kind within distance 4 (offset table from entry 1).
-    std::uint32_t count = 0;
-    bool counted = false;
-    if (world->offsets[1].distance <= 4) {
-        counted = true;
-        for (std::uint32_t k = 1;; ++k) {
-            const auto [x, y] = TileAround(world, ctx.settler.x, ctx.settler.y, k);
-            if (world->IsOnMap(x, y)) {
-                const std::uint32_t object = TileAt(world, x, y).object;
-                if (object == found || object == found + 1) {
-                    ++count;
-                }
-            }
-            if (world->offsets[k + 1].distance > 4) {
-                break;
-            }
-        }
-    }
-    if (counted && count >= 5) {
-        const std::uint32_t kind = SignNotification(found, true);
-        if (kind != 0) {
-            world->NotifyLocalPlayer(ctx.settler.owner, kind, ctx.settler.x, ctx.settler.y);
-        }
+    // (without anything to tell, the original counts the tiles whose object is 0 or 1: the sound below depends on it)
+    const std::uint32_t count = CountSignsNear(world, ctx.settler.x, ctx.settler.y, told != nullptr ? told->poor : 0);
+    if (count != 0 && count < kDepositSigns) {
         return JobResult::Next;
     }
-    if (counted && count != 0) {
-        return JobResult::Next;
+    if (told != nullptr) {
+        const Notice notice = count != 0 ? told->deposit : told->found;
+        world->NotifyLocalPlayer(ctx.settler.owner, notice, ctx.settler.x, ctx.settler.y);
     }
-    const std::uint32_t kind = SignNotification(found, false);
-    if (kind != 0) {
-        world->NotifyLocalPlayer(ctx.settler.owner, kind, ctx.settler.x, ctx.settler.y);
+    if (count == 0) {
+        world->map_effects.SpawnGeologistSignSound(g_gameTick, EffectPlaceOf(world, ctx.settler.x, ctx.settler.y));
     }
-    world->map_effects.SpawnGeologistSignSound(g_gameTick, EffectPlaceOf(world, ctx.settler.x, ctx.settler.y));
     return JobResult::Next;
 }
 
@@ -259,8 +248,9 @@ JobResult PioneerWork(SettlerContext& ctx) {
         if (owner == ctx.settler.owner) {
             return JobResult::Next;
         }
-        const std::uint32_t kind = OnSameTeam(world, ctx.settler.owner, owner) ? 6 : 5;
-        world->NotifyLocalPlayer(owner, kind, x, y);
+        const Notice notice =
+            OnSameTeam(world, ctx.settler.owner, owner) ? Notice::kLandTakenByAlly : Notice::kLandTaken;
+        world->NotifyLocalPlayer(owner, notice, x, y);
         world->ClearTileOwner(ctx.settler.x, ctx.settler.y);
     }
     world->SetOwnerOfFreeTile(ctx.settler.x, ctx.settler.y, ctx.settler.owner);

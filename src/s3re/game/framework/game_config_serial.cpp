@@ -4,7 +4,6 @@
 #include "game/tables.h"
 #include "msvc6/format.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/globals.h"
 
 #include <cstdint>

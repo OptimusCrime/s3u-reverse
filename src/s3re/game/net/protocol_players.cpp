@@ -3,7 +3,6 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/protocol.h"

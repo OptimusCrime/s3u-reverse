@@ -8,7 +8,6 @@
 
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
-#include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -27,8 +26,6 @@ namespace s3re::game {
 using framework::CLandscapeSurface;
 
 namespace {
-
-constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 
 constexpr std::int32_t kOriginX = 8;
 constexpr std::int32_t kOriginY = 31;
@@ -314,10 +311,7 @@ void framework::CLandscapeSurface::Create(std::int32_t width, std::int32_t heigh
     rect[2] = right;
     rect[3] = bottom;
     COffscreenSurface::Create(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
-    ddraw::BltFx fx;  // only these two fields are set, as in the original
-    fx.size = sizeof(ddraw::BltFx);
-    fx.fill_colour = 0;
-    DDBlt(nullptr, nullptr, nullptr, kBltColourFill, &fx);
+    Fill(nullptr, 0);
 
     ddraw::SurfaceDesc desc;
     std::memset(&desc, 0, sizeof(desc));

@@ -24,8 +24,8 @@
 // Every button acts on a real click and sets its tooltip on the hover event
 // (the page 4 goods only act).
 
+#include "game/enums/menus.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 
@@ -39,7 +39,6 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kMenuStatistics = 2;
 constexpr std::int32_t kLastPanelColumn = 39;
 
 // The pages (world ui_2d290[0]).
@@ -66,7 +65,6 @@ constexpr std::uint32_t kFeedbackCommand9 = 0x3c;
 // The command messages (bytes of FrameLocals::command).
 constexpr std::uint8_t kAreaCommandSize = 12;  // {0x21, id, 12, ?, a, b, player, area high, area low}
 constexpr std::uint8_t kCommand9Size = 8;      // {0x21, 9, 8, ?, which, player, area high, area low}
-constexpr std::uint32_t kSignal = 1;
 // The sliders: the value is the column - 20 (0..16).
 constexpr std::int32_t kSliderFirstColumn = 20;
 constexpr std::int32_t kSliderLastColumn = 36;
@@ -95,7 +93,7 @@ void PushAreaCommand(Run& run, CommandId id, std::uint8_t a, std::uint8_t b) {
     command[7] = Byte(run.thread->area_high);
     command[8] = Byte(run.thread->area_low);
     if (g_gameOutcome != 0) {
-        PushCommand(run, 3, kSignal);
+        PushCommand(run, 3);
     }
     run.thread->ClearSelection();
 }
@@ -118,7 +116,7 @@ void Command9Button(Run& run, std::uint32_t feedback, std::uint8_t which) {
     command[6] = Byte(run.thread->area_high);
     command[7] = Byte(run.thread->area_low);
     if (g_gameOutcome != 0) {
-        PushCommand(run, 2, kSignal);
+        PushCommand(run, 2);
     }
     run.thread->ClearSelection();
 }

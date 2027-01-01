@@ -12,7 +12,6 @@
 #include "registration.h"
 #include "system/program.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
@@ -30,22 +29,8 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
-constexpr std::uint32_t kMouseModeClip = 1;
 constexpr std::uint32_t kWmSysKeyDown = 0x104;
 constexpr std::uint32_t kWmSysKeyUp = 0x105;
-
-// The input message types of this file.
-namespace input {
-constexpr std::uint8_t kKeyDown = 0x01;
-constexpr std::uint8_t kKeyUp = 0x02;
-constexpr std::uint8_t kChar = 0x03;
-constexpr std::uint8_t kLeftDown = 0x10;  // + 1 for a double click (mouse mode 1)
-constexpr std::uint8_t kLeftUp = 0x12;
-constexpr std::uint8_t kRightDown = 0x13;  // + 1 for a double click
-constexpr std::uint8_t kRightUp = 0x15;
-constexpr std::uint8_t kMouseMove = 0x16;
-}  // namespace input
 
 // Virtual keys of the modifiers and their bits in CSiedlerMainWindow::modifiers.
 constexpr std::uint32_t kVkShift = 0x10;
@@ -65,17 +50,12 @@ constexpr std::uint32_t kLineGetCursorPos = 974;
 constexpr std::uint32_t kLineClipCursor = 980;
 constexpr std::uint32_t kLineUnclipCursor = 994;
 
-void Push(const CSiedlerMainWindow* self, InputMessage& message) {
-    message.modifiers = self->modifiers;
-    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords, self->signal_queue != 0);
-}
-
 // A message at the position of the message being handled (GetMessagePos).
 void PushAtMessagePos(const CSiedlerMainWindow* self, InputMessage& message) {
     const std::uint32_t position = PointerPlaceOfMessage();
     message.x = static_cast<std::int16_t>(position);
     message.y = static_cast<std::int16_t>(position >> 16);
-    Push(self, message);
+    self->PostInput(message);
 }
 
 // The window's client point (x, y) in screen coordinates, as a message.
@@ -92,16 +72,7 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
     }
     message.x = static_cast<std::int16_t>(point.x);
     message.y = static_cast<std::int16_t>(point.y);
-    Push(self, message);
-}
-
-// Moves the software cursor; if that fails, the cursor falls back to Windows'.
-void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
-    try {
-        self->mouse_surface->SetPosition(x, y);
-    } catch (const framework::CDirectDrawException&) {
-        self->SetSoftwareCursor(hwnd, nullptr);
-    }
+    self->PostInput(message);
 }
 
 // A failed VERIFY: throws the system's last error.
@@ -140,6 +111,11 @@ void ShowWindowsCursor(CSiedlerMainWindow* self) {
 }
 
 }  // namespace
+
+void CSiedlerMainWindow::PostInput(InputMessage& message) const {
+    message.modifiers = modifiers;
+    replay::Hooked_MessageQueue_Push(console_queue, &message, sizeof(InputMessage) / 4, signal_queue != 0);
+}
 
 // The main window is destroyed: the Windows cursor comes back and the application is told to quit.
 std::uint32_t CSiedlerMainWindow::OnDestroy(SystemWindow* hwnd) {
@@ -270,14 +246,14 @@ void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x, std::u
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);
     }
     if (mouse_surface != nullptr) {
-        MoveSoftwareCursor(this, hwnd, static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y));
+        MoveSoftwareCursor(hwnd, static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y));
     }
     if (active != 0) {
         InputMessage message{};
         message.type = input::kMouseMove;
         message.x = static_cast<std::int16_t>(point.x);
         message.y = static_cast<std::int16_t>(point.y);
-        Push(this, message);
+        PostInput(message);
     }
 }
 

@@ -1,6 +1,5 @@
 // What the player asks of the lobby server: logon, logout, groups, texts (Dirk\lobbyclient.cpp).
 
-#include "game/net/lobby_socket_address.h"
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_client_layout.h"
@@ -156,7 +155,7 @@ void lobby::LobbySession::CreateGameGroup(const lobby::Group* parent, const std:
     entry.league = league;
     lobby::CLMAddGroupToGroup2 message(parent->id, kNoParent, name, description, password, flags, maxPlayers, &entry);
     if ((flags & kFlagHasData) != 0) {
-        Lobby_AppendSizedBlock(&message, data, size);
+        message.WriteBlock(data, size);
     }
     connection->SendProtocolMessage(server, &message, 0);
 }

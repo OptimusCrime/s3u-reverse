@@ -5,7 +5,6 @@
 #include "game/net/message_handler.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/protocol_layout.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/global_access.h"

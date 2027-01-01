@@ -1,6 +1,5 @@
 // The load game dialog's two tabs.
 
-#include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"

@@ -12,7 +12,6 @@
 #include "game/framework/win32_api_idioms.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/graphics/direct_draw.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
 #include "game/class_types.h"

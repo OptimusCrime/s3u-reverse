@@ -5,7 +5,6 @@
 #include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/resources.h"
 #include "game/enums/terrain.h"
@@ -311,8 +310,6 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
 
 }  // namespace
 
-S3RE_FUNCTION(0x0059bc20, AI_DiscountExploitedResources);
-
 // 0x59bc20: Makes a computer player's land evaluation count the resources its woodcutters, stonecutters, mines and
 // fisheries already work on as mostly used up (less and less towards the outside), so new buildings of those kinds are
 // placed elsewhere: in the building's own cell the sum is divided by 8, in the rings 1..3 around it by 4, 2, 1, in the
@@ -343,16 +340,14 @@ void AI_DiscountExploitedResources(std::uint32_t player) {
     }
 }
 
+S3RE_FUNCTION(0x0059bc20, AI_DiscountExploitedResources);
+
 namespace {
 
 constexpr std::uint32_t kBuildingTypeBits = 57;   // the cells' per-player std::bitset<57>
 constexpr std::uint32_t kUnownedTilesLimit = 19;  // FewUnownedTilesNear
 
 }  // namespace
-
-S3RE_FUNCTION(0x0059c200, AI_HasForeignCellAround);
-S3RE_FUNCTION(0x0059c2c0, AI_FewUnownedTilesNear);
-S3RE_FUNCTION(0x005723a0, AI_MarkBuildingTypesInLandGrid);
 
 // 0x59c200: Whether, next to a tile's cell, there is a cell with land that isn't the computer player's (probably a sign
 // that the place is at the border, where the AI wants to expand).
@@ -387,6 +382,8 @@ bool AI_HasForeignCellAround(std::uint16_t x, std::uint16_t y) {
     return false;
 }
 
+S3RE_FUNCTION(0x0059c200, AI_HasForeignCellAround);
+
 // 0x59c2c0: Meant to tell whether few tiles near a place are unowned, but always says yes: it counts the 3 x 3 tiles at
 // (x / 8, y / 8) (cell coordinates used as tile coordinates), and 9 tiles never exceed the limit of 19 (original bug,
 // kept).
@@ -407,6 +404,8 @@ bool AI_FewUnownedTilesNear(std::uint16_t x, std::uint16_t y) {
     return static_cast<std::uint16_t>(unowned) <= kUnownedTilesLimit;
 }
 
+S3RE_FUNCTION(0x0059c2c0, AI_FewUnownedTilesNear);
+
 // 0x5723a0: Records in the land evaluation grid which building types each player has in each cell (at the start of a
 // game; later the land events keep it up to date).
 void AI_MarkBuildingTypesInLandGrid() {
@@ -426,5 +425,7 @@ void AI_MarkBuildingTypesInLandGrid() {
         bits[type >> 5] |= 1u << (type & 31);
     }
 }
+
+S3RE_FUNCTION(0x005723a0, AI_MarkBuildingTypesInLandGrid);
 
 }  // namespace s3re::game

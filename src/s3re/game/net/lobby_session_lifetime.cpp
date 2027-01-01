@@ -4,7 +4,6 @@
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/framework/framework_layout.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"

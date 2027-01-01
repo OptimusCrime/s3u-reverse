@@ -28,7 +28,6 @@
 
 #include "game/framework/wait_times.h"
 #include "game/logic/message_line.h"
-#include "game/call.h"
 #include "game/ai/ai_layout.h"
 #include "game/class_types.h"
 #include "game/debug_log.h"
@@ -108,7 +107,7 @@ constexpr std::uint32_t kSignal = 1;
 
 // What the last wait returned. The fast-forward doesn't wait and keeps the value of an earlier step, as in the
 // original. Only the logic thread uses it.
-void* g_lastSignalled = nullptr;
+const framework::CWin32Waitable* g_lastSignalled = nullptr;
 
 std::uint32_t WaitTime(std::uint32_t kind) { return App_WaitTime(kind); }
 
@@ -164,7 +163,7 @@ void WaitForTick(CLogicThread* self) {
     if (g_stepCountdown == 0) {
         g_fastForwarding = 0;
         const std::uint32_t timeout = WaitTime(kWaitLogicTimer);
-        g_lastSignalled = tooling::WaitForLogicTick(&self->wait_set, timeout, kThrowOnTimeout);
+        g_lastSignalled = tooling::WaitForLogicTick(self->wait_set, self->timer, timeout, kThrowOnTimeout);
         return;
     }
     const std::uint32_t left = g_stepCountdown - 1;

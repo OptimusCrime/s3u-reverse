@@ -8,11 +8,11 @@
 //
 // Names of menus and values are guesses from what is drawn; the values by offset are in re/structs.md ("DrawDataView").
 
+#include "game/enums/menus.h"
 #include "game/graphics/graphics_helpers.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/panel_drawer.h"
 
@@ -165,16 +165,6 @@ constexpr std::uint32_t kPanelBackground = 0x40000;    // raw-ok: animation ids 
 constexpr std::uint32_t kMinimapBackground = 0x40002;  // raw-ok
 
 // Menu numbers (data->panel_menu).
-constexpr std::int32_t kMenuBuild = 1;
-constexpr std::int32_t kMenuStatistics = 2;
-constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::int32_t kMenuPlayers = 6;
-constexpr std::int32_t kMenu7 = 7;
-constexpr std::int32_t kMenu8 = 8;
-constexpr std::int32_t kMenu9 = 9;
-constexpr std::int32_t kMenu10 = 10;
-constexpr std::int32_t kMenu11 = 11;
-constexpr std::int32_t kMenu12 = 12;
 
 }  // namespace
 
@@ -207,7 +197,7 @@ void PanelDrawer::DrawFrame() {
     Gui(menu == kMenuStatistics ? Img(kPanelGui, 63) : Img(kPanelGui, 54), X(14), Y(1));
     Gui(menu == kMenuSettlers ? Img(kPanelGui, 66) : Img(kPanelGui, 57), X(28), Y(1));
     Gui(menu == kMenuPlayers ? Img(kPanelGui, 321) : Img(kPanelGui, 318), left, top);
-    Gui(menu == kMenu7 ? Img(kPanelGui, 96) : Img(kPanelGui, 93), X(1), Y(97));
+    Gui(menu == kMenuOptions ? Img(kPanelGui, 96) : Img(kPanelGui, 93), X(1), Y(97));
 }
 
 // ---- Menu 6: the players: for each of the 20 players with a non-zero entry (data +0xa4 + 12 i: shown, the sprite's image / 2, a flag for the second sprite) the player's colour, a sprite, the name (a player with entry 1 by name, others in parentheses) and a second sprite. The rows are 5, 4 or 3 cells apart by g_activePlayerCount (at most 12, 15, more). ----
@@ -273,7 +263,7 @@ void PanelDrawer::DrawPlayers() {
 // ---- Menu 7: pages of texts by data->menu_page; page 2 lists eight pairs of caption lines from the draw data. ----
 
 void PanelDrawer::DrawMenu7() {
-    if (data_->panel_menu != kMenu7) {
+    if (data_->panel_menu != kMenuOptions) {
         return;
     }
     switch (data_->menu_page) {
@@ -308,11 +298,11 @@ void PanelDrawer::DrawMenu7() {
 // from the draw data, with an image below).
 void PanelDrawer::DrawMessageMenus() {
     const std::int32_t menu = data_->panel_menu;
-    if (menu == kMenu8) {
+    if (menu == kMenuMessages) {
         PanelText(30, 10, static_cast<std::uint32_t>(data_->notice_text));
         Gui(Img(kPanelGui, 225), X(17), Y(84));
     }
-    if (data_->panel_menu == kMenu9) {
+    if (data_->panel_menu == kMenuPaused) {
         PanelText(30, 10, Txt(290));
     }
     if (data_->panel_menu == kMenu10) {
@@ -326,7 +316,7 @@ void PanelDrawer::DrawMessageMenus() {
 // ---- Menu 11: a comparison of seven goods (data +0xfc: their numbers, shown through the goods slot table): one or two columns of counts (+0xa4, and +0xc0 when +0xdc is set), and with +0x4ff a third column (+0xe0) and markers where the shown count is above or below it. ----
 
 void PanelDrawer::DrawMenu11() {
-    if (data_->panel_menu != kMenu11) {
+    if (data_->panel_menu != kMenuObjectives) {
         return;
     }
     const bool second = Value(0xdc) != 0;

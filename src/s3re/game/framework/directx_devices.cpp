@@ -6,7 +6,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "system/compiler.h"
@@ -28,12 +27,6 @@ constexpr std::uint32_t kEnumOk = 1;  // DDENUMRET_OK
 
 }  // namespace
 
-std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
-                                                      void* drawer);
-std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
-
-S3RE_FUNCTION(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
-
 // DirectDrawEnumerate's callback: adds one DirectDraw driver (GUID, description, name) to the drawer's device list.
 std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
                                                       void* drawer) {
@@ -41,7 +34,7 @@ std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const ch
     return kEnumOk;
 }
 
-S3RE_FUNCTION(0x005b7810, DirectX_CGameDrawer_EnumModesCallback);
+S3RE_FUNCTION(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
 
 // EnumDisplayModes' callback: adds one display mode (a surface description) to the drawer's mode list.
 std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer) {
@@ -50,5 +43,7 @@ std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* draw
     static_cast<CGameDrawer*>(drawer)->modes.Append(mode);
     return kEnumOk;
 }
+
+S3RE_FUNCTION(0x005b7810, DirectX_CGameDrawer_EnumModesCallback);
 
 }  // namespace s3re::game

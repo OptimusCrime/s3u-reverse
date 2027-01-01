@@ -1,7 +1,6 @@
 // The messages in a block (Dirk\protocol.cpp).
 
 #include "game/net/lobby_group_access.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"

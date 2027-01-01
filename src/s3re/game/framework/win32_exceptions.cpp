@@ -7,7 +7,6 @@
 #include "game/texts.h"
 #include "msvc6/format.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
@@ -27,11 +26,6 @@ constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer
 using framework::CException;
 
 }  // namespace
-
-void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line);
-void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* file, std::int32_t line,
-                                   const char* format, ...);
-void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std::int32_t line);
 
 framework::CException::CException(const std::string& text) : CObject(), message(text) {}
 
@@ -61,15 +55,13 @@ template <class Exception>
 
 }  // namespace
 
-S3RE_FUNCTION(0x005ffcc0, Lobby_ThrowDataError);
-
 // Throws the lobby's data error with a message naming the source file and line (an assertion for malformed data or
 // messages).
 void Lobby_ThrowDataError(const std::string* text, const std::string* file, std::int32_t line) {
     ThrowWithLocation<lobby::CDataError>(text, file, line);
 }
 
-S3RE_FUNCTION(0x00600170, Lobby_ThrowSyncError);
+S3RE_FUNCTION(0x005ffcc0, Lobby_ThrowDataError);
 
 // Throws the lobby's sync error with a message naming the source file and line (lobby data that is invalid or out of
 // sync).
@@ -77,7 +69,7 @@ void Lobby_ThrowSyncError(const std::string* text, const std::string* file, std:
     ThrowWithLocation<lobby::CSyncError>(text, file, line);
 }
 
-S3RE_FUNCTION(0x005fff00, Lobby_ThrowDataErrorFormatted);
+S3RE_FUNCTION(0x00600170, Lobby_ThrowSyncError);
 
 // Throws the lobby's data error after logging a printf-style description (the lobby message parser's checks of message
 // fields).
@@ -91,5 +83,7 @@ void Lobby_ThrowDataErrorFormatted(const std::string* text, const std::string* f
     DebugLog(buffer);
     ThrowWithLocation<lobby::CDataError>(text, file, line);
 }
+
+S3RE_FUNCTION(0x005fff00, Lobby_ThrowDataErrorFormatted);
 
 }  // namespace s3re::game

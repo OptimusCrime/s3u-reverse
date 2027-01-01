@@ -1,16 +1,17 @@
 // The lobby server announces a group, or another player opens a private chat (Dirk\lobbyclient.cpp). The two messages
-// do the same with different layouts.
+// do the same; the second one's group record is longer.
 
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_classes.h"
-#include "game/net/lobby_message_fields.h"
+#include "game/net/lobby_received.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "registration.h"
 
 #include <cstdint>
+#include <string>
 
 namespace s3re::game {
 namespace {
@@ -21,68 +22,40 @@ constexpr std::uint32_t kWantsImages = 0x4000000;  // the group flag that asks f
 constexpr std::uint32_t kStatusGroupAdded = 2;     // kinds of status messages
 constexpr std::uint32_t kStatusPrivateChat = 3;
 
-struct AddGroupHandler {
-    ReadMessageGroupFn readEntry;
-    ReadMessageTextFn readText2;
-    ReadMessageTextFn readText1;
-    ReadMessageDwordFn readValue;
-    ReadMessageDataFn readData;
-    bool dropsFlags;         // the entry's flags and league don't count
-    std::int32_t firstLine;  // the first ASSERT's line; the others at +8, +24, +28, +37, +41
-};
+using lobby::received::AddedGroup;
+using lobby::received::AddedGroup2;
 
-constexpr AddGroupHandler kAddGroup{&Lobby_CLMAddGroupToGroup_GetGroup,
-                                    &Lobby_CLMAddGroupToGroup_GetText2,
-                                    &Lobby_CLMAddGroupToGroup_GetText1,
-                                    &Lobby_CLMAddGroupToGroup_GetValue,
-                                    &Lobby_CLMAddGroupToGroup_GetData,
-                                    true,
-                                    1789};
-constexpr AddGroupHandler kAddGroup2{&Lobby_CLMAddGroupToGroup2_GetGroup,
-                                     &Lobby_CLMAddGroupToGroup2_GetText2,
-                                     &Lobby_CLMAddGroupToGroup2_GetText1,
-                                     &Lobby_CLMAddGroupToGroup2_GetValue,
-                                     &Lobby_CLMAddGroupToGroup2_GetData,
-                                     false,
-                                     1855};
-
-// The message's ids: of the group the new one goes into, and of the new one.
-std::uint32_t ParentIdOf(framework::CLMGeneric* message) { return message->FirstDword(); }
-std::uint32_t GroupIdOf(framework::CLMGeneric* message) { return message->DwordAt4(); }
+// The ASSERTs' lines: the first one's; the others at +8, +24, +28, +37, +41.
+constexpr std::int32_t kAddGroupLine = 1789;
+constexpr std::int32_t kAddGroup2Line = 1855;
 
 // The group the message describes.
-lobby::Group ReadGroup(framework::CLMGeneric* message, const AddGroupHandler& h, bool joined) {
-    lobby::GroupRecord entry;
-    h.readEntry(message, &entry);
-    if (h.dropsFlags) {
-        entry.flags = 0;
-        entry.league = 0;
-    }
-    std::string text2 = h.readText2(message);
-    std::string text1 = h.readText1(message);
-    return lobby::Group(GroupIdOf(message), joined ? 1 : 0, &text1, &text2, message->DwordAt8(), &entry,
-                        h.readData(message), h.readValue(message));
+lobby::Group ReadGroup(const AddedGroup& added, bool joined) {
+    const lobby::GroupRecord record = added.Record();
+    const std::string description = added.Description();
+    const std::string name = added.Name();
+    return lobby::Group(added.GroupId(), joined ? 1 : 0, &name, &description, added.Flags(), &record, added.Data(),
+                        added.DataSize());
 }
 
-void AddTopLevel(LobbySession* session, framework::CLMGeneric* message, const AddGroupHandler& h) {
-    if (FindGroup(session, GroupIdOf(message)) != nullptr) {
-        FailWithSyncError(texts::kNotJoinedGroupsContain, h.firstLine + 8);
+void AddTopLevel(LobbySession* session, const AddedGroup& added, std::int32_t line) {
+    if (FindGroup(session, added.GroupId()) != nullptr) {
+        FailWithSyncError(texts::kNotJoinedGroupsContain, line + 8);
     }
-    session->groups.Insert(ReadGroup(message, h, true));
-    if ((message->DwordAt8() & kWantsImages) != 0) {
-        lobby::CLMGetImageList request(GroupIdOf(message));
+    session->groups.Insert(ReadGroup(added, true));
+    if ((added.Flags() & kWantsImages) != 0) {
+        lobby::CLMGetImageList request(added.GroupId());
         session->connection->SendProtocolMessage(session->server, &request, 0);
     }
-    AppendStatus(session, kStatusGroupAdded, 0, GroupIdOf(message));
+    AppendStatus(session, kStatusGroupAdded, 0, added.GroupId());
 }
 
 // A player (not the server) opens a private chat.
-void OpenPrivateChat(LobbySession* session, lobby::SocketAddress* sender, framework::CLMGeneric* message,
-                     const AddGroupHandler& h) {
-    if (GroupIdOf(message) != 0) {
-        FailWithDataError(texts::kGroupIdIsZero, h.firstLine + 24);
+void OpenPrivateChat(LobbySession* session, lobby::SocketAddress* sender, const AddedGroup& added, std::int32_t line) {
+    if (added.GroupId() != 0) {
+        FailWithDataError(texts::kGroupIdIsZero, line + 24);
     }
-    lobby::Group* const group = FindGroup(session, ParentIdOf(message), h.firstLine + 28);
+    lobby::Group* const group = FindGroup(session, added.ParentId(), line + 28);
     lobby::Player* player = nullptr;
     for (lobby::Player& member : group->players) {
         if (member.address == *sender) {
@@ -91,26 +64,25 @@ void OpenPrivateChat(LobbySession* session, lobby::SocketAddress* sender, framew
         }
     }
     if (player == nullptr) {
-        FailWithSyncError(texts::kMemberIndexValid, h.firstLine + 37);
+        FailWithSyncError(texts::kMemberIndexValid, line + 37);
     }
     if (FindPrivateChat(session, player->id) != nullptr) {
-        FailWithSyncError(texts::kNotPrivateChatsContain, h.firstLine + 41);
+        FailWithSyncError(texts::kNotPrivateChatsContain, line + 41);
     }
     session->connection->AnswerPlayer(sender);
     session->privateChats.Append(lobby::PrivateChat(group, player, sender, 0));
     AppendStatus(session, kStatusPrivateChat, 0, player->id);
 }
 
-void HandleAddGroup(LobbySession* session, lobby::SocketAddress* sender, framework::CLMGeneric* message,
-                    const AddGroupHandler& h) {
+void HandleAddGroup(LobbySession* session, lobby::SocketAddress* sender, const AddedGroup& added, std::int32_t line) {
     if (sender != session->server) {
-        OpenPrivateChat(session, sender, message, h);
-    } else if (ParentIdOf(message) != 0) {
-        lobby::Group* const parent = FindGroup(session, ParentIdOf(message), h.firstLine);
-        lobby::Group group = ReadGroup(message, h, false);
+        OpenPrivateChat(session, sender, added, line);
+    } else if (added.ParentId() != 0) {
+        lobby::Group* const parent = FindGroup(session, added.ParentId(), line);
+        lobby::Group group = ReadGroup(added, false);
         parent->AddVisibleGroup(&group);
     } else {
-        AddTopLevel(session, message, h);
+        AddTopLevel(session, added, line);
     }
 }
 
@@ -118,16 +90,16 @@ void HandleAddGroup(LobbySession* session, lobby::SocketAddress* sender, framewo
 
 // A group was added: from the server, a new group inside a known group or a new top-level group (which may ask the
 // server for its images); from another player, the request to open a private chat with us inside a group we share.
-void lobby::LobbySession::OnMessage15(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
-    HandleAddGroup(SessionOf(this), sender, message, kAddGroup);
+void lobby::LobbySession::OnAddGroupToGroup(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleAddGroup(SessionOf(this), sender, AddedGroup(message), kAddGroupLine);
 }
 
 // As OnAddGroupToGroup for the second message class.
-void lobby::LobbySession::OnMessage32(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
-    HandleAddGroup(SessionOf(this), sender, message, kAddGroup2);
+void lobby::LobbySession::OnAddGroupToGroup2(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleAddGroup(SessionOf(this), sender, AddedGroup2(message), kAddGroup2Line);
 }
 
-S3RE_METHOD(0x005d2790, lobby::LobbySession::OnMessage15);
-S3RE_METHOD(0x005d3b50, lobby::LobbySession::OnMessage32);
+S3RE_METHOD(0x005d2790, lobby::LobbySession::OnAddGroupToGroup);
+S3RE_METHOD(0x005d3b50, lobby::LobbySession::OnAddGroupToGroup2);
 
 }  // namespace s3re::game

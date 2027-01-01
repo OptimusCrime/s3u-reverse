@@ -1,7 +1,6 @@
 // The lobby client's destructor (Dirk\lobbyclient.cpp).
 
 #include "game/framework/thread_layout.h"
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"

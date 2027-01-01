@@ -30,8 +30,6 @@ struct CRequestType {
 struct CAcknowledgeType {
     PacketBytes packet;
     std::uint32_t step;  // its ExecuteStep
-
-    bool operator==(const CAcknowledgeType& other) const;  // the same announce
 };
 
 // A command to execute at a step (NetThread::execute_types; made by OnNetAnnounce).

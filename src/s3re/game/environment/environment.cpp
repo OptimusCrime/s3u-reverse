@@ -11,7 +11,6 @@
 // 7. every 220 ticks ShiftStatistics, then the map effects' expiry.
 
 #include "game/environment/map_effects.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/goods.h"
 #include "game/enums/objects.h"
@@ -93,9 +92,6 @@ constexpr std::uint8_t kNobody = 0xff;  // Settler::owner of a free record, Area
 constexpr std::uint32_t kPendingTileChanged = 8;
 
 // NotifyLocalPlayer message types.
-constexpr std::uint32_t kNoticeBuildingDestroyed = 9;
-constexpr std::uint32_t kNoticeShipHit = 10;
-constexpr std::uint32_t kNoticeShipSunk = 11;
 
 // UpdateEnvironment's cycles.
 constexpr std::uint32_t kPileStride = 64;    // every 64th pile per step
@@ -118,7 +114,7 @@ void BuildingHit(CGameData* world, const Timer& e) {
     if (b.hit_points >= damage) {
         b.hit_points = static_cast<std::uint16_t>(b.hit_points - damage);
     } else {
-        world->NotifyLocalPlayer(b.owner, kNoticeBuildingDestroyed, b.x, b.y);
+        world->NotifyLocalPlayer(b.owner, Notice::kBuildingDestroyed, b.x, b.y);
         world->CrushBuilding(number);
     }
     DebugLog(texts::kBuildingHit, e.params[1]);
@@ -160,7 +156,7 @@ void ShipHit(CGameData* world, const Timer& e) {
         const std::uint32_t damage = e.params[1];
         if (s.health >= damage) {
             s.health = static_cast<std::uint8_t>(s.health - damage);
-            world->NotifyLocalPlayer(s.owner, kNoticeShipHit, s.x, s.y);
+            world->NotifyLocalPlayer(s.owner, Notice::kShipHit, s.x, s.y);
         } else {
             DebugLog(texts::kShipSinks);
             // A ferry is not unlinked: its next link chains its passengers.
@@ -188,7 +184,7 @@ void ShipHit(CGameData* world, const Timer& e) {
                     }
                 }
             }
-            world->NotifyLocalPlayer(s.owner, kNoticeShipSunk, s.x, s.y);
+            world->NotifyLocalPlayer(s.owner, Notice::kShipSunk, s.x, s.y);
             world->map_effects.SpawnShipSunk(Tick(), EffectPlaceOf(world, s.x, s.y));
             TileAt(world, s.x, s.y).settler = 0;
             s.owner = kNobody;

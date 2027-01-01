@@ -231,6 +231,11 @@ std::intptr_t SetWindowValue(void* window, std::int32_t index, std::intptr_t val
     return before;
 }
 
+void* WindowObject(void* window, std::int32_t index) { return reinterpret_cast<void*>(WindowValue(window, index)); }
+void SetWindowObject(void* window, std::int32_t index, void* object) {
+    SetWindowValue(window, index, reinterpret_cast<std::intptr_t>(object));
+}
+
 std::int32_t PointOnScreen(void*, void*) { return 1; }  // (the window fills the screen)
 int ChangeWindowShow(void*, std::int32_t) { return 1; }
 

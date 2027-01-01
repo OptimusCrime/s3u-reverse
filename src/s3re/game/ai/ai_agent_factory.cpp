@@ -2,7 +2,6 @@
 
 #include "game/ai/ai_agent_factory.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -14,8 +13,6 @@
 namespace s3re::game {
 
 using namespace ai;
-
-S3RE_FUNCTION(0x0056f6d0, AI_CreateAgent);
 
 // 0x56f6d0: Makes a computer player's agent of a kind (economy, attack, safety, map worker, the request handlers,...).
 std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(std::uint32_t kind) {
@@ -34,5 +31,7 @@ std::unique_ptr<ai::BlackBoardAgent> AI_CreateAgent(std::uint32_t kind) {
     }
     return nullptr;
 }
+
+S3RE_FUNCTION(0x0056f6d0, AI_CreateAgent);
 
 }  // namespace s3re::game

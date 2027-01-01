@@ -1,7 +1,7 @@
 // A player came into a group (Dirk\lobbyclient.cpp). Three messages, each with more fields than the one before.
 
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_message_fields.h"
+#include "game/net/lobby_received.h"
 #include "game/net/lobby_session_handlers.h"
 #include "registration.h"
 
@@ -13,79 +13,48 @@ namespace {
 
 using namespace lobby_handlers;
 
-struct PlayerHandler {
-    std::int32_t firstLine;  // the first ASSERT's line; the second at +3
-    ReadMessageDwordFn readGroupId;
-    ReadMessageDwordFn readPlayerId;
-    ReadMessageAddressFn readAddress;
-    ReadMessageTextFn readName;
-    ReadMessageTextFn readText;  // the others: not in every message
-    ReadMessageDwordFn readClan;
-    ReadMessageDwordFn readLast;
-};
+using namespace lobby::received;
 
-constexpr PlayerHandler kAddPlayer{1936,
-                                   &Lobby_CLMAddPlayerToGroup_GetDword4,
-                                   &Lobby_CLMAddPlayerToGroup_GetDword8,
-                                   &Lobby_CLMAddPlayerToGroup_GetAddress,
-                                   &Lobby_CLMAddPlayerToGroup_GetText,
-                                   nullptr,
-                                   nullptr,
-                                   nullptr};
-constexpr PlayerHandler kMessage37{1950,
-                                   &Lobby_CLMMessage37_GetDword4,
-                                   &Lobby_CLMMessage37_GetDword8,
-                                   &Lobby_CLMMessage37_GetAddress,
-                                   &Lobby_CLMMessage37_GetText1,
-                                   &Lobby_CLMMessage37_GetText3,
-                                   &Lobby_CLMMessage37_GetCount,
-                                   nullptr};
-constexpr PlayerHandler kMessage38{1964,
-                                   &Lobby_CLMMessage38_GetDword4,
-                                   &Lobby_CLMMessage38_GetDword8,
-                                   &Lobby_CLMMessage38_GetAddress,
-                                   &Lobby_CLMMessage38_GetText1,
-                                   &Lobby_CLMMessage38_GetText3,
-                                   &Lobby_CLMMessage38_GetCount,
-                                   &Lobby_CLMMessage38_GetCount2};
-
-void HandlePlayerToGroup(LobbySession* session, const lobby::SocketAddress* sender, framework::CLMGeneric* message,
-                         const PlayerHandler& h) {
-    AssertFromServer(session, sender, h.firstLine);
-    lobby::Group* const group = FindGroup(session, h.readGroupId(message), h.firstLine + 3);
-    std::string name;
-    std::string text;
-    lobby::SocketAddress address;
-    h.readAddress(message, &address);
-    name = h.readName(message);
-    if (h.readText != nullptr) {
-        text = h.readText(message);
-    }
-    const std::uint32_t clan = h.readClan != nullptr ? h.readClan(message) : 0;
-    const std::uint32_t last = h.readLast != nullptr ? h.readLast(message) : 0;
-    group->players.Insert(lobby::Player(h.readPlayerId(message), clan, &name, &text, address, last));
+// The group a player came into. `line`: of the first ASSERT; the second at +3.
+lobby::Group* GroupOf(LobbySession* session, const lobby::SocketAddress* sender, const AddedPlayer& added,
+                      std::int32_t line) {
+    AssertFromServer(session, sender, line);
+    return FindGroup(session, added.GroupId(), line + 3);
 }
 
 }  // namespace
 
 // The lobby server added a player to a group: the session's copy of the group gets the player.
-void lobby::LobbySession::OnMessage12(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
-    HandlePlayerToGroup(SessionOf(this), sender, message, kAddPlayer);
+void lobby::LobbySession::OnAddPlayerToGroup(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    const AddedPlayer added(message);
+    lobby::Group* const group = GroupOf(SessionOf(this), sender, added, 1936);
+    const std::string name = added.Name();
+    const std::string clanName;
+    group->players.Insert(lobby::Player(added.PlayerId(), 0, &name, &clanName, added.Address(), 0));
 }
 
 // Probably the lobby server's full player record for a group (message 37: a player with two texts and a count) added to
 // the session's copy of the group.
-void lobby::LobbySession::OnMessage37(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
-    HandlePlayerToGroup(SessionOf(this), sender, message, kMessage37);
+void lobby::LobbySession::OnAddPlayerToGroup2(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    const AddedPlayer2 added(message);
+    lobby::Group* const group = GroupOf(SessionOf(this), sender, added, 1950);
+    const std::string name = added.Name();
+    const std::string clanName = added.ClanText();
+    group->players.Insert(lobby::Player(added.PlayerId(), added.Clan(), &name, &clanName, added.Address(), 0));
 }
 
 // As message 37 with one more count (message 38).
-void lobby::LobbySession::OnMessage38(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
-    HandlePlayerToGroup(SessionOf(this), sender, message, kMessage38);
+void lobby::LobbySession::OnAddPlayerToGroup3(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    const AddedPlayer3 added(message);
+    lobby::Group* const group = GroupOf(SessionOf(this), sender, added, 1964);
+    const std::string name = added.Name();
+    const std::string clanName = added.ClanText();
+    group->players.Insert(
+        lobby::Player(added.PlayerId(), added.Clan(), &name, &clanName, added.Address(), added.Flags()));
 }
 
-S3RE_METHOD(0x005d5990, lobby::LobbySession::OnMessage12);
-S3RE_METHOD(0x005d5f60, lobby::LobbySession::OnMessage37);
-S3RE_METHOD(0x005d6520, lobby::LobbySession::OnMessage38);
+S3RE_METHOD(0x005d5990, lobby::LobbySession::OnAddPlayerToGroup);
+S3RE_METHOD(0x005d5f60, lobby::LobbySession::OnAddPlayerToGroup2);
+S3RE_METHOD(0x005d6520, lobby::LobbySession::OnAddPlayerToGroup3);
 
 }  // namespace s3re::game

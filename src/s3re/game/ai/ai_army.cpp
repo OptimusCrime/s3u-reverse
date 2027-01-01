@@ -3,7 +3,6 @@
 
 #include "game/ai/ai_army.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/job_ids.h"
 #include "game/globals.h"
 #include "game/layout.h"

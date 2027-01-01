@@ -6,7 +6,6 @@
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
 #include "game/enums/job_ids.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/record_lists.h"
 #include "game/replacements.h"
@@ -153,7 +152,6 @@ constexpr std::uint32_t kStoreDistanceBias = 70;    // 0x46: added to every stor
 constexpr std::uint32_t kPercent = 100;             // settings_extra are percentages of the civilians
 
 // NotifyLocalPlayer's kinds (the table at S3.EXE 0x659dd0).
-constexpr std::uint32_t kNoticeNoCarriers = 12;  // 0xc: no carrier can be spared for a worker
 
 // The settler of the list starting at `head` nearest to (x, y) by TileDistance(x, y, settler), the first of equals; settlers
 // with the surplus flag are skipped if `skipSurplus`.
@@ -225,18 +223,18 @@ std::uint32_t ToolForType(std::uint32_t type) {
     }
 }
 
-// The notification sent when no pile of a tool is found (24..30, 0x18..0x1e).
-std::uint32_t MissingToolNotification(std::uint32_t tool) {
+// The notification sent when no pile of a tool is found.
+Notice MissingToolNotification(std::uint32_t tool) {
     using G = Good;
     switch (tool) {
-    case Value(G::Shovel): return 24;
-    case Value(G::Hammer): return 25;
-    case Value(G::Axe): return 26;
-    case Value(G::Pickaxe): return 27;
-    case Value(G::Saw): return 28;
-    case Value(G::FishingRod): return 29;
-    case Value(G::Scythe): return 30;
-    default: return 0;
+    case Value(G::Shovel): return Notice::kNoShovel;
+    case Value(G::Hammer): return Notice::kNoHammer;
+    case Value(G::Axe): return Notice::kNoAxe;
+    case Value(G::Pickaxe): return Notice::kNoPickaxe;
+    case Value(G::Saw): return Notice::kNoSaw;
+    case Value(G::FishingRod): return Notice::kNoFishingRod;
+    case Value(G::Scythe): return Notice::kNoScythe;
+    default: return Notice::kNone;
     }
 }
 
@@ -297,7 +295,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
     const std::uint32_t carriers = CountAreaSettlersOfType(areaNumber, Value(SettlerType::Carrier));
     if (area.settings_extra[0] * civilians / kPercent >= carriers) {
         if (!IsDiggerOrBuilder(type)) {
-            this->NotifyLocalPlayer(b.owner, kNoticeNoCarriers, b.x, b.y);
+            this->NotifyLocalPlayer(b.owner, Notice::kNoCarriers, b.x, b.y);
         }
         return 0;
     }
@@ -340,9 +338,9 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
             (tool == Value(Good::Hammer) && type == Value(SettlerType::Builder))) {
             return 0;
         }
-        const std::uint32_t kind = MissingToolNotification(tool);
-        if (kind != 0) {
-            this->NotifyLocalPlayer(b.owner, kind, b.x, b.y);
+        const Notice notice = MissingToolNotification(tool);
+        if (notice != Notice::kNone) {
+            this->NotifyLocalPlayer(b.owner, notice, b.x, b.y);
         }
         return 0;
     }

@@ -30,11 +30,7 @@
 
 namespace s3re::game {
 
-namespace {}  // namespace
-
 namespace {
-
-S3RE_FUNCTION(0x0053db30, Hooked_CLogicThread_Step);
 
 std::atomic<bool> g_loggedFirstStep{false};
 
@@ -123,5 +119,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self) {
         tooling::RequestShutdown();
     }
 }
+
+S3RE_FUNCTION(0x0053db30, Hooked_CLogicThread_Step);
 
 }  // namespace s3re::game

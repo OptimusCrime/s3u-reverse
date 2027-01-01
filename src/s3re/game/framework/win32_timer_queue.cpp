@@ -5,7 +5,6 @@
 #include "registration.h"
 #include "system/handles.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_timer.h"
 #include "game/framework/thread_layout.h"

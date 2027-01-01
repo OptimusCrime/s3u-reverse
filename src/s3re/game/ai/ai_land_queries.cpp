@@ -5,7 +5,6 @@
 #include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -37,16 +36,13 @@ constexpr std::int32_t kSparseGrowth = 32;
 
 }  // namespace
 
-S3RE_FUNCTION(0x00571f60, AI_ResourceAmountOfKindAt);
-S3RE_FUNCTION(0x00571fa0, AI_ResourceAmountNear);
-S3RE_FUNCTION(0x0059a720, AI_IsFarmLand);
-S3RE_FUNCTION(0x0058a250, AI_NextSparseMapOffset);
-
 // 0x571f60: How much of a given resource (coal, iron, gold,...) lies in the ground of a tile, for the computer players'
 // mine planning (0 for another resource).
 std::uint16_t AI_ResourceAmountOfKindAt(std::uint16_t x, std::uint16_t y, std::uint16_t kind) {
     return AI_ResourceKindAt(x, y) == kind ? AI_ResourceAmountAt(x, y) : 0;
 }
+
+S3RE_FUNCTION(0x00571f60, AI_ResourceAmountOfKindAt);
 
 // 0x571fa0: How much of a resource lies in the ground on and around a tile (two rings), for the computer players'
 // choice of a mine site.
@@ -66,6 +62,8 @@ std::uint16_t AI_ResourceAmountNear(std::uint16_t x, std::uint16_t y, std::uint1
     return static_cast<std::uint16_t>(total);
 }
 
+S3RE_FUNCTION(0x00571fa0, AI_ResourceAmountNear);
+
 // 0x59a720: Whether the land around a tile is good farm land for the player's race (grain; wine for the Romans, rice
 // for the Asians), so that the computer player keeps it free of a woodcutter (probably).
 bool AI_IsFarmLand(std::uint8_t player, std::uint16_t x, std::uint16_t y) {
@@ -81,6 +79,8 @@ bool AI_IsFarmLand(std::uint8_t player, std::uint16_t x, std::uint16_t y) {
     }
 }
 
+S3RE_FUNCTION(0x0059a720, AI_IsFarmLand);
+
 // 0x58a250: The next map offset of a search around a point that takes fewer offsets the farther it gets (*index grows
 // by a 32nd of itself), for the computer players' choice of a random point near a settler; (0, 0) at the end.
 void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t* dy) {
@@ -94,5 +94,7 @@ void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t*
     const std::int32_t current = *index;
     *index = current + current / kSparseGrowth;
 }
+
+S3RE_FUNCTION(0x0058a250, AI_NextSparseMapOffset);
 
 }  // namespace s3re::game

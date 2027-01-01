@@ -7,7 +7,6 @@
 // 8.8 fixed point from the apex.
 
 #include "game/framework/surface_access.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"

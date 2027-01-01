@@ -17,6 +17,7 @@
 // done, 0x20 + k: a ship-like order is done) and +0x20 the units still to be put in; +0x19 counts workers starting (also in
 // the other families' start jobs).
 
+#include "game/enums/buildings.h"
 #include "game/environment/map_effects.h"
 #include "game/debug_log.h"
 #include "game/settlers/jobs/settler_jobs.h"
@@ -368,20 +369,18 @@ JobResult ToolsmithToolDone(SettlerContext& ctx) {
 
 // ----------------------------------------------------------------- war machine workshops
 
-// Per workshop (catapult, ballista, cannon; k = 0, 1, 2): the third input
+// Per workshop (catapult, ballista, cannon; k = 0, 1, 2, its race): the third input
 // and the jobs.
 struct Workshop {
     Good third;
-    Job work;              // 0x129 / 0x12b / 0x12d: waits for inputs
-    Job check;             // 0x137 / 0x138 / 0x139: after putting a unit in
-    std::uint32_t notify;  // NotifyLocalPlayer kind when a unit is done
+    Job work;     // 0x129 / 0x12b / 0x12d: waits for inputs
+    Job check;    // 0x137 / 0x138 / 0x139: after putting a unit in
+    Notice done;  // a unit is
 };
-constexpr Workshop kWorkshops[3] = {{G::Stone, Job::CatapultWorkshopPutInput, Job::CatapultProduction, 13},
-                                    {G::Log, Job::BallistaWorkshopPutInput, Job::BallistaProduction, 14},
-                                    {G::Gunpowder, Job::CannonWorkshopPutInput, Job::CannonProduction, 15}};
-constexpr std::uint8_t kStateUnitDone = 0x10;    // + k
-constexpr std::uint8_t kStateAmmunition = 0x20;  // + k
-constexpr std::uint32_t kNotifyAmmunitionDone = 23;
+constexpr Workshop kWorkshops[3] = {
+    {G::Stone, Job::CatapultWorkshopPutInput, Job::CatapultProduction, Notice::kCatapultDone},
+    {G::Log, Job::BallistaWorkshopPutInput, Job::BallistaProduction, Notice::kBallistaDone},
+    {G::Gunpowder, Job::CannonWorkshopPutInput, Job::CannonProduction, Notice::kCannonDone}};
 constexpr std::uint8_t kAmmunitionPerOrder = 6;  // shots
 
 // 0x4f0229 / 0x4f04cc / 0x4f0730 (jobs 0x137..0x139): once all units are in
@@ -394,7 +393,7 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
     Building& building = BuildingAt(ctx.world, number);
     if (building.workshop.units_left == 0 && building.workshop.state != 0) {
         const std::uint8_t state = building.workshop.state;
-        if (state == kStateUnitDone + k) {
+        if (state == kOrderWarMachine + k) {
             ctx.world->ReleaseBuildingExtraTiles(number);
             const std::uint32_t y = building.y + static_cast<std::uint32_t>(g_extraTilesCentre[k][1]);
             const std::uint32_t x = building.x + static_cast<std::uint32_t>(g_extraTilesCentre[k][0]);
@@ -402,15 +401,15 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
             if (k == 0) {
                 DebugLog(texts::kCatapultProduction, ctx.settler.owner);
                 building.workshop.state = 0;
-                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.notify, ctx.settler.x, ctx.settler.y);
+                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.done, ctx.settler.x, ctx.settler.y);
             } else {
-                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.notify, ctx.settler.x, ctx.settler.y);
+                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.done, ctx.settler.x, ctx.settler.y);
                 building.workshop.state = 0;
             }
-        } else if (state == kStateAmmunition + k) {
+        } else if (state == kOrderAmmunition + k) {
             ctx.world->ReleaseBuildingExtraTiles(number);
             building.ammunition = static_cast<std::uint8_t>(building.ammunition + kAmmunitionPerOrder);
-            ctx.world->NotifyLocalPlayer(ctx.settler.owner, kNotifyAmmunitionDone, ctx.settler.x, ctx.settler.y);
+            ctx.world->NotifyLocalPlayer(ctx.settler.owner, Notice::kAmmunitionDone, ctx.settler.x, ctx.settler.y);
             building.workshop.state = 0;
         }
     }

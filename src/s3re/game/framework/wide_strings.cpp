@@ -9,9 +9,6 @@
 
 namespace s3re::game {
 
-S3RE_FUNCTION(0x0060b6a0, WideToNarrowString);
-S3RE_FUNCTION(0x0060b840, NarrowToWideString);
-
 namespace {
 
 // The characters of a string, up to a zero.
@@ -26,7 +23,11 @@ std::basic_string_view<Char> UpToZero(const std::basic_string<Char>& text) {
 // Converts a 16-bit text (an edit field's) to an 8-bit string.
 std::string WideToNarrowString(const std::u16string& source) { return msvc6::NarrowText(UpToZero(source)); }
 
+S3RE_FUNCTION(0x0060b6a0, WideToNarrowString);
+
 // Converts an 8-bit string to a 16-bit text (for an edit field).
 std::u16string NarrowToWideString(const std::string& source) { return msvc6::WideText(UpToZero(source)); }
+
+S3RE_FUNCTION(0x0060b840, NarrowToWideString);
 
 }  // namespace s3re::game

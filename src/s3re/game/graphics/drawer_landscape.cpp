@@ -2,12 +2,12 @@
 // selection and cell markers. A sprite's brightness is four times the cell's light; animations run on the draw data's
 // clock plus the cell's map position, so that neighbours differ.
 
+#include "game/enums/objects.h"
 #include "game/graphics/drawer_queues.h"
 #include "game/graphics/graphics_helpers.h"
 #include "game/graphics/screen_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"
@@ -33,8 +33,8 @@ constexpr std::uint32_t kNoParamMask = 0x3f;
 // Ids of the sound effects (CSoundData::GetEffect).
 constexpr std::uint32_t kSoundWaterA = 0x48;
 constexpr std::uint32_t kSoundWaterB = 0x4f;
-constexpr std::uint32_t kSoundObjectF3 = 0x5c;
-constexpr std::uint32_t kSoundObjectF8 = 0x75;
+constexpr std::uint32_t kSoundFire = 0x5c;
+constexpr std::uint32_t kSoundBees = 0x75;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::int32_t kAmbientKind = 16;  // the ambient sound kind of objects 0xf8..0xfd
 constexpr int kAmbientChance = 30500;      // rand() above this plays it (of 32767)
@@ -254,11 +254,11 @@ bool In(std::uint32_t type, std::uint32_t first, std::uint32_t last) {
 
 // The object itself.
 void QueueObject(Drawing& d, std::uint32_t object) {
-    if (object == 0xff) {
+    if (object == kObjectCleared) {
         QueueRaceMarker(d, kMarkerSlot, d.Phase(1) % 12, d.row, d.Row2() - 1);
         return;
     }
-    if (object == 0xfe) {  // noqa-style: object and range ids
+    if (object == kShownBorder) {
         QueueRaceMarker(d, kMarker2Slot, 0, d.Row2(), d.Row2());
         return;
     }
@@ -268,47 +268,52 @@ void QueueObject(Drawing& d, std::uint32_t object) {
             return;
         }
     }
-    if (object == 0x72) {  // noqa-style: object and range ids
+    if (object == kObjectDockLine) {
         d.QueueSprite(2, Drawing::FrameOf(d.Animation(0x10070), 0), d.param);
         return;
     }
-    if (In(object, 0x44, 0x51)) {  // trees (0x4d340d)
+    if (In(object, kObjectFirstTree, 0x51)) {  // trees (0x4d340d)
         std::int32_t frame = static_cast<std::int32_t>(d.Phase(3) & 31);
         if (frame >= 17) {
             frame = 32 - frame;
         }
-        const auto& ids = g_treeAnimations[object - 0x44];
+        const auto& ids = g_treeAnimations[object - kObjectFirstTree];
         d.ShadowAndSprite(ids[1], frame, ids[0], frame);
-    } else if (In(object, 0x55, 0x5d)) {
-        d.ShadowAndSprite(0x10017, kGrainFrames[object - 0x55], 0x10017, kGrainFrames[object - 0x55]);
-    } else if (In(object, 0x5e, 0x66)) {
-        d.ShadowAndSprite(0x10019, kVineFrames[object - 0x5e], 0x10019, kVineFrames[object - 0x5e]);
-    } else if (In(object, 0x67, 0x6f)) {
-        d.ShadowAndSprite(0x10018, kRiceFrames[object - 0x67], 0x10018, kRiceFrames[object - 0x67]);
-    } else if (In(object, 0x80, 0xe7)) {  // 0x4d3a87
-        const std::int32_t frame = static_cast<std::int32_t>(object - 0x80) / 8;
+    } else if (In(object, kObjectGrainSown, kObjectGrainDone)) {
+        d.ShadowAndSprite(0x10017, kGrainFrames[object - kObjectGrainSown], 0x10017,
+                          kGrainFrames[object - kObjectGrainSown]);
+    } else if (In(object, kObjectVinePlanted, kObjectVineDone)) {
+        d.ShadowAndSprite(0x10019, kVineFrames[object - kObjectVinePlanted], 0x10019,
+                          kVineFrames[object - kObjectVinePlanted]);
+    } else if (In(object, kObjectRicePlanted, kObjectRiceDone)) {
+        d.ShadowAndSprite(0x10018, kRiceFrames[object - kObjectRicePlanted], 0x10018,
+                          kRiceFrames[object - kObjectRicePlanted]);
+    } else if (In(object, kObjectFirstFelledTree, kObjectLastYoungTree)) {  // 0x4d3a87
+        const std::int32_t frame = static_cast<std::int32_t>(object - kObjectFirstFelledTree) / 8;
         const auto& ids = g_growingTreeAnimations[object & 7];
         const gfx::GfxDword shadow =
             Drawing::ImageChecked(d.ShadowAnimation(ids[1]), static_cast<std::uint32_t>(frame));
         d.QueueShadow(d.Row2(), shadow);
         const gfx::GfxDword sprite = Drawing::FrameOf(d.Animation(ids[0]), frame);
-        d.QueueSprite(In(object, 0xb8, 0xcf) ? d.Row2() - 15 : d.Row2(), sprite, d.param);
-    } else if (In(object, 0xf3, 0xf6)) {  // 0x4d4119
+        d.QueueSprite(In(object, kObjectFirstRottingTree, kObjectLastRottingTree) ? d.Row2() - 15 : d.Row2(), sprite,
+                      d.param);
+    } else if (In(object, kObjectFireStart, kObjectFireOut)) {  // 0x4d4119
         const std::uint32_t frame = d.Phase(2) % 24;
         d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(0xd003b), static_cast<std::int32_t>(frame)), d.param);
         if (frame == 0 && d.NearView() && d.SoundEnabled()) {
-            d.PlaySound(kSoundObjectF3, 0, 0);
+            d.PlaySound(kSoundFire, 0, 0);
         }
-    } else if (In(object, 0xf7, 0xfd)) {  // 0x4d421e
+    } else if (In(object, kObjectHive, kObjectHiveFull)) {  // 0x4d421e
         const std::int32_t frame = static_cast<std::int32_t>(d.Phase(3) & 31);
         d.QueueShadow(d.Row2(), Drawing::ImageChecked(d.ShadowAnimation(0x6000b), 0));
-        d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(g_objectF7Animations[object - 0xf7]), frame), d.param);
-        if (object >= 0xf8 && d.self->ambient_count[kAmbientKind] > 0 &&  // noqa-style: object and range ids
+        d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(g_objectF7Animations[object - kObjectHive]), frame),
+                      d.param);
+        if (object > kObjectHive && d.self->ambient_count[kAmbientKind] > 0 &&
             static_cast<std::int32_t>(msvc6::Rand()) > kAmbientChance) {
             const std::uint32_t volume = d.self->AmbientSoundVolume(kAmbientKind, 1, 100, 0xfffffce0u);
             const std::uint32_t pan = d.self->AmbientSoundPan(kAmbientKind);
             if (d.SoundEnabled()) {
-                d.PlaySound(kSoundObjectF8, volume, pan);
+                d.PlaySound(kSoundBees, volume, pan);
             }
         }
     } else if (In(object, kStoneObjects.first, kStoneObjects.last)) {  // 0x4d439a
@@ -320,8 +325,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
                 continue;
             }
             std::int32_t frame = static_cast<std::int32_t>(object - range.first);
-            // noqa-style: object and range ids
-            if (range.first == 0x01 && In(object, 13, 16) && d.cell->terrain <= 7) {
+            if (range.first == kObjectFirstBigStone && In(object, 13, 16) && d.cell->terrain <= 7) {
                 frame = 36 - static_cast<std::int32_t>(object);
             }
             d.ShadowAndSprite(range.shadow, frame, range.sprite, frame);

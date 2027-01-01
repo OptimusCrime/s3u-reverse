@@ -3,6 +3,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/lobby_received.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -12,8 +13,6 @@
 #include <string>
 
 namespace s3re::game {
-std::uint32_t Lobby_CLMMessage14_GetDword4(framework::CLMGeneric* self);  // 0x5e8000
-std::string Lobby_CLMMessage36_GetText(framework::CLMGeneric* self);      // 0x5e8250
 
 namespace {
 
@@ -43,24 +42,25 @@ void SetOwnPlayer(LobbySession* session, std::uint32_t id, std::uint32_t clan, c
 }  // namespace
 
 // Probably the lobby server's logon answer with the own player's id: the session creates its own player record.
-void lobby::LobbySession::OnMessage14(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnOwnPlayer(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     CheckNoPlayerYet(session, sender, kMessage14);
-    SetOwnPlayer(session, Lobby_CLMMessage14_GetDword4(message), 0, std::string(), kMessage14);
+    SetOwnPlayer(session, lobby::received::OwnPlayer(message).Id(), 0, std::string(), kMessage14);
 }
 
 // The clan server's logon answer: logged, and the session creates its own player record with the id and name from the
 // message.
-void lobby::LobbySession::OnMessage36(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnClanLogon(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     CheckNoPlayerYet(session, sender, kClanLogon);
-    std::string text = Lobby_CLMMessage36_GetText(message);
-    const std::uint32_t clan = message->DwordAt4();
-    DebugLog(texts::kLogClanLogon, clan, text.c_str());
-    SetOwnPlayer(session, message->FirstDword(), clan, text, kClanLogon);
+    const lobby::received::ClanLogon logon(message);
+    const std::string name = logon.Name();
+    const std::uint32_t clan = logon.Clan();
+    DebugLog(texts::kLogClanLogon, clan, name.c_str());
+    SetOwnPlayer(session, logon.Id(), clan, name, kClanLogon);
 }
 
-S3RE_METHOD(0x005d7300, lobby::LobbySession::OnMessage14);
-S3RE_METHOD(0x005d7830, lobby::LobbySession::OnMessage36);
+S3RE_METHOD(0x005d7300, lobby::LobbySession::OnOwnPlayer);
+S3RE_METHOD(0x005d7830, lobby::LobbySession::OnClanLogon);
 
 }  // namespace s3re::game

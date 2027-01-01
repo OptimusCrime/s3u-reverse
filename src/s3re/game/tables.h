@@ -39,7 +39,7 @@ struct ShipyardInputs {
     std::int32_t first;   // +0x0 Building byte 0x1a
     std::int32_t second;  // +0x4 Building byte 0x1b
     std::int32_t third;   // +0x8 Building byte 0x1c
-    std::int32_t unkc;
+    std::int32_t rounds;  // +0xc its building takes this many rounds of 10 steps (the drawer shows as much of it)
 };
 static_assert(sizeof(ShipyardInputs) == 0x10);
 
@@ -82,7 +82,7 @@ S3RE_CONSTANT(g_cursorResources, 0x656a58, const CursorResource[kCursorResourceC
 // table (same contents; the dword after it is 0x70001).
 S3RE_CONSTANT(g_menuCursorResources, 0x6577ac, const CursorResource[kCursorResourceCount]);
 
-// ------------------------------------------------------------ map and movement
+// map and movement
 // Pathing cost per terrain type (signed).
 S3RE_CONSTANT(g_terrainCost, 0x65857c, const std::int8_t[256]);
 // x and y steps of the six directions.
@@ -95,7 +95,7 @@ S3RE_CONSTANT(g_pathAxisTable, 0x65870c, const std::int32_t[6][4]);
 // Walking time added per terrain type.
 S3RE_CONSTANT(g_terrainSpeed, 0x658c1c, const std::uint8_t[256]);
 
-// ------------------------------------------------------------ settler types
+// settler types
 // Per settler type (0x30 types): its class (0 = civilian; 9 and 1 are
 // builders and diggers, 3 carriers...), the pathing turn cost, the start
 // health and the walking speed (the original reads its low byte).
@@ -106,7 +106,7 @@ S3RE_CONSTANT(g_settlerTypeSpeed, 0x6591a4, const std::int32_t[0x30]);
 // Animation ids per (kind * 4 + race).
 S3RE_CONSTANT(g_settlerAnimations, 0x6a8060, const std::uint32_t[]);
 
-// ------------------------------------------------------------ races
+// races
 // Per race the eight spells it can cast.
 S3RE_CONSTANT(g_raceSpells, 0x658d64, const std::uint32_t[][8]);
 // Per spell (the numbers of g_raceSpells) the value a player's spell_mana
@@ -126,7 +126,7 @@ S3RE_CONSTANT(g_raceShotTime, 0x659dc0, const std::int32_t[4]);
 // marker in path_cache[4]); meaning to be named.
 S3RE_CONSTANT(g_raceAttackValue659db0, 0x659db0, const std::int32_t[4]);
 
-// ------------------------------------------------------------ buildings
+// buildings
 // Building layouts: per (race * 57 + type) 2400 bytes of uint32 lists
 // (footprint, land, levelling tiles...), each ended by a marker.
 S3RE_CONSTANT(g_buildingLayouts, 0x6aa170, const std::uint32_t[][600]);
@@ -167,7 +167,7 @@ S3RE_CONSTANT(g_tradeShipPlaces, 0x659654, const std::int32_t[4]);
 // Per spell the steps between its effects and what it does (20 for all of them).
 S3RE_CONSTANT(g_spellTicks, 0x658ee4, const std::int32_t[]);
 
-// ------------------------------------------------------------ effects and spells
+// effects and spells
 // Per race: when the sails of a mill start to turn and for how long (ticks).
 S3RE_CONSTANT(g_millSailsDelay, 0x65a19c, const std::uint32_t[4]);
 S3RE_CONSTANT(g_millSailsTicks, 0x65a1ac, const std::uint32_t[4]);
@@ -202,7 +202,7 @@ S3RE_CONSTANT(g_convertGoodsTo, 0x65a50c, const std::int32_t[4]);
 // Per notification type.
 S3RE_CONSTANT(g_notificationKinds, 0x659dd0, const NotificationKind[]);
 
-// ------------------------------------------------------------ computer players
+// computer players
 // Default per-candidate value (AI_RecordBestCandidate).
 S3RE_CONSTANT(g_aiCandidateDefaults, 0x7329d0, const std::uint16_t[]);
 // The agent kinds a computer player makes, in order (0..10, ends at 0xffff;
@@ -303,7 +303,7 @@ S3RE_CONSTANT(g_buildingSequencePositions31, 0x6a1d5c, const std::int32_t[4][3][
 // the extra sprite's position {dx, dy, ...} (24 bytes) per type + race * 57.
 S3RE_CONSTANT(g_buildingExtraSpritePositions, 0x6a1dbc, const std::int32_t[][6]);
 
-// ------------------------------------------------------------ library data
+// library data
 // std::string::npos of S3.EXE's statically linked library (read at run
 // time, like the original).
 S3RE_CONSTANT(g_stringNpos, 0x655390, const volatile std::uint32_t);
@@ -349,15 +349,14 @@ S3RE_CONSTANT(g_gfxGroupNames, 0x7a2dbc, const char[kGfxGroupNameCount][4]);
 // PCM stereo 16-bit at 22050, 22050 and 11025 Hz.
 S3RE_CONSTANT(g_primaryFormats, 0x7a2fb8, const std::uint8_t[3][0x18]);
 
-// ---- wip/ddraw-render: COM identifiers DirectX::CDirectDraw uses
+// COM identifiers DirectX::CDirectDraw uses
 // (GUIDs in .rdata, 16 bytes each).
 S3RE_CONSTANT(g_clsidDirectDraw, 0x65a908, const std::uint8_t[16]);        // CLSID_DirectDraw
 S3RE_CONSTANT(g_iidDirectDraw2, 0x65a938, const std::uint8_t[16]);         // IID_IDirectDraw2
 S3RE_CONSTANT(g_iidDirectDrawSurface3, 0x65a978, const std::uint8_t[16]);  // IID_IDirectDrawSurface3
-// wip/console-r9: GUID_SysMouse (GameConfig::DetectDirectX creates the DirectInput mouse with it).
+// GUID_SysMouse (GameConfig::DetectDirectX creates the DirectInput mouse with it).
 S3RE_CONSTANT(g_guidSysMouse, 0x65b388, const framework::Guid);
-// ---- wip/settings-load (session 58)
-// wip/ui-gdi batch: the serial number check digit (GameConfig::SerialCheckDigit
+// the serial number check digit (GameConfig::SerialCheckDigit
 // 0x411fd0, a Verhoeff-like scheme over 12 positions). The tables are read
 // as one dword array each; the original indexes the position table with the
 // digit's character code ('0' = 48), so it reads past it into the tables
@@ -372,7 +371,7 @@ S3RE_GLOBAL_PART(g_serialFinal, 0x6557f4, g_serialTables, const std::int32_t);  
 // rejects (pointers to texts; their contents are not quoted here).
 S3RE_CONSTANT(g_serialBlacklist, 0x697108, const char* const[3]);
 
-// wip/logic-r4: the CD music (CLogicThread::PlayNextMusicTrack 0x53f5f0).
+// the CD music (CLogicThread::PlayNextMusicTrack 0x53f5f0).
 // Four playlists per CD version (one per race; the Amazons' CD has four
 // tracks per list, the others three), and the playlist lengths
 // [version][list]. Indexed as the original does (playlist * stride +
@@ -409,7 +408,7 @@ S3RE_CONSTANT(g_buildingNameTexts, 0x6a00a8, const std::uint32_t[]);
 // the goods it takes in).
 S3RE_CONSTANT(g_buildingPanelGoods, 0x6a018c, const std::int32_t[][4]);
 
-// wip/logic-r8: the tutorial's steps (CLogicThread::AdvanceTutorialStep
+// the tutorial's steps (CLogicThread::AdvanceTutorialStep
 // 0x53f950): {step, next step, message kind (253 / 254), text id}; the
 // search for the current step has no end marker.
 struct TutorialStep {
@@ -421,11 +420,10 @@ struct TutorialStep {
 static_assert(sizeof(TutorialStep) == 16);
 S3RE_CONSTANT(g_tutorialSteps, 0x72faf0, const TutorialStep[]);
 
-// wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
-// --- events-r8 frame ---
+// CLogicThread::ProcessEvents (logic/events/).
 // (end of the part)
 //
-// --- events-r8 part A (build menu, settler menus) ---
+// build menu, settler menus
 // The goods of the settler menu's history chart grid (page 4), indexed by
 // world chart_selection (1 + cell; index 0 is 0); signed bytes. The
 // grid's seventh column/row indexes read on past the 34 goods. Passed as
@@ -434,21 +432,20 @@ S3RE_CONSTANT(g_tutorialSteps, 0x72faf0, const TutorialStep[]);
 S3RE_CONSTANT(g_chartGoods, 0x65a117, const std::int8_t[]);
 // (end of the part)
 //
-// --- events-r8 part B (statistics) ---
+// statistics
 // (end of the part)
 //
-// --- events-r8 part C (building info) ---
+// building info
 // The goods of the storehouse's goods choice (menu 4 page 18), 6 x 6 cells
 // row by row (ProcessEvents 0x5308e6; the same goods as g_tradeMenuGoods).
 S3RE_CONSTANT(g_goodsChoiceGrid, 0x65a118, const std::int8_t[36]);
 // (end of the part)
 //
-// --- events-r8 part D (message menus, players, soldiers) ---
+// message menus, players, soldiers
 // (end of the part)
 //
-// --- events-r8 end ---
 
-// wip/drawer-r9: DirectX::CDirectInputException::ErrorCodeToString
+// DirectX::CDirectInputException::ErrorCodeToString
 // (0x5b98e0): the DirectInput result codes and their names ("DI_OK",
 // "DIERR_INPUTLOST", ...), 42 pairs (0x79e788..0x79e8d8); the first match
 // counts (several names share a code).
@@ -468,7 +465,6 @@ S3RE_CONSTANT(g_mouseDataFormat, 0x62ef60, const framework::DirectInputDataForma
 // Its seven DIOBJECTDATAFORMATs (GUID pointer, offset, type, flags: X, Y,
 // Z axes, four buttons), right before it in S3.EXE's code section (dinput.lib
 // data); the host keeps both when it fills the code with int 3.
-// --- logic-r9 ---
 // CLogicThread::PrepareDrawData (0x51f110). The goods of the side panel
 // in its order (36 signed bytes; the last two 0): menus 2 and 3 show the
 // player's goods, the area's settings and GoodAllowedForRace per
@@ -480,14 +476,13 @@ S3RE_CONSTANT(g_panelGoodsPosition, 0x658d3f, const std::int8_t[]);
 // Per building type a graphics id (0x80000 + n, probably its icon):
 // menu 2 page 3 shows the six chosen consumers' (g_consumerBuildingType).
 S3RE_CONSTANT(g_buildingTypeIcon, 0x659330, const std::uint32_t[]);
-// (end of logic-r9)
 
-// r18-part4: CCampaignEndDialog's constructor (0x476d60): the full-screen
+// CCampaignEndDialog's constructor (0x476d60): the full-screen
 // picture per campaign (indexed by its argument / 8; -1: none).
 S3RE_CONSTANT(g_campaignEndPictures, 0x657a30, const std::uint32_t[8]);
 // The text ids of the random-map dialog's third combo (CMapSelectDialog +0x17c0:
 // 0x90090..0x90093; read by the constructor 0x47fea0).
-// r20-part4: CCampaignDialog's constructor (0x478b90): per campaign mission
+// CCampaignDialog's constructor (0x478b90): per campaign mission
 // (0..71) the text id of its briefing (the upper text view; 0x70000 + n)
 // and of its second text (the lower text view; 0x70048 + n; 71 entries, the
 // 72nd read is g_campaignEndPictures[0]), and the briefing audio file
@@ -499,13 +494,13 @@ S3RE_CONSTANT(g_missionBriefingAudio, 0x69d8c8, const char* const[72]);
 // (0..71) its map file ("S3\Mis_M\R\r1.map" ... "S3Qota\Mis_M\G\g12.map"),
 // appended to GameConfig::PathString of the mission's CD.
 S3RE_CONSTANT(g_missionMapNames, 0x69d7a8, const char* const[72]);
-// r20-part4: the campaign videos of CDrawThread::OnGameEnded 0x496190: after
+// the campaign videos of CDrawThread::OnGameEnded 0x496190: after
 // every second mission of the first group (mission m + 1 even: entry m / 2
 // - 1; "02_03_01.dat" ...), and of the Amazons campaign (entries 1..6 after
 // the missions 51, 56, 60, 63, 68, 72; "1.dat" ...; entry 0 "0.dat" before the campaign, 0x494aab).
 S3RE_CONSTANT(g_campaignVideos, 0x69d9e8, const char* const[12]);
 S3RE_CONSTANT(g_amazonsCampaignVideos, 0x69da18, const char* const[7]);
-// r19-part3: the known maps of the map checksum check 0x45dff0 (Dirk\mainwindow.cpp):
+// the known maps of the map checksum check 0x45dff0 (Dirk\mainwindow.cpp):
 // {name pattern ("Multi\*" or a map file), checksum, kind (0: a folder
 // pattern with '*', 1: one map)}, 78 entries.
 struct KnownMapEntry {

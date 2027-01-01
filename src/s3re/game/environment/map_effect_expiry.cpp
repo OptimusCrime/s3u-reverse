@@ -1,7 +1,6 @@
 // Expiry of map effects. The effects lie in lists per 256x256-pixel cell; every call checks a sixteenth of the cells, so the
 // whole map is checked every 16 steps. An open-ended effect (duration -1) is removed 15 ticks after its start.
 
-#include "game/call.h"
 #include "game/world.h"
 #include "registration.h"
 

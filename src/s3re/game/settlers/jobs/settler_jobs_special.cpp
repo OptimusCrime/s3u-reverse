@@ -3,6 +3,7 @@
 // (338, 403, 404), the beekeeper (353..369), the alchemist (339..352), the mead maker (380..389), the war machine
 // workshops' gong order (400..402), the plain "wait ten ticks" handler of jobs 23, 141, 325, 326 and job 304.
 
+#include "game/enums/buildings.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/settlers/jobs/settler_jobs.h"
@@ -27,7 +28,7 @@ constexpr std::uint8_t kFreeOwner = 0xff;      // Tile::owner
 constexpr Good kPileGoodNone = Good::Empty;    // Pile::good of an empty building pile
 constexpr std::uint8_t kTileNoThief = 0x20;    // Tile::flags: a thief takes nothing here (probably)
 constexpr std::uint8_t kTileBlocking = 0x09;   // Tile::flags bits 0 and 3: occupied
-constexpr std::uint8_t kGongOrdered = 0x13;    // BuildingWorkshopBytes::state: a gong is ordered (UpdateEconomy)
+constexpr std::uint8_t kGongOrdered = kOrderWarMachine + Value(Race::Amazon);
 
 Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
 // The tile `rows` x-steps from (x, y) (one row = 0x300 tiles).
@@ -367,10 +368,10 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
             ctx.Workplace().workshop.state = 0;
             ship.slot = 0;
             if (ship.art == SettlerType::TradeShip) {
-                world->NotifyLocalPlayer(s.owner, 21, s.x, s.y);
+                world->NotifyLocalPlayer(s.owner, Notice::kTradeShipDone, s.x, s.y);
             }
             if (ship.art == SettlerType::Ferry) {
-                world->NotifyLocalPlayer(s.owner, 22, s.x, s.y);
+                world->NotifyLocalPlayer(s.owner, Notice::kFerryDone, s.x, s.y);
             }
         }
         s.job = Job::ShipyardLeaveSlipway;
@@ -770,16 +771,16 @@ JobResult AlchemistStart(SettlerContext& ctx) {
 }
 
 // 0x4f85b5, job 346 (0x15a): rolls how much iron and gold
-// come out, each 0..3 (20% 0, 50% 1, 20% 2, 10% 3), capped by the
+// come out, each 0..3 (20% 0, 50% 1, 20% 2, 10% 3 of the 16-bit random numbers), capped by the
 // room in the door piles (8 units).
 std::uint32_t RollYield(std::uint32_t roll) {
-    if (roll <= 0x3333) {  // noqa-style: 16-bit random thresholds
+    if (roll <= 13107) {
         return 0;
     }
-    if (roll <= 0xb333) {  // noqa-style: 16-bit random thresholds
+    if (roll <= 45875) {
         return 1;
     }
-    return roll > 0xe665 ? 3 : 2;  // noqa-style: 16-bit random thresholds
+    return roll > 58981 ? 3 : 2;
 }
 
 JobResult AlchemistRoll(SettlerContext& ctx) {
@@ -904,7 +905,7 @@ JobResult GongProduction(SettlerContext& ctx) {
         world->CreateSevenTileUnit(Value(SettlerType::Catapult), s.owner, x, y);
         DebugLog(texts::kGongProduction, static_cast<std::uint32_t>(s.owner));
         b.workshop.state = 0;
-        world->NotifyLocalPlayer(s.owner, 41, x, y);
+        world->NotifyLocalPlayer(s.owner, Notice::kGongDone, x, y);
     }
     s.job = Job::GongFetch;
     s.counter = 0;

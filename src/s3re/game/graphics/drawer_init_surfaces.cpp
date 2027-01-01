@@ -1,6 +1,5 @@
 #include "game/framework/win32_throwers.h"
 #include "game/framework/surface_access.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"

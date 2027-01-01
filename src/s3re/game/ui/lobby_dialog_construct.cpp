@@ -3,7 +3,6 @@
 // chat.
 
 #include "game/class_types.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/menu_shared_layout.h"

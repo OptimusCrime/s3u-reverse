@@ -48,4 +48,10 @@ inline const layout::Tile& TileAt(const CGameData* world, std::uint32_t x, std::
     return TileAt(const_cast<CGameData*>(world), x, y);
 }
 
+// The tile dx, dy steps from a tile offset.
+inline layout::Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
+    return TileAtOffset(
+        world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes + static_cast<std::uint32_t>(dy) * kTileBytes);
+}
+
 }  // namespace s3re::game

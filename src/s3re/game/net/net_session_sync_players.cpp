@@ -1,7 +1,6 @@
 // The session's list of players to synchronise (Dirk\Net.cpp).
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/framework/netsession_layout.h"

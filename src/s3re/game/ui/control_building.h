@@ -2,7 +2,6 @@
 
 // What the constructors of CScreenGroup and the classes with a CScreenGroup part need.
 
-#include "game/call.h"
 #include "game/strings.h"
 #include "game/ui/screen_element_layout.h"
 #include "msvc6/virtual_class.h"

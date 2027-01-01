@@ -3,7 +3,6 @@
 
 #include "game/framework/win32_errors.h"
 #include "game/net/event_file_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"

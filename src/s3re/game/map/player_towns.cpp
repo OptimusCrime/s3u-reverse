@@ -13,7 +13,6 @@
 // (symmetric random maps have no start positions, so the game never does this).
 
 #include "game/buildings/building_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"

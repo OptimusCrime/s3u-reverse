@@ -2,7 +2,6 @@
 // returns what that returns; without a session there is nothing to do.
 
 #include "game/framework/framework_layout.h"
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"

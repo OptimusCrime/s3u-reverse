@@ -6,7 +6,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/net/menu_shared_lock.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"

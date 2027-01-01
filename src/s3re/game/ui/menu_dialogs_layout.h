@@ -62,33 +62,29 @@ struct CGameSetupDialog : ui::CDialog {
     ui::CStaticText map_name_label;               // 0x0330
     ui::CStaticText map_name_text;                // 0x0374
     ui::CStaticText goods_label;                  // 0x03b8
-    std::uint8_t unk03fc[0x4];
-    CDropdown goods_dropdown;                // 0x0400
-    ui::CStaticText timeout_label;           // 0x0a8c
-    CDropdown timeout_dropdown;              // 0x0ad0
-    ui::CTextButton fixed_setup_button;      // 0x115c team setup 2, variant 4
-    ui::CTextButton duel_button;             // 0x11f0 probably one player against one: team setup 1, variant 0
-    ui::CTextButton clan_button;             // 0x1284 two teams picked by clan
-    ui::CTextButton amazons_button;          // 0x1318
-    ui::CTextButton goods_objective_button;  // 0x13ac the goods objective ("NGO")
-    ui::CStaticText teams_label;             // 0x1440
-    ui::CStaticText setup_label;             // 0x1484
-    CDropdown team_setup_dropdown;           // 0x14c8
-    std::uint8_t unk1b54[0x4];
-    CDropdown team_variant_dropdown;   // 0x1b58
-    ui::CStaticText players_label;     // 0x21e4
-    ui::CStaticText team_count_label;  // 0x2228
-    std::uint8_t unk226c[0x4];
-    CUpDown team_count_updown;        // 0x2270
-    ui::CStaticText per_team_label;   // 0x24b4
-    CUpDown humans_updown;            // 0x24f8 players per team
-    ui::CStaticText computers_label;  // 0x273c
-    CUpDown computers_updown;         // 0x2780 computer players per team
-    ui::CStaticText team_list_label;  // 0x29c4
-    ui::CListView team_list;          // 0x2a08
-    ui::CTextButton cancel_button;    // 0x2fc4
-    ui::CTextButton ok_button;        // 0x3058
-    std::uint8_t unk30ec[0x4];
+    CDropdown goods_dropdown;                     // 0x0400
+    ui::CStaticText timeout_label;                // 0x0a8c
+    CDropdown timeout_dropdown;                   // 0x0ad0
+    ui::CTextButton fixed_setup_button;           // 0x115c team setup 2, variant 4
+    ui::CTextButton duel_button;                  // 0x11f0 probably one player against one: team setup 1, variant 0
+    ui::CTextButton clan_button;                  // 0x1284 two teams picked by clan
+    ui::CTextButton amazons_button;               // 0x1318
+    ui::CTextButton goods_objective_button;       // 0x13ac the goods objective ("NGO")
+    ui::CStaticText teams_label;                  // 0x1440
+    ui::CStaticText setup_label;                  // 0x1484
+    CDropdown team_setup_dropdown;                // 0x14c8
+    CDropdown team_variant_dropdown;              // 0x1b58
+    ui::CStaticText players_label;                // 0x21e4
+    ui::CStaticText team_count_label;             // 0x2228
+    CUpDown team_count_updown;                    // 0x2270
+    ui::CStaticText per_team_label;               // 0x24b4
+    CUpDown humans_updown;                        // 0x24f8 players per team
+    ui::CStaticText computers_label;              // 0x273c
+    CUpDown computers_updown;                     // 0x2780 computer players per team
+    ui::CStaticText team_list_label;              // 0x29c4
+    ui::CListView team_list;                      // 0x2a08
+    ui::CTextButton cancel_button;                // 0x2fc4
+    ui::CTextButton ok_button;                    // 0x3058
     ui::CSelectFunctor<CGameSetupDialog> team_setup_functor;   // 0x30f0
     ui::CDefaultFunctor<CGameSetupDialog> choose_map_functor;  // 0x3108
     ui::CDefaultFunctor<CGameSetupDialog> team_count_functor;  // 0x3120
@@ -101,23 +97,21 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t teams_locked;                                 // 0x31b4 settings fixed by the map or the host
     std::uint8_t humans_locked;                                // 0x31b5 the players-per-team up-down disabled
     std::uint8_t computers_locked;                             // 0x31b6 the computers-per-team up-down disabled
-    std::uint8_t single_player;  // 0x31b7 not a multiplayer game (GameSettings::NewGame gets the opposite)
-    std::uint32_t team_setup;    // 0x31b8 the team setup kind
-    std::uint32_t team_variant;  // 0x31bc
-    std::uint32_t max_players;   // 0x31c0 the map's player limit
-    std::uint8_t ladder;         // 0x31c4 a ladder game (GameSettings +0x2a): the duel or the clan button is checked
-    std::uint8_t by_clan;        // 0x31c5 GameSettings +0x2b
-    std::uint8_t unk31c6[0x2];
-    std::int32_t team_count;          // 0x31c8
-    std::int32_t shown_team_count;    // 0x31cc the rows of team_list
-    std::uint32_t humans_default;     // 0x31d0 humans per team for all teams
-    std::uint32_t computers_default;  // 0x31d4
-    std::uint32_t goods_choice;       // 0x31d8
-    std::uint32_t timeout_choice;     // 0x31dc
-    std::uint8_t random_amazons;      // 0x31e0 random races include the Amazons
-    std::uint8_t map_needs_s3;        // 0x31e1
-    std::uint8_t goods_objective;     // 0x31e2 GameSettings +0xcd
-    std::uint8_t unk31e3[0x1];
+    std::uint8_t single_player;     // 0x31b7 not a multiplayer game (GameSettings::NewGame gets the opposite)
+    std::uint32_t team_setup;       // 0x31b8 the team setup kind
+    std::uint32_t team_variant;     // 0x31bc
+    std::uint32_t max_players;      // 0x31c0 the map's player limit
+    std::uint8_t ladder;            // 0x31c4 a ladder game (GameSettings +0x2a): the duel or the clan button is checked
+    std::uint8_t by_clan;           // 0x31c5 GameSettings +0x2b
+    std::int32_t team_count;        // 0x31c8
+    std::int32_t shown_team_count;  // 0x31cc the rows of team_list
+    std::uint32_t humans_default;   // 0x31d0 humans per team for all teams
+    std::uint32_t computers_default;             // 0x31d4
+    std::uint32_t goods_choice;                  // 0x31d8
+    std::uint32_t timeout_choice;                // 0x31dc
+    std::uint8_t random_amazons;                 // 0x31e0 random races include the Amazons
+    std::uint8_t map_needs_s3;                   // 0x31e1
+    std::uint8_t goods_objective;                // 0x31e2 GameSettings +0xcd
     std::uint32_t ngo_minutes;                   // 0x31e4 the goods objective's time-out
     containers::Vector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
     containers::Vector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
@@ -125,7 +119,6 @@ struct CGameSetupDialog : ui::CDialog {
     std::string map_name;                        // 0x3230
     std::string game_name;                       // 0x3240
     std::uint8_t updating;                       // 0x3250 UpdateControls runs: ignore the controls' messages
-    std::uint8_t unk3251[0x3];
     containers::Dictionary<std::int32_t, std::string> team_setups;  // 0x3254 the map's own setups
 
     void ApplyTeamSetup();
@@ -153,54 +146,49 @@ struct CMapSelectDialog : ui::CDialog {
     // 0x484260
     void Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) override;
 
-    s3re::game::menus::CDrawThread* owner;     // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::CTextButton tab_random;                // 0x00c8
-    ui::CTextButton tab_single;                // 0x015c
-    ui::CTextButton tab_multi;                 // 0x01f0
-    ui::CTextButton tab_user;                  // 0x0284
-    ui::CTextButton tab_saved;                 // 0x0318
-    ui::CTextButton cancel_button;             // 0x03ac
-    ui::CTextButton ok_button;                 // 0x0440
-    std::uint8_t unk04d4[0x4];
-    ui::CListBox map_list;             // 0x04d8
-    ui::CScreenGroup random_page;      // 0x093c
-    ui::CStaticText size_caption;      // 0x09dc
-    CDropdown size_dropdown;           // 0x0a20
-    ui::CStaticText detail_caption;    // 0x10ac
-    CDropdown detail_dropdown;         // 0x10f0
-    ui::CStaticText symmetry_caption;  // 0x177c
-    CDropdown symmetry_dropdown;       // 0x17c0
-    ui::CStaticText seed_caption;      // 0x1e4c
-    ui::CEditControl seed_edit;        // 0x1e90
-    ui::CScreenGroup saved_page;       // 0x1f20 the saved game's details
-    ui::CStaticText saved_caption1;    // 0x1fc0
-    ui::CStaticText saved_text1;       // 0x2004
-    ui::CStaticText saved_caption2;    // 0x2048
-    ui::CStaticText saved_text2;       // 0x208c
-    ui::CStaticText saved_caption3;    // 0x20d0
-    std::uint8_t unk2114[0x4];
-    ui::CListBox player_list;                     // 0x2118
-    containers::Vector<std::string> file_names;   // 0x257c
-    containers::Vector<std::string> shown_names;  // 0x2598
-    std::uint8_t unk25b4[0x4];
+    s3re::game::menus::CDrawThread* owner;                 // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;              // 0x00c4
+    ui::CTextButton tab_random;                            // 0x00c8
+    ui::CTextButton tab_single;                            // 0x015c
+    ui::CTextButton tab_multi;                             // 0x01f0
+    ui::CTextButton tab_user;                              // 0x0284
+    ui::CTextButton tab_saved;                             // 0x0318
+    ui::CTextButton cancel_button;                         // 0x03ac
+    ui::CTextButton ok_button;                             // 0x0440
+    ui::CListBox map_list;                                 // 0x04d8
+    ui::CScreenGroup random_page;                          // 0x093c
+    ui::CStaticText size_caption;                          // 0x09dc
+    CDropdown size_dropdown;                               // 0x0a20
+    ui::CStaticText detail_caption;                        // 0x10ac
+    CDropdown detail_dropdown;                             // 0x10f0
+    ui::CStaticText symmetry_caption;                      // 0x177c
+    CDropdown symmetry_dropdown;                           // 0x17c0
+    ui::CStaticText seed_caption;                          // 0x1e4c
+    ui::CEditControl seed_edit;                            // 0x1e90
+    ui::CScreenGroup saved_page;                           // 0x1f20 the saved game's details
+    ui::CStaticText saved_caption1;                        // 0x1fc0
+    ui::CStaticText saved_text1;                           // 0x2004
+    ui::CStaticText saved_caption2;                        // 0x2048
+    ui::CStaticText saved_text2;                           // 0x208c
+    ui::CStaticText saved_caption3;                        // 0x20d0
+    ui::CListBox player_list;                              // 0x2118
+    containers::Vector<std::string> file_names;            // 0x257c
+    containers::Vector<std::string> shown_names;           // 0x2598
     ui::CDefaultFunctor<CMapSelectDialog> tab_functor;     // 0x25b8
     ui::CDefaultFunctor<CMapSelectDialog> ok_functor;      // 0x25d0
     ui::CDefaultFunctor<CMapSelectDialog> cancel_functor;  // 0x25e8
     ui::CSelectFunctor<CMapSelectDialog> select_functor;   // 0x2600
-    std::int32_t map_type;  // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
-    std::string directory;  // 0x261c
-    std::string map_name;   // 0x262c
-    std::uint8_t updating;  // 0x263c
-    std::uint8_t unk263d[0x3];
-    std::string opened_name;                          // 0x2640 the map_name map_file was opened for
+    std::int32_t map_type;    // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
+    std::string directory;    // 0x261c
+    std::string map_name;     // 0x262c
+    std::uint8_t updating;    // 0x263c
+    std::string opened_name;  // 0x2640 the map_name map_file was opened for
     std::unique_ptr<fileformats::CMapFile> map_file;  // 0x2650
     // 0x2654 the map the dialog was opened on (SetCurrentMap), handed back on Cancel
     std::unique_ptr<fileformats::CMapFile> map2654;
     fileformats::MapInfoChunk map_info;        // 0x2658 the map's chunk 1
     fileformats::RandomMapChunk random_chunk;  // 0x2678 the settings of the random-map page
     std::uint8_t use_map2654;                  // 0x2690 set by Cancel: hand back map2654, the map before
-    std::uint8_t unk2691[0x7];
 
     void FillMapList();
     // The chosen map, which is the caller's from now on.
@@ -223,13 +211,12 @@ struct CGameLaunchDialog : ui::CDialog {
                       std::uint32_t inLobby);       // 0x48b8d0
     ~CGameLaunchDialog() noexcept(false) override;  // 0x49bcf0
 
-    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
-    s3re::game::MenuSharedData* shared;           // 0x00c4
-    s3re::game::gfx::CGraphicsData* graphics;     // 0x00c8
-    std::uint8_t in_lobby;                        // 0x00cc a lobby game
-    std::uint8_t hover;                           // 0x00cd
-    std::uint8_t show_colour;                     // 0x00ce
-    std::uint8_t unk00cf[0x1];
+    s3re::game::menus::CDrawThread* draw_thread;                 // 0x00c0
+    s3re::game::MenuSharedData* shared;                          // 0x00c4
+    s3re::game::gfx::CGraphicsData* graphics;                    // 0x00c8
+    std::uint8_t in_lobby;                                       // 0x00cc a lobby game
+    std::uint8_t hover;                                          // 0x00cd
+    std::uint8_t show_colour;                                    // 0x00ce
     ui::CListView player_list;                                   // 0x00d0
     ui::CImageButton race_button0;                               // 0x068c
     ui::CImageButton race_button1;                               // 0x070c
@@ -293,7 +280,6 @@ struct CConnectionDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> new_game_functor;                // 0x01d0
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> join_functor;                    // 0x01e8
     containers::SortedVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
-    std::uint8_t unk021c[0x4];
 
     // Tells the net thread at the end that nobody waits for a game any more: after the controls are gone.
     struct NetThreadRelease {
@@ -335,15 +321,13 @@ struct CLoadGameDialog : ui::CDialog {
     containers::Vector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 (the original's GameChunkDescription)
     containers::Vector<int> indices;                          // 0x0100 the campaign numbers
     std::uint8_t campaign_tab;                                // 0x011c the campaigns are shown
-    std::uint8_t unk011d[0x3];
-    ui::CListView list;                  // 0x0120
-    ui::CTextButton load_button;         // 0x06dc
-    ui::CStaticText title;               // 0x0770
-    ui::CTextButton saved_games_button;  // 0x07b4
-    ui::CTextButton campaigns_button;    // 0x0848
-    std::uint8_t unk08dc[0x4];
-    ui::CSelectFunctor<CLoadGameDialog> select_functor;  // 0x08e0
-    ui::CDefaultFunctor<CLoadGameDialog> tab_functor;    // 0x08f8
+    ui::CListView list;                                       // 0x0120
+    ui::CTextButton load_button;                              // 0x06dc
+    ui::CStaticText title;                                    // 0x0770
+    ui::CTextButton saved_games_button;                       // 0x07b4
+    ui::CTextButton campaigns_button;                         // 0x0848
+    ui::CSelectFunctor<CLoadGameDialog> select_functor;       // 0x08e0
+    ui::CDefaultFunctor<CLoadGameDialog> tab_functor;         // 0x08f8
 
     void FillCampaignList();
     void FillList();

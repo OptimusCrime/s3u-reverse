@@ -1,5 +1,4 @@
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "msvc6/format.h"

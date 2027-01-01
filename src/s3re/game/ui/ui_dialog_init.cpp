@@ -1,5 +1,4 @@
 #include "game/ui/ui_dialog_init.h"
-#include "game/call.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
 #include "game/debug_log.h"

@@ -8,7 +8,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/thread_layout.h"
 
@@ -34,13 +33,6 @@ void ClearPrimaryRect() {
 }  // namespace
 
 // --- DirectX::CDisplayMode
-
-S3RE_METHOD(0x005b6c60, ddraw::SurfaceDesc::operator==);
-
-// Compares two display modes (their whole descriptions).
-bool ddraw::SurfaceDesc::operator==(const SurfaceDesc& other) const {
-    return std::memcmp(this, &other, sizeof(other)) == 0;
-}
 
 // --- DirectX::CGameDrawer
 

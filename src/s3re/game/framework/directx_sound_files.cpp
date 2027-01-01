@@ -9,7 +9,6 @@
 
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "system/compiler.h"
 
 #include <cstdint>

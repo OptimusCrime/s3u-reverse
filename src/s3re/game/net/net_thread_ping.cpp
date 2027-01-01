@@ -1,7 +1,6 @@
 // The players' ping times (Dirk\Net.cpp).
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"

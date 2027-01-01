@@ -3,6 +3,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/lobby_received.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
@@ -11,8 +12,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-std::uint32_t Lobby_CLMResult_GetDword4(framework::CLMGeneric* self);  // the result
-std::uint32_t Lobby_CLMResult_GetDword8(framework::CLMGeneric* self);  // its value (a player, for a private chat)
 
 namespace {
 
@@ -140,12 +139,13 @@ lobby::PrivateChat* AnsweredChat(LobbySession* session, const lobby::SocketAddre
 // A result code from the lobby or index server or from a chat partner: logon answers set the logon state and make the
 // sender our server; private chat answers accept or refuse the chat; others become status messages for the lobby screen
 // (probably).
-void lobby::LobbySession::OnMessage09(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnResult(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     if (!FromChatPartner(session, sender) && session->server != nullptr && session->server != sender) {
         FailWithDataError(texts::kFoundOrNoServerOrServer, kFoundLine);
     }
-    const std::uint32_t result = Lobby_CLMResult_GetDword4(message);
+    const lobby::received::Result received(message);
+    const std::uint32_t result = received.Code();
     session->answerCode = result;
     DebugLog(texts::kLogResult, result);
 
@@ -162,24 +162,24 @@ void lobby::LobbySession::OnMessage09(lobby::SocketAddress* sender, framework::C
         return;
     }
     if (result == kAcceptPrivateChat) {
-        const std::uint32_t partner = Lobby_CLMResult_GetDword8(message);
+        const std::uint32_t partner = received.Value();
         DebugLog(texts::kLogAcceptPrivateChat, partner);
         AnsweredChat(session, sender, partner, kAcceptLine)->flag174 = 1;
         AppendStatus(session, kStatusPrivateChat, kStatusChatAccepted, partner);
         return;
     }
     if (result == kRefusePrivateChat) {
-        const std::uint32_t partner = Lobby_CLMResult_GetDword8(message);
+        const std::uint32_t partner = received.Value();
         AnsweredChat(session, sender, partner, kRefuseLine);
         AppendStatus(session, kStatusPrivateChat, kStatusChatRefused, partner);
     }
     if (const StatusResult* const status = EntryOf(kStatusResults, result); status != nullptr) {
-        AppendStatus(session, status->category, status->code, Lobby_CLMResult_GetDword8(message));
+        AppendStatus(session, status->category, status->code, received.Value());
         return;
     }
     DebugLog(texts::kLogUnknownResult, result);
 }
 
-S3RE_METHOD(0x005cd820, lobby::LobbySession::OnMessage09);
+S3RE_METHOD(0x005cd820, lobby::LobbySession::OnResult);
 
 }  // namespace s3re::game

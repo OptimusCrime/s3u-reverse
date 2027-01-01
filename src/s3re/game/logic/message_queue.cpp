@@ -3,7 +3,6 @@
 #include "game/framework/win32_throwers.h"
 #include "game/strings.h"
 #include "game/logic/event_queue_overflow.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/class_types.h"

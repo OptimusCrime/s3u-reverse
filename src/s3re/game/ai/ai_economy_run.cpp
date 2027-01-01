@@ -4,7 +4,6 @@
 #include "game/ai/ai_force_production.h"
 #include "game/ai/ai_has_basic_economy.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"

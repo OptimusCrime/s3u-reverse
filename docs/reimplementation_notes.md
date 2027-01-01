@@ -30,26 +30,13 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
     result as the function's type: directx_com_start, directx_draw,
     directx_input, directx_sound, win32_timer, win32_internet: the
     WinINet functions win32_wininet_loader keeps untyped),
-    `framework::AllocatedBufferArgument(char**)` (FormatMessageA with
-    FORMAT_MESSAGE_ALLOCATE_BUFFER takes a `char**` through its `char*`
-    parameter: win32_throwers), `framework::WindowLongOf(object)` and
-    `framework::WindowLongObject<T>(value)` (the window's C++ object kept
-    in its 32-bit window long, Set/GetWindowLongA: win32_windows).
-    Third pass (2026-12-21): `framework::UntypedOutArgument(&typed)` (a
-    typed pointer variable given to an API out parameter declared `void**`
-    for every type it can return, the cast the SDK's IID_PPV_ARGS makes:
-    CoCreateInstance in directx_draw, CreateDIBSection's bits in
-    text_surface) and `framework::MessagePointer<T>(lParam)` (a pointer
+    `framework::MessagePointer<T>(lParam)` (a pointer
     carried in a window message's WPARAM/LPARAM: main_window's message
     0x803 with the CMouseSurface, win32_cdaudio_proc's WM_CREATE
     CREATESTRUCT) with its other half `framework::MessageParameterOf(p)`
     (2026-12-23: drawer_surface_setup posts the CMouseSurface in message
     0x803, win32_unhandled the exception it caught to the application's
     thread, CThread::HandleUnhandledException 0x60e5e0), and
-    `framework::TimerUserValueOf(object)` /
-    `framework::TimerUserObject<T>(value)` (timeSetEvent declares the user
-    value its callback gets back as a number: CTimer::Start 0x60d0a0 passes
-    the timer, CTimer::TimeProc 0x60d640 reads it), and
     `framework::WindowOfMciAnswer(number)` (MCI answers `status <alias>
     window handle` with the handle as a decimal text, which the menus'
     PlayVideo 0x4988d0 reads with atoi). protect_cd's export
@@ -127,8 +114,7 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
     (`game/ui/screen_element_layout.h`: the displacement in front of a
     virtual base, injected build only); `PageAddress`
     (`thirdparty/exception_report.cpp`: the exception report walks the
-    address space by page number); `DestructorOf`
-    (`framework/virtuals.h`), `ReturnThis` (0x5b6c20, which the linker
+    address space by page number); `ReturnThis` (0x5b6c20, which the linker
     folded for several classes), `ThrowObject` / `ThrowPointer` /
     `Crt_CxxThrowException` and `DynamicCast` take an object of any class,
     as `delete`, `throw` and `dynamic_cast` do. `RawAt` (`game/raw.h`) is
@@ -145,7 +131,7 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
       compiler's own: catch_match.
   - The mechanism itself (`MECHANISM` in `tools/idiomatic.py`): what
     `S3RE_CODE`, `S3RE_GLOBAL` and `S3RE_VTABLE` expand to
-    (`game/call.h`, `global_access.h`, `vtables.h`, `debug_log.h`), storage
+    (`global_access.h`, `vtables.h`, `debug_log.h`), storage
     for an object that is built later (`msvc6/virtual_class.h`,
     `virtual_base.h`), the compiler's exception tables
     (`msvc6/exception_data.h`) and the functions the generated

@@ -1,14 +1,12 @@
 // The waits for several objects at once.
 
 #include "game/framework/win32_throwers.h"
-#include "game/framework/win32_waitable_bag.h"
 #include "game/framework/exceptions.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/strings.h"
 #include "system/program.h"
 #include "system/threads.h"
@@ -72,15 +70,15 @@ std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uin
 
 // Waits until one of the waitables in the bag is signalled while handing the window messages that arrive meanwhile to
 // the message queue; returns that waitable.
-CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag* self, framework::CMessageQueue* queue,
-                                                                   std::uint32_t timeout, std::uint32_t wakeMask) {
-    const std::vector<Win32Handle> handles = CollectHandles(self);
+CWin32Waitable* CWaitableBag::WaitForDispatchingMessages(framework::CMessageQueue* queue, std::uint32_t timeout,
+                                                         std::uint32_t wakeMask) {
+    const std::vector<Win32Handle> handles = CollectHandles(this);
     CWin32Waitable* result = nullptr;
     bool quit = false;
     std::int32_t exitCode = 0;  // (only read after a WM_QUIT)
     while (result == nullptr) {
-        const std::uint32_t r = WaitForAny(self, handles.data(), timeout, wakeMask);
-        if (r == self->size()) {
+        const std::uint32_t r = WaitForAny(this, handles.data(), timeout, wakeMask);
+        if (r == size()) {
             DebugLog(texts::kMsgWaitForMessageDetected);
             std::uint32_t code = 0;
             if (queue->ProcessMessage(&code) == kProcessMessageQuit) {
@@ -89,7 +87,7 @@ CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag*
             }
             continue;
         }
-        result = WaitableAt(self, r);
+        result = WaitableAt(this, r);
     }
     if (quit) {
         PostQuit(exitCode);
@@ -99,34 +97,34 @@ CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag*
 
 // Waits once until one of the waitables in the bag is signalled (returns it) or a window message arrives (returns
 // null).
-CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint32_t timeout, std::uint32_t wakeMask) {
-    const std::vector<Win32Handle> handles = CollectHandles(self);
+CWin32Waitable* CWaitableBag::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
+    const std::vector<Win32Handle> handles = CollectHandles(this);
     CWin32Waitable* result = nullptr;
-    const std::uint32_t r = WaitForAny(self, handles.data(), timeout, wakeMask);
-    if (r != self->size()) {
-        result = WaitableAt(self, r);
+    const std::uint32_t r = WaitForAny(this, handles.data(), timeout, wakeMask);
+    if (r != size()) {
+        result = WaitableAt(this, r);
     }
     return result;
 }
 
 // Waits until one of the waitables in the bag is signalled and returns it; on a timeout throws a CTimeout or returns
 // null. The logic thread waits for its next tick with it.
-CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, std::uint32_t timeout, bool throwOnTimeout) {
-    const std::vector<Win32Handle> handles = CollectHandles(self);
+CWin32Waitable* CWaitableBag::WaitFor(std::uint32_t timeout, bool throwOnTimeout) {
+    const std::vector<Win32Handle> handles = CollectHandles(this);
     CWin32Waitable* result = nullptr;
-    const std::uint32_t r = WaitForSeveral(self->size(), handles.data(), 0, timeout);
+    const std::uint32_t r = WaitForSeveral(size(), handles.data(), 0, timeout);
     if (r == kWaitTimeout) {
         if (throwOnTimeout) {
             ThrowWaitTimeout();
         }
     } else {
-        result = WaitableAt(self, r, texts::kSynchronizeIpp.c_str());
+        result = WaitableAt(this, r, texts::kSynchronizeIpp.c_str());
     }
     return result;
 }
 
-S3RE_FUNCTION(0x00463100, Win32_CWin32WaitableBag_WaitFor);
-S3RE_FUNCTION(0x0060da30, Win32_CWin32WaitableBag_WaitForDispatchingMessages);
-S3RE_FUNCTION(0x0060dcd0, Win32_CWin32WaitableBag_MsgWaitFor);
+S3RE_METHOD(0x00463100, CWaitableBag::WaitFor);
+S3RE_METHOD(0x0060da30, CWaitableBag::WaitForDispatchingMessages);
+S3RE_METHOD(0x0060dcd0, CWaitableBag::MsgWaitFor);
 
 }  // namespace s3re::game

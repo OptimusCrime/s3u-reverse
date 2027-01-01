@@ -45,9 +45,8 @@ void EnterMode(Size size) {
 
 void LeaveMode() { g_hasMode = false; }
 
-void Show(const std::uint8_t* pixels, Size size) {
-    platform::Show(reinterpret_cast<const std::uint16_t*>(pixels),
-                   {static_cast<int>(size.width), static_cast<int>(size.height)});
+void Show(const std::uint16_t* pixels, Size size) {
+    platform::Show(pixels, {static_cast<int>(size.width), static_cast<int>(size.height)});
 }
 
 void WaitForRefresh() { platform::WaitForRefresh(); }

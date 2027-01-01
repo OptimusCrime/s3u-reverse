@@ -3,7 +3,6 @@
 #include "game/framework/wait_times.h"
 #include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/draw_data_slot.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"

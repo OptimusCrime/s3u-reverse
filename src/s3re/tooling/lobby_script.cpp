@@ -94,7 +94,6 @@
 // and "lobby-script: done" at the end.
 
 #include "game/framework/critical_section.h"
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/lobby_script.h"
 #include "tooling/dialog_class.h"
@@ -244,7 +243,7 @@ Script g_script;  // only touched by the menu thread
 
 void DumpPlayer(const char* indent, const game::lobby::Player& p) {
     S3RE_LOG("lobby-dump: %splayer %u %s %s count=%u flags50=%u at %s", indent, p.id, Quote(p.name).c_str(),
-             Quote(p.text1c).c_str(), p.clan, p.unk50, AddressText(p.address).c_str());
+             Quote(p.clan_name).c_str(), p.clan, p.flags, AddressText(p.address).c_str());
 }
 
 void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
@@ -254,7 +253,7 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
              AddressText(g.entry.address).c_str(), Hex(g.entry.guid, 16).c_str(),
              // without a record (flag 0x400) its dwords are what the heap held
              (g.flags & kGroupHasRecord) != 0 ? Dwords(record, 5).c_str() : "-", Dwords(&g.player_count, 3).c_str(),
-             Dwords(g.server_numbers, 6).c_str());
+             Dwords(g.server_numbers.data(), 6).c_str());
     if (const auto& data = g.user_data.bytes; !data.empty() && data.size() < kMaxDataDump) {
         S3RE_LOG("lobby-dump: %s  data=%s", indent, Hex(data.data(), data.size()).c_str());
     }
@@ -288,7 +287,7 @@ void DumpSession(game::lobby::LobbySession* session) {
     }
     for (std::uint32_t i = g_script.chatDumped; i < chat.size(); ++i) {
         const auto& line = chat[i];
-        S3RE_LOG("lobby-dump: chat %u group=%u from=%u flags=%u %s", i, line.unk04, line.unk08, line.unk1c,
+        S3RE_LOG("lobby-dump: chat %u group=%u from=%u flags=%u %s", i, line.group_id, line.player_id, line.flags,
                  Quote(line.text).c_str());
     }
     g_script.chatDumped = chat.size();
@@ -302,7 +301,7 @@ void DumpSession(game::lobby::LobbySession* session) {
     }
     for (std::uint32_t i = g_script.backlogDumped; i < backlog.size(); ++i) {
         const auto& line = backlog[i];
-        S3RE_LOG("lobby-dump: backlog %u group=%u from=%u flags=%u %s", i, line.unk04, line.unk08, line.unk1c,
+        S3RE_LOG("lobby-dump: backlog %u group=%u from=%u flags=%u %s", i, line.group_id, line.player_id, line.flags,
                  Quote(line.text).c_str());
     }
     g_script.backlogDumped = backlog.size();

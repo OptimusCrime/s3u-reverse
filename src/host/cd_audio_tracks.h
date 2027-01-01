@@ -15,7 +15,7 @@ bool TrackExists(int track);
 bool PlayTrack(int track, const std::atomic<bool>& stop);
 // A message to the game's window.
 void TellWindow(void* window, std::uint32_t message, std::uintptr_t how, std::uintptr_t device);
-std::uint32_t OtherDevice(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters);
+std::uint32_t OtherDevice(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, void* parameters);
 
 // Into the log given to CdAudioSetup.
 void CdAudioLog(const char* format, ...);

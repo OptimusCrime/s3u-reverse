@@ -4,7 +4,6 @@
 // pixels, edit controls.
 
 #include "game/graphics/gfx_lookup.h"
-#include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"

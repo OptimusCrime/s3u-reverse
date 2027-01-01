@@ -1,7 +1,6 @@
 // The order of received blocks (Dirk\protocol.cpp).
 
 #include "game/net/protocol_layout.h"
-#include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "registration.h"

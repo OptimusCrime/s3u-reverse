@@ -2,7 +2,6 @@
 
 #include "game/net/lobby_winsock.h"
 #include "game/net/lobby_errors_layout.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"

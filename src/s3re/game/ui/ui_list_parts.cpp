@@ -1,6 +1,5 @@
 // The constructors of the list view's columns and lines.
 
-#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"

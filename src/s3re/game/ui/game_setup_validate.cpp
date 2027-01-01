@@ -3,7 +3,6 @@
 #include "game/framework/win32_errors.h"
 #include "game/ui/map_checksum_check.h"
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"

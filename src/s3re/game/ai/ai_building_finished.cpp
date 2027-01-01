@@ -10,7 +10,6 @@
 #include "game/ai/ai_work_areas.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -48,15 +47,6 @@ void UnblockType(std::uint8_t owner, std::uint16_t area, std::uint8_t type) {
     }
 }
 
-using WorkAreaFinder = decltype(&AI_FindFarmWorkArea);
-
-// The work area the finder picks, sent; without one the building's own position.
-void SendWorkArea(WorkAreaFinder finder, const layout::Building* building, std::uint32_t id, std::uint8_t owner,
-                  std::uint16_t x, std::uint16_t y) {
-    const SitePlace place = finder(*building).value_or(SitePlace{x, y});
-    AI_SendSetWorkArea(id, owner, place.x, place.y);
-}
-
 // The gem mine replaces the owner's gold industry.
 void DestroyGoldIndustry(std::uint8_t owner) {
     std::uint32_t error = 0;
@@ -72,8 +62,6 @@ void DestroyGoldIndustry(std::uint8_t owner) {
 }
 
 }  // namespace
-
-S3RE_FUNCTION(0x00573890, AI_OnBuildingFinished);
 
 // 0x573890: A computer player's building was finished: its type may be planned again in that area, and some types need
 // a follow-up order (a work area, tool settings, goods, a garrison, or tearing down the gold industry for a gem mine).
@@ -94,11 +82,11 @@ void AI_OnBuildingFinished(std::uint32_t id) {
     UnblockType(owner, area, type);
     using B = BuildingType;
     switch (type) {
-    case Value(B::Farm): SendWorkArea(&AI_FindFarmWorkArea, building, id, owner, x, y); break;
-    case Value(B::Waterworks): SendWorkArea(&AI_FindWaterworksWorkArea, building, id, owner, x, y); break;
-    case Value(B::Fishery): SendWorkArea(&AI_FindFisheryWorkArea, building, id, owner, x, y); break;
-    case Value(B::RiceFarm): SendWorkArea(&AI_FindRiceFarmWorkArea, building, id, owner, x, y); break;
-    case Value(B::Vineyard): SendWorkArea(&AI_FindVineyardWorkArea, building, id, owner, x, y); break;
+    case Value(B::Farm): AI_SendFoundWorkArea(&AI_FindFarmWorkArea, building, id, owner, x, y); break;
+    case Value(B::Waterworks): AI_SendFoundWorkArea(&AI_FindWaterworksWorkArea, building, id, owner, x, y); break;
+    case Value(B::Fishery): AI_SendFoundWorkArea(&AI_FindFisheryWorkArea, building, id, owner, x, y); break;
+    case Value(B::RiceFarm): AI_SendFoundWorkArea(&AI_FindRiceFarmWorkArea, building, id, owner, x, y); break;
+    case Value(B::Vineyard): AI_SendFoundWorkArea(&AI_FindVineyardWorkArea, building, id, owner, x, y); break;
     case Value(B::Toolsmith): AI_ClearToolGoodsSettings(id); break;
     case Value(B::MediumResidence): AI_EnsureGoodsSupply(kGoods13, owner, area); break;
     case Value(B::LargeResidence):
@@ -111,5 +99,7 @@ void AI_OnBuildingFinished(std::uint32_t id) {
     default: break;
     }
 }
+
+S3RE_FUNCTION(0x00573890, AI_OnBuildingFinished);
 
 }  // namespace s3re::game

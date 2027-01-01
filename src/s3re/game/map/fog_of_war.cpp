@@ -12,7 +12,6 @@
 // Tile::draw_flags: bits 0..2 the fog level before, bits 3..5 the level now, 0x80 redraw. Where the sight ends, seen_object
 // keeps what the team saw last (SeenObjectAt).
 
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
@@ -41,7 +40,7 @@ using S = SettlerType;
 constexpr std::uint8_t kNobody = 0xff;  // Building::owner / Settler::owner of a free record
 
 // Sight radii (in rings of the offset table).
-constexpr std::int32_t kRevealPointRadius = 35;  // 0x23; value 36 - distance
+constexpr std::uint32_t kRevealPointRadius = 35;
 constexpr std::uint32_t kBuildingSight = 15;
 constexpr std::uint32_t kLookoutTowerSight = 55;
 constexpr std::uint32_t kSmallTowerSight = 37;
@@ -56,7 +55,7 @@ constexpr std::uint32_t kSettlerSightSlack = 3;  // marked again only below radi
 constexpr std::uint32_t kRecordStride = 16;
 
 // UpdateFogSlice: the map is done in 16 slices; fog levels 0..7.
-constexpr std::int32_t kFogSlices = 16;
+constexpr std::uint32_t kFogSlices = 16;
 constexpr std::uint32_t kMaxFogLevel = 7;
 constexpr std::uint32_t kDimFogLevel = 2;  // at most this: the remembered picture is drawn
 
@@ -68,7 +67,6 @@ constexpr std::uint16_t kStageLast = 250;
 
 std::int32_t LocalTeam(CGameData* world) { return (world->players + world->local_player)->team; }
 
-// Building/settler variant: unsigned coordinates and values.
 void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
     for (const MapOffset* o = world->offsets; static_cast<std::uint32_t>(o->distance) != radius; ++o) {
         const std::uint32_t value = radius - static_cast<std::uint32_t>(o->distance) + 1;
@@ -87,29 +85,15 @@ void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::ui
 
 // 0x518f20: Lets the local team see around the revealed spots (probably from a spell) during the fog of war cycle.
 void CGameData::MarkRevealPointsSight() {
-    constexpr std::int32_t kRadius = kRevealPointRadius;
     for (std::int32_t i = 0; i <= reveal_point_high_water; ++i) {
         const layout::RevealPoint& point = reveal_points[i];
         if (point.active == 0) {
             continue;
         }
-        const std::int32_t x = point.x;
-        const std::int32_t y = point.y;
-        if (TileAt(this, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)).sight >= kRadius) {
+        if (TileAt(this, point.x, point.y).sight >= kRevealPointRadius) {
             continue;
         }
-        for (const MapOffset* o = offsets; o->distance != kRadius; ++o) {
-            const std::int32_t value = kRadius + 1 - o->distance;
-            const std::int32_t tx = o->dx + x;
-            const std::int32_t ty = o->dy + y;
-            const auto size = static_cast<std::int32_t>(map_size);
-            if (tx >= 0 && ty >= 0 && tx < size && ty < size) {
-                Tile& tile = TileAt(this, static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty));
-                if (static_cast<std::int32_t>(tile.sight) < value) {
-                    tile.sight = static_cast<std::uint8_t>(value);
-                }
-            }
-        }
+        MarkSightAround(this, point.x, point.y, kRevealPointRadius);
     }
 }
 
@@ -188,7 +172,7 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
     std::uint16_t result = 0;
     if (tile.object_number != 0 && (tile.flags & layout::kTileHasBuilding) != 0) {
         const Building& b = buildings[tile.object_number];
-        result = static_cast<std::uint16_t>(((Value(b.race) + 0x20) << 6) + Value(b.art));
+        result = static_cast<std::uint16_t>(layout::kSeenBuilding + (Value(b.race) << 6) + Value(b.art));
         if (b.buildup != 0) {
             const std::int32_t progress = (b.buildup + 50 * b.site.materials_used) * 249;
             const std::int32_t total = b.site.materials_total * 50 + 4;
@@ -207,13 +191,13 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
     } else if (tile.object_number != 0) {
         const Pile& pile = piles[tile.object_number];
         if (pile.amount != 0) {
-            result = static_cast<std::uint16_t>(Value(pile.good) + ((pile.amount + 0x40) << 6));
+            result = static_cast<std::uint16_t>(layout::kSeenPile + Value(pile.good) + (pile.amount << 6));
         }
     } else if (tile.object != 0) {
-        result = static_cast<std::uint16_t>(tile.object + 0x1800);
+        result = static_cast<std::uint16_t>(layout::kSeenObject + tile.object);
     }
     if (tile.terrain == kTerrainWornPath) {
-        result |= 0x400;
+        result |= layout::kSeenWornPath;
     }
     return result;
 }
@@ -222,28 +206,26 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
 // drawn, remembering what was last seen on tiles that fall back into the fog.
 void CGameData::UpdateFogSlice(std::uint32_t slice) {
     const bool revealed = g_revealMap != 0;
-    auto rows = [this]() { return static_cast<std::uint32_t>(static_cast<std::int32_t>(map_size) / kFogSlices); };
+    const std::uint32_t rows = map_size / kFogSlices;
     for (std::uint32_t x = 0; x < map_size; ++x) {
-        for (std::uint32_t y = rows() * slice; y < rows() * (slice + 1); ++y) {
+        for (std::uint32_t y = rows * slice; y < rows * (slice + 1); ++y) {
             Tile& tile = TileAt(this, x, y);
             std::uint32_t level = tile.sight;
             // draw_flags bits 3..5 (0x38) hold the previous level; 0x18 = level 3.
             if (revealed) {
                 if (level <= kDimFogLevel && (tile.draw_flags & 0x38) >= 0x18) {
-                    tile.seen_object = static_cast<std::uint16_t>(this->SeenObjectAt(x, y));
+                    tile.seen_object = static_cast<std::uint16_t>(SeenObjectAt(x, y));
                 }
                 level = kMaxFogLevel;
             } else if (level > kMaxFogLevel) {
                 level = kMaxFogLevel;
             } else if (level <= kDimFogLevel) {
                 if ((tile.draw_flags & 0x38) >= 0x18) {
-                    tile.seen_object = static_cast<std::uint16_t>(this->SeenObjectAt(x, y));
+                    tile.seen_object = static_cast<std::uint16_t>(SeenObjectAt(x, y));
                 }
                 if (level < kDimFogLevel && (tile.draw_flags & 0x36) != 0) {
                     level = kDimFogLevel;
                 }
-                // The original re-reads 0x7dfd84 here (7 if set): unreachable
-                // while no other thread changes it.
             }
             const std::uint8_t flags = tile.draw_flags;
             const std::uint32_t current = (flags >> 3) & 7;

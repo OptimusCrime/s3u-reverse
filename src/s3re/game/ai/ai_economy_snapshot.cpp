@@ -5,7 +5,6 @@
 #include "game/ai/ai_helpers.h"
 #include "game/ai/ai_map_queries.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
 #include "game/enums/races.h"
@@ -41,11 +40,12 @@ std::uint16_t NodeCount(B type) { return g_aiPlayerData->building_counts[Value(t
 }  // namespace
 
 S3RE_METHOD(0x00567910, ai::EconomyAgent::TakeAreaSnapshot);
-S3RE_FUNCTION(0x0059dcc0, AI_AreaPopulation);
 
 // 0x59dcc0: How many civilians the player has in an economy area (the economy agent's population, and the land
 // evaluation's).
 std::uint32_t AI_AreaPopulation(std::uint16_t area) { return g_aiWorld->CountAreaSettlersOfClass0(area); }
+
+S3RE_FUNCTION(0x0059dcc0, AI_AreaPopulation);
 
 // 0x567910: Before the economy agent decides what to build, it notes the area's population, carriers, goods in stock
 // and buildings per type. A race above 3 leaves the race-specific fields as they are.

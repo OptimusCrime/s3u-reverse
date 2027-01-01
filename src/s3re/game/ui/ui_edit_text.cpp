@@ -3,7 +3,6 @@
 #include "game/ui/screen_element.h"
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/ui/ui_message.h"
 #include "game/tables.h"

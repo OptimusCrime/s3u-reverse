@@ -9,7 +9,6 @@
 #include "registration.h"
 #include "system/program.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 
 #include <cstdarg>

@@ -10,7 +10,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/exceptions.h"
@@ -28,20 +27,7 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
-constexpr std::uint32_t kMouseModeClip = 1;
 constexpr std::int32_t kUnexpectedDataLine = 0x39a;
-
-// The input message types.
-namespace input {
-constexpr std::uint8_t kLeftDown = 0x10;  // + 1 for a double click
-constexpr std::uint8_t kLeftUp = 0x12;
-constexpr std::uint8_t kRightDown = 0x13;  // + 1 for a double click
-constexpr std::uint8_t kRightUp = 0x15;
-constexpr std::uint8_t kMouseMove = 0x16;
-constexpr std::uint8_t kMouseDelta = 0x17;
-constexpr std::uint8_t kMciNotify = 0x20;
-}  // namespace input
 
 // DIDEVICEOBJECTDATA's dwOfs values of the mouse (DIMOFS_*).
 constexpr std::uint32_t kOffsetX = 0;
@@ -50,30 +36,23 @@ constexpr std::uint32_t kOffsetWheel = 8;
 constexpr std::uint32_t kOffsetButton0 = 12;
 constexpr std::uint32_t kOffsetButton3 = 15;
 
-// Posts an input message to the console queue (when the window is active).
-void Post(const CSiedlerMainWindow* self, InputMessage& message) {
-    message.modifiers = self->modifiers;
-    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords, self->signal_queue != 0);
-}
-
 void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, std::uint32_t y) {
     InputMessage message{};
     message.type = type;
     message.x = static_cast<std::int16_t>(x);
     message.y = static_cast<std::int16_t>(y);
-    Post(self, message);
-}
-
-// Moves the software cursor; if that fails, the cursor falls back to Windows'.
-void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
-    try {
-        self->mouse_surface->SetPosition(x, y);
-    } catch (const framework::CDirectDrawException&) {
-        self->SetSoftwareCursor(hwnd, nullptr);
-    }
+    self->PostInput(message);
 }
 
 }  // namespace
+
+void CSiedlerMainWindow::MoveSoftwareCursor(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
+    try {
+        mouse_surface->SetPosition(x, y);
+    } catch (const framework::CDirectDrawException&) {
+        SetSoftwareCursor(hwnd, nullptr);
+    }
+}
 
 // The main window's window procedure: notes the message and the nesting depth for the time the message switch handles
 // it.
@@ -187,7 +166,7 @@ std::uint32_t CSiedlerMainWindow::OnClose(SystemWindow* hwnd) {
 // The mouse moved over the window's frame: moves the software cursor and posts a mouse-move input message.
 void CSiedlerMainWindow::OnNcMouseMove(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (mouse_surface != nullptr) {
-        MoveSoftwareCursor(this, hwnd, x, y);
+        MoveSoftwareCursor(hwnd, x, y);
     }
     if (active != 0) {
         PostAt(this, input::kMouseMove, x, y);
@@ -241,7 +220,7 @@ void CSiedlerMainWindow::OnMciNotify(SystemWindow*, std::uint32_t flags, std::ui
     InputMessage message{};  // (only type and value: no modifiers, no position)
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
-    replay::Hooked_MessageQueue_Push(console_queue, &message, kMessageDwords, signal_queue != 0);
+    replay::Hooked_MessageQueue_Push(console_queue, &message, sizeof(InputMessage) / 4, signal_queue != 0);
 }
 
 // Collects the DirectInput mouse movement and, when asked, posts what was collected as one input message.

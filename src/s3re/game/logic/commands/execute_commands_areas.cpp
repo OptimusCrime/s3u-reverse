@@ -20,9 +20,10 @@
 //   carriers again (4); the local player gets the new units as settler group 0
 //   (or loses the pioneers from the groups).
 
+#include "game/records.h"
+#include "game/enums/menus.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/globals.h"
@@ -46,17 +47,11 @@ using layout::Player;
 using layout::Settler;
 using layout::Tile;
 
-constexpr std::int32_t kMenuAreas = 2;   // ui_2d290[0] is its page
-constexpr std::int32_t kMenuPlayer = 3;  // ui_2d2a0 is its page
 constexpr std::int32_t kPageTransport = 4;
 constexpr std::int32_t kPageShares = 2;
 constexpr std::int32_t kPageTools = 3;
 
 constexpr std::uint32_t kGoodsTypes = static_cast<std::uint32_t>(layout::kGoodsTypes);
-
-Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
-Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
 
 // ------------------------------------------------------------ 0x0a ChangeTransportOrder (0x53919d)
 
@@ -65,7 +60,7 @@ std::uint8_t& OrderOf(Run& run, std::uint32_t area, std::uint32_t good) {
 }
 
 void RefreshTransportPage(Run& run, std::uint32_t player) {
-    RefreshIfMenuShows(run, player, kMenuAreas, run.world()->ui_2d290[0], kPageTransport);
+    RefreshIfMenuShows(run, player, kMenuStatistics, run.world()->ui_2d290[0], kPageTransport);
 }
 
 // The last place of the transport order per race (0x5394d5..0x539578).
@@ -200,7 +195,7 @@ void ChangeToolSettings(Run& run) {
             }
             share = static_cast<std::uint8_t>(share + kShareStep);
         }
-        RefreshIfMenuShows(run, player, kMenuPlayer, run.world()->ui_2d2a0, kPageShares);
+        RefreshIfMenuShows(run, player, kMenuSettlers, run.world()->ui_2d2a0, kPageShares);
         return;
     }
     if (kind >= 4 && kind <= 9) {
@@ -213,12 +208,12 @@ void ChangeToolSettings(Run& run) {
         } else {
             percent = percent > value ? static_cast<std::uint8_t>(percent - value) : 0;
         }
-        RefreshIfMenuShows(run, player, kMenuPlayer, run.world()->ui_2d2a0, kPageTools);
+        RefreshIfMenuShows(run, player, kMenuSettlers, run.world()->ui_2d2a0, kPageTools);
         return;
     }
     if (kind == 10) {
         area.setting_241 = value;  // 0x539a4e
-        RefreshIfMenuShows(run, player, kMenuPlayer, run.world()->ui_2d2a0, kPageTools);
+        RefreshIfMenuShows(run, player, kMenuSettlers, run.world()->ui_2d2a0, kPageTools);
     }
 }
 

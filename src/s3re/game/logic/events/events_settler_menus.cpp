@@ -24,6 +24,7 @@
 // and sets its tooltip on the hover event; the Amazons get their own
 // texts for many of them. Page 4 has no tooltips.
 
+#include "game/enums/menus.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/logic/events/process_events.h"
 
@@ -37,7 +38,6 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kMenuSettlers = 3;
 constexpr std::int32_t kPageShares = 2;    // and the specialists
 constexpr std::int32_t kPageSoldiers = 3;  // promotions and the tool percentages
 constexpr std::int32_t kPageGoods = 4;     // the goods history chart
@@ -51,7 +51,6 @@ constexpr std::uint32_t kFeedbackMuchLess = 0x32;
 
 constexpr std::uint8_t kCommandSize12 = 12;  // bytes (3 dwords)
 constexpr std::uint8_t kCommandSize8 = 8;    // bytes (2 dwords)
-constexpr std::uint32_t kCommandSignal = 1;
 
 constexpr std::int32_t kLastSoldierLevel = 2;
 
@@ -72,20 +71,6 @@ bool LocalPlayerIsAmazon(const Run& run) {
 // The hover event: the tooltip, the Amazons' own text if there is one.
 void SetTooltip(Run& run, std::uint32_t text, std::uint32_t amazonText) {
     run.thread->tooltip = Tooltip(LocalPlayerIsAmazon(run) ? amazonText : text);
-}
-
-std::uint8_t* BeginCommand(Run& run, CommandId id, std::uint8_t size) {
-    std::uint8_t* command = run.frame->command;
-    command[0] = static_cast<std::uint8_t>(NetMessage::CommandRequest);
-    command[1] = static_cast<std::uint8_t>(id);
-    command[2] = size;  // byte 3 is not written
-    return command;
-}
-
-void SendCommand(Run& run, std::uint32_t dwords) {
-    if (g_gameOutcome != 0) {
-        PushCommand(run, dwords, kCommandSignal);
-    }
 }
 
 // ChangeToolSettings(kind, value, player, area as a big-endian word).

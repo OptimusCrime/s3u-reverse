@@ -12,7 +12,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/program.h"
-#include "game/call.h"
 
 #include <array>
 #include <cstdarg>
@@ -25,8 +24,9 @@
 
 namespace s3re::game {
 
-std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status, const void* info,
-                                                        std::uint32_t length);
+using StatusCallback = std::uint32_t(void* handle, void* context, std::uint32_t status, const void* info,
+                                     std::uint32_t length);
+StatusCallback Win32_CInternetHandle_StatusCallbackThunk;  // below
 
 std::uint32_t Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
                                                                 std::uint32_t* length);  // below
@@ -104,9 +104,9 @@ std::uint32_t Win32_CWininetLoader_InternetCloseHandle(void* handle) {
 }
 
 // Installs a handle's status callback through the loaded wininet.dll.
-std::uint32_t Win32_CWininetLoader_InternetSetStatusCallback(void* handle, std::uintptr_t callback) {
+std::uint32_t Win32_CWininetLoader_InternetSetStatusCallback(void* handle, StatusCallback* callback) {
     const auto entry =
-        framework::ProcedureAs<std::uint32_t (*)(void*, std::uintptr_t)>(g_wininetInternetSetStatusCallback.get());
+        framework::ProcedureAs<std::uint32_t (*)(void*, StatusCallback*)>(g_wininetInternetSetStatusCallback.get());
     return entry != nullptr ? entry(handle, callback) : NotLoaded();
 }
 
@@ -207,7 +207,7 @@ void framework::CInternetHandle::Attach(void* handle, std::uint32_t owns) {
     object->owns = static_cast<std::uint8_t>(owns);
     object->handle = handle;
     const std::uint32_t old =
-        Win32_CWininetLoader_InternetSetStatusCallback(handle, CallAddress(&Win32_CInternetHandle_StatusCallbackThunk));
+        Win32_CWininetLoader_InternetSetStatusCallback(handle, &Win32_CInternetHandle_StatusCallbackThunk);
     if (old == kInvalidStatusCallback) {
         ThrowLastError(texts::kOldCallbackValid.c_str(), kLineAttach);
     }

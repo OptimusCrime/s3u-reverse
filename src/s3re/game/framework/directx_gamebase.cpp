@@ -5,7 +5,6 @@
 #include "game/framework/win32_app_members.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "system/windowing.h"
@@ -36,8 +35,6 @@ void Leave(CGameThread* thread) { thread->section.Leave(); }
 std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) { return ((high & 0xffff) << 16) | (low & 0xffff); }
 
 }  // namespace
-
-s3re::game::framework::CApplication* DirectX_GetApplication();
 
 S3RE_METHOD(0x005b6490, framework::CGameThread::RequestQuit);
 
@@ -138,8 +135,8 @@ void framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd, std::uint32_t 
     AnswerAsUsual(hwnd, kWmSysCommand, command, MakeLong(x, y));
 }
 
-S3RE_FUNCTION(0x005b8c00, DirectX_GetApplication);
-
 s3re::game::framework::CApplication* DirectX_GetApplication() { return g_app.get(); }
+
+S3RE_FUNCTION(0x005b8c00, DirectX_GetApplication);
 
 }  // namespace s3re::game

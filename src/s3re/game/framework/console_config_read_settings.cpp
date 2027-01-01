@@ -146,7 +146,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
     if (ReadDword(key, g_cdAudioValueName, &value)) {
         self->bytes58[7] = value > 1 ? 1 : 0;
     }
-    ReadFlag(key, g_introValueName, &self->unk060[0]);
+    ReadFlag(key, g_introValueName, &self->shows_intro);
     std::uint32_t& videoFormat = self->video_format;
     ReadNumber(key, g_videoFormatValueName, &videoFormat);
     if (!IsOneOf(videoFormat, {0, 1})) {

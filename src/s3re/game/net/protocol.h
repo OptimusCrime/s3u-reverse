@@ -3,7 +3,6 @@
 // The failed checks of the lobby's protocol (Dirk\protocol.cpp): each throws the lobby's data error, naming the source
 // file and line.
 
-#include "game/call.h"
 #include "game/global_access.h"
 
 #include <cstdint>

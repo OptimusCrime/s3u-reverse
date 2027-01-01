@@ -1,7 +1,6 @@
 // A lobby message that is a list of numbers (Dirk\protocol.cpp).
 
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"

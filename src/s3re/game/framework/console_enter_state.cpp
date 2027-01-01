@@ -16,7 +16,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/exceptions.h"

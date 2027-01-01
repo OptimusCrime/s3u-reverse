@@ -23,13 +23,13 @@
 //   F12        single player: fast-forward 882 steps
 //   O I U J K  the cheat sequence; any other key resets it
 
+#include "game/enums/menus.h"
 #include "game/framework/win32_throwers.h"
 #include "game/logic/message_line.h"
 #include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 #include "system/program.h"
@@ -78,12 +78,6 @@ constexpr std::int32_t kKeyF7 = 0x76;
 constexpr std::int32_t kKeyF8 = 0x77;
 constexpr std::int32_t kKeyF12 = 0x7b;
 
-constexpr std::int32_t kMenuBuild = 1;
-constexpr std::int32_t kMenuStatistics = 2;
-constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::int32_t kMenuMessages = 8;
-constexpr std::int32_t kMenuPaused = 9;
-constexpr std::int32_t kMenuObjectives = 11;
 constexpr std::int32_t kMinVolume = -10000;
 constexpr std::int32_t kVolumeStep = 20;
 constexpr std::uint32_t kFastForwardSteps = 882;

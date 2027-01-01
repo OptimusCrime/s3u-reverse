@@ -3,7 +3,6 @@
 #include "game/net/ftp_thread_layout.h"
 #include "game/framework/surface_access.h"
 #include "game/framework/framework_layout.h"
-#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/banner_picture.h"
 #include "game/ui/lobby_dialog_layout.h"

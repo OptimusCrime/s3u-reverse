@@ -31,6 +31,7 @@
 #include "game/enums/job_ids.h"
 #include "game/enums/commands.h"
 #include "game/enums/terrain.h"
+#include "game/enums/notices.h"
 #include "game/enums/objects.h"
 #include "game/enums/resources.h"
 #include "game/enums/directions.h"

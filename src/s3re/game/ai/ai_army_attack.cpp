@@ -2,6 +2,7 @@
 // catapult hunts, hunters for enemy thieves and mages, recruiting geologists and thieves, and the decision to attack. All
 // are called by AI::RunMilitary, each every so many steps. None range-check the player or group.
 
+#include "game/ai/ai_soldier_access.h"
 #include "game/ai/ai_army_attack.h"
 #include "game/ai/ai_army_orders.h"
 #include "game/ai/ai_census.h"
@@ -12,7 +13,6 @@
 #include "game/world.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/settler_types.h"
@@ -38,7 +38,6 @@ using layout::kPlayers;
 
 namespace {
 
-constexpr std::uint32_t kGroupSlots = 100;
 constexpr std::uint32_t kFirstGroup = 1;
 constexpr std::uint32_t kLastGroup = 9;
 constexpr std::int32_t kFarthest = 0x7fffffff;
@@ -50,7 +49,6 @@ constexpr std::uint32_t kCatapultDelaySpread = 17;
 constexpr std::int32_t kSettlersPerRecruit = 64;  // one geologist / thief per 64 other settlers (+1)
 constexpr std::uint32_t kRecruitGeologists = 1;   // SendConvertCarriers kinds
 constexpr std::uint32_t kRecruitThieves = 2;
-constexpr std::size_t kTextBytes = 256;
 
 // Callees, called through their S3.EXE addresses.
 // a hunter after a target this close to the prey: nothing to do
@@ -81,39 +79,11 @@ constexpr std::uint32_t kStealDelay = 900;  // - up to 224
 constexpr std::uint32_t kStealDelaySpread = 225;
 constexpr std::uint32_t kStealShare = 10;  // a tenth of the group must reach the defenders
 
-std::uint32_t Random() { return g_aiMapWorld->Random(); }
-
-template <typename... Args>
-void Format(char* text, const GameText& format, Args... args) {
-    msvc6::Sprintf(text, format.c_str(), args...);
-}
-
-// Writes a line to the debug output.
-template <typename... Args>
-void LogDebugString(const GameText& format, Args... args) {
-    char text[kTextBytes];
-    Format(text, format, args...);
-    TellDebugger(text);
-}
-
-// A Random draw's low word, logged "RANDOM_55 wert = %u" through DebugLog.
-std::uint32_t LoggedRandom() {
-    const std::uint32_t draw = Random() & 0xffff;
-    char text[kTextBytes];
-    Format(text, texts::kRandom55, draw);
-    DebugLog(text);
-    return draw;
-}
-
 // The economy area of the tile a settler stands on.
 const layout::Area& AreaOfSettler(const CGameData* world, std::uint32_t settler) {
     const layout::Settler& record = SettlerAt(world, settler);
     const std::uint16_t area = (&world->tiles[0][0])[record.x * layout::kMapRowTiles + record.y].area;
     return world->areas[area];
-}
-
-std::int32_t ListLength(const CGameData* world, std::uint32_t index) {
-    return (&world->active_settler_counts[0][0])[index];
 }
 
 const layout::Settler& FirstMember(const CGameData* world, std::uint32_t index) {
@@ -139,7 +109,7 @@ void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = base + group;
         world = g_aiMapWorld;
-        if (ListLength(world, index) < kCatapultHunters || (&g_aiCensus.get().group_defending[0][0])[index] != 0) {
+        if (ListLength(index) < kCatapultHunters || (&g_aiCensus.get().group_defending[0][0])[index] != 0) {
             continue;
         }
         const layout::Settler& first = FirstMember(world, index);
@@ -220,18 +190,6 @@ void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
             }
         }
     }
-}
-
-// The census soldiers of a player (0 if not playing).
-std::int32_t CensusSoldiers(std::uint32_t player) {
-    if (g_aiMapWorld.get()->players[player].active == 0) {
-        return 0;
-    }
-    const std::uint32_t* soldiers = g_aiCensus.get().soldiers[player];
-    const std::uint32_t first = soldiers[2] + soldiers[1] + soldiers[0];
-    const std::uint32_t second = soldiers[5] + soldiers[4] + soldiers[3];
-    const std::uint32_t third = soldiers[6] + soldiers[8] + soldiers[7];
-    return static_cast<std::int32_t>(third + first + second);
 }
 
 std::uint32_t CensusBuildings(std::uint32_t player, BuildingType type) {
@@ -394,7 +352,7 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
             continue;
         }
         const std::uint32_t defenders = AI_CountEnemySoldiersNear(target.x, target.y, kAttackDistance, player);
-        if (static_cast<std::uint32_t>(ListLength(g_aiMapWorld, index)) / kStealShare < defenders) {
+        if (static_cast<std::uint32_t>(ListLength(index)) / kStealShare < defenders) {
             continue;
         }
         AiGroupOrders& orders = g_aiGroupOrders.get();
@@ -418,8 +376,6 @@ S3RE_METHOD(0x00593180, ai::AiGroupOrders::AttackEnemyCatapults);
 S3RE_METHOD(0x005935b0, ai::AiGroupOrders::SendHunter);
 S3RE_METHOD(0x00593ad0, ai::AiGroupOrders::HuntEnemyThieves);
 S3RE_METHOD(0x00593bd0, ai::AiGroupOrders::HuntEnemyMages);
-S3RE_FUNCTION(0x00594080, AI_StartAttack);
-S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
 
 // 0x594000: Counts down the computer players' attack delays; a group whose delay runs out gives up its attack (or hunt)
 // and is reset.
@@ -476,6 +432,8 @@ void AI_RecruitGeologistsAndThieves() {
     }
 }
 
+S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
+
 // 0x5935b0: Sends a hunter after an enemy thief or mage in a computer player's land: the hunter already after it, the
 // nearest free one, or a soldier taken from a nearer unit group; nobody while another hunter's prey is within 4 tiles.
 void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
@@ -508,7 +466,7 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
         const CGameData* world = g_aiMapWorld;
-        if (ListLength(world, index) < kGroupHunters) {
+        if (ListLength(index) < kGroupHunters) {
             continue;
         }
         const layout::Settler& first = FirstMember(world, index);
@@ -618,5 +576,7 @@ void AI_StartAttack(std::uint32_t player, float ratio) {
         TrySteal(player, mySoldiers);
     }
 }
+
+S3RE_FUNCTION(0x00594080, AI_StartAttack);
 
 }  // namespace s3re::game

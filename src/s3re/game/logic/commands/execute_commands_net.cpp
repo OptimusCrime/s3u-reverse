@@ -2,13 +2,13 @@
 // (execute_commands.h). Most of them only show texts or drive the multiplayer save; single player sends 0xfb at the
 // start and 0xfc / 0xfd at the end of a game.
 
+#include "game/records.h"
 #include "game/logic/message_line.h"
 #include "game/strings.h"
 #include "game/ai/ai_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
@@ -59,13 +59,8 @@ constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (bui
 // 0xfe / 0xff assertion lines (Volker\LogicHandleNet.cpp).
 
 std::uint32_t ColourOf(std::uint32_t player) { return g_playerColourIndex[player]; }
-Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
 
 // ------------------------------------------------------------ text helpers
-
-// The text `id` of the graphics data.
-const char* GfxText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
 template <typename... Args>
 void Format(char* buffer, const char* format, Args... args) {
@@ -85,7 +80,7 @@ void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
 // Shows the text `id` of the graphics data (formatted without arguments).
 void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
     char buffer[2048];
-    Format(buffer, GfxText(id));
+    Format(buffer, g_gfxData->TextAddress(id));
     ShowBuffer(run, buffer, colourPlayer);
 }
 
@@ -93,7 +88,7 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
     const std::string& name = g_gameSettings->PlayerSetup(player)->Name();
     char buffer[2048];
-    Format(buffer, GfxText(id), name.c_str());
+    Format(buffer, g_gfxData->TextAddress(id), name.c_str());
     ShowBuffer(run, buffer, colourPlayer);
 }
 
@@ -125,9 +120,6 @@ std::uint32_t PlayerOfNetId(CGameData* world, std::uint32_t id) {
     return player;
 }
 
-bool IsMilitaryBuilding(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
-}
 bool IsBigTemple(BuildingType type) {
     return type == BuildingType::LargePagoda || type == BuildingType::LargeTemple || type == BuildingType::Pyramid ||
            type == BuildingType::AmazonLargeTemple;
@@ -308,7 +300,7 @@ void SaveDone(Run& run) {
         return;
     }
     char buffer[2048];
-    Format(buffer, GfxText(kTextSaveAllPlayersDone));
+    Format(buffer, g_gfxData->TextAddress(kTextSaveAllPlayersDone));
     DebugLog(texts::kMultiplayerSaveOk);
     if (!run.thread->CommitMultiplayerSave()) {
         ShowWideText(run, texts::kWideSaveError.c_str(), LocalPlayer(run));
@@ -382,7 +374,7 @@ void PlayerLost(Run& run) {
     for (std::uint32_t n = 1; n <= run.world()->building_high_water; ++n) {
         world = run.world();
         const Building& building = BuildingAt(world, n);
-        if (building.owner != run.Byte(0) || !IsMilitaryBuilding(building.art)) {
+        if (building.owner != run.Byte(0) || !IsMilitary(building.art)) {
             continue;
         }
         world->CrushBuilding(n);

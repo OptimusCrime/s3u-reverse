@@ -104,7 +104,6 @@
 // it (open menu, special page, selected building).
 // Tooling, not a reimplementation: runs in --original mode too.
 
-#include "game/call.h"
 #include "msvc6/system_c.h"
 #include "system/environment_variables.h"
 #include "tooling/input_script.h"

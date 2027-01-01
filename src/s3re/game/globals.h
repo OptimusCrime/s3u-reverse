@@ -125,7 +125,7 @@ struct GameConfig {
     std::uint8_t bytes58[8] = {0, 1, 1, 1,
                                1, 1, 1, 0};  // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
                                              //       +0x59 registry "GDIMouse", +0x5c "WaitVBlank"
-    std::uint8_t unk060[4] = {1};            // +0x60 registry "Intro" (a byte)
+    std::uint8_t shows_intro = 1;            // +0x60 registry "Intro"
     std::uint32_t notification_level =
         9;  // +0x64 notifications shown if their level >= 9 - this (GameConfig::NotificationLevel)
     std::uint32_t game_zone_selection = 0x1ff;  // +0x68 registry "GameZoneSelection"; read and set by the lobby dialogs
@@ -165,8 +165,7 @@ struct GameConfig {
     //       by 0x431ab0; was random_race_amazons)
     std::uint8_t gfx_group61 = 0;      // +0x159 CGraphicsData::Open loads GFX group 61 only when set (getter 0x413be0)
     std::uint8_t tips_and_tricks = 0;  // +0x15a (0x414020)
-    std::uint8_t unk15b;
-    std::string start_map;  // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
+    std::string start_map;             // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
     containers::SortedVector<int> campaign_ids;  // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
                                                  //       SetCampaignId 0x413f20; probably the campaign missions done)
     std::uint8_t campaign_ids_changed = 0;       // +0x188 set by SetCampaignId
@@ -286,7 +285,7 @@ struct HitArea {
 };
 static_assert(sizeof(HitArea) == 10);
 
-// ------------------------------------------------------------ simulation
+// simulation
 // Simulation tick counter, copied from CLogicThread+0x70 at the end of each
 // CLogicThread::Step; read by other threads too.
 S3RE_GLOBAL(g_gameTick, 0x7dfd48, volatile std::uint32_t);
@@ -417,7 +416,7 @@ S3RE_GLOBAL(g_pathPhase, 0x7a9d98, volatile std::uint32_t);
 // (0x42c746, 0x42c7e0); no code writes it by address (meaning unknown).
 S3RE_GLOBAL(g_unk7dfd28, 0x7dfd28, std::int32_t);
 
-// ------------------------------------------------------------ settings
+// settings
 // The settings of the current game.
 S3RE_GLOBAL(g_gameSettings, 0x7a7a18, GameSettings);
 // The configuration from the registry.
@@ -446,7 +445,7 @@ S3RE_CONSTANT(g_applicationGuid, 0x6970f8, const framework::Guid);
 // Two build values (CConsoleThread::OnStart from 0x60eff0), saved in chunk 0.
 S3RE_GLOBAL(g_buildInfo, 0x7a8000, std::uint32_t[2]);
 
-// ------------------------------------------------------------ graphics and minimap
+// graphics and minimap
 // The loaded graphics (gfx::CGraphicsData, game/graphics/gfx_layout.h).
 S3RE_GLOBAL(g_gfxData, 0x7a8010, gfx::CGraphicsData*);
 // Dirk::Globals::lpGraphicsDataLock (re/ui_classes.md): a Win32::CSemaphore
@@ -496,7 +495,7 @@ S3RE_GLOBAL(g_playerColourIndex, 0x7ace64, std::uint16_t[22]);
 // Player colours as three channels.
 S3RE_GLOBAL(g_playerColours, 0x7ace90, ColourChannels[20]);
 
-// ------------------------------------------------------------ dialogs and UI
+// dialogs and UI
 // The dialog system's drawing resources, filled by Dialog::Init (0x416190),
 // freed by Dialog::Shutdown (0x416760); read through the Dialog_* getters in
 // screen_element.cpp.
@@ -514,7 +513,7 @@ struct TextStyle;
 }  // namespace s3re::game::credits
 namespace s3re::game {
 
-// ------------------------------------------------------------ computer players
+// computer players
 // The AI code reaches the game through globals set before each player's
 // turn (AI_SetCurrentPlayer 0x551a30 and 0x551b80).
 S3RE_GLOBAL(g_aiWorld, 0x7e3408, CGameData*);
@@ -610,14 +609,14 @@ S3RE_GLOBAL(g_aiUnk7e7cd0, 0x7e7cd0, std::uint32_t);
 // AI::ProcessWorldEvents 0x590da0). Index checks call _Xran 0x58b520.
 S3RE_GLOBAL_PART(g_aiGarrisonedBuildings, 0x7e77dc, g_aiCensus, std::uint32_t[125]);
 
-// ------------------------------------------------------------ Watcom skip lists
+// Watcom skip lists
 // WCSkipNonTempBase::base_random_level (0x60bca0) draws node levels two bits
 // at a time from a cached CRT rand() value; every skip-list insert (e.g.
 // CMapFile's chunk cache) consumes them.
 S3RE_GLOBAL(g_skipListRandomBits, 0x7e8e24, std::uint32_t);
 S3RE_GLOBAL(g_skipListRandomBitsLeft, 0x7a4030, std::int32_t);
 
-// session 58 (wip/framework-errors): the exception descriptions
+// the exception descriptions
 // (CHResult::Describe 0x6134d0, CMCIException::Describe 0x614250).
 // CMCIException::Describe copies this word (zero) to the start of its
 // 1024-byte text buffer (the compiler's `char text[1024] = ""`).
@@ -638,7 +637,7 @@ S3RE_GLOBAL(g_wininetInternetOpenA, 0x7e920c, void*);
 S3RE_GLOBAL(g_wininetInternetConnectA, 0x7e9214, void*);
 S3RE_GLOBAL(g_wininetInternetGetLastResponseInfoA, 0x7e9204, void*);
 S3RE_GLOBAL(g_wininetFtpGetFileA, 0x7e9210, void*);
-// Lobby::CWinsockLoader (net/lobby_winsock.cpp, wip/lobby-r14): wsock32.dll
+// Lobby::CWinsockLoader (net/lobby_winsock.cpp): wsock32.dll
 // is loaded once per process (first constructor); failed when it or one of
 // its entry points is missing. The 17 entry points, in load order (socket,
 // bind, getsockname, htonl, htons, inet_addr, ntohs, inet_ntoa,
@@ -654,18 +653,18 @@ S3RE_GLOBAL(g_soundDuplicateCounter, 0x7a0c00, std::uint32_t);
 // GetSystemInfo (dwPageSize) and kept (0 until the first call).
 S3RE_GLOBAL(g_detachPageSize, 0x7e9220, std::uint32_t);
 
-// ---- wip/ddraw-render: the DirectDraw wrappers (game/framework/directx_draw*.cpp)
+// the DirectDraw wrappers (game/framework/directx_draw*.cpp)
 // The DirectX::CGameDrawer (in the game the CDrawer); set by its
 // constructor 0x5b6c80, cleared by the destructor.
 S3RE_GLOBAL(g_drawer, 0x7e8bf0, void*);
 // The primary surface's RECT (0, 0, width, height), copied by
 // CGameDrawer::SetPrimarySurface 0x5b7040, zeroed when it goes.
 S3RE_GLOBAL(g_primarySurfaceRect, 0x7e8bf8, std::int32_t[4]);
-// wip/ui-gdi batch: the dropdown whose list is open (CDropdown::OnArrowClicked
+// the dropdown whose list is open (CDropdown::OnArrowClicked
 // 0x422590 sets it; OnFocusChanged and Draw close other open lists).
 S3RE_GLOBAL(g_openDropdown, 0x7a8244, s3re::game::CDropdown*);
 
-// wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
+// CLogicThread::ProcessEvents (logic/events/).
 // The scroll mode from the game config (GameConfig::ScrollMode, OnStart
 // 0x53ca52): 0 = scroll by dragging with the right button, 1 = at the
 // screen edges (ProcessEvents' EdgeScroll; RightUp then allows longer
@@ -696,28 +695,25 @@ S3RE_GLOBAL(g_optionNetMon, 0x7a8009, std::uint8_t);
 // Set by the -demo command-line option (App_sub_405e50 0x406052); the main
 // window then hides the system cursor (CSiedlerMainWindow::Create).
 S3RE_GLOBAL(g_optionDemo, 0x7a8018, std::uint8_t);
-// --- events-r8 part A (build menu, settler menus) ---
+// build menu, settler menus
 // (end of the part)
 //
-// --- events-r8 part B (statistics) ---
+// statistics
 // (end of the part)
 //
-// --- events-r8 part C (building info) ---
+// building info
 // (end of the part)
 //
-// --- events-r8 part D (message menus, players, soldiers) ---
+// message menus, players, soldiers
 // (end of the part)
 //
-// --- events-r8 end ---
 //
-// --- console-r9 ---
 // CSiedlerMainWindow::WindowProc 0x45c820: how deep window procedures are
 // nested (incremented around the dispatch) and the message being handled.
 S3RE_GLOBAL(g_windowProcDepth, 0x7a8dd0, std::uint32_t);
 S3RE_GLOBAL(g_windowProcMessage, 0x7a8dd4, std::uint32_t);
 // (end of the part)
 
-// --- logic-r9 ---
 // CLogicThread::CommitMultiplayerSave / DiscardMultiplayerTempSave (0x50af70, 0x50b3c0).
 // CLogicThread::OnStart (0x53c9e0).
 S3RE_GLOBAL(g_buildHelp, 0x7acf80,
@@ -733,13 +729,9 @@ S3RE_GLOBAL_MEMBER(g_installedCdCopy3, 0x7a7c1c, g_config, offsetof(GameConfig, 
                    std::int32_t);  // copy 3 | copy 0: 1 "insert CD 2", 2 "the Mission CD"
 S3RE_GLOBAL_MEMBER(g_installedCdCopy4, 0x7a7c20, g_config, offsetof(GameConfig, cd_copies[4]),
                    std::int32_t);  // copy 4 & g_installedCd (copy 2): 0 "insert CD 1"
-// (end of logic-r9)
 
-// --- libs-r10 ---
 // Set by RecordExceptionInfo 0x61b990: the report is written only once.
 S3RE_GLOBAL(g_crashReportWritten, 0x7e9224, std::uint32_t);
-// (end of libs-r10)
-// --- drawer-r10 ---
 // Cpu_Detect / Cpu_HasMmx (0x5c3810 / 0x5c3970): what was found about the
 // CPU (written only; SurfaceCopy_SelectFastest reads g_cpuHasMmx).
 S3RE_GLOBAL(g_cpuSignature, 0x7e8c10, std::uint32_t);     // cpuid(1) EAX & 0x3fff, 0 without cpuid
@@ -754,19 +746,13 @@ S3RE_GLOBAL(g_landscapeExtraWidth, 0x730f44,
             std::int32_t);  // 32: the landscape surface is this much wider than the view
 S3RE_GLOBAL(g_landscapeExtraHeight, 0x730f48, std::int32_t);  // 102: and this much higher
 S3RE_GLOBAL(g_gfxGroupSet, 0x7a7ff8, std::uint32_t);  // CGraphicsData::Open's groupSet (set by 0x40ee3b / 0x40ef2e)
-// (end of drawer-r10)
-// --- console-r10 ---
 // Win32::CTimer (win32_timer.cpp), CMessageQueue::ProcessMessage, CCDAudio::
 // CreateCallbackWindow, DetachModule.
-// timeSetEvent's callback (LPTIMECALLBACK).
-using TimerProcedure = std::uint32_t (*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
-                                         std::uintptr_t reserved1, std::uintptr_t reserved2);
 // CSiedlerMainWindow's input members (main_window_input.cpp).
 // Menus::priv::CDrawer::PlayVideo (menu_drawer_video.cpp, b3-part6).
-// CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp, console-r11).
-// (end of console-r10)
+// CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp).
 
-// framework-r11: the Win32 window classes (framework/win32_windows.cpp).
+// the Win32 window classes (framework/win32_windows.cpp).
 // Where a Win32::CWindow keeps its object pointer in the window's extra
 // bytes (the class's own cbWndExtra, set by CWindow::CreateEx), and the
 // window being created (attached by the window procedure on its first
@@ -775,9 +761,8 @@ S3RE_GLOBAL(g_windowObjectOffset, 0x7e9170, std::int32_t);
 S3RE_GLOBAL(g_windowBeingCreated, 0x7e9174, framework::CWindow*);
 // DirectX::CGameApp::StopThreads runs (its re-entry guard).
 S3RE_GLOBAL(g_stoppingThreads, 0x7e8c08, std::uint8_t);
-// (end of framework-r11)
 
-// console-r12: the registry names of the configuration (std::strings built
+// the registry names of the configuration (std::strings built
 // by static initializers; Dirk\ConsoleInit.cpp).
 // The settings key: the base key 0x7a7fc8 + "\General" (initializer 0x40bb40).
 extern const std::string g_settingsKeyPath;  // 0x7a7fb8
@@ -798,12 +783,12 @@ extern const std::string g_serialValueName;  // 0x7a7f88
 extern const std::string g_clsidKeyPath;  // 0x7a7d68
 // "Seed": the serial's keystream seed in that key (initializer 0x40ca50).
 extern const std::string g_seedValueName;  // 0x7a7d58
-// r20-part4: "S3Qota1.DAT" (static initializer 0x473390, Dirk\Net.cpp), the
+// "S3Qota1.DAT" (static initializer 0x473390, Dirk\Net.cpp), the
 // marker file handed to ProtectCD_RunEmbeddedCheck by PromptForCD 0x497040.
 extern const std::string g_amazonsCdMarker;  // 0x7a9808
 // The random maps' folder name "Random" (static std::string of Dirk/Net.cpp,
 // initialized by 0x473da0); CMapSelectDialog::UpdateMapTypeTabs 0x482d00
-// copies it into the dialog's folder on the random-map tab (r20-part4).
+// copies it into the dialog's folder on the random-map tab.
 extern const std::string g_randomMapFolder;  // 0x7a96a8
 // The registry value names of the settings (GameConfig::ReadCampaigns
 // 0x410370, GameConfig::WriteSettings 0x40f4a0).
@@ -822,7 +807,7 @@ extern const std::string g_fontSizeValueName;           // 0x7a7d78 "FontSize"
 extern const std::string g_bannerIdValueName;           // 0x7a7d48 "BannerId"
 extern const std::string g_bannerSubIdValueName;        // 0x7a7d38 "BannerSubId"
 extern const std::string g_newbieValueName;             // 0x7a7ca8 "Newbie"
-// r20-part1: the other value names GameConfig::ReadSettings 0x40d700 reads.
+// the other value names GameConfig::ReadSettings 0x40d700 reads.
 extern const std::string g_noAlphaValueName;           // 0x7a7f58 "NoAlpha"
 extern const std::string g_noFlipValueName;            // 0x7a7f68 "NoFlip"
 extern const std::string g_systemBackBufferValueName;  // 0x7a7e68 "SystemBackBuffer"
@@ -844,7 +829,6 @@ extern const std::string g_languageValueName;          // 0x7a7cf8 "Language"
 extern const std::string g_indexServerKeyPath;  // 0x7a7fa8
 // The index server used when that key lists none.
 extern const std::string g_defaultIndexServer;  // 0x7a7c98 "siedler3svr.bluebyte.de:3344"
-// (end of console-r12)
 // s5: ProtectCD_RunEmbeddedCheck 0x5b2f70 (framework/protect_cd.cpp).
 // Set by ProtectCD_RunEmbeddedCheck: 1 on Windows NT (platform id 2).
 S3RE_GLOBAL(g_isWindowsNT, 0x7e8bc0, std::uint8_t);
@@ -856,35 +840,33 @@ S3RE_GLOBAL(g_protectCdCookie, 0x735b1c, std::int32_t);
 S3RE_GLOBAL(g_protectCdImage, 0x735b58, std::uint8_t[0x68000]);
 S3RE_GLOBAL(g_protectCdImageSize, 0x79db58, std::uint32_t);
 S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
-// (end of framework-r12)
-// r20-part1: the name of the application mutex CConsoleThread::OnStart
+// the name of the application mutex CConsoleThread::OnStart
 // 0x40b3f0 creates (a static std::string "MutexSiedler3", initializer 0x40b3b0).
 extern const std::string g_appMutexName;  // 0x7a7870
-// --- netdialogs-r17 ---
 // Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
 // Menus::priv::CDrawer::StopVideo's wait for the window thread.
 // CMainMenu::OnHelpButton's viewer start.
 
-// The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
+// The command line options of CConsoleThread::ParseCommandLine 0x405e50.
 S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
-// The map type directories of CMapSelectDialog (static strings; r19-part5).
+// The map type directories of CMapSelectDialog (static strings).
 extern const std::string g_mapDirSingle;      // 0x7a9688 "Single" (map type 1)
 extern const std::string g_mapDirMulti;       // 0x7a9678 "Multi" (2)
 extern const std::string g_mapDirUser;        // 0x7a9668 "User" (3)
 extern const std::string g_mapDirSavedMulti;  // 0x7a9658 "Save\Multi" (4)
 
-// The static string "Tutorial\t1.map" (initialized by 0x473f80; r19-part4).
+// The static string "Tutorial\t1.map" (initialized by 0x473f80).
 extern const std::string g_tutorialMapName;  // 0x7a9648
-// r19-part1: the value names of the patch entries (std::string globals built
+// the value names of the patch entries (std::string globals built
 // at startup; CConsoleThread::DeleteDonePatchKeys 0x408f10).
 extern const std::string g_patchDoneValueName;    // 0x7a7788 a dword: 0 until handled
 extern const std::string g_patchFileValueName;    // 0x7a7798 a string: the patch's file
 extern const std::string g_patchValue7a7758Name;  // 0x7a7758 a dword (read and dropped)
 
-// r20-part1: GameSettings::RemoteSetup 0x4322e0 compares the map name with "\\" + it.
+// GameSettings::RemoteSetup 0x4322e0 compares the map name with "\\" + it.
 extern const std::string g_randomMapName;  // 0x7a8680 "Random" (StaticInit_7a8680 0x4316f0)
 
-// r20-part1: the patch runner 0x407c30 and InstallMissionCDGraphics 0x409270
+// the patch runner 0x407c30 and InstallMissionCDGraphics 0x409270
 // (console_patch_runner.cpp, console_mission_cd.cpp). More std::string
 // globals built at startup next to the patch value names (StaticInit stubs
 // 0x4040c0..0x4042f0).
@@ -896,7 +878,7 @@ extern const std::string g_patchConvertValueName;  // 0x7a7748 "Convert" (a stri
 extern const std::string g_patchKeyNameValueName;  // 0x7a7768 "KeyName" (a string value)
 extern const std::string g_patchInPatchValueName;  // 0x7a7778 "InPatch" (a dword value)
 extern const std::string g_patchesKeyPath;         // 0x7a7808 the registry path of the patch key (+ "\Patches")
-// r21-part1: Dirk\MenuNetThread.cpp's own copies (CFTPThread::Main 0x465520
+// Dirk\MenuNetThread.cpp's own copies (CFTPThread::Main 0x465520
 // records a downloaded patch in the registry).
 S3RE_GLOBAL(g_ftpPatchesKeyPath, 0x7a91b8, std::string);      // the registry path + "\Patches"
 S3RE_GLOBAL(g_ftpPatchIdValueName, 0x7a9158, std::string);    // "PatchId" (a dword value)

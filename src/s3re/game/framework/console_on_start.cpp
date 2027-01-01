@@ -10,7 +10,6 @@
 #include "registration.h"
 #include "system/handles.h"
 #include "system/program.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "tooling/wrapped.h"
 

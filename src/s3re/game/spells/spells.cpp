@@ -1,7 +1,6 @@
 // Spells: the dispatcher and the small spells. Each spell checks HasManaForSpell and, when it had an effect, pays with
 // PayForSpell (godly_events.cpp). The area are the first g_spellRingCounts[spell] offsets around (x, y).
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/enums/spells.h"

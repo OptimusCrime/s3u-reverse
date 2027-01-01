@@ -19,6 +19,7 @@
 #include <vector>
 #include <span>
 #include <string>
+#include <utility>
 #include <memory>
 #include <vector>
 
@@ -60,7 +61,6 @@ struct CWindowBase : CObject {
 
     WindowHandle window;  // the window handle
 
-    void Destroy();
     std::uint32_t QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     void Show();
 
@@ -123,8 +123,8 @@ static_assert(sizeof(CGameMainWindow) == sizeof(CWindowBase));
 
 // Win32::CRegistryKey: an open key of the registry.
 struct CRegistryKey {
-    CRegistryKey();                                      // 0x616430: no key open
-    CRegistryKey(const CRegistryKey& other);             // 0x616460: its own handle to the same key
+    CRegistryKey();  // 0x616430: no key open
+    CRegistryKey(CRegistryKey&& other) noexcept : key(std::exchange(other.key, nullptr)) {}
     virtual ~CRegistryKey() noexcept(false);             // 0x616490
     CRegistryKey& operator=(const CRegistryKey& other);  // 0x618260: closes this key, opens the other one
 
@@ -191,6 +191,8 @@ struct CSimpleSurface : CObject {
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     std::uint32_t DDBlt(const PixelRect* dst, CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags,
                         void* fx);
+    // Fills an area (null: all of it) with a colour, a pixel's value.
+    void Fill(const PixelRect* area, std::uint32_t colour);
     std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, CSimpleSurface* src, const PixelRect* srcRect,
                             std::uint32_t flags);
     std::int32_t DDGetBltStatus(std::uint32_t flags);
@@ -497,7 +499,6 @@ struct CMemoryBlock {
     std::uint8_t* CheckedAt(std::uint32_t index);
     std::uint32_t Size() const { return static_cast<std::uint32_t>(bytes.size()); }
     std::uint8_t* GetData() { return bytes.data(); }
-    bool operator==(const CMemoryBlock&) const = default;
 };
 
 // Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the header). The message classes derive from it
@@ -511,12 +512,12 @@ struct CLMGeneric {
     virtual ~CLMGeneric() noexcept(false);  // 0x602190
     CMemoryBlock block;
 
-    bool operator==(const CLMGeneric& other) const;
     std::uint32_t GetDwordPayload();
+    std::uint32_t GetMessageId();
     std::uint32_t ReadDword(std::int32_t* offset);
     containers::SortedVector<std::uint32_t> ReadDwordList();
     std::string ReadString(std::int32_t* offset);
-    containers::Vector<std::string> ReadTextList(std::int32_t* cursor);
+    containers::Vector<std::string> ReadTextList(std::int32_t* offset);
     void SetHeader(std::uint32_t header);
     void WriteDword(std::uint32_t value);
     void WriteString(const std::string* s);
@@ -528,6 +529,7 @@ struct CLMGeneric {
     std::uint32_t GetSize();
     void Read(void* out, std::uint32_t n, std::int32_t* offset);
     void Write(const void* p, std::uint32_t n);
+    void WriteBlock(const void* bytes, std::uint32_t size);
     std::uint32_t FirstDword();
     std::uint32_t DwordAt4();
     std::uint32_t DwordAt8();

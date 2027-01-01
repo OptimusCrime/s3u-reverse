@@ -6,7 +6,6 @@
 #include "game/graphics/screen_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
 #include "game/framework/directx_sound_layout.h"
@@ -488,8 +487,8 @@ void QueueShip(Drawing& d) {
     if (cell.building_type != 0) {  // under construction
         const std::uint32_t scaled = (cell.building_type + 10u) * 0xffffu;
         // (only ships get here)
-        const std::uint32_t time = trade ? static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][0].unkc)
-                                         : static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][1].unkc);
+        const std::uint32_t time = trade ? static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][0].rounds)
+                                         : static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][1].rounds);
         const std::uint32_t quotient = scaled / (time * 10 + 11);
         const std::uint32_t fraction =
             quotient < kFractionKnee ? quotient >> 1 : (quotient * 0xb1dfu + 0x936fa440u) / 25535u + 20000u;

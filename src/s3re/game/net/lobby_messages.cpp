@@ -1,7 +1,6 @@
 // The lobby client's request messages (Dirk\Lobby.cpp): each constructor appends the message's fields in the order the
 // server reads them.
 
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_classes.h"

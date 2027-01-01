@@ -21,9 +21,10 @@
 // 50) starts kind 0x10 or 0x20, a finished shipyard (32, of any owner) with a slipway kind 0x30 or 0x40 (the ship
 // type).
 
+#include "game/records.h"
+#include "game/enums/menus.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/globals.h"
@@ -59,29 +60,14 @@ constexpr std::uint32_t kOrderMore = 10;
 constexpr std::uint32_t kOrderLess = 11;
 
 // UI pages of the building menu.
-constexpr std::int32_t kMenuBuilding = 4;
 constexpr std::uint32_t kFirstTradePage = 4;
 constexpr std::uint32_t kLastTradePage = 13;
 constexpr std::uint32_t kFirstWorkshopPage = 14;
 constexpr std::uint32_t kLastWorkshopPage = 16;
 
-// Workshop state (Building +0x1f) high nibbles.
-constexpr std::uint8_t kStateMask = 0xf0;
-constexpr std::uint8_t kRaceMask = 0x0f;
-constexpr std::uint8_t kWorkshopKindA = 0x10;
-constexpr std::uint8_t kWorkshopKindB = 0x20;
-constexpr std::uint8_t kShipKindA = 0x30;
-constexpr std::uint8_t kShipKindB = 0x40;
 constexpr std::uint8_t kExtraTilesNotTaken = 0xff;
 
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
 Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
-
-bool IsWarMachineWorkshop(BuildingType type) {
-    return type == BuildingType::CatapultWorkshop || type == BuildingType::BallistaWorkshop ||
-           type == BuildingType::CannonWorkshop || type == BuildingType::LargeGong;
-}
 
 // 0x537859..0x5378ed (and kind 7): the route points.
 void SetPoint(CGameData* world, std::uint32_t trade, std::uint32_t point, std::uint32_t x, std::uint32_t y) {
@@ -267,7 +253,7 @@ void StopProduction(Run& run, std::uint32_t number, bool running) {
     }
 }
 
-// 0x5386cc / 0x5387f4: an idle building starts production kind `kind` for its race.
+// 0x5386cc / 0x5387f4: an idle building starts to make `kind` (kOrder...) for its race.
 void StartProduction(Run& run, std::uint32_t number, std::uint32_t player, std::uint8_t kind) {
     Building& building = BuildingAt(run.world(), number);
     building.workshop.state =
@@ -285,22 +271,22 @@ void SetWorkshopProduction(Run& run) {
     Building& building = BuildingAt(world, number);
     const BuildingType type = building.art;
     const bool playerRace =
-        (value & kRaceMask) == static_cast<std::uint32_t>((world->players + player)->race);  // dword compare
+        (value & kOrderRaceMask) == static_cast<std::uint32_t>((world->players + player)->race);  // dword compare
     if (IsWarMachineWorkshop(type) && building.buildup == 0 && building.owner == player) {
         if (value == 0) {
-            StopProduction(run, number, (building.workshop.state & kStateMask) == kWorkshopKindA);
+            StopProduction(run, number, (building.workshop.state & kOrderKindMask) == kOrderWarMachine);
         } else if (playerRace) {
-            const std::uint32_t kind = value & kStateMask;
-            if ((kind == kWorkshopKindA || kind == kWorkshopKindB) && building.workshop.state == 0) {
+            const std::uint32_t kind = value & kOrderKindMask;
+            if ((kind == kOrderWarMachine || kind == kOrderAmmunition) && building.workshop.state == 0) {
                 StartProduction(run, number, player, static_cast<std::uint8_t>(kind));
             }
         }
     } else if (type == BuildingType::Shipyard && building.buildup == 0) {
         if (value == 0) {
-            StopProduction(run, number, (building.workshop.state & kStateMask) != 0);
+            StopProduction(run, number, (building.workshop.state & kOrderKindMask) != 0);
         } else if (playerRace) {
-            const std::uint32_t kind = value & kStateMask;
-            if ((kind == kShipKindA || kind == kShipKindB) && building.workshop.state == 0 &&
+            const std::uint32_t kind = value & kOrderKindMask;
+            if ((kind == kOrderTradeShip || kind == kOrderFerry) && building.workshop.state == 0 &&
                 building.dock_direction != kNoDirection) {
                 StartProduction(run, number, player, static_cast<std::uint8_t>(kind));
             }

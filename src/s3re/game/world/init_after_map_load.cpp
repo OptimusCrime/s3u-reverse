@@ -1,7 +1,6 @@
 // What is computed once after a map (not a savegame) was loaded into a new world: shades, fog of war, minimap, the players'
 // info, the start position of the camera, the spells' start prices.
 
-#include "game/call.h"
 #include "game/tables.h"
 #include "game/world.h"
 #include "registration.h"

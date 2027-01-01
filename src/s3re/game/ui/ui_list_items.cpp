@@ -1,7 +1,6 @@
 // Filling the list controls: a list box's items, a dropdown's items and selection, a progress bar's value.
 
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"

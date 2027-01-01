@@ -11,7 +11,6 @@
 // relinks the tile's pile (no game map has one).
 
 #include "game/buildings/building_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
@@ -294,11 +293,6 @@ void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t
     }
 }
 
-bool IsTower(std::uint32_t type) {
-    return type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
-           type == Value(BuildingType::Castle);
-}
-
 // Chunk 8, the buildings: each one of a taken slot is built as a finished building of the slot's player; towers get their
 // garrison.
 void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
@@ -319,7 +313,7 @@ void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, co
         const std::uint32_t buildingNumber = world->AddBuildingSite(x, y, player, type);
         BuildingAt(world, buildingNumber).buildup = 0;
         world->BuildingDone(buildingNumber);
-        if (IsTower(type)) {
+        if (IsMilitary(static_cast<BuildingType>(record[1]))) {
             ManTower(world, buildingNumber, record, player);
         }
     }

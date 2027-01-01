@@ -1,8 +1,6 @@
 // Closing the graphics files and the question whether they are on a removable drive. Formats: re/graphics_formats.md.
 
 #include "game/graphics/gfx_files.h"
-#include "game/framework/virtuals.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -54,8 +52,6 @@ void gfx::CGraphicsData::Close() {
     gfx->language = 0;
 }
 
-S3RE_FUNCTION(0x005fa750, IsPathOnRemovableDrive);
-
 // Whether a folder (of the graphics or the sounds) is on a removable drive or CD (the "detach" option then copies the mapped files into
 // memory, so the CD can be taken out).
 bool IsPathOnRemovableDrive(const std::string& path) {
@@ -67,5 +63,7 @@ bool IsPathOnRemovableDrive(const std::string& path) {
     const std::uint32_t type = KindOfDrive(root);
     return type == kDriveRemovable || type == kDriveCdrom;
 }
+
+S3RE_FUNCTION(0x005fa750, IsPathOnRemovableDrive);
 
 }  // namespace s3re::game

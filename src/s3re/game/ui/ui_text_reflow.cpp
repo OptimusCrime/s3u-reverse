@@ -1,7 +1,6 @@
 // The text view's line count.
 
 #include "game/ui/screen_element.h"
-#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_dialog_gdi.h"

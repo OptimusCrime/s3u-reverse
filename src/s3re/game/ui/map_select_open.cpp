@@ -6,7 +6,6 @@
 #include "msvc6/dates.h"
 #include "msvc6/random.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/texts.h"

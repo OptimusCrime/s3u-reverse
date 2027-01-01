@@ -1,6 +1,5 @@
 // Small getters of the game settings (g_gameSettings) that the simulation calls while a game is set up.
 
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"

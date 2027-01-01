@@ -11,7 +11,6 @@
 #include "system/drawing.h"
 #include "system/program.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>

@@ -1,7 +1,6 @@
 // What the two in-game network threads have in common (Dirk\MenuShared.cpp).
 
 #include "game/class_types.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"

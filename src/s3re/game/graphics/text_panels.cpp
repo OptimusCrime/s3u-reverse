@@ -5,7 +5,6 @@
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/direct_draw.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
@@ -174,11 +173,9 @@ void CDrawer::InitPanelFonts() {
     panel.top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
     panel.bottom = static_cast<std::int32_t>(OriginY() + 90 * CellSize());
     panel.left = static_cast<std::int32_t>(OriginX());
-    unk05f668 = 0;
     panel.right = static_cast<std::int32_t>(OriginX() + Cells(kPanelCells));
-    unk05f670 = g_displayHeight;
-    unk05f664 = g_sidebarWidth;
-    unk05f66c = g_displayWidth;
+    map_area = {static_cast<std::int32_t>(g_sidebarWidth), 0, static_cast<std::int32_t>(g_displayWidth),
+                static_cast<std::int32_t>(g_displayHeight)};
     for (std::int32_t& value : minimap_view_rects) {
         value = 0;
     }
@@ -257,7 +254,7 @@ void CDrawer::BlitMessageTexts(const DrawDataView* data) {
     const DrawMessageHeader& head = data->message_header;
     if (head.shown != 0 || head.text != g_setupWideText.get()) {
         BlitTextRect(headerLeft, headerTop, headerRight - headerLeft, headerBottom - headerTop);
-        DrawIconSprite(this, head.unk10 != 0 ? kHeaderIconSet : kHeaderIconUnset, (header(0) - 2) * CellSize(),
+        DrawIconSprite(this, head.to_enemies != 0 ? kHeaderIconSet : kHeaderIconUnset, (header(0) - 2) * CellSize(),
                        (header(1) + 3) * CellSize() + bottomEdge(), &clip);
     }
     for (std::size_t k = 0; k < kDrawMessageLines; ++k) {

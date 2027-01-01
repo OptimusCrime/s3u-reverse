@@ -4,7 +4,6 @@
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/surface_access.h"
-#include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/framework/directx_draw.h"
 #include "game/class_types.h"

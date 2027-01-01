@@ -3,7 +3,6 @@
 
 #include "game/graphics/screen_layout.h"
 #include "game/net/event_file_layout.h"
-#include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"

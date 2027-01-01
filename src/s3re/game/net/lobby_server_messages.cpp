@@ -3,7 +3,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
-#include "game/net/lobby_message_fields.h"
+#include "game/net/lobby_received.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
@@ -16,6 +16,7 @@ namespace s3re::game {
 namespace {
 
 using namespace lobby_handlers;
+using namespace lobby::received;
 
 // The lines of the ASSERTs.
 constexpr std::int32_t kPatchInfosLine = 1474;  // and the three after it
@@ -53,29 +54,7 @@ void HideGroup(lobby::Group* parent, std::uint32_t id) {
     parent->groups.RemoveAt(static_cast<std::int32_t>(group - parent->groups.data()));
 }
 
-// How the two "update group" messages differ.
-struct UpdateHandler {
-    ReadMessageGroupFn readEntry;
-    ReadMessageTextFn readName;
-    ReadMessageTextFn readDescription;
-    ReadMessageDwordFn readDataSize;
-    const void* (*readData)(framework::CLMGeneric* message);
-    std::int32_t line;
-};
-constexpr UpdateHandler kUpdateGroup{&Lobby_CLMUpdateGroup_GetGroup,
-                                     &Lobby_CLMUpdateGroup_GetText1,
-                                     &Lobby_CLMUpdateGroup_GetText2,
-                                     &Lobby_CLMUpdateGroup_GetCount,
-                                     &Lobby_CLMUpdateGroup_GetUserDescriptionData,
-                                     kUpdateGroupLine};
-constexpr UpdateHandler kUpdateGroup2{&Lobby_CLMMessage33_GetGroup,
-                                      &Lobby_CLMMessage33_GetText1,
-                                      &Lobby_CLMMessage33_GetText2,
-                                      &Lobby_CLMMessage33_GetCount,
-                                      &Lobby_CLMMessage33_GetUserDescriptionData,
-                                      kUpdateGroup2Line};
-
-// Which fields of a group an update sets (the message's DwordAt4).
+// Which fields of a group an update sets (UpdatedGroup::Changes).
 constexpr std::uint32_t kSetsName = 0x01;
 constexpr std::uint32_t kSetsDescription = 0x02;
 constexpr std::uint32_t kSetsFlags = 0x08;
@@ -83,15 +62,13 @@ constexpr std::uint32_t kSetsMaxPlayers = 0x10;
 constexpr std::uint32_t kSetsEntry = 0x20;
 constexpr std::uint32_t kSetsUserData = 0x40;
 
-void UpdateGroup(lobby::Group& group, framework::CLMGeneric* message, const UpdateHandler& h) {
-    lobby::GroupRecord entry;  // (its flags and league stay 0 when the message has none)
-    h.readEntry(message, &entry);
-    std::string description = h.readDescription(message);
-    std::string name = h.readName(message);
-    const std::uint32_t dataSize = h.readDataSize(message);
-    const void* const data = h.readData(message);
+void UpdateGroup(lobby::Group& group, const UpdatedGroup& updated) {
+    const lobby::GroupRecord record = updated.Record();
+    const std::string description = updated.Description();
+    const std::string name = updated.Name();
+    const std::uint8_t* const data = updated.Data();
 
-    const std::uint32_t sets = message->DwordAt4();
+    const std::uint32_t sets = updated.Changes();
     if ((sets & kSetsName) != 0) {
         group.name = name;
     }
@@ -99,26 +76,27 @@ void UpdateGroup(lobby::Group& group, framework::CLMGeneric* message, const Upda
         group.description = description;
     }
     if ((sets & kSetsFlags) != 0) {
-        group.flags = message->DwordAt8();
+        group.flags = updated.Flags();
     }
     if ((sets & kSetsMaxPlayers) != 0) {
-        group.max_players = message->DwordAt12();
+        group.max_players = updated.MaxPlayers();
     }
     if ((sets & kSetsEntry) != 0) {
-        group.entry = entry;
+        group.entry = record;
     }
     if ((sets & kSetsUserData) != 0) {
         group.user_data = framework::CMemoryBlock();
-        group.user_data.AppendBytes(data, dataSize);
+        group.user_data.AppendBytes(data, updated.DataSize());
     }
 }
 
-void HandleUpdateGroup(LobbySession* session, const lobby::SocketAddress* sender, framework::CLMGeneric* message,
-                       const UpdateHandler& h) {
-    AssertFromServer(session, sender, h.line);
+// (`line`: of the ASSERT)
+void HandleUpdateGroup(LobbySession* session, const lobby::SocketAddress* sender, const UpdatedGroup& updated,
+                       std::int32_t line) {
+    AssertFromServer(session, sender, line);
     for (lobby::Group& parent : session->groups) {
-        if (lobby::Group* const group = FindInside(parent, message->FirstDword()); group != nullptr) {
-            UpdateGroup(*group, message, h);
+        if (lobby::Group* const group = FindInside(parent, updated.GroupId()); group != nullptr) {
+            UpdateGroup(*group, updated);
         }
     }
 }
@@ -147,58 +125,58 @@ void lobby::Group::AddVisibleGroup(lobby::Group* group) {
 
 // Receives the lobby server's answer to a text-message request (GetTextMessage): when it is the text asked for, keeps
 // its text and arguments for GetTextMessage to hand out.
-void lobby::LobbySession::OnMessage21(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnText(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kTextLine);
-    if (message->FirstDword() != session->textId) {
+    const TextMessage received(message);
+    if (received.Id() != session->textId) {
         return;
     }
-    std::string text = Lobby_CLMMessage21_GetText(message);
-    session->text = text;
-    session->textArguments = Lobby_CLMTextList_GetTextList(message);
+    session->text = received.Text();
+    session->textArguments = received.Arguments();
 }
 
 // Probably the lobby server's numbers (players, games, ...) for the groups that show them (flag bit 7).
-void lobby::LobbySession::OnMessage27(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnServerNumbers(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kServerNumbersLine);
     for (lobby::Group& group : session->groups) {
         if ((group.flags & kShowsServerNumbers) != 0) {
-            std::uint32_t numbers[6];
-            Lobby_ReadGamePlayerStatus(message, numbers);
-            group.SetBlock84(numbers);
+            group.SetServerNumbers(ServerNumbers(message).Numbers());
         }
     }
 }
 
 // The ids of a group's texts: stored in the session's copy of that group.
-void lobby::LobbySession::OnMessage20(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnGroupTextIds(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kGroupTextIdsLine);
-    lobby::Group* const group = FindGroup(session, message->FirstDword(), kGroupTextIdsFoundLine);
-    group->text_ids = Lobby_CLMIdList_GetIds(message);
+    const GroupTextIds received(message);
+    lobby::Group* const group = FindGroup(session, received.GroupId(), kGroupTextIdsFoundLine);
+    group->text_ids = received.Ids();
 }
 
 // Probably the lobby server's image list of a group: stored in the session's copy of that group.
-void lobby::LobbySession::OnMessage28(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnGroupImages(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kGroupImagesLine);
-    lobby::Group* const group = FindGroup(session, message->FirstDword(), kGroupImagesFoundLine);
-    group->images = Lobby_CLMImageList_GetImageList(message);
+    const GroupImages received(message);
+    lobby::Group* const group = FindGroup(session, received.GroupId(), kGroupImagesFoundLine);
+    group->images = received.Images();
 }
 
 // Probably the lobby server's update of a group: every group that shows it among its visible groups gets the new data.
-void lobby::LobbySession::OnMessage25(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
-    HandleUpdateGroup(SessionOf(this), sender, message, kUpdateGroup);
+void lobby::LobbySession::OnUpdateGroup(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleUpdateGroup(SessionOf(this), sender, UpdatedGroup(message), kUpdateGroupLine);
 }
 
 // The same for the message's second form (message 33), whose group entry has flags and a league.
-void lobby::LobbySession::OnMessage33(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
-    HandleUpdateGroup(SessionOf(this), sender, message, kUpdateGroup2);
+void lobby::LobbySession::OnUpdateGroup2(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+    HandleUpdateGroup(SessionOf(this), sender, UpdatedGroup2(message), kUpdateGroup2Line);
 }
 
 // The lobby server's new player counts of a group: applied in every group that shows it among its visible groups.
-void lobby::LobbySession::OnMessage26(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnPlayerCounts(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kPlayerCountsLine);
     for (lobby::Group& parent : session->groups) {
@@ -209,25 +187,26 @@ void lobby::LobbySession::OnMessage26(lobby::SocketAddress* sender, framework::C
 }
 
 // The lobby server removed a group from another group: the parent group (in the session's list) forgets it.
-void lobby::LobbySession::OnMessage16(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnRemoveGroup(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kRemoveGroupLine);
-    const std::uint32_t parent = Lobby_CLMRemoveGroupFromGroup_GetDword4(message);
+    const RemovedGroup removed(message);
+    const std::uint32_t parent = removed.ParentId();
     lobby::Group* const group = FindGroup(session, parent, kRemoveGroupFoundLine);
-    const std::uint32_t child = Lobby_CLMRemoveGroupFromGroup_GetDword8(message);
+    const std::uint32_t child = removed.GroupId();
     HideGroup(group, child);
     DebugLog(texts::kLogRemoveGroupFromGroup, parent, child);
 }
 
 // The list of lobby servers GetLobbyServer asked for: stores them and updates the protocol's players.
-void lobby::LobbySession::OnMessage06(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnServerList(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kServerListLine);
     AssertAnswerAwaited(session, kServerListLine + 1);
     auto* const connection = session->connection.get();
     connection->CheckPlayerIdle(sender);
     session->answerReceived = 1;
-    session->serverData = Lobby_CLMLobbyServerList_GetServers(message);
+    session->serverData = ServerList(message).Servers();
     for (std::uint32_t i = 0; i < connection->GetPlayerCount(); ++i) {
         connection->ClosePlayer(connection->GetPlayerKeyAt(i));
     }
@@ -236,7 +215,7 @@ void lobby::LobbySession::OnMessage06(lobby::SocketAddress* sender, framework::C
 
 // The index server's answer to GetPatchInfos: stores its lists, makes the sender the session's server and updates the
 // protocol's players.
-void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnPatchInfos(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     if (session->indexServer == 0) {
         FailWithDataError(texts::kIndexServer, kPatchInfosLine);
@@ -249,10 +228,11 @@ void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::C
     connection->CheckPlayerIdle(sender);
     session->answerReceived = 1;
     session->answerCode = kPatchInfosAnswered;
-    session->patch.offered = Lobby_CLMMessage18_GetDword4(message);
-    session->patch.servers = Lobby_CLMMessage18_GetSortedTexts(message);
-    session->patch.files = Lobby_CLMMessage18_GetEntryTexts(message);
-    session->patch.versions = Lobby_CLMMessage18_GetEntryIds(message);
+    const received::PatchInfos received(message);
+    session->patch.offered = received.Offered();
+    session->patch.servers = received.Servers();
+    session->patch.files = received.Files();
+    session->patch.versions = received.Versions();
     session->server = sender;
     for (std::uint32_t i = 0; i < connection->GetPlayerCount(); ++i) {
         lobby::SocketAddress* const key = connection->GetPlayerKeyAt(i);
@@ -263,26 +243,27 @@ void lobby::LobbySession::OnMessage18(lobby::SocketAddress* sender, framework::C
 }
 
 // The lobby server's chat response: each of its texts becomes a chat message for the session (and is logged).
-void lobby::LobbySession::OnMessage35(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnChatResponse(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kChatResponseLine);
-    for (const std::string& text : Lobby_CLMMessage35_GetTexts(message)) {
-        lobby::ChatMessage line(message->FirstDword(), 0, &text, 0);
+    const ChatResponse response(message);
+    for (const std::string& text : response.Texts()) {
+        lobby::ChatMessage line(response.GroupId(), 0, &text, 0);
         session->AddChatMessage(&line);
         DebugLog(texts::kLogChatResponse, text.c_str());
     }
 }
 
-S3RE_METHOD(0x005ccc50, lobby::LobbySession::OnMessage18);
-S3RE_METHOD(0x005cd310, lobby::LobbySession::OnMessage06);
-S3RE_METHOD(0x005d2420, lobby::LobbySession::OnMessage35);
-S3RE_METHOD(0x005d4e50, lobby::LobbySession::OnMessage28);
-S3RE_METHOD(0x005d5360, lobby::LobbySession::OnMessage16);
-S3RE_METHOD(0x005d7d60, lobby::LobbySession::OnMessage20);
-S3RE_METHOD(0x005d8270, lobby::LobbySession::OnMessage21);
-S3RE_METHOD(0x005d8580, lobby::LobbySession::OnMessage26);
-S3RE_METHOD(0x005d8a50, lobby::LobbySession::OnMessage25);
-S3RE_METHOD(0x005d9090, lobby::LobbySession::OnMessage33);
-S3RE_METHOD(0x005d96b0, lobby::LobbySession::OnMessage27);
+S3RE_METHOD(0x005ccc50, lobby::LobbySession::OnPatchInfos);
+S3RE_METHOD(0x005cd310, lobby::LobbySession::OnServerList);
+S3RE_METHOD(0x005d2420, lobby::LobbySession::OnChatResponse);
+S3RE_METHOD(0x005d4e50, lobby::LobbySession::OnGroupImages);
+S3RE_METHOD(0x005d5360, lobby::LobbySession::OnRemoveGroup);
+S3RE_METHOD(0x005d7d60, lobby::LobbySession::OnGroupTextIds);
+S3RE_METHOD(0x005d8270, lobby::LobbySession::OnText);
+S3RE_METHOD(0x005d8580, lobby::LobbySession::OnPlayerCounts);
+S3RE_METHOD(0x005d8a50, lobby::LobbySession::OnUpdateGroup);
+S3RE_METHOD(0x005d9090, lobby::LobbySession::OnUpdateGroup2);
+S3RE_METHOD(0x005d96b0, lobby::LobbySession::OnServerNumbers);
 
 }  // namespace s3re::game

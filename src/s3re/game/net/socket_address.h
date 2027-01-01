@@ -53,7 +53,6 @@ struct SocketAddress : CAddress, CWinsockLoader {
     bool operator==(const SocketAddress& other) const;
     void* GetSockAddr();
     std::string GetText(std::uint32_t withPort);
-    bool operator<(const SocketAddress& other) const;
     void Resolve();
 };
 // The 16 bytes of the sockaddr_in are sent in lobby messages.

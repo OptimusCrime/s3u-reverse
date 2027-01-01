@@ -3,7 +3,6 @@
 #include "game/framework/win32_errors.h"
 #include "game/framework/critical_section.h"
 #include "game/net/socket_address.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_classes.h"
@@ -45,13 +44,6 @@ void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     }
 }
 
-S3RE_METHOD(0x005dc460, lobby::ChatMessage::operator==);
-
-// Whether two lobby chat messages are the same (sender, kind and text).
-bool lobby::ChatMessage::operator==(const ChatMessage& other) const {
-    return unk04 == other.unk04 && unk08 == other.unk08 && text == other.text;
-}
-
 S3RE_METHOD(0x005dcbd0, lobby::LobbyClient::NewSession);
 
 // Replaces the lobby client's session by a fresh one (before a login), handing it the client's saved vector.
@@ -61,7 +53,7 @@ void lobby::LobbyClient::NewSession() {
     delete client->session;
 
     client->session = nullptr;
-    client->unkB1 = 0;
+    client->logonRunning = 0;
     client->loggedIn = 0;
     client->session = new lobby::LobbySession();
     client->session->SetIndexServers(client->indexServerAddresses);

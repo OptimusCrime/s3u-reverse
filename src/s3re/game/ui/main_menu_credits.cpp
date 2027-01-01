@@ -1,4 +1,3 @@
-#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"

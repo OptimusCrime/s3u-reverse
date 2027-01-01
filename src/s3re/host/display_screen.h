@@ -29,7 +29,7 @@ void UseWindow(void* window);
 void EnterMode(Size size);
 void LeaveMode();
 // `pixels`: RGB 565, each row a whole number of dwords.
-void Show(const std::uint8_t* pixels, Size size);
+void Show(const std::uint16_t* pixels, Size size);
 void WaitForRefresh();
 
 }  // namespace s3re::host::screen

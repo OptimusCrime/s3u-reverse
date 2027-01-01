@@ -10,7 +10,6 @@
 #include "game/texts.h"
 #include "registration.h"
 
-#include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "system/c_library.h"
 #include "system/handles.h"
@@ -42,7 +41,6 @@ constexpr std::uint32_t kLineCreateMutex = 236;
 constexpr std::uint32_t kLineSetPriority = 210;  // Win32\Classes.cpp
 constexpr std::uint32_t kLinePostThreadMessage = 410;
 constexpr std::uint32_t kLinePostMessage = 504;
-constexpr std::uint32_t kLineDestroyWindow = 526;
 
 // The handle of a waitable object.
 void* HandleOf(const framework::CWin32Waitable* self) { return self->handle; }
@@ -178,15 +176,6 @@ std::uint32_t framework::CWindowBase::QueueMessage(std::uint32_t message, std::u
                                                    std::uintptr_t lParam) {
     const auto result = static_cast<std::uint32_t>(PostToWindow(WindowOf(this), message, wParam, lParam));
     return Verify(result, texts::kVerifyRes.c_str(), texts::kClassesFile.c_str(), kLinePostMessage);
-}
-
-S3RE_METHOD(0x0060fbf0, framework::CWindowBase::Destroy);
-
-// Destroys a framework window and forgets its handle.
-void framework::CWindowBase::Destroy() {
-    const auto result = static_cast<std::uint32_t>(DropWindow(WindowOf(this)));
-    Verify(result, texts::kVerifyDestroyWindow.c_str(), texts::kClassesFile.c_str(), kLineDestroyWindow);
-    window = nullptr;
 }
 
 // --- Threads, windows and the critical section

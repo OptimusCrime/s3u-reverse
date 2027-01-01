@@ -36,24 +36,22 @@ struct CLogonDialog : ui::CDialog {
                  const std::string& passwordText, std::uint32_t remember);  // 0x438d70
     ~CLogonDialog() noexcept(false) override;                               // 0x44f340
 
-    s3re::game::MenuSharedData* shared;           // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
-    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c8
-    std::uint8_t unk_cc;                          // 0x00cc
-    std::uint8_t prefill;                         // 0x00cd show the saved name
-    std::uint8_t unk00ce[0x2];
-    std::string name;                                 // 0x00d0
-    std::string password;                             // 0x00e0
-    ui::CStaticText title;                            // 0x00f0
-    ui::CStaticText name_caption;                     // 0x0134
-    ui::CStaticText password_caption;                 // 0x0178
-    ui::WithElement<ui::CEditControl> name_edit;      // 0x01bc
-    ui::WithElement<ui::CEditControl> password_edit;  // 0x024c
-    ui::WithElement<ui::CTextButton> log_on_button;   // 0x02dc
-    ui::WithElement<ui::CTextButton> button370;       // 0x0370 the default button
-    ui::WithElement<ui::CTextButton> cancel_button;   // 0x0404
-    ui::WithElement<ui::CTextButton> remember_box;    // 0x0498
-    std::uint8_t unk052c[0x4];
+    s3re::game::MenuSharedData* shared;                               // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;                         // 0x00c4
+    s3re::game::menus::CDrawThread* draw_thread;                      // 0x00c8
+    std::uint8_t unk_cc;                                              // 0x00cc
+    std::uint8_t prefill;                                             // 0x00cd show the saved name
+    std::string name;                                                 // 0x00d0
+    std::string password;                                             // 0x00e0
+    ui::CStaticText title;                                            // 0x00f0
+    ui::CStaticText name_caption;                                     // 0x0134
+    ui::CStaticText password_caption;                                 // 0x0178
+    ui::WithElement<ui::CEditControl> name_edit;                      // 0x01bc
+    ui::WithElement<ui::CEditControl> password_edit;                  // 0x024c
+    ui::WithElement<ui::CTextButton> log_on_button;                   // 0x02dc
+    ui::WithElement<ui::CTextButton> button370;                       // 0x0370 the default button
+    ui::WithElement<ui::CTextButton> cancel_button;                   // 0x0404
+    ui::WithElement<ui::CTextButton> remember_box;                    // 0x0498
     ui::CFunctor1<ui::CScreenElement*, CLogonDialog> log_on_functor;  // 0x0530
     ui::CFunctor1<ui::CScreenElement*, CLogonDialog> cancel_functor;  // 0x0548
     ui::CFunctor1<ui::CScreenElement*, CLogonDialog> edit_functor;    // 0x0560
@@ -74,20 +72,18 @@ struct CLogonStatusDialog : ui::CDialog {
                        std::uint32_t rememberLogin);  // 0x43a5a0
     ~CLogonStatusDialog() noexcept(false) override;   // 0x44f780
 
-    s3re::game::MenuSharedData* shared;             // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;       // 0x00c4
-    s3re::game::menus::CDrawThread* draw_thread;    // 0x00c8
-    std::uint32_t state;                            // 0x00cc OnPoll's step
-    std::uint32_t state_time;                       // 0x00d0 timeGetTime() when the step began
-    containers::SortedVector<std::string> servers;  // 0x00d4 the lobby servers' names
-    std::uint8_t new_player;                        // 0x00f0
-    std::uint8_t remember;                          // 0x00f1
-    std::uint8_t unk00f2[0x2];
-    std::string name;                                // 0x00f4
-    std::string password;                            // 0x0104
-    ui::CStaticText status_text;                     // 0x0114
-    ui::WithElement<ui::CTextButton> cancel_button;  // 0x0158
-    std::uint8_t unk01ec[0x4];
+    s3re::game::MenuSharedData* shared;                      // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;                // 0x00c4
+    s3re::game::menus::CDrawThread* draw_thread;             // 0x00c8
+    std::uint32_t state;                                     // 0x00cc OnPoll's step
+    std::uint32_t state_time;                                // 0x00d0 timeGetTime() when the step began
+    containers::SortedVector<std::string> servers;           // 0x00d4 the lobby servers' names
+    std::uint8_t new_player;                                 // 0x00f0
+    std::uint8_t remember;                                   // 0x00f1
+    std::string name;                                        // 0x00f4
+    std::string password;                                    // 0x0104
+    ui::CStaticText status_text;                             // 0x0114
+    ui::WithElement<ui::CTextButton> cancel_button;          // 0x0158
     ui::CDefaultFunctor<CLogonStatusDialog> poll_functor;    // 0x01f0
     ui::CDefaultFunctor<CLogonStatusDialog> cancel_functor;  // 0x0208
 
@@ -121,17 +117,16 @@ struct CCreatePlayerDialog : ui::CDialog {
     CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x43bf90
     ~CCreatePlayerDialog() noexcept(false) override;                                        // 0x44ec50
 
-    s3re::game::menus::CDrawThread* owner;            // 0x00c0 the menu thread that runs it
-    s3re::game::gfx::CGraphicsData* graphics;         // 0x00c4
-    ui::WithElement<ui::CEditControl> name_edit;      // 0x00c8
-    ui::WithElement<ui::CEditControl> password_edit;  // 0x0158
-    ui::WithElement<ui::CEditControl> repeat_edit;    // 0x01e8
-    ui::CStaticText name_caption;                     // 0x0278
-    ui::CStaticText password_caption;                 // 0x02bc
-    ui::CStaticText repeat_caption;                   // 0x0300
-    ui::WithElement<ui::CTextButton> ok_button;       // 0x0344
-    ui::WithElement<ui::CTextButton> cancel_button;   // 0x03d8
-    std::uint8_t unk046c[0x4];
+    s3re::game::menus::CDrawThread* owner;                // 0x00c0 the menu thread that runs it
+    s3re::game::gfx::CGraphicsData* graphics;             // 0x00c4
+    ui::WithElement<ui::CEditControl> name_edit;          // 0x00c8
+    ui::WithElement<ui::CEditControl> password_edit;      // 0x0158
+    ui::WithElement<ui::CEditControl> repeat_edit;        // 0x01e8
+    ui::CStaticText name_caption;                         // 0x0278
+    ui::CStaticText password_caption;                     // 0x02bc
+    ui::CStaticText repeat_caption;                       // 0x0300
+    ui::WithElement<ui::CTextButton> ok_button;           // 0x0344
+    ui::WithElement<ui::CTextButton> cancel_button;       // 0x03d8
     ui::CDefaultFunctor<CCreatePlayerDialog> ok_functor;  // 0x0470
 
     void OnConfirm(ui::CScreenElement* arg1);

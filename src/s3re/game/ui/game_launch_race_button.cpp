@@ -1,5 +1,4 @@
 #include "game/enums/races.h"
-#include "game/call.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"

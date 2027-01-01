@@ -9,7 +9,6 @@
 #include "game/ai/ai_layout.h"
 #include "game/fileformats/map_file.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
@@ -328,9 +327,6 @@ void StartTimers(CLogicThread* self) {
     self->hover_state = 0;
     self->idle_steps = 0;
     self->pending_ui_refresh = 0;
-    self->unk068 = 0;
-    self->unk06c = -1;
-    self->unk668 = 0;
 }
 
 void CheckCd(CLogicThread* self) {

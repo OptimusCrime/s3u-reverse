@@ -1,6 +1,5 @@
 // A sent block was acknowledged (Dirk\protocol.cpp).
 
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "game/net/protocol_layout.h"

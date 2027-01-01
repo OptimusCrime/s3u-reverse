@@ -21,8 +21,8 @@
 // 15. FinishTiles: terrain classes 0x00, 0x50, 0x70, 0x80 are blocked.
 // 16. LogBorderErrors again, then BuildRegionsAndAreas.
 
+#include "game/records.h"
 #include "game/world/random.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/enums/resources.h"
@@ -32,8 +32,10 @@
 #include "game/world.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <initializer_list>
 #include <iterator>
 #include <vector>
 
@@ -45,8 +47,8 @@ namespace {
 using layout::Tile;
 
 constexpr std::uint8_t kRidge = 0x70;
-constexpr std::uint8_t kRidgeLow = 0xf0;  // ridge tile that ends up lower (MarkRidgeHeights)
-constexpr std::uint8_t kStream = 0x60;
+constexpr std::uint8_t kRidgeLow = 0xf0;               // ridge tile that ends up lower (MarkRidgeHeights)
+constexpr std::uint8_t kStream = kTerrainClassStream;  // .. + 3: after one, two and three streams joined it
 
 // The six directions of the hex grid, 1..6 (index 0 unused): (1,0), (1,1), (0,1), (-1,0), (-1,-1), (0,-1).
 constexpr std::int32_t kDx[7] = {0, 1, 1, 0, -1, -1, 0};
@@ -56,11 +58,6 @@ std::int32_t MapSize(CGameData* world) { return static_cast<std::int32_t>(world-
 
 // The symmetry argument of GenerateRandomMap.
 std::uint32_t Symmetry(CGameData* world) { return static_cast<std::uint32_t>(world->random_map_symmetry); }
-
-// Tile (x, y), wrapping (some passes read and write tiles just outside the map).
-Tile& TileAt(CGameData* world, std::int32_t x, std::int32_t y) {
-    return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
-}
 
 std::uint8_t& Height(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).height; }
 std::uint8_t& Scratch(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).shade; }
@@ -493,11 +490,11 @@ void ClassifyTerrain(CGameData* world) {
             }
             const std::uint8_t height = Height(world, x, y);
             if (height == 0) {
-                terrain = 0;
+                terrain = kTerrainClassWater;
             } else if (height < 140) {
-                terrain = 0x10;
+                terrain = kTerrainGrass;
             } else {
-                terrain = height < 0xbe ? 0x20 : 0x80;  // noqa-style: terrain values
+                terrain = height < 190 ? kTerrainClassMountain : kTerrainClassSnow;
             }
         });
 }
@@ -510,7 +507,7 @@ void ClearObjectsAndScratch(CGameData* world) {
 // --- 10: streams -------------------------------------------------------------
 
 bool StreamCanEnter(CGameData* world, std::int32_t x, std::int32_t y) {
-    return Terrain(world, x, y) == 0x10 &&  // noqa-style: terrain values
+    return Terrain(world, x, y) == kTerrainGrass &&
            world->IsUnshadedAround(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
 }
 
@@ -530,98 +527,53 @@ std::int32_t CountAround(std::int32_t x, std::int32_t y, Test test) {
     return count;
 }
 
-// One stream from (x, y). The scratch byte holds, on a finished
-// stream, the direction towards its source plus 1 (2..7), 0x0e at a source
-// and source+6 where a stream joins another; while a stream is being traced
-// it holds 1.
-//   A probe on a tile with an existing stream (scratch >= 2) joins it
-//   ("joining", minimum length 7); otherwise the tile must be water-free
-//   grass (terrain 0) with more than 25 water tiles (terrain < 0x10) in its
-//   9x9 square (minimum length 16).
-//   The first step goes to the highest enterable neighbour; then each step
-//   scores the three directions ahead (the last one, its left and right
-//   neighbours; the same direction at most three times in a row) by the
-//   slope around the candidate and takes the best positive score.
-//   A long enough stream becomes terrain 0x60 with directions in the
-//   scratch bytes; a joined stream then raises the terrain of the stream it
-//   joined (0x60 -> 0x61 -> 0x62 -> 0x63) down to that stream's source and
-//   marks the walked tiles in the object byte (1).
-void CarveStream(CGameData* world, std::int32_t x, std::int32_t y) {
-    const std::uint8_t terrain = Terrain(world, x, y);
-    if (terrain != 0 && Scratch(world, x, y) < 2) {
-        return;
-    }
-    const bool joining = Scratch(world, x, y) >= 2;
-    std::int32_t minimumLength;
-    bool tooDry = false;
-    if (joining) {
-        minimumLength = 7;
-    } else {
-        minimumLength = 16;
-        // noqa-style: terrain values
-        tooDry =
-            // noqa-style: terrain values
-            CountAround(x, y, [&](std::int32_t ax, std::int32_t ay) { return Terrain(world, ax, ay) < 0x10; }) <= 25;
-    }
+// The scratch byte holds, on a finished stream, the direction towards its source plus 1 (2..7), kSourceMark at a source and
+// source + 6 where a stream joins another; while a stream is being traced it holds kTraced.
+constexpr std::uint8_t kTraced = 1;
+constexpr std::uint8_t kSourceMark = 14;
 
+std::int32_t Opposite(std::int32_t direction) { return direction > 3 ? direction - 3 : direction + 3; }
+
+// The direction of a stream's first step: to the highest neighbour it can enter; 0: none.
+std::int32_t FirstDirection(CGameData* world, std::int32_t x, std::int32_t y) {
     std::int32_t best = 0;
     for (std::int32_t d = 1; d <= 6; ++d) {
-        std::uint8_t saved = 0;
-        if (joining) {
-            saved = Scratch(world, x, y);
-            Scratch(world, x, y) = 0;
-        }
         const std::int32_t nx = x + kDx[d];
         const std::int32_t ny = y + kDy[d];
         if (StreamCanEnter(world, nx, ny) &&
             (best == 0 || Height(world, x + kDx[best], y + kDy[best]) < Height(world, nx, ny))) {
             best = d;
         }
-        if (joining) {
-            Scratch(world, x, y) = saved;
-        }
     }
-    if (best == 0 || tooDry) {
-        return;
-    }
-    if (CountAround(x, y, [&](std::int32_t ax, std::int32_t ay) { return Scratch(world, ax, ay) >= 8; }) != 0) {
-        return;
-    }
-    if (!joining) {
-        Scratch(world, x, y) = 1;
-    }
+    return best;
+}
 
-    // Trace the stream, marking its tiles with 1.
+// Traces a stream from (x, y), marking its tiles; returns its length. Each step scores the three directions ahead (the last
+// one, its left and right neighbours; the same direction at most three times in a row) by the slope around the candidate
+// and takes the best positive score.
+std::int32_t TraceStream(CGameData* world, std::int32_t x, std::int32_t y, std::int32_t direction) {
     std::int32_t length = 1;
     std::int32_t lastDirection = 0;
     std::int32_t run = 0;
     std::int32_t bonus = 2;
-    std::int32_t cx = x;
-    std::int32_t cy = y;
-    std::int32_t direction = best;
     for (;;) {
-        cx += kDx[direction];
-        cy += kDy[direction];
-        const std::int32_t first = direction - 1 == 0 ? 6 : direction - 1;
-        std::int32_t scores[3] = {0, 0, 0};
-        std::int32_t d = first;
-        for (std::int32_t& score : scores) {
-            const std::int32_t nx = cx + kDx[d];
-            const std::int32_t ny = cy + kDy[d];
+        x += kDx[direction];
+        y += kDy[direction];
+        std::int32_t d = direction == 1 ? 6 : direction - 1;
+        std::int32_t next = 0;
+        std::int32_t top = 0;
+        for (int candidate = 0; candidate < 3; ++candidate) {
+            const std::int32_t nx = x + kDx[d];
+            const std::int32_t ny = y + kDy[d];
+            std::int32_t score = 0;
             if ((run < 3 || d != lastDirection) && StreamCanEnter(world, nx, ny)) {
                 const std::int32_t here = Height(world, nx, ny);
-                if (Height(world, cx, cy) - here <= 1) {
+                if (Height(world, x, y) - here <= 1) {
                     for (std::int32_t e = 1; e <= 6; ++e) {
                         score += Height(world, nx + kDx[e], ny + kDy[e]) - here + bonus;
                     }
                 }
             }
-            d = NextHexDirection(d);
-        }
-        std::int32_t next = 0;
-        std::int32_t top = 0;
-        d = first;
-        for (const std::int32_t score : scores) {
             if (score > top) {
                 top = score;
                 next = d;
@@ -629,85 +581,105 @@ void CarveStream(CGameData* world, std::int32_t x, std::int32_t y) {
             d = NextHexDirection(d);
         }
         ++length;
-        Scratch(world, cx, cy) = 1;
+        Scratch(world, x, y) = kTraced;
         if (next == 0) {
-            break;
+            return length;
         }
-        bonus = Height(world, cx + kDx[next], cy + kDy[next]) - Height(world, cx, cy) + 1;
-        if (bonus > 2) {
-            bonus = 2;
-        }
-        if (lastDirection == next) {
-            ++run;
-        } else {
-            lastDirection = next;
-            run = 1;
-        }
+        bonus = std::min(Height(world, x + kDx[next], y + kDy[next]) - Height(world, x, y) + 1, 2);
+        run = lastDirection == next ? run + 1 : 1;
+        lastDirection = next;
         direction = next;
     }
+}
 
-    // Walk the traced tiles again from the start: a long enough stream
-    // becomes stream terrain, a short one is erased (its start keeps its
-    // mark).
-    std::int32_t px = x;
-    std::int32_t py = y;
+// Walks the traced tiles again from the start: the stream becomes stream terrain with its directions, or, when too short
+// (`keep` false), is erased but for its start's mark.
+void FinishStream(CGameData* world, std::int32_t x, std::int32_t y, bool joining, bool keep) {
     std::int32_t from = 0;
     for (;;) {
-        if (length >= minimumLength) {
-            Terrain(world, px, py) = kStream;
-            std::uint8_t& scratch = Scratch(world, px, py);
+        std::uint8_t& scratch = Scratch(world, x, y);
+        if (keep) {
+            Terrain(world, x, y) = kStream;
             if (from != 0) {
-                const std::int32_t back = from + 3 > 6 ? from - 3 : from + 3;
-                scratch = static_cast<std::uint8_t>(back + 1);
+                scratch = static_cast<std::uint8_t>(Opposite(from) + 1);
             } else if (!joining) {
-                scratch = 0x0e;
+                scratch = kSourceMark;
             } else {
                 scratch = static_cast<std::uint8_t>(scratch + 6);
             }
         } else if (from != 0) {
-            Scratch(world, px, py) = 0;
+            scratch = 0;
         }
         std::int32_t next = 0;
         for (std::int32_t e = 1; e <= 6; ++e) {
-            if (Scratch(world, px + kDx[e], py + kDy[e]) == 1) {
+            if (Scratch(world, x + kDx[e], y + kDy[e]) == kTraced) {
                 next = e;
             }
         }
         if (next == 0) {
-            break;
+            return;
         }
-        px += kDx[next];
-        py += kDy[next];
+        x += kDx[next];
+        y += kDy[next];
         from = next;
     }
+}
 
-    if (!joining || length < minimumLength) {
-        return;
-    }
-    // Follow the joined stream back to its source, raising its terrain.
-    std::int32_t qx = x;
-    std::int32_t qy = y;
+// Follows a stream that another one joined back to its source: it gets wider (kStream .. + 3).
+void WidenStream(CGameData* world, std::int32_t x, std::int32_t y) {
     for (;;) {
-        std::uint8_t& here = Terrain(world, qx, qy);
-        if (here == 0x62) {  // noqa-style: terrain values
-            here = 0x63;
+        std::uint8_t& terrain = Terrain(world, x, y);
+        if (terrain >= kStream && terrain < kStream + 3) {
+            ++terrain;
         }
-        if (here == 0x61) {  // noqa-style: terrain values
-            here = 0x62;
+        const std::int32_t scratch = Scratch(world, x, y);
+        if (scratch < 2 || scratch > kSourceMark) {
+            Object(world, x, y) = 1;
         }
-        if (here == 0x60) {  // noqa-style: terrain values
-            here = 0x61;
-        }
-        const std::int32_t scratch = Scratch(world, qx, qy);
-        if (scratch < 2 || scratch > 14) {
-            Object(world, qx, qy) = 1;
-        }
-        if (scratch < 2 || scratch >= 14) {
-            break;
+        if (scratch < 2 || scratch >= kSourceMark) {
+            return;
         }
         const std::int32_t back = scratch - 1 > 6 ? scratch - 7 : scratch - 1;
-        qx += kDx[back];
-        qy += kDy[back];
+        x += kDx[back];
+        y += kDy[back];
+    }
+}
+
+// One stream from (x, y): a stream is joined there, or the tile is water with enough water around it. A joining stream needs
+// 7 tiles, a new one 16.
+void CarveStream(CGameData* world, std::int32_t x, std::int32_t y) {
+    const bool joining = Scratch(world, x, y) >= 2;
+    if (Terrain(world, x, y) != 0 && !joining) {
+        return;
+    }
+    constexpr std::int32_t kWaterNeeded = 25;
+    const auto isWater = [&](std::int32_t ax, std::int32_t ay) { return Terrain(world, ax, ay) < kTerrainGrass; };
+    if (!joining && CountAround(x, y, isWater) <= kWaterNeeded) {
+        return;
+    }
+
+    // (The joined tile's own mark must not keep the stream away from it.)
+    const std::uint8_t saved = Scratch(world, x, y);
+    if (joining) {
+        Scratch(world, x, y) = 0;
+    }
+    const std::int32_t first = FirstDirection(world, x, y);
+    Scratch(world, x, y) = saved;
+    if (first == 0) {
+        return;
+    }
+    if (CountAround(x, y, [&](std::int32_t ax, std::int32_t ay) { return Scratch(world, ax, ay) >= 8; }) != 0) {
+        return;
+    }
+    if (!joining) {
+        Scratch(world, x, y) = kTraced;
+    }
+
+    const std::int32_t minimumLength = joining ? 7 : 16;
+    const bool longEnough = TraceStream(world, x, y, first) >= minimumLength;
+    FinishStream(world, x, y, joining, longEnough);
+    if (joining && longEnough) {
+        WidenStream(world, x, y);
     }
 }
 
@@ -750,101 +722,88 @@ void RemoveStrayStreamTiles(CGameData* world) {
                     continue;
                 }
                 const std::uint8_t other = Terrain(world, nx, ny);
-                // noqa-style: terrain values
-                if (other != 0x60 && other != 0x61 && other != 0x62 && other != 0x63 && other != 0x10 &&
-                    // noqa-style: terrain values
-                    other != 0x30 && other != 0) {
+                const bool stream = other >= kStream && other <= kStream + 3;
+                if (!stream && other != kTerrainGrass && other != kTerrainShore && other != kTerrainClassWater) {
                     foreign = true;
                 }
             }
             if (foreign) {
-                terrain = 0x10;
+                terrain = kTerrainGrass;
             }
         });
 }
 
 // --- 11, 12: fixed terrain passes and objects --------------------------------
 
-void Expand(CGameData* world, std::uint32_t terrain, std::uint32_t into, int times) {
-    for (int i = 0; i < times; ++i) {
-        world->ExpandTerrain(terrain, into);
-    }
+// Values only used while the passes run.
+constexpr std::uint32_t kShoreMark = 0xff;
+constexpr std::uint32_t kOuterShoreMark = 0xfe;
+
+// Two rings at the edge of a landscape, where it borders on `neighbour`: its outermost tiles, then those next to them.
+void AddEdge(CGameData* world, std::uint32_t landscape, std::uint32_t neighbour, std::uint32_t outer,
+             std::uint32_t inner) {
+    world->ReplaceTerrainNextTo(landscape, neighbour, outer);
+    world->ReplaceTerrainNextTo(landscape, outer, inner);
 }
-void Grow(CGameData* world, std::uint32_t terrain, std::uint32_t into) {
-    for (const std::uint32_t percent : {0x50u, 0x3cu, 0x28u, 0x14u}) {
-        world->GrowTerrain(terrain, into, percent);
+
+struct Sowing {
+    std::uint32_t density;
+    int steps;  // the seeds grow by this many tiles
+};
+
+// A landscape on the grass: seeds away from the grass's edge, grown evenly and then at random.
+void GrowLandscape(CGameData* world, std::uint32_t landscape, std::initializer_list<Sowing> sowings) {
+    world->MarkTerrainEdge(kTerrainGrass);
+    for (const Sowing& sowing : sowings) {
+        world->ScatterTerrainNear(kTerrainGrass, landscape, sowing.density);
+        for (int i = 0; i < sowing.steps; ++i) {
+            world->ExpandTerrain(landscape, kTerrainGrass);
+        }
+    }
+    world->ReplacePlaceholderTerrain(kTerrainGrass);
+    for (const std::uint32_t percent : {80u, 60u, 40u, 20u}) {
+        world->GrowTerrain(landscape, kTerrainGrass, percent);
     }
 }
 
-// Water depth rings, beaches and the four grown landscapes (0x40, 0x50,
-// 0x90, 0x18), each: edge marks, sprinkled seeds, growth steps, the edge
-// marks turned into grass, random growth, transition rings.
+// Shores, the edges of the mountains and the water's depths, then deserts, swamps, mud and a second kind of grass.
 void ShapeTerrain(CGameData* world) {
-    world->ReplaceTerrainNextTo(0x00, 0x10, 0xff);
-    world->ReplaceTerrainNextTo(0x10, 0xff, 0xfe);
-    world->ReplaceTerrainType(0xff, 0x30);
-    world->ReplaceTerrainType(0xfe, 0x30);
-    world->ReplaceTerrainNextTo(0x20, 0x10, 0x11);
-    world->ReplaceTerrainNextTo(0x20, 0x11, 0x21);
-    world->ReplaceTerrainNextTo(0x80, 0x20, 0x23);
-    world->ReplaceTerrainNextTo(0x80, 0x23, 0x81);
-    world->ReplaceTerrainNextTo(0x00, 0x30, 0xff);
-    world->ReplaceTerrainNextTo(0x00, 0xff, 0x01);
+    constexpr std::uint32_t kWater = kTerrainClassWater;
+    constexpr std::uint32_t kMountainFoot = 0x11;
+    constexpr std::uint32_t kMountainEdge = 0x21;
+    constexpr std::uint32_t kMountainVariant = 0x22;
+    constexpr std::uint32_t kDeepestWater = 7;
+
+    world->ReplaceTerrainNextTo(kWater, kTerrainGrass, kShoreMark);
+    world->ReplaceTerrainNextTo(kTerrainGrass, kShoreMark, kOuterShoreMark);
+    world->ReplaceTerrainType(kShoreMark, kTerrainShore);
+    world->ReplaceTerrainType(kOuterShoreMark, kTerrainShore);
+    AddEdge(world, kTerrainClassMountain, kTerrainGrass, kMountainFoot, kMountainEdge);
+    AddEdge(world, kTerrainClassSnow, kTerrainClassMountain, kTerrainSnowyMountain, kTerrainSnowEdge);
+    // The water gets deeper by a step a ring: 0 at the shore, 1.. further out.
+    world->ReplaceTerrainNextTo(kWater, kTerrainShore, kShoreMark);
+    world->ReplaceTerrainNextTo(kWater, kShoreMark, 1);
     for (std::uint32_t depth = 1; depth <= 5; ++depth) {
-        world->ReplaceTerrainNextTo(0x00, depth, depth + 1);
+        world->ReplaceTerrainNextTo(kWater, depth, depth + 1);
     }
-    world->ReplaceTerrainType(0x00, 0x07);
-    world->ReplaceTerrainType(0xff, 0x00);
+    world->ReplaceTerrainType(kWater, kDeepestWater);
+    world->ReplaceTerrainType(kShoreMark, kWater);
 
-    world->MarkTerrainEdge(0x10);
-    world->ScatterTerrainNear(0x10, 0x40, 2);
-    Expand(world, 0x40, 0x10, 5);
-    world->ScatterTerrainNear(0x10, 0x40, 1);
-    Expand(world, 0x40, 0x10, 6);
-    world->ReplacePlaceholderTerrain(0x10);
-    Grow(world, 0x40, 0x10);
-    world->ReplaceTerrainNextTo(0x40, 0x10, 0x14);
-    world->ReplaceTerrainNextTo(0x40, 0x14, 0x41);
-
-    world->MarkTerrainEdge(0x10);
-    world->ScatterTerrainNear(0x10, 0x50, 1);
-    Expand(world, 0x50, 0x10, 2);
-    world->ScatterTerrainNear(0x10, 0x50, 1);
-    Expand(world, 0x50, 0x10, 2);
-    world->ScatterTerrainNear(0x10, 0x50, 1);
-    Expand(world, 0x50, 0x10, 1);
-    world->ReplacePlaceholderTerrain(0x10);
-    Grow(world, 0x50, 0x10);
-    world->ReplaceTerrainNextTo(0x50, 0x10, 0x15);
-    world->ReplaceTerrainNextTo(0x50, 0x15, 0x51);
-
-    world->MarkTerrainEdge(0x10);
-    world->ScatterTerrainNear(0x10, 0x90, 1);
-    Expand(world, 0x90, 0x10, 3);
-    world->ScatterTerrainNear(0x10, 0x90, 1);
-    Expand(world, 0x90, 0x10, 3);
-    world->ReplacePlaceholderTerrain(0x10);
-    Grow(world, 0x90, 0x10);
-    world->ReplaceTerrainNextTo(0x90, 0x10, 0x17);
-    world->ReplaceTerrainNextTo(0x90, 0x17, 0x91);
-
-    world->MarkTerrainEdge(0x10);
-    world->ScatterTerrainNear(0x10, 0x18, 3);
-    Expand(world, 0x18, 0x10, 2);
-    world->ScatterTerrainNear(0x10, 0x18, 2);
-    Expand(world, 0x18, 0x10, 2);
-    world->ScatterTerrainNear(0x10, 0x18, 1);
-    Expand(world, 0x18, 0x10, 3);
-    world->ReplacePlaceholderTerrain(0x10);
-    Grow(world, 0x18, 0x10);
+    GrowLandscape(world, kTerrainClassDesert, {{2, 5}, {1, 6}});
+    AddEdge(world, kTerrainClassDesert, kTerrainGrass, kTerrainDesertGrass, kTerrainDesertEdge);
+    GrowLandscape(world, kTerrainClassSwamp, {{1, 2}, {1, 2}, {1, 1}});
+    AddEdge(world, kTerrainClassSwamp, kTerrainGrass, kTerrainSwampyGrass, kTerrainSwampEdge);
+    GrowLandscape(world, kTerrainClassMud, {{1, 3}, {1, 3}});
+    AddEdge(world, kTerrainClassMud, kTerrainGrass, kTerrainMuddyGrass, kTerrainMudEdge);
+    GrowLandscape(world, kTerrainGrass24, {{3, 2}, {2, 2}, {1, 3}});
 
     const std::uint32_t symmetry = Symmetry(world);
     if (symmetry != 0) {
         world->MarkDiagonals(symmetry);
     }
-    world->ScatterTerrainNear(0x10, 0x12, 2);
-    world->ScatterTerrainNear(0x10, 0x13, 2);
-    world->ScatterTerrainNear(0x20, 0x22, 2);
+    world->ScatterTerrainNear(kTerrainGrass, kTerrainGrass18, 2);
+    world->ScatterTerrainNear(kTerrainGrass, kTerrainGrass19, 2);
+    world->ScatterTerrainNear(kTerrainClassMountain, kMountainVariant, 2);
 }
 
 struct ObjectRule {
@@ -936,20 +895,46 @@ struct GroupRule {
 };
 
 // ScatterObjectGroups calls (required terrain: the tile and its six neighbours, objects low..high, ...): forests of each tree
-// kind (Tile::object 0x44..0x51, the kind 0x4e/0x4f on terrain 0x40) and stone fields (0x73..0x7e).
+// kind (Tile::object 0x44..0x51, the kind 0x4e/0x4f in deserts) and stone fields.
 constexpr GroupRule kGroups[] = {
-    {0x10, 0x44, 0x45, 11, 1, 2}, {0x10, 0x46, 0x47, 11, 1, 2}, {0x10, 0x48, 0x49, 11, 1, 2},
-    {0x10, 0x4a, 0x4b, 11, 1, 2}, {0x10, 0x4c, 0x4d, 11, 1, 2}, {0x40, 0x4e, 0x4f, 11, 1, 2},
-    {0x10, 0x50, 0x51, 11, 1, 2}, {0x10, 0x73, 0x7e, 55, 2, 1},
+    {kTerrainGrass, kObjectFirstTree, kObjectFirstTree + 1, 11, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 2, kObjectFirstTree + 3, 11, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 4, kObjectFirstTree + 5, 11, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 6, kObjectFirstTree + 7, 11, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 8, kObjectFirstTree + 9, 11, 1, 2},
+    {kTerrainClassDesert, kObjectFirstTree + 10, kObjectFirstTree + 11, 11, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 12, kObjectFirstTree + 13, 11, 1, 2},
+    {kTerrainGrass, kObjectFirstStone, kObjectLastStone, 55, 2, 1},
 };
 
 constexpr ObjectRule kObjectsAfterGroups[] = {
-    {0x10, 0x44, 1, 1, 2}, {0x10, 0x45, 1, 1, 2}, {0x10, 0x46, 1, 1, 2}, {0x10, 0x47, 1, 1, 2}, {0x10, 0x48, 1, 1, 2},
-    {0x10, 0x49, 1, 1, 2}, {0x10, 0x4a, 1, 1, 2}, {0x10, 0x4b, 1, 1, 2}, {0x10, 0x4c, 1, 1, 2}, {0x10, 0x4d, 1, 1, 2},
-    {0x40, 0x4e, 1, 1, 2}, {0x40, 0x4f, 1, 1, 2}, {0x10, 0x50, 9, 1, 2}, {0x10, 0x51, 9, 1, 2}, {0x10, 0x73, 1, 2, 1},
-    {0x10, 0x74, 1, 2, 1}, {0x10, 0x75, 1, 2, 1}, {0x10, 0x76, 1, 2, 1}, {0x10, 0x77, 1, 2, 1}, {0x10, 0x78, 1, 2, 1},
-    {0x10, 0x79, 1, 2, 1}, {0x10, 0x7a, 1, 2, 1}, {0x10, 0x7b, 1, 2, 1}, {0x10, 0x7c, 1, 2, 1}, {0x10, 0x7d, 1, 2, 1},
-    {0x10, 0x7e, 1, 2, 1}, {0x10, 0x7f, 1, 0, 0},
+    {kTerrainGrass, kObjectFirstTree, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 1, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 2, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 3, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 4, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 5, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 6, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 7, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 8, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 9, 1, 1, 2},
+    {kTerrainClassDesert, kObjectFirstTree + 10, 1, 1, 2},
+    {kTerrainClassDesert, kObjectFirstTree + 11, 1, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 12, 9, 1, 2},
+    {kTerrainGrass, kObjectFirstTree + 13, 9, 1, 2},
+    {kTerrainGrass, kObjectFirstStone, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 1, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 2, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 3, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 4, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 5, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 6, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 7, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 8, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 9, 1, 2, 1},
+    {kTerrainGrass, kObjectFirstStone + 10, 1, 2, 1},
+    {kTerrainGrass, kObjectLastStone, 1, 2, 1},
+    {kTerrainGrass, kObjectStoneUsedUp, 1, 0, 0},
 };
 
 // ScatterResources calls (resource kind, density).
@@ -1023,7 +1008,8 @@ void FinishTiles(CGameData* world) {
             Tile& tile = TileAt(world, x, y);
             tile.seen_object = tile.object;
             const std::uint8_t kind = tile.terrain & 0xf0;
-            if (kind == 0x00 || kind == 0x50 || kind == 0x70 || kind == 0x80) {  // noqa-style: terrain values
+            if (kind == kTerrainClassWater || kind == kTerrainClassSwamp || kind == kRidge ||
+                kind == kTerrainClassSnow) {
                 tile.flags |= layout::kTileBlocked;
             }
         });

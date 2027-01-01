@@ -17,8 +17,8 @@
 // water terrain 5). The offset index runs on over the whole group. A target tile in water (terrain class 0) makes
 // walk_state 1.
 
+#include "game/records.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
@@ -75,15 +75,6 @@ constexpr std::uint8_t kTileReserved = 0x02;         // Tile::flags: a geologist
 constexpr std::uint8_t kAttackMoveCountdown = 40;    // Settler +0x3c of a unit sent by mode 4
 constexpr std::int32_t kPlayerComputerTakeover = 2;  // Player::active of a dropped player (ExecuteCommands 0xfe)
 
-Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
-const Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
-const MapOffset& OffsetAt(CGameData* world, std::uint32_t k) { return *(world->offsets + k); }
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
-bool SameTeam(CGameData* world, std::uint32_t ownerA, std::uint32_t ownerB) {
-    return PlayerAt(world, ownerA).team == PlayerAt(world, ownerB).team;
-}
-
 bool IsShip(Type type) { return type == Type::TradeShip || type == Type::Ferry; }
 bool IsWorkTileUnit(Type type) { return type == Type::Pioneer || type == Type::Geologist; }
 
@@ -124,10 +115,6 @@ bool IsMovableJob(Job job) {
     }
 }
 
-bool IsMilitaryBuilding(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
-}
-
 struct MoveOrder {
     MoveMode mode;
     std::uint32_t player;
@@ -140,13 +127,6 @@ struct MoveOrder {
     bool gongs;  // the group is Amazon catapults (gongs)
 };
 
-std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    return &world->active_settlers[0][0][0] + (player * 10 + group) * 100;
-}
-std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    return *(&world->active_settler_counts[0][0] + (player * 10 + group));
-}
-
 // Whether every unit of the group is a catapult; the gong flag says whether the last one checked belongs to an Amazon
 // (0x536127).
 bool GroupIsCatapults(Run& run, MoveOrder& order) {
@@ -154,12 +134,12 @@ bool GroupIsCatapults(Run& run, MoveOrder& order) {
     for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(GroupLength(run.world(), order.player, order.group));
          ++i) {
         CGameData* world = run.world();
-        const Settler& unit = SettlerAt(world, GroupSettlers(world, order.player, order.group)[i]);
+        const Settler& unit = world->settlers[GroupSettlers(world, order.player, order.group)[i]];
         if (unit.art != Type::Catapult) {
             order.gongs = false;
             return false;
         }
-        order.gongs = PlayerAt(world, unit.owner).race == Race::Amazon;
+        order.gongs = world->players[unit.owner].race == Race::Amazon;
         if (order.gongs) {
             DebugLog(texts::kGongAttack);
         }
@@ -171,17 +151,17 @@ bool GroupIsCatapults(Run& run, MoveOrder& order) {
 // (0x5361c5).
 void FindAttackTarget(Run& run, MoveOrder& order) {
     bool found = false;
-    for (std::uint32_t k = 0; OffsetAt(run.world(), k).distance < kAttackSearchDistance && !found; ++k) {
+    for (std::uint32_t k = 0; run.world()->offsets[k].distance < kAttackSearchDistance && !found; ++k) {
         CGameData* world = run.world();
-        const std::uint32_t x = order.targetX + static_cast<std::uint32_t>(OffsetAt(world, k).dx);
-        const std::uint32_t y = order.targetY + static_cast<std::uint32_t>(OffsetAt(world, k).dy);
+        const std::uint32_t x = order.targetX + static_cast<std::uint32_t>(world->offsets[k].dx);
+        const std::uint32_t y = order.targetY + static_cast<std::uint32_t>(world->offsets[k].dy);
         if (x >= world->map_size || y >= world->map_size) {
             continue;
         }
         const std::uint32_t tile = TileOffset(x, y);
         if ((TileAtOffset(world, tile).flags & layout::kTileHasBuilding) != 0) {
-            const Building& building = BuildingAt(world, TileAtOffset(world, tile).object_number);
-            if (!SameTeam(world, building.owner, order.player) && (IsMilitaryBuilding(building.art) || order.gongs)) {
+            const Building& building = world->buildings[TileAtOffset(world, tile).object_number];
+            if (!OnSameTeam(world, building.owner, order.player) && (IsMilitary(building.art) || order.gongs)) {
                 found = true;
                 order.walkState = kWalkAttack;
                 order.targetX = building.x;
@@ -194,8 +174,8 @@ void FindAttackTarget(Run& run, MoveOrder& order) {
         if (number == 0 || order.gongs) {
             continue;
         }
-        const Settler& unit = SettlerAt(world, number);
-        if (SameTeam(world, unit.owner, order.player)) {
+        const Settler& unit = world->settlers[number];
+        if (OnSameTeam(world, unit.owner, order.player)) {
             continue;
         }
         if (unit.art == Type::Catapult || IsShip(unit.art)) {
@@ -213,10 +193,10 @@ void FindAttackTarget(Run& run, MoveOrder& order) {
 // An enemy unit within distance 6 of the target makes it a plain move (0x5363af).
 void CheckEnemiesNear(Run& run, MoveOrder& order) {
     for (std::uint32_t k = 0;
-         OffsetAt(run.world(), k).distance < kEnemySearchDistance && order.mode == MoveMode::AttackMoveFound; ++k) {
+         run.world()->offsets[k].distance < kEnemySearchDistance && order.mode == MoveMode::AttackMoveFound; ++k) {
         CGameData* world = run.world();
-        const std::uint32_t x = order.targetX + static_cast<std::uint32_t>(OffsetAt(world, k).dx);
-        const std::uint32_t y = order.targetY + static_cast<std::uint32_t>(OffsetAt(world, k).dy);
+        const std::uint32_t x = order.targetX + static_cast<std::uint32_t>(world->offsets[k].dx);
+        const std::uint32_t y = order.targetY + static_cast<std::uint32_t>(world->offsets[k].dy);
         if (x >= world->map_size || y >= world->map_size) {
             continue;
         }
@@ -224,8 +204,8 @@ void CheckEnemiesNear(Run& run, MoveOrder& order) {
         if (number == 0) {
             continue;
         }
-        const Settler& unit = SettlerAt(world, number);
-        if (!SameTeam(world, unit.owner, order.player) && IsFightingUnit(unit.art)) {
+        const Settler& unit = world->settlers[number];
+        if (!OnSameTeam(world, unit.owner, order.player) && IsFightingUnit(unit.art)) {
             order.mode = MoveMode::Move;
         }
     }
@@ -267,7 +247,7 @@ bool FerryTileFree(Run& run, const MoveOrder& order, const ShipTiles& ships, std
 
 // Whether the unit can reach the tile (0x53667e).
 bool CanReach(CGameData* world, std::uint32_t number, std::uint32_t x, std::uint32_t y, bool shipTileFree) {
-    const Settler& unit = SettlerAt(world, number);
+    const Settler& unit = world->settlers[number];
     const Tile& to = TileAt(world, x, y);
     const Tile& from = TileAt(world, unit.x, unit.y);
     if (IsShip(unit.art) && from.area == to.area && to.area != 0 && shipTileFree) {
@@ -286,7 +266,7 @@ bool CanReach(CGameData* world, std::uint32_t number, std::uint32_t x, std::uint
 // pioneer with a work tile gives up that tile's reservation.
 void ReleaseWorkTile(Run& run, std::uint32_t number) {
     CGameData* world = run.world();
-    Settler& unit = SettlerAt(world, number);
+    Settler& unit = world->settlers[number];
     if (!IsWorkTileUnit(unit.art) || unit.saved_animation == kNoWorkTile) {
         return;
     }
@@ -406,8 +386,8 @@ void PlaceUnit(Run& run, const MoveOrder& order, ShipTiles& ships, std::uint32_t
         const std::uint32_t k = next;
         next = next + 1 > kOffsetClamp ? kOffsetClamp : next + 1;
         CGameData* world = run.world();
-        const std::uint8_t type = Value(SettlerAt(world, number).art);
-        const MapOffset& offset = OffsetAt(world, k);
+        const std::uint8_t type = Value(world->settlers[number].art);
+        const MapOffset& offset = world->offsets[k];
         // Ferries stand one offset apart, everything else two.
         const std::uint32_t spread = type == Value(Type::Ferry) ? 1 : 2;
         const std::uint32_t x = order.targetX + static_cast<std::uint32_t>(offset.dx) * spread;
@@ -484,7 +464,7 @@ void MoveUnits(Run& run) {
         if (number > world->settler_high_water) {
             continue;
         }
-        const Settler& unit = SettlerAt(world, number);
+        const Settler& unit = world->settlers[number];
         if (unit.owner != order.player || !IsMovableUnit(unit.art) || !IsMovableJob(unit.job)) {
             continue;
         }

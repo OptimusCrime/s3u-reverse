@@ -5,7 +5,6 @@
 #include "game/strings.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
-#include "game/call.h"
 #include "game/graphics/text_surface.h"
 #include "msvc6/format.h"
 #include "msvc6/virtual_class.h"
@@ -192,8 +191,9 @@ void CTextSurface::Create(std::int32_t width, std::int32_t height) {
     if (dc == nullptr) {
         ThrowVerify(texts::kDcNotNull, kLineGetDc);
     }
-    surface->bitmap =
-        NewDrawingPicture(dc, &info, kDibRgbColours, framework::UntypedOutArgument(&surface->bits), nullptr, 0);
+    void* bits = nullptr;
+    surface->bitmap = NewDrawingPicture(dc, &info, kDibRgbColours, &bits, nullptr, 0);
+    surface->bits = static_cast<decltype(surface->bits)>(bits);
     if (surface->bitmap == nullptr) {
         ThrowVerify(texts::kBitmapNotNull, kLineCreateBitmap);
     }

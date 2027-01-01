@@ -4,7 +4,6 @@
 #include "system/c_library.h"
 #include "system/program.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/tables.h"

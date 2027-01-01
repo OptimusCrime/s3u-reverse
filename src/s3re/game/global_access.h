@@ -139,6 +139,7 @@ public:
     operator T&() const { return get(); }
     T* operator&() const { return reinterpret_cast<T*>(storage_.bytes); }
     std::uintptr_t address() const { return reinterpret_cast<std::uintptr_t>(storage_.bytes); }
+    std::uint8_t* storage() const { return storage_.bytes; }
     // The address of the original's variable.
     constexpr std::uintptr_t original() const { return address_; }
 

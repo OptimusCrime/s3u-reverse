@@ -4,7 +4,6 @@
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 
 #include <cstddef>

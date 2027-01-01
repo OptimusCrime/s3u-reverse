@@ -49,7 +49,7 @@ NetworkError OpenGame(const menus::CNetThread* thread) {
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, std::string* name) {
     const lobby::Player player = shared->lobby_client->GetOwnPlayer();
     const std::uint32_t id = player.clan;
-    *name = player.text1c;
+    *name = player.clan_name;
     DebugLog(texts::kNetClanCreate, id, name->c_str());
     return id;
 }

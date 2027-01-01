@@ -84,7 +84,7 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     virtual void MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);      // 0x60c3e0
 
     // the objects waited for together with it, or null
-    std::unique_ptr<CWin32WaitableBag<CWin32Waitable>> bag;
+    std::unique_ptr<CWaitableBag> bag;
 };
 
 // The waitable object whose handle part is `handle`.
@@ -93,8 +93,8 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
     return &static_cast<Object&>(*handle);
 }
 
-// The objects a thread waits for (T = CWin32Waitable) or the application's threads (T = CGameThread), in the order they
-// came. The bag owns them: its destructor deletes those still in it.
+// The objects a thread waits for (CWaitableBag) or the application's threads (CGameThreadBag), in the order they came.
+// The bag owns them: its destructor deletes those still in it.
 template <typename T>
 struct CWin32WaitableBag : containers::Vector<T*> {
     CWin32WaitableBag() = default;
@@ -102,8 +102,19 @@ struct CWin32WaitableBag : containers::Vector<T*> {
     CWin32WaitableBag& operator=(const CWin32WaitableBag&) = delete;
     ~CWin32WaitableBag() noexcept(false) { containers::DeleteAll(*this); }
 };
-using CWaitableBag = CWin32WaitableBag<CWin32Waitable>;
 using CGameThreadBag = CWin32WaitableBag<CGameThread>;
+
+struct CWaitableBag : CWin32WaitableBag<CWin32Waitable> {
+    // Each waits until one of the waitables is signalled and returns it (win32_waitable_bag.cpp).
+    //
+    // At the time-out: null, or an exception when asked to.
+    CWin32Waitable* WaitFor(std::uint32_t timeout, bool throwOnTimeout);  // 0x463100
+    // Window messages that arrive meanwhile go to the queue.
+    CWin32Waitable* WaitForDispatchingMessages(CMessageQueue* queue, std::uint32_t timeout,
+                                               std::uint32_t wakeMask);  // 0x60da30
+    // Null when a window message arrives first.
+    CWin32Waitable* MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60dcd0
+};
 
 // A Windows event.
 struct CEvent : CWin32Waitable {
@@ -147,7 +158,6 @@ struct CThread : CWin32Waitable {
     std::uint32_t unk20;  // second constructor argument
     CThread* parent;      // the parent thread (Start's argument; HandleUnhandledException tells it)
 
-    std::uint32_t Equal(const void* other);
     void SetPriority(std::uint32_t priority);
     void Start(CThread* parameter);
 };
@@ -197,16 +207,14 @@ struct CGameThread : CThread {
     virtual void Step() = 0;                  // one round of the thread's work
     virtual void OnActivate(bool nowActive);  // 0x5b6520
 
-    std::uint8_t active;         // the application is active
-    std::uint8_t wait_inactive;  // an inactive thread waits on its event instead of stepping
-    std::uint8_t unk2a[2];
+    std::uint8_t active;            // the application is active
+    std::uint8_t wait_inactive;     // an inactive thread waits on its event instead of stepping
     std::uint32_t requests;         // bit 1 quit, 2 activation change, 4 stop
     std::uint8_t requested_active;  // the activation SetActive asked for
-    std::uint8_t unk31[3];
-    CCriticalSection section;   // guards requests
-    CEvent event;               // set while active
-    std::uint32_t stop_result;  // what Main returns after a stop request
-    std::int32_t com_count;     // COM initializations not undone yet
+    CCriticalSection section;       // guards requests
+    CEvent event;                   // set while active
+    std::uint32_t stop_result;      // what Main returns after a stop request
+    std::int32_t com_count;         // COM initializations not undone yet
 
     void RequestQuit();
     void RequestStop(std::uint32_t result);
@@ -281,7 +289,6 @@ struct CDirectXApplication : CWindowedApp {
     bool IsActive() const;
 
     std::uint8_t active;  // the application is active (0 after construction)
-    std::uint8_t unk1d[3];
 };
 
 // The application with its game threads.
@@ -314,11 +321,3 @@ struct CGameAppDraw : CGameApp {
 };
 
 }  // namespace s3re::game::framework
-
-namespace s3re::game {
-
-// The object that was signalled, or null at the time-out (thrown when asked to).
-framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, std::uint32_t timeout,
-                                                           bool throwOnTimeout);
-
-}  // namespace s3re::game

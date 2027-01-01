@@ -61,8 +61,6 @@ struct CLogicThread : framework::CGameThread {
     // the caption's format (draw data +0x284, with the three values); OnStart sets 0
     std::int32_t caption_format;
     std::int32_t caption_args[3];  // the caption's values (draw data +0x288)
-    std::int32_t unk068;           // OnStart sets 0
-    std::int32_t unk06c;           // OnStart sets -1
     // the game tick (copied to g_gameTick at the end of each Step); SaveGame passes it to GameSettings::SaveSetup
     std::uint32_t tick;
     // ProcessEvents calls since the last mouse move; cleared by ClearPendingUiRefresh (ui_state.cpp)
@@ -98,24 +96,21 @@ struct CLogicThread : framework::CGameThread {
     // PrepareDrawData: the draw data's chart request (+0x44) of the last time; while set, the
     //        statistics chart is built again each time
     std::uint32_t chart_shown;
-    std::uint8_t game_finished;     // set by FinishGame (it runs once)
-    std::uint8_t player_flags[20];  // per player, cleared by ExecuteCommands 0xf2/0xfe/0xff
-    std::uint8_t unk249[3];
+    std::uint8_t game_finished;         // set by FinishGame (it runs once)
+    std::uint8_t player_flags[20];      // per player, cleared by ExecuteCommands 0xf2/0xfe/0xff
     std::uint32_t last_game_end_check;  // game tick of the last CheckGameEnd evaluation (every 50 ticks)
     // the save menu's eight slots (menu 7 page 2): two caption lines each (ReadSaveSlotInfo's texts).
     std::string save_slot_captions[8][2];
     // per player (null = none); ExecuteCommands 0xfe/0xff create one
     std::unique_ptr<ai::ComputerPlayer> computer_players[20];
     std::unique_ptr<CGameData> world;  // the world (CGameData)
-    std::uint8_t unk3a4[4];
-    std::uint32_t setup_3a8;  // Setup argument 8 (meaning unknown)
+    std::uint32_t setup_3a8;           // Setup argument 8 (meaning unknown)
     // Step: 1 = FinishInitialising due (then 0), 2 = one step without a tick, then 3; no tick while non-zero
     std::uint32_t start_state;
     std::uint32_t step;          // the lockstep step the logic runs next (0 before the first)
     std::uint32_t granted_step;  // the last step the network allowed (StepGrant message)
     std::uint8_t setup_3b8;      // Setup argument 4 (a byte; meaning unknown)
-    std::uint8_t unk3b9[3];
-    framework::CTimer timer;  // for the 64 ms ticks
+    framework::CTimer timer;     // for the 64 ms ticks
     // Setup argument 1: the input events from the draw thread (ProcessEvents pops them, 5 dwords each)
     MessageQueue* ui_events;
     MessageQueue* toNet;                      // logic -> network (0x20 step and 0x21 command messages)
@@ -127,30 +122,25 @@ struct CLogicThread : framework::CGameThread {
     framework::CWaitableBag wait_set;         // Step waits on it (timer, draw request)
     std::u16string chat_text;                 // the chat input line (message_lines.cpp)
     std::uint8_t chat_open;                   // 1 while the chat input is open (Enter opens and sends it)
-    std::uint8_t unk409[3];
-    std::uint32_t chat_prompt_length;  // characters of the prompt in front of the input
-    std::uint8_t chat_dirty;           // 1 = redraw the input line
-    std::uint8_t unk411[3];
-    MessageLine messages[20];          // the message lines shown on the screen (a ring)
-    std::int32_t message_count;        // (ShowMessage 0x51e440)
-    std::int32_t message_index;        // the current line; ClearMessages sets it to message_count - 1
-    std::uint32_t previous_step_time;  // timeGetTime of the step before (Step 0x53dc2b)
-    std::uint32_t step_time;           // timeGetTime() at the start of the last step
-    std::uint8_t music_stopped;        // 1 after StopMusic (PlayNextMusicTrack then does nothing)
-    std::uint8_t unk655[3];
-    std::int32_t music_track;           // index in the playlist of the track playing (-1 before the first)
-    std::int32_t music_fixed_playlist;  // StartMusic's playlist; -1 = cycle through the four
-    std::int32_t music_playlist;        // the playlist playing (one per race)
+    std::uint32_t chat_prompt_length;         // characters of the prompt in front of the input
+    std::uint8_t chat_dirty;                  // 1 = redraw the input line
+    MessageLine messages[20];                 // the message lines shown on the screen (a ring)
+    std::int32_t message_count;               // (ShowMessage 0x51e440)
+    std::int32_t message_index;               // the current line; ClearMessages sets it to message_count - 1
+    std::uint32_t previous_step_time;         // timeGetTime of the step before (Step 0x53dc2b)
+    std::uint32_t step_time;                  // timeGetTime() at the start of the last step
+    std::uint8_t music_stopped;               // 1 after StopMusic (PlayNextMusicTrack then does nothing)
+    std::int32_t music_track;                 // index in the playlist of the track playing (-1 before the first)
+    std::int32_t music_fixed_playlist;        // StartMusic's playlist; -1 = cycle through the four
+    std::int32_t music_playlist;              // the playlist playing (one per race)
     // -10000..0 (hundredths of dB, probably the sound volume): keys 0x6b/0x6d, PrepareDrawData copies it
     std::int32_t volume;
-    std::uint32_t unk668;         // OnStart sets 0
     lobby::LobbyClient* lobby;    // the lobby object (Setup argument 9)
     CLobbyManager* lobby_client;  // the lobby client (Setup argument 10)
     // SendGameStatusToLobby: a winner was reported (sent once unless forced)
     std::uint8_t game_status_sent;
     // set by ExecuteCommands 0xfb when another player's RNG history word differs ("Desync!")
     std::uint8_t desync_detected;
-    std::uint8_t unk676[2];
 
     void AgeMessages();
     std::uint8_t CheckGameEnd();

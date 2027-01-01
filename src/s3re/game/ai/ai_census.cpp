@@ -80,8 +80,6 @@ void ai::AiAgentData::ComputeTeamStrength() {
     team_strength_valid = 1;
 }
 
-S3RE_FUNCTION(0x0055b6e0, AI_StartPositionWalkRegion);
-
 // 0x55b6e0: The walking region (connected land) of a player's start position, taking the first free tile to its right
 // if it is blocked; probably to tell which players can reach each other on foot.
 std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player) {
@@ -98,6 +96,8 @@ std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player) {
     }
     return world->tiles[x][y].walk_region;
 }
+
+S3RE_FUNCTION(0x0055b6e0, AI_StartPositionWalkRegion);
 
 S3RE_METHOD(0x005546c0, ai::AiLandEvaluation::SumAllCells);
 

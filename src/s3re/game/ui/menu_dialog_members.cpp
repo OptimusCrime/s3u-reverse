@@ -3,7 +3,6 @@
 #include "game/framework/critical_section.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/credits_text.h"

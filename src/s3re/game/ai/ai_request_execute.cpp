@@ -8,7 +8,6 @@
 #include "game/ai/ai_small_helpers.h"
 #include "game/ai/ai_map_access.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
@@ -35,7 +34,6 @@ constexpr std::uint32_t kPlaced = 100;  // HOUSE_REQUEST_AGENT::Execute's result
 
 }  // namespace
 
-S3RE_FUNCTION(0x005721a0, AI_IsAllowedBeforeBasicEconomy);
 S3RE_METHOD(0x00576430, ai::HouseGroundRequestNote::PlaceBuilding);
 
 // 0x5721a0: Whether a computer player may already place a building of this type: anything once its basic economy
@@ -66,6 +64,8 @@ bool AI_IsAllowedBeforeBasicEconomy(std::uint32_t type) {
     default: return false;
     }
 }
+
+S3RE_FUNCTION(0x005721a0, AI_IsAllowedBeforeBasicEconomy);
 
 // 0x576430: Places the building a computer player has found ground for, if the place is still its own, a military site
 // has no small tower of its own near, and the type is allowed yet; 1 if the order went out.

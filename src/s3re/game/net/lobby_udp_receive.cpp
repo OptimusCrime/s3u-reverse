@@ -3,7 +3,6 @@
 #include "game/net/lobby_socket_error.h"
 #include "game/net/lobby_winsock.h"
 #include "game/net/socket_address.h"
-#include "game/call.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/texts.h"
 #include "registration.h"

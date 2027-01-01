@@ -17,7 +17,6 @@
 
 #include "game/buildings/building_layout.h"
 #include "game/environment/map_effects.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
@@ -89,10 +88,6 @@ constexpr std::uint32_t kStrengthRounding = 128;
 constexpr std::uint32_t kSevenTileKillScore = 5;
 
 // Notification types (NotifyLocalPlayer) and events (QueueEvent).
-constexpr std::uint32_t kNoticeUnderAttack = 3;
-constexpr std::uint32_t kNoticeTowerSoldierDied = 4;
-constexpr std::uint32_t kNoticeTowerWon = 7;
-constexpr std::uint32_t kNoticeTowerLost = 8;
 constexpr std::uint32_t kEventSettlerDied = 1;
 constexpr std::uint32_t kEventTowerCaptured = 3;
 constexpr std::uint32_t kEventTowerAttacked = 4;
@@ -263,10 +258,10 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     // catapult nearby (FindNearbyOwnCatapult).
     std::uint32_t victimNumber = t;
     if (world->settlers[t].job == Job::SevenTileUnitPart) {
-        world->NotifyLocalPlayer(world->settlers[t].owner, kNoticeUnderAttack, s.x, s.y);
+        world->NotifyLocalPlayer(world->settlers[t].owner, Notice::kUnderAttack, s.x, s.y);
         victimNumber = world->FindNearbyOwnCatapult(t, s.x, s.y);
     } else {
-        world->NotifyLocalPlayer(world->settlers[t].owner, kNoticeUnderAttack, world->settlers[t].x,
+        world->NotifyLocalPlayer(world->settlers[t].owner, Notice::kUnderAttack, world->settlers[t].x,
                                  world->settlers[t].y);
     }
     Settler& victim = world->settlers[victimNumber];
@@ -347,7 +342,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
 // garrison; if the building is then empty, the attacker takes it over.
 void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std::uint32_t victimNumber) {
     Settler& s = world->settlers[settler];
-    world->NotifyLocalPlayer(victim.owner, kNoticeTowerSoldierDied, victim.x, victim.y);
+    world->NotifyLocalPlayer(victim.owner, Notice::kTowerSoldierDied, victim.x, victim.y);
     const std::uint32_t tower = victim.building;
     if (victim.job == Job::GuardBuilding) {
         std::uint16_t& head = world->buildings[tower].garrison;  // the garrison list
@@ -394,8 +389,8 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     UnlinkIdle(world, s);
     world->RemoveSettlerFromLists(settler);
     DebugLog(texts::kWinsTower, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(victim.owner));
-    world->NotifyLocalPlayer(s.owner, kNoticeTowerWon, s.x, s.y);
-    world->NotifyLocalPlayer(victim.owner, kNoticeTowerLost, victim.x, victim.y);
+    world->NotifyLocalPlayer(s.owner, Notice::kTowerWon, s.x, s.y);
+    world->NotifyLocalPlayer(victim.owner, Notice::kTowerLost, victim.x, victim.y);
     world->QueuePendingEvent(kPendingEventTowerCaptured, tower, b.owner);
     world->QueueEvent(kEventTowerCaptured, tower, b.owner, s.owner);
     b.owner = s.owner;

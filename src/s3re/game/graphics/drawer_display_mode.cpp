@@ -2,7 +2,6 @@
 
 #include "game/graphics/direct_draw.h"
 #include "game/graphics/draw_data_layout.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
 #include "game/class_types.h"

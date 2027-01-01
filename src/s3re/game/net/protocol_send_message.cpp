@@ -1,7 +1,6 @@
 // Sending a message of the lobby protocol (Dirk\protocol.cpp).
 
 #include "game/net/protocol_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "registration.h"

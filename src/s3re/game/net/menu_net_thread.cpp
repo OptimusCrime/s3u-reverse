@@ -4,7 +4,6 @@
 #include "game/framework/critical_section.h"
 #include "game/framework/win32_internet_layout.h"
 #include "system/clock.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"

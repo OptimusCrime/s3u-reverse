@@ -9,7 +9,6 @@
 #include "system/c_library.h"
 #include "system/compiler.h"
 #include "system/files.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
 

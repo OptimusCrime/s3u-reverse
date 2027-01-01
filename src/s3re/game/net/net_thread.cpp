@@ -1,7 +1,7 @@
 // The lockstep's announce packets (Dirk\Net.cpp).
 //
 // Player commands (and those of computer players) are "announce" packets scheduled for an ExecuteStep. Each passes
-// through CNetThread_OnNetAnnounce, which queues it for execution and, with the -record option, appends it to the event
+// through CNetThread::OnNetAnnounce, which queues it for execution and, with the -record option, appends it to the event
 // file.
 //
 //  +0  uint8  packet type (0x12 = announce)
@@ -16,7 +16,7 @@
 //
 // Every announced packet is logged when S3RE_LOG_COMMANDS is set (`--log-commands`).
 
-#include "game/net/net_thread_announce.h"
+#include "game/net/net_thread_layout.h"
 #include "game/globals.h"
 #include "registration.h"
 #include "log.h"
@@ -57,7 +57,7 @@ bool LogCommands() {
 
 }  // namespace
 
-std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet) {
+void OnNetAnnounceWithTooling(net::NetThread* self, const std::uint8_t* packet) {
     if (LogCommands()) {
         AnnounceHeader header;
         std::memcpy(&header, packet, sizeof(header));
@@ -71,9 +71,9 @@ std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, const std::u
                  static_cast<std::uint32_t>(game::g_gameTick), S3RE_RETURN_ADDRESS(), header.command, size,
                  header.unk03, header.player, header.sequence, step, payload);
     }
-    return CNetThread_OnNetAnnounce(self, packet);
+    self->OnNetAnnounce(packet);
 }
 
-S3RE_FUNCTION(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);
+S3RE_FUNCTION(0x0046cbd0, OnNetAnnounceWithTooling);
 
 }  // namespace s3re::game

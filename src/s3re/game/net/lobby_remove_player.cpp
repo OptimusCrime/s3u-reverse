@@ -2,6 +2,7 @@
 
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/lobby_received.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -9,8 +10,6 @@
 #include <cstdint>
 
 namespace s3re::game {
-std::uint32_t Lobby_CLMRemovePlayerFromGroup_GetDword4(framework::CLMGeneric* self);  // the group
-std::uint32_t Lobby_CLMRemovePlayerFromGroup_GetDword8(framework::CLMGeneric* self);  // the player
 
 namespace {
 
@@ -52,11 +51,12 @@ void DropOwnGroup(LobbySession* session, std::uint32_t index) {
 
 // The lobby server removed a player from a group: the session's copy of the group loses the player, private chats with
 // that player in the group are closed, and when the player is us, the group and all its private chats are dropped.
-void lobby::LobbySession::OnMessage13(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
+void lobby::LobbySession::OnRemovePlayerFromGroup(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     AssertFromServer(session, sender, kFromServerLine);
-    const std::uint32_t groupId = Lobby_CLMRemovePlayerFromGroup_GetDword4(message);
-    const std::uint32_t playerId = Lobby_CLMRemovePlayerFromGroup_GetDword8(message);
+    const lobby::received::RemovedPlayer removed(message);
+    const std::uint32_t groupId = removed.GroupId();
+    const std::uint32_t playerId = removed.PlayerId();
     lobby::Group* const group = FindGroup(session, groupId, kIndexFoundLine);
     lobby::Player player(playerId);
     group->RemovePlayer(&player);
@@ -66,6 +66,6 @@ void lobby::LobbySession::OnMessage13(lobby::SocketAddress* sender, framework::C
     }
 }
 
-S3RE_METHOD(0x005d6af0, lobby::LobbySession::OnMessage13);
+S3RE_METHOD(0x005d6af0, lobby::LobbySession::OnRemovePlayerFromGroup);
 
 }  // namespace s3re::game

@@ -13,7 +13,6 @@
 #include "system/program.h"
 #include "system/threads.h"
 #include "system/windowing.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/format.h"

@@ -9,7 +9,6 @@
 //   execute_commands_net.cpp    DestroyBuilding (0x06, with its message), the multiplayer/UI commands
 //                               0xf2, 0xf4, 0xf7..0xff and the network messages 3, 4, 5, 6, 8, 0x22
 
-#include "game/call.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/class_types.h"
 #include "game/replacements.h"
@@ -66,6 +65,14 @@ struct Run {
 namespace callee {
 inline constexpr std::uintptr_t kWaitTime = 0x0040d0e0;
 }  // namespace callee
+
+// A player's settler groups: 100 places each, and how many are used (any bytes may come as player and group).
+inline std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
+    return &world->active_settlers[0][0][0] + (player * 10 + group) * 100;
+}
+inline std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
+    return *(&world->active_settler_counts[0][0] + (player * 10 + group));
+}
 
 // Pushes `dwordCount` dwords of `message` on the logic -> network queue, signalled.
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount);

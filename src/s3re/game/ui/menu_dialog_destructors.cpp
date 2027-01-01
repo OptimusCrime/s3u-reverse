@@ -4,7 +4,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/credits_text.h"
-#include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/globals.h"

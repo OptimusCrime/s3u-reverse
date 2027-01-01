@@ -34,8 +34,6 @@ constexpr std::uint32_t kSecondaryFlags = 0xe0;  // DSBCAPS_CTRLFREQUENCY | DSBC
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c1c10, DirectX_DSErrorText);
-
 // The name of a DirectSound error code, for the error message of a failed sound call.
 const char* DirectX_DSErrorText(std::int32_t hr) {
     for (const DSErrorName& entry : g_dsErrorNames.get()) {
@@ -46,7 +44,7 @@ const char* DirectX_DSErrorText(std::int32_t hr) {
     return texts::kDSUnknownError.c_str();
 }
 
-S3RE_FUNCTION(0x005c1c40, DirectX_CheckDSResult);
+S3RE_FUNCTION(0x005c1c10, DirectX_DSErrorText);
 
 // Turns any DirectSound result but DS_OK, success codes included, into a CDirectSoundException with the code and the
 // call's name.
@@ -55,6 +53,8 @@ void DirectX_CheckDSResult(std::int32_t hr, const char* where) {
         throw framework::CDirectSoundException(hr, where);
     }
 }
+
+S3RE_FUNCTION(0x005c1c40, DirectX_CheckDSResult);
 
 // --- CDirectSound
 

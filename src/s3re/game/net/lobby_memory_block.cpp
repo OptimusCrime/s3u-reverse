@@ -2,7 +2,6 @@
 // first dword is the header) that only use it (Dirk\protocol.cpp).
 
 #include "game/framework/win32_errors.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
@@ -57,11 +56,6 @@ framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);
     this->SetHeader(header);
 }
-
-S3RE_METHOD(0x006027d0, framework::CLMGeneric::operator==);
-
-// Compares two protocol messages byte by byte.
-bool framework::CLMGeneric::operator==(const CLMGeneric& other) const { return block == other.block; }
 
 S3RE_METHOD(0x00602190, framework::CLMGeneric::~CLMGeneric);
 

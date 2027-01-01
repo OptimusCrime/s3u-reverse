@@ -1,7 +1,6 @@
 // A construction site becomes a finished building. Called by the builder's job when the last stage is done, by the map loader
 // (buildings placed by the map) and by PlaceTown.
 
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"

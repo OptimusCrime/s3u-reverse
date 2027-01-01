@@ -1,5 +1,4 @@
 #include "game/graphics/draw_thread_layout.h"
-#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/virtual_class.h"
 #include "registration.h"

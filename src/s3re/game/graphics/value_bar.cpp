@@ -1,5 +1,4 @@
 #include "game/graphics/graphics_helpers.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "registration.h"

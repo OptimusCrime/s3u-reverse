@@ -31,11 +31,11 @@
 //   patrol; with a unit of type 0x17 on an allied player's tile only a
 //   message) / Mode3 (Ctrl: without heeding the enemy).
 
+#include "game/enums/menus.h"
 #include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/thread_order.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 
@@ -57,9 +57,6 @@ namespace {
 using layout::Building;
 using layout::Settler;
 
-constexpr std::int32_t kMenuBuild = 1;
-constexpr std::int32_t kMenuBuildingInfo = 4;
-constexpr std::int32_t kMenuGroups = 5;
 // ui_special_menu pages of the building menu.
 constexpr std::uint32_t kPageWorkArea = 2;
 constexpr std::uint32_t kPageWorkAreaSet = 3;
@@ -118,7 +115,7 @@ void Byte(Run& run, std::size_t offset, std::uint32_t value) {
 // The 3-dword command, unless the game is lost (g_gameOutcome 0).
 void PushIfPlaying(Run& run) {
     if (g_gameOutcome != 0) {
-        PushCommand(run, 3, 1);
+        PushCommand(run, 3);
     }
 }
 
@@ -312,7 +309,7 @@ void MapClick(Run& run) {
         return;
     }
     const auto page = static_cast<std::uint32_t>(world->ui_special_menu);
-    if (menu == kMenuBuildingInfo) {
+    if (menu == kMenuBuilding) {
         if (page == kPageWorkArea) {
             SetWorkArea(run);
             return;
@@ -330,7 +327,7 @@ void MapClick(Run& run) {
             return;
         }
     }
-    if (menu == kMenuGroups && world->ui_special_menu == kPageGroupSpells && world->ui_2d29c != 0) {
+    if (menu == kMenuSoldiers && world->ui_special_menu == kPageGroupSpells && world->ui_2d29c != 0) {
         CastSpell(run);
         return;
     }
@@ -520,7 +517,7 @@ void SelectBuildingOrNothing(Run& run) {
     }
     g_currentSettlerGroup = -1;
     thread->group_selection_changed = 0;
-    run.world()->ui_selection_mode = kMenuBuildingInfo;
+    run.world()->ui_selection_mode = kMenuBuilding;
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
     const bool own = building.buildup == 0 && building.owner == static_cast<std::uint32_t>(world->local_player);
@@ -605,7 +602,7 @@ void LeftUp(Run& run) {
     g_settlerGroupChanged[selection.group] = 1;
     thread->group_selection_changed = 1;
     g_selectedBuilding = 0;
-    run.world()->ui_selection_mode = kMenuGroups;
+    run.world()->ui_selection_mode = kMenuSoldiers;
     run.world()->ui_special_menu = 0;
     RefreshUi(run);
     thread->UpdateGroupMenu(g_currentSettlerGroup.get());
@@ -649,7 +646,7 @@ void SendGroup(Run& run, std::int32_t group) {
         command[9 + 2 * i] = static_cast<std::uint8_t>(settler);
     }
     if (g_gameOutcome != 0) {
-        PushCommand(run, command[2] >> 2, 1);
+        PushCommand(run, command[2] >> 2);
         group = g_currentSettlerGroup;
     }
     g_settlerGroupChanged[group] = 0;
@@ -663,7 +660,7 @@ void SendMove(Run& run, CommandId id, std::int32_t group, std::int32_t outcome) 
     Word(run, 6, static_cast<std::uint32_t>(run.world()->last_search_x));
     Word(run, 8, static_cast<std::uint32_t>(run.world()->last_search_y));
     if (outcome != 0) {
-        PushCommand(run, 3, 1);
+        PushCommand(run, 3);
     }
 }
 
@@ -717,7 +714,7 @@ void RightUp(Run& run) {
         world->ui_selection_param2 = 0;  // ends the building placement
         RefreshUi(run);
     }
-    if (run.world()->ui_selection_mode == kMenuBuildingInfo) {
+    if (run.world()->ui_selection_mode == kMenuBuilding) {
         g_selectedBuilding = 0;
         run.world()->ui_selection_mode = 0;
         RefreshUi(run);

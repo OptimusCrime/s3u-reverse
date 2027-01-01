@@ -1,6 +1,5 @@
 // Player counts and the teams of the game settings (g_gameSettings).
 
-#include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"

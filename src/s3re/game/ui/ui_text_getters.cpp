@@ -1,7 +1,6 @@
 // The text getters of CTextView and CEditControl.
 
 #include "game/strings.h"
-#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "registration.h"

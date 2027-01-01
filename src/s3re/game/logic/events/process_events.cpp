@@ -120,8 +120,31 @@ Next NormalEvent(Run& run) {
 
 void Feedback(Run& run, std::uint32_t value) { run.thread->PushUiFeedback(value); }
 
-void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
-    replay::Hooked_MessageQueue_Push(run.thread->toNet, run.frame->command, static_cast<int>(dwords), signal != 0);
+std::uint8_t* BeginCommand(Run& run, CommandId id, std::uint8_t size) {
+    std::uint8_t* const command = run.frame->command;
+    command[0] = static_cast<std::uint8_t>(NetMessage::CommandRequest);
+    command[1] = static_cast<std::uint8_t>(id);
+    command[2] = size;
+    return command;
+}
+
+void SendCommand(Run& run, std::uint32_t dwords) {
+    if (g_gameOutcome != 0) {
+        PushCommand(run, dwords);
+    }
+}
+
+bool Press(Run& run, std::uint32_t tooltip, std::uint32_t feedback) {
+    if (!run.Acting()) {
+        run.thread->tooltip = tooltip;
+        return false;
+    }
+    Feedback(run, feedback);
+    return true;
+}
+
+void PushCommand(Run& run, std::uint32_t dwords) {
+    replay::Hooked_MessageQueue_Push(run.thread->toNet, run.frame->command, static_cast<int>(dwords), true);
 }
 
 void RefreshUi(Run& run) { run.world()->refresh_ui = 1; }

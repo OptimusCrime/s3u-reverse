@@ -5,6 +5,7 @@
 // brightness. Then a text by the page data->menu_page; page 1 (when +0xc8 is set and data->soldier_bars_hidden is 0) shows the race's
 // eight pictures with eight value bars (+0xc4 down to +0xa8, the limit +0xa4).
 
+#include "game/enums/menus.h"
 #include "game/graphics/panel_drawer.h"
 
 #include "game/globals.h"
@@ -15,7 +16,6 @@ namespace s3re::game::panel {
 
 namespace {
 
-constexpr std::int32_t kMenuSoldiers = 5;
 constexpr std::uint32_t kRankWithout = 64;          // 0x40: the brightness of a missing rank's sprite
 constexpr std::int32_t kDimmingMission = 67;        // g_campaignMission that greys out the Roman pictures
 constexpr std::uint32_t kMissionUnlocked = 0x1000;  // +0x9c bit: not greyed out in that mission

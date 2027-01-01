@@ -4,7 +4,6 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/event_file_layout.h"
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
 #include "game/strings.h"

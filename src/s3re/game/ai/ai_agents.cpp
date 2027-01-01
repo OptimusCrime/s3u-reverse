@@ -2,7 +2,6 @@
 
 #include "game/ai/ai_agents.h"
 #include "game/ai/ai_layout.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "registration.h"
@@ -54,8 +53,6 @@ ai::CentrumCheckAgent::CentrumCheckAgent()
 
 // ---------------------------------------------------------------- helpers
 
-S3RE_FUNCTION(0x00572370, AI_CountPlayersTakingPart);
-
 // 0x572370: How many players take part in the game (set up once for the computer players,
 // CComputerPlayer::InitAiGlobals).
 std::uint32_t AI_CountPlayersTakingPart() {
@@ -68,5 +65,7 @@ std::uint32_t AI_CountPlayersTakingPart() {
     }
     return count;
 }
+
+S3RE_FUNCTION(0x00572370, AI_CountPlayersTakingPart);
 
 }  // namespace s3re::game

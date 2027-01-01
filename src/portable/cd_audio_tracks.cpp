@@ -45,7 +45,7 @@ bool TrackExists(int track) {
     return std::filesystem::exists(TrackPath(track), error);
 }
 
-std::uint32_t OtherDevice(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t) {
+std::uint32_t OtherDevice(std::uint32_t, std::uint32_t, std::uintptr_t, void*) {
     return cd_audio::kUnsupportedFunction;
 }
 

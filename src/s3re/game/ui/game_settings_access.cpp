@@ -1,8 +1,6 @@
 // Small accessors of the game settings (g_gameSettings, game_settings_layout.h). They take the settings' lock where the
 // network threads use the value too.
 
-#include "game/framework/virtuals.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/framework/critical_section.h"
@@ -64,8 +62,7 @@ void GameSettings::RequestSlotInfos() {
     DebugLog(texts::kNetSendSlotInfosRequested);
 }
 
-// CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED, game/call.h; the method
-// GameSettings::AreSlotInfosRequested): Whether the slot infos were asked for again (+0x8c).
+// Whether the slot infos were asked for again. (0x4653c0, the linker's one copy with CFTPThread's done getter.)
 bool GameSettings::AreSlotInfosRequested() const { return slot_infos_requested; }
 
 // Random-map chunk 5 (the same layout as in game_settings.cpp).

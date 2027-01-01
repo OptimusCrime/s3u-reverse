@@ -7,7 +7,6 @@
 
 #include "game/environment/map_effects.h"
 #include "game/class_types.h"
-#include "game/call.h"
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/tables.h"
@@ -32,10 +31,11 @@ constexpr std::uint32_t kTimersPerType = 10;
 
 // 0x4fec10: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless the
 // notification level hides it or the same message came from nearby a short while ago.
-void CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y) {
+void CGameData::NotifyLocalPlayer(std::uint32_t player, Notice notice, std::uint32_t x, std::uint32_t y) {
     if (static_cast<std::int32_t>(player) != local_player) {
         return;
     }
+    const std::uint32_t type = Value(notice);
     const NotificationKind& kind = g_notificationKinds[type];
     const auto setting = static_cast<std::int32_t>(g_config->NotificationLevel());
     if (kind.level < 9 - setting) {
@@ -63,11 +63,11 @@ void CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std:
         list[k].type = static_cast<std::int32_t>(type);
         list[k].x = static_cast<std::int32_t>(x);
         list[k].y = static_cast<std::int32_t>(y);
-        switch (type) {
-        case 3:
-        case 20: PushUiFeedback(0x50); break;
-        case 4:
-        case 10:
+        switch (notice) {
+        case Notice::kUnderAttack:
+        case Notice{20}: PushUiFeedback(0x50); break;
+        case Notice::kTowerSoldierDied:
+        case Notice::kShipHit:
             PushUiFeedback(0x50);
             PushUiFeedback(0x5a);
             break;

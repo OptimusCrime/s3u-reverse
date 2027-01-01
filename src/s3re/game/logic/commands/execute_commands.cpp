@@ -12,10 +12,11 @@
 // This file has that loop and the simple world commands, the spell, and the ship commands; execute_commands.h lists the
 // others.
 
+#include "game/records.h"
+#include "game/enums/menus.h"
 #include "game/framework/wait_times.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
-#include "game/call.h"
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
@@ -50,10 +51,6 @@ using layout::Tile;
 constexpr std::uint8_t kSettlerNoFight = layout::kSettlerNoFight;
 
 // The menus of world ui_selection_mode that the commands refresh.
-constexpr std::int32_t kMenuSelection = 1;  // placing a building (with selection parameters)
-constexpr std::int32_t kMenuAreas = 2;      // area settings; ui_2d290[0] is its page
-constexpr std::int32_t kMenuPlayer = 3;     // player settings; ui_2d2a0 is its page
-constexpr std::int32_t kMenuBuilding = 4;   // the selected building (g_selectedBuilding)
 constexpr std::int32_t kPageGoodsSettings = 2;
 constexpr std::int32_t kPageConditions = 3;
 constexpr std::int32_t kPageSoldiers = 3;
@@ -74,23 +71,6 @@ constexpr std::uint32_t kPromoteFree = 0x80;
 // Godly event records (AddTimer): the spell, then its follow-up.
 
 // ------------------------------------------------------------ helpers
-
-std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    // active_settlers[player][group]: player * 10 + group, any bytes.
-    return &world->active_settlers[0][0][0] + (player * 10 + group) * 100;
-}
-std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    return *(&world->active_settler_counts[0][0] + (player * 10 + group));
-}
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
-Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
-Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
-Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
-
-bool IsMilitaryBuilding(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
-}
 
 }  // namespace
 
@@ -126,7 +106,7 @@ void PlaceBuilding(Run& run) {
         std::int32_t garrisoned = 0;
         for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
             const Building& building = BuildingAt(world, n);
-            if (building.owner == player && building.buildup == 0 && IsMilitaryBuilding(building.art) &&
+            if (building.owner == player && building.buildup == 0 && IsMilitary(building.art) &&
                 building.garrison != 0) {
                 ++garrisoned;
             }
@@ -137,7 +117,7 @@ void PlaceBuilding(Run& run) {
     }
     constexpr std::uint32_t kPlaceSite = 1;  // CheckBuildingSite mode: place the site
     world->CheckBuildingSite(x, y, type, player, kPlaceSite);
-    if (static_cast<std::uint32_t>(world->local_player) == player && world->ui_selection_mode == kMenuSelection &&
+    if (static_cast<std::uint32_t>(world->local_player) == player && world->ui_selection_mode == kMenuBuild &&
         world->ui_selection_param1 != 0 && world->ui_selection_param2 != 0) {
         world->NextSearchGeneration();
     }
@@ -277,7 +257,7 @@ void ChangeGoodsPriority(Run& run) {
         }
         --priority;
     }
-    RefreshIfMenuShows(run, player, kMenuAreas, run.world()->ui_2d290[0], kPageGoodsSettings);
+    RefreshIfMenuShows(run, player, kMenuStatistics, run.world()->ui_2d290[0], kPageGoodsSettings);
 }
 
 // 0x53767d
@@ -292,7 +272,7 @@ void SetGoodsSetting(Run& run) {
     }
     area.goods_share[good] = value;
     run.world()->ClearAreaGoodsMade(number);
-    RefreshIfMenuShows(run, player, kMenuAreas, run.world()->ui_2d290[0], kPageGoodsSettings);
+    RefreshIfMenuShows(run, player, kMenuStatistics, run.world()->ui_2d290[0], kPageGoodsSettings);
 }
 
 // 0x537728
@@ -307,7 +287,7 @@ void SetAreaCondition(Run& run) {
     }
     *(area.condition_enabled + kind) = value;
     run.world()->ResetAreaConditionCounters(number, kind);
-    RefreshIfMenuShows(run, player, kMenuAreas, run.world()->ui_2d290[0], kPageConditions);
+    RefreshIfMenuShows(run, player, kMenuStatistics, run.world()->ui_2d290[0], kPageConditions);
 }
 
 // ------------------------------------------------------------ 0x14, 0x17: dock lines (0x538e45, 0x538f19)
@@ -464,18 +444,13 @@ void PromoteSoldiers(Run& run) {
             run.world()->SetPromotionCost(player);
         }
     }
-    RefreshIfMenuShows(run, player, kMenuPlayer, run.world()->ui_2d2a0, kPageSoldiers);
+    RefreshIfMenuShows(run, player, kMenuSettlers, run.world()->ui_2d2a0, kPageSoldiers);
 }
 
 // ------------------------------------------------------------ 0x19 LoadAmmunition (0x538a4f)
 // Payload: player, war machine (word; the group menu sends it for settlers of type 41 only). A machine of the
 // player that is not full takes the shots in stock (+0x36) at the war machine workshops of its owner within
 // distance 15.
-bool IsWarMachineWorkshop(BuildingType type) {
-    return type == BuildingType::CatapultWorkshop || type == BuildingType::BallistaWorkshop ||
-           type == BuildingType::CannonWorkshop || type == BuildingType::LargeGong;
-}
-
 void LoadAmmunition(Run& run) {
     const std::uint32_t player = run.Byte(0);
     const std::uint32_t number = run.Word(1);
@@ -628,7 +603,7 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
 
 // A Command message, by its id (byte 1). Ids without a handler (0, 0x1a, 0x1d..0xf0, 0xf3) do nothing.
 void ExecuteCommand(Run& run) {
-    switch (static_cast<CommandId>(run.Id())) {
+    switch (static_cast<CommandId>(run.Id())) {  // narrow-ok: a byte
     case CommandId::PlaceBuilding: PlaceBuilding(run); return;
     case CommandId::ScrollCamera: ScrollCamera(run); return;
     case CommandId::SetSettlerGroup: SetSettlerGroup(run); return;

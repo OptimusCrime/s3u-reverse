@@ -1,5 +1,4 @@
 #include "containers/vector.h"
-#include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"

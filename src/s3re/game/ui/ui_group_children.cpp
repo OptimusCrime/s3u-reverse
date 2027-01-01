@@ -1,6 +1,5 @@
 // The children of a CScreenGroup, its modal child, and commands sent to the screen.
 
-#include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 

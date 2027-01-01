@@ -2,7 +2,6 @@
 // handlers, a dialog's parent.
 
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"

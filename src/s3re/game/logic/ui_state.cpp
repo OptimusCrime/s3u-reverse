@@ -2,6 +2,7 @@
 // point of the screen. Tile rows are 9 pixels high and tiles 16 pixels wide; the map is drawn skewed, hence the y terms
 // in x. Divisions truncate toward zero.
 
+#include "game/wrapping.h"
 #include "game/enums/settler_types.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -292,10 +293,6 @@ constexpr std::int32_t kHalfRowPixels = 9;
 constexpr std::int32_t kColumnPixels = 8;
 
 std::int32_t Wrap(std::uint32_t value) { return static_cast<std::int32_t>(value); }
-std::int32_t Add(std::int32_t a, std::int32_t b) {
-    return Wrap(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
-
 // The sidebar shift per display mode.
 std::int32_t DisplayModeShift(std::int32_t mode) {
     switch (mode) {
@@ -323,12 +320,12 @@ void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
     if (screenX < g_sidebarWidth) {
         return;
     }
-    std::int32_t px = Add(Add(camera_drawn_x, screenX), -kViewOriginX);
-    px = Add(px, -DisplayModeShift(g_displayMode));
-    std::int32_t py = Add(Add(camera_drawn_y, screenY), -kViewOriginY);
+    std::int32_t px = Plus(Plus(camera_drawn_x, screenX), -kViewOriginX);
+    px = Plus(px, -DisplayModeShift(g_displayMode));
+    std::int32_t py = Plus(Plus(camera_drawn_y, screenY), -kViewOriginY);
     const auto size = static_cast<std::int32_t>(map_size);
 
-    const std::int32_t column = Add(Add(Add(px, kColumnBias) / kColumnPixels, -size), -kGridBias);
+    const std::int32_t column = Plus(Plus(Plus(px, kColumnBias) / kColumnPixels, -size), -kGridBias);
     std::int32_t x;
     std::int32_t y;
     if ((column & 1) == 0) {
@@ -337,31 +334,31 @@ void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
     } else {
         x = (column >> 1) + 1;
         y = 1;
-        py = Add(py, -kHalfRowPixels);
+        py = Plus(py, -kHalfRowPixels);
     }
-    const std::int32_t row = Add(Add(py, kRowBias) / kRowPixels, -kGridBias);
-    x = Add(x, row);
-    y = Add(y, Add(row, row));
+    const std::int32_t row = Plus(Plus(py, kRowBias) / kRowPixels, -kGridBias);
+    x = Plus(x, row);
+    y = Plus(y, Plus(row, row));
     const std::int32_t offset =
-        Add(py, Wrap(static_cast<std::uint32_t>(row) * static_cast<std::uint32_t>(-kRowPixels)));
+        Plus(py, Wrap(static_cast<std::uint32_t>(row) * static_cast<std::uint32_t>(-kRowPixels)));
 
     // How far the point is below the start tile's top (its height counted).
     std::int32_t below = offset;
     if (x >= 0 && x < size && y >= 0 && y < size) {
-        below = Add(tiles[x][y].height, offset);
+        below = Plus(tiles[x][y].height, offset);
     }
     // Walk down until a tile's top is below the point.
     std::int32_t step = -offset;
     std::int32_t rowOffset = Wrap(static_cast<std::uint32_t>(x) * static_cast<std::uint32_t>(layout::kMapRowTiles));
     std::int32_t above = 0;
     while (above == 0) {
-        rowOffset = Add(rowOffset, static_cast<std::int32_t>(layout::kMapRowTiles));
-        x = Add(x, 1);
-        y = Add(y, 2);
-        step = Add(step, kRowPixels);
+        rowOffset = Plus(rowOffset, static_cast<std::int32_t>(layout::kMapRowTiles));
+        x = Plus(x, 1);
+        y = Plus(y, 2);
+        step = Plus(step, kRowPixels);
         std::int32_t distance = step;
         if (rowOffset >= 0 && x < size && y >= 0 && y < size) {
-            distance = Add(step, -static_cast<std::int32_t>(HeightAt(this, rowOffset, y)));
+            distance = Plus(step, -static_cast<std::int32_t>(HeightAt(this, rowOffset, y)));
         }
         if (distance < 0) {
             below = Wrap(0u - static_cast<std::uint32_t>(distance));
@@ -370,11 +367,11 @@ void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
         }
     }
     if (static_cast<std::uint32_t>(below) < static_cast<std::uint32_t>(above)) {
-        x = Add(x, -1);
-        y = Add(y, -2);
+        x = Plus(x, -1);
+        y = Plus(y, -2);
     }
-    x = Add(x, 1);
-    y = Add(y, 2);
+    x = Plus(x, 1);
+    y = Plus(y, 2);
     x = x < 0 ? 0 : x;
     x = x < size ? x : size - 1;
     y = y < 0 ? 0 : y;

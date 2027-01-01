@@ -2,7 +2,6 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/call.h"
 #include "game/framework/game_new.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"

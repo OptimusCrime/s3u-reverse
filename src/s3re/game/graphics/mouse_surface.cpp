@@ -4,7 +4,6 @@
 #include "game/framework/critical_section.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/surface_access.h"
-#include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"

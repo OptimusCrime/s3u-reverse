@@ -9,9 +9,12 @@
 // 4. the statistics chart while it is requested;
 // 5. the cells: (visible rows + 1) x (visible columns + 1), every second row shifted by one column.
 
+#include "game/records.h"
+#include "game/wrapping.h"
+#include "game/enums/menus.h"
+#include "game/settlers/ship_cargo.h"
 #include "game/logic/message_line.h"
 #include "game/world/player_queries.h"
-#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
@@ -58,14 +61,6 @@ constexpr std::uint8_t kNoPlayer = 0xff;
 constexpr std::uint32_t kSelectionBuildSite = 1;  // world ui_selection_mode 1: a building is being placed
 
 // The side panel's menus (draw +0x60 = world ui_selection_mode).
-constexpr std::int32_t kMenuBuild = 1;
-constexpr std::int32_t kMenuGoods = 2;
-constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::int32_t kMenuBuilding = 4;
-constexpr std::int32_t kMenuGroup = 5;
-constexpr std::int32_t kMenuPlayers = 6;
-constexpr std::int32_t kMenuOptions = 7;
-constexpr std::int32_t kMenuObjectives = 11;
 constexpr std::int32_t kSaveMenuPage = 2;  // menu 7, special 2: the save slots
 
 constexpr std::uint32_t kHalfRedrawTicks = 0x1f;  // the panel is redrawn when the tick passes a multiple of 32
@@ -78,20 +73,9 @@ constexpr std::uint8_t kOutsideShading = 31;
 
 // ---------------------------------------------------------------- helpers
 
-// 32-bit wrapping arithmetic on signed values.
-inline std::int32_t Add(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
-inline std::int32_t Sub(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
-}
+// Wraps at 32 bits, as Plus and Minus.
 inline std::int32_t Mul(std::int32_t a, std::int32_t b) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) * static_cast<std::uint32_t>(b));
-}
-
-// The tile at (x, y); x and y need not be on the map.
-inline Tile& TileAt(CGameData* world, std::int32_t x, std::int32_t y) {
-    return TileAtOffset(world, TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)));
 }
 
 inline Player& LocalPlayer(CGameData* world) { return world->players[world->local_player]; }
@@ -175,7 +159,6 @@ void CopyScalars(const Frame& f) {
     draw->build_page = world->ui_selection_param1;
     draw->build_item = world->ui_selection_param2;
     draw->statistics_page = world->ui_2d290[0];
-    draw->unk070 = world->ui_2d290[1];
     draw->menu_page = static_cast<std::uint32_t>(world->ui_special_menu);
     draw->soldier_bars_hidden = world->ui_2d29c;
     draw->settlers_page = world->ui_2d2a0;
@@ -219,11 +202,11 @@ void CopyTexts(const Frame& f) {
     draw->message_header.text = self->chat_text;
     draw->message_header.shown = self->chat_dirty;
     self->chat_dirty = 0;
-    draw->message_header.unk10 = 0;
+    draw->message_header.to_enemies = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         const Player& player = world->players[p];
         if (player.chat_recipient != 0 && player.active != 0 && player.team != LocalPlayer(world).team) {
-            draw->message_header.unk10 = 1;
+            draw->message_header.to_enemies = 1;
         }
     }
     for (std::uint32_t line = 0; line < kDrawMessageLines; ++line) {
@@ -235,8 +218,8 @@ void CopyTexts(const Frame& f) {
 // The map effects in view (0x51f940).
 void CollectEffects(const Frame& f) {
     CGameData* world = f.world;
-    const std::int32_t bottom = Add(f.view_y, static_cast<std::int32_t>(g_screenHeight.get()));
-    const std::int32_t right = Add(f.view_x, static_cast<std::int32_t>(g_screenWidth.get()));
+    const std::int32_t bottom = Plus(f.view_y, static_cast<std::int32_t>(g_screenHeight.get()));
+    const std::int32_t right = Plus(f.view_x, static_cast<std::int32_t>(g_screenWidth.get()));
     f.draw->extra_count = static_cast<std::uint32_t>(
         world->map_effects.CollectVisible(world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x, f.view_y, right,
                                           bottom, f.draw->extras, kEffectsInView));
@@ -247,18 +230,16 @@ void CollectEffects(const Frame& f) {
 void ComputeView(Frame& f) {
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    const std::int32_t rows = Add(Add(static_cast<std::int32_t>(g_screenHeight.get()), 255) / 9, 11);
-    const std::int32_t columns = Add(Add(static_cast<std::int32_t>(g_screenWidth.get()), 23) / 16, 10);
-    const std::int32_t originRow = Sub(Mul(Add(f.view_y, 1600) / 18, 2), 200);
+    const std::int32_t rows = Plus(Plus(static_cast<std::int32_t>(g_screenHeight.get()), 255) / 9, 11);
+    const std::int32_t columns = Plus(Plus(static_cast<std::int32_t>(g_screenWidth.get()), 23) / 16, 10);
+    const std::int32_t originRow = Minus(Mul(Plus(f.view_y, 1600) / 18, 2), 200);
     const std::int32_t mapSize = static_cast<std::int32_t>(world->map_size);
-    const std::int32_t half = Sub(mapSize, originRow) / 2;
-    const std::int32_t originColumn = Sub(Sub(f.view_x, 208) / 16, half);
-    draw->grid_x = Mul(Add(Sub(Add(Mul(originColumn, 2), 26), originRow), mapSize), 8);
-    draw->grid_y = Add(Mul(originRow, 9), 200);
+    const std::int32_t half = Minus(mapSize, originRow) / 2;
+    const std::int32_t originColumn = Minus(Minus(f.view_x, 208) / 16, half);
+    draw->grid_x = Mul(Plus(Minus(Plus(Mul(originColumn, 2), 26), originRow), mapSize), 8);
+    draw->grid_y = Plus(Mul(originRow, 9), 200);
     draw->scroll_add_x = f.view_x & 15;
-    draw->scroll_add_y = Sub(Sub(f.view_y, Mul(originRow, 9)), 200);
-    draw->unk054 = f.thread->unk068;
-    draw->unk058 = f.thread->unk06c;
+    draw->scroll_add_y = Minus(Minus(f.view_y, Mul(originRow, 9)), 200);
     draw->map_size = world->map_size;
     draw->visible_columns = columns;
     draw->visible_rows = rows;
@@ -282,7 +263,7 @@ void CopyTeamsAndPanelRedraw(const Frame& f) {
     const std::uint32_t last = g_lastDrawnTick;
     if (((last ^ g_gameTick.get()) & ~kHalfRedrawTicks) != 0) {
         const std::int32_t menu = draw->panel_menu;
-        if (menu == kMenuGoods || menu == kMenuSettlers || menu == kMenuBuilding || menu == kMenuGroup ||
+        if (menu == kMenuStatistics || menu == kMenuSettlers || menu == kMenuBuilding || menu == kMenuSoldiers ||
             menu == kMenuObjectives) {
             draw->redraw_panel = 1;
         } else if (menu == kMenuBuild && g_showBuildCosts != 0) {
@@ -572,8 +553,8 @@ void StorehouseValues(const Frame& f) {
         y = static_cast<std::int32_t>(f.fogSpeed);
     } else {
         for (std::uint32_t k = 0;; ++k) {
-            y = Add(world->offsets[k].dy, b.y);
-            x = Add(world->offsets[k].dx, b.x);
+            y = Plus(world->offsets[k].dy, b.y);
+            x = Plus(world->offsets[k].dx, b.x);
             const std::uint32_t mapSize = world->map_size;
             if (static_cast<std::uint32_t>(x) < mapSize && static_cast<std::uint32_t>(y) < mapSize &&
                 TileAt(world, x, y).area != 0) {
@@ -780,9 +761,9 @@ void BuildingMenuValues(const Frame& f) {
 std::uint32_t AreaInView(const Frame& f) {
     CGameData* world = f.world;
     CLogicThread* self = f.thread;
-    const std::int32_t centreY = Add(f.visible_rows / 2, f.origin_row);
-    const std::int32_t centreX = Add(Add(f.visible_rows / 4, f.origin_column), f.visible_columns / 2);
-    const std::int32_t limit = Add(static_cast<std::int32_t>(world->map_size), -8);
+    const std::int32_t centreY = Plus(f.visible_rows / 2, f.origin_row);
+    const std::int32_t centreX = Plus(Plus(f.visible_rows / 4, f.origin_column), f.visible_columns / 2);
+    const std::int32_t limit = Plus(static_cast<std::int32_t>(world->map_size), -8);
     self->panel_value_count = 1;
     self->area_in_view = 0;
     if (centreX < 8 || centreX >= limit || centreY < 8 || centreY >= limit) {
@@ -791,8 +772,8 @@ std::uint32_t AreaInView(const Frame& f) {
     std::uint32_t found = 0;
     bool done = false;
     for (std::uint32_t k = 0; world->offsets[k].distance <= 8 && !done; ++k) {
-        const std::int32_t x = Add(world->offsets[k].dx, centreX);
-        const std::int32_t y = Add(centreY, world->offsets[k].dy);
+        const std::int32_t x = Plus(world->offsets[k].dx, centreX);
+        const std::int32_t y = Plus(centreY, world->offsets[k].dy);
         const std::uint16_t area = TileAt(world, x, y).area;
         if (area != 0 && area < kAreaWater &&
             world->areas[area].player == static_cast<std::uint32_t>(world->local_player)) {
@@ -1124,7 +1105,7 @@ void ComputePanelValues(const Frame& f) {
     if (menu == kMenuPlayers) {
         PlayersMenuValues(f);
     }
-    if (menu == kMenuGroup) {
+    if (menu == kMenuSoldiers) {
         GroupMenuValues(f);
     }
     if (menu == kMenuBuild && g_showBuildCosts != 0 && draw->redraw_panel != 0) {
@@ -1133,9 +1114,9 @@ void ComputePanelValues(const Frame& f) {
     if (menu == kMenuBuilding) {
         BuildingMenuValues(f);
     }
-    if ((menu == kMenuGoods || menu == kMenuSettlers) && draw->redraw_panel != 0) {
+    if ((menu == kMenuStatistics || menu == kMenuSettlers) && draw->redraw_panel != 0) {
         const std::uint32_t area = AreaInView(f);
-        if (menu == kMenuGoods) {
+        if (menu == kMenuStatistics) {
             GoodsMenuValues(f, area);
         } else {
             SettlersMenuValues(f, area);
@@ -1213,7 +1194,7 @@ void FillOutsideCell(DrawCell& cell) {
     cell.direction = 0;
     cell.settler = 0;
     cell.marker = 0;
-    cell.unk06 = 0;
+    cell.tile_flags = 0;
     cell.seen_object = 0;
     cell.pile_or_building = 0;
     cell.unk2e = 0;
@@ -1240,14 +1221,14 @@ void MarkBuildingSite(const Frame& f, std::int32_t x, std::int32_t y) {
     tile.overlay_value = mark;
     tile.search_mark = world->search_generation;
     const std::uint8_t placed = tile.overlay_value;
-    const std::int32_t limit = Add(static_cast<std::int32_t>(world->map_size), -6);
+    const std::int32_t limit = Plus(static_cast<std::int32_t>(world->map_size), -6);
     if (placed == 0 || x <= 5 || x >= limit || y <= 5 || y >= limit || g_buildHelp == 0) {
         return;
     }
     bool best = true;
     for (std::uint32_t k = 1; k <= kMapOffsetsNearSite; ++k) {
         const layout::MapOffset& offset = world->offsets[k];
-        const Tile& near = TileAt(world, Add(offset.dx, x), Add(offset.dy, y));
+        const Tile& near = TileAt(world, Plus(offset.dx, x), Plus(offset.dy, y));
         if (near.search_mark == world->search_generation && near.overlay_value >= 17) {
             best = false;
         }
@@ -1268,7 +1249,7 @@ void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, std::uint32_t phase, s
     cell.shading = tile.shade;
     cell.object = tile.object;
     cell.seen_object = tile.seen_object;
-    cell.unk06 = tile.flags;
+    cell.tile_flags = tile.flags;
     cell.marker = tile.search_mark == world->search_generation ? tile.overlay_value : 0;
     cell.owner = tile.owner;
     const std::uint8_t flags = tile.draw_flags;
@@ -1327,14 +1308,11 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     }
     if (type == S::TradeShip) {
         cell.building_type = 0;
-        cell.cargo[0] = static_cast<std::uint8_t>(settler.saved_animation);
-        cell.cargo[1] = static_cast<std::uint8_t>(settler.cargo_amounts01 & 0x0f);
-        cell.cargo[2] = static_cast<std::uint8_t>(settler.saved_animation >> 8);
-        cell.cargo[3] = static_cast<std::uint8_t>(settler.cargo_amounts01 >> 4);
-        cell.cargo[4] = static_cast<std::uint8_t>(settler.saved_counter);
-        cell.cargo[5] = static_cast<std::uint8_t>(settler.cargo_amounts23 & 0x0f);
-        cell.cargo[6] = static_cast<std::uint8_t>(settler.saved_counter >> 8);
-        cell.cargo[7] = static_cast<std::uint8_t>(settler.cargo_amounts23 >> 4);
+        for (std::uint32_t place = 0; place < kShipCargoPlaces; ++place) {
+            const ShipCargo cargo = ShipCargoAt(settler, place);
+            cell.cargo[2 * place] = static_cast<std::uint8_t>(cargo.good);
+            cell.cargo[2 * place + 1] = static_cast<std::uint8_t>(cargo.amount);
+        }
     }
 }
 
@@ -1472,7 +1450,7 @@ void FillCells(const Frame& f) {
     DrawCell* const cells = &f.draw->cells[0][0];
     std::int32_t shift = 0;
     std::int32_t y = f.origin_row;
-    for (std::int32_t row = 0; row <= f.visible_rows; ++row, y = Add(y, 1)) {
+    for (std::int32_t row = 0; row <= f.visible_rows; ++row, y = Plus(y, 1)) {
         // The fog fade's phase of this row (the fade runs over the map from
         // top to bottom).
         std::uint32_t phase =
@@ -1481,10 +1459,10 @@ void FillCells(const Frame& f) {
             phase -= kLightSteps;
         }
         const std::uint32_t blend = (phase << 8) / kLightSteps;
-        const std::int32_t end = Add(f.visible_columns, shift);
-        std::int32_t x = Add(shift, f.origin_column);
-        for (std::int32_t column = shift; column <= end; ++column, x = Add(x, 1)) {
-            DrawCell& cell = cells[Add(Mul(column, static_cast<std::int32_t>(kDrawCellRows)), row)];
+        const std::int32_t end = Plus(f.visible_columns, shift);
+        std::int32_t x = Plus(shift, f.origin_column);
+        for (std::int32_t column = shift; column <= end; ++column, x = Plus(x, 1)) {
+            DrawCell& cell = cells[Plus(Mul(column, static_cast<std::int32_t>(kDrawCellRows)), row)];
             const std::int32_t last = static_cast<std::int32_t>(world->map_size) - 1;
             if (x < 0 || x > last || y < 0 || y > last) {
                 FillOutsideCell(cell);

@@ -1,41 +1,12 @@
-// --fast: let the logic thread tick as fast as it can (S3RE_FAST).
+// --fast: the logic thread ticks as fast as it can (S3RE_FAST).
 //
-// How the original paces the simulation (S3.EXE, verified by reading the
-// code):
-//   - CLogicThread::OnStart (0x53c9e0) starts the Win32::CTimer at
-//     CLogicThread+0x3bc as a periodic 64 ms timer (0x60d3a0 with 0x40; a
-//     waitable timer, or timeSetEvent on systems without one). That gives
-//     the normal 15.6 ticks a second.
-//   - CLogicThread::Step (0x53db30), when no fast-forward countdown is
-//     running (g_stepCountdown 0x7dfd2c == 0), waits on its wait set at
-//     CLogicThread+0x3dc (Win32::CWin32WaitableBag::WaitFor 0x463100,
-//     thiscall, (timeout 500 ms, throw on timeout 1), returns the signalled
-//     object). Only if the timer
-//     object (+0x3bc) was signalled does it run the tick (ExecuteCommands,
-//     then the world update). Other objects in the set (+0x3d8) wake it
-//     without a tick; that is why Step runs about 240 times a second.
-//   - The network side (CNetBounceThread::Step 0x46f6f0 in single player)
-//     answers every step message at once; its "run up to step+5" allowance
-//     only stops the logic if it gets ahead of the network thread.
-//   - The game's own fast-forward (g_stepCountdown += 882 in ProcessEvents
-//     0x524fa0, on some input event) is not used: while it runs, 0x7dfd30 is
-//     set and UpdateEnvironment and others skip work (e.g. 0x4e82a2), so the
-//     simulation would differ.
+// CLogicThread::Step 0x53db30 waits on its bag of waitables and runs a tick when its 64 ms timer is signalled (15.6 ticks a
+// second). Here the wait only polls, and reports the timer when nothing is signalled. What a tick does stays the same; only
+// the steps between ticks get fewer, and the draw thread, with a timer of its own, draws fewer frames per tick.
 //
-// What --fast changes: only the wait at the call in CLogicThread::Step
-// (return address 0x53dc6d). It polls the wait set (timeout 0) instead of
-// blocking; if nothing is signalled it reports the timer object as
-// signalled, so Step runs a tick right away. If something is signalled, the
-// original result is returned unchanged. Everything a tick does is the
-// original code; only the number of non-tick steps between ticks changes.
-// The draw thread keeps its own timer and simply draws fewer frames per
-// tick.
-//
-// Our CLogicThread::Step (game/logic/logic_thread.cpp, wip/logic-r8) calls
-// WaitForLogicTick (tooling/fast.h) instead, which does the same for its
-// wait when --fast is on (g_fastLogicTicks, read once when the DLL loads).
+// The game's own fast-forward (g_stepCountdown) is no replacement: UpdateEnvironment and others skip work while it runs, so
+// the simulation would differ.
 
-#include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/fast.h"
 
@@ -45,52 +16,41 @@
 #include "game/logic/logic_thread_layout.h"
 #include "system/compiler.h"
 
-#include <cstddef>
 #include <cstdint>
 
 namespace s3re::tooling {
 
-// Read when the DLL loads (the emulator runs no DLL start-up code, so there
-// it stays false).
+using game::framework::CWaitableBag;
+using game::framework::CWin32Waitable;
+
 const bool g_fastLogicTicks = HasLauncherOption("S3RE_FAST");
 
 namespace {
-
-// The wait itself.
-void* Wait(CWin32WaitableBag* self, unsigned timeoutMs, bool throwOnTimeout) {
-    return game::Win32_CWin32WaitableBag_WaitFor(reinterpret_cast<game::framework::CWaitableBag*>(self), timeoutMs,
-                                                 throwOnTimeout);
-}
 
 bool g_logged = false;  // only touched by the logic thread
 bool g_ended = false;   // the same
 
 // The wait of the logic step in fast mode: poll, and report the timer when
 // nothing was signalled.
-void* FastLogicWait(CWin32WaitableBag* self) {
-    auto* const logic = reinterpret_cast<game::CLogicThread*>(reinterpret_cast<std::uint8_t*>(self) -
-                                                              offsetof(game::CLogicThread, wait_set));
+const CWin32Waitable* FastLogicWait(CWaitableBag& waitSet, const CWin32Waitable& timer) {
     if (!g_logged) {
         g_logged = true;
-        S3RE_LOG("fast: logic thread %p ticks without waiting for its 64 ms timer", static_cast<void*>(logic));
+        S3RE_LOG("fast: logic thread ticks without waiting for its 64 ms timer");
     }
-    // Poll; a timeout returns null (nothing is thrown).
-    void* signalled = Wait(self, 0, false);
-    if (signalled != nullptr) {
-        return signalled;
-    }
-    return &logic->timer;
+    const CWin32Waitable* const signalled = waitSet.WaitFor(0, false);
+    return signalled != nullptr ? signalled : &timer;
 }
 
 }  // namespace
 
 void EndFastLogicTicks() { g_ended = true; }
 
-void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, bool throwOnTimeout) {
+const CWin32Waitable* WaitForLogicTick(CWaitableBag& waitSet, const CWin32Waitable& timer, std::uint32_t timeoutMs,
+                                       bool throwOnTimeout) {
     if (g_fastLogicTicks && !g_ended) {
-        return FastLogicWait(waitSet);
+        return FastLogicWait(waitSet, timer);
     }
-    return Wait(waitSet, timeoutMs, throwOnTimeout);
+    return waitSet.WaitFor(timeoutMs, throwOnTimeout);
 }
 
 }  // namespace s3re::tooling

@@ -520,12 +520,10 @@ set(S3RE_SOURCES
     game/net/lobby_helper_thread.cpp
     game/net/lobby_helper_thread_lifetime.cpp
     game/net/lobby_memory_block.cpp
-    game/net/lobby_message_fields.cpp
+    game/net/lobby_received.cpp
     game/net/lobby_socket_error.cpp
     game/net/lobby_address_compare.cpp
     game/net/lobby_udp_session.cpp
-    game/net/lobby_udp_senders.cpp
-    game/net/lobby_message_readers.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
     game/net/lobby_game_description.cpp
@@ -722,9 +720,7 @@ set(S3RE_SOURCES
     game/net/lobby_udp_receive.cpp
     game/net/protocol_player_index_copy.cpp
     game/net/protocol_take_in_sequence.cpp
-    game/net/lobby_user_description_data.cpp
     game/net/protocol_lobby_tick.cpp
-    game/net/lobby_invalid_message.cpp
     game/net/lobby_server_names.cpp
     game/net/lobby_chat_partner.cpp
     game/net/lobby_connection_closed.cpp

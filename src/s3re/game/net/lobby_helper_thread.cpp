@@ -1,7 +1,6 @@
 // The start and body of the lobby client's worker thread.
 
 #include "game/framework/thread_layout.h"
-#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/framework/framework_layout.h"
 #include "registration.h"

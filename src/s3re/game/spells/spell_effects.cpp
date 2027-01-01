@@ -3,7 +3,6 @@
 // 18..23 (ConvertGoods / GodlyGoods of three races) and 26..29 show nothing. Graphics ids: 0xd00xx = file 0xd, image xx.
 
 #include "game/environment/map_effects.h"
-#include "game/call.h"
 #include "game/enums/spells.h"
 #include "game/globals.h"
 #include "game/world.h"

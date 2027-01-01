@@ -1,6 +1,5 @@
 #include "tooling/test_commands.h"
 
-#include "game/call.h"
 #include "game/enums/terrain.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"

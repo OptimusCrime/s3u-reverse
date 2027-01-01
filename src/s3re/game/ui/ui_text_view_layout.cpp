@@ -1,7 +1,6 @@
 // The layout of the text view, and clicks on a list box.
 
 #include "game/ui/controls_layout.h"
-#include "game/call.h"
 #include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
