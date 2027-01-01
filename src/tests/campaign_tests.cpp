@@ -355,6 +355,295 @@ TEST_F(Campaign, TowersToHoldForTenMinutesInMission68) {
     EXPECT_EQ(kLost, Check(68));
 }
 
+TEST_F(Campaign, AnAllyToKeepInMission10) {
+    Tower(0);
+    layout::Building& ally = Tower(1);
+    layout::Building& enemy = Tower(2);
+    EXPECT_EQ(kUndecided, Check(10));
+    Destroy(enemy);
+    EXPECT_EQ(kWon, Check(10));
+    Destroy(ally);
+    EXPECT_EQ(kLost, Check(10));
+}
+
+TEST_F(Campaign, ARaceForPlacesInMissions15And62) {
+    Tower(0);
+    struct Place {
+        std::uint32_t x, y;
+    };
+    constexpr Place kPlaces[] = {{310, 220}, {300, 180}, {360, 180}, {360, 140},
+                                 {350, 100}, {400, 100}, {270, 20},  {380, 20}};
+    for (const Place& place : kPlaces) {
+        world().tiles[place.x][place.y].owner = 3;
+    }
+    EXPECT_EQ(kLost, Check(15));  // the first six are enough for player 3
+    for (const Place& place : kPlaces) {
+        world().tiles[place.x][place.y].owner = 0;
+        EXPECT_EQ(&place == &kPlaces[7] ? kWon : kUndecided, Check(15));
+    }
+    for (const Place& place : {Place{198, 138}, Place{283, 193}, Place{345, 209}, Place{371, 230}, Place{417, 218}}) {
+        world().tiles[place.x][place.y].owner = 0;
+    }
+    world().tiles[276][149].owner = 1;
+    EXPECT_EQ(kUndecided, Check(62));
+    world().tiles[276][149].owner = 0;
+    EXPECT_EQ(kWon, Check(62));
+}
+
+TEST_F(Campaign, TheBestSoldiersAtAPlaceInMissions37And47) {
+    Tower(0);
+    layout::Building& first = Tower(1);
+    layout::Building& second = Tower(2);
+    world().players[0].soldier_strength = 230;
+    Settlers(10, SettlerType::Swordsman3, 0, 476, 37);
+    Settlers(9, SettlerType::Bowman3, 0, 344, 430);
+    Settlers(5, SettlerType::Bowman2, 0, 344, 440);  // not good enough
+    EXPECT_EQ(kUndecided, Check(37));
+    Destroy(first);
+    EXPECT_EQ(kUndecided, Check(37));
+    Destroy(second);
+    EXPECT_EQ(kWon, Check(37));
+    EXPECT_EQ(kUndecided, Check(47));
+    Settlers(1, SettlerType::Bowman3, 0, 344, 435);
+    EXPECT_EQ(kWon, Check(47));
+    world().players[0].soldier_strength = 229;
+    EXPECT_EQ(kUndecided, Check(37));
+    EXPECT_EQ(kUndecided, Check(47));
+}
+
+TEST_F(Campaign, AFisheryAndNoForeignTempleInMission38) {
+    Tower(0);
+    Build(BuildingType::Fishery, 0, 540, 47);
+    layout::Building& temple = Build(BuildingType::LargeTemple, 2, 118, 541);
+    EXPECT_EQ(kUndecided, Check(38));
+    temple.owner = 0;
+    world().tiles[118][541].owner = 0;  // taken
+    EXPECT_EQ(kWon, Check(38));
+    world().tiles[118][541].owner = 2;
+    world().tiles[118][541].flags = 0;  // destroyed
+    EXPECT_EQ(kWon, Check(38));
+}
+
+TEST_F(Campaign, TwoHoursOrTwoEnemiesInMission58) {
+    Tower(0);
+    Tower(1);
+    layout::Building& first = Tower(2);
+    layout::Building& second = Tower(3);
+    Destroy(first);
+    EXPECT_EQ(kUndecided, Check(58));
+    g_gameTick = 112499;
+    EXPECT_EQ(kUndecided, Check(58));
+    g_gameTick = 112500;
+    EXPECT_EQ(kWon, Check(58));
+    g_gameTick = 1000;
+    Destroy(second);
+    EXPECT_EQ(kWon, Check(58));
+}
+
+TEST_F(Campaign, APlaceFirstInMission25) {
+    Tower(0);
+    layout::Building& first = Tower(1);
+    layout::Building& second = Tower(2);
+    world().tiles[122][112].owner = 0xff;
+    Destroy(first);
+    Destroy(second);
+    EXPECT_EQ(kUndecided, Check(25));
+    world().tiles[122][112].owner = 0;
+    EXPECT_EQ(kWon, Check(25));
+}
+
+TEST_F(Campaign, AnAllysArmyInMission27) {
+    Tower(0);
+    layout::Building& ally = Tower(1);
+    Settlers(60, SettlerType::Swordsman1, 1, 100, 100);
+    Settlers(39, SettlerType::Pikeman3, 1, 200, 100);
+    Settlers(5, SettlerType::Mage, 1, 300, 100);
+    EXPECT_EQ(kUndecided, Check(27));
+    Settlers(1, SettlerType::Bowman2, 1, 400, 100);
+    EXPECT_EQ(kWon, Check(27));
+    Destroy(ally);
+    EXPECT_EQ(kLost, Check(27));
+}
+
+TEST_F(Campaign, ATempleAndManaInMission30) {
+    Tower(0);
+    world().players[0].mana = 200;
+    EXPECT_EQ(kUndecided, Check(30));
+    layout::Building& temple = Build(BuildingType::SmallTemple, 0, 332 + 12, 74);
+    EXPECT_EQ(kWon, Check(30));
+    world().players[0].mana = 199;
+    EXPECT_EQ(kUndecided, Check(30));
+    world().players[0].mana = 200;
+    Destroy(temple);
+    Build(BuildingType::SmallTemple, 0, 332 + 13, 74);
+    EXPECT_EQ(kUndecided, Check(30));
+}
+
+TEST_F(Campaign, TwoWhoMustNotShareFourPlacesInMission33) {
+    Tower(0);
+    layout::Building& one = Tower(1);
+    Tower(2);
+    struct Place {
+        std::uint32_t x, y;
+    };
+    for (const Place& place : {Place{295, 194}, Place{314, 208}, Place{300, 222}}) {
+        world().tiles[place.x][place.y].owner = 1;
+    }
+    world().tiles[319][249].owner = 0;
+    EXPECT_EQ(kUndecided, Check(33));
+    world().tiles[319][249].owner = 2;
+    EXPECT_EQ(kLost, Check(33));
+    Destroy(one);
+    EXPECT_EQ(kWon, Check(33));
+}
+
+TEST_F(Campaign, ACastleBeforeTheRivalsManaInMission36) {
+    Tower(0);
+    layout::Building& farm = Build(BuildingType::RiceFarm, 1, 50, 50);
+    layout::Building& distillery = Build(BuildingType::Distillery, 1, 60, 50);
+    Build(BuildingType::Castle, 0, 357, 292);
+    EXPECT_EQ(kUndecided, Check(36));
+    Destroy(farm);
+    EXPECT_EQ(kUndecided, Check(36));
+    Destroy(distillery);
+    EXPECT_EQ(kWon, Check(36));
+    world().players[1].mana = 200;
+    EXPECT_EQ(kLost, Check(36));
+}
+
+TEST_F(Campaign, TowersInFourCornersInMission39) {
+    Tower(0);
+    layout::Building* const rivals[] = {&Tower(1), &Tower(2), &Tower(3), &Tower(4)};
+    Build(BuildingType::SmallTower, 0, 251, 74);
+    Build(BuildingType::SmallTower, 0, 568, 387);
+    Build(BuildingType::SmallTower, 0, 340, 576);
+    layout::Building& last = Build(BuildingType::LargeTower, 0, 67, 319);
+    Destroy(*rivals[2]);  // one of them is enough
+    EXPECT_EQ(kUndecided, Check(39));
+    last.art = BuildingType::SmallTower;
+    EXPECT_EQ(kWon, Check(39));
+}
+
+TEST_F(Campaign, TwoPyramidsAndNobodyElseInMission40) {
+    Tower(0);
+    layout::Building& rival = Tower(19);  // every other player counts
+    Build(BuildingType::Pyramid, 0, 603, 34);
+    Build(BuildingType::Pyramid, 0, 56, 607);
+    EXPECT_EQ(kUndecided, Check(40));
+    Destroy(rival);
+    EXPECT_EQ(kWon, Check(40));
+}
+
+TEST_F(Campaign, LiquorInMission46) {
+    Tower(0);
+    Pile(Good::RiceLiquor, 100, 1);  // somebody else's
+    Pile(Good::RiceLiquor, 60, 0);
+    Pile(Good::RiceLiquor, 59, 0);
+    EXPECT_EQ(kUndecided, Check(46));
+    Pile(Good::RiceLiquor, 1, 0);
+    EXPECT_EQ(kWon, Check(46));
+}
+
+TEST_F(Campaign, GiftsAndAPagodaInMission48) {
+    Tower(0);
+    Pile(Good::Beer, 6, 0);
+    Pile(Good::Wine, 6, 0);
+    Pile(Good::Gems, 5, 0);
+    Build(BuildingType::LargePagoda, 0, 468, 506);
+    EXPECT_EQ(kUndecided, Check(48));
+    Pile(Good::Gems, 1, 0);
+    EXPECT_EQ(kWon, Check(48));
+}
+
+TEST_F(Campaign, FallenSoldiersInMission52) {
+    Tower(0);
+    layout::Building& rival = Tower(2);
+    world().players[1].soldiers_lost = 100;
+    world().players[2].soldiers_lost = 100;
+    world().players[3].soldiers_lost = 149;
+    world().players[0].soldiers_lost = 50;
+    EXPECT_EQ(kUndecided, Check(52));
+    world().players[3].soldiers_lost = 150;
+    EXPECT_EQ(kWon, Check(52));
+    world().players[3].soldiers_lost = 0;
+    Destroy(rival);
+    EXPECT_EQ(kWon, Check(52));
+}
+
+TEST_F(Campaign, ThirtyOfTheBestInMission54) {
+    Tower(0);
+    world().players[0].soldier_strength = 255;
+    Settlers(29, SettlerType::Swordsman3, 0, 100, 100);
+    Settlers(9, SettlerType::Swordsman2, 0, 200, 100);
+    EXPECT_EQ(kUndecided, Check(54));
+    Settlers(1, SettlerType::Pikeman3, 0, 300, 100);
+    EXPECT_EQ(kWon, Check(54));
+    world().players[0].soldier_strength = 254;
+    EXPECT_EQ(kUndecided, Check(54));
+}
+
+TEST_F(Campaign, OfferingsInMissions55And64) {
+    Tower(0);
+    Tower(1);
+    g_playerInfo[0].stats.offerings = 499;
+    EXPECT_EQ(kUndecided, Check(55));
+    g_playerInfo[0].stats.offerings = 500;
+    EXPECT_EQ(kWon, Check(55));
+    Build(BuildingType::LargePagoda, 3, 508, 463);  // whoever's
+    EXPECT_EQ(kUndecided, Check(55));
+    EXPECT_EQ(kUndecided, Check(64));
+    g_playerInfo[0].stats.offerings = 600;
+    EXPECT_EQ(kWon, Check(64));
+    g_playerInfo[0].stats.offerings = 0;
+}
+
+TEST_F(Campaign, APyramidAndFourSphinxesInMission59) {
+    Tower(0);
+    layout::Building* const goals[] = {
+        &Build(BuildingType::Pyramid, 3, 256, 420), &Build(BuildingType::Sphinx, 3, 234, 425),
+        &Build(BuildingType::Sphinx, 3, 224, 438), &Build(BuildingType::Sphinx, 3, 258, 444),
+        &Build(BuildingType::Sphinx, 3, 250, 456)};
+    for (layout::Building* const goal : goals) {
+        EXPECT_EQ(kUndecided, Check(59));
+        Destroy(*goal);
+    }
+    EXPECT_EQ(kWon, Check(59));
+}
+
+TEST_F(Campaign, SeventeenTowersInMission69) {
+    Tower(0);
+    struct Goal {
+        std::uint32_t x, y;
+    };
+    constexpr Goal kLarge[] = {{274, 522}, {293, 508}, {310, 510}, {324, 511}, {359, 527}, {376, 533}, {404, 554},
+                               {373, 548}, {365, 588}, {347, 595}, {330, 599}, {304, 592}, {296, 576}, {433, 538}};
+    Build(BuildingType::Castle, 0, 267, 536);
+    Build(BuildingType::SmallTower, 0, 344, 519);
+    Build(BuildingType::SmallTower, 0, 331, 571);
+    for (const Goal& goal : kLarge) {
+        EXPECT_EQ(kUndecided, Check(69));
+        EXPECT_EQ(0, g_worldUpdateDisabled);
+        Build(BuildingType::LargeTower, 0, goal.x, goal.y);
+    }
+    EXPECT_EQ(kWon, Check(69));
+    EXPECT_NE(0, g_worldUpdateDisabled);  // the world stands still
+}
+
+TEST_F(Campaign, AWayBetweenTwoPlacesInMission72) {
+    Tower(0);
+    layout::Building& ally = Tower(1);
+    layout::Building& rival = Tower(3);
+    world().tiles[370][335].walk_region = 5;
+    world().tiles[411][266].walk_region = 5;
+    EXPECT_EQ(kUndecided, Check(72));
+    Destroy(rival);
+    EXPECT_EQ(kWon, Check(72));
+    world().tiles[411][266].walk_region = 6;
+    EXPECT_EQ(kUndecided, Check(72));
+    Destroy(ally);
+    EXPECT_EQ(kLost, Check(72));
+}
+
 // The goods to collect more of than all others together; the time is given in minutes of ticks of 64 ms.
 TEST_F(Campaign, ObjectivesWhenTheTimeIsUp) {
     CGameData& w = world();
