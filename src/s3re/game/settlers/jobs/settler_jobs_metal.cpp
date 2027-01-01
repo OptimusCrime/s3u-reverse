@@ -28,9 +28,6 @@ namespace {
 
 using G = Good;
 
-constexpr std::uint16_t kWaitTicks = 10;     // the shared "wait" 0x4f8b7c
-constexpr std::uint8_t kOutputPileFull = 7;  // more than 7 units: no room
-constexpr std::uint8_t kRequestWork = 0x01;  // Building::request_flags bit 0
 constexpr std::uint8_t kDeadOwner = 0xff;
 
 // ----------------------------------------------------------------- helpers
@@ -40,135 +37,75 @@ void AddWrapping(std::int32_t& counter, std::uint32_t amount) {
     counter = static_cast<std::int32_t>(static_cast<std::uint32_t>(counter) + amount);
 }
 
-// The worker's building.
-Building& WorkBuilding(SettlerContext& ctx) { return BuildingAt(ctx.world, ctx.settler.building); }
-std::uint32_t Owner(const SettlerContext& ctx) { return ctx.settler.owner; }
-Tile& OwnTile(SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx.settler.y); }
-
-std::uint32_t HasGoods(SettlerContext& ctx, std::uint32_t slot) {
-    return ctx.world->BuildingPileHasGoods(ctx.settler.building, slot) & 0xff;
-}
-
-// Sets the next job, then starts its animation (the order counts).
-JobResult Animate(SettlerContext& ctx, Job next, std::uint32_t animation) {
-    ctx.settler.job = next;
-    ctx.world->SetSettlerAnimation(ctx.number, animation);
-    return JobResult::Next;
-}
-
-// Try again in ten ticks.
-JobResult Wait(SettlerContext& ctx) {
-    ctx.settler.counter = kWaitTicks;
-    return JobResult::Next;
-}
-
-// Leaves the work tile and goes on with `next` at once.
-JobResult LeaveWorkTile(SettlerContext& ctx, Job next) {
-    OwnTile(ctx).settler = 0;
-    ctx.settler.job = next;
-    ctx.settler.counter = 0;
-    return JobResult::Next;
-}
-
-// A worker starts its first round: counts itself into building byte +0x19, leaves the tile, counter 0.
-JobResult StartFirstRound(SettlerContext& ctx, Job next) {
-    ctx.settler.job = next;
-    ++WorkBuilding(ctx).kind_bytes[0];
-    OwnTile(ctx).settler = 0;
-    ctx.settler.counter = 0;
-    return JobResult::Next;
-}
-
-// Takes one unit of an input pile and books it off the player's goods.
-// `good` < 0: the pile's own goods type, read after the take.
-void ConsumeInput(SettlerContext& ctx, std::uint32_t slot, std::int32_t good) {
-    ctx.world->TakeGoodFromPile(WorkBuilding(ctx).piles[slot]);
-    const std::uint32_t goods =
-        good >= 0 ? static_cast<std::uint32_t>(good) : Value(PileAt(ctx.world, WorkBuilding(ctx).piles[slot]).good);
-    ctx.world->SubtractPlayerCounter(Owner(ctx), goods, 1);
-}
-
-// Puts one unit of `good` on the output pile and counts it.
-void ProduceToOutput(SettlerContext& ctx, Good good) {
-    ctx.world->PileIncAmountComing(WorkBuilding(ctx).pile_ring);
-    ctx.world->AddGoodsToPile(WorkBuilding(ctx).pile_ring);
-    ctx.world->AddStatistic(Owner(ctx), Value(good), 1);
-    ctx.world->AddPlayerCounter(Owner(ctx), Value(good), 1);
-}
-
-bool OutputHasRoom(SettlerContext& ctx) {
-    return PileAt(ctx.world, WorkBuilding(ctx).pile_ring).amount <= kOutputPileFull;
-}
-
 // After producing: another round if the inputs (one or two) are there, the
 // output pile has room and the building still wants work.
 bool CanWorkAgain(SettlerContext& ctx, bool twoInputs) {
-    if (HasGoods(ctx, 1) == 0) {
+    if (!HasInput(ctx, 1)) {
         return false;
     }
-    if (twoInputs && HasGoods(ctx, 2) == 0) {
+    if (twoInputs && !HasInput(ctx, 2)) {
         return false;
     }
     if (!OutputHasRoom(ctx)) {
         return false;
     }
-    return (WorkBuilding(ctx).request_flags & kRequestWork) != 0;
+    return WantsWork(ctx);
 }
 
 // Reserves one unit of the first (and second) input.
 void ReserveInputs(SettlerContext& ctx, bool twoInputs) {
-    ctx.world->PileIncAmountLeaving(WorkBuilding(ctx).piles[0]);
+    ReserveInput(ctx, 0);
     if (twoInputs) {
-        ctx.world->PileIncAmountLeaving(WorkBuilding(ctx).piles[1]);
+        ReserveInput(ctx, 1);
     }
 }
 
 // The start of a two-input round (the smelters): wait until the building wants work, both inputs have goods and the output
 // has room.
 JobResult StartTwoInputRound(SettlerContext& ctx, Job next, std::uint32_t animation) {
-    if ((WorkBuilding(ctx).request_flags & kRequestWork) == 0) {
-        return Wait(ctx);
+    if (!WantsWork(ctx)) {
+        return WaitTen(ctx);
     }
-    if (HasGoods(ctx, 1) == 0 || HasGoods(ctx, 2) == 0 || !OutputHasRoom(ctx)) {
-        return Wait(ctx);
+    if (!HasInput(ctx, 1) || !HasInput(ctx, 2) || !OutputHasRoom(ctx)) {
+        return WaitTen(ctx);
     }
     ReserveInputs(ctx, true);
-    OwnTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
-    return Animate(ctx, next, animation);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
+    return NextStep(ctx, next, animation);
 }
 
 // ----------------------------------------------------------------- sawmill
 
 // 0x4ee0c1 (jobs 0x31, 0x34): the sawmiller takes a log.
 JobResult SawmillTakeLog(SettlerContext& ctx) {
-    ConsumeInput(ctx, 0, Value(G::Log));
-    return Animate(ctx, Job::SawmillerBoardDone, 24);
+    TakeInput(ctx, 0, G::Log);
+    return NextStep(ctx, Job::SawmillerBoardDone, 24);
 }
 
 // 0x4ee114 (job 0x32): a board is done.
 JobResult SawmillBoardDone(SettlerContext& ctx) {
-    ProduceToOutput(ctx, G::Board);
+    StoreProduct(ctx, G::Board);
     if (CanWorkAgain(ctx, false)) {
         ReserveInputs(ctx, false);
-        return Animate(ctx, Job::SawmillerTakeLogAgain, 26);
+        return NextStep(ctx, Job::SawmillerTakeLogAgain, 26);
     }
-    return Animate(ctx, Job::SawmillerEndRound, 25);
+    return NextStep(ctx, Job::SawmillerEndRound, 25);
 }
 
 // ----------------------------------------------------------------- smelters
 
 // 0x4ee35a / 0x4ee7d3 (jobs 0x3a, 0x40 / 0x44, 0x4a): take the ore (second input).
 JobResult SmelterTakeOre(SettlerContext& ctx, Job next, std::uint32_t animation) {
-    ConsumeInput(ctx, 1, -1);
-    return Animate(ctx, next, animation);
+    TakeInput(ctx, 1);
+    return NextStep(ctx, next, animation);
 }
 
 // 0x4ee3de / 0x4ee857 (jobs 0x3b / 0x45): take the coal and show the furnace (MapEffects at the building; variant 1
 // gold, 0 iron).
 JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation, bool gold) {
-    const Building& building = WorkBuilding(ctx);
-    ConsumeInput(ctx, 0, -1);
-    Animate(ctx, next, animation);
+    const Building& building = ctx.Workplace();
+    TakeInput(ctx, 0);
+    NextStep(ctx, next, animation);
     ctx.world->map_effects.SpawnSmelterFurnace(g_gameTick, building.race, gold, ctx.settler.building,
                                                EffectPlaceOf(ctx.world, building.x, building.y));
     return JobResult::Next;
@@ -177,32 +114,32 @@ JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation
 // 0x4ee4ff (job 0x3e): a gold bar is done; the player's points tally grows
 // by 1 for race 1, else by 2.
 JobResult GoldBarDone(SettlerContext& ctx) {
-    const std::uint32_t owner = Owner(ctx);
+    const std::uint32_t owner = ctx.settler.owner;
     AddWrapping(g_playerInfo[owner].stats.points, PlayerAt(ctx.world, owner).race == Race::Egyptian ? 1u : 2u);
-    ProduceToOutput(ctx, G::Gold);
+    StoreProduct(ctx, G::Gold);
     if (CanWorkAgain(ctx, true)) {
         ReserveInputs(ctx, true);
-        return Animate(ctx, Job::GoldSmelterTakeOreAgain, 79);
+        return NextStep(ctx, Job::GoldSmelterTakeOreAgain, 79);
     }
-    return Animate(ctx, Job::GoldSmelterEndRound, 78);
+    return NextStep(ctx, Job::GoldSmelterEndRound, 78);
 }
 
 // 0x4ee978 (job 0x48): an iron bar is done.
 JobResult IronBarDone(SettlerContext& ctx) {
-    ProduceToOutput(ctx, G::Iron);
+    StoreProduct(ctx, G::Iron);
     if (CanWorkAgain(ctx, true)) {
         ReserveInputs(ctx, true);
-        return Animate(ctx, Job::IronSmelterTakeOreAgain, 88);
+        return NextStep(ctx, Job::IronSmelterTakeOreAgain, 88);
     }
-    return Animate(ctx, Job::IronSmelterEndRound, 87);
+    return NextStep(ctx, Job::IronSmelterEndRound, 87);
 }
 
 // ----------------------------------------------------------------- miners
 
 // 0x4eeb71, 0x4eec32, 0x4eecf3, 0x4eedb4, 0x4eee78: a mine's product is out.
 JobResult MineProductDone(SettlerContext& ctx, Good good, Job next, std::uint32_t animation) {
-    ProduceToOutput(ctx, good);
-    return Animate(ctx, next, animation);
+    StoreProduct(ctx, good);
+    return NextStep(ctx, next, animation);
 }
 
 // ----------------------------------------------------------------- dying settlers
@@ -210,7 +147,7 @@ JobResult MineProductDone(SettlerContext& ctx, Good good, Job next, std::uint32_
 // 0x4eef09 (job 0x64): counted (PlayerStatistics::houses_left, 0x7acfcc +
 // owner * 0x44), job cleared, run again.
 JobResult LeaveHouse(SettlerContext& ctx) {
-    AddWrapping(g_playerInfo[Owner(ctx)].stats.houses_left, 1);
+    AddWrapping(g_playerInfo[ctx.settler.owner].stats.houses_left, 1);
     ctx.world->ClearSettlerJob(ctx.number);
     return JobResult::Again;
 }
@@ -218,7 +155,7 @@ JobResult LeaveHouse(SettlerContext& ctx) {
 // Frees the settler record and its tile.
 void RemoveSettler(SettlerContext& ctx) {
     ctx.settler.owner = kDeadOwner;
-    Tile& tile = OwnTile(ctx);
+    Tile& tile = ctx.OwnTile();
     if (tile.settler == ctx.number) {
         tile.settler = 0;
     }
@@ -228,7 +165,7 @@ void RemoveSettler(SettlerContext& ctx) {
 // classes 1..9 in soldiers_lost, others in civilians_lost); a thief drops the goods
 // it carries (byte +0x15).
 JobResult SettlerDies(SettlerContext& ctx) {
-    const std::uint32_t owner = Owner(ctx);
+    const std::uint32_t owner = ctx.settler.owner;
     if (ctx.typeClass >= 1 && ctx.typeClass <= 9) {
         AddWrapping(PlayerAt(ctx.world, owner).soldiers_lost, 1);
     } else {
@@ -250,8 +187,7 @@ JobResult GarrisonSoldierDies(SettlerContext& ctx) {
     RemoveSettler(ctx);
     std::uint32_t best = 0;
     std::uint32_t bestRank = 0;
-    for (std::uint32_t s = BuildingAt(ctx.world, ctx.settler.building).worker; s != 0;
-         s = SettlerAt(ctx.world, s).next) {
+    for (std::uint32_t s = ctx.Workplace().worker; s != 0; s = SettlerAt(ctx.world, s).next) {
         const std::uint32_t type = Value(SettlerAt(ctx.world, s).art);
         const std::int32_t typeClass = (&g_settlerTypeClass[0])[type];
         std::uint32_t rank = 0;
@@ -295,7 +231,7 @@ constexpr ToolSlot kTools[7] = {{G::Hammer, 0, 0}, {G::Shovel, -1, 0},     {G::A
                                 {G::Saw, 1, 1},    {G::FishingRod, 0, -1}, {G::Scythe, 0, 1}};
 
 std::uint32_t DoorOffset(SettlerContext& ctx) {
-    const Building& building = WorkBuilding(ctx);
+    const Building& building = ctx.Workplace();
     return TileOffset(building.door_x, building.door_y);
 }
 Tile& DoorTileOffsetBy(SettlerContext& ctx, std::int32_t dx, std::int32_t dy) {
@@ -334,31 +270,31 @@ bool AnyToolWanted(const Area& area) {
 // work, coal and iron are there, the tool piles hold at most 7 units and the
 // area wants any tool.
 JobResult ToolsmithStart(SettlerContext& ctx) {
-    if ((WorkBuilding(ctx).request_flags & kRequestWork) == 0) {
-        return Wait(ctx);
+    if (!WantsWork(ctx)) {
+        return WaitTen(ctx);
     }
-    if (HasGoods(ctx, 1) == 0 || HasGoods(ctx, 2) == 0) {
-        return Wait(ctx);
+    if (!HasInput(ctx, 1) || !HasInput(ctx, 2)) {
+        return WaitTen(ctx);
     }
-    if (ToolPileUnits(ctx) > kOutputPileFull || !AnyToolWanted(DoorArea(ctx))) {
-        return Wait(ctx);
+    if (ToolPileUnits(ctx) > kPileFull || !AnyToolWanted(DoorArea(ctx))) {
+        return WaitTen(ctx);
     }
     ReserveInputs(ctx, true);
-    OwnTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
-    return Animate(ctx, Job::ToolsmithTakeCoal, 125);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
+    return NextStep(ctx, Job::ToolsmithTakeCoal, 125);
 }
 
 // 0x4ef41b (jobs 0x7d, 0x82): take the coal.
 JobResult ToolsmithTakeCoal(SettlerContext& ctx) {
-    ConsumeInput(ctx, 0, Value(G::Coal));
-    return Animate(ctx, Job::ToolsmithWork, 126);
+    TakeInput(ctx, 0, G::Coal);
+    return NextStep(ctx, Job::ToolsmithWork, 126);
 }
 
 // 0x4ef486 (job 0x7f): take the iron and show the forge (MapEffects).
 JobResult ToolsmithTakeIron(SettlerContext& ctx) {
-    const Building& building = WorkBuilding(ctx);
-    ConsumeInput(ctx, 1, Value(G::Iron));
-    Animate(ctx, Job::ToolsmithToolDone, 128);
+    const Building& building = ctx.Workplace();
+    TakeInput(ctx, 1, G::Iron);
+    NextStep(ctx, Job::ToolsmithToolDone, 128);
     ctx.world->map_effects.SpawnWorkshopFire(g_gameTick, building.race, WorkshopFire::Toolsmith, ctx.settler.building,
                                              EffectPlaceOf(ctx.world, building.x, building.y));
     return JobResult::Next;
@@ -414,20 +350,20 @@ JobResult ToolsmithToolDone(SettlerContext& ctx) {
     const ToolSlot& tool = kTools[pick];
     ctx.world->PileIncAmountComing(DoorTileOffsetBy(ctx, tool.dx, tool.dy).object_number);
     ctx.world->AddGoodsToPile(DoorTileOffsetBy(ctx, tool.dx, tool.dy).object_number);
-    ctx.world->AddStatistic(Owner(ctx), Value(tool.good), 1);
-    ctx.world->AddPlayerCounter(Owner(ctx), Value(tool.good), 1);
+    ctx.world->AddStatistic(ctx.settler.owner, Value(tool.good), 1);
+    ctx.world->AddPlayerCounter(ctx.settler.owner, Value(tool.good), 1);
     // 0x4efa5c: another tool at once?
-    if (HasGoods(ctx, 1) == 0 || HasGoods(ctx, 2) == 0) {
-        return Animate(ctx, Job::ToolsmithEndRound, 129);
+    if (!HasInput(ctx, 1) || !HasInput(ctx, 2)) {
+        return NextStep(ctx, Job::ToolsmithEndRound, 129);
     }
-    Building& building = WorkBuilding(ctx);
-    if ((building.request_flags & kRequestWork) == 0 || ToolPileUnits(ctx) > kOutputPileFull ||
+    Building& building = ctx.Workplace();
+    if ((building.request_flags & kRequestWork) == 0 || ToolPileUnits(ctx) > kPileFull ||
         !AnyToolWanted(DoorArea(ctx))) {
-        return Animate(ctx, Job::ToolsmithEndRound, 129);
+        return NextStep(ctx, Job::ToolsmithEndRound, 129);
     }
     ctx.world->PileIncAmountLeaving(building.piles[0]);
-    ctx.world->PileIncAmountLeaving(WorkBuilding(ctx).piles[1]);
-    return Animate(ctx, Job::ToolsmithTakeCoalAgain, 130);
+    ReserveInput(ctx, 1);
+    return NextStep(ctx, Job::ToolsmithTakeCoalAgain, 130);
 }
 
 // ----------------------------------------------------------------- war machine workshops
@@ -456,7 +392,7 @@ JobResult WorkshopPutInput(SettlerContext& ctx, const Workshop& shop) {
     Building& building = BuildingAt(ctx.world, number);
     const std::uint8_t left = building.kind_bytes[7];
     if (left == 0 || left > kUnitsLeftMax) {
-        return Wait(ctx);
+        return WaitTen(ctx);
     }
     const Good goods[3] = {G::Board, G::Iron, shop.third};
     std::uint32_t slot = 3;
@@ -469,14 +405,14 @@ JobResult WorkshopPutInput(SettlerContext& ctx, const Workshop& shop) {
         }
     }
     if (slot == 3) {
-        return Wait(ctx);
+        return WaitTen(ctx);
     }
-    ctx.world->PileIncAmountLeaving(WorkBuilding(ctx).piles[slot]);
+    ctx.world->PileIncAmountLeaving(ctx.Workplace().piles[slot]);
     ctx.world->TakeGoodFromPile(building.piles[slot]);
-    ctx.world->SubtractPlayerCounter(Owner(ctx), Value(goods[slot]), 1);
+    ctx.world->SubtractPlayerCounter(ctx.settler.owner, Value(goods[slot]), 1);
     --building.workshop.wanted[slot];
     building.kind_bytes[7] = static_cast<std::uint8_t>(building.kind_bytes[7] - 1);
-    ctx.world->SetSettlerAnimation(ctx.number, 275);
+    ctx.Animate(275);
     ctx.settler.job = shop.check;  // after the animation
     return JobResult::Next;
 }
@@ -495,19 +431,19 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
             ctx.world->ReleaseBuildingExtraTiles(number);
             const std::uint32_t y = building.y + static_cast<std::uint32_t>(g_extraTilesCentre[k][1]);
             const std::uint32_t x = building.x + static_cast<std::uint32_t>(g_extraTilesCentre[k][0]);
-            ctx.world->CreateSevenTileUnit(Value(SettlerType::Catapult), Owner(ctx), x, y);
+            ctx.world->CreateSevenTileUnit(Value(SettlerType::Catapult), ctx.settler.owner, x, y);
             if (k == 0) {
-                DebugLog(texts::kCatapultProduction, Owner(ctx));
+                DebugLog(texts::kCatapultProduction, ctx.settler.owner);
                 building.workshop.state = 0;
-                ctx.world->NotifyLocalPlayer(Owner(ctx), shop.notify, ctx.settler.x, ctx.settler.y);
+                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.notify, ctx.settler.x, ctx.settler.y);
             } else {
-                ctx.world->NotifyLocalPlayer(Owner(ctx), shop.notify, ctx.settler.x, ctx.settler.y);
+                ctx.world->NotifyLocalPlayer(ctx.settler.owner, shop.notify, ctx.settler.x, ctx.settler.y);
                 building.workshop.state = 0;
             }
         } else if (state == kStateAmmunition + k) {
             ctx.world->ReleaseBuildingExtraTiles(number);
             building.ammunition = static_cast<std::uint8_t>(building.ammunition + kAmmunitionPerOrder);
-            ctx.world->NotifyLocalPlayer(Owner(ctx), kNotifyAmmunitionDone, ctx.settler.x, ctx.settler.y);
+            ctx.world->NotifyLocalPlayer(ctx.settler.owner, kNotifyAmmunitionDone, ctx.settler.x, ctx.settler.y);
             building.workshop.state = 0;
         }
     }
@@ -515,9 +451,6 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
     ctx.settler.counter = 0;
     return JobResult::Next;
 }
-
-// The empty function jobs 0x186..0x18f call with the world and the settler: NoOp_ret4 under this type.
-void CGameData_EmptyJob(const CGameData* /*world*/, std::uint32_t /*settler*/) {}
 
 }  // namespace
 
@@ -528,27 +461,27 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
     case Job::SawmillerTakeLogAgain: return SawmillTakeLog(ctx);
     case Job::SawmillerBoardDone: return SawmillBoardDone(ctx);
     case Job::SawmillerEndRound:
-        return LeaveWorkTile(ctx, Job::SawmillerStart);  // 0x4ee21f
+        return LeaveTile(ctx, Job::SawmillerStart);  // 0x4ee21f
     // Gold smelter.
     case Job::GoldSmelterStart: return StartTwoInputRound(ctx, Job::GoldSmelterTakeOre, 73);  // 0x4ee252
     case Job::GoldSmelterTakeOre:
     case Job::GoldSmelterTakeOreAgain: return SmelterTakeOre(ctx, Job::GoldSmelterTakeCoal, 74);
-    case Job::GoldSmelterTakeCoal: return SmelterTakeCoal(ctx, Job::GoldSmelterWork1, 75, 1);
-    case Job::GoldSmelterWork1: return Animate(ctx, Job::GoldSmelterWork2, 76);  // 0x4ee4cf
-    case Job::GoldSmelterWork2: return Animate(ctx, Job::GoldBarDone, 77);       // 0x4ee4e7
+    case Job::GoldSmelterTakeCoal: return SmelterTakeCoal(ctx, Job::GoldSmelterWork1, 75, true);
+    case Job::GoldSmelterWork1: return NextStep(ctx, Job::GoldSmelterWork2, 76);  // 0x4ee4cf
+    case Job::GoldSmelterWork2: return NextStep(ctx, Job::GoldBarDone, 77);       // 0x4ee4e7
     case Job::GoldBarDone: return GoldBarDone(ctx);
     case Job::GoldSmelterEndRound:
-        return LeaveWorkTile(ctx, Job::GoldSmelterStart);  // 0x4ee698
+        return LeaveTile(ctx, Job::GoldSmelterStart);  // 0x4ee698
     // Iron smelter.
     case Job::IronSmelterStart: return StartTwoInputRound(ctx, Job::IronSmelterTakeOre, 82);  // 0x4ee6cb
     case Job::IronSmelterTakeOre:
     case Job::IronSmelterTakeOreAgain: return SmelterTakeOre(ctx, Job::IronSmelterTakeCoal, 83);
-    case Job::IronSmelterTakeCoal: return SmelterTakeCoal(ctx, Job::IronSmelterWork1, 84, 0);
-    case Job::IronSmelterWork1: return Animate(ctx, Job::IronSmelterWork2, 85);  // 0x4ee948
-    case Job::IronSmelterWork2: return Animate(ctx, Job::IronBarDone, 86);       // 0x4ee960
+    case Job::IronSmelterTakeCoal: return SmelterTakeCoal(ctx, Job::IronSmelterWork1, 84, false);
+    case Job::IronSmelterWork1: return NextStep(ctx, Job::IronSmelterWork2, 85);  // 0x4ee948
+    case Job::IronSmelterWork2: return NextStep(ctx, Job::IronBarDone, 86);       // 0x4ee960
     case Job::IronBarDone: return IronBarDone(ctx);
     case Job::IronSmelterEndRound:
-        return LeaveWorkTile(ctx, Job::IronSmelterStart);  // 0x4eeaca
+        return LeaveTile(ctx, Job::IronSmelterStart);  // 0x4eeaca
     // Miners: entering, eating, digging (miner_jobs.cpp), then the products.
     case Job::MinerEnterCoalMine:
     case Job::MinerEnterGoldMine:
@@ -572,19 +505,19 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
         ctx.world->MinerJobDig(ctx.number);
         return JobResult::Next;
     case Job::MinerFoundNothingCoalMine:
-    case Job::MinerEndRoundCoalMine: return LeaveWorkTile(ctx, Job::MinerEatCoalMine);  // 0x4eeb3e
+    case Job::MinerEndRoundCoalMine: return LeaveTile(ctx, Job::MinerEatCoalMine);  // 0x4eeb3e
     case Job::MinerFoundCoalMine: return MineProductDone(ctx, G::Coal, Job::MinerEndRoundCoalMine, 96);
     case Job::MinerFoundNothingGoldMine:
-    case Job::MinerEndRoundGoldMine: return LeaveWorkTile(ctx, Job::MinerEatGoldMine);  // 0x4eebff
+    case Job::MinerEndRoundGoldMine: return LeaveTile(ctx, Job::MinerEatGoldMine);  // 0x4eebff
     case Job::MinerFoundGoldMine: return MineProductDone(ctx, G::GoldOre, Job::MinerEndRoundGoldMine, 99);
     case Job::MinerFoundNothingIronMine:
-    case Job::MinerEndRoundIronMine: return LeaveWorkTile(ctx, Job::MinerEatIronMine);  // 0x4eecc0
+    case Job::MinerEndRoundIronMine: return LeaveTile(ctx, Job::MinerEatIronMine);  // 0x4eecc0
     case Job::MinerFoundIronMine: return MineProductDone(ctx, G::IronOre, Job::MinerEndRoundIronMine, 102);
     case Job::MinerFoundNothingGemMine:
-    case Job::MinerEndRoundGemMine: return LeaveWorkTile(ctx, Job::MinerEatGemMine);  // 0x4eed81
+    case Job::MinerEndRoundGemMine: return LeaveTile(ctx, Job::MinerEatGemMine);  // 0x4eed81
     case Job::MinerFoundGemMine: return MineProductDone(ctx, G::Gems, Job::MinerEndRoundGemMine, 218);
     case Job::MinerFoundNothingSulfurMine:
-    case Job::MinerEndRoundSulfurMine: return LeaveWorkTile(ctx, Job::MinerEatSulfurMine);  // 0x4eee45
+    case Job::MinerEndRoundSulfurMine: return LeaveTile(ctx, Job::MinerEatSulfurMine);  // 0x4eee45
     case Job::MinerFoundSulfurMine: return MineProductDone(ctx, G::Sulfur, Job::MinerEndRoundSulfurMine, 221);
     // 0x4eeb17, 0x4eeb24: jobs 0x186..0x18f call an empty function.
     case Job::Job390:
@@ -596,28 +529,28 @@ JobResult RunMetalJobs(SettlerContext& ctx) {
     case Job::Job396:
     case Job::Job397:
     case Job::Job398:
-    case Job::Job399: CGameData_EmptyJob(ctx.world, ctx.number); return JobResult::Next;
+    case Job::Job399: return JobResult::Next;
     case Job::LeaveHouse: return LeaveHouse(ctx);
     case Job::SettlerDies: return SettlerDies(ctx);
     case Job::GarrisonSoldierDies: return GarrisonSoldierDies(ctx);
     // Toolsmith.
-    case Job::ToolsmithGoIn: return StartFirstRound(ctx, Job::ToolsmithStart);  // 0x4ef162
+    case Job::ToolsmithGoIn: return StartAtWorkplace(ctx, Job::ToolsmithStart);  // 0x4ef162
     case Job::ToolsmithStart: return ToolsmithStart(ctx);
     case Job::ToolsmithTakeCoal:
     case Job::ToolsmithTakeCoalAgain: return ToolsmithTakeCoal(ctx);
-    case Job::ToolsmithWork: return Animate(ctx, Job::ToolsmithTakeIron, 127);  // 0x4ef46e
+    case Job::ToolsmithWork: return NextStep(ctx, Job::ToolsmithTakeIron, 127);  // 0x4ef46e
     case Job::ToolsmithTakeIron: return ToolsmithTakeIron(ctx);
     case Job::ToolsmithToolDone: return ToolsmithToolDone(ctx);
     case Job::ToolsmithEndRound:
-        return LeaveWorkTile(ctx, Job::ToolsmithStart);  // 0x4f0036
+        return LeaveTile(ctx, Job::ToolsmithStart);  // 0x4f0036
     // War machine workshops.
-    case Job::CatapultWorkshopGoIn: return StartFirstRound(ctx, Job::CatapultWorkshopPutInput);  // 0x4f0069
+    case Job::CatapultWorkshopGoIn: return StartAtWorkplace(ctx, Job::CatapultWorkshopPutInput);  // 0x4f0069
     case Job::CatapultWorkshopPutInput: return WorkshopPutInput(ctx, kWorkshops[0]);
     case Job::CatapultProduction: return WorkshopCheck(ctx, 0);
-    case Job::BallistaWorkshopGoIn: return StartFirstRound(ctx, Job::BallistaWorkshopPutInput);  // 0x4f034e
+    case Job::BallistaWorkshopGoIn: return StartAtWorkplace(ctx, Job::BallistaWorkshopPutInput);  // 0x4f034e
     case Job::BallistaWorkshopPutInput: return WorkshopPutInput(ctx, kWorkshops[1]);
     case Job::BallistaProduction: return WorkshopCheck(ctx, 1);
-    case Job::CannonWorkshopGoIn: return StartFirstRound(ctx, Job::CannonWorkshopPutInput);  // 0x4f05b2
+    case Job::CannonWorkshopGoIn: return StartAtWorkplace(ctx, Job::CannonWorkshopPutInput);  // 0x4f05b2
     case Job::CannonWorkshopPutInput: return WorkshopPutInput(ctx, kWorkshops[2]);
     case Job::CannonProduction: return WorkshopCheck(ctx, 2);
     default: return JobResult::Next;  // not a job of this family (kJobFamily)

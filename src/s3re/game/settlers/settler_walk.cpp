@@ -95,9 +95,6 @@ bool InWalkingList(std::uint32_t job) {
     return false;
 }
 
-// The upper 24 bits of EAX are the argument's (the original sets only AL).
-std::uint32_t WithFlagInAl(std::uint32_t job, bool flag) { return (job & 0xffffff00u) | (flag ? 1u : 0u); }
-
 constexpr std::uint8_t kTrafficSaturated = 255;
 constexpr std::uint8_t kTrafficMakesPath = 12;
 
@@ -117,13 +114,12 @@ void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
 }
 
 // 0x4fa6d0: Whether a job is one of the walking jobs (the settler is on its way somewhere).
-std::uint32_t CGameData::IsWalkingJob(std::uint32_t job) { return WithFlagInAl(job, InWalkingList(job)); }
+bool CGameData::IsWalkingJob(std::uint32_t job) { return InWalkingList(job); }
 
 // 0x4fa880: Whether a settler with this job stays where it is (it is neither walking nor idle), so the pathfinder
 // treats its tile as blocked.
-std::uint32_t CGameData::IsStationaryJob(std::uint32_t job) {
-    const bool moving = InWalkingList(job) || job == Value(Job::Nothing) || job == Value(Job::UnitIdle);
-    return WithFlagInAl(job, !moving);
+bool CGameData::IsStationaryJob(std::uint32_t job) {
+    return !InWalkingList(job) && job != Value(Job::Nothing) && job != Value(Job::UnitIdle);
 }
 
 S3RE_METHOD(0x00503940, CGameData::AddTileTraffic);

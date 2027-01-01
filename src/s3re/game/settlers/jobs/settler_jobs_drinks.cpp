@@ -30,70 +30,24 @@ using G = Good;
 constexpr std::uint8_t kTileBlockedOrFootprint = 0x09;  // layout::kTileBlocked | kTileBuildingFootprint
 constexpr std::uint8_t kTileNotFree = 0x4d;             // 0x12e: blocked, footprint, has building, owned
 constexpr std::uint8_t kTileFlag02Clear = 0xfd;
-constexpr std::uint8_t kRequestInputs = 0x01;  // Building::request_flags bit 0
-constexpr std::uint16_t kWaitForInputs = 10;   // counter while inputs are missing
-constexpr std::uint8_t kPileFull = 7;          // a pile with more than 7 units takes no more
 constexpr std::uint8_t kFree = 0xff;
 constexpr std::uint32_t kSearchTries = 50;  // offset-table entries tried per search step
 constexpr std::uint32_t kRingSize = 10000;  // tile_ring2
 
 // ------------------------------------------------------------------ helpers
 
-void Anim(SettlerContext& ctx, std::uint32_t animation) { ctx.world->SetSettlerAnimation(ctx.number, animation); }
-
-std::uint32_t CurrentTick() {
-    const std::uint32_t tick = g_gameTick;
-    return tick;
-}
-
-Tile& SettlerTile(SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx.settler.y); }
-Building& WorkBuilding(SettlerContext& ctx) { return BuildingAt(ctx.world, ctx.settler.building); }
 Tile& DoorTile(CGameData* world, const Building& b) { return TileAt(world, b.door_x, b.door_y); }
-std::uint32_t OwnerOf(SettlerContext& ctx) { return ctx.settler.owner; }
-std::int32_t TeamOf(CGameData* world, std::uint32_t player) { return PlayerAt(world, player).team; }
-
-// The tile `dx`, `dy` from the one at `offset` (wrapping).
-Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
-    return TileAtOffset(world, offset + static_cast<std::uint32_t>(dx * static_cast<std::int32_t>(kTileRowBytes) +
-                                                                   dy * static_cast<std::int32_t>(kTileBytes)));
-}
-
 // 0x4ece3b: the worker starts in its building (and its field search starts over).
-JobResult StartWork(SettlerContext& ctx) {
-    ++WorkBuilding(ctx).kind_bytes[0];
-    SettlerTile(ctx).settler = 0;
+JobResult StartWork(SettlerContext& ctx, Job first) {
     ctx.settler.next = 0;
-    ctx.settler.counter = 0;
-    return JobResult::Next;
-}
-
-// 0x4f8f44 / 0x4ecf12: the same without the search cursor.
-JobResult StartWorkB(SettlerContext& ctx) {
-    ++WorkBuilding(ctx).kind_bytes[0];
-    SettlerTile(ctx).settler = 0;
-    ctx.settler.counter = 0;
-    return JobResult::Next;
+    return StartAtWorkplace(ctx, first);
 }
 
 // 0x4f73bb: frees the tile and runs the new job at once.
 JobResult ReleaseTileAndRepeat(SettlerContext& ctx) {
-    SettlerTile(ctx).settler = 0;
+    ctx.OwnTile().settler = 0;
     ctx.settler.counter = 0;
     return JobResult::Again;
-}
-
-// 0x4f8b7c: inputs missing, try again in 10 steps.
-JobResult WaitForInputs(SettlerContext& ctx) {
-    ctx.settler.counter = kWaitForInputs;
-    return JobResult::Next;
-}
-
-// 0x4f4328 (also 0x4f323b): walk back to the building's door.
-JobResult ReturnHome(SettlerContext& ctx) {
-    ctx.settler.counter = 0;
-    const Building& b = WorkBuilding(ctx);
-    ctx.world->SetSettlerTarget(ctx.number, b.door_x, b.door_y);
-    return JobResult::Next;
 }
 
 // Leaves the building towards a field (0xe4, 0xea, 0xf5, 0xfb).
@@ -103,20 +57,6 @@ JobResult LeaveBuilding(SettlerContext& ctx, std::uint8_t slot, Job walk) {
     ctx.settler.counter = 0;
     ctx.settler.job = walk;
     return JobResult::Again;
-}
-
-// Stores one unit of `good` in the output pile (0xef, 0x101, 0x109, ...).
-void StoreProduct(SettlerContext& ctx, Good good) {
-    ctx.world->PileIncAmountComing(WorkBuilding(ctx).pile_ring);
-    ctx.world->AddGoodsToPile(WorkBuilding(ctx).pile_ring);
-    ctx.world->AddStatistic(OwnerOf(ctx), Value(good), 1);
-    ctx.world->AddPlayerCounter(OwnerOf(ctx), Value(good), 1);
-}
-
-// Takes one unit from input pile `index` (0x107, 0x108, 0x11d, ...).
-void TakeInput(SettlerContext& ctx, std::uint32_t index, Good good) {
-    ctx.world->TakeGoodFromPile(WorkBuilding(ctx).piles[index]);
-    ctx.world->SubtractPlayerCounter(OwnerOf(ctx), Value(good), 1);
 }
 
 // ------------------------------------------------------------------ geologist
@@ -154,8 +94,8 @@ std::uint32_t SignNotification(std::uint32_t found, bool deposit) {
 JobResult GeologistWork(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     ctx.settler.job = Job::GeologistDone;
-    Anim(ctx, 0xd5);
-    Tile& tile = SettlerTile(ctx);
+    ctx.Animate(0xd5);
+    Tile& tile = ctx.OwnTile();
     const std::uint32_t resources = tile.resources;
     std::uint32_t found = 0;
     tile.object = kObjectSignNothing;
@@ -181,8 +121,6 @@ JobResult GeologistWork(SettlerContext& ctx) {
         for (std::uint32_t k = 1;; ++k) {
             const std::uint32_t x = ctx.settler.x + static_cast<std::uint32_t>(world->offsets[k].dx);
             const std::uint32_t y = ctx.settler.y + static_cast<std::uint32_t>(world->offsets[k].dy);
-            ctx.frame.slot20 = x;
-            ctx.frame.slot14 = y;
             if (world->IsOnMap(x, y) != 0) {
                 const std::uint32_t object = TileAt(world, x, y).object;
                 if (object == found || object == found + 1) {
@@ -208,7 +146,7 @@ JobResult GeologistWork(SettlerContext& ctx) {
     if (kind != 0) {
         world->NotifyLocalPlayer(ctx.settler.owner, kind, ctx.settler.x, ctx.settler.y);
     }
-    world->map_effects.SpawnGeologistSignSound(CurrentTick(), EffectPlaceOf(world, ctx.settler.x, ctx.settler.y));
+    world->map_effects.SpawnGeologistSignSound(g_gameTick, EffectPlaceOf(world, ctx.settler.x, ctx.settler.y));
     return JobResult::Next;
 }
 
@@ -218,7 +156,7 @@ JobResult BackToIdle(SettlerContext& ctx) {
     ctx.settler.counter = 0;
     ctx.settler.direction = 0;
     ctx.settler.frame = 0;
-    SettlerTile(ctx).flags &= kTileFlag02Clear;
+    ctx.OwnTile().flags &= kTileFlag02Clear;
     return JobResult::Next;
 }
 
@@ -265,7 +203,6 @@ void FillEnclosure(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, Tile& 
             }
             Tile& t = TileAt(world, ex, ey);
             const std::uint8_t owner = t.owner;
-            ctx.frame.slot58 = (ctx.frame.slot58 & 0xffffff00u) | owner;
             if (SameTeam(ctx, owner)) {
                 continue;
             }
@@ -308,7 +245,7 @@ bool RegionIsEnclosed(SettlerContext& ctx, std::uint32_t nx, std::uint32_t ny, s
             cy = py;
             dir = NextDirection(dir);
             turns = 0;
-            if (px == ctx.frame.slot20 && py == ctx.frame.slot14) {
+            if (px == nx && py == ny) {
                 ++closed;
             }
             continue;
@@ -328,7 +265,7 @@ bool RegionIsEnclosed(SettlerContext& ctx, std::uint32_t nx, std::uint32_t ny, s
 JobResult PioneerWork(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     ctx.settler.job = Job::PioneerDone;
-    Anim(ctx, 0x110);
+    ctx.Animate(0x110);
     const std::uint32_t x = ctx.settler.x;
     const std::uint32_t y = ctx.settler.y;
     Tile& here = TileAt(world, x, y);
@@ -348,9 +285,7 @@ JobResult PioneerWork(SettlerContext& ctx) {
     world->UpdateBorderFlagsAround(ctx.settler.x, ctx.settler.y);
     for (std::uint32_t d = 0; d <= 5; ++d) {
         const std::uint32_t nx = NeighbourX(ctx.settler.x, d);
-        ctx.frame.slot20 = nx;
         const std::uint32_t ny = NeighbourY(ctx.settler.y, d);
-        ctx.frame.slot14 = ny;
         Tile& next = TileAt(world, nx, ny);
         if (SameTeam(ctx, next.owner)) {
             continue;
@@ -359,7 +294,7 @@ JobResult PioneerWork(SettlerContext& ctx) {
             continue;
         }
         if (RegionIsEnclosed(ctx, nx, ny, d)) {
-            FillEnclosure(ctx, ctx.frame.slot20, ctx.frame.slot14, next);
+            FillEnclosure(ctx, nx, ny, next);
         }
     }
     return JobResult::Next;
@@ -387,7 +322,7 @@ bool IsFreeFieldTile(CGameData* world, const Building& b, std::uint32_t offset) 
 }
 
 bool CanPlantRice(SettlerContext& ctx, std::uint32_t, std::uint32_t, std::uint32_t offset) {
-    return IsFreeFieldTile(ctx.world, WorkBuilding(ctx), offset) &&
+    return IsFreeFieldTile(ctx.world, ctx.Workplace(), offset) &&
            TileAtOffset(ctx.world, offset).terrain == kTerrainSwampyGrass;
 }
 
@@ -414,7 +349,7 @@ bool VineRowFree(CGameData* world, std::uint32_t offset) {
 // The checks before a vine is planted (0x4f460f.., 0x4f4a92..); TileSlope is
 // only called for a free tile of vine terrain.
 bool CanPlantVineAt(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, std::uint32_t offset) {
-    if (!IsFreeFieldTile(ctx.world, WorkBuilding(ctx), offset) ||
+    if (!IsFreeFieldTile(ctx.world, ctx.Workplace(), offset) ||
         !IsVineTerrain(TileAtOffset(ctx.world, offset).terrain)) {
         return false;
     }
@@ -426,9 +361,9 @@ bool CanPlantVineAt(SettlerContext& ctx, std::uint32_t x, std::uint32_t y, std::
 
 JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
     CGameData* const world = ctx.world;
-    Building& b = WorkBuilding(ctx);
-    if ((b.request_flags & kRequestInputs) == 0) {
-        ctx.settler.counter = kWaitForInputs;
+    Building& b = ctx.Workplace();
+    if ((b.request_flags & kRequestWork) == 0) {
+        ctx.settler.counter = kWaitTicks;
         return JobResult::Next;
     }
     std::uint32_t found = 0;
@@ -439,7 +374,6 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
         const layout::MapOffset& o = world->offsets[ctx.settler.next + tries];
         x = b.work_x + static_cast<std::uint32_t>(o.dx);
         y = b.work_y + static_cast<std::uint32_t>(o.dy);
-        ctx.frame.slot14 = y;
         const std::uint32_t limit = world->map_size - s.margin;
         if (x < s.margin || x >= limit || y < s.margin || y >= limit) {
             ++tries;
@@ -460,7 +394,6 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
             ++tries;
         }
     }
-    ctx.frame.slot20 = x;
     ctx.settler.next = static_cast<std::uint16_t>(ctx.settler.next + tries);
     if (tries == 0) {
         ctx.settler.next = static_cast<std::uint16_t>(ctx.settler.next + 1);
@@ -469,17 +402,17 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
         ctx.settler.next = 0;
     }
     if (found == 0) {
-        return WaitForInputs(ctx);
+        return WaitTen(ctx);
     }
     ctx.settler.counter = s.counter;
     ctx.settler.next = 0;
     if (!world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art))) {
         return JobResult::Next;
     }
-    SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
-    world->SetSettlerTarget(ctx.number, x, y);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
+    ctx.SetTarget(x, y);
     ctx.settler.job = found == 2 ? s.harvest : s.plant;
-    Anim(ctx, found == 2 ? s.harvestAnimation : s.plantAnimation);
+    ctx.Animate(found == 2 ? s.harvestAnimation : s.plantAnimation);
     return JobResult::Next;
 }
 
@@ -509,13 +442,11 @@ JobResult PlantRice(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     const std::uint32_t x = ctx.settler.x;
     const std::uint32_t y = ctx.settler.y;
-    ctx.frame.slot14 = y;
-    ctx.frame.slot20 = x;
     const std::uint32_t offset = TileOffset(x, y);
-    if (!IsFreeFieldTile(world, WorkBuilding(ctx), offset) ||
+    if (!IsFreeFieldTile(world, ctx.Workplace(), offset) ||
         TileAtOffset(world, offset).terrain != kTerrainSwampyGrass) {
         ctx.settler.job = Job::RiceFarmerWalkHome;
-        return ReturnHome(ctx);
+        return WalkToDoor(ctx);
     }
     world->MakeFieldTile(x, y);
     // The six neighbours, each with the settler's position read again.
@@ -526,7 +457,7 @@ JobResult PlantRice(SettlerContext& ctx) {
     world->MakeFieldTile(ctx.settler.x + 1u, ctx.settler.y + 1u);
     world->MakeFieldTile(ctx.settler.x - 1u, ctx.settler.y - 1u);
     ctx.settler.job = Job::RiceFarmerPlanted;
-    Anim(ctx, 0xe0);
+    ctx.Animate(0xe0);
     return JobResult::Next;
 }
 
@@ -535,28 +466,26 @@ JobResult PlantVine(SettlerContext& ctx) {
     CGameData* const world = ctx.world;
     const std::uint32_t x = ctx.settler.x;
     const std::uint32_t y = ctx.settler.y;
-    ctx.frame.slot20 = x;
-    ctx.frame.slot14 = y;
     if (!CanPlantVineAt(ctx, x, y, TileOffset(x, y))) {
         ctx.settler.job = Job::WinegrowerWalkHome;
-        return ReturnHome(ctx);  // 0x4f4d46 -> 0x4f323b
+        return WalkToDoor(ctx);  // 0x4f4d46 -> 0x4f323b
     }
     world->MakeFieldTile(ctx.settler.x, ctx.settler.y);
     ctx.settler.job = Job::WinegrowerPlanted;
-    Anim(ctx, 0xe9);
+    ctx.Animate(0xe9);
     return JobResult::Next;
 }
 
 // 0xeb / 0xfc: at a ripe field: start harvesting.
 JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t last, Job harvest, std::uint32_t animation,
                        Job walkHome) {
-    const std::uint8_t object = SettlerTile(ctx).object;
+    const std::uint8_t object = ctx.OwnTile().object;
     if (object < first || object > last) {
         ctx.settler.job = walkHome;
-        return ReturnHome(ctx);
+        return WalkToDoor(ctx);
     }
     ctx.settler.job = harvest;
-    Anim(ctx, animation);
+    ctx.Animate(animation);
     ctx.settler.second_unit = 0;  // +0x17: harvest step
     return JobResult::Next;
 }
@@ -565,14 +494,14 @@ JobResult StartHarvest(SettlerContext& ctx, std::uint8_t first, std::uint8_t las
 JobResult HarvestRice(SettlerContext& ctx) {
     const std::uint8_t step = ++ctx.settler.second_unit;
     if (step == 1) {
-        Anim(ctx, 0xe3);
+        ctx.Animate(0xe3);
         ctx.settler.slot = 2;
         return JobResult::Next;
     }
     if (step == 2) {
-        SettlerTile(ctx).object = kObjectRiceDone;
+        ctx.OwnTile().object = kObjectRiceDone;
         ctx.settler.job = Job::RiceFarmerWalkHomeLoaded;
-        return ReturnHome(ctx);
+        return WalkToDoor(ctx);
     }
     return JobResult::Next;
 }
@@ -584,23 +513,23 @@ JobResult HarvestVine(SettlerContext& ctx) {
         return JobResult::Next;
     }
     ctx.settler.slot = 2;
-    SettlerTile(ctx).object = kObjectVineDone;
+    ctx.OwnTile().object = kObjectVineDone;
     ctx.settler.job = Job::WinegrowerWalkHomeLoaded;
-    return ReturnHome(ctx);
+    return WalkToDoor(ctx);
 }
 
 // 0xee / 0xf0: back at the rice farm.
 JobResult RiceEnter(SettlerContext& ctx) {
     ctx.world->MoveSettlerToBuildingTileA(ctx.number);
     ctx.settler.job = Job::RiceFarmerRest;
-    Anim(ctx, 0xde);
+    ctx.Animate(0xde);
     return JobResult::Next;
 }
 
 JobResult RiceArrive(SettlerContext& ctx) {
     if (ctx.settler.slot != 0) {
         ctx.settler.job = Job::RiceFarmerStore;
-        Anim(ctx, 0xe5);
+        ctx.Animate(0xe5);
         return JobResult::Next;
     }
     return RiceEnter(ctx);
@@ -610,7 +539,7 @@ JobResult RiceArrive(SettlerContext& ctx) {
 JobResult WineEnter(SettlerContext& ctx) {
     ctx.world->MoveSettlerToBuildingTileA(ctx.number);
     ctx.settler.job = Job::WinegrowerRest;
-    Anim(ctx, 0xe7);
+    ctx.Animate(0xe7);
     return JobResult::Next;
 }
 
@@ -620,7 +549,7 @@ JobResult WineArrive(SettlerContext& ctx) {
         return WineEnter(ctx);
     }
     ctx.world->MoveSettlerToBuildingTileA(ctx.number);
-    Anim(ctx, 0xe7);
+    ctx.Animate(0xe7);
     ctx.settler.job = Job::WinegrowerEnterLoaded;
     return JobResult::Next;
 }
@@ -651,60 +580,39 @@ constexpr TwoInputWorkshop kPowderMaker{
     Job::PowderMakerTakeCoal, 0x100, G::Gunpowder, Job::PowderMakerTakeCoalAgain, 0x104,
     Job::PowderMakerEndRound, 0x103};
 
-bool InputsReady(SettlerContext& ctx) {
-    if (!ctx.world->BuildingPileHasGoods(ctx.settler.building, 1)) {
-        return false;
-    }
-    if (!ctx.world->BuildingPileHasGoods(ctx.settler.building, 2)) {
-        return false;
-    }
-    return PileAt(ctx.world, WorkBuilding(ctx).pile_ring).amount <= kPileFull;
-}
-
-void ReserveTwoInputs(SettlerContext& ctx) {
-    ctx.world->PileIncAmountLeaving(WorkBuilding(ctx).piles[0]);
-    ctx.world->PileIncAmountLeaving(WorkBuilding(ctx).piles[1]);
-}
+bool InputsReady(SettlerContext& ctx) { return HasInput(ctx, 1) && HasInput(ctx, 2) && OutputHasRoom(ctx); }
 
 // 0x120 / 0x121 / 0x122: waits until both inputs are there.
 JobResult WorkshopCheck(SettlerContext& ctx, const TwoInputWorkshop& w) {
-    if ((WorkBuilding(ctx).request_flags & kRequestInputs) == 0 || !InputsReady(ctx)) {
-        return WaitForInputs(ctx);
+    if (!WantsWork(ctx) || !InputsReady(ctx)) {
+        return WaitTen(ctx);
     }
-    ReserveTwoInputs(ctx);
-    SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
+    ReserveInput(ctx, 0);
+    ReserveInput(ctx, 1);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
     ctx.settler.job = w.first;
-    Anim(ctx, w.firstAnimation);
+    ctx.Animate(w.firstAnimation);
     return JobResult::Next;
 }
 
 JobResult WorkshopTake(SettlerContext& ctx, std::uint32_t pile, Good good, Job next, std::uint32_t animation) {
     TakeInput(ctx, pile, good);
-    ctx.settler.job = next;
-    Anim(ctx, animation);
-    return JobResult::Next;
+    return NextStep(ctx, next, animation);
 }
 
 // 0x109 / 0x110 / 0x117: stores the product; goes on at once if the next
 // inputs are there.
 JobResult WorkshopProduce(SettlerContext& ctx, const TwoInputWorkshop& w) {
     StoreProduct(ctx, w.product);
-    if (InputsReady(ctx) && (WorkBuilding(ctx).request_flags & kRequestInputs) != 0) {
-        ReserveTwoInputs(ctx);
+    if (InputsReady(ctx) && WantsWork(ctx)) {
+        ReserveInput(ctx, 0);
+        ReserveInput(ctx, 1);
         ctx.settler.job = w.again;
-        Anim(ctx, w.againAnimation);
+        ctx.Animate(w.againAnimation);
     } else {
         ctx.settler.job = w.wait;
-        Anim(ctx, w.waitAnimation);
+        ctx.Animate(w.waitAnimation);
     }
-    return JobResult::Next;
-}
-
-// 0x10a / 0x111 / 0x118 / 0x11e: leaves its work tile and checks again.
-JobResult WorkshopWait(SettlerContext& ctx, Job check) {
-    SettlerTile(ctx).settler = 0;
-    ctx.settler.job = check;
-    ctx.settler.counter = 0;
     return JobResult::Next;
 }
 
@@ -718,24 +626,24 @@ bool CharcoalInputsReady(CGameData* world, const Building& b) {
 void ReserveFiveBoards(SettlerContext& ctx, std::uint32_t firstPile) {
     ctx.world->PileIncAmountLeaving(firstPile);
     for (int k = 1; k < kBoardsPerCoal; ++k) {
-        ctx.world->PileIncAmountLeaving(WorkBuilding(ctx).piles[0]);
+        ctx.world->PileIncAmountLeaving(ctx.Workplace().piles[0]);
     }
 }
 
 // 0x123.
 JobResult CharcoalCheck(SettlerContext& ctx) {
-    const Building& b = WorkBuilding(ctx);
-    if ((b.request_flags & kRequestInputs) == 0) {
-        ctx.settler.counter = kWaitForInputs;
+    const Building& b = ctx.Workplace();
+    if ((b.request_flags & kRequestWork) == 0) {
+        ctx.settler.counter = kWaitTicks;
         return JobResult::Next;
     }
     if (!CharcoalInputsReady(ctx.world, b)) {
-        return WaitForInputs(ctx);
+        return WaitTen(ctx);
     }
     ReserveFiveBoards(ctx, b.piles[0]);
-    SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
     ctx.settler.job = Job::CharcoalBurnerTakeBoard1;
-    Anim(ctx, 0x107);
+    ctx.Animate(0x107);
     return JobResult::Next;
 }
 
@@ -746,10 +654,10 @@ JobResult CharcoalFirstBoard(SettlerContext& ctx) {
     const Building& b = BuildingAt(world, number);
     const std::uint32_t pile = b.piles[0];
     world->TakeGoodFromPile(pile);
-    world->SubtractPlayerCounter(OwnerOf(ctx), Value(G::Board), 1);
+    world->SubtractPlayerCounter(ctx.settler.owner, Value(G::Board), 1);
     ctx.settler.job = Job::CharcoalBurnerTakeBoard2;
-    Anim(ctx, 0x108);
-    world->map_effects.SpawnWorkshopFire(CurrentTick(), b.race, WorkshopFire::CharcoalBurner, number,
+    ctx.Animate(0x108);
+    world->map_effects.SpawnWorkshopFire(g_gameTick, b.race, WorkshopFire::CharcoalBurner, number,
                                          EffectPlaceOf(world, b.x, b.y));
     return JobResult::Next;
 }
@@ -757,14 +665,14 @@ JobResult CharcoalFirstBoard(SettlerContext& ctx) {
 // 0x127: the coal is done.
 JobResult CharcoalProduce(SettlerContext& ctx) {
     StoreProduct(ctx, G::Coal);
-    const Building& b = WorkBuilding(ctx);
-    if (CharcoalInputsReady(ctx.world, b) && (b.request_flags & kRequestInputs) != 0) {
+    const Building& b = ctx.Workplace();
+    if (CharcoalInputsReady(ctx.world, b) && (b.request_flags & kRequestWork) != 0) {
         ReserveFiveBoards(ctx, b.piles[0]);
         ctx.settler.job = Job::CharcoalBurnerTakeBoard1Again;
-        Anim(ctx, 0x10a);
+        ctx.Animate(0x10a);
     } else {
         ctx.settler.job = Job::CharcoalBurnerEndRound;
-        Anim(ctx, 0x109);
+        ctx.Animate(0x109);
     }
     return JobResult::Next;
 }
@@ -781,14 +689,14 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     case Job::PioneerWork: return PioneerWork(ctx);
 
     // Rice farmer.
-    case Job::RiceFarmerGoIn: ctx.settler.job = Job::RiceFarmerSearch; return StartWork(ctx);
+    case Job::RiceFarmerGoIn: return StartWork(ctx, Job::RiceFarmerSearch);
     case Job::RiceFarmerSearch: return SearchField(ctx, kRiceSearchParams);
     case Job::RiceFarmerLeaveToPlant: return LeaveBuilding(ctx, 1, Job::RiceFarmerWalkToPlant);
     case Job::RiceFarmerPlant: return PlantRice(ctx);
     case Job::RiceFarmerPlanted:
-        SettlerTile(ctx).object = kObjectRicePlanted;
+        ctx.OwnTile().object = kObjectRicePlanted;
         ctx.settler.job = Job::RiceFarmerWalkHome;
-        return ReturnHome(ctx);
+        return WalkToDoor(ctx);
     case Job::RiceFarmerBackIn:  // 0xe9
     case Job::RiceFarmerRest: ctx.settler.job = Job::RiceFarmerSearch; return ReleaseTileAndRepeat(ctx);
     case Job::RiceFarmerLeaveToHarvest: return LeaveBuilding(ctx, 0, Job::RiceFarmerWalkToHarvest);
@@ -801,19 +709,19 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     case Job::RiceFarmerStore:
         StoreProduct(ctx, G::Rice);
         ctx.settler.job = Job::RiceFarmerGoInAgain;
-        Anim(ctx, 0xe6);
+        ctx.Animate(0xe6);
         ctx.settler.slot = 0;
         return JobResult::Next;
 
     // Winegrower.
-    case Job::WinegrowerGoIn: ctx.settler.job = Job::WinegrowerSearch; return StartWork(ctx);  // 0xf3
+    case Job::WinegrowerGoIn: return StartWork(ctx, Job::WinegrowerSearch);  // 0xf3
     case Job::WinegrowerSearch: return SearchField(ctx, kVineSearchParams);
     case Job::WinegrowerLeaveToPlant: return LeaveBuilding(ctx, 1, Job::WinegrowerWalkToPlant);
     case Job::WinegrowerPlant: return PlantVine(ctx);  // 0xf7
     case Job::WinegrowerPlanted:
-        SettlerTile(ctx).object = kObjectVinePlanted;
+        ctx.OwnTile().object = kObjectVinePlanted;
         ctx.settler.job = Job::WinegrowerWalkHome;
-        return ReturnHome(ctx);
+        return WalkToDoor(ctx);
     case Job::WinegrowerBackIn:  // 0xfa
     case Job::WinegrowerRest: ctx.settler.job = Job::WinegrowerSearch; return ReleaseTileAndRepeat(ctx);
     case Job::WinegrowerLeaveToHarvest: return LeaveBuilding(ctx, 0, Job::WinegrowerWalkToHarvest);
@@ -825,20 +733,20 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     case Job::WinegrowerEnterLoaded:
         ctx.world->MoveSettlerToBuildingTileB(ctx.number);
         ctx.settler.job = Job::WinegrowerStore;
-        Anim(ctx, 0xee);
+        ctx.Animate(0xee);
         return JobResult::Next;
     case Job::WinegrowerStore:
         StoreProduct(ctx, G::Wine);
         ctx.settler.job = Job::WinegrowerGoInAgain;
-        Anim(ctx, 0xef);
+        ctx.Animate(0xef);
         ctx.settler.slot = 0;
         return JobResult::Next;
     case Job::WinegrowerGoInAgain: return WineEnter(ctx);
 
     // Distiller, brewer, powder maker.
-    case Job::DistillerGoIn: ctx.settler.job = Job::DistillerCheck; return StartWorkB(ctx);      // 0x105
-    case Job::BrewerGoIn: ctx.settler.job = Job::BrewerCheck; return StartWorkB(ctx);            // 0x10c
-    case Job::PowderMakerGoIn: ctx.settler.job = Job::PowderMakerCheck; return StartWorkB(ctx);  // 0x113
+    case Job::DistillerGoIn: return StartAtWorkplace(ctx, Job::DistillerCheck);      // 0x105
+    case Job::BrewerGoIn: return StartAtWorkplace(ctx, Job::BrewerCheck);            // 0x10c
+    case Job::PowderMakerGoIn: return StartAtWorkplace(ctx, Job::PowderMakerCheck);  // 0x113
     case Job::DistillerCheck: return WorkshopCheck(ctx, kDistiller);
     case Job::BrewerCheck: return WorkshopCheck(ctx, kBrewer);
     case Job::PowderMakerCheck: return WorkshopCheck(ctx, kPowderMaker);
@@ -846,20 +754,20 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     case Job::DistillerTakeCoalAgain: return WorkshopTake(ctx, 1, G::Coal, Job::DistillerTakeRice, 0xf3);
     case Job::DistillerTakeRice: return WorkshopTake(ctx, 0, G::Rice, Job::DistillerProduce, 0xf4);
     case Job::DistillerProduce: return WorkshopProduce(ctx, kDistiller);
-    case Job::DistillerEndRound: return WorkshopWait(ctx, Job::DistillerCheck);
+    case Job::DistillerEndRound: return LeaveTile(ctx, Job::DistillerCheck);
     case Job::BrewerTakeWater:  // 0x10e
     case Job::BrewerTakeWaterAgain: return WorkshopTake(ctx, 1, G::Water, Job::BrewerTakeGrain, 0xfa);
     case Job::BrewerTakeGrain: return WorkshopTake(ctx, 0, G::Grain, Job::BrewerProduce, 0xfb);
     case Job::BrewerProduce: return WorkshopProduce(ctx, kBrewer);
-    case Job::BrewerEndRound: return WorkshopWait(ctx, Job::BrewerCheck);
+    case Job::BrewerEndRound: return LeaveTile(ctx, Job::BrewerCheck);
     case Job::PowderMakerTakeCoal:  // 0x115
     case Job::PowderMakerTakeCoalAgain: return WorkshopTake(ctx, 0, G::Coal, Job::PowderMakerTakeSulfur, 0x101);
     case Job::PowderMakerTakeSulfur: return WorkshopTake(ctx, 1, G::Sulfur, Job::PowderMakerProduce, 0x102);
     case Job::PowderMakerProduce: return WorkshopProduce(ctx, kPowderMaker);
-    case Job::PowderMakerEndRound: return WorkshopWait(ctx, Job::PowderMakerCheck);
+    case Job::PowderMakerEndRound: return LeaveTile(ctx, Job::PowderMakerCheck);
 
     // Charcoal burner.
-    case Job::CharcoalBurnerGoIn: ctx.settler.job = Job::CharcoalBurnerCheck; return StartWorkB(ctx);  // 0x11a
+    case Job::CharcoalBurnerGoIn: return StartAtWorkplace(ctx, Job::CharcoalBurnerCheck);  // 0x11a
     case Job::CharcoalBurnerCheck: return CharcoalCheck(ctx);
     case Job::CharcoalBurnerTakeBoard1:  // 0x11c
     case Job::CharcoalBurnerTakeBoard1Again: return CharcoalFirstBoard(ctx);
@@ -868,7 +776,7 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     case Job::CharcoalBurnerTakeBoard4: return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerTakeBoard5, 0x10d);
     case Job::CharcoalBurnerTakeBoard5: return WorkshopTake(ctx, 0, G::Board, Job::CharcoalBurnerProduce, 0x10e);
     case Job::CharcoalBurnerProduce: return CharcoalProduce(ctx);
-    case Job::CharcoalBurnerEndRound: return WorkshopWait(ctx, Job::CharcoalBurnerCheck);
+    case Job::CharcoalBurnerEndRound: return LeaveTile(ctx, Job::CharcoalBurnerCheck);
     default: return JobResult::Next;  // not a job of this family (kJobFamily)
     }
 }

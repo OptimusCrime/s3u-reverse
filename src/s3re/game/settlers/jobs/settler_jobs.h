@@ -50,18 +50,6 @@ enum class JobResult {
     Again,  // run the same settler again this step
 };
 
-// Scratch values that keep what one settler's handler left for the next one's, in the same call of UpdateSettlers. In the
-// original they share the loop's variables; only those that some handler reads before writing them are kept here. A
-// handler that writes one of them updates it here. They start at 0.
-struct FrameSlots {
-    std::uint32_t slot14 = 0;
-    std::uint32_t slot20 = 0;
-    std::uint32_t slot30 = 0;
-    std::uint32_t slot44 = 0;
-    std::uint32_t slot58 = 0;
-    std::uint32_t slot5c = 0;
-};
-
 // One settler's turn.
 struct SettlerContext {
     CGameData* world;
@@ -70,7 +58,14 @@ struct SettlerContext {
     std::uint32_t job;   // the job the dispatch used
     std::uint32_t type;  // the settler type read at the loop head
     std::int32_t typeClass;
-    FrameSlots& frame;
+    // The pile that a settler of this step last took from, put on or looked at. In the original it shares a variable of the
+    // loop, so it may still be an earlier settler's (ShipLoadAtHarbour).
+    std::uint32_t& lastPile;
+
+    Tile& OwnTile() const;        // where it stands
+    Building& Workplace() const;  // Settler::building
+    void Animate(std::uint32_t animation) const { world->SetSettlerAnimation(number, animation); }
+    void SetTarget(std::uint32_t x, std::uint32_t y) const { world->SetSettlerTarget(number, x, y); }
 };
 
 // The job handler families (update_settlers.cpp dispatches by kJobFamily).
@@ -81,12 +76,6 @@ JobResult RunFoodJobs(SettlerContext& ctx);      // settler_jobs_food.cpp
 JobResult RunDrinkJobs(SettlerContext& ctx);     // settler_jobs_drinks.cpp
 JobResult RunSpecialJobs(SettlerContext& ctx);   // settler_jobs_special.cpp
 
-constexpr std::uintptr_t kBuildingDone = 0x004dbc50;          // (building)
-constexpr std::uintptr_t kPileIncAmountLeaving = 0x005058c0;  // (pile)
-constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;         // 4 args -> settler
-constexpr std::uintptr_t kCreateSevenTileUnit = 0x0050dd20;   // 4 args
-constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;  // 2 args
-
 // Record access by number (not range-checked).
 inline Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
 inline Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
@@ -95,6 +84,94 @@ inline Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->pla
 inline Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
 inline Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
+}
+// The tile dx, dy steps from a tile offset.
+inline Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
+    return TileAtOffset(
+        world, offset + static_cast<std::uint32_t>(dx) * kTileRowBytes + static_cast<std::uint32_t>(dy) * kTileBytes);
+}
+inline std::int32_t TeamOf(CGameData* world, std::uint32_t player) { return PlayerAt(world, player).team; }
+
+inline Tile& SettlerContext::OwnTile() const { return TileAt(world, settler.x, settler.y); }
+inline Building& SettlerContext::Workplace() const { return BuildingAt(world, settler.building); }
+
+// ------------------------------------------------------------- steps that many professions share
+
+constexpr std::uint8_t kPileFull = 7;     // a pile with more units takes no more
+constexpr std::uint16_t kWaitTicks = 10;  // nothing to do: how long until the next look
+constexpr std::uint8_t kRequestWork = 1;  // Building::request_flags: the building may work
+
+// 0x4f8b7c: looks again in ten ticks.
+inline JobResult WaitTen(SettlerContext& ctx) {
+    ctx.settler.counter = kWaitTicks;
+    return JobResult::Next;
+}
+
+// The next job and its animation.
+inline JobResult NextStep(SettlerContext& ctx, Job next, std::uint32_t animation) {
+    ctx.settler.job = next;
+    ctx.Animate(animation);
+    return JobResult::Next;
+}
+
+// 0x4f8f44, 0x4ecf12: a worker comes to its workplace for the first time: counted there, and off its tile.
+inline JobResult StartAtWorkplace(SettlerContext& ctx, Job first) {
+    ctx.settler.job = first;
+    ++ctx.Workplace().kind_bytes[0];
+    ctx.OwnTile().settler = 0;
+    ctx.settler.counter = 0;
+    return JobResult::Next;
+}
+
+// Off its tile, and on with the next job.
+inline JobResult LeaveTile(SettlerContext& ctx, Job next) {
+    ctx.settler.job = next;
+    ctx.OwnTile().settler = 0;
+    ctx.settler.counter = 0;
+    return JobResult::Next;
+}
+
+// 0x4f4328: walks to the building's door.
+inline JobResult WalkToDoor(SettlerContext& ctx) {
+    ctx.settler.counter = 0;
+    const Building& building = ctx.Workplace();
+    ctx.SetTarget(building.door_x, building.door_y);
+    return JobResult::Next;
+}
+
+inline bool WantsWork(const SettlerContext& ctx) { return (ctx.Workplace().request_flags & kRequestWork) != 0; }
+// Whether goods lie in input pile `slot` (1 the first, as the original counts them here).
+inline bool HasInput(const SettlerContext& ctx, std::uint32_t slot) {
+    return ctx.world->BuildingPileHasGoods(ctx.settler.building, slot);
+}
+inline bool OutputHasRoom(const SettlerContext& ctx) {
+    return PileAt(ctx.world, ctx.Workplace().pile_ring).amount <= kPileFull;
+}
+// One unit of input pile `index` (0 the first) is promised to this worker.
+inline void ReserveInput(const SettlerContext& ctx, std::uint32_t index) {
+    ctx.world->PileIncAmountLeaving(ctx.Workplace().piles[index]);
+}
+// Takes one unit from input pile `index`, off the player's goods.
+inline void TakeInput(const SettlerContext& ctx, std::uint32_t index, Good good) {
+    ctx.world->TakeGoodFromPile(ctx.Workplace().piles[index]);
+    ctx.world->SubtractPlayerCounter(ctx.settler.owner, Value(good), 1);
+}
+// The same for the pile's own good, read after the unit was taken.
+inline void TakeInput(const SettlerContext& ctx, std::uint32_t index) {
+    ctx.world->TakeGoodFromPile(ctx.Workplace().piles[index]);
+    const Good good = PileAt(ctx.world, ctx.Workplace().piles[index]).good;
+    ctx.world->SubtractPlayerCounter(ctx.settler.owner, Value(good), 1);
+}
+// Counts a produced unit: the statistics and the player's goods.
+inline void CountProduct(const SettlerContext& ctx, std::uint32_t good) {
+    ctx.world->AddStatistic(ctx.settler.owner, good, 1);
+    ctx.world->AddPlayerCounter(ctx.settler.owner, good, 1);
+}
+// Puts one unit on the output pile.
+inline void StoreProduct(const SettlerContext& ctx, Good good) {
+    ctx.world->PileIncAmountComing(ctx.Workplace().pile_ring);
+    ctx.world->AddGoodsToPile(ctx.Workplace().pile_ring);
+    CountProduct(ctx, Value(good));
 }
 
 }  // namespace s3re::game::settler_jobs

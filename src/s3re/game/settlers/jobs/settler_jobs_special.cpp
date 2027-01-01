@@ -26,12 +26,9 @@ constexpr std::uint8_t kFreeOwner = 0xff;      // Tile::owner
 constexpr Good kPileGoodNone = Good::Empty;    // Pile::good of an empty building pile
 constexpr std::uint8_t kTileNoThief = 0x20;    // Tile::flags: a thief takes nothing here (probably)
 constexpr std::uint8_t kTileBlocking = 0x09;   // Tile::flags bits 0 and 3: occupied
-constexpr std::uint8_t kRequestInputs = 0x01;  // Building::request_flags bit 0: working
 constexpr std::uint8_t kGongOrdered = 0x13;    // Building kind byte +0x1f: a gong is ordered (UpdateEconomy)
-constexpr std::uint32_t kWaitTicks = 10;
 
 // Building kind bytes +0x19..+0x20 (Building::kind_bytes) as used here.
-constexpr int kUnitsDone = 0;     // +0x19: units finished (counted up by CountUpAndLeaveTile)
 constexpr int kBoardsWanted = 1;  // +0x1a: shipyard / workshop: boards still to fetch
 constexpr int kIronWanted = 2;    // +0x1b: iron still to fetch
 constexpr int kGoldWanted = 3;    // +0x1c: gold still to fetch
@@ -40,8 +37,6 @@ constexpr int kStepsLeft = 7;     // +0x20: work steps left (1..250)
 
 Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
 MapOffset& OffsetAt(CGameData* world, std::uint32_t n) { return *(world->offsets + n); }
-Building& BuildingOf(SettlerContext& ctx) { return BuildingAt(ctx.world, ctx.settler.building); }
-Tile& SettlerTile(SettlerContext& ctx) { return TileAt(ctx.world, ctx.settler.x, ctx.settler.y); }
 // The tile `rows` x-steps from (x, y) (one row = 0x300 tiles).
 Tile& TileRows(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t rows) {
     return TileAtOffset(world, TileOffset(x, y) + static_cast<std::uint32_t>(rows) * kTileRowBytes);
@@ -50,37 +45,9 @@ Tile& TileRows(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t 
 Tile& TileSteps(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t steps) {
     return TileAtOffset(world, TileOffset(x, y) + static_cast<std::uint32_t>(steps) * kTileBytes);
 }
-std::int32_t TeamOf(CGameData* world, std::uint32_t player) { return PlayerAt(world, player).team; }
-
-void Animate(SettlerContext& ctx, std::uint32_t animation) { ctx.world->SetSettlerAnimation(ctx.number, animation); }
-bool HasGoods(SettlerContext& ctx, std::uint32_t building, std::uint32_t slot) {
-    return ctx.world->BuildingPileHasGoods(building, slot);
-}
 void SetTargetToDoor(SettlerContext& ctx) {
-    const Building& b = BuildingOf(ctx);
-    ctx.world->SetSettlerTarget(ctx.number, b.door_x, b.door_y);
-}
-
-// 0x4f8b7c: try again in ten ticks.
-JobResult WaitTen(SettlerContext& ctx) {
-    ctx.settler.counter = kWaitTicks;
-    return JobResult::Next;
-}
-
-// The building counts one more unit done; the settler leaves its tile.
-JobResult CountUpAndLeaveTile(SettlerContext& ctx) {
-    ++BuildingOf(ctx).kind_bytes[kUnitsDone];
-    SettlerTile(ctx).settler = 0;
-    ctx.settler.counter = 0;
-    return JobResult::Next;
-}
-
-// Leaves its tile, next step at once.
-JobResult LeaveTile(SettlerContext& ctx, Job next) {
-    ctx.settler.job = next;
-    SettlerTile(ctx).settler = 0;
-    ctx.settler.counter = 0;
-    return JobResult::Next;
+    const Building& b = ctx.Workplace();
+    ctx.SetTarget(b.door_x, b.door_y);
 }
 
 // ---------------------------------------------------------------- trade routes
@@ -97,9 +64,7 @@ bool RouteLeavesRegion(SettlerContext& ctx, const Trade& trade, bool byArea) {
         }
         const std::uint32_t x = trade.route_x[k];
         const std::uint32_t y = trade.route_y[k];
-        ctx.frame.slot20 = x;
-        ctx.frame.slot14 = y;
-        const Tile& here = SettlerTile(ctx);
+        const Tile& here = ctx.OwnTile();
         const Tile& point = TileAt(ctx.world, x, y);
         if (byArea ? here.area != point.area : here.walk_region != point.walk_region) {
             elsewhere = true;
@@ -113,7 +78,7 @@ bool RouteLeavesRegion(SettlerContext& ctx, const Trade& trade, bool byArea) {
 void SetRoutePoint(SettlerContext& ctx, std::uint32_t count, std::uint32_t x, std::uint32_t y) {
     Settler& s = ctx.settler;
     switch (count) {
-    case 0: ctx.world->SetSettlerTarget(ctx.number, x, y); break;
+    case 0: ctx.SetTarget(x, y); break;
     case 1:
         s.path_cache[0] = static_cast<std::uint16_t>(x);
         s.path_cache[1] = static_cast<std::uint16_t>(y);
@@ -192,7 +157,7 @@ JobResult EndTrip(SettlerContext& ctx) {
 // economy area (harbour) and ends here.
 Trade* RouteBackFromHere(SettlerContext& ctx, BuildingType type, bool byArea) {
     Settler& s = ctx.settler;
-    const Building& b = BuildingOf(ctx);
+    const Building& b = ctx.Workplace();
     if (b.owner != s.owner || b.art != type || b.buildup != 0) {
         return nullptr;
     }
@@ -213,8 +178,8 @@ Trade* RouteBackFromHere(SettlerContext& ctx, BuildingType type, bool byArea) {
 JobResult DonkeyLoad(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    const std::uint32_t pileNumber = SettlerTile(ctx).object_number;
-    ctx.frame.slot30 = pileNumber;
+    const std::uint32_t pileNumber = ctx.OwnTile().object_number;
+    ctx.lastPile = pileNumber;
     Pile& pile = PileAt(world, pileNumber);
     Trade& trade = TradeAt(world, BuildingAt(world, pile.prev).trade);
     if (RouteLeavesRegion(ctx, trade, false) || trade.route_x[3] == kRouteUnset) {
@@ -259,7 +224,7 @@ JobResult DonkeyUnload(SettlerContext& ctx) {
         return EndTrip(ctx);
     }
     ReturnAlongRoute(ctx, *trade, Job::DonkeyWalkHome, false, [&](std::uint32_t& x, std::uint32_t& y) {
-        const Building& b = BuildingOf(ctx);
+        const Building& b = ctx.Workplace();
         x = b.door_x;
         y = b.door_y;
     });
@@ -273,7 +238,7 @@ JobResult DonkeyUnload(SettlerContext& ctx) {
 JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    Building& b = BuildingOf(ctx);
+    Building& b = ctx.Workplace();
     if (b.art != B::Harbour || b.buildup != 0) {
         return JobResult::Next;
     }
@@ -283,7 +248,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
     }
     // The last ring pile looked at. It keeps its value from an earlier settler if no ring was scanned (only for a race above
     // 3).
-    std::uint32_t lastPile = ctx.frame.slot30;
+    std::uint32_t lastPile = ctx.lastPile;
     std::uint32_t loads = 0;
     for (;; ++loads) {
         const std::int32_t race = Value(PlayerAt(world, s.owner).race);
@@ -302,7 +267,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
             pileNumber = p.next;
         }
         lastPile = pileNumber;
-        ctx.frame.slot30 = pileNumber;
+        ctx.lastPile = pileNumber;
         if (best == 0) {
             break;
         }
@@ -382,7 +347,7 @@ JobResult ShipUnload(SettlerContext& ctx) {
     }
     ReturnAlongRoute(ctx, *trade, Job::ShipSailHome, true, [&](std::uint32_t& x, std::uint32_t& y) {
         // Two tiles from the landing's work point, away from the water.
-        const Building& b = BuildingOf(ctx);
+        const Building& b = ctx.Workplace();
         const std::uint32_t away = (static_cast<std::uint32_t>(b.dock_direction) + 3) % 6;
         const std::uint32_t x1 = NeighbourX(b.work_x, away);
         const std::uint32_t y1 = NeighbourY(b.work_y, away);
@@ -406,14 +371,14 @@ JobResult ShipyardFetch(SettlerContext& ctx) {
         return WaitTen(ctx);
     }
     std::uint32_t animation;
-    if (HasGoods(ctx, number, 1) && b.kind_bytes[kBoardsWanted] != 0) {
-        ctx.world->PileIncAmountLeaving(BuildingOf(ctx).piles[0]);
+    if (HasInput(ctx, 1) && b.kind_bytes[kBoardsWanted] != 0) {
+        ReserveInput(ctx, 0);
         --b.kind_bytes[kBoardsWanted];
         --b.kind_bytes[kStepsLeft];
         s.job = Job::ShipyardTakeBoard;
         animation = 0x115;
-    } else if (HasGoods(ctx, number, 2) && b.kind_bytes[kIronWanted] != 0) {
-        ctx.world->PileIncAmountLeaving(BuildingOf(ctx).piles[1]);
+    } else if (HasInput(ctx, 2) && b.kind_bytes[kIronWanted] != 0) {
+        ReserveInput(ctx, 1);
         --b.kind_bytes[kIronWanted];
         --b.kind_bytes[kStepsLeft];
         s.job = Job::ShipyardTakeIron;
@@ -421,9 +386,9 @@ JobResult ShipyardFetch(SettlerContext& ctx) {
     } else {
         return WaitTen(ctx);
     }
-    Animate(ctx, animation);
-    SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
-    ctx.world->SetSettlerTarget(ctx.number, b.work_x, b.work_y);
+    ctx.Animate(animation);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
+    ctx.SetTarget(b.work_x, b.work_y);
     return JobResult::Next;
 }
 
@@ -431,11 +396,11 @@ JobResult ShipyardFetch(SettlerContext& ctx) {
 // takes the board / the iron.
 JobResult ShipyardTake(SettlerContext& ctx, int pileSlot, Good good, Job next, std::uint32_t animation) {
     Settler& s = ctx.settler;
-    ctx.world->TakeGoodFromPile(BuildingOf(ctx).piles[pileSlot]);
+    ctx.world->TakeGoodFromPile(ctx.Workplace().piles[pileSlot]);
     ctx.world->SubtractPlayerCounter(s.owner, Value(good), 1);
     s.slot = Value(good);
     s.job = next;
-    Animate(ctx, animation);
+    ctx.Animate(animation);
     return JobResult::Next;
 }
 
@@ -457,15 +422,10 @@ JobResult ShipyardToSlipway(SettlerContext& ctx) {
 std::uint32_t ShipTileSettler(SettlerContext& ctx, const Building& b) {
     const std::uint32_t away = (static_cast<std::uint32_t>(b.dock_direction) + 3) % 6;
     const std::uint32_t workY = b.work_y;
-    ctx.frame.slot14 = workY;
     const std::uint32_t x1 = NeighbourX(b.work_x, away);
-    ctx.frame.slot20 = x1;
     const std::uint32_t y1 = NeighbourY(workY, away);
-    ctx.frame.slot14 = y1;
     const std::uint32_t x2 = NeighbourX(x1, away);
-    ctx.frame.slot20 = x2;
     const std::uint32_t y2 = NeighbourY(y1, away);
-    ctx.frame.slot14 = y2;
     return TileAt(ctx.world, x2, y2).settler;
 }
 
@@ -476,20 +436,20 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
     {
-        Settler& ship = SettlerAt(world, ShipTileSettler(ctx, BuildingOf(ctx)));
+        Settler& ship = SettlerAt(world, ShipTileSettler(ctx, ctx.Workplace()));
         if (ship.job == Job::ShipBeingBuilt) {
             ++ship.saved_animation;
         }
     }
     if (--s.countdown == 0) {
-        if (BuildingOf(ctx).kind_bytes[kStepsLeft] == 0) {
-            Settler& ship = SettlerAt(world, ShipTileSettler(ctx, BuildingOf(ctx)));
+        if (ctx.Workplace().kind_bytes[kStepsLeft] == 0) {
+            Settler& ship = SettlerAt(world, ShipTileSettler(ctx, ctx.Workplace()));
             ship.saved_animation = 0;
             ship.saved_counter = 0;
             ship.cargo_amounts01 = 0;
             ship.cargo_amounts23 = 0;
             ship.job = Job::New;
-            BuildingOf(ctx).kind_bytes[kOrderState] = 0;
+            ctx.Workplace().kind_bytes[kOrderState] = 0;
             ship.slot = 0;
             if (ship.art == SettlerType::TradeShip) {
                 world->NotifyLocalPlayer(s.owner, 21, s.x, s.y);
@@ -500,8 +460,8 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
         }
         s.job = Job::ShipyardLeaveSlipway;
     }
-    const std::uint32_t away = (static_cast<std::uint32_t>(BuildingOf(ctx).dock_direction) + 3) % 6;
-    Animate(ctx, away + 0x11a);
+    const std::uint32_t away = (static_cast<std::uint32_t>(ctx.Workplace().dock_direction) + 3) % 6;
+    ctx.Animate(away + 0x11a);
     return JobResult::Next;
 }
 
@@ -514,7 +474,7 @@ JobResult HealerWait(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
     {
-        const Building& b = BuildingOf(ctx);
+        const Building& b = ctx.Workplace();
         const std::uint32_t patient = TileAt(world, b.door_x, b.door_y).settler;
         if (patient != 0) {
             const Settler& p = SettlerAt(world, patient);
@@ -522,9 +482,9 @@ JobResult HealerWait(SettlerContext& ctx) {
             if (TeamOf(world, p.owner) == TeamOf(world, s.owner) && pClass >= 1 && pClass <= 39 &&
                 static_cast<std::uint16_t>(world->SettlerStartHealth(patient)) != p.health) {
                 s.prev = static_cast<std::uint16_t>(patient);
-                SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
+                ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
                 s.job = Job::HealerHeal;
-                Animate(ctx, 0x121);
+                ctx.Animate(0x121);
                 return JobResult::Next;
             }
         }
@@ -534,7 +494,7 @@ JobResult HealerWait(SettlerContext& ctx) {
         s.counter = 1;
         return JobResult::Next;
     }
-    if ((BuildingOf(ctx).request_flags & kRequestInputs) == 0) {
+    if (!WantsWork(ctx)) {
         s.counter = 1;
         return JobResult::Next;
     }
@@ -543,11 +503,9 @@ JobResult HealerWait(SettlerContext& ctx) {
     std::uint32_t k = 0;
     while (!found && k < 10) {
         const MapOffset& o = OffsetAt(world, static_cast<std::uint32_t>(s.next) + k);
-        const Building& b = BuildingOf(ctx);
+        const Building& b = ctx.Workplace();
         const std::uint32_t x = b.work_x + static_cast<std::uint32_t>(o.dx);
-        ctx.frame.slot20 = x;
         const std::uint32_t y = b.work_y + static_cast<std::uint32_t>(o.dy);
-        ctx.frame.slot14 = y;
         const std::uint32_t edge = world->map_size - 1;
         if (x >= 1 && x < edge && y >= 1 && y < edge) {
             const std::uint32_t candidate = TileAt(world, x, y).settler;
@@ -574,7 +532,7 @@ JobResult HealerWait(SettlerContext& ctx) {
     }
     s.counter = 0;
     if (found) {
-        const Building& b = BuildingOf(ctx);
+        const Building& b = ctx.Workplace();
         world->SetSettlerTarget(patient, b.door_x, b.door_y);
         SettlerAt(world, patient).job = Job::UnitWalk;
         s.countdown = 200;
@@ -597,7 +555,7 @@ JobResult HealerHeal(SettlerContext& ctx) {
         }
     }
     s.job = Job::HealerHealed;
-    Animate(ctx, 0x122);
+    ctx.Animate(0x122);
     return JobResult::Next;
 }
 
@@ -636,9 +594,7 @@ JobResult ThiefChoosePile(SettlerContext& ctx) {
     for (std::uint32_t k = 0; k <= 1000 && best == 0; ++k) {
         const MapOffset& o = OffsetAt(world, k);
         const std::uint32_t x = s.x + static_cast<std::uint32_t>(o.dx);
-        ctx.frame.slot20 = x;
         const std::uint32_t y = s.y + static_cast<std::uint32_t>(o.dy);
-        ctx.frame.slot14 = y;
         if (world->IsOnMap(x, y) == 0) {
             continue;
         }
@@ -685,23 +641,22 @@ JobResult ThiefChoosePile(SettlerContext& ctx) {
 JobResult ThiefSteal(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    const std::uint32_t pileNumber = SettlerTile(ctx).object_number;
+    const std::uint32_t pileNumber = ctx.OwnTile().object_number;
     if (pileNumber == 0) {
         s.job = Job::UnitWalk;
         s.walk_state = 3;
         s.counter = 0;
         DebugLog(texts::kThiefNoPile, ctx.number, static_cast<std::uint32_t>(s.x), static_cast<std::uint32_t>(s.y));
     } else {
-        ctx.frame.slot30 = pileNumber;
+        ctx.lastPile = pileNumber;
         const std::uint8_t good = Value(PileAt(world, pileNumber).good);
-        ctx.frame.slot5c = (ctx.frame.slot5c & 0xffffff00u) | good;
         if ((world->StealGoodFromPile(pileNumber) & 0xff) == 0) {
             DebugLog(texts::kThiefStealFail, ctx.number, static_cast<std::uint32_t>(s.x),
                      static_cast<std::uint32_t>(s.y));
         } else {
             s.slot = good;
             world->AddPlayerCounter(s.owner, good, 1);
-            world->SubtractPlayerCounter(SettlerTile(ctx).owner, good, 1);
+            world->SubtractPlayerCounter(ctx.OwnTile().owner, good, 1);
             for (layout::PileClaim& claim : world->pile_claims) {
                 if (claim.pile == pileNumber && claim.settler == ctx.number) {
                     claim.pile = 0;
@@ -737,25 +692,22 @@ JobResult DropAndIdle(SettlerContext& ctx) {
 JobResult BeekeeperSearch(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    if ((BuildingOf(ctx).request_flags & kRequestInputs) == 0) {
+    if (!WantsWork(ctx)) {
         s.counter = kWaitTicks;
         return JobResult::Next;
     }
     std::uint32_t state = 0;
     std::uint32_t k = 0;
-    for (;;) {
-        if (state != 0) {
-            break;
-        }
+    std::uint32_t x = 0;
+    std::uint32_t y = 0;
+    while (state == 0) {
         const MapOffset& o = OffsetAt(world, static_cast<std::uint32_t>(s.next) + k);
-        const Building& b = BuildingOf(ctx);
-        const std::uint32_t x = b.work_x + static_cast<std::uint32_t>(o.dx);
-        ctx.frame.slot20 = x;
-        const std::uint32_t y = b.work_y + static_cast<std::uint32_t>(o.dy);
-        ctx.frame.slot14 = y;
+        const Building& b = ctx.Workplace();
+        x = b.work_x + static_cast<std::uint32_t>(o.dx);
+        y = b.work_y + static_cast<std::uint32_t>(o.dy);
         bool counted = true;
         if (world->IsOnMap(x, y) != 0 && world->IsOnMap(x, y + 1) != 0 && world->IsOnMap(x, y + 3) != 0) {
-            const Building& home = BuildingOf(ctx);
+            const Building& home = ctx.Workplace();
             const std::uint16_t homeArea = TileAt(world, home.door_x, home.door_y).area;
             const Tile& t = TileAt(world, x, y);
             if (PileAt(world, home.pile_ring).amount <= 7 && t.object >= kObjectHiveFirstHarvest &&
@@ -768,18 +720,18 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
                        (TileSteps(world, x, y, 3).flags & kTileBlocking) == 0 &&
                        world->IsFreeOfCatapultsNearby(x, y + 1) != 0) {
                 state = 1;
-                ctx.frame.slot14 = y + 1;
+                ++y;
                 for (std::uint32_t i = 0; i < 61; ++i) {
                     const MapOffset& n = OffsetAt(world, i);
-                    const std::uint32_t xx = ctx.frame.slot20 + static_cast<std::uint32_t>(n.dx);
-                    const std::uint32_t yy = ctx.frame.slot14 + static_cast<std::uint32_t>(n.dy);
+                    const std::uint32_t xx = x + static_cast<std::uint32_t>(n.dx);
+                    const std::uint32_t yy = y + static_cast<std::uint32_t>(n.dy);
                     if (world->IsOnMap(xx, yy) == 0) {
                         continue;
                     }
                     const std::uint8_t object = TileAt(world, xx, yy).object;
                     if (object >= kObjectHive && object <= kObjectHiveFull) {
                         state = 0;
-                        --ctx.frame.slot14;  // (quirk) the next offsets are looked at one row up
+                        --y;  // (quirk) the next offsets are looked at one row up
                     }
                 }
                 counted = state == 0;
@@ -804,21 +756,20 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
     }
     s.counter = 1;
     s.next = 0;
-    const std::uint32_t x = ctx.frame.slot20;
-    const std::uint32_t y = ctx.frame.slot14 + 2;
+    y += 2;
     if (!world->CanSettlerEnterTile(x, y, s.owner, Value(s.art))) {
         return JobResult::Next;
     }
-    SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
-    world->SetSettlerTarget(ctx.number, x, y);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
+    ctx.SetTarget(x, y);
     if (state == 2) {
         s.job = Job::BeekeeperLeaveToHarvest;
         s.slot = 2;
-        Animate(ctx, 0x201);
+        ctx.Animate(0x201);
     } else {
         s.job = Job::BeekeeperLeaveToPlaceHive;
         s.slot = 1;
-        Animate(ctx, 0x200);
+        ctx.Animate(0x200);
     }
     return JobResult::Next;
 }
@@ -838,9 +789,7 @@ JobResult BeekeeperPlaceHive(SettlerContext& ctx) {
     Settler& s = ctx.settler;
     const std::uint32_t x = s.x;
     const std::uint32_t y = s.y;
-    ctx.frame.slot20 = x;
-    ctx.frame.slot14 = y;
-    const Building& b = BuildingOf(ctx);
+    const Building& b = ctx.Workplace();
     const Tile& hive = TileSteps(world, x, y, -2);
     const Tile& here = TileAt(world, x, y);
     if (hive.area == TileAt(world, b.door_x, b.door_y).area && hive.object == 0 && here.object_number == 0 &&
@@ -848,7 +797,7 @@ JobResult BeekeeperPlaceHive(SettlerContext& ctx) {
         world->IsFreeOfCatapultsNearby(x, y - 2) != 0) {
         world->BlockTile(static_cast<std::uint32_t>(s.x), static_cast<std::uint32_t>(s.y) - 2);
         s.job = Job::BeekeeperHivePlaced;
-        Animate(ctx, 0x202);
+        ctx.Animate(0x202);
         return JobResult::Next;
     }
     s.job = Job::BeekeeperWalkHome;
@@ -875,7 +824,7 @@ JobResult BeekeeperHarvest(SettlerContext& ctx) {
     const std::uint8_t object = TileSteps(ctx.world, s.x, s.y, -2).object;
     if (object >= kObjectHiveFirstHarvest && object <= kObjectHiveFull) {
         s.job = Job::BeekeeperHarvested;
-        Animate(ctx, 0x203);
+        ctx.Animate(0x203);
         s.slot = Value(G::Honey);
         return JobResult::Next;
     }
@@ -901,11 +850,11 @@ JobResult BeekeeperHome(SettlerContext& ctx) {
     if (s.slot == 0) {
         ctx.world->MoveSettlerToBuildingTileA(ctx.number);
         s.job = Job::BeekeeperGoIn;
-        Animate(ctx, 0x1fd);
+        ctx.Animate(0x1fd);
         return JobResult::Next;
     }
     s.job = Job::BeekeeperStore;
-    Animate(ctx, 0x204);
+    ctx.Animate(0x204);
     return JobResult::Next;
 }
 
@@ -913,13 +862,13 @@ JobResult BeekeeperHome(SettlerContext& ctx) {
 JobResult BeekeeperStore(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    world->PileIncAmountComing(BuildingOf(ctx).pile_ring);
-    world->AddGoodsToPile(BuildingOf(ctx).pile_ring);
+    world->PileIncAmountComing(ctx.Workplace().pile_ring);
+    world->AddGoodsToPile(ctx.Workplace().pile_ring);
     world->AddStatistic(s.owner, Value(G::Honey), 1);
     world->AddPlayerCounter(s.owner, Value(G::Honey), 1);
     s.slot = 0;
     s.job = Job::BeekeeperGoInAgain;
-    Animate(ctx, 0x204);
+    ctx.Animate(0x204);
     s.counter = 0;
     return JobResult::Next;
 }
@@ -928,11 +877,11 @@ JobResult BeekeeperStore(SettlerContext& ctx) {
 
 // The piles beside the door: one row before (iron) and after (gold).
 Pile& DoorPile(SettlerContext& ctx, std::int32_t side) {
-    const Building& b = BuildingOf(ctx);
+    const Building& b = ctx.Workplace();
     return PileAt(ctx.world, TileRows(ctx.world, b.door_x, b.door_y, side).object_number);
 }
 std::uint32_t DoorPileNumber(SettlerContext& ctx, std::int32_t side) {
-    const Building& b = BuildingOf(ctx);
+    const Building& b = ctx.Workplace();
     return TileRows(ctx.world, b.door_x, b.door_y, side).object_number;
 }
 
@@ -941,38 +890,23 @@ std::uint32_t DoorPileNumber(SettlerContext& ctx, std::int32_t side) {
 JobResult AlchemistStart(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    if ((BuildingOf(ctx).request_flags & kRequestInputs) == 0) {
+    if (!WantsWork(ctx)) {
         s.counter = kWaitTicks;
         return JobResult::Next;
     }
-    if (!HasGoods(ctx, s.building, 1) || !HasGoods(ctx, s.building, 2)) {
+    if (!HasInput(ctx, 1) || !HasInput(ctx, 2)) {
         return WaitTen(ctx);
     }
-    const Building& b = BuildingOf(ctx);
+    const Building& b = ctx.Workplace();
     if (DoorPile(ctx, -1).amount > 5 && DoorPile(ctx, 1).amount > 5) {
         s.counter = kWaitTicks;
         return JobResult::Next;
     }
     world->PileIncAmountLeaving(b.piles[0]);
-    world->PileIncAmountLeaving(BuildingOf(ctx).piles[1]);
-    SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
+    ReserveInput(ctx, 1);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
     s.job = Job::AlchemistTakeInput1;
-    Animate(ctx, 0x1f2);
-    return JobResult::Next;
-}
-
-// Takes one unit of input `pileSlot` (the good is read after the take).
-void TakeInput(SettlerContext& ctx, int pileSlot) {
-    CGameData* world = ctx.world;
-    world->TakeGoodFromPile(BuildingOf(ctx).piles[pileSlot]);
-    const std::uint8_t good = Value(PileAt(world, BuildingOf(ctx).piles[pileSlot]).good);
-    world->SubtractPlayerCounter(ctx.settler.owner, good, 1);
-}
-
-// A step that only sets the next job and an animation.
-JobResult AnimateStep(SettlerContext& ctx, Job next, std::uint32_t animation) {
-    ctx.settler.job = next;
-    Animate(ctx, animation);
+    ctx.Animate(0x1f2);
     return JobResult::Next;
 }
 
@@ -1010,17 +944,17 @@ JobResult AlchemistRoll(SettlerContext& ctx) {
     const bool someGold = static_cast<std::uint16_t>(gold) != 0;
     if (someIron) {
         if (someGold) {
-            Animate(ctx, 0x1f9);
+            ctx.Animate(0x1f9);
             s.job = Job::AlchemistStoreBoth;
         } else {
-            Animate(ctx, 0x1f8);
+            ctx.Animate(0x1f8);
             s.job = Job::AlchemistStoreIron;
         }
     } else if (someGold) {
-        Animate(ctx, 0x1f7);
+        ctx.Animate(0x1f7);
         s.job = Job::AlchemistStoreGold;
     } else {
-        Animate(ctx, 0x1fa);
+        ctx.Animate(0x1fa);
         s.job = Job::AlchemistStoreNothing;
     }
     return JobResult::Next;
@@ -1056,15 +990,14 @@ JobResult AlchemistStore(SettlerContext& ctx) {
     world->AddStatistic(s.owner, Value(G::Iron), s.cargo_amounts01);
     s.cargo_amounts01 = 0;
     s.cargo_amounts23 = 0;
-    if (HasGoods(ctx, s.building, 1) && HasGoods(ctx, s.building, 2) &&
-        (BuildingOf(ctx).request_flags & kRequestInputs) != 0 &&
+    if (HasInput(ctx, 1) && HasInput(ctx, 2) && WantsWork(ctx) &&
         (DoorPile(ctx, -1).amount <= 5 || DoorPile(ctx, 1).amount <= 5)) {
-        const Building& b = BuildingOf(ctx);
+        const Building& b = ctx.Workplace();
         world->PileIncAmountLeaving(b.piles[0]);
-        world->PileIncAmountLeaving(BuildingOf(ctx).piles[1]);
-        return AnimateStep(ctx, Job::AlchemistTakeInput1Again, 0x1fb);
+        ReserveInput(ctx, 1);
+        return NextStep(ctx, Job::AlchemistTakeInput1Again, 0x1fb);
     }
-    return AnimateStep(ctx, Job::AlchemistEndRound, 0x1fc);
+    return NextStep(ctx, Job::AlchemistEndRound, 0x1fc);
 }
 
 // ---------------------------------------------------------------- mead maker (type 46, meadery)
@@ -1074,19 +1007,18 @@ JobResult AlchemistStore(SettlerContext& ctx) {
 JobResult MeadStart(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    if ((BuildingOf(ctx).request_flags & kRequestInputs) == 0 || !HasGoods(ctx, s.building, 1) ||
-        !HasGoods(ctx, s.building, 2)) {
+    if (!WantsWork(ctx) || !HasInput(ctx, 1) || !HasInput(ctx, 2)) {
         return WaitTen(ctx);
     }
-    const Building& b = BuildingOf(ctx);
+    const Building& b = ctx.Workplace();
     if (PileAt(world, b.pile_ring).amount > 7) {
         return WaitTen(ctx);
     }
     world->PileIncAmountLeaving(b.piles[0]);
-    world->PileIncAmountLeaving(BuildingOf(ctx).piles[1]);
-    SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
+    ReserveInput(ctx, 1);
+    ctx.OwnTile().settler = static_cast<std::uint16_t>(ctx.number);
     s.job = Job::MeadMakerWork1;
-    Animate(ctx, 0x208);
+    ctx.Animate(0x208);
     return JobResult::Next;
 }
 
@@ -1095,19 +1027,19 @@ JobResult MeadStart(SettlerContext& ctx) {
 JobResult MeadStore(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    world->PileIncAmountComing(BuildingOf(ctx).pile_ring);
-    world->AddGoodsToPile(BuildingOf(ctx).pile_ring);
+    world->PileIncAmountComing(ctx.Workplace().pile_ring);
+    world->AddGoodsToPile(ctx.Workplace().pile_ring);
     world->AddPlayerCounter(s.owner, Value(G::Mead), 1);
     world->AddStatistic(s.owner, Value(G::Mead), 1);
-    if (HasGoods(ctx, s.building, 1) && HasGoods(ctx, s.building, 2)) {
-        const Building& b = BuildingOf(ctx);
-        if ((b.request_flags & kRequestInputs) != 0 && PileAt(world, b.pile_ring).amount <= 7) {
+    if (HasInput(ctx, 1) && HasInput(ctx, 2)) {
+        const Building& b = ctx.Workplace();
+        if ((b.request_flags & kRequestWork) != 0 && PileAt(world, b.pile_ring).amount <= 7) {
             world->PileIncAmountLeaving(b.piles[0]);
-            world->PileIncAmountLeaving(BuildingOf(ctx).piles[1]);
-            return AnimateStep(ctx, Job::MeadMakerAgain, 0x20e);
+            ReserveInput(ctx, 1);
+            return NextStep(ctx, Job::MeadMakerAgain, 0x20e);
         }
     }
-    return AnimateStep(ctx, Job::MeadMakerEndRound, 0x20d);
+    return NextStep(ctx, Job::MeadMakerEndRound, 0x20d);
 }
 
 // ---------------------------------------------------------------- gong order (war machine workshops)
@@ -1132,8 +1064,8 @@ JobResult GongFetch(SettlerContext& ctx) {
         {0, kBoardsWanted, G::Board}, {1, kIronWanted, G::Iron}, {2, kGoldWanted, G::Gold}};
     bool fetched = false;
     for (const Input& input : kInputs) {
-        if (HasGoods(ctx, number, input.slot + 1) && b.kind_bytes[input.wanted] != 0) {
-            world->PileIncAmountLeaving(BuildingOf(ctx).piles[input.slot]);
+        if (HasInput(ctx, input.slot + 1) && b.kind_bytes[input.wanted] != 0) {
+            world->PileIncAmountLeaving(ctx.Workplace().piles[input.slot]);
             world->TakeGoodFromPile(b.piles[input.slot]);
             world->SubtractPlayerCounter(s.owner, Value(input.good), 1);
             --b.kind_bytes[input.wanted];
@@ -1145,7 +1077,7 @@ JobResult GongFetch(SettlerContext& ctx) {
         return WaitTen(ctx);
     }
     --b.kind_bytes[kStepsLeft];
-    Animate(ctx, 0x113);
+    ctx.Animate(0x113);
     s.job = Job::GongProduction;
     return JobResult::Next;
 }
@@ -1189,7 +1121,7 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
     case Job::ShipLoad: return ShipLoadAtHarbour(ctx);
     case Job::ShipUnload: return ShipUnload(ctx);
     // Shipyard.
-    case Job::ShipyardGoIn: s.job = Job::ShipyardFetch; return CountUpAndLeaveTile(ctx);  // 0x4f6e84
+    case Job::ShipyardGoIn: return StartAtWorkplace(ctx, Job::ShipyardFetch);  // 0x4f6e84
     case Job::ShipyardFetch: return ShipyardFetch(ctx);
     case Job::ShipyardTakeBoard: return ShipyardTake(ctx, 0, G::Board, Job::ShipyardLeaveWithBoard, 0x116);
     case Job::ShipyardTakeIron: return ShipyardTake(ctx, 1, G::Iron, Job::ShipyardLeaveWithIron, 0x118);
@@ -1204,37 +1136,26 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
         return JobResult::Again;
     case Job::ShipyardBackIn:  // 0x4f73b2
         s.job = Job::ShipyardFetch;
-        SettlerTile(ctx).settler = 0;
+        ctx.OwnTile().settler = 0;
         s.counter = 0;
         return JobResult::Again;
     // Healer.
     case Job::HealerGoIn:  // 0x4f73ec
-        s.job = Job::HealerWait;
-        ++BuildingOf(ctx).kind_bytes[kUnitsDone];
-        SettlerTile(ctx).settler = 0;
         s.countdown = 0;
-        s.counter = 0;
         s.next = 0;
-        return JobResult::Next;
+        return StartAtWorkplace(ctx, Job::HealerWait);
     case Job::HealerWait: return HealerWait(ctx);
     case Job::HealerHeal: return HealerHeal(ctx);
     case Job::HealerHealed:  // 0x4f780f
-        SettlerTile(ctx).settler = 0;
-        s.job = Job::HealerWait;
-        s.counter = 0;
-        return JobResult::Next;
+        return LeaveTile(ctx, Job::HealerWait);
     case Job::Shoot: return ShootReload(ctx);
     case Job::ThiefChoosePile: return ThiefChoosePile(ctx);
     case Job::ThiefSteal: return ThiefSteal(ctx);
     case Job::ThiefReturned: return DropAndIdle(ctx);
     // Beekeeper.
     case Job::BeekeeperGoIn:  // 0x4f7c4b + 0x4ece3b
-        s.job = Job::BeekeeperSearch;
-        ++BuildingOf(ctx).kind_bytes[kUnitsDone];
-        SettlerTile(ctx).settler = 0;
         s.next = 0;
-        s.counter = 0;
-        return JobResult::Next;
+        return StartAtWorkplace(ctx, Job::BeekeeperSearch);
     case Job::BeekeeperSearch: return BeekeeperSearch(ctx);
     case Job::BeekeeperLeaveToPlaceHive: return BeekeeperGo(ctx, Job::BeekeeperWalkToHiveSpot);
     case Job::BeekeeperPlaceHive: return BeekeeperPlaceHive(ctx);
@@ -1247,17 +1168,17 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
     case Job::BeekeeperEndRound:
         return LeaveTile(ctx, Job::BeekeeperSearch);  // 0x4f838b
     // Alchemist.
-    case Job::AlchemistGoIn: s.job = Job::AlchemistStart; return CountUpAndLeaveTile(ctx);  // 0x4f8399
+    case Job::AlchemistGoIn: return StartAtWorkplace(ctx, Job::AlchemistStart);  // 0x4f8399
     case Job::AlchemistStart: return AlchemistStart(ctx);
     case Job::AlchemistTakeInput1:
     case Job::AlchemistTakeInput1Again:  // 0x4f8a95
         TakeInput(ctx, 0);
-        return AnimateStep(ctx, Job::AlchemistWork1, 0x1f3);
-    case Job::AlchemistWork1: return AnimateStep(ctx, Job::AlchemistTakeInput2, 0x1f4);
+        return NextStep(ctx, Job::AlchemistWork1, 0x1f3);
+    case Job::AlchemistWork1: return NextStep(ctx, Job::AlchemistTakeInput2, 0x1f4);
     case Job::AlchemistTakeInput2:  // 0x4f8513
         TakeInput(ctx, 1);
-        return AnimateStep(ctx, Job::AlchemistWork2, 0x1f5);
-    case Job::AlchemistWork2: return AnimateStep(ctx, Job::AlchemistRoll, 0x1f6);
+        return NextStep(ctx, Job::AlchemistWork2, 0x1f5);
+    case Job::AlchemistWork2: return NextStep(ctx, Job::AlchemistRoll, 0x1f6);
     case Job::AlchemistRoll: return AlchemistRoll(ctx);
     case Job::AlchemistStoreGold:
     case Job::AlchemistStoreIron:
@@ -1266,23 +1187,23 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
     case Job::AlchemistEndRound:
         return LeaveTile(ctx, Job::AlchemistStart);  // 0x4f8b1c
     // Mead maker.
-    case Job::MeadMakerGoIn: s.job = Job::MeadMakerStart; return CountUpAndLeaveTile(ctx);  // 0x4f8b4f
+    case Job::MeadMakerGoIn: return StartAtWorkplace(ctx, Job::MeadMakerStart);  // 0x4f8b4f
     case Job::MeadMakerStart: return MeadStart(ctx);
-    case Job::MeadMakerWork1: return AnimateStep(ctx, Job::MeadMakerTakeInput1, 0x209);
+    case Job::MeadMakerWork1: return NextStep(ctx, Job::MeadMakerTakeInput1, 0x209);
     case Job::MeadMakerTakeInput1:  // 0x4f8c77
         TakeInput(ctx, 0);
-        return AnimateStep(ctx, Job::MeadMakerTakeInput2, 0x20a);
+        return NextStep(ctx, Job::MeadMakerTakeInput2, 0x20a);
     case Job::MeadMakerTakeInput2:  // 0x4f8cfe
         TakeInput(ctx, 1);
-        return AnimateStep(ctx, Job::MeadMakerWork2, 0x20b);
-    case Job::MeadMakerWork2: return AnimateStep(ctx, Job::MeadMakerStore, 0x20c);
+        return NextStep(ctx, Job::MeadMakerWork2, 0x20b);
+    case Job::MeadMakerWork2: return NextStep(ctx, Job::MeadMakerStore, 0x20c);
     case Job::MeadMakerStore: return MeadStore(ctx);
     case Job::MeadMakerEndRound: return LeaveTile(ctx, Job::MeadMakerStart);  // 0x4f8efa
     case Job::MeadMakerAgain:
         s.job = Job::MeadMakerTakeInput1;
         return JobResult::Next;  // 0x4f8f2d
     // Gong order.
-    case Job::GongGoIn: s.job = Job::GongFetch; return CountUpAndLeaveTile(ctx);  // 0x4f8f3b
+    case Job::GongGoIn: return StartAtWorkplace(ctx, Job::GongFetch);  // 0x4f8f3b
     case Job::GongFetch: return GongFetch(ctx);
     case Job::GongProduction: return GongProduction(ctx);
     default: return JobResult::Next;  // not a job of this family (kJobFamily)

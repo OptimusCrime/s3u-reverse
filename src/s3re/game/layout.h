@@ -960,14 +960,14 @@ struct CGameData : layout::CGameDataFields {
     bool IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t player);
     std::uint32_t IsSettlerJob01Or37(std::uint32_t job);
     bool IsSpellTarget(std::uint32_t settler);
-    std::uint32_t IsStationaryJob(std::uint32_t job);
+    bool IsStationaryJob(std::uint32_t job);
     std::uint32_t IsTransformableTerrain(std::uint32_t kind, std::uint32_t terrain);
     std::uint32_t IsUiField298(std::uint32_t value);
     std::uint32_t IsUiSelectionMode(std::uint32_t mode);
     std::uint32_t IsUiSelectionMode4Field298Is2();
     std::uint32_t IsUiSelectionParam1(std::uint32_t value);
     std::uint32_t IsUiSelectionParam2(std::uint32_t value);
-    std::uint32_t IsWalkingJob(std::uint32_t job);
+    bool IsWalkingJob(std::uint32_t job);
     std::uint32_t JobAfter01Or37(std::uint32_t job);
     void JoinAreasAtTile(std::uint32_t x, std::uint32_t y);
     void LeaveBuildingSlot(std::uint32_t settlerId);

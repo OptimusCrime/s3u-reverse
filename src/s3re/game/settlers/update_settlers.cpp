@@ -55,7 +55,7 @@ JobResult RunJob(SettlerContext& ctx) {
 // 0x4e9670: Moves every settler on by one step of its current job: walking, working in its building, carrying,
 // building, fighting, sailing. This is where almost everything the settlers do happens.
 std::uint32_t CGameData::UpdateSettlers() {
-    FrameSlots frame;
+    std::uint32_t lastPile = 0;
     for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
         Settler& settler = SettlerAt(this, n);
         if (settler.owner == kFree) {
@@ -76,7 +76,7 @@ std::uint32_t CGameData::UpdateSettlers() {
         if (job > kLastJob) {
             continue;
         }
-        SettlerContext ctx{this, n, settler, job, type, typeClass, frame};
+        SettlerContext ctx{this, n, settler, job, type, typeClass, lastPile};
         const JobResult result = RunJob(ctx);
         if (result == JobResult::Again) {
             --n;  // 0x4f9214
