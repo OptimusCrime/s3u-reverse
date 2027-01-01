@@ -34,6 +34,17 @@ Linux) in their documents and the archive.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2027-01-01 (113): start-up objects, 60 more unit tests, damaged files
+- **The start-up objects are ordinary globals** (`g_config`, `g_gameSettings`, `g_gameFolder`, seven texts), constructed by the language instead of in S3.EXE's memory. Every seed and draw of
+  `rand()` at the start and over three games is as before (logged by a temporary build). The program's end no longer takes them apart while other threads may run.
+- **Damaged maps and savegames are refused** (`game/fileformats/file_check.h`) where S3.EXE searches for ever or reads past a chunk's end. Every real map and savegame found counts as whole
+  (502 and 173 files, copies among them, all savegames of version 160; 150 to 159 could not be tried). `docs/known_differences.md`.
+- **Own fault found by a new test:** closing a network session could delete a player's record twice (three players or more; from the clean-up).
+- **585 unit tests**, 30 % of the lines by themselves and 60 % with the 46 games; `tools/unused_functions.py` no longer skips functions with `std::` types (two functions nobody called are gone).
+- **Checked, the user's screen not used:** Windows: 46 games, the unit tests. Linux: all 12 menu scripts, all 38 sets of pictures, a network game of two. GitHub: Linux, macOS.
+  **Not on this state:** menus, pictures and the lobby on Windows; three players through the relay (worth doing: that is where the fault was); a Mac.
+- **Next:** those Windows checks when the screen is free; then `docs/todo/network.md`.
+
 ### 2027-01-01 (112): no Watcom, no DirectPlay, owners for the memory, readable code, 527 unit tests
 - **The last Watcom containers are gone** (lists, dictionaries: `containers::Dictionary` over `std::map`, which keeps the original's random draws).
 - **The network session is a class of ours** (`src/s3re/host/network_session.h`) instead of DirectPlay's interface. **Players whose simulation has another version are refused**, with the
@@ -53,7 +64,7 @@ Linux) in their documents and the archive.
   before. GitHub builds and tests on macOS; **nobody has played this state on a Mac.**
 - **One standstill, cause not proven:** the set `place-roman` timed out once on Windows (the draw thread stood still from some moment on) and passed alone. Probably the window lost the focus
   when another check was started; the log says so from now on (`the window lost the focus`). `check_all_screens.py` with a name no set has passed "0 of 0": an error now.
-- **Next:** the long game on the Mac; what is left in `docs/todo/cleanup.md` (start-up objects first) and the unit tests listed in `docs/todo/evidence.md`; then `docs/todo/network.md`.
+- **Next:** the long game on the Mac; what is left in `docs/todo/cleanup.md`; then `docs/todo/network.md`.
 
 ### 2026-12-31 (111): formatting, linting, one program, no DirectPlay, no old C runtime
 - **Tools:** clang-format (also puts braces around every body) and clang-tidy, GoogleTest, `checks.yml` on every push (sources, Linux, macOS, lobby server).
