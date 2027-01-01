@@ -114,17 +114,14 @@ struct CCampaignDialog : ui::CDialog {
     CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number);
     ~CCampaignDialog() noexcept(false) override;  // 0x4797e0
 
-    s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
-    std::int32_t mission;                         // 0x00c8
-    std::uint8_t unk00cc[0x4];
-    ui::CTextView briefing_view;  // 0x00d0
-    std::uint8_t unk0524[0x4];
-    ui::CTextView goals_view;      // 0x0528 probably the goals
-    ui::CStaticFrame frame;        // 0x097c
-    ui::CTextButton start_button;  // 0x09a4
-    ui::CTextButton back_button;   // 0x0a38 result 1
-    std::uint8_t unk0acc[0x4];
+    s3re::game::menus::CDrawThread* draw_thread;         // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;            // 0x00c4
+    std::int32_t mission;                                // 0x00c8
+    ui::CTextView briefing_view;                         // 0x00d0
+    ui::CTextView goals_view;                            // 0x0528 probably the goals
+    ui::CStaticFrame frame;                              // 0x097c
+    ui::CTextButton start_button;                        // 0x09a4
+    ui::CTextButton back_button;                         // 0x0a38 result 1
     ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
     void OnStartMission(ui::CScreenElement* sender);
@@ -141,11 +138,9 @@ struct CBriefingDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
     ui::CTextView text_view;                      // 0x00c8
-    std::uint8_t unk051c[0x4];
-    ui::CTextView title_view;     // 0x0520
-    ui::CTextButton ok_button;    // 0x0974
-    ui::CTextButton back_button;  // 0x0a08
-    std::uint8_t unk0a9c[0x4];
+    ui::CTextView title_view;                     // 0x0520
+    ui::CTextButton ok_button;                    // 0x0974
+    ui::CTextButton back_button;                  // 0x0a08
 };
 
 // CGameStatsDialog: the statistics after a game.
@@ -157,7 +152,6 @@ struct CGameStatsDialog : ui::CDialog {
     ui::CStaticText title;                     // 0x00c4
     ui::CListView list;                        // 0x0108
     CButton close_button;                      // 0x06c4 the whole screen
-    std::uint8_t unk0734[0x4];
 };
 
 // CCampaignEndDialog: the picture after the last mission.
@@ -193,7 +187,6 @@ struct CMessageBox : ui::CDialog {
     std::unique_ptr<ui::CTextButton> ok_button;      // 0x00c8
     std::unique_ptr<ui::CTextButton> cancel_button;  // 0x00cc
     std::unique_ptr<ui::CEditControl> input_field;   // 0x00d0 null: no input field (the original never freed it)
-    std::uint8_t unk00d4[0x4];
     ui::CFunctor1<ui::CScreenElement*, CMessageBox> ok_functor;  // 0x00d8
 
     void OnOk(ui::CScreenElement* arg1);

@@ -91,13 +91,10 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     s3re::game::CMessageBox* message_box;  // +0x130 the one being shown (ShowMessageBox)
     std::uint8_t message_box_shown;        // +0x134 1 while a message box is shown
                                            //        startup map (checked by us)
-    std::uint8_t unk135[0x13c - 0x135];
-    std::int32_t modal_depth;  // +0x13c RunModalDialog's nesting
-    std::uint8_t exiting;      // +0x140 ExitMenus posted its message
-    std::uint8_t unk141[3];
-    std::int32_t campaign_mission;    // +0x144 set to -1 when a loaded game starts; the campaign mission chosen
-    std::uint8_t amazons_cd_checked;  // +0x148
-    std::uint8_t unk149[3];
+    std::int32_t modal_depth;              // +0x13c RunModalDialog's nesting
+    std::uint8_t exiting;                  // +0x140 ExitMenus posted its message
+    std::int32_t campaign_mission;         // +0x144 set to -1 when a loaded game starts; the campaign mission chosen
+    std::uint8_t amazons_cd_checked;       // +0x148
 
     bool IsCDPresent(std::uint32_t value);
     void OnVideoFinished();

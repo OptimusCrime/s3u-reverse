@@ -53,7 +53,7 @@ void lobby::LobbyClient::NewSession() {
     delete client->session;
 
     client->session = nullptr;
-    client->unkB1 = 0;
+    client->logonRunning = 0;
     client->loggedIn = 0;
     client->session = new lobby::LobbySession();
     client->session->SetIndexServers(client->indexServerAddresses);

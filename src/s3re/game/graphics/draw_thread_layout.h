@@ -29,10 +29,8 @@ struct CDrawThread : framework::CGameDrawThread {
     framework::CEvent* frame_done;            // +0x64 set when a frame's draw data was taken
     std::uint8_t no_drawer;                   // +0x68 OnStart makes no drawer (CGameThread's OnStart)
     std::uint8_t initialized;                 // +0x69
-    std::uint8_t unk6a[2];
-    std::uint32_t start_wparam;  // +0x6c
-    std::uint8_t lobby;          // +0x70
-    std::uint8_t unk71[3];
+    std::uint32_t start_wparam;               // +0x6c
+    std::uint8_t lobby;                       // +0x70
 
     void FetchDrawData();
     std::uint32_t Setup(DrawDataSlot* slot, framework::CEvent* producer, framework::CEvent* frameDone,

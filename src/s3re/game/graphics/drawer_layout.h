@@ -124,7 +124,6 @@ struct CDrawer : framework::CGameDrawer {
     std::uint8_t lobby;  // +0x05f6d4 the constructor's lobby flag (CDrawThread +0x70)
     // +0x05f6d5 the cursor is drawn into mouse_surface (else Windows' cursor)
     std::uint8_t software_cursor;
-    std::uint8_t unk05f6d6[0x5f6d8 - 0x5f6d6];
     gfx::CMouseSurface* mouse_surface;  // +0x05f6d8 the Dirk::CMouseSurface of the software cursor
     // +0x05f6dc the current mouse cursor (0..8; -1 none), SetMouseCursor 0x42cb60
     std::int32_t cursor_id;
@@ -132,7 +131,6 @@ struct CDrawer : framework::CGameDrawer {
     std::unique_ptr<CTextSurface> text_surface;
     // +0x05f6e4 1: primary_surface is a flip chain (InitSurfaces 0x42e430)
     std::uint8_t flipping;
-    std::uint8_t unk05f6e5[0x5f6e8 - 0x5f6e5];
     // +0x05f6e8 the landscape surface's view rect (left = g_sidebarWidth,
     //   top = g_layout7dfd58, + g_screenWidth / Height; InitSurfaces)
     std::int32_t landscape_view[4];

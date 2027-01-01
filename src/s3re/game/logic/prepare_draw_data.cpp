@@ -175,7 +175,6 @@ void CopyScalars(const Frame& f) {
     draw->build_page = world->ui_selection_param1;
     draw->build_item = world->ui_selection_param2;
     draw->statistics_page = world->ui_2d290[0];
-    draw->unk070 = world->ui_2d290[1];
     draw->menu_page = static_cast<std::uint32_t>(world->ui_special_menu);
     draw->soldier_bars_hidden = world->ui_2d29c;
     draw->settlers_page = world->ui_2d2a0;
@@ -257,8 +256,6 @@ void ComputeView(Frame& f) {
     draw->grid_y = Add(Mul(originRow, 9), 200);
     draw->scroll_add_x = f.view_x & 15;
     draw->scroll_add_y = Sub(Sub(f.view_y, Mul(originRow, 9)), 200);
-    draw->unk054 = f.thread->unk068;
-    draw->unk058 = f.thread->unk06c;
     draw->map_size = world->map_size;
     draw->visible_columns = columns;
     draw->visible_rows = rows;
@@ -1213,7 +1210,7 @@ void FillOutsideCell(DrawCell& cell) {
     cell.direction = 0;
     cell.settler = 0;
     cell.marker = 0;
-    cell.unk06 = 0;
+    cell.tile_flags = 0;
     cell.seen_object = 0;
     cell.pile_or_building = 0;
     cell.unk2e = 0;
@@ -1268,7 +1265,7 @@ void CopyTile(const Frame& f, DrawCell& cell, Tile& tile, std::uint32_t phase, s
     cell.shading = tile.shade;
     cell.object = tile.object;
     cell.seen_object = tile.seen_object;
-    cell.unk06 = tile.flags;
+    cell.tile_flags = tile.flags;
     cell.marker = tile.search_mark == world->search_generation ? tile.overlay_value : 0;
     cell.owner = tile.owner;
     const std::uint8_t flags = tile.draw_flags;

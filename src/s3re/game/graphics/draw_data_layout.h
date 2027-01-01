@@ -20,17 +20,17 @@ constexpr std::uint32_t kShownBorder = 0xfe;
 
 // One visible map cell (48 bytes).
 struct DrawCell {
-    std::uint8_t lift;       // +0x00 drawn this many pixels higher (the terrain height)
-    std::uint8_t shading;    // +0x01 the terrain's brightness factor (times the light, +0x05 low 6 bits;
-                             //       the landscape renderer 0x54cbd0)
-    std::uint8_t terrain;    // +0x02 the terrain type (picks the landscape texture, 0x54cbd0; 0x50 and
-                             //       2..7 are waters for QueueLandscapeObject)
-    std::uint8_t object;     // +0x03 the landscape object (tile byte 7)
-    std::uint8_t owner;      // +0x04 player (0xff: none)
-    std::uint8_t direction;  // +0x05 low 6 bits: the light (the sprites' parameter / 4; times +0x01 the
-                             //       terrain's shade in 0x54cbd0); bit 7: the cell changed (its
-                             //       triangles are drawn again)
-    std::uint8_t unk06;
+    std::uint8_t lift;               // +0x00 drawn this many pixels higher (the terrain height)
+    std::uint8_t shading;            // +0x01 the terrain's brightness factor (times the light, +0x05 low 6 bits;
+                                     //       the landscape renderer 0x54cbd0)
+    std::uint8_t terrain;            // +0x02 the terrain type (picks the landscape texture, 0x54cbd0; 0x50 and
+                                     //       2..7 are waters for QueueLandscapeObject)
+    std::uint8_t object;             // +0x03 the landscape object (tile byte 7)
+    std::uint8_t owner;              // +0x04 player (0xff: none)
+    std::uint8_t direction;          // +0x05 low 6 bits: the light (the sprites' parameter / 4; times +0x01 the
+                                     //       terrain's shade in 0x54cbd0); bit 7: the cell changed (its
+                                     //       triangles are drawn again)
+    std::uint8_t tile_flags;         // +0x06 Tile::flags
     std::uint8_t marker;             // +0x07 1..0x20: a marker drawn on the cell (QueueLandscapeObject's tail)
     std::uint16_t seen_object;       // +0x08 (0xf800 bits 0x1800: an object seen under the fog, low byte)
     std::uint16_t pile_or_building;  // +0x0a a pile: low 7 bits the frame + 1 (0 = nothing), bits 7..14 the object
@@ -150,8 +150,6 @@ struct DrawDataView {
     std::uint32_t clock;               // +0x048 the animation clock (cycling animations are phased by it)
     const std::uint16_t* minimap;      // +0x04c the minimap pixels (g_minimapWidth squared)
     const Race* race_table;            // +0x050 copied to drawer +0x204 (Render::Entry204's table)
-    std::int32_t unk054;               // +0x054 CLogicThread +0x68 (PrepareDrawData)
-    std::int32_t unk058;               // +0x058 CLogicThread +0x6c
     std::int32_t sound_level;          // +0x05c -1: no settler sounds; else a settler's work sound plays when its
                                        //        high byte is <= this (CDrawer::QueueSettler 0x4c85a0)
     std::int32_t panel_menu;           // +0x060 a UI mode (1 and 4 draw markers in QueueLandscapeObject); the
@@ -160,7 +158,6 @@ struct DrawDataView {
                                        //        menu's page)
     std::int32_t build_item;           // +0x068 in mode 1: an item of that group
     std::int32_t statistics_page;      // +0x06c in menu 2: its page 1..4 (DrawPanel)
-    std::int32_t unk070;               // +0x070 the world's +0x2d294
     std::uint32_t menu_page;           // +0x074 in mode 4: 2..13 draw the marker; in menus 4, 5 and 7 the
                                        //        page (DrawPanel)
     std::int32_t soldier_bars_hidden;  // +0x078 in menu 5, page 1: 0 draws the bars (DrawPanel)

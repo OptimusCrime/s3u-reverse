@@ -39,7 +39,6 @@ struct CFTPThread : framework::CMessagedThread {
     containers::Vector<unsigned> versions;  // the files' versions (registered with patches)
     std::uint32_t progress;
     std::uint8_t done;
-    std::uint8_t unk08d[3];
     std::uint32_t error;  // the caught error's code
     std::string status;
 

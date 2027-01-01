@@ -207,16 +207,14 @@ struct CGameThread : CThread {
     virtual void Step() = 0;                  // one round of the thread's work
     virtual void OnActivate(bool nowActive);  // 0x5b6520
 
-    std::uint8_t active;         // the application is active
-    std::uint8_t wait_inactive;  // an inactive thread waits on its event instead of stepping
-    std::uint8_t unk2a[2];
+    std::uint8_t active;            // the application is active
+    std::uint8_t wait_inactive;     // an inactive thread waits on its event instead of stepping
     std::uint32_t requests;         // bit 1 quit, 2 activation change, 4 stop
     std::uint8_t requested_active;  // the activation SetActive asked for
-    std::uint8_t unk31[3];
-    CCriticalSection section;   // guards requests
-    CEvent event;               // set while active
-    std::uint32_t stop_result;  // what Main returns after a stop request
-    std::int32_t com_count;     // COM initializations not undone yet
+    CCriticalSection section;       // guards requests
+    CEvent event;                   // set while active
+    std::uint32_t stop_result;      // what Main returns after a stop request
+    std::int32_t com_count;         // COM initializations not undone yet
 
     void RequestQuit();
     void RequestStop(std::uint32_t result);
@@ -291,7 +289,6 @@ struct CDirectXApplication : CWindowedApp {
     bool IsActive() const;
 
     std::uint8_t active;  // the application is active (0 after construction)
-    std::uint8_t unk1d[3];
 };
 
 // The application with its game threads.

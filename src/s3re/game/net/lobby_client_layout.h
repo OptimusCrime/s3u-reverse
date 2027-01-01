@@ -267,8 +267,7 @@ struct LobbyClient : framework::CObject {
     std::string logon90;                       // passed to Logon
     std::string serverName;                    // the server LogonToServer was given
     std::uint8_t loggedIn;                     // cleared by Logout (0x5dd380)
-    std::uint8_t unkB1;                        // cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
-    std::uint8_t unkB2[2];
+    std::uint8_t logonRunning;                 // LogonToServer has the addresses and waits for the answer
 
     void AnswerPrivateChat(const PrivateChat* chat, bool accept);
     void ClosePrivateChat(const PrivateChat* a0);
