@@ -48,6 +48,9 @@ set(S3RE_SOURCES
     msvc6/start_program.cpp
     msvc6/system_c.h
 
+    # containers/: our own containers over std:: with the original's visible behaviour
+    containers/dictionary.cpp
+
     # watcom/: Watcom container library code
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp

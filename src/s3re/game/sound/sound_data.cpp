@@ -121,8 +121,6 @@
 #include "game/framework/exceptions.h"
 #include "game/replacements.h"
 #include "system/program.h"
-#include "watcom/skip_list.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -153,8 +151,6 @@ using sound::CSoundData;
 using sound::SndFileHeader;
 
 constexpr std::uint32_t kPathBuffer = 0x400;
-constexpr std::uint32_t kDictProbability = 3;
-constexpr std::uint32_t kDictMaxLevels = 8;
 constexpr std::int32_t kNoValue = -1;
 
 // Source lines (Dirk\SoundData.cpp).
@@ -184,20 +180,6 @@ constexpr std::size_t kName01 = kGfxGroupNameCount - 2;
 
 // The primary buffer's IDirectSoundBuffer.
 framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) { return sound->primary->buffer; }
-
-// ---------------------------------------------------------------------------
-// The skip-list dictionaries
-// ---------------------------------------------------------------------------
-
-// The value of the node with these links.
-framework::CSoundEffect* NodeValue(const watcom::SkipLinks* node) {
-    return sound::EffectDict::Node::Of(node)->pair.value;
-}
-
-// The next node on level 0 (null at the end); a null `node` starts at the header.
-const watcom::SkipLinks* NextNode(const sound::EffectDict& effects, const watcom::SkipLinks* node) {
-    return node != nullptr ? node->next[0] : effects.header->next[0];
-}
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -310,8 +292,7 @@ std::string SndFileName(const char* group) {
 
 S3RE_METHOD(0x005fdb60, sound::CSoundData::CSoundData);
 
-sound::CSoundData::CSoundData()
-    : enabled(0), folder(), effects(kDictProbability, kDictMaxLevels), lastUse(kDictProbability, kDictMaxLevels) {
+sound::CSoundData::CSoundData() : enabled(0), folder() {
     createdTime = Milliseconds();
     unk148 = kNoValue;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
@@ -360,9 +341,7 @@ S3RE_METHOD(0x005fde20, sound::CSoundData::ReleaseBuffers);
 // (before the DirectSound object goes away).
 void sound::CSoundData::ReleaseBuffers() {
     CSoundData* const sound = this;
-    for (const watcom::SkipLinks* node = NextNode(sound->effects, nullptr); node != nullptr;
-         node = NextNode(sound->effects, node)) {
-        framework::CSoundEffect* const effect = NodeValue(node);
+    for (const auto& [key, effect] : sound->effects) {
         if (effect != nullptr) {
             effect->Destroy();
             msvc6::GameOperatorDelete(effect);
@@ -377,9 +356,8 @@ void sound::CSoundData::ReleaseBuffers() {
 namespace {
 
 void RestoreEffects(CSoundData* sound) {
-    for (const watcom::SkipLinks* node = NextNode(sound->effects, nullptr); node != nullptr;
-         node = NextNode(sound->effects, node)) {
-        NodeValue(node)->Restore();
+    for (const auto& [key, effect] : sound->effects) {
+        effect->Restore();
     }
 }
 

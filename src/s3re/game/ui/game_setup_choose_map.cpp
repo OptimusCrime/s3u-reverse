@@ -50,7 +50,6 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "watcom/skip_list.h"
 
 #include <cstddef>
 #include <utility>
@@ -106,7 +105,7 @@ void ReadTeamSetups(CGameSetupDialog* self) {
         if (chunk == nullptr) {
             break;
         }
-        *self->team_setups.ValueOf(static_cast<int>(index)) = chunk->name;
+        self->team_setups.ValueOf(static_cast<std::int32_t>(index)) = chunk->name;
         self->map_file->ReleaseChunk(kChunkTeamSetup, index);
     }
 }
@@ -117,7 +116,7 @@ void ApplyChosenMap(CGameSetupDialog* self) {
     const std::uint8_t selected = self->teams_locked != 0 ? 1 : 0;
     self->computers_locked = selected;
     self->humans_locked = selected;
-    self->team_setup = self->team_setups.count != 0 ? 0 : 1;
+    self->team_setup = !self->team_setups.empty() ? 0 : 1;
     self->team_variant = 0;
     const bool eligible = self->single_player != 0 || self->shared->online == 0;
     if (eligible && self->team_setup == 1) {

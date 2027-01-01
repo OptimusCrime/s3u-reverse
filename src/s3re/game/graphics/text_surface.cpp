@@ -72,7 +72,6 @@
 #include "registration.h"
 #include "system/drawing.h"
 #include "system/program.h"
-#include "watcom/value_skip_list.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -194,11 +193,8 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
     return format;
 }
 
-// vFonts[font] (0x4a8601..0x4a8628): the dictionary's operator[] inlined:
-// find the key, else insert the pair (key, its current value); the HFONT
-// is the node's value. (An insert that fails returns null and the original
-// then reads address 0: it would crash.)
-void* FontHandle(CTextSurface* surface, std::int32_t font) { return *surface->fonts.ValueOf(font); }
+// vFonts[font] (0x4a8601..0x4a8628).
+void* FontHandle(CTextSurface* surface, std::int32_t font) { return surface->fonts.ValueOf(font); }
 
 // `target` = string(string(text)) as the original inlines it into an empty
 // string: a temporary from the text, a copy of it, assign, free both
@@ -226,18 +222,11 @@ void* FontHandle(CTextSurface* surface, std::int32_t font) { return *surface->fo
 //   the iterator is past the end; clear (0x60bd80). EAX = clear's.
 // ---------------------------------------------------------------------------
 
-namespace {
-
-constexpr std::uint32_t kFontsProbability = 3;
-constexpr std::uint32_t kFontsLevels = 8;
-
-}  // namespace
-
 S3RE_METHOD(0x004a77c0, CTextSurface::CTextSurface);
 
 // Purpose: constructor of the text surface (no bitmap yet, an empty font
 // dictionary).
-CTextSurface::CTextSurface() : fonts(kFontsProbability, kFontsLevels) {
+CTextSurface::CTextSurface() {
     bitmap = nullptr;
     bits = nullptr;
     pitch = 0;
@@ -261,9 +250,8 @@ void CTextSurface::DestroyBitmapAndFonts() {
     CTextSurface* const surface = this;
     DropDrawingObject(surface->bitmap);
     surface->bitmap = nullptr;
-    for (const watcom::SkipLinks* links = surface->fonts.header->next[0]; links != nullptr;) {
-        DropDrawingObject(CTextSurface::FontDict::Node::Of(links)->pair.value);
-        links = links->next[0];
+    for (const auto& [id, font] : surface->fonts) {
+        DropDrawingObject(font);
     }
     surface->fonts.Clear();
 }
@@ -338,7 +326,7 @@ void CTextSurface::AddFont(std::int32_t font, const std::string* face, std::int3
         created = defaultFont;
     }
     // A failed insert (null) makes the original write to address 0.
-    *this->fonts.ValueOf(font) = static_cast<SystemFont*>(created);
+    fonts.ValueOf(font) = static_cast<SystemFont*>(created);
 }
 
 S3RE_METHOD(0x004a8bd0, CTextSurface::Lock);

@@ -79,7 +79,7 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
     const std::uint32_t variant = self->team_variant;
     containers::Vector<int>& a = self->humans_per_team;
     containers::Vector<int>& b = self->computers_per_team;
-    if (setup == kSetupFree && self->team_setups.count != 0) {
+    if (setup == kSetupFree && !self->team_setups.empty()) {
         // 0x48a175: the map's party setup.
         if (self->teams_locked == 0) {
             self->humans_locked = 0;

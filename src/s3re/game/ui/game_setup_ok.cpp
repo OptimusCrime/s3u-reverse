@@ -77,7 +77,7 @@ bool LoadSavedGame(const CGameSetupDialog& dialog) {
 }
 
 void StartNewGame(CGameSetupDialog& dialog) {
-    const std::int32_t setup = (dialog.team_setup == 0 && dialog.team_setups.count != 0)
+    const std::int32_t setup = (dialog.team_setup == 0 && !dialog.team_setups.empty())
                                    ? static_cast<std::int32_t>(dialog.team_variant)
                                    : kNoTeamValue;
     const std::string path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;

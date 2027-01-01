@@ -2,15 +2,14 @@
 // random numbers they draw, which the original shares with the rest of the thread: each entry that is put in draws,
 // one that is refused does not. Worked out by hand from the original's random level 0x60bca0, apart from our code.
 
+#include "containers/dictionary.h"
 #include "game/globals.h"
 #include "msvc6/random.h"
-#include "watcom/value_skip_list.h"
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
 #include <initializer_list>
-#include <memory>
 #include <string>
 
 namespace s3re {
@@ -21,34 +20,22 @@ using game::g_skipListRandomBitsLeft;
 
 // The dictionary under test, with the operations the game uses.
 class Numbers {
-    using Dictionary = watcom::WCValSkipListDict<int, int>;
-    using Node = Dictionary::Node;
-
 public:
-    Numbers() : dictionary_(std::make_unique<Dictionary>(3u, 8u)) {}
-    Numbers(const Numbers& other) : dictionary_(std::make_unique<Dictionary>(*other.dictionary_)) {}
-
-    bool Insert(int key, int value) {
-        const Dictionary::Pair pair{key, value};
-        return dictionary_->Plain()->BaseInsert(&pair) != nullptr;
-    }
-    int* Find(int key) {
-        watcom::SkipLinks* const links = dictionary_->Plain()->BaseFind(&key);
-        return links != nullptr ? Node::Of(links)->pair.Value() : nullptr;
-    }
-    int& ValueOf(int key) { return *dictionary_->ValueOf(key); }
-    bool Remove(int key) { return dictionary_->Plain()->BaseRemove(&key) != 0; }
-    void Clear() { dictionary_->Clear(); }
-    int Size() const { return dictionary_->count; }
+    bool Insert(int key, int value) { return dictionary_.Insert(key, value); }
+    int* Find(int key) { return dictionary_.Find(key); }
+    int& ValueOf(int key) { return dictionary_.ValueOf(key); }
+    bool Remove(int key) { return dictionary_.Remove(key); }
+    void Clear() { dictionary_.Clear(); }
+    int Size() const { return static_cast<int>(dictionary_.size()); }
     template <typename Visit>
     void ForEach(Visit visit) {
-        for (watcom::WCValSkipListDictIter<int, int> entry(*dictionary_); ++entry != 0;) {
-            visit(entry.Entry().key, *entry.Entry().Value());
+        for (const auto& [key, value] : dictionary_) {
+            visit(key, value);
         }
     }
 
 private:
-    std::unique_ptr<Dictionary> dictionary_;
+    containers::Dictionary<int, int> dictionary_;
 };
 
 std::string Text(Numbers& numbers) {
@@ -199,6 +186,28 @@ TEST_F(Dictionaries, ACopyDrawsForEachOfItsEntries) {
     ExpectDrawn(26962, 7, 24464);  // forty entries
     copy.ValueOf(3) = 1;
     EXPECT_EQ(-3, *numbers.Find(3));
+}
+
+// What a value is told when it goes: in the order of the keys.
+struct Teller {
+    std::string* told;
+    int id;
+    Teller(std::string* told_, int id_) : told(told_), id(id_) {}
+    Teller(const Teller& other) : told(other.told), id(other.id) {}
+    Teller& operator=(const Teller&) = delete;
+    ~Teller() { *told += std::to_string(id) + ' '; }
+};
+
+TEST_F(Dictionaries, TheValuesGoInTheOrderOfTheirKeys) {
+    std::string told;
+    {
+        containers::Dictionary<int, Teller> tellers;
+        for (const int key : {4, 9, 1, 7, 2, 8}) {
+            tellers.Insert(key, Teller(&told, key));
+        }
+        told.clear();
+    }
+    EXPECT_EQ(std::string("1 2 4 7 8 9 "), told);
 }
 
 }  // namespace
