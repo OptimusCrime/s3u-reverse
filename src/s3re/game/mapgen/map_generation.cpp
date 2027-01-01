@@ -243,7 +243,6 @@ void CGameData::MarkTerrainEdge(std::uint32_t terrain) {
             }
         }
     }
-    static_cast<std::uint32_t>(MapSize(this) - 1);
 }
 
 S3RE_METHOD(0x00519440, CGameData::ExpandTerrain);

@@ -210,7 +210,7 @@ void framework::CThread::Start(framework::CThread* parameter) {
 }
 
 // Shows a framework window.
-void framework::CWindowBase::Show() { static_cast<std::uint32_t>(ChangeWindowShow(WindowOf(this), kShowWindow)); }
+void framework::CWindowBase::Show() { ChangeWindowShow(WindowOf(this), kShowWindow); }
 
 // Whether the calling thread has a Windows message waiting (the message stays in the queue).
 bool framework::CMessageQueue::HasPendingMessage() const {
