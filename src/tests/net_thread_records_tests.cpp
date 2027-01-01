@@ -36,6 +36,25 @@ CAnnounceType Announce(PacketBytes packet, std::initializer_list<int> playersInG
     return CAnnounceType(std::move(packet), 1000, present);
 }
 
+// The queue to the logic thread and the local player belong to others, who delete them after the thread.
+TEST(NetThreadRecords, WhatTheThreadWaitsForOutlivesIt) {
+    struct Event : framework::CEvent {
+        explicit Event(int* deleted) : deleted_(deleted) {}
+        ~Event() noexcept(false) override { ++*deleted_; }
+        int* deleted_;
+    };
+    int deleted = 0;
+    auto* const event = new Event(&deleted);
+    {
+        NetThread thread;
+        thread.waits.Append(event);
+    }
+    EXPECT_EQ(0, deleted);
+    if (deleted == 0) {
+        delete event;
+    }
+}
+
 TEST(NetThreadRecords, RequestIsFoundByItsSenderAndNumber) {
     RequestVector requests;
     requests.Append(CRequestType(Packet(1, 7, 0), 500));

@@ -325,6 +325,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
             p.kill()
             codes.append("killed")
     print(f"check_multiplayer: {mode}: exit codes {codes} after {time.time() - started:.0f} s")
+    # A game that crashes while it closes has left a good trace (2027-01-01: every network game did, unnoticed).
+    args.all_ended_well = mode != "ours" or bool(args.kill) or not any(codes)
     if server is not None:
         server.terminate()
         server.wait(timeout=10)
@@ -589,14 +591,19 @@ def main():
                 for name in COPIED:
                     if os.path.exists(os.path.join(host_dir, name)):
                         shutil.copy2(os.path.join(host_dir, name), folder)
+        all_ended_well = True
         for mode in modes:
             results[mode] = run_pair(mode, host_dir=host_dirs[mode], guest_dirs=guest_dirs[mode], out_dir=out_dir, args=args)
+            all_ended_well &= args.all_ended_well
 
     ok = True
     if args.kick:
         ok = compare_kicks(results)
     if args.other_version:
         ok = refused(results["ours"]["guest"][0])
+    if not all_ended_well:
+        print("check_multiplayer: ours: FAIL (a program ended with an error, see the exit codes)")
+        ok = False
     for mode in modes if args.kill else []:
         left = [role for role in results[mode] if role != args.kill.partition(":")[0]]
         for role in left[1:]:
