@@ -134,8 +134,6 @@ framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData
     : width(0),
       height(0),
       blit(nullptr),
-      unk88(0),
-      unk8c(0),
       graphics(graphicsData),
       texture_starts(kLandscapeTextures),
       texels(kTexelBytes),

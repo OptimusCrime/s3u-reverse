@@ -82,10 +82,9 @@ struct CDrawer : framework::CGameDrawer {
                                             //        last set by the frame drawer 0x4b26c0
     // +0x0f4 1: the frame drawer copied the whole minimap last frame
     std::int32_t minimap_copied;
-    std::int32_t panel_redraw;          // +0x0f8 1: the side panel is drawn again next frame
-                                        //        (CDrawer::DrawPanel 0x4b4d00)
-    std::int32_t panel_buttons_redraw;  // +0x0fc 1: the buttons below the panel are drawn again
-    std::uint8_t unk100[0x204 - 0x100];
+    std::int32_t panel_redraw;                     // +0x0f8 1: the side panel is drawn again next frame
+                                                   //        (CDrawer::DrawPanel 0x4b4d00)
+    std::int32_t panel_buttons_redraw;             // +0x0fc 1: the buttons below the panel are drawn again
     const Race* race_table;                        // +0x204 the draw data's +0x50 (Render::Entry204 0x4c7ab0)
     std::int32_t label_text;                       // +0x208 the label's text id (the frame drawer 0x4b26c0)
     DrawQueue<ShadowRecord, 4000> shadows;         // +0x00020c

@@ -142,12 +142,13 @@ struct InputMessage {
     std::uint8_t type;       // input::kKeyDown and so on
     std::uint8_t modifiers;  // the window's modifier keys
     std::uint8_t value;      // (0x20: the MCI notification flags)
-    std::uint8_t unk03;
+    std::uint8_t unused3;
     std::uint8_t key;  // key down / up: the virtual key; a character: its byte
-    std::uint8_t unk05[3];
+    std::uint8_t unused5;
+    std::uint8_t character[2];  // a character: its 16 bits, the low byte first
     std::int16_t x;
     std::int16_t y;
-    std::uint8_t unk0c[8];
+    std::uint8_t unused12[8];
 };
 static_assert(sizeof(InputMessage) == 0x14);
 static_assert(offsetof(InputMessage, x) == 0x08);

@@ -221,7 +221,7 @@ bool ui::CEditControl::OnChar(ui::Message message) {
     bool handled = false;
     if (disabled == 0) {
         // The 32 bits at +6 of the message (a character message keeps its code there).
-        const std::uint32_t c = message.unk05[1] | static_cast<std::uint32_t>(message.unk05[2]) << 8 |
+        const std::uint32_t c = message.character[0] | static_cast<std::uint32_t>(message.character[1]) << 8 |
                                 static_cast<std::uint32_t>(message.x) << 16;
         const auto typed = static_cast<char16_t>(c);
         if (msvc6::IsPrintable(typed)) {

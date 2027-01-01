@@ -35,7 +35,7 @@ inline bool TypeInto(game::ui::CEditControl* edit, unsigned char c) {
     message.type = kCharacter;
     message.key = c;
     const std::uint16_t wide = c;
-    std::memcpy(message.unk05 + 1, &wide, sizeof(wide));
+    std::memcpy(message.character, &wide, sizeof(wide));
     return edit->Element()->OnChar(message);
 }
 

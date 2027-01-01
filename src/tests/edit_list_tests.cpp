@@ -38,8 +38,8 @@ protected:
         ui::Message message{};
         message.type = ui::message_type::kChar;
         message.key = static_cast<std::uint8_t>(letter);
-        message.unk05[1] = static_cast<std::uint8_t>(letter);
-        message.unk05[2] = static_cast<std::uint8_t>(letter >> 8);
+        message.character[0] = static_cast<std::uint8_t>(letter);
+        message.character[1] = static_cast<std::uint8_t>(letter >> 8);
         return edit_.OnChar(message);
     }
     // The letters that show.

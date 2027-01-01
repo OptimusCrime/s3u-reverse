@@ -75,7 +75,6 @@ S3RE_METHOD(0x005bf200, framework::CSurface::CSurface);
 // Default constructor of a surface (no surface yet).
 framework::CSurface::CSurface() {
     caps = 0;
-    unk48 = 0;
     pixelFormat[0] = 0;
 }
 

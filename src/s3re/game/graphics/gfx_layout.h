@@ -27,7 +27,8 @@ constexpr std::size_t kGroups = 70;
 // a C string per text, language by language (8 languages, see
 // re/graphics_formats.md; was "FrameTable" with frames per variant).
 struct TextTable {
-    std::uint8_t unk00[8];
+    std::uint32_t magic;             // +0x00 0x1904
+    std::uint32_t size;              // +0x04 the table's bytes
     std::uint16_t textsPerLanguage;  // +0x08
     std::uint16_t languages;         // +0x0a (8)
     std::uint32_t offsets[1];        // +0x0c variable length: [textsPerLanguage * language + text]
@@ -41,7 +42,8 @@ static_assert(offsetof(TextTable, offsets) == 0x0c);
 // checks the count), colorIndexedTables and shadowTables (the same check),
 // guiImageTables and landscapeTextureTables (no check).
 struct OffsetTable {
-    std::uint8_t unk00[6];
+    std::uint32_t magic;       // +0x00 a number per kind of table (re/graphics_formats.md)
+    std::uint16_t size;        // +0x04 the table's bytes
     std::uint16_t count;       // +0x06 (the animation table's number of entries)
     std::uint32_t offsets[1];  // +0x08 variable length
 };
@@ -51,7 +53,8 @@ static_assert(offsetof(OffsetTable, offsets) == 0x08);
 // A group's palette table (group 01; read by CGraphicsData::PalettePointer): like OffsetTable with one more number
 // (0x100) before the offsets. Each palette is 8 brightness levels of 256 16-bit colours (0x200 bytes per level).
 struct PaletteTable {
-    std::uint8_t unk00[6];
+    std::uint32_t magic;       // +0x00 0x2607
+    std::uint16_t size;        // +0x04 the table's bytes
     std::uint16_t count;       // +0x06 number of palettes (20 in siedler3_01)
     std::uint32_t unk08;       // +0x08 0x100 in the files
     std::uint32_t offsets[1];  // +0x0c variable length
@@ -64,7 +67,9 @@ static_assert(offsetof(PaletteTable, offsets) == 0x0c);
 // the group's view (the view is added); the header's first word is the
 // number of frames.
 struct SequenceTable {
-    std::uint32_t unk00[2];
+    std::uint32_t magic;         // +0x00 0x21702
+    std::uint16_t size;          // +0x04 the table's bytes
+    std::uint16_t count;         // +0x06
     std::uint32_t sequences[1];  // +0x08 variable length
 };
 static_assert(offsetof(SequenceTable, sequences) == 0x08);

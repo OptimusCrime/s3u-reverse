@@ -23,8 +23,10 @@ static_assert(offsetof(ImageList, offsets) == 8);
 
 // The start of a sprite's image.
 struct SpriteStart {
-    std::uint8_t unk00[8];
-    Point16 offset;  // +0x08 added to the position it is drawn at
+    std::uint16_t header_bytes[2];  // +0x00 a dword, 12 (at an even place only)
+    std::uint16_t width;            // +0x04
+    std::uint16_t height;           // +0x06
+    Point16 offset;                 // +0x08 added to the position it is drawn at
 };
 static_assert(offsetof(SpriteStart, offset) == 8);
 

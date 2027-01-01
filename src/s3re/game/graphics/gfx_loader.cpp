@@ -65,8 +65,10 @@ constexpr std::uint32_t kFileFlags = kFileNormal | kFileSequentialRead;
 
 // The header fields of a GFX file (re/graphics_formats.md).
 struct GfxFileHeader {
-    std::uint32_t magic;  // +0x00
-    std::uint8_t unk04[0x30];
+    std::uint32_t magic;              // +0x00
+    std::uint32_t unk04[3];           // +0x04 0x0c, 0, 0x54
+    ddraw::PixelFormat pixelFormat;   // +0x10
+    std::uint32_t fileSize;           // +0x30
     std::uint32_t textTable;          // +0x34
     std::uint32_t landscapeTable;     // +0x38
     std::uint32_t guiTable;           // +0x3c

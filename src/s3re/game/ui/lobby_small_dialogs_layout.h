@@ -32,26 +32,26 @@ namespace s3re::game {
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog : ui::CDialog {
     CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                 std::uint32_t unknown, std::uint32_t fillIn, const std::string& nameText,
+                 std::uint32_t askFirstLogon, std::uint32_t fillIn, const std::string& nameText,
                  const std::string& passwordText, std::uint32_t remember);  // 0x438d70
     ~CLogonDialog() noexcept(false) override;                               // 0x44f340
 
-    s3re::game::MenuSharedData* shared;                               // 0x00c0
-    s3re::game::gfx::CGraphicsData* graphics;                         // 0x00c4
-    s3re::game::menus::CDrawThread* draw_thread;                      // 0x00c8
-    std::uint8_t unk_cc;                                              // 0x00cc
-    std::uint8_t prefill;                                             // 0x00cd show the saved name
-    std::string name;                                                 // 0x00d0
-    std::string password;                                             // 0x00e0
-    ui::CStaticText title;                                            // 0x00f0
-    ui::CStaticText name_caption;                                     // 0x0134
-    ui::CStaticText password_caption;                                 // 0x0178
-    ui::WithElement<ui::CEditControl> name_edit;                      // 0x01bc
-    ui::WithElement<ui::CEditControl> password_edit;                  // 0x024c
-    ui::WithElement<ui::CTextButton> log_on_button;                   // 0x02dc
-    ui::WithElement<ui::CTextButton> button370;                       // 0x0370 the default button
-    ui::WithElement<ui::CTextButton> cancel_button;                   // 0x0404
-    ui::WithElement<ui::CTextButton> remember_box;                    // 0x0498
+    s3re::game::MenuSharedData* shared;               // 0x00c0
+    s3re::game::gfx::CGraphicsData* graphics;         // 0x00c4
+    s3re::game::menus::CDrawThread* draw_thread;      // 0x00c8
+    std::uint8_t ask_first_logon;                     // 0x00cc the next poll asks whether it is the first time
+    std::uint8_t prefill;                             // 0x00cd show the saved name
+    std::string name;                                 // 0x00d0
+    std::string password;                             // 0x00e0
+    ui::CStaticText title;                            // 0x00f0
+    ui::CStaticText name_caption;                     // 0x0134
+    ui::CStaticText password_caption;                 // 0x0178
+    ui::WithElement<ui::CEditControl> name_edit;      // 0x01bc
+    ui::WithElement<ui::CEditControl> password_edit;  // 0x024c
+    ui::WithElement<ui::CTextButton> log_on_button;   // 0x02dc
+    ui::WithElement<ui::CTextButton> button370;       // 0x0370 the default button
+    ui::WithElement<ui::CTextButton> cancel_button;   // 0x0404
+    ui::WithElement<ui::CTextButton> remember_box;    // 0x0498
     ui::CFunctor1<ui::CScreenElement*, CLogonDialog> log_on_functor;  // 0x0530
     ui::CFunctor1<ui::CScreenElement*, CLogonDialog> cancel_functor;  // 0x0548
     ui::CFunctor1<ui::CScreenElement*, CLogonDialog> edit_functor;    // 0x0560

@@ -31,13 +31,13 @@ const std::string& StoredLoginName() { return *g_config.PlayerName(); }
 // Builds the internet lobby's log-on dialog (name, password, "remember me", log-on and two other buttons), filled in
 // from the configuration or, when asked to, from the caller's name and password.
 CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                           std::uint32_t unknown, std::uint32_t fillIn, const std::string& nameText,
+                           std::uint32_t askFirstLogon, std::uint32_t fillIn, const std::string& nameText,
                            const std::string& passwordText, std::uint32_t remember)
     : CDialog(kScreen, graphicsData->GuiImagePointer(kBackground)),
       shared(sharedData),
       graphics(graphicsData),
       draw_thread(drawThread),
-      unk_cc(static_cast<std::uint8_t>(unknown)),
+      ask_first_logon(static_cast<std::uint8_t>(askFirstLogon)),
       prefill(static_cast<std::uint8_t>(fillIn)),
       name(),
       password(),

@@ -212,7 +212,6 @@ struct CSurface : CSimpleSurface {
     std::uint32_t caps;            // extra DDSCAPS bits (SetCaps 0x5bf3d0), or-ed in by every Create
     std::uint32_t pixelFormat[8];  // DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
     std::int32_t rect[4];          // RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
-    std::uint32_t unk48;           // zeroed by the constructor (unknown)
 
     std::int32_t DDGetDC(ddraw::DeviceContext* dcOut);
     std::uint32_t DDGetSurfaceDesc();
@@ -353,8 +352,6 @@ struct CLandscapeSurface : COffscreenSurface {
     CSimpleSurface* target;        // Create's third argument: the surface the visible area is copied to
     std::int32_t rect[4];          // Create's rect (left, top, right, bottom)
     SurfaceCopyFn blit;            // the copy routine (SetBlitFunction 0x54c930; 0 after the constructor)
-    std::uint32_t unk88;           // 0 after the constructor
-    std::uint32_t unk8c;           // 0 after the constructor
     gfx::CGraphicsData* graphics;  // (game/graphics/gfx_layout.h)
     std::vector<std::uint32_t> texture_starts;  // per landscape texture 0..216 where it starts in `texels`
     std::vector<std::uint8_t> texels;           // the textures as colour slots, each after a type byte
@@ -566,15 +563,6 @@ struct CLMMessageBlock {
     void SetSent(std::uint32_t time);
     const std::uint8_t* GetBytes() const;
 };
-
-// A lobby object known by its number.
-struct LobbyIdObject {
-    std::uintptr_t unk00;  // the vtable pointer
-    std::uint32_t id;      // after it
-    std::string unk08;
-    std::string unk18;
-};
-static_assert(offsetof(LobbyIdObject, id) == sizeof(void*));
 
 // A timer a thread can wait for (win32_timer.cpp): the system's waitable timer or, where there is none, a multimedia
 // timer that sets an event.

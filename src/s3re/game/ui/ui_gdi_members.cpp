@@ -6,6 +6,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/graphics/direct_draw.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
@@ -24,16 +25,6 @@
 namespace s3re::game {
 
 namespace {
-
-// Dialog::PixelFormat's copy of the screen format (0x7a8020, 8 dwords).
-struct ScreenPixelFormat {
-    std::uint32_t unk00[4];
-    std::uint32_t red_mask;    // 0x10
-    std::uint32_t green_mask;  // 0x14
-    std::uint32_t blue_mask;   // 0x18
-    std::uint32_t unk1c;
-};
-static_assert(sizeof(ScreenPixelFormat) == 0x20);
 
 constexpr std::uint32_t kTooltipFont = 12;        // Dialog::Font index for measuring
 constexpr std::uint32_t kTooltipTextFont = 0x20;  // the CStaticText's font argument
@@ -91,7 +82,7 @@ void ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect&
 // Draws a progress bar: the background, the filled part for the current value, then its children.
 void ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect& clip, const PixelRect& b) {
     PixelRect box = Element()->rect;
-    ScreenPixelFormat format;
+    ddraw::PixelFormat format;
     Dialog_PixelFormat(&format);
     const bool rgb565 = format.red_mask == kRed565 && format.green_mask == kGreen565 && format.blue_mask == kBlue565;
     const std::uint32_t background = PackColour(back_colour, rgb565);

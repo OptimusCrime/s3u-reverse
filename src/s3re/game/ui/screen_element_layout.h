@@ -146,7 +146,6 @@ struct CScreenGroup : virtual CScreenElement {
                                //      inside"; also picks Draw's clip
     ChildVector children;      // 0x0c
     CScreenElement* focus;     // 0x28 focused child
-    std::uint32_t unk2c;       // 0x2c
     CScreenElement* captured;  // 0x30 child that captured the input
     // What PushModal saved for PopModal (the last pushed is taken first; PopModal without a PushModal finds none).
     std::vector<CScreenElement*> saved_captured;  // 0x34

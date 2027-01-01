@@ -26,12 +26,6 @@ constexpr std::uint32_t kCreditsTrackGroup61 = 10;
 
 constexpr std::uint32_t kResultBack = 1;  // the result the Cancel button posts
 
-// The CMenuSharedData field OnWarp reads.
-struct MenuSharedDataFields {
-    std::uint8_t unk000[0x164];
-    CLobbyManager* lobby_manager;  // +0x164
-};
-
 }  // namespace
 
 // Starts the credits music when the credits screen opens (CD track 12, or 10 with the configuration's graphics group 61

@@ -141,7 +141,6 @@ struct CDirectXApplication;
 struct CGameApp;
 struct CGameAppDraw;
 struct Guid;
-struct LobbyIdObject;
 struct SessionPlayerIndex;
 }  // namespace framework
 namespace gfx {
