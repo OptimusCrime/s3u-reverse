@@ -74,6 +74,15 @@ enum class BuildingType : std::uint8_t {
 };
 constexpr std::uint32_t kBuildingTypeCount = 57;  // the layout table has 0x39 entries per race
 
+// What a workshop or the shipyard is making (BuildingWorkshopBytes::state, 0: nothing): the kind, and the owner's race in the
+// low nibble.
+constexpr std::uint8_t kOrderKindMask = 0xf0;
+constexpr std::uint8_t kOrderRaceMask = 0x0f;
+constexpr std::uint8_t kOrderWarMachine = 0x10;  // (the Amazons': a gong)
+constexpr std::uint8_t kOrderAmmunition = 0x20;
+constexpr std::uint8_t kOrderTradeShip = 0x30;
+constexpr std::uint8_t kOrderFerry = 0x40;
+
 // The buildings with a garrison.
 constexpr bool IsMilitary(BuildingType type) {
     return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;

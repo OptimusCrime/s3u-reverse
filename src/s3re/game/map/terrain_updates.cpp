@@ -42,7 +42,8 @@ void CGameData::UpdateShadeAround(std::uint32_t x, std::uint32_t y) {
 namespace {
 
 bool IsGrassVariant(std::uint8_t terrain) {
-    return terrain == 0x12 || terrain == 0x13 || terrain == 0x18 || terrain == 0x1c;  // noqa-style: terrain values
+    return terrain == kTerrainGrass18 || terrain == kTerrainGrass19 || terrain == kTerrainGrass24 ||
+           terrain == kTerrainWornPath;
 }
 
 }  // namespace

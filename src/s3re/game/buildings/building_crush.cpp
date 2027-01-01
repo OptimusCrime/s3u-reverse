@@ -630,12 +630,12 @@ bool CGameData::CrushBuilding(std::uint32_t number) {
     QueuePendingEvent(kPendingEventCrushedType, Value(b.art), b.owner);
     QueueEvent(kEventBuildingCrushed, number, Value(b.art), b.owner);
     map_effects.SpawnBuildingCrushed(g_gameTick, EffectPlaceOf(this, b.x, b.y));
-    // The war machine workshops, the shipyard and the gong give back their extra tiles (state nibble 0x20
-    // and up, units_left set).
+    // The war machine workshops, the shipyard and the gong give back their extra tiles (not
+    // those that make a war machine or a gong, and only once units_left is set).
     if (IsOneOf(b.art, {B::Shipyard, B::CatapultWorkshop, B::BallistaWorkshop, B::CannonWorkshop, B::LargeGong}) &&
         b.buildup == 0) {
-        const std::uint8_t state = static_cast<std::uint8_t>(b.workshop.state & 0xf0);
-        if (state != 0 && state != 0x10 && b.workshop.units_left != 0xff) {  // noqa-style: production states
+        const int order = b.workshop.state & kOrderKindMask;
+        if (order != 0 && order != kOrderWarMachine && b.workshop.units_left != 0xff) {
             ReleaseBuildingExtraTiles(number);
         }
     }

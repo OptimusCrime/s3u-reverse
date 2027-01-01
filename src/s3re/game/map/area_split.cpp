@@ -480,12 +480,7 @@ constexpr std::uint8_t kExtraDone = 0xfe;
 constexpr BuildingType kShipyard = B::Shipyard;
 constexpr BuildingType kCastle = B::Castle;
 
-// Building::workshop.state: the high nibble is the state.
-constexpr std::uint8_t kStateMask = 0xf0;
-constexpr std::uint8_t kStateAmmunition = 0x20;    // making ammunition: done only while the stock is <= 24
-constexpr std::uint8_t kStateTradeShip = 0x30;     // the shipyard launches a trade ship
-constexpr std::uint8_t kStateFerry = 0x40;         // ... or a ferry
-constexpr std::uint8_t kMaxAmmunition = 24;        // 0x18
+constexpr std::uint8_t kMaxAmmunition = 24;        // more ammunition is made only while the stock is at most this
 constexpr std::uint16_t kNoShipPosition = 0xffff;  // Building::work_x unset
 constexpr std::uint8_t kGone = 0xff;               // Settler::owner of a removed settler
 
@@ -526,7 +521,7 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
     }
     const BuildingType type = record.art;
     if (const std::int32_t* offset = ExtraTilesOffset(type)) {
-        if ((record.workshop.state & kStateMask) == kStateAmmunition) {
+        if ((record.workshop.state & kOrderKindMask) == kOrderAmmunition) {
             if (record.ammunition <= kMaxAmmunition) {
                 record.workshop.units_left = kExtraDone;
             }
@@ -558,11 +553,11 @@ void CGameData::TakeBuildingExtraTiles(std::uint32_t building) {
     if (TileAt(this, x, y).settler != 0) {
         return;
     }
-    const std::uint8_t state = record.workshop.state & kStateMask;
+    const int order = record.workshop.state & kOrderKindMask;
     std::uint32_t ship = 0;
-    if (state == kStateTradeShip) {
+    if (order == kOrderTradeShip) {
         ship = this->CreateSettler(x, y, Value(SettlerType::TradeShip), record.owner);
-    } else if (state == kStateFerry) {
+    } else if (order == kOrderFerry) {
         ship = this->CreateSettler(x, y, Value(SettlerType::Ferry), record.owner);
     } else {
         ship = record.work_y;  // (quirk) the position's y is taken for a settler number

@@ -97,6 +97,13 @@ constexpr std::uint8_t kTileDrawBorder = 0x40;  // draw_flags
 constexpr std::uint8_t kTileDrawRedraw = 0x80;  // draw_flags
 constexpr std::uint16_t kTileAreaWater = 0x8000;
 
+// Tile::seen_object: a kind and what belongs to it (SeenObjectAt 0x51d5f0), and whether the path was worn.
+constexpr std::uint16_t kSeenKindMask = 0xf800;
+constexpr std::uint16_t kSeenBuilding = 0x800;  // + type, race << 6, stage of construction << 8
+constexpr std::uint16_t kSeenPile = 0x1000;     // + good, amount << 6
+constexpr std::uint16_t kSeenObject = 0x1800;   // + Tile::object
+constexpr std::uint16_t kSeenWornPath = 0x400;
+
 // ---------------------------------------------------------------- Area
 struct Area {             // "Econ" (economy sector)
     std::uint8_t player;  // 0x000 0xff = free
@@ -299,7 +306,7 @@ struct BuildingWorkshopBytes {
     std::uint8_t wanted[3];
     std::uint8_t : 8;
     std::uint8_t : 8;
-    // 0x1f high nibble: production state (0x20; shipyard 0x30 / 0x40: ship type 0x2b / 0x2c)
+    // 0x1f what is made, kOrder... + the race (game/enums/buildings.h); 0: nothing
     std::uint8_t state;
     // 0x20 units of the order still to be put in; 0xff: waits for its extra tiles; 0xfe (kExtraDone): has them
     std::uint8_t units_left;

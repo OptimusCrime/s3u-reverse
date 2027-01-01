@@ -13,6 +13,11 @@
 
 namespace s3re::game {
 
+// DrawCell::pile_or_building: a pile, not a building.
+constexpr std::uint16_t kIsPile = 0x8000;
+// Given to QueueLandscapeObject like an object of the map: the marker of a player's border.
+constexpr std::uint32_t kShownBorder = 0xfe;
+
 // One visible map cell (48 bytes).
 struct DrawCell {
     std::uint8_t lift;       // +0x00 drawn this many pixels higher (the terrain height)

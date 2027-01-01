@@ -1,6 +1,8 @@
 // CDrawer::DrawFrame: one in-game frame from the draw data of the logic thread, in the numbered steps below. Fields:
 // drawer_layout.h, draw_data_layout.h.
 
+#include "game/enums/objects.h"
+#include "game/enums/terrain.h"
 #include "game/strings.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
@@ -11,6 +13,7 @@
 #include "game/framework/surface_access.h"
 #include "game/global_access.h"
 #include "game/globals.h"
+#include "game/layout.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/drawer_layout.h"
@@ -202,11 +205,11 @@ void CountAmbientSources(CDrawer* self, const DrawCell& cell, std::int32_t slice
         self->ambient_right[cell.terrain >> 4] += right;
     }
     const std::uint8_t object = cell.object;
-    if (object >= 0xf8 && object <= 0xfd) {  // noqa-style: object ids
+    if (object > kObjectHive && object <= kObjectHiveFull) {
         const std::int32_t left = slice > 7 ? 15 - slice : 8;
         const std::int32_t right = slice < 8 ? slice : 8;
-        self->ambient_left[kSoundKindObjects] += ((object - 0xf7) * left) / 6;
-        self->ambient_right[kSoundKindObjects] += ((object - 0xf7) * right) / 6;
+        self->ambient_left[kSoundKindObjects] += ((object - kObjectHive) * left) / 6;
+        self->ambient_right[kSoundKindObjects] += ((object - kObjectHive) * right) / 6;
         self->ambient_count[kSoundKindObjects] =
             self->ambient_left[kSoundKindObjects] + self->ambient_right[kSoundKindObjects];
     }
@@ -216,10 +219,9 @@ void CountAmbientSources(CDrawer* self, const DrawCell& cell, std::int32_t slice
 void QueueWave(const CellPass& p, const DrawCell& cell, std::uint32_t column, std::uint32_t row, std::int32_t x,
                std::int32_t y, std::uint32_t light) {
     const DrawDataView* const d = p.data;
-    if (column > p.lastColumn - 3 || row > p.rows - 3 || cell.terrain >= 0x10 ||  // noqa-style: terrain classes
-        // noqa-style: terrain classes
-        d->cells[column + 3][row + 3].terrain >= 0x10 || d->cells[column + 3][row].terrain >= 0x10 ||
-        d->cells[column][row + 3].terrain >= 0x10 || cell.object != 0 ||  // noqa-style: terrain classes
+    const auto isWater = [&](std::uint32_t c, std::uint32_t r) { return d->cells[c][r].terrain < kTerrainGrass; };
+    if (column > p.lastColumn - 3 || row > p.rows - 3 || !isWater(column, row) || !isWater(column + 3, row + 3) ||
+        !isWater(column + 3, row) || !isWater(column, row + 3) || cell.object != 0 ||
         ((static_cast<std::uint32_t>(d->origin_column) + column) & 3) != 0 ||
         ((row + static_cast<std::uint32_t>(d->origin_row)) & 3) != 0) {
         return;
@@ -238,15 +240,15 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
     const auto screenY = static_cast<std::uint32_t>(y);
     if (light > kDarkLight) {
         std::uint32_t object = cell.object;
-        if (object == 0 && (cell.direction & 0x40) && (cell.terrain & 0xf0)) {
-            object = 0xfe;
+        if (object == 0 && (cell.direction & layout::kTileDrawBorder) && (cell.terrain & kTerrainClassMask)) {
+            object = kShownBorder;
         }
         p.self->QueueLandscapeObject(p.data, column, row, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
                                      object);
-        if (cell.pile_or_building != 0 && cell.pile_or_building >= 0x8000) {  // noqa-style: a flag bit
+        if ((cell.pile_or_building & kIsPile) != 0) {
             p.self->QueueCellObject(p.data, column, row, screenX, screenY);
         }
-        if (cell.pile_or_building != 0 && cell.pile_or_building < 0x8000) {  // noqa-style: a flag bit
+        if (cell.pile_or_building != 0 && (cell.pile_or_building & kIsPile) == 0) {
             p.self->QueueBuilding(p.data, column, row, screenX, screenY);
         }
         if (cell.settler != 0 && light > kDarkLight && column != p.firstColumn && row != 0 && column != p.lastColumn &&
@@ -257,17 +259,17 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
     }
     // Under the fog: what was seen there.
     const std::uint16_t seen = cell.seen_object;
-    const std::uint16_t kind = seen & 0xf800;
-    if (kind == 0x1800) {  // noqa-style: masked kind bits
+    const std::uint16_t kind = seen & layout::kSeenKindMask;
+    if (kind == layout::kSeenObject) {
         p.self->QueueLandscapeObject(p.data, column, row, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
                                      static_cast<std::uint32_t>(seen & 0xff));
         return;
     }
     p.self->QueueLandscapeObject(p.data, column, row, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 0);
-    if (kind == 0x1000) {  // noqa-style: masked kind bits
+    if (kind == layout::kSeenPile) {
         cell.pile_or_building = static_cast<std::uint16_t>(((seen & 0x3f) << 7) + ((seen >> 6) & 0xf));
         p.self->QueueCellObject(p.data, column, row, screenX, screenY);
-    } else if (kind == 0x800) {  // noqa-style: masked kind bits
+    } else if (kind == layout::kSeenBuilding) {
         cell.pile_or_building = 0xffff;
         cell.building_type = static_cast<std::uint8_t>(seen & 0x3f);
         cell.workers[0] = 0;

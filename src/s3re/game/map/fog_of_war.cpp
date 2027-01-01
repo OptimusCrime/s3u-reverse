@@ -172,7 +172,7 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
     std::uint16_t result = 0;
     if (tile.object_number != 0 && (tile.flags & layout::kTileHasBuilding) != 0) {
         const Building& b = buildings[tile.object_number];
-        result = static_cast<std::uint16_t>(((Value(b.race) + 0x20) << 6) + Value(b.art));
+        result = static_cast<std::uint16_t>(layout::kSeenBuilding + (Value(b.race) << 6) + Value(b.art));
         if (b.buildup != 0) {
             const std::int32_t progress = (b.buildup + 50 * b.site.materials_used) * 249;
             const std::int32_t total = b.site.materials_total * 50 + 4;
@@ -191,13 +191,13 @@ std::uint32_t CGameData::SeenObjectAt(std::uint32_t x, std::uint32_t y) {
     } else if (tile.object_number != 0) {
         const Pile& pile = piles[tile.object_number];
         if (pile.amount != 0) {
-            result = static_cast<std::uint16_t>(Value(pile.good) + ((pile.amount + 0x40) << 6));
+            result = static_cast<std::uint16_t>(layout::kSeenPile + Value(pile.good) + (pile.amount << 6));
         }
     } else if (tile.object != 0) {
-        result = static_cast<std::uint16_t>(tile.object + 0x1800);
+        result = static_cast<std::uint16_t>(layout::kSeenObject + tile.object);
     }
     if (tile.terrain == kTerrainWornPath) {
-        result |= 0x400;
+        result |= layout::kSeenWornPath;
     }
     return result;
 }
