@@ -389,5 +389,24 @@ TEST_F(Chart, ASampleStopsAtAHundred) {
     EXPECT_EQ(100, world->statistics[kPlayer][3][1]);
 }
 
+TEST_F(Panel, AStorehousesChosenGoodOrTheAreasStock) {
+    layout::Building& storehouse = Build(BuildingType::Storehouse);
+    world->areas[kArea].goods_stored[1] = 12;
+    world->areas[kArea].goods_stored[36] = 5;
+    storehouse.pile_ring = 0xff;  // for every good
+    g_selectedBuilding = 1;
+    EXPECT_EQ(75u, Open(kMenuBuilding, 18));
+    EXPECT_EQ((Numbers{1, Value(Race::Egyptian), 0xff}), Shown(0, 3));
+    EXPECT_EQ((Numbers{1}), Shown(3u + Value(Good::Gems) - 1, 1));  // Egyptians have gems
+    EXPECT_EQ((Numbers{0}), Shown(3u + Value(Good::Wine) - 1, 1));  // and no wine
+    EXPECT_EQ((Numbers{12, 0}), Shown(39, 2));
+    EXPECT_EQ((Numbers{5}), Shown(39 + 35, 1));
+
+    storehouse.pile_ring = Value(Good::Gems);
+    SetTable(g_panelGoodsPosition, Value(Good::Gems), {9});
+    EXPECT_EQ(39u, Open(kMenuBuilding, 18));
+    EXPECT_EQ((Numbers{9}), Shown(2, 1));  // where the panel marks it
+}
+
 }  // namespace
 }  // namespace s3re::game

@@ -939,5 +939,26 @@ TEST_F(GameResult, TheStartIsReportedWithoutAWinner) {
     EXPECT_EQ(Winners{}, Reported());
 }
 
+TEST_F(GameResult, TheOthersHearThatWeLostTheLobby) {
+    MessageQueue toNet{64};
+    thread.toNet = &toNet;
+    world->local_player = 4;
+    session.statusList.push_back({6, 0, 0});  // nothing happened
+    thread.PollLobbyStatus();
+    EXPECT_EQ(0u, toNet.count);
+    session.statusList.push_back({6, 2, 0});
+    thread.PollLobbyStatus();
+    ASSERT_EQ(3u, toNet.count);
+    std::uint8_t bytes[12];
+    for (std::size_t at = 0; at < sizeof(bytes); at += 4) {
+        std::memcpy(bytes + at, toNet.Pop(), 4);
+    }
+    EXPECT_EQ(0x21, bytes[0]);
+    EXPECT_EQ(0xf2, bytes[1]);  // ClearPlayerFlag
+    EXPECT_EQ(sizeof(bytes), bytes[2]);
+    EXPECT_EQ(4, bytes[4]);  // who
+    thread.toNet = nullptr;
+}
+
 }  // namespace
 }  // namespace s3re::game
