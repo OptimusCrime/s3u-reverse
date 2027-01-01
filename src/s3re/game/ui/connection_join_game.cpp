@@ -20,7 +20,7 @@
 // - No game selected (CListBox::GetSelection 0x41f3a0 on +0x148 == -1): the
 //   text 0x90019 (race argument: the selection, -1).
 // - Unless g_debugSwitch: the session's build values (+0x40, +0x44) must
-//   be g_buildInfo, else the text 0x9001a ("other patch level").
+//   be g_buildInfo (ours: net::OwnNetworkBuild), else the text 0x9001a ("other patch level").
 // - An Amazons game (the session's flags +0x4c bit 0) without the Amazons
 //   installed (GameConfig::HasAmazons 0x413bd0): the text 0x9015d.
 // - An empty player name (a third GetText, compare_cstr 0x40a0e0 with ""):
@@ -43,6 +43,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/simulation_version.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/controls_layout.h"
@@ -134,8 +135,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
         ShowText(self, kTextNoGame);
         return;
     }
-    if (g_debugSwitch.get() == 0 &&
-        (session.desc.build[0] != g_buildInfo.get()[0] || session.desc.build[1] != g_buildInfo.get()[1])) {
+    if (g_debugSwitch.get() == 0 && !net::SameNetworkBuild(session.desc.build)) {
         ShowText(self, kTextOtherBuild);
         return;
     }

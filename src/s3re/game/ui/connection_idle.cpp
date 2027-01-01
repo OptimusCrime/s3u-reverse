@@ -28,7 +28,7 @@
 //       0x463b80) unless it's the same object;
 //     the game list cleared and refilled: each session's name
 //       (CRunningSession::GetName 0x5bb210), for the same build
-//       (+0x40/+0x44 == g_buildInfo) " " + text 0x9016b appended when its
+//       (+0x40/+0x44 == g_buildInfo, ours net::OwnNetworkBuild) " " + text 0x9016b appended when its
 //       +0x4c bit 0 is set, otherwise " (" + version / 100 + "." +
 //       version % 100 + ")" (+0x48; _itoa 0x621380 radix 10); AddItem;
 //     the game list's selection: the session equal to shared +0xcc (find)
@@ -49,6 +49,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/simulation_version.h"
 #include "system/program.h"
 #include "system/threads.h"
 #include "game/globals.h"
@@ -136,8 +137,7 @@ void FillConnections(CConnectionDialog* self) {
 // the same build a note, for another build its version " (1.60)".
 std::string GameLine(CConnectionDialog* self, framework::CRunningSession& session) {
     std::string line = session.name;
-    const std::uint32_t* const build = g_buildInfo.get();
-    if (session.desc.build[0] == build[0] && session.desc.build[1] == build[1]) {
+    if (net::SameNetworkBuild(session.desc.build)) {
         if ((session.desc.options & 1) != 0) {
             line += texts::kSpace.c_str();
             line += self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);

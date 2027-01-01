@@ -26,6 +26,7 @@
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
+#include "game/net/simulation_version.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
@@ -76,8 +77,8 @@ std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* 
     desc.max_players = g_gameSettings->HumanPlayerCount();
     desc.name = name->c_str();
     desc.password = password->c_str();
-    desc.build[0] = g_buildInfo.get()[0];
-    desc.build[1] = g_buildInfo.get()[1];
+    desc.build[0] = net::OwnNetworkBuild()[0];
+    desc.build[1] = net::OwnNetworkBuild()[1];
     desc.version = static_cast<std::uint32_t>(g_versionNumber.get());
     desc.options = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
     const auto* const netSession = this;

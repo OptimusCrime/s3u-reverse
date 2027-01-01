@@ -126,7 +126,7 @@ struct GroupRecord {
     SocketAddress address;
     std::uint8_t guid[16]{};    // +0x24
     std::uint32_t version = 0;  // +0x34 100 * major + minor
-    std::uint32_t build[2]{};   // +0x38 as g_buildInfo
+    std::uint32_t build[2]{};   // +0x38 the host's net::OwnNetworkBuild (the original: g_buildInfo)
     std::uint32_t flags = 0;    // +0x40 (CGroupEntry) bit 0: probably running or full
     std::uint32_t league = 0;   // +0x44 (CGroupEntry) 0 none, 1 league, 2 clan league
 

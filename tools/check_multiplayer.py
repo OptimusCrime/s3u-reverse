@@ -299,6 +299,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
                 # --guest-interval seconds apart.
                 role = roles[len(procs) - 1]
                 run = guests[len(procs) - 1] + ["--exit-after-seconds", str(max(60, int(args.seconds - elapsed)))]
+                if args.other_version:
+                    run += ["--simulation-version", "999999"]
                 print(f"check_multiplayer: {mode}: {role} after {elapsed:.0f} s: {' '.join(run[1:])}", flush=True)
                 procs.append(subprocess.Popen(run, env=environment))
                 last_start = time.time()
@@ -425,6 +427,20 @@ def compare_kicks(results):
     return ok
 
 
+def refused(log):
+    """--other-version: the host's game was listed with its version behind the name, and a message box, not the
+    waiting room, followed the click on Join."""
+    with open(log, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    listed = re.search(r"selecting the first: '(.*)'", text)
+    box = re.search(r'Join Game .*?a message box is shown [^"]*"([^"]*)"', text, re.DOTALL)
+    ok = (listed is not None and re.search(r" \(\d+\.\d+\)$", listed[1]) is not None and box is not None
+          and not box[1].startswith("DirectPlay") and "waiting room" not in text)
+    print(f"check_multiplayer: listed as '{listed and listed[1]}'; the answer to Join: '{box and box[1]}'")
+    print(f"check_multiplayer: another version is refused: {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
 def record_calls(logs, args):
     """Our pair's call counts (host and guest merged) into re/whole_game_calls.csv."""
     calls = {}
@@ -502,6 +518,10 @@ def main():
                         help="the host kicks the first guest and closes the waiting room with Cancel (launcher "
                              "--lan-kick); no game starts, the host's slots before and after are compared; use a "
                              "short --seconds, which ends both instances")
+    parser.add_argument("--other-version", action="store_true",
+                        help="the guest's simulation has another version (net/simulation_version.h): the host's "
+                             "game must be listed with its version and joining it refused; no game starts, a short "
+                             "--seconds ends both (90 is enough)")
     parser.add_argument("--coverage-log", metavar="SOURCE",
                         help="when the check passes, copy our instances' s3re.log files to "
                              "build/coverage-logs/SOURCE-<role>.log")
@@ -575,6 +595,8 @@ def main():
     ok = True
     if args.kick:
         ok = compare_kicks(results)
+    if args.other_version:
+        ok = refused(results["ours"]["guest"][0])
     for mode in modes if args.kill else []:
         left = [role for role in results[mode] if role != args.kill.partition(":")[0]]
         for role in left[1:]:
@@ -583,7 +605,7 @@ def main():
             if a and b and common_ticks(a, b) < args.ticks:
                 print(f"check_multiplayer: {mode}: FAIL (those left stopped before tick {args.ticks})")
                 ok = False
-    for mode in modes if not args.kick and not args.kill else []:
+    for mode in modes if not args.kick and not args.kill and not args.other_version else []:
         for role in guest_roles(args):
             ok &= compare(f"{mode}: host vs {role}", results[mode]["host"][1], results[mode][role][1], args)
     if args.reference:

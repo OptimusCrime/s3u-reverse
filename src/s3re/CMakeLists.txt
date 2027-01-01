@@ -650,6 +650,7 @@ set(S3RE_SOURCES
     game/net/lobby_patch_infos.cpp
     game/net/lobby_chat_command.cpp
     game/net/protocol_player_update.cpp
+    game/net/simulation_version.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp

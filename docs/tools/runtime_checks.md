@@ -41,6 +41,8 @@ waited in line for the one screen. The lobby check needs Windows, and one run of
 - Never write to `Settlers3Ultimate/Save/`.
 - `evidence/` is what the original did. It is not committed (its pictures show the original's art) and can't be made again without
   S3.EXE: `python tools/evidence.py check` compares every file with its SHA-256, `pack FILE` makes one archive for another disk.
+- **A change of what the simulation does on purpose** (the same map, random numbers and commands give another game): raise `kSimulationVersion`
+  in `src/s3re/game/net/simulation_version.h` by one, so that players with the old and the new program can't start a game together.
 - A trace that changed on purpose: a new number in "s3re determinism trace vN" (`src/s3re/tooling/trace/determinism.cpp`). The kept traces are
   of that format, so this makes them worthless: avoid it. `S3RE_ORIGINAL_TOOLING_VERSION` (`src/s3re/tooling/version.h`) belongs to runs of S3.EXE.
 

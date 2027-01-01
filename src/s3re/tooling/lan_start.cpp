@@ -729,7 +729,9 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         if (sessions == 0 || busy) {
             return;
         }
-        S3RE_LOG("lan: join: %u session(s) found; selecting the first", sessions);
+        const game::ui::CListBox::ItemVector& lines = dialog->game_list->GetItems();
+        S3RE_LOG("lan: join: %u session(s) found; selecting the first: '%s'", sessions,
+                 lines.empty() ? "" : lines[0].c_str());
         dialog->game_list->SetSelection(0, 1);
         dialog->OnGameSelected(0, 0);
         s.step = Step::JoinClick;  // Join once the selection's request is done (busy: a message box)

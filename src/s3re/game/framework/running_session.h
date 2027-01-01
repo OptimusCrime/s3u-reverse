@@ -81,7 +81,7 @@ struct SessionDescription {
     const char* name;               // +0x30 lpszSessionNameA
     const char* password;           // +0x34 lpszPasswordA
     std::uint32_t reserved[2];      // +0x38
-    std::uint32_t build[2];         // +0x40 dwUser1 and 2: the host's g_buildInfo
+    std::uint32_t build[2];         // +0x40 dwUser1 and 2: the host's net::OwnNetworkBuild
     std::uint32_t version;          // +0x48 dwUser3: the host's version (major * 100 + minor)
     std::uint32_t options;          // +0x4c dwUser4: bit 0 an Amazons game
 };

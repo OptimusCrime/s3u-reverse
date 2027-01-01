@@ -36,6 +36,20 @@ run several games here, so that Windows' firewall has nothing to ask about.
 Playing over the internet needs the same as with DirectPlay: every player must be reachable
 on these ports, or all use a relay (below).
 
+## Who may play together
+
+Every computer runs the whole simulation, so two programs whose simulations differ in anything drift apart. The original
+compares a checksum of its own code; ours is the same for every build of ours, as it is made from S3.EXE. Instead
+the host's session and its entry in the lobby carry **`kSimulationVersion`** (`game/net/simulation_version.h`), a number that is raised
+by hand with every change after which the same map, random numbers and commands give another game (rule in
+`docs/tools/runtime_checks.md`). Everything else is the original's: a game with another number is listed with the version
+behind its name ("Host (1.60)"), and joining it, in the network menu or the lobby, answers with the text about another patch level.
+Programs from before 2027-01-01 and the original send a checksum in the same place and are refused likewise.
+Savegames still hold the original's checksum (chunk 0, read by nobody).
+
+Checks: `src/tests/simulation_version_tests.cpp`; `check_multiplayer.py --other-version --seconds 90` (the guest gets
+`--simulation-version 999999`).
+
 ## The relay: playing without open ports
 
 Behind a home router a player can't be reached, so direct connections need port forwarding.
