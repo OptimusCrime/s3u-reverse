@@ -19,11 +19,12 @@ namespace s3re::game {
 // handlers and its DebugLog texts ("xxx about to execute EventConvertGoods",
 // ...); evidence in re/enums.md.
 enum class Spell : std::uint32_t {
-    Spell0 = 0,          // Egyptian; 0..3 share the handler 0x548340
-    Spell1 = 1,          // Asian
-    Spell2 = 2,          // Egyptian
-    Spell3 = 3,          // Roman
-    Spell4 = 4,          // Asian; handler 0x548fb0
+    // The land around turns into another kind, step by step (SpellTransformLand 0x548340).
+    DrainSwamp = 0,      // Egyptian
+    MeltSnow = 1,        // Asian
+    MakeDesert = 2,      // Egyptian
+    GreenDesert = 3,     // Roman
+    CreateStones = 4,    // Asian: stones on free land
     RevealSpot = 5,      // Roman: a reveal point for a while
     BurnTrees = 6,       // Egyptian: trees nearby catch fire
     AddFish = 7,         // Asian: fish in the waters nearby

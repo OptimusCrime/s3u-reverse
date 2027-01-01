@@ -943,7 +943,7 @@ struct CGameData : layout::CGameDataFields {
     void DropStoragePile(std::uint32_t number);
     void DumpTableToFile(const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);
     void EnterBuildingSlot(std::uint32_t settler);
-    void ExecuteSpell(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t a4, std::uint32_t spell);
+    void ExecuteSpell(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t settler, std::uint32_t spell);
     void ExpandTerrain(std::uint32_t terrain, std::uint32_t into);
     void FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t building, std::uint32_t goods);
     std::uint32_t NewWalkRegionId();

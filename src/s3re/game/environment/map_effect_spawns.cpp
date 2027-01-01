@@ -20,44 +20,45 @@ using layout::MapEffectTable;
 
 namespace {
 
-using U = std::uint32_t;
-
 // MapEffect::SetLinks: -1 keeps a link as it is.
-constexpr U kKeepLink = 0xffffffffu;
+constexpr std::uint32_t kKeepLink = 0xffffffffu;
 // RemoveMatching: x or y -1 means "anywhere" (all records are searched).
-constexpr U kAnyPosition = 0xffffffffu;
+constexpr std::uint32_t kAnyPosition = 0xffffffffu;
 
 // The graphics of the effects made here.
-constexpr U kArrow = EffectGraphic(1, 100);        // + 0..5 by direction
-constexpr U kBallistaShot = EffectGraphic(22, 8);  // + 0..5 by direction
-constexpr U kCatapultShot = EffectGraphic(12, 8);
-constexpr U kCannonShot = EffectGraphic(32, 8);
-constexpr U kImpact = EffectGraphic(13, 49);  // where a shot lands
-constexpr U kSmoke = EffectGraphic(13, 42);   // from a chimney: frames 0..5 it appears, 6..29 it rises, 30..35 it fades
-constexpr U kForge = EffectGraphic(13, 43);   // a smith's fire
+constexpr std::uint32_t kArrow = EffectGraphic(1, 100);        // + 0..5 by direction
+constexpr std::uint32_t kBallistaShot = EffectGraphic(22, 8);  // + 0..5 by direction
+constexpr std::uint32_t kCatapultShot = EffectGraphic(12, 8);
+constexpr std::uint32_t kCannonShot = EffectGraphic(32, 8);
+constexpr std::uint32_t kImpact = EffectGraphic(13, 49);  // where a shot lands
+constexpr std::uint32_t kSmoke =
+    EffectGraphic(13, 42);  // from a chimney: frames 0..5 it appears, 6..29 it rises, 30..35 it fades
+constexpr std::uint32_t kForge = EffectGraphic(13, 43);  // a smith's fire
 
 // Arc height = (dx*dx + 4*dy*dy) / divisor: a flat arc for arrows and most shots, a high one for the catapult's.
 constexpr std::int32_t kFlatArcDivisor = 12000;
 constexpr std::int32_t kHighArcDivisor = 1500;
 
 // Signed division by 256 rounding towards zero of a product that wraps in 32 bits.
-U Div256(U product) { return static_cast<U>(static_cast<std::int32_t>(product) / 256); }
+std::uint32_t Div256(std::uint32_t product) {
+    return static_cast<std::uint32_t>(static_cast<std::int32_t>(product) / 256);
+}
 
 // |v| (INT_MIN stays INT_MIN).
-U Abs(U v) { return static_cast<std::int32_t>(v) < 0 ? 0u - v : v; }
+std::uint32_t Abs(std::uint32_t v) { return static_cast<std::int32_t>(v) < 0 ? 0u - v : v; }
 
 // _ftol(sqrt((double)(int32)squares) * factor), factor read from S3.EXE's data.
-U FlightTime(U squares, const double& factorInData) {
+std::uint32_t FlightTime(std::uint32_t squares, const double& factorInData) {
     const double factor = factorInData;
-    return static_cast<U>(
+    return static_cast<std::uint32_t>(
         msvc6::Truncated(std::sqrt(static_cast<double>(static_cast<std::int32_t>(squares))) * factor));
 }
 
 struct Flight {
-    U dx, dy;
-    U squares;  // dx*dx + dy*dy
-    U arc;      // (dx*dx + 4*dy*dy) / divisor (signed)
-    U time;     // FlightTime
+    std::uint32_t dx, dy;
+    std::uint32_t squares;  // dx*dx + dy*dy
+    std::uint32_t arc;      // (dx*dx + 4*dy*dy) / divisor (signed)
+    std::uint32_t time;     // FlightTime
 };
 
 Flight MakeFlight(const EffectPlace& from, const EffectPlace& to, std::int32_t divisor, const double& factor) {
@@ -65,14 +66,14 @@ Flight MakeFlight(const EffectPlace& from, const EffectPlace& to, std::int32_t d
     f.dx = to.screen_x - from.screen_x;
     f.dy = to.screen_y - from.screen_y;
     f.squares = f.dx * f.dx + f.dy * f.dy;
-    f.arc = static_cast<U>(static_cast<std::int32_t>(f.dx * f.dx + 4 * (f.dy * f.dy)) / divisor);
+    f.arc = static_cast<std::uint32_t>(static_cast<std::int32_t>(f.dx * f.dx + 4 * (f.dy * f.dy)) / divisor);
     f.time = FlightTime(f.squares, factor);
     return f;
 }
 
 // The graphics id of a flight by direction: `base` + 0..5.
-U DirectionGraphics(const Flight& f, U base) {
-    const U adx = Abs(f.dx), twice = Abs(f.dy) + Abs(f.dy);
+std::uint32_t DirectionGraphics(const Flight& f, std::uint32_t base) {
+    const std::uint32_t adx = Abs(f.dx), twice = Abs(f.dy) + Abs(f.dy);
     const bool steep = static_cast<std::int32_t>(adx) <= static_cast<std::int32_t>(twice);
     const bool down = static_cast<std::int32_t>(f.dy) > 0;
     if (static_cast<std::int32_t>(f.dx) >= 0) {
@@ -82,18 +83,18 @@ U DirectionGraphics(const Flight& f, U base) {
 }
 
 // A point of a flight, in 256ths of the way and raised by `lift` pixels; the tile (for the fog) is the start's.
-EffectPlace PointOfFlight(const Flight& f, const EffectPlace& from, U part, U lift) {
+EffectPlace PointOfFlight(const Flight& f, const EffectPlace& from, std::uint32_t part, std::uint32_t lift) {
     return {Div256(f.dx * part) + from.screen_x, Div256(f.dy * part) - lift + from.screen_y, from.tile_x, from.tile_y};
 }
 
 // The three stages of an arrow-like flight: the first quarter of the way, the middle half along the arc, the last
 // quarter (in 256ths: 64, 128, 192). Each has its own frame.
-void ThreeStages(MapEffectTable& effects, U tick, const Flight& f, U graphic, const EffectPlace& from,
-                 const EffectPlace& to) {
-    const U lift = Div256(f.arc * 64);
+void ThreeStages(MapEffectTable& effects, std::uint32_t tick, const Flight& f, std::uint32_t graphic,
+                 const EffectPlace& from, const EffectPlace& to) {
+    const std::uint32_t lift = Div256(f.arc * 64);
     const EffectPlace first = PointOfFlight(f, from, 64, lift);
     const EffectPlace second = PointOfFlight(f, from, 192, lift);
-    const U quarter = Div256(f.time * 64);
+    const std::uint32_t quarter = Div256(f.time * 64);
 
     MapEffect rising = EffectPicture(tick, quarter, from, graphic);
     SetEffectEnd(rising, first);
@@ -113,8 +114,8 @@ void ThreeStages(MapEffectTable& effects, U tick, const Flight& f, U graphic, co
 }
 
 // The sounds of a shot and of its impact, and the impact's picture.
-void ShotAndImpact(MapEffectTable& effects, U tick, U time, U shotSound, U impactSound, const EffectPlace& from,
-                   const EffectPlace& to) {
+void ShotAndImpact(MapEffectTable& effects, std::uint32_t tick, std::uint32_t time, std::uint32_t shotSound,
+                   std::uint32_t impactSound, const EffectPlace& from, const EffectPlace& to) {
     effects.Add(EffectSound(tick, from, shotSound));
     effects.Add(EffectSound(tick + time, to, impactSound));
     EffectPlace impact = to;
@@ -136,9 +137,9 @@ void layout::MapEffect::Reset() {
 // 0x545e40: Takes a map effect out of the list of its map block (before the record is freed).
 void layout::MapEffectTable::Unlink(std::uint32_t slot) {
     MapEffect& record = records[slot];
-    const U previous = record.previous;
-    const U next = record.next;
-    const U list = record.list;
+    const std::uint32_t previous = record.previous;
+    const std::uint32_t next = record.next;
+    const std::uint32_t list = record.list;
     if (previous != 0) {
         records[previous].SetLinks(list, kKeepLink, next);
     } else {
@@ -155,14 +156,14 @@ void layout::MapEffectTable::Unlink(std::uint32_t slot) {
 void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y) {
     auto matches = [&](const MapEffect& r) {
         return r.source_kind == kind &&
-               static_cast<U>(static_cast<std::int32_t>(static_cast<std::int16_t>(r.source_id))) == id;
+               static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(r.source_id))) == id;
     };
     if (x != kAnyPosition && y != kAnyPosition) {
         const std::int32_t cell = CellOfPosition(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
-        U slot = cell_heads[cell];
+        std::uint32_t slot = cell_heads[cell];
         while (slot != 0) {
             MapEffect& record = records[slot];
-            const U next = record.next;
+            const std::uint32_t next = record.next;
             if (matches(record)) {
                 this->Unlink(slot);
                 record.Reset();
@@ -174,22 +175,23 @@ void layout::MapEffectTable::RemoveMatching(std::uint32_t kind, std::uint32_t id
     for (std::int32_t slot = 0; slot <= slots_used; ++slot) {
         MapEffect& record = records[slot];
         if (matches(record)) {
-            this->Unlink(static_cast<U>(slot));
+            this->Unlink(static_cast<std::uint32_t>(slot));
             record.Reset();
         }
     }
 }
 
 // 0x545150: An arrow flies from a bowman to its target, 10 ticks from now, in three stages.
-void layout::MapEffectTable::SpawnArrow(U tick, const EffectPlace& from, const EffectPlace& to) {
+void layout::MapEffectTable::SpawnArrow(std::uint32_t tick, const EffectPlace& from, const EffectPlace& to) {
     const Flight f = MakeFlight(from, to, kFlatArcDivisor, g_flightFactor05);
     ThreeStages(*this, tick + 10, f, DirectionGraphics(f, kArrow), from, to);
 }
 
 // 0x5453f0: An Egyptian ballista's shot, in three stages, with the sounds and the impact. Returns when it lands, in
 // ticks from now.
-std::uint32_t layout::MapEffectTable::SpawnBallistaShot(U tick, const EffectPlace& from, const EffectPlace& to) {
-    constexpr U kDelay = 3;
+std::uint32_t layout::MapEffectTable::SpawnBallistaShot(std::uint32_t tick, const EffectPlace& from,
+                                                        const EffectPlace& to) {
+    constexpr std::uint32_t kDelay = 3;
     const Flight f = MakeFlight(from, to, kFlatArcDivisor, g_flightFactor05);
     ThreeStages(*this, tick + kDelay, f, DirectionGraphics(f, kBallistaShot), from, to);
     ShotAndImpact(*this, tick + kDelay, f.time, 85, 89, from, to);
@@ -198,15 +200,16 @@ std::uint32_t layout::MapEffectTable::SpawnBallistaShot(U tick, const EffectPlac
 
 // 0x5458d0: A Roman catapult's shot on a high arc, in three stages, with the sounds and the impact. Returns when it
 // lands, in ticks from now.
-std::uint32_t layout::MapEffectTable::SpawnCatapultShot(U tick, const EffectPlace& from, const EffectPlace& to) {
-    constexpr U kDelay = 2;
-    constexpr U kFrames = 12;
-    const U start = tick + kDelay;
+std::uint32_t layout::MapEffectTable::SpawnCatapultShot(std::uint32_t tick, const EffectPlace& from,
+                                                        const EffectPlace& to) {
+    constexpr std::uint32_t kDelay = 2;
+    constexpr std::uint32_t kFrames = 12;
+    const std::uint32_t start = tick + kDelay;
     const Flight f = MakeFlight(from, to, kHighArcDivisor, g_flightFactor0);
-    const U lift = Div256(f.arc * 160);
+    const std::uint32_t lift = Div256(f.arc * 160);
     const EffectPlace first = PointOfFlight(f, from, 64, lift);
     EffectPlace second = PointOfFlight(f, from, 192, lift);
-    const U quarter = Div256(f.time * 64);
+    const std::uint32_t quarter = Div256(f.time * 64);
 
     MapEffect rising = EffectPicture(start, quarter, from, kCatapultShot);
     SetEffectEnd(rising, first);
@@ -230,8 +233,9 @@ std::uint32_t layout::MapEffectTable::SpawnCatapultShot(U tick, const EffectPlac
 }
 
 // 0x545730: An Asian cannon's shot in one arc, with the sounds and the impact. Returns when it lands, in ticks from now.
-std::uint32_t layout::MapEffectTable::SpawnCannonShot(U tick, const EffectPlace& from, const EffectPlace& to) {
-    constexpr U kDelay = 8;
+std::uint32_t layout::MapEffectTable::SpawnCannonShot(std::uint32_t tick, const EffectPlace& from,
+                                                      const EffectPlace& to) {
+    constexpr std::uint32_t kDelay = 8;
     const Flight f = MakeFlight(from, to, kFlatArcDivisor, g_flightFactor2);
     MapEffect ball = EffectPicture(tick + kDelay, f.time, from, kCannonShot);
     SetEffectEnd(ball, to, f.arc);
@@ -242,7 +246,8 @@ std::uint32_t layout::MapEffectTable::SpawnCannonShot(U tick, const EffectPlace&
 }
 
 // 0x545b90: What a race's war machine shoots with. Returns how long it takes, in ticks.
-std::uint32_t layout::MapEffectTable::SpawnShot(U tick, Race race, const EffectPlace& from, const EffectPlace& to) {
+std::uint32_t layout::MapEffectTable::SpawnShot(std::uint32_t tick, Race race, const EffectPlace& from,
+                                                const EffectPlace& to) {
     switch (race) {
     case Race::Roman: return SpawnCatapultShot(tick, from, to);
     case Race::Egyptian: return SpawnBallistaShot(tick, from, to);
@@ -260,17 +265,17 @@ struct Offset {
 };
 
 EffectPlace Moved(EffectPlace place, Offset offset) {
-    place.screen_x += static_cast<U>(offset.x);
-    place.screen_y += static_cast<U>(offset.y);
+    place.screen_x += static_cast<std::uint32_t>(offset.x);
+    place.screen_y += static_cast<std::uint32_t>(offset.y);
     return place;
 }
 
 // A smelter's furnace by race and metal. Times in ticks.
 struct Furnace {
-    U graphic;
-    U start;       // after the smelter took the coal
-    U glow;        // how long its last frame stays
-    U smoke_lead;  // how long before `start` the smoke begins
+    std::uint32_t graphic;
+    std::uint32_t start;       // after the smelter took the coal
+    std::uint32_t glow;        // how long its last frame stays
+    std::uint32_t smoke_lead;  // how long before `start` the smoke begins
     Offset chimney;
 };
 constexpr Furnace kFurnaces[4][2] = {
@@ -284,8 +289,8 @@ constexpr Furnace kFurnaces[4][2] = {
 // The fire or smoke of a workshop by race and WorkshopFire. Times in ticks.
 struct Fire {
     Offset offset;
-    U start;
-    U duration;
+    std::uint32_t start;
+    std::uint32_t duration;
 };
 constexpr Fire kFires[4][4] = {
     // toolsmith, weaponsmith, baker, charcoal burner (Roman only)
@@ -296,9 +301,11 @@ constexpr Fire kFires[4][4] = {
 };
 
 // Smoke: 6 ticks appearing, then rising over and over, 6 ticks fading.
-void AddSmoke(MapEffectTable& effects, U start, U duration, U period, U building, const EffectPlace& place) {
-    constexpr U kFadeTicks = 6;
-    const auto add = [&](U from, U ticks, U firstFrame, U frames, U framePeriod) {
+void AddSmoke(MapEffectTable& effects, std::uint32_t start, std::uint32_t duration, std::uint32_t period,
+              std::uint32_t building, const EffectPlace& place) {
+    constexpr std::uint32_t kFadeTicks = 6;
+    const auto add = [&](std::uint32_t from, std::uint32_t ticks, std::uint32_t firstFrame, std::uint32_t frames,
+                         std::uint32_t framePeriod) {
         MapEffect smoke = EffectPicture(from, ticks, place, kSmoke);
         SetEffectFrames(smoke, firstFrame, frames, framePeriod);
         smoke.source_id = static_cast<std::uint16_t>(building);
@@ -312,10 +319,11 @@ void AddSmoke(MapEffectTable& effects, U start, U duration, U period, U building
 }  // namespace
 
 // 0x544630: A smelter's furnace is opened, glows and smokes.
-void layout::MapEffectTable::SpawnSmelterFurnace(U tick, Race race, bool gold, U building, const EffectPlace& place) {
-    constexpr U kOpeningTicks = 25;
+void layout::MapEffectTable::SpawnSmelterFurnace(std::uint32_t tick, Race race, bool gold, std::uint32_t building,
+                                                 const EffectPlace& place) {
+    constexpr std::uint32_t kOpeningTicks = 25;
     const Furnace& furnace = kFurnaces[Value(race)][gold ? 1 : 0];
-    const U opening = tick + furnace.start;
+    const std::uint32_t opening = tick + furnace.start;
 
     MapEffect door = EffectPicture(opening, kOpeningTicks, place, furnace.graphic);
     door.source_id = static_cast<std::uint16_t>(building);
@@ -331,11 +339,11 @@ void layout::MapEffectTable::SpawnSmelterFurnace(U tick, Race race, bool gold, U
 }
 
 // 0x5449f0: The fire of a smith's forge, or the smoke of a baker's oven and a charcoal burner's kiln.
-void layout::MapEffectTable::SpawnWorkshopFire(U tick, Race race, WorkshopFire kind, U building,
+void layout::MapEffectTable::SpawnWorkshopFire(std::uint32_t tick, Race race, WorkshopFire kind, std::uint32_t building,
                                                const EffectPlace& place) {
     const Fire& fire = kFires[Value(race)][Value(kind)];
     const EffectPlace at = Moved(place, fire.offset);
-    const U start = tick + fire.start;
+    const std::uint32_t start = tick + fire.start;
     if (kind == WorkshopFire::Toolsmith || kind == WorkshopFire::Weaponsmith) {
         MapEffect forge = EffectPicture(start, fire.duration, at, kForge);
         SetEffectFrames(forge, 0, 40, 80);

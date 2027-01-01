@@ -13,6 +13,7 @@
 #include "game/world.h"
 #include "registration.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -23,11 +24,10 @@ namespace {
 
 using layout::MapOffset;
 using layout::Tile;
-using U = std::uint32_t;
 
 constexpr std::int32_t kRevealPoints = 50;
-constexpr std::int32_t kRevealSpotTicks = 250;  // 0xfa
-constexpr U kFeedbackMapAlreadyRevealed = 54;   // PushUiFeedback 0x36 (probably "not possible")
+constexpr std::int32_t kRevealSpotTicks = 250;             // 0xfa
+constexpr std::uint32_t kFeedbackMapAlreadyRevealed = 54;  // PushUiFeedback 0x36 (probably "not possible")
 
 // BurnTrees sets the trees 0x44..0x51 on fire, not the whole tree range (0x44..0x53).
 constexpr std::uint8_t kLastBurningTree = 0x51;
@@ -35,7 +35,7 @@ constexpr std::int32_t kGrowStages = 3;
 
 // Tile::resources: fish in the low nibble, up to 15.
 constexpr std::uint8_t kMaxFish = 15;
-constexpr U kFishVariants = 4;  // AddFish adds 1..4
+constexpr std::uint32_t kFishVariants = 4;  // AddFish adds 1..4
 
 // Calls visit(tile) for the map tiles among the first g_spellRingCounts[spell]
 // offsets around (x, y).
@@ -55,12 +55,12 @@ void ForArea(CGameData* world, Spell spell, std::int32_t x, std::int32_t y, Visi
 }  // namespace
 
 // 0x549530: Spell 5: lets the casting (local) player see a spot of the map for a while.
-void CGameData::SpellRevealSpot(U player, std::int32_t x, std::int32_t y) {
-    constexpr U kSpell = Value(Spell::RevealSpot);
+void CGameData::SpellRevealSpot(std::uint32_t player, std::int32_t x, std::int32_t y) {
+    constexpr std::uint32_t kSpell = Value(Spell::RevealSpot);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
-    if (player == static_cast<U>(local_player)) {
+    if (player == static_cast<std::uint32_t>(local_player)) {
         std::int32_t i = 0;
         while (reveal_points[i].active != 0) {
             if (++i >= kRevealPoints) {
@@ -81,12 +81,12 @@ void CGameData::SpellRevealSpot(U player, std::int32_t x, std::int32_t y) {
 }
 
 // 0x5495d0: Spell 31: shows the local player the whole map.
-void CGameData::SpellRevealMap(U player) {
-    constexpr U kSpell = Value(Spell::RevealMap);
+void CGameData::SpellRevealMap(std::uint32_t player) {
+    constexpr std::uint32_t kSpell = Value(Spell::RevealMap);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
-    if (player == static_cast<U>(local_player)) {
+    if (player == static_cast<std::uint32_t>(local_player)) {
         std::int32_t& reveal = g_revealMap;
         if (reveal != 1) {
             reveal = 1;
@@ -103,8 +103,8 @@ void CGameData::SpellRevealMap(U player) {
 }
 
 // 0x549650: Spell 6: sets the trees around a spot on fire.
-void CGameData::SpellBurnTrees(U player, std::int32_t x, std::int32_t y) {
-    constexpr U kSpell = Value(Spell::BurnTrees);
+void CGameData::SpellBurnTrees(std::uint32_t player, std::int32_t x, std::int32_t y) {
+    constexpr std::uint32_t kSpell = Value(Spell::BurnTrees);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
@@ -121,8 +121,8 @@ void CGameData::SpellBurnTrees(U player, std::int32_t x, std::int32_t y) {
 }
 
 // 0x549700: Spell 7: fills the waters around a spot with fish.
-void CGameData::SpellAddFish(U player, std::int32_t x, std::int32_t y) {
-    constexpr U kSpell = Value(Spell::AddFish);
+void CGameData::SpellAddFish(std::uint32_t player, std::int32_t x, std::int32_t y) {
+    constexpr std::uint32_t kSpell = Value(Spell::AddFish);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
@@ -132,13 +132,9 @@ void CGameData::SpellAddFish(U player, std::int32_t x, std::int32_t y) {
             return;
         }
         done = true;
-        const U r = Random() & 0xffff;
-        // Byte arithmetic: the store comes first, then the cap.
-        const auto fish = static_cast<std::uint8_t>(t.resources + static_cast<std::uint8_t>(r % kFishVariants + 1));
-        t.resources = fish;
-        if (fish > kMaxFish) {
-            t.resources = kMaxFish;
-        }
+        const std::uint32_t r = Random() & 0xffff;
+        const auto fish = static_cast<std::uint8_t>(t.resources + r % kFishVariants + 1);
+        t.resources = std::min(fish, kMaxFish);
     });
     if (done) {
         this->PayForSpell(player, kSpell);
@@ -146,8 +142,8 @@ void CGameData::SpellAddFish(U player, std::int32_t x, std::int32_t y) {
 }
 
 // 0x5497f0: Spell 8: halves the resources (ore, fish) around a spot, probably to harm an enemy.
-void CGameData::SpellHalveResources(U player, std::int32_t x, std::int32_t y) {
-    constexpr U kSpell = Value(Spell::HalveResources);
+void CGameData::SpellHalveResources(std::uint32_t player, std::int32_t x, std::int32_t y) {
+    constexpr std::uint32_t kSpell = Value(Spell::HalveResources);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
@@ -165,8 +161,8 @@ void CGameData::SpellHalveResources(U player, std::int32_t x, std::int32_t y) {
 
 // 0x5498a0: Spell 9: makes the crops (grain, vines, rice) around a spot grow faster. (Was SpellGrowTrees, named before
 // the objects were known; the ranges are the three crops of game/enums/objects.h, not trees.)
-void CGameData::SpellGrowCrops(U player, std::int32_t x, std::int32_t y) {
-    constexpr U kSpell = Value(Spell::GrowCrops);
+void CGameData::SpellGrowCrops(std::uint32_t player, std::int32_t x, std::int32_t y) {
+    constexpr std::uint32_t kSpell = Value(Spell::GrowCrops);
     if (!HasManaForSpell(player, kSpell)) {
         return;
     }
@@ -191,29 +187,20 @@ void CGameData::SpellGrowCrops(U player, std::int32_t x, std::int32_t y) {
 }
 
 // 0x5480b0: Carries out a spell when its cast time has come: picks the spell's effect by its number.
-void CGameData::ExecuteSpell(U player, std::int32_t x, std::int32_t y, U a4, U spell) {
-    const auto size = static_cast<std::int32_t>(map_size);
-    if (x < 0) {
-        x = 0;
-    }
-    if (x >= size) {
-        x = size - 1;
-    }
-    if (y < 0) {
-        y = 0;
-    }
-    if (y >= size) {
-        y = size - 1;
-    }
-    const U ux = static_cast<U>(x);
-    const U uy = static_cast<U>(y);
+void CGameData::ExecuteSpell(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t settler,
+                             std::uint32_t spell) {
+    const std::int32_t last = static_cast<std::int32_t>(map_size) - 1;
+    x = std::min(std::max(x, 0), last);
+    y = std::min(std::max(y, 0), last);
+    const std::uint32_t ux = static_cast<std::uint32_t>(x);
+    const std::uint32_t uy = static_cast<std::uint32_t>(y);
     // The spell is a dword (same width as Spell); values past 31 do nothing.
     switch (static_cast<Spell>(spell)) {
-    case Spell::Spell0:
-    case Spell::Spell1:
-    case Spell::Spell2:
-    case Spell::Spell3: SpellTransformLand(player, ux, uy, spell); return;
-    case Spell::Spell4: SpellCreateStones(player, ux, uy); return;
+    case Spell::DrainSwamp:
+    case Spell::MeltSnow:
+    case Spell::MakeDesert:
+    case Spell::GreenDesert: SpellTransformLand(player, ux, uy, spell); return;
+    case Spell::CreateStones: SpellCreateStones(player, ux, uy); return;
     case Spell::RevealSpot: SpellRevealSpot(player, ux, uy); return;
     case Spell::BurnTrees: SpellBurnTrees(player, ux, uy); return;
     case Spell::AddFish: SpellAddFish(player, ux, uy); return;
@@ -226,8 +213,8 @@ void CGameData::ExecuteSpell(U player, std::int32_t x, std::int32_t y, U a4, U s
     case Spell::Spell24:
     case Spell::Spell25: SpellMarkSoldiers(player, ux, uy, spell); return;
     case Spell::ConvertEnemies: SpellConvertSettlers(player, ux, uy); return;
-    case Spell::TeleportEnemies: SpellTeleportEnemies(player, ux, uy, a4); return;
-    case Spell::GatherUnits: SpellGatherUnits(player, ux, uy, a4); return;
+    case Spell::TeleportEnemies: SpellTeleportEnemies(player, ux, uy, settler); return;
+    case Spell::GatherUnits: SpellGatherUnits(player, ux, uy, settler); return;
     case Spell::DisarmBowmen: SpellDisarmBowmen(player, ux, uy); return;
     case Spell::ConvertGoodsRoman:
     case Spell::ConvertGoodsEgyptian:
@@ -245,11 +232,11 @@ void CGameData::ExecuteSpell(U player, std::int32_t x, std::int32_t y, U a4, U s
         return;
     case Spell::GoodsBan:
         DebugLog(texts::kExecuteGoodsBan);
-        SpellGoodsBan(player, ux, uy, a4);
+        SpellGoodsBan(player, ux, uy, settler);
         return;
     case Spell::GoodsSummon:
         DebugLog(texts::kExecuteGoodsSummon);
-        SpellGoodsSummon(player, ux, uy, a4);
+        SpellGoodsSummon(player, ux, uy, settler);
         return;
     case Spell::TreeCurse:
         DebugLog(texts::kExecuteTreeCurse);

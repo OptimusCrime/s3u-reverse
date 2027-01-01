@@ -18,7 +18,6 @@ namespace s3re::game {
 namespace {
 
 using layout::MapEffect;
-using U = std::uint32_t;
 
 enum class Make : std::uint8_t { Sound, Picture, BrightPicture };
 
@@ -29,20 +28,22 @@ struct Step {
     std::uint8_t delay;
     std::uint8_t duration;
     std::int8_t sx_dx, sx_dy, sy_dx, sy_dy, dx, dy;
-    U value;
+    std::uint32_t value;
 };
 
-constexpr Step Sound(std::uint8_t delay, std::int8_t sy_dx, std::int8_t sy_dy, U sound) {
+constexpr Step Sound(std::uint8_t delay, std::int8_t sy_dx, std::int8_t sy_dy, std::uint32_t sound) {
     return {Make::Sound, delay, 0, 0, 0, sy_dx, sy_dy, 0, 0, sound};
 }
-constexpr Step Picture(std::uint8_t delay, std::uint8_t duration, std::int8_t dx, std::int8_t dy, U graphics) {
+constexpr Step Picture(std::uint8_t delay, std::uint8_t duration, std::int8_t dx, std::int8_t dy,
+                       std::uint32_t graphics) {
     return {Make::Picture, delay, duration, dx, dy, dx, dy, dx, dy, graphics};
 }
 // Screen x of (x, y), screen y and tile of (x + dx, y + dy).
-constexpr Step PictureAtY(std::uint8_t delay, std::uint8_t duration, std::int8_t dx, std::int8_t dy, U graphics) {
+constexpr Step PictureAtY(std::uint8_t delay, std::uint8_t duration, std::int8_t dx, std::int8_t dy,
+                          std::uint32_t graphics) {
     return {Make::Picture, delay, duration, 0, 0, dx, dy, dx, dy, graphics};
 }
-constexpr Step BrightPicture(std::uint8_t delay, std::uint8_t duration, U graphics) {
+constexpr Step BrightPicture(std::uint8_t delay, std::uint8_t duration, std::uint32_t graphics) {
     return {Make::BrightPicture, delay, duration, 0, 0, 0, 0, 0, 0, graphics};
 }
 
@@ -120,7 +121,7 @@ constexpr Steps kSpells[kSpellCount] = {
 
 // 0x5474e0: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising lights and the like,
 // different per spell).
-void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell) {
+void CGameData::SpawnSpellEffects(std::uint32_t, std::int32_t x, std::int32_t y, std::uint32_t, std::uint32_t spell) {
     const auto size = static_cast<std::int32_t>(map_size);
     if (x < 0) {
         x = 0;
@@ -140,11 +141,13 @@ void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell)
     const Steps& steps = kSpells[spell];
     for (std::uint32_t i = 0; i < steps.count; ++i) {
         const Step& s = steps.steps[i];
-        const U sy = this->TileScreenY(static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
-        const U sx = this->TileScreenX(static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
+        const std::uint32_t sy =
+            this->TileScreenY(static_cast<std::uint32_t>(x + s.sy_dx), static_cast<std::uint32_t>(y + s.sy_dy));
+        const std::uint32_t sx =
+            this->TileScreenX(static_cast<std::uint32_t>(x + s.sx_dx), static_cast<std::uint32_t>(y + s.sx_dy));
         const std::uint32_t tick = g_gameTick + s.delay;
-        const U tx = static_cast<U>(x + s.dx);
-        const U ty = static_cast<U>(y + s.dy);
+        const std::uint32_t tx = static_cast<std::uint32_t>(x + s.dx);
+        const std::uint32_t ty = static_cast<std::uint32_t>(y + s.dy);
         const EffectPlace place{sx, sy, tx, ty};
         MapEffect effect =
             s.make == Make::Sound ? EffectSound(tick, place, s.value) : EffectPicture(tick, s.duration, place, s.value);

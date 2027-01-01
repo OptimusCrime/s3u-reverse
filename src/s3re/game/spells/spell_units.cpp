@@ -35,18 +35,17 @@ using layout::MapEffect;
 using layout::MapOffset;
 using layout::Settler;
 using layout::Tile;
-using U = std::uint32_t;
 
 // Timed event type 3: settler flags &= mask when due.
 // Map effects (kind, graphics) of the spells.
-constexpr U kEffectSettlerTicks = 9;
-constexpr U kEffectChangeTicks = 12;
-constexpr U kEffectSettlerGraphics = 0xd0031;  // raw-ok: graphics (group << 16 | index), not an offset
-constexpr U kEffectChangeGraphics = 0xd0030;   // raw-ok: graphics, not an offset
-constexpr U kArrivalDelay = 5;                 // the effect at the new place starts 5 ticks later
+constexpr std::uint32_t kEffectSettlerTicks = 9;
+constexpr std::uint32_t kEffectChangeTicks = 12;
+constexpr std::uint32_t kEffectSettlerGraphics = 0xd0031;  // raw-ok: graphics (group << 16 | index), not an offset
+constexpr std::uint32_t kEffectChangeGraphics = 0xd0030;   // raw-ok: graphics, not an offset
+constexpr std::uint32_t kArrivalDelay = 5;                 // the effect at the new place starts 5 ticks later
 
 constexpr std::int32_t kCampaignConvertMission = 67;  // counts converted Amazons
-constexpr U kConvertCountMask = 0xfff;
+constexpr std::uint32_t kConvertCountMask = 0xfff;
 
 // Tile::flags bit 2: a geologist's or pioneer's claimed tile.
 using layout::kTileClaimed;
@@ -92,23 +91,20 @@ bool IsIdleUnitJob(SettlerJob job) {
 
 // 0x54af60: Tells whether a spell can change a settler: soldiers and special units that are standing, walking or at
 // their own work outside buildings.
-bool CGameData::IsSpellTarget(U settler) {
+bool CGameData::IsSpellTarget(std::uint32_t settler) {
     const Settler& s = settlers[settler];
     if (!IsSpellTargetType(s.art)) {
         return false;
     }
     const SettlerJob job = s.job;
     return job == SettlerJob::GeologistWork || job == SettlerJob::GeologistDone || job == SettlerJob::PioneerWork ||
-                   job == SettlerJob::PioneerDone || job == SettlerJob::New || job == SettlerJob::UnitIdle ||
-                   job == SettlerJob::UnitWalk || job == SettlerJob::UnitFighting ||
-                   job == SettlerJob::UnitWalkCountdown
-               ? 1
-               : 0;
+           job == SettlerJob::PioneerDone || job == SettlerJob::New || job == SettlerJob::UnitIdle ||
+           job == SettlerJob::UnitWalk || job == SettlerJob::UnitFighting || job == SettlerJob::UnitWalkCountdown;
 }
 
 // 0x54b000: Makes a settler drop what it was doing (claimed tiles, its place in the idle list) before a spell takes it
 // over or changes it.
-void CGameData::ReleaseSpellTarget(U settler) {
+void CGameData::ReleaseSpellTarget(std::uint32_t settler) {
     Settler& s = settlers[settler];
     // 0x54b00f: a geologist's or pioneer's claimed tile.
     if (HasWorkTarget(s.art) && s.saved_animation != kNoWorkTarget) {
@@ -147,12 +143,12 @@ void CGameData::ReleaseSpellTarget(U settler) {
 
 // 0x549f40: Spells 10, 12, 16, 17, 24 and 25: for a while, strengthens the caster's soldiers or weakens the enemy's
 // around a spot (a settler flag that the fight code reads).
-void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U spell) {
+void CGameData::SpellMarkSoldiers(std::uint32_t player, std::int32_t x, std::int32_t y, std::uint32_t spell) {
     DebugLog(texts::kChangeSettler, player, x, y, spell);
     struct Mark {
         std::uint8_t bit;
         bool ownTeam;
-        U ticksIndex;  // into g_soldierSpellTicks
+        std::uint32_t ticksIndex;  // into g_soldierSpellTicks
     };
     Mark mark{};
     switch (static_cast<Spell>(spell)) {
@@ -182,7 +178,7 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
         if (tx < 0 || tx >= size || ty < 0 || ty >= size) {
             continue;
         }
-        const U number = tiles[tx][ty].settler;
+        const std::uint32_t number = tiles[tx][ty].settler;
         if (number == 0) {
             continue;
         }
@@ -197,8 +193,8 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
         }
         s.flags |= mark.bit;
         done = true;
-        const auto ticks = static_cast<U>(g_soldierSpellTicks[mark.ticksIndex]);
-        AddTimer(layout::TimerType::SettlerFlags, ticks, {number, ~U{mark.bit}});
+        const auto ticks = static_cast<std::uint32_t>(g_soldierSpellTicks[mark.ticksIndex]);
+        AddTimer(layout::TimerType::SettlerFlags, ticks, {number, ~std::uint32_t{mark.bit}});
         ++count;
     }
     if (done) {
@@ -206,66 +202,48 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
     }
 }
 
-// 0x54a370: Spell 11 (Roman): converts enemy soldiers and units around a spot to the caster's side.
-void CGameData::SpellConvertSettlers(U player, U x, U y) {
-    constexpr U kSpell = Value(Spell::ConvertEnemies);
-    if (!HasManaForSpell(player, kSpell)) {
+namespace {
+
+struct Spot {
+    std::uint32_t x, y;
+};
+
+// A spell on the units around a spot: `affect` gets each unit the spell can change, the nearest first, and its tile, and
+// says whether it was affected. It ends with the spell's highest number of units; the player pays if there was one.
+// `centre` is asked again for every tile: it can be where a settler stands.
+template <typename Centre, typename Affect>
+void CastOnUnits(CGameData* world, std::uint32_t player, Spell spell, Centre centre, Affect affect) {
+    const std::uint32_t kind = Value(spell);
+    if (!world->HasManaForSpell(player, kind)) {
         return;
     }
-    bool done = false;
     std::int32_t count = 0;
-    // Offsets 0..area inclusive.
-    for (U i = 0; i <= static_cast<U>(g_spellRingCounts[kSpell]); ++i) {
-        if (count >= g_spellMaxObjects[kSpell]) {
-            break;
-        }
-        const MapOffset& o = offsets[i];
-        const U tx = o.dx + x;
-        const U ty = o.dy + y;
-        if (tx >= map_size || ty >= map_size) {
+    // (One tile more than the ring has, in the original too.)
+    for (std::uint32_t i = 0;
+         i <= static_cast<std::uint32_t>(g_spellRingCounts[kind]) && count < g_spellMaxObjects[kind]; ++i) {
+        const Spot middle = centre();
+        const std::uint32_t x = middle.x + world->offsets[i].dx;
+        const std::uint32_t y = middle.y + world->offsets[i].dy;
+        if (x >= world->map_size || y >= world->map_size) {
             continue;
         }
-        const U number = tiles[tx][ty].settler;
-        if (number == 0 || !IsSpellTarget(number)) {
-            continue;
+        const std::uint32_t number = world->tiles[x][y].settler;
+        if (number != 0 && world->IsSpellTarget(number) && affect(number, x, y)) {
+            ++count;
         }
-        Settler& s = settlers[number];
-        layout::Player& caster = players[player];
-        if (caster.team == TeamOf(this, s.owner)) {
-            continue;
-        }
-        ReleaseSpellTarget(number);
-        s.owner = static_cast<std::uint8_t>(player);
-        if (g_campaignMission == kCampaignConvertMission && s.race == Race::Amazon) {
-            // mission_state (+0x134, read by CheckGameEnd), 32-bit wrapping add.
-            const U added = (static_cast<U>(count) + 1) & kConvertCountMask;
-            caster.mission_state = static_cast<std::int32_t>(static_cast<U>(caster.mission_state) + added);
-        }
-        s.race = caster.race;
-        ClearSettlerJob(number);
-        done = true;
-        ShowPicture(this, g_gameTick, kEffectSettlerTicks, tx, ty, kEffectSettlerGraphics);
-        ++count;
     }
-    if (done) {
-        this->PayForSpell(player, kSpell);
+    if (count != 0) {
+        world->PayForSpell(player, kind);
     }
 }
 
-namespace {
-
-// Spells 13 and 14: moves the settler `number` to (toX, toY) read by `destination` after the first effect, with an
-// effect where it leaves and one where it arrives.
-template <typename Destination>
-void MoveSpellTarget(CGameData* world, U number, Destination destination) {
+// Moves a unit to a spot, with an effect where it leaves and one where it arrives.
+void MoveSpellTarget(CGameData* world, std::uint32_t number, Spot to) {
     world->ReleaseSpellTarget(number);
     Settler& s = world->settlers[number];
     TileAt(world, s.x, s.y).settler = 0;
     ShowPicture(world, g_gameTick, kEffectSettlerTicks, s.x, s.y, kEffectSettlerGraphics);
-    U toX = 0;
-    U toY = 0;
-    destination(toX, toY);
-    world->PlaceSettlerNear(number, toX, toY);
+    world->PlaceSettlerNear(number, to.x, to.y);
     TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(number);
     ShowPicture(world, g_gameTick + kArrivalDelay, kEffectSettlerTicks, s.x, s.y, kEffectSettlerGraphics);
     world->ClearSettlerJob(number);
@@ -273,124 +251,74 @@ void MoveSpellTarget(CGameData* world, U number, Destination destination) {
 
 }  // namespace
 
+// 0x54a370: Spell 11 (Roman): converts enemy soldiers and units around a spot to the caster's side.
+void CGameData::SpellConvertSettlers(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+    std::uint32_t converted = 0;
+    const auto convert = [&](std::uint32_t number, std::uint32_t tx, std::uint32_t ty) {
+        Settler& s = settlers[number];
+        layout::Player& caster = players[player];
+        if (caster.team == TeamOf(this, s.owner)) {
+            return false;
+        }
+        ReleaseSpellTarget(number);
+        s.owner = static_cast<std::uint8_t>(player);
+        ++converted;
+        if (g_campaignMission == kCampaignConvertMission && s.race == Race::Amazon) {
+            // CheckGameEnd reads mission_state. Original quirk: each one adds the number of units converted so far.
+            caster.mission_state = static_cast<std::int32_t>(static_cast<std::uint32_t>(caster.mission_state) +
+                                                             (converted & kConvertCountMask));
+        }
+        s.race = caster.race;
+        ClearSettlerJob(number);
+        ShowPicture(this, g_gameTick, kEffectSettlerTicks, tx, ty, kEffectSettlerGraphics);
+        return true;
+    };
+    CastOnUnits(this, player, Spell::ConvertEnemies, [&] { return Spot{x, y}; }, convert);
+}
+
 // 0x54a7c0: Spell 13 (Egyptian): pulls the enemy units standing around one of the caster's settlers over to a chosen
 // spot.
-void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
-    constexpr U kSpell = Value(Spell::TeleportEnemies);
-    if (!HasManaForSpell(player, kSpell)) {
-        return;
-    }
-    bool done = false;
-    std::int32_t count = 0;
-    for (U i = 0; i <= static_cast<U>(g_spellRingCounts[kSpell]); ++i) {
-        if (count >= g_spellMaxObjects[kSpell]) {
-            break;
-        }
-        const MapOffset& o = offsets[i];
-        const Settler& centre = settlers[centreSettler];
-        const U tx = centre.x + o.dx;
-        const U ty = centre.y + o.dy;
-        if (tx >= map_size || ty >= map_size) {
-            continue;
-        }
-        const U number = tiles[tx][ty].settler;
-        if (number == 0 || !IsSpellTarget(number)) {
-            continue;
-        }
+void CGameData::SpellTeleportEnemies(std::uint32_t player, std::uint32_t x, std::uint32_t y,
+                                     std::uint32_t centreSettler) {
+    const Settler& centre = settlers[centreSettler];
+    const auto teleport = [&](std::uint32_t number, std::uint32_t, std::uint32_t) {
         if (OnSameTeam(this, centre.owner, settlers[number].owner)) {
-            continue;
+            return false;
         }
-        MoveSpellTarget(this, number, [&](U& toX, U& toY) {
-            toX = x;
-            toY = y;
-        });
-        done = true;
-        ++count;
-    }
-    if (done) {
-        this->PayForSpell(player, kSpell);
-    }
+        MoveSpellTarget(this, number, {x, y});
+        return true;
+    };
+    CastOnUnits(this, player, Spell::TeleportEnemies, [&] { return Spot{centre.x, centre.y}; }, teleport);
 }
 
 // 0x54a540: Spell 14 (Asian): gathers the own team's units around a spot at one of the caster's settlers.
-void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
-    constexpr U kSpell = Value(Spell::GatherUnits);
-    if (!HasManaForSpell(player, kSpell)) {
-        return;
-    }
-    bool done = false;
-    std::int32_t count = 0;
-    for (U i = 0; i <= static_cast<U>(g_spellRingCounts[kSpell]); ++i) {
-        if (count >= g_spellMaxObjects[kSpell]) {
-            break;
-        }
-        const MapOffset& o = offsets[i];
-        const U tx = o.dx + x;
-        const U ty = o.dy + y;
-        if (tx >= map_size || ty >= map_size) {
-            continue;
-        }
-        const U number = tiles[tx][ty].settler;
-        if (number == 0 || !IsSpellTarget(number)) {
-            continue;
-        }
-        const Settler& centre = settlers[centreSettler];
+void CGameData::SpellGatherUnits(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t centreSettler) {
+    const Settler& centre = settlers[centreSettler];
+    const auto gather = [&](std::uint32_t number, std::uint32_t, std::uint32_t) {
         if (!OnSameTeam(this, centre.owner, settlers[number].owner)) {
-            continue;
+            return false;
         }
-        // The destination is read after the first effect.
-        MoveSpellTarget(this, number, [&](U& toX, U& toY) {
-            toX = centre.x;
-            toY = centre.y;
-        });
-        done = true;
-        ++count;
-    }
-    if (done) {
-        this->PayForSpell(player, kSpell);
-    }
+        MoveSpellTarget(this, number, {centre.x, centre.y});
+        return true;
+    };
+    CastOnUnits(this, player, Spell::GatherUnits, [&] { return Spot{x, y}; }, gather);
 }
 
 // 0x54a1e0: Spell 15 (Egyptian): turns the enemy bowmen around a spot into unarmed pioneers.
-void CGameData::SpellDisarmBowmen(U player, U x, U y) {
-    constexpr U kSpell = Value(Spell::DisarmBowmen);
-    if (!HasManaForSpell(player, kSpell)) {
-        return;
-    }
-    bool done = false;
-    std::int32_t count = 0;
-    for (U i = 0; i <= static_cast<U>(g_spellRingCounts[kSpell]); ++i) {
-        if (count >= g_spellMaxObjects[kSpell]) {
-            break;
-        }
-        const MapOffset& o = offsets[i];
-        const U tx = o.dx + x;
-        const U ty = o.dy + y;
-        if (tx >= map_size || ty >= map_size) {
-            continue;
-        }
-        const U number = tiles[tx][ty].settler;
-        if (number == 0 || !IsSpellTarget(number)) {
-            continue;
-        }
+void CGameData::SpellDisarmBowmen(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+    const auto disarm = [&](std::uint32_t number, std::uint32_t tx, std::uint32_t ty) {
         Settler& s = settlers[number];
-        const SettlerType type = s.art;
-        if (type != SettlerType::Bowman1 && type != SettlerType::Bowman2 && type != SettlerType::Bowman3) {
-            continue;
-        }
-        if (OnSameTeam(this, player, s.owner)) {
-            continue;
+        if (!IsOneOf(s.art, {SettlerType::Bowman1, SettlerType::Bowman2, SettlerType::Bowman3}) ||
+            OnSameTeam(this, player, s.owner)) {
+            return false;
         }
         ReleaseSpellTarget(number);
         s.art = SettlerType::Pioneer;
         ClearSettlerJob(number);
-        ++count;
-        done = true;
         ShowPicture(this, g_gameTick, kEffectChangeTicks, tx, ty, kEffectChangeGraphics);
-    }
-    if (done) {
-        this->PayForSpell(player, kSpell);
-    }
+        return true;
+    };
+    CastOnUnits(this, player, Spell::DisarmBowmen, [&] { return Spot{x, y}; }, disarm);
 }
 
 S3RE_METHOD(0x0054af60, CGameData::IsSpellTarget);
