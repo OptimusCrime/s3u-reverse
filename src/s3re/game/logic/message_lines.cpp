@@ -1,46 +1,4 @@
-// The on-screen message lines and the chat input of CLogicThread
-// (Volker\LogicDraw.cpp; fields in logic_thread_layout.h, re/logic_thread.md
-// "Message lines and chat").
-//
-// CLogicThread::ShowMessage (0x0051e440): (std::wstring text by value,
-//   kind) thiscall, ret 0x14; 9 callers. PushUiFeedback(0x3d) first; the
-//   current line (+0x414 + 0x1c * message_index) gets the text (an inlined
-//   assign(text, 0, npos): a full copy shares the buffer when its count
-//   byte is below 0xfe, otherwise _Grow(count, true) and a copy; the
-//   self-assignment branch 0x51e499.. can't run, the text is a stack
-//   argument), the kind, a lifetime of 800 ticks (1,000,000 for kinds >=
-//   250) and the dirty flag. message_index moves back by one (signed,
-//   (count + index - 1) % count; a count of 0 faults as in the original);
-//   for kinds below 20 the new current line's lifetime becomes 0. Last the
-//   argument is destroyed (inlined: a shared buffer loses a reference,
-//   otherwise it is freed). EAX not used by the callers (one reads AL of
-//   its own later).
-// CLogicThread::ChatInputKey (0x0051e160): (key) thiscall, ret 4, AL. Enter
-//   (13): returns 0 and changes nothing. Backspace (8) with more text than
-//   the prompt (+0x400 > +0x40c): the chat text (+0x3f8) becomes its first
-//   length - 1 characters (a local std::wstring whose allocator byte is the
-//   key's low byte gets assign(chat, 0, length - 1) 0x428400; then the
-//   inlined chat.assign(local, 0, npos) as in ShowMessage, the local
-//   destroyed). Every key but Enter sets the dirty flag +0x410 and returns
-//   1. Upper bytes of EAX are the caller's / a callee's in the original;
-//   ours are 0.
-// MessageLine::Assign (0x00523330; operator=, wip/logic-r4): (const
-//   MessageLine& x) thiscall, ret 4, EAX = this: text = x.text (the inlined
-//   assign(x, 0, npos), its self-assignment path included), then lifetime,
-//   kind and dirty copied. Used by PrepareDrawData for the draw data's
-//   message lines.
-// CLogicThread::ChatInputChar (0x0051e2e0; wip/logic-r8): (character)
-//   thiscall, ret 4, AL. A character that iswctype (0x61fe44) finds
-//   printable (mask 0x157: alpha, digit, punctuation, blank) and not a
-//   control character (0x20): with fewer than 80 characters in the chat
-//   text, a local wstring gets
-//   assign(1, c) (0x428610), the chat text becomes chat + it (operator+
-//   0x429600, then the inlined assign(sum, 0, npos)), both temporaries are
-//   destroyed (inlined) and the dirty flag set; returns 1 (also when the
-//   text is full, unchanged). Other characters return 0. EAX's upper bytes
-//   are left over in the original; callers read AL.
-// The inlined assign(x, 0, npos) of all three is std::wstring::assign
-// 0x428400's x != this path; ours calls that function (verified).
+// The on-screen message lines and the chat input (re/logic_thread.md "Message lines and chat").
 
 #include "game/logic/message_lines.h"
 #include "game/call.h"
@@ -71,8 +29,9 @@ constexpr std::uint32_t kKeyEnter = 13;
 
 }  // namespace
 
-// Purpose: Shows a message on the screen (chat, notifications, tutorial
-// texts) in the next line of the message area.
+// Shows a message on the screen (chat, notifications, tutorial texts) in the next line of the message area, for 800
+// ticks (kinds from 250 on: 1,000,000). The lines are a ring filled backwards; for kinds below 20 (a player's colour)
+// the line that comes next is emptied.
 void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int32_t kind) {
     self->PushUiFeedback(kFeedbackMessage);
     MessageLine& line = self->messages[self->message_index];
@@ -91,9 +50,8 @@ void CLogicThread_ShowMessage(CLogicThread* self, std::u16string text, std::int3
     }
 }
 
-// Purpose: Handles a control key typed into the chat input: Backspace
-// removes the last character (not the prompt), Enter is left to the
-// caller (it sends the message).
+// Handles a control key typed into the chat input: Backspace removes the last character (not the prompt), Enter is left
+// to the caller (it sends the message).
 std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
     if (key == kKeyEnter) {
         return 0;
@@ -107,8 +65,7 @@ std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
 
 constexpr std::uint32_t kChatCharacters = 80;  // the chat text's limit (prompt included)
 
-// Purpose: Adds a typed character to the chat input (printable characters
-// only, up to 80).
+// Adds a typed character to the chat input (printable characters only, up to 80).
 std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
     if (!msvc6::IsPrintable(static_cast<char16_t>(character))) {
         return 0;
@@ -121,8 +78,7 @@ std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
     return 1;
 }
 
-// Purpose: Copies a message line (text, time left, kind, redraw flag), e.g.
-// into the draw data.
+// Copies a message line (text, time left, kind, redraw flag), e.g. into the draw data.
 MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x) {
     self->text = x->text;
     self->lifetime = x->lifetime;

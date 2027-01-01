@@ -1,26 +1,3 @@
-// CEventQueueOverflow: the exception MessageQueue::Push (message_queue.cpp)
-// throws when the ring buffer between the logic and the network thread is
-// full (RTTI name; source Dirk/DrawInitSurfaces.cpp by the code range). A
-// Win32::CRunTimeError with no members of its own (0x18 bytes: vtable
-// 0x656b24, virtual-base pointer 0x656b2c, the message at +8). Slot 0 is the
-// scalar deleting destructor 0x430440 (already ours), slot 1 Describe.
-//
-// CEventQueueOverflow::CEventQueueOverflow (0x00430410): (msg, mostDerived)
-//   ret 8: if mostDerived, +4 = the vbtable 0x656b2c; CRunTimeError(msg, 0)
-//   (0x614c60); +0 = the vtable 0x656b24. EAX = this. (The shape of
-//   CTimeout's constructor, win32_throwers.cpp.)
-// ~CEventQueueOverflow (0x00430460): the message destroyed (split when
-//   shared, erase(0, npos), free; inlined), then ~CObject (0x610330). EAX is
-//   ~CObject's (not used by the callers). (The shape of the message
-//   destructors in win32_throwers.cpp.)
-// CEventQueueOverflow::Describe (0x00430560, slot 1; was ::Message):
-//   (string* result) ret 4: result = string("CEventQueueOverflow Die Queue
-//   ist voll at: ") + message: the text through two temporaries (_Tidy +
-//   assign(text, n), assign(that, 0, -1), assign(that, 0, npos)), operator+
-//   (0x4077f0) into a temporary, result _Tidy(false) + assign(it, 0, -1),
-//   the temporary and the text destroyed (inlined erase + free). EAX =
-//   result.
-
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
 #include "game/strings.h"
@@ -40,17 +17,14 @@ namespace s3re::game {
 
 namespace {}  // namespace
 
-// The constructors under their second names, with the most-derived flag
 S3RE_METHOD(0x00430410, CEventQueueOverflow::CEventQueueOverflow);
 S3RE_METHOD(0x00430560, CEventQueueOverflow::Describe);
 
-// Purpose: Constructor of the exception thrown when the message queue
-// between the logic and the network thread overflows.
+// Constructor of the exception thrown when the message queue between the logic and the network thread overflows.
 CEventQueueOverflow::CEventQueueOverflow(const std::string& text) : CRunTimeError(text) {}
 
-// Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
-// Die Queue ist voll at: <message>", "the queue is full"), for the error
-// report.
+// The text of the queue-overflow exception ("CEventQueueOverflow Die Queue ist voll at: <message>", "the queue is
+// full"), for the error report.
 std::string CEventQueueOverflow::Describe() { return texts::kEventQueueOverflowAt.c_str() + message; }
 
 }  // namespace s3re::game

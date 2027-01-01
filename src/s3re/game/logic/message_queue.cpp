@@ -1,29 +1,4 @@
-// MessageQueue: the ring buffer of dwords between the logic thread and the
-// network thread (logic_thread_layout.h; re/commands_lockstep.md). Both ends
-// lock the queue's critical section (+0x2c, Win32::CCriticalSection).
-//
-// MessageQueue::Pop (0x00430980): thiscall (): under the lock the read index
-//   moves on by one (wrapping with capacity - 1) and the count drops by one;
-//   after the lock is left, EAX = buffer + the old read index (the address of
-//   the dword taken; the caller reads it, so a message's dwords are popped
-//   one by one).
-// MessageQueue::Push (0x004309c0): thiscall (const dword* dwords, count,
-//   bool signal) ret 0Ch: under the lock: when count + the queued dwords
-//   exceed the capacity (signed), the queue overflows: `throw new
-//   CEventQueueOverflow(string(""), 1)` (operator new 0x18 bytes, the
-//   constructor 0x430410, _CxxThrowException with the throw info 0x66ed88;
-//   a null object is thrown as null), and the lock stays entered. Otherwise
-//   the dwords go into the ring (write index wrapping), the count grows, the
-//   peak (+0x30) is the larger of it and the count (signed). With `signal`
-//   (its low byte) the inlined Win32::CEvent::Set of the event (+0x28, its
-//   handle at +8): SetEvent, and on failure VERIFY's
-//   Win32::ThrowWin32Error("SetEvent (hHandle)", "Win32\synchronize.ipp",
-//   271, GetLastError(), location). Then the lock is left. EAX is not used
-//   by the callers.
-//
-// Strings of the throws: the overflow's text and VERIFY's location are ""
-// (0x7a7868) built through temporaries, exactly as the original (no
-// allocation; the bytes are only on the stack).
+// The ring buffer of dwords between the logic thread and the network thread (re/commands_lockstep.md).
 
 #include "game/framework/win32_throwers.h"
 #include "game/strings.h"
@@ -55,10 +30,8 @@ void Enter(MessageQueue* queue) { queue->lock.Enter(); }
 
 void Leave(MessageQueue* queue) { queue->lock.Leave(); }
 
-// The queue is full: throw new CEventQueueOverflow(string(""), 1).
 [[noreturn]] void ThrowOverflow() { throw new CEventQueueOverflow(texts::kEmpty.c_str()); }
 
-// The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).
 void SetEventVerified(const framework::CEvent* event) {
     if (RaiseSignal(event->handle) != 0) {
         return;
@@ -71,17 +44,13 @@ void SetEventVerified(const framework::CEvent* event) {
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
                           &location);
-    // Not reached: ThrowWin32Error throws (the original destroys the
-    // location after it).
 }
 
 }  // namespace
 
 S3RE_FUNCTION(0x00430980, MessageQueue_Pop);
-// Push (0x4309c0): with the command recorder around it, tooling/replay/command_log.cpp.
 
-// Purpose: takes the next dword out of a logic/network message queue (the
-// caller reads it through the returned address).
+// Takes the next dword out of a logic/network message queue (the caller reads it through the returned address).
 std::uint32_t* MessageQueue_Pop(MessageQueue* self) {
     Enter(self);
     const std::uint32_t index = self->read;
@@ -91,8 +60,7 @@ std::uint32_t* MessageQueue_Pop(MessageQueue* self) {
     return &self->buffer[index];
 }
 
-// Purpose: appends a message (a few dwords) to a logic/network message
-// queue and, if asked, wakes the thread waiting for it.
+// Appends a message (a few dwords) to a logic/network message queue and, if asked, wakes the thread waiting for it.
 void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count, std::uint32_t signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     Enter(self);
@@ -116,20 +84,10 @@ void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count,
     Leave(self);
 }
 
-// ---------------------------------------------------------------------------
-// CEventQueue::Wait (0x00430ca0, vtable slot 3; console-r11, was
-// CEventQueue::vf03): thiscall (timeout, throwOnTimeout) ret 8. When the
-// queue is empty (+0x24 count 0) and the flag's low byte is set, it calls
-// vtable slot 0 (Win32::CWin32Waitable::Wait 0x60c060, the event's wait:
-// throws a CTimeout when the time runs out) with the same two arguments
-// until the count is no longer 0. EAX = the count read last. Quirk kept:
-// with the flag clear it doesn't wait at all.
-// ---------------------------------------------------------------------------
-
 S3RE_METHOD(0x00430ca0, MessageQueue::WaitForMessage);
 
-// Purpose: blocks until a message queue holds something (the logic and
-// network threads wait on their queues this way).
+// Blocks until a message queue holds something (the logic and network threads wait on their queues this way). Quirk
+// kept: with throwOnTimeout clear it doesn't wait at all.
 std::int32_t MessageQueue::WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     if (count != 0 || static_cast<std::uint8_t>(throwOnTimeout) == 0) {
         return count;

@@ -1,26 +1,16 @@
-// CLogicThread::ProcessEvents (0x00524fa0): the user interface's input.
+// CLogicThread::ProcessEvents: the user interface's input.
 //
-// Purpose: turns the player's input (keys, clicks, mouse moves, the chat
-// input), which the draw thread queues as events, into UI state changes
-// (the open panel menu, the selection, the camera, tooltips) and into the
-// commands sent to the network (MessageQueue::Push on +0x3c4), which come
-// back through ExecuteCommands. CLogicThread::Step calls it on every step,
-// not only on ticks.
+// Turns the player's input (keys, clicks, mouse moves, the chat input), which the draw thread queues as events, into UI
+// state changes (the open panel menu, the selection, the camera, tooltips) and into the commands sent to the network,
+// which come back through ExecuteCommands. CLogicThread::Step calls it on every step, not only on ticks.
 //
-// Shape (thiscall on the CLogicThread, no arguments, EAX not used by Step):
-//   idle_steps (+0x74) counts the calls since the mouse last moved
-//   (ClearPendingUiRefresh 0x53f530 clears it): above 10 hover_state (+0x78)
-//   is 1, at exactly 10 it is 3 (and hover_x/y = the mouse position),
-//   otherwise 0. Then, for each event on the queue +0x3c0 (5 dwords;
-//   MessageQueue::Pop 0x430980 per dword): when the queue is empty and the
-//   hover is pending, one synthesized event of type 0 is handled with
-//   hover_state 2 (the panel handlers then only set the tooltip +0x54);
-//   otherwise the loop ends. Each event goes through: the music event
-//   (0x20), the chat character (3), then either the restricted handling
-//   (g_worldUpdateDisabled) or the normal one: keys, left click / hover,
-//   left button up, right button down (ends the call), right button up,
-//   mouse moves and right drags. After the loop: edge scrolling.
-// Analysis and the list of events: re/process_events.md.
+// idle_steps counts the calls since the mouse last moved: above 10 hover_state is 1, at exactly 10 it is 3 (and
+// hover_x/y the mouse position), otherwise 0. Then each event on the queue is handled; when the queue is empty and the
+// hover is pending, one made-up event of type 0 is handled with hover_state 2 (the panel handlers then only set the
+// tooltip). An event goes through: the music event (0x20), the chat character (3), then either the restricted handling
+// (g_worldUpdateDisabled) or the normal one: keys, left click / hover, left button up, right button down (ends the
+// call), right button up, mouse moves and right drags. After the loop: edge scrolling. The list of events:
+// re/process_events.md.
 
 #include "game/logic/logic_thread_layout.h"
 #include "game/logic/message_queue.h"
@@ -50,7 +40,7 @@ bool NextEvent(Run& run) {
         if (thread->hover_state != kHoverPending) {
             return false;
         }
-        // 0x525040: the hover event; only its type byte is written.
+        // Only the type is written; the rest stays from the last event (0x525040).
         run.frame->event.type = UiEventType::None;
         thread->hover_state = kHoverEvent;
         return true;
@@ -61,7 +51,7 @@ bool NextEvent(Run& run) {
     return true;
 }
 
-// 0x525054..0x525092: the events that are handled in every mode.
+// The events that are handled in every mode (0x525054).
 void MusicAndChatCharacter(Run& run) {
     const UiEvent& event = run.event();
     if (run.type() == UiEventType::Music) {
@@ -78,13 +68,12 @@ void MusicAndChatCharacter(Run& run) {
 // What the loop does after an event.
 enum class Next { Continue, Stop };
 
-// 0x525452..0x534aa0: one event in the normal mode.
+// One event in the normal mode (0x525452).
 Next NormalEvent(Run& run) {
     CLogicThread* thread = run.thread;
     const UiEventType type = run.type();
     if (type == UiEventType::KeyDown) {
-        // 0x52545a: an open chat input takes the key first; Enter (AL 0) is
-        // passed on (it sends the line).
+        // An open chat input takes the key first; Enter is passed on (it sends the line) (0x52545a).
         const bool consumed =
             thread->chat_open != 0 &&
             static_cast<std::uint8_t>(thread->ChatInputKey(static_cast<std::int32_t>(run.event().key))) != 0;
@@ -168,9 +157,8 @@ void Run_(CLogicThread* thread, FrameLocals& frame) {
 
 }  // namespace events
 
-// Purpose: handles the player's input for this step: keys, clicks on the
-// panel and the map, mouse moves and the chat input; changes the UI state
-// and sends the resulting commands to the network.
+// Handles the player's input for this step: keys, clicks on the panel and the map, mouse moves and the chat input;
+// changes the UI state and sends the resulting commands to the network.
 void CLogicThread::ProcessEvents() {
     events::FrameLocals frame;
     std::memset(&frame, 0, sizeof(frame));

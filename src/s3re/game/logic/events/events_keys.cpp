@@ -1,12 +1,9 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: a key press (event type
-// 1, 0x52547c..0x5268d5).
+// Part of CLogicThread::ProcessEvents (process_events.h): a key press (event type 1).
 //
-// The key is a Windows virtual key code (signed byte at event +4). With
-// the cheat input on (g_cheatMode, after typing O I U J K) only F7 (ends
-// it) and F8 (single player: Shift+F8 wins the campaign mission; F8 alone
+// The key is a Windows virtual key code. With the cheat input on
+// (g_cheatMode, after typing O I U J K) only F7 (ends it) and F8 (single player: Shift+F8 wins the campaign mission; F8 alone
 // picks the campaign from the map name "Single??j?", "...e?", "...r?",
-// "...Z??", "...G??" and announces it) count. Otherwise the switch
-// (jump table 0x534c00, index 0x534cbc):
+// "...Z??", "...G??" and announces it) count. Otherwise:
 //   Enter      multiplayer: open the chat input with the player's name as
 //              the prompt, or send the typed line (a type 6 message to the
 //              players whose chat flag is set) and close it
@@ -19,10 +16,10 @@
 //   Y/Z X C V  settler menu pages 1..4; G  the objectives menu (11)
 //   B (Ctrl)   show the build costs;  T  toggle g_victoryProtectActive
 //   P          single player: pause (menu 9) / resume
-//   numpad + - the volume (+0x664) in steps of 20 within -10000..0
+//   numpad + - the volume in steps of 20 within -10000..0
 //   F1 F2 F3   switch the display mode (through the draw thread)
-//   F5 F6      chat to everybody / to the team (F5 only when the frame's
-//              slot158 is set, a local of the players menu: a quirk kept)
+//   F5 F6      chat to everybody / to the team (F5 only when the players
+//              menu of the same call set slot158: a quirk kept)
 //   F12        single player: fast-forward 882 steps
 //   O I U J K  the cheat sequence; any other key resets it
 
@@ -50,11 +47,10 @@
 #include <string>
 
 namespace s3re::game {
-// Purpose: Sets the game options' screen layout (F1..F3: the display mode
-// less 1; the code of CEventFile::SetHeaderValue 0x49ded0).
+// Sets the game options' screen layout (F1..F3: the display mode less 1; the code of CEventFile::SetHeaderValue
+// 0x49ded0).
 void GameConfig_SetScreenLayout(GameConfig* self, std::uint32_t layout) { self->screen_layout = layout; }
 
-// Our replacements called here.
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -94,8 +90,6 @@ constexpr std::int32_t kCheatOn = 9;  // g_cheatMode after the sequence
 constexpr std::uint32_t kLastCampaignMission = 72;
 constexpr std::uint8_t kChatMessageType = 6;          // NetMessage::InGameChat
 constexpr std::uint32_t kLineReleaseSemaphore = 299;  // Win32\synchronize.ipp
-
-// Callees by address.
 
 }  // namespace
 
@@ -184,8 +178,7 @@ void ChatEnter(Run& run) {
     thread->chat_dirty = 1;
 }
 
-// 0x525a77..0x525cbb: F1..F3: switch the display mode (the draw thread
-// waits on the semaphore g_graphicsDataLock).
+// F1..F3: switch the display mode (the draw thread waits on the semaphore g_graphicsDataLock) (0x525a77).
 void SwitchDisplayMode(std::int32_t mode) {
     if (g_logicStartState != 0 || g_displayMode == mode) {
         return;
@@ -430,7 +423,7 @@ void KeyDown(Run& run) {
         break;
     case kKeyF5: ChatToEverybody(run); break;
     case kKeyF6: ChatToTeam(run); break;
-    // 0x526203..0x526297: the cheat sequence O I U J K.
+    // The cheat sequence O I U J K (0x526203).
     case 'O': g_cheatKeys = 1; break;
     case 'I':
         if (g_cheatKeys == 1) {

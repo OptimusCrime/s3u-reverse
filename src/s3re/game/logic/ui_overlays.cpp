@@ -1,46 +1,6 @@
-// Map overlays drawn by the logic thread: marks on tiles that the drawing
-// code shows (for example the working area of a selected building). They
-// take the logic thread in ECX and reach the world through this+0x3a0. A
-// mark is the current search generation in tile byte +0xb (so a new
-// generation clears all marks at once, see CGameData::NextSearchGeneration)
-// plus a value in tile byte +0xc.
-//
-// CLogicThread::DrawOverlayLine (0x00523560): (x0, y0, x1, y1, value):
-//   marks both end tiles (no map check), then n = TileDistance(x0, y0, x1,
-//   y1); for k = 1..n (only if n is 1 or more as a signed int32) the tile
-//   (x0 + k*(x1-x0)/n, y0 + k*(y1-y0)/n) (signed division, rounding to
-//   zero; 32-bit sums) if it is on the map (signed compares with the map
-//   size). Value is stored as a byte. EAX (one caller tail-returns it) =
-//   n if n <= 0 as an int32, else 0. ret 0x14.
-// CLogicThread::DrawWorkAreaOverlay (0x00523840): (building): starts a new
-//   search generation, then marks four rings around the building: the
-//   building type (byte +0x6) gives an offset table entry N (type 2 and 3:
-//   3000, 5 and 0x33: 1500, 0x18: 300, 0x1e: 800, 0xe: 150, 0x24: 400,
-//   0x19: 2000; other types draw nothing); r = the table's dword +0x8 of
-//   entry N, minus 1 (the offset table at world+0x110a588 has 16-byte
-//   entries: int32 dx, int32 dy, dword +0x8 nondecreasing, probably a
-//   distance). The centre is the word pair +0x30/+0x32 when byte +0x21
-//   (buildup) is 0, else +0xe/+0x14. Going through the entries while their
-//   +0x8 value is at most r: an entry whose value equals the current
-//   threshold (r/4, then 2r/4, 3r/4, 4r/4: each time an entry's value is
-//   above it, the threshold moves on, the ring number k = 1..4 goes up and
-//   that entry is skipped) marks centre + (dx, dy) with value k, if that
-//   tile is on the map (unsigned compares) and in the same area (tile word
-//   +0x14) as the building's tile (+0xa/+0xc). EAX (one caller
-//   tail-returns it) = the world pointer. ret 4.
-// CLogicThread::DrawBuildingRouteOverlay (0x005236b0): (building): starts a
-//   new search generation and draws up to four DrawOverlayLine segments
-//   (values 1..4) through the points of the building's extra record (uint16
-//   +0x34 = record number; 0x5a-byte records at world+0x10f45e8, see
-//   CGameData::AllocBuildingExtra): points 1..3 x at +0x2/+0x4/+0x6, y at
-//   +0xa/+0xc/+0xe, 0xffff = not set (skipped); the end point x +0x8, y
-//   +0x10 (nothing is drawn if its x is 0xffff). The line starts at the
-//   building's word pair +0x2/+0x4 for type (+0x6) 0x22, +0x30/+0x32 for
-//   type 0x21, and otherwise (an original quirk, probably never reached) at
-//   (building, building). Probably a trade route (types 0x21/0x22 would be
-//   the trading buildings). Callers (ProcessEvents, ExecuteCommands)
-//   tail-return EAX, but theirs is ignored or overwritten: not reproduced.
-//   ret 4.
+// Map overlays: marks on tiles that the drawing code shows (for example the working area of a selected building). A
+// mark is the current search generation in the tile's search byte (so a new generation clears all marks at once, see
+// CGameData::NextSearchGeneration) plus a value in the overlay byte.
 
 #include "game/enums/buildings.h"
 #include "game/layout.h"
@@ -61,7 +21,7 @@ constexpr std::uint16_t kNoPoint = 0xffff;
 
 CGameData* WorldOf(CLogicThread* self) { return self->world.get(); }
 
-// Tile (x, y), addressed in 32 bits like the original (any x and y).
+// Tile (x, y), any x and y.
 Tile& OverlayTile(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 void MarkOverlayTile(CGameData* world, Tile& tile, std::uint32_t value) {
@@ -87,8 +47,7 @@ std::uint32_t WorkAreaEntry(std::uint32_t type) {
 
 }  // namespace
 
-// Purpose: Display only: marks the tiles along a straight line on the map (for an overlay the drawing code
-// shows, e.g. probably a connection between two places).
+// Display only: marks the tiles along a straight line on the map with `value`.
 void CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1,
                                    std::uint32_t value) {
     CGameData* world = WorldOf(this);
@@ -116,8 +75,9 @@ void CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint
     }
 }
 
-// Purpose: Display only: when a building is selected, marks four rings around it showing how far its
-// workers go (e.g. woodcutter, fisher, hunter); only tiles in the building's own area are marked.
+// Display only: when a building is selected, marks four rings around it showing how far its workers go (e.g.
+// woodcutter, fisher, hunter), at 1/4, 2/4, 3/4 and 4/4 of that distance; only tiles in the building's own area are
+// marked.
 void CLogicThread::DrawWorkAreaOverlay(std::uint32_t building) {
     CGameData* world = WorldOf(this);
     world->NextSearchGeneration();
@@ -126,8 +86,7 @@ void CLogicThread::DrawWorkAreaOverlay(std::uint32_t building) {
     if (entry == 0) {
         return;
     }
-    // The offset table's distances and offsets, compared and added as
-    // unsigned 32-bit values like the original.
+    // The offset table's distances and offsets, compared and added as unsigned 32-bit values.
     auto value = [&](std::uint32_t i) { return static_cast<std::uint32_t>(world->offsets[i].distance); };
     const std::uint32_t radius = value(entry) - 1;
     std::uint32_t cx = 0;
@@ -136,8 +95,7 @@ void CLogicThread::DrawWorkAreaOverlay(std::uint32_t building) {
         cx = record.work_x;
         cy = record.work_y;
     } else {
-        // Words +0xe and +0x14 (checked in the assembly: [edi+eax+01499E72h]
-        // and [...+01499E78h]); their names in layout.h describe other uses.
+        // (A site's work area is kept in these two fields, whose names describe other uses.)
         cx = record.pile_ring;
         cy = record.piles[2];
     }
@@ -168,8 +126,9 @@ void CLogicThread::DrawWorkAreaOverlay(std::uint32_t building) {
     }
 }
 
-// Purpose: Display only: when a trading building (probably market or port) is selected, draws its route
-// as lines on the map: from the building through up to three waypoints to the destination.
+// Display only: when a harbour or marketplace is selected, draws its route as lines on the map (values 1..4): from the
+// building through up to three waypoints to the destination. Nothing without a destination. Quirk kept: a building of
+// another type (probably never) starts at (building, building).
 void CLogicThread::DrawBuildingRouteOverlay(std::uint32_t building) {
     CGameData* world = WorldOf(this);
     const layout::Building& record = world->buildings[building];

@@ -1,69 +1,5 @@
-// CLogicThread::OnStart (0x0053c9e0), Volker\LogicInit.cpp: () thiscall,
-// the logic thread's Win32::CThread slot 4 (CThread::Execute calls it once
-// before the step loop). It builds the game's world:
-//
-//  1. (0x53ca0a..0x53cb2f) DirectX::CGameThread::OnStart, the UI globals
-//     (scroll options from g_config, minimap modes, "place one building"),
-//     the thread's game state (pause, finished, multiplayer save counters,
-//     the message ring: 5 lines, index 4, lifetimes 0, tick 0), then the
-//     graphics lock is waited for (App::WaitTime(7)).
-//  2. (0x53cb31..0x53cb7f) new CGameData (0x153a128 bytes; null:
-//     ThrowOutOfMemory("lpGameData", line 130)).
-//  3. A savegame (GameSettings::IsSavegame, 0x53cba1..0x53cdf4):
-//     LoadSaveGame, the tick from g_gameTick, the players' kinds from the
-//     setup (DebugLog "LOGIC: Reading Player"), their teams and network
-//     slots, and a CComputerPlayer per computer (unless new-game objectives
-//     are on) that loads its state from the file (AI::LoadGlobals); then
-//     the search generation is reset and the map file dropped.
-//     A map (0x53cdf9..0x53d5da): a random-map chunk (5) goes through
-//     GenerateRandomMap; the RNG is seeded from the game settings; the
-//     players' kinds, teams, network slots, races (0xff: random, from 3 or,
-//     with the Amazons, 4 races, drawn with CGameData::Random) and start
-//     slots (the slot -> player table for LoadMap); the local player is the
-//     one whose network id equals Setup's byte (+0x3b8). Then LoadMap and
-//     InitAfterMapLoad, and per player slot: the lobby block (below), the
-//     DebugLog "LOGIC: Slot %i LobbyId %i Name %s" and a computer player for
-//     each computer; then the map file is dropped, the goods recounted and
-//     the new-game objectives chosen.
-//  4. (0x53d5df..0x53d72e) common: "optionviewall" from the local player's
-//     map_revealed (g_revealMap), the objectives' DebugLogs, the highest team
-//     number, the player table's DebugLogs.
-//  5. (0x53d72e..0x53d836) the volume from CSoundData, thread priority 1,
-//     the 64 ms timer (Create, StartPeriodic(64)), the timer and the draw
-//     request event appended to the wait set (the inlined WCPtrSList
-//     append), message 0x800 to the app's message thread, the hover and
-//     selection fields.
-//  6. (0x53d836..0x53d99f) the CD check (exactly as the original: up to ten
-//     tries of the first CD, half a second apart, then the installed one;
-//     without it the game outcome is cleared and the "needs the CD"
-//     messages are shown) and, in a multiplayer game whose campaign mission
-//     is 0xff, the "does not recognize your CD" messages.
-//  7. (0x53d99f..0x53da8a) the music (StartMusic: -1 with the random-music
-//     option, else the local player's race), with g_worldUpdateDisabled the
-//     revealed map (draw flags 0x3f on every tile, the minimap slices,
-//     the border flags), SendGameStatusToLobby(1)
-//     and the final DebugLog.
-//
-// The lobby block (0x53d0af..0x53d3fd), for each human player while a
-// lobby is set and online: the lobby client's group (0x452390, a local
-// LobbyClient::CGroup), the player's lobby flag (+0x235) set, the group's
-// members searched for the player's name (DirkPlayer's name at +0x18
-// against each member's name, through the inlined Watcom operator[] that
-// clamps the index and grows an empty vector to one entry), the found
-// member's lobby id into the world (+0x1195d7c), GameSettings::Option2A
-// (result unused) and the group destroyed. The lobby functions are the
-// originals.
-//
-// Unwinding (only on the way to a fatal error): the original's EH map
-// 0x67e0d8 (11 states, handler 0x643312) destroys the player setup (state
-// 0, ~CPlayer 0x49ec80), frees the new'd CGameData / CComputerPlayer
-// blocks if their constructors throw (states 1, 2, 10), destroys the lobby
-// group (3, ~CGroup 0x5dac50) and the name strings (~string 0x401b60 while
-// complete: 4, 8; _Tidy_free 0x401d20 while being erased: 6, 7, 9; state 5
-// is never entered); ours: one framework::UndoOnUnwind per state, nested as
-// the map chains them (c5). The 4th CComputerPlayer argument's upper bytes
-// are whatever ECX held after operator new in the original (the constructor
-// reads only the low byte); ours passes 0 or 1.
+// How a game begins: the world is built from a savegame, a random map or a map file, the players and computer players
+// are set up, and the tick timer and the music start.
 
 #include "game/ai/ai_state.h"
 #include "game/framework/wait_times.h"
@@ -99,20 +35,13 @@
 #include <string>
 #include <memory>
 
-// The functions called here.
-namespace s3re::game {
-// 0x60d040
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
 using layout::Player;
-
-// --- callees -------------------------------------------------------------
-// As SeedRandom's argument the whole EAX is passed on (the seed is AX).
-// As the callers use it: a member of the computer player that ignores `this`.
 
 // --- values -----------------------------------------------------------------
 constexpr std::uint32_t kWaitGraphicsLock = 7;  // App::WaitTime kinds
@@ -146,20 +75,16 @@ constexpr std::int32_t kActiveNone = 0;
 constexpr std::int32_t kActiveHuman = 1;
 constexpr std::int32_t kActiveComputer = 2;
 
-// --- call helpers -----------------------------------------------------------
 GameSettings* Settings() { return &g_gameSettings.get(); }
 
 Player& PlayerOf(CGameData* world, std::uint32_t i) { return world->players[i]; }
 
-// ShowMessage(wstring(text), 0): the wide string is built in the argument
-// slot and destroyed by ShowMessage.
+// Shows a text as a message line, without a player's colour.
 void ShowWideText(CLogicThread* self, const GameWideText& text) {
     std::u16string wide(text.c_str());
     CLogicThread_ShowMessage(self, wide, 0);
 }
 
-// "LOGIC: Reading Player %i, %i, %i, %i" (index, type, party, race): the
-// getters are called race first, as the original pushes them.
 void LogReadingPlayer(const DirkPlayer* setup, std::uint32_t i) {
     const std::uint32_t race = setup->Race();
     const std::uint32_t party = setup->Party();
@@ -179,8 +104,7 @@ void SetPlayerKind(CGameData* world, const DirkPlayer* setup, std::uint32_t i) {
     }
 }
 
-// A computer player for player i (its constructor with "first computer" = the
-// world's flag15394b0 not set yet). The flag is set afterwards.
+// A computer player for player i; the first one created is told so, and the world's flag is set afterwards.
 ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i) {
     CGameData* const world = self->world.get();
     self->computer_players[i] =
@@ -188,7 +112,6 @@ ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i) {
     return self->computer_players[i].get();
 }
 
-// 1. 0x53ca0a..0x53cb2f.
 void ResetGameState(CLogicThread* self) {
     self->framework::CGameThread::OnStart();
     for (std::uint8_t& flag : self->player_flags) {
@@ -226,10 +149,9 @@ void ResetGameState(CLogicThread* self) {
     g_graphicsDataLock.get()->Wait(timeout, kThrowOnTimeout);
 }
 
-// 2. 0x53cb31..0x53cb7f.
 void CreateWorld(CLogicThread* self) { self->world = std::make_unique<CGameData>(); }
 
-// 3a. 0x53cba1..0x53cdf4: a savegame.
+// A savegame (0x53cba1).
 void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
     self->LoadSaveGame(Settings()->GetMapFile());
     self->tick = g_gameTick.get();
@@ -264,7 +186,7 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
     Settings()->DeleteMapFile();
 }
 
-// 3b, 0x53cf6e..0x53cfee: a player's race; 0xff draws one.
+// A player's race; 0xff draws one (0x53cf6e).
 std::int32_t ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
     if (setup->Race() != kRandomRace) {
         return static_cast<std::int32_t>(setup->Race());
@@ -277,7 +199,7 @@ std::int32_t ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
     return draw % kRacesWithoutAmazons;
 }
 
-// 3b, 0x53ce77..0x53d07a: the players of a map.
+// The players of a map (0x53ce77). The local player is the one whose network id is the thread's own.
 void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotToPlayer) {
     for (std::uint32_t i = 0; i < Settings()->PlayerCount(); ++i) {
         *setup = *Settings()->PlayerSetup(static_cast<std::int32_t>(i));
@@ -306,8 +228,7 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
     }
 }
 
-// 0x53d0af..0x53d3fd: the lobby id of human player i: the one of the member
-// of the game's group with the same name.
+// The lobby id of human player i: the one of the member of the game's group with the same name (0x53d0af).
 void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     if (self->lobby == nullptr || static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0 ||
         PlayerOf(self->world.get(), i).active != kActiveHuman) {
@@ -325,7 +246,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     Settings()->Option2A();
 }
 
-// 3b, 0x53d0af..0x53d5a3: per player slot of a map.
+// Per player slot of a map: its lobby id and its computer player (0x53d0af).
 void SetUpMapPlayerSlots(CLogicThread* self) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         ReadLobbyId(self, i);
@@ -342,13 +263,11 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
     }
 }
 
-// 3b. 0x53cdf9..0x53d5da: a map.
+// A map, which a random-map chunk makes a random one (0x53cdf9).
 void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* mapFile, std::uint32_t* slotToPlayer) {
     if (const auto* const random =
             static_cast<const fileformats::RandomMapChunk*>(mapFile->GetChunk(kRandomMapChunk, 0));
         random != nullptr) {
-        // (The original reloads only AX after the DebugLog; DebugLog keeps
-        // every register, so the whole dword is passed.)
         DebugLog(texts::kCreateRandomWorld, random->seed, random->map_size, random->symmetry);
         self->world->GenerateRandomMap(random->seed, random->map_size, random->symmetry);
         mapFile->ReleaseChunk(kRandomMapChunk, 0);
@@ -366,7 +285,6 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* 
     self->world->ChooseNewGameObjectives();
 }
 
-// 4. 0x53d5df..0x53d72e.
 void LogGameSetup(CLogicThread* self) {
     CGameData* world = self->world.get();
     if (world->players[world->local_player].map_revealed != 0) {
@@ -400,7 +318,6 @@ void LogGameSetup(CLogicThread* self) {
     }
 }
 
-// 5. 0x53d72e..0x53d836.
 void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
     self->SetPriority(1);
@@ -420,7 +337,6 @@ void StartTimers(CLogicThread* self) {
     self->unk668 = 0;
 }
 
-// 6. 0x53d836..0x53d99f.
 void CheckCd(CLogicThread* self) {
     if (g_worldUpdateDisabled == 0) {
         for (std::uint32_t tries = 0; tries < kCdTries; ++tries) {
@@ -451,9 +367,8 @@ void CheckCd(CLogicThread* self) {
     }
 }
 
-// 7, 0x53d9df..0x53da65: with g_worldUpdateDisabled, the revealed map: every
-// tile of the map_size x map_size square gets draw flags 0x3f (16-bit
-// counters as in the original; the tile's byte offset computed in 32 bits).
+// With g_worldUpdateDisabled, the revealed map: every tile of the map_size x map_size square gets draw flags 0x3f
+// (0x53d9df).
 void RevealWholeMap(CLogicThread* self) {
     for (std::int16_t a = 0; a < static_cast<std::int32_t>(self->world->map_size); ++a) {
         for (std::int16_t b = 0; b < static_cast<std::int32_t>(self->world->map_size); ++b) {
@@ -473,9 +388,8 @@ void RevealWholeMap(CLogicThread* self) {
 
 S3RE_METHOD(0x0053c9e0, CLogicThread::OnStart);
 
-// Purpose: Starts the logic thread: builds the game's world from the
-// savegame, random map or map chosen in the menus, sets up the players and
-// computer players, starts the 64 ms tick timer and the music.
+// Starts the logic thread: builds the game's world from the savegame, random map or map chosen in the menus, sets up
+// the players and computer players, starts the 64 ms tick timer and the music.
 void CLogicThread::OnStart() {
     DirkPlayer setup;
     {

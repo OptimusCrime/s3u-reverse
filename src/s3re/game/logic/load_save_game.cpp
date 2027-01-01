@@ -1,22 +1,7 @@
-// CLogicThread::LoadSaveGame (0x00508fa0), Volker\GameDataSave.cpp:
-// (CMapFile* file) ret 4, thiscall on the logic thread (world = +0x3a0).
-// CLogicThread::OnStart calls it for a savegame; the file was opened by the
-// menus (GameSettings::LoadSaveGame 0x432b00). EAX is not used by the
-// caller (asm_tools eax-use: clobbered), so it is void here.
-//
-// It copies the savegame chunks (savegame_chunks.h; table in
-// re/file_formats.md, "Savegame chunks") into the world and a few globals,
-// in this order: 0 (only the version; never released), 1, 2/0, 2/1, 3/row
-// for each row, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, then by version
-// 0x18 + 0x19, 0x1c, 0x1d, 0x1f (older savegames get defaults), clears
-// Player +8 before version 0x89, unblocks the castle tiles and frees every
-// economy sector no tile refers to. Each chunk is released after its copy.
-//
-// Quirks kept: the copies trust the chunks' counts and sizes (a short or
-// missing chunk makes the original read past it or crash); the events
-// chunk 2/1 fills only 12,000 of the event ring's 16,000 bytes; the drawn
-// camera position is set to 10,000,000 instead of the saved one (forces a
-// redraw) and minimap_cycle to 63.
+// Loading a savegame (its chunks: savegame_chunks.h and re/file_formats.md, "Savegame chunks"; saving: save_game.cpp).
+// The menus have opened the file.
+// Quirks kept: the copies trust the chunks' counts and sizes; the events chunk 2/1 fills only 12,000 of the event
+// ring's 16,000 bytes.
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -39,8 +24,6 @@ using fileformats::SaveChunk;
 
 namespace {
 
-// The callees, at their S3.EXE addresses (all replaced and verified).
-
 // The drawn camera position after loading: far off, so the next frame
 // redraws everything (0x508fd9).
 constexpr std::int32_t kCameraNotDrawn = 10000000;
@@ -58,14 +41,13 @@ void ReleaseChunk(CMapFile* file, SaveChunk type, std::uint32_t subIndex = 0) {
     file->ReleaseChunk(static_cast<std::uint32_t>(type), subIndex);
 }
 
-// Copies `bytes` from a chunk into a world field (the original's rep movs).
+// Copies `bytes` from a chunk into a world field.
 void CopyFrom(void* target, const void* source, std::uint32_t bytes) { std::memcpy(target, source, bytes); }
 
-// A table chunk's records 0..high water (high water + 1 records); the byte
-// count wraps at 32 bits like the original's.
+// A table chunk's records 0..high water (high water + 1 records).
 std::uint32_t TableBytes(std::uint32_t highWater, std::uint32_t recordSize) { return (highWater + 1) * recordSize; }
 
-// 0x508fd1..0x509175: chunk 1, "general".
+// Chunk 1, "general" (0x508fd1).
 void LoadGeneral(CGameData* world, CMapFile* file) {
     const auto* general = GetChunk<fileformats::SaveGeneralChunk>(file, SaveChunk::General);
     world->camera_drawn_x = kCameraNotDrawn;
@@ -81,7 +63,7 @@ void LoadGeneral(CGameData* world, CMapFile* file) {
     world->minimap_cycle = kMinimapCycleAfterLoad;
     g_lastDrawnTick = general->last_drawn_tick;
     g_gameTick = general->game_tick;
-    // 0x50909d..0x509113: the player info table.
+    // The player info table (0x50909d).
     PlayerInfo* info = &g_playerInfo[0];
     for (const fileformats::SavedPlayerInfo& saved : general->players) {
         info->unk00 = saved.unk00;
@@ -99,7 +81,7 @@ void LoadGeneral(CGameData* world, CMapFile* file) {
     ReleaseChunk(file, SaveChunk::General);
 }
 
-// 0x50917a..0x50920e: chunks 2/0 (pending events) and 2/1 (events).
+// Chunks 2/0 (pending events) and 2/1 (events) (0x50917a).
 void LoadEvents(CGameData* world, CMapFile* file) {
     const auto* pending = GetChunk<fileformats::SaveEventsChunk>(file, SaveChunk::Events, 0);
     world->pending_event_index.read = pending->read;
@@ -114,8 +96,7 @@ void LoadEvents(CGameData* world, CMapFile* file) {
     ReleaseChunk(file, SaveChunk::Events, 1);
 }
 
-// 0x50920e..0x509293: one chunk per tile row (the map size is re-read
-// each row, as the original does).
+// One chunk per tile row (the map size is re-read each row, as the original does) (0x50920e).
 void LoadTiles(CGameData* world, CMapFile* file) {
     for (std::int32_t row = 0; row < static_cast<std::int32_t>(world->map_size); ++row) {
         const auto* chunk =
@@ -125,7 +106,7 @@ void LoadTiles(CGameData* world, CMapFile* file) {
     }
 }
 
-// 0x509293..0x50935f: chunk 4, "sectors".
+// Chunk 4, "sectors" (0x509293).
 void LoadSectors(CGameData* world, CMapFile* file) {
     const auto* sectors = GetChunk<fileformats::SaveSectorsChunk>(file, SaveChunk::Sectors);
     world->walk_region_high_water = sectors->walk_region_high_water;
@@ -139,7 +120,7 @@ void LoadSectors(CGameData* world, CMapFile* file) {
     ReleaseChunk(file, SaveChunk::Sectors);
 }
 
-// 0x50935f..0x5093b0: chunk 6, "player".
+// Chunk 6, "player" (0x50935f).
 void LoadPlayers(CGameData* world, CMapFile* file) {
     const auto* players = GetChunk<fileformats::SavePlayerChunk>(file, SaveChunk::Player);
     world->local_player = players->local_player;
@@ -158,7 +139,7 @@ void LoadTable(CMapFile* file, SaveChunk type, std::uint32_t& highWater, Record*
     ReleaseChunk(file, type);
 }
 
-// 0x5094a7..0x509507: chunk 10, "diggertab".
+// Chunk 10, "diggertab" (0x5094a7).
 void LoadDiggerTab(CGameData* world, CMapFile* file) {
     const auto* digger = GetChunk<fileformats::SaveDiggerTabChunk>(file, SaveChunk::DiggerTab);
     static_assert(sizeof(digger->digger_footprints) == sizeof(world->digger_footprints));
@@ -169,7 +150,7 @@ void LoadDiggerTab(CGameData* world, CMapFile* file) {
     ReleaseChunk(file, SaveChunk::DiggerTab);
 }
 
-// 0x509507..0x509578: chunks 11 (minimap) and 12, "activesettlers".
+// Chunks 11 (minimap) and 12, "activesettlers" (0x509507).
 void LoadMinimapAndLists(CGameData* world, CMapFile* file) {
     const auto* minimap = GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::Minimap);
     CopyFrom(world->minimap, minimap->data, sizeof(world->minimap));
@@ -182,7 +163,7 @@ void LoadMinimapAndLists(CGameData* world, CMapFile* file) {
     ReleaseChunk(file, SaveChunk::ActiveSettlers);
 }
 
-// 0x509618..0x5096a2: chunks 15, "messages", and 16, "warmap".
+// Chunks 15, "messages", and 16, "warmap" (0x509618).
 void LoadMessagesAndWarMap(CGameData* world, CMapFile* file) {
     const auto* messages = GetChunk<fileformats::SaveMessagesChunk>(file, SaveChunk::Messages);
     static_assert(sizeof(messages->notifications) == sizeof(world->notifications));
@@ -197,7 +178,7 @@ void LoadMessagesAndWarMap(CGameData* world, CMapFile* file) {
     ReleaseChunk(file, SaveChunk::WarMap);
 }
 
-// 0x5096b4..0x5098bc: the chunks newer savegames have, or their defaults.
+// The chunks newer savegames have, or their defaults (0x5096b4).
 void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version) {
     constexpr std::uint32_t kColourEntries = 20;
     if (version >= fileformats::kVersionVictoryAndColours) {
@@ -233,7 +214,7 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version)
         std::memset(world->statistics, 0, sizeof(world->statistics));
     }
 
-    // objectives_enabled and the 7 objective ids, two dwords in the original.
+    // objectives_enabled and the 7 objective ids.
     static_assert(offsetof(CGameData, objectives) == offsetof(CGameData, objectives_enabled) + 1);
     constexpr std::uint32_t kObjectiveBytes = 1 + sizeof(world->objectives);
     if (version >= fileformats::kVersionNewGameObjective) {
@@ -263,8 +244,8 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version)
     }
 }
 
-// 0x5098c7..0x509962: every economy sector that no tile of the map refers
-// to is freed ("LOAD: Dropped eco %i" when it still had a player).
+// Every economy sector that no tile of the map refers to is freed ("LOAD: Dropped eco %i" when it still had a player)
+// (0x5098c7).
 void DropUnusedSectors(CGameData* world) {
     std::uint8_t used[kAreaCount] = {};
     const std::int32_t size = static_cast<std::int32_t>(world->map_size);
@@ -289,8 +270,9 @@ void DropUnusedSectors(CGameData* world) {
 
 }  // namespace
 
-// Purpose: loads a savegame: copies its chunks back into the world and the
-// game's globals, so the game continues where it was saved.
+// Loads a savegame: copies its chunks back into the world and the game's globals, so the game continues where it was
+// saved. Older savegames get defaults for what they don't have; before version 0x89 Player +8 is cleared. The castle
+// tiles are unblocked and economy sectors no tile refers to freed.
 void CLogicThread::LoadSaveGame(CMapFile* file) {
     const auto* header = GetChunk<fileformats::SaveHeaderChunk>(file, SaveChunk::Header);
     LoadGeneral(this->world.get(), file);

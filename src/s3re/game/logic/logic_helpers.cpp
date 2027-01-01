@@ -1,34 +1,4 @@
-// Simulation helpers of batch 25 (Volker\*.cpp, unnamed files), all
-// thiscall on the world unless noted.
-//
-// CGameData::WearPath (0x0051b7f0): (x, y), ret 8. Called when a tile's
-//   traffic counter (+0x12) reaches 12 (0x503940, from the walking code).
-//   If the terrain byte (+6) of tile (x, y) is grass (16, 0x10) or one of
-//   18, 19, 24 (0x12, 0x13, 0x18; probably grass variants), walks its six
-//   neighbours in the order (x+1,y), (x-1,y), (x,y+1), (x,y-1), (x+1,y+1),
-//   (x-1,y-1): a neighbour with grass or a worn path (28, 0x1c) passes; one
-//   with a grass variant is turned into plain grass (redraw bit 0x80 of +9
-//   set) and passes; any other stops the walk (changes already made stay).
-//   If all six pass, the tile becomes a worn path (redraw bit) and its
-//   traffic +0x12 grows by 9. EAX = the address of the tile.
-// CGameData::QueueMarkedTileWithRoom (0x0051d000): (x, y), ret 8. A
-//   flood-fill step like QueueMarkedTileNoOwner (world_tables.cpp): the tile
-//   is queued on the tile ring (and its mark 0x10 of byte +0xa cleared) only
-//   if it is marked, not blocked (bit 0 of +0xa), none of the 18 tiles
-//   within two steps is blocked, and neither it nor any of them has terrain
-//   of the mountain class 0x2_ (byte +6 & 0xf0 == 0x20). EAX: the new ring
-//   index (10000 when it wrapped), else the tile's address.
-// CGameData::SetSettlerAnimation (0x0050e2c0): (settler, kind), ret 8:
-//   id = table 0x6a8060[kind * 4 + race] (race = settler byte +2); settler
-//   dword +8 (Settler::direction) = id, word +0xc = CGraphicsData::SequenceFrameCount(id) - 1 on the graphics
-//   object [0x7a8010] (probably the number of frames - 1). EAX = that
-//   FrameCount result - 1 (the whole register).
-// CLogicThread::RemoveSettlerFromGroups (0x005428e0): (settler, group), ret 8;
-//   ECX not used. Unless `group` is 0, removes `settler` from the ten
-//   settler groups in S3.EXE's data (counts 0x7ad620, lists of 100 words at
-//   0x7ad634) other than group number `group`. After a removal the entry
-//   that moved into the slot is not checked (the index still advances), as
-//   in the original. EAX not used by callers.
+// Simulation helpers that fit no other file: worn paths, a flood fill step, settler animations, settler groups.
 
 #include "game/logic/logic_thread_layout.h"
 #include "game/enums/objects.h"
@@ -66,14 +36,12 @@ bool IsGrassVariant(std::uint8_t terrain) {
 
 bool IsMountain(std::uint8_t terrain) { return (terrain & kTerrainClassMask) == kTerrainClassMountain; }
 
-// Tile index deltas (x * 0x300 + y) of the neighbours, in the original's
-// order.
+// Tile index deltas (x * 0x300 + y) of the neighbours, in the order they are looked at.
 constexpr std::int32_t kRing6[6] = {0x300, -0x300, 1, -1, 0x301, -0x301};
 constexpr std::int32_t kRadius2[18] = {0x300, -0x300, 1,      -1,     0x301,  -0x301, 0x600,  0x601, 0x602,
                                        0x302, 2,      -0x2ff, -0x600, -0x601, -0x602, -0x302, -2,    0x2ff};
 
-// The tile `delta` tile indices from the tile at byte offset `centre` (32-bit
-// wrap-around, may lie outside the map like in the original).
+// The tile `delta` tile indices from the tile at byte offset `centre` (may lie outside the map).
 Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
     return TileAtOffset(world, centre + static_cast<std::uint32_t>(delta * static_cast<std::int32_t>(kTileBytes)));
 }
@@ -82,9 +50,8 @@ Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
 
 S3RE_METHOD(0x0051b7f0, CGameData::WearPath);
 
-// Purpose: Turns a much-walked grass tile into a worn path (which decays
-// back to grass in UpdateEnvironment) if its neighbours are grass or path,
-// smoothing grass variants around it.
+// Turns a much-walked grass tile (its traffic counter reached 12) into a worn path (which decays back to grass in
+// UpdateEnvironment) if its neighbours are grass or path, smoothing grass variants around it.
 void CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(this, centre);
@@ -111,9 +78,8 @@ void CGameData::WearPath(std::uint32_t x, std::uint32_t y) {
 
 S3RE_METHOD(0x0051d000, CGameData::QueueMarkedTileWithRoom);
 
-// Purpose: One step of a flood fill over marked tiles that only spreads to
-// places with room: no blocked tile and no mountain within two steps
-// (probably to find space for something large).
+// One step of a flood fill over marked tiles that only spreads to places with room: no blocked tile and no mountain
+// within two steps (probably to find space for something large).
 void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
     Tile& tile = TileAtOffset(this, centre);
@@ -144,21 +110,19 @@ void CGameData::QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y) {
 
 S3RE_METHOD(0x0050e2c0, CGameData::SetSettlerAnimation);
 
-// Purpose: Gives a settler the animation of a kind of activity for its race
-// (graphics id and frame count, probably walking, carrying, working...).
+// Gives a settler the animation of a kind of activity for its race (graphics id and frame count, probably walking,
+// carrying, working...).
 void CGameData::SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind) {
     Settler& record = settlers[settler];
     const std::uint32_t entry = Value(record.race) + kind * kRaces;  // one id per kind and race
-    // The animation id goes into the dword +0x8 (Settler::direction).
     record.animation = g_settlerAnimations[entry];
     record.counter = static_cast<std::uint16_t>(g_gfxData.get()->SequenceFrameCount(g_settlerAnimations[entry]) - 1);
 }
 
 S3RE_METHOD(0x005428e0, CLogicThread::RemoveSettlerFromGroups);
 
-// Purpose: Takes a settler out of the player's numbered settler groups
-// (the selection groups), except the given one (nothing at all for group
-// 0).
+// Takes a settler out of the player's numbered settler groups (the selection groups), except the given one (nothing at
+// all for group 0). The entry that moves into the freed place is not looked at again.
 void CLogicThread::RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group) {
     if (group == 0) {
         return;

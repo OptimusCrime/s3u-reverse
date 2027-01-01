@@ -1,57 +1,6 @@
-// Small queries on UI state that lives in the world object (see the
-// "UI state lives inside the world object" notes in CLAUDE.md), all called
-// from the UI code around 0x53fbb0.
-//
-// CGameData::IsUiSelectionMode (0x005157b0): (mode) -> 1 if the UI
-//   selection mode (+0x2d284) equals mode, else 0.
-// CGameData::IsUiSelectionParam1 (0x005157f0): the same for the selection's
-//   first parameter (+0x2d288).
-// CGameData::IsUiSelectionParam2 (0x00515810): the same for the second
-//   parameter (+0x2d28c).
-// CGameData::IsUiField298 (0x005157d0): the same for +0x2d298 (meaning
-//   unknown; written by ProcessEvents and 0x542660/0x542990/0x542b60).
-// CGameData::IsUiSelectionMode4Field298Is2 (0x00515830): () -> 1 if the
-//   selection mode is 4 and +0x2d298 is 2.
-// CGameData::IsGameOutcome1 (0x00515ad0): (unused) -> 1 if the global game
-//   outcome (0x730f64) is 1. Its stack argument is ignored.
-// All compare full 32-bit values. thiscall (ECX = world), EAX = 1 or 0.
-//
-// CGameData::ScreenCenterTileX/Y (0x005158f0/0x00515980): the tile at the
-//   centre of the game view, from the camera position in pixels
-//   (+0x2d25c x, +0x2d260 y), the view size (globals 0x730f18 width,
-//   0x730f1c height) and the map size. Tile rows are 9 pixels high
-//   ("/ 18" and "/ 9" below) and tiles 16 pixels wide; the map is drawn
-//   skewed, hence the y terms in X. All divisions truncate toward zero
-//   (signed, as the original's multiply-by-reciprocal code does); sums wrap
-//   at 32 bits; the `>> 1`/`>> 2` are unsigned shifts. No arguments, ret 0.
-//
-// CGameData::ClampCamera (0x0051b4d0): keeps the camera inside the map:
-//   x in [0, mapSize*24 - width + 0x167], y in [0, mapSize*9 - width +
-//   0x176] (signed compares; the y limit really uses the view width
-//   0x730f18, not the height). Only writes a coordinate that is out of
-//   range. Called after camera moves in ProcessEvents and by 0x51b560,
-//   which returns its EAX: mapSize*9 - width, plus 0x176 if y was clamped
-//   at the top. No arguments, ret 0.
-//
-// CGameData::PushUiFeedback (0x004febe0): (value) appends value to the
-//   10-entry dword list at +0x1539484 (count at +0x15394ac) unless it is
-//   full. Drained by CLogicThread::PrepareDrawData. EAX = the new count, or
-//   10 when the list was full (callers don't use it, but one tail-calls).
-// CLogicThread::PushUiFeedback (0x0053f560): (value) calls
-//   CGameData::PushUiFeedback on the logic thread's world (this+0x3a0) and
-//   returns its EAX. ECX = CLogicThread. ret 4. 288 call sites in the UI
-//   code.
-//
-// CGameData::CenterCameraOnTile (0x0051b560): (x, y) sets the camera to
-//   x = (mapSize + 2x + 0x18 - y) * 8 - width/2 and
-//   y = y*9 + 0xc8 - height/2 - tile byte +0x4 of (x, y) (probably the
-//   tile's height in pixels), with signed halves of the view size truncated
-//   toward zero and 32-bit wrapping sums, then calls CGameData::ClampCamera
-//   and returns its EAX (one caller tail-returns it). ret 8.
-// CGameData::CenterCameraOnLocalPlayer (0x0051b6b0): CenterCameraOnTile on
-//   the position (int32 +0x10, +0x14) of the player record of the local
-//   player (+0x2d2d4), then clears the int32 +0x2d264. EAX = the
-//   CenterCameraOnTile EAX (one caller tail-returns it). Plain ret.
+// Queries on the UI state that lives in the world object, the camera, the settler groups' menu, and what lies under a
+// point of the screen. Tile rows are 9 pixels high and tiles 16 pixels wide; the map is drawn skewed, hence the y terms
+// in x. Divisions truncate toward zero.
 
 #include "game/enums/settler_types.h"
 #include "game/globals.h"
@@ -74,12 +23,9 @@ namespace {
 constexpr std::uint32_t kUiFeedbackCapacity = 10;
 static_assert(sizeof(CGameData::ui_feedback) / sizeof(CGameData::ui_feedback[0]) == kUiFeedbackCapacity);
 
-// The UI fields are int32 in the layout; the original compares them as
-// full 32-bit values (as unsigned, which gives the same equality).
 std::uint32_t U32(std::int32_t value) { return static_cast<std::uint32_t>(value); }
 
-// Signed division by a positive constant, truncating toward zero, of a
-// 32-bit wrapped sum.
+// Signed division by a positive constant, truncating toward zero, of a 32-bit wrapped sum.
 std::uint32_t DivideTruncating(std::uint32_t value, std::int32_t divisor) {
     return static_cast<std::uint32_t>(static_cast<std::int32_t>(value) / divisor);
 }
@@ -94,30 +40,28 @@ std::uint32_t ScreenRows(std::uint32_t shift) {
 
 }  // namespace
 
-// Purpose: Whether the user interface is in a given selection mode (e.g. building placement). The UI state
-// happens to live inside the world object.
+// Whether the user interface is in a given selection mode (e.g. building placement). The UI state happens to live
+// inside the world object.
 std::uint32_t CGameData::IsUiSelectionMode(std::uint32_t mode) { return U32(ui_selection_mode) == mode ? 1 : 0; }
 
-// Purpose: Whether a UI state field (meaning unknown) has a given value.
+// Whether a UI state field (meaning unknown) has a given value.
 std::uint32_t CGameData::IsUiField298(std::uint32_t value) { return U32(ui_special_menu) == value ? 1 : 0; }
 
-// Purpose: Whether the first parameter of the current UI selection (e.g. which building type) has a given
-// value.
+// Whether the first parameter of the current UI selection (e.g. which building type) has a given value.
 std::uint32_t CGameData::IsUiSelectionParam1(std::uint32_t value) { return U32(ui_selection_param1) == value ? 1 : 0; }
 
-// Purpose: Whether the second parameter of the current UI selection has a given value.
+// Whether the second parameter of the current UI selection has a given value.
 std::uint32_t CGameData::IsUiSelectionParam2(std::uint32_t value) { return U32(ui_selection_param2) == value ? 1 : 0; }
 
-// Purpose: Whether the UI is in selection mode 4 with a particular sub-state. A shortcut check used by the
-// UI.
+// Whether the UI is in selection mode 4 with a particular sub-state. A shortcut check used by the UI.
 std::uint32_t CGameData::IsUiSelectionMode4Field298Is2() {
     return (U32(ui_selection_mode) == 4 && U32(ui_special_menu) == 2) ? 1 : 0;
 }
 
-// Purpose: Whether the game has ended with outcome 1 (probably 'won'). Queried by the user interface.
+// Whether the game has ended with outcome 1 (probably 'won'). Queried by the user interface.
 std::uint32_t CGameData::IsGameOutcome1(std::uint32_t) { return g_gameOutcome == 1 ? 1 : 0; }
 
-// Purpose: Which tile is at the centre of the screen (x). Used e.g. to know where the player is looking.
+// Which tile is at the centre of the screen (x). Used e.g. to know where the player is looking.
 std::uint32_t CGameData::ScreenCenterTileX() {
     const std::uint32_t rowsBelowTop = 100u - CameraRow(this);
     const std::uint32_t skew = (map_size + rowsBelowTop * 2u) >> 1;
@@ -127,10 +71,11 @@ std::uint32_t CGameData::ScreenCenterTileX() {
     return column + (ScreenRows(2) - skew + halfColumns);
 }
 
-// Purpose: Which tile is at the centre of the screen (y).
+// Which tile is at the centre of the screen (y).
 std::uint32_t CGameData::ScreenCenterTileY() { return ScreenRows(1) + CameraRow(this) * 2u - 200u; }
 
-// Purpose: Keeps the camera inside the map after it has been moved.
+// Keeps the camera inside the map after it has been moved. Quirk kept: the limit of y uses the view's width, not its
+// height.
 std::uint32_t CGameData::ClampCamera() {
     std::int32_t& cameraX = camera_x;
     std::int32_t& cameraY = camera_y;
@@ -154,8 +99,8 @@ std::uint32_t CGameData::ClampCamera() {
     return result;
 }
 
-// Purpose: Queues a small notification from the game for the drawing/sound side (probably sounds or
-// messages for the player). The queue holds up to ten.
+// Queues a small notification from the game for the drawing/sound side (probably sounds or messages for the player).
+// The queue holds up to ten, PrepareDrawData drains it; the returned count is its new length.
 std::uint32_t CGameData::PushUiFeedback(std::uint32_t value) {
     std::uint32_t& count = ui_feedback_count;
     if (count == kUiFeedbackCapacity) {
@@ -166,28 +111,25 @@ std::uint32_t CGameData::PushUiFeedback(std::uint32_t value) {
     return count;
 }
 
-// Purpose: Moves the camera so that a tile is in the middle of the screen (e.g. when jumping to a message's
-// location).
+// Moves the camera so that a tile is in the middle of the screen (e.g. when jumping to a message's location).
 std::uint32_t CGameData::CenterCameraOnTile(std::uint32_t x, std::uint32_t y) {
     const auto width = static_cast<std::int32_t>(g_screenWidth);
     const auto height = static_cast<std::int32_t>(g_screenHeight);
     const std::uint32_t size = map_size;
     camera_x = static_cast<std::int32_t>((size + x * 2u + 0x18u - y) * 8u - static_cast<std::uint32_t>(width / 2));
-    // Tile (x, y) addressed in 32 bits like the original (x, y unchecked).
+    // (x, y unchecked)
     const std::uint32_t height4 = TileAtOffset(this, TileOffset(x, y)).height;
     camera_y = static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(height / 2) - height4 + y * 9u + 0xc8u);
     return ClampCamera();
 }
 
-// Purpose: The same as CGameData::PushUiFeedback, called from the user interface code through the logic
-// thread.
+// The same as CGameData::PushUiFeedback, called from the user interface code through the logic thread.
 std::uint32_t CLogicThread::PushUiFeedback(std::uint32_t value) {
     CGameData* world = this->world.get();
     return world->PushUiFeedback(value);
 }
 
-// Purpose: Moves the camera to the local player's home position (probably their castle), e.g. at the start
-// of a game.
+// Moves the camera to the local player's home position (probably their castle), e.g. at the start of a game.
 std::uint32_t CGameData::CenterCameraOnLocalPlayer() {
     // (The local player number is not range-checked.)
     const layout::Player& player = players[U32(local_player)];
@@ -200,21 +142,6 @@ S3RE_METHOD(0x0051b6b0, CGameData::CenterCameraOnLocalPlayer);
 S3RE_METHOD(0x0051b560, CGameData::CenterCameraOnTile);
 S3RE_METHOD(0x0053f560, CLogicThread::PushUiFeedback);
 
-// CLogicThread::UpdateGroupMenu (0x00542990, our name): (group) picks the
-// special menu (+0x2d298) for one of the ten settler groups in S3.EXE's data
-// (uint16 counts at 0x7ad620 + group * 2, 100 settler words each at
-// 0x7ad634 + group * 200; probably the selection or hotkey groups, the same
-// lists RemoveSettlerFromLists edits):
-//   - a group of one settler of type 0x24 that belongs to the local player
-//     (+0x2d2d4): menu 1 (unless it already is 1), +0x2d29c = 0;
-//   - otherwise, if all its settlers have the same type (byte +0x1 of the
-//     0x40-byte records at world+0x12a5e60): type 0x2c -> 2, 0x2b -> 3,
-//     0x29 -> 4, 0x28 -> 5, 0x16 -> 6, 0x17 -> 7;
-//   - otherwise (or for an empty group) the menu is reset to 0 if it was
-//     set.
-// Each change sets +0x2d27c = 1 (probably "redraw the menu"). Counts and
-// types are compared as zero-extended words / bytes, the player byte with
-// the full dword +0x2d2d4. EAX = the world pointer on every path. ret 4.
 S3RE_METHOD(0x005157b0, CGameData::IsUiSelectionMode);
 S3RE_METHOD(0x005157d0, CGameData::IsUiField298);
 S3RE_METHOD(0x005157f0, CGameData::IsUiSelectionParam1);
@@ -228,9 +155,9 @@ S3RE_METHOD(0x004febe0, CGameData::PushUiFeedback);
 
 S3RE_METHOD(0x00542990, CLogicThread::UpdateGroupMenu);
 
-// Purpose: Chooses which special command menu the game shows for a group of
-// settlers (e.g. ships or other units with their own commands), probably
-// after the group changed or was selected.
+// Chooses which special command menu the game shows for a group of settlers: 1 for a single mage of the local player;
+// for a group of one type 2 ferries, 3 trade ships, 4 war machines, 5 type 0x28, 6 and 7 pioneers (types 0x16, 0x17);
+// else 0. Probably after the group changed or was selected.
 CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
     CGameData* world = this->world.get();
     const std::uint32_t count = SettlersInGroup(static_cast<std::int32_t>(group));  // (-1: no group)
@@ -282,10 +209,6 @@ CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
     return world;
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 namespace {
 
 static_assert(offsetof(CGameData, ui_feedback_count) ==
@@ -293,18 +216,10 @@ static_assert(offsetof(CGameData, ui_feedback_count) ==
 
 }  // namespace
 
-// Batch 26.
-//
-// CLogicThread::ClearPendingUiRefresh (0x0053f530, our name): () thiscall on
-//   the logic thread: +0x74 = 0; if +0x84 is set, +0x84 = 0 and the world's
-//   "refresh the UI" flag (+0x2d27c) = 1. EAX = 0, or the world pointer when
-//   the flag was set (callers ignore it). Called eight times by
-//   ProcessEvents.
-
 S3RE_METHOD(0x0053f530, CLogicThread::ClearPendingUiRefresh);
 
-// Purpose: Turns a pending UI request of the logic thread (+0x84) into a
-// redraw of the menus (probably after an input event was handled).
+// Turns a pending UI request of the logic thread (+0x84) into a redraw of the menus (probably after an input event was
+// handled).
 CGameData* CLogicThread::ClearPendingUiRefresh() {
     CLogicThread* thread = this;
     thread->idle_steps = 0;
@@ -317,22 +232,6 @@ CGameData* CLogicThread::ClearPendingUiRefresh() {
     return world;
 }
 
-// Session 54 (logic-misc).
-//
-// CGameData::TutorialWaitDone (0x00515b00): () thiscall: while the tutorial
-//   wait countdown (+0x2d304, set to 100000 by StartTutorialWait 0x515af0,
-//   to 1 by a click in ProcessEvents) is not 0, counts it down and returns
-//   0; returns 1 once it is 0. Called by UpdateTutorial.
-// CGameData::PickHitArea (0x004ff0a0, was CGameData::FindNearest_a): (x, y)
-//   thiscall, ret 8: the hit area (g_hitAreas, the half g_hitAreaReadHalf,
-//   g_hitAreaReadCount entries) nearest to the screen position (x, y) with
-//   a squared distance below 2000 (32-bit wrapping squares, signed
-//   compares; the first of equal ones) gives its two values to
-//   last_search_x / _y (+0x2d2e4 / +0x2d2e8); none: both 0. A count of 0
-//   leaves them alone, a negative count clears them. Called by
-//   ProcessEvents for clicks (probably to find the object clicked). EAX
-//   not used.
-
 namespace {
 
 constexpr std::int32_t kPickRadiusSquared = 2000;
@@ -340,8 +239,8 @@ constexpr std::int32_t kNoneYet = 0x7fffffff;
 
 }  // namespace
 
-// Purpose: Whether the tutorial's wait before the next lesson is over
-// (counting it down on each call).
+// Whether the tutorial's wait before the next lesson is over (counting it down on each call). StartTutorialWait sets
+// it, a click ends it.
 std::uint32_t CGameData::TutorialWaitDone() {
     if (tutorial_wait == 0) {
         return 1;
@@ -350,8 +249,8 @@ std::uint32_t CGameData::TutorialWaitDone() {
     return 0;
 }
 
-// Purpose: Finds the drawn object nearest to a click on the screen (from the
-// hit areas the draw thread recorded) and remembers it.
+// Finds the drawn object nearest to a click on the screen, at most about 45 pixels away (from the hit areas the draw
+// thread recorded) and puts its tile into last_search_x / _y; without one both are 0.
 std::uint32_t CGameData::PickHitArea(std::int32_t x, std::int32_t y) {
     const std::int32_t count = Published(g_hitAreaReadCount);
     if (count == 0) {
@@ -386,30 +285,6 @@ std::uint32_t CGameData::PickHitArea(std::int32_t x, std::int32_t y) {
 S3RE_METHOD(0x00515b00, CGameData::TutorialWaitDone);
 S3RE_METHOD(0x004ff0a0, CGameData::PickHitArea);
 
-// ---------------------------------------------------------------------------
-// Session 55 (settings).
-//
-// CGameData::TileAtScreenPoint (0x004ff170, was CGameData::FindNearest_b):
-//   (x, y) thiscall, ret 8: the map tile under the screen position (x, y)
-//   goes to last_search_x / _y (+0x2d2e4 / +0x2d2e8); nothing happens when
-//   x is left of the game view (x < g_sidebarWidth). Called by
-//   ProcessEvents for clicks and the mouse cursor. EAX not used.
-//   The screen position is moved into map pixels (camera_drawn_x/_y
-//   +0x2d254/+0x2d258, minus 280 and the sidebar shift of the display mode:
-//   32, 64, 96 for modes 1..3; y minus 200), then into the tile grid:
-//   column = trunc((px + 796) / 8) - mapSize - 100; an odd column is a
-//   half-row lower (y - 9); row = trunc((py + 1800) / 18) - 100; tile x =
-//   column/2 (rounded up when odd, arithmetic shift) + row, tile y = odd +
-//   2 * row. Then it walks the tiles down the screen (x + 1, y + 2, 18
-//   pixels per step) until a tile's height (tile byte +4; 0 off the map) no
-//   longer reaches the point, and takes that tile or the one before,
-//   whichever is nearer (the distances compared unsigned). The result is
-//   clamped to the map. Divisions truncate toward zero, sums wrap at 32
-//   bits; the on-map checks are signed (the walk tests the row offset x *
-//   0x300 for < 0, not x: with a tile x below about -2^31 / 0x300, from
-//   camera or screen values far outside the map, the offset wraps positive
-//   and the height is read far outside the world; kept).
-
 namespace {
 
 constexpr std::int32_t kViewOriginX = 280;  // 0x118
@@ -426,7 +301,7 @@ std::int32_t Add(std::int32_t a, std::int32_t b) {
     return Wrap(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
 }
 
-// The sidebar shift per display mode (0x4ff196..0x4ff1b5).
+// The sidebar shift per display mode.
 std::int32_t DisplayModeShift(std::int32_t mode) {
     switch (mode) {
     case 1: return 32;
@@ -436,8 +311,7 @@ std::int32_t DisplayModeShift(std::int32_t mode) {
     }
 }
 
-// The height of the tile at row offset `rowOffset` (x * 0x300) and y; the
-// address is computed like the original's ([world + (rowOffset + y) * 24 + 0x67448]).
+// The height of the tile at row offset `rowOffset` (x * 0x300) and y; 0 off the map.
 std::uint8_t HeightAt(const CGameData* world, std::int32_t rowOffset, std::int32_t y) {
     const std::int32_t index = rowOffset + y;
     return (&world->tiles[0][0] + index)->height;
@@ -445,8 +319,11 @@ std::uint8_t HeightAt(const CGameData* world, std::int32_t rowOffset, std::int32
 
 }  // namespace
 
-// Purpose: Finds the map tile under a screen position (a click or the mouse
-// cursor) and remembers it for the UI.
+// Finds the map tile under a screen position (a click or the mouse cursor) and puts it into last_search_x / _y; nothing
+// when it is left of the game view.
+// The point becomes a tile of the flat grid, then the tiles down the screen are walked (x + 1, y + 2: 18 pixels per
+// step) until a tile's height no longer reaches the point; of that tile and the one before the nearer is taken. Quirk
+// kept: the walk tests the row offset x * 0x300, not x, so positions far outside the map can read outside the world.
 void CGameData::TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY) {
     if (screenX < g_sidebarWidth) {
         return;
@@ -515,13 +392,6 @@ S3RE_METHOD(0x004ff170, CGameData::TileAtScreenPoint);
 
 }  // namespace s3re::game
 
-// logic-r9.
-//
-// CGameData::StartTutorialWait (0x00515af0): () thiscall: tutorial_wait
-//   (+0x2d304) = 100000. Called only by AdvanceTutorialStep 0x53f950 (the
-//   next lesson waits until the countdown TutorialWaitDone runs out or a
-//   click sets it to 1). EAX is left as it came (not used by the caller).
-
 namespace s3re::game {
 
 namespace {
@@ -530,7 +400,7 @@ constexpr std::int32_t kTutorialWaitTicks = 100000;
 
 }  // namespace
 
-// Purpose: Starts the pause before the tutorial's next lesson.
+// Starts the pause before the tutorial's next lesson.
 void CGameData::StartTutorialWait() { tutorial_wait = kTutorialWaitTicks; }
 
 S3RE_METHOD(0x00515af0, CGameData::StartTutorialWait);

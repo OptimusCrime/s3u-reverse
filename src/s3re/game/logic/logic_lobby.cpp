@@ -1,112 +1,4 @@
-// CLogicThread's lobby members (Volker\LogicInit.cpp; b2-part2).
-//
-// CheckLobbyConnections (0x005411b0): no arguments; called by
-// ExecuteCommands after 0xf2 / 0xfe / 0xff cleared a player's lobby flag
-// (+0x235[p]). When no player's flag is 1 any more and the game is a ladder
-// game (GameSettings::Option2A 0x435aa0 on g_gameSettings), it shows the
-// graphics text 0x90147 ("All players lost the connection to the lobby!
-// Game not valid for ladder."): sprintf (0x61f27e) with the text as the
-// format into a 1 KB buffer, `string s = buffer` through two temporaries
-// (_Tidy(false), assign(buffer, strlen) 0x4021c0, assign(that, 0, -1)
-// 0x401d60, s.assign(copy, 0, npos), both freed), widened (0x60b840) into
-// a wide string passed by value to ShowMessage 0x51e440 with the local
-// player's colour (g_playerColourIndex[world +0x2d2d4]), then s erased
-// (0, npos) and freed inline. EAX is not read (ExecuteCommands jumps on).
-// EH map 0x67e418: s is freed (_Tidy_free 0x401d20) while it is built
-// (states 0..2, with the temporaries freed first, newest first), destroyed
-// (~string 0x401b60) while it is widened and shown (state 3), freed while
-// it is erased (state 4).
-//
-// SendGameStatusToLobby (0x00540500): thiscall (bool always) ret 4, EAX not
-// read (OnStart, ExecuteCommands 0xfc / 0xfd). Reports the game's result
-// to the lobby server: a local WCValSortedVector<CGamePlayerStatus>(10, 5)
-// (inlined: +4 = 0, the bare base's vtable, capacity 10, filled 0, a block
-// of 0xf0 bytes (none: capacity 0), length 0, grow 5, its vtable) and a
-// status record (24 bytes, cleared by 0x5ec1e0). Only while there is a
-// lobby object (+0x66c) that is logged in (0x5dd3a0):
-// - each playing player (Player::active): the record = (player, lobby id
-//   (world +0x1195d7c[p]), team, race, 0, flags); in a ladder game (Option2A
-//   0x435aa0, asked for each such player) a lobby id 0 marks the game
-//   invalid; flags: 4 when the player setup's (0x4351e0) +0x64 (0x49f510)
-//   is 0xff, 1 / 2 when its +0x5c (0x49f350, the setup fetched again for
-//   each) is 2 / 3; the record inserted at the index the vector's slot 3
-//   (find(record, 3, &index)) gives (0 while it is empty) by insertAt
-//   0x5419f0;
-// - the winner: per team, the finished military buildings (small / large
-//   tower, castle) of playing owners, buildings 1..high water; the only
-//   team with any (else -1);
-// - the game's flags: 1 in a ladder game, | 2 after a desync (+0x675) or
-//   for an invalid game; an invalid game also logs "LOBBY: Invalid lobby
-//   id in liga game %i" (the argument's low byte) and shows the wide text
-//   0x730da4 (wstring_from_wcs 0x53ba60, its allocator a zero byte) in the
-//   local player's colour;
-// - sent unless the argument is false and there is no winner or it was
-//   sent before (+0x674): "LOGIC: SendGameStatus %i" (the winner), the map
-//   name (GameSettings::MapName 0x436a60, hidden result), CLobbyManager::
-//   SendGameStatus(name, &vector, flags, winner, g_gameTick) 0x454d80, the
-//   name erased and freed inline; with a false argument +0x674 = 1.
-// The vector is destroyed inline (the bare base's vtable; with a block,
-// the error hook and operator delete). EH map 0x67e2e8: the vector by
-// ~WCSkipNonTempBase 0x423a10 around the block's new (state 0) and at the
-// end (4), by ~WCValSortedVector 0x541690 in between (1); the name
-// destroyed (2) while it is sent, freed (3) while it is erased.
-//
-// PollLobbyChat (0x00540f40): no arguments, called by UpdateLobby (EAX not
-// read). A local WCValOrderedVector<CChatMessage> (WCVectorBase(10, 5)
-// 0x44ce90, then its vtable) takes the lobby client's new chat messages:
-// CLobbyManager::TakeChatMessages (0x454170, hidden result) into a
-// temporary, resize(0) 0x44e4c0 and assign 0x44e480 into the local (unless
-// the result is the local itself), the temporary destroyed inline (vtable
-// WCVectorBase, then ~WCBareVectorBase 0x44dd10). Each message whose
-// sender (Folded_GetMember8 0x451100 on the element base_index_check
-// 0x44ddb0 gives) is 0, the server, is shown in the local player's colour
-// as L"[Server]: " + its text: the text a narrow string (index 0x5415b0,
-// CPlayer::GetName 0x5da3b0, which reads the message's text), widened
-// (0x60b840), joined (concat_wcs_left 0x5418a0) into ShowMessage's by-value
-// argument; then the wide string freed and the narrow one erased (0, npos)
-// and freed inline. The length is re-read each round. At the end the local
-// destroyed inline: vtable WCBareVectorBase; with a block, the error hook
-// 0x59f200 (as the inlined clear does), each of the `filled` elements'
-// destructor (vtable slot 0 with 0), operator delete on the block.
-// EH map 0x67e3c8: the local (~WCValOrderedVector 0x44cbe0) from its
-// vtable on (state 0); the temporary likewise while it is assigned (state
-// 1); the narrow text (~string, state 2), with the wide one (~wstring
-// 0x409a50, state 3) while it is joined and shown; the narrow text freed
-// (_Tidy_free) while it is erased (state 4); the local by
-// ~WCSkipNonTempBase 0x423a10 once it is the bare base (state 5).
-//
-// PollLobbyStatus (0x00540980): no arguments, called by UpdateLobby (EAX
-// not read). A local status record (12 bytes, cleared by 0x5dc810). While
-// there is a lobby object (+0x66c) that is logged in (0x5dd3a0, AL) -- read
-// once -- each status message the lobby client gives (TakeStatusMessage
-// 0x452510, AL) is logged ("LOBBY: Status %i %i": its kind
-// GamePlayerSetup::NetPlayer 0x49fbb0 and its value LobbyIdObject::GetId
-// 0x618250, the value read first) and handled by kind (read again):
-// - 7, game status answered: only in a ladder game (Option2A 0x435aa0):
-//   value 0 shows text 0x90148 "Game status stored at the Lobby server.",
-//   otherwise 0x90149 "Game status inconsistencies. Game not valid for
-//   ladder.";
-// - 6, lobby connection lost, with a non-zero value: in a ladder game the
-//   text 0x90146 "Lobby connection lost!"; then (in any game) the command
-//   0x21 0xf2 (ClearPlayerFlag, 12 bytes: 0x21, 0xf2, 12, a byte left
-//   unset, the local player) is pushed to the network queue (+0x3c4,
-//   MessageQueue::Push(message, 3, 1) 0x4309c0).
-// Each text: sprintf of the graphics text into a 1 KB buffer, a string
-// built from it through two temporaries, widened and shown in the local
-// player's colour, erased and freed. The three places differ in how
-// (states of EH map 0x67e330, all with _Tidy_free while building, ~string
-// while showing, _Tidy_free while erasing):
-// - 0x90148 (states 5..9): s _Tidy(false); t1 _Tidy(false) + assign(buffer,
-//   strlen) 0x4021c0 before its state; t2 = string(t1, 0, -1, al) 0x4078a0;
-//   s.assign(t2, 0, npos); erase(0, npos) out of line (0x407b10), then
-//   _Tidy(true) 0x402170.
-// - 0x90149 (states 10..14): the same, but s freed inline at the end.
-// - 0x90146 (states 0..4): t2 _Tidy(false) + t2.assign(t1, 0, -1) 0x401d60
-//   inside t1's state; erase inlined (_Split, memmove, _Grow, _Eos), then
-//   _Tidy(true) 0x402170.
-// The command's bytes 3 and 5..11 are never written by the original (its
-// frame's leftovers: ExecuteCommands 0xf2 reads only the player, byte 4,
-// so they can't change the simulation); ours sends 0 there.
+// The lobby during a game: its chat and status messages, and the game's result for the lobby server.
 
 #include "game/logic/message_lines.h"
 #include "game/framework/virtuals.h"
@@ -133,18 +25,13 @@
 #include <string>
 #include <vector>
 
-namespace s3re::replay {
-// MessageQueue::Push, recorder and replay)
-}  // namespace s3re::replay
+namespace s3re::replay {}  // namespace s3re::replay
 
 namespace s3re::game {
-// Types of the declarations below.
 struct DirkPlayer;
 }  // namespace s3re::game
 
-namespace s3re::msvc6 {
-// Types of the declarations below.
-}  // namespace s3re::msvc6
+namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -160,9 +47,7 @@ const char* GfxText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, 
 
 bool IsLadderGame() { return static_cast<std::uint8_t>(g_gameSettings->Option2A()) != 0; }
 
-// `s = text` as the original builds it (states 0..2 of its EH map: each
-// string built so far freed by _Tidy_free when a callee throws).
-// The formatted text `id` in a line of its own, in the player's colour.
+// Shows the text `id` in a line of its own, in the player's colour.
 void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
     char buffer[kMessageBytes];
     msvc6::Sprintf(buffer, GfxText(id));
@@ -171,7 +56,7 @@ void ShowMessageText(CLogicThread* thread, std::uint32_t id) {
     CLogicThread_ShowMessage(thread, wide, g_playerColourIndex[thread->world->local_player]);
 }
 
-// Widens `s` and shows it in `colour` (state 3: s destroyed on a throw).
+// Shows `s` in `colour`.
 
 // --- PollLobbyChat ---------------------------------------------------------
 
@@ -185,7 +70,7 @@ void ShowServerMessage(CLogicThread* self, const lobby::ChatMessage& message) {
 
 // --- SendGameStatusToLobby -------------------------------------------------
 
-constexpr std::uint32_t kSetupNone = 0xff;  // +0x64 of an unused setup, probably
+constexpr std::uint32_t kSetupNone = 0xff;  // of an unused setup, probably
 constexpr std::uint32_t kStatusFlagNoSetup = 4;
 constexpr std::uint32_t kStatusFlagKind2 = 1;
 constexpr std::uint32_t kStatusFlagKind3 = 2;
@@ -357,9 +242,8 @@ void PollStatus(CLogicThread* self) {
 
 S3RE_METHOD(0x005411b0, CLogicThread::CheckLobbyConnections);
 
-// Purpose: After a player left a ladder game: when no player is connected
-// to the lobby any more, tells the player that the game no longer counts
-// for the ladder.
+// After a player left a ladder game: when no player is connected to the lobby any more, tells the player that the game
+// no longer counts for the ladder.
 void CLogicThread::CheckLobbyConnections() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (player_flags[player] == kConnectedToLobby) {
@@ -374,9 +258,8 @@ void CLogicThread::CheckLobbyConnections() {
 
 S3RE_METHOD(0x00540f40, CLogicThread::PollLobbyChat);
 
-// Purpose: Every step of a lobby game: shows the lobby server's new chat
-// messages ("[Server]: ...") in the message list; other players' chat
-// messages are dropped here.
+// Every step of a lobby game: shows the lobby server's new chat messages (sender 0, "[Server]: ...") in the message
+// list; other players' chat messages are dropped here.
 void CLogicThread::PollLobbyChat() {
     for (const lobby::ChatMessage& message : lobby_client->TakeChatMessages()) {
         if (message.GetMember8() == kServerSender) {
@@ -387,18 +270,16 @@ void CLogicThread::PollLobbyChat() {
 
 S3RE_METHOD(0x00540980, CLogicThread::PollLobbyStatus);
 
-// Purpose: Every step of a lobby game: handles the lobby server's status
-// answers: in a ladder game it says whether the game result was stored;
-// when the lobby connection is lost it says so and tells the other players
-// (through the command ClearPlayerFlag) that this player left the lobby.
+// Every step of a lobby game: handles the lobby server's status answers: in a ladder game it says whether the game
+// result was stored; when the lobby connection is lost it says so and tells the other players (through the command
+// ClearPlayerFlag) that this player left the lobby.
 void CLogicThread::PollLobbyStatus() { PollStatus(this); }
 
 S3RE_METHOD(0x00540500, CLogicThread::SendGameStatusToLobby);
 
-// Purpose: Reports a lobby game's state to the lobby server: the players
-// (lobby ids, teams, races), the winning team (the only one with military
-// buildings) and whether the game counts for the ladder; at the start of
-// the game and when a player has won or lost.
+// Reports a lobby game's state to the lobby server: the players (lobby ids, teams, races), the winning team (the only
+// one with military buildings) and whether the game counts for the ladder (not when a player has no lobby id, or after
+// a desync); at the start of the game (`force`) and when a player has won or lost (only once, and only with a winner).
 void CLogicThread::SendGameStatusToLobby(std::uint32_t force) {
     SendStatus(this, static_cast<std::uint8_t>(force) != 0);
 }

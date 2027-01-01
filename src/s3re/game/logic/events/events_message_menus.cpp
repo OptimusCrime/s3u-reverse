@@ -1,7 +1,6 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: menus 8 and 7
-// (0x52e1b0..0x52ea09).
+// Part of CLogicThread::ProcessEvents (process_events.h): menus 8 and 7.
 //
-// Purpose: the buttons of two small panel menus.
+// The buttons of two small panel menus.
 //   Menu 8 (a notification, opened by the notification buttons below the
 //   menus): its "back" button (columns 17..22, rows 84..89) centres the
 //   camera on the tile it showed before the jump (jump_return_x/y) and
@@ -81,8 +80,6 @@ constexpr std::uint8_t kSaveAllowedSize = 8;
 constexpr std::uint32_t kSaveAllowedDwords = 2;
 constexpr std::uint32_t kSignal = 1;
 
-// Callees by address.
-
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
 std::string* SlotCaption(CLogicThread* thread, std::int32_t slot, std::int32_t line) {
@@ -99,9 +96,8 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
     ShowWideMessage(run, wide);
 }
 
-// 0x52e2ac..0x52e433: single player: the captions of the eight save slots
-// (two lines each: the slot's label, then its two other texts with "  "
-// between them), "-------------" and "" for a slot without a valid save.
+// Single player: the captions of the eight save slots (two lines each: the slot's label, then its two other texts with
+// "  " between them), "-------------" and "" for a slot without a valid save (0x52e2ac).
 void ReadSaveSlotCaptions(Run& run) {
     CLogicThread* thread = run.thread;
     for (std::int32_t slot = 0; slot < kSaveSlots; ++slot) {
@@ -121,7 +117,7 @@ void ReadSaveSlotCaptions(Run& run) {
     RefreshUi(run);
 }
 
-// 0x52e438..0x52e5ed: multiplayer: the save request.
+// Multiplayer: the save request (0x52e438).
 void RequestMultiplayerSave(Run& run) {
     CLogicThread* thread = run.thread;
     const std::uint32_t requested = thread->save_request_tick;
@@ -148,7 +144,7 @@ void RequestMultiplayerSave(Run& run) {
     RefreshUi(run);
 }
 
-// 0x52e235..0x52e63e: page 0.
+// Page 0 (0x52e235).
 void MainPage(Run& run) {
     const std::int32_t column = run.column;
     const std::int32_t row = run.row;
@@ -180,7 +176,7 @@ void MainPage(Run& run) {
     }
 }
 
-// 0x52e667..0x52e96a: page 2 (single player): the slot buttons.
+// Page 2 (single player): the slot buttons (0x52e667).
 void SlotsPage(Run& run) {
     if (IsMultiplayer()) {
         return;
@@ -204,7 +200,7 @@ void SlotsPage(Run& run) {
     }
 }
 
-// 0x52e96f..0x52e9fa: page 1: the quit confirmation.
+// Page 1: the quit confirmation (0x52e96f).
 void QuitConfirmPage(Run& run) {
     const std::int32_t column = run.column;
     const std::int32_t row = run.row;

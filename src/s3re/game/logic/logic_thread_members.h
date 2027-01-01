@@ -1,7 +1,5 @@
 #pragma once
 
-// What logic_thread_members.cpp offers the other files.
-
 #include "game/graphics/draw_data_layout.h"
 
 #include <cstdint>

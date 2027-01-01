@@ -1,8 +1,6 @@
 #pragma once
 
-// MessageQueue::Pop (0x00430980) and Push (0x004309c0), implemented in
-// message_queue.cpp. The command recorder goes around Push
-// (tooling/replay/command_log.cpp).
+// The queue's two ends (message_queue.cpp). The command recorder goes around Push (tooling/replay/command_log.cpp).
 
 #include "game/class_types.h"
 #include "game/logic/logic_thread_layout.h"

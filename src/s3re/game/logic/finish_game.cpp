@@ -1,18 +1,4 @@
-// CLogicThread::FinishGame (0x0053e720; the original name, from its
-// DebugLog; Volker\LogicInit.cpp): () thiscall, EAX not used. Called by
-// ProcessEvents (a button of menu 0xb) and 0x525369.
-//
-//   Only once: with +0x234 set it logs "*** FinishGame cancelled (already
-//   called)" and returns. Otherwise it logs "*** FinishGame() called ***",
-//   sets +0x234 and computes each of the 20 player info records'
-//   (g_playerInfo) final score +0x20 = +0x28 + +0x2c + +0x30 + +0x34 + +0x38
-//   + 2 * (+0x24 + +0x3c) + 5 * +0x40 (32-bit), then halves +0x34
-//   (unsigned shift, after adding it). Then the ranking: for rank 1..20 the
-//   unranked (+0x04 == 0) playing (world player +0x00 non-zero) player with
-//   the highest score (unsigned; on equal scores the later player) gets
-//   +0x04 = rank; once nobody is left, the remaining ranks are skipped.
-//   Last it posts message 0x801 to the application thread
-//   (Win32::CMessagedThread::PostThreadMessage 0x60f480 on g_app + 0xc).
+// The end of a game: the scores and the ranking.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -74,8 +60,10 @@ void PostToApp(std::uint32_t message) { framework::AppMessagedThread()->Post(mes
 
 }  // namespace
 
-// Purpose: Ends the game: computes every player's final score and ranking
-// (for the statistics screen) and tells the application to leave the game.
+// Ends the game, once: computes every player's final score and ranking (for the statistics screen) and tells the
+// application to leave the game.
+// Score: the five statistics +0x28..+0x38, 2 * (+0x24 + +0x3c) and 5 * +0x40 (PlayerStatistics); +0x34 is halved after
+// it was added. Of equal scores the later player gets the better rank.
 void CLogicThread::FinishGame() {
     if (game_finished != 0) {
         DebugLog(texts::kFinishGameCancelled);

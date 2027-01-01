@@ -1,27 +1,4 @@
-// CLogicThread::ReadSaveSlotInfo (0x0050b670), Volker\GameDataSave.cpp:
-// (slot, unused, String* label, String* race, String* date) thiscall, ret
-// 0x14; returns a bool in AL: the slot holds a savegame this version can
-// load. Called by ProcessEvents' save/load menu (events_message_menus.cpp)
-// for the eight slots' captions.
-//
-// It opens g_gameFolder + "Save\" + sprintf("slot%2i.sav", slot) (CMapFile
-// mode 5), looks at chunk 0 (SaveHeaderChunk) and, when its version lies in
-// 150 .. g_versionNumber:
-//   - date = strftime("%c", localtime(&save_time)) without its last three
-//     characters (the seconds), cut through two copies of the text;
-//   - race = the text of the saved local race (0x9002d.. 0x9002f, 0x90155
-//     for race 3; another race leaves `race` alone; a missing text gives "");
-//   - label = the map name for a free game (mission_minus_one == -1), text
-//     0x900ef for the tutorial (98), else "<n>. <campaign>" with the
-//     campaign's text (sprintf "%i. %s"; missions 0..71 in nine campaigns
-//     of 8, 8, 8, 8, 8, 8, 12 and 12, n counted from 1 in each); mission 72
-//     or more assigns the buffer as it is, which still holds the date text
-//     (a quirk we keep).
-// The string "LOGIC: Checking save file " + folder + name is built and
-// destroyed unused (a DebugLog compiled out). The chunk is not released;
-// the file is closed and destroyed. Strings are built through the same
-// MSVC 6 members and temporaries as the original; their allocator bytes
-// (uninitialized stack bytes in the original) are 0 in ours.
+// What the save menu shows for a slot. A savegame counts when its version lies in 150..g_versionNumber.
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -61,8 +38,7 @@ constexpr std::int32_t kTutorial = 98;  // mission 99 minus one
 constexpr std::uint32_t kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
 constexpr std::uint32_t kTutorialText = 0x900ef;  // a game text id (raw-ok)
 
-// The campaigns: missions below `end` (counting from 0) belong to the one
-// with text `text`, numbered from `first`.
+// The campaigns: missions below `end` (counting from 0) belong to the one with text `text`, numbered from `first`.
 struct Campaign {
     std::int32_t end;
     std::uint32_t text;
@@ -75,14 +51,14 @@ constexpr Campaign kCampaigns[] = {
 
 const char* GameText(std::uint32_t id) { return g_gfxData.get()->TextAddress(id, kCurrentLanguage); }
 
-// 0x50b8f0..0x50bb2a: date = the "%c" text without its seconds.
+// The date: the "%c" text without its last three characters, the seconds (0x50b8f0).
 void ReadDate(char* buffer, const SaveHeaderChunk* header, std::string* date) {
     std::strcpy(buffer, msvc6::DateAndTime(header->save_time).c_str());
     const std::string text = buffer;
     *date = text.substr(0, text.size() - kSecondsCharacters);
 }
 
-// 0x50bb2f..0x50bcd8: the race's name; another race leaves `race` alone.
+// The race's name; another race leaves `race` alone (0x50bb2f).
 void ReadRace(const SaveHeaderChunk* header, std::string* race) {
     const std::int32_t saved = header->local_race;
     if (saved < 0 || saved >= static_cast<std::int32_t>(sizeof(kRaceTexts) / sizeof(kRaceTexts[0]))) {
@@ -91,7 +67,8 @@ void ReadRace(const SaveHeaderChunk* header, std::string* race) {
     *race = OrEmpty(GameText(kRaceTexts[saved]));
 }
 
-// 0x50bcd8..0x50bf25: the map name, the tutorial or the campaign mission.
+// The map name, the tutorial or the campaign mission (0x50bcd8). Quirk kept: mission 72 or more gets what the buffer
+// holds, the date's text.
 void ReadLabel(char* buffer, const SaveHeaderChunk* header, std::string* label) {
     const std::int32_t mission = header->mission_minus_one;
     if (mission == kFreeGame) {
@@ -116,8 +93,8 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, std::string* label) 
 
 S3RE_METHOD(0x0050b670, CLogicThread::ReadSaveSlotInfo);
 
-// Purpose: Reads what the save/load menu shows for one savegame slot: the
-// map or mission, the race and the date, and whether the slot can be loaded.
+// Reads what the save/load menu shows for one savegame slot: the map or mission, the race and the date, and whether the
+// slot can be loaded.
 std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*unused*/, std::string* label,
                                              std::string* race, std::string* date) {
     CMapFile file(0);
@@ -128,7 +105,7 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot, std::uint32_t /*
     const std::string path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + buffer;
     file.Open(&path, kOpenForReading);
 
-    // 0x50b8bc..0x50bf25: chunk 0.
+    // Chunk 0 (0x50b8bc).
     const auto* header = static_cast<const SaveHeaderChunk*>(file.GetChunk(0, 0));
     if (header != nullptr && header->version >= kOldestLoadableVersion && header->version <= g_versionNumber) {
         valid = 1;

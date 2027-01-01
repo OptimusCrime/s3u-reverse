@@ -1,24 +1,5 @@
-// The multiplayer savegame's two-step save (Volker\GameDataSave.cpp):
-//
-// CLogicThread::CommitMultiplayerSave (0x0050af70), thiscall, no arguments,
-// returns a bool in AL. ExecuteCommands' message 0xf8 (every player has
-// saved into its temporary file) calls it. It names the file after the
-// game's GUID: g_gameFolder + "Save\" + "Multi\" + <GUID text> + ".mps",
-// deletes that file (DeleteFileA, result ignored) and renames
-// g_gameFolder + "Save\" + "Multi\temp.mps" to it (MoveFileA); the result is
-// MoveFileA's success.
-//
-// CLogicThread::DiscardMultiplayerTempSave (0x0050b3c0), thiscall, no
-// arguments, returns a bool in AL. ExecuteCommands' message 0xf9 (a player's
-// save failed) calls it: DeleteFileA(g_gameFolder + "Save\" + "Multi\temp.mps");
-// the result is its success. It formats the GUID text too and never uses it.
-//
-// Both build the GUID text with GameSettings::GameGuid (0x437400, verified)
-// on g_gameSettings, UuidToStringA and RpcStringFreeA, copied into a string
-// (or "" when UuidToStringA gave no text). The strings are built through the
-// MSVC 6 string members exactly as the original's inlined code does (the
-// same temporaries, so the same heap blocks and the same order of
-// operator new/delete); the comments name the members the original calls.
+// The multiplayer savegame's two steps: every player saves into Save\Multi\temp.mps; then the file is renamed after the
+// game's GUID, or deleted when one of them failed.
 
 #include "game/call.h"
 #include "game/strings.h"
@@ -39,8 +20,7 @@ namespace s3re::game {
 
 namespace {
 
-// The GUID's text from UuidToStringA (null when it gave none); the caller
-// frees it with RpcStringFreeA.
+// The GUID's text (null when there is none); the caller frees it.
 char* FormatGameGuid() {
     std::uint32_t guid[4];
     char* text = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
@@ -48,8 +28,7 @@ char* FormatGameGuid() {
     return text;
 }
 
-// "Multi\temp.mps" or "Multi\" + GUID + ".mps" under the save folder:
-// g_gameFolder + "Save\" (0x401c70), then + name (0x4077f0).
+// "Multi\temp.mps" or "Multi\" + GUID + ".mps" under the save folder.
 std::string SavePath(const char* name) { return g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + name; }
 
 }  // namespace
@@ -57,9 +36,8 @@ std::string SavePath(const char* name) { return g_gameFolder.get() + texts::kSav
 S3RE_METHOD(0x0050af70, CLogicThread::CommitMultiplayerSave);
 S3RE_METHOD(0x0050b3c0, CLogicThread::DiscardMultiplayerTempSave);
 
-// Purpose: Ends a multiplayer save once every player has saved: the
-// temporary file "Save\Multi\temp.mps" becomes the game's own save file
-// (named after the game's GUID), replacing an older one.
+// Ends a multiplayer save once every player has saved: the temporary file becomes the game's own save file, replacing
+// an older one.
 std::uint32_t CLogicThread::CommitMultiplayerSave() {
     char* guidText = FormatGameGuid();
     const std::string target =
@@ -72,8 +50,7 @@ std::uint32_t CLogicThread::CommitMultiplayerSave() {
     return moved ? 1 : 0;
 }
 
-// Purpose: Rolls a failed multiplayer save back by deleting the temporary
-// file "Save\Multi\temp.mps".
+// Rolls a failed multiplayer save back by deleting the temporary file.
 std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     const bool deleted = RemoveFile(SavePath(texts::kMultiplayerSaveName.c_str()).c_str()) != 0;
     return deleted ? 1 : 0;

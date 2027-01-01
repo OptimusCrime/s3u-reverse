@@ -1,6 +1,6 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: the map.
+// Part of CLogicThread::ProcessEvents (process_events.h): the map.
 //
-// MapClick (0x532fe4..0x533985), a left click outside the sidebar, by the
+// MapClick, a left click outside the sidebar, by the
 // open menu:
 //   build menu with a building chosen: CheckBuildingSite(mode 0) on the
 //     tile under the hit area and, if it can be built, the PlaceBuilding
@@ -14,7 +14,7 @@
 //     (CastSpell) when he alone is selected, the mana suffices and the
 //     tile is in range;
 //   otherwise: the drag selection starts (g_dragSelecting, g_dragStartX/Y).
-// LeftUp (0x5339bd..0x5342f7): the drag selection ends: the hit areas
+// LeftUp: the drag selection ends: the hit areas
 //   (g_hitAreas, the read half) inside the box (a click: at least 20 x 37
 //   pixels around the point) give the settlers of the new selection
 //   (current group, or added to it with Shift): for a click every settler
@@ -23,7 +23,7 @@
 //   Alt / Ctrl selects the settlers of its class (Ctrl: all soldiers)
 //   around it; no settler but a building: the building menu (4) with its
 //   page; nothing: the selection is cleared.
-// RightUp (0x534337..0x5348f5): a right click (released within 15 command
+// RightUp: a right click (released within 15 command
 //   steps, 50 with edge scrolling) closes the building placement or the
 //   building menu and sends the selected group to the clicked tile (or
 //   the minimap point): the group itself first if it changed
@@ -50,9 +50,7 @@
 #include <string>
 #include <utility>
 
-namespace s3re::game {
-// Our replacements called here.
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game::events {
 
@@ -76,7 +74,7 @@ constexpr std::uint32_t kPageHarbour = 5;
 constexpr std::uint32_t kPageMarketplace = 4;
 constexpr std::uint32_t kPageWorkshop = 14;
 constexpr std::uint32_t kPageShipyard = 15;
-constexpr std::uint32_t kPageGoodsChoice = 18;  // the storehouse's goods choice (was kPageWoodcutter)
+constexpr std::uint32_t kPageGoodsChoice = 18;  // the storehouse's goods choice
 constexpr std::int32_t kPageGroupSpells = 1;    // ui_special_menu of menu 5
 
 // PushUiFeedback values.
@@ -105,8 +103,7 @@ constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 Building& BuildingAt(CGameData* world, std::int32_t n) { return *(world->buildings + n); }
 Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
 
-// The command bytes: the message header, then the payload from byte 4
-// (big-endian words, as the network sends them).
+// The command: the message header, then the payload from byte 4 (big-endian words, as the network sends them).
 void Header(Run& run, CommandId id) {
     std::uint8_t* command = run.frame->command;
     command[0] = static_cast<std::uint8_t>(NetMessage::CommandRequest);
@@ -170,10 +167,8 @@ void SetWorkArea(Run& run) {
     if (!OwnSelectedBuilding(run)) {
         return;
     }
-    // 0x533183: the nearest tile with an area within distance 5 of the
-    // clicked one (MapOffset order). If the table's first offset is
-    // farther, the frame's last candidate is used again (from an earlier
-    // event of the call; 0 at first: the original's stack leftover).
+    // The nearest tile with an area within distance 5 of the clicked one. If the table's first offset is farther, the
+    // last candidate of an earlier event of the call is used again (0 at first) (0x533183).
     CGameData* world = run.world();
     FrameLocals& frame = *run.frame;
     if (world->offsets[0].distance <= kWorkAreaSearch) {
@@ -395,9 +390,8 @@ bool KindMatches(std::uint16_t kind, std::uint32_t priority) {
     }
 }
 
-// The selection being built: the group number (re-read from
-// g_currentSettlerGroup after every RemoveSettlerFromGroups, as the
-// original does) and the count.
+// The selection being built: the group number (read again from g_currentSettlerGroup after every
+// RemoveSettlerFromGroups) and the count.
 struct Selection {
     std::int32_t group;
     std::uint32_t count;

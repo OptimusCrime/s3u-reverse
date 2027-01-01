@@ -1,37 +1,4 @@
-// "New game objectives" (NGO; DebugLog "*** NGO enabled *** TimeOut: %u
-// min", "NGO Good: %u random: %u" in Volker\LogicInit.cpp).
-//
-// World byte +0x1195dcc is non-zero when they are enabled; the seven bytes
-// +0x1195dcd..+0x1195dd3 are the chosen objectives: 0x4ffbc0 draws them
-// with CGameData::Random as 1..34 (Random % 34 + 1), skipping ids already
-// chosen and 21, 25, 27..31, 33, 34, 35.
-//
-// CGameData::ChooseNewGameObjectives (0x004ffbc0): () thiscall, called by CLogicThread::OnStart; EAX unused.
-//   Nothing if the objectives are off. Else objective_timeout (+0x2d248) =
-//   GameSettings::NgoTimeout 0x437470 of g_gameSettings, DebugLog "*** NGO
-//   TimeOut: %u min (new) ***" with it, end_warning_minutes (+0x2d24c) =
-//   10; then seven objectives: id = Random() % 34 + 1 (a byte), drawn again
-//   while IsNgoObjectiveChosen(id) (called through its address; the upper
-//   bytes of its argument are the caller's stack leftovers, it reads the
-//   low byte only) or the id is 21, 25, 27..31, 33, 34 (35: never drawn);
-//   finally g_victoryProtectActive (0x7deb54) = 1.
-// CGameData::IsNgoObjectiveChosen (0x004ffb90): (id) -> AL = 1 if one of
-//   the seven bytes equals the low byte of `id`, else 0; the upper bits of
-//   EAX are the caller's (only AL is used). thiscall, ret 4.
-// CGameData::DecideNgoOutcome (0x004ffc80): when the objectives' time is up
-//   (CLogicThread::CheckGameEnd): for each of the seven objectives (goods
-//   ids), sums the goods counter (player +0xdc, uint16 per good, indexed by
-//   the objective byte without a bound) of the active players in the local
-//   player's team and of all other active players (uint32 sums). The team
-//   wins the objective if its sum is larger, loses it if smaller. EAX = 1
-//   (won more objectives than lost), 0 (lost more), 2 (as many). thiscall,
-//   no arguments.
-// CGameData::PlayerOfColour (0x004ffe00): (colour) -> the first player
-//   0..19 whose record is active and whose colour index (g_playerColourIndex,
-//   uint16 per player) equals colour (32-bit compare), or 0 if there is
-//   none. Quirk: a match only at player 19 also gives 0. Used by
-//   CheckVictoryConditions outside campaigns, where the victory conditions
-//   name players by colour. thiscall, ret 4.
+// "New game objectives" (NGO): the teams compete for seven goods until the time is up. Also PlayerOfColour.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -49,7 +16,6 @@ namespace s3re::game {
 
 namespace {
 
-// CGameData::objectives_enabled, then CGameData::objectives: the chosen objectives.
 constexpr std::uint32_t kNgoObjectiveCount = 7;
 static_assert(sizeof(CGameData::objectives) == kNgoObjectiveCount);
 
@@ -59,8 +25,8 @@ std::uint8_t* NgoObjectives(CGameData* world) { return world->objectives; }
 
 }  // namespace
 
-// Purpose: Whether an objective has already been chosen for this game's "new game objectives" (used while
-// drawing the seven objectives at random, so none is picked twice).
+// Whether an objective has already been chosen for this game's "new game objectives" (used while drawing the seven
+// objectives at random, so none is picked twice).
 bool CGameData::IsNgoObjectiveChosen(std::uint32_t id) {
     const std::uint8_t* chosen = NgoObjectives(this);
     for (std::uint32_t i = 0; i < kNgoObjectiveCount; ++i) {
@@ -76,9 +42,9 @@ constexpr std::uint32_t kNgoLost = 0;
 constexpr std::uint32_t kNgoWon = 1;
 constexpr std::uint32_t kNgoDraw = 2;
 
-// Purpose: Decides a "new game objectives" game when its time is up: the local player's team wins an
-// objective if its players together hold more of that good than everyone else, and the game is won if the
-// team wins more objectives than it loses (drawn if as many).
+// Decides a "new game objectives" game when its time is up: the local player's team wins an objective if its active
+// players together hold more of that good than everyone else, and the game is won if the team wins more objectives than
+// it loses (drawn if as many).
 std::uint32_t CGameData::DecideNgoOutcome() {
     std::uint32_t won = 0;
     std::uint32_t lost = 0;
@@ -91,7 +57,7 @@ std::uint32_t CGameData::DecideNgoOutcome() {
             if (record.active == 0) {
                 continue;
             }
-            // Indexed by the objective byte without a bound check, as the original.
+            // Indexed by the objective byte without a bound check.
             const std::uint16_t amount = record.goods[good];
             if (players[local_player].team == record.team) {
                 team += amount;
@@ -111,8 +77,8 @@ std::uint32_t CGameData::DecideNgoOutcome() {
     return won < lost ? kNgoLost : kNgoDraw;
 }
 
-// Purpose: Finds the player who plays a given colour (maps use colours to name players in their victory
-// conditions); 0 if no active player has it.
+// Finds the player who plays a given colour (maps use colours to name players in their victory conditions); 0 if no
+// active player has it. Quirk kept: a match at the last player gives 0 too.
 std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
     std::int32_t found = -1;
     std::uint32_t player = 0;
@@ -122,7 +88,6 @@ std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
         }
         ++player;
         if (found != -1) {
-            // A match at the last player is lost (the original tests the counter after the increment).
             return player == layout::kPlayers ? 0 : found;
         }
     }
@@ -133,7 +98,7 @@ namespace {
 
 constexpr std::uint32_t kNgoObjectiveIds = 34;  // ids 1..34 are drawn
 constexpr std::int32_t kEndWarningMinutes = 10;
-// Drawn ids that are never used as objectives.
+// Drawn ids that are never used as objectives (drawn are 1..34).
 constexpr std::uint8_t kExcludedObjectives[] = {21, 25, 27, 28, 29, 30, 31, 33, 34, 35};
 
 bool IsExcludedObjective(std::uint8_t id) {
@@ -147,8 +112,8 @@ bool IsExcludedObjective(std::uint8_t id) {
 
 }  // namespace
 
-// Purpose: At the start of a game with "new game objectives", sets their
-// time limit and draws the seven goods the teams compete for.
+// At the start of a game with "new game objectives", sets their time limit and draws the seven goods the teams compete
+// for.
 void CGameData::ChooseNewGameObjectives() {
     if (NgoEnabled(this) == 0) {
         return;

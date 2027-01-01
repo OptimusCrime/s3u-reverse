@@ -1,7 +1,5 @@
 #pragma once
 
-// What message_lines.cpp offers the other files.
-
 #include "game/logic/logic_thread_layout.h"
 #include "game/logic/message_line.h"
 

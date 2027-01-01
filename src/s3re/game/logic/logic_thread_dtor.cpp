@@ -1,30 +1,4 @@
-// CLogicThread's destructors (Volker\LogicInit.cpp). Like every game
-// thread (win32_thread_destructors.cpp) the class has its CWin32Handle
-// virtual base at +4, so ECX ("self") is the object + 4; offsets in the
-// comments are relative to the full object (logic_thread_layout.h).
-//
-// CLogicThread::~CLogicThread (0x0053c7d0): vtables 0x65a14c / 0x65a140;
-//   the timer (+0x3bc; its +4 part's slot 0 with 1, a deleting destructor)
-//   and the world (+0x3a0, its slot 0 with 1) if set; the 20 message lines
-//   (+0x414, 0x1c bytes each) through the CRT's `eh vector destructor
-//   iterator` 0x61f18a with their destructor 0x409a50; the chat input's
-//   std::wstring (+0x3f8) inlined: a shared buffer (refcount byte before
-//   the characters not 0 or 0xff) loses a reference, otherwise it is freed
-//   (game operator delete of the characters - 2), then pointer, length and
-//   capacity 0; the waitable bag at +0x3dc (Win32::CWin32WaitableBag,
-//   vtables 0x65733c and 0x65732c on its list at +0x3e0): while the list
-//   has entries, get(0) 0x60b500, the list's slot 1 (destroy the link) and
-//   the waitable's deleting destructor (its +4 part, slot 0 with 1);
-//   clearAndDestroy 0x60b560; the list base classes (vtable 0x657430: if
-//   it still has entries, NoOp 0x59f200 and clearAndDestroy; vtable
-//   0x657424, ~WCIsvListBase 0x60b5a0), ~CObject 0x610330 on the bag; the
-//   16 std::strings at +0x250 through the same iterator (~string
-//   0x401b60); then ~CGameThread 0x5b60a0.
-//   When a step throws, the original's unwinding destroys the remaining
-//   members; ours doesn't model that (no destructor here throws in the
-//   game; the tests and specs stub the callees).
-// CLogicThread::scalar_deleting_destructor (0x0053c7a0): (flags) ret 4:
-//   ~CLogicThread, with bit 0 operator delete(self - 4); EAX = self - 4.
+// The logic thread's destructor.
 
 #include "game/layout.h"
 #include "game/framework/thread_layout.h"

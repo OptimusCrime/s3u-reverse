@@ -1,16 +1,5 @@
-// CLogicThread (see "Runtime structure" in CLAUDE.md).
-//
-// CLogicThread::Step (0x0053db30): one simulation step; vtable slot 9 of the
-// thread vtable, called repeatedly by DirectX::CGameThread::Main. thiscall,
-// no stack arguments, plain `ret` (EAX is not meaningful to the caller).
-//
-// The tooling goes around the step: the determinism trace, the command recorder (it
-// registers the logic thread object) and S3RE_EXIT_AFTER_TICKS
-// (`--exit-after-ticks N`), which shuts the game down once the
-// game tick reaches N (when the game was loaded from a savegame with
-// `--load-save` or started by `--menu-script`, N ticks after the first tick), and
-// --give-up-at (tooling/give_up.cpp), --spell-test (tooling/spell_test.cpp)
-// and --save-at (tooling/save_at.cpp). The step itself: CLogicThread_Step_Impl
+// CLogicThread::Step (0x53db30) with our tooling around it: the determinism trace, the command recorder, the end after
+// --exit-after-ticks, --give-up-at, --spell-test and --save-at (tooling/). The step itself: CLogicThread_Step_Impl
 // (logic_step.cpp).
 
 #include "game/globals.h"

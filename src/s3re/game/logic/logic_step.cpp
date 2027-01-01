@@ -1,72 +1,30 @@
-// CLogicThread::Step (0x0053db30): one iteration of the logic thread; vtable
-// slot 9, called repeatedly by DirectX::CGameThread::Main. thiscall, no
-// stack arguments, plain `ret` (EAX not used by the caller). Called by the
-// tooling's wrapper in logic_thread.cpp.
-//
-// What it does:
-//   1. g_logicStartState 250 (the first step after a game was built): wait
-//      for the graphics-data semaphore (vtable slot 0 of *0x7a800c,
-//      (App::WaitTime(7), 1)), BuildMinimap, redraw 0, camera_drawn 10^7 /
-//      10^7, minimap_ready 1, refresh_ui 1, ClampCamera, g_logicStartState 0.
-//   2. start_state (+0x3ac): 1 FinishInitialising, then 0 and mouse_x/mouse_y 1;
-//      2 the no-op 0x59f200, then 3. Nothing else while it is not 0.
-//   3. previous_step_time = step_time, step_time = timeGetTime().
-//   4. The wait: without a fast-forward countdown (g_stepCountdown 0)
-//      g_fastForwarding = 0 and the wait set (+0x3dc) WaitFor(App::WaitTime
-//      (4), 1), which returns the signalled object (with --fast a poll,
-//      tooling/fast.h). During the game's own fast-forward (F12;
-//      ProcessEvents adds 882 to the countdown) the countdown drops by one:
-//      not yet 0, g_fastForwarding 1; at 0, g_fastForwarding 0,
-//      camera_drawn 10^7 / 10^7 and the timer (+0x3bc) Wait(WaitTime(4),
-//      1). In that branch the original leaves its "signalled" local
-//      unwritten, so it keeps the value of the last wait of an earlier step
-//      (the same stack slot); ours keeps it in g_lastSignalled.
-//   5. ProcessEvents 0x524fa0, UpdateLobby 0x541170.
-//   6. g_worldUpdateDisabled: pause_state 1 and the UI mode (11 with the
-//      game objectives on and the counters off; 12 in campaign missions
-//      68/69 when won; else 10) with refresh_ui 1.
-//   7. A tick only when g_logicStartState is 0, the timer was signalled or
-//      g_fastForwarding is set, and pause_state is not 1 (2: this tick, then
-//      1). command_attempts += 4; ExecuteCommands; unless it returns 1 the
-//      tick stops here (and g_gameTick is still updated). Then: won
-//      (g_gameOutcome 1): message 0x21 0xf1 (2 dwords) to the network; at
-//      every 256th tick (low byte 0) the RNG's first word goes into
-//      g_syncRandomHistory[(tick >> 8) & 31] and, unless the game is lost,
-//      the sync message 0x21 0xfb (3 dwords: the slot and that word
-//      big-endian, the local player).
-//   8. tick + 1; the pile claim at g_pileClaimsCursor cleared, the cursor
-//      moves on (0..127).
-//   9. Unless option2a of the game settings (a ladder "Liga" game,
-//      re/logic_thread.md) or a lost game: every 28125
-//      ticks (30 min) after the last multiplayer save the reminder text
-//      0x80153 with ++g_global7deb50 * 30 (minutes), in the local player's
-//      colour.
-//  10. With the game objectives on: counters off -> g_worldUpdateDisabled
-//      1, every tile's draw flags 0x3f, minimap_ready 1, the 64 minimap
-//      slices and the border flags; otherwise at the tick
-//      (objective_timeout - end_warning_minutes) * 60000 >> 6 (32-bit) the
-//      text "Spiel endet in %u min".
-//  11. The local player's map reveal (spell 31) ends 15 s after it began:
-//      map_revealed 0, g_revealMap 0, DebugLog.
-//  12. PrepareDrawData(0) (when no countdown runs) before and after each of
-//      UpdateEnvironment, UpdateEconomy and UpdateSettlers, which only run
-//      while g_simulationPaused is 0; then (paused re-checked) every
-//      computer player's Step.
-//  13. Tutorial (g_campaignMission 99): UpdateTutorial. While the outcome is
-//      open (-1) and the world updates run: CheckGameEnd (its AL sign-
-//      extended into g_gameOutcome); lost: message 0x21 0xfc, won: 0x21
-//      0xfd (2 dwords, the local player in byte 4).
-//  14. g_gameTick = tick (only when a tick was due), AgeMessages, and
-//      without countdown PrepareDrawData(signalled == the draw request
-//      event +0x3d8).
-// The network messages' unwritten bytes are stack leftovers in the
-// original (byte 3 is 0 in every recording, bytes 9..11 vary and are
-// ignored by the recorder); ours are 0. The callees are called through
-// their S3.EXE addresses (ProcessEvents, UpdateLobby, UpdateTutorial and
-// PrepareDrawData are not ours yet). The texts of 9 and 10 go through a
-// std::string built like the original's (two temporaries, then erased and
-// freed); their allocator bytes are uninitialized stack bytes in the
-// original and never copied, ours are 0.
+// One iteration of the logic thread. What it does:
+//   1. g_logicStartState 250 (the first step after a game was built): the
+//      minimap is built and everything marked for drawing.
+//   2. start_state: 1 FinishInitialising, then 0; 2 nothing, then 3. Nothing
+//      else while it is not 0.
+//   3. The times of this step and the last one.
+//   4. The wait for the 64 ms timer or the draw thread's request (with --fast
+//      a poll, tooling/fast.h). During the game's own fast-forward (F12;
+//      g_stepCountdown) it doesn't wait until the last of those steps.
+//   5. ProcessEvents, UpdateLobby: the player's input and the lobby.
+//   6. g_worldUpdateDisabled: paused, and the UI shows why.
+//   7. A tick only when the timer was signalled or the game fast-forwards, and
+//      it isn't paused (pause_state 2: this tick, then 1). ExecuteCommands;
+//      unless it returns 1 the tick stops here. Then, when won, command 0xf1;
+//      at every 256th tick the random numbers' state goes into
+//      g_syncRandomHistory and to the others (0xfb).
+//   8. tick + 1, and the pile claims.
+//   9. Every 30 minutes without a multiplayer save a reminder (not in a ladder
+//      game, re/logic_thread.md, or a lost one).
+//  10. The game objectives: the end of their time, or the warning before it.
+//  11. The local player's map reveal (spell 31) ends after 15 s.
+//  12. UpdateEnvironment, UpdateEconomy, UpdateSettlers (while the simulation
+//      isn't paused), PrepareDrawData before and after each, then the computer
+//      players.
+//  13. The tutorial, and CheckGameEnd while the outcome is open; lost: command
+//      0xfc, won: 0xfd.
+//  14. g_gameTick, AgeMessages and the draw data.
 
 #include "game/framework/wait_times.h"
 #include "game/logic/message_lines.h"
@@ -98,9 +56,7 @@
 #include <string>
 #include <vector>
 
-namespace s3re::replay {
-// MessageQueue::Push, recorder and replay)
-}  // namespace s3re::replay
+namespace s3re::replay {}  // namespace s3re::replay
 
 namespace s3re::game {
 
@@ -152,13 +108,12 @@ constexpr std::uint8_t kTwoDwordsBytes = 8;
 constexpr std::uint8_t kThreeDwordsBytes = 12;
 constexpr std::uint32_t kSignal = 1;
 
-// The "signalled" local of the original step, which its fast-forward
-// branch doesn't write (see 4. above). Only the logic thread uses it.
+// What the last wait returned. The fast-forward doesn't wait and keeps the value of an earlier step, as in the
+// original. Only the logic thread uses it.
 void* g_lastSignalled = nullptr;
 
 std::uint32_t WaitTime(std::uint32_t kind) { return App_WaitTime(kind); }
 
-// Slot 0 of a Win32 waitable: Wait(timeout, throw on timeout).
 void WaitOn(framework::CWin32Waitable* waitable, std::uint32_t kind) {
     waitable->Wait(WaitTime(kind), kThrowOnTimeout);
 }
@@ -185,10 +140,7 @@ void PushPlayerMessage(CLogicThread* self, std::uint8_t command) {
     PushToNet(self, message, 2);
 }
 
-// Shows a narrow text as a message in the local player's colour: a
-// std::string from the text through two temporaries, widened (0x60b840)
-// into ShowMessage's by-value argument (which ShowMessage destroys), then
-// the string erased and freed.
+// Shows a narrow text as a message in the local player's colour.
 void ShowText(CLogicThread* self, const char* text) {
     std::string narrow = text;
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
@@ -399,10 +351,8 @@ void RunTick(CLogicThread* self) {
 
 }  // namespace
 
-// Purpose: One iteration of the logic thread: waits for the next 64 ms
-// tick and runs it (the players' commands, the world updates, the computer
-// players, the game end check), and keeps the draw data and the on-screen
-// messages up to date.
+// One iteration of the logic thread: waits for the next 64 ms tick and runs it (the players' commands, the world
+// updates, the computer players, the game end check), and keeps the draw data and the on-screen messages up to date.
 void CLogicThread_Step_Impl(CLogicThread* self) {
     if (Published(g_logicStartState) == kStartStateReady) {
         FirstStepOfGame(self);

@@ -1,7 +1,6 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: menu 6, the players
-// (0x52ea09..0x52ec5a).
+// Part of CLogicThread::ProcessEvents (process_events.h): menu 6, the players.
 //
-// Purpose: who gets the chat lines (each player's chat_recipient).
+// Who gets the chat lines (each player's chat_recipient).
 //   The "team" button (columns 5..34, rows 29..32): when the recipients are
 //   exactly the local player's team (among the active players), everybody
 //   active becomes a recipient; otherwise the recipients become the team.
@@ -38,9 +37,8 @@ std::int32_t RowStep(std::uint32_t playerCount) {
     return playerCount > 15 ? 3 : 4;
 }
 
-// 0x52eb71: whether line `line` can be clicked. As in the original, with
-// g_activePlayerCount <= 12 the lines 12..14 can be clicked too (the second
-// test is reached when the first one fails).
+// Whether line `line` can be clicked (0x52eb71). Quirk kept: with g_activePlayerCount <= 12 the lines 12..14 can be
+// clicked too (the second test is reached when the first one fails).
 bool LineClickable(std::uint32_t divisor, std::int32_t line) {
     if (divisor <= 12 && line < 12) {
         return true;
@@ -51,7 +49,7 @@ bool LineClickable(std::uint32_t divisor, std::int32_t line) {
     return divisor >= 16;
 }
 
-// 0x52ea73..0x52eb58: the team button.
+// The team button (0x52ea73).
 void TeamButton(Run& run) {
     CGameData* world = run.world();
     // Whether the recipients are exactly the team.
@@ -86,8 +84,7 @@ void TeamButton(Run& run) {
     RefreshUi(run);
 }
 
-// 0x52ebc4..0x52ec2e: the player of line `line`: the (line + 1)-th active
-// player, -1 if there are fewer.
+// The player of line `line`: the (line + 1)-th active player, -1 if there are fewer (0x52ebc4).
 std::int32_t PlayerOfLine(const CGameData* world, std::int32_t line) {
     std::int32_t found = -1;
     std::int32_t left = line + 1;

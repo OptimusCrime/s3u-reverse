@@ -1,16 +1,6 @@
-// Part of CLogicThread::ExecuteCommands (0x535990), see execute_commands.h:
-// DestroyBuilding (0x06) and the multiplayer / UI commands and network
-// messages. Most of them only show texts (through the original UI helpers,
-// called by address) or drive the multiplayer save; single player sends
-// 0xfb at the start and 0xfc / 0xfd at the end of a game.
-//
-// Texts: CGraphicsData::TextAddress (0x5faaa0) gives a text of the
-// graphics data (ids 0x8xxxx), sprintf (0x61f27e) formats it into a 2 KB
-// buffer, std::string (0x401a10) holds it, 0x60b840 turns it into a wide
-// string and 0x51e440 (thiscall on the thread: wide string by value, colour)
-// shows it in the message list of the UI. The wide string's allocator byte
-// is a leftover of 0x60b840's own frame (or of our frame for the texts
-// built by 0x53ba60); 0x51e440 doesn't keep it, so it doesn't matter.
+// DestroyBuilding (0x06), the multiplayer / UI commands and the network messages; part of CLogicThread::ExecuteCommands
+// (execute_commands.h). Most of them only show texts or drive the multiplayer save; single player sends 0xfb at the
+// start and 0xfc / 0xfd at the end of a game.
 
 #include "game/logic/message_lines.h"
 #include "game/strings.h"
@@ -37,17 +27,12 @@
 #include <memory>
 
 namespace s3re::game::ai {
-// Types of the declarations below.
 struct ComputerPlayer;
 }  // namespace s3re::game::ai
 
-namespace s3re::msvc6 {
-// Types of the declarations below.
-}  // namespace s3re::msvc6
+namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
-namespace s3re::game {
-// Our replacements called here.
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game::commands {
 
@@ -99,7 +84,7 @@ void ShowWide(Run& run, const std::u16string& text, std::uint32_t colour) {
     game::CLogicThread_ShowMessage(run.thread, text, colour);
 }
 
-// Shows the narrow text in `buffer` (std::string, widened) in `colour`.
+// Shows the narrow text in `buffer` in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     std::string text(buffer);
     const std::uint32_t colour = ColourOf(colourPlayer);
@@ -122,7 +107,7 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
     ShowBuffer(run, buffer, colourPlayer);
 }
 
-// Shows a wide text of S3.EXE (0x53ba60 builds the string).
+// Shows a wide text.
 void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     const std::uint32_t colour = ColourOf(colourPlayer);
     std::u16string wide(text);
@@ -159,10 +144,6 @@ bool IsBigTemple(BuildingType type) {
 }
 
 // 0xfe, 0xff: a computer takes over a player that dropped out or left.
-// The original pushes the constructor's bool flag as a whole register whose
-// upper bytes hold what was there before (the constructor reads only the low
-// byte): EDX = player * 41 for a dropped player, ECX = the world pointer for
-// one that left; reproduced for the emulator's call comparison.
 enum class Departure { Dropped, Left };
 
 void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
@@ -251,7 +232,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     const void* start = nullptr;
     const void* end = nullptr;
     switch (kind) {
-    // the tile rows of the map (0x4830 bytes per row as the original computes it: two tiles more than a row has)
+    // the tile rows of the map (0x4830 bytes per row: two tiles more than a row has, as in the original)
     case 0:
         start = &world->tiles[0][0];
         end = &world->tiles[0][0] + world->map_size * kDumpedRowTiles;
