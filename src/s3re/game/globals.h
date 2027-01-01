@@ -34,11 +34,10 @@ struct CGameData;
 struct SettlerGroups;
 
 namespace framework {
-struct CApplication;          // framework/thread_layout.h
-struct CCDAudio;              // framework/win32_cdaudio_layout.h
-struct CWindow;               // framework/framework_layout.h
-struct CGameMainWindow;       // framework/framework_layout.h
-struct CStructuredException;  // framework/structured_exception.h
+struct CApplication;     // framework/thread_layout.h
+struct CCDAudio;         // framework/win32_cdaudio_layout.h
+struct CWindow;          // framework/framework_layout.h
+struct CGameMainWindow;  // framework/framework_layout.h
 }  // namespace framework
 
 namespace ai {
@@ -890,8 +889,6 @@ S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, std::string);
 // The index server used when that key lists none.
 S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, std::string);  // "siedler3svr.bluebyte.de:3344"
 // (end of console-r12)
-// framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
-// hex; the inlined "<< hex" of CStructuredException::Describe).
 // s5: ProtectCD_RunEmbeddedCheck 0x5b2f70 (framework/protect_cd.cpp).
 // Set by ProtectCD_RunEmbeddedCheck: 1 on Windows NT (platform id 2).
 S3RE_GLOBAL(g_isWindowsNT, 0x7e8bc0, std::uint8_t);

@@ -29,7 +29,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "system/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"

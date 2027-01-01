@@ -69,7 +69,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "system/exceptions.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/framework/thread_layout.h"

@@ -4,8 +4,7 @@
 // wrappers): Win32::CException and the classes below it, real C++ classes
 // with a virtual base (docs/history/virtual_bases_plan.md). Slot 0 is the
 // destructor, slot 1 Describe, the text of the error report. They are thrown
-// as pointers, built with `new`; only CStructuredException
-// (structured_exception.h) is thrown by value.
+// as pointers, built with `new`.
 
 #include "game/framework/object.h"
 #include "msvc6/virtual_class.h"
@@ -15,6 +14,13 @@
 #include <string>
 
 namespace s3re::game::framework {
+
+// What a thread let through, for HandleUnhandledException (the original's 1 was a crash caught as a C++ exception).
+enum UnhandledKind : std::uint32_t {
+    kUnhandledException = 0,    // a CException*
+    kUnhandledOutOfMemory = 2,  // a thrown unsigned int
+    kUnhandledUnknown = 3,      // anything else
+};
 
 // CTrace (RTTI; probably the framework's debug tracing): the empty virtual
 // base of the exceptions, without a vtable. It lies at the object's end and

@@ -82,7 +82,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/compiler.h"
-#include "system/exceptions.h"
 
 #include <algorithm>
 #include <cstdint>

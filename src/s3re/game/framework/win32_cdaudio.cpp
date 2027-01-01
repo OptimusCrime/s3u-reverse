@@ -53,7 +53,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "system/cd_audio.h"
-#include "system/exceptions.h"
 #include "system/media.h"
 #include "system/windowing.h"
 

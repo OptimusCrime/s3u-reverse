@@ -1,94 +1,18 @@
-// Win32::CThread::Execute (0x0060e2d0, Win32\Classes.cpp; u1): the body of
-// every framework thread (vtable slot 7; the application's own thread
-// through 0x60f000, the others from the thread start routine). thiscall, no
-// arguments; EAX = the thread's exit code.
-//
-//   state (+0x18) = 5; OnStart (slot 4); state = (state & ~1) | 2;
-//   result = Main (slot 5); OnExit (slot 6); state = 0x12; return result.
-//
-// All of it inside one try block (EH state 0) with five catch clauses
-// (funcinfo 0x68e340, frame handler stub 0x6527aa), each reporting the
-// exception through slot 8, HandleUnhandledException(kind, exception)
-// (win32_unhandled.cpp), then state = 0x12 and EAX = -1 (continuation
-// 0x60e459):
-//   catch (Win32::CException* e)            kind 0, e (0x60e33f)
-//   catch (Win32::CStructuredException& e)  kind 1, a static copy (0x60e353):
-//       the first one caught is copied (inlined copy constructor) into the
-//       function-local static 0x7e8e30 (guard 0x7e8e28 bit 0; atexit stub
-//       0x60e480 destroys it); later ones pass that first copy again. The
-//       message is assigned under EH state 2 (unwind action 0x6527a0:
-//       ~CObject on the static), the rest under state 1.
-//   catch (exception& e)  (MSVC 6.0's STL base class)  DebugLog("BASE: STL
-//       Exception occurred %s", e.what()) (slot 1), then kind 3, null
-//       (0x60e40d)
-//   catch (unsigned int)                    kind 2, null (0x60e435)
-//   catch (...)                             kind 3, null (0x60e447)
-// What the clauses catch is decided by the game's own C++ runtime
-// (__CxxFrameHandler 0x61ec26 with this funcinfo): type matching through
-// the thrown object's catchable types, a rethrow (`throw;`) replaced by the
-// exception in flight, a Windows exception first given to the thread's SE
-// translator (_set_se_translator, set by CThread::OnStart 0x610370: it
-// throws a CStructuredException) and otherwise caught by catch (...)
-// (breakpoints excepted), the inner frames unwound before the catch block,
-// a thrown object destroyed after it.
-//
-// Ours keeps that machinery instead of imitating it: the same frame layout
-// (EBP-based, the EH registration at [ebp-0x10]), its own copy of the
-// funcinfo (the same clauses, type descriptors, catch-object offsets and
-// unwind map, our catch blocks) and a frame handler that hands it to the
-// game's __CxxFrameHandler, exactly as the compiler-generated stub 0x6527aa
-// does. So every exception is caught (or not) at the same moment, in the
-// same order against the inner frames' unwinding and with the same object
-// lifetimes as in the original. The parts the runtime calls are naked
-// (the entry, the catch blocks, which run with EBP = our frame and return
-// the continuation address, and the continuation); the work is C++. The
-// frame handler is registered as a safe exception handler of s3re.dll
-// (win32_thread_execute_safeseh.asm): Windows only calls handlers that a
-// SafeSEH image lists.
-//
-//
-// In 64 bits exceptions work through tables the compiler makes, so there it
-// is the plain C++ the original was written as: one try block with the five
-// catch clauses. This file is compiled with /EHa for it (CMakeLists.txt):
-// only then does the runtime hand a Windows exception to the thread's
-// translator and to catch (...) here.
+// Win32::CThread::Execute (0x0060e2d0, Win32\Classes.cpp): the body of every framework thread. What its start, its main
+// loop or its end throw is caught here and reported through HandleUnhandledException (win32_unhandled.cpp). The
+// original also caught Windows' own exceptions (a crash) as a CStructuredException; ours has none.
+// This file is compiled with /EHa on Windows (CMakeLists.txt).
 
-#include "game/framework/exceptions.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "game/framework/structured_exception.h"
-#include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
 
-#include "game/call.h"
-#include "msvc6/virtual_class.h"
-
-#include <exception>
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <exception>
 
 namespace s3re::game {
-
-using framework::CStructuredException;
-using framework::CThread;
-
-// The frame, mirrored from the original (EBP-relative; struct base EBP -
-// 0x24). The catch-object slots are written by the runtime before a catch
-// block runs (the funcinfo's offsets).
-struct ThreadExecuteFrame {
-    framework::StdExceptionVirtuals* caughtStdException;  // [ebp-0x24] catch (exception&): the object
-    CStructuredException* caughtStructured;               // [ebp-0x20] catch (CStructuredException&): the object
-    void* caughtException;                                // [ebp-0x1c] catch (CException*): the pointer
-    CThread* self;                                        // [ebp-0x18]
-    std::uint8_t unused14[3];                             // [ebp-0x14]
-    std::uint32_t savedEsp;                               // [ebp-0x10] the EH registration: ESP for the continuation
-    std::uint32_t next;                                   // [ebp-0x0c]   the previous fs:[0]
-    std::uint32_t handler;                                // [ebp-0x08]   the frame handler
-    std::int32_t ehState;                                 // [ebp-0x04]   EH state
-};
 
 namespace {
 
@@ -100,62 +24,7 @@ constexpr std::uint32_t kStateEnded = 0x12;
 
 constexpr std::uint32_t kExitCodeAfterException = 0xFFFFFFFFu;  // -1
 
-// HandleUnhandledException's kinds (win32_unhandled.cpp).
-enum ExceptionKind : std::uint32_t {
-    kKindException = 0,    // a Win32::CException*
-    kKindStructured = 1,   // a Win32::CStructuredException (the static copy)
-    kKindUnsignedInt = 2,  // a thrown unsigned int (reported as "Not enough memory ...")
-    kKindUnknown = 3,      // an STL exception or anything else
-};
-
-void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
-    self->HandleUnhandledException(kind, exception);
-}
-
 }  // namespace
-
-// --- the C++ parts ----------------------------------------------------------
-
-// The try block: the thread's start, main loop and end (0x60e2f6..0x60e325).
-std::uint32_t ThreadExecute_Body(CThread* self) {
-    self->state = kStateStarting;
-    self->OnStart();
-    self->state = (self->state & ~kStateNotStartedBit) | kStateRunningBit;
-    const std::uint32_t result = self->Main();
-    self->OnExit();
-    self->state = kStateEnded;
-    return result;
-}
-
-// The program's copy of the first structured exception a thread caught (0x60e353..0x60e3f5): the report shows that one
-// for every later exception too, like the original's function-local static.
-CStructuredException* FirstStructuredException(const CStructuredException& caught) {
-    static CStructuredException first(caught);
-    return &first;
-}
-
-// The catch blocks' work.
-void ThreadExecute_CatchException(ThreadExecuteFrame* frame) {
-    ReportUnhandled(frame->self, kKindException, frame->caughtException);
-}
-
-void ThreadExecute_CatchStructured(ThreadExecuteFrame* frame) {
-    ReportUnhandled(frame->self, kKindStructured, FirstStructuredException(*frame->caughtStructured));
-}
-
-void ThreadExecute_CatchUnsignedInt(ThreadExecuteFrame* frame) {
-    ReportUnhandled(frame->self, kKindUnsignedInt, nullptr);
-}
-
-void ThreadExecute_CatchAll(ThreadExecuteFrame* frame) { ReportUnhandled(frame->self, kKindUnknown, nullptr); }
-
-// After a catch block (0x60e459): the thread has ended, exit code -1.
-std::uint32_t ThreadExecute_AfterCatch(CThread* self) {
-    self->state = kStateEnded;
-    return kExitCodeAfterException;
-}
-
-// --- the parts the runtime calls ----------------------------------------------
 
 S3RE_METHOD(0x0060e2d0, framework::CThread::Execute);
 
@@ -164,25 +33,26 @@ S3RE_METHOD(0x0060e2d0, framework::CThread::Execute);
 // through to the thread's HandleUnhandledException. Returns the thread's
 // exit code (Main's result, or -1 after an exception).
 std::uint32_t framework::CThread::Execute() {
-    ThreadExecuteFrame frame{};
-    frame.self = this;
     try {
-        return ThreadExecute_Body(this);
+        state = kStateStarting;
+        OnStart();
+        state = (state & ~kStateNotStartedBit) | kStateRunningBit;
+        const std::uint32_t result = Main();
+        OnExit();
+        state = kStateEnded;
+        return result;
     } catch (framework::CException* exception) {
-        frame.caughtException = exception;
-        ThreadExecute_CatchException(&frame);
-    } catch (CStructuredException& exception) {
-        frame.caughtStructured = &exception;
-        ThreadExecute_CatchStructured(&frame);
+        HandleUnhandledException(framework::kUnhandledException, exception);
     } catch (const std::exception& exception) {
         DebugLog(texts::kStlExceptionOccurred, exception.what());
-        ReportUnhandled(this, kKindUnknown, nullptr);
+        HandleUnhandledException(framework::kUnhandledUnknown, nullptr);
     } catch (unsigned int) {
-        ThreadExecute_CatchUnsignedInt(&frame);
+        HandleUnhandledException(framework::kUnhandledOutOfMemory, nullptr);
     } catch (...) {
-        ThreadExecute_CatchAll(&frame);
+        HandleUnhandledException(framework::kUnhandledUnknown, nullptr);
     }
-    return ThreadExecute_AfterCatch(this);
+    state = kStateEnded;
+    return kExitCodeAfterException;
 }
 
 }  // namespace s3re::game

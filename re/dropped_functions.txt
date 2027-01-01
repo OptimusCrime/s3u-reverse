@@ -14062,3 +14062,7 @@
 0x0062de10 Crt_strchr
 0x0062decc __mbsnbicoll
 0x0062e9ce __crtCompareStringA
+0x0060e490 Win32::CStructuredException::~CStructuredException
+0x006103c0 Win32::CStructuredException::CStructuredException_copy
+0x00614610 Win32::CStructuredException::CStructuredException
+0x00614870 Win32::CStructuredException::Describe
