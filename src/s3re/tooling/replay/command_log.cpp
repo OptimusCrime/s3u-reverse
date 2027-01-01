@@ -28,16 +28,9 @@ namespace s3re::replay {
 // wake-ups), opaque.
 using game::MessageQueue;
 
-// Outside the anonymous namespace: game/logic/logic_step.cpp calls it
-
 namespace {
 
-// MessageQueue::Push (0x004309c0): copies `count` dwords into the ring
-// buffer and, if `signal` (a bool passed as a full stack slot), sets the
-// queue's event. thiscall, ret 0xc. Reimplemented (game/logic/
-// message_queue.cpp, wip/logic-r8); the hook stays installed in original
-// mode for the recorder and replay, and pushes through the original code
-// there and through ours otherwise (ForwardPush).
+// MessageQueue::Push 0x4309c0 copies `count` dwords into the ring buffer and, if `signal`, sets the queue's event.
 
 void ForwardPush(MessageQueue* self, const std::uint32_t* dwords, int count, bool signal) {
     self->Push(dwords, count, signal);

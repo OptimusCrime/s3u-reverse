@@ -1,39 +1,11 @@
-// --fast: let the logic thread tick as fast as it can (S3RE_FAST).
+// --fast: the logic thread ticks as fast as it can (S3RE_FAST).
 //
-// How the original paces the simulation (S3.EXE, verified by reading the
-// code):
-//   - CLogicThread::OnStart (0x53c9e0) starts the Win32::CTimer at
-//     CLogicThread+0x3bc as a periodic 64 ms timer (0x60d3a0 with 0x40; a
-//     waitable timer, or timeSetEvent on systems without one). That gives
-//     the normal 15.6 ticks a second.
-//   - CLogicThread::Step (0x53db30), when no fast-forward countdown is
-//     running (g_stepCountdown 0x7dfd2c == 0), waits on its wait set at
-//     CLogicThread+0x3dc (Win32::CWin32WaitableBag::WaitFor 0x463100,
-//     thiscall, (timeout 500 ms, throw on timeout 1), returns the signalled
-//     object). Only if the timer
-//     object (+0x3bc) was signalled does it run the tick (ExecuteCommands,
-//     then the world update). Other objects in the set (+0x3d8) wake it
-//     without a tick; that is why Step runs about 240 times a second.
-//   - The network side (CNetBounceThread::Step 0x46f6f0 in single player)
-//     answers every step message at once; its "run up to step+5" allowance
-//     only stops the logic if it gets ahead of the network thread.
-//   - The game's own fast-forward (g_stepCountdown += 882 in ProcessEvents
-//     0x524fa0, on some input event) is not used: while it runs, 0x7dfd30 is
-//     set and UpdateEnvironment and others skip work (e.g. 0x4e82a2), so the
-//     simulation would differ.
+// CLogicThread::Step 0x53db30 waits on its bag of waitables and runs a tick when its 64 ms timer is signalled (15.6 ticks a
+// second). Here the wait only polls, and reports the timer when nothing is signalled. What a tick does stays the same; only
+// the steps between ticks get fewer, and the draw thread, with a timer of its own, draws fewer frames per tick.
 //
-// What --fast changes: only the wait at the call in CLogicThread::Step
-// (return address 0x53dc6d). It polls the wait set (timeout 0) instead of
-// blocking; if nothing is signalled it reports the timer object as
-// signalled, so Step runs a tick right away. If something is signalled, the
-// original result is returned unchanged. Everything a tick does is the
-// original code; only the number of non-tick steps between ticks changes.
-// The draw thread keeps its own timer and simply draws fewer frames per
-// tick.
-//
-// Our CLogicThread::Step (game/logic/logic_thread.cpp, wip/logic-r8) calls
-// WaitForLogicTick (tooling/fast.h) instead, which does the same for its
-// wait when --fast is on (g_fastLogicTicks, read once when the DLL loads).
+// The game's own fast-forward (g_stepCountdown) is no replacement: UpdateEnvironment and others skip work while it runs, so
+// the simulation would differ.
 
 #include "system/environment_variables.h"
 #include "tooling/fast.h"
@@ -51,8 +23,6 @@ namespace s3re::tooling {
 using game::framework::CWaitableBag;
 using game::framework::CWin32Waitable;
 
-// Read when the DLL loads (the emulator runs no DLL start-up code, so there
-// it stays false).
 const bool g_fastLogicTicks = HasLauncherOption("S3RE_FAST");
 
 namespace {
