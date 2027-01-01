@@ -17,6 +17,7 @@
 #include "game/globals.h"
 #include "game/pathing/pathing.h"
 #include "game/raw.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -149,14 +150,14 @@ constexpr std::uint32_t kWalkFrames = 12;          // Settler::frame cycles thro
 constexpr std::uint32_t kCatapultWalkFrames = 36;  // ... the catapult's through 36
 constexpr std::uint16_t kShipWaitTicks = 7;
 
-// Settler::walk_state (+0x1a) of the jobs UnitWalk / UnitWalkCountdown at their target.
+// Settler::walk_state of the jobs UnitWalk / UnitWalkCountdown at their target.
 constexpr std::uint8_t kWalkStateBoardShip = 1;     // land units: board a ferry
 constexpr std::uint8_t kWalkStateShoot = 2;         // soldiers at their post
 constexpr std::uint8_t kWalkStateThiefArrived = 3;  // probably: the thief is at the enemy's piles
 constexpr std::uint8_t kWalkStateThiefStole = 4;    // probably: going back with the stolen good
 constexpr std::uint8_t kWalkStateThiefBack = 5;
 
-// Tile flags used here beyond layout.h's (re/structs.md "Tile" +0x0a).
+// Tile flags used here beyond layout.h's (re/structs.md "Tile").
 using layout::kTileClaimed;
 constexpr std::uint8_t kTileLevelling = 0x04;  // a building site changes its height
 constexpr std::uint8_t kTileNotForPioneers =
@@ -233,7 +234,7 @@ struct Walk {
     CGameData* world;
     std::uint32_t n;
     Settler& s;
-    std::uint32_t again;
+    bool again = false;  // the settler's new job gets its turn at once
 };
 
 // Swaps the walker with the settler `other` on tile (nx, ny) (step
@@ -258,25 +259,20 @@ Settler& SwapPlaces(Walk& w, std::uint32_t d, std::uint32_t nx, std::uint32_t ny
 }
 
 // The step onto the neighbour in direction d.
-Tile& StepTo(Walk& w, std::uint32_t d, std::uint32_t* nxOut, std::uint32_t* nyOut) {
+Tile& StepTo(Walk& w, std::uint32_t d) {
     Settler& s = w.s;
-    const std::uint32_t nx = NeighbourX(s.x, d);
-    const std::uint32_t ny = NeighbourY(s.y, d);
     s.direction = d;
     TileAt(w.world, s.x, s.y).settler = 0;
-    Tile& next = TileAt(w.world, nx, ny);
+    s.x = static_cast<std::uint16_t>(NeighbourX(s.x, d));
+    s.y = static_cast<std::uint16_t>(NeighbourY(s.y, d));
+    Tile& next = TileAt(w.world, s.x, s.y);
     next.settler = static_cast<std::uint16_t>(w.n);
-    *nxOut = nx;
-    *nyOut = ny;
     return next;
 }
 
 // The full step: onto the neighbour, with the new step time.
 void Step(Walk& w, std::uint32_t d) {
-    std::uint32_t nx = 0, ny = 0;
-    Tile& next = StepTo(w, d, &nx, &ny);
-    w.s.x = static_cast<std::uint16_t>(nx);
-    w.s.y = static_cast<std::uint16_t>(ny);
+    const Tile& next = StepTo(w, d);
     SetStepTime(w.s, next);
     StartFrames(w.s);
 }
@@ -289,7 +285,7 @@ void EnsureOnTile(Walk& w) {
 }
 
 // The catapult: a unit on seven tiles; its six part settlers follow it.
-std::uint32_t WalkSevenTileUnit(Walk& w) {
+bool WalkSevenTileUnit(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     const std::uint32_t at = TileOffset(s.x, s.y);
@@ -419,7 +415,7 @@ std::uint32_t ShipDecision(Walk& w, std::uint32_t first, std::uint32_t path) {
 }
 
 // Ferries, and trade ships while ship_walk != 255.
-std::uint32_t WalkShip(Walk& w) {
+bool WalkShip(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     const std::uint32_t at = TileOffset(s.x, s.y);
@@ -453,7 +449,7 @@ std::uint32_t WalkShip(Walk& w) {
             s.ship_walk = kShipWalksLikeSettler;
         } else {
             s.ship_walk = static_cast<std::uint8_t>(count & kShipWalkDirection);
-            w.again = 1;
+            w.again = true;
             SetJobNow(s, Job::UnitIdle);
             s.frame = 0;
         }
@@ -490,7 +486,7 @@ std::uint32_t WalkShip(Walk& w) {
 }
 
 // Every other walker.
-std::uint32_t WalkOne(Walk& w) {
+bool WalkOne(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     if (TileAt(world, s.x, s.y).settler != w.n) {
@@ -506,19 +502,17 @@ std::uint32_t WalkOne(Walk& w) {
         return w.again;
     }
     if (IsPlainStep(path)) {
-        const std::uint32_t d = PathDirection(path);
-        std::uint32_t nx = 0, ny = 0;
-        Tile& next = StepTo(w, d, &nx, &ny);
+        const Tile& next = StepTo(w, PathDirection(path));
         // Carriers with goods wear paths three times as fast as other civilians.
+        int traffic = 0;
         if (s.job == Job::CarrierWalkToBuilding || s.job == Job::CarrierWalkToTargetPile) {
-            world->AddTileTraffic(nx, ny);
-            world->AddTileTraffic(nx, ny);
-            world->AddTileTraffic(nx, ny);
+            traffic = 3;
         } else if (ClassOf(s) == SettlerClass::Civilian) {
-            world->AddTileTraffic(nx, ny);
+            traffic = 1;
         }
-        s.x = static_cast<std::uint16_t>(nx);
-        s.y = static_cast<std::uint16_t>(ny);
+        for (; traffic > 0; --traffic) {
+            world->AddTileTraffic(s.x, s.y);
+        }
         SetStepTime(s, next);
         StartFrames(s);
         return w.again;
@@ -563,7 +557,7 @@ std::uint32_t WalkOne(Walk& w) {
     return w.again;
 }
 
-std::uint32_t WalkStep(Walk& w) {
+bool WalkStep(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     const auto size = static_cast<std::int32_t>(world->map_size);
@@ -726,7 +720,7 @@ bool BoardShip(Walk& w) {
         }
         const Settler& boat = world->settlers[ship];
         if (boat.art != SettlerType::Ferry || boat.job == Job::ShipBeingBuilt ||
-            world->players[boat.owner].team != world->players[s.owner].team) {
+            !OnSameTeam(world, boat.owner, s.owner)) {
             continue;
         }
         const std::uint8_t water = TileAt(world, boat.x, boat.y).terrain;
@@ -770,14 +764,7 @@ bool BoardShip(Walk& w) {
         return true;
     }
     // Board: leave the player's idle list, join the ferry's passenger list.
-    if (s.prev != 0) {
-        world->settlers[s.prev].next = s.next;
-    } else {
-        world->players[s.owner].settler_lists[Value(s.art)] = s.next;
-    }
-    if (s.next != 0) {
-        world->settlers[s.next].prev = s.prev;
-    }
+    Unlink(world->settlers, world->players[s.owner].settler_lists[Value(s.art)], s);
     world->RemoveSettlerFromLists(w.n);
     ++boat.passengers;
     s.next = boat.next;
@@ -786,20 +773,6 @@ bool BoardShip(Walk& w) {
     s.walk_state = 0;
     SetJobNow(s, Job::OnBoard);
     return true;
-}
-
-// The land units that can board a ferry.
-bool CanBoardShip(SettlerType type) {
-    using S = SettlerType;
-    static constexpr S kLandUnits[] = {S::Swordsman1, S::Bowman1,    S::Pikeman1, S::Swordsman2, S::Bowman2,
-                                       S::Pikeman2,   S::Swordsman3, S::Bowman3,  S::Pikeman3,   S::Geologist,
-                                       S::Pioneer,    S::Thief,      S::Mage};
-    for (const S unit : kLandUnits) {
-        if (type == unit) {
-            return true;
-        }
-    }
-    return false;
 }
 
 // A pioneer that walked to a tile claims it if it is free and not its
@@ -836,9 +809,9 @@ bool GeologistArrives(Walk& w) {
     return false;
 }
 
-// Jobs UnitWalk and UnitWalkCountdown at their target: the walk states (+0x1a), then
+// Jobs UnitWalk and UnitWalkCountdown at their target: the walk states, then
 // pioneers and geologists, then the path cache.
-std::uint32_t ArriveWaiting(Walk& w) {
+bool ArriveWaiting(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     bool handled = false;
@@ -846,7 +819,7 @@ std::uint32_t ArriveWaiting(Walk& w) {
     const bool thief = s.art == SettlerType::Thief;
     if (state == kWalkStateThiefBack && thief) {
         SetJobNow(s, Job::UnitIdle);
-        w.again = 1;
+        w.again = true;
         handled = true;
     } else if (state == kWalkStateThiefStole && thief) {
         world->SetSettlerTarget(w.n, static_cast<std::uint32_t>(s.path_cache[0]),
@@ -861,7 +834,7 @@ std::uint32_t ArriveWaiting(Walk& w) {
     } else if (state == kWalkStateShoot && s.ammunition != 0 && s.path_cache[4] == kNearMark &&
                TileDistance(s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
         handled = SoldierShoot(w);
-    } else if (state == kWalkStateBoardShip && CanBoardShip(s.art)) {
+    } else if (state == kWalkStateBoardShip && IsLandUnit(s.art)) {
         handled = BoardShip(w);
         if (!handled) {
             s.walk_state = 0;
@@ -895,12 +868,12 @@ std::uint32_t ArriveWaiting(Walk& w) {
     }
     SetJobNow(s, Job::UnitIdle);
     s.frame = 0;
-    return 1;
+    return true;
 }
 
 // WalkToOwnArea: a unit reaches the area it was sent to; outside its own
 // area it loses 2 health per try, and dies below 3.
-std::uint32_t ArriveSoldierAtArea(Walk& w) {
+bool ArriveSoldierAtArea(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     const std::uint32_t x = s.x, y = s.y;
@@ -928,7 +901,7 @@ std::uint32_t ArriveSoldierAtArea(Walk& w) {
 // Ships' waypoint jobs: the next waypoint, unless the cache is empty or
 // it lies in another region/area (then `stop` becomes the job).
 template <typename Same>
-std::uint32_t ArriveShipLeg(Walk& w, Job stop, Same same) {
+bool ArriveShipLeg(Walk& w, Job stop, Same same) {
     Settler& s = w.s;
     if (s.path_cache[0] == kNoWaypoint) {
         s.job = stop;
@@ -942,7 +915,7 @@ std::uint32_t ArriveShipLeg(Walk& w, Job stop, Same same) {
     return w.again;
 }
 
-std::uint32_t MoveIntoBuilding(Walk& w, Job job, std::uint32_t animation) {
+bool MoveIntoBuilding(Walk& w, Job job, std::uint32_t animation) {
     w.world->MoveSettlerIntoBuilding(w.n);
     w.s.job = job;
     w.world->SetSettlerAnimation(w.n, animation);
@@ -950,7 +923,7 @@ std::uint32_t MoveIntoBuilding(Walk& w, Job job, std::uint32_t animation) {
 }
 
 // The walking job's next step at the target.
-std::uint32_t Arrive(Walk& w) {
+bool Arrive(Walk& w) {
     Settler& s = w.s;
     auto next = [&](Job job) {
         SetJobNow(s, job);
@@ -959,7 +932,7 @@ std::uint32_t Arrive(Walk& w) {
     auto sameRegion = [](const Tile& a, const Tile& b) { return a.walk_region == b.walk_region; };
     auto sameArea = [](const Tile& a, const Tile& b) { return a.area == b.area; };
     switch (s.job) {
-    case Job::StepAside: SetJobNow(s, Job::Nothing); return 1;
+    case Job::StepAside: SetJobNow(s, Job::Nothing); return true;
     case Job::WalkToWork: return next(Job::ArriveAtWork);
     case Job::DiggerWalkToSpot: return next(Job::DiggerLevel);
     case Job::CarrierWalkToPile: return next(Job::CarrierAtPile);
@@ -1016,9 +989,9 @@ std::uint32_t Arrive(Walk& w) {
 // 0x500860: One step of a walking settler: it moves a tile towards its target (finding the way, waiting for or swapping
 // with settlers in the way), or, when it has arrived, goes on with the next part of its job (soldiers look for targets
 // to shoot at, settlers board ships, ships follow their waypoints).
-std::uint32_t CGameData::WalkSettler(std::uint32_t settler) {
+bool CGameData::WalkSettler(std::uint32_t settler) {
     Settler& s = settlers[settler];
-    Walk w{this, settler, s, 0};
+    Walk w{this, settler, s};
     const std::uint32_t frames = s.art == SettlerType::Catapult ? kCatapultWalkFrames : kWalkFrames;
     s.frame = static_cast<std::uint8_t>((static_cast<std::uint32_t>(s.frame) + s.step_time) % frames);
     if (s.x != s.target_x || s.y != s.target_y) {

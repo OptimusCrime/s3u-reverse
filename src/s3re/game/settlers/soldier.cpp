@@ -24,6 +24,7 @@
 #include "game/enums/job_ids.h"
 #include "game/enums/directions.h"
 #include "game/globals.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -130,14 +131,7 @@ bool AttackableJob(Job job, std::int32_t attackerClass, std::int32_t distance, b
 
 // Removes a settler from its player's idle list for its type (links +0x10/+0x12).
 void UnlinkIdle(CGameData* world, Settler& s) {
-    if (s.prev != 0) {
-        world->settlers[s.prev].next = s.next;
-    } else {
-        world->players[s.owner].settler_lists[Value(s.art)] = s.next;
-    }
-    if (s.next != 0) {
-        world->settlers[s.next].prev = s.prev;
-    }
+    Unlink(world->settlers, world->players[s.owner].settler_lists[Value(s.art)], s);
 }
 
 }  // namespace

@@ -86,4 +86,11 @@ enum class SettlerClass : std::int32_t {
     Class99 = 99,  // type 37
 };
 
+// Soldiers and specialists: the units that fight or work on foot, can board a ferry and can be changed by a spell.
+constexpr bool IsLandUnit(SettlerType type) {
+    using S = SettlerType;
+    return IsOneOf(type, {S::Swordsman1, S::Swordsman2, S::Swordsman3, S::Bowman1, S::Bowman2, S::Bowman3, S::Pikeman1,
+                          S::Pikeman2, S::Pikeman3, S::Geologist, S::Pioneer, S::Thief, S::Mage});
+}
+
 }  // namespace s3re::game

@@ -1129,7 +1129,7 @@ struct CGameData : layout::CGameDataFields {
     void UpdateSettlers();
     void UpdateShadeAround(std::uint32_t x, std::uint32_t y);
     bool UpdateSoldier(std::uint32_t settler);
-    std::uint32_t WalkSettler(std::uint32_t settler);
+    bool WalkSettler(std::uint32_t settler);
     void WearPath(std::uint32_t x, std::uint32_t y);
 
     std::uint32_t AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type);

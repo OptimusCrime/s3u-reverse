@@ -22,6 +22,7 @@
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/globals.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -385,25 +386,12 @@ void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uin
         return;
     }
     Pile& pile = PileAt(world, pileNumber);
-    if (pile.prev != 0) {
-        PileAt(world, pile.prev).next = pile.next;
-    } else {
-        AreaAt(world, area).pile_list = pile.next;
-    }
-    if (pile.next != 0) {
-        PileAt(world, pile.next).prev = pile.prev;
-    }
+    Unlink(world->piles, AreaAt(world, area).pile_list, pile);
     pile.good = static_cast<Good>(good);
     pile.amount = amount;
     pile.art = static_cast<PileKind>(0);
     // (The goods index is not range-checked.)
-    std::uint16_t& head = (&AreaAt(world, area).piles_by_goods[0])[Value(pile.good)];
-    pile.next = head;
-    if (pile.next != 0) {
-        PileAt(world, pile.next).prev = pileNumber;
-    }
-    pile.prev = 0;
-    head = pileNumber;
+    PushFront(world->piles, (&AreaAt(world, area).piles_by_goods[0])[Value(pile.good)], pileNumber);
 }
 
 // Chunk 9, the piles: 8-byte records (x, y, goods, amount, kind); none on tiles of untaken slots. A record with amount and

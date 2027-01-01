@@ -8,6 +8,7 @@
 #include "game/debug_log.h"
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
@@ -34,19 +35,6 @@ Tile& TileOf(CGameData* world, const Pile& pile) { return world->tiles[pile.x][p
 // every unit on them is spoken for.
 bool LeavesListWhenReserved(const Pile& pile) { return pile.art == PileKind::Output || pile.art == PileKind::Dropped; }
 
-// Puts `pile` at the head of the list whose head word is `head`, in the
-// original's order of writes (next, the old head's previous, previous, head).
-void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
-    Pile& p = world->piles[pile];
-    const std::uint32_t next = head;
-    p.next = static_cast<std::uint16_t>(next);
-    if (next != 0) {
-        world->piles[next].prev = static_cast<std::uint16_t>(pile);
-    }
-    p.prev = 0;
-    head = static_cast<std::uint16_t>(pile);
-}
-
 }  // namespace
 
 // 0x5051b0: A goods pile lying on a tile becomes part of the economy: its goods count towards the tile owner's stock
@@ -63,7 +51,7 @@ void CGameData::AddTilePileToArea(std::uint32_t x, std::uint32_t y) {
     AddPlayerCounter(tile.owner, Value(p.good), p.amount);
     // The original reads the goods byte again for the head's second access;
     // nothing in between can change it, so one reference serves both.
-    PushFront(this, pile, areas[area].piles_by_goods[Value(p.good)]);
+    PushFront(piles, areas[area].piles_by_goods[Value(p.good)], pile);
 }
 
 S3RE_METHOD(0x005051b0, CGameData::AddTilePileToArea);
@@ -87,7 +75,7 @@ void CGameData::AddGoodsToPile(std::uint32_t pile) {
             // Everything was spoken for, so the pile was out of its list:
             // with the new unit it is listed again.
             const std::uint32_t area = TileOf(this, p).area;
-            PushFront(this, pile, areas[area].piles_by_goods[Value(p.good)]);
+            PushFront(piles, areas[area].piles_by_goods[Value(p.good)], pile);
         }
     }
     p.coming = static_cast<std::uint8_t>(p.coming - 1);
@@ -147,19 +135,8 @@ void CGameData::PileIncAmountLeaving(std::uint32_t pile) {
     if (!LeavesListWhenReserved(p)) {
         return;
     }
-    // Every unit is spoken for: unlink the pile from its goods list (its
-    // own links stay).
-    const std::uint32_t area = TileOf(this, p).area;
-    const std::uint32_t previous = p.prev;
-    const std::uint32_t next = p.next;
-    if (previous != 0) {
-        piles[previous].next = static_cast<std::uint16_t>(next);
-    } else {
-        areas[area].piles_by_goods[Value(p.good)] = static_cast<std::uint16_t>(next);
-    }
-    if (next != 0) {
-        piles[next].prev = static_cast<std::uint16_t>(previous);
-    }
+    // Every unit is spoken for.
+    Unlink(piles, areas[TileOf(this, p).area].piles_by_goods[Value(p.good)], p);
 }
 
 S3RE_METHOD(0x005058c0, CGameData::PileIncAmountLeaving);
@@ -195,7 +172,7 @@ void CGameData::PileDecAmountLeaving(std::uint32_t pile) {
 
     if (p.amount == p.leaving && LeavesListWhenReserved(p)) {
         const std::uint32_t area = TileOf(this, p).area;
-        PushFront(this, pile, areas[area].piles_by_goods[Value(p.good)]);
+        PushFront(piles, areas[area].piles_by_goods[Value(p.good)], pile);
     }
     p.leaving = static_cast<std::uint8_t>(p.leaving - 1);
 }
@@ -204,27 +181,10 @@ void CGameData::PileDecAmountLeaving(std::uint32_t pile) {
 // its goods type and is kept, marked empty, in the area's list of empty piles.
 void CGameData::MakePileEmpty(std::uint32_t pile) {
     Pile& p = piles[pile];
-    const std::uint32_t area = TileOf(this, p).area;
-    // Unlink from the goods list.
-    const std::uint32_t previous = p.prev;
-    if (previous != 0) {
-        piles[previous].next = p.next;
-    } else {
-        areas[area].piles_by_goods[Value(p.good)] = p.next;
-    }
-    const std::uint32_t next = p.next;
-    if (next != 0) {
-        piles[next].prev = p.prev;
-    }
-    // Push onto the empty list.
-    std::uint16_t& head = areas[area].pile_list;
-    p.next = head;
-    if (head != 0) {
-        piles[head].prev = static_cast<std::uint16_t>(pile);
-    }
-    p.prev = 0;
+    layout::Area& area = areas[TileOf(this, p).area];
+    Unlink(piles, area.piles_by_goods[Value(p.good)], p);
+    PushFront(piles, area.pile_list, pile);
     p.good = Good::Empty;
-    head = static_cast<std::uint16_t>(pile);
 }
 
 S3RE_METHOD(0x00505ac0, CGameData::PileDecAmountLeaving);
@@ -236,18 +196,6 @@ namespace {
 
 // Pile records 1..31998 can be used; reaching 31999 (0x7cff) means none is free.
 constexpr std::uint32_t kPileLimit = 31999;
-
-// Puts `pile` at the head of the list whose head word is `head` (CreatePile's
-// order of writes: the head before the previous link).
-void LinkAtHead(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
-    const std::uint16_t first = head;
-    world->piles[pile].next = first;
-    if (first != 0) {
-        world->piles[first].prev = static_cast<std::uint16_t>(pile);
-    }
-    head = static_cast<std::uint16_t>(pile);
-    world->piles[pile].prev = 0;
-}
 
 // CreatePile's kinds (a full dword, compared as such).
 bool IsStorageKind(std::uint32_t kind) { return kind <= kLastStoragePileKind; }
@@ -284,16 +232,16 @@ std::uint32_t CGameData::CreatePile(std::uint32_t x, std::uint32_t y, std::uint3
     if (amount == 0) {
         if (IsStorageKind(kind)) {
             if (goods != Value(Good::Empty)) {
-                LinkAtHead(this, pile, goodsHead());
+                PushFront(piles, goodsHead(), pile);
             } else {
-                LinkAtHead(this, pile, areas[area].pile_list);
+                PushFront(piles, areas[area].pile_list, pile);
             }
             return pile;
         }
     } else if (IsStorageKind(kind) || kind == Value(PileKind::Dropped) || kind == Value(PileKind::Output)) {
         // Piles in water or in area 0 get no links.
         if (area != 0 && area < layout::kTileAreaWater) {
-            LinkAtHead(this, pile, goodsHead());
+            PushFront(piles, goodsHead(), pile);
         } else {
             record.next = 0;
             record.prev = 0;

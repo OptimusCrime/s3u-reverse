@@ -4,6 +4,7 @@
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
 #include "game/enums/job_ids.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
@@ -41,18 +42,6 @@ constexpr std::uint8_t kTradeRingLeavingMask = 0x0f;
 // The tile a pile lies on.
 Tile& PileTile(CGameData* world, const Pile& pile) { return TileAtOffset(world, TileOffset(pile.x, pile.y)); }
 
-// Puts `pile` at the head of the list whose head word is `head`.
-void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
-    Pile& p = world->piles[pile];
-    const std::uint16_t first = head;
-    p.next = first;
-    if (first != 0) {
-        world->piles[first].prev = static_cast<std::uint16_t>(pile);
-    }
-    p.prev = 0;
-    head = static_cast<std::uint16_t>(pile);
-}
-
 }  // namespace
 
 // 0x5061b0: An empty pile slot (e.g. a building's output place) gets a goods type again: it moves from its area's list
@@ -63,22 +52,9 @@ void CGameData::SetPileGood(std::uint32_t pile, std::uint32_t good) {
     Area& record = areas[area];
     // Leave the empty list (a pile without a previous link is taken to be
     // its head, whatever its goods type).
-    if (p.prev != 0) {
-        piles[p.prev].next = p.next;
-    } else {
-        record.pile_list = p.next;
-    }
-    if (p.next != 0) {
-        piles[p.next].prev = p.prev;
-    }
+    Unlink(piles, record.pile_list, p);
     p.good = Truncated<Good>(good);
-    const std::uint16_t head = record.piles_by_goods[good & 0xff];
-    p.next = head;
-    if (head != 0) {
-        piles[head].prev = static_cast<std::uint16_t>(pile);
-    }
-    p.prev = 0;
-    record.piles_by_goods[Value(p.good)] = static_cast<std::uint16_t>(pile);
+    PushFront(piles, record.piles_by_goods[good & 0xff], pile);
 }
 
 namespace {
@@ -99,7 +75,7 @@ std::uint32_t AddToDroppedPile(CGameData* world, std::uint32_t good, std::uint32
     if (p.amount == p.leaving) {
         // All units were spoken for, so the pile was out of its goods list:
         // list it again.
-        PushFront(world, pile, world->areas[PileTile(world, p).area].piles_by_goods[Value(p.good)]);
+        PushFront(world->piles, world->areas[PileTile(world, p).area].piles_by_goods[Value(p.good)], pile);
     }
     const std::uint32_t had = p.amount;
     if (had + remaining <= kPileFull) {

@@ -8,6 +8,7 @@
 #include "game/enums/job_ids.h"
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/typed_fields.h"
@@ -181,19 +182,6 @@ std::uint32_t NearestInList(CGameData* world, std::uint32_t head, bool skipSurpl
     return found;
 }
 
-// Takes settler n out of the doubly linked list whose head is `head`.
-void UnlinkSettler(CGameData* world, std::uint16_t& head, std::uint32_t n) {
-    Settler& s = world->settlers[n];
-    if (s.prev != 0) {
-        world->settlers[s.prev].next = s.next;
-    } else {
-        head = s.next;
-    }
-    if (s.next != 0) {
-        world->settlers[s.next].prev = s.prev;
-    }
-}
-
 // The list head of settler type `type` in an area (no bound check).
 std::uint16_t& TypeList(Area& area, std::uint32_t type) { return *(area.settlers_by_type + type); }
 
@@ -303,7 +291,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
     const std::uint32_t worker = NearestInList(this, idle, true, bx, by);
     if (worker != 0) {
         Settler& s = settlers[worker];
-        UnlinkSettler(this, idle, worker);
+        Unlink(settlers, idle, settlers[worker]);
         SetSettlerTarget(worker, b.door_x, b.door_y);
         s.job = Job::WalkToWork;
         s.counter = 0;
@@ -342,7 +330,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
             return 0;
         }
         Settler& s = settlers[carrier];
-        UnlinkSettler(this, carrierList, carrier);
+        Unlink(settlers, carrierList, settlers[carrier]);
         s.building = static_cast<std::uint16_t>(number);
         SetSettlerTarget(carrier, b.door_x, b.door_y);
         s.job = Job::WalkToWork;
@@ -374,7 +362,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
     }
     PileIncAmountLeaving(source);
     Settler& s = settlers[carrier];
-    UnlinkSettler(this, carrierList, carrier);
+    Unlink(settlers, carrierList, settlers[carrier]);
     SetSettlerTarget(carrier, pile.x, pile.y);
     s.job = Job::CarrierWalkToTool;
     s.counter = 0;
@@ -460,7 +448,7 @@ void CGameData::DispatchPileCarrier(std::uint32_t number) {
         SetPileGood(target, Value(pile.good));
     }
     Settler& s = settlers[carrier];
-    UnlinkSettler(this, carrierList, carrier);
+    Unlink(settlers, carrierList, settlers[carrier]);
     SetSettlerTarget(carrier, pile.x, pile.y);
     s.job = Job::CarrierWalkToSourcePile;
     s.counter = 0;

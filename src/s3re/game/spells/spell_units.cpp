@@ -16,6 +16,7 @@
 #include "game/enums/spells.h"
 #include "game/enums/job_ids.h"
 #include "game/globals.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -55,26 +56,6 @@ constexpr std::uint32_t kNoWorkTarget = 0xffff;
 constexpr std::int32_t kSoldierClassFirst = 1;
 constexpr std::int32_t kSoldierClassLast = 9;
 
-bool IsSpellTargetType(SettlerType type) {
-    using T = SettlerType;
-    switch (type) {
-    case T::Swordsman1:
-    case T::Bowman1:
-    case T::Pikeman1:
-    case T::Swordsman3:
-    case T::Bowman2:
-    case T::Pikeman2:
-    case T::Pikeman3:
-    case T::Bowman3:
-    case T::Swordsman2:
-    case T::Geologist:
-    case T::Pioneer:
-    case T::Thief:
-    case T::Mage: return true;
-    default: return false;
-    }
-}
-
 bool HasWorkTarget(SettlerType type) { return type == SettlerType::Pioneer || type == SettlerType::Geologist; }
 
 bool IsGeologistWork(SettlerJob job) { return job == SettlerJob::GeologistWork || job == SettlerJob::GeologistDone; }
@@ -93,7 +74,7 @@ bool IsIdleUnitJob(SettlerJob job) {
 // their own work outside buildings.
 bool CGameData::IsSpellTarget(std::uint32_t settler) {
     const Settler& s = settlers[settler];
-    if (!IsSpellTargetType(s.art)) {
+    if (!IsLandUnit(s.art)) {
         return false;
     }
     const SettlerJob job = s.job;
@@ -129,15 +110,8 @@ void CGameData::ReleaseSpellTarget(std::uint32_t settler) {
         s.saved_counter = 0xffff;
     }
     // 0x54b15e: out of the player's list of units of its type.
-    if (IsIdleUnitJob(s.job) && IsSpellTargetType(s.art)) {
-        if (s.prev != 0) {
-            settlers[s.prev].next = s.next;
-        } else {
-            players[s.owner].settler_lists[Value(s.art)] = s.next;
-        }
-        if (s.next != 0) {
-            settlers[s.next].prev = s.prev;
-        }
+    if (IsIdleUnitJob(s.job) && IsLandUnit(s.art)) {
+        Unlink(settlers, players[s.owner].settler_lists[Value(s.art)], s);
     }
 }
 

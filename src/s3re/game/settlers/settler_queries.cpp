@@ -10,8 +10,10 @@
 #include "game/enums/job_ids.h"
 #include "game/enums/directions.h"
 #include "game/raw.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/settlers/settler_groups.h"
+#include "game/economy/pile_choice.h"
 #include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
@@ -41,7 +43,7 @@ constexpr std::uint32_t kRingEntriesLast = 36;
 constexpr std::uint32_t kPlaceEntries = 1000;
 
 // The idle lists the Send* functions use: Player::settler_lists is indexed
-// by settler type (player record +0x6e and +0x76).
+// by settler type.
 constexpr std::size_t kIdleDonkeys = Value(SettlerType::Donkey);
 constexpr std::size_t kIdleTradeShips = Value(SettlerType::TradeShip);
 static_assert(offsetof(Player, settler_lists) + kIdleDonkeys * 2 == 0x6e);
@@ -148,34 +150,19 @@ S3RE_METHOD(0x0050ce80, CGameData::PlaceSettlerNear);
 
 namespace {
 
-// The nearest settler of the list at `head` to (x, y); 0 if the list is
-// empty. `distance` gets its distance, `last` the last distance computed.
+// The nearest settler of the list at `head` to (x, y), 0 if the list is empty; `distance` gets its distance.
 std::uint32_t NearestInList(CGameData* world, const std::uint16_t& head, std::uint32_t x, std::uint32_t y,
-                            std::uint32_t& distance, std::uint32_t& last) {
+                            std::uint32_t& distance) {
     std::uint32_t best = 0;
     distance = 0xffffffffu;
     for (std::uint32_t settler = head; settler != 0; settler = world->settlers[settler].next) {
-        last = TileDistance(x, y, world->settlers[settler].x, world->settlers[settler].y);
-        if (last < distance) {
-            distance = last;
+        const std::uint32_t d = TileDistance(x, y, world->settlers[settler].x, world->settlers[settler].y);
+        if (d < distance) {
+            distance = d;
             best = settler;
         }
     }
     return best;
-}
-
-void Unlink(CGameData* world, std::uint16_t& head, std::uint32_t settler) {
-    Settler& record = world->settlers[settler];
-    const std::uint32_t previous = record.prev;
-    if (previous != 0) {
-        world->settlers[previous].next = record.next;
-    } else {
-        head = record.next;
-    }
-    const std::uint32_t next = record.next;
-    if (next != 0) {
-        world->settlers[next].prev = record.prev;
-    }
 }
 
 }  // namespace
@@ -191,14 +178,13 @@ void CGameData::SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t playe
     const std::uint32_t px = record.x;
     const std::uint32_t py = record.y;
     std::uint32_t distance = 0;
-    std::uint32_t last = 0;
-    const std::uint32_t best = NearestInList(this, head, px, py, distance, last);
+    const std::uint32_t best = NearestInList(this, head, px, py, distance);
     if (best == 0) {
         return;
     }
     std::uint8_t& leaving = record.leaving;
     leaving = static_cast<std::uint8_t>(leaving + 1);
-    Unlink(this, head, best);
+    Unlink(settlers, head, settlers[best]);
     SetSettlerTarget(best, record.x, record.y);
     Settler& donkey = settlers[best];
     donkey.job = Job::DonkeyWalkToPile;
@@ -229,12 +215,11 @@ void CGameData::SendNearestSettlerToBuilding(std::uint32_t building) {
         return;
     }
     std::uint32_t distance = 0;
-    std::uint32_t last = 0;
-    const std::uint32_t best = NearestInList(this, head, x2, y2, distance, last);
+    const std::uint32_t best = NearestInList(this, head, x2, y2, distance);
     if (best == 0 || distance >= kMaxShipDistance) {
         return;
     }
-    Unlink(this, head, best);
+    Unlink(settlers, head, settlers[best]);
     SetSettlerTarget(best, x2, y2);
     Settler& ship = settlers[best];
     ship.job = Job::ShipWalkToHarbour;
@@ -324,7 +309,7 @@ std::uint32_t CGameData::SendNearestWorkerToBuilding(std::uint32_t building, std
     if (chosen == 0) {
         return 0;
     }
-    Unlink(this, head, chosen);
+    Unlink(settlers, head, settlers[chosen]);
     RemoveSettlerFromLists(chosen);
     SetSettlerTarget(chosen, record.door_x, record.door_y);
     Settler& worker = settlers[chosen];
@@ -338,50 +323,25 @@ namespace {
 
 constexpr std::uint32_t kBuildingPiles = 6;
 constexpr Good kFreePile = Good::Empty;  // a ring pile without a goods type yet
-// A building's output pile (PileKind::Output) is scored by distance only.
-// Score of other piles: 5 per unit more than (leaving + 1), plus the distance.
-constexpr std::uint32_t kScorePerUnit = 5;
-
 }  // namespace
 
 // 0x4de0a0: A marketplace or harbour ordering goods: finds the best pile of the wanted goods in its area and the
 // carrier nearest to that pile, and sends the carrier to bring a unit to one of the building's six stock piles.
 void CGameData::FetchGoodsToTradeBuilding(std::uint32_t area, std::uint32_t building, std::uint32_t goods) {
     const Building& record = buildings[building];
-    std::uint32_t source = 0;
-    std::uint32_t bestScore = 0xffffffffu;
-    for (std::uint32_t pile = areas[area].piles_by_goods[goods]; pile != 0; pile = piles[pile].next) {
-        const Pile& p = piles[pile];
-        const std::uint32_t amount = p.amount;
-        const std::uint32_t leaving = p.leaving;
-        if (amount == leaving) {
-            continue;
-        }
-        std::uint32_t score = TileDistance(record.x, record.y, p.x, p.y);
-        if (p.art != PileKind::Output) {
-            // The original's 32-bit arithmetic: 0x7ffffffb * 2 = -10 (mod 2^32), so this is
-            // 2 * (distance + 5 * (amount - leaving - 1)), compared unsigned.
-            score = (amount * kScorePerUnit + score + (leaving + 1) * 0x7ffffffbu) * 2;
-        }
-        if (score < bestScore) {
-            bestScore = score;
-            source = pile;
-        }
-    }
+    const std::uint32_t source = BestPileFor(this, areas[area], goods, record).pile;
     if (source == 0) {
         return;
     }
-    // The area's settler list at +0x12a (settlers_by_type[0]).
-    std::uint16_t& head = areas[area].settlers_by_type[0];
+    std::uint16_t& head = areas[area].settlers_by_type[Value(SettlerType::Carrier)];
     const Pile& from = piles[source];
     std::uint32_t distance = 0;
-    std::uint32_t last = 0;
-    const std::uint32_t carrier = NearestInList(this, head, from.x, from.y, distance, last);
+    const std::uint32_t carrier = NearestInList(this, head, from.x, from.y, distance);
     if (carrier == 0) {
         return;
     }
     PileIncAmountLeaving(source);
-    Unlink(this, head, carrier);
+    Unlink(settlers, head, settlers[carrier]);
     ++trades[record.trade].coming[goods];
     const std::uint32_t first = record.pile_ring;
     std::uint32_t target = 0;

@@ -21,6 +21,7 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
 #include "game/enums/terrain.h"
+#include "game/record_lists.h"
 #include "game/world.h"
 
 #include <cstdint>
@@ -144,25 +145,13 @@ JobResult NewSettler(SettlerContext& ctx) {
         if (settler.art == S::Ferry) {
             return JobResult::Again;
         }
-        std::uint16_t& head = PlayerAt(world, settler.owner).settler_lists[Value(settler.art)];
-        settler.next = head;
-        if (head != 0) {
-            SettlerAt(world, head).prev = static_cast<std::uint16_t>(n);
-        }
-        settler.prev = 0;
-        PlayerAt(world, settler.owner).settler_lists[Value(settler.art)] = static_cast<std::uint16_t>(n);
+        PushFront(world->settlers, PlayerAt(world, settler.owner).settler_lists[Value(settler.art)], n);
         return JobResult::Again;
     }
     // Civilians: the idle list per type of the area they stand in.
     settler.job = Job::Nothing;
     const std::uint32_t area = ctx.OwnTile().area;
-    const std::uint16_t head = AreaAt(world, area).settlers_by_type[Value(settler.art)];
-    settler.next = head;
-    if (head != 0) {
-        SettlerAt(world, head).prev = static_cast<std::uint16_t>(n);
-    }
-    settler.prev = 0;
-    AreaAt(world, area).settlers_by_type[Value(settler.art)] = static_cast<std::uint16_t>(n);
+    PushFront(world->settlers, AreaAt(world, area).settlers_by_type[Value(settler.art)], n);
     return JobResult::Again;
 }
 
@@ -659,9 +648,7 @@ JobResult UnitWalk(SettlerContext& ctx) {
 }
 
 // 0x4ead27: the walking jobs.
-JobResult Walk(SettlerContext& ctx) {
-    return ctx.world->WalkSettler(ctx.number) != 0 ? JobResult::Again : JobResult::Next;
-}
+JobResult Walk(SettlerContext& ctx) { return ctx.world->WalkSettler(ctx.number) ? JobResult::Again : JobResult::Next; }
 
 // ------------------------------------------------------------------ job 4
 

@@ -21,6 +21,7 @@
 #include "game/enums/piles.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/directions.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -131,18 +132,6 @@ void Unclaim(Tile& tile) { tile.flags = static_cast<std::uint8_t>(tile.flags & ~
 
 Tile& TargetTile(CGameData* world, const Settler& settler) { return TileAt(world, settler.target_x, settler.target_y); }
 
-// Removes the settler from a doubly linked settler list whose head is `head`.
-void Unlink(CGameData* world, Settler& settler, std::uint16_t& head) {
-    if (settler.prev != 0) {
-        world->settlers[settler.prev].next = settler.next;
-    } else {
-        head = settler.next;
-    }
-    if (settler.next != 0) {
-        world->settlers[settler.next].prev = settler.prev;
-    }
-}
-
 // Step 5: the worker gives back its place in building `settler.building`.
 void LeaveWorkplace(CGameData* world, Settler& settler) {
     Building& building = world->buildings[settler.building];
@@ -239,7 +228,7 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
 
     // 1. Units waiting in their player's idle list (head per settler type; for owner 0xff past the players).
     if (IsOneOf(settler.job, {Job::UnitIdle, Job::UnitWalk, Job::UnitWalkCountdown, Job::UnitFighting})) {
-        Unlink(this, settler, players[settler.owner].settler_lists[Value(settler.art)]);
+        Unlink(settlers, players[settler.owner].settler_lists[Value(settler.art)], settler);
     }
     // 2. Pioneers and geologists.
     if (settler.art == SettlerType::Pioneer || settler.art == SettlerType::Geologist) {
@@ -262,7 +251,7 @@ void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
                      static_cast<std::uint32_t>(tile.object), owner, static_cast<std::uint32_t>(tile.area), owner,
                      static_cast<std::uint32_t>(tile.terrain));
         }
-        Unlink(this, settler, areas[area].settlers_by_type[Value(settler.art)]);
+        Unlink(settlers, areas[area].settlers_by_type[Value(settler.art)], settler);
     }
     // 4.
     if (settler.job == Job::CarrierWalkToTool || settler.job == Job::CarrierTakeTool) {

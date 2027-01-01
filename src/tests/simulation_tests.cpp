@@ -5,9 +5,12 @@
 #include "game/ai/ai_layout.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/terrain.h"
+#include "game/economy/pile_choice.h"
+#include "game/enums/piles.h"
 #include "game/environment/map_effects.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
+#include "game/record_lists.h"
 #include "game/world.h"
 #include "tests/empty_world.h"
 
@@ -15,6 +18,7 @@
 
 #include <cstdint>
 #include <utility>
+#include <vector>
 
 namespace s3re::game {
 
@@ -126,6 +130,58 @@ TEST(Regions, SplitAndMerge) {
     for (std::uint32_t x = 2; x <= 8; ++x) {
         EXPECT_EQ(world->tiles[2][5].walk_region, world->tiles[x][5].walk_region) << x;
     }
+}
+
+TEST(RecordLists, PushAndUnlink) {
+    const World world = EmptyWorld();
+    layout::Settler* const settlers = world->settlers;
+    std::uint16_t head = 0;
+    for (std::uint32_t number = 1; number <= 3; ++number) {
+        PushFront(settlers, head, number);
+    }
+    const auto numbers = [&] {
+        std::vector<int> list;
+        std::uint32_t previous = 0;
+        for (std::uint32_t n = head; n != 0; n = settlers[n].next) {
+            EXPECT_EQ(previous, settlers[n].prev);
+            list.push_back(static_cast<int>(n));
+            previous = n;
+        }
+        return list;
+    };
+    EXPECT_EQ((std::vector{3, 2, 1}), numbers());
+    Unlink(settlers, head, settlers[2]);
+    EXPECT_EQ((std::vector{3, 1}), numbers());
+    Unlink(settlers, head, settlers[3]);
+    EXPECT_EQ((std::vector{1}), numbers());
+    Unlink(settlers, head, settlers[1]);
+    EXPECT_EQ(0, head);
+}
+
+// From (50, 50): an output pile scores its distance, another one twice the distance and ten per unit beyond the first.
+TEST(PileChoice, LowestScoreWithUnitsLeft) {
+    const World world = EmptyWorld();
+    layout::Building building{};
+    building.x = 50;
+    building.y = 50;
+    layout::Area& area = world->areas[1];
+    const auto put = [&](std::uint32_t number, int distance, PileKind kind, int amount, int leaving) {
+        layout::Pile& pile = world->piles[number];
+        pile.x = static_cast<std::uint16_t>(50 + distance);
+        pile.y = 50;
+        pile.art = kind;
+        pile.amount = static_cast<std::uint8_t>(amount);
+        pile.leaving = static_cast<std::uint8_t>(leaving);
+        PushFront(world->piles, area.piles_by_goods[3], number);
+    };
+    EXPECT_EQ(0u, BestPileFor(world.get(), area, 3, building).pile);
+    put(1, 2, PileKind::Dropped, 4, 4);  // all taken
+    put(2, 10, PileKind::Dropped, 4, 1);
+    EXPECT_EQ(2u, BestPileFor(world.get(), area, 3, building).pile);
+    EXPECT_EQ(2u * 10 + 10 * 2, BestPileFor(world.get(), area, 3, building).score);
+    put(3, 39, PileKind::Output, 8, 0);
+    EXPECT_EQ(3u, BestPileFor(world.get(), area, 3, building).pile);
+    EXPECT_EQ(39u, BestPileFor(world.get(), area, 3, building).score);
 }
 
 // The edge terrains between two kinds of land (re/enums.md): each may lie beside the next one, but none may be left out.

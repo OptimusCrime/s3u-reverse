@@ -20,6 +20,7 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
 #include "game/globals.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/records.h"
@@ -108,19 +109,6 @@ constexpr std::int32_t kTilesPerLandscapeStep = 2000;  // map tiles / 2000 per s
 constexpr std::uint32_t kStatisticsInterval = 220;     // 0xdc ticks
 std::uint32_t Tick() { return g_gameTick; }
 
-// Removes a settler from its owner's list of its type (prev/next links;
-// the head is players[owner].settler_lists[type]).
-void UnlinkSettler(CGameData* world, Settler& s, std::uint32_t type) {
-    if (s.prev != 0) {
-        world->settlers[s.prev].next = s.next;
-    } else {
-        world->players[s.owner].settler_lists[type] = s.next;
-    }
-    if (s.next != 0) {
-        world->settlers[s.next].prev = s.prev;
-    }
-}
-
 // Event type 5: a building hit (by a catapult stone, probably).
 void BuildingHit(CGameData* world, const Timer& e) {
     const std::uint32_t number = e.params[0];
@@ -143,7 +131,7 @@ void CatapultHit(CGameData* world, const Timer& e) {
         if (s.health >= damage) {
             s.health = static_cast<std::uint8_t>(s.health - damage);
         } else {
-            UnlinkSettler(world, s, Value(S::Catapult));
+            Unlink(world->settlers, world->players[s.owner].settler_lists[Value(S::Catapult)], s);
             // The seven tiles of the unit: centre, (+1, 0), (0, +1), (+1, +1),
             // (-1, 0), (0, -1), (-1, -1). Their settlers are freed, then the
             // tiles' settler words cleared.
@@ -176,7 +164,7 @@ void ShipHit(CGameData* world, const Timer& e) {
             DebugLog(texts::kShipSinks);
             // A ferry is not unlinked: its next link chains its passengers.
             if (s.art != S::Ferry) {
-                UnlinkSettler(world, s, Value(s.art));
+                Unlink(world->settlers, world->players[s.owner].settler_lists[Value(s.art)], s);
             }
             if (s.art == S::Ferry) {
                 // The passengers' chain (next links) goes down with the ship.

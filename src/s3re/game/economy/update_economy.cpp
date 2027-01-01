@@ -28,10 +28,12 @@
 #include "game/enums/piles.h"
 #include "game/enums/job_ids.h"
 #include "game/globals.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/economy/pile_choice.h"
 #include "game/records.h"
 #include "game/world.h"
 #include "registration.h"
@@ -1004,31 +1006,6 @@ std::uint32_t ChooseConsumer(CGameData* world, Area& area, std::uint32_t good, s
     return requirement;
 }
 
-// The nearest pile of `good` with units left for building `b` (stocked
-// piles count their amount and claimed units), 0 if none; `score` gets the
-// distance score.
-std::uint32_t BestSource(CGameData* world, const Area& area, std::uint32_t good, const Building& b,
-                         std::uint32_t& score) {
-    std::uint32_t nearest = 0xffffffffu;
-    std::uint32_t source = 0;
-    for (std::uint32_t p = area.piles_by_goods[good]; p != 0; p = PileAt(world, p).next) {
-        const Pile& pile = PileAt(world, p);
-        if (pile.amount == pile.leaving) {
-            continue;
-        }
-        std::uint32_t d = TileDistance(b.x, b.y, pile.x, pile.y);
-        if (pile.art != PileKind::Output) {  // output piles: by distance only
-            d = 2 * (d + 5 * std::uint32_t{pile.amount}) - 10 * (std::uint32_t{pile.leaving} + 1);
-        }
-        if (d < nearest) {
-            nearest = d;
-            source = p;
-        }
-    }
-    score = nearest;
-    return source;
-}
-
 // The nearest carrier of the area that is not marked surplus, 0 if none.
 std::uint32_t NearestCarrier(CGameData* world, const Area& area, const Pile& source) {
     std::uint32_t nearest = 0xffffffffu;
@@ -1053,14 +1030,7 @@ void SendCarrier(CGameData* world, Area& area, std::uint32_t carrierNumber, std:
                  std::uint32_t good) {
     world->PileIncAmountLeaving(source);
     Settler& carrier = SettlerAt(world, carrierNumber);
-    if (carrier.prev != 0) {
-        SettlerAt(world, carrier.prev).next = carrier.next;
-    } else {
-        area.settlers_by_type[Value(SettlerType::Carrier)] = carrier.next;
-    }
-    if (carrier.next != 0) {
-        SettlerAt(world, carrier.next).prev = carrier.prev;
-    }
+    Unlink(world->settlers, area.settlers_by_type[Value(SettlerType::Carrier)], carrier);
     world->SetSettlerTarget(carrierNumber, PileAt(world, source).x, PileAt(world, source).y);
     carrier.job = SettlerJob::CarrierWalkToPile;
     carrier.counter = 0;
@@ -1111,16 +1081,15 @@ void DistributeGoods(CGameData* world, std::uint32_t areaNumber, std::uint32_t g
                 continue;
             }
             const Building& building = BuildingAt(world, q);
-            std::uint32_t nearest = 0;
-            const std::uint32_t source = BestSource(world, area, good, building, nearest);
-            if (source == 0) {
+            const PileChoice source = BestPileFor(world, area, good, building);
+            if (source.pile == 0) {
                 scores[k] = 0;
                 continue;
             }
             const std::uint32_t requested = world->WantedGoods(q, good) << 16;
             // Construction sites are not weighted by distance.
-            scores[k] = building.buildup == 0 ? requested / nearest : requested;
-            sources[k] = source;
+            scores[k] = building.buildup == 0 ? requested / source.score : requested;
+            sources[k] = source.pile;
         }
         std::uint32_t best = 0;
         std::uint32_t bestIndex = 0;

@@ -12,6 +12,7 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
 #include "game/globals.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -218,14 +219,7 @@ void CGameData::DropStoragePile(std::uint32_t number) {
     }
     // An empty pile record leaves its area's list of empty piles.
     if (pile.art == PileKind::Storehouse && pile.amount == 0 && pile.coming == 0) {
-        if (pile.prev != 0) {
-            piles[pile.prev].next = pile.next;
-        } else {
-            areas[area].pile_list = pile.next;
-        }
-        if (pile.next != 0) {
-            piles[pile.next].prev = pile.prev;
-        }
+        Unlink(piles, areas[area].pile_list, pile);
     }
     pile.art = PileKind::Dropped;
     RemovePileFromTile(number);

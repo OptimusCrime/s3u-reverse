@@ -6,6 +6,7 @@
 #include "game/enums/buildings.h"
 #include "game/enums/piles.h"
 #include "game/enums/job_ids.h"
+#include "game/record_lists.h"
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -85,15 +86,7 @@ void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
             }
         }
         DebugLog(texts::kPileLost, number, area);
-        if (pile.prev != 0) {
-            piles[pile.prev].next = pile.next;
-        } else {
-            // The good byte indexes the list heads without a bound check.
-            *(areas[area].piles_by_goods + Value(pile.good)) = pile.next;
-        }
-        if (pile.next != 0) {
-            piles[pile.next].prev = pile.prev;
-        }
+        Unlink(piles, *(areas[area].piles_by_goods + Value(pile.good)), pile);
     } else {
         DebugLog(texts::kIllegalPileInChangingLand, number, static_cast<std::uint32_t>(pile.amount),
                  static_cast<std::uint32_t>(pile.art), static_cast<std::uint32_t>(pile.good));
