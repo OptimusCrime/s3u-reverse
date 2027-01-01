@@ -2,34 +2,21 @@
 // CScreenElement::PostCommand (Dirk\dialog.cpp, wip/dialog-r9). All
 // thiscall; layouts in re/ui_classes.md and game/ui/screen_element_layout.h.
 // The group members get the group itself (its vtable at +0, vbptr +4 to the
-// CScreenElement part); the children vector at +0xc is a Watcom pointer
-// vector (watcom/ptr_vector.h) whose insert and remove are inlined. The
-// library's empty error hook 0x59f200 is left out.
+// CScreenElement part); the children vector at +0xc is a
+// containers::Vector.
 //
 // CScreenGroup::AddChild (0x00416f10; group slot 0): (child) ret 4: the
-//   inlined insertAt(length, child): the index = length, 0 if negative; a
-//   full vector (length == capacity) grows by its step (+0x18; step 0 or
-//   PtrVector::resize 0x429a00 failing: nothing inserted), length clamped
-//   to the new capacity (unsigned). At the end: data[index] = child
-//   (unless the slot's address is null); otherwise the last pointer is
-//   copied one up (null-checked), data[k + 1] = data[k] for k = length - 2
-//   down to index (data re-read), data[index] = child; length and filled
-//   grow by one. Then the child's SetParent (slot 1) with the group, and
+//   child at the end of the vector. Then the child's SetParent (slot 1) with the group, and
 //   the group's element part's Invalidate (slot 7). EAX = Invalidate's.
 // CScreenGroup::RemoveChild (0x00416fe0; group slot 1): (child) ret 4: the
 //   focused child (+0x28) gets KillFocus (slot 4) and the element part
-//   SetFocus(0) (slot 3). With a non-empty vector: its slot 3 (find) with
-//   (&child, 1, &index; index 0 before); found: the pointers after it
-//   move one down (length re-read), length and filled shrink by one. Then
-//   the child's SetParent(0), the element part's Invalidate. EAX =
+//   SetFocus(0) (slot 3). The child out of the
+//   vector, if it is there. Then the child's SetParent(0), the element part's Invalidate. EAX =
 //   Invalidate's.
 // CScreenGroup::PushModal (0x00417920): (child) ret 4: the focus (+0x28)
-//   and the captured child (+0x30) pushed on their lists (+0x4c, +0x34:
-//   WCPtrListBase::base_new_link 0x463b50(&value), then WCIsvList::insert
-//   0x60b430(link); no link: nothing). With a non-empty vector and the
-//   child found in it (slot 3 with (&child, 0, &index)): a false pushed on
-//   the bool list (+0x64; WCValSList<bool>::NewLink 0x4298d0(&value),
-//   insert). Otherwise the group's AddChild (group slot 0) and a true.
+//   and the captured child (+0x30) pushed on their stacks (+0x4c, +0x34).
+//   With the child in the vector a false pushed on the third (+0x64).
+//   Otherwise the group's AddChild (group slot 0) and a true.
 //   Then the child's SetFocus (slot 3) with the focus (+0x28) of
 //   dynamic_cast<CScreenGroup*>(child) (__RTDynamicCast, no null check)
 //   and captured = child. EAX = child.

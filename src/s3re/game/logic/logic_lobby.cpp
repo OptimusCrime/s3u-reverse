@@ -124,7 +124,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/format.h"
-#include "watcom/error_hook.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>

@@ -182,7 +182,6 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     tooling::GameSettings_NewGameWithTooling(&g_gameSettings.get(), 0, 0, 0, players, computers, mapFile, mapName, 0, 0,
                                              0, amazons, 0, kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
-    // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)
 
     if (mapFile->GetChunk(kSpecialChunk, 0) != 0) {
         self->unk144 = kSpecialMission;

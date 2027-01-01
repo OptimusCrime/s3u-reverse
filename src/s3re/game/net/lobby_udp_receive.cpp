@@ -16,7 +16,7 @@
 // sorted (index 0, slot 3 (&pointer, 3, &index) unless empty, insertAt
 // 0x428d10). Then a second temporary CSocketAddress(&from) is looked up
 // (slot 3 (&pointer, 1, &index) unless empty; not found -1) and *lplpFrom
-// = the entry at the inlined checked index (watcom::CheckedIndex with the
+// = the entry at the inlined checked index (containers::Vector::At with the
 // pointer vector's resize 0x429a00 and the length clamp); the temporary's
 // string destroyed (the inlined _Split 0x4020a0 + erase(0, npos), _Tidy).
 // EAX = n.

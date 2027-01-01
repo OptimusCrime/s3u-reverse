@@ -246,7 +246,6 @@ set(S3RE_SOURCES
     # game/ai/: computer players (Rainer/*.cpp)
     game/ai/ai_agent_factory.cpp
     game/ai/ai_agent_slots.cpp
-    game/ai/ai_constant_slots.cpp
     game/ai/ai_agents.cpp
     game/ai/ai_area_events.cpp
     game/ai/ai_has_basic_economy.cpp

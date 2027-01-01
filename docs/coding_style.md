@@ -137,15 +137,12 @@ The category fields of `layout.h` have their enum types: `settler.art`
 **Member functions** are methods of their class, declared in it by hand: `world->AddTileTraffic(x, y)`,
 `g_gameSettings->IsHost()`; `S3RE_METHOD(address, Class::Method)` says which function of S3.EXE one is. Nothing only
 passes a call on: a function that did is its callee's name at the call (a base class's version:
-`CGameThread::OnStart()`). Getters that the original's linker shares between classes are a method of each. The Watcom
-containers' exception hook is `watcom::ErrorHook(&container)`.
+`CGameThread::OnStart()`). Getters that the original's linker shares between classes are a method of each.
 
 - **Sizes of controls and dialogs:** `sizeof(CSomeDialog)` leaves out the
   virtual base (the `CScreenElement` at the end), so a heap allocation or a
   local buffer needs `sizeof(ui::WithElement<CSomeDialog>)`. Only classes
   that contain their element directly (`CStaticText`) use plain `sizeof`.
-- **Passing a Watcom vector:** `watcom::VectorAt(*v)`, never the pointer
-  itself (a `static_assert` catches it).
 - **Callers with raw storage:** functions take their own class as `self`;
   a caller that only has a block of memory (a test buffer, an allocation)
   casts it once, at the call.

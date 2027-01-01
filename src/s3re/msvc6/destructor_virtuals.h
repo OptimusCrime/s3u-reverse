@@ -1,7 +1,7 @@
 #pragma once
 
 // A virtual destructor in the first place of a class's vtable, as seen by code that only knows
-// the vtable (game/framework/virtuals.h, watcom/vector_base.h: views of objects whose class is
+// the vtable (game/framework/virtuals.h: views of objects whose class is
 // another one). Views with more functions derive from it.
 //
 // Microsoft's compiler has one entry for it, a function that destroys the object and, with bit 0

@@ -127,7 +127,6 @@ EXCEPTION_HELPERS = {
     "MemberFunction": "src/s3re/game/ui/functors.h",  # the member function behind such an address
     "VtordispOf": "src/s3re/game/ui/screen_element_layout.h",  # the vtordisp in front of the CScreenElement virtual base
     "PageAddress": "src/s3re/thirdparty/exception_report.cpp",  # the address of a page number
-    "SameContainer": "src/s3re/watcom/same_container.h",  # a Watcom container as its plain struct or the library's class
     "NumberInPlaceOf": "src/s3re/game/framework/win32_api_idioms.h",  # a small number an API takes in place of a pointer
     "DestructorOf": "src/s3re/game/framework/virtuals.h",  # an object of any class with a virtual destructor
     "ReturnThis": "src/s3re/game/framework/directx_drawer.cpp",  # one `return this` the linker kept for several classes
@@ -379,7 +378,7 @@ def area_of(path: str) -> str | None:
     """The area a source file counts for; None: not game code."""
     rel = path[len(SOURCE) + 1:]
     parts = rel.split("/")
-    if parts[0] not in ("game", "msvc6", "watcom", "thirdparty") or not rel.endswith((".cpp", ".h")):
+    if parts[0] not in ("game", "msvc6", "thirdparty") or not rel.endswith((".cpp", ".h")):
         return None
     if re.search(r"_test(s|_support|_sprites)?\.(cpp|h)$", rel):
         return None

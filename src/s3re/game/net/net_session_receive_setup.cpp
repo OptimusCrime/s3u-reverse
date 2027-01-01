@@ -55,7 +55,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/error_hook.h"
 #include "game/net/message_bytes.h"
 
 #include <cstddef>
@@ -259,7 +258,6 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
             if ((CombinedSyncFlags() & 1) != 0) {
                 complete = 1;
             } else {
-                watcom::ErrorHook(&g_gameSettings.get());
                 closed = 1;
                 NetSession_EmptyHook(this);
             }

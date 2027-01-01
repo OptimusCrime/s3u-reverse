@@ -70,7 +70,6 @@
 #include "registration.h"
 #include "msvc6/virtual_class.h"
 #include "msvc6/game_heap.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

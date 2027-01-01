@@ -72,7 +72,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
-#include "watcom/error_hook.h"
 #include "game/net/message_bytes.h"
 #include "tooling/wrapped.h"
 

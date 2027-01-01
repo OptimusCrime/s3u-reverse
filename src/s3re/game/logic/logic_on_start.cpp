@@ -88,7 +88,6 @@
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "system/threads.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>

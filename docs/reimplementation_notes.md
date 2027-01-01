@@ -135,15 +135,7 @@ Decided special cases that the code refers to. (Until 2026-12-31 also the rules 
     counted here too. `MessageParameterOf` also gives a control's
     address where a handler gets its sender as a number (the race
     buttons, `game_launch_race_button.cpp`).
-  - Three for the last casts (2026-12-25):
-    - `watcom::SameContainer<As>(container)` (`watcom/same_container.h`):
-      a Watcom container as the plain struct of its fields or as the
-      library's class. The original's linker folded the functions of equal
-      template instances, so a hooked function gets containers of any
-      element type and can only take the plain struct; its callers have the
-      class. Same bytes (static_asserts beside the classes). Used by the
-      `Plain()`, `Virtual()`, `VectorOf`, `DictionaryOf`... of `watcom/`,
-      nowhere else.
+  - Two for the last casts (2026-12-25):
     - `framework::NumberInPlaceOf<T>(number)`
       (`game/framework/win32_api_idioms.h`): a small number an API takes
       in place of a pointer: DirectInput's DIPROP_BUFFERSIZE ("GUID" 1),

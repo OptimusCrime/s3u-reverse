@@ -62,7 +62,7 @@ def kind_of(path, game, group):
         return "tests"
     if GENERATED.match(path):
         return "generated"
-    if path.startswith(("s3re/msvc6/", "s3re/watcom/", "s3re/thirdparty/")):
+    if path.startswith(("s3re/msvc6/", "s3re/thirdparty/")):
         return "libraries"
     if group == "tooling":
         return "tooling"

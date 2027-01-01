@@ -75,7 +75,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -212,9 +211,7 @@ void net::NetSession::CloseJoining() {
     desc->flags |= kSessionFlagsClosed;
     DPSetSessionDesc(&buffer.desc, 0);
     SendPlayerSetups(1);
-    watcom::ErrorHook(&g_gameSettings.get());
     closed = 1;
-    watcom::ErrorHook(this);
 }
 
 std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, const std::uint32_t* message);

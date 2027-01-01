@@ -6,7 +6,7 @@
 //
 // now = timeGetTime(). For i = 0 while i < length:
 //   the entry at IndexCheck(i) (0x60a940): its protocol's 0x6049c0(now);
-//   the entry at the inlined checked index (i) (as watcom::CheckedIndex, an
+//   the entry at the inlined checked index (i) (as containers::Vector::At, an
 //   empty vector resized with 0x60b280 and no length clamp): when its
 //   protocol is not IsClosedOrIdle (0x604980, AL): i + 1, next.
 //   Otherwise p = that index again, q = the index once more (this time the

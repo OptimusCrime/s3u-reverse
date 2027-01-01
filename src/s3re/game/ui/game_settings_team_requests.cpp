@@ -63,7 +63,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "watcom/except.h"
 
 #include <cstddef>
 #include <algorithm>

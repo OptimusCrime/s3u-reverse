@@ -17,7 +17,7 @@
 //   own stack slot set to 0; the local destroyed (0x606950). EAX = 1 when
 //   found, else 0 (the destructor leaves EAX as it is: +8 is null).
 // CLobbyProtocol::GetPlayerKeyAt (0x00608f80): (index) ret 4: the key (+4) of
-//   the index entry at the checked index (watcom::CheckedIndex with the
+//   the index entry at the checked index (containers::Vector::At with the
 //   vector's resize 0x60a820).
 // CLobbyProtocol::GetPlayer (0x00609010): (key) ret 4: as HasPlayer, but the
 //   find's second argument is 1 and its result is the position (-1 when the
