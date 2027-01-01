@@ -72,6 +72,13 @@ std::uint32_t framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game:
     return 0;
 }
 
+void framework::CSimpleSurface::Fill(const PixelRect* area, std::uint32_t colour) {
+    ddraw::BltFx fx{};
+    fx.size = sizeof(fx);
+    fx.fill_colour = colour;
+    DDBlt(area, nullptr, nullptr, ddraw::kBltColorFill, &fx);
+}
+
 S3RE_METHOD(0x005bf130, framework::CSimpleSurface::DDBltFast);
 
 // Copies a rectangle of one surface to a position on another without scaling (DirectDraw's fast blit), with the same

@@ -191,6 +191,8 @@ struct CSimpleSurface : CObject {
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     std::uint32_t DDBlt(const PixelRect* dst, CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags,
                         void* fx);
+    // Fills an area (null: all of it) with a colour, a pixel's value.
+    void Fill(const PixelRect* area, std::uint32_t colour);
     std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, CSimpleSurface* src, const PixelRect* srcRect,
                             std::uint32_t flags);
     std::int32_t DDGetBltStatus(std::uint32_t flags);

@@ -617,10 +617,7 @@ void ui::CScreenElement::FillBackground(framework::CSurface* surface, const Pixe
     if (transparent != 0) {
         return;
     }
-    ddraw::BltFx fx = {};
-    fx.size = sizeof(fx);
-    fx.fill_colour = background;
-    surface->DDBlt(&rect, nullptr, nullptr, ddraw::kBltColorFill, &fx);
+    surface->Fill(&rect, background);
 }
 
 S3RE_METHOD(0x00417460, ui::CScreenGroup::FillBackground);

@@ -53,9 +53,6 @@ framework::CDirectDraw* DialogDirectDraw() { return Dialog_Surface()->owner; }
 // The same as the game drawer.
 framework::CGameDrawer* GameDrawer() { return dynamic_cast<framework::CGameDrawer*>(DialogDirectDraw()); }
 
-// CStaticSurface's.
-constexpr std::uint32_t kBltFxBytes = sizeof(ddraw::BltFx);  // 100
-
 // CEditControl's.
 constexpr std::uint32_t kNone = 0xffffffffu;
 
@@ -94,10 +91,7 @@ ui::CStaticSurface::CStaticSurface(const PixelRect& place)
     surface->Create(static_cast<std::uint32_t>(Minus(place.right, place.left)),
                     static_cast<std::uint32_t>(Minus(place.bottom, place.top)));
     GameDrawer()->AddSurface(surface.get());
-    std::uint8_t fx[kBltFxBytes] = {};
-    const std::uint32_t size = kBltFxBytes;
-    std::memcpy(fx, &size, 4);
-    surface->DDBlt(nullptr, nullptr, nullptr, ddraw::kBltColorFill, fx);
+    surface->Fill(nullptr, 0);
 }
 
 // Destroys a surface control: takes its off-screen surface off the game drawer's list and frees it.

@@ -43,9 +43,6 @@ constexpr std::int32_t kDropListRightInset = 10;
 constexpr std::int32_t kDropListTop = 2;  // below the field
 constexpr std::int32_t kDropListBottom = 40;
 
-using ddraw::BltFx;
-constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
-
 // SetRect on a member control's element.
 void PlaceMember(ui::CScreenElement* element, std::int32_t left, std::int32_t top, std::int32_t right,
                  std::int32_t bottom) {
@@ -179,24 +176,7 @@ void ui::CListView::FillBackground(framework::CSurface* surface, const PixelRect
     }
     const PixelRect area = Overlap(client, rect);
     CScreenGroup::FillBackground(surface, rect);
-    BltFx fx;
-    fx.size = sizeof(BltFx);
-    fx.fill_colour = background_colour;
-    surface->DDBlt(&area, nullptr, nullptr, kBltColourFill, &fx);
-}
-
-// Moves 16-bit characters inside a wide-character buffer (the edit field's text when inserting or deleting).
-char16_t* UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
-    if (from < to && to < from + count) {
-        for (std::uint32_t i = count; i > 0; --i) {
-            to[i - 1] = from[i - 1];
-        }
-        return to;
-    }
-    for (std::uint32_t i = 0; i < count; ++i) {
-        to[i] = from[i];
-    }
-    return to;
+    surface->Fill(&area, background_colour);
 }
 
 S3RE_METHOD(0x004187d0, ui::CControl::Draw);
