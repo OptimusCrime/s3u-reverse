@@ -211,7 +211,7 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
     const layout::Building& mine = buildings[miner.building];
     const std::uint32_t tx = mine.x + static_cast<std::uint32_t>(offset.dx);
     const std::uint32_t ty = mine.y + static_cast<std::uint32_t>(offset.dy);
-    if (this->IsOnMap(tx, ty) != 0) {
+    if (this->IsOnMap(tx, ty)) {
         std::uint8_t& resources = TileAtOffset(this, TileOffset(tx, ty)).resources;
         if (static_cast<std::uint32_t>(resources & kResourceKindMask) == kind) {
             const std::uint8_t before = resources;

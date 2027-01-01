@@ -36,11 +36,10 @@ void SetAreaTrade(CGameData* world, std::uint32_t building, std::uint32_t good, 
 
 // 0x4e5450: Makes a tile part of an area. The map is divided into areas (probably the regions of connected land that
 // make up a player's economy) and each area counts its tiles.
-std::uint32_t CGameData::AssignTileToArea(std::uint32_t x, std::uint32_t y, std::uint32_t area) {
+void CGameData::AssignTileToArea(std::uint32_t x, std::uint32_t y, std::uint32_t area) {
     std::uint32_t& count = AreaTileCount(this, area);
     count = count + 1;
     TileArea(this, x, y) = static_cast<std::uint16_t>(area);
-    return area;
 }
 
 // 0x4e54a0: Takes a tile out of its area (the opposite of AssignTileToArea).

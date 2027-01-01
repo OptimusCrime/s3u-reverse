@@ -516,7 +516,7 @@ std::uint32_t CGameData::CheckBuildingSite(std::uint32_t x, std::uint32_t y, std
         const std::int32_t dy = static_cast<std::int32_t>(p[1]);
         const std::uint32_t tx = x + dx;
         const std::uint32_t ty = y + dy;
-        if (IsOnMap(tx, ty) == 0) {
+        if (!IsOnMap(tx, ty)) {
             DebugLog(texts::kIllegalBuildingOffset, x, y, dx, dy);
         }
         if (!TileSuitsSite(TileAt(this, tx, ty), owner, area, group, false, false)) {

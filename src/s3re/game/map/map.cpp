@@ -14,9 +14,9 @@ std::uint32_t MapSize(CGameData* world) { return world->map_size; }
 }  // namespace
 
 // 0x5194e0: Checks that a tile coordinate is inside the map at all. Guards almost every map access.
-std::uint32_t CGameData::IsOnMap(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsOnMap(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t size = MapSize(this);
-    return (x < size && y < size) ? 1 : 0;
+    return x < size && y < size;
 }
 
 // 0x519510: Checks that a tile is inside the map and not on its outermost ring, so that all six of its neighbours exist

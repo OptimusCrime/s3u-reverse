@@ -47,8 +47,8 @@ void CGameData::ReplacePlaceholderTerrain(std::uint32_t newType) { ReplaceTerrai
 
 // 0x519330: Map generation: tiles of one terrain next to another terrain randomly change, so terrain edges look natural
 // instead of straight.
-std::uint32_t CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to,
-                                               std::uint32_t percent) {
+void CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to,
+                                      std::uint32_t percent) {
     auto last = [&] { return static_cast<std::int32_t>(map_size - 1); };
     for (std::int32_t x = 1; x < last(); ++x) {
         for (std::int32_t y = 1; y < last(); ++y) {
@@ -70,7 +70,6 @@ std::uint32_t CGameData::SpreadTerrainRandomly(std::uint32_t from, std::uint32_t
             }
         }
     }
-    return map_size - 1;
 }
 
 // 0x51a460: Updates the 'territory border' mark of a tile and its neighbours: a tile is on the border if it is owned
@@ -113,14 +112,13 @@ void CGameData::GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_
 }
 
 // 0x51a420: Recomputes the territory border marks of the whole map (e.g. at game start or after big territory changes).
-std::uint32_t CGameData::UpdateAllBorderFlags() {
+void CGameData::UpdateAllBorderFlags() {
     auto size = [&] { return map_size; };
     for (std::uint32_t x = 0; x < size(); ++x) {
         for (std::uint32_t y = 0; y < size(); ++y) {
             UpdateBorderFlagsAround(x, y);
         }
     }
-    return size();
 }
 
 S3RE_METHOD(0x00519470, CGameData::GrowTerrain);
@@ -159,7 +157,7 @@ Tile& TileAtXY(CGameData* world, std::uint32_t x, std::uint32_t y) { return Tile
 
 // 0x519e80: Prepares a freshly loaded map for drawing and play: the shading of every tile from the heights, a border of
 // deep water around the map, and the border flags of the territories.
-std::uint32_t CGameData::InitTileShadesAndMapEdge() {
+void CGameData::InitTileShadesAndMapEdge() {
     for (std::uint32_t y = 1; y < map_size - 1; ++y) {
         for (std::uint32_t x = 1; x < map_size - 1; ++x) {
             const std::uint32_t shade = TileShade(x, y);
@@ -179,7 +177,6 @@ std::uint32_t CGameData::InitTileShadesAndMapEdge() {
     }
     DebugLog(texts::kSectorsDone);
     UpdateAllBorderFlags();
-    return 0;
 }
 
 S3RE_METHOD(0x00519e80, CGameData::InitTileShadesAndMapEdge);

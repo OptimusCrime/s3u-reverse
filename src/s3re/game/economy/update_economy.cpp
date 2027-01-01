@@ -378,7 +378,7 @@ bool EnemyNear(CGameData* world, const Building& building) {
     for (const MapOffset* offset = world->offsets; offset->distance < 10; ++offset) {
         const std::uint32_t x = std::uint32_t{building.x} + static_cast<std::uint32_t>(offset->dx);
         const std::uint32_t y = std::uint32_t{building.y} + static_cast<std::uint32_t>(offset->dy);
-        if (world->IsOnMap(x, y) == 0) {
+        if (!world->IsOnMap(x, y)) {
             continue;
         }
         const std::uint32_t other = TileAt(world, x, y).settler;
@@ -977,7 +977,7 @@ void MarkMilitaryPresence(CGameData* world, std::uint32_t phase) {
         if (settler.owner == kFree || !MarksPresence(settler.art)) {
             continue;
         }
-        if (world->IsOnMap(settler.x, settler.y) != 0) {
+        if (world->IsOnMap(settler.x, settler.y)) {
             std::uint8_t* const block =
                 world->warmap_b[std::uint32_t{settler.x} >> 4][std::uint32_t{settler.y} >> 4].player;
             block[PlayerAt(world, settler.owner).team] = 1;
@@ -1269,7 +1269,7 @@ void DistributeAreaGoods(CGameData* world) {
 // phases 1..16 each handle a sixteenth of the settlers (military presence)
 // and of the buildings (workers, goods requests, output), phase 17
 // distributes goods in every area.
-std::uint32_t CGameData::UpdateEconomy() {
+void CGameData::UpdateEconomy() {
     if (economy_phase == 0) {
         StartEconomyCycle(this);
     }
@@ -1293,12 +1293,7 @@ std::uint32_t CGameData::UpdateEconomy() {
     if (economy_phase == kDistributionPhase) {
         DistributeAreaGoods(this);
     }
-    const std::uint32_t next = economy_phase + 1;
-    economy_phase = next;
-    if (next == kPhases) {
-        economy_phase = 0;
-    }
-    return next;
+    economy_phase = economy_phase + 1 == kPhases ? 0 : economy_phase + 1;
 }
 
 S3RE_METHOD(0x004e05e0, CGameData::UpdateEconomy);

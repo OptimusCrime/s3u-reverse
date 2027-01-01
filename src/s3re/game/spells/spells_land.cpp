@@ -364,7 +364,7 @@ bool CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
                 const MapOffset& o = offsets[k];
                 const U nx = static_cast<U>(o.dx + gx + grid.x0);
                 const U ny = static_cast<U>(o.dy + gy + grid.y0);
-                if (IsOnMap(nx, ny) != 0) {
+                if (IsOnMap(nx, ny)) {
                     TileAtOffset(this, TileOffset(nx, ny)).seen_object &= static_cast<std::uint16_t>(~kSeenWornPath);
                 }
             }

@@ -170,7 +170,7 @@ void CGameData::QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y) {
 
 // 0x4fee00: Counts down the world's timers by one; timers that run out are removed. Called once per simulation update;
 // probably drives delayed actions.
-std::uint32_t CGameData::CountDownTimers() {
+void CGameData::CountDownTimers() {
     for (std::uint32_t list = 0; list < kTimerLists; ++list) {
         NotificationTimer* const timers = notification_timers[list];
         for (std::uint32_t i = 0; i < kTimersPerList; ++i) {
@@ -192,7 +192,6 @@ std::uint32_t CGameData::CountDownTimers() {
             --i;
         }
     }
-    return 0;
 }
 
 // 0x510770: Notes that a settler has claimed a goods pile (it expires after 128 steps), so other settlers

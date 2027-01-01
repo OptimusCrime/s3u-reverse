@@ -51,7 +51,7 @@ JobResult ReleaseTileAndRepeat(SettlerContext& ctx) {
 
 // Leaves the building towards a field (0xe4, 0xea, 0xf5, 0xfb).
 JobResult LeaveBuilding(SettlerContext& ctx, std::uint8_t slot, Job walk) {
-    ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+    ctx.world->MoveSettlerToDoor(ctx.number);
     ctx.settler.slot = slot;
     ctx.settler.counter = 0;
     ctx.settler.job = walk;
@@ -120,7 +120,7 @@ JobResult GeologistWork(SettlerContext& ctx) {
         for (std::uint32_t k = 1;; ++k) {
             const std::uint32_t x = ctx.settler.x + static_cast<std::uint32_t>(world->offsets[k].dx);
             const std::uint32_t y = ctx.settler.y + static_cast<std::uint32_t>(world->offsets[k].dy);
-            if (world->IsOnMap(x, y) != 0) {
+            if (world->IsOnMap(x, y)) {
                 const std::uint32_t object = TileAt(world, x, y).object;
                 if (object == found || object == found + 1) {
                     ++count;
@@ -519,7 +519,7 @@ JobResult HarvestVine(SettlerContext& ctx) {
 
 // 0xee / 0xf0: back at the rice farm.
 JobResult RiceEnter(SettlerContext& ctx) {
-    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
+    ctx.world->MoveSettlerIntoBuilding(ctx.number);
     ctx.settler.job = Job::RiceFarmerRest;
     ctx.Animate(0xde);
     return JobResult::Next;
@@ -536,7 +536,7 @@ JobResult RiceArrive(SettlerContext& ctx) {
 
 // 0x104: back in the winery.
 JobResult WineEnter(SettlerContext& ctx) {
-    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
+    ctx.world->MoveSettlerIntoBuilding(ctx.number);
     ctx.settler.job = Job::WinegrowerRest;
     ctx.Animate(0xe7);
     return JobResult::Next;
@@ -547,7 +547,7 @@ JobResult WineArrive(SettlerContext& ctx) {
     if (ctx.settler.slot == 0) {
         return WineEnter(ctx);
     }
-    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
+    ctx.world->MoveSettlerIntoBuilding(ctx.number);
     ctx.Animate(0xe7);
     ctx.settler.job = Job::WinegrowerEnterLoaded;
     return JobResult::Next;
@@ -730,7 +730,7 @@ JobResult RunDrinkJobs(SettlerContext& ctx) {
     case Job::WinegrowerHarvest: return HarvestVine(ctx);
     case Job::WinegrowerHome: return WineArrive(ctx);  // 0xff
     case Job::WinegrowerEnterLoaded:
-        ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+        ctx.world->MoveSettlerToDoor(ctx.number);
         ctx.settler.job = Job::WinegrowerStore;
         ctx.Animate(0xee);
         return JobResult::Next;

@@ -54,7 +54,7 @@ JobResult RunJob(SettlerContext& ctx) {
 
 // 0x4e9670: Moves every settler on by one step of its current job: walking, working in its building, carrying,
 // building, fighting, sailing. This is where almost everything the settlers do happens.
-std::uint32_t CGameData::UpdateSettlers() {
+void CGameData::UpdateSettlers() {
     std::uint32_t lastPile = 0;
     for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
         Settler& settler = SettlerAt(this, n);
@@ -82,7 +82,6 @@ std::uint32_t CGameData::UpdateSettlers() {
             --n;  // 0x4f9214
         }
     }
-    return settler_high_water;
 }
 
 S3RE_METHOD(0x004e9670, CGameData::UpdateSettlers);

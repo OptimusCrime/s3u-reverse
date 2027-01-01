@@ -480,10 +480,10 @@ JobResult FarmerHarvest(SettlerContext& ctx) {
     return JobResult::Next;
 }
 
-// Go into the building (MoveSettlerToBuildingTileA): 0x4f221a, 0x4f2eda,
+// Go into the building (MoveSettlerIntoBuilding): 0x4f221a, 0x4f2eda,
 // 0x4f3294.
 JobResult GoIn(SettlerContext& ctx, Job job, std::uint32_t animation) {
-    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
+    ctx.world->MoveSettlerIntoBuilding(ctx.number);
     return NextStep(ctx, job, animation);
 }
 
@@ -501,7 +501,7 @@ JobResult RunFarmer(SettlerContext& ctx, Job job) {
     case Job::FarmerGoIn: return StartSearching(ctx, Job::FarmerSearch);  // 0x70
     case Job::FarmerSearch: return FarmerSearch(ctx);
     case Job::FarmerLeaveToSow:  // 0x8f: walk out to sow
-        ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+        ctx.world->MoveSettlerToDoor(ctx.number);
         ctx.settler.slot = 1;
         ctx.settler.counter = 0;
         ctx.settler.job = Job::FarmerWalkToSow;
@@ -513,7 +513,7 @@ JobResult RunFarmer(SettlerContext& ctx, Job job) {
     case Job::FarmerBackIn:  // 0x94 and 0x9d
     case Job::FarmerRest: return RestartNow(ctx, Job::FarmerSearch);
     case Job::FarmerLeaveToHarvest:  // 0x95: walk out to harvest
-        ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+        ctx.world->MoveSettlerToDoor(ctx.number);
         ctx.settler.slot = 0;
         ctx.settler.counter = 0;
         ctx.settler.job = Job::FarmerWalkToHarvest;
@@ -570,7 +570,7 @@ JobResult FisherSearch(SettlerContext& ctx) {
         const layout::MapOffset& offset = SearchOffset(world, ctx.settler, k);
         x = building.work_x + static_cast<std::uint32_t>(offset.dx);
         y = building.work_y + static_cast<std::uint32_t>(offset.dy);
-        if (world->IsOnMap(x, y) == 0) {
+        if (!world->IsOnMap(x, y)) {
             continue;
         }
         if ((TileAt(world, x, y).terrain & kTerrainClassMask) != kTerrainClassShore ||
@@ -631,7 +631,7 @@ JobResult RunFisher(SettlerContext& ctx, Job job) {
     case Job::FisherGoIn: return StartSearching(ctx, Job::FisherSearch);  // 0x6d
     case Job::FisherSearch: return FisherSearch(ctx);
     case Job::FisherLeave:  // 0xb1: walk out
-        ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+        ctx.world->MoveSettlerToDoor(ctx.number);
         ctx.settler.counter = 0;
         ctx.settler.job = Job::FisherWalkToWater;
         return JobResult::Again;
@@ -693,7 +693,7 @@ JobResult RunWaterworker(SettlerContext& ctx, Job job) {
     case Job::WaterworkerGoIn: return StartSearching(ctx, Job::WaterworkerSearch);  // 0x73
     case Job::WaterworkerSearch: return WaterworkerSearch(ctx);
     case Job::WaterworkerLeave:  // 0xba: walk out
-        ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+        ctx.world->MoveSettlerToDoor(ctx.number);
         ctx.settler.counter = 0;
         ctx.settler.job = Job::WaterworkerWalkToWater;
         return JobResult::Again;

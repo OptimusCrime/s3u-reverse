@@ -95,7 +95,7 @@ std::int32_t AxisLimit(std::int32_t top) {
 
 // 0x4ff550: Prepares the curve and the axis of the statistics window for one player and category (smoothed history of
 // the last 256 samples).
-std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_t category) {
+void CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_t category) {
     std::memset(chart, 0, sizeof(chart));
     const std::uint8_t* samples = History(this, player, category);
     for (std::uint32_t i = 0; i < kStatisticsSamples; ++i) {
@@ -138,7 +138,6 @@ std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player, std::uint32_
     for (std::size_t v = 0; v < kAxisValues; ++v) {
         chart_axis[v] = AxisUnits(scales[scale * kAxisValues + v]);
     }
-    return 0;
 }
 
 S3RE_METHOD(0x004ff550, CGameData::BuildStatisticsChart);

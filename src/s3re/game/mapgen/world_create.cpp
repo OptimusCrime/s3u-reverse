@@ -746,7 +746,7 @@ void RemoveStrayStreamTiles(CGameData* world) {
             for (std::uint32_t entry = 1; entry <= 6; ++entry) {
                 const std::int32_t nx = x + world->offsets[entry].dx;
                 const std::int32_t ny = y + world->offsets[entry].dy;
-                if (world->IsOnMap(static_cast<std::uint32_t>(nx), static_cast<std::uint32_t>(ny)) == 0) {
+                if (!world->IsOnMap(static_cast<std::uint32_t>(nx), static_cast<std::uint32_t>(ny))) {
                     continue;
                 }
                 const std::uint8_t other = Terrain(world, nx, ny);

@@ -460,7 +460,7 @@ void CGameData::SplitAreaAtTile(std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t d = 0; d < kDirections; ++d) {
         const std::uint32_t nx = NeighbourX(x, d);
         const std::uint32_t ny = NeighbourY(y, d);
-        if (this->IsOnMap(nx, ny) == 0) {
+        if (!this->IsOnMap(nx, ny)) {
             continue;
         }
         if (TileAreaWord(this, nx, ny) == area) {
@@ -487,7 +487,7 @@ void CGameData::SplitAreaAtTile(std::uint32_t x, std::uint32_t y) {
         for (std::uint32_t tries = 0; tries < kDirections;) {
             const std::uint32_t tx = NeighbourX(cx, direction);
             const std::uint32_t ty = NeighbourY(cy, direction);
-            if (this->IsOnMap(tx, ty) != 0 && TileAreaWord(this, tx, ty) == area) {
+            if (this->IsOnMap(tx, ty) && TileAreaWord(this, tx, ty) == area) {
                 if (stepped && cx == startX && cy == startY && firstDirection == direction) {
                     done = true;  // back at the first step
                 }

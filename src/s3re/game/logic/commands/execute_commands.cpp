@@ -516,7 +516,7 @@ void LoadAmmunition(Run& run) {
         }
         const std::uint32_t x = machineX + static_cast<std::uint32_t>((world->offsets + i)->dx);
         const std::uint32_t y = machineY + static_cast<std::uint32_t>((world->offsets + i)->dy);
-        if (world->IsOnMap(x, y) == 0) {
+        if (!world->IsOnMap(x, y)) {
             continue;
         }
         world = run.world();

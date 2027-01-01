@@ -133,8 +133,8 @@ void CGameData::ScatterTerrainNear(std::uint32_t required, std::uint32_t terrain
 
 // 0x51b010: Map generation: places single objects (probably trees, stones and decorations) on random suitable tiles,
 // optionally making them block movement.
-std::uint32_t CGameData::ScatterObjects(std::uint32_t required, std::uint32_t object, std::uint32_t density,
-                                        std::uint32_t blockMode, std::uint32_t extra) {
+void CGameData::ScatterObjects(std::uint32_t required, std::uint32_t object, std::uint32_t density,
+                               std::uint32_t blockMode, std::uint32_t extra) {
     for (std::uint32_t round = 0; round < BlockArea(this, density) >> 1; ++round) {
         const std::int32_t x = RandomCoordinate(this, MapSize(this) - 2) + 1;
         const std::int32_t y = RandomCoordinate(this, MapSize(this) - 2) + 1;
@@ -145,7 +145,6 @@ std::uint32_t CGameData::ScatterObjects(std::uint32_t required, std::uint32_t ob
         TileAtOffset(this, tile).object = static_cast<std::uint8_t>(object);
         BlockTiles(this, tile, blockMode);
     }
-    return 0;
 }
 
 // 0x51b1a0: Map generation: places groups of objects around random centres (probably forests or rock fields), each

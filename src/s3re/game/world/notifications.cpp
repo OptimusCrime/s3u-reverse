@@ -32,14 +32,14 @@ constexpr std::uint32_t kTimersPerType = 10;
 
 // 0x4fec10: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless the
 // notification level hides it or the same message came from nearby a short while ago.
-std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y) {
+void CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y) {
     if (static_cast<std::int32_t>(player) != local_player) {
-        return 0;
+        return;
     }
     const NotificationKind& kind = g_notificationKinds[type];
     const auto setting = static_cast<std::int32_t>(GameConfig_NotificationLevel(&g_config));
     if (kind.level < 9 - setting) {
-        return 0;
+        return;
     }
     NotificationTimer* const timers = notification_timers[type];
     if (kind.radius != 0) {
@@ -51,7 +51,7 @@ std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t t
             }
         }
         if (recent) {
-            return 0;
+            return;
         }
     }
     // The original indexes with list - 1 in 32 bits (list 0 lies before the array).
@@ -76,7 +76,7 @@ std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t t
         break;
     }
     if (kind.radius == 0) {
-        return 0;
+        return;
     }
     for (std::uint32_t k = 0; k < kTimersPerType; ++k) {
         if (timers[k].countdown == 0) {
@@ -86,7 +86,6 @@ std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t t
             break;
         }
     }
-    return 0;
 }
 
 S3RE_METHOD(0x004fec10, CGameData::NotifyLocalPlayer);
@@ -106,7 +105,7 @@ constexpr std::int32_t kMarkerOffsetY = 6;
 
 // 0x4fee90: Shows the oldest message of a notification list: the camera jumps to its place (remembering where it was,
 // for jumping back), a marker appears there, and the message leaves the list.
-std::uint32_t CGameData::GoToNotification(std::uint32_t list) {
+void CGameData::GoToNotification(std::uint32_t list) {
     Notification* const entries = &notifications[0][0] + (list - 1) * kListEntries;
     notification_icon = g_notificationKinds[static_cast<std::uint32_t>(entries[0].type)].icon;
     const std::uint32_t seconds = (g_gameTick - jump_tick) * kTickMilliseconds / 1000u;
@@ -126,7 +125,6 @@ std::uint32_t CGameData::GoToNotification(std::uint32_t list) {
         entries[k] = entries[k + 1];
     }
     entries[kListEntries - 1].type = 0;
-    return 0;
 }
 
 S3RE_METHOD(0x004fee90, CGameData::GoToNotification);

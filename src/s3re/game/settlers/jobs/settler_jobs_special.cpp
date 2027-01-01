@@ -410,7 +410,7 @@ constexpr std::uint8_t kShipyardWorkSteps = 10;
 
 JobResult ShipyardToSlipway(SettlerContext& ctx) {
     Settler& s = ctx.settler;
-    ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+    ctx.world->MoveSettlerToDoor(ctx.number);
     s.counter = 0;
     s.job = Job::ShipyardWalkToSlipway;
     s.countdown = kShipyardWorkSteps;
@@ -594,7 +594,7 @@ JobResult ThiefChoosePile(SettlerContext& ctx) {
         const MapOffset& o = OffsetAt(world, k);
         const std::uint32_t x = s.x + static_cast<std::uint32_t>(o.dx);
         const std::uint32_t y = s.y + static_cast<std::uint32_t>(o.dy);
-        if (world->IsOnMap(x, y) == 0) {
+        if (!world->IsOnMap(x, y)) {
             continue;
         }
         const Tile& t = TileAt(world, x, y);
@@ -705,7 +705,7 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
         x = b.work_x + static_cast<std::uint32_t>(o.dx);
         y = b.work_y + static_cast<std::uint32_t>(o.dy);
         bool counted = true;
-        if (world->IsOnMap(x, y) != 0 && world->IsOnMap(x, y + 1) != 0 && world->IsOnMap(x, y + 3) != 0) {
+        if (world->IsOnMap(x, y) && world->IsOnMap(x, y + 1) && world->IsOnMap(x, y + 3)) {
             const Building& home = ctx.Workplace();
             const std::uint16_t homeArea = TileAt(world, home.door_x, home.door_y).area;
             const Tile& t = TileAt(world, x, y);
@@ -724,7 +724,7 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
                     const MapOffset& n = OffsetAt(world, i);
                     const std::uint32_t xx = x + static_cast<std::uint32_t>(n.dx);
                     const std::uint32_t yy = y + static_cast<std::uint32_t>(n.dy);
-                    if (world->IsOnMap(xx, yy) == 0) {
+                    if (!world->IsOnMap(xx, yy)) {
                         continue;
                     }
                     const std::uint8_t object = TileAt(world, xx, yy).object;
@@ -775,7 +775,7 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
 
 // 0x4f8065 / 0x4f81c4, jobs 356 / 361: to the spot.
 JobResult BeekeeperGo(SettlerContext& ctx, Job next) {
-    ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+    ctx.world->MoveSettlerToDoor(ctx.number);
     ctx.settler.counter = 0;
     ctx.settler.job = next;
     return JobResult::Again;
@@ -847,7 +847,7 @@ JobResult BeekeeperHarvested(SettlerContext& ctx) {
 JobResult BeekeeperHome(SettlerContext& ctx) {
     Settler& s = ctx.settler;
     if (s.slot == 0) {
-        ctx.world->MoveSettlerToBuildingTileA(ctx.number);
+        ctx.world->MoveSettlerIntoBuilding(ctx.number);
         s.job = Job::BeekeeperGoIn;
         ctx.Animate(0x1fd);
         return JobResult::Next;

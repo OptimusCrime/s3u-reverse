@@ -26,7 +26,7 @@ constexpr std::int32_t kObjectivesMenu = 11;  // ui_selection_mode with new game
 
 // 0x4fce90: Puts the user interface state into its start state once the world of a new or loaded game is ready (nothing
 // selected, no groups, the effect grid sized for the map).
-std::uint32_t CGameData::FinishInitialising() {
+void CGameData::FinishInitialising() {
     g_unk7dfd40 = 0;
     refresh_ui = 1;
     draw_flag_2d280 = 1;
@@ -68,7 +68,6 @@ std::uint32_t CGameData::FinishInitialising() {
         ui_selection_mode = kObjectivesMenu;
     }
     DebugLog(texts::kGameDataInitialisingDone);
-    return 0;
 }
 
 S3RE_METHOD(0x004fce90, CGameData::FinishInitialising);

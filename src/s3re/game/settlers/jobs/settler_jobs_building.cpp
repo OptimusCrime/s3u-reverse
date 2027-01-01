@@ -724,7 +724,7 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
         tx = building.work_x + static_cast<std::uint32_t>(offset.dx);
         ty = building.work_y + static_cast<std::uint32_t>(offset.dy);
         const std::uint32_t limit = world->map_size - 2;
-        const bool onMap = kind.onMapByIsOnMap ? world->IsOnMap(tx, ty) != 0 : tx < limit && ty < limit;
+        const bool onMap = kind.onMapByIsOnMap ? world->IsOnMap(tx, ty) : tx < limit && ty < limit;
         if (onMap) {
             const Building& now = BuildingAt(world, settler.building);
             const std::uint32_t offsetHere = TileOffset(tx, ty);
@@ -776,7 +776,7 @@ constexpr CutterSearch kStonecutterSearch{2,     false, kObjectFirstStone,   kOb
 // The worker steps out of the building and walks to its spot.
 // 0x4ed4a4 (job 0x1e) and 0x4ed4c3 (job 0x1f)
 JobResult LeaveBuilding(SettlerContext& ctx, J walk) {
-    ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+    ctx.world->MoveSettlerToDoor(ctx.number);
     ctx.settler.counter = 0;
     ctx.settler.job = walk;
     return JobResult::Again;
@@ -968,7 +968,7 @@ JobResult ForesterSearch(SettlerContext& ctx) {
 // The forester leaves the building with a sapling.
 // 0x4eddbe (job 0x2c)
 JobResult ForesterLeave(SettlerContext& ctx) {
-    ctx.world->MoveSettlerToBuildingTileB(ctx.number);
+    ctx.world->MoveSettlerToDoor(ctx.number);
     ctx.settler.slot = 1;
     ctx.settler.counter = 0;
     ctx.settler.job = J::ForesterWalkToSpot;
@@ -1049,7 +1049,7 @@ JobResult SawmillStart(SettlerContext& ctx) {
 }
 
 JobResult GoInside(SettlerContext& ctx, J inside, std::uint32_t animation) {
-    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
+    ctx.world->MoveSettlerIntoBuilding(ctx.number);
     ctx.settler.job = inside;
     ctx.Animate(animation);
     return JobResult::Next;

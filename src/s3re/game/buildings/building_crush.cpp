@@ -621,7 +621,7 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
         }
         const std::uint32_t tx = b.x + static_cast<std::uint32_t>(entry->dx);
         const std::uint32_t ty = b.y + static_cast<std::uint32_t>(entry->dy);
-        if (world->IsOnMap(tx, ty) != 0) {
+        if (world->IsOnMap(tx, ty)) {
             const std::uint32_t settler = TileAt(world, tx, ty).settler;
             if (settler != 0) {
                 const layout::Settler& s = world->settlers[settler];
@@ -726,7 +726,7 @@ void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
         const layout::MapOffset& entry = *(offsets + k);
         const std::uint32_t tx = x + static_cast<std::uint32_t>(entry.dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(entry.dy);
-        if (this->IsOnMap(tx, ty) != 0 && (TileAt(this, tx, ty).flags & layout::kTileHasBuilding) != 0) {
+        if (this->IsOnMap(tx, ty) && (TileAt(this, tx, ty).flags & layout::kTileHasBuilding) != 0) {
             number = TileAt(this, tx, ty).object_number;
             const Building& b = buildings[number];
             // Whether (x, y) is one of its footprint or border tiles (the whole layout is scanned).

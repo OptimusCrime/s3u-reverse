@@ -667,7 +667,7 @@ JobResult Walk(SettlerContext& ctx) {
 
 // The common start of a work chain: into the building, first job, its animation.
 JobResult StartWork(SettlerContext& ctx, Job job, std::uint32_t animation) {
-    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
+    ctx.world->MoveSettlerIntoBuilding(ctx.number);
     ctx.settler.job = job;
     ctx.Animate(animation);
     return JobResult::Next;
@@ -675,7 +675,7 @@ JobResult StartWork(SettlerContext& ctx, Job job, std::uint32_t animation) {
 
 // Soldiers: into the building, first job, the soldier animation of its place.
 JobResult StartGuard(SettlerContext& ctx, Job job) {
-    ctx.world->MoveSettlerToBuildingTileA(ctx.number);
+    ctx.world->MoveSettlerIntoBuilding(ctx.number);
     ctx.settler.job = job;
     ctx.world->SetSoldierAnimationInBuilding(ctx.number);
     return JobResult::Next;

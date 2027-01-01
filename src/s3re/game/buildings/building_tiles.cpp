@@ -21,31 +21,15 @@ constexpr std::uint8_t kSettlerInSlot = 0x40;  // Settler::flags: inside one of 
 constexpr std::uint8_t kSlotOffsetMask = 7;    // Settler::slot: low 3 bits are the slot's x offset
 constexpr std::uint32_t kStateLeftSlot = 2;    // Settler::direction after leaving a slot
 
-std::uint32_t TileIndex(std::uint32_t x, std::uint32_t y) {
-    return x * static_cast<std::uint32_t>(layout::kMapRowTiles) + y;
-}
 // Tile (x, y) (wrapping).
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
-// One of a building's two tiles: A = (x, y), B = (door_x, door_y).
-struct BuildingTile {
-    std::uint16_t Building::* x;
-    std::uint16_t Building::* y;
-};
-constexpr BuildingTile kTileA = {&Building::x, &Building::y};
-constexpr BuildingTile kTileB = {&Building::door_x, &Building::door_y};
-
-// 0x50de90 / CGameData::MoveSettlerToBuildingTileB: both functions are this body with tile A or B.
-std::uint32_t MoveSettlerToBuildingTile(CGameData* world, std::uint32_t settlerId, BuildingTile tile) {
-    Settler& settler = world->settlers[settlerId];
+void MoveSettler(CGameData* world, std::uint32_t number, std::uint16_t x, std::uint16_t y) {
+    Settler& settler = world->settlers[number];
     TileAt(world, settler.x, settler.y).settler = 0;
-    settler.x = world->buildings[settler.building].*tile.x;
-    const std::uint16_t y = world->buildings[settler.building].*tile.y;  // re-reads the building number
+    settler.x = x;
     settler.y = y;
-    const std::uint32_t index = TileIndex(settler.x, y);
-    TileAtOffset(world, static_cast<std::uint32_t>(offsetof(CGameData, tiles)) + index * kTileBytes).settler =
-        static_cast<std::uint16_t>(settlerId);
-    return index * 3;
+    TileAt(world, x, y).settler = static_cast<std::uint16_t>(number);
 }
 
 }  // namespace
@@ -75,16 +59,21 @@ void CGameData::LeaveBuildingSlot(std::uint32_t settlerId) {
     settler.direction = kStateLeftSlot;
 }
 
-// 0x50de90: Moves a settler onto the first of the two special tiles of its building (probably the building's main tile,
-// where work happens).
-void CGameData::MoveSettlerToBuildingTileA(std::uint32_t settler) { MoveSettlerToBuildingTile(this, settler, kTileA); }
+// 0x50de90: Puts a settler onto the main tile of its building.
+void CGameData::MoveSettlerIntoBuilding(std::uint32_t settler) {
+    const Building& building = buildings[settlers[settler].building];
+    MoveSettler(this, settler, building.x, building.y);
+}
 
-// 0x50df40: Moves a settler onto the door tile of its building.
-void CGameData::MoveSettlerToBuildingTileB(std::uint32_t settler) { MoveSettlerToBuildingTile(this, settler, kTileB); }
+// 0x50df40: Puts a settler onto the door tile of its building.
+void CGameData::MoveSettlerToDoor(std::uint32_t settler) {
+    const Building& building = buildings[settlers[settler].building];
+    MoveSettler(this, settler, building.door_x, building.door_y);
+}
 
 S3RE_METHOD(0x004d9940, CGameData::RemoveBuildingFromTiles);
 S3RE_METHOD(0x0050cc10, CGameData::LeaveBuildingSlot);
-S3RE_METHOD(0x0050de90, CGameData::MoveSettlerToBuildingTileA);
-S3RE_METHOD(0x0050df40, CGameData::MoveSettlerToBuildingTileB);
+S3RE_METHOD(0x0050de90, CGameData::MoveSettlerIntoBuilding);
+S3RE_METHOD(0x0050df40, CGameData::MoveSettlerToDoor);
 
 }  // namespace s3re::game

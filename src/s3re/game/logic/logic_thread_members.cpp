@@ -269,7 +269,7 @@ void CLogicThread::SelectSettlersOfType(std::uint32_t type, std::uint32_t mode) 
         const layout::MapOffset& offset = world->offsets[i];
         const std::uint32_t x = centreX + static_cast<std::uint32_t>(offset.dx);
         const std::uint32_t y = centreY + static_cast<std::uint32_t>(offset.dy);
-        if (world->IsOnMap(x, y) == 0) {
+        if (!world->IsOnMap(x, y)) {
             continue;
         }
         CGameData* const w = thread->world.get();

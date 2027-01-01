@@ -126,7 +126,7 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
         const MapOffset& o = offsets[i];
         const U tx = o.dx + x;
         const U ty = o.dy + y;
-        if (IsOnMap(tx, ty) == 0) {
+        if (!IsOnMap(tx, ty)) {
             // Original bug: i is not advanced, so this repeats forever; kept for identical behaviour.
             continue;
         }
@@ -249,7 +249,7 @@ void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
         const Settler& centre = settlers[settler];
         const U tx = centre.x + o.dx;
         const U ty = centre.y + o.dy;
-        if (IsOnMap(tx, ty) == 0) {
+        if (!IsOnMap(tx, ty)) {
             continue;
         }
         const U pile = PileOn(this, tx, ty);
@@ -283,7 +283,7 @@ void CGameData::SpellGoodsSummon(U player, U x, U y, U settler) {
         const MapOffset& o = offsets[i];
         const U tx = o.dx + x;
         const U ty = o.dy + y;
-        if (IsOnMap(tx, ty) == 0) {
+        if (!IsOnMap(tx, ty)) {
             continue;
         }
         const U pile = PileOn(this, tx, ty);

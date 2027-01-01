@@ -309,7 +309,7 @@ void UpdateLandscapeTile(CGameData* world) {
     auto object = [&]() -> std::uint8_t& { return TileAt(world, x(), y()).object; };
 
     // A field (terrain 0x16) without crops (0x55..0x6f) around turns back into grass.
-    if (TileAt(world, x(), y()).terrain == kTerrainField && world->IsOnMap(x(), y()) != 0) {
+    if (TileAt(world, x(), y()).terrain == kTerrainField && world->IsOnMap(x(), y())) {
         const U cx = x();
         const U cy = y();
         static constexpr std::int32_t kAround[7][2] = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, 1}};
@@ -362,7 +362,7 @@ void UpdateLandscapeTile(CGameData* world) {
         for (U i = 0; i <= 200; ++i) {
             const U tx = static_cast<U>(world->offsets[i].dx) + x();
             const U ty = static_cast<U>(world->offsets[i].dy) + y();
-            if (world->IsOnMap(tx, ty) != 0) {
+            if (world->IsOnMap(tx, ty)) {
                 const std::uint8_t o = TileAt(world, tx, ty).object;
                 if (o >= kObjectFirstTree && o <= kObjectLastCuttableTree) {
                     if (!treeNear && i <= 18) {

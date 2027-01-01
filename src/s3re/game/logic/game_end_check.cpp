@@ -811,7 +811,7 @@ void Mission51(Check& m) {
             for (std::uint16_t k = 0; !created;) {
                 const auto x = static_cast<std::uint16_t>(world->offsets[k].dx + 222);
                 const auto y = static_cast<std::uint16_t>(world->offsets[k].dy + 342);
-                if (world->IsOnMap(x, y) != 0) {
+                if (world->IsOnMap(x, y)) {
                     world = m.World();
                     const Tile& tile = world->tiles[x][y];
                     if ((tile.flags & layout::kTileBlocked) == 0 && tile.settler == 0) {
@@ -841,7 +841,7 @@ void Mission51(Check& m) {
     for (std::uint16_t k = 0;;) {
         const auto x = static_cast<std::uint16_t>(world->offsets[k].dx + 157);
         const auto y = static_cast<std::uint16_t>(world->offsets[k].dy + 394);
-        if (world->IsOnMap(x, y) != 0) {
+        if (world->IsOnMap(x, y)) {
             world = m.World();
             const std::uint32_t settler = world->tiles[x][y].settler;
             if (settler != 0 && static_cast<std::int32_t>(world->settlers[settler].owner) == world->local_player &&
