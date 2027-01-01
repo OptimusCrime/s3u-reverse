@@ -58,7 +58,8 @@ constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
 std::uint32_t FindPlayer(watcom::WCPtrSList<framework::CWin32Waitable>* list, framework::CWin32Waitable* value) {
     std::uint32_t index = 0;
     for (watcom::SLink* link = list->Next(nullptr, 1); link != nullptr; link = list->Next(link, 0), ++index) {
-        if (list->Equivalent(&list->ValueOf(link), &value) != 0) {
+        if (list->Equivalent(&s3re::watcom::WCPtrSList<s3re::game::framework::CWin32Waitable>::ValueOf(link), &value) !=
+            0) {
             return index;
         }
     }
@@ -95,7 +96,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setReque
         if ((setRequest & 0xff) != 0) {
             shared->requested_state = static_cast<std::int32_t>(state);
         }
-        shared->unk074 = 0;
+        shared->unk074 = nullptr;
         local_player = nullptr;
         shared->players.Clear();
         shared->last_error = 0;

@@ -48,8 +48,6 @@ namespace s3re::game {
 
 namespace {
 
-using net::NetThread;
-
 constexpr std::uint32_t kRingSize = 30;
 constexpr std::uint32_t kEmptySlot = 0xFFFFFFFFu;
 constexpr std::uint32_t kFewPings = 10;  // below: the plain average

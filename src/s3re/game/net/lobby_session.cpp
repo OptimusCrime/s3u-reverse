@@ -34,9 +34,7 @@
 #include <vector>
 
 // Our replacements called here.
-namespace s3re::game {
-// game/framework/framework_helpers.cpp
-}  // namespace s3re::game
+namespace s3re::game {}  // namespace s3re::game
 namespace s3re::watcom {
 SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self,
                           // watcom/lobby_containers.cpp
@@ -95,7 +93,7 @@ std::uint32_t lobby::LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMe
     lobby::StatusMessageQueue* const list = &session->statusList;
     watcom::SLink* const link = list->Get(0);
     if (link != nullptr) {
-        value = list->ValueOf(link);
+        value = s3re::watcom::WCQueue<s3re::game::lobby::StatusMessage>::ValueOf(link);
         list->DestroyLink(link);
     }
     *out = value;

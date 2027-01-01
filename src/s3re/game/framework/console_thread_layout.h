@@ -37,7 +37,7 @@ namespace s3re::game {
 // instance, +0x14 the command line, +0x3c its main window).
 struct CConsoleThread : framework::CGameAppDraw {
     CConsoleThread(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x4043d0
-    virtual ~CConsoleThread() noexcept(false);                                           // 0x40a860; slot 0: 0x40a820
+    ~CConsoleThread() noexcept(false) override;                                          // 0x40a860; slot 0: 0x40a820
     std::uint32_t Initialize() override;                   // own slot 4: 0x404b60 (EnterState)
     std::uint32_t Shutdown() override;                     // own slot 5: 0x405380 (LeaveState)
     framework::CWindow* CreateMainWindow() override;       // own slot 6: 0x405b00

@@ -357,7 +357,7 @@ struct ComputerPlayer : framework::CObject {
     // 0x550900
     ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number, std::uint32_t first);
     ComputerPlayer(const ComputerPlayer&) = delete;
-    virtual ~ComputerPlayer() noexcept(false);  // 0x5509d0; slot 0: 0x5509b0
+    ~ComputerPlayer() noexcept(false) override;  // 0x5509d0; slot 0: 0x5509b0
 
     // vptr                                            // 0x000 (CObject's; vtable 0x65a530)
     std::uint16_t root_notes[kRootNoteSlots];        // 0x004 notes without a parent

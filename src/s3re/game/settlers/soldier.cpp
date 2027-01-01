@@ -81,9 +81,6 @@
 
 namespace s3re::game {
 
-std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
-std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
-
 namespace {
 
 using layout::Building;
@@ -301,7 +298,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         if ((s.flags & kFlagHalfDamage) != 0) {
             damage >>= 1;
         }
-        damage = (static_cast<std::uint32_t>(world->players[s.owner].soldier_strength) * damage + kStrengthRounding) /
+        damage = (world->players[s.owner].soldier_strength * damage + kStrengthRounding) /
                  g_ruleNumbers.get().damage_divisor;
     }
     // Pikemen and the parts of seven-tile units take half.

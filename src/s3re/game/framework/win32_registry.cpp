@@ -396,6 +396,6 @@ framework::CRegistryValueInfo framework::CRegistryKey::GetValueInfo(std::uint32_
     return CRegistryValueInfo(std::string(name.data()), type);
 }
 
-framework::CRegistryValueInfo::~CRegistryValueInfo() noexcept(false) {}
+framework::CRegistryValueInfo::~CRegistryValueInfo() noexcept(false) = default;
 
 }  // namespace s3re::game

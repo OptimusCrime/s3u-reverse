@@ -104,7 +104,7 @@ S3RE_METHOD(0x00427d20, ui::CDialog::SetParent);
 
 // Takes every child out.
 ui::CScreenGroup::~CScreenGroup() noexcept(false) {
-    while (children.size() != 0) {
+    while (!children.empty()) {
         RemoveChild(children[0]);
     }
 }

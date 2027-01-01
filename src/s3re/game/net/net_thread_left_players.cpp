@@ -145,7 +145,7 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
 void LogPendingPackets(net::NetThread* thread) {
     const PendingVector& pending = thread->pending;
     DebugLog(texts::kNetNowAnnouncesPending, pending.size());
-    if (pending.size() != 0) {
+    if (!pending.empty()) {
         const net::CAnnounceType* const first = pending[0];
         std::uint32_t step = 0;
         std::memcpy(&step, first->data + 6, 4);

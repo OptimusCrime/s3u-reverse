@@ -48,7 +48,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "system/exceptions.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
 
@@ -66,11 +65,7 @@ namespace s3re::game {
 
 namespace {
 
-using lobby::CSocketError;
-
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
-
-using lobby::SocketAddress;
 
 }  // namespace
 

@@ -44,7 +44,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "system/exceptions.h"
 #include "msvc6/virtual_class.h"
 #include "game/graphics/draw_data_slot.h"
 #include "game/ai/ai_layout.h"

@@ -61,10 +61,10 @@ S3RE_METHOD(0x0056fac0, BlackBoardAgent::~BlackBoardAgent);
 
 // ---------------------------------------------------------------- the classes
 
-BlackBoardAgent::BlackBoardAgent() {}
+BlackBoardAgent::BlackBoardAgent() = default;
 // Purpose: The computer-player agent base class's destructor (restores the
 // base vtable).
-BlackBoardAgent::~BlackBoardAgent() noexcept(false) {}
+BlackBoardAgent::~BlackBoardAgent() noexcept(false) = default;
 
 // The base class's slots.
 std::uint32_t BlackBoardAgent::TakeNote(BlackBoardNote* /*note*/) { return 0; }

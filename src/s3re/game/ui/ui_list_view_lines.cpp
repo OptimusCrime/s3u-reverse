@@ -74,7 +74,7 @@ void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
 std::uint32_t ui::CListView::LayoutLines() {
     PixelRect& client = this->client;
     if (headers_shown != 0) {
-        client.top = Element()->rect.top + static_cast<std::int32_t>(header_height) + kClientInset;
+        client.top = Element()->rect.top + header_height + kClientInset;
     } else {
         client.top = Element()->rect.top + kClientInset;
     }

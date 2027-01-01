@@ -76,7 +76,6 @@ using framework::CGameAppDraw;
 using framework::CMessagedThread;
 using framework::CMessageQueue;
 using framework::CThread;
-using framework::CWin32Handle;
 using framework::CWindowedApp;
 
 }  // namespace

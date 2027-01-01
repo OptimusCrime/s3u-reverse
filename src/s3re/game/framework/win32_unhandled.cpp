@@ -1,41 +1,7 @@
-// The framework's handlers of an exception that nobody caught in a thread
-// (Win32\Classes.cpp, framework-r12): CThread::Execute 0x60e2d0 catches
-// everything its OnStart / Main / OnExit throw and passes it to the
-// thread's virtual slot 8, HandleUnhandledException(kind, exception).
+// The framework's handlers of an exception that nobody caught in a thread (Win32\Classes.cpp): CThread::Execute
+// passes it on as a kind (UnhandledKind, exceptions.h) and, for a CException, the object.
 //
-// The kinds (Execute's catch blocks):
-//   0  a Win32::CException* (heap object; its owner deletes it)
-//   1  a Win32::CStructuredException (a static copy at 0x7e8e30)
-//   2  a thrown unsigned int (null; reported as out of memory)
-//   3  anything else (an STL exception, after DebugLog of its what(), or
-//      "..."; null)
-//
-// Win32::CThread::HandleUnhandledException (0x0060e5e0): (kind, exception)
-//   ret 8. A message string. Kinds
-//   0 and 1: "CThread::HandleUnhandledException: " + Describe() (0x408e50)
-//   is built and thrown away (the leftover of a removed log call); other
-//   kinds: DebugLog("...: Unknown exception"). Then the thread to tell: the
-//   parent (+0x24) if it is a messaged thread (slot 3, then
-//   __RTDynamicCast to CMessagedThread), else the application g_app's
-//   CMessagedThread part (+0xc) if the application's thread part says it
-//   is one (slot 3; g_app is read without a null check first). With such a
-//   thread: kinds other than 1 are posted to it as message 0x600 (wParam
-//   kind, lParam exception; CMessagedThread::PostThreadMessage 0x60f480);
-//   a structured exception shows its description in a message box
-//   ("Error!", MB_ICONHAND | MB_SYSTEMMODAL) and ends the process (exit(-1)).
-//   Without one: the message gets the exception's description (kind 0:
-//   then the exception is deleted, slot 0 with flags 1), "Not enough memory
-//   for exception handling" (2) or "Got an unknown exception. This
-//   shouldn't happen!" (3), and goes to cerr (MSVCIRT's stream 0x7e92d0:
-//   operator<<(const char*), put('\n'), the flush manipulator through
-//   ostream_ApplyManipulator 0x4063f0). The message is erased and freed.
-//   EAX: not used by Execute.
-// Win32::CApplication::HandleUnhandledException (0x0060f010; ECX = the
-//   application's CThread part, reached through the thunk 0x610180):
-//   (kind, exception) ret 8: DebugLog("CApplication::HandleUnhandled
-//   Exception: Terminating the process. No destructors called"), the
-//   message as above, a message box with it and
-//   exit(-1). Never returns.
+// Win32::CThread::HandleUnhandledException (0x0060e5e0), Win32::CApplication::HandleUnhandledException (0x0060f010).
 
 #include "game/strings.h"
 #include "game/debug_log.h"
@@ -62,22 +28,12 @@ namespace s3re::game {
 
 namespace {
 
-enum ExceptionKind : std::uint32_t {
-    kKindException = 0,    // Win32::CException*
-    kKindStructured = 1,   // Win32::CStructuredException
-    kKindOutOfMemory = 2,  // a thrown unsigned int (Execute's catch (unsigned int))
-    kKindUnknown = 3,
-};
-
 constexpr std::uint32_t kMessageUnhandledException = 0x600;             // posted to the parent thread
 constexpr std::uint32_t kErrorBoxStyle = kBoxError | kBoxInFrontOfAll;  // 0x1010
 constexpr int kExitCode = -1;
 
-std::string Describe(void* exception) { return static_cast<framework::CException*>(exception)->Describe(); }
-
 [[noreturn]] void ExitProcessNow() {
     host::HostExit(kExitCode);
-    // (exit never returns; tests replace it by a stub that raises)
     S3RE_UNREACHABLE();
 }
 
@@ -104,22 +60,19 @@ framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread)
 }
 
 // The message for an exception nobody is told about (0x60e765 / 0x60f055):
-// the description, or the text of kinds 2 and 3 (their temporary's
-// allocator byte `allocator`); kind 0's exception is deleted.
+// the exception's description (the exception is deleted), or the text of the other kinds.
 void DescribeForReport(std::string* message, std::uint32_t kind, void* exception) {
     switch (kind) {
-    case kKindException:
-    case kKindStructured: {
-        *message = Describe(exception);
-        if (kind == kKindException && exception != nullptr) {
-            delete static_cast<framework::CException*>(exception);
-        }
+    case framework::kUnhandledException: {
+        auto* const thrown = static_cast<framework::CException*>(exception);
+        *message = thrown->Describe();
+        delete thrown;
         break;
     }
-    case kKindOutOfMemory:
-    case kKindUnknown: {
-        const char* const text = kind == kKindOutOfMemory ? texts::kNoMemoryForExceptionHandling.c_str()
-                                                          : texts::kUnknownExceptionShouldnt.c_str();
+    case framework::kUnhandledOutOfMemory:
+    case framework::kUnhandledUnknown: {
+        const char* const text = kind == framework::kUnhandledOutOfMemory ? texts::kNoMemoryForExceptionHandling.c_str()
+                                                                          : texts::kUnknownExceptionShouldnt.c_str();
         *message = text;
         break;
     }
@@ -134,23 +87,17 @@ S3RE_METHOD(0x0060f010, framework::CApplication::HandleUnhandledException);
 
 // Purpose: reports an exception that ended a framework thread: tells the
 // parent (or the application) thread by a message so that it can react;
-// without one, writes the description to the error stream. A structured
-// exception (a crash) with someone to tell shows an error box and ends the
-// game.
+// without one, writes the description to the error stream.
 void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
     std::string message;
-    if (kind != kKindException && kind != kKindStructured) {
+    if (kind != framework::kUnhandledException) {
         DebugLog(texts::kThreadUnknownException);
     }
 
     if (framework::CMessagedThread* const target = FindMessagedThread(this); target != nullptr) {
-        if (kind != kKindStructured) {
-            target->Post(kMessageUnhandledException, kind,
-                         static_cast<std::uintptr_t>(framework::MessageParameterOf(exception)));
-            return;
-        }
-        ShowErrorBox(Describe(exception).c_str());
-        ExitProcessNow();
+        target->Post(kMessageUnhandledException, kind,
+                     static_cast<std::uintptr_t>(framework::MessageParameterOf(exception)));
+        return;
     }
 
     DescribeForReport(&message, kind, exception);

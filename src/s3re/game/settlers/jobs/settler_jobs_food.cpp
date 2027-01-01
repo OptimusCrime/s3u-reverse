@@ -323,7 +323,7 @@ JobResult FarmFed(SettlerContext& ctx, Job job, std::uint16_t threshold) {
     SettlerTile(ctx).settler = 0;
     ctx.settler.job = job;
     ctx.settler.counter = 0;
-    const auto roll = static_cast<std::uint16_t>(ctx.world->Random());
+    const auto roll = ctx.world->Random();
     if (roll > threshold) {
         ++BuildingOf(ctx).kind_bytes[4];
     }

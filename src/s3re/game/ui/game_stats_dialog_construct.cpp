@@ -101,13 +101,13 @@ std::uint32_t OutcomeText(std::int32_t outcome) {
 }
 
 void AddColumns(ui::CListView& list) {
-    list.AddColumn(0, 16, 0, 0);
-    list.AddColumn(5, 16, 0, 0);
-    list.AddColumn(5, 24, 0, 0);
-    list.AddColumnWithTextId(kFirstStatText - 2, 0, 112, 0, 0);
-    list.AddColumnWithTextId(kFirstStatText - 1, 7, 80, 0, 0);
+    list.AddColumn(0, 16, 0, nullptr);
+    list.AddColumn(5, 16, 0, nullptr);
+    list.AddColumn(5, 24, 0, nullptr);
+    list.AddColumnWithTextId(kFirstStatText - 2, 0, 112, 0, nullptr);
+    list.AddColumnWithTextId(kFirstStatText - 1, 7, 80, 0, nullptr);
     for (std::uint32_t i = 0; i < 8; ++i) {
-        list.AddColumnWithTextId(kFirstStatText + i, 7, 64, 0, 0);
+        list.AddColumnWithTextId(kFirstStatText + i, 7, 64, 0, nullptr);
     }
 }
 

@@ -63,11 +63,6 @@ std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t ce
 // ai/ai_cell_resources.cpp
 std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
                                              const std::uint16_t* player, const std::uint16_t* goods);
-// ai/ai_small_helpers.cpp
-std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);
-// ai/ai_small_helpers.cpp
-std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
-                                   std::uint16_t* outY);
 
 namespace {
 

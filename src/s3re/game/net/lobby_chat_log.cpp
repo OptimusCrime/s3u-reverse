@@ -121,7 +121,7 @@ void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
     }
     chatLogEnabled = 1;
     OpenIfClosed(chatLog);
-    if (chatBacklog.size() != 0) {
+    if (!chatBacklog.empty()) {
         LineNames names;
         FlushBacklog(this, names);
     }

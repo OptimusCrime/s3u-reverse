@@ -299,12 +299,12 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
     case Step::LobbyZone:
         S3RE_LOG("lobby-chat: %u zone(s) shown; choosing the first", rooms);
         s.step = Step::LobbyChannel;
-        dialog->OnRoomListCell(0, 0);
+        dialog->OnRoomListCell(nullptr, 0);
         break;
     case Step::LobbyChannel:
         S3RE_LOG("lobby-chat: %u channel(s) shown; joining the first", channels);
         s.step = Step::LobbyChat;
-        dialog->JoinGroupAt(0, 0);
+        dialog->JoinGroupAt(nullptr, 0);
         break;
     case Step::LobbyChat:
         s.step = LobbyScriptGiven() ? Step::LobbyScript
@@ -325,13 +325,13 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         // host's tooling (lan_start.cpp, role "lobbyhost").
         S3RE_LOG("lobby-host: in the channel (manager state %u): clicking New Game", managerState);
         s.step = Step::Done;
-        dialog->ShowLobbyMessage(0);  // (posts the command that opens the game setup)
+        dialog->ShowLobbyMessage(nullptr);  // (posts the command that opens the game setup)
         S3RE_LOG("lobby-host: the New Game click returned (menu state %u)", thread->menuState);
         break;
     case Step::LobbyJoinGame:
         S3RE_LOG("lobby-join: %u game(s) in the channel; joining the first", games);
         s.step = Step::Done;
-        dialog->OnJoinGame(0, 0);
+        dialog->OnJoinGame(nullptr, 0);
         S3RE_LOG("lobby-join: the join returned (menu state %u)", thread->menuState);
         break;
     default: break;
@@ -529,8 +529,8 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     if (s.step == Step::Done) {
         return;
     }
-    const bool messageBox = thread->unk134 != 0 && thread->message_box != 0;
-    const bool idle = !messageBox && thread->modal_depth == 0 && thread->current_screen != 0;
+    const bool messageBox = thread->unk134 != 0 && thread->message_box != nullptr;
+    const bool idle = !messageBox && thread->modal_depth == 0 && thread->current_screen != nullptr;
 
     if (thread->menuState == kStateVideo) {
         if (++s.frames == kSettleFrames) {

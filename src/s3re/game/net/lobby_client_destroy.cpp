@@ -32,9 +32,8 @@ S3RE_METHOD(0x005dca40, lobby::LobbyClient::~LobbyClient);
 lobby::LobbyClient::~LobbyClient() noexcept(false) {
     if (session != nullptr) {
         Logout();
-        if (session != nullptr) {
-            delete session;
-        }
+
+        delete session;
     }
 }
 

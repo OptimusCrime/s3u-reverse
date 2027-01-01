@@ -121,11 +121,6 @@ namespace s3re::game::framework {
 struct CLandscapeSurface;
 }  // namespace s3re::game::framework
 
-namespace s3re::game::gfx {
-// Types of the declarations below.
-using ddraw::SurfaceDesc;
-}  // namespace s3re::game::gfx
-
 namespace s3re::game {
 
 // Our replacements called here.
@@ -177,7 +172,7 @@ std::uint32_t ConfigByte(ConfigByteFn getter) { return (Config()->*getter)() & 0
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.
 void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc) {
-    surface->Lock(0, desc, 0);
+    surface->Lock(nullptr, desc, 0);
     ddraw::UnlockChecked(surface, desc->surface);
 }
 
@@ -282,7 +277,7 @@ std::uint32_t LoadingImage(std::uint32_t image) {
 // One loading-screen draw into the back surface (0x42ea47..0x42eb09).
 void DrawLoadingImage(Setup& s, std::uint32_t image) {
     framework::CSimpleSurface* const back = s.self->draw_surface;
-    back->Lock(0, &s.desc, 0);
+    back->Lock(nullptr, &s.desc, 0);
     const gfx::Point16 point =
         gfx::MakePoint(static_cast<std::uint32_t>((g_displayWidth.get() - kLoadingImageWidth) / 2),
                        static_cast<std::uint32_t>((g_displayHeight.get() - kLoadingImageHeight) / 2));

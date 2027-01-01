@@ -58,7 +58,7 @@ constexpr std::uint8_t kTileOccupiedMask = 0x0f;  // Tile::flags bits that keep 
 // ------------------------------------------------------------------ helpers
 
 std::uint32_t RandomWord(CGameData* world) {
-    return static_cast<std::uint16_t>(world->Random());  // only AX is defined
+    return world->Random();  // only AX is defined
 }
 
 bool IsOnMap(CGameData* world, std::uint32_t x, std::uint32_t y) { return world->IsOnMap(x, y) != 0; }

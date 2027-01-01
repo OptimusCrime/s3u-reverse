@@ -345,13 +345,13 @@ void CSiedlerMainWindow::OnRButtonUp(SystemWindow* hwnd, std::uint32_t x, std::u
 // Purpose: Switches between the game's software cursor (a surface) and the
 // Windows cursor (null), and signals the change.
 std::uint32_t CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface) {
-    if (surface != 0) {
+    if (surface != nullptr) {
         mouse_surface = surface;
         if (cursor_hidden == 0) {
             cursor_hidden = 1;
             CountPointerShown(0);
         }
-        cursor = 0;
+        cursor = nullptr;
         SetPointerPicture(nullptr);
     } else {
         mouse_surface = nullptr;

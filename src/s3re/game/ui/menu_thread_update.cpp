@@ -184,7 +184,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     g_inStartupMapNewGame = false;
     // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)
 
-    if (mapFile->GetChunk(kSpecialChunk, 0) != 0) {
+    if (mapFile->GetChunk(kSpecialChunk, 0) != nullptr) {
         self->unk144 = kSpecialMission;
         mapFile->ReleaseChunk(kSpecialChunk, 0);
         self->menuState = kStateStartGame;

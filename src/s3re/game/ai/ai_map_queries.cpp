@@ -142,7 +142,7 @@ std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t AI_TerritoryRadius(const std::uint16_t* type);
-std::uint32_t AI_SiteKindOf(std::uint32_t type);
+
 void AI_TakeBestCandidate(std::uint32_t type);
 std::uint32_t AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);
 std::uint32_t AI_CountAreaSettlersOfType(const std::uint8_t* type, const std::uint16_t* area);

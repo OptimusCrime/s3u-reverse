@@ -157,7 +157,7 @@ std::uint32_t GameSettings::ValueC8() { return valueC8; }
 std::uint32_t GameSettings::FirstSetupHasParty() {
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(&this->lock);
-    return player_setups.size() != 0 && player_setups[0].Party() != kNoParty ? 1 : 0;
+    return !player_setups.empty() && player_setups[0].Party() != kNoParty ? 1 : 0;
 }
 
 S3RE_METHOD(0x00437050, GameSettings::GetRandomSeed);

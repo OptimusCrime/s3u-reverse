@@ -111,8 +111,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 
 namespace {
 
-using framework::CGameAppDraw;
-
 // A WCPtrSList link: next, the element.
 using Link = watcom::SLink;
 
@@ -242,7 +240,7 @@ std::uint32_t framework::CGameApp::StopThreads() {
             }
             if ((thread->state & kThreadRunning) != 0) {
                 DebugLog(texts::kLeavingDanglingThread);
-            } else if (thread != nullptr) {
+            } else {
                 delete thread;
             }
         }

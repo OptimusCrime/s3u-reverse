@@ -38,7 +38,7 @@ struct BannerImage : lobby::ImageDescription {
 struct CLobbyDialog : ui::CDialog {
     // 0x43e800
     CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData);
-    virtual ~CLobbyDialog() noexcept(false);  // 0x441850
+    ~CLobbyDialog() noexcept(false) override;  // 0x441850
 
     s3re::game::menus::CDrawThread* menu_thread;     // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;        // 0x00c4

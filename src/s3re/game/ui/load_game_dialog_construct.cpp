@@ -87,8 +87,8 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       select_functor(this, ui::On<&CLoadGameDialog::OnEntryChosen>),
       tab_functor(this, ui::On<&CLoadGameDialog::OnTabButton>) {
     load_button.command_id = kLoadResult;
-    list.AddColumnWithTextId(kNameColumnText, 0, 200, 0, 0);
-    list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
+    list.AddColumnWithTextId(kNameColumnText, 0, 200, 0, nullptr);
+    list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, nullptr);
     list.SetTooltipTextId(kListTooltip);
     list.selection_listener = &select_functor;
     list.Element()->SetFlag1F(1);

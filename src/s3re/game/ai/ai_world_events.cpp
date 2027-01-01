@@ -500,7 +500,6 @@ void RefreshHomeAreas() {
 }  // namespace
 
 void AI_ProcessWorldEvents(void* ecx);
-std::int32_t AI_MilitaryBuildingNearestStart(void* self, std::uint32_t player);
 
 S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
 S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);

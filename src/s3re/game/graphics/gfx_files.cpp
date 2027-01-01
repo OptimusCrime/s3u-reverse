@@ -82,7 +82,7 @@ S3RE_FUNCTION(0x005fa750, IsPathOnRemovableDrive);
 // be taken out).
 std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const std::string* path, std::uint32_t otherwise) {
     char root[4];
-    root[0] = path->size() > 0 ? (*path)[0] : '\0';
+    root[0] = !path->empty() ? (*path)[0] : '\0';
     root[1] = path->size() > 1 ? (*path)[1] : '\0';
     root[2] = path->size() > 2 ? (*path)[2] : '\0';
     root[3] = 0;

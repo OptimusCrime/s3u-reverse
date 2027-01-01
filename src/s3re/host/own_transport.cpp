@@ -909,7 +909,7 @@ void OwnTransport::HandleFrame(Computer* computer, Frame type, const std::vector
         if (to == kAllPlayers) {
             play_.Notify(message);
         } else if (LocalPlayer* const local = play_.FindLocal(to)) {
-            play_.Queue(local, message);
+            s3re::host::PlaySession::Queue(local, message);
         }
         break;
     }

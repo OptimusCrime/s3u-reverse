@@ -202,10 +202,10 @@ struct CMessageQueue : CObject {
 struct CMessagedThread : virtual CThread, virtual CMessageQueue {
     // 0x60f290 (a, b: the CThread's, when the object is just this)
     CMessagedThread(std::uint32_t a, std::uint32_t b);
-    virtual ~CMessagedThread() noexcept(false);  // 0x60f340; slot 0: 0x610210
-    std::uint32_t IsMessagedThread() override;   // slot 3: 0x466200
-    void OnStart() override;                     // slot 4: 0x60f430
-    std::uint32_t Main() override;               // slot 5: 0x60f470
+    ~CMessagedThread() noexcept(false) override;  // 0x60f340; slot 0: 0x610210
+    std::uint32_t IsMessagedThread() override;    // slot 3: 0x466200
+    void OnStart() override;                      // slot 4: 0x60f430
+    std::uint32_t Main() override;                // slot 5: 0x60f470
 
     CEvent startedEvent;  // +0x04 (each Start makes its handle and closes it)
 
@@ -275,7 +275,7 @@ struct CGameDrawThread : CGameThread {
 // Win32::CApplication: the program (own part 0xc bytes).
 struct CApplication : virtual CThread {
     explicit CApplication(void* programInstance);  // 0x60ec50
-    virtual ~CApplication() noexcept(false);       // 0x60ed50; slot 0: 0x6101a0
+    ~CApplication() noexcept(false) override;      // 0x60ed50; slot 0: 0x6101a0
     // own slot 0: 0x60ed90 (asserts: an application isn't started but run)
     virtual void Start();
     void OnStart() override { CThread::OnStart(); }                               // slot 4: 0x60e5d0
@@ -292,7 +292,7 @@ struct CApplication : virtual CThread {
 // comes from the part that has it.
 struct CWindowedApp : CApplication, CMessagedThread {
     CWindowedApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x60f6b0
-    virtual ~CWindowedApp() noexcept(false);                                           // 0x60f7c0; slot 0: 0x6102b0
+    ~CWindowedApp() noexcept(false) override;                                          // 0x60f7c0; slot 0: 0x6102b0
     void Start() override;                                                             // own slot 0: 0x60f860
     virtual std::uint32_t OnException(std::uint32_t kind, std::uintptr_t exception);   // own slot 1: 0x60f8b0
     void OnStart() override;                                                           // slot 4: 0x60f880
@@ -321,7 +321,7 @@ struct CDirectXApplication : CWindowedApp {
 // DirectX::CGameApp: the application with its game threads.
 struct CGameApp : CDirectXApplication {
     CGameApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b52a0
-    virtual ~CGameApp() noexcept(false);                                           // 0x5b53d0; slot 0: 0x5b8760
+    ~CGameApp() noexcept(false) override;                                          // 0x5b53d0; slot 0: 0x5b8760
     std::uint32_t SetActive(std::uint32_t nowActive) override;                     // own slot 2: 0x5b5620
     virtual std::uint32_t StopThreads();                                           // own slot 3: 0x5b5730
     virtual std::uint32_t Initialize();                                            // own slot 4: 0x5b5550
@@ -335,7 +335,7 @@ struct CGameApp : CDirectXApplication {
 // DirectX::CGameAppDraw: a game application with a main window.
 struct CGameAppDraw : CGameApp {
     CGameAppDraw(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b58d0
-    virtual ~CGameAppDraw() noexcept(false);                                           // 0x5b59d0; slot 0: 0x5b8830
+    ~CGameAppDraw() noexcept(false) override;                                          // 0x5b59d0; slot 0: 0x5b8830
     std::uint32_t Initialize() override;                                               // own slot 4: 0x5b5a40
     std::uint32_t Shutdown() override;                                                 // own slot 5: 0x5b5cb0
     // own slot 6: the main window (the class above keeps it; the original's could also hand it over)

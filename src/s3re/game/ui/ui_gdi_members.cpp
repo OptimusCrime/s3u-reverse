@@ -92,9 +92,6 @@ struct ScreenPixelFormat {
 };
 static_assert(sizeof(ScreenPixelFormat) == 0x20);
 
-using ddraw::kSurfaceLost;
-using ddraw::kWasStillDrawing;
-
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
 
 constexpr std::uint32_t kTooltipFont = 12;        // Dialog::Font index for measuring
@@ -155,7 +152,7 @@ std::uint32_t ui::CTextView::FillBackground(framework::CSurface* surface, const 
 std::uint32_t ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
     const ui::CScreenElement* const element = Element();
     bool inDropdown = false;
-    if (element->parent != 0) {
+    if (element->parent != nullptr) {
         inDropdown = typeid(*element->parent) == typeid(CDropdown);
     }
     if (!inDropdown && element->flag1f != 0) {

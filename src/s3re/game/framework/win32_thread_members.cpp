@@ -89,7 +89,7 @@ framework::CGameThread::CGameThread()
 // new thread has created it (so that messages can be posted to it at once).
 std::uint32_t framework::CMessagedThread::Start(void* parent) {
     auto* const thread = this;
-    thread->startedEvent.Create(0, 0, 0, 0);
+    thread->startedEvent.Create(nullptr, 0, 0, nullptr);
     framework::CThread* const threadPart = thread;
     threadPart->Start(static_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = Win32_GetTimeout(kTimeoutStart);

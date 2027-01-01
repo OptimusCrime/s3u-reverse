@@ -45,8 +45,6 @@ namespace s3re::game {
 
 namespace {
 
-using framework::CGameDrawer;
-
 constexpr std::uint32_t kAllExceptions = 0x7f;  // the Watcom containers' exception flags (+4)
 
 // A WCPtrSList link: next, then the element.

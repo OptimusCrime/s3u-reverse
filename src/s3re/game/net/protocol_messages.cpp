@@ -581,7 +581,7 @@ S3RE_METHOD(0x00601e20, framework::CLMMessageBlock::Clear);
 std::uint32_t framework::CLMMessageBlock::Clear() {
     CLMMessageBlock* const block = this;
     Lobby_FreeBlock_601250(&block->block);
-    block->key = 0;
+    block->key = nullptr;
     block->firstSent = 0;
     block->resendAt = 0;
     block->resends = 0;

@@ -61,7 +61,6 @@ namespace s3re::game {
 
 using lobby::LobbyClient;
 using lobby::LobbySession;
-using lobby::Player;
 
 namespace {
 
@@ -105,14 +104,14 @@ S3RE_METHOD(0x005dcbd0, lobby::LobbyClient::NewSession);
 // login), handing it the client's saved vector.
 void lobby::LobbyClient::NewSession() {
     LobbyClient* const client = this;
-    if (client->session != 0) {
-        delete client->session;
-    }
-    client->session = 0;
+
+    delete client->session;
+
+    client->session = nullptr;
     client->unkB1 = 0;
     client->loggedIn = 0;
     client->session = AllocateSession();
-    if (client->session == 0) {
+    if (client->session == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
     client->session->SetIndexServers(client->indexServerAddresses);

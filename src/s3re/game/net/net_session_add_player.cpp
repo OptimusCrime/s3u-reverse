@@ -124,7 +124,7 @@ std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id
     std::uint8_t added = 1;
     try {
         if (g_gameSettings->IsSavegame() == 0) {
-            added = static_cast<std::uint8_t>(g_gameSettings->AddNetPlayer((self)->GetPlayer(id), kAllPlayers));
+            added = g_gameSettings->AddNetPlayer((self)->GetPlayer(id), kAllPlayers);
         }
     } catch (...) {
         LogAndPass(texts::kLobGetPlayerFromId2);

@@ -67,7 +67,6 @@ constexpr std::uint32_t kPreviewWidth = 256;  // 0x100
 constexpr std::int32_t kBriefingSize = 160;   // the briefing's scaled preview (0xa0)
 
 constexpr std::uint32_t kRed565 = 0xf800;  // a 16-bit RGB565 surface's red mask
-using ddraw::kSurfaceLost;
 
 // The rectangles (before ScaleBy4).
 constexpr std::uint32_t kMapSelectRect[4] = {70, 35, 166, 99};

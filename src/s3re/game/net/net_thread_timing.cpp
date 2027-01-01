@@ -26,8 +26,6 @@ namespace s3re::game {
 
 namespace {
 
-using net::NetThread;
-
 // The float constants as stored in S3.EXE.
 constexpr float kLongFactor = 2.5f;       // 0x657504
 constexpr float kShortFactor = 2.4f;      // 0x657514

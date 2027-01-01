@@ -99,15 +99,15 @@ CCampaignDialog::~CCampaignDialog() noexcept(false) {
     }
 }
 
-CMapSelectDialog::~CMapSelectDialog() noexcept(false) {}
+CMapSelectDialog::~CMapSelectDialog() noexcept(false) = default;
 
-CGameSetupDialog::~CGameSetupDialog() noexcept(false) {}
+CGameSetupDialog::~CGameSetupDialog() noexcept(false) = default;
 
-CMainMenu::~CMainMenu() noexcept(false) {}
+CMainMenu::~CMainMenu() noexcept(false) = default;
 
-CNationSelectDialog::~CNationSelectDialog() noexcept(false) {}
+CNationSelectDialog::~CNationSelectDialog() noexcept(false) = default;
 
-CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {}
+CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) = default;
 
 // Under the shared data's lock: a dialog closed before joining or hosting
 // sends the net thread back to idle, then wakes it.
@@ -120,6 +120,6 @@ CConnectionDialog::NetThreadRelease::~NetThreadRelease() {
     shared->net_to_event->Pulse();
 }
 
-CConnectionDialog::~CConnectionDialog() noexcept(false) {}
+CConnectionDialog::~CConnectionDialog() noexcept(false) = default;
 
 }  // namespace s3re::game

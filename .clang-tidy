@@ -4,6 +4,9 @@
 #   narrowing-conversions, signed-char-misuse, implicit-widening, integer-division, switch-missing-default-case:
 #     the widths and signs are the original's (docs/coding_style.md, section 1)
 #   avoid-c-arrays, include-cleaner, trailing-return-type: they would rewrite everything for little
+#   parent-virtual-call, forward-declaration-namespace, misplaced-const, multi-level-implicit-pointer-conversion,
+#     misplaced-widening-cast, pointer-arithmetic-on-polymorphic-object, branch-clone: looked through on 2027-01-01,
+#     every finding was meant so
 Checks: >
   -*,
   bugprone-*,
@@ -15,11 +18,16 @@ Checks: >
   -bugprone-switch-missing-default-case,
   -bugprone-reserved-identifier,
   -bugprone-exception-escape,
+  -bugprone-parent-virtual-call,
+  -bugprone-forward-declaration-namespace,
+  -bugprone-multi-level-implicit-pointer-conversion,
+  -bugprone-misplaced-widening-cast,
+  -bugprone-pointer-arithmetic-on-polymorphic-object,
+  -bugprone-branch-clone,
   performance-*,
   -performance-enum-size,
   -performance-no-int-to-ptr,
   misc-definitions-in-headers,
-  misc-misplaced-const,
   misc-redundant-expression,
   misc-static-assert,
   misc-unused-alias-decls,

@@ -262,11 +262,11 @@ const std::vector<Step> kMenusScript = {
     {"open credits", kMain, kCMainMenu, kIdle, Op::Click, kMainCredits},
     {"credits: close", kCredits, kCCreditsDialog, kIdle, Op::Click, kCreditsButton},
     {"option button", kMain, kCMainMenu, kIdle, Op::Click, kMainOption},
-    {"option-box", kMain, 0, kBox, Op::Screen, 0},
-    {"option box: OK", kMain, 0, kBox, Op::BoxOk, 0},
+    {"option-box", kMain, nullptr, kBox, Op::Screen, 0},
+    {"option box: OK", kMain, nullptr, kBox, Op::BoxOk, 0},
     {"option button again", kMain, kCMainMenu, kIdle, Op::Click, kMainOption},
-    {"option-box-again", kMain, 0, kBox, Op::Screen, 0},
-    {"option box again: OK", kMain, 0, kBox, Op::BoxOk, 0},
+    {"option-box-again", kMain, nullptr, kBox, Op::Screen, 0},
+    {"option box again: OK", kMain, nullptr, kBox, Op::BoxOk, 0},
     {"online help", kMain, kCMainMenu, kIdle, Op::Click, kMainHelp},
     {"main-menu-last", kMain, kCMainMenu, kIdle, Op::Screen, 0},
     {"quit", kMain, kCMainMenu, kIdle, Op::Click, kMainQuit},
@@ -358,7 +358,7 @@ const std::vector<Step> kCancelsScript = {
     {"game setup: OK", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupOk},
     {"game-launch", kLaunch, kCGameLaunchDialog, kIdle, Op::Screen, 0},
     {"game launch: Cancel", kLaunch, kCGameLaunchDialog, kIdle, Op::Click, kLaunchCancel},
-    {"after-launch-cancel", kAnyState, 0, kIdle, Op::Screen, 0},
+    {"after-launch-cancel", kAnyState, nullptr, kIdle, Op::Screen, 0},
 };
 
 // CGameSetupDialog members (game_setup_dialog_construct.cpp): the game name
@@ -449,8 +449,8 @@ const std::vector<Step> kLeftoversScript = {
     {"map selection: OK", kSetup, kCGameSetupDialog, kModal, Op::Click, kMapSelectOk},
     {"game-setup", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
     {"goods objective", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupGoodsObjective},
-    {"goods-objective-box", kSetup, 0, kBox, Op::Screen, 0},
-    {"goods objective: OK", kSetup, 0, kBox, Op::BoxOk, 0},
+    {"goods-objective-box", kSetup, nullptr, kBox, Op::Screen, 0},
+    {"goods objective: OK", kSetup, nullptr, kBox, Op::BoxOk, 0},
     {"game-setup-goods", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
     {"duel", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupDuel},
     {"game-setup-duel", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
@@ -598,7 +598,7 @@ void ChooseSave(game::CLoadGameDialog* dialog) {
         return;
     }
     S3RE_LOG("menu-script: choosing entry %d ('%s')", index, wanted.c_str());
-    dialog->OnEntryChosen(0, index);
+    dialog->OnEntryChosen(nullptr, index);
     S3RE_LOG("menu-script: the choice returned");
 }
 
@@ -635,7 +635,7 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
     }
     S3RE_LOG("menu-script: choosing map %d ('%s')", index, wanted.c_str());
     dialog->map_list.SetSelection(static_cast<std::uint32_t>(index), 1);
-    dialog->OnMapSelected(0, static_cast<std::uint32_t>(index));
+    dialog->OnMapSelected(nullptr, static_cast<std::uint32_t>(index));
     S3RE_LOG("menu-script: the map choice returned");
 }
 
@@ -853,7 +853,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
     if (s.steps == nullptr || s.next >= s.steps->size()) {
         return;
     }
-    const bool box = thread->unk134 != 0 && thread->message_box != 0;
+    const bool box = thread->unk134 != 0 && thread->message_box != nullptr;
     const std::string screen = ClassNameOf(thread->current_screen);
     if (thread->menuState != s.lastState || screen != s.lastScreen || box != s.lastBox) {
         S3RE_LOG("menu-script: menu state %u, screen %s%s", thread->menuState, screen.c_str(),
@@ -881,11 +881,11 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         }
         return;
     }
-    const bool idle = !box && thread->modal_depth == 0 && thread->current_screen != 0;
+    const bool idle = !box && thread->modal_depth == 0 && thread->current_screen != nullptr;
     const bool ready = StateMatches(step.state, thread->menuState) &&
                        (step.screen == nullptr || step.screen == screen) &&
                        (step.wait == Wait::Box     ? box
-                        : step.wait == Wait::Modal ? !box && ModalMapSelect(thread) != 0
+                        : step.wait == Wait::Modal ? !box && ModalMapSelect(thread) != nullptr
                                                    : idle);
     if (!ready) {
         s.frames = 0;

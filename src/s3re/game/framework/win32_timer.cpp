@@ -128,7 +128,6 @@ Fn Proc(void* module, const GameText& name) {
 }  // namespace
 
 std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period, std::uint32_t resume);
-std::uint32_t Win32_CTimer_Stop(CTimer* self);
 
 S3RE_METHOD(0x0060cc70, framework::CTimer::CTimer);
 S3RE_FUNCTION(0x0060d0a0, Win32_CTimer_Start);

@@ -51,7 +51,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "system/exceptions.h"
 #include "system/windowing.h"
 #include "game/call.h"
 #include "game/framework/directx_game_app_layout.h"

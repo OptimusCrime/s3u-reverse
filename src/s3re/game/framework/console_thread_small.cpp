@@ -348,11 +348,11 @@ void CConsoleThread::EnterGame() {
     ++step_key_b8;
     object4c = std::make_unique<MessageQueue>(kQueueSize);
     object50 = std::make_unique<MessageQueue>(kQueueSize);
-    event78.Create(0, 0, 1, 0);
-    event64.Create(0, 0, 0, 0);
+    event78.Create(nullptr, 0, 1, nullptr);
+    event64.Create(nullptr, 0, 0, nullptr);
     const std::uint32_t localPlayer = g_gameSettings.get().LocalPlayerId() & 0xff;
     g_graphicsDataLock = std::make_unique<framework::CSemaphore>();
-    Win32_CSemaphore_Create(g_graphicsDataLock.get(), 0, 0, 1, nullptr);
+    Win32_CSemaphore_Create(g_graphicsDataLock.get(), nullptr, 0, 1, nullptr);
     const bool multiplayer = (g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
     // Both threads are CNetThreadBase.
     net::NetThreadBase* netThread = nullptr;
@@ -399,7 +399,7 @@ void framework::CWindowedApp::HandleUnhandledException(std::uint32_t kind, void*
 }
 
 // (Its mutex and events and the application base go by themselves.)
-CConsoleThread::~CConsoleThread() noexcept(false) {}
+CConsoleThread::~CConsoleThread() noexcept(false) = default;
 
 S3RE_METHOD(0x00404b10, CConsoleThread::OnExit);
 S3RE_METHOD(0x0040a7f0, framework::CWindowedApp::HandleUnhandledException);

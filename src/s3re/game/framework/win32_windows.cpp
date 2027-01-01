@@ -274,10 +274,10 @@ std::uintptr_t framework::CGameMainWindow::WindowProc(SystemWindow* hwnd, std::u
 }
 
 // Purpose: destructor of the window base class.
-framework::CWindowBase::~CWindowBase() noexcept(false) {}
+framework::CWindowBase::~CWindowBase() noexcept(false) = default;
 
 // Purpose: destructor of a framework window.
-framework::CWindow::~CWindow() noexcept(false) {}
+framework::CWindow::~CWindow() noexcept(false) = default;
 
 // Purpose: destructor of the game's window (forgets the main window).
 framework::CGameMainWindow::~CGameMainWindow() noexcept(false) { g_gameMainWindow = nullptr; }

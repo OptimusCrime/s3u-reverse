@@ -74,7 +74,7 @@ void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
 
 void TrySound(GameConfig* self, framework::CDirectSound* sound) {
     try {
-        sound->Connect(0);
+        sound->Connect(nullptr);
         sound->Disconnect();
         self->has_direct_sound = 1;
     } catch (framework::CDirectSoundException* exception) {

@@ -138,7 +138,7 @@ std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint3
 // Purpose: The chat room's player list was scrolled: keeps which player is
 // at the top and how far below the selected one is, for Refresh.
 void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, std::uint32_t top) {
-    if (players.size() == 0) {
+    if (players.empty()) {
         shown_offset = 0;
         first_shown = kNone;
         selected = kNone;
@@ -184,7 +184,7 @@ void CLobbyDialog::Refresh(const game::lobby::ChatMessages& received) {
     PlacePlayerSelection(*this, oldSelected, oldFirstShown, oldShownOffset);
     FillGameList(&room_game_list);
     UpdatePrivateChatSlots();
-    private_button.SetChecked(messages.size() != 0 ? 1 : 0);
+    private_button.SetChecked(!messages.empty() ? 1 : 0);
     for (const game::lobby::ChatMessage& message : received) {
         AppendMessage(*this, message);
     }

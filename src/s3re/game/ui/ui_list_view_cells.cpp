@@ -108,7 +108,7 @@ std::uint32_t ui::CListView::UpdateScrollBar() {
     scroll_bar.SetRange(top_line, static_cast<std::int32_t>(lines.size()), fully_visible_lines);
     std::int32_t y = elementTop;
     if (headers_shown != 0) {
-        y += static_cast<std::int32_t>(header_height);
+        y += header_height;
     }
     // The element's rect, read afresh each time (as the original).
     auto rect = [&]() -> const PixelRect& { return Element()->rect; };

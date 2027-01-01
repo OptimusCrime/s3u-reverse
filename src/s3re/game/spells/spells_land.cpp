@@ -87,14 +87,10 @@ layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t,
                                          std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                          std::uint32_t a2);  // environment/map_effects.cpp
-// environment/map_effects.cpp
-void Win32_ThrowAssertmentFailed(const char* expression, const char* file,
-                                 std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
 using layout::MapEffect;
-using layout::MapEffectTable;
 using layout::MapOffset;
 using layout::Tile;
 using U = std::uint32_t;

@@ -105,13 +105,13 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
         return track;
     }
     const std::int32_t position = bar.position;
-    const std::int32_t rest = static_cast<std::int32_t>(Minus(range, position));
+    const std::int32_t rest = Minus(range, position);
     std::int32_t visible = bar.page;
     if (visible >= rest) {
         visible = rest;
     }
     const std::int32_t top = track.top;
-    const std::int32_t height = static_cast<std::int32_t>(Minus(track.bottom, top));
+    const std::int32_t height = Minus(track.bottom, top);
     const double thumbHeight = static_cast<double>(visible) / static_cast<double>(range) * height + 0.5;
     const std::int32_t thumbSize = msvc6::Truncated(thumbHeight);
     const double thumbTop =

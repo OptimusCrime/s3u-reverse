@@ -230,7 +230,7 @@ void TryLogOn(CLogonStatusDialog* self, lobby::PatchInfos& infos) {
 // 0x43b49c..0x43b5f2: the try block of state 2.
 void ListServers(CLogonStatusDialog* self) {
     self->servers = Client(self)->GetLobbyServerNames();
-    if (self->servers.size() == 0) {
+    if (self->servers.empty()) {
         return;
     }
     self->state = poll::kConnecting;

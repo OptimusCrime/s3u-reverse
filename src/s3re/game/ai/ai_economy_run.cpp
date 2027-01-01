@@ -78,7 +78,7 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
     std::uint8_t on = 0;
     if (stock < static_cast<std::uint8_t>(entry / kShortBelow) && shortFlag() == 0 && !HasBasicEconomy()) {
         on = 1;
-    } else if (!(static_cast<std::int32_t>(stock) > entry / kEnoughAbove && shortFlag() != 0)) {
+    } else if (static_cast<std::int32_t>(stock) <= entry / kEnoughAbove || shortFlag() == 0) {
         return;
     }
     const std::uint16_t player = g_aiPlayerNumber;

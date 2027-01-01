@@ -33,7 +33,7 @@ struct CLogonDialog : ui::CDialog {
     CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                  std::uint32_t unknown, std::uint32_t fillIn, const std::string* nameText,
                  const std::string* passwordText, std::uint32_t remember);  // 0x438d70
-    virtual ~CLogonDialog() noexcept(false);                                // 0x44f340
+    ~CLogonDialog() noexcept(false) override;                               // 0x44f340
 
     s3re::game::MenuSharedData* shared;           // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;     // 0x00c4
@@ -68,7 +68,7 @@ struct CLogonStatusDialog : ui::CDialog {
     CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                        const std::string* nameText, const std::string* passwordText, std::uint32_t newPlayer,
                        std::uint32_t rememberLogin);  // 0x43a5a0
-    virtual ~CLogonStatusDialog() noexcept(false);    // 0x44f780
+    ~CLogonStatusDialog() noexcept(false) override;   // 0x44f780
 
     s3re::game::MenuSharedData* shared;             // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;       // 0x00c4
@@ -97,7 +97,7 @@ struct CLogonStatusDialog : ui::CDialog {
 struct CDownloadDialog : ui::CDialog {
     // 0x43cad0
     CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData);
-    virtual ~CDownloadDialog() noexcept(false);  // 0x43d090
+    ~CDownloadDialog() noexcept(false) override;  // 0x43d090
 
     s3re::game::menus::CDrawThread* draw_thread;                         // 0x00c0
     s3re::game::MenuSharedData* shared;                                  // 0x00c4
@@ -115,7 +115,7 @@ struct CDownloadDialog : ui::CDialog {
 // CCreatePlayerDialog: a new lobby player.
 struct CCreatePlayerDialog : ui::CDialog {
     CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x43bf90
-    virtual ~CCreatePlayerDialog() noexcept(false);                                         // 0x44ec50
+    ~CCreatePlayerDialog() noexcept(false) override;                                        // 0x44ec50
 
     s3re::game::menus::CDrawThread* owner;            // 0x00c0 the menu thread that runs it
     s3re::game::gfx::CGraphicsData* graphics;         // 0x00c4
@@ -138,7 +138,7 @@ struct CCreatePlayerDialog : ui::CDialog {
 // CCreateGroupDialog: a new room.
 struct CCreateGroupDialog : ui::CDialog {
     CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x43d9a0
-    virtual ~CCreateGroupDialog() noexcept(false);                                         // 0x44efc0
+    ~CCreateGroupDialog() noexcept(false) override;                                        // 0x44efc0
 
     s3re::game::menus::CDrawThread* owner;                  // 0x00c0 the menu thread that runs it
     s3re::game::gfx::CGraphicsData* graphics;               // 0x00c4

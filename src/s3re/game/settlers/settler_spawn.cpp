@@ -76,7 +76,6 @@ namespace {
 
 using layout::Building;
 using layout::MapOffset;
-using layout::Player;
 using layout::Settler;
 using layout::Tile;
 

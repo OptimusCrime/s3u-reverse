@@ -326,7 +326,7 @@ S3RE_METHOD(0x005824d0, ai::BlackBoardNote::FindChildOfType);
 s3re::game::ai::BlackBoardNote* ai::BlackBoardNote::FindChildOfType(std::uint32_t type) {
     std::uint16_t child = first_child;
     if (child == kNoNote) {
-        return 0;
+        return nullptr;
     }
     ComputerPlayer* player = g_aiPlayer;
     do {
@@ -336,7 +336,7 @@ s3re::game::ai::BlackBoardNote* ai::BlackBoardNote::FindChildOfType(std::uint32_
         }
         child = candidate->next_sibling;
     } while (child != kNoNote);
-    return 0;
+    return nullptr;
 }
 
 // ---------------------------------------------------------------- the note tree (package A3)

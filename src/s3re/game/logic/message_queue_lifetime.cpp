@@ -39,7 +39,7 @@ namespace s3re::game {
 // logic and network threads) with its event and lock.
 MessageQueue::MessageQueue(std::uint32_t capacity_)
     : CWin32Waitable(nullptr, 0), buffer(capacity_), capacity(capacity_), read(0), write(0), count(0), peak(0) {
-    event.Create(0, 0, 0, 0);
+    event.Create(nullptr, 0, 0, nullptr);
     Set(event.GetHandle(), 0);
 }
 

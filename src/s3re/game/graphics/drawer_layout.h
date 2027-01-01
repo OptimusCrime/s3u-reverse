@@ -76,7 +76,7 @@ inline constexpr std::int32_t kNoLabelText = -1;
 
 struct CDrawer : framework::CGameDrawer {
     CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag);  // 0x42c820
-    virtual ~CDrawer() noexcept(false);                                 // 0x42ca00; slot 0: 0x42c9b0
+    ~CDrawer() noexcept(false) override;                                // 0x42ca00; slot 0: 0x42c9b0
     std::uint32_t RestoreSurfaces() override;                           // slot 4: 0x42cb30
     void ReleaseSurfaces(std::uint32_t keepGraphics) override;          // slot 5: 0x42caa0
     std::uint32_t SetConfiguredDisplayMode() override;                  // slot 10: 0x42ca70

@@ -112,7 +112,7 @@ S3RE_METHOD(0x005b6670, framework::CGameDrawThread::OnExit);
 // Purpose: starts a game thread, with the application as its parent.
 std::uint32_t framework::CGameThread::Start() {
     framework::CApplication* const app = g_app;
-    framework::CThread* parent = 0;
+    framework::CThread* parent = nullptr;
     if (app != nullptr) {
         // The application's virtual base: its vbtable (at +4) holds the offset.
         parent = app;

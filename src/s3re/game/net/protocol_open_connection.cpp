@@ -51,7 +51,6 @@ namespace {
 
 using lobby_protocol::PlayerIndexVector;
 
-using lobby_protocol::LobbyProtocol;
 using lobby_protocol::PlayerIndex;
 
 constexpr std::uint32_t kAnswerAccept = 1;

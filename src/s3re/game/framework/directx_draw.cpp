@@ -126,8 +126,6 @@ namespace {
 
 using framework::CDirectDraw;
 using framework::CFlipSurface;
-using framework::COffscreenSurface;
-using framework::COverlaySurface;
 using framework::CPalette;
 using framework::CSimpleSurface;
 using framework::CSurface;
@@ -583,7 +581,7 @@ std::int32_t DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self
 
 S3RE_METHOD(0x005bf790, framework::CPrimarySurface::CPrimarySurface);
 
-framework::CPrimarySurface::CPrimarySurface() {}
+framework::CPrimarySurface::CPrimarySurface() = default;
 
 S3RE_FUNCTION(0x005bf800, DirectX_CPrimarySurface_Create);
 
@@ -687,7 +685,7 @@ S3RE_METHOD(0x005bfba0, framework::COverlaySurface::COverlaySurface);
 
 // Purpose: Constructor of an overlay surface wrapper (the hardware mouse
 // cursor).
-framework::COverlaySurface::COverlaySurface() {}
+framework::COverlaySurface::COverlaySurface() = default;
 
 S3RE_METHOD(0x005bfbc0, framework::COverlaySurface::Create);
 

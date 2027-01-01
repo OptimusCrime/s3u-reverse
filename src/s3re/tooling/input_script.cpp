@@ -116,7 +116,6 @@
 #include "game/world.h"
 #include "log.h"
 #include "system/clock.h"
-#include "system/environment_variables.h"
 #include "system/threads.h"
 #include "tooling/input_codes.h"
 #include "tooling/input_inject.h"

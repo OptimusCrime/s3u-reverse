@@ -81,8 +81,6 @@ namespace {
 constexpr std::uint32_t kDrawDataWaitKind = 3;  // App::WaitTime's kind for the draw data
 constexpr std::uint32_t kNoDrawerSleep = 60;    // ms per step without a drawer
 
-using gfx::CDrawThread;
-
 void LogNoDrawData() { DebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
 }  // namespace

@@ -80,10 +80,10 @@ S3RE_METHOD(0x006049c0, lobby_protocol::PlayerProtocol::Update);
 // marks the connection timed out when nothing has come back for too long.
 void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     bool idle = false;
-    if (sendQueue.size() != 0) {
+    if (!sendQueue.empty()) {
         SendQueuedMessages(now);
     }
-    if (sentBlocks.count == 0 && pending.size() == 0 && acknowledged == nextReceived + 1) {
+    if (sentBlocks.count == 0 && pending.empty() && acknowledged == nextReceived + 1) {
         idle = true;
     }
 
@@ -117,11 +117,11 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
                 // block: the block itself keeps its times.)
                 resend.Append(*walk.Entry().Value());
             }
-            resent = resend.size() != 0;
+            resent = !resend.empty();
         }
         if (resent) {
             framework::CLMMessageBlock first(resend[0]);
-            if (pending.size() != 0) {
+            if (!pending.empty()) {
                 lobby::CLMAcknowledgeMessages acknowledge;
                 for (const std::uint32_t id : pending) {
                     acknowledge.WriteDword(id);

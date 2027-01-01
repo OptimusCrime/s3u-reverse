@@ -82,7 +82,6 @@
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/directx_input_layout.h"
-#include "game/framework/structured_exception.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
@@ -104,8 +103,6 @@ namespace s3re::game {
 std::string Win32_PlaceMessage(const char* text, const char* file, std::int32_t line);
 
 namespace {
-
-using framework::CHResult;
 
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
@@ -183,7 +180,7 @@ std::string framework::CHResult::Describe() {
     return buffer;
 }
 
-framework::CHResult::~CHResult() noexcept(false) {}
+framework::CHResult::~CHResult() noexcept(false) = default;
 
 namespace {
 
@@ -285,8 +282,8 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
 // frees the message
 // ---------------------------------------------------------------------------
 
-framework::CException::~CException() noexcept(false) {}
+framework::CException::~CException() noexcept(false) = default;
 
-S3RE_METHOD(0x0060e490, CStructuredException::~CStructuredException);
+S3RE_METHOD(0x00610800, framework::CObject::CObject);
 
 }  // namespace s3re::game

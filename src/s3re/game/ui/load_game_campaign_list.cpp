@@ -89,7 +89,7 @@ S3RE_METHOD(0x0047ad90, CLoadGameDialog::FillCampaignList);
 void CLoadGameDialog::FillCampaignList() {
     std::int32_t missions = kMissionsBase;
     list.Clear();
-    list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
+    list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, nullptr);
     indices.Clear();
     if ((g_config.get().HasMissionCD() & 0xff) != 0) {
         missions = kMissionsWithCd;

@@ -55,7 +55,6 @@
 namespace s3re::game {
 
 using namespace ai;
-using layout::kPlayers;
 
 // Our replacements called here.
 // ai/ai_site_queries.cpp

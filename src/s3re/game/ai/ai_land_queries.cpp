@@ -51,8 +51,6 @@
 namespace s3re::game {
 
 using namespace ai;
-using layout::kMapRowTiles;
-using layout::kPlayers;
 
 // Our replacements called here.
 std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t xArg, std::uint32_t yArg, std::uint32_t kind);  // below
@@ -80,7 +78,6 @@ void Step(WrappedPos* position, std::uint32_t direction) { position->Step(direct
 
 }  // namespace
 
-std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);
 void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t* dy);

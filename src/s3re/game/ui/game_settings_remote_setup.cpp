@@ -89,8 +89,6 @@ namespace s3re::game {
 
 namespace {
 
-using fileformats::CMapFile;
-
 constexpr std::uint32_t kChunkGame = 0x1a;  // the savegame's game values (fileformats/savegame_chunks.h)
 constexpr std::uint32_t kChunkMapInfo = 1;
 constexpr std::uint32_t kChunkRandomMap = 5;

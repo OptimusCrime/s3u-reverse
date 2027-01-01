@@ -99,11 +99,11 @@ void ClearSyncList(net::NetSession* session) {
     net::SyncInfoIterator iterator(session->sync_list);
     while (++iterator != 0) {
         std::uint32_t flags = 0;
-        if (iterator.current != 0) {
+        if (iterator.current != nullptr) {
             flags = Net_IsvListFirst0c(iterator.Plain())->pair.value.flags;
         }
         std::uint32_t key = 0;
-        if (iterator.current != 0) {
+        if (iterator.current != nullptr) {
             key = Net_IsvListFirst0c(iterator.Plain())->pair.key;
         }
         DebugLog(texts::kNetClearingSyncEntry, key, flags);

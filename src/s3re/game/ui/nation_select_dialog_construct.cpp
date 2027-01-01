@@ -48,7 +48,6 @@ namespace {
 
 using ui::CScreenElement;
 using ui::CStaticText;
-namespace build = ui::build;
 
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;

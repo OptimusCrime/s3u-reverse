@@ -162,7 +162,7 @@ bool Offered(const Run& run, const Button& button) {
     if (button.race != kAnyRace && Value(world->players[world->local_player].race) != button.race) {
         return false;
     }
-    return !(button.notInMission55 && g_campaignMission == kNoForesterMission);
+    return !button.notInMission55 || g_campaignMission != kNoForesterMission;
 }
 
 void Act(Run& run, const Button& button) {

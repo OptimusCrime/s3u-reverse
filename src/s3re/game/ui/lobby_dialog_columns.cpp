@@ -181,7 +181,7 @@ void CLobbyDialog::LayoutChatZone() {
 
     // 0x44bda2..0x44bff9: the chat area.
     const std::int32_t y = static_cast<std::int32_t>(top + 15);
-    const std::int32_t bottom = private_chats.size() != 0 ? 70 : 135;
+    const std::int32_t bottom = !private_chats.empty() ? 70 : 135;
     const std::int32_t bar = bottom - 6;
     PlacePart(&splitter_v, 145, y, 150, bottom);
     PlacePart(&title, 30, 5, 195, 11);
