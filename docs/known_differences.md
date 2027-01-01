@@ -32,6 +32,10 @@ with the original's; it was dropped on 2026-12-29 (`docs/cleanup_plan.md`, step 
 - **Updates from a lobby server (portable program, 2026-12-28):** an update is a Windows program that changes S3.EXE. The original starts it
   at its next start; our program downloads it as the original does, but never starts it (as with the original's `-nopatch`).
 
+- **Closing a network session (`CGameNetSession::DPClose`, 2027-01-01):** the original (0x5bb950) deletes the players' records by their place in
+  the index, out of which the local player takes itself meanwhile; the record that moves up into its place is never deleted (lost memory). Ours
+  deletes every record once.
+
 - **Damaged maps and savegames (`map_file.cpp`, `file_check.cpp`, 2027-01-01):** a damaged file normally fails its checksum and is refused, by
   both. The lists of saved games open files without that check, and a file made by another program can have a right checksum. There S3.EXE
   (a) searches for ever when a chunk on the way says it has 0 bytes (`GetChunk` 0x4a60f0 steps on by the size as it stands, backwards too);

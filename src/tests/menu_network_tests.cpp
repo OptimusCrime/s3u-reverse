@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <thread>
@@ -207,6 +208,48 @@ TEST_F(OwnGame, AnotherRequestMeanwhileIsKept) {
     EXPECT_EQ(State(), MenuNetState::kIdle);
     EXPECT_EQ(Requested(), MenuNetState::kCreate);
     EXPECT_FALSE(shared_->IsRequestSuperseded());
+}
+
+// A session that counts how often each of the other players' records is deleted.
+class CountingSession : public framework::CGameNetSession {
+public:
+    using CGameNetSession::CGameNetSession;
+    ~CountingSession() noexcept override {}
+
+    framework::CPlayer* CreateRemotePlayer(const host::Player& player) override { return new Record(player, deleted); }
+
+    std::map<std::uint32_t, int> deleted;
+
+private:
+    struct Record : framework::CRemotePlayer {
+        Record(const host::Player& player, std::map<std::uint32_t, int>& counts)
+            : CRemotePlayer(player), deleted(counts), number(player.id) {}
+        ~Record() noexcept override { ++deleted[number]; }
+
+        std::map<std::uint32_t, int>& deleted;
+        std::uint32_t number;
+    };
+};
+
+// The local player takes itself out of the index while the records are deleted.
+TEST_F(MenuNetwork, ClosingDeletesEveryPlayerOnce) {
+    CountingSession session(game_.application);
+    session.Connect("");
+    session.Host(game_, "");
+    auto* const local = new framework::CGameLocalPlayer;
+    local->SetSession(&session);
+    local->Create("Me", "", {});
+    const std::uint32_t id = local->id;
+    for (const std::uint32_t other : {id - 1, id + 1, id + 2, id + 3}) {
+        session.OnCreatePlayer({.id = other, .short_name = "Other", .long_name = "", .data = {}});
+    }
+    ASSERT_EQ(session.playerIndex.size(), 5u);
+
+    session.DPClose();
+
+    EXPECT_EQ(session.playerIndex.size(), 0u);
+    const std::map<std::uint32_t, int> once{{id - 1, 1}, {id + 1, 1}, {id + 2, 1}, {id + 3, 1}};
+    EXPECT_EQ(session.deleted, once);
 }
 
 }  // namespace

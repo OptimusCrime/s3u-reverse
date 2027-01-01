@@ -190,11 +190,12 @@ CPlayer* framework::CGameNetSession::GetPlayer(std::uint32_t id) {
 // Closes the session: deletes the player records, leaves, and starts the network anew with the same search address.
 void framework::CGameNetSession::DPClose() {
     DebugLog(texts::kNetCloseBegin);
-    for (PlayerIndex& entry : playerIndex) {
-        delete entry.player;
-        entry.player = nullptr;
-    }
+    // (The index is emptied first: the local player takes its own entry out when it is deleted.)
+    const std::vector<PlayerIndex> entries(playerIndex.begin(), playerIndex.end());
     playerIndex.Clear();
+    for (const PlayerIndex& entry : entries) {
+        delete entry.player;
+    }
     try {
         Network().Close();
         Connect(std::string(search_host));
