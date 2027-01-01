@@ -696,7 +696,7 @@ JobResult RunWaterworker(SettlerContext& ctx, Job job) {
 
 // The food chain's workers (and the weapon smith, whose code sits among them): one step of their current job.
 JobResult RunFoodJobs(SettlerContext& ctx) {
-    const auto job = static_cast<Job>(ctx.job);
+    const auto job = ctx.job;
     switch (job) {
     case Job::WeaponSmithGoIn:
     case Job::WeaponSmithTakeInputs:

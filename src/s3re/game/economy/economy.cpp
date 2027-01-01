@@ -38,13 +38,6 @@ constexpr std::uint32_t kLargeResidenceRoom = 100;
 // The player record of an owner byte (no bound check).
 Player& PlayerOf(CGameData* world, std::uint8_t owner) { return *(world->players + owner); }
 
-// Civilians (class 0) and the special units of classes 10..29 (thieves, geologists, pioneers, mages) count towards the
-// population; soldiers, donkeys, war machines and ships don't.
-bool CountsAsPopulation(SettlerClass settlerClass) {
-    const std::int32_t value = Value(settlerClass);
-    return settlerClass == SettlerClass::Civilian || (value >= 10 && value <= 29);
-}
-
 }  // namespace
 
 // 0x5104c0: Recounts each player's population (civilians and carriers) and the housing limit from the finished

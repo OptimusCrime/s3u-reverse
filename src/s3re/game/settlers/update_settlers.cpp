@@ -39,7 +39,7 @@ constexpr char kJobFamily[] =
 static_assert(sizeof(kJobFamily) == kLastJob + 2);
 
 JobResult RunJob(SettlerContext& ctx) {
-    switch (kJobFamily[ctx.job]) {
+    switch (kJobFamily[Value(ctx.job)]) {
     case 'u': return RunUnitJobs(ctx);
     case 'b': return RunBuildingJobs(ctx);
     case 'm': return RunMetalJobs(ctx);
@@ -65,18 +65,15 @@ void CGameData::UpdateSettlers() {
             --settler.counter;
             continue;
         }
-        const std::uint32_t type = Value(settler.art);
-        // (The class table has 48 entries; larger types read past it.)
-        const std::int32_t typeClass = (&g_settlerTypeClass[0])[type];
-        if (typeClass >= 1 && typeClass <= 9 && (settler.flags & kSettlerFlagWaits) != 0) {
+        const SettlerClass typeClass = ClassOf(settler);
+        if (IsSoldier(typeClass) && (settler.flags & kSettlerFlagWaits) != 0) {
             settler.counter = 0;  // 0x4f91fb
             continue;
         }
-        const std::uint32_t job = Value(settler.job);
-        if (job > kLastJob) {
+        if (Value(settler.job) > kLastJob) {
             continue;
         }
-        SettlerContext ctx{this, n, settler, job, type, typeClass, lastPile};
+        SettlerContext ctx{this, n, settler, settler.job, settler.art, typeClass, lastPile};
         const JobResult result = RunJob(ctx);
         if (result == JobResult::Again) {
             --n;  // 0x4f9214

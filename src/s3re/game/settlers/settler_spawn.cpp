@@ -9,6 +9,7 @@
 #include "game/raw.h"
 #include "game/replacements.h"
 #include "game/tables.h"
+#include "game/typed_fields.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -38,8 +39,6 @@ constexpr std::uint8_t kTileFlagsNoSpawn = 0x0f;
 
 // The classes SpawnSettlersAround counts as inhabitants: Civilian and 10..29
 // (thief, geologist, pioneer, mage).
-constexpr std::int32_t kFirstSpecialistClass = 10;
-constexpr std::int32_t kLastSpecialistClass = 29;
 
 // SpawnSettlersOnWater: how many offset entries it tries, and how near
 // another settler may be.
@@ -93,9 +92,7 @@ void CGameData::SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std
         }
         this->CreateSettler(tx, ty, type, player);
         --remaining;
-        const std::int32_t typeClass = g_settlerTypeClass[type];
-        if (typeClass == Value(SettlerClass::Civilian) ||
-            (typeClass >= kFirstSpecialistClass && typeClass <= kLastSpecialistClass)) {
+        if (CountsAsPopulation(ClassOf(Truncated<SettlerType>(type)))) {
             ++players[player].population_limit_base;
         }
     }

@@ -452,8 +452,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
 // `distance` is the offset entry's. Thief-like targets get kFlagSpotted.
 bool ValidTarget(CGameData* world, const Settler& s, Settler& e, std::int32_t distance, bool phase2) {
     const std::int32_t c = ClassNumber(e);
-    // Soldiers (classes 1..9).
-    bool ok = In(c, 1, 9);
+    bool ok = IsSoldier(ClassOf(e));
     // Geologists, pioneers, mages (20..29): in phase 2 only off their own land.
     if (!ok && In(c, 20, 29)) {
         ok = !phase2 || TileAt(world, e.x, e.y).owner != e.owner;

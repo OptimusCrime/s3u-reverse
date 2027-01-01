@@ -21,8 +21,6 @@ constexpr std::uint32_t kLastSettler = layout::kMaxSettler + 1;  // 0x7cff, neve
 constexpr std::uint8_t kFreeSettler = 0xff;
 
 // The soldier classes as SettlerStartHealth tests them (signed 1..9).
-constexpr std::int32_t kFirstSoldierClass = 1;
-constexpr std::int32_t kLastSoldierClass = 9;
 constexpr std::int32_t kAmazonSoldierHealthMalus = 20;
 // A new settler's counter: Random() & 31.
 constexpr std::uint32_t kCounterMask = 0x1f;
@@ -34,8 +32,7 @@ std::uint16_t CGameData::SettlerStartHealth(std::uint32_t settler) {
     const Settler& record = settlers[settler];
     const std::uint32_t type = Value(record.art);
     if (record.race == Race::Amazon) {
-        const std::int32_t typeClass = Value(ClassOf(record));
-        if (typeClass >= kFirstSoldierClass && typeClass <= kLastSoldierClass) {
+        if (IsSoldier(ClassOf(record))) {
             return static_cast<std::uint16_t>(g_settlerTypeStartHealth[type] - kAmazonSoldierHealthMalus);
         }
     }

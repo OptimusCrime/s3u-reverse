@@ -166,7 +166,7 @@ void RemoveSettler(SettlerContext& ctx) {
 // it carries (byte +0x15).
 JobResult SettlerDies(SettlerContext& ctx) {
     const std::uint32_t owner = ctx.settler.owner;
-    if (ctx.typeClass >= 1 && ctx.typeClass <= 9) {
+    if (IsSoldier(ctx.typeClass)) {
         AddWrapping(PlayerAt(ctx.world, owner).soldiers_lost, 1);
     } else {
         AddWrapping(PlayerAt(ctx.world, owner).civilians_lost, 1);
@@ -180,25 +180,24 @@ JobResult SettlerDies(SettlerContext& ctx) {
 }
 
 // 0x4ef005 (job 0xaf): a soldier of a building dies; the best soldier of its
-// garrison list (Building::worker, linked by next; class 3 before 1 before
-// 2, the first of a class wins; settler 0 if the list is empty) takes its
+// garrison list (pikemen before swordsmen before
+// bowmen, the first of a class wins; settler 0 if the list is empty) takes its
 // place and guards the building (job 0xae).
 JobResult GarrisonSoldierDies(SettlerContext& ctx) {
     RemoveSettler(ctx);
     std::uint32_t best = 0;
     std::uint32_t bestRank = 0;
-    for (std::uint32_t s = ctx.Workplace().worker; s != 0; s = SettlerAt(ctx.world, s).next) {
-        const std::uint32_t type = Value(SettlerAt(ctx.world, s).art);
-        const std::int32_t typeClass = (&g_settlerTypeClass[0])[type];
+    for (std::uint32_t s = ctx.Workplace().garrison; s != 0; s = SettlerAt(ctx.world, s).next) {
+        const SettlerClass typeClass = ClassOf(SettlerAt(ctx.world, s));
         std::uint32_t rank = 0;
-        if (typeClass == 3) {
+        if (typeClass == SettlerClass::Pikeman) {
             rank = 3;
-        } else if (typeClass == 1) {
+        } else if (typeClass == SettlerClass::Swordsman) {
             rank = 2;
-        } else if (typeClass == 2) {
+        } else if (typeClass == SettlerClass::Bowman) {
             rank = 1;
         } else {
-            DebugLog(texts::kTypeNumber, type, s);
+            DebugLog(texts::kTypeNumber, std::uint32_t{Value(SettlerAt(ctx.world, s).art)}, s);
             continue;
         }
         if (bestRank < rank) {
@@ -207,7 +206,7 @@ JobResult GarrisonSoldierDies(SettlerContext& ctx) {
         }
     }
     Settler& guard = SettlerAt(ctx.world, best);
-    if ((&g_settlerTypeClass[0])[Value(guard.art)] == 2) {
+    if (ClassOf(guard) == SettlerClass::Bowman) {
         ctx.world->LeaveBuildingSlot(best);
     }
     guard.x = ctx.settler.x;
@@ -446,7 +445,7 @@ JobResult PutOrderedInput(SettlerContext& ctx, Good third, Job next) {
 }
 
 JobResult RunMetalJobs(SettlerContext& ctx) {
-    switch (static_cast<Job>(ctx.job)) {
+    switch (ctx.job) {
     // Sawmill (type Sawmiller).
     case Job::SawmillerTakeLog:
     case Job::SawmillerTakeLogAgain: return SawmillTakeLog(ctx);

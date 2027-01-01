@@ -86,6 +86,15 @@ enum class SettlerClass : std::int32_t {
     Class99 = 99,  // type 37
 };
 
+// Who fights by itself: classes 1..9, of which the game has the three above.
+constexpr bool IsSoldier(SettlerClass c) { return Value(c) >= 1 && Value(c) <= 9; }
+
+// Civilians and the specialists (classes 10..29: thieves, geologists, pioneers, mages) count towards the population;
+// soldiers, donkeys, war machines and ships don't.
+constexpr bool CountsAsPopulation(SettlerClass c) {
+    return c == SettlerClass::Civilian || (Value(c) >= 10 && Value(c) <= 29);
+}
+
 // Soldiers and specialists: the units that fight or work on foot, can board a ferry and can be changed by a spell.
 constexpr bool IsLandUnit(SettlerType type) {
     using S = SettlerType;

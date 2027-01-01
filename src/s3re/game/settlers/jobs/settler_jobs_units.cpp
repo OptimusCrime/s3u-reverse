@@ -24,7 +24,9 @@
 #include "game/record_lists.h"
 #include "game/world.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <iterator>
 
 namespace s3re::game::settler_jobs {
 
@@ -33,8 +35,8 @@ namespace {
 using S = SettlerType;
 using B = BuildingType;
 
-constexpr std::uint8_t kNoPlayer = 0xff;
 constexpr std::uint8_t kSettlerFlagMarked = 0x80;  // Settler::flags: a surplus carrier (job Nothing)
+constexpr std::uint32_t kGuardType = 37;           // who waits in a tower to take over from its guard
 constexpr std::uint16_t kNoSpot = 0xffff;          // saved_animation / saved_counter: no work spot
 constexpr std::uint32_t kDirections = 6;
 constexpr std::uint8_t kTileOccupiedMask = 0x0f;  // Tile::flags bits that keep a settler off a tile
@@ -50,33 +52,19 @@ void StartUnitWalk(Settler& settler) {
     settler.counter = 0;
 }
 
-// The first neighbour (the order counts) with a settler on it, as a direction; -1 if none.
-std::int32_t CrowdedSide(CGameData* world, std::uint32_t offset) {
-    if (TileNear(world, offset, -1, 0).settler != 0) {
-        return 0;
-    }
-    if (TileNear(world, offset, -1, -1).settler != 0) {
-        return 1;
-    }
-    if (TileNear(world, offset, 0, -1).settler != 0) {
-        return 2;
-    }
-    if (TileNear(world, offset, 1, 0).settler != 0) {
-        return 3;
-    }
-    if (TileNear(world, offset, 1, 1).settler != 0) {
-        return 4;
-    }
-    if (TileNear(world, offset, 0, 1).settler != 0) {
-        return 5;
-    }
-    return -1;
+// The neighbour in direction 0..5 from a tile offset.
+Tile& NeighbourTile(CGameData* world, std::uint32_t offset, std::uint32_t direction) {
+    static constexpr std::int8_t kSteps[kDirections][2] = {{-1, 0}, {-1, -1}, {0, -1}, {1, 0}, {1, 1}, {0, 1}};
+    return TileNear(world, offset, kSteps[direction][0], kSteps[direction][1]);
 }
 
-bool NeighboursFree(CGameData* world, std::uint32_t offset) {
-    return TileNear(world, offset, 1, 0).settler == 0 && TileNear(world, offset, -1, 0).settler == 0 &&
-           TileNear(world, offset, 0, 1).settler == 0 && TileNear(world, offset, 0, -1).settler == 0 &&
-           TileNear(world, offset, -1, -1).settler == 0 && TileNear(world, offset, 1, 1).settler == 0;
+// The first direction with a settler on the neighbour; kDirections if there is none.
+std::uint32_t CrowdedSide(CGameData* world, std::uint32_t offset) {
+    std::uint32_t direction = 0;
+    while (direction < kDirections && NeighbourTile(world, offset, direction).settler == 0) {
+        ++direction;
+    }
+    return direction;
 }
 
 // Turns the facing direction one step now and then (Random above `limit`).
@@ -135,7 +123,7 @@ JobResult NewSettler(SettlerContext& ctx) {
     settler.frame = 0;
     settler.counter = 0;
     settler.direction = world->RandomBelow6();
-    if ((&g_settlerTypeClass[0])[Value(settler.art)] != 0) {
+    if (ClassOf(settler) != SettlerClass::Civilian) {
         // Units: their player's idle list per type.
         settler.job = Job::UnitIdle;
         if (settler.art == S::Pioneer || settler.art == S::Geologist) {
@@ -171,104 +159,71 @@ JobResult AfterFight(SettlerContext& ctx) {
 
 // ------------------------------------------------------------------ job 0x37
 
-// 0x4e9947: a geologist looks for a mountain tile without objects around it
-// near its work spot (saved_animation, saved_counter), the nearest of the
-// first ones found. Returns whether it found one (and walks there).
-bool GeologistSearch(SettlerContext& ctx) {
+// A specialist looks for a tile to work on near its work spot (saved_animation, saved_counter): of the first fifty tiles of
+// the offset table from the first usable one on, the usable one nearest to where it stands. Returns whether it found one (and
+// walks there).
+template <typename Usable>
+bool FindWorkTile(SettlerContext& ctx, std::uint32_t entries, Usable usable) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
     bool found = false;
     std::uint32_t looked = 0;
-    std::uint32_t best = 0xffffffff;
-    std::uint32_t bestX = 0;
-    std::uint32_t bestY = 0;
-    for (std::uint32_t k = 0; k < 500; ++k) {
-        const auto [x, y] = TileAround(world, settler.saved_animation, settler.saved_counter, k);
-        if (world->IsOnMap(x, y)) {
-            const std::uint32_t at = TileOffset(x, y);
-            const Tile& t = TileAtOffset(world, at);
-            const std::uint32_t sx = settler.x;
-            const std::uint32_t sy = settler.y;
-            bool usable = t.walk_region == TileAt(world, sx, sy).walk_region && (t.flags & kTileOccupiedMask) == 0 &&
-                          (t.terrain & kTerrainClassMask) == kTerrainClassMountain && t.object == 0;
-            // No objects on twelve tiles around it either.
-            static constexpr std::int8_t kAround[12][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1},   {-1, -1}, {1, 1},
-                                                           {2, 1},  {1, 2}, {-1, 1}, {-2, -1}, {-1, -2}, {1, -1}};
-            for (const auto& d : kAround) {
-                usable = usable && TileNear(world, at, d[0], d[1]).object == 0;
-            }
-            if (usable) {
-                const std::uint32_t distance = TileDistance(x, y, sx, sy);
-                if (distance < best) {
-                    best = distance;
-                    found = true;
-                    bestX = x;
-                    bestY = y;
-                    ++looked;
-                } else if (found) {
-                    ++looked;
-                }
-            } else if (found) {
-                ++looked;
+    std::uint32_t nearest = 0xffffffff;
+    TilePosition best{};
+    for (std::uint32_t k = 0; k < entries && looked <= 50; ++k) {
+        const TilePosition at = TileAround(world, settler.saved_animation, settler.saved_counter, k);
+        if (!world->IsOnMap(at.x, at.y)) {
+            continue;
+        }
+        const Tile& tile = TileAt(world, at.x, at.y);
+        if (tile.walk_region == ctx.OwnTile().walk_region && usable(at, tile)) {
+            const std::uint32_t distance = TileDistance(at.x, at.y, settler.x, settler.y);
+            if (distance < nearest) {
+                nearest = distance;
+                best = at;
+                found = true;
             }
         }
-        if (looked > 50) {
-            break;
+        if (found) {
+            ++looked;
         }
     }
     if (found) {
-        ctx.SetTarget(bestX, bestY);
-        TileAt(world, bestX, bestY).flags |= layout::kTileClaimed;
+        ctx.SetTarget(best.x, best.y);
+        TileAt(world, best.x, best.y).flags |= layout::kTileClaimed;
         StartUnitWalk(settler);
-        return true;
     }
-    settler.saved_animation = kNoSpot;
-    settler.saved_counter = kNoSpot;
-    return false;
+    return found;
 }
 
-// 0x4e9bba: a pioneer looks for a tile not owned by its player near its
-// work spot, the nearest of the first ones found. Returns whether it found
-// one (and walks there).
-bool PioneerSearch(SettlerContext& ctx) {
+// 0x4e9947: a geologist: a mountain tile without objects on it and on twelve tiles around it.
+bool GeologistSearch(SettlerContext& ctx) {
     CGameData* world = ctx.world;
-    Settler& settler = ctx.settler;
-    bool found = false;
-    std::uint32_t looked = 0;
-    std::uint32_t best = 0xffffffff;
-    std::uint32_t bestX = 0;
-    std::uint32_t bestY = 0;
-    for (std::uint32_t k = 0; k < 1000; ++k) {
-        const auto [x, y] = TileAround(world, settler.saved_animation, settler.saved_counter, k);
-        if (world->IsOnMap(x, y)) {
-            const Tile& t = TileAt(world, x, y);
-            const std::uint32_t sx = settler.x;
-            const std::uint32_t sy = settler.y;
-            const bool usable = t.walk_region == TileAt(world, sx, sy).walk_region && (t.flags & 0x4f) == 0 &&
-                                (t.owner == kNoPlayer || t.owner != settler.owner);
-            if (usable) {
-                const std::uint32_t distance = TileDistance(x, y, sx, sy);
-                if (distance < best) {
-                    found = true;
-                    best = distance;
-                    bestX = x;
-                    bestY = y;
-                    ++looked;
-                } else if (found) {
-                    ++looked;
-                }
-            } else if (found) {
-                ++looked;
-            }
+    const bool found = FindWorkTile(ctx, 500, [&](TilePosition at, const Tile& tile) {
+        if ((tile.flags & kTileOccupiedMask) != 0 || (tile.terrain & kTerrainClassMask) != kTerrainClassMountain ||
+            tile.object != 0) {
+            return false;
         }
-        if (looked > 50) {
-            break;
-        }
+        static constexpr std::int8_t kAround[12][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1},   {-1, -1}, {1, 1},
+                                                       {2, 1},  {1, 2}, {-1, 1}, {-2, -1}, {-1, -2}, {1, -1}};
+        return std::all_of(std::begin(kAround), std::end(kAround), [&](const auto& step) {
+            return TileNear(world, TileOffset(at.x, at.y), step[0], step[1]).object == 0;
+        });
+    });
+    if (!found) {
+        ctx.settler.saved_animation = kNoSpot;
+        ctx.settler.saved_counter = kNoSpot;
     }
+    return found;
+}
+
+// 0x4e9bba: a pioneer: a free tile that its player doesn't own.
+bool PioneerSearch(SettlerContext& ctx) {
+    Settler& settler = ctx.settler;
+    const bool found = FindWorkTile(ctx, 1000, [&](TilePosition, const Tile& tile) {
+        return (tile.flags & (kTileOccupiedMask | layout::kTileOwned)) == 0 && tile.owner != settler.owner;
+    });
     if (found) {
-        ctx.SetTarget(bestX, bestY);
-        TileAt(world, bestX, bestY).flags |= layout::kTileClaimed;
-        StartUnitWalk(settler);
         return true;
     }
     // Nothing left: stay here (or give up if already here).
@@ -365,8 +320,7 @@ JobResult UnitIdle(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     bool targetSet = false;
     // A thief back on its own ground with its loot.
-    if (static_cast<std::uint8_t>(ctx.type) == Value(S::Thief) && settler.slot != 0 &&
-        ctx.OwnTile().owner == settler.owner) {
+    if (ctx.type == S::Thief && settler.slot != 0 && ctx.OwnTile().owner == settler.owner) {
         settler.counter = 0;
         settler.job = Job::ThiefReturned;
     }
@@ -385,22 +339,21 @@ JobResult UnitIdle(SettlerContext& ctx) {
     }
     // Soldiers look for a fight now and then.
     if (world->Random() > 50000) {
-        const std::int32_t typeClass = (&g_settlerTypeClass[0])[Value(settler.art)];
-        if (typeClass >= 1 && typeClass <= 9 && world->UpdateSoldier(ctx.number)) {
+        if (IsSoldier(ClassOf(settler)) && world->UpdateSoldier(ctx.number)) {
             return JobResult::Next;
         }
     }
     const std::uint32_t here = TileOffset(settler.x, settler.y);
-    if ((TileAtOffset(world, here).flags & kTileOccupiedMask) == 0 && NeighboursFree(world, here)) {
+    if ((TileAtOffset(world, here).flags & kTileOccupiedMask) == 0 && CrowdedSide(world, here) == kDirections) {
         settler.counter = 5;
         settler.frame = 0;
         return MaybeTurn(world, settler, 65000);
     }
-    const std::int32_t side = CrowdedSide(world, here);
-    if (side < 0) {
+    const std::uint32_t side = CrowdedSide(world, here);
+    if (side == kDirections) {
         return LeaveBlockedTile(ctx);
     }
-    if (!StepAside(ctx, static_cast<std::uint32_t>(side), Job::UnitWalk)) {
+    if (!StepAside(ctx, side, Job::UnitWalk)) {
         settler.counter = 0;
     }
     return JobResult::Next;
@@ -413,7 +366,7 @@ JobResult GuardBuilding(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
     bool enemyNear = false;
-    // Enemy soldiers (class 1 or 3) of another team within the rings closer than 8.
+    // Swordsmen and pikemen of another team within the rings closer than 8.
     for (std::uint32_t k = 0; world->offsets[k].distance < 8; ++k) {
         const auto [x, y] = TileAround(world, settler.x, settler.y, k);
         if (!Inside(world, x, y)) {
@@ -424,11 +377,10 @@ JobResult GuardBuilding(SettlerContext& ctx) {
             continue;
         }
         const Settler& other = SettlerAt(world, s);
-        if (PlayerAt(world, other.owner).team == PlayerAt(world, settler.owner).team) {
+        if (OnSameTeam(world, other.owner, settler.owner)) {
             continue;
         }
-        const std::int32_t otherClass = (&g_settlerTypeClass[0])[Value(other.art)];
-        if (otherClass == 1 || otherClass == 3) {
+        if (IsOneOf(ClassOf(other), {SettlerClass::Swordsman, SettlerClass::Pikeman})) {
             enemyNear = true;
             break;
         }
@@ -442,20 +394,20 @@ JobResult GuardBuilding(SettlerContext& ctx) {
     }
     // Nobody to fight: a new guard (type 37) takes over inside.
     TileAt(world, settler.x, settler.y).settler = 0;
-    const std::uint32_t guard = world->CreateSettler(settler.x, settler.y, 37, settler.owner);
+    const std::uint32_t guard = world->CreateSettler(settler.x, settler.y, kGuardType, settler.owner);
     Settler& created = SettlerAt(world, guard);
     created.job = Job::GuardHeal;
     created.building = settler.building;
     created.health = 1;
     created.counter = 0;
     BuildingAt(world, settler.building).guard = static_cast<std::uint16_t>(guard);
-    const std::int32_t typeClass = (&g_settlerTypeClass[0])[Value(settler.art)];
-    if (typeClass == 1) {
+    const SettlerClass typeClass = ClassOf(settler);
+    if (typeClass == SettlerClass::Swordsman) {
         settler.job = Job::SwordsmanInTower;
-    } else if (typeClass == 2) {
+    } else if (typeClass == SettlerClass::Bowman) {
         world->EnterBuildingSlot(ctx.number);
         settler.job = Job::BowmanInTower;
-    } else if (typeClass == 3) {
+    } else if (typeClass == SettlerClass::Pikeman) {
         settler.job = Job::PikemanInTower;
     }
     settler.counter = 0;
@@ -480,7 +432,7 @@ JobResult Heal(SettlerContext& ctx) {
 JobResult SeekOwnArea(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
-    if (ctx.typeClass != 0) {
+    if (ctx.typeClass != SettlerClass::Civilian) {
         world->ClearSettlerJob(ctx.number);
         return JobResult::Next;
     }
@@ -550,11 +502,11 @@ JobResult Nothing(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint8_t groundOwner = ctx.OwnTile().owner;
     if (groundOwner != settler.owner) {
-        DebugLog(texts::kSettlerOnForeignGround, ctx.number, ctx.type, static_cast<std::uint32_t>(settler.owner),
-                 static_cast<std::uint32_t>(groundOwner));
+        DebugLog(texts::kSettlerOnForeignGround, ctx.number, std::uint32_t{Value(ctx.type)},
+                 static_cast<std::uint32_t>(settler.owner), static_cast<std::uint32_t>(groundOwner));
     }
     const std::uint32_t here = TileOffset(settler.x, settler.y);
-    if ((TileAtOffset(world, here).flags & kTileOccupiedMask) == 0 && NeighboursFree(world, here)) {
+    if ((TileAtOffset(world, here).flags & kTileOccupiedMask) == 0 && CrowdedSide(world, here) == kDirections) {
         // Carriers beyond the player's share are marked and wait.
         Player& player = PlayerAt(world, settler.owner);
         const std::uint32_t surplus = player.surplus_carriers;
@@ -579,9 +531,9 @@ JobResult Nothing(SettlerContext& ctx) {
         settler.counter = 5;
         return MaybeTurn(world, settler, 63000);
     }
-    const std::int32_t side = CrowdedSide(world, here);
-    if (side >= 0) {
-        if (!StepAside(ctx, static_cast<std::uint32_t>(side), Job::StepAside)) {
+    const std::uint32_t side = CrowdedSide(world, here);
+    if (side < kDirections) {
+        if (!StepAside(ctx, side, Job::StepAside)) {
             world->ResetSettlerToIdle(ctx.number);
         }
         return JobResult::Next;
@@ -621,7 +573,7 @@ JobResult WalkCountingDown(SettlerContext& ctx) {
 
 // 0x4eacfc: a walking unit; soldiers may fight on the way.
 JobResult UnitWalk(SettlerContext& ctx) {
-    if (ctx.typeClass >= 1 && ctx.typeClass <= 9 && ctx.world->UpdateSoldier(ctx.number)) {
+    if (IsSoldier(ctx.typeClass) && ctx.world->UpdateSoldier(ctx.number)) {
         return JobResult::Next;
     }
     ctx.world->WalkSettler(ctx.number);
@@ -698,9 +650,6 @@ JobResult SmithArrives(SettlerContext& ctx, BuildingType building) {
 
 // 0x4ead38: a worker arrives at its building (table 0x4f98c4 by type).
 JobResult ArriveAtWork(SettlerContext& ctx) {
-    if (ctx.type > 47) {
-        return Wait(ctx);
-    }
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
     const auto buildingType = [&] { return BuildingAt(world, settler.building).art; };
@@ -774,7 +723,7 @@ JobResult ArriveAtWork(SettlerContext& ctx) {
 }  // namespace
 
 JobResult RunUnitJobs(SettlerContext& ctx) {
-    switch (static_cast<Job>(ctx.job)) {
+    switch (ctx.job) {
     case Job::New: return NewSettler(ctx);
     case Job::UnitFighting: return AfterFight(ctx);
     case Job::UnitIdle: return UnitIdle(ctx);

@@ -21,6 +21,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/records.h"
+#include "game/typed_fields.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -52,9 +53,6 @@ constexpr std::uint32_t kConvertCountMask = 0xfff;
 using layout::kTileClaimed;
 // Settler::saved_animation of geologists and pioneers: no work target.
 constexpr std::uint32_t kNoWorkTarget = 0xffff;
-
-constexpr std::int32_t kSoldierClassFirst = 1;
-constexpr std::int32_t kSoldierClassLast = 9;
 
 bool HasWorkTarget(SettlerType type) { return type == SettlerType::Pioneer || type == SettlerType::Geologist; }
 
@@ -157,8 +155,7 @@ void CGameData::SpellMarkSoldiers(std::uint32_t player, std::int32_t x, std::int
             continue;
         }
         Settler& s = settlers[number];
-        const std::int32_t typeClass = g_settlerTypeClass[Value(s.art)];
-        if (typeClass < kSoldierClassFirst || typeClass > kSoldierClassLast) {
+        if (!IsSoldier(ClassOf(s))) {
             continue;
         }
         const bool sameTeam = OnSameTeam(this, s.owner, player);

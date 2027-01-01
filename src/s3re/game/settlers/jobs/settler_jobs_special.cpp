@@ -394,7 +394,7 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
 // Whether the settler is a wounded fighter (classes 1..39) of the player's team.
 bool CanBeHealed(CGameData* world, std::uint32_t number, std::uint32_t player) {
     const Settler& s = SettlerAt(world, number);
-    const std::int32_t typeClass = (&g_settlerTypeClass[0])[Value(s.art)];
+    const std::int32_t typeClass = Value(ClassOf(s));
     return OnSameTeam(world, s.owner, player) && typeClass >= 1 && typeClass <= 39 &&
            world->SettlerStartHealth(number) != s.health;
 }
@@ -466,7 +466,7 @@ JobResult HealerHeal(SettlerContext& ctx) {
     const std::uint32_t patient = s.prev;
     if (patient != 0) {
         Settler& p = SettlerAt(world, patient);
-        if (OnSameTeam(world, p.owner, s.owner) && (&g_settlerTypeClass[0])[Value(p.art)] != 0 &&
+        if (OnSameTeam(world, p.owner, s.owner) && ClassOf(p) != SettlerClass::Civilian &&
             world->SettlerStartHealth(patient) != p.health) {
             p.health = static_cast<std::uint8_t>(world->SettlerStartHealth(patient));
         }
@@ -965,7 +965,7 @@ JobResult GongProduction(SettlerContext& ctx) {
 
 JobResult RunSpecialJobs(SettlerContext& ctx) {
     Settler& s = ctx.settler;
-    switch (static_cast<Job>(ctx.job)) {
+    switch (ctx.job) {
     case Job::SwordsmanInTower:
     case Job::PikemanInTower:
     case Job::ShipBeingBuilt:

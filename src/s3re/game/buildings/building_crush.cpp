@@ -423,8 +423,6 @@ constexpr std::uint32_t kEventBuildingCrushed = 2;     // QueueEvent(2, building
 
 // A garrisoned military building can't be crushed with an enemy soldier this close (offset table distance).
 constexpr std::int32_t kEnemyProtectionDistance = 15;
-constexpr std::int32_t kFirstSoldierClass = 1;  // classes 1..9 count as soldiers here
-constexpr std::int32_t kLastSoldierClass = 9;
 
 constexpr std::int32_t kProtectedMission = 70;  // g_campaignMission
 constexpr std::uint32_t kSearchWarning = 9900;  // DestroyBuildingAt logs past this many offsets (0x26ac)
@@ -574,10 +572,7 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
             const std::uint32_t settler = TileAt(world, tx, ty).settler;
             if (settler != 0) {
                 const layout::Settler& s = world->settlers[settler];
-                const std::int32_t theirs = (world->players + s.owner)->team;
-                const std::int32_t ours = (world->players + b.owner)->team;
-                const std::int32_t settlerClass = g_settlerTypeClass[Value(s.art)];
-                if (theirs != ours && settlerClass >= kFirstSoldierClass && settlerClass <= kLastSoldierClass) {
+                if (!OnSameTeam(world, s.owner, b.owner) && IsSoldier(ClassOf(s))) {
                     protectedBuilding = 1;
                 }
             }

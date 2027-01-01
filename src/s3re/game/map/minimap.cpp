@@ -9,6 +9,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/records.h"
+#include "game/typed_fields.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -132,7 +133,7 @@ bool ShowsSettler(const CGameData* world, const Tile& tile, bool withForeignThie
         return true;
     }
     const Settler& settler = world->settlers[tile.settler];
-    return g_settlerTypeClass[Value(settler.art)] != 0 &&
+    return ClassOf(settler) != SettlerClass::Civilian &&
            (withForeignThieves || !IsMasked(settler) ||
             OnSameTeam(world, settler.owner, static_cast<std::uint32_t>(world->local_player)));
 }

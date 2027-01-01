@@ -28,6 +28,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/records.h"
+#include "game/typed_fields.h"
 #include "game/world.h"
 #include "registration.h"
 
@@ -324,12 +325,6 @@ void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, co
     }
 }
 
-// Settler classes whose settlers count towards the population base
-// (g_settlerTypeClass: 0 civilians, 10..29 other non-military classes).
-constexpr std::int32_t kCivilianClass = 0;
-constexpr std::int32_t kFirstWorkerClass = 10;
-constexpr std::int32_t kLastWorkerClass = 29;
-
 // Chunk 7, the settlers of taken slots. Catapults (seven tiles) and ships (on water) are made by their own functions, which
 // get the *map slot* as the player, not the mapped player (the game's maps give their slots in player order).
 void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
@@ -357,10 +352,7 @@ void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, con
             if (settlerNumber == 0) {
                 continue;
             }
-            // (The class table has 48 entries; a bigger type reads past it.)
-            const std::int32_t settlerClass = (&g_settlerTypeClass[0])[type];
-            if (settlerClass == kCivilianClass ||
-                (settlerClass >= kFirstWorkerClass && settlerClass <= kLastWorkerClass)) {
+            if (CountsAsPopulation(ClassOf(settler))) {
                 ++PlayerAt(world, settler.owner).population_limit_base;
             }
         }

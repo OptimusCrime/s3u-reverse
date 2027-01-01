@@ -41,7 +41,7 @@ bool CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint3
     if ((tile.flags & layout::kTileBlocked) != 0 || tile.settler != 0) {
         return false;
     }
-    if (static_cast<SettlerClass>(g_settlerTypeClass[settlerType]) != SettlerClass::Civilian) {
+    if (ClassOf(Truncated<SettlerType>(settlerType)) != SettlerClass::Civilian) {
         return true;
     }
     return tile.owner == player;

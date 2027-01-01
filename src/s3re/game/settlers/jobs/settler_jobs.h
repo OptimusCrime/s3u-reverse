@@ -55,9 +55,10 @@ struct SettlerContext {
     CGameData* world;
     std::uint32_t number;
     Settler& settler;
-    std::uint32_t job;   // the job the dispatch used
-    std::uint32_t type;  // the settler type read at the loop head
-    std::int32_t typeClass;
+    // As they were when its turn began (a handler changes them).
+    Job job;
+    SettlerType type;
+    SettlerClass typeClass;
     // The pile that a settler of this step last took from, put on or looked at. In the original it shares a variable of the
     // loop, so it may still be an earlier settler's (ShipLoadAtHarbour).
     std::uint32_t& lastPile;

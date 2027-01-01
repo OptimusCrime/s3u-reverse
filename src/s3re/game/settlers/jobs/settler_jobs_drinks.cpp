@@ -671,7 +671,7 @@ JobResult CharcoalProduce(SettlerContext& ctx) {
 // The jobs of the geologist, the pioneer, the rice farmer, the winegrower and the drink, gunpowder and charcoal
 // workshops.
 JobResult RunDrinkJobs(SettlerContext& ctx) {
-    switch (static_cast<Job>(ctx.job)) {
+    switch (ctx.job) {
     case Job::GeologistWork: return GeologistWork(ctx);
     case Job::GeologistDone:
     case Job::PioneerDone: return BackToIdle(ctx);

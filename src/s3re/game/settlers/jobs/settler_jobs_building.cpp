@@ -264,7 +264,7 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
     Building& building = BuildingAt(world, b);
     // Take the weapon from the input pile of the soldier's class.
     for (std::int32_t typeClass = 1; typeClass <= 3; ++typeClass) {
-        if ((&g_settlerTypeClass[0])[Value(settler.art)] != typeClass) {
+        if (Value(ClassOf(settler)) != typeClass) {
             continue;
         }
         const std::uint32_t input = static_cast<std::uint32_t>(typeClass - 1);
@@ -1029,7 +1029,7 @@ JobResult GoInside(SettlerContext& ctx, J inside, std::uint32_t animation) {
 JobResult RunBuildingJobs(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& settler = ctx.settler;
-    switch (static_cast<J>(ctx.job)) {
+    switch (ctx.job) {
     case J::DiggerDig: return DiggerDig(ctx);
     case J::DiggerLevel: return DiggerLevel(ctx);
     case J::DiggerLower:
@@ -1098,9 +1098,9 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
     case J::SawmillerGoIn:    // 0x4ecf3c -> 0x4f8f44: the sawmill worker goes in
     case J::GoldSmelterGoIn:  // 0x4ecf4a: smelter
     case J::IronSmelterGoIn:  // 0x4ecf58: smelter
-        settler.job = static_cast<J>(ctx.job) == J::SawmillerGoIn     ? J::SawmillerStart
-                      : static_cast<J>(ctx.job) == J::GoldSmelterGoIn ? J::GoldSmelterStart
-                                                                      : J::IronSmelterStart;
+        settler.job = ctx.job == J::SawmillerGoIn     ? J::SawmillerStart
+                      : ctx.job == J::GoldSmelterGoIn ? J::GoldSmelterStart
+                                                      : J::IronSmelterStart;
         ++ctx.Workplace().production.worker_inside;
         ctx.OwnTile().settler = 0;  // 0x4ecf12
         settler.counter = 0;
