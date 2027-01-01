@@ -196,7 +196,7 @@ struct File : Object {
 fs::path FileOf(const char* path) {
     std::string text = Utf8Of(path);
     std::replace(text.begin(), text.end(), '\\', '/');
-    const fs::path asked = PathOfUtf8(text);
+    fs::path asked = PathOfUtf8(text);
     std::error_code error;
     if (asked.empty() || fs::exists(asked, error)) {
         return asked;

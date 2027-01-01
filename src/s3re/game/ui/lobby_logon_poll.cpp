@@ -56,17 +56,17 @@ void LogOnNow(CLogonDialog* self) {
 
 S3RE_METHOD(0x00439c20, CLogonDialog::OnPoll);
 
-// The logon dialog's regular poll: asks whether to log on when a handler asked for that, and logs on (or, when already
-// logged on, stores the new player name) when one was requested.
+// The logon dialog's regular poll: asks once whether this is the first log-on if the dialog was made for that, and logs on (or, when
+// already logged on, stores the new player name) if it was filled in.
 void CLogonDialog::OnPoll(ui::CScreenElement*) {
-    if (unk_cc != 0) {
+    if (ask_first_logon != 0) {
         AskLogOn(this);
     }
     if (prefill != 0) {
         LogOnNow(this);
     }
-    *&prefill = 0;
-    *&unk_cc = 0;
+    prefill = 0;
+    ask_first_logon = 0;
 }
 
 }  // namespace s3re::game

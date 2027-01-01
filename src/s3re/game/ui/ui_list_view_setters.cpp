@@ -65,8 +65,7 @@ void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column, const 
         return;
     }
     auto* label = CellAs<ui::CStaticText>(this, key);
-    std::string copy = text;
-    label->SetText(copy);
+    label->SetText(text);
 }
 
 // Sets the image of a list view cell (an image or an image button).

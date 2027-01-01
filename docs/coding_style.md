@@ -266,7 +266,7 @@ Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
   `python tools/game_texts.py gen`); give a
   variable the size of the whole object, there is no slack),
   `game/tables.h` (constant tables), `game/texts.h` (strings, `GameText`,
-  passed to `GameDebugLog`), and recorded in `re/globals.csv`. `GameGlobal`
+  passed to `GameDebugLog`), and recorded in `re/globals.csv`. `GameVariable`
   (`game/global_access.h`) is constant-initialized
   and used like a variable (`g_gameTick & 0x3f`, `g_settlerTypeClass[t]`,
   `g_config->unk189`, `&g_playerTallies`); write `.get()` for variadic or

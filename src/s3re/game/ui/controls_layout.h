@@ -141,7 +141,6 @@ struct CVScrollBar : ui::CGroupControl {
     std::int32_t range;                                // 0x2e0
     std::int32_t position;                             // 0x2e4
     std::int32_t page;                                 // 0x2e8 the visible part
-    std::uint32_t unk2ec;                              // 0x2ec 0x1111 after construction (the elements' fill colour)
 
     std::uint32_t GetPosition() const;
     void ScrollBy(std::int32_t delta);
@@ -184,11 +183,10 @@ struct CListBox : CGroupControl {
 
     using ItemVector = containers::Vector<std::string>;
 
-    ui::IndexCallback* listener;              // 0x0b4 told about a selection
-    ui::IndexCallback* scroll_listener;       // 0x0b8 told (list box, first visible item)
-    std::uint32_t background_colour;          // 0x0bc
-    ui::WithElement<CVScrollBar> scroll_bar;  // 0x0c0
-    std::uint8_t scroll_bar_element_end[0x4];
+    ui::IndexCallback* listener;                       // 0x0b4 told about a selection
+    ui::IndexCallback* scroll_listener;                // 0x0b8 told (list box, first visible item)
+    std::uint32_t background_colour;                   // 0x0bc
+    ui::WithElement<CVScrollBar> scroll_bar;           // 0x0c0
     ui::CScrollFunctor<ui::CListBox> scroll_callback;  // 0x3d8 calls OnScrollBarMoved
     std::uint8_t fixed_range;                          // 0x3f0
     std::uint8_t scroll_bar_allowed;                   // 0x3f1
@@ -227,11 +225,9 @@ struct CTextView : CGroupControl {
     void FillBackground(framework::CSurface* surface, const PixelRect& rect) override;
     void OnResized(const PixelRect& rect) override;  // 0x421bb0
 
-    ui::IndexCallback* scroll_listener;  // 0x0b4 told (view, first line)
-    std::uint32_t background_colour;     // 0x0b8
-    std::uint32_t unk0bc;
-    ui::WithElement<CVScrollBar> scroll_bar;  // 0x0c0
-    std::uint8_t scroll_bar_element_end[0x4];
+    ui::IndexCallback* scroll_listener;                 // 0x0b4 told (view, first line)
+    std::uint32_t background_colour;                    // 0x0b8
+    ui::WithElement<CVScrollBar> scroll_bar;            // 0x0c0
     ui::CScrollFunctor<ui::CTextView> scroll_callback;  // 0x3d8 calls OnScrollBarMoved
     PixelRect client;                                   // 0x3f0
     std::int32_t first_line;                            // 0x400
@@ -284,13 +280,12 @@ struct CListView : CGroupControl {
     std::int32_t top_line;                                                        // 0x190
     std::int32_t selection;                                                       // 0x194 -1 = none
     ui::WithElement<CVScrollBar> scroll_bar;                                      // 0x198
-    std::uint8_t scroll_bar_element_end[0x4];
-    ui::CScrollFunctor<ui::CListView> scroll_callback;  // 0x4b0 calls OnScrollBarMoved
-    ui::CDefaultFunctor<ui::CListView> cell_callback;   // 0x4c8 calls OnCellClicked
-    PixelRect client;                                   // 0x4e0
-    std::uint8_t scroll_bar_shown;                      // 0x4f0
-    std::uint8_t no_highlight;                          // 0x4f1 the selected line is not highlighted
-    std::uint8_t headers_shown;                         // 0x4f2
+    ui::CScrollFunctor<ui::CListView> scroll_callback;                            // 0x4b0 calls OnScrollBarMoved
+    ui::CDefaultFunctor<ui::CListView> cell_callback;                             // 0x4c8 calls OnCellClicked
+    PixelRect client;                                                             // 0x4e0
+    std::uint8_t scroll_bar_shown;                                                // 0x4f0
+    std::uint8_t no_highlight;   // 0x4f1 the selected line is not highlighted
+    std::uint8_t headers_shown;  // 0x4f2
     std::uint8_t pad4f3;
     ui::WithElement<CScreenGroup> header_group;  // 0x4f4
     std::uint8_t pad594[4];
@@ -347,18 +342,15 @@ struct CEditControl : CControl {
 
     ui::SenderCallback* change_functor;  // 0x38
     ui::SenderCallback* reject_functor;  // 0x3c called for a character that is not allowed
-    std::uint32_t unk40;
-    std::uint8_t cursor_keys;      // 0x44 the cursor keys move the cursor
-    std::uint8_t ascii_only;       // 0x45 only ASCII characters are accepted
-    std::uint8_t any_character;    // 0x46 non-ASCII characters too
-    std::uint8_t password;         // 0x47 shown as '*'
-    std::uint8_t clear_on_delete;  // 0x48 Delete clears the whole text
-    std::uint8_t pad49[3];
-    std::u16string text;         // 0x4c
-    std::int32_t first_visible;  // 0x5c
-    std::uint32_t cursor;        // 0x60
-    std::uint32_t unk64;
-    std::uint32_t max_length;  // 0x68
+    std::uint8_t cursor_keys;            // 0x44 the cursor keys move the cursor
+    std::uint8_t ascii_only;             // 0x45 only ASCII characters are accepted
+    std::uint8_t any_character;          // 0x46 non-ASCII characters too
+    std::uint8_t password;               // 0x47 shown as '*'
+    std::uint8_t clear_on_delete;        // 0x48 Delete clears the whole text
+    std::u16string text;                 // 0x4c
+    std::int32_t first_visible;          // 0x5c
+    std::uint32_t cursor;                // 0x60
+    std::uint32_t max_length;            // 0x68
 
     std::string GetText();
     std::u16string GetTextW();

@@ -8,8 +8,6 @@
 
 #include <cstdint>
 
-// SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
-
 namespace s3re::game {
 struct CBriefingDialog;
 struct CButton;
@@ -141,8 +139,6 @@ struct CDirectXApplication;
 struct CGameApp;
 struct CGameAppDraw;
 struct Guid;
-struct LobbyIdObject;
-struct PtrSList;
 struct SessionPlayerIndex;
 }  // namespace framework
 namespace gfx {
@@ -169,7 +165,6 @@ struct CHelperThread;
 struct ImageDescription;
 struct LobbyClient;
 struct LobbySession;
-struct MessageHandler;
 struct Player;
 struct PrivateChat;
 struct ServerData;

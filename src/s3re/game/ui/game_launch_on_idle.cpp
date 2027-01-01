@@ -148,8 +148,7 @@ void ShowRandomMapLabel(CGameLaunchDialog* self) {
 
 // 0x48eeff: "<map text> <map name>".
 void ShowNamedMapLabel(CGameLaunchDialog* self) {
-    std::string map = g_gameSettings.MapName();
-    self->map_text.SetText(self->graphics->Text(kTextMap) + texts::kSpace.c_str() + map);
+    self->map_text.SetText(self->graphics->Text(kTextMap) + texts::kSpace.c_str() + g_gameSettings.MapName());
 }
 
 void ShowMapLabel(CGameLaunchDialog* self) {

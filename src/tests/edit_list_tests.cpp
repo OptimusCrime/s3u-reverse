@@ -24,7 +24,7 @@ constexpr std::uint8_t kDelete = 0x2e;
 
 class EditField : public FixedFontTest {
 protected:
-    ~EditField() noexcept override {}
+    ~EditField() noexcept override = default;
 
     void Press(std::uint8_t key, int times = 1) {
         ui::Message message{};
@@ -38,8 +38,8 @@ protected:
         ui::Message message{};
         message.type = ui::message_type::kChar;
         message.key = static_cast<std::uint8_t>(letter);
-        message.unk05[1] = static_cast<std::uint8_t>(letter);
-        message.unk05[2] = static_cast<std::uint8_t>(letter >> 8);
+        message.character[0] = static_cast<std::uint8_t>(letter);
+        message.character[1] = static_cast<std::uint8_t>(letter >> 8);
         return edit_.OnChar(message);
     }
     // The letters that show.
@@ -133,7 +133,7 @@ protected:
     static constexpr std::int32_t kTop = 100;
     static constexpr std::int32_t kInset = 4;
 
-    ~List() noexcept override {}
+    ~List() noexcept override = default;
 
     void Fill(int count) {
         ui::CListBox::ItemVector items;

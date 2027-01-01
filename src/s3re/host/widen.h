@@ -2,7 +2,7 @@
 
 // Filling a table or variable of ours that holds pointers from S3.EXE's data
 // (host/our_data.cpp, docs/history/64bit_plan.md). There every pointer has 32 bits and
-// names a place in S3.EXE; in a 64-bit build ours have 64 bits, so the bytes
+// names a place in S3.EXE; ours have 64 bits, so the bytes
 // can't be copied: each field is read by its type, and each pointer becomes the
 // address of our function, variable or text (RelocatedPointer).
 //
@@ -54,7 +54,7 @@ struct Widened<T[N]> {
     }
 };
 
-// The fields of a struct in their order (its 32-bit layout has no gaps).
+// The fields of a struct in their order (its layout in S3.EXE has no gaps).
 template <typename Struct, auto... Fields>
 struct WidenedFields {
     static constexpr bool kKnown = true;

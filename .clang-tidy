@@ -7,6 +7,11 @@
 #   parent-virtual-call, forward-declaration-namespace, misplaced-const, multi-level-implicit-pointer-conversion,
 #     misplaced-widening-cast, pointer-arithmetic-on-polymorphic-object, branch-clone: looked through on 2027-01-01,
 #     every finding was meant so
+#   unchecked-optional-access: it does not see the checks (ASSERT_TRUE in the tests, a function that made the value)
+#   inc-dec-in-conditions: counting down and asking whether that was the last one is one thought
+#   sizeof-expression: a pointer's size is meant wherever one is copied; the rest is in templates (sizeof(T) of any T)
+#   inefficient-string-concatenation: a + b + c reads best, and these are short texts made now and then
+#   suspicious-include: two files that are meant to be included
 #   empty-catch: what the original lets pass; the comment of the function says why
 Checks: >
   -*,
@@ -26,8 +31,13 @@ Checks: >
   -bugprone-misplaced-widening-cast,
   -bugprone-pointer-arithmetic-on-polymorphic-object,
   -bugprone-branch-clone,
+  -bugprone-unchecked-optional-access,
+  -bugprone-inc-dec-in-conditions,
+  -bugprone-sizeof-expression,
+  -bugprone-suspicious-include,
   performance-*,
   -performance-enum-size,
+  -performance-inefficient-string-concatenation,
   -performance-no-int-to-ptr,
   misc-definitions-in-headers,
   misc-redundant-expression,
@@ -51,3 +61,6 @@ Checks: >
   readability-static-accessed-through-instance
 HeaderFilterRegex: '[\\/]src[\\/](s3re|platform|portable|host)[\\/]'
 WarningsAsErrors: ''
+CheckOptions:
+  # static_cast<void>(pointer.release()) says that it is meant
+  bugprone-unused-return-value.AllowCastToVoid: true

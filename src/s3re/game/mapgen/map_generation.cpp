@@ -16,7 +16,6 @@ namespace s3re::game {
 namespace {
 
 using layout::kTileBlocked;
-using layout::Tile;
 
 // Tiles are carried as 32-bit byte offsets from the world (TileOffset) and stepped to their neighbours.
 constexpr std::int32_t kRow = static_cast<std::int32_t>(kTileRowBytes);  // x + 1
@@ -244,7 +243,6 @@ void CGameData::MarkTerrainEdge(std::uint32_t terrain) {
             }
         }
     }
-    static_cast<std::uint32_t>(MapSize(this) - 1);
 }
 
 S3RE_METHOD(0x00519440, CGameData::ExpandTerrain);

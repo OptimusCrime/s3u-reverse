@@ -13,9 +13,9 @@
 // Layout rules:
 // - All structs are packed (1-byte alignment) and contain only fixed-width
 //   integers (or enums of game/enums/ with a fixed underlying type), so the
-//   layout does not depend on the compiler. The DLL is
-//   32-bit, like S3.EXE: pointers and pointer arithmetic wrap at 2^32
-//   exactly like the original's address arithmetic (see TileAtOffset).
+//   layout does not depend on the compiler. Offsets
+//   of tiles are 32-bit numbers and wrap at 2^32, like the original's
+//   address arithmetic (see TileAtOffset).
 // - The vtable pointer of CGameData is a uint32_t (a 32-bit pointer in
 //   S3.EXE).
 // - Record arrays include record 0 (never used: numbers start at 1).

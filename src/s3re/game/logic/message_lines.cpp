@@ -12,6 +12,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace s3re::game {
 
@@ -33,7 +34,7 @@ constexpr std::uint32_t kKeyEnter = 13;
 void CLogicThread::ShowMessage(std::u16string text, std::int32_t kind) {
     PushUiFeedback(kFeedbackMessage);
     MessageLine& line = messages[message_index];
-    line.text = text;
+    line.text = std::move(text);
     MessageLine& current = messages[message_index];
     current.kind = kind;
     current.lifetime = kLifetime;

@@ -20,7 +20,6 @@ namespace {
 
 using B = BuildingType;
 using G = Good;
-using layout::MapOffset;
 using layout::Trade;
 
 constexpr std::uint16_t kRouteUnset = 0xffff;  // Trade::route_x / route_y

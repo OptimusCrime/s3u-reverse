@@ -75,7 +75,6 @@ struct DrawCell {
     std::uint8_t settler_health;        // +0x2b
     std::uint8_t settler_flags;         // +0x2c Settler +0x14: status markers 1, 2, 4, 8, 0x10, 0x80; 0x40 in a tower
     std::uint8_t settler_start_health;  // +0x2d CGameData::SettlerStartHealth 0x510470
-    std::uint16_t unk2e;                // +0x2e set to 0 only for cells outside the map
 };
 static_assert(offsetof(DrawCell, pile_or_building) == 0x0a);
 static_assert(offsetof(DrawCell, pile_amounts) == 0x0e);
@@ -103,7 +102,6 @@ struct DrawMessageHeader {
     std::u16string text;       // +0x00 the text (16-bit characters)
     std::uint32_t to_enemies;  // +0x10 1: the line goes to a player of another team, too (shown by an icon)
     std::uint8_t shown;        // +0x14 drawn when set
-    std::uint8_t unk15[3];
 };
 
 constexpr std::size_t kDrawMessageLines = 20;
@@ -178,13 +176,13 @@ struct DrawDataView {
             std::int32_t local_mission_state;  // +0x09c the local player's mission_state (Player +0x134)
             std::uint32_t logic_start_state;   // +0x0a0 g_logicStartState
             // +0x0a4..: the logic thread's panel values (CLogicThread +0x88, PrepareDrawData 0x5220a6).
-            std::int32_t building_type;  // +0x0a4 in mode 4: one of 11 values draws the marker
-            std::uint8_t unk0a8[0x238 - 0xa8];
+            std::int32_t building_type;                    // +0x0a4 in mode 4: one of 11 values draws the marker
+            std::uint8_t more_panel_values[0x238 - 0xa8];  // (read as panel_values)
             std::uint32_t ui_feedback[10];    // +0x238 the world's ui_feedback (+0x1539484), copied by PrepareDrawData
             std::uint32_t ui_feedback_count;  // +0x260
         };
         struct {
-            std::uint8_t unk088_players[0xa4 - 0x88];
+            std::uint8_t values_before_rows[0xa4 - 0x88];
             DrawPlayerRow player_rows[20];  // +0x0a4 in the players' menu (DrawPanel)
         };
     };
@@ -213,9 +211,8 @@ struct DrawDataView {
     std::string panel_captions[8][2];              // +0xc65c0 in menu 7 page 2: eight pairs of lines (DrawPanel)
     DrawMessageHeader message_header;              // +0xc66c0 the line above the messages
     MessageLine messages[kDrawMessageLines];       // +0xc66d8 (CDrawer::RenderMessageTexts 0x4d82b0)
-    std::uint8_t unkc6908[0xc690c - 0xc6908];
-    DrawExtraSprite extras[kDrawExtraSprites];  // +0xc690c
-    std::uint32_t extra_count;                  // +0xc771c
+    DrawExtraSprite extras[kDrawExtraSprites];     // +0xc690c
+    std::uint32_t extra_count;                     // +0xc771c
 };
 static_assert(offsetof(DrawDataView, view_x) == 0x04);
 static_assert(offsetof(DrawDataView, scroll_add_y) == 0x20);

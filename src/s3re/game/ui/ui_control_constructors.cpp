@@ -48,7 +48,6 @@ constexpr std::uint32_t kScrollUpImage = 0x20006;
 constexpr std::uint32_t kScrollDownImage = 0x20005;
 constexpr std::uint32_t kScrollImage3 = 0x20007;  // probably the thumb's parts
 constexpr std::uint32_t kScrollImage4 = 0x20008;
-constexpr std::uint32_t kScrollUnk2ecValue = 0x1111;  // as CScreenElement's background fill
 constexpr std::uint32_t kNoBackground = 0xffffffffu;
 
 }  // namespace
@@ -141,8 +140,7 @@ CVScrollBar::CVScrollBar(const PixelRect& place)
       track{place.left, Plus(place.top, kSideButtonWidth), place.right, Minus(place.bottom, kSideButtonWidth)},
       range(0),
       position(0),
-      page(1),
-      unk2ec(kScrollUnk2ecValue) {
+      page(1) {
     background = kNoBackground;
     buttons[0].button.click_functor = &button_callback;
     buttons[1].button.click_functor = &button_callback;

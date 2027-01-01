@@ -167,7 +167,7 @@ void CSiedlerMainWindow::OnChar(SystemWindow*, std::uint32_t ch, std::uint32_t) 
     message.type = input::kChar;
     message.key = static_cast<std::uint8_t>(ch);
     const char16_t wide = msvc6::WideCharacter(static_cast<char>(ch));
-    std::memcpy(message.unk05 + 1, &wide, 2);  // bytes 6..7
+    std::memcpy(message.character, &wide, sizeof(wide));
     PushAtMessagePos(this, message);
 }
 

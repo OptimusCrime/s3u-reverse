@@ -37,8 +37,6 @@
 
 namespace s3re::game {
 
-using layout::MapEffectTable;
-
 // The game options' fog value, which decides in which phases of a fading light a cell is redrawn (+0x74).
 std::uint32_t GameConfig::FogSpeed() const { return fog_speed; }
 
@@ -1197,7 +1195,6 @@ void FillOutsideCell(DrawCell& cell) {
     cell.tile_flags = 0;
     cell.seen_object = 0;
     cell.pile_or_building = 0;
-    cell.unk2e = 0;
 }
 
 // In selection mode 1 (a building being placed), one tile in eight per call (by the world's call counter) gets its site

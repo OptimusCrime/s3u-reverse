@@ -12,6 +12,8 @@ namespace s3re::films {
 namespace {
 
 constexpr int kFraction = 16;  // bits behind the point
+// (Of positive numbers.)
+// NOLINTNEXTLINE(bugprone-incorrect-roundings): std::lround is no constexpr
 constexpr int Fixed(double value) { return static_cast<int>(value * (1 << kFraction) + 0.5); }
 
 // The colour at pixel x, y in 16ths: the samples lie in the middle of their 4x4 pixels.

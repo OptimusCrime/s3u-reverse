@@ -601,7 +601,6 @@ struct AiAgentData {
     std::uint8_t settlers_counted;
     std::uint8_t buildings_counted;  // 0x001 0 while AI::Census::CountBuildings counts, then 1
     std::uint8_t strength_outdated;  // 0x002 set by both counts, cleared when the strengths were worked out from them
-    std::uint8_t unk003;
     // 0x004 per player and unit group the target building, 0 = none
     std::uint16_t group_target_buildings[20][10];
     // 0x194 per player and unit group: the group defends
@@ -646,22 +645,21 @@ struct BuildingTypeBits {
 };
 
 struct AiGridCell {
-    std::uint16_t flags;                // 0x00 kGridCellHasLand / NoWater / HasWater / NoLand
-    std::uint8_t stream_tiles;          // 0x02 tiles of terrain class 0x60 (stream: water for waterworks)
-    std::uint8_t stones;                // 0x03 stone amount / 2, summed into stones_around
-    std::uint8_t trees;                 // 0x04 tree tiles, summed into trees_around
-    std::uint8_t resources[6];          // 0x05..0x0a iron, coal, gold, sulfur, gems, fish (amount / 2)
-    std::uint8_t grain_land_percent;    // 0x0b % of grass tiles with TileSlope < 7 (incl. trees and stones)
-    std::uint8_t wine_land_percent;     // 0x0c % of grass tiles with slope >= 7
-    std::uint8_t rice_land_percent;     // 0x0d % of free swampy-grass (0x15) tiles with slope < 7
-    std::uint8_t grass_percent;         // 0x0e % of grass-class (0x10) tiles
-    std::uint8_t trees_around;          // 0x0f
-    std::uint16_t stones_around;        // 0x10
-    std::uint16_t resources_around[6];  // 0x12..0x1c
-    std::uint8_t grain_land_around;     // 0x1e sum of grain_land_percent * 100 / 576
-    std::uint8_t wine_land_around;      // 0x1f the same for wine_land_percent
-    std::uint8_t rice_land_around;      // 0x20 the same for rice_land_percent
-    std::uint8_t unk21[3];
+    std::uint16_t flags;                  // 0x00 kGridCellHasLand / NoWater / HasWater / NoLand
+    std::uint8_t stream_tiles;            // 0x02 tiles of terrain class 0x60 (stream: water for waterworks)
+    std::uint8_t stones;                  // 0x03 stone amount / 2, summed into stones_around
+    std::uint8_t trees;                   // 0x04 tree tiles, summed into trees_around
+    std::uint8_t resources[6];            // 0x05..0x0a iron, coal, gold, sulfur, gems, fish (amount / 2)
+    std::uint8_t grain_land_percent;      // 0x0b % of grass tiles with TileSlope < 7 (incl. trees and stones)
+    std::uint8_t wine_land_percent;       // 0x0c % of grass tiles with slope >= 7
+    std::uint8_t rice_land_percent;       // 0x0d % of free swampy-grass (0x15) tiles with slope < 7
+    std::uint8_t grass_percent;           // 0x0e % of grass-class (0x10) tiles
+    std::uint8_t trees_around;            // 0x0f
+    std::uint16_t stones_around;          // 0x10
+    std::uint16_t resources_around[6];    // 0x12..0x1c
+    std::uint8_t grain_land_around;       // 0x1e sum of grain_land_percent * 100 / 576
+    std::uint8_t wine_land_around;        // 0x1f the same for wine_land_percent
+    std::uint8_t rice_land_around;        // 0x20 the same for rice_land_percent
     BuildingTypeBits building_types[20];  // 0x24 per player: the building types in the cell
 };
 static_assert(sizeof(AiGridCell) == 0xc4);
@@ -785,7 +783,6 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
 struct AiToolAndWorker {
     std::uint16_t tool;   // +0 goods type
     std::uint8_t worker;  // +2 settler type
-    std::uint8_t unk3;
 };
 static_assert(sizeof(AiToolAndWorker) == 4);
 

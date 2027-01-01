@@ -80,7 +80,7 @@ union UiEvent {
         std::uint8_t rest[8];
     };
     struct {
-        std::uint8_t unk00[6];
+        std::uint8_t before_character[6];
         std::uint32_t character;  // Char: ChatInputChar's argument
     };
     std::uint32_t dwords[5];  // as the input event queue carries it
@@ -98,7 +98,7 @@ struct ChatLine {
     std::uint8_t unk03;        // 0
     std::uint8_t sender;       // the player's network id
     std::uint8_t length;       // characters
-    std::uint8_t unk06[2];     // never written
+    std::uint8_t unused6[2];   // never written
     std::uint32_t recipients;  // a bit per network id
     char16_t text[0x1fa];
 };

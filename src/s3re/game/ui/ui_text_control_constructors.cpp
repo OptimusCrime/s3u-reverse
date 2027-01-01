@@ -98,7 +98,6 @@ ui::CStaticSurface::~CStaticSurface() noexcept(false) { GameDrawer()->RemoveSurf
 ui::CEditControl::CEditControl(PixelRect place, const std::string& startText) : CScreenElement(place), CControl(place) {
     change_functor = nullptr;
     reject_functor = nullptr;
-    unk40 = kNone;
     cursor_keys = 1;
     ascii_only = 0;
     any_character = 0;

@@ -15,7 +15,6 @@ namespace {
 
 using layout::Building;
 using layout::Settler;
-using layout::Tile;
 
 constexpr std::uint8_t kUnusedRecord = 0xff;   // Building::owner of a free record
 constexpr std::uint8_t kSettlerInSlot = 0x40;  // Settler::flags: inside one of its building's slots

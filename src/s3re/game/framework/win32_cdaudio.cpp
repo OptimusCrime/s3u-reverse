@@ -101,7 +101,7 @@ void framework::CCDAudio::Stop() {
     if (window == nullptr) {
         return;
     }
-    static_cast<std::uint32_t>(PostToWindow(window, kMessageStop, 0, 0));
+    PostToWindow(window, kMessageStop, 0, 0);
 }
 
 S3RE_METHOD(0x00615f90, framework::CCDAudio::DoStop);

@@ -70,7 +70,7 @@ constexpr std::uint32_t kOverlayShow = 0x86000;
 
 // DDCAPS as IsOverlaySupported reads it (0x16c bytes).
 constexpr std::uint32_t kCapsBytes = 0x16c;
-constexpr std::size_t kCapsCaps = 0x04 / 4;
+constexpr std::size_t kCapsCaps = 1;  // 0x04 / 4
 constexpr std::size_t kCapsColourKey = 0x0c / 4;
 constexpr std::size_t kCapsMaxVisibleOverlays = 0x44 / 4;
 constexpr std::size_t kCaps88 = 0x88 / 4;

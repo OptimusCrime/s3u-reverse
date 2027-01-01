@@ -38,6 +38,7 @@ std::string NarrowText(std::u16string_view text) {
     if (!text.empty()) {
         bool replaced = false;
         const auto length = static_cast<int>(text.size());
+        // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): its length goes with it
         WideToBytes(WindowsCodePage(), true, text.data(), length, narrow.data(), length, &replaced);
     }
     return narrow;

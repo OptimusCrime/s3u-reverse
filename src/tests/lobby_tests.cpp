@@ -108,7 +108,7 @@ protected:
         session.connection->GetPlayer(&server)->sendQueue.Clear();  // (the connection's own message)
         session.server = &server;
     }
-    ~Lobby() noexcept override {}  // (the session's destructor may throw)
+    ~Lobby() noexcept override = default;  // (the session's destructor may throw)
 
     // The messages that wait to be sent to the server.
     std::vector<CLMGeneric> ToServer() {
@@ -575,7 +575,7 @@ protected:
         lobby::CLMAddGroupToGroup message(kHall, 0, &none, &none, &none, 0, 0, &record);
         session.OnAddGroupToGroup(&anna, &message);
     }
-    ~PrivateChats() noexcept override {}
+    ~PrivateChats() noexcept override = default;
 
     void Whisper(SocketAddress* sender, const std::string& text) {
         lobby::CLMChatMessage2 message(0, 8, &text, 0);

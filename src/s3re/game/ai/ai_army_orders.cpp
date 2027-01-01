@@ -35,7 +35,6 @@
 namespace s3re::game {
 
 using namespace ai;
-using layout::kMapRowTiles;
 
 namespace {
 

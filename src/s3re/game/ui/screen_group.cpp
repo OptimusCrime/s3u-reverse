@@ -14,7 +14,6 @@ namespace s3re::game {
 ui::CScreenGroup::CScreenGroup(const PixelRect& place) : CScreenElement(place) {
     only_inside = 1;
     focus = nullptr;
-    unk2c = 0;
     captured = nullptr;
     SetRect(place);
 }

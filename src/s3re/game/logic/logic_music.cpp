@@ -33,15 +33,15 @@ struct MusicCd {
     const std::int32_t* tracks;
     std::uint32_t stride;
     std::uint32_t lengths_row;
-    std::uintptr_t log_text;
+    GameText log_text;
 };
 
 MusicCd MusicCdFor(std::int32_t installed) {
     switch (installed) {
-    case kGoldCd2: return {&g_musicTracksGold2.get(), 3, 3, texts::kPlayGold2Track.address()};
-    case kGoldCd1: return {&g_musicTracksGold1.get(), 3, 2, texts::kPlayGold1Track.address()};
-    case kMissionCd: return {&g_musicTracksAmazons.get(), 4, 1, texts::kPlayAmazonTrack.address()};
-    default: return {&g_musicTracksOriginal.get(), 3, 0, texts::kPlayOriginalTrack.address()};
+    case kGoldCd2: return {&g_musicTracksGold2.get(), 3, 3, texts::kPlayGold2Track};
+    case kGoldCd1: return {&g_musicTracksGold1.get(), 3, 2, texts::kPlayGold1Track};
+    case kMissionCd: return {&g_musicTracksAmazons.get(), 4, 1, texts::kPlayAmazonTrack};
+    default: return {&g_musicTracksOriginal.get(), 3, 0, texts::kPlayOriginalTrack};
     }
 }
 
@@ -84,7 +84,7 @@ void CLogicThread::PlayNextMusicTrack() {
     }
     const std::int32_t number = cd.tracks[static_cast<std::int32_t>(
         static_cast<std::uint32_t>(music_playlist) * cd.stride + static_cast<std::uint32_t>(music_track))];
-    DebugLog(GameText(cd.log_text), number);
+    DebugLog(cd.log_text, number);
     CdPlay(number, number);
 }
 

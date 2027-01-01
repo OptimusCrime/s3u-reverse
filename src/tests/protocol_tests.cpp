@@ -121,7 +121,7 @@ struct Side {
 
 class Protocol : public testing::Test {
 protected:
-    ~Protocol() noexcept override {}  // (the players' own destructors may throw)
+    ~Protocol() noexcept override = default;  // (the players' own destructors may throw)
 
     Protocol() { FillTables(); }
 
@@ -183,7 +183,7 @@ protected:
 
 class ProtocolNumbers : public Protocol {
 protected:
-    ~ProtocolNumbers() noexcept override {}
+    ~ProtocolNumbers() noexcept override = default;
 
     PlayerProtocol player{&a.listener, &a.own, &b.own, 0};
 };

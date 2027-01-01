@@ -11,8 +11,6 @@
 
 namespace s3re::game {
 
-using framework::CLandscapeSurface;
-
 namespace {
 
 constexpr std::uint32_t kSlots = 256;  // colours in the landscape colour table

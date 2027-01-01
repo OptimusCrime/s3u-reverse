@@ -143,7 +143,7 @@ std::uint32_t PanelDrawer::PanelHundredths(std::uint32_t font, std::uint32_t x, 
     return self_->PanelHundredths(font, x, y, value);
 }
 void PanelDrawer::PanelCaption(std::int32_t row, const char* text) { self_->PanelCaption(row, text); }
-void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, std::string text) {
+void PanelDrawer::PanelString(std::int32_t row, std::int32_t lines, const std::string& text) {
     self_->PanelString(row, lines, text);
 }
 void PanelDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t value) {

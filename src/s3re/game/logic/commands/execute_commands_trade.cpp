@@ -38,7 +38,6 @@ namespace s3re::game::commands {
 namespace {
 
 using layout::Building;
-using layout::Tile;
 using layout::Trade;
 
 constexpr std::uint16_t kNoPoint = 0xffff;
