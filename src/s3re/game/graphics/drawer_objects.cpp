@@ -23,7 +23,7 @@ constexpr std::uint32_t kFrameMask = 0x7f;
 constexpr std::uint32_t kAnimationsPerType = 8;  // 4 shadows, then 4 sprites (by Entry204's value)
 constexpr std::uint32_t kSpriteAnimations = 4;
 
-std::uint32_t AnimationId(std::uint32_t index) { return (&g_cellObjectAnimations[0])[index]; }
+std::uint32_t AnimationId(std::uint32_t index) { return g_cellObjectAnimations.get()[index]; }
 
 }  // namespace
 

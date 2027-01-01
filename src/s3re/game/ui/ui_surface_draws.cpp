@@ -1,6 +1,7 @@
 // The scroll bar's and the dialog's drawing of GUI images on the locked surface.
 
 #include "game/ui/screen_element.h"
+#include "game/ui/wrapping.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -20,6 +21,9 @@
 
 namespace s3re::game {
 
+using ui::Minus;
+using ui::Plus;
+
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
@@ -32,13 +36,6 @@ constexpr std::uint32_t kThumbBottom = 0x20004;
 constexpr std::int32_t kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
-
-std::int32_t Plus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
-std::int32_t Minus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
-}
 
 void Lock(framework::CSurface* surface, SurfaceDesc* desc) {
     std::memset(desc, 0, sizeof(*desc));

@@ -59,8 +59,6 @@ using ColorBlitFn = void (*)(const std::uint8_t* rle, const std::uint16_t* palet
 using ShadowBlitFn = void (*)(std::int32_t hidden, const std::uint8_t* rle, SurfaceDesc desc, std::uint32_t pos,
                               std::uint32_t size, ClipRect clip, std::uint32_t origin);
 
-std::int16_t PointX(std::uint32_t point) { return static_cast<std::int16_t>(point & 0xffff); }
-std::int16_t PointY(std::uint32_t point) { return static_cast<std::int16_t>(point >> 16); }
 std::uint32_t WithY(std::uint32_t point, std::uint32_t y) { return (point & 0xffff) | (y & 0xffff) << 16; }
 
 std::uint32_t Packed(gfx::Point16 point) { return point.x | static_cast<std::uint32_t>(point.y) << 16; }
@@ -74,16 +72,6 @@ std::uint32_t AddPoints(gfx::Point16 a, gfx::Point16 b) { return Packed(a.Add(b)
 // The image's size (PointAt4; PointAt0 for a GUI image) as a packed point.
 std::uint32_t SpriteSize(GfxDword* image) { return Packed(image->PointAt4()); }
 std::uint32_t GuiSize(GfxDword* image) { return Packed(image->PointAt0()); }
-
-// The sprite's top-left pixel (as gfx_rle.cpp's blitters).
-std::uint16_t* SpriteRowStart(const SurfaceDesc& desc, std::uint32_t pos) {
-    // (signed: a sprite may start above or to the left of the surface)
-    const std::ptrdiff_t row = (desc.pitch * PointY(pos)) >> 1;
-    return static_cast<std::uint16_t*>(desc.surface) + (row + PointX(pos));
-}
-
-// Pixels from one row to the next.
-std::uint32_t RowStep(const SurfaceDesc& desc) { return static_cast<std::uint32_t>(desc.pitch) >> 1; }
 
 struct Run {
     std::uint32_t count;

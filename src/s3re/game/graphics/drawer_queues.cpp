@@ -70,8 +70,8 @@ void CDrawer::QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y
 
 namespace {
 
-std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
-                                std::uint32_t param, std::uint32_t fraction, std::uint32_t colourLayer) {
+void QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+                       std::uint32_t param, std::uint32_t fraction, std::uint32_t colourLayer) {
     auto& queue = self->sprites;
     if (IsDrawRow(row) && HasRoom(queue, 8000)) {
         Append(queue, row, [&](SpriteRecord& r) {
@@ -83,7 +83,6 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
             r.colour_layer = colourLayer;
         });
     }
-    return static_cast<std::uint32_t>(row);
 }
 
 }  // namespace
@@ -124,11 +123,10 @@ std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x, std::
 }
 
 // Remembers where an object was drawn so that a click on the screen can be matched to it (CGameData::PickHitArea).
-std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1,
-                                 std::uint32_t value2) {
+void AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2) {
     const std::int32_t count = g_hitAreaDrawCount;
     if (count == kHitAreasPerHalf) {
-        return 0;
+        return;
     }
     // Entry 2 * count + (1 - half): the half the UI doesn't read (the half isn't checked).
     const std::uint32_t entry =
@@ -140,7 +138,6 @@ std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint3
     area.value1 = static_cast<std::uint16_t>(value1);
     area.value2 = static_cast<std::uint16_t>(value2);
     g_hitAreaDrawCount = count + 1;
-    return 0;
 }
 
 // Draws one bar of the statistics screen (probably a player's value), `length` cells long.
@@ -191,7 +188,7 @@ S3RE_METHOD(0x004d7e10, CDrawer::QueueSprite);
 S3RE_METHOD(0x004d7f30, CDrawer::QueueSpritePart);
 S3RE_METHOD(0x004d8050, CDrawer::QueueSpriteWithColour);
 S3RE_METHOD(0x004d8170, CDrawer::QueueColourLayer);
-S3RE_FUNCTION(0x004d8240, CDrawer_AddHitArea);
+S3RE_FUNCTION(0x004d8240, AddHitArea);
 S3RE_METHOD(0x004d7bd0, CDrawer::DrawStatisticsBar);
 S3RE_METHOD(0x004d6950, CDrawer::DrawGlyphRow);
 

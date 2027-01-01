@@ -1,6 +1,7 @@
 // The drawing of the controls' texts. The error checks and the device context's helpers: ui_dialog_gdi.h.
 
 #include "game/ui/controls_layout.h"
+#include "game/ui/wrapping.h"
 #include "game/call.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
@@ -13,6 +14,9 @@
 #include <string>
 
 namespace s3re::game {
+
+using ui::Minus;
+using ui::Plus;
 
 namespace {
 
@@ -258,9 +262,7 @@ void TextOutChecked(DeviceContext dc, std::int32_t x, std::int32_t y, const std:
 }
 
 // (a - b) / 2 rounded toward zero, as cdq; sub eax, edx; sar eax, 1.
-std::int32_t HalfDifference(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)) / 2;
-}
+std::int32_t HalfDifference(std::int32_t a, std::int32_t b) { return Minus(a, b) / 2; }
 
 }  // namespace
 

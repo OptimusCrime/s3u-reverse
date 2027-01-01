@@ -43,24 +43,12 @@ constexpr std::uint32_t kDitherRowBytes = 16;
 // Dissolving rows at the top of a partly built sprite.
 constexpr std::int32_t kMaxMaskedRows = 8;
 
-std::int16_t PointX(std::uint32_t point) { return static_cast<std::int16_t>(point & 0xffff); }
-std::int16_t PointY(std::uint32_t point) { return static_cast<std::int16_t>(point >> 16); }
 // A 16-bit pixel and two neighbouring ones of the RLE byte stream.
 std::uint16_t PixelAt(const std::uint8_t* rle) {
     std::uint16_t pixel;
     std::memcpy(&pixel, rle, sizeof(pixel));
     return pixel;
 }
-
-// lpSurface + ((pitch * y) >> 1 + x) * 2 (0x5fc168..0x5fc18f).
-std::uint16_t* SpriteRowStart(const SurfaceDesc& desc, std::uint32_t pos) {
-    // (signed: a sprite may start above or to the left of the surface)
-    const std::ptrdiff_t row = (desc.pitch * PointY(pos)) >> 1;
-    return static_cast<std::uint16_t*>(desc.surface) + (row + PointX(pos));
-}
-
-// Pixels from one row to the next.
-std::uint32_t RowStep(const SurfaceDesc& desc) { return static_cast<std::uint32_t>(desc.pitch) >> 1; }
 
 const std::uint8_t* DitherMaskRow(std::int32_t row) {
     return &g_ditherMasks[0][0] + static_cast<std::uint32_t>(row) * kDitherRowBytes;
@@ -111,8 +99,6 @@ Run ReadRun(const std::uint8_t** rle) {
 // The masked rows: a run is clipped to [left, right) (0 = no edge) and its
 // drawn part goes through the masked span; the phase counts every pixel.
 // Which pixels are drawn follows the order of the original's branches.
-enum class Edges { None, Left, Right, Both };
-
 }  // namespace
 
 S3RE_FUNCTION(0x005fc160, BlitRle16_Shaded);

@@ -251,7 +251,7 @@ struct Drawing {
                                std::uint32_t layer) const {
         self->QueueSpriteWithColour(queueRow, sx, sy, image, param, layer);
     }
-    void AddHitArea(std::uint32_t kind, std::int32_t hx) const { CDrawer_AddHitArea(kind, hx, y, cell->settler, 0); }
+    void AddHitArea(std::uint32_t kind, std::int32_t hx) const { game::AddHitArea(kind, hx, y, cell->settler, 0); }
     // The hit areas are only for the local player's settlers, and not in
     // UI mode 1 with a group and item chosen.
     bool GetsHitAreas() const {

@@ -139,7 +139,7 @@ void AcknowledgeError(CGameLaunchDialog* self) {
 void ShowRandomMapLabel(CGameLaunchDialog* self) {
     const char* chars = g_gameSettings->MapName().c_str();
     const std::uint32_t symmetry = g_gameSettings->RandomMapSymmetry();
-    const char* symmetryText = self->graphics->TextAddress((&g_randomMapSymmetryTexts.get()[0])[symmetry]);
+    const char* symmetryText = self->graphics->TextAddress(g_randomMapSymmetryTexts.get()[symmetry]);
     const std::uint32_t size = g_gameSettings->RandomMapSize();
     const char* title = self->graphics->TextAddress(kTextMap);
     char buffer[kLabelBufferSize];

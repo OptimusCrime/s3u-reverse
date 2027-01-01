@@ -487,7 +487,7 @@ void QueueMarkers(Drawing& d) {
     const std::uint16_t mapColumn =
         static_cast<std::uint16_t>(data.origin_column + static_cast<std::int32_t>(d.column));
     const std::uint16_t mapRow = static_cast<std::uint16_t>(data.origin_row + static_cast<std::int32_t>(d.row));
-    CDrawer_AddHitArea(0xff, d.x, d.ScreenY(), mapColumn, mapRow);
+    AddHitArea(0xff, d.x, d.ScreenY(), mapColumn, mapRow);
 }
 
 }  // namespace

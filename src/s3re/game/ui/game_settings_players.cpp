@@ -122,9 +122,8 @@ void DirkPlayer::Set(std::uint32_t newType, std::uint32_t newByte60, std::uint32
 }
 
 // Writes one player's setup to the debug log ("SLOT: Ids: ...") when the game settings are built or loaded.
-std::uint32_t DirkPlayer::LogSlot() const {
+void DirkPlayer::LogSlot() const {
     DebugLog(texts::kSlotLog, value10, id04, version, party, type, race, clan, textBC.c_str());
-    return value10;
 }
 
 S3RE_METHOD(0x004351e0, GameSettings::PlayerSetup);

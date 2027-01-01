@@ -41,7 +41,7 @@ bool CdPresent(const CCampaignDialog* dialog) {
     return !dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).empty();
 }
 
-const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.get()[0])[mission]; }
+const char* MissionMapName(std::int32_t mission) { return g_missionMapNames.get()[mission]; }
 
 // map->Open(PathString(mission's CD) + g_missionMapNames[mission], 1).
 void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {

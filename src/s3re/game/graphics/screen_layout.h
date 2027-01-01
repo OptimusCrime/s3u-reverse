@@ -7,6 +7,6 @@
 namespace s3re::game {
 
 bool Render_IsNearView(std::int32_t x, std::int32_t y);
-std::uint32_t Render_SetScreenLayout(std::uint32_t mode);
+void Render_SetScreenLayout(std::uint32_t mode);
 
 }  // namespace s3re::game

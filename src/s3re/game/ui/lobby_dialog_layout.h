@@ -181,7 +181,7 @@ struct CLobbyDialog : ui::CDialog {
     void OnSendChat(ui::CScreenElement* arg1);
     void OnZoneButton(ui::CScreenElement* button);
     void OpenPrivateChat(std::uint32_t player, std::uint32_t waiting);
-    std::uint32_t ProcessStatusMessages();
+    bool ProcessStatusMessages();
     void Refresh(const lobby::ChatMessages& received);
     void SetZone(std::uint32_t zone);
     void ShowLobbyMessage(ui::CScreenElement* unused);

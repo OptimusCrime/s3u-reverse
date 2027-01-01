@@ -378,7 +378,7 @@ void CDrawer::QueueBuilding(const DrawDataView* data, std::uint32_t column, std:
     }
     if (static_cast<std::int32_t>(d.param) > kDetailParam) {
         for (const auto& area : kHitAreas) {
-            CDrawer_AddHitArea(kHitAreaKind, x + area[0], d.ScreenY() + area[1], cell->pile_or_building, 0);
+            AddHitArea(kHitAreaKind, x + area[0], d.ScreenY() + area[1], cell->pile_or_building, 0);
         }
     }
     const std::uint32_t progress = cell->building_progress;

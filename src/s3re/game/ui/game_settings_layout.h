@@ -92,7 +92,7 @@ struct DirkPlayer {
     std::u16string ChatLine();
     std::uint32_t Colour() const;
     std::uint32_t Flag54();
-    std::uint32_t LogSlot() const;
+    void LogSlot() const;
     framework::CPlayer* NetPlayer();
     std::uint32_t PingBars();
     void ReadNetPlayerData();

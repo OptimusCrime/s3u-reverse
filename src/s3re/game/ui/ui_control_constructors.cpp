@@ -1,6 +1,7 @@
 // Constructors of CDialog, CProgressBar, CUpDown, CListView and CVScrollBar.
 
 #include "game/ui/controls_layout.h"
+#include "game/ui/wrapping.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -15,20 +16,15 @@
 
 namespace s3re::game {
 
+using ui::Minus;
+using ui::Plus;
+
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 
 constexpr std::int32_t kSideButtonWidth = 12;  // the up-down buttons' and the scroll bar's width
 constexpr std::int32_t kProgressInset = 2;
-
-// Wraps around on overflow, as the original.
-std::int32_t Plus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
-std::int32_t Minus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
-}
 
 // The middle between top and bottom, rounded toward 0 (cdq; sub; sar).
 std::int32_t Middle(const PixelRect& rect) { return Plus(rect.top, rect.bottom) / 2; }

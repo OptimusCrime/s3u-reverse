@@ -48,7 +48,7 @@ void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, con
 }
 
 // 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.
-std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
+void DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     gfx::GfxDword image = gfx::FrameOf(self->graphics->AnimationPointer(kCursorAnimation), id);
     const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
@@ -58,18 +58,18 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t id) {
     ddraw::SurfaceDesc desc;
     self->mouse_surface->Lock(nullptr, &desc, 0);
     DrawCursorImage(self->mouse_surface, &image, &desc);
-    return ddraw::UnlockChecked(self->mouse_surface, desc.surface);
+    ddraw::UnlockChecked(self->mouse_surface, desc.surface);
 }
 
 // 0x42cd20..0x42cd48: the Windows cursor of `id`, set by the window thread.
-std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t id) {
+void PostWindowsCursor(CDrawer* self, std::int32_t id) {
     const CursorResource* const table = g_cursorResources.get();
     std::size_t index = 0;
     while (index < kCursorResourceCount && table[index].cursor != id) {
         ++index;
     }
     // (index 9 when not found: reads past the table, kept)
-    return static_cast<std::uint32_t>(PostToWindow(self->window, kMessageSetCursor, table[index].resource, 0));
+    PostToWindow(self->window, kMessageSetCursor, table[index].resource, 0);
 }
 
 }  // namespace
@@ -82,15 +82,16 @@ S3RE_METHOD(0x0042ca70, CDrawer::SetConfiguredDisplayMode);
 
 // Changes the mouse cursor (pointer, wait, building placement, ...): drawn into the software cursor's surface, or as
 // the Windows cursor the game window's thread sets.
-std::uint32_t CDrawer::SetMouseCursor(std::int32_t id) {
+void CDrawer::SetMouseCursor(std::int32_t id) {
     if (cursor_id == id) {
-        return static_cast<std::uint32_t>(id);
+        return;
     }
     cursor_id = id;
     if (software_cursor != 0) {
-        return DrawSoftwareCursor(this, id);
+        DrawSoftwareCursor(this, id);
+        return;
     }
-    return PostWindowsCursor(this, id);
+    PostWindowsCursor(this, id);
 }
 
 // After the surfaces were lost (e.g. the game was switched away from), restores them and draws the current cursor
@@ -98,11 +99,11 @@ std::uint32_t CDrawer::SetMouseCursor(std::int32_t id) {
 std::uint32_t CDrawer::RestoreSurfaces() {
     framework::CGameDrawer::RestoreSurfaces();
     const std::int32_t cursor = cursor_id;
-    if (cursor == kNoCursor) {
-        return static_cast<std::uint32_t>(cursor);
+    if (cursor != kNoCursor) {
+        cursor_id = kNoCursor;
+        SetMouseCursor(cursor);
     }
-    cursor_id = kNoCursor;
-    return SetMouseCursor(static_cast<std::uint32_t>(cursor));
+    return 0;
 }
 
 // Releases the drawing surfaces (before a display mode change or at the end), and with them the graphics data unless

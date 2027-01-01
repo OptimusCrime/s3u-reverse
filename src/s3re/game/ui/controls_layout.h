@@ -248,7 +248,7 @@ struct CTextView : CGroupControl {
     void AppendLine(const std::string& line, std::uint32_t scroll);
     void Clear();
     std::string GetText();
-    std::int32_t Reflow();
+    void Reflow();
     void SetMaxLines(std::uint32_t maxLines);
     void SetText(const std::string& text);
     void UpdateLayout();

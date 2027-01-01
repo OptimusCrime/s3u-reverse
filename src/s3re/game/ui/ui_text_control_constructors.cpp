@@ -1,6 +1,7 @@
 // Constructors of CStaticSurface, CEditControl, CTextView, CListBox and CDropdown.
 
 #include "game/ui/screen_element.h"
+#include "game/ui/wrapping.h"
 #include "game/graphics/direct_draw.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -33,20 +34,15 @@ struct CScreenElement;
 
 namespace s3re::game {
 
+using ui::Minus;
+using ui::Plus;
+
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 
 constexpr std::int32_t kSideButtonWidth = 12;  // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
-
-// Wraps around on overflow, as the original.
-std::int32_t Plus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
-}
-std::int32_t Minus(std::int32_t a, std::int32_t b) {
-    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
-}
 
 // Where a text view or list box has its scroll bar and a dropdown its arrow.
 PixelRect ScrollBarPlace(const PixelRect& rect) {

@@ -35,7 +35,7 @@ void framework::CSurface::ReleaseDC(DeviceContext dc) { SurfaceReleaseDC(this, d
 
 // Counts the lines of a text view's text at its width; with a line limit, drops the oldest lines until the text fits it
 // (a log window).
-std::int32_t ui::CTextView::Reflow() {
+void ui::CTextView::Reflow() {
     PixelRect box{client.left, 0, client.right, kMeasureHeight};
     auto* text = &this->text;
     for (;;) {
@@ -57,7 +57,6 @@ std::int32_t ui::CTextView::Reflow() {
         }
         DropFirstLine(*text);
     }
-    return static_cast<std::int32_t>(max_lines);
 }
 
 S3RE_METHOD(0x00421210, framework::CSurface::ReleaseDC);

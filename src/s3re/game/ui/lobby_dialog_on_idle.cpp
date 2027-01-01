@@ -263,7 +263,7 @@ void CLobbyDialog::OnIdle(ui::CScreenElement*) {
         shared->lobby_manager->ClearSuspended();
     }
     SetZone(news.state);
-    if ((ProcessStatusMessages() & 0xff) == 0) {  // the lobby was left
+    if (!ProcessStatusMessages()) {  // the lobby was left
         return;
     }
     CloseDownloadDialog();

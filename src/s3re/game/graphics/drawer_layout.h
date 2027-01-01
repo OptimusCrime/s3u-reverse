@@ -175,7 +175,7 @@ struct CDrawer : framework::CGameDrawer {
     void PanelTextIndentedArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);
     void PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    std::uint32_t PlayAmbientSounds(const DrawDataView* data);
+    void PlayAmbientSounds(const DrawDataView* data);
     void QueueBuilding(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
                        std::uint32_t y);
     void QueueCellObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
@@ -197,7 +197,7 @@ struct CDrawer : framework::CGameDrawer {
     void RenderMessageTexts(const DrawDataView* data);
     std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh,
                                  std::uint32_t arg5);
-    std::uint32_t SetMouseCursor(std::int32_t id);
+    void SetMouseCursor(std::int32_t id);
     void ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics);
     void ShowTextScreen(framework::CSurface* surface, const std::string& text);
     void PanelString(std::int32_t row, std::int32_t lines, const std::string& text);

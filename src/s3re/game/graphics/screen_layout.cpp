@@ -27,13 +27,12 @@ namespace {
 struct ScreenLayout {
     std::int32_t mode, width, height, bitsPerPixel, viewWidth, viewHeight, layout20, sidebarWidth;
     std::int32_t minimapWidth, minimapLeft, minimapTop, minimapBottom, cellSize, originX, originY;
-    std::uint32_t result;
 };
 
 constexpr ScreenLayout kLayouts[] = {
-    {1, 640, 480, 16, 504, 480, 437, 136, 128, 5, 10, 142, 3, 8, 152, 480},
-    {2, 800, 600, 16, 624, 600, 540, 176, 160, 8, 5, 170, 4, 8, 171, 8},
-    {3, 1024, 768, 16, 808, 768, 697, 216, 208, 6, 8, 224, 5, 8, 228, 8},
+    {1, 640, 480, 16, 504, 480, 437, 136, 128, 5, 10, 142, 3, 8},
+    {2, 800, 600, 16, 624, 600, 540, 176, 160, 8, 5, 170, 4, 8},
+    {3, 1024, 768, 16, 808, 768, 697, 216, 208, 6, 8, 224, 5, 8},
 };
 
 constexpr std::int32_t kViewMargin = 30;    // IsNearView: pixels around the drawn area
@@ -44,9 +43,9 @@ constexpr std::int32_t kVolumeSpan = 1500;  // AmbientSoundVolume: count low..hi
 }  // namespace
 
 // Sets up the screen layout (screen size, view, sidebar, minimap and cell sizes) for the chosen display resolution.
-std::uint32_t Render_SetScreenLayout(std::uint32_t mode) {
+void Render_SetScreenLayout(std::uint32_t mode) {
     if (mode >= sizeof(kLayouts) / sizeof(kLayouts[0])) {
-        return mode;
+        return;
     }
     const ScreenLayout& layout = kLayouts[mode];
     g_displayMode = layout.mode;
@@ -65,7 +64,6 @@ std::uint32_t Render_SetScreenLayout(std::uint32_t mode) {
     g_uiCellSize = layout.cellSize;
     g_drawOriginX = static_cast<std::uint32_t>(layout.originX);
     g_drawOriginY = static_cast<std::uint32_t>(layout.originY);
-    return layout.result;
 }
 
 // Whether a screen position is on or just around the visible part of the map (e.g. to count the sources of ambient
@@ -147,7 +145,7 @@ void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, st
 
 // Plays the sounds of the surroundings (birds, sea, ...) now and then, louder the more of their sources are on the
 // screen, and the sound effects the game logic queued for this frame.
-std::uint32_t CDrawer::PlayAmbientSounds(const DrawDataView* data) {
+void CDrawer::PlayAmbientSounds(const DrawDataView* data) {
     if (data->sound_level != -1 && SoundOn(this)) {
         for (const AmbientSound& sound : kAmbientSounds) {
             if (ambient_count[sound.kind] <= sound.minimum) {
@@ -166,7 +164,6 @@ std::uint32_t CDrawer::PlayAmbientSounds(const DrawDataView* data) {
             PlayEffect(this, data->ui_feedback[i], 0, 0);
         }
     }
-    return 0;
 }
 
 S3RE_METHOD(0x004c7730, CDrawer::PlayAmbientSounds);

@@ -71,7 +71,7 @@ void PlayBriefing(CCampaignDialog* dialog) {
     GameConfig& config = g_config.get();
     const auto kind = static_cast<std::int32_t>(config.CampaignMissionCD(dialog->mission));
     const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
-    const std::string file = config.PathString(index) + (&g_missionBriefingAudio.get()[0])[dialog->mission];
+    const std::string file = config.PathString(index) + g_missionBriefingAudio.get()[dialog->mission];
     Menus_PlayBriefingAudio(file);
 }
 
@@ -106,8 +106,8 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       start_button(Scaled(170, 139, 195, 145), kStartText, 0, kButtonStyle),
       back_button(Scaled(140, 139, 165, 145), kBackText, 0, kButtonStyle),
       start_functor(this, ui::On<&CCampaignDialog::OnStartMission>) {
-    FillView(this, briefing_view, (&g_missionBriefingTexts.get()[0])[mission]);
-    FillView(this, goals_view, (&g_missionSecondTexts.get()[0])[mission]);
+    FillView(this, briefing_view, g_missionBriefingTexts.get()[mission]);
+    FillView(this, goals_view, g_missionSecondTexts.get()[mission]);
     SetPicture(frame, mission);
     back_button.command_id = kBackResult;
     start_button.click_functor = &start_functor;

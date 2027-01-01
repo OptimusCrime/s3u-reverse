@@ -58,7 +58,7 @@ S3RE_METHOD(0x004482d0, CLobbyDialog::ProcessStatusMessages);
 
 // Handles the lobby's pending status messages in the lobby dialog: tells the player about refused passwords, group
 // changes and private chats, collects chat messages and leaves the lobby when the connection is lost.
-std::uint32_t CLobbyDialog::ProcessStatusMessages() {
+bool CLobbyDialog::ProcessStatusMessages() {
     StatusMessage message;
     std::uint8_t result = 1;
     while (TakeMessage(this, &message)) {
