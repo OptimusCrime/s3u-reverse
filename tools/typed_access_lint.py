@@ -17,8 +17,7 @@ offsets back:
     and constants declared as `std::uintptr_t` (addresses);
   - a data address of S3.EXE (a hex literal in 0x63a000..0x7ed000: .rdata
     and .data globals, tables, strings, vtables) outside the headers that
-    declare them (game/globals.h, game/tables.h, game/texts.h,
-    game/vtables.h; mechanism in game/global_access.h). Code addresses
+    declare them (game/globals.h, game/tables.h, game/texts.h; mechanism in game/global_access.h). Code addresses
     (calls of original functions, hook targets) stay allowed.
 
 Allowed: src/s3re/game/layout.h and src/s3re/game/raw.h (the typed layout
@@ -52,17 +51,6 @@ DATA_BEGIN, DATA_END = 0x63A000, 0x7ED000
 HEX = re.compile(r"\b0x([0-9a-fA-F]+)\b")
 CONSTANT = re.compile(r"constexpr\s+([\w:]+)\s+(k\w+)\s*=\s*(0x[0-9a-fA-F]+)")
 
-# The second names of constructors and destructors (msvc6/virtual_base.h) are
-# extern "C", which /EHsc takes for "throws nothing" without noexcept(false).
-PART_DECLARATION = re.compile(
-    r"^(?:extern \"C\" )?[\w:<>]+\s*\*? (\w+(?:Construct|Destroy)Part)\([^;{}]*?\)(\s*noexcept\(false\))?\s*;", re.M)
-
-
-def part_findings(relative: str, text: str) -> list[str]:
-    return [f"src/s3re/{relative}:{text.count(chr(10), 0, match.start()) + 1}: {match.group(1)} needs "
-            "noexcept(false): declare it with S3RE_CONSTRUCT_PART / S3RE_DESTROY_PART (msvc6/virtual_base.h)"
-            for match in PART_DECLARATION.finditer(text) if match.group(2) is None]
-
 
 def findings() -> list[str]:
     result = []
@@ -74,7 +62,6 @@ def findings() -> list[str]:
             continue
         declares_globals = relative in GLOBAL_HEADERS
         text = path.read_text(encoding="utf-8", errors="replace")
-        result += part_findings(relative, text)
         lines = text.splitlines()
         for number, line in enumerate(lines, 1):
             if style_lint.marked("raw-ok", lines, number - 1):
@@ -89,7 +76,7 @@ def findings() -> list[str]:
                 for match in HEX.finditer(code):
                     if DATA_BEGIN <= int(match.group(1), 16) < DATA_END:
                         result.append(f"{where}: 0x{match.group(1)} is a data address of S3.EXE "
-                                      "(declare it in game/globals.h, tables.h, texts.h or vtables.h)")
+                                      "(declare it in game/globals.h, tables.h or texts.h)")
             for match in CONSTANT.finditer(code):
                 type_name, name, value = match.group(1), match.group(2), int(match.group(3), 16)
                 if (WORLD_BEGIN <= value < WORLD_END and not IMAGE_BEGIN <= value < IMAGE_END

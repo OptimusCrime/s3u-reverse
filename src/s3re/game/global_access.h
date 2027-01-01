@@ -21,7 +21,8 @@
 // Each has storage of its own in our program, defined in the generated files
 // host/game_variables.cpp, game_constants.cpp (`python
 // tools/game_variables.py gen` after a change) and game_texts.cpp (`python
-// tools/game_texts.py gen`), which do not compile if two objects overlap.
+// tools/game_texts.py gen`). Two objects that overlap in S3.EXE are refused,
+// by these scripts or, where only the compiler knows a size, by it.
 // Variables and constants are filled from the user's own game at startup
 // (host/our_data.cpp): the game's numbers are not in our source. The
 // pointers in them are rewritten when the program starts
@@ -39,84 +40,12 @@ inline constexpr std::uintptr_t kRdataBegin = 0x00655000;  // raw-ok: S3.EXE's .
 // Where the object at S3.EXE's `address` is in our program: one of our
 // variables (S3RE_GLOBAL), constants (S3RE_CONSTANT) or texts
 // (game/texts.h), or a string only our tables point to. Looks it up: for
-// startup code and the generated stubs. An address we have nothing for
-// stays as it is, in the range the host keeps inaccessible.
+// startup code. An address we have nothing for stays as it is.
 std::uintptr_t VariableAddress(std::uintptr_t address);  // host/our_data.cpp
 
 // Whether S3.EXE's `address` is inside one of those whose bytes are S3.EXE's
-// (not one with pointers in a 64-bit build).
+// (not one with pointers, which are wider in ours).
 bool CopiedAsItIs(std::uintptr_t address);  // host/our_data.cpp
-
-// Whether `address` (not S3.EXE's) is inside one of those.
-#define S3RE_DATA_CONSTEXPR
-
-// A raw data address of S3.EXE in our code: where ours is.
-#define S3RE_DATA(address) (::s3re::game::VariableAddress(address))
-
-template <typename T>
-class GameGlobal {
-public:
-    explicit constexpr GameGlobal(std::uintptr_t address) : address_(address) {}
-
-    // Not copyable: so that passing a global to a variadic function (such
-    // as DebugLog) or to a deducing template fails to compile instead of
-    // passing this wrapper; write `.get()` there.
-    GameGlobal(const GameGlobal&) = delete;
-    GameGlobal& operator=(const GameGlobal&) = delete;
-
-    // The object.
-    T& get() const { return *reinterpret_cast<T*>(VariableAddress(address_)); }
-    operator T&() const { return get(); }
-    T* operator&() const { return reinterpret_cast<T*>(VariableAddress(address_)); }
-    // Where the object is.
-    S3RE_DATA_CONSTEXPR std::uintptr_t address() const { return VariableAddress(address_); }
-    // Its address in S3.EXE.
-    constexpr std::uintptr_t original() const { return address_; }
-
-    // Member access: a struct global, or a global that holds a pointer.
-    auto operator->() const {
-        if constexpr (std::is_pointer_v<T>) {
-            return get();
-        } else {
-            return &get();
-        }
-    }
-
-    // Element access: array globals and pointer globals.
-    template <typename I>
-    decltype(auto) operator[](I index) const {
-        return get()[index];
-    }
-
-    T& operator=(const std::remove_cv_t<T>& value) const { return get() = value; }
-    template <typename U>
-    T& operator+=(const U& value) const {
-        return get() += value;
-    }
-    template <typename U>
-    T& operator-=(const U& value) const {
-        return get() -= value;
-    }
-    template <typename U>
-    T& operator|=(const U& value) const {
-        return get() |= value;
-    }
-    template <typename U>
-    T& operator&=(const U& value) const {
-        return get() &= value;
-    }
-    template <typename U>
-    T& operator^=(const U& value) const {
-        return get() ^= value;
-    }
-    T& operator++() const { return ++get(); }
-    T& operator--() const { return --get(); }
-    auto operator++(int) const { return get()++; }  // (auto: T may be an array type)
-    auto operator--(int) const { return get()--; }
-
-private:
-    std::uintptr_t address_;
-};
 
 // After each variable: bytes nobody may touch, checked when the game ends
 // (host/our_data.cpp), because a global whose type here is smaller than the
@@ -124,13 +53,17 @@ private:
 inline constexpr std::size_t kRedZoneBytes = 32;
 inline constexpr std::uint8_t kRedZoneByte = 0xFD;
 
-// A variable of ours that replaces the one at `address` in S3.EXE, used
-// like a GameGlobal. (Declared `extern const` with mutable storage, so that
-// T may be incomplete where it is only passed on.)
+// A variable of ours that replaces the one at `address` in S3.EXE. (Declared
+// `extern const` with mutable storage, so that T may be incomplete where it is
+// only passed on.)
 template <typename T>
 class GameVariable {
 public:
     explicit constexpr GameVariable(std::uintptr_t address) : address_(address) {}
+
+    // Not copyable: so that passing a global to a variadic function (such
+    // as DebugLog) or to a deducing template fails to compile instead of
+    // passing this wrapper; write `.get()` there.
     GameVariable(const GameVariable&) = delete;
     GameVariable& operator=(const GameVariable&) = delete;
 
@@ -185,7 +118,6 @@ public:
 
 private:
     struct Storage {
-        // (more than 8 only in 64 bits: a CONTEXT is copied in 16-byte steps)
         alignas(alignof(T) > 8 ? alignof(T) : 8) std::uint8_t bytes[sizeof(T) + kRedZoneBytes];
     };
     mutable Storage storage_{};
@@ -224,10 +156,10 @@ public:
 // One row per constant, sorted by address (host/game_constants.cpp).
 struct GameConstantRow {
     std::uintptr_t address;
-    std::uint8_t* storage;  // the margin first
-    std::size_t bytes;      // of the table itself
-    std::size_t stored;     // of the storage
-    std::size_t original;   // the table's bytes in S3.EXE: less in a 64-bit build if it holds pointers
+    std::uint8_t* storage;                              // the margin first
+    std::size_t bytes;                                  // of the table itself
+    std::size_t stored;                                 // of the storage
+    std::size_t original;                               // the table's bytes in S3.EXE: less if it holds pointers
     void (*widen)(void* to, const std::uint8_t* from);  // then: fills it (host/widen.h); null: cannot
 };
 
@@ -317,9 +249,6 @@ public:
 template <typename Char>
 class BasicGameText {
 public:
-    // A text given by its address: S3.EXE's, or already ours.
-    explicit BasicGameText(std::uintptr_t address)
-        : address_(address), text_(reinterpret_cast<const Char*>(VariableAddress(address))) {}
     constexpr BasicGameText(std::uintptr_t address, const Char* text) : address_(address), text_(text) {}
 
     constexpr const Char* c_str() const { return text_; }

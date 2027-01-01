@@ -1,4 +1,4 @@
-// Our own DirectDraw, for the 64-bit build.
+// Our own DirectDraw.
 //
 // The game draws in 16-bit colour and asks DirectDraw for a 16-bit screen.
 // Windows gives such modes to 32-bit programs only (with the compatibility

@@ -10,7 +10,6 @@ Usage:
 from __future__ import annotations
 import generated_file  # noqa: E402
 
-import json
 import os
 import re
 import sys
@@ -22,8 +21,8 @@ DECLARATION = re.compile(r"^S3RE_GLOBAL\(\s*(\w+),\s*(0x[0-9a-fA-F]+),\s*([^;]+)
 OPEN_NAMESPACE = re.compile(r"^namespace ([\w:]+) \{", re.M)
 PART = re.compile(r"^S3RE_GLOBAL_PART\(\s*(\w+),\s*(0x[0-9a-fA-F]+),\s*(\w+),\s*([^;]+)\);", re.M)
 CONSTANT = re.compile(r"^S3RE_CONSTANT\(\s*(\w+),\s*(0x[0-9a-fA-F]+),\s*([^;]+)\);", re.M)
-# Any other declaration with an address: where the object before it ends.
-OTHER = re.compile(r"^S3RE_(?:\w*TEXT\w*|VTABLE|DATA_CONSTANT|CLASS_RECORD)\((?:[\w:]+, )?(\w+),\s*(0x[0-9a-fA-F]+)", re.M)
+# The texts' declarations: where the object before one ends.
+OTHER = re.compile(r"^S3RE_\w*TEXT\w*\((\w+),\s*(0x[0-9a-fA-F]+)", re.M)
 CLOSE_NAMESPACE = re.compile(r"^\}  // namespace ([\w:]+)", re.M)
 
 # The headers with the types globals.h only declares.
@@ -40,25 +39,51 @@ INCLUDES = [
 ]
 
 
-# The bytes in S3.EXE of the variables and tables that hold pointers, which are
-# bigger in a 64-bit build. The 32-bit build checks each against its type; the
-# 64-bit one stops at start if another table with pointers is missing here.
-with open(os.path.join(ROOT, "tools", "original_sizes.json"), encoding="utf-8") as sizes_file:
-    ORIGINAL_SIZES = json.load(sizes_file)
+# The bytes in S3.EXE of types, where a pointer has 4. A struct is only here if it holds pointers: any other has the
+# same size in our program, and the compiler is asked for it.
+SCALARS = {"bool": 1, "char": 1, "std::int8_t": 1, "std::uint8_t": 1, "char16_t": 2, "std::int16_t": 2,
+           "std::uint16_t": 2, "std::int32_t": 4, "std::uint32_t": 4, "float": 4, "double": 8}
+STRUCTS_WITH_POINTERS = {"DSErrorName": 8, "KnownMapEntry": 12, "framework::DirectInputDataFormat": 24}
+TYPE = re.compile(r"^(?:const |volatile )*([\w:]+?)((?: ?\*(?: ?const)?)*) ?((?:\[\w*\])*)$")
+COUNT = re.compile(r"^(?:inline )?constexpr std::size_t (k\w+) = ([0-9a-fA-Fx ()/+*-]+);", re.M)
 
 
-def size_checks(rows):
-    """static_asserts (32-bit): ORIGINAL_SIZES agrees with the types."""
-    return [f"static_assert(sizeof(void*) != 4 || sizeof(decltype({qualify(name, namespace)}.get())) == "
-            f"{ORIGINAL_SIZES[name]});" for _, name, _, namespace in rows if name in ORIGINAL_SIZES]
+def read_header(name):
+    with open(os.path.join(GAME, name), encoding="utf-8") as f:
+        return f.read()
+
+
+COUNTS = {name: eval(value.replace("/", "//"))  # (digits and signs only)
+          for header in ("globals.h", "tables.h") for name, value in COUNT.findall(read_header(header))}
+
+
+def original_bytes(kind):
+    """(the bytes of a type in S3.EXE, whether it holds pointers); None for the bytes of a struct without pointers and
+    of an array of unknown length."""
+    match = TYPE.match(kind)
+    if not match:
+        sys.exit(f"{kind}: a type this script doesn't understand")
+    name, pointer, extents = match.groups()
+    pointers = bool(pointer) or name in STRUCTS_WITH_POINTERS
+    size = 4 if pointer else STRUCTS_WITH_POINTERS.get(name, SCALARS.get(name))
+    for extent in re.findall(r"\[(\w*)\]", extents):
+        if size is None or not extent:
+            return None, pointers
+        size *= COUNTS[extent] if extent in COUNTS else int(extent, 0)
+    return size, pointers
+
+
+def size_columns(expression, kind):
+    """Of a row: the bytes in S3.EXE, and what fills an object with pointers (host/widen.h)."""
+    size, pointers = original_bytes(kind)
+    return (str(size), f"WidenOf<{expression}>()") if pointers else (None, "nullptr")
 
 
 def variables(declaration=DECLARATION, headers=("globals.h",)):
     """[(address, name, type, namespace)] by address."""
     rows = []
     for header in headers:
-        with open(os.path.join(GAME, header), encoding="utf-8") as f:
-            text = f.read()
+        text = read_header(header)
         events = [(m.start(), "open", m.group(1)) for m in OPEN_NAMESPACE.finditer(text)]
         events += [(m.start(), "close", m.group(1)) for m in CLOSE_NAMESPACE.finditer(text)]
         events += [(m.start(), "variable", m) for m in declaration.finditer(text)]
@@ -74,31 +99,45 @@ def variables(declaration=DECLARATION, headers=("globals.h",)):
     return sorted(rows)
 
 
-def layout_checks(rows):
-    """static_asserts: no variable overlaps the next declared object, and
-    every part lies inside its whole."""
-    places = [(address, name, f"decltype({qualify(name, namespace)}.get())") for address, name, _, namespace in rows]
-    variables_only = {name for _, name, _ in places}
-    parts = []
-    for header in ("globals.h", "tables.h"):
-        with open(os.path.join(GAME, header), encoding="utf-8") as f:
-            text = f.read()
-        for name, address, kind in CONSTANT.findall(text):
-            places.append((int(address, 16), name, None if "[]" in kind else f"decltype({name}.get())"))
-        parts += PART.findall(text)
-    places.sort(key=lambda place: place[0])
+def starts():
+    """The addresses of all objects we know in S3.EXE's data, sorted."""
+    known = {row[0] for row in variables()} | {row[0] for row in variables(CONSTANT, ("globals.h", "tables.h"))}
+    return sorted(known | {int(address, 16) for _, address in OTHER.findall(read_header("texts.h"))})
+
+
+def room_checks(rows, known):
+    """Stops if an object of `rows` reaches into the next one of S3.EXE. Returns the static_asserts for those whose size
+    only the compiler knows."""
     out = []
-    for (address, name, kind), (following, next_name, _) in zip(places, places[1:]):
-        if name in variables_only:
-            out.append(f"static_assert(sizeof(void*) != 4 || 0x{address:x} + sizeof({kind}) <= 0x{following:x},"
-                       f' "{name} overlaps {next_name}");  // raw-ok')
-    wholes = {name: (address, kind) for address, name, kind in places}
-    for name, address, whole, kind in parts:
-        start, whole_kind = wholes[whole]
-        if whole_kind is None or "[]" in kind:
+    for address, name, kind, namespace in rows:
+        following = [start for start in known if start > address]
+        if "[]" in kind or name in SHARES_WITH_NEXT or not following:
+            continue
+        size, _ = original_bytes(kind)
+        room = following[0] - address
+        if size is None:
+            out.append(f"static_assert(sizeof(decltype({qualify(name, namespace)}.get())) <= {room}, "
+                       f'"{name} overlaps what follows it");')
+        elif size > room:
+            sys.exit(f"{name} overlaps what follows it: {size} bytes, room for {room}")
+    return out
+
+
+def part_checks():
+    """The same for the parts (S3RE_GLOBAL_PART), which have to lie inside their wholes."""
+    wholes = {row[1]: row for row in variables() + variables(CONSTANT, ("globals.h", "tables.h"))}
+    out = []
+    for name, address, whole, kind in PART.findall(read_header("globals.h") + read_header("tables.h")):
+        start, _, whole_kind, namespace = wholes[whole]
+        if "[]" in kind or "[]" in whole_kind:
             continue  # a table of unknown length
-        out.append(f"static_assert(sizeof(void*) != 4 || ({address} >= 0x{start:x} && {address} + sizeof({kind}) <= "
-                   f'0x{start:x} + sizeof({whole_kind})), "{name} is not inside {whole}");  // raw-ok')
+        offset = int(address, 16) - start
+        size, whole_size = original_bytes(kind)[0], original_bytes(whole_kind)[0]
+        if offset < 0 or size is None or (whole_size is not None and offset + size > whole_size):
+            sys.exit(f"{name} is not inside {whole}")
+        if whole_size is None:
+            out.append(f"static_assert({offset + size} <= sizeof(decltype({qualify(whole, namespace)}.get())), "
+                       f'"{name} is not inside {whole}");')
     return out
 
 
@@ -118,11 +157,7 @@ PARTS_OF_TABLES = {"g_raceAnimations": {"g_raceRankAnimations"}}
 
 def generate_constants():
     rows = variables(CONSTANT, ("globals.h", "tables.h"))
-    starts = {row[0] for row in rows} | {row[0] for row in variables()}
-    for header in ("texts.h",):
-        with open(os.path.join(GAME, header), encoding="utf-8") as f:
-            starts |= {int(address, 16) for _, address in OTHER.findall(f.read())}
-    starts = sorted(starts)
+    known = starts()
     out = ["// Generated by tools/game_variables.py gen from game/globals.h and",
            "// game/tables.h: do not edit.",
            "// The program's constant tables (S3RE_CONSTANT, game/global_access.h).", ""]
@@ -133,7 +168,7 @@ def generate_constants():
     addresses = {row[1]: row[0] for row in rows}
     for address, name, kind, namespace in rows:
         parts = {addresses[part] for part in PARTS_OF_TABLES.get(name, ())}
-        after = [start for start in starts if start > address and start not in parts]
+        after = [start for start in known if start > address and start not in parts]
         room = after[0] - address
         open_ended = "[]" in kind
         size = str(room) if open_ended else f"sizeof(decltype({name}.get()))"
@@ -142,21 +177,18 @@ def generate_constants():
         lines = [f"S3RE_TABLE_ALIGNMENT std::uint8_t {name}_storage[kConstantMargin + {size} + {tail}];"]
         if name in SHARES_WITH_NEXT:
             sizes[name] = str(room)
-        elif not open_ended:
-            lines.append(f'static_assert(sizeof(void*) != 4 || {size} <= {room}, "{name} overlaps what follows it");')
         by_namespace.setdefault(namespace, []).extend(lines)
         sizes[name] = (sizes[name], tail)
     for namespace, lines in sorted(by_namespace.items()):
         out += [f"namespace {namespace} {{", ""] + lines + ["", f"}}  // namespace {namespace}", ""]
-    out += ["namespace s3re::game {", ""] + size_checks(rows) + ["",
+    out += ["namespace s3re::game {", ""] + room_checks(rows, known) + ["",
             "const GameConstantRow* GameConstants(std::size_t* count) {",
             "    static const GameConstantRow rows[] = {"]
-    for address, name, _, namespace in rows:
+    for _, name, kind, namespace in rows:
         size, _ = sizes[name]
+        original, widen = size_columns(f"decltype({qualify(name, namespace)}.get())", kind)
         out.append(f"        {{{qualify(name, namespace)}.original(), {qualify(name + '_storage', namespace)}, {size}, "
-                   f"sizeof({qualify(name + '_storage', namespace)}), {ORIGINAL_SIZES.get(name, size)}, "
-                   + (f"WidenOf<decltype({qualify(name, namespace)}.get())>()" if name in ORIGINAL_SIZES else "nullptr")
-                   + "},")
+                   f"sizeof({qualify(name + '_storage', namespace)}), {original or size}, {widen}}},")
     out += ["    };", "    *count = sizeof(rows) / sizeof(rows[0]);", "    return rows;", "}", "",
             "}  // namespace s3re::game", ""]
     return "\n".join(out)
@@ -182,17 +214,17 @@ def generate():
                 for address, name, kind in entries]
         out += ["", f"}}  // namespace {namespace}", ""]
     out += ["namespace s3re::game {", ""]
-    out += layout_checks(rows)
-    out += size_checks(rows)
+    out += room_checks(rows, starts())
+    out += part_checks()
     out += ["",
             "const GameVariableRow* GameVariables(std::size_t* count) {",
             "    static const GameVariableRow rows[] = {"]
-    for _, name, _, namespace in rows:
+    for _, name, kind, namespace in rows:
         qualified = qualify(name, namespace)
         size = f"sizeof(decltype({qualified}.get()))"
-        out.append(f'        {{"{name}", {qualified}.original(), {qualified}.storage(), '
-                   f"{size}, {ORIGINAL_SIZES.get(name, size)}, "
-                   + (f"WidenOf<decltype({qualified}.get())>()" if name in ORIGINAL_SIZES else "nullptr") + "},")
+        original, widen = size_columns(f"decltype({qualified}.get())", kind)
+        out.append(f'        {{"{name}", {qualified}.original(), {qualified}.storage(), {size}, {original or size}, '
+                   f"{widen}}},")
     out += ["    };",
             "    *count = sizeof(rows) / sizeof(rows[0]);",
             "    return rows;",

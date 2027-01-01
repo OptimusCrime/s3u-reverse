@@ -26,13 +26,12 @@ namespace {
 struct Place {
     std::uintptr_t address;  // in S3.EXE
     std::uintptr_t storage;  // ours
-    std::size_t bytes;       // in the one or the other
+    std::size_t bytes;       // in S3.EXE
     bool widened;            // its fields are at other places in ours
 };
 
 struct Places {
-    std::vector<Place> by_address;
-    std::vector<Place> by_storage;
+    std::vector<Place> byAddress;
 
     Places() {
         std::size_t count = 0;
@@ -50,18 +49,15 @@ struct Places {
             Add(constants[k].address, reinterpret_cast<std::uintptr_t>(constants[k].storage) + kConstantMargin,
                 constants[k].original, constants[k].bytes);
         }
-        std::sort(by_address.begin(), by_address.end(),
+        std::sort(byAddress.begin(), byAddress.end(),
                   [](const Place& a, const Place& b) { return a.address < b.address; });
-        std::sort(by_storage.begin(), by_storage.end(),
-                  [](const Place& a, const Place& b) { return a.storage < b.storage; });
     }
 
 private:
-    // `original`, `ours`: its bytes in S3.EXE and in our program (more in a
-    // 64-bit build if it holds pointers).
+    // `original`, `ours`: its bytes in S3.EXE and in our program (more if it
+    // holds pointers).
     void Add(std::uintptr_t address, std::uintptr_t storage, std::size_t original, std::size_t ours) {
-        by_address.push_back({address, storage, original, ours != original});
-        by_storage.push_back({address, storage, ours, ours != original});
+        byAddress.push_back({address, storage, original, ours != original});
     }
 };
 
@@ -70,24 +66,29 @@ Places& OurPlaces() {
     return places;
 }
 
-// The place whose range, starting at `Start`, contains `address`, or null.
-template <std::uintptr_t Place::* Start>
-const Place* FindPlace(const std::vector<Place>& places, std::uintptr_t address) {
-    const auto next = std::upper_bound(places.begin(), places.end(), address,
-                                       [](std::uintptr_t a, const Place& place) { return a < place.*Start; });
-    if (next == places.begin()) {
+// Where an object at `address` belongs among them.
+std::vector<Place>::iterator PlaceAfter(std::uintptr_t address) {
+    std::vector<Place>& places = OurPlaces().byAddress;
+    return std::upper_bound(places.begin(), places.end(), address,
+                            [](std::uintptr_t a, const Place& place) { return a < place.address; });
+}
+
+// The object whose bytes in S3.EXE contain `address`, or null.
+const Place* FindPlace(std::uintptr_t address) {
+    const auto next = PlaceAfter(address);
+    if (next == OurPlaces().byAddress.begin()) {
         return nullptr;
     }
     const Place& place = next[-1];
-    return address - place.*Start < place.bytes ? &place : nullptr;
+    return address - place.address < place.bytes ? &place : nullptr;
 }
 
 }  // namespace
 
 std::uintptr_t VariableAddress(std::uintptr_t address) {
-    const Place* const place = FindPlace<&Place::address>(OurPlaces().by_address, address);
+    const Place* const place = FindPlace(address);
     if (place != nullptr && place->widened && address != place->address) {
-        S3RE_LOG("host: 0x%08x is inside a variable with pointers (0x%08x), which has another layout in 64 bits",
+        S3RE_LOG("host: 0x%08x is inside a variable with pointers (0x%08x), which has another layout in our program",
                  static_cast<unsigned>(address), static_cast<unsigned>(place->address));
         s3re::log::Close();
         KillProgram(0xC4);
@@ -96,7 +97,7 @@ std::uintptr_t VariableAddress(std::uintptr_t address) {
 }
 
 bool CopiedAsItIs(std::uintptr_t address) {
-    const Place* const place = FindPlace<&Place::address>(OurPlaces().by_address, address);
+    const Place* const place = FindPlace(address);
     return place != nullptr && !place->widened;
 }
 
@@ -104,13 +105,7 @@ std::uintptr_t AddTableString(std::uintptr_t address, const char* text) {
     static std::deque<std::string> strings;  // (a deque: they stay where they are)
     const std::string& ours = strings.emplace_back(text);
     const Place place{address, reinterpret_cast<std::uintptr_t>(ours.c_str()), ours.size() + 1, false};
-    Places& places = OurPlaces();
-    places.by_address.insert(std::upper_bound(places.by_address.begin(), places.by_address.end(), address,
-                                              [](std::uintptr_t a, const Place& other) { return a < other.address; }),
-                             place);
-    places.by_storage.insert(std::upper_bound(places.by_storage.begin(), places.by_storage.end(), place.storage,
-                                              [](std::uintptr_t a, const Place& other) { return a < other.storage; }),
-                             place);
+    OurPlaces().byAddress.insert(PlaceAfter(address), place);
     return place.storage;
 }
 

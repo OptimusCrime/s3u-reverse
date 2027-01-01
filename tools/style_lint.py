@@ -12,7 +12,7 @@ Rules:
       declaration: an integer literal or constexpr constant, a cast, a
       local variable or parameter of the same file, a struct field of that
       name (any header or source of ours, e.g. layout.h; the widest if
-      several structs have one), a GameGlobal, or a function of ours with a
+      several structs have one), a global, or a function of ours with a
       declared return type. An expression whose width can't be resolved is
       reported too ("width unknown"): give it a typed local, or mark a
       deliberate cast with `narrow-ok` and the reason in a comment on the
@@ -119,8 +119,7 @@ class Widths:
                           + r"\s+(?:__\w+\s+)?(?:\w+::)*(\w+)\s*\([^()]*\)\s*(?:const\s*)?(?:\{|;|$)")
     CONSTANT = re.compile(r"\bconstexpr\s+" + TYPE_NAME + r"\s+(\w+)\s*(?:=|\{)\s*(0x[0-9a-fA-F]+|\d+)\b")
     STRUCT = re.compile(r"\b(?:struct|class)\s+(?:alignas\(\d+\)\s+)?(\w+)\s*(?:final\s*)?(?::[^{;]*)?\{")
-    GLOBAL = re.compile(r"GameGlobal<\s*(?:const\s+)?(?P<t1>(?:\w+::)*\w+)[^>]*>\s+(?P<n1>\w+)\s*\{"
-                        r"|S3RE_(?:GLOBAL|IMPORT)\((?P<n2>\w+),\s*\w+,\s*(?:const\s+)?(?P<t2>(?:\w+::)*\w+)")
+    GLOBAL = re.compile(r"S3RE_GLOBAL\((?P<name>\w+),\s*\w+,\s*(?:const\s+)?(?P<type>(?:\w+::)*\w+)")
 
     def __init__(self, files: dict[str, list[str]]):
         self.enums: dict[str, int] = {}
@@ -158,8 +157,8 @@ class Widths:
                     self.constants[match.group(2)].add(int(match.group(3), 0))
                 match = self.GLOBAL.search(code)
                 if match:
-                    name = match.group("n1") or match.group("n2")
-                    self.globals[name].add(self.bits(match.group("t1") or match.group("t2")))
+                    name = match.group("name")
+                    self.globals[name].add(self.bits(match.group("type")))
                     continue
                 match = self.FIELD.match(code)
                 if match and match.group(1) not in NOT_TYPES:
