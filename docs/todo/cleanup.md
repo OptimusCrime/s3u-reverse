@@ -13,5 +13,6 @@ What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2027-01-01).
   name:** 52. Their meaning is unknown, and their place counts (the AI's settings, the files' and savegames' records, network messages), or
   they belong to `game/net/`; `CThread::unk1c` and `unk20` (always 0, nobody reads them) can go with the two arguments of the threads'
   constructors, which `game/net/` calls too.
-- **clang-tidy:** six findings are left on 2027-01-01, all in `src/s3re/game/net/`, where somebody else was at work: three unused `using`;
+- **clang-tidy:** seven findings are left on 2027-01-01, in `src/s3re/game/net/` and `directx_netsession_game.cpp`, where somebody else was at work: four unused
+  `using`;
   a text made only for the exception it may throw (`lobby_patch_infos.cpp`); `operator=` of `socket_address.h` and `protocol_player_index_copy.cpp`.

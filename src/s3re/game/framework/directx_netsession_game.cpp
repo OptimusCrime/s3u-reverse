@@ -28,6 +28,7 @@ namespace s3re::game {
 
 namespace {
 
+using framework::CGameNetSession;
 using framework::CPlayer;
 using framework::CRunningSession;
 using framework::NetworkError;
