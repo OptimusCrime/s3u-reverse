@@ -33,8 +33,6 @@ void CreateMessageQueue() {
 
 }  // namespace
 
-std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);
-
 S3RE_METHOD(0x00610370, framework::CThread::OnStart);
 S3RE_METHOD(0x0060f430, framework::CMessagedThread::OnStart);
 S3RE_METHOD(0x0060f470, framework::CMessagedThread::Main);
@@ -43,7 +41,6 @@ S3RE_METHOD(0x0060f8b0, framework::CWindowedApp::OnException);
 S3RE_METHOD(0x0060f940, framework::CWindowedApp::OnThreadMessage);
 S3RE_METHOD(0x0060ec00, framework::CThread::Equal);
 S3RE_METHOD(0x0060eff0, framework::CApplication::ChecksumCode);
-S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 
 // Start-up of every framework thread. (The original turned Windows' exceptions in the thread, access violations and the
 // like, into the framework's C++ exception here; with us such a fault ends the program.)
@@ -99,6 +96,8 @@ std::uint32_t Win32_CThread_ThreadProcedure(void* parameter) {
     DebugLog(texts::kThreadEnded);
     return result;
 }
+
+S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 
 // A checksum of the game's own code (probably a tamper check; CConsoleThread::OnStart keeps it).
 std::uint64_t framework::CApplication::ChecksumCode() { return Win32_ChecksumModuleCode(instance); }

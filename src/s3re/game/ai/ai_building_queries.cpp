@@ -63,11 +63,6 @@ std::uint32_t CountBits(std::uint16_t bits) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x0059db30, AI_CountSitesOfType);
-S3RE_FUNCTION(0x0058b410, AI_FirstBuildingInArea);
-S3RE_FUNCTION(0x0058b380, AI_FirstMilitaryBuildingInArea);
-S3RE_FUNCTION(0x00573810, AI_MineSuccessPercent);
-
 // 0x59db30: How many construction sites of a building type a player has (in economy area 0 when asked for area 0, else
 // anywhere: an original quirk), for the economy agent's residence condition.
 std::uint16_t AI_CountSitesOfType(std::uint8_t player, std::uint8_t type, std::uint16_t area) {
@@ -90,16 +85,22 @@ std::uint16_t AI_CountSitesOfType(std::uint8_t player, std::uint8_t type, std::u
     return static_cast<std::uint16_t>(count);
 }
 
+S3RE_FUNCTION(0x0059db30, AI_CountSitesOfType);
+
 // 0x58b410: A finished building of a computer player in an economy area (the first by id, -1 if none), where its
 // soldiers are assigned to.
 std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area) {
     return FirstBuildingInArea(player, area, false);
 }
 
+S3RE_FUNCTION(0x0058b410, AI_FirstBuildingInArea);
+
 // 0x58b380: The same for a tower or castle, where its soldiers gather.
 std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area) {
     return FirstBuildingInArea(player, area, true);
 }
+
+S3RE_FUNCTION(0x0058b380, AI_FirstMilitaryBuildingInArea);
 
 // 0x573810: How successful a mine's recent digs were (finds per 100 digs), for the computer players' decision to give a
 // mine up; -1 while there is nothing to judge.
@@ -115,5 +116,7 @@ std::uint32_t AI_MineSuccessPercent(std::uint16_t id) {
     const std::uint32_t finds = CountBits(mine.work_x) + CountBits(mine.work_y);
     return finds * kPercent / digs;
 }
+
+S3RE_FUNCTION(0x00573810, AI_MineSuccessPercent);
 
 }  // namespace s3re::game

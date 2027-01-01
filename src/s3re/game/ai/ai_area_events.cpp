@@ -79,10 +79,6 @@ struct MineFood {
 
 }  // namespace
 
-void COMP_FoodForMinesOptimum(std::uint16_t player, std::uint16_t area);
-
-S3RE_FUNCTION(0x005724e0, COMP_FoodForMines);
-S3RE_FUNCTION(0x00572a30, COMP_FoodForMinesOptimum);
 S3RE_METHOD(0x00555260, ai::AiLandEvaluation::AddArea);
 
 // 0x572a30: Tells a computer player's economy area which food its mines may get, by what is in stock (meat, fish,
@@ -142,6 +138,8 @@ void COMP_FoodForMinesOptimum(std::uint16_t player, std::uint16_t area) {
         set(42, kConditionOn);
     }
 }
+
+S3RE_FUNCTION(0x00572a30, COMP_FoodForMinesOptimum);
 
 namespace {
 
@@ -246,6 +244,8 @@ void COMP_FoodForMines(std::uint16_t player, std::uint16_t area) {
         LogDebugString(share.log, value);
     }
 }
+
+S3RE_FUNCTION(0x005724e0, COMP_FoodForMines);
 
 namespace {
 

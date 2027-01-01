@@ -109,28 +109,6 @@ void CastAtSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool
 
 }  // namespace
 
-void AI_CastHalfDamage(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastConvertEnemies(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastDoubleDamage(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastTeleportEnemies(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastDisarmBowmen(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastThreeQuarterDamage(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastStrongHit(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastGatherUnits(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastAmazonSpell24(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-void AI_CastAmazonSpell25(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum);
-
-S3RE_FUNCTION(0x005957c0, AI_CastHalfDamage);
-S3RE_FUNCTION(0x00595910, AI_CastConvertEnemies);
-S3RE_FUNCTION(0x00595a60, AI_CastDoubleDamage);
-S3RE_FUNCTION(0x00595bb0, AI_CastTeleportEnemies);
-S3RE_FUNCTION(0x00595c10, AI_CastDisarmBowmen);
-S3RE_FUNCTION(0x00595d30, AI_CastThreeQuarterDamage);
-S3RE_FUNCTION(0x00595e80, AI_CastStrongHit);
-S3RE_FUNCTION(0x00595fd0, AI_CastGatherUnits);
-S3RE_FUNCTION(0x005960d0, AI_CastAmazonSpell24);
-S3RE_FUNCTION(0x00596210, AI_CastAmazonSpell25);
-
 // 0x5957c0: A Roman computer player's mage weakens nearby enemy soldiers (they deal half damage) when enough enemies
 // are close.
 void AI_CastHalfDamage(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
@@ -140,6 +118,8 @@ void AI_CastHalfDamage(std::uint32_t player, std::uint32_t mage, std::int32_t en
     CastAtSettlerNear(player, mage, Side::Enemy, &IsSoldier, Slot::First);
 }
 
+S3RE_FUNCTION(0x005957c0, AI_CastHalfDamage);
+
 // 0x595910: A Roman computer player's mage turns nearby enemy units to its side when at least five enemies are close.
 void AI_CastConvertEnemies(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t /*minimum*/) {
     if (g_campaignMission == kMissionWithoutRomanSpells || enemies < kManyEnemies) {
@@ -147,6 +127,8 @@ void AI_CastConvertEnemies(std::uint32_t player, std::uint32_t mage, std::int32_
     }
     CastAtSettlerNear(player, mage, Side::Enemy, &IsSoldier, Slot::Second);
 }
+
+S3RE_FUNCTION(0x00595910, AI_CastConvertEnemies);
 
 // 0x595a60: An Egyptian computer player's mage doubles the damage of its own soldiers near it when enough enemies are
 // close.
@@ -156,6 +138,8 @@ void AI_CastDoubleDamage(std::uint32_t player, std::uint32_t mage, std::int32_t 
     }
     CastAtSettlerNear(player, mage, Side::Own, &IsSoldier, Slot::First);
 }
+
+S3RE_FUNCTION(0x00595a60, AI_CastDoubleDamage);
 
 // 0x595bb0: An Egyptian computer player's mage casts its teleport spell at a random map position when at least four
 // enemies are close (probably meant to scatter them).
@@ -173,6 +157,8 @@ void AI_CastTeleportEnemies(std::uint32_t player, std::uint32_t mage, std::int32
     CastAt(player, mage, Slot::Second, x, y);
 }
 
+S3RE_FUNCTION(0x00595bb0, AI_CastTeleportEnemies);
+
 // 0x595c10: An Egyptian computer player's mage turns a nearby enemy bowman into a pioneer when enough enemies are
 // close.
 void AI_CastDisarmBowmen(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
@@ -182,6 +168,8 @@ void AI_CastDisarmBowmen(std::uint32_t player, std::uint32_t mage, std::int32_t 
     CastAtSettlerNear(player, mage, Side::Enemy, &IsBowman, Slot::Third);
 }
 
+S3RE_FUNCTION(0x00595c10, AI_CastDisarmBowmen);
+
 // 0x595d30: An Asian computer player's mage strengthens its own soldiers near it when enough enemies are close.
 void AI_CastThreeQuarterDamage(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
     if (enemies <= minimum) {
@@ -189,6 +177,8 @@ void AI_CastThreeQuarterDamage(std::uint32_t player, std::uint32_t mage, std::in
     }
     CastAtSettlerNear(player, mage, Side::Own, &IsSoldier, Slot::First);
 }
+
+S3RE_FUNCTION(0x00595d30, AI_CastThreeQuarterDamage);
 
 // 0x595e80: An Asian computer player's mage gives its own soldiers near it the strong hit when enough enemies are
 // close.
@@ -198,6 +188,8 @@ void AI_CastStrongHit(std::uint32_t player, std::uint32_t mage, std::int32_t ene
     }
     CastAtSettlerNear(player, mage, Side::Own, &IsSoldier, Slot::Second);
 }
+
+S3RE_FUNCTION(0x00595e80, AI_CastStrongHit);
 
 // 0x595fd0: An Asian computer player's mage gathers its units at the start position when enough enemies are close and
 // its unit groups have lost two thirds of their health.
@@ -224,6 +216,8 @@ void AI_CastGatherUnits(std::uint32_t player, std::uint32_t mage, std::int32_t e
            static_cast<std::uint32_t>(owner.start_y));
 }
 
+S3RE_FUNCTION(0x00595fd0, AI_CastGatherUnits);
+
 // 0x5960d0: An Amazon computer player's mage casts its first battle spell at a nearby enemy soldier when at least five
 // enemies are close.
 void AI_CastAmazonSpell24(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t /*minimum*/) {
@@ -233,6 +227,8 @@ void AI_CastAmazonSpell24(std::uint32_t player, std::uint32_t mage, std::int32_t
     CastAtSettlerNear(player, mage, Side::Enemy, &IsSoldier, Slot::First);
 }
 
+S3RE_FUNCTION(0x005960d0, AI_CastAmazonSpell24);
+
 // 0x596210: An Amazon computer player's mage casts its second battle spell at a nearby enemy bowman when enough enemies
 // are close.
 void AI_CastAmazonSpell25(std::uint32_t player, std::uint32_t mage, std::int32_t enemies, std::int32_t minimum) {
@@ -241,6 +237,8 @@ void AI_CastAmazonSpell25(std::uint32_t player, std::uint32_t mage, std::int32_t
     }
     CastAtSettlerNear(player, mage, Side::Enemy, &IsBowman, Slot::Second);
 }
+
+S3RE_FUNCTION(0x00596210, AI_CastAmazonSpell25);
 
 namespace {
 
@@ -331,7 +329,6 @@ constexpr std::size_t kSpellsPerRace = 8;
 
 }  // namespace
 
-S3RE_FUNCTION(0x005953b0, AI_CastBattleSpells);
 S3RE_METHOD(0x00590870, ai::AiCommandSender::InitBattleSpellSlots);
 
 // 0x5953b0: Lets every mage of a computer player cast one of its race's battle spells that the player can pay for, now
@@ -345,6 +342,8 @@ void AI_CastBattleSpells(std::uint32_t player) {
         mage = world->settlers[mage].next;
     }
 }
+
+S3RE_FUNCTION(0x005953b0, AI_CastBattleSpells);
 
 // 0x590870: Finds, per race, where its battle spells stand in the race's spell list (the index the CastSpell command
 // takes); run when the military AI starts or loads its state.

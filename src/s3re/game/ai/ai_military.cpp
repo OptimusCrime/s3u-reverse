@@ -469,9 +469,6 @@ void AttackPart(std::uint32_t player) {
 
 }  // namespace
 
-void AI_RunMilitary(CGameData* world, std::uint32_t player, MessageQueue* queue, bool reset);
-
-S3RE_FUNCTION(0x0058f990, AI_RunMilitary);
 S3RE_METHOD(0x0055ec10, AttackAgent::Run);
 
 // 0x58f990: The computer players' military turn: reacts to the world's events, then does one military task (hunts,
@@ -505,6 +502,8 @@ void AI_RunMilitary(CGameData* world, std::uint32_t player, MessageQueue* queue,
         Upkeep(player);
     }
 }
+
+S3RE_FUNCTION(0x0058f990, AI_RunMilitary);
 
 namespace {
 

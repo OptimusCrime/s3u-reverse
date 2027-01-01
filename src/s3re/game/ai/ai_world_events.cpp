@@ -424,9 +424,6 @@ void RefreshHomeAreas() {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
-S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);
-
 // 0x590da0: Lets the computer players react to what happened in the world since their last turn: dead settlers and
 // catapults, lost, captured and attacked buildings, changed areas.
 void AI_ProcessWorldEvents() {
@@ -467,6 +464,8 @@ void AI_ProcessWorldEvents() {
     }
 }
 
+S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
+
 // 0x58b1a0: The computer player's castle (else large, else small tower) nearest to its start position: where its unit
 // groups retreat when it is attacked by a much stronger enemy.
 std::int32_t AI_MilitaryBuildingNearestStart(std::uint32_t player) {
@@ -498,5 +497,7 @@ std::int32_t AI_MilitaryBuildingNearestStart(std::uint32_t player) {
     }
     return result;
 }
+
+S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);
 
 }  // namespace s3re::game

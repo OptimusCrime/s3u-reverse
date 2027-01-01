@@ -269,7 +269,6 @@ void OrderSmallTower(const WrappedPos& pos) {
 void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(std::uint32_t x, std::uint32_t y, std::uint32_t radius);
 
 S3RE_METHOD(0x0056cd20, ExpandEmpireAgent::Run);
-S3RE_FUNCTION(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 
 // 0x56cd20: When the computer player has taken a small tower for building, the expand agent picks its next garrisoned
 // military building and looks for a place to expand beyond that building's territory.
@@ -334,5 +333,7 @@ void GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(std::uint32_t x, std::uint32_t y
     }
     OrderSmallTower(pos);
 }
+
+S3RE_FUNCTION(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 
 }  // namespace s3re::game

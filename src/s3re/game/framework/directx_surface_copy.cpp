@@ -231,35 +231,6 @@ void WaitUntilIdle(framework::CSimpleSurface* surface) {
 
 }  // namespace
 
-std::uint32_t Cpu_GetSignature();
-std::uint32_t Cpu_HasMmx();
-void Cpu_Detect();
-std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
-                                        std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
-                                        const PixelRect* srcRects, const PixelRect* dstRects);
-std::uint32_t SurfaceCopy_CopyRectsFpu(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
-                                       std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
-                                       const PixelRect* srcRects, const PixelRect* dstRects);
-std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
-                                       std::int32_t dstPitch, std::int32_t bytesPerPixel, std::uint32_t count,
-                                       const PixelRect* srcRects, const PixelRect* dstRects);
-std::uint32_t SurfaceCopy_LockedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* dst,
-                                     std::uint32_t count, const PixelRect* srcRects, const PixelRect* dstRects,
-                                     CopyRectsFn rowCopy);
-std::uint32_t SurfaceCopy_Movs(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
-                               const PixelRect* srcRects, const PixelRect* dstRects);
-std::uint32_t SurfaceCopy_Fpu(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
-                              const PixelRect* srcRects, const PixelRect* dstRects);
-std::uint32_t SurfaceCopy_Mmx(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
-                              const PixelRect* srcRects, const PixelRect* dstRects);
-std::uint32_t SurfaceCopy_Blt(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
-                              const PixelRect* srcRects, const PixelRect* dstRects);
-std::uint32_t SurfaceCopy_BltFast(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
-                                  const PixelRect* srcRects, const PixelRect* dstRects);
-void SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpleSurface* src,
-                             framework::CSimpleSurface* dst, double* out);
-framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);
-
 namespace {
 
 struct Cpuid {
@@ -279,15 +250,13 @@ bool ReadCpuid(Cpuid* out) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c3900, Cpu_GetSignature);
-
 // The CPU's family / model / stepping (0 without cpuid), for the CPU name and the copy benchmark.
 std::uint32_t Cpu_GetSignature() {
     Cpuid cpu;
     return ReadCpuid(&cpu) ? cpu.eax & kSignatureMask : 0;
 }
 
-S3RE_FUNCTION(0x005c3970, Cpu_HasMmx);
+S3RE_FUNCTION(0x005c3900, Cpu_GetSignature);
 
 // Whether the CPU has MMX, so that the benchmark may try the MMX copy. A quirk of the original, kept: a CPU whose second set of
 // feature bits are exactly 1 counts as one without.
@@ -305,7 +274,7 @@ std::uint32_t Cpu_HasMmx() {
     return succeeded;
 }
 
-S3RE_FUNCTION(0x005c3810, Cpu_Detect);
+S3RE_FUNCTION(0x005c3970, Cpu_HasMmx);
 
 // Identifies the CPU (signature, MMX, a name for Intel Pentium / Pentium Pro / Pentium II and some AMD models) before
 // the copy benchmark.
@@ -343,7 +312,7 @@ void Cpu_Detect() {
     }
 }
 
-S3RE_FUNCTION(0x005c3a60, SurfaceCopy_CopyRectsMovs);
+S3RE_FUNCTION(0x005c3810, Cpu_Detect);
 
 // Row by row (one of the benchmarked copies).
 std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
@@ -352,7 +321,7 @@ std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, std::int32_t srcP
     return CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, 0);
 }
 
-S3RE_FUNCTION(0x005c3d60, SurfaceCopy_CopyRectsFpu);
+S3RE_FUNCTION(0x005c3a60, SurfaceCopy_CopyRectsMovs);
 
 // With 16-byte blocks (the original moved them through the FPU, a fast copy on Pentium-era CPUs).
 std::uint32_t SurfaceCopy_CopyRectsFpu(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
@@ -361,7 +330,7 @@ std::uint32_t SurfaceCopy_CopyRectsFpu(std::uint8_t* srcBits, std::int32_t srcPi
     return CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, kFpuBlock);
 }
 
-S3RE_FUNCTION(0x005c3f00, SurfaceCopy_CopyRectsMmx);
+S3RE_FUNCTION(0x005c3d60, SurfaceCopy_CopyRectsFpu);
 
 // With 8-byte blocks (the original's MMX moves).
 std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
@@ -372,7 +341,7 @@ std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::int32_t srcPi
     return result;
 }
 
-S3RE_FUNCTION(0x005c3b40, SurfaceCopy_LockedCopy);
+S3RE_FUNCTION(0x005c3f00, SurfaceCopy_CopyRectsMmx);
 
 // Locks both surfaces, runs a row copy on their pixels and unlocks them again (also when the copy throws).
 std::uint32_t SurfaceCopy_LockedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* dst,
@@ -384,28 +353,28 @@ std::uint32_t SurfaceCopy_LockedCopy(framework::CSimpleSurface* src, framework::
     return UnlockChecked(dst, dstDesc.surface);
 }
 
-S3RE_FUNCTION(0x005c3a40, SurfaceCopy_Movs);
+S3RE_FUNCTION(0x005c3b40, SurfaceCopy_LockedCopy);
 
 std::uint32_t SurfaceCopy_Movs(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                                const PixelRect* srcRects, const PixelRect* dstRects) {
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, &SurfaceCopy_CopyRectsMovs);
 }
 
-S3RE_FUNCTION(0x005c3d40, SurfaceCopy_Fpu);
+S3RE_FUNCTION(0x005c3a40, SurfaceCopy_Movs);
 
 std::uint32_t SurfaceCopy_Fpu(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                               const PixelRect* srcRects, const PixelRect* dstRects) {
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, &SurfaceCopy_CopyRectsFpu);
 }
 
-S3RE_FUNCTION(0x005c3ee0, SurfaceCopy_Mmx);
+S3RE_FUNCTION(0x005c3d40, SurfaceCopy_Fpu);
 
 std::uint32_t SurfaceCopy_Mmx(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                               const PixelRect* srcRects, const PixelRect* dstRects) {
     return SurfaceCopy_LockedCopy(src, dst, count, srcRects, dstRects, &SurfaceCopy_CopyRectsMmx);
 }
 
-S3RE_FUNCTION(0x005c4070, SurfaceCopy_Blt);
+S3RE_FUNCTION(0x005c3ee0, SurfaceCopy_Mmx);
 
 // With DirectDraw's Blt (a plain copy, no tearing).
 std::uint32_t SurfaceCopy_Blt(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
@@ -422,7 +391,7 @@ std::uint32_t SurfaceCopy_Blt(framework::CSimpleSurface* src, framework::CSimple
     return result;
 }
 
-S3RE_FUNCTION(0x005c40f0, SurfaceCopy_BltFast);
+S3RE_FUNCTION(0x005c4070, SurfaceCopy_Blt);
 
 // With DirectDraw's BltFast.
 std::uint32_t SurfaceCopy_BltFast(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
@@ -435,7 +404,7 @@ std::uint32_t SurfaceCopy_BltFast(framework::CSimpleSurface* src, framework::CSi
     return result;
 }
 
-S3RE_FUNCTION(0x005c4140, SurfaceCopy_MeasureTime);
+S3RE_FUNCTION(0x005c40f0, SurfaceCopy_BltFast);
 
 // Times a copy routine on the common area of two surfaces (about 0.2 s or 50 runs) and gives the mean time per copy in
 // seconds.
@@ -477,7 +446,7 @@ void SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpl
     *out = seconds / static_cast<double>(static_cast<std::int32_t>(calls));
 }
 
-S3RE_FUNCTION(0x005c3740, SurfaceCopy_SelectFastest);
+S3RE_FUNCTION(0x005c4140, SurfaceCopy_MeasureTime);
 
 // Picks the fastest way to copy between the drawer's surfaces on this machine by timing each.
 framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst) {
@@ -503,5 +472,7 @@ framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* sr
     }
     return chosen != nullptr ? chosen : &SurfaceCopy_BltFast;
 }
+
+S3RE_FUNCTION(0x005c3740, SurfaceCopy_SelectFastest);
 
 }  // namespace s3re::game

@@ -39,9 +39,6 @@ constexpr unsigned kCellShift = 3;
 
 }  // namespace
 
-S3RE_FUNCTION(0x0058e390, AI_HasSameTypeWorkAreaNear);
-S3RE_FUNCTION(0x0059ba90, AI_FindWaterworksWorkArea);
-
 // 0x58e390: Whether another finished building of the same type and player already works near a place (its work area
 // within twice the type's work radius), so a new work area there would overlap.
 bool AI_HasSameTypeWorkAreaNear(std::uint32_t skip, std::uint8_t type, std::uint8_t player, std::uint16_t x,
@@ -81,6 +78,8 @@ bool AI_HasSameTypeWorkAreaNear(std::uint32_t skip, std::uint8_t type, std::uint
     return false;
 }
 
+S3RE_FUNCTION(0x0058e390, AI_HasSameTypeWorkAreaNear);
+
 // 0x59ba90: Looks for owned land with water in the grid cells near a computer player's waterworks, as its work area.
 std::optional<SitePlace> AI_FindWaterworksWorkArea(const layout::Building& building) {
     const std::uint16_t owner = building.owner;
@@ -108,5 +107,7 @@ std::optional<SitePlace> AI_FindWaterworksWorkArea(const layout::Building& build
     }
     return std::nullopt;
 }
+
+S3RE_FUNCTION(0x0059ba90, AI_FindWaterworksWorkArea);
 
 }  // namespace s3re::game

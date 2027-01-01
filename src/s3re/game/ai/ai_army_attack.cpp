@@ -417,8 +417,6 @@ S3RE_METHOD(0x00593180, ai::AiGroupOrders::AttackEnemyCatapults);
 S3RE_METHOD(0x005935b0, ai::AiGroupOrders::SendHunter);
 S3RE_METHOD(0x00593ad0, ai::AiGroupOrders::HuntEnemyThieves);
 S3RE_METHOD(0x00593bd0, ai::AiGroupOrders::HuntEnemyMages);
-S3RE_FUNCTION(0x00594080, AI_StartAttack);
-S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
 
 // 0x594000: Counts down the computer players' attack delays; a group whose delay runs out gives up its attack (or hunt)
 // and is reset.
@@ -474,6 +472,8 @@ void AI_RecruitGeologistsAndThieves() {
         Recruit(player, census.thieves[player], kRecruitThieves);
     }
 }
+
+S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
 
 // 0x5935b0: Sends a hunter after an enemy thief or mage in a computer player's land: the hunter already after it, the
 // nearest free one, or a soldier taken from a nearer unit group; nobody while another hunter's prey is within 4 tiles.
@@ -617,5 +617,7 @@ void AI_StartAttack(std::uint32_t player, float ratio) {
         TrySteal(player, mySoldiers);
     }
 }
+
+S3RE_FUNCTION(0x00594080, AI_StartAttack);
 
 }  // namespace s3re::game

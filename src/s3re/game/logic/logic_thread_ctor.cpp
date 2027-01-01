@@ -19,8 +19,6 @@
 
 namespace s3re::game {
 
-namespace {}  // namespace
-
 S3RE_METHOD(0x0053c5e0, CLogicThread::CLogicThread);
 
 // (what isn't named here starts at 0: the game's heap clears its blocks)

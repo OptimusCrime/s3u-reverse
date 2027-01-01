@@ -46,13 +46,6 @@ ui::CScreenElement* ParentBase(ui::CScreenGroup* parent) { return parent->Elemen
 // A 20-byte input message, passed by value (game/ui/ui_message.h).
 using ui::Message;
 
-framework::CSurface* Dialog_Surface();
-void* Dialog_PixelFormat(void* out);
-void* Dialog_Font(std::uint32_t index);
-std::uint32_t Dialog_Color(std::uint32_t index);
-gfx::CGraphicsData* Dialog_GraphicsData();
-void* Dialog_Pen();
-
 // ---- Construction and destruction ----
 
 // Constructor of a UI element with an empty rectangle.
@@ -294,22 +287,20 @@ void ui::CScreenElement::Draw(framework::CSurface* surface, const PixelRect& rec
 
 // ---- Dialog globals: the drawing resources of the menu screens, filled by Dialog::Init ----
 
-S3RE_FUNCTION(0x00416870, Dialog_Surface);
-
 // The DirectDraw surface the dialogs draw on with GDI (0x7a823c).
 framework::CSurface* Dialog_Surface() { return g_dialogSurface; }
 
-S3RE_FUNCTION(0x004168c0, Dialog_GraphicsData);
+S3RE_FUNCTION(0x00416870, Dialog_Surface);
 
 // The graphics data (CGraphicsData*) the dialogs take texts and GUI images from (0x7a8238).
 gfx::CGraphicsData* Dialog_GraphicsData() { return g_dialogGraphicsData; }
 
-S3RE_FUNCTION(0x00416c50, Dialog_Pen);
+S3RE_FUNCTION(0x004168c0, Dialog_GraphicsData);
 
 // The pen the dialogs draw the cursor and frames with (0x7a8240).
 void* Dialog_Pen() { return g_dialogPen; }
 
-S3RE_FUNCTION(0x00416880, Dialog_PixelFormat);
+S3RE_FUNCTION(0x00416c50, Dialog_Pen);
 
 // Copies out the pixel format (DDPIXELFORMAT, 32 bytes at 0x7a8020) of the dialogs' drawing surface.
 void* Dialog_PixelFormat(void* out) {
@@ -320,15 +311,17 @@ void* Dialog_PixelFormat(void* out) {
     return out;
 }
 
-S3RE_FUNCTION(0x004168a0, Dialog_Font);
+S3RE_FUNCTION(0x00416880, Dialog_PixelFormat);
 
 // A dialog font by index (font table 0x7a809c).
 void* Dialog_Font(std::uint32_t index) { return g_dialogFonts[index]; }
 
-S3RE_FUNCTION(0x004168b0, Dialog_Color);
+S3RE_FUNCTION(0x004168a0, Dialog_Font);
 
 // A dialog colour by index (colour table 0x7a8064, 14 entries).
 std::uint32_t Dialog_Color(std::uint32_t index) { return g_dialogColors[index]; }
+
+S3RE_FUNCTION(0x004168b0, Dialog_Color);
 
 // ---- CScreenGroup: the container of child elements ----
 

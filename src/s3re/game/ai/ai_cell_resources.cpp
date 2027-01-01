@@ -61,16 +61,6 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
 
 }  // namespace
 
-bool AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player, std::uint32_t goods);
-
-S3RE_FUNCTION(0x00599df0, AI_OwnersLandHasResource);
-S3RE_FUNCTION(0x0059a380, AI_WorkCellHasTrees);
-S3RE_FUNCTION(0x0059a8b0, AI_WorkCellHasStones);
-
-S3RE_FUNCTION(0x00599a30, AI_CountResourceInOwnersLand);
-S3RE_FUNCTION(0x00599f50, AI_CountPlayersResourcesAround);
-S3RE_FUNCTION(0x0059a120, AI_FindResourceCellAround);
-
 // 0x599df0: Whether a computer player's land in a grid cell holds stone, trees or water, so that a stonecutter,
 // woodcutter or well placed there would have work.
 bool AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods) {
@@ -88,6 +78,8 @@ bool AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uin
     return false;
 }
 
+S3RE_FUNCTION(0x00599df0, AI_OwnersLandHasResource);
+
 namespace {
 
 bool WorkCellHas(const layout::Building* building, std::uint32_t goods) {
@@ -102,8 +94,12 @@ bool WorkCellHas(const layout::Building* building, std::uint32_t goods) {
 // AI looks for a new area).
 bool AI_WorkCellHasTrees(const layout::Building* building) { return WorkCellHas(building, kGoodsLog); }
 
+S3RE_FUNCTION(0x0059a380, AI_WorkCellHasTrees);
+
 // 0x59a8b0: Whether a computer player's stonecutter still has stone on its own land in its work area's cell.
 bool AI_WorkCellHasStones(const layout::Building* building) { return WorkCellHas(building, kGoodsStone); }
+
+S3RE_FUNCTION(0x0059a8b0, AI_WorkCellHasStones);
 
 // 0x59a120: Finds a grid cell next to a tile where the computer player's land has stone or trees, and moves the tile to
 // that cell's centre (probably a new work area for a stonecutter or woodcutter).
@@ -142,6 +138,8 @@ bool AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t
     }
     return false;
 }
+
+S3RE_FUNCTION(0x0059a120, AI_FindResourceCellAround);
 
 namespace {
 
@@ -215,6 +213,8 @@ std::uint16_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t ce
     return static_cast<std::uint16_t>(sum);
 }
 
+S3RE_FUNCTION(0x00599a30, AI_CountResourceInOwnersLand);
+
 namespace {
 
 // AiGridCell's byte that says whether the cell has any of the goods' resource; nullptr for goods without one.
@@ -269,10 +269,9 @@ std::uint32_t AI_CountPlayersResourcesAround(std::uint16_t cellX, std::uint16_t 
     return sum;
 }
 
-// --------------------------------------------------------------------------- Trees and stones near the fields
+S3RE_FUNCTION(0x00599f50, AI_CountPlayersResourcesAround);
 
-S3RE_FUNCTION(0x0059a260, AI_FindTreesNearOwnFields);
-S3RE_FUNCTION(0x0059a7a0, AI_FindStonesNearOwnFields);
+// --------------------------------------------------------------------------- Trees and stones near the fields
 
 namespace {
 
@@ -330,9 +329,13 @@ bool AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
     return FindNearOwnFields(x, y, /*stones=*/false, kTreeSearchDistance);
 }
 
+S3RE_FUNCTION(0x0059a260, AI_FindTreesNearOwnFields);
+
 // 0x59a7a0: The same for stones, as a work area for a stonecutter.
 bool AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
     return FindNearOwnFields(x, y, /*stones=*/true, kStoneSearchDistance);
 }
+
+S3RE_FUNCTION(0x0059a7a0, AI_FindStonesNearOwnFields);
 
 }  // namespace s3re::game

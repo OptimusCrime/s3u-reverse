@@ -39,8 +39,6 @@ namespace {
 // mode for the recorder and replay, and pushes through the original code
 // there and through ours otherwise (ForwardPush).
 
-S3RE_FUNCTION(0x004309c0, Hooked_MessageQueue_Push);
-
 void ForwardPush(MessageQueue* self, const std::uint32_t* dwords, int count, bool signal) {
     self->Push(dwords, count, signal);
 }
@@ -380,6 +378,8 @@ void Hooked_MessageQueue_Push(MessageQueue* self, const void* data, int count, b
         ForwardPush(self, out.data(), static_cast<int>(out.size()), signal);
     }
 }
+
+S3RE_FUNCTION(0x004309c0, Hooked_MessageQueue_Push);
 
 void SetLogicThread(game::CLogicThread* logicThread) {
     void* expected = nullptr;

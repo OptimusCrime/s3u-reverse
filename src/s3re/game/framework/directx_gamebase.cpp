@@ -36,8 +36,6 @@ std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) { return ((high & 
 
 }  // namespace
 
-s3re::game::framework::CApplication* DirectX_GetApplication();
-
 S3RE_METHOD(0x005b6490, framework::CGameThread::RequestQuit);
 
 // Asks a game thread to end (its loop returns 0).
@@ -137,8 +135,8 @@ void framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd, std::uint32_t 
     AnswerAsUsual(hwnd, kWmSysCommand, command, MakeLong(x, y));
 }
 
-S3RE_FUNCTION(0x005b8c00, DirectX_GetApplication);
-
 s3re::game::framework::CApplication* DirectX_GetApplication() { return g_app.get(); }
+
+S3RE_FUNCTION(0x005b8c00, DirectX_GetApplication);
 
 }  // namespace s3re::game

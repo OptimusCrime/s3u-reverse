@@ -199,8 +199,6 @@ void ReplaceIndexServers(containers::Vector<std::string>& servers, const char* s
     servers.Append(std::string(server));
 }
 
-namespace {}  // namespace
-
 void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
     self->ReadSettings();
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");

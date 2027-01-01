@@ -12,8 +12,6 @@
 
 namespace s3re::game {
 
-namespace {}  // namespace
-
 S3RE_METHOD(0x005b6d70, framework::CGameDrawer::~CGameDrawer);
 
 // Shuts DirectDraw down if it is still connected and unregisters the drawer.

@@ -32,16 +32,13 @@ constexpr std::uint32_t kLogsPerWoodcutter = 5;
 
 }  // namespace
 
-S3RE_FUNCTION(0x0058e200, AI_OrderPlaceBuilding);
-S3RE_FUNCTION(0x0058ede0, AI_NoSmallTowerNear);
-S3RE_FUNCTION(0x0058e930, AI_ClearToolGoodsSettings);
-S3RE_FUNCTION(0x0059c0f0, AI_SetForestersWorking);
-
 // 0x58e200: Sends the command that places a computer player's building site (the last step of a ground request).
 bool AI_OrderPlaceBuilding(std::uint16_t x, std::uint16_t y, std::uint8_t type, std::uint8_t player) {
     AI_SendPlaceBuilding(x, y, type, player);
     return true;
 }
+
+S3RE_FUNCTION(0x0058e200, AI_OrderPlaceBuilding);
 
 // 0x58ede0: Whether a place is at least 16 away from all of the computer player's small towers (probably so that new
 // towers spread out).
@@ -49,6 +46,8 @@ bool AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player)
     const std::uint32_t found = AI_HasBuildingNear(Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
     return found == 0;
 }
+
+S3RE_FUNCTION(0x0058ede0, AI_NoSmallTowerNear);
 
 // 0x58e930: Clears the computer player's goods settings for the tools in a building's area (probably so the toolsmith
 // makes them on demand again).
@@ -63,6 +62,8 @@ void AI_ClearToolGoodsSettings(std::uint16_t building) {
         AI_SendClearGoodsSetting(goods, owner, area);
     }
 }
+
+S3RE_FUNCTION(0x0058e930, AI_ClearToolGoodsSettings);
 
 // 0x59c0f0: Lets a computer player's foresters in an area work only while the area has few logs for its woodcutters
 // (fewer than 5 per woodcutter); an Amazon forester within 32 of an apiary is left alone. Every 71 steps.
@@ -94,5 +95,7 @@ void AI_SetForestersWorking(std::uint16_t area, std::uint16_t player) {
         AI_SendSetBuildingWorking(owner, buildingId, working);
     }
 }
+
+S3RE_FUNCTION(0x0059c0f0, AI_SetForestersWorking);
 
 }  // namespace s3re::game

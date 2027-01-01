@@ -53,10 +53,6 @@ void TouchPages(std::uint8_t* begin, const std::uint8_t* end) {
 
 }  // namespace
 
-std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);
-
-S3RE_FUNCTION(0x0061ab60, Win32_DetachMemory);
-
 // Copies a mapped file's pages into private memory, so the game keeps running when its CD is taken out ("detach" option
 // of the graphics and sound loaders). Pages that are not writable get another protection for the time of the copy.
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size) {
@@ -111,6 +107,8 @@ std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size) {
     }
     return 0;
 }
+
+S3RE_FUNCTION(0x0061ab60, Win32_DetachMemory);
 
 namespace {
 

@@ -35,16 +35,11 @@ void Assert(const GameText& expression, const GameText& file, std::uint32_t line
 
 }  // namespace
 
-std::uint32_t Win32_GetTimeout(std::uint32_t kind);
-std::uint32_t DirectX_GetTimeout(std::uint32_t kind);
-
 S3RE_METHOD(0x0060fe50, framework::CWindow::CWindow);
 S3RE_METHOD(0x006100a0, framework::CMainWindow::CMainWindow);
 S3RE_METHOD(0x005b8fc0, framework::CDirectXMainWindow::CDirectXMainWindow);
 S3RE_METHOD(0x005b5cf0, framework::CGameMainWindow::CGameMainWindow);
 S3RE_METHOD(0x0060c770, framework::CSemaphore::CSemaphore);
-S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
-S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
 S3RE_METHOD(0x0060d720, framework::CMessageQueue::OnIdle);
 
 // Constructor of a framework window (no window handle yet).
@@ -67,8 +62,12 @@ framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {}
 // The framework's wait times (ms) for its thread waits.
 std::uint32_t Win32_GetTimeout(std::uint32_t kind) { return Timeout(g_win32Timeouts.get(), kind); }
 
+S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
+
 // The DirectX layer's wait times (ms) for its thread waits.
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind) { return Timeout(g_directXTimeouts.get(), kind); }
+
+S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
 
 // The application's end: nobody finds it any more.
 framework::CApplication::~CApplication() noexcept(false) { g_app = nullptr; }

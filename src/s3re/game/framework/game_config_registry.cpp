@@ -260,8 +260,6 @@ void GameConfig::WriteCampaigns() {
 
 S3RE_METHOD(0x00410910, GameConfig::WriteCampaigns);
 
-namespace {}  // namespace
-
 // Stores the settings (player name, display and mouse options, font, lobby banner, ...), with the serial number and the
 // campaign progress; called when the program ends and when a serial was entered.
 void GameConfig::WriteSettings() {

@@ -9,9 +9,6 @@
 
 namespace s3re::msvc6 {
 
-S3RE_FUNCTION(0x0061efb9, GameOperatorNew);
-S3RE_FUNCTION(0x0061e4ef, GameOperatorDelete);
-
 void* GameOperatorNew(std::uint32_t size) {
     constexpr std::uint32_t kLargestBlock = 0x7fffffff;  // of a 32-bit program
     if (size > kLargestBlock) {
@@ -20,10 +17,14 @@ void* GameOperatorNew(std::uint32_t size) {
     return std::calloc(1, size == 0 ? 1 : size);
 }
 
+S3RE_FUNCTION(0x0061efb9, GameOperatorNew);
+
 std::uint32_t GameOperatorDelete(void* block) {
     std::free(block);
     return 0;
 }
+
+S3RE_FUNCTION(0x0061e4ef, GameOperatorDelete);
 
 }  // namespace s3re::msvc6
 

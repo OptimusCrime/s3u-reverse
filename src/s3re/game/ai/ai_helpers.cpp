@@ -29,8 +29,6 @@ constexpr std::uint16_t kFreeSlot = 0xffff;
 constexpr int kAreaSearchSteps = 16;
 }  // namespace
 
-S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
-
 // 0x551a30: Makes a computer player the current one before it takes its turn: the AI code finds "its" player number,
 // settings and working data through globals.
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player) {
@@ -40,7 +38,7 @@ void AI_SetCurrentPlayer(ai::ComputerPlayer* player) {
     g_aiPlayerData = player->data;
 }
 
-S3RE_FUNCTION(0x00551970, AI_WordListInsert);
+S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
 
 // 0x551970: Adds an id (a note, building or settler id) to one of a computer player's fixed-size lists, in the first
 // free (kFreeSlot) slot.
@@ -55,7 +53,7 @@ bool AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t c
     return false;
 }
 
-S3RE_FUNCTION(0x005519b0, AI_WordListRemove);
+S3RE_FUNCTION(0x00551970, AI_WordListInsert);
 
 // 0x5519b0: Removes a number from such a list, keeping the remaining entries packed at the front.
 bool AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count) {
@@ -76,12 +74,12 @@ bool AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t c
     return false;
 }
 
-S3RE_FUNCTION(0x00572090, AI_IsOnMap);
+S3RE_FUNCTION(0x005519b0, AI_WordListRemove);
 
 // 0x572090: Whether a coordinate lies on the map, for the computer players.
 bool AI_IsOnMap(std::int32_t v) { return v >= 0 && v < static_cast<std::int32_t>(g_aiWorld.get()->map_size); }
 
-S3RE_FUNCTION(0x00572050, AI_ClampToMap);
+S3RE_FUNCTION(0x00572090, AI_IsOnMap);
 
 // 0x572050: Pulls a position a computer player computed back onto the map.
 void AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
@@ -100,7 +98,7 @@ void AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
     }
 }
 
-S3RE_FUNCTION(0x0059dc10, AI_AreaGoodsAmount);
+S3RE_FUNCTION(0x00572050, AI_ClampToMap);
 
 // 0x59dc10: How many units of a goods type lie on the piles of an economy area, as the computer players see it.
 std::uint16_t AI_AreaGoodsAmount(std::uint8_t goods, std::uint16_t area) {
@@ -117,7 +115,7 @@ std::uint16_t AI_AreaGoodsAmount(std::uint8_t goods, std::uint16_t area) {
     return sum & 0xffff;
 }
 
-S3RE_FUNCTION(0x0058e170, AI_GetBuilding);
+S3RE_FUNCTION(0x0059dc10, AI_AreaGoodsAmount);
 
 // 0x58e170: Looks up a building record by number for the computer players; null (with an error flag for a bad number)
 // if there is no such building.
@@ -133,7 +131,7 @@ s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* er
     return building->owner != 0xff ? building : nullptr;
 }
 
-S3RE_FUNCTION(0x0058ec50, AI_RecordBestCandidate);
+S3RE_FUNCTION(0x0058e170, AI_GetBuilding);
 
 // 0x58ec50: Remembers, per building type, the highest priority asked for so far and the place, after resetting the
 // type's countdown.
@@ -151,6 +149,8 @@ void AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint3
     candidate.b = static_cast<std::uint16_t>(b);
 }
 
+S3RE_FUNCTION(0x0058ec50, AI_RecordBestCandidate);
+
 S3RE_METHOD(0x00554700, ai::AiLandEvaluation::GridCell);
 
 // 0x554700: The cell at (x, y) of a computer player's map evaluation grid (Cevaland, "evaluate land").
@@ -159,8 +159,6 @@ ai::AiGridCell* ai::AiLandEvaluation::GridCell(std::uint32_t x, std::uint32_t y)
     const auto index = static_cast<std::int32_t>(y * width + x);
     return cells.data() + index;
 }
-
-S3RE_FUNCTION(0x00599610, AI_BuildingArea);
 
 // 0x599610: The economy area a building stands in, for the computer players (0xffff for a position off the map).
 std::uint16_t AI_BuildingArea(std::uint16_t building) {
@@ -173,7 +171,7 @@ std::uint16_t AI_BuildingArea(std::uint16_t building) {
     return world->tiles[x][y].area;
 }
 
-S3RE_FUNCTION(0x0058b480, AI_FreeTileArea);
+S3RE_FUNCTION(0x00599610, AI_BuildingArea);
 
 // 0x58b480: The economy area at a map position for the computer players, skipping blocked tiles in the +x direction; -1
 // off the map.
@@ -195,9 +193,9 @@ std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
     return tile(x).area;
 }
 
-// ---------------------------------------------------------------- counts, areas, the land grid
+S3RE_FUNCTION(0x0058b480, AI_FreeTileArea);
 
-S3RE_FUNCTION(0x0059dac0, AI_CountBuildings);
+// ---------------------------------------------------------------- counts, areas, the land grid
 
 // 0x59dac0: Counts a computer player's finished buildings of one type in an economy area. Original quirk, kept: an area
 // other than 0 counts them everywhere.
@@ -219,7 +217,7 @@ std::uint16_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::u
     return static_cast<std::uint16_t>(count);
 }
 
-S3RE_FUNCTION(0x005996c0, AI_AreaAlongRow);
+S3RE_FUNCTION(0x0059dac0, AI_CountBuildings);
 
 // 0x5996c0: The economy area at a map position for the computer players; on a tile without an area it looks up to 16
 // tiles further in +x (0xffff off the map).
@@ -236,6 +234,8 @@ std::uint16_t AI_AreaAlongRow(std::uint16_t x, std::uint16_t y) {
     }
     return world->tiles[x][y].area;
 }
+
+S3RE_FUNCTION(0x005996c0, AI_AreaAlongRow);
 
 S3RE_METHOD(0x00551910, ai::ComputerPlayer::DoomNote);
 

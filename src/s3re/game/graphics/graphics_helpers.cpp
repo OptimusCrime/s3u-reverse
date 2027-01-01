@@ -23,8 +23,6 @@ using gfx::CGraphicsData;
 
 }  // namespace
 
-S3RE_FUNCTION(0x004c7b00, Render_PackColour);
-
 // Probably converts a colour (three channels, 0..255) into a pixel value for the current screen mode, e.g. for the
 // minimap or overlays.
 std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) {
@@ -33,6 +31,8 @@ std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_
     const std::uint32_t part1 = ((c1 * g_pixelFormat->scale[2]) >> 8) << (g_pixelFormat->shift[2] & 31);
     return part3 + part2 + part1;
 }
+
+S3RE_FUNCTION(0x004c7b00, Render_PackColour);
 
 S3RE_METHOD(0x005fad20, gfx::CGraphicsData::SequenceFrameCount);
 

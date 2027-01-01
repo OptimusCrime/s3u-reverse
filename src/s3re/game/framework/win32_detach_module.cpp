@@ -75,10 +75,6 @@ std::uint32_t DriveBit(char* root, std::uint32_t flags) {
 
 }  // namespace
 
-std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);
-
-S3RE_FUNCTION(0x0061b190, Win32_DetachModule);
-
 // Copies a loaded module's pages into memory, so that the game keeps running when its CD is taken out ("detach from
 // medium"). `flags` choose the kinds of drive and the sections (kDetach... of win32_detach.cpp).
 std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
@@ -116,5 +112,7 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     }
     return static_cast<std::uint32_t>(result);
 }
+
+S3RE_FUNCTION(0x0061b190, Win32_DetachModule);
 
 }  // namespace s3re::game

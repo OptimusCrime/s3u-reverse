@@ -37,7 +37,6 @@ std::string_view Cut(std::string_view& text, std::size_t length) {
 }  // namespace
 
 S3RE_METHOD(0x0059fe00, Scanner::Next);
-S3RE_FUNCTION(0x005a0b40, DecodeEntity);
 S3RE_METHOD(0x005a0960, TextStyle::TextStyle);
 S3RE_METHOD(0x005a1dc0, TextStyle::SameFont);
 S3RE_METHOD(0x005a1e80, TextLayout::TextLayout);
@@ -93,6 +92,8 @@ char DecodeEntity(std::string_view entity) {
     }
     return ' ';  // &nbsp; and everything else
 }
+
+S3RE_FUNCTION(0x005a0b40, DecodeEntity);
 
 TextStyle::TextStyle() : face(texts::kTimesNewRoman.c_str()) {}
 

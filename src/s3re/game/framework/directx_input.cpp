@@ -71,11 +71,11 @@ std::string DescribeResult(const char* head, const std::string& code, const char
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c0430, framework::NameOf);
-
 std::string framework::NameOf(NetworkError error) {
     return NameOfCode(static_cast<std::int32_t>(error), g_dpErrorNames.get());
 }
+
+S3RE_FUNCTION(0x005c0430, framework::NameOf);
 
 S3RE_METHOD(0x005b95c0, framework::CDirectInputException::Describe);
 

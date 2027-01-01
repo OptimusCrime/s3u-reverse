@@ -53,7 +53,6 @@ S3RE_METHOD(0x0060fea0, framework::CWindow::Create);
 S3RE_METHOD(0x0060ff00, framework::CWindow::CreateEx);
 S3RE_METHOD(0x0060ffa0, framework::CWindow::GetWindowClass);
 S3RE_METHOD(0x00610020, framework::CWindow::WindowProc);
-S3RE_FUNCTION(0x00610040, Win32_CWindow_StaticWindowProc);
 S3RE_METHOD(0x006100d0, framework::CMainWindow::OnDestroy);
 S3RE_METHOD(0x006100e0, framework::CMainWindow::WindowProc);
 S3RE_METHOD(0x005b9000, framework::CDirectXMainWindow::OnActivateApp);
@@ -122,6 +121,8 @@ std::intptr_t Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t m
     }
     return static_cast<std::intptr_t>(object->WindowProc(hwnd, message, wParam, static_cast<std::uintptr_t>(lParam)));
 }
+
+S3RE_FUNCTION(0x00610040, Win32_CWindow_StaticWindowProc);
 
 // WM_DESTROY of the main window: ends the message loop.
 std::uint32_t framework::CMainWindow::OnDestroy(SystemWindow* /*hwnd*/) {

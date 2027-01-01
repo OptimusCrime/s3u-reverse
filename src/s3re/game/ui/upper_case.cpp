@@ -7,8 +7,6 @@
 
 namespace s3re::game::ui {
 
-S3RE_FUNCTION(0x00444580, UpperCase);
-
 // A text in capital letters, to compare names and chat commands without regard to case.
 std::string UpperCase(const std::string& text) {
     std::string upper = text;
@@ -17,5 +15,7 @@ std::string UpperCase(const std::string& text) {
     }
     return upper;
 }
+
+S3RE_FUNCTION(0x00444580, UpperCase);
 
 }  // namespace s3re::game::ui

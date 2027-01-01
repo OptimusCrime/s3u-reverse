@@ -14,8 +14,6 @@
 
 namespace s3re::game {
 
-namespace {}  // namespace
-
 namespace framework {
 
 CMessagedThread::~CMessagedThread() noexcept(false) {}

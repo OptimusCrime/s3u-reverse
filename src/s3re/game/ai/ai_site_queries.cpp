@@ -42,13 +42,6 @@ constexpr std::uint32_t kUnk50c = 500;
 
 }  // namespace
 
-S3RE_FUNCTION(0x00571d00, AI_HasSiteNoteInArea);
-S3RE_FUNCTION(0x00571d90, AI_HasBuildingNear);
-S3RE_FUNCTION(0x00571e30, AI_CountBuildingsNear);
-S3RE_FUNCTION(0x00571ee0, AI_NextGarrisonedMilitaryBuilding);
-S3RE_FUNCTION(0x005720c0, AI_CheckBasicEconomy);
-S3RE_FUNCTION(0x00572420, AI_CountNodeBuildingsByType);
-S3RE_FUNCTION(0x005930f0, AI_ResetUnitGroup);
 S3RE_METHOD(0x00593f50, ai::AiArmyState::Reset);
 S3RE_METHOD(0x00593f40, ai::AiArmyState::Reset);  // the constructor, which does nothing else
 
@@ -70,6 +63,8 @@ bool AI_HasSiteNoteInArea(std::uint16_t type, std::uint16_t area) {
     return false;
 }
 
+S3RE_FUNCTION(0x00571d00, AI_HasSiteNoteInArea);
+
 // 0x571d90: Whether the player has a building of a type within a distance of a position (e.g. a tower near a planned
 // site).
 bool AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
@@ -90,6 +85,8 @@ bool AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, st
     }
 }
 
+S3RE_FUNCTION(0x00571d90, AI_HasBuildingNear);
+
 // 0x571e30: How many of the player's buildings of a type (0xffff: of any type) lie within a distance of a position.
 std::uint16_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                                     std::uint32_t player) {
@@ -109,6 +106,8 @@ std::uint16_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::ui
     } while (error == 0);
     return static_cast<std::uint16_t>(count);
 }
+
+S3RE_FUNCTION(0x00571e30, AI_CountBuildingsNear);
 
 // 0x571ee0: The player's next military building with soldiers inside, going round the building ids from start + 1
 // (probably to pick the next one to take soldiers from or to check); 0xffff after a full round.
@@ -141,6 +140,8 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
     }
 }
 
+S3RE_FUNCTION(0x00571ee0, AI_NextGarrisonedMilitaryBuilding);
+
 // 0x5720c0: Whether a computer player's node has its basic economy (a sawmill, woodcutters, a small tower and the
 // race's stone and forestry buildings), stored in the node.
 bool AI_CheckBasicEconomy(std::uint16_t player, AiArea* data) {
@@ -166,6 +167,8 @@ bool AI_CheckBasicEconomy(std::uint16_t player, AiArea* data) {
     return ready;
 }
 
+S3RE_FUNCTION(0x005720c0, AI_CheckBasicEconomy);
+
 // 0x572420: Recounts the player's buildings per type in one of its economy areas (the economy agent's build decisions
 // read these counts), when the land evaluation adds or updates the area.
 void AI_CountNodeBuildingsByType(std::uint16_t player, std::uint16_t area) {
@@ -187,6 +190,8 @@ void AI_CountNodeBuildingsByType(std::uint16_t player, std::uint16_t area) {
     } while (error == 0);
 }
 
+S3RE_FUNCTION(0x00572420, AI_CountNodeBuildingsByType);
+
 // 0x5930f0: Forgets what the computer players planned for one of a player's unit groups (probably when the group is
 // disbanded or re-formed).
 void AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
@@ -204,6 +209,8 @@ void AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     target.prey = 0;
     (&orders.group_flags[0][0])[index] = 0;
 }
+
+S3RE_FUNCTION(0x005930f0, AI_ResetUnitGroup);
 
 // 0x593f50: Resets the computer players' shared army state (at game start and when the AI state is loaded).
 void ai::AiArmyState::Reset() {

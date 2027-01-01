@@ -45,16 +45,13 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
                                   std::uint32_t seedSum);
 
-std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
-                                                std::uint32_t seedSum);
-
-S3RE_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
-
 // The sum of a block of code (size in bytes).
 std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
                                                 std::uint32_t seedSum) {
     return Win32_ChecksumBlock(data, size, seedXor, seedSum);
 }
+
+S3RE_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
 
 // Adds one block of code to the executable's checksum: the high half is the sum, the low half the xor of its dwords,
 // each with its index added.
@@ -72,10 +69,6 @@ std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size,
     }
     return (static_cast<std::uint64_t>(sum) << 32) + mixed;
 }
-
-std::uint64_t Win32_ChecksumModuleCode(const void* module);
-
-S3RE_FUNCTION(0x0061b6e0, Win32_ChecksumModuleCode);
 
 // The checksum of the executable's code sections above 2,000,000 bytes, which is S3.EXE's .text alone (probably to
 // recognize modified or different builds).
@@ -105,5 +98,7 @@ std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     }
     return checksum;
 }
+
+S3RE_FUNCTION(0x0061b6e0, Win32_ChecksumModuleCode);
 
 }  // namespace s3re::game

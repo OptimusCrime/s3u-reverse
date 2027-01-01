@@ -72,8 +72,6 @@ void DestroyGoldIndustry(std::uint8_t owner) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00573890, AI_OnBuildingFinished);
-
 // 0x573890: A computer player's building was finished: its type may be planned again in that area, and some types need
 // a follow-up order (a work area, tool settings, goods, a garrison, or tearing down the gold industry for a gem mine).
 void AI_OnBuildingFinished(std::uint32_t id) {
@@ -110,5 +108,7 @@ void AI_OnBuildingFinished(std::uint32_t id) {
     default: break;
     }
 }
+
+S3RE_FUNCTION(0x00573890, AI_OnBuildingFinished);
 
 }  // namespace s3re::game

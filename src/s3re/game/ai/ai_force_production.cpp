@@ -56,15 +56,6 @@ struct AreaCondition {
 
 }  // namespace
 
-bool LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note);
-
-S3RE_FUNCTION(0x00572fc0, COMP_ForceProduction);
-S3RE_FUNCTION(0x00573670, COMP_EmergencyPowersActWood);
-S3RE_FUNCTION(0x00573560, COMP_EmergencyPowersActStone);
-S3RE_FUNCTION(0x00573760, AI_EnsureGoodsSupply);
-S3RE_FUNCTION(0x0059bf70, AI_OrderMissingTools);
-S3RE_FUNCTION(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool);
-
 namespace {
 
 // 0x573074: the commands when production is forced on.
@@ -152,6 +143,8 @@ void COMP_ForceProduction(std::uint16_t player, std::uint16_t area, bool on) {
     }
 }
 
+S3RE_FUNCTION(0x00572fc0, COMP_ForceProduction);
+
 namespace {
 
 // The sites that keep their boards in a wood emergency: the wood industry
@@ -191,6 +184,8 @@ void COMP_EmergencyPowersActWood(std::uint16_t player, std::uint16_t area, bool 
         AI_SendSetBuildingWorking(playerByte, id, working);
     } while (error == 0);
 }
+
+S3RE_FUNCTION(0x00573670, COMP_EmergencyPowersActWood);
 
 namespace {
 
@@ -236,6 +231,8 @@ void COMP_EmergencyPowersActStone(std::uint16_t player, std::uint16_t area, bool
     } while (error == 0);
 }
 
+S3RE_FUNCTION(0x00573560, COMP_EmergencyPowersActStone);
+
 // 0x573760: Makes sure an economy area of a computer player gets a goods type (a tool): fine if it is in stock;
 // impossible without a toolsmith; otherwise forces production and raises the goods' priority.
 bool AI_EnsureGoodsSupply(std::uint8_t goods, std::uint8_t player, std::uint16_t area) {
@@ -253,6 +250,8 @@ bool AI_EnsureGoodsSupply(std::uint8_t goods, std::uint8_t player, std::uint16_t
     AI_SendRaiseGoodsPriority(goods, player, area);
     return true;
 }
+
+S3RE_FUNCTION(0x00573760, AI_EnsureGoodsSupply);
 
 // 0x59bf70: Gets tools made for a computer player's buildings that stand without a worker for lack of a tool (raising
 // the tool's priority and forcing production), and stops the forced production when no tool is missing any more.
@@ -293,6 +292,8 @@ void AI_OrderMissingTools(std::uint16_t player, std::uint16_t area) {
     }
 }
 
+S3RE_FUNCTION(0x0059bf70, AI_OrderMissingTools);
+
 // 0x57abc0: Checks whether the worker of a building a computer player wants can start: no tool needed, a worker already
 // waiting in the area, or the tool can be had (EnsureGoodsSupply); logs "no suitable tool" otherwise.
 bool LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note) {
@@ -312,6 +313,8 @@ bool LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note) {
     LogDebugString(texts::kAiNoSuitableTool.c_str());
     return false;
 }
+
+S3RE_FUNCTION(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool);
 
 std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
     auto* const note = static_cast<RequestNote*>(wareRequest);

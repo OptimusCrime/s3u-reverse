@@ -176,13 +176,6 @@ std::optional<SitePlace> FindCutterWorkArea(const layout::Building& building, Go
 
 }  // namespace
 
-S3RE_FUNCTION(0x0059ac50, AI_FindFarmWorkArea);
-S3RE_FUNCTION(0x0059b0a0, AI_FindRiceFarmWorkArea);
-S3RE_FUNCTION(0x0059b430, AI_FindVineyardWorkArea);
-S3RE_FUNCTION(0x0059a3a0, AI_FindWoodcutterWorkArea);
-S3RE_FUNCTION(0x0059a8d0, AI_FindStonecutterWorkArea);
-S3RE_FUNCTION(0x0059b780, AI_FindFisheryWorkArea);
-
 // 0x59ac50: Picks the work area (where the farmer sows) of a computer player's new farm: the nearby cell with the most
 // free grain land (and close, rather above than below the building), not overlapping another farm's. Cells are compared
 // by the low byte of their score; the first cell of a score stays.
@@ -190,15 +183,21 @@ std::optional<SitePlace> AI_FindFarmWorkArea(const layout::Building& building) {
     return FindFieldWorkArea(building, &FarmScore, BuildingType::Farm);
 }
 
+S3RE_FUNCTION(0x0059ac50, AI_FindFarmWorkArea);
+
 // 0x59b0a0: The same for a rice farm (the most rice land around the cell; no distance term).
 std::optional<SitePlace> AI_FindRiceFarmWorkArea(const layout::Building& building) {
     return FindFieldWorkArea(building, &RiceFarmScore, BuildingType::RiceFarm);
 }
 
+S3RE_FUNCTION(0x0059b0a0, AI_FindRiceFarmWorkArea);
+
 // 0x59b430: The same for a vineyard (the most wine land).
 std::optional<SitePlace> AI_FindVineyardWorkArea(const layout::Building& building) {
     return FindFieldWorkArea(building, &VineyardScore, BuildingType::Vineyard);
 }
+
+S3RE_FUNCTION(0x0059b430, AI_FindVineyardWorkArea);
 
 // 0x59a3a0: Picks a computer player's woodcutter's work area: a nearby cell with trees on the player's land: the first
 // one, or with more than 10 logs in stock the one with the fewest trees.
@@ -206,10 +205,14 @@ std::optional<SitePlace> AI_FindWoodcutterWorkArea(const layout::Building& build
     return FindCutterWorkArea(building, Good::Log);
 }
 
+S3RE_FUNCTION(0x0059a3a0, AI_FindWoodcutterWorkArea);
+
 // 0x59a8d0: The same for a stonecutter (a nearby cell with stones).
 std::optional<SitePlace> AI_FindStonecutterWorkArea(const layout::Building& building) {
     return FindCutterWorkArea(building, Good::Stone);
 }
+
+S3RE_FUNCTION(0x0059a8d0, AI_FindStonecutterWorkArea);
 
 // 0x59b780: Picks a computer player's fishery's work area: the nearest cell of the player's with fish around.
 std::optional<SitePlace> AI_FindFisheryWorkArea(const layout::Building& building) {
@@ -233,5 +236,7 @@ std::optional<SitePlace> AI_FindFisheryWorkArea(const layout::Building& building
     });
     return found;
 }
+
+S3RE_FUNCTION(0x0059b780, AI_FindFisheryWorkArea);
 
 }  // namespace s3re::game

@@ -39,14 +39,6 @@ constexpr std::uint32_t kMciTextBytes = 0x400;          // CMCIException::Descri
 
 }  // namespace
 
-void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                           const std::string* location);
-void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                        const std::string* location);
-void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
-void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-
 // --- CHResult
 
 S3RE_METHOD(0x00613220, framework::CHResult::CHResult);
@@ -95,8 +87,6 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
 
 }  // namespace
 
-S3RE_FUNCTION(0x00610de0, Win32_ThrowWin32Error);
-
 // The framework's check of a Windows call: throws CHResult with the GetLastError code (as an HRESULT) and the place of
 // the call.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -105,13 +95,15 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
     ThrowHResultObject(text, file, line, hr, location);
 }
 
-S3RE_FUNCTION(0x00611050, Win32_ThrowHResult);
+S3RE_FUNCTION(0x00610de0, Win32_ThrowWin32Error);
 
 // The same for a call that returns an HRESULT itself.
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const std::string* location) {
     ThrowHResultObject(text, file, line, hr, location);
 }
+
+S3RE_FUNCTION(0x00611050, Win32_ThrowHResult);
 
 // --- CTimeout
 
@@ -120,12 +112,12 @@ S3RE_METHOD(0x00615120, framework::CTimeout::CTimeout);
 // Constructor of the exception thrown when a wait for a thread or event takes too long.
 framework::CTimeout::CTimeout(const std::string& text) : CRunTimeError(text) {}
 
-S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
-
 // Throws CTimeout with the place of the wait that timed out.
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
     throw framework::CTimeout(Win32_PlaceMessage(text, file, line));
 }
+
+S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
 
 // --- CMMException, CMCIException
 
@@ -142,12 +134,12 @@ std::string framework::CMMException::Describe() const {
     return std::string(texts::kMultimediaError.c_str()) + std::to_string(code) + texts::kSpaceAt.c_str() + message;
 }
 
-S3RE_FUNCTION(0x006112a0, Win32_ThrowMMError);
-
 // Throws CMMException for a failed multimedia timer call.
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
     throw framework::CMMException(Win32_PlaceMessage(text, file, line), code);
 }
+
+S3RE_FUNCTION(0x006112a0, Win32_ThrowMMError);
 
 S3RE_METHOD(0x00613fc0, framework::CMCIException::CMCIException);
 
@@ -165,12 +157,12 @@ std::string framework::CMCIException::Describe() const {
            texts::kCloseParenthesisAt.c_str() + message;
 }
 
-S3RE_FUNCTION(0x006114f0, Win32_ThrowMCIError);
-
 // Throws CMCIException for a failed MCI command of the CD music.
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
     throw framework::CMCIException(Win32_PlaceMessage(text, file, line), code);
 }
+
+S3RE_FUNCTION(0x006114f0, Win32_ThrowMCIError);
 
 framework::CException::~CException() noexcept(false) = default;
 

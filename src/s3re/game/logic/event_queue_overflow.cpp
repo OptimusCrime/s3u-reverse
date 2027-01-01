@@ -13,8 +13,6 @@
 
 namespace s3re::game {
 
-namespace {}  // namespace
-
 S3RE_METHOD(0x00430410, CEventQueueOverflow::CEventQueueOverflow);
 S3RE_METHOD(0x00430560, CEventQueueOverflow::Describe);
 

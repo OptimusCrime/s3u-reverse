@@ -19,9 +19,6 @@
 
 namespace s3re::game::credits {
 
-std::string ReadText(const char* name);
-std::unique_ptr<TextLayout> LayOut(const char* file, void* dc, std::int32_t width);
-
 namespace {
 
 using framework::GameFile;
@@ -57,9 +54,6 @@ private:
 
 }  // namespace
 
-S3RE_FUNCTION(0x0059e7d0, ThrowCreditsError);
-S3RE_FUNCTION(0x0059fcd0, ReadText);
-S3RE_FUNCTION(0x005a1f70, LayOut);
 S3RE_METHOD(0x005a3fc0, CreditsView::Init);
 S3RE_METHOD(0x005a4160, CreditsView::Draw);
 
@@ -67,6 +61,8 @@ void ThrowCreditsError(const char* message, const char* file, std::uint32_t line
     Report(texts::kCreatingException, message, file, line);
     throw CreditsError{};
 }
+
+S3RE_FUNCTION(0x0059e7d0, ThrowCreditsError);
 
 // Reads a whole file into memory (the credits text).
 std::string ReadText(const char* name) {
@@ -83,6 +79,8 @@ std::string ReadText(const char* name) {
     text.resize(static_cast<std::size_t>(read));  // (fewer than the file's: its line breaks are one byte each)
     return text;
 }
+
+S3RE_FUNCTION(0x0059fcd0, ReadText);
 
 // Reads the credits text file and lays it out into pieces for a screen of this width.
 std::unique_ptr<TextLayout> LayOut(const char* file, void* dc, std::int32_t width) {
@@ -106,6 +104,8 @@ std::unique_ptr<TextLayout> LayOut(const char* file, void* dc, std::int32_t widt
         throw;
     }
 }
+
+S3RE_FUNCTION(0x005a1f70, LayOut);
 
 // Prepares the credits view on the dialog's surface: its size, the credits text laid out (the game's folder +
 // "data.dat"), the scrolling started.

@@ -250,26 +250,13 @@ void SendToSafePoint(PointFn point, std::uint32_t player, std::uint32_t settler,
 
 }  // namespace
 
-void AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
-void AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y);
-
-S3RE_FUNCTION(0x0058aa70, AI_NearestFreeInteriorMilitaryBuilding);
-S3RE_FUNCTION(0x0058acd0, AI_NearestInteriorMilitaryBuilding);
-S3RE_FUNCTION(0x0058af60, AI_FreeInteriorMilitaryBuildingNear_AlwaysNone);
-S3RE_FUNCTION(0x0058ae90, AI_FirstUnassignedMilitaryBuilding);
-S3RE_FUNCTION(0x0058a7e0, AI_WeakestFrontierMilitaryBuilding);
-S3RE_FUNCTION(0x00594d40, AI_Mission56FinalAssault);
-S3RE_FUNCTION(0x00594a10, AI_Army_CheckGroupTargets);
-S3RE_FUNCTION(0x00594f70, AI_RandomPointNearSettler);
-S3RE_FUNCTION(0x005952d0, AI_RandomPointNearSettlerFar);
-S3RE_FUNCTION(0x00594e70, AI_SendThieves);
-S3RE_FUNCTION(0x00595050, AI_SendGeologists);
-
 // 0x58aa70: Finds the computer player's nearest military building inside its land (not at the border, not used by a
 // unit group), as a unit group's patrol point.
 std::uint32_t AI_NearestFreeInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return FindInteriorMilitaryBuilding(player, x, y, kNearestFreeSearch);
 }
+
+S3RE_FUNCTION(0x0058aa70, AI_NearestFreeInteriorMilitaryBuilding);
 
 // 0x58acd0: Finds the computer player's nearest military building inside its land (not at the border), as the place a
 // new attack's soldiers gather (AI_StartAttack).
@@ -277,11 +264,15 @@ std::uint32_t AI_NearestInteriorMilitaryBuilding(std::uint32_t player, std::uint
     return FindInteriorMilitaryBuilding(player, x, y, kNearestSearch);
 }
 
+S3RE_FUNCTION(0x0058acd0, AI_NearestInteriorMilitaryBuilding);
+
 // 0x58af60: Meant to find a free interior tower or castle near a point as a unit group's patrol point. Original bug,
 // kept: its best distance starts at 0 and only a smaller one is taken, so it never finds one.
 std::uint32_t AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
     return FindInteriorMilitaryBuilding(player, x, y, kAlwaysNoneSearch);
 }
+
+S3RE_FUNCTION(0x0058af60, AI_FreeInteriorMilitaryBuildingNear_AlwaysNone);
 
 // 0x58ae90: Finds the computer player's first tower or castle that has no garrison (and none on the way) and that no
 // unit group patrols, so that a group can be sent to guard it.
@@ -304,6 +295,8 @@ std::uint32_t AI_FirstUnassignedMilitaryBuilding(std::uint32_t player) {
     }
     return 0;
 }
+
+S3RE_FUNCTION(0x0058ae90, AI_FirstUnassignedMilitaryBuilding);
 
 // 0x58a7e0: Finds the computer player's weakest guarded military building at the frontier (in a walk region), as the
 // target of an attack by another player (mission 56) or the place to strengthen (AI_StartAttack). "Frontier": a tile a
@@ -359,6 +352,8 @@ std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, std::int3
     return result;
 }
 
+S3RE_FUNCTION(0x0058a7e0, AI_WeakestFrontierMilitaryBuilding);
+
 // 0x594d40: The scripted final assault of campaign mission 56: all of player 1's unit groups attack player 0's weakest
 // frontier building.
 void AI_Mission56FinalAssault() {
@@ -385,6 +380,8 @@ void AI_Mission56FinalAssault() {
         g_aiCommandSender->SendMoveGroup(kAttacker, group, building.x, building.y);
     }
 }
+
+S3RE_FUNCTION(0x00594d40, AI_Mission56FinalAssault);
 
 // 0x594a10: Ends a computer player's defences and attacks that are over or hopeless: a defence without enemies left, an
 // attack on a building that is now its own, or one against more enemies than its soldiers (times `ratio`) can take.
@@ -453,16 +450,22 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
     }
 }
 
+S3RE_FUNCTION(0x00594a10, AI_Army_CheckGroupTargets);
+
 // 0x594f70: A random point within 63 tiles of a settler (on the map), where the military AI sends a thief.
 void AI_RandomPointNearSettler(std::uint32_t settler, std::int32_t* x, std::int32_t* y) {
     RandomPointNear(settler, x, y, kNearMask);
 }
+
+S3RE_FUNCTION(0x00594f70, AI_RandomPointNearSettler);
 
 // 0x5952d0: A random point within 127 tiles of a settler (on the map), where the military AI sends a geologist that
 // found no mountain.
 void AI_RandomPointNearSettlerFar(std::uint32_t settler, std::int32_t* x, std::int32_t* y) {
     RandomPointNear(settler, x, y, kFarMask);
 }
+
+S3RE_FUNCTION(0x005952d0, AI_RandomPointNearSettlerFar);
 
 // 0x594e70: Sends a computer player's thieves out to random places near them (away from enemy soldiers), six per call;
 // the next call goes on where this one stopped. Original quirk, kept: a place found by the fifth try is dropped.
@@ -495,6 +498,8 @@ void AI_SendThieves(std::uint32_t player) {
         }
     }
 }
+
+S3RE_FUNCTION(0x00594e70, AI_SendThieves);
 
 // 0x595050: Sends a computer player's free geologists to the nearest mountain (or, without one, to a random place),
 // every 7th call.
@@ -549,5 +554,7 @@ void AI_SendGeologists(std::uint32_t player) {
         geologist = SettlerAt(g_aiMapWorld, geologist).next;
     } while (geologist != 0);
 }
+
+S3RE_FUNCTION(0x00595050, AI_SendGeologists);
 
 }  // namespace s3re::game
