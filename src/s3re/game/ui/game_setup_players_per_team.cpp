@@ -1,33 +1,3 @@
-// Menus::priv::CGameSetupDialog::OnPlayersPerTeamChanged (0x00487d50;
-// Dirk\netdialogs.cpp; a start Ghidra missed, wip/b1-part3:
-// re/extra_functions.tsv). thiscall (sender) ret 4: the functor of two
-// up-downs of the game setup dialog.
-//
-// While updating (+0x3250): AL = the flag (the rest of EAX the caller's).
-// Otherwise ReadControls 0x488ac0, then by sender (the elements of the
-// controls +0x24f8 and +0x2780, a null check on the control's address):
-// - +0x24f8 (the players per team): for every line of the team list
-//   (+0x2a08, CListView::GetLineCount 0x424580 read each time), with the
-//   per-team vectors A (+0x31e8, the team sizes) and B (+0x3204), the
-//   default size +0x31d0 and the flag +0x31b7:
-//     A[row] = +0x31d0;
-//     row 0, flag set:   B[0] = A[0] - 1, or 0 when that is negative;
-//     row 0, flag clear: B[0] = min(B[0], A[0]);
-//     other rows, flag set:   B[row] = A[row];
-//     other rows, flag clear: B[row] = min(B[row], A[row] - 1), 0 when
-//       that is negative;
-//   (signed comparisons with 32-bit wrap-around). The accesses use the
-//   out-of-line index check PtrVector::IndexCheck 0x428ee0, except the
-//   last case's from its second step on: those are inline copies of it
-//   that grow an empty vector with resize_437fe0 0x437fe0.
-// - +0x2780 (the second up-down): for every line, row 0: B[0] =
-//   min(+0x31d4, +0x31d0 - 1) (inline check, resize_437fe0); other rows:
-//   B[row] = +0x31d4 (inline check growing with resize 0x429a00 and the
-//   length clamped).
-// - anything else: nothing.
-// Then UpdateGameTypeOptions 0x4887d0, UpdateControls 0x488dc0 (EAX =
-// its). No exception frame.
-
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/tables.h"
@@ -74,14 +44,12 @@ std::int32_t LineCount(CGameSetupDialog* self) { return static_cast<std::int32_t
 
 S3RE_METHOD(0x00487d50, CGameSetupDialog::OnPlayersPerTeamChanged);
 
-// Purpose: The players-per-team setting (or the related second up-down) of
-// the game setup dialog changed: every team's size and its second value
-// are set from it, then the allowed game settings and the controls are
-// refreshed.
+// The players-per-team setting (or the related second up-down) of the game setup dialog changed: every team's size and
+// its second value are set from it, then the allowed game settings and the controls are refreshed.
 std::uint32_t CGameSetupDialog::OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t updating = this->updating;
     if (updating != 0) {
-        return updating;  // AL; the rest of EAX is the caller's in the original
+        return updating;
     }
     ReadControls();
     if (sender == humans_updown.Element()) {

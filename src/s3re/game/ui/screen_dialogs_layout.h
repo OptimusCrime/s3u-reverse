@@ -134,7 +134,7 @@ struct CBriefingDialog : ui::CDialog {
     CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const std::string* text,
                     const std::string* title);    // 0x479de0
     ~CBriefingDialog() noexcept(false) override;  // 0x49b1c0
-    // slot 10: 0x47a0c0
+    // 0x47a0c0
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
@@ -173,9 +173,9 @@ struct CCampaignEndDialog : ui::CDialog {
 struct CCreditsDialog : ui::CDialog {
     explicit CCreditsDialog(gfx::CGraphicsData* graphics);  // 0x4923d0
     ~CCreditsDialog() noexcept(false) override;             // 0x492620
-    // slot 10: 0x492790
+    // 0x492790
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
-    std::uint32_t OnMessage20(ui::Message message) override;  // slot 20: 0x492750
+    std::uint32_t OnMessage20(ui::Message message) override;  // 0x492750
 
     credits::CreditsView view;  // 0x00c0
     CButton close_button;       // 0x0134 the whole screen

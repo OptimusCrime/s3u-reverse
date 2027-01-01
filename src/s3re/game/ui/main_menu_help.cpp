@@ -1,24 +1,3 @@
-// The main menu's "Online Help" and "Tips & Tricks" buttons
-// (Dirk\netdialogs.cpp; netdialogs-r17).
-//
-// Menus::priv::CMainMenu::OnHelpButton (0x004763c0): (sender) ret 4,
-//   thiscall, the functor both buttons share. Three local Strings
-//   (default-constructed 0x407880 with uninitialized allocator bytes):
-//   folder, page, viewer. Sender the Online Help button (+0x568, compared
-//   as its CScreenElement virtual base through the vbptr +0x56c): each is
-//   g_gameFolder + "Manual" / "Manual\main.htm" / "Manual\iviewp32.exe"
-//   (0x401c70 into a temporary, assign(x, 0, npos) 0x401d60, the temporary
-//   erased 0x407b10 and freed 0x402170); the Tips & Tricks button (+0x5fc,
-//   vbptr +0x600): "Tips" / "Tips\main.htm" / "Tips\iviewp32.exe" (the last
-//   temporary destroyed by ~string 0x401b60); another sender: all three
-//   stay empty. Then ShellExecuteExA with a zeroed SHELLEXECUTEINFO (size
-//   0x3c, SEE_MASK_FLAG_NO_UI, verb "open", file = page, directory =
-//   folder, SW_SHOWDEFAULT; an empty string as the static empty text
-//   0x6553a0); when it fails with ERROR_NO_ASSOCIATION (GetLastError):
-//   _spawnl(P_NOWAIT, viewer, viewer, page, null) 0x620814. The three are
-//   destroyed (~string 0x401b60) viewer, page, folder. EAX: the last
-//   ~string's.
-
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -49,7 +28,7 @@ struct ShellInfo {  // Windows' SHELLEXECUTEINFOA as the original fills it
     const char* parameters;
     const char* directory;
     std::int32_t show;
-    std::uintptr_t rest[7];  // hInstApp ... hProcess (dwHotKey is a dword in its own slot)
+    std::uintptr_t rest[7];  // hInstApp ... hProcess
 };
 constexpr std::uint32_t kInfoBytes = sizeof(ShellInfo);  // 0x3c
 static_assert(sizeof(ShellInfo) == 0x70);
@@ -59,8 +38,7 @@ std::string InGameFolder(const GameText& text) { return g_gameFolder.get() + tex
 
 }  // namespace
 
-// Purpose: Opens the online manual or the tips (HTML pages in the game
-// folder) when one of the two main menu buttons is pressed.
+// Opens the online manual or the tips (HTML pages in the game folder) when one of the two main menu buttons is pressed.
 void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
     std::string folder;
     std::string page;

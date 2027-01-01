@@ -1,47 +1,5 @@
-// Menus::priv::CConnectionDialog::OnIdle (0x0047e270; Dirk\netdialogs.cpp,
-// r20-part4). thiscall (unused) ret 4; EAX left over (ours 0; the caller,
-// the dialog's idle dispatch, ignores it).
-//
-// The shared data (CMenuSharedData) is +0xc0, the draw thread +0xc4, the
-// graphics data +0xc8; the lists: connections +0x144, games +0x148,
-// players +0x14c; the status text +0x16c; the dialog's copy of the running
-// sessions +0x200 (a Watcom vector of 0x60-byte CRunningSession records,
-// buffer +8, count +0x14).
-//
-//   strings `message` and `line`;
-//   the error flag (+0x70) and code (+0x6c) read under the lock;
-//   when flagged: unless the code is 0x88770118 (DPERR_USERCANCEL) or
-//     0x88770136, the message "DirectPlay error: " + ErrorCodeToString
-//     0x5c0430 (concat 0x408e50) in a message box; then under the lock
-//     the flag cleared, the net state +0xc = the requested one +8, the
-//     shared event pulsed (PulseEvent; ThrowWin32Error 0x610de0 with an
-//     empty string on failure);
-//   under the lock (state 9):
-//     an empty connection list in net state >= 1 (+8, signed) gets the
-//       connection shortcuts' (+0x18, 64-byte records, count +0x2c) short
-//       names; a TCP/IP service provider (+0x7c, GetServiceProvider
-//       0x5bac80 == DPSPGUID_TCPIP) shows the address controls (group
-//       slot 0 on the element of +0x154 and on +0x168), selects nothing,
-//       then the first TCP/IP shortcut; otherwise the shortcut equal to
-//       +0x7c (the vector's find, vtable slot 3) or nothing;
-//     the session copy = shared +0x34 (Resize(0) 0x463bc0, Assign
-//       0x463b80) unless it's the same object;
-//     the game list cleared and refilled: each session's name
-//       (CRunningSession::GetName 0x5bb210), for the same build
-//       (+0x40/+0x44 == g_buildInfo, ours net::OwnNetworkBuild) " " + text 0x9016b appended when its
-//       +0x4c bit 0 is set, otherwise " (" + version / 100 + "." +
-//       version % 100 + ")" (+0x48; _itoa 0x621380 radix 10); AddItem;
-//     the game list's selection: the session equal to shared +0xcc (find)
-//       or none;
-//     the player list cleared and refilled with the players' names
-//       (shared +0x50, a pointer vector, count +0x64; CPlayer::GetName
-//       0x5c0f20);
-//     the status text = text shared +0x78 (CStaticText::SetText 0x41c810,
-//       a string by value built in the argument area);
-//   `line` erased and released inline (fields cleared), `message` erased
-//   and freed. The strings only go to the
-// callees by contents.
-// Unwinding: funcinfo of 0x63cf03 (37 states, table below).
+// What the connection dialog does while it is open. The network thread works on the shared menu data; this shows what
+// it found.
 
 #include "game/ui/ui_static_text.h"
 #include "game/ui/controls_layout.h"
@@ -160,10 +118,9 @@ void FillPlayers(CConnectionDialog* self) {
 
 S3RE_METHOD(0x0047e270, CConnectionDialog::OnIdle);
 
-// Purpose: Keeps the network connection dialog up to date while it is
-// open: reports a network error, fills the list of connection types
-// once, and refreshes the lists of running games and players and the
-// status line from what the network thread found.
+// Keeps the network connection dialog up to date while it is open: reports a network error, fills the list of
+// connection types once, and refreshes the lists of running games and players and the status line from what the network
+// thread found.
 std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {
     bool failed = false;
     NetworkError error = NetworkError::kNone;

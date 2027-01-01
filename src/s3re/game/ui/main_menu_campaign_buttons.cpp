@@ -1,35 +1,3 @@
-// The main menu's campaign buttons (Dirk\netdialogs.cpp; r19-part4).
-//
-// Menus::priv::CMainMenu::OnCampaignButton (0x00475a20; was
-//   Unknown_sub_475a20; our name): (sender) ret 4, thiscall, the functor
-//   of the Campaign, Mission CD and Amazon campaign buttons
-//   (re/ui_classes.md). The
-//   sender is compared with the CScreenElement virtual bases of three
-//   buttons (member +0x15c / vbptr +0x160, +0x1f0 / +0x1f4, +0x284 /
-//   +0x288; a null member address gives 0):
-//   - first: cd = PromptForCD 0x497040 ([this+0xc0]; (3, 1), into a
-//     temporary; assign(x, 0, npos) 0x401d60, the temporary erased 0x407b10
-//     and _Tidy(true)); the CD is there when cd != "" (compare 0x40a0e0);
-//     then CheckSerialNumber 0x476920; both true: PostCommand(3, 0) 0x416140
-//     on the menu's CScreenElement virtual base (vbptr +4).
-//   - second: GameConfig::HasMissionCD 0x413bc0 set: as the first with (4, 1),
-//     compared by compare(0, len, "", 0) 0x40a140, command 4. Not set: the
-//     text 0x9016e (CGraphicsData::TextAddress 0x5faaa0 on [this+0xc4],
-//     (id, -1)) into a string (allocator the sender's low byte, _Tidy(false);
-//     for a non-null text string(text, &sender) 0x407a50, a copy
-//     substr(0, -1) 0x4078a0, assign(x, 0, npos), both temporaries
-//     _Tidy(true), the copy first), shown by ShowMessageBox 0x496d50
-//     ([this+0xc0]; (&text, 1)), then erased and _Tidy(true).
-//   - third: as the second's CD path with (5, 1), command 5.
-//   End: cd erased (0x407b10) and its buffer released inline (the
-//   reference count byte before the characters: 0 or 0xff -> operator
-//   delete 0x61e4ef, otherwise decremented; the fields are not cleared).
-//   No result: the buttons' click functor is the only caller (0x41a9e5,
-//   CButton::Click), and it writes EAX before it reads it.
-// Unwinding: only the stubbed-out callees could throw (S3.EXE's operator
-// new returns null); ours destroys the live strings like the original's
-// states (~string 0x401b60 / _Tidy_free 0x401d20 while erasing).
-
 #include "game/call.h"
 #include "msvc6/address_number.h"
 #include "game/globals.h"
@@ -79,9 +47,8 @@ void StartWithCd(CMainMenu* self, std::uint32_t which, std::uint32_t command) {
 
 }  // namespace
 
-// Purpose: Starts a campaign (the original, the mission CD's or the
-// Amazons') from the main menu after the CD and serial number checks, or
-// says that the mission CD is needed.
+// Starts a campaign (the original, the mission CD's or the Amazons') from the main menu after the CD and serial number
+// checks, or says that the mission CD is needed.
 void CMainMenu::OnCampaignButton(ui::CScreenElement* sender) {
     if (sender == ElementOf(campaign_button)) {
         StartWithCd(this, kCdCampaign, kCommandCampaign);

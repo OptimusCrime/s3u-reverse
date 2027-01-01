@@ -1,53 +1,4 @@
-// CListView cell setters by column and the scroll bar layout (Dirk\dialog.cpp,
-// wip/dialog-r8). All thiscall on the list view (its start; vbptr +4 to the
-// CScreenElement part). Layouts in re/ui_classes.md.
-//
-// The column vector (+0xc8, WCValOrderedVector<CColumn>, entries of 0x20
-// bytes, type at +4) is indexed with the Watcom operator[] check inlined
-// (ColumnIndex below; the library's error hooks are the empty function
-// 0x59f200, so they are not called here): in range (0 <= i <= length - 1,
-// signed) i; out of range on a non-empty vector 0 or length - 1; on an
-// empty one: with capacity 0 resize(1) (WCBareVectorBase<CColumn>::resize
-// 0x429a80; on failure index 0 at once), else / then length clamped to 1,
-// the vector's slot 1 with 0, length = 1, index 0.
-//
-// CListView::SetCellUpDown (0x00424c70): (line, col, min, max, value) ret
-//   0x14: if the column's type is 6: the cell (CListView::GetCell's lookup
-//   inlined: key line << 16 + col at +0x178, base_find 0x60bab0 / base_insert
-//   0x60bbe0, both failing reads address 0) dynamic_cast to CUpDown, then
-//   CUpDown::SetRange 0x422bf0(min, max) and SetValue 0x422b90(value) on
-//   it (no null check). EAX is not used by any caller (left out).
-// CListView::SetCellProgress (0x00424d70): (line, col, maximum, value) ret
-//   0x10: the same for type 7 and CProgressBar::SetProgress 0x423160(maximum,
-//   value). EAX not used.
-// CListView::SetColumnTooltip (0x00423fe0): (col, textId) ret 8: the
-//   column's tooltip id (CColumn::SetTooltipTextId 0x4276a0), then for every
-//   line (count +0xf8 re-read each time) the cell (key (line << 16) + col)
-//   dynamic_cast to CControl gets CControl::SetTooltipTextId 0x418330(id).
-//   EAX not used.
-// CListView::UpdateScrollBar (0x00425b50): CVScrollBar::SetRange 0x41e380
-//   (top line +0x190, line count +0xf8, fully visible +0x18c) on the scroll
-//   bar (+0x198); y = the element's top, plus the header height (+0x180)
-//   with headers shown (+0x4f2). All lines fit (count <= fully visible,
-//   unsigned) and top <= 0 (signed): client rect (+0x4e0) = {left + 4, y + 4,
-//   right - 4, bottom - 4}, scroll bar hidden (+0x4f0 = 0). Otherwise the
-//   client's right is right - 16, the bar placed at {right - 12, y, right,
-//   bottom} (CScreenElement::SetRect 0x4156e0 on its element, vbptr +0x19c)
-//   and shown (+0x4f0 = 1). Then CScreenGroup::ShowChild 0x417090 on the
-//   rows group (+0x38) with (shown, the bar's element). The element's rect
-//   is read and the client rect written in the original's order. EAX =
-//   ShowChild's.
-// CListView::LayoutColumns (0x00425150): x = the client's left (+0x4e0);
-//   unless x > the client's right (+0x4e8, signed, re-read): for each column
-//   (count +0xdc, unsigned) its header placed (CColumn::SetPosition 0x427650
-//   (x, the element's top, header height +0x180)) and x += its width (+8),
-//   until x passes the right edge. Both accesses of a column go through the
-//   operator[] check (width first). EAX not used.
-// CListView::SetCellTextColor (0x00424780; wip/dialog-r9): (line, col,
-//   colour) ret 0xc: unless the column's type (looked up twice, each with
-//   the operator[] check) is 4 or 2: the cell (key (line << 16) + col)
-//   dynamic_cast to CStaticText gets CStaticText::SetColor 0x41ca30(colour)
-//   (no null check). EAX not used by its 8 callers.
+// List view cells by column, and the scroll bar's layout.
 
 #include "game/call.h"
 #include "game/ui/controls_layout.h"
@@ -72,7 +23,7 @@ constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, in
 
 }  // namespace
 
-// Purpose: Sets the range and value of the up-down field in a list view cell.
+// Sets the range and value of the up-down field in a list view cell.
 void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column, std::uint32_t minimum,
                                   std::uint32_t maximum, std::uint32_t value) {
     if (ColumnAt(this, column).type != kUpDownColumn) {
@@ -83,7 +34,7 @@ void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column, std:
     spinner->SetValue(static_cast<std::int32_t>(value));
 }
 
-// Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
+// Sets the progress shown in a list view cell (e.g. a player's loading progress).
 void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column, std::uint32_t maximum,
                                     std::uint32_t value) {
     if (ColumnAt(this, column).type != kProgressColumn) {
@@ -92,7 +43,7 @@ void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column, st
     CellAs<ui::CProgressBar>(this, CellKey(line, column))->SetProgress(maximum, value);
 }
 
-// Purpose: Gives a list view column (its header and every cell) a tooltip text.
+// Gives a list view column (its header and every cell) a tooltip text.
 void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId) {
     ColumnAt(this, column).SetTooltipTextId(textId);
     std::uint32_t key = column;
@@ -101,8 +52,7 @@ void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId)
     }
 }
 
-// Purpose: Shows the list view's scroll bar only when not all lines fit,
-// and sizes the client area to match.
+// Shows the list view's scroll bar only when not all lines fit, and sizes the client area to match.
 std::uint32_t ui::CListView::UpdateScrollBar() {
     const std::int32_t elementTop = Element()->rect.top;
     scroll_bar.SetRange(top_line, static_cast<std::int32_t>(lines.size()), fully_visible_lines);
@@ -134,7 +84,7 @@ std::uint32_t ui::CListView::UpdateScrollBar() {
     return ShowChild(scroll_bar_shown, scroll_bar.Element());
 }
 
-// Purpose: Places the column headers of a list view left to right.
+// Places the column headers of a list view left to right.
 void ui::CListView::LayoutColumns() {
     const PixelRect& client = this->client;
     std::int32_t x = client.left;
@@ -154,8 +104,7 @@ void ui::CListView::LayoutColumns() {
     }
 }
 
-// Purpose: Sets the text colour of a list view cell (not for the column
-// types 2 and 4).
+// Sets the text colour of a list view cell (not for the column types 2 and 4).
 void ui::CListView::SetCellTextColor(std::uint32_t line, std::uint32_t column, std::uint32_t colour) {
     if (ColumnAt(this, column).type == kTextImageButtonColumn) {
         return;

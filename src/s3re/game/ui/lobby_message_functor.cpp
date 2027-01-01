@@ -1,19 +1,3 @@
-// A lobby dialog member that shows a fixed message (between
-// Dirk\GameParams.cpp and Dirk\LobbyDialogs.cpp; netdialogs-r17).
-//
-// Lobby_sub_439f40 (0x00439f40): (sender) ret 4, thiscall: the handler of
-//   the logon dialog's edit functor (+0x560, 0x438d70). The text 0x90159
-//   (CGraphicsData::TextAddress 0x5faaa0 on the graphics data at +0xc4,
-//   all variants) is copied into a local String through two temporaries
-//   (assign 0x4021c0; the second takes the first over with assign(x, 0,
-//   -1) 0x401d60, the local the second with assign(x, 0, npos); the
-//   second freed by _Tidy(true) 0x402170, the first by the inlined
-//   release); no text: the local stays empty. The menu thread (+0xc8)
-//   shows it (Menus::CDrawThread::ShowMessageBox 0x496d50 (&text, 1)), then
-//   the local is destroyed inline (_Split, erase(0, npos), release). EAX:
-//   what the inlined release leaves (0, the decremented count over the
-//   buffer address, or operator delete's).
-
 #include "game/ui/lobby_message_functor.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
@@ -36,8 +20,7 @@ constexpr std::uint32_t kShowFlag = 1;  // ShowMessageBox's second argument
 
 }  // namespace
 
-// Purpose: Probably a lobby dialog button that shows a fixed message box
-// (text 0x90159) through the menu thread.
+// Probably a lobby dialog button that shows a fixed message box (text 0x90159) through the menu thread.
 void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* /*sender*/) {
     auto* owner = self;
     const char* text = (owner->graphics)->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));

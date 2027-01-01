@@ -1,51 +1,3 @@
-// Menus::priv::CConnectionDialog::CConnectionDialog (0x0047bf20;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (graphicsData, drawThread, sharedData,
-// mostDerived) ret 0x10. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x657f48, +0x3c = 0x657f40, the virtual base
-//     CScreenElement() 0x415610 at +0x224 (flag bit 0, EH state 0);
-//   CDialog({0, 0, 800, 600}, background 0x20009, 0) 0x427850; +0xc0 =
-//     sharedData (CMenuSharedData), +0xc4 = drawThread, +0xc8 = graphicsData
-//     (state 1); CStaticImage +0xcc (ScaleBy4(0, 0, 200, 150), 0x2000a) (2);
-//     CStaticText (text id) +0xf0 (ScaleBy4(78, 7, 129, 13), 0x900e4, 0x25)
-//     (3); the child pointers +0x134..+0x14c and +0x16c cleared; six
-//     functors {vtable, this, member, 0, 0}: CFunctor2 0x657f3c +0x170
-//     OnProviderSelected 0x47db90, +0x188 OnGameSelected 0x47ecc0; CFunctor1
-//     0x657f34 +0x1a0 OnIdle 0x47e270, +0x1b8 0x47df70, +0x1d0 0x47efd0,
-//     +0x1e8 OnJoinGame 0x47f480; the running sessions' vector +0x200
-//     (0x499690(10), +0x214 = 0, +0x218 = 5, vtable 0x657384) (4); the
-//     vtables (+0 0x657f2c, +0x38 0x657f20, element 0x657e9c, vtordisp
-//     displacement - 0x220); SetFontType(7) on +0xf0;
-//   on the heap (operator new; a failed one leaves the pointer 0): CListBox
-//     0x41ea20 (rect by value, a, 1) +0x144 (32, 30, 98, 55; 0), +0x148 (32,
-//     79, 98, 110; 0), +0x14c (114, 79, 180, 110; 4); CTextButtons 0x41b470
-//     (rect, &text, 0, 0x20001, 1) +0x134 0x90005 (32, 57, 57, 63), +0x138
-//     0x90006 (170, 139, 195, 145), +0x13c 0x90007 (140, 139, 165, 145),
-//     +0x140 0x90008 (110, 139, 135, 145); CEditControls 0x418820 (rect,
-//     string by value, 1) +0x150 (114, 30, 180, 36; GameConfig::String14's
-//     copy), +0x154 (114, 49, 180, 55; ""); CStaticTexts 0x41c3e0 (rect,
-//     &text, 0x24) +0x158 0x90009, +0x15c 0x9000a, +0x160 0x9000b, +0x164
-//     0x9000c, +0x168 0x9000d, +0x16c 0x90010; each text built as
-//     string(string(TextAddress)), then (bit 1..10 of
-//     the frame's flags) destroyed by an inlined erase(0, npos) and _Tidy
-//     (the last one by erase 0x407b10 and an inlined release);
-//   +0x140's +0x44 = 1; slot 6 (Show) with 1 on the elements of +0x154 and
-//     +0x150, SetMaxLength(32) on +0x150, slot 6 on +0x144, +0x148, +0x14c;
-//     the controls' functors (+0x144's / +0x148's +0xb4, +0x148's +8, the
-//     buttons' +0x38); AddChild 0x416f10 of +0xcc, +0xf0, the elements of
-//     +0x144, +0x134, +0x148, +0x14c, +0x138, +0x13c, +0x140, the static
-//     texts +0x158..+0x164, +0x16c, the element of +0x150;
-//   under the shared data's lock (CLock 0x60da00 on GetLock 0x4672d0;
-//     state 82): its +0xc = 1 while +8 is 0; +0x154's text = shared +0xbc;
-//     PulseEvent on the events [[shared]+8] and [[shared+4]+8], each failure
-//     reported by ThrowWin32Error 0x610de0 ("PulseEvent (hHandle)",
-//     "Win32\synchronize.ipp", 289, GetLastError, an empty string; flags
-//     0x800 / 0x1000).
-// Unwinding (funcinfo 0x677950, 89 states): the lock, the local strings, the
-// memory of a control whose constructor threw, the members in reverse order,
-// the CDialog part and (most derived) the element, as the C++ compiler does
-// for ours. The controls already on the heap stay there.
-
 #include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/framework/thread_layout.h"
@@ -107,10 +59,8 @@ void WakeNetThread(CConnectionDialog* dialog) {
 
 }  // namespace
 
-// Purpose: Builds the multiplayer connection screen: the provider, game and
-// player lists, the join / create / back buttons, the name and address
-// fields and their captions; then signals the network side through the
-// shared data's events.
+// Builds the multiplayer connection screen: the provider, game and player lists, the join / create / back buttons, the
+// name and address fields and their captions; then signals the network side through the shared data's events.
 CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                      MenuSharedData* sharedData)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),

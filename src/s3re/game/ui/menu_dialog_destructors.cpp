@@ -1,67 +1,4 @@
-// Destructors of menu dialogs (Dirk\netdialogs.cpp; wip/netdialogs-r15): the
-// compiler's chains of member and base destructors, like the control
-// destructors of ui_control_destructors.cpp. "this" is the address the
-// virtual base's thunks pass; the fields are relative to it.
-//
-// Every chain ends with the CGroupControl part at `this` - K (K below):
-// ~CScreenGroup 0x416da0 (on the part, or 0x80 for a part at address 0xb8:
-// the compiler's null check), then ~CControl 0x4180a0 (part - 0x7c). EAX =
-// ~CControl's.
-//
-// The dialogs are real C++ classes: the compiler destroys their members and
-// bases.
-//
-// A dialog with its own virtual-base layout first restores its vtables (the
-// object at P = this - A: [P] the dialog's, [P + 0x38] its CScreenGroup
-// part's, the CScreenElement virtual base's (through the vbptr at P + 4,
-// displacement d) and its vtordisp [P + d] = d + 4 - A).
-//
-// Menus::priv::CMessageBox::~CMessageBox (0x00492c50; A = 0xf4, vtables
-//   0x6583b8 / 0x6583ac / 0x658328): the object at this - 0x30 deleted
-//   (slot 0 with 1), the dialogs at this - 0x28 and this - 0x2c deleted
-//   through their elements (vbptr at +4), then the group control at this -
-//   0x3c.
-// Menus::priv::CCreditsDialog::~CCreditsDialog (0x00492620; A = 0x1a8,
-//   vtables 0x658310 / 0x658304 / 0x658280): the CD player stopped
-//   (Win32::CCDAudio::Stop on g_cdAudio), its view's surface cleared
-//   (Credits::CreditsView::ClearSurface, this - 0xe8), the button at this -
-//   0x24 (~CButton and ~CScreenElement on the same address), the view's
-//   destructor inlined (below, on this - 0xe8), then the group control at
-//   this - 0xf0.
-// Credits::CreditsView::~CreditsView (0x00492590): the text block at +0x68
-//   (the containers' hook 0x59f200 on its +0x18, operator delete) and the
-//   text piece at +8 (Credits::TextStueck::~TextStueck 0x5a19a0, operator
-//   delete), each when set. EAX: left over (no caller reads it).
-// Menus::priv::CGameStatsDialog::~CGameStatsDialog (0x00492270; A = 0x73c,
-//   vtables 0x658268 / 0x65825c / 0x6581d8): the button at this - 0x28, the
-//   list view at this - 0x98 (~CListView, ~CScreenElement), the static text
-//   at this - 0x678 (its string at +0x28: erase(0, npos) inlined, _Tidy(1);
-//   then ~CScreenElement), then the group control at this - 0x684.
-// Menus::priv::CCampaignEndDialog::~CCampaignEndDialog (0x0049a1d0): the
-//   button at this - 0x24, ~CScreenElement on this - 0x98, then the group
-//   control at this - 0xa0.
-// Menus::priv::CBriefingDialog::~CBriefingDialog (0x0049b1c0): two text
-//   buttons (elements this - 0x28 and this - 0xbc: their string at element
-//   - 0x18 (erase(0, npos) and _Tidy(1) called), ~CButton on element -
-//   0x24, ~CScreenElement on the element), two text views (elements this -
-//   0x150 and this - 0x5a8: their string at element - 0x24, the scroll bar
-//   at element - 0x80 (~CVScrollBar, ~CScreenElement), ~CGroupControl on
-//   element - 0x37c, ~CScreenElement on the element), then the group control
-//   at this - 0x9ec.
-// Menus::priv::CLoadGameDialog::~CLoadGameDialog (0x0049b650): two text
-//   buttons (elements this - 0x58 and this - 0xec: ~string 0x401b60 on
-//   element - 0x18, ~CButton on element - 0x24, ~CScreenElement), the
-//   static text at this - 0x1a4 (its string at +0x28: erase(0, npos) and
-//   _Tidy(1) called; ~CScreenElement), the text button at this - 0x1c4 (its
-//   string erased the same way), the list view at this - 0x258 (~CListView,
-//   ~CScreenElement), three Watcom vectors (each its WCVectorBase vtable
-//   set, then its bare base's destructor: <int> at this - 0x814, the chunk
-//   descriptions at this - 0x830, <String> at this - 0x84c), then the group
-//   control at this - 0x85c.
-// Menus::priv::CConnectionDialog scalar deleting destructor (0x0049b980;
-//   ECX = the element part, the object at ECX - 0x224; (flags) ret 4):
-//   ~CConnectionDialog (0x47d7a0) and ~CScreenElement on ECX, operator
-//   delete of the object with flag bit 0. EAX = the object.
+// Destructors of menu dialogs.
 
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/ui/controls_layout.h"
@@ -82,16 +19,22 @@ namespace s3re::game {
 
 using namespace ui;
 
+// 0x492c50
 CMessageBox::~CMessageBox() noexcept(false) {}
 
+// 0x492620
 CCreditsDialog::~CCreditsDialog() noexcept(false) { g_cdAudio.Stop(); }
 
+// 0x492270
 CGameStatsDialog::~CGameStatsDialog() noexcept(false) = default;
 
+// 0x49a1d0
 CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) = default;
 
+// 0x49b1c0
 CBriefingDialog::~CBriefingDialog() noexcept(false) = default;
 
+// 0x49b650
 CLoadGameDialog::~CLoadGameDialog() noexcept(false) = default;
 
 }  // namespace s3re::game

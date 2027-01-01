@@ -1,34 +1,5 @@
-// The menu thread's screen switching (Menus::CDrawThread, Dirk\netdialogs.cpp;
-// backlog round b3). thiscall, `this` the thread (layout in menus_layout.h)
-// unless noted.
-//
-// OnResultMessage (0x00494260, CScreenElement slot 22; ECX = the element,
-//   thread + 0x150; the thunk 0x49a450 forwards to it): a dialog ended
-//   (message type 0x40, sent by 0x416140). The message (5 dwords, by value,
-//   ret 0x14) goes on to the thread's result handler: slot 19
-//   (OnMessageBoxResult) while a message box is shown (byte +0x134), slot 26
-//   (OnModalDialogResult) while a modal dialog runs (+0x13c), otherwise the
-//   handler of the menu state +0x104 (table below). EAX: the handler's; state
-//   1: 1; a state without a handler: the state with AL = 0.
-// SetActualScreen (0x00494550): (state, screen) ret 8: +0x104 = state; the
-//   current screen (+0x100) is removed from the CScreen (+0x54, its slot 1
-//   with the screen's element or 0) and deleted (its element's slot 0 with
-//   1). Without a screen one is made for the state: 0 CMainMenu, 16 the
-//   campaign (CCampaignDialog when the mission's CD prompt (PromptForCD
-//   0x497040) gives a non-empty text, else state 0 and CMainMenu), 18
-//   CLoadGameDialog, 19 CCreditsDialog, 22 CCampaignEndDialog; any other
-//   state: assertion "No default for this state" (line 5473). +0x100 = the
-//   screen; none: Win32::ThrowOutOfMemory("lpActualScreen", line 5478).
-//   Then the CScreen's slot 0 with the new screen's element. EAX: slot 0's.
-// OnGameLaunchResult (0x004955b0, slot 21; the result message by value, ret
-//   0x14): code 1: back to where the launch dialog came from (+0x10c: 0 the
-//   main menu in state 0, 2 a new CConnectionDialog in state 2, else a new
-//   CLobbyDialog in state 7); code 13: a new CMainMenu, in state 2 (sic);
-//   code 10: start the game: in single player a map with a briefing (chunk
-//   11) gets a CBriefingDialog (state 21) with the texts of chunks 11 and 12
-//   (or "" without chunk 12); otherwise (multiplayer, no briefing) when the
-//   CD of g_installedCdCopy0 is present: state 4 and ExitMenus(1). AL = 1; any
-//   other code: AL = 0 (the rest of EAX is code - 13).
+// The menu thread's screens: who gets a dialog's result, switching to another screen, and the results of the main menu
+// and the game launch dialog.
 
 #include "game/framework/win32_errors.h"
 #include "game/ui/ui_dialog_globals.h"
@@ -116,7 +87,7 @@ constexpr std::uint32_t kOriginConnection = 2;
 constexpr std::uint32_t kChunkBriefing = 11;
 constexpr std::uint32_t kChunkBriefingExtra = 12;
 
-// Dialog sizes (operator new).
+// Dialog sizes.
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
@@ -169,8 +140,8 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
 
 }  // namespace
 
-// Purpose: A dialog of the menus ended: passes its result to the handler of
-// the screen being shown (or of the message box / modal dialog on top).
+// A dialog of the menus ended: passes its result to the handler of the screen being shown (or of the message box /
+// modal dialog on top).
 std::uint32_t menus::CDrawThread::OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2,
                                                   std::uint32_t m3, std::uint32_t m4) {
     if (unk134 != 0) {
@@ -181,7 +152,7 @@ std::uint32_t menus::CDrawThread::OnResultMessage(std::uint32_t m0, std::uint32_
     }
     const std::uint32_t state = menuState;
     if (state == kStateQuit) {
-        return 1;  // EAX still holds the state, 1
+        return 1;
     }
     return ResultOfState(this, state, m0, m1, m2, m3, m4);
 }
@@ -191,8 +162,8 @@ std::uint32_t menus::CDrawThread::OnCommand(ui::Message message) {
     return this->OnResultMessage(dwords[0], dwords[1], dwords[2], dwords[3], dwords[4]);
 }
 
-// Purpose: Switches the menus to another screen: closes the current one and
-// shows the given one (or the default screen of the new menu state).
+// Switches the menus to another screen: closes the current one and shows the given one (or the default screen of the
+// new menu state).
 void menus::CDrawThread::SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen) {
     menuState = state;
     RemoveChild(ui::ElementOrNull(current_screen.get()));
@@ -207,8 +178,8 @@ void menus::CDrawThread::SetActualScreen(std::uint32_t state, std::unique_ptr<ui
     AddChild(ui::ElementOrNull(current_screen.get()));
 }
 
-// Purpose: The game launch dialog closed: back to where it came from, to the
-// main menu, or start the game (through the map's briefing if it has one).
+// The game launch dialog closed: back to where it came from, to the main menu, or start the game (through the map's
+// briefing if it has one).
 std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                      std::uint32_t) {
     switch (code) {
@@ -244,37 +215,6 @@ std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t, std::uint32_
     default: return (code - kResultMainMenu) & 0xffffff00u;
     }
 }
-
-// ---------------------------------------------------------------------------
-// OnMainMenuResult (0x00494990, slot 14; the result message by value, ret
-// 0x14): the main menu's buttons (jump table 0x4950dc, index table
-// 0x49510c, by code - 1):
-//   1 quit: state 1, ExitMenus(2).
-//   3 / 4 a new CNationSelectDialog(resources, this, 0 / 1, 1) in state 17.
-//   5 the Amazons' intro video: +0x108 = 17, state 10, Dialog::Shutdown on
-//     the CScreen's element, CDrawer::PlayVideo(GetCDVideoDirectory(3) +
-//     g_amazonsCampaignVideos[0]) on dynamic_cast<CDrawer>(+0x44); an error
-//     code (its low word) gives OnVideoFinished and a message box
-//     sprintf(text 0x900da, "%s (Error code %i)").
-//   6 +0x144 = -1, lobby_origin = 0, a new CGameSetupDialog(resources,
-//     this, +0xf0, 1, 1) in state 9.
-//   7 +0x144 = -1, a new CConnectionDialog(resources, this, +0xf0, 1) in
-//     state 2.
-//   8 +0x144 = -1, a new CLogonDialog(resources, this, +0xf0,
-//     GameConfig::Byte6C, 0, "", "", 0, 1) in state 6.
-//   10 (a savegame loaded): when the CD (g_installedCdCopy1 & g_installedCdCopy3) |
-//     g_installedCdCopy4 is present: +0x144 = -1, state 4, ExitMenus(1).
-//   22 +0x144 = -1, SetActualScreen(18) (load game).
-//   23 when the CD g_installedCd & g_installedCdCopy4 is present: +0x144 = 98, state
-//     4, ExitMenus(1).
-//   24 SetActualScreen(19) (credits).
-//   AL = 1; other codes AL = 0 (the rest of EAX: code - 1).
-// Known differences: code 8 passes Byte6C as a dword whose upper bytes are
-// frame leftovers in the original (0 in ours); the original's
-// exception-handling frame destroys its
-// local strings when a callee throws; ours leaks them then (a path where
-// the game reports a fatal error).
-// ---------------------------------------------------------------------------
 
 namespace {
 
@@ -342,8 +282,8 @@ void StartIfCD(CDrawThread* self, std::uint32_t cd, std::int32_t mission) {
 
 }  // namespace
 
-// Purpose: A main menu button was chosen: quit, the campaigns, the intro
-// video, a new game, network play, loading a game or the credits.
+// A main menu button was chosen: quit, the campaigns, the intro video, a new game, network play, loading a game or the
+// credits.
 std::uint32_t menus::CDrawThread::OnMainMenuResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                    std::uint32_t) {
     switch (code) {

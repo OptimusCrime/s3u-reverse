@@ -1,54 +1,5 @@
-// Small accessors of the game settings (g_gameSettings 0x7a7a18,
-// game_settings_layout.h; Dirk\GameParams.cpp). All thiscall (ECX = the
-// settings object).
-//
-// GameSettings::GetRandomSeed (0x00437050): () -> AX = the seed word +0x88
-//   (`mov ax,[ecx+88h]; ret`: the upper half of EAX is the caller's; both
-//   callers, CLogicThread::OnStart, use AX only).
-// GameSettings::IsSavegame (0x004373c0): () -> AL = +0x28. Was
-//   GameSetup_sub_4373c0.
-// GameSettings::Option2A (0x00435aa0), GameSettings::ByClan (0x00435ab0):
-//   () -> AL = +0x2a / +0x2b (NewGame's arguments 2 and 3). Were
-//   GameSetup_sub_435aa0 / 435ab0.
-// GameSettings::RandomRaceAmazons (0x00437450), GameSettings::GoodsObjective
-//   (0x00437460): () -> AL = +0xcc / +0xcd. Were GameSetup_sub_437450 /
-//   437460.
-// GameSettings::String18 (0x00431880): () -> the address of the std::string +0x18, read
-//   under the settings' lock (Win32::CLock). Its callers are network code
-//   (CNetThread::OnStart, CNetBounceThread's constructor). Was
-//   GameSetup_sub_431880.
-// GameSettings::LocalPlayerId (0x00434cb0): () -> +0x78 under the lock.
-//   Was GameSetup_sub_434cb0.
-// GameSettings::TeamCount (0x00435660): () -> the length of the team
-//   vector (+0x50) under the lock. Was GameSetup_sub_435660.
-// GameSettings::SetValue80 (0x00435a70): (value) ret 4: +0x80 = value under
-//   the lock. EAX is the lock's leftover (the only caller,
-//   CConsoleThread::vf04, ignores it). Was GameSetup_sub_435a70.
-// GameSettings::RequestSlotInfos (0x00437060): () sets +0x8c to 1 and logs
-//   "NET: SendSlotInfos requested" (DebugLog, cdecl). Callers:
-//   GameSetup_sub_4342a0 and ResolveTeamRequests (EAX unused). Was
-//   GameSetup_sub_437060.
-// GameSettings::RandomMapParams (0x00436f80): (size*, field0c*, symmetry*,
-//   seed*, settingsSeed*) ret 0x14: with chunk 5 in the settings' map file
-//   (+0x84; CMapFile::GetChunk(5, 0)) the first four receive its dwords +8,
-//   +0xc, +0x10, +0x14 and the chunk is released (ReleaseChunk(5, 0)); in
-//   either case *settingsSeed = the dword +0x88 (the seed word and the two
-//   bytes after it). EAX: GetChunk's result's leftovers (the only caller,
-//   CNetSession::OnCreatePlayer 0x470490, ignores it). Was GameSetup_sub_436f80.
-// GameSettings::DeleteMapFile (0x004373d0): () deletes the map file +0x84
-//   through its virtual slot 0 (the scalar deleting destructor, flags 1)
-//   when there is one, then clears the pointer. Called by
-//   CLogicThread::OnStart once the world is built. Was Logic_sub_4373d0.
-// GameSettings::ValueC8 (0x00436f70): () -> the dword +0xc8 (read by
-//   CNetThread::OnStart and CNetSession::OnCreatePlayer 0x470490). Was GameSetup_sub_436f70.
-// GameSettings::FirstSetupHasParty (0x00431900): () -> AL, under the lock:
-//   0 without player setups, else whether the first setup's party (getter
-//   0x49f590) is not -1. The vector's operator[](0) is inlined; with a
-//   length it takes element 0 (or element length-1 for a length above
-//   0x7fffffff, where length-1 is negative); its growth for an empty
-//   vector is dead after the length check. 14 callers (the campaign and
-//   game setup dialogs, NewGame's callers, CNetSession). Was
-//   GameSetup_sub_431900.
+// Small accessors of the game settings (g_gameSettings, game_settings_layout.h). They take the settings' lock where the
+// network threads use the value too.
 
 #include "game/framework/virtuals.h"
 #include "game/call.h"
@@ -65,67 +16,62 @@
 
 namespace s3re::game {
 
-// Purpose: The random seed of the game being started (CLogicThread::OnStart
-// seeds the simulation's random generator with it).
+// The random seed of the game being started (CLogicThread::OnStart seeds the simulation's random generator with it).
 std::uint16_t GameSettings::GetRandomSeed() const { return seed; }
 
-// Purpose: Whether the game being set up is a savegame being loaded.
+// Whether the game being set up is a savegame being loaded.
 std::uint8_t GameSettings::IsSavegame() const { return is_savegame; }
 
-// Purpose: The second option of the new game (NewGame's argument 2).
+// The second option of the new game (NewGame's argument 2).
 std::uint8_t GameSettings::Option2A() const { return option2a; }
 
-// Purpose: Whether the local player's team is chosen by clan.
+// Whether the local player's team is chosen by clan.
 std::uint8_t GameSettings::ByClan() const { return by_clan; }
 
-// Purpose: Whether random races of this game include the Amazons.
+// Whether random races of this game include the Amazons.
 std::uint8_t GameSettings::RandomRaceAmazons() const { return randomRaceAmazons; }
 
-// Purpose: Whether the goods objective of the "new game objectives" is on.
+// Whether the goods objective of the "new game objectives" is on.
 std::uint8_t GameSettings::GoodsObjective() const { return goods_objective; }
 
-// Purpose: Hands the network threads a text of the settings (probably the
-// session or player name).
+// Hands the network threads a text of the settings (probably the session or player name).
 std::string* GameSettings::String18() {
     GameLock lock(&this->lock);
     return &string18;
 }
 
-// Purpose: The id of the local player (saved with the setup).
+// The id of the local player (saved with the setup).
 std::uint32_t GameSettings::LocalPlayerId() {
     GameLock lock(&this->lock);
     return local_player_id;
 }
 
-// Purpose: How many teams the game being set up has.
+// How many teams the game being set up has.
 std::uint32_t GameSettings::TeamCount() {
     GameLock lock(&this->lock);
     return teams.size();
 }
 
-// Purpose: Stores a value the console thread hands over at startup
-// (meaning unknown).
+// Stores a value the console thread hands over at startup (meaning unknown).
 void GameSettings::SetValue80(net::NetSession* value) {
     GameLock lock(&this->lock);
     value80 = value;
 }
 
-// Purpose: Asks the network code to send the slot infos (player slots) again.
+// Asks the network code to send the slot infos (player slots) again.
 void GameSettings::RequestSlotInfos() {
     slot_infos_requested = 1;
     DebugLog(texts::kNetSendSlotInfosRequested);
 }
 
-// CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED,
-// game/call.h; the method GameSettings::AreSlotInfosRequested):
-// Purpose: Whether the slot infos were asked for again (+0x8c).
+// CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED, game/call.h; the method
+// GameSettings::AreSlotInfosRequested): Whether the slot infos were asked for again (+0x8c).
 std::uint8_t GameSettings::AreSlotInfosRequested() const { return slot_infos_requested; }
 
 // Random-map chunk 5 (the same layout as in game_settings.cpp).
 constexpr std::uint32_t kRandomMapChunkType = 5;
 
-// Purpose: Gives the network session the random map's parameters (size,
-// symmetry, seed) and the game's seed.
+// Gives the network session the random map's parameters (size, symmetry, seed) and the game's seed.
 void GameSettings::RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry,
                                    std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const {
     const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(map_file->GetChunk(kRandomMapChunkType, 0));
@@ -136,21 +82,19 @@ void GameSettings::RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0
         *mapSeed = chunk->seed;
         map_file->ReleaseChunk(kRandomMapChunkType, 0);
     }
-    // 0x436fcd: the seed is read as a dword (the word +0x88 and the two
-    // bytes after it).
+    // Reads the seed and the two bytes after it, as the original.
     std::uint32_t seed;
     std::memcpy(&seed, &this->seed, sizeof(seed));
     *settingsSeed = seed;
 }
 
-// Purpose: Frees the map or savegame file once the world has been built from it.
+// Frees the map or savegame file once the world has been built from it.
 void GameSettings::DeleteMapFile() { map_file.reset(); }
 
-// Purpose: A value of the settings the network code reads (unknown).
+// A value of the settings the network code reads (unknown).
 std::uint32_t GameSettings::ValueC8() { return valueC8; }
 
-// Purpose: Whether the first player of the setup has been given a party
-// (probably: whether the setup has been filled in).
+// Whether the first player of the setup has been given a party (probably: whether the setup has been filled in).
 std::uint32_t GameSettings::FirstSetupHasParty() {
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(&this->lock);

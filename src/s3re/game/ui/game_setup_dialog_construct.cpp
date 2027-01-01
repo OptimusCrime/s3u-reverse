@@ -1,54 +1,3 @@
-// Menus::priv::CGameSetupDialog::CGameSetupDialog (0x00484410;
-// Dirk\netdialogs.cpp, c3). thiscall (graphicsData, drawThread, sharedData,
-// singlePlayer, mostDerived) ret 0x14. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x65810c, +0x3c = 0x658104, the virtual base
-//     CScreenElement() 0x415610 at +0x32e4 (EH state 0 with the base flag);
-//   CDialog({0, 0, 800, 600}, background, 0) 0x427850, the background
-//     GuiImagePointer 0x5fac70 (0x2000d); +0xc0 = drawThread, +0xc4 =
-//     sharedData, +0xc8 = graphicsData (state 1);
-//   41 members (each ScaleBy4 0x44c450):
-//     static texts (text id) 0x41c680 with font 0x24, the static texts
-//     (string) 0x41c3e0 +0x2ec (g_randomMapFolder) and +0x374 ("Karte",
-//     built as string(string(chars)) and erased inlined), the edit line
-//     0x418820 +0x154 (an empty string by value), the image button 0x41abe0
-//     +0x228, dropdowns 0x421c90 +0x400, +0xad0, +0x14c8, +0x1b58, text
-//     buttons 0x41b640 +0x115c..+0x13ac, +0x2fc4, +0x3058, up-downs 0x422830
-//     +0x2270, +0x24f8, +0x2780, the team list 0x423540 +0x2a08;
-//   eight functors {vtable, this, member, 0, 0} +0x30f0..+0x3198;
-//   the fields +0x31b0..+0x31e4, the int vectors +0x31e8 / +0x3204
-//     (0x437730(10), grow 5), the strings +0x3220 and +0x3230 (empty),
-//     +0x3240 (GameConfig::String14 0x412120), byte +0x3250, the skip list
-//     dict +0x3254 (WCSkipNonTempBase 0x60b9f0(3, 8, 0), string_default
-//     0x407880 at +0x32d0);
-//   the dialog's vtables (+0 0x6580b0, +0x38 0x6580a4, element 0x658020),
-//     vtordisp displacement - 0x32e0; a local WCValOrderedVector<String>
-//     (0x428c10(10), grow 5);
-//   +0x31bc = 1 unless (singlePlayer == 0 and online); the game name gets
-//     "' game" or "'s game" (its last character through operator[]
-//     0x4142d0, which freezes the buffer); new(0x134) CMapFile(0) 0x4a5a70
-//     -> +0x31b0 (ThrowOutOfMemory 0x610960 "lpMapFile", line 2708, when
-//     null); the edit's element slot 6 (1);
-//   the dropdown items (TextAddress 0x5faaa0 -> string(string(string))) ->
-//     insertAt 0x4148a0, SetItems 0x4221d0), the functor fields, tooltips
-//     0x418330, the up-downs' value 0x422b90, the list's columns
-//     0x423ab0 / 0x423d30 / 0x423fe0, SetMaxLength 0x418e50, the fonts
-//     0x41ca60 / 0x41ca50;
-//   AddChild 0x416f10 / ShowChild 0x417090 on the group (+0x38), the
-//     online-only buttons under the menu lock (GetLock 0x4672d0, CLock
-//     0x60da00), the own lobby player (GetOwnPlayer 0x5dd3b0, id 0x451100);
-//   ApplyTeamSetup 0x48a150, UpdateControls 0x488dc0; the local vector
-//     destroyed inlined (each element erase 0x407b10 then _Tidy(true), the
-//     block freed). They are copied into the strings +0x3220,
-// +0x3230, +0x3240, +0x32d0 and the dropdown items; the allocator is an
-// empty object, nothing reads them.
-// The original tests the constants "Karte" and "" for null before building
-// strings from them (never taken); ours leaves it out.
-// Unwinding (funcinfo 0x6789e0, 114 states): the local strings and the
-// vector, the lock, the memory of the map file, the members in reverse order,
-// the CDialog part and (most derived) the element, as the C++ compiler does
-// for ours. The map file itself stays.
-
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -199,10 +148,9 @@ void AddMultiplayerControls(CGameSetupDialog* dialog) {
 
 }  // namespace
 
-// Purpose: Builds the multiplayer "game setup" dialog the host fills in:
-// game name, map choice, goods, timeout, team setup, team counts, the
-// game type and Amazons buttons and the team list, then applies
-// the default team setup and updates the controls.
+// Builds the multiplayer "game setup" dialog the host fills in: game name, map choice, goods, timeout, team setup, team
+// counts, the game type and Amazons buttons and the team list, then applies the default team setup and updates the
+// controls.
 CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    MenuSharedData* sharedData, std::uint32_t singlePlayer)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),

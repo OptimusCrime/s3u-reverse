@@ -1,51 +1,3 @@
-// Menus::priv::CDownloadDialog::CDownloadDialog (0x0043cad0;
-// Dirk\LobbyDialogs.cpp, r20-part1). thiscall (graphics, drawThread,
-// sharedData, mostDerived) ret 0x10. EAX = this. Only caller
-// CLogonStatusDialog::RunDownloadDialog 0x43bed0 (operator new 0x12c). The
-// dialog shown while a game update is downloaded: it starts the FTP thread
-// that fetches the patch files.
-//
-//   most derived: vbptrs +4 = 0x656eac, +0x3c = 0x656ea4, the virtual base
-//     CScreenElement() 0x415610 at +0x10c;
-//   CDialog(ScaleBy4(50, 40, 150, 90), background GuiImagePointer(0x20010),
-//     not most derived) as CLogonStatusDialog's;
-//   +0xc8 graphics, +0xc0 drawThread, +0xc4 sharedData (CMenuSharedData*),
-//     +0xcc thread, +0xd0 text, +0xd4 button = 0;
-//   two member functors (vtable 0x656ea0): +0xd8 {this, 0x43d1e0}, +0xf0
-//     {this, 0x43d1a0}; the vtables (+0 0x656e98, +0x38 0x656e8c, the
-//     element 0x656e08), the vtordisp (displacement - 0x108);
-//   under the shared data's lock (GetLock 0x4672d0, CLock 0x60da00 /
-//     ~CLock 0x60da20):
-//     DebugLog("PATCH: Using FTP server %s") for each string of the shared
-//       data's vector +0x284 and DebugLog("PATCH: Downloading Patchfile %s")
-//       for each of +0x2a0 (the length re-read per element; the elements
-//       through the inlined WCValOrderedVector<String>::operator[], see
-//       StringAt);
-//     a CFTPThread (operator new 0xd8; 0x464a10 (&servers[0], &files,
-//       sharedData+0x2bc, 0, 1); servers[0] through the inlined operator[]
-//       with its resize inlined too) -> +0xcc; null: Win32::
-//       ThrowOutOfMemory("lpFTP", LobbyDialogs.cpp, 0x2a0); the block is
-//       freed when the constructor throws (the original's unwind state 3);
-//     CMessagedThread::Start(the application's thread base) 0x60f390 on it
-//       (g_app's virtual base; null without an application);
-//   a CTextButton (operator new 0x94; 0x41b640 (ScaleBy4(120, 79, 145, 85),
-//     0x90073, 0, 0x20001, 1)) -> +0xd4, a CStaticText (operator new 0x44;
-//     0x41c680 (ScaleBy4(55, 45, 145, 75), 0x90074, 0x24)) -> +0xd0 (null
-//     when operator new fails; the blocks freed when a constructor throws);
-//     the text's SetFormat(0x10) 0x41ca50 (also on null, as the original);
-//     the button's +8 = &functor 0xd8, +0x38 = &functor 0xf0;
-//   AddChild 0x416f10: the button's element (null for none), the text.
-//
-// Difference from the original (docs/known_differences.md): the
-// label takes its allocator byte from the low byte of its rectangle's
-// address (ui_static_text.cpp), a stack address here; never read.
-//
-// Unwinding (funcinfo 0x63482d): the operator new block being constructed
-// is freed (states 3, 5, 6), the lock released (2), the CDialog part and,
-// most derived, the element destroyed (1, 0), as the C++ compiler does for
-// ours. Not mirrored: state 4's action (a DebugLog inside the inlined
-// resize of servers[0], reached only when that resize runs out of memory).
-
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/app_thread.h"
@@ -82,8 +34,7 @@ constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kTextFormat = 0x10;
 }  // namespace dld
 
-// The thread that downloads the patch files (operator new; the block is
-// freed when the constructor throws). Null without memory.
+// The thread that downloads the patch files.
 menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
     return new menus::CFTPThread(&shared->patch_servers.At(0), shared->patch_files, shared->patch_versions, 0);
 }
@@ -104,8 +55,8 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
 
 }  // namespace
 
-// Purpose: Builds the dialog shown while a game update is downloaded from
-// the lobby's FTP servers, and starts the thread that downloads it.
+// Builds the dialog shown while a game update is downloaded from the lobby's FTP servers, and starts the thread that
+// downloads it.
 CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  MenuSharedData* sharedData)
     : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, dld::kBackground)),

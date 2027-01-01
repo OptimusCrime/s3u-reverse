@@ -1,94 +1,5 @@
-// Small members of the UI controls (Dirk\dialog.cpp; layouts in
-// re/ui_classes.md). All thiscall; "this" is the CScreenElement part (the
-// virtual base) unless noted, so the controls' own fields sit before it.
-//
-// CControl::Draw (0x004187d0): (surface, rect A, rect B) ret 0xc:
-//   CScreenElement::DrawRect 0x415af0 on the virtual base (this - 0x38 +
-//   vbtable[1]); EAX = its.
-// CControl::SetEnabled (0x00418810; CControl's own vtable slot 0, this = the
-//   control): (bool) ret 4: disabled (+0xc) = !enabled. EAX: AL = the new
-//   byte, the rest is the caller's (both callers overwrite EAX); ours
-//   returns the byte zero-extended.
-// CControl::SetTooltipTextId (0x00418330; this = the control): (text id)
-//   ret 4: id 0: the tooltip text (+0x10) = "" (0x7a7868); otherwise
-//   Dialog::GraphicsData 0x4168c0 on the virtual base (this + 4 +
-//   vbtable[1]; it takes no arguments, the original pushes TextAddress's
-//   (id, -1) before calling it), CGraphicsData::TextAddress 0x5faaa0(id, -1)
-//   on its result, and that
-//   text assigned (std::string assign_cstr_or_empty 0x413d70). EAX = the
-//   assign's.
-// CScreen::HasQueuedMessages (0x00417f50; this = the screen): EAX = (the
-//   message count +0x84 != 0).
-// CEditControl::OnLButtonDown (0x00419b30): (message by value, 20 bytes)
-//   ret 0x14: disabled (this-0x64 != 0): the base handler on the virtual
-//   base (0x415c80; `xor al, al`), else CControl's handler 0x418380 (this -
-//   0x34) with the message. EAX = the handler's. (The second branch,
-//   0x419b5f, is listed as a function start of its own: not a real one.)
-// CVScrollBar::OnMoved (0x0041e9e0): (rect*, delta) ret 8:
-//   CScreenGroup::OnMoved 0x417ab0 (this - 0x23c), then the inner rect
-//   (this-0x24) = rect with top + 12 and bottom - 12 (the arrow buttons).
-//   EAX = the new top.
-// CDropdown::SetFlag1F (0x00422490): (flag) ret 4: CScreenGroup::SetFlag1F
-//   0x417be0 (this - 0x5b4), then flag1f (+0x1f) of the edit field's
-//   CScreenElement (its vbptr at this-0x668) cleared, so the field stays
-//   opaque. EAX = SetFlag1F's.
-// CListView::GetHeaderHeight (0x00424590; this = the list view): the header
-//   height (+0x180) when headers are shown (+0x4f2), else 0.
-// CListView::CColumn (0x20 bytes) and CLine (0x14 bytes): copy constructors
-//   (0x004275a0, 0x004277a0) and assignments (0x00427600, 0x00427800; a
-//   self-assignment does nothing) copy the fields and take the owned
-//   pointer (+0x1c header text / +0x10 row group) from the source, which is
-//   cleared (auto_ptr style). CLine copies its flag as a byte. EAX = this.
-//   CColumn::operator== (0x00427830): AL = the indexes (+0) are equal; the
-//   rest of EAX is this index's. CColumn::SetPosition (0x00427650): (x, y,
-//   height) ret 0xc: x (+0x14) = x; with a header text (+0x1c):
-//   CScreenElement::SetRect 0x4156e0 on it with {x, y, x + width (+8),
-//   y + height}; EAX = SetRect's, or this without a header.
-// CStaticImage (0x0041d7a0), CStaticFrame (0x0041d960) and
-//   CStaticColorIndexedFrame (0x0041db90) constructors: (rect, a[, b[, c]])
-//   ret 8 / 0xc / 0x10: CStaticControl(rect) 0x41c3c0, the class vtable
-//   (0x6561e0 / 0x656264 / 0x6562e8) and the values at +0x20, +0x24,
-//   +0x28. EAX = this.
-// CVScrollBar::OnResized (0x0041e940), CDropdown::OnResized (0x004224c0),
-//   CUpDown::OnResized (0x00422d90): (rect*, size delta) ret 8: place the
-//   member controls with CScreenElement::SetRect 0x4156e0 (each one's
-//   element through its vbptr, the up-down's edit field directly), the rect
-//   re-read after each call. Scroll bar: up arrow {l, t, r, t + 12} (vbptr
-//   this-0x238), down arrow {l, b - 12, r, b} (this-0x1b8), then the track
-//   (this-0x24) = {l, t + 12, r, b - 12}; EAX = t + 12. Dropdown: the edit
-//   field {l, t, r - 14, b} (this-0x5b0), the button {r - 12, t, r, b}
-//   (this-0x520), the drop list {l - 4, b + 2, r - 10, b + 40} (this-0x4a0).
-//   Up-down: the field {l, t, r - 12, b} (this-0x16c), up {r - 12, t, r,
-//   (t + b) / 2} (this-0x124), down {r - 12, (t + b) / 2, r, b} (this-0xa4;
-//   the halves rounded toward zero). EAX = the last SetRect's.
-// CEditControl::~CEditControl (0x00421f50, this = the element, +0x70): the
-//   text (a 16-bit string at this-0x24: buffer this-0x20, its count byte
-//   just before it, the block 2 bytes before) released: count 0 or 0xff:
-//   operator delete, else the count decremented; buffer/length/capacity =
-//   0; then ~CControl 0x4180a0 (this - 0x34). EAX = its.
-// CListView::Draw (0x004267c0, this = the list view's element part,
-//   the fields relative to it): (surface, clip rect, b) ret 0xc: the base's
-//   DrawRect 0x415af0(surface, clip, b) (vbptr this-0x598); with the
-//   header shown (byte this-0xaa) the header's DrawClipped 0x415aa0(surface,
-//   clip) (vbptr this-0xa4); with a frame (byte this-0xac) the frame's
-//   (vbptr this-0x400) DrawClipped(surface, IntersectRects(its Rect, clip));
-//   then the rows group (this-0x4e4) CScreenGroup::Draw 0x417480(surface,
-//   IntersectRects(this-0xbc, clip), b). EAX = Draw's.
-// CListView::FillBackground (0x004273f0): (surface, rect) ret 8: unless the
-//   base is transparent (flag1f): the rows group's FillBackground 0x417460
-//   (surface, rect), then the client area (IntersectRects(this-0xbc, rect))
-//   filled with colour this-0x4d8 (CSurface::DDBlt 0x5bf0c0(area, 0, 0,
-//   DDBLT_COLORFILL, fx); only fx.dwSize = 0x64 and dwFillColor are set).
-//   EAX = DDBlt's, or the vbtable address (transparent).
-// WCValOrderedVector<CListView::CColumn>::base_equivalent (0x00427fc0):
-//   (a, b) ret 8 (ECX unused): CColumn::operator== 0x427830 (this = a, b);
-//   EAX = its AL.
-// WCIsvSListBase::WCListDelete (0x00428300): (link) ret 4 (ECX unused): a
-//   non-null link: the empty function 0x428720 (the link's folded
-//   destructor) on it, then operator delete. EAX unused.
-// UI_MoveWords (0x00418cf0): fastcall (ECX = to, EDX = from, stack: count)
-//   ret 4: memmove of 16-bit characters (backwards when the ranges overlap
-//   with from < to). EAX = to.
+// Small members of the UI controls: drawing, enabling, tooltips, places after a resize, the list view's columns.
+// Layouts in re/ui_classes.md.
 
 #include "game/ui/screen_element.h"
 #include "game/ui/ui_constant_slots.h"
@@ -126,7 +37,6 @@ namespace {
 
 using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
 
-// The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
 constexpr std::uint32_t kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
@@ -149,18 +59,18 @@ std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::i
 
 }  // namespace
 
-// Purpose: Draws a control (its element part's DrawRect).
+// Draws a control (its element part's DrawRect).
 std::uint32_t ui::CControl::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     return Element()->CScreenElement::Draw(surface, a, b);
 }
 
-// Purpose: Enables or disables a control (buttons, edit fields).
+// Enables or disables a control (buttons, edit fields).
 std::uint32_t ui::CControl::SetEnabled(std::uint32_t enabled) {
     disabled = static_cast<std::uint8_t>(enabled) == 0 ? 1 : 0;
-    return disabled;  // (only AL is defined in the original; callers overwrite EAX)
+    return disabled;
 }
 
-// Purpose: Sets the text id of a control's tooltip (0: none).
+// Sets the text id of a control's tooltip (0: none).
 void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
     if (textId == 0) {
         tooltip_text.clear();
@@ -173,11 +83,10 @@ void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
     tooltip_text = OrEmpty(text);
 }
 
-// Purpose: Whether a screen has UI messages waiting.
+// Whether a screen has UI messages waiting.
 std::uint32_t ui::CScreen::HasQueuedMessages() const { return messages.empty() ? 0 : 1; }
 
-// Purpose: Left click on an edit field: a disabled one ignores it, an
-// enabled one handles it as a control (focus, tooltip).
+// Left click on an edit field: a disabled one ignores it, an enabled one handles it as a control (focus, tooltip).
 std::uint32_t ui::CEditControl::OnLButtonDown(Message message) {
     if (disabled != 0) {
         return CScreenElement_OnLButtonDown(Element(), message);
@@ -185,8 +94,7 @@ std::uint32_t ui::CEditControl::OnLButtonDown(Message message) {
     return CControl::OnLButtonDown(message);
 }
 
-// Purpose: Moves a vertical scroll bar: its group moves, and the track
-// between the arrow buttons follows.
+// Moves a vertical scroll bar: its group moves, and the track between the arrow buttons follows.
 std::uint32_t CVScrollBar::OnMoved(const PixelRect* rect, const std::int32_t* delta) {
     CScreenGroup::OnMoved(rect, delta);
     PixelRect& track = this->track;
@@ -198,18 +106,17 @@ std::uint32_t CVScrollBar::OnMoved(const PixelRect* rect, const std::int32_t* de
     return static_cast<std::uint32_t>(track.top);
 }
 
-// Purpose: Sets a dropdown's "transparent" flag (its group), keeping its
-// edit field opaque.
+// Sets a dropdown's "transparent" flag (its group), keeping its edit field opaque.
 std::uint32_t CDropdown::SetFlag1F(std::uint32_t flag) {
     const std::uint32_t result = CScreenGroup::SetFlag1F(flag);
     Element()->flag1f = 0;
     return result;
 }
 
-// Purpose: The height of a list view's header row (0 when hidden).
+// The height of a list view's header row (0 when hidden).
 std::uint32_t ui::CListView::GetHeaderHeight() const { return headers_shown != 0 ? header_height : 0; }
 
-// Purpose: Places a list view column (and its header text) at x.
+// Places a list view column (and its header text) at x.
 void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height) {
     this->x = x;
     if (header == nullptr) {
@@ -223,8 +130,7 @@ void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t hei
     header->SetRect(&rect);
 }
 
-// Purpose: Constructors of the static picture controls (a GUI image, a GFX
-// frame, a colour-indexed frame).
+// Constructors of the static picture controls (a GUI image, a GFX frame, a colour-indexed frame).
 ui::CStaticImage::CStaticImage(const PixelRect* place, std::uint32_t picture) : CStaticControl(place), image(picture) {}
 ui::CStaticFrame::CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame) {}
@@ -232,8 +138,7 @@ ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, s
                                                        std::uint32_t gfxFrame, std::uint32_t palette)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {}
 
-// Purpose: A vertical scroll bar was resized: places its arrow buttons at
-// the ends and the track between them.
+// A vertical scroll bar was resized: places its arrow buttons at the ends and the track between them.
 std::uint32_t CVScrollBar::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
     const std::int32_t arrow = static_cast<std::int32_t>(kScrollArrowHeight);
     PlaceMember(buttons[0].button.Element(), rect->left, rect->top, rect->right, rect->top + arrow);
@@ -247,8 +152,7 @@ std::uint32_t CVScrollBar::OnResized(const PixelRect* rect, const std::int32_t* 
     return static_cast<std::uint32_t>(track.top);
 }
 
-// Purpose: A dropdown was resized: places its edit field, its button and
-// its (closed) drop list.
+// A dropdown was resized: places its edit field, its button and its (closed) drop list.
 std::uint32_t CDropdown::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
     PlaceMember(edit.Element(), rect->left, rect->top, rect->right - kDropFieldGap, rect->bottom);
     PlaceMember(arrow.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, rect->bottom);
@@ -256,8 +160,7 @@ std::uint32_t CDropdown::OnResized(const PixelRect* rect, const std::int32_t* /*
                        rect->right - kDropListRightInset, rect->bottom + kDropListBottom);
 }
 
-// Purpose: An up-down control was resized: its number field on the left,
-// the up and down buttons stacked on the right.
+// An up-down control was resized: its number field on the left, the up and down buttons stacked on the right.
 std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
     PlaceMember(&text, rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom);
     const std::int32_t upMiddle = (rect->top + rect->bottom) / 2;
@@ -267,10 +170,10 @@ std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*de
 }
 
 // Releases the text; ~CControl follows.
+// 0x421f50
 ui::CEditControl::~CEditControl() noexcept(false) = default;
 
-// Purpose: Draws a list view: its frame, header, border and the visible
-// rows (clipped to the client area).
+// Draws a list view: its frame, header, border and the visible rows (clipped to the client area).
 std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     const auto* clip = a;
     Element()->CScreenElement::Draw(surface, clip, b);
@@ -288,8 +191,8 @@ std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect*
     return CScreenGroup::Draw(surface, &rows, b);
 }
 
-// Purpose: Fills a list view's background: the rows group's, then the
-// client area in the list's colour (nothing for a transparent list).
+// Fills a list view's background: the rows group's, then the client area in the list's colour (nothing for a
+// transparent list).
 std::uint32_t ui::CListView::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
     if (Element()->flag1f != 0) {
         return 0;
@@ -303,8 +206,7 @@ std::uint32_t ui::CListView::FillBackground(framework::CSurface* surface, const 
     return surface->DDBlt(&area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
-// Purpose: Moves 16-bit characters inside a wide-character buffer (the edit
-// field's text when inserting or deleting).
+// Moves 16-bit characters inside a wide-character buffer (the edit field's text when inserting or deleting).
 char16_t* UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) {
     if (from < to && to < from + count) {
         for (std::uint32_t i = count; i > 0; --i) {

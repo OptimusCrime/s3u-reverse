@@ -1,16 +1,6 @@
 #pragma once
 
-// Shared pieces of the GDI text code of Dirk\dialog.cpp (wip/dialog-r10:
-// ui_text_draws.cpp, ui_dialog_fonts.cpp, ui_edit_text.cpp).
-//
-// Error checks: every GDI call of this code is wrapped in the framework's
-// VERIFY macro: when the expression is false it builds an empty
-// std::string message (from "" 0x7a7868 through two temporaries that never
-// allocate) and calls Win32::ThrowWin32Error (0x610de0; fastcall: ECX = the
-// expression text, EDX = the source file, stack: line, GetLastError(),
-// const std::string* message), which throws a Win32::CHResult and never
-// returns. Should ThrowWin32Error ever return (a test stub), the original
-// destroys the message and goes on; so does ours.
+// The text drawing helpers of the controls (ui_text_draws.cpp, ui_dialog_fonts.cpp, ui_edit_text.cpp).
 
 #include "game/framework/surface_access.h"
 #include "game/call.h"
@@ -25,8 +15,6 @@
 #include <string>
 
 namespace s3re::game {
-// Our replacements called here.
-// framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const std::string* location);
 // graphics/directx_surface.cpp
@@ -46,7 +34,7 @@ using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;
 using framework::CSurface;
 
-// VERIFY failed (see the header): never returns in the game.
+// VERIFY failed: throws.
 inline void ThrowVerify(const char* expression, std::uint32_t line) {
     std::string message;
     const std::uint32_t error = LastSystemError();
@@ -61,7 +49,7 @@ inline std::uint32_t Color(std::uint32_t index) { return Dialog_Color(index); }
 // IDirectDrawSurface::GetDC until it works (ddraw::GetDCChecked).
 inline void SurfaceGetDC(CSurface* surface, DeviceContext* dc) { ddraw::GetDCChecked(surface, dc); }
 
-// ReleaseDC, checked (CScreenElement::ReleaseDC's code, inlined).
+// ReleaseDC, checked.
 inline std::int32_t SurfaceReleaseDC(CSurface* surface, DeviceContext dc) {
     return ddraw::ReleaseDCChecked(surface, dc);
 }

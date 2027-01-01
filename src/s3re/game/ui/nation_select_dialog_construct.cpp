@@ -1,33 +1,3 @@
-// Menus::priv::CNationSelectDialog::CNationSelectDialog (0x00476f10;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (graphicsData, unused, mode,
-// mostDerived) ret 0x10. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x657c60, +0x3c = 0x657c58, the virtual base
-//     CScreenElement() 0x415610 at +0xbe0 (flag bit 0, EH state 0);
-//   CDialog({0, 0, 800, 600}, 0, 0) 0x427850 (1); +0xc0 = mode;
-//   all members embedded: CButtons 0x41a830 (rect by value, 0, 1) +0xc4,
-//     +0x134, +0x1a4 (2..4); CTextButtons by text id 0x41b640 +0x214
-//     0x9002d, +0x2a8 0x9002e, +0x33c 0x9002f (5..7); CImageButtons 0x41abe0
-//     (rect, 0, image, -1, a, b, 1) +0x3d0, +0x450, +0x4d0, +0x550, +0x5d0
-//     (8..12); eight CStaticTexts 0x41c3e0 (rect, &text, 0x24) with the text
-//     string(string("")),
-//     destroyed after each by an inlined erase(0, npos) and _Tidy(true):
-//     +0x650, +0x694, +0x6d8, +0x71c, +0x760, +0x7a4, CButtons +0x7e8, +0x858,
-//     +0x8c8, then +0x938, +0x97c, CButtons +0x9c0, +0xa30; CStaticTexts by
-//     text id 0x41c680 (rect, 0x900e7, 0x24) +0xaa0, +0xae4, +0xb28; the
-//     close CButton +0xb6c (77); the vtables (+0 0x657c54, +0x38 0x657c48,
-//     element 0x657bc4, vtordisp displacement - 0xbdc); +0xbb0 = 1;
-//   by `mode` (0 = race choice, 1 / 2 the other two pages, probably):
-//     the background (+0xb4, GuiImagePointer 0x20007 / 0x3c0004 /
-//     0x300001), the image numbers of some buttons, the caption's format
-//     (0x25) and font (7), texts (text ids, or strings set by value through
-//     CStaticText::SetText 0x41c810 with format 0x11; states 78..92) and
-//     the group's children (AddChild 0x416f10); any other mode adds none;
-//   CDialog::SetCancelButton 0x427930 (+0xb6c).
-// Unwinding (funcinfo 0x63c0db): the local strings, the members in reverse
-// order, the CDialog part and (most derived) the element, as the C++ compiler
-// does for ours.
-
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -147,9 +117,8 @@ void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 }  // namespace
 
-// Purpose: Builds the race selection screen (and, by `mode`, two related
-// pages of the same dialog): its buttons, picture buttons and texts, and
-// picks the background and the children shown for the page.
+// Builds the race selection screen (and, by `mode`, two related pages of the same dialog): its buttons, picture buttons
+// and texts, and picks the background and the children shown for the page.
 CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* /*unused*/,
                                          std::uint32_t page)
     : CDialog(kScreen, gfx::GfxDword{}),

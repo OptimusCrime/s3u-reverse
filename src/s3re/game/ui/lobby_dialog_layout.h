@@ -25,8 +25,7 @@ struct CFTPThread;
 
 namespace s3re::game {
 
-// The dialog's picture: built and destroyed inline by its constructor and
-// destructor.
+// The dialog's picture.
 struct BannerImage : lobby::ImageDescription {
     BannerImage() = default;
     ~BannerImage();

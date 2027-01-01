@@ -1,26 +1,3 @@
-// What the map selection dialog hands back (Dirk\netdialogs.cpp;
-// netdialogs-r17).
-//
-// Menus::priv::CMapSelectDialog::GetSelectedMap (0x00481e90): (String*
-//   directory, String* name, bool* isType1, CMapFile** map) ret 0x10,
-//   thiscall; called by CGameSetupDialog::OnChooseMap 0x4878b0 after the
-//   dialog closed.
-//   - With +0x2690 set: *map = +0x2654, which is cleared; nothing else.
-//   - Otherwise: directory = +0x261c (assign(x, 0, npos) 0x401d60); name =
-//     +0x262c (the same assign inlined; its "name is the member" path calls
-//     erase 0x407b10 twice, as the out-of-line one does). For the random
-//     map type (+0x2660 == 2) the random-map chunk at +0x2678 is filled
-//     (id 5, 0, size 0x18; map size (selection of the combo +0xa20 + 6)
-//     << 6, the selections of +0x10f0 and +0x17c0, the seed atoi(text of
-//     the edit control +0x1e90) with the text's temporary destroyed inline)
-//     and added to the CMapFile +0x2650 (CMapFile::AddChunk 0x4a63f0 (5,
-//     0, chunk)); then +0x2664 = min(((size - 32)^2 >> 14) + 1, 20) and
-//     chunk 1 (+0x2658) is added. Then *isType1 = (+0x2660 == 1), *map =
-//     +0x2650, which is cleared.
-//   The combo selections come from 0x422110 (an adjustor thunk: +0x1c8,
-//   then 0x41f3a0). No result: the callers (CGameSetupDialog 0x487988,
-//   0x487cb9) write EAX before they read it.
-
 #include "game/ui/ui_dialog_setters.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -56,9 +33,8 @@ std::int32_t Selection(CDropdown* combo) { return static_cast<std::int32_t>(CDro
 
 }  // namespace
 
-// Purpose: Hands the map chosen in the map selection dialog (directory,
-// name, its type and the map file, with the random-map settings added for
-// a random map) back to the game setup dialog.
+// Hands the map chosen in the map selection dialog (directory, name, its type and the map file, with the random-map
+// settings added for a random map) back to the game setup dialog.
 std::unique_ptr<fileformats::CMapFile> CMapSelectDialog::GetSelectedMap(std::string* directory, std::string* name,
                                                                         std::uint8_t* isType1) {
     auto* dialog = this;

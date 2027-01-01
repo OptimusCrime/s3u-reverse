@@ -1,5 +1,4 @@
-// The lobby dialog's side menu, its page of zones and chat rooms and the
-// info page's list and arrows (CLobbyDialog, Dirk\LobbyDialogs.cpp).
+// The lobby dialog's side menu, its page of zones and chat rooms and the info page's list and arrows.
 
 #include "game/framework/win32_errors.h"
 #include "game/net/lobby_client_layout.h"
@@ -12,8 +11,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacement called here.
 
 using namespace ui;
 using namespace ui::lobby_pages;
@@ -53,7 +50,7 @@ S3RE_METHOD(0x00445d30, CLobbyDialog::OnGroupListCell);
 S3RE_METHOD(0x00445f90, CLobbyDialog::OnMoveSelectionButton);
 S3RE_METHOD(0x00447f00, CLobbyDialog::SetZone);
 
-// Purpose: A button of the side menu: goes to its page.
+// A button of the side menu: goes to its page.
 void CLobbyDialog::OnZoneButton(ui::CScreenElement* button) {
     constexpr std::uint32_t kStates[] = {LobbyState::kLobby, LobbyState::kZones, LobbyState::kGameList,
                                          LobbyState::kInfo};
@@ -71,14 +68,13 @@ void CLobbyDialog::OnZoneButton(ui::CScreenElement* button) {
     }
 }
 
-// Purpose: The button that leaves the page: back to the one before.
+// The button that leaves the page: back to the one before.
 void CLobbyDialog::OnLeaveButton(ui::CScreenElement*) {
     const GameLock locked(shared->GetLock());
     ChangeState(*this, kLeaveState);
 }
 
-// Purpose: A click in the list of zones: joins the zone, so that its chat
-// rooms are listed.
+// A click in the list of zones: joins the zone, so that its chat rooms are listed.
 void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
@@ -88,7 +84,7 @@ void CLobbyDialog::OnRoomListCell(ui::CScreenElement*, std::uint32_t index) {
     }
 }
 
-// Purpose: A click in the info page's list: shows that subject's texts.
+// A click in the info page's list: shows that subject's texts.
 void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
     if (index != kNone) {
         const GameLock locked(shared->GetLock());
@@ -98,8 +94,7 @@ void CLobbyDialog::OnGroupListCell(ui::CScreenElement*, std::uint32_t index) {
     }
 }
 
-// Purpose: A click in the list of chat rooms: enters the room, after asking
-// for its password if it has one.
+// A click in the list of chat rooms: enters the room, after asking for its password if it has one.
 std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone) {
         return 0;
@@ -123,8 +118,7 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*, std::uint32_t index
     return 0;
 }
 
-// Purpose: The button for a new chat room: asks for its name, description
-// and password, and opens it in the chosen zone.
+// The button for a new chat room: asks for its name, description and password, and opens it in the chosen zone.
 void CLobbyDialog::CreateGroup(ui::CScreenElement*) {
     bool zoneChosen;
     {
@@ -147,8 +141,7 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*) {
     }
 }
 
-// Purpose: The button for a new game: goes to the game setup, unless the
-// menu is still busy with another game.
+// The button for a new game: goes to the game setup, unless the menu is still busy with another game.
 void CLobbyDialog::ShowLobbyMessage(ui::CScreenElement*) {
     const GameLock locked(shared->GetLock());
     CLobbyManager* const manager = shared->lobby_manager;
@@ -162,7 +155,7 @@ void CLobbyDialog::ShowLobbyMessage(ui::CScreenElement*) {
     }
 }
 
-// Purpose: The info page's arrows: to the previous, next or last text.
+// The info page's arrows: to the previous, next or last text.
 void CLobbyDialog::OnMoveSelectionButton(ui::CScreenElement* sender) {
     const std::uint32_t direction = sender == previous_button.Element() ? 1u
                                     : sender == next_button.Element()   ? 2u
@@ -179,8 +172,7 @@ void CLobbyDialog::OnMoveSelectionButton(ui::CScreenElement* sender) {
     }
 }
 
-// Purpose: Shows the page of the lobby's state and presses its button in
-// the side menu.
+// Shows the page of the lobby's state and presses its button in the side menu.
 void CLobbyDialog::SetZone(std::uint32_t state) {
     const auto chatShown = [this] {
         ui::CScreenElement* const page = chat_page.Element();

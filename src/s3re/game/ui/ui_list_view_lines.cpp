@@ -1,44 +1,4 @@
-// CListView's line layout and AddLine (Dirk\dialog.cpp, wip/listview-r10).
-// Thiscall on the list view's start; fields and operator[] variants
-// ("checked", "bare", "ordered"): game/ui/list_view_access.h.
-//
-// CListView::LayoutLines (0x004252c0): the client rect (+0x4e0) from the
-//   element's rect: top + 4 (+ the header height +0x180 with headers shown
-//   +0x4f2), bottom - 4, left + 4, right - 4 (written in that order). A
-//   rect r = {0, 0, 0, 0}. The lines above the top line (+0x190; while
-//   below min(top line, line count), unsigned, both re-read): y (+8;
-//   checked) = 0, their group's element (+0x10, behind its vbptr; checked,
-//   no null test) SetRect 0x4156e0(r), and the group (ordered; null: 0)
-//   hidden in the rows group (+0x38; CScreenGroup::ShowChild 0x417090(0,
-//   element)). Then visible lines (+0x188) = 0 and r = {client left,
-//   client top, client right, client top}; unless client top > client
-//   bottom (signed), from the top line while lines remain: r.top =
-//   r.bottom, r.bottom = r.top + height (+4), y = r.top, the group's element
-//   SetRect(r) (all ordered), ShowChild(the line's hidden byte +0xc
-//   (ordered) ? 0 : 1, the group's element or 0 (bare)), visible + 1,
-//   until r.bottom > client bottom (re-read). The lines after: hidden
-//   (bare). If r.bottom < client bottom: with the default line height h
-//   (+0x184; never 0, it divides), n = (client bottom - r.bottom - 1) / h
-//   (signed), visible += n + 1, r.bottom += (n + 1) * h. Fully visible
-//   (+0x18c) = visible if r.bottom <= client bottom, else visible - 1.
-//   Then UpdateScrollBar 0x425b50; EAX = its result.
-// CListView::AddLine (0x004240f0): (height (-1: the default +0x184), flag)
-//   ret 8: a CLine temporary (CLine::CLine 0x4276d0(line count, height,
-//   flag)) inserted at the end (index = the line count re-read; below 0:
-//   0) with WCValOrderedVector<CLine>::insert inlined: a full vector
-//   (length == capacity) grows by its step (+0x18; 0: no insert) through
-//   the bare resize 0x429b50 (failure: no insert), a length above the new
-//   capacity (unsigned) clamped; at the end (index == length) the element
-//   copy-constructed (0x4277a0; unless its address is null), otherwise the
-//   last one copied one up and the rest assigned (0x427800) one up from
-//   length - 2 down to index (signed, data re-read) and the temporary
-//   assigned at index; length and filled + 1. The temporary destroyed
-//   (~CLine 0x4277d0), then every column's cell created for the line
-//   (CreateCell 0x425ca0(first line count, column), count re-read),
-//   LayoutLines, LayoutCells. EAX = LayoutCells' (no caller uses it). The
-//   original's unwind states for the temporary are left out: nothing
-//   between its constructor and destructor throws (the resize returns 0
-//   when out of memory; the CLine copy and assignment only move fields).
+// The list view's line layout and adding a line.
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -68,9 +28,8 @@ void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
 
 }  // namespace
 
-// Purpose: Places the lines of a list view from its top line down, shows
-// those that fit (and are not hidden), hides the rest, and updates the
-// scroll bar.
+// Places the lines of a list view from its top line down, shows those that fit (and are not hidden), hides the rest,
+// and updates the scroll bar.
 std::uint32_t ui::CListView::LayoutLines() {
     PixelRect& client = this->client;
     if (headers_shown != 0) {
@@ -127,8 +86,7 @@ std::uint32_t ui::CListView::LayoutLines() {
     return UpdateScrollBar();
 }
 
-// Purpose: Appends a line to a list view (with a cell for every column) and
-// lays the view out again.
+// Appends a line to a list view (with a cell for every column) and lays the view out again.
 void ui::CListView::AddLine(std::uint32_t height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
         height = default_line_height;

@@ -1,62 +1,6 @@
-// Menus::priv::CLobbyDialog::CLobbyDialog (0x0043e800; Dirk\LobbyDialogs.cpp;
-// r20-part1): the constructor of the online lobby's main screen. thiscall
-// (graphics, owner, shared, mostDerived) ret 0x10; EAX = this. The object
-// is 0x60bc bytes before its CScreenElement virtual base; its destructor
-// is ~CLobbyDialog 0x441850 (lobby_dialog_destroy.cpp), whose "this" is
-// object + 0x60bc.
-//
-// The screen has seven pages (CScreenGroups at +0xcc..+0x48c, each filled
-// with its controls): +0xcc the status page (a background image, a status
-// surface, a text view and a 3-column list), +0x16c the side menu (five
-// text buttons), +0x20c the room list (two list views and a "join"
-// button with three captions), +0x2ac the chat (a list view, a text view,
-// an edit line, buttons and "Help" / "Whisper" / "Ignore" with their
-// tooltip texts), +0x34c the game list (filters as image buttons whose
-// checked states come from the lobby option mask), +0x3ec the private
-// chats; +0x48c is constructed but gets no children here. In order:
-//
-//   1. most derived: vbptrs +4 = 0x6570a4, +0x3c = 0x65709c, the virtual
-//      base CScreenElement() 0x415610 at +0x60bc;
-//   2. CDialog(rect {0, 0, 800, 600}, background, 0) 0x427850 with the
-//      background GuiImagePointer(0x20013) of `graphics` (its result
-//      written into the mostDerived argument's slot); +0xc0 = owner,
-//      +0xc4 = graphics, +0xc8 = shared (the CMenuSharedData);
-//   3. the controls (kControls, each with its rectangle
-//      Lobby_ScaleBy4_44c450(local, l, t, r, b)), with three string
-//      passes: the captions "Help", "Whisper", "Ignore" (CTextButton
-//      0x41b470 with a std::string built from the text the way the
-//      inlined string(const char*) does it, freed by an inlined erase and
-//      _Tidy(1)) and an empty CStaticText caption (0x41c3e0, freed by an
-//      inlined erase and an inlined free);
-//   4. the lobby lists (inlined WCValVector constructors: four of
-//      CGroup (10 * 0x11c bytes), CPlayer (10 * 0x54), CPrivateChat
-//      (10 * 0x17c), CStatusMessage (10 * 0xc)), the string +0x5e38
-//      (inlined default constructor: its allocator byte is a copy of the
-//      original's spilled vector pointer, the low byte of this + 0x5e18),
-//      the fields +0x5e3c..+0x5e50, Lobby::CImageDescription::CImageDescription on +0x5e54, the
-//      fields +0x5e6c..+0x5e78, +0x5e9c = GameConfig::LobbyValue68 (the
-//      option mask), +0x5ea0 = 0, +0x5ea4 = 0;
-//   5. the 22 member functors (+0x5ea8..+0x60a0, 0x18 apart, each
-//      {vtable, this, handler, 0, 0}), the object's vtables and vtordisp,
-//      +8 = the first functor;
-//   6. the pages' children, list columns and lines, cell texts (texts
-//      0x900b4..0x900b8 of `graphics`), tooltips, the button actions (the
-//      functors) and flags, in the original's order (kept as code below);
-//   7. under the shared data's lock CLobbyManager::SetOptionMask(the
-//      option mask) on [shared + 0x164];
-//   8. GameConfig::GetLobbyPair148(+0x5e54, +0x5e58), Lobby_sub_4489d0.
-//
-// The original's exception handling (funcinfo 0x63515f, states 0..0x86)
-// destroys what was built when a callee throws, as the C++ compiler does
-// for ours.
-//
-// Differences from the original (docs/known_differences.md): the
-// labels take their allocator bytes from stack addresses
-// (ui_static_text.cpp); those of the local strings (copies of whatever the
-// original's argument slot [esp+0x78] holds at that point) are 0 in ours;
-// they reach no member (+0x5e38's is mirrored). CButton::SetChecked
-// receives a bool in the low byte; the original pushes a whole register
-// whose upper bytes are leftovers, ours pushes 0 / 1.
+// The constructor of the online lobby's main screen. Its pages, each a group with its controls: status (message of the
+// day, server numbers), side menu, rooms, chat, games with their filters, private chats, and the columns beside the
+// chat.
 
 #include "game/framework/string_members.h"
 #include "game/call.h"
@@ -105,7 +49,7 @@ void AddGameColumns(ui::CListView& list) {
     }
 }
 
-// Step 6, the status list's texts (0x4404de..0x4408c6).
+// The status list's texts (0x4404de..0x4408c6).
 void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
     static constexpr struct {
         std::uint32_t id, row, column;
@@ -125,10 +69,9 @@ void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
 
 }  // namespace
 
-// Purpose: Builds the online lobby's main screen: its seven pages (status,
-// side menu, rooms, chat, games with their filters, private chats) with
-// all their controls, the lobby's lists and the button handlers, then
-// passes the stored lobby options on to the lobby manager.
+// Builds the online lobby's main screen: its seven pages (status, side menu, rooms, chat, games with their filters,
+// private chats) with all their controls, the lobby's lists and the button handlers, then passes the stored lobby
+// options on to the lobby manager.
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
     : CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
       menu_thread(owner),
@@ -240,7 +183,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       chat_command_functor(this, ui::On<&CLobbyDialog::OnChatCommandButton>) {
     timer_functor = &idle_functor;
 
-    // Step 6: the status page (0x440443..0x4409cd).
+    // The status page (0x440443..0x4409cd).
     message_view.Element()->SetFlag1F(1);
     server_list.Element()->SetFlag1F(1);
     server_list.AddColumn(0u, 0x78u, 0x20u, nullptr);
@@ -373,7 +316,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     all_button.click_functor = &option_functor;
     none_button.click_functor = &option_functor;
 
-    // Step 7 (0x4414e6..0x44151b).
+    // 0x4414e6..0x44151b
     WithSharedLock(shared, [this] { shared->lobby_manager->SetOptionMask(option_mask); });
 
     // The private chat page (0x441520..0x44162e).
@@ -392,7 +335,6 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     last_button.click_functor = &move_selection_functor;
     group_list.listener = &group_cell_functor;
 
-    // Step 8.
     g_config.get().GetLobbyPair148(&banner_image.id, &banner_image.second);
     LoadBanner();
 }

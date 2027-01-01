@@ -1,19 +1,3 @@
-// CMapSelectDialog::OnTabButton (0x00482fb0; Dirk\netdialogs.cpp; a start
-// Ghidra missed, wip/b1-part3: re/extra_functions.tsv). thiscall (sender)
-// ret 4: the functor of the map select dialog's map type tabs.
-//
-// Guarded by the byte +0x263c (set: EAX's low byte = it, nothing else;
-// otherwise set for the call and cleared at the end, not on unwinding:
-// there is no EH frame). The sender is compared with the tab buttons'
-// elements (null checks on the controls' addresses, vbptrs at +4):
-// +0x15c "Single" (type 1), +0x1f0 "Multi" (2), +0x284 "User" (3), +0xc8
-// none (0, the directory ""), +0x318 "Save\Multi" (4). The directory
-// string +0x261c = that global (g_mapDir*; assign_substr 0x401d60(x, 0,
-// npos), inlined but for "Single": the same steps), or assign_cstr_or_empty
-// 0x413d70 ("") for type 0; the type +0x2618. Another sender changes
-// neither. Then UpdateMapTypeTabs 0x482d00, FillMapList 0x4821a0,
-// OpenSelectedMap 0x483760 (EAX = its).
-
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -52,9 +36,8 @@ bool Is(const ui::CScreenElement* sender, const ui::WithElement<ui::CTextButton>
 
 S3RE_METHOD(0x00482fb0, CMapSelectDialog::OnTabButton);
 
-// Purpose: A map type tab of the map select dialog (single player, multi
-// player, user maps, saved multi player games): switches the directory the
-// map list shows, refills the list and opens the selected map.
+// A map type tab of the map select dialog (single player, multi player, user maps, saved multi player games): switches
+// the directory the map list shows, refills the list and opens the selected map.
 std::uint32_t CMapSelectDialog::OnTabButton(s3re::game::ui::CScreenElement* sender) {
     if (unk263c != 0) {
         return unk263c;

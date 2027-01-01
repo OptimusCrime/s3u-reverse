@@ -1,38 +1,4 @@
-// CConnectionDialog::OnSearchGames (0x0047df70) and OnNewGame (0x0047efd0),
-// Dirk\netdialogs.cpp; starts Ghidra missed (wip/b1-part3:
-// re/extra_functions.tsv). thiscall (sender) ret 4: the functors of the
-// connection dialog's "search games" and "new game" buttons.
-//
-// The dialog: the shared data (CMenuSharedData) +0xc0 (its busy flag +0x14,
-// net state +0xc, the game name string +0x13c), the draw thread +0xc4, the
-// graphics data +0xc8; the connection list +0x144 (a CListBox*), the
-// player name edit +0x150 and the address edit +0x154 (CEditControl*).
-// The messages (TextAddress 0x5faaa0 (id, -1), ShowMessageBox 0x496d50
-// (&message, 1) on the draw thread) are built and destroyed inline
-// (inline_message_kit.h; the allocator bytes are uninitialized frame bytes,
-// ours 0):
-// OnSearchGames:
-// - busy: the text 0x900b3 (temporaries by _Tidy(false) + assign), the
-//   message erased (0x407b10) and released inline: EAX as that release;
-// - no connection selected (CListBox::GetSelection 0x41f3a0 == -1): the
-//   text 0x90018 (the copy by string(x, 0, -1) 0x4078a0), erase and
-//   _Tidy(true) 0x402170 (EAX = its);
-// - otherwise CMenuSharedData::RequestOpenConnection 0x467390 (selection,
-//   &address) with the address edit's text (CEditControl::GetText
-//   0x418a10); the text erased and released inline (EAX as that release).
-// OnNewGame:
-// - busy: the text 0x900b3; no connection: 0x90018 (both temporaries by
-//   their constructors 0x407a50 / 0x4078a0; erase, _Tidy(true): EAX);
-// - an empty player name (compare_cstr 0x40a0e0 with ""): the text 0x90070;
-// - otherwise, under the shared data's lock (GetLock 0x4672d0, CLock
-//   0x60da00): in net state 1 RequestOpenConnection as above; the
-//   configuration's player name (g_config, GameConfig::SetPlayerName
-//   0x412130) and the shared data's string +0x13c (assign_substr 0x401d60)
-//   = the name edit's text (each read by its own GetText); the dialog's
-//   element (vbptr +4) gets PostCommand 0x416140 (12, 0); ~CLock 0x60da20,
-//   EAX = its.
-// Unwinding (funcinfos 0x677d48 / 0x677f88): the lock, each live string by
-// ~string 0x401b60, _Tidy_free 0x401d20 while one is built or erased.
+// The connection dialog's "search games" and "new game" buttons.
 
 #include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
@@ -92,9 +58,8 @@ void StartNewGame(CConnectionDialog* self) {
 S3RE_METHOD(0x0047df70, CConnectionDialog::OnSearchGames);
 S3RE_METHOD(0x0047efd0, CConnectionDialog::OnNewGame);
 
-// Purpose: The connection dialog's "search games" button: opens the chosen
-// connection (with the address typed in) so that the running games can be
-// listed; refused while another network task runs or without a connection.
+// The connection dialog's "search games" button: opens the chosen connection (with the address typed in) so that the
+// running games can be listed; refused while another network task runs or without a connection.
 void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
     if (Busy(this)) {
         ShowText(this, kTextBusy);
@@ -109,9 +74,8 @@ void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
     OpenConnection(this, &address);
 }
 
-// Purpose: The connection dialog's "new game" button: with a connection
-// and a player name, stores the name, opens the connection if needed and
-// moves on to the game setup.
+// The connection dialog's "new game" button: with a connection and a player name, stores the name, opens the connection
+// if needed and moves on to the game setup.
 void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
     if (Busy(this)) {
         ShowText(this, kTextBusy);

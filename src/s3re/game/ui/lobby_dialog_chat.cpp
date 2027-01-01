@@ -1,4 +1,4 @@
-// The lobby dialog's chat room (CLobbyDialog, Dirk\LobbyDialogs.cpp).
+// The lobby dialog's chat room.
 
 #include "game/ui/ui_static_text.h"
 #include "game/ui/lobby_dialog_kit.h"
@@ -9,8 +9,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacement called here.
 
 using namespace ui;
 using namespace ui::lobby_pages;
@@ -91,7 +89,7 @@ S3RE_METHOD(0x004449a0, CLobbyDialog::OnChatPlayerSelection);
 S3RE_METHOD(0x00446270, CLobbyDialog::OnChatCommandButton);
 S3RE_METHOD(0x00449b40, CLobbyDialog::Refresh);
 
-// Purpose: Sends the typed line to the chat room.
+// Sends the typed line to the chat room.
 void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
     const GameLock locked(shared->GetLock());
     if (!shared->lobby_manager->GetStateGroup(0).IsJoined()) {
@@ -105,9 +103,8 @@ void CLobbyDialog::OnSendChat(ui::CScreenElement*) {
     chat_edit.SetText(&empty);
 }
 
-// Purpose: A click on a player in the chat room's list: the name is
-// appended to the chat line, after a whisper command ("/whisper ", "/w ",
-// "/msg ") with a colon behind it.
+// A click on a player in the chat room's list: the name is appended to the chat line, after a whisper command
+// ("/whisper ", "/w ", "/msg ") with a colon behind it.
 std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone) {
         return index;
@@ -122,8 +119,7 @@ std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*, std::uint32_t 
     return chat_edit.Element()->SetFocus(nullptr);
 }
 
-// Purpose: A double click on a player in the chat room's list: starts a
-// whisper to them.
+// A double click on a player in the chat room's list: starts a whisper to them.
 std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint32_t index) {
     if (index == kNone) {
         return index;
@@ -135,8 +131,8 @@ std::uint32_t CLobbyDialog::OnChatPlayerSelected(ui::CScreenElement*, std::uint3
     return chat_edit.Element()->SetFocus(nullptr);
 }
 
-// Purpose: The chat room's player list was scrolled: keeps which player is
-// at the top and how far below the selected one is, for Refresh.
+// The chat room's player list was scrolled: keeps which player is at the top and how far below the selected one is, for
+// Refresh.
 void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, std::uint32_t top) {
     if (players.empty()) {
         shown_offset = 0;
@@ -151,8 +147,7 @@ void CLobbyDialog::OnChatPlayerSelection(ui::CScreenElement*, std::uint32_t top)
     }
 }
 
-// Purpose: The chat page's buttons for help, whisper and ignore: put the
-// command into the chat line; help is sent at once.
+// The chat page's buttons for help, whisper and ignore: put the command into the chat line; help is sent at once.
 std::uint32_t CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
     std::string text;
     if (sender == help_button.Element()) {
@@ -171,8 +166,7 @@ std::uint32_t CLobbyDialog::OnChatCommandButton(ui::CScreenElement* sender) {
     return 0;
 }
 
-// Purpose: Shows what is new in the chat room: its title, players, games,
-// private chats and messages.
+// Shows what is new in the chat room: its title, players, games, private chats and messages.
 void CLobbyDialog::Refresh(const game::lobby::ChatMessages& received) {
     // (Filling the list changes them.)
     const std::uint32_t oldSelected = selected;

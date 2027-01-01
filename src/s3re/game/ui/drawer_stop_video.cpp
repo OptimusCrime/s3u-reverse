@@ -1,22 +1,3 @@
-// The end of a menu video (Dirk\netdialogs.cpp; netdialogs-r17).
-//
-// Menus::priv::CDrawer::StopVideo (0x00498d60): () thiscall. A local
-//   String alias = "test" (built through two temporaries: assign 0x4021c0,
-//   assign(x, 0, -1) 0x401d60, then the local takes the second over with
-//   assign(x, 0, npos); the temporaries freed second first, _Tidy(true)
-//   0x402170). DebugLog "STOPAVI"; wsprintfA(command, "close %s wait",
-//   alias) into a 0x100-byte local; mciSendStringA(command, a 0x80-byte
-//   local for the answer, 0x80, the window +0xc); DebugLog "STOPAVI end
-//   1"; SendMessageTimeoutA(window, 0x804, 1, 0, SMTO_BLOCK |
-//   SMTO_ABORTIFHUNG, 10000, null): 0 -> throw new
-//   CAppNotActiveException(string(""), 1) (framework::ThrowAppNotActive,
-//   the same calls); otherwise virtual slot 11 (+0x2c) (1) (the drawer
-//   restores its surfaces), DebugLog "STOPAVI end 2", SetCursor(0)
-//   0x4986b0, DebugLog "STOPAVI end 3"; the alias destroyed (erase(0,
-//   npos) 0x407b10, _Tidy(true)). On the throw the original's unwinding
-//   frees the alias; ours does it in a destructor (our frame's unwinding
-//   runs it as well).
-
 #include "game/call.h"
 #include "game/ui/menus_layout.h"
 #include "game/framework/app_not_active.h"
@@ -48,9 +29,8 @@ constexpr std::int32_t kDefaultCursor = 0;
 
 }  // namespace
 
-// Purpose: Ends a video shown in the menus (intro, mission videos): closes
-// the MCI device, waits for the window thread, restores the drawer's
-// surfaces and the mouse cursor.
+// Ends a video shown in the menus (intro, mission videos): closes the MCI device, waits for the window thread, restores
+// the drawer's surfaces and the mouse cursor.
 void menus::CDrawer::StopVideo() {
     const std::string alias = texts::kVideoAlias.c_str();
     DebugLog(texts::kStopAvi);

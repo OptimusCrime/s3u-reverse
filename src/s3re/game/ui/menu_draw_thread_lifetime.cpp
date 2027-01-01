@@ -1,39 +1,4 @@
-// Constructor and destructor of the menu thread Menus::CDrawThread
-// (Dirk\netdialogs.cpp; wip/netdialogs-r16). Layout: menus_layout.h.
-//
-// Menus::CDrawThread::CDrawThread (0x00492f50; thiscall (eventQueue, a2,
-//   a3, startInSetup (byte), menuState, mostDerived) ret 0x18): the most
-//   derived object first gets its vbtable (+0x58, 0x6584ec) and its virtual
-//   base CScreenElement (0x415610 on +0x150); then
-//   DirectX::CGameDrawThread::CGameDrawThread (0x5b6530) on the object and
-//   CScreen::CScreen (0x417d10, not most derived) on +0x54; the arguments
-//   stored (+0xe8, +0xec, +0xf0, +0x110, +0x104), +0xf4 / +0xfc / +0x100
-//   cleared; the waitable bag at +0x114 built inline (Win32::CObject
-//   0x610320, its list's +8..+0x18 cleared, the WCPtrSList vtable 0x657344,
-//   the bag's vtable, the list's final vtable, growth 127 at +0x11c); +0x130,
-//   +0x134, +0x13c, +0x140, +0x148 cleared, +0x144 = g_campaignMission - 1;
-//   then the class's vtables (+0, +4, +0x54, the virtual base's through the
-//   vbptr at +0x58 with its vtordisp d - 0xf8); +0x29 = 1; the timer: new
-//   Win32::CTimer(0) (0x30 bytes, 0x60cc70; 0 when operator new fails) at
-//   +0xfc, Win32::ThrowOutOfMemory (0x610960: "lpTimer", the file, line 5052) when
-//   there is none; with startInSetup the menu state is 3 (a
-//   DirectPlay lobby program's start, left out). EAX = this.
-//   When a step throws, the original's unwinding destroys the parts built
-//   so far; ours doesn't model that (nothing here throws in the game but
-//   the out-of-memory error).
-// Menus::CDrawThread::~CDrawThread (0x00493140; ECX = the handle part, +4;
-//   offsets below from the object): the vtables restored as above; the
-//   timer (+0xfc) deleted (its +4 part's slot 0 with 1) when set; the waitable bag at
-//   +0x114 destroyed inline as ~CLogicThread's (while its list has
-//   entries: get(0) 0x60b500, the list's slot 1 with the link and the
-//   waitable's deleting destructor (its +4 part, slot 0 with 1);
-//   clearAndDestroy 0x60b560; the list's base vtables 0x657430 (entries
-//   left: the hook 0x59f200 and clearAndDestroy) and 0x657424 with
-//   ~WCIsvListBase 0x60b5a0; ~CObject 0x610330 on the bag); then the
-//   CScreen part's (+0x54) message list at +0x7c (vtables 0x656a4c /
-//   0x656a40 the same way) and its CScreenGroup ~CScreenGroup 0x416da0 on
-//   +0x80 (the part's address null-checked by the compiler); then
-//   ~CGameDrawThread 0x5b65a0 on the handle part. EAX = its.
+// Constructor and destructor of the menu thread, Menus::CDrawThread.
 
 #include "game/framework/thread_layout.h"
 #include "game/ui/screen_element_layout.h"
@@ -80,6 +45,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
 
 // Then the list of objects it waits for, its screen's parts and the game
 // draw thread; the virtual base only with the complete object.
+// 0x493140
 menus::CDrawThread::~CDrawThread() noexcept(false) = default;
 
 S3RE_METHOD(0x00492f50, menus::CDrawThread::CDrawThread);

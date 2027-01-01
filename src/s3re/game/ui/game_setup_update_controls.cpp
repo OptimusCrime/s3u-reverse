@@ -1,40 +1,3 @@
-// Menus::priv::CGameSetupDialog::UpdateControls (0x00488dc0;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (), no arguments, no result
-// (EAX left over).
-//
-// Fills the game setup dialog's controls from its fields (+0x3250 set
-// meanwhile, so the controls' notifications don't read them back):
-//   a local WCValOrderedVector<String> (capacity 10, step 5; 0x414510,
-//     vtable 0x655440; EH state 0) and an iterator over the party setups'
-//     names +0x3254 (0x499600, vtable 0x658118; state 1);
-//   the dropdowns +0x400 / +0xad0 = +0x31d8 / +0x31dc, the check box
-//     +0x1318 = +0x31e0;
-//   the list emptied (resize 0x40a580(0), length 0), then filled by the team
-//     setup +0x31b8: 0: the text 0x9008c without party setups (+0x32c8 = 0),
-//     else the party setups' names; 1: the texts 0x9007f, 0x90080, 0x90081,
-//     0x900ab; 2: 0x90082..0x90086 (each through two temporaries, EH
-//     states 2..53, five per text); the variants dropdown +0x1b58 gets the
-//     list (CDropdown::SetItems 0x4221d0);
-//   the dropdowns +0x400, +0x14c8 (= +0x31b8), +0x1b58 (= +0x31bc) enabled
-//     unless +0x31b4 (vtable slot 0); the up-downs +0x2270 (team count
-//     +0x31c8), +0x24f8 (range 1 .. ceil(+0x31c0 / +0x31c8), value +0x31d0)
-//     enabled unless +0x31b5, +0x2780 (range 0 .. +0x31d0, value +0x31d4)
-//     unless +0x31b6; the edit +0x154 = +0x3240;
-//   the team list +0x2a08: rebuilt (RemoveAllLines, a line of height 0x18
-//     per team) when the team count differs from +0x31cc (then stored),
-//     else only refilled: per team a frame cell, the up-down in column 1
-//     (1 .. +0x31c0, value A[i] = +0x31e8) and in column 2 (B[i] = +0x3204
-//     with the bounds by +0x31b7: A[i] .. A[i], or 0 .. A[i]; for the first
-//     team one less: A[0]-1); the up-downs enabled unless +0x31b5 / +0x31b6
-//     (the original inlines some of the vectors' index checks, the same as
-//     0x428ee0);
-//   the static texts +0x2ec = +0x3230 and +0x374 = the text 0x90047 if
-//     +0x31b4 else 0x90048 (strings by value; states 54..59);
-//   the check boxes +0x13ac = +0x31e2, +0x115c = !+0x31c4 && !+0x31e2,
-//     +0x11f0 = +0x31c4 && !+0x31c5, +0x1284 = +0x31c5;
-//   +0x3250 cleared, the iterator and the list destroyed (inline; state 60).
-//   Unwinding: funcinfo of 0x63e988 (61 states, below).
-
 #include "game/ui/ui_static_text.h"
 #include "containers/vector.h"
 #include "game/ui/controls_layout.h"
@@ -119,10 +82,8 @@ void SetChecked(CButton& box, bool checked) { box.SetChecked(static_cast<std::ui
 
 S3RE_METHOD(0x00488dc0, CGameSetupDialog::UpdateControls);
 
-// Purpose: Shows the game setup dialog's settings in its controls: the
-// team setup and its variants, the team count and team sizes, the per-team
-// table, the texts and the check boxes; controls the map or the host fixed
-// are disabled.
+// Shows the game setup dialog's settings in its controls: the team setup and its variants, the team count and team
+// sizes, the per-team table, the texts and the check boxes; controls the map or the host fixed are disabled.
 std::uint32_t CGameSetupDialog::UpdateControls() {
     updating = 1;
     goods_dropdown.SetSelection(goods_choice);
@@ -170,7 +131,6 @@ std::uint32_t CGameSetupDialog::UpdateControls() {
     clan_button.SetChecked(static_cast<std::uint32_t>(by_clan));
     updating = 0;
 
-    // 0x48a0d0: the iterator and the list destroyed (inline).
     return 0;
 }
 

@@ -1,27 +1,3 @@
-// The main menu's check button at +0x318 (Dirk\netdialogs.cpp; r19-part4).
-//
-// Menus::priv::CMainMenu::OnOptionButton (0x00475640; was
-//   Unknown_sub_475640; our name): (sender) ret 4, thiscall, the button's
-//   functor (re/ui_classes.md "button +0x318"). GameConfig::SetByte189
-//   0x414040 (g_config) = CButton::IsChecked 0x41a9a0 of the button; then
-//   by the new value (GameConfig::GetByte189 0x414030):
-//   - set: message text 0x90172, label text 0x90170;
-//   - clear: message text 0x90173, label text 0x90171.
-//   Each text comes from CGraphicsData::TextAddress 0x5faaa0 ([this+0xc4];
-//   (id, -1)) into a string: _Tidy(false) 0x402170, and for a non-null
-//   text a temporary built from it (set branch's message: _Tidy(false) +
-//   assign(text, strlen) 0x4021c0; the others: string(text) 0x407a50), a
-//   second temporary substr(0, npos) 0x4078a0 of it, assign(x, 0, npos)
-//   0x401d60, both temporaries _Tidy(true) (the second first). The message
-//   goes to Menus::CDrawThread::ShowMessageBox 0x496d50 ([this+0xc0];
-//   (&message, 1)), the label to CTextButton::SetText 0x41b810 of the
-//   button; each string then erase(0, npos) 0x407b10 and _Tidy(true).
-//   EAX: the last _Tidy's.
-// Unwinding: none of the string callees throws (S3.EXE's operator new
-// returns null); an exception from ShowMessageBox or SetText would leave
-// the current string to the original's unwinding (~string), ours too
-// (__finally).
-
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -53,9 +29,8 @@ const char* Text(const CMainMenu* menu, std::uint32_t id) { return (menu->graphi
 
 }  // namespace
 
-// Purpose: Toggles a configuration option (GameConfig byte +0x189) from a
-// main menu check button and tells the player about it in a message box,
-// relabelling the button.
+// Toggles a configuration option (GameConfig byte +0x189) from a main menu check button and tells the player about it
+// in a message box, relabelling the button.
 void CMainMenu::OnOptionButton(ui::CScreenElement* /*sender*/) {
     CMainMenu* const menu = this;
     ui::CTextButton* button = &option_button;

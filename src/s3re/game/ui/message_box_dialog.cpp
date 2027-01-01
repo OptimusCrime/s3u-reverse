@@ -1,36 +1,3 @@
-// Menus::priv::CMessageBox::CMessageBox (0x004927e0; Dirk\netdialogs.cpp,
-// wip/r19-part5). thiscall (graphics, title, text, flags, mostDerived)
-// ret 0x14; title and text are `const std::string*`. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x6583cc, +0x3c = 0x6583c4, the virtual base
-//     CScreenElement() 0x415610 at +0xf4 (EH state 0);
-//   CDialog(rect {200, 160, 600, 360}, *graphics->GuiImagePointer(0x20010),
-//     not most derived) 0x427850 (state 1); the rectangles all come from
-//     Lobby_ScaleBy4 0x44c450 (a stack local, contents compared);
-//   +0xc0 = text (the caller's string, written back by OnOk), +0xc4..+0xd0
-//     = 0, the OK functor at +0xd8 (vtable 0x6583c0, this, OnOk 0x492d40,
-//     0, 0); the vtables (+0 0x6583b8, +0x38 0x6583ac, element 0x658328)
-//     and the vtordisp (displacement - 0xf0);
-//   flags & 1: +0xc8 = new(0x94) CTextButton(&{480, 316, 580, 340},
-//     0x90078, 0, 0x20001, 1) 0x41b640 (state 2 around it), its +0x38 =
-//     the OK functor, AddChild(its element), SetDefaultButton;
-//   flags & 2: +0xcc = new(0x94) CTextButton({360, 316, 460, 340},
-//     0x90079, ...) (state 3), its +0x44 = 2, AddChild, SetCancelButton;
-//   flags & 4: +0xd0 = new(0x90) CEditControl({220, 276, 580, 300},
-//     string(*text, 0, npos) 0x408cc0 by value, 1) 0x418820 (state 4; the
-//     callee destroys the string), ASSERT(lpInput) line 4981, AddChild(its
-//     element), +0xb4 = *GuiImagePointer(0x20011), flags 8 / 0x10 / 0x20
-//     set its bytes +0x45 / +0x46 / +0x47, its element's slot 6 (0); then
-//     new(0x44) CStaticText(&{220, 180, 580, 260}, title, 0x24) 0x41c3e0
-//     (state 6); without the input field the text is {220, 180, 580, 300}
-//     (state 7);
-//   +0xc4 = the text, ASSERT(lpText) line 5000, SetFormat(16) 0x41ca50, its
-//     slot 6 (1), AddChild(the text); with an input field its element's
-//     slot 3 (0) (probably SetFocus).
-// Unwinding (funcinfo 0x67a368): states 2, 3, 4, 6, 7 operator delete the
-// block being constructed, 1 the CDialog part, 0 (most derived) the element,
-// as the C++ compiler does for ours.
-
 #include "game/framework/win32_errors.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
@@ -48,7 +15,6 @@
 #include <memory>
 
 namespace s3re::game {
-// Our replacement called here.
 
 namespace {
 
@@ -72,7 +38,7 @@ enum : std::uint32_t {
 
 namespace build = ui::build;
 
-// ASSERT(object): operator new gave no memory.
+// Reports that there was no memory for an object.
 void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line) {
     if (!allocated) {
         Win32_ThrowOutOfMemory(expression, texts::kNetdialogsFile, line);
@@ -81,9 +47,8 @@ void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line)
 
 }  // namespace
 
-// Purpose: Builds the menus' message box: a title text, optionally an OK
-// and a Cancel button and an input field whose text OK writes back into
-// the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
+// Builds the menus' message box: a title text, optionally an OK and a Cancel button and an input field whose text OK
+// writes back into the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
 CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const std::string* title, std::string* callersText,
                          std::uint32_t flags)
     : CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),

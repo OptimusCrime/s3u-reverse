@@ -1,48 +1,3 @@
-// Menus::priv::CGameStatsDialog::CGameStatsDialog (0x00491820;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (graphicsData, mostDerived)
-// ret 8. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x658274, +0x3c = 0x65826c, the virtual base
-//     CScreenElement() 0x415610 at +0x73c (EH state 0 with the base flag);
-//   CDialog({0, 0, 800, 600}, background, 0) 0x427850, the background
-//     GuiImagePointer 0x5fac70 (0x2000f) on graphicsData; +0xc0 =
-//     graphicsData (state 1);
-//   CStaticText +0xc4 (string variant 0x41c3e0; ScaleBy4(0, 6, 200, 14),
-//     an empty string, 0x24), the string built as string(string(""))
-//     inlined: _Tidy 0x402170, assign(chars) 0x4021c0, assign(substr)
-//     0x401d60 and the inlined _Tidy(true)s; then the inlined destructor
-//     (erase(0, npos) and _Tidy(true));
-//   CListView +0x108 (ScaleBy4(4, 21, 196, 145), 4, line height, 1)
-//     0x423540, the line height CScreenElement::GetLineHeight(1) 0x4168d0 on the
-//     element + 4, at least 20 (GetLineHeight called a second time when it
-//     is); CButton +0x6c4 (rect ScaleBy4(0, 0, 800, 600) by value, 0, 1)
-//     0x41a830 (state 10);
-//   the vtables (+0 0x658268, +0x38 0x65825c, element 0x6581d8), vtordisp
-//     displacement - 0x738;
-//   the static text: SetFormat(0x25) 0x41ca50, SetFontType(9) 0x41ca60,
-//     SetTextId 0x41c9f0 by g_gameOutcome (1: 0x900cf "won", 0: 0x900d0,
-//     otherwise 0x900f0);
-//   the list's columns: AddColumn 0x423ab0 (0, 16), (5, 16), (5, 24), then
-//     AddColumnWithTextId 0x423d30 0x900c2 (0, 112), 0x900c3 (7, 80),
-//     0x900c4..0x900cb (7, 64);
-//   the column maxima: for the 20 entries of g_playerInfo that have a row
-//     (+4 != 0), the largest of each of the nine statistics (+0x20..+0x40,
-//     unsigned, starting from 1);
-//   per such entry (row = +4 - 1): lines added (AddLine(line height, 0)
-//     0x4240f0) until GetLineCount 0x424580 reaches +4; SetCellText 0x4245c0
-//     (row, 0, the row number as "%i" text, built like the empty string
-//     above, then destroyed inline); SetCellFrame 0x424ab0 (row, 2,
-//     0x2000d, 2 * +0x18, 0); SetCellText (row, 3, the name +8);
-//     SetCellProgress 0x424d70 (row, 4..12, maximum, statistic);
-//   the list element's slot 6 (+0x18) with 1, +0x708 = 2 (the button's
-//     result); AddChild 0x416f10: the static text itself, the list's and
-//     the button's elements; SetDefaultButton / SetCancelButton(+0x6c4).
-// The original builds the strings from the constant "" (0x7a7868) and the
-// sprintf buffer with a branch for a null text that is never taken.
-// Unwinding (funcinfo 0x67a1c8): the local strings, the members in reverse
-// order, the CDialog part and (most derived) the element, as the C++ compiler
-// does for ours.
-
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -148,10 +103,8 @@ void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& max
 
 }  // namespace
 
-// Purpose: Builds the statistics screen shown after a game: a title that
-// says whether the game was won, and a table with one row per player (row
-// number, colour, name and nine statistics as bars against the best
-// player's value).
+// Builds the statistics screen shown after a game: a title that says whether the game was won, and a table with one row
+// per player (row number, colour, name and nine statistics as bars against the best player's value).
 CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       graphics(graphicsData),

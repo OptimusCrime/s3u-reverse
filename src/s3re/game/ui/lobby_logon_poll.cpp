@@ -1,28 +1,3 @@
-// CLogonDialog::OnPoll (0x00439c20; Dirk\LobbyDialogs.cpp; a start Ghidra
-// missed, wip/b1-part3: re/extra_functions.tsv). thiscall (a) ret 4: the
-// logon dialog's poll functor (+0x578, the action slot +0x378): handles the
-// requests the dialog's other handlers left in two flags.
-//
-// - +0xcc set: the question 0x9010d (TextAddress 0x5faaa0 on +0xc4 (id,
-//   -1)) in a message box (ShowMessageBox 0x496d50 on +0xc8, (&message,
-//   3)), built and destroyed inline (inline_message_kit.h; the allocator
-//   bytes are an uninitialized frame byte, ours 0); answer 1: LogOn
-//   0x43a130 with the element of the button +0x2dc (vbptr +0x2e0, null
-//   check on the control's address);
-// - +0xcd set:
-//   - with the shared data's (+0xc0) flag +0x15c, under its lock (GetLock
-//     0x4672d0, CLock 0x60da00 / 0x60da20): its string +0x13c =
-//     the text of the edit control +0x1bc (embedded; CEditControl::GetText
-//     0x418a10, assign_substr 0x401d60(x, 0, npos)), the text erased
-//     (erase(0, npos) inlined: the same steps as 0x407b10) and freed; the
-//     dialog's element (vbptr +4) gets PostCommand 0x416140 (2, 0);
-//   - otherwise LogOn with the dialog's element (null check on the dialog).
-// Then both flags cleared (not on unwinding: the EH map has no state for
-// them). EAX: ~CLock's or LogOn's when +0xcd was set; otherwise its low
-// byte is 0 and the rest is left over (ours 0).
-// Unwinding (funcinfo 0x66f910): the message as in the kit, the lock, the
-// text (~string 0x401b60 while live, _Tidy_free 0x401d20 while erased).
-
 #include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -82,9 +57,8 @@ void LogOnNow(CLogonDialog* self) {
 
 S3RE_METHOD(0x00439c20, CLogonDialog::OnPoll);
 
-// Purpose: The logon dialog's regular poll: asks whether to log on when a
-// handler asked for that, and logs on (or, when already logged on, stores
-// the new player name) when one was requested.
+// The logon dialog's regular poll: asks whether to log on when a handler asked for that, and logs on (or, when already
+// logged on, stores the new player name) when one was requested.
 void CLogonDialog::OnPoll(ui::CScreenElement*) {
     if (unk_cc != 0) {
         AskLogOn(this);

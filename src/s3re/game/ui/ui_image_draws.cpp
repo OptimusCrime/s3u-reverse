@@ -1,53 +1,5 @@
-// The Draw members (element slot 10) of the UI controls that show a GFX
-// image, sprite or animation frame (Dirk\dialog.cpp, wip/dialog-r9). All
-// thiscall, (surface, clip rect, b) ret 0xc. Layouts in re/ui_classes.md.
-//
-// Shared shape: the element's top-left as a Point16 (0x5fdab0; the rect
-// from CScreenElement::Rect 0x4156d0, read twice, top first); a zeroed
-// DDSURFACEDESC (dwSize 0x6c) locked with CSurface::Lock 0x5bf050(0, &desc,
-// 0) (its result not checked); a flag "nothing drawn" = 0; inside a try
-// block the drawing (below); then IDirectDrawSurface::Unlock (COM slot
-// 0x80 of surface+8) with desc.lpSurface, checked by CSurface::CheckResult
-// 0x5bf2e0(hr, "CSurface::DDUnlock") and repeated once when that returns
-// DDERR_SURFACELOST. With the flag set: the fallback (below). EAX = the
-// fallback's, else the last CheckResult's with AL = 0 (the flag byte). The
-// try block's catch (...) unlocks the same way and rethrows; ours unlocks
-// in a __finally during the unwind (the same order for any handler above).
-//
-// CStaticImage::Draw (0x0041d7d0; this = the element): GUI image +0x20; -1:
-//   flag. Else CGraphicsData::GuiImagePointer 0x5fac70(&tmp, image) of
-//   Dialog::GraphicsData 0x4168c0, then GfxDword::DrawGuiImage 0x5f64c0 on
-//   it with (&desc, the point by value, the clip rect by value, 0xff).
-//   Fallback: CScreenElement::DrawRect 0x415af0(surface, clip, b).
-// CStaticFrame::Draw (0x0041d9e0): file +0x20 and frame +0x24, either -1:
-//   flag. Else the animation (AnimationPointer 0x5faaf0(&tmp, file); a
-//   pointer to its table): the frame's offset (dword +8 + 4 * frame when 0
-//   <= frame < the count byte +7, else the first one at +8) added to the
-//   table gives the sprite, GfxDword::DrawSprite 0x5fadb0 on a local
-//   holding it with (&desc, &point, clip, 0xff, 0x10000). Fallback:
-//   DrawRect.
-// CStaticColorIndexedFrame::Draw (0x0041dbe0): two GfxDword locals
-//   constructed (0x5fc540 with 0) before the lock; inside: PalettePointer
-//   0x5fac10(+0x28, 0xff) (its result unused); flag when +0x20 or +0x24 is
-//   -1. Nothing is drawn (the drawing was left out of this build).
-//   Fallback: DrawRect.
-// CAnimatedButton::Draw (0x0041b2b0; this = a subobject, the element through
-//   the vbptr at this-0x64): the current sequence's GFX id (the dword at
-//   this-0x14 + 4 * the index at this-0x1c) and the frame (this-0x18),
-//   either -1: flag. Else CGraphicsData::GetSequenceFrame 0x5fad50(&tmp,
-//   id, frame), SequenceFrame::BodyImage 0x5fd9a0(&tmp2) on its result,
-//   DrawSprite on that with (&desc, &point, clip, 0xff, 0x10000). Fallback:
-//   0x41abd0 (an empty `ret 0Ch`) on this-0x18, so EAX = the clip
-//   rect's address (loaded for its arguments).
-// CImageButton::Draw (0x0041ad70; this = a subobject, element vbptr this-0x5c,
-//   the CButton part this-0x60; GFX file this-0x14, frames normal
-//   this-0x10, pressed this-0xc, hover this-8): pressed (CButton::IsPressed
-//   0x41a990 or IsChecked 0x41a9a0) with file and pressed frame: the
-//   pressed frame; else neither pressed nor checked (asked again), the
-//   mouse inside the element (+0x1d), file and hover frame: the hover
-//   frame; else neither (asked again), file and normal frame: the normal
-//   frame; else flag. A frame is drawn as in CStaticFrame. Fallback: the
-//   empty 0x41abd0 on this-0x10 (EAX = the clip rect's address).
+// Drawing the controls that show a GUI image, a sprite or an animation's frame. Each locks the dialogs' surface around
+// the drawing; one whose image isn't there draws its fallback.
 
 #include "game/ui/screen_element.h"
 #include "game/graphics/gfx_records.h"
@@ -148,12 +100,9 @@ std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const Pix
     return element->CScreenElement::Draw(state.surface, state.clip, b);
 }
 
-// CButton's own Draw: the shared empty function 0x41abd0 (`ret 0Ch`).
+// CButton's own Draw: nothing.
 void CButton_DrawNothing(CButton*, framework::CSurface*, const PixelRect*, const PixelRect*) {}
 
-// The buttons' fallback is an empty function (`ret 0Ch`, called on
-// the CButton part): EAX keeps what the call's setup left in it, the clip
-// rect's address.
 std::uint32_t EndButton(DrawState& state, CButton* button, const PixelRect* b) {
     Unlock(state);
     if (!state.nothingDrawn) {
@@ -233,7 +182,7 @@ void ImageButtonBody(ControlDrawState<CImageButton>& state) {
 
 }  // namespace
 
-// Purpose: Draws a static GUI image (a picture in a menu or dialog).
+// Draws a static GUI image (a picture in a menu or dialog).
 std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CStaticImage> state{{surface, clip}, this};
     BeginDraw(state, this);
@@ -242,7 +191,7 @@ std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRe
     return EndStatic(state, this, b);
 }
 
-// Purpose: Draws one frame of a GFX animation as a static picture.
+// Draws one frame of a GFX animation as a static picture.
 std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CStaticFrame> state{{surface, clip}, this};
     BeginDraw(state, this);
@@ -251,8 +200,7 @@ std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRe
     return EndStatic(state, this, b);
 }
 
-// Purpose: The colour-indexed (player-coloured) frame picture; in this
-// build it draws nothing but its fallback.
+// The colour-indexed (player-coloured) frame picture; in this build it draws nothing but its fallback.
 std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface, const PixelRect* clip,
                                                  const PixelRect* b) {
     ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, this};
@@ -266,7 +214,7 @@ std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface, c
     return EndStatic(state, this, b);
 }
 
-// Purpose: Draws an animated button's current animation frame.
+// Draws an animated button's current animation frame.
 std::uint32_t ui::CAnimatedButton::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CAnimatedButton> state{{surface, clip}, this};
     BeginDraw(state, Element());
@@ -275,7 +223,7 @@ std::uint32_t ui::CAnimatedButton::Draw(framework::CSurface* surface, const Pixe
     return EndButton(state, this, b);
 }
 
-// Purpose: Draws an image button: its pressed, hover or normal frame.
+// Draws an image button: its pressed, hover or normal frame.
 std::uint32_t ui::CImageButton::Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) {
     ControlDrawState<CImageButton> state{{surface, clip}, this};
     BeginDraw(state, Element());

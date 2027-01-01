@@ -1,19 +1,4 @@
-// The text getters of CTextView and CEditControl (Dirk\dialog.cpp): copies
-// of a string member into the caller's result object (the copy constructor
-// inlined: an empty result, then assign(member, 0, npos), which shares the
-// member's buffer unless it is empty or its count is 0xfe or more).
-//
-// CTextView::GetText (0x00420760): (std::string* result) ret 4: the text at
-//   +0x410; n = min(length, 0xFFFFFFFF). The self-assignment branch is dead (the result is a
-//   new object). EAX = result.
-// CEditControl::GetTextW (0x00418bc0): (std::wstring* result) ret 4: the
-//   16-bit text at +0x4c (this = the edit control's start); the result's
-//   allocator byte is the member's; n = min(length, wstring npos 0x655dcc).
-//   EAX = result.
-// CEditControl::GetText (0x00418a10): (std::string* result) ret 4: the 16-bit
-//   text converted (WideToNarrowString 0x60b6a0 into a local), the result
-//   = a copy of it (allocator byte: the result address's low byte; assign
-//   (local, 0, 0xFFFFFFFF)), then the local's ~string inlined. EAX = result.
+// The text getters of CTextView and CEditControl.
 
 #include "game/strings.h"
 #include "game/call.h"
@@ -34,14 +19,13 @@ S3RE_METHOD(0x00420760, ui::CTextView::GetText);
 S3RE_METHOD(0x00418bc0, ui::CEditControl::GetTextW);
 S3RE_METHOD(0x00418a10, ui::CEditControl::GetText);
 
-// Purpose: Returns a copy of a multi-line text view's text.
+// Returns a copy of a multi-line text view's text.
 std::string ui::CTextView::GetText() { return text; }
 
-// Purpose: Returns a copy of an edit field's (16-bit) text.
+// Returns a copy of an edit field's (16-bit) text.
 std::u16string ui::CEditControl::GetTextW() { return text; }
 
-// Purpose: Returns an edit field's text as an 8-bit string (player names,
-// chat lines, savegame names).
+// Returns an edit field's text as an 8-bit string (player names, chat lines, savegame names).
 std::string ui::CEditControl::GetText() { return WideToNarrowString(text); }
 
 }  // namespace s3re::game

@@ -1,66 +1,4 @@
-// Members of CButton, CVScrollBar and CDropdown (Dirk\dialog.cpp; layouts
-// in re/ui_classes.md and control.cpp). All thiscall. "element" below is
-// the object's CScreenElement part, reached through its vbptr at +4
-// (this + 4 + vbtable[1]); the original computes it with a null check of
-// the object first (`this ? element : 0`), kept here.
-//
-// CButton (this = the button unless noted; fields from its start):
-// CButton::IsPressed (0x0041a990): () -> AL = pressed (+0x49).
-// CButton::Click (0x0041a9b0): a toggle button (+0x48) flips checked
-//   (+0x4a); the click functor (+0x38) slot 0 with the element; with a
-//   command id (+0x44) a message posted (element slot 31): type 0x40 in
-//   byte 0, the id at +0xc (the other 15 bytes are an uninitialized local
-//   in the original; ours zero them). EAX = PostMessage's, or 0 (no id).
-// CButton::SetChecked (0x0041aa20): (bool) ret 4: a toggle button whose
-//   checked byte differs from the argument's low byte: Click. EAX: Click's,
-//   or AL = the byte last loaded (toggle or checked; the rest is the
-//   caller's in the original, zero in ours).
-// CButton::KillFocus (0x0041aa40; this = the element part, button + 0x50):
-//   if IsPressed: pressed = 0, the state functor (+0x40) with the element,
-//   element Invalidate (slot 7); then CScreenElement::KillFocus 0x415bd0 on
-//   the element. EAX = its.
-// CButton::OnLButtonDown (0x0041aaa0; this = button + 0x50): (message by
-//   value) ret 0x14: CControl::OnLButtonDown 0x418380 (button + 0x3c) with
-//   the message; disabled (+0x0c): AL = 0; else pressed = 1, the functor at
-//   +0x3c with the element, Invalidate, AL = 1.
-// CButton::OnLButtonUp (0x0041ab10; this = button + 0x50): (message) ret
-//   0x14: disabled: AL = 0; pressed: Click, pressed = 0, the state functor
-//   (+0x40), Invalidate; AL = 1.
-// CButton::OnMouseLeave (0x0041ab70; this = button + 0x50): (message) ret
-//   0x14: CControl::OnMouseLeave 0x4184e0 (button + 0x3c) with it; pressed:
-//   pressed = 0 (no click), the state functor, Invalidate; AL = 1.
-//
-// CVScrollBar (this = the scroll bar; position +0x2e4 in [0, range +0x2e0 -
-// page +0x2e8], the scroll functor +0xb4 gets (element, position)):
-// CVScrollBar::ScrollBy (0x0041e290): (delta) ret 4: unless delta > 0 with
-//   the position already at the end: position += delta, clamped to the end
-//   and then to 0 (each step stored), the functor, Invalidate. EAX =
-//   Invalidate's, or delta.
-// CVScrollBar::SetPosition (0x0041e330): (position) ret 4: if it changes:
-//   stored, the functor, Invalidate. EAX: Invalidate's, or the caller's
-//   (every caller overwrites it).
-// CVScrollBar::SetRange (0x0041e380): (position, range, page) ret 0xc: if
-//   any differs: page, range, position stored, the functor, Invalidate.
-//   EAX = Invalidate's, or range.
-// CVScrollBar::GetPosition (0x0041e400): () -> the position.
-//
-// CDropdown (this = the dropdown; its group part +0x38 (vtable: AddChild,
-// RemoveChild), the drop list +0x1c8 (vbptr +0x1cc), open +0x660, the list
-// height +0x664):
-// CDropdown::OnArrowClicked (0x00422590): (button) ret 4, the argument
-//   unused: the element rect; closed: the list's element gets {left - 4,
-//   bottom + 2, right - 10, bottom + height + 8} (SetRect 0x4156e0), is
-//   added to the group, open = 1, g_openDropdown = this; open: the list is
-//   removed from the group, open = 0. EAX = AddChild's / RemoveChild's.
-// CDropdown::OnFocusChanged (0x00422770; this = the element, dropdown +
-//   0x66c): (bool) ret 4: an open list of a dropdown other than
-//   g_openDropdown is closed (OnArrowClicked with the element); then
-//   CScreenElement::vf25 0x415c90 (`xor al, al`) on the element. AL = 0
-//   (the rest of EAX is the vbtable address in the original; callers use
-//   AL only).
-// CDropdown::Draw (0x004227d0; this = dropdown + 0x66c): (surface, a, b)
-//   ret 0xc: the same close, then CScreenGroup::Draw 0x417480 of the group
-//   (this - 0x5b4). EAX = Draw's.
+// Members of CButton, CVScrollBar and CDropdown.
 
 #include "game/ui/ui_constant_slots.h"
 #include "game/ui/controls_layout.h"
@@ -82,7 +20,6 @@ namespace s3re::game {
 
 namespace {
 
-// The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
 constexpr std::uint8_t kCommandMessage = 0x40;  // message type of a button's command
@@ -112,11 +49,10 @@ void CloseIfNotCurrent(CDropdown* dropdown) {
 
 }  // namespace
 
-// Purpose: Whether a button is being held down.
+// Whether a button is being held down.
 std::uint32_t CButton::IsPressed() const { return pressed; }
 
-// Purpose: A button was clicked: toggles a toggle button, tells its click
-// listener and posts its command to the screen.
+// A button was clicked: toggles a toggle button, tells its click listener and posts its command to the screen.
 void CButton::Click() {
     if (toggle != 0) {
         checked = checked == 0 ? 1 : 0;
@@ -133,7 +69,7 @@ void CButton::Click() {
     Element()->QueueMessage(message);
 }
 
-// Purpose: Sets a toggle button's checked state (clicking it if it changes).
+// Sets a toggle button's checked state (clicking it if it changes).
 void CButton::SetChecked(std::uint32_t checked) {
     if (toggle == 0) {
         return;
@@ -144,8 +80,7 @@ void CButton::SetChecked(std::uint32_t checked) {
     Click();
 }
 
-// Purpose: A button loses the focus: a held button is released without a
-// click.
+// A button loses the focus: a held button is released without a click.
 std::uint32_t CButton::KillFocus() {
     if (static_cast<std::uint8_t>(IsPressed()) != 0) {
         Release(*this);
@@ -153,8 +88,7 @@ std::uint32_t CButton::KillFocus() {
     return Element()->CScreenElement::KillFocus();
 }
 
-// Purpose: The mouse button goes down on a button: it is pressed (unless
-// disabled).
+// The mouse button goes down on a button: it is pressed (unless disabled).
 std::uint32_t CButton::OnLButtonDown(Message message) {
     ui::CControl::OnLButtonDown(message);
     if (disabled != 0) {
@@ -168,8 +102,7 @@ std::uint32_t CButton::OnLButtonDown(Message message) {
     return 1;
 }
 
-// Purpose: The mouse button is released over a button: a pressed button is
-// clicked and released.
+// The mouse button is released over a button: a pressed button is clicked and released.
 std::uint32_t CButton::OnLButtonUp(Message) {
     if (disabled != 0) {
         return 0;
@@ -181,8 +114,7 @@ std::uint32_t CButton::OnLButtonUp(Message) {
     return 1;
 }
 
-// Purpose: The mouse leaves a button: a pressed button is released without
-// a click.
+// The mouse leaves a button: a pressed button is released without a click.
 std::uint32_t CButton::OnMouseLeave(Message message) {
     ui::CControl::OnMouseLeave(message);
     if (pressed != 0) {
@@ -203,7 +135,7 @@ std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
 
 }  // namespace
 
-// Purpose: Scrolls a scroll bar by some steps, kept inside its range.
+// Scrolls a scroll bar by some steps, kept inside its range.
 std::uint32_t CVScrollBar::ScrollBy(std::int32_t delta) {
     if (delta > 0 && this->position >= range - page) {
         return static_cast<std::uint32_t>(delta);
@@ -219,7 +151,7 @@ std::uint32_t CVScrollBar::ScrollBy(std::int32_t delta) {
     return ScrollChanged(this, position);
 }
 
-// Purpose: Moves a scroll bar to a position (no clamping).
+// Moves a scroll bar to a position (no clamping).
 void CVScrollBar::SetPosition(std::int32_t position) {
     if (this->position == position) {
         return;
@@ -228,8 +160,7 @@ void CVScrollBar::SetPosition(std::int32_t position) {
     ScrollChanged(this, position);
 }
 
-// Purpose: Sets a scroll bar's position, range and page size (after the
-// list's contents changed).
+// Sets a scroll bar's position, range and page size (after the list's contents changed).
 void CVScrollBar::SetRange(std::int32_t position, std::int32_t range, std::int32_t page) {
     if (this->range == range && this->position == position && this->page == page) {
         return;
@@ -240,11 +171,10 @@ void CVScrollBar::SetRange(std::int32_t position, std::int32_t range, std::int32
     ScrollChanged(this, position);
 }
 
-// Purpose: A scroll bar's position.
+// A scroll bar's position.
 std::uint32_t CVScrollBar::GetPosition() const { return static_cast<std::uint32_t>(position); }
 
-// Purpose: The dropdown's arrow was clicked: opens the list below the field
-// or closes it.
+// The dropdown's arrow was clicked: opens the list below the field or closes it.
 void CDropdown::OnArrowClicked(ui::CScreenElement*) {
     const PixelRect field = *this->Element()->Rect();
     if (open == 0) {
@@ -260,14 +190,13 @@ void CDropdown::OnArrowClicked(ui::CScreenElement*) {
     open = 0;
 }
 
-// Purpose: A dropdown gains or loses the focus: an open list of another
-// dropdown is closed first.
+// A dropdown gains or loses the focus: an open list of another dropdown is closed first.
 std::uint32_t CDropdown::OnFocusChanged(std::uint32_t focused) {
     CloseIfNotCurrent(this);
     return CScreenElement_OnFocusChanged(Element(), focused);
 }
 
-// Purpose: Draws a dropdown (closing a stale open list first).
+// Draws a dropdown (closing a stale open list first).
 std::uint32_t CDropdown::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     CloseIfNotCurrent(this);
     return CScreenGroup::Draw(surface, a, b);

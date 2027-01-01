@@ -1,7 +1,5 @@
-// Menus::priv::CLobbyManager (Dirk\LobbyManager.cpp): the state of the
-// lobby screens. In each state the player is in some of the lobby server's
-// groups (LobbyClient::CGroup); entering a state joins them and leaving it
-// leaves them. What arrives from the server is taken over by Update
+// The state of the lobby screens. In each state the player is in some of the lobby server's groups; entering a state
+// joins them and leaving it leaves them. What arrives from the server is taken over by Update
 // (lobby_manager_update.cpp), once a poll.
 
 #include "game/framework/win32_errors.h"
@@ -20,8 +18,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacement called here.
 
 using ui::LobbyState;
 
@@ -106,16 +102,16 @@ S3RE_METHOD(0x00457930, CLobbyManager::TakeSelectionChanged);
 S3RE_METHOD(0x00457940, CLobbyManager::FindSelectedEntry);
 S3RE_METHOD(0x004579f0, CLobbyManager::GetSelection);
 
-// Purpose: Builds the lobby manager, in no state and no group.
+// Builds the lobby manager, in no state and no group.
 CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) : client(client_), lobby_group(GroupWithId(kLobbyGroupId)) {}
 
-// Purpose: Destructor of the lobby manager.
+// Destructor of the lobby manager.
+// 0x450c10
 CLobbyManager::~CLobbyManager() noexcept(false) = default;
 
 // ---- States and their groups ----------------------------------------------
 
-// Purpose: Starts the lobby for a player: joins the lobby's own group,
-// unless the lobby is only shown again (`offline`).
+// Starts the lobby for a player: joins the lobby's own group, unless the lobby is only shown again (`offline`).
 void CLobbyManager::Start(const std::string* playerName, std::uint32_t value, bool offline) {
     player_name = *playerName;
     language = value;
@@ -127,10 +123,10 @@ void CLobbyManager::Start(const std::string* playerName, std::uint32_t value, bo
     ChangeState(LobbyState::kLobby, &none, &kNoText);
 }
 
-// Purpose: Lets the lobby manager change states again after an error.
+// Lets the lobby manager change states again after an error.
 void CLobbyManager::ClearSuspended() { suspended = 0; }
 
-// Purpose: Makes a group the manager's (as `group`) and joins it.
+// Makes a group the manager's (as `group`) and joins it.
 void CLobbyManager::SetGroup(lobby::Group* group, const lobby::Group* newGroup, const std::string* password) {
     if (!group->IsSame(newGroup)) {
         *group = *newGroup;
@@ -140,7 +136,7 @@ void CLobbyManager::SetGroup(lobby::Group* group, const lobby::Group* newGroup, 
     }
 }
 
-// Purpose: Leaves one of the manager's groups.
+// Leaves one of the manager's groups.
 void CLobbyManager::ReleaseGroup(lobby::Group* group) {
     if (group->IsValid()) {
         client->LeaveGroup(group);
@@ -148,7 +144,7 @@ void CLobbyManager::ReleaseGroup(lobby::Group* group) {
     group->Clear();
 }
 
-// Purpose: Leaves one of the manager's groups for another one.
+// Leaves one of the manager's groups for another one.
 void CLobbyManager::SwitchGroup(const lobby::Group* newGroup, lobby::Group* group, const std::string* password) {
     if (!group->IsSame(newGroup)) {
         ReleaseGroup(group);
@@ -162,7 +158,7 @@ void CLobbyManager::ResetSelection() {
     selection_changed = 1;
 }
 
-// Purpose: Goes from the lobby's current state to another one.
+// Goes from the lobby's current state to another one.
 void CLobbyManager::ChangeState(std::uint32_t newState, const lobby::Group* group, const std::string* password) {
     if (suspended != 0 || newState == state) {
         return;
@@ -171,8 +167,7 @@ void CLobbyManager::ChangeState(std::uint32_t newState, const lobby::Group* grou
     EnterState(newState, group, password);
 }
 
-// Purpose: Enters a state of the lobby: joins its groups. `group` is the
-// chat room or game to go to, with its password.
+// Enters a state of the lobby: joins its groups. `group` is the chat room or game to go to, with its password.
 void CLobbyManager::EnterState(std::uint32_t newState, const lobby::Group* group, const std::string* password) {
     if (newState != kPreviousState) {
         state = newState;
@@ -228,7 +223,7 @@ void CLobbyManager::EnterState(std::uint32_t newState, const lobby::Group* group
     }
 }
 
-// Purpose: Leaves a state of the lobby: leaves its groups.
+// Leaves a state of the lobby: leaves its groups.
 void CLobbyManager::LeaveState(std::uint32_t oldState) {
     switch (oldState) {
     case LobbyState::kLobby:
@@ -268,8 +263,7 @@ void CLobbyManager::LeaveState(std::uint32_t oldState) {
     }
 }
 
-// Purpose: Joins a zone (in the list of zones) or a subject (in the info
-// pages) the player chose.
+// Joins a zone (in the list of zones) or a subject (in the info pages) the player chose.
 void CLobbyManager::JoinStateGroup(const lobby::Group* group, const std::string* password) {
     if (suspended != 0) {
         return;
@@ -285,8 +279,7 @@ void CLobbyManager::JoinStateGroup(const lobby::Group* group, const std::string*
     }
 }
 
-// Purpose: A copy of one of the current state's groups: the main one (0),
-// the first (1) or the second (2) of the inner ones.
+// A copy of one of the current state's groups: the main one (0), the first (1) or the second (2) of the inner ones.
 lobby::Group CLobbyManager::GetStateGroup(std::uint32_t which) {
     switch (state) {
     case LobbyState::kLobby: return lobby_group;
@@ -301,24 +294,22 @@ lobby::Group CLobbyManager::GetStateGroup(std::uint32_t which) {
 
 // ---- Chat -------------------------------------------------------------------
 
-// Purpose: Sends a line to the chat room the player is in.
+// Sends a line to the chat room the player is in.
 void CLobbyManager::SendGroupChat(const std::string* text) {
     if (suspended == 0 && chat_group.IsJoined()) {
         client->SendChatMessage(&chat_group, text);
     }
 }
 
-// Purpose: Hands the chat messages received since the last call to the
-// lobby screen.
+// Hands the chat messages received since the last call to the lobby screen.
 lobby::ChatMessages CLobbyManager::TakeChatMessages() {
     lobby::ChatMessages taken = chat_messages;
     chat_messages.Clear();
     return taken;
 }
 
-// Purpose: Opens a chat room of the player's own and goes to it; one with a
-// password belongs to the private rooms and has the player's name in front
-// of its description.
+// Opens a chat room of the player's own and goes to it; one with a password belongs to the private rooms and has the
+// player's name in front of its description.
 void CLobbyManager::CreateChatGroup(const std::string* name, const std::string* description,
                                     const std::string* password) {
     const bool open = *password == texts::kEmpty.c_str();
@@ -337,8 +328,7 @@ void CLobbyManager::CreateChatGroup(const std::string* name, const std::string* 
 
 // ---- Games ------------------------------------------------------------------
 
-// Purpose: Announces a game the player opens, in the chat room or the first
-// chosen option's list, and goes to it.
+// Announces a game the player opens, in the chat room or the first chosen option's list, and goes to it.
 void CLobbyManager::HostGame(std::uint32_t optionMask, const std::string* name, const framework::Guid* guid,
                              const std::string* map, std::uint32_t humans, std::uint32_t computers, std::uint32_t teams,
                              std::uint32_t mode, bool amazons) {
@@ -365,7 +355,7 @@ void CLobbyManager::HostGame(std::uint32_t optionMask, const std::string* name, 
     game_flag820 = 1;
 }
 
-// Purpose: Tells the lobby server the hosted game's new settings.
+// Tells the lobby server the hosted game's new settings.
 void CLobbyManager::UpdateGameGroup(const std::string* map, std::uint32_t humans, std::uint32_t computers,
                                     std::uint32_t teams, std::uint32_t ladder) {
     lobby::CLMGameDescription description(map, teams, computers, ladder);
@@ -375,8 +365,7 @@ void CLobbyManager::UpdateGameGroup(const std::string* map, std::uint32_t humans
                         data->GetData(), data->Size());
 }
 
-// Purpose: Announces that the hosted game may be joined by everybody: it is
-// linked to the first chosen option's group too.
+// Announces that the hosted game may be joined by everybody: it is linked to the first chosen option's group too.
 void CLobbyManager::StartGame(std::uint32_t mask) {
     lobby::Group option;
     for (int bit = 0; bit < kOptionBits; ++bit) {
@@ -393,7 +382,7 @@ void CLobbyManager::StartGame(std::uint32_t mask) {
     game_flag821 = 1;
 }
 
-// Purpose: The hosted game starts: takes it off the lists it is in.
+// The hosted game starts: takes it off the lists it is in.
 void CLobbyManager::UnlinkGameGroups() {
     for (lobby::Group& list : game_groups) {
         DebugLog(texts::kLobUnlink, list.GetId(), game_group.GetId());
@@ -402,20 +391,19 @@ void CLobbyManager::UnlinkGameGroups() {
     client->Forward_5cba60(kGameTimeout);
 }
 
-// Purpose: Sends the game's status (players, map...) to the lobby server
-// for the game group.
+// Sends the game's status (players, map...) to the lobby server for the game group.
 void CLobbyManager::SendGameStatus(const std::string* map, const lobby::GameStatuses& players, std::uint32_t flags,
                                    std::uint32_t winner, std::uint32_t tick) {
     client->SendGameStatus(&game_group, map, players, flags, winner, tick);
 }
 
-// Purpose: Whether the player hosts a game that is in the lobby.
+// Whether the player hosts a game that is in the lobby.
 bool CLobbyManager::CanToggleGameFlag() {
     return state == LobbyState::kGame && game_flag820 != 0 && (game_group.GetFlags() & kGroupFlagLinked) != 0 &&
            game_group.IsValid();
 }
 
-// Purpose: Whether the hosted game can still be announced to everybody.
+// Whether the hosted game can still be announced to everybody.
 bool CLobbyManager::CanStartGame() {
     return CanToggleGameFlag() && game_flag821 == 0 &&
            ((game_group.GetFlags() & kGroupFlagReady) != 0 || start_mode == LobbyState::kChat);
@@ -423,7 +411,7 @@ bool CLobbyManager::CanStartGame() {
 
 // ---- The game list's options ------------------------------------------------
 
-// Purpose: Chooses which games the list shows (one bit per option).
+// Chooses which games the list shows (one bit per option).
 void CLobbyManager::SetOptionMask(std::uint32_t mask) {
     if (state == LobbyState::kGameList) {
         for (int bit = 0; bit < kOptionBits; ++bit) {
@@ -433,7 +421,7 @@ void CLobbyManager::SetOptionMask(std::uint32_t mask) {
     option_mask = mask;
 }
 
-// Purpose: Joins or leaves the group of one of the game list's options.
+// Joins or leaves the group of one of the game list's options.
 void CLobbyManager::SetOption(bool on, std::uint32_t id) {
     const lobby::Group option = GroupWithId(id);
     std::int32_t index = zone_groups.IndexOf(option);
@@ -450,7 +438,7 @@ void CLobbyManager::SetOption(bool on, std::uint32_t id) {
     }
 }
 
-// Purpose: One sorted list of the games of all chosen options.
+// One sorted list of the games of all chosen options.
 lobby::Groups CLobbyManager::MergeGroupLists() {
     lobby::Groups merged;
     for (const lobby::Group& option : zone_groups) {
@@ -475,8 +463,8 @@ const CLobbyManager::Entry* CLobbyManager::SelectedEntry() {
     return found != texts.end() ? &found->second : nullptr;
 }
 
-// Purpose: Goes to the text before or after the selected one or to the
-// last; one that isn't received yet is selected when it arrives.
+// Goes to the text before or after the selected one or to the last; one that isn't received yet is selected when it
+// arrives.
 void CLobbyManager::MoveSelection(std::uint32_t direction) {
     enum Direction : std::uint32_t { kUp = 1, kDown = 2, kToLast = 4 };
     const std::int32_t current =
@@ -505,7 +493,7 @@ void CLobbyManager::MoveSelection(std::uint32_t direction) {
     selection_changed = 1;
 }
 
-// Purpose: Which ways the selection can move (MoveSelection's directions).
+// Which ways the selection can move (MoveSelection's directions).
 std::uint32_t CLobbyManager::GetSelectionPosition() {
     const std::int32_t index =
         selected_key != -1 ? FindEntry(static_cast<std::uint32_t>(selected_key)) : selected_index;
@@ -516,29 +504,29 @@ std::uint32_t CLobbyManager::GetSelectionPosition() {
     return (index > 0 ? 1u : 0u) | (index + 1 < count ? 2u : 0u) | (index + 1 != count ? 4u : 0u);
 }
 
-// Purpose: Whether the selection changed since the last call.
+// Whether the selection changed since the last call.
 bool CLobbyManager::TakeSelectionChanged() {
     const bool changed = selection_changed != 0;
     selection_changed = 0;
     return changed;
 }
 
-// Purpose: Whether the selected text is there (also: none is selected).
+// Whether the selected text is there (also: none is selected).
 bool CLobbyManager::FindSelectedEntry() { return selected_index == -1 || SelectedEntry() != nullptr; }
 
-// Purpose: The selection's position and the number of texts.
+// The selection's position and the number of texts.
 void CLobbyManager::GetSelection(std::uint32_t* index, std::uint32_t* count) {
     *index = static_cast<std::uint32_t>(selected_index);
     *count = entries.size();
 }
 
-// Purpose: The selected text's title.
+// The selected text's title.
 std::string CLobbyManager::GetSelectedText() {
     const Entry* const entry = SelectedEntry();
     return entry != nullptr ? entry->title : std::string();
 }
 
-// Purpose: The selected text's lines.
+// The selected text's lines.
 lobby::TextVector CLobbyManager::GetSelectedStrings() {
     const Entry* const entry = SelectedEntry();
     return entry != nullptr ? entry->lines : lobby::TextVector();

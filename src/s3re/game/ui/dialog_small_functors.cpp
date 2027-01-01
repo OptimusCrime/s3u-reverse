@@ -1,62 +1,3 @@
-// Small button and list functors of the menu dialogs whose starts Ghidra
-// missed (wip/b1-part3; re/extra_functions.tsv, kind manual). thiscall,
-// stored as member functors by the dialogs' constructors.
-//
-// CLogonDialog::OnCancel (0x00439f30; (a) ret 4): Lobby_ForgetLogin(1)
-//   (0x4399d0) on the dialog; EAX = its.
-// CLogonStatusDialog::OnCancel (0x0043ada0; (a) ret 4): Close(1) (0x43aa30);
-//   EAX = its.
-// CCreateGroupDialog::OnThirdButton (0x0043e770; (a) ret 4): on the group
-//   part +0x38, CScreenGroup::ShowChild 0x417090 (1, the element of +0x1e8
-//   (vbptr +0x1ec; 0 for a null member)), (1, +0x300 itself), (0, the
-//   element of the button +0x46c (vbptr +0x470)); then +0xb4 = *GuiImagePointer
-//   (0x5fac70 on +0xc4; (a local, 0x2001b)). EAX = GuiImagePointer's.
-// CLobbyDialog::OnExitButton (0x004427c0; (a) ret 4): +0x5ea4 = 1 (the
-//   flag the connection-lost path sets too), PostCommand(1, 0) (0x416140) on
-//   the element (vbptr +4). EAX = PostCommand's.
-// CLobbyDialog::OnEditActivated (0x00443d10; (sender) ret 4): the sender
-//   compared with the elements of the chat edit +0x2a5c (vbptr +0x2a60) and
-//   the private chat edits +0x4204 / +0x4294 / +0x4324 (vbptr + 4; 0 for a
-//   null member); on the first match its send button (+0x2aec, +0x43b4,
-//   +0x4434, +0x44b4) is stored at +0x5ea0 and made the default button
-//   (CDialog::SetDefaultButton 0x427920; EAX = its). No match: EAX = the
-//   last element compared.
-// CLobbyDialog::OnClosePrivateChat (0x00445bf0; (sender) ret 4): the
-//   sender compared with the elements of the private chats' buttons
-//   +0x43b4 / +0x4434 / +0x44b4 (vbptr + 4; 0 for a null member): the
-//   chat's partner id +0x5e70 / +0x5e74 / +0x5e78; none: Win32::
-//   ThrowAssertmentFailed 0x6119b0 ("Invalid sender", LobbyDialogs.cpp,
-//   1645), which throws. Id -1: nothing (EAX = the matching element).
-//   Otherwise under the shared data's (+0xc8) lock (GetLock 0x4672d0,
-//   CLock 0x60da00): a local LobbyClient::CPrivateChat(id) (0x5dc5f0, 0x17c
-//   bytes) handed to CLobbyClient::ClosePrivateChat 0x5dd6d0 on the shared
-//   data's client (+0x160), destroyed (0x5dc6f0); ~CLock 0x60da20 (EAX =
-//   its). Unwinding: the chat, then the lock.
-// CMapSelectDialog::OnCancel (0x00482c10; (a) ret 4): +0x2690 = 1 (hand back
-//   the map the dialog started with), PostCommand(1, 0).
-// CMapSelectDialog::OnOk (0x00482c30; (a) ret 4): when the map list +0x4d8
-//   has a selection (CListBox::GetSelection 0x41f3a0 != -1) and the map name
-//   (string +0x262c) differs from "" (an inlined compare(const char*): the
-//   common prefix, then the lengths), or else when the tab +0x2618 is 0
-//   (random map): +0x2690 = 0, PostCommand(2, 0) (EAX = its). Otherwise EAX
-//   = the tab.
-// CGameSetupDialog::OnCancel (0x004882e0; (a) ret 4): PostCommand(1, 0).
-// CGameLaunchDialog::OnHoverOn / OnHoverOff (0x0048c530 / 0x0048c540; (a)
-//   ret 4): +0xcd = 1 / 0 (the buttons' +0x3c / +0x40 functors). EAX is the
-//   caller's in the original (ours returns `this`; functor callers don't
-//   use it).
-// CGameLaunchDialog::OnReadyCell (0x0048d930; (column, row, c) ret 0xc):
-//   unless GameSettings::FirstSetupHasParty (AL; EAX = its): the shared
-//   data's (+0xc4) state +8 read under its lock (a Win32::CLock built and
-//   destroyed around the read); state 4 or 5 only (else EAX = ~CLock's);
-//   the row's player id (PlayerIdForRow 0x4916d0; -1: EAX = -1); when its
-//   setup's +0x10 (GetMemberDword10 0x49f4d0) is the local player id
-//   (0x434cb0; else EAX = that id) its ready flag is toggled:
-//   SetFlag54(!Flag54) (0x49f610 / 0x49f600 on GameSettings::PlayerSetup
-//   0x4351e0, called for each). EAX = SetFlag54's. The original passes the
-//   bool as `sete dl` with the rest of EDX left from Flag54; SetFlag54 reads
-//   the low byte only.
-
 #include "game/framework/win32_errors.h"
 #include "game/ui/lobby_serial_prompt.h"
 #include "game/framework/critical_section.h"
@@ -104,34 +45,31 @@ std::uint32_t PostResult(const ui::CDialog* self, std::uint32_t result) {
 
 }  // namespace
 
-// Purpose: The logon dialog's Cancel button: closes it without logging on
-// (and probably forgets the half-entered login).
+// The logon dialog's Cancel button: closes it without logging on (and probably forgets the half-entered login).
 void CLogonDialog::OnCancel(ui::CScreenElement*) { Lobby_ForgetLogin(this, 1); }
 
-// Purpose: The Cancel button of the "logging on" status dialog.
+// The Cancel button of the "logging on" status dialog.
 void CLogonStatusDialog::OnCancel(ui::CScreenElement*) { Close(1); }
 
-// Purpose: The create-group dialog's third button: shows the extra fields,
-// hides the button and switches to the larger background (probably the
-// "more options" view).
+// The create-group dialog's third button: shows the extra fields, hides the button and switches to the larger
+// background (probably the "more options" view).
 const gfx::GfxDword* CCreateGroupDialog::OnThirdButton(ui::CScreenElement*) {
     ShowChild(1, password_edit.Element());
     ShowChild(1, &password_caption);
     ShowChild(0, third_button.Element());
-    gfx::GfxDword image;  // GuiImagePointer's output (an uninitialized local in the original)
+    gfx::GfxDword image;
     const gfx::GfxDword* const got = graphics->GuiImagePointer(&image, kExpandedImage);
     background = *got;
     return got;
 }
 
-// Purpose: The lobby's exit button (the side menu's last): marks the lobby as left and closes it.
+// The lobby's exit button (the side menu's last): marks the lobby as left and closes it.
 std::uint32_t CLobbyDialog::OnExitButton(ui::CScreenElement*) {
     leaving = 1;
     return PostResult(this, kResultBack);
 }
 
-// Purpose: When one of the lobby's text fields becomes active, its send
-// button becomes the default (Enter) button.
+// When one of the lobby's text fields becomes active, its send button becomes the default (Enter) button.
 const void* CLobbyDialog::OnEditActivated(ui::CScreenElement* sender) {
     const struct {
         const ui::CEditControl* edit;
@@ -140,7 +78,7 @@ const void* CLobbyDialog::OnEditActivated(ui::CScreenElement* sender) {
                   {&private_edits[0], &private_send_buttons[0]},
                   {&private_edits[1], &private_send_buttons[1]},
                   {&private_edits[2], &private_send_buttons[2]}};
-    const ui::CScreenElement* element = nullptr;  // (the callers ignore the result: what EAX held)
+    const ui::CScreenElement* element = nullptr;  // nobody reads the result
     for (const auto& pair : kEdits) {
         element = pair.edit->Element();
         if (sender == element) {
@@ -151,8 +89,7 @@ const void* CLobbyDialog::OnEditActivated(ui::CScreenElement* sender) {
     return element;
 }
 
-// Purpose: One of the lobby's private chat windows is closed (its button):
-// the lobby client ends the chat with that partner.
+// One of the lobby's private chat windows is closed (its button): the lobby client ends the chat with that partner.
 void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
     ui::CScreenElement* element = nullptr;
     std::uint32_t partner = kNoPartner;
@@ -176,14 +113,13 @@ void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
     shared->lobby_client->ClosePrivateChat(&chat);
 }
 
-// Purpose: The map choice's Cancel button: keeps the map chosen before.
+// The map choice's Cancel button: keeps the map chosen before.
 void CMapSelectDialog::OnCancel(ui::CScreenElement*) {
     use_map2654 = 1;
     PostResult(this, kResultBack);
 }
 
-// Purpose: The map choice's OK button: accepts a chosen map (or the random
-// map tab).
+// The map choice's OK button: accepts a chosen map (or the random map tab).
 void CMapSelectDialog::OnOk(ui::CScreenElement*) {
     bool accept = false;
     if (map_list.GetSelection() != kNoSelection) {
@@ -196,24 +132,22 @@ void CMapSelectDialog::OnOk(ui::CScreenElement*) {
     PostResult(this, kResultOk);
 }
 
-// Purpose: The free-game setup's Cancel button.
+// The free-game setup's Cancel button.
 void CGameSetupDialog::OnCancel(ui::CScreenElement*) { PostResult(this, kResultBack); }
 
-// Purpose: The launch screen notes that the mouse is over one of its
-// buttons (probably for the idle handler).
+// The launch screen notes that the mouse is over one of its buttons (probably for the idle handler).
 s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOn(ui::CScreenElement*) {
     hover = 1;
-    return this;  // the caller's EAX in the original
+    return this;
 }
 
-// Purpose: The launch screen notes that the mouse left its buttons.
+// The launch screen notes that the mouse left its buttons.
 s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOff(ui::CScreenElement*) {
     hover = 0;
-    return this;  // the caller's EAX in the original
+    return this;
 }
 
-// Purpose: A click into the launch screen's Ready column: the host toggles
-// its own ready flag while the session is open.
+// A click into the launch screen's Ready column: the host toggles its own ready flag while the session is open.
 void CGameLaunchDialog::OnReadyCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t) {
     auto* settings = &g_gameSettings;
     const std::uint32_t hosts = settings->FirstSetupHasParty();

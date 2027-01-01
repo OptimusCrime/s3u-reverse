@@ -1,7 +1,3 @@
-// CConnectionDialog::OnProviderSelected (0x0047db90; Dirk\netdialogs.cpp;
-// b3-part8): thiscall (sender, index) ret 8, the CSelectFunctor (+0x170)
-// of the "Type of Network" list (+0x144).
-
 #include "game/framework/critical_section.h"
 #include "game/framework/running_session.h"
 #include "game/framework/framework_layout.h"
@@ -40,10 +36,8 @@ void SelectConnection(CConnectionDialog* self) {
 
 }  // namespace
 
-// Purpose: The connection dialog's network type list: when a
-// connection is picked, shows the IP address field and
-// tells the menu's net thread to drop the current connection (refused while
-// a network task runs).
+// The connection dialog's network type list: when a connection is picked, shows the IP address field and tells the
+// menu's net thread to drop the current connection (refused while a network task runs).
 void CConnectionDialog::OnProviderSelected(ui::CScreenElement* /*sender*/, std::int32_t /*index*/) {
     if (shared->busy != 0) {
         ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy);

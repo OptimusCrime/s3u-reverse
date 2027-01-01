@@ -1,23 +1,3 @@
-// Menus::priv::CLoadGameDialog::FillCampaignList (0x0047ad90;
-// Dirk\netdialogs.cpp, b3-part2). thiscall, no arguments; EAX = the
-// number of missions looked at (the loop counter at its end).
-//
-//   The list view (+0x120): Clear 0x423a20, a column (0x900e6, 0, 400,
-//   32, 0) 0x423d30. The mission index vector (+0x100, a Watcom int
-//   vector: data +0x108, +0x10c, +0x110, count +0x114) cleared inline:
-//   operator delete(data) 0x61e4ef, +0x110 = min(+0x110, 0) (as the
-//   original computes it: kept when negative, else 0), the others 0.
-//   Missions: 24 (three campaigns of 8), 48 with the second mission CD
-//   (GameConfig 0x7a7af0, 0x413bc0), 72 with the Amazons (0x413bd0: two
-//   campaigns of 12). For each mission i that the configuration has
-//   unlocked (0x413ee0 (i)): a list row (0x4240f0 (-1, 0)), the index i
-//   inserted at the vector's end (0x428d10 (count, &i)), the label
-//   sprintf("%i. %s", number in its campaign, campaign name (TextAddress
-//   (id, -1) on +0xc4)) 0x61f27e into a 1 KB buffer, the label string
-//   built inline (inline_message_kit.h BuildMessage: states 0..2), the
-//   row's cell 0 set (0x4245c0 (row, 0, &label); state 3: ~string), the
-//   label erased (state 4: _Tidy_free) and _Tidy(true).
-
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -84,8 +64,7 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t mission) {
 
 S3RE_METHOD(0x0047ad90, CLoadGameDialog::FillCampaignList);
 
-// Purpose: Fills the load dialog's list with the campaign missions the
-// player has unlocked, labelled "number. campaign".
+// Fills the load dialog's list with the campaign missions the player has unlocked, labelled "number. campaign".
 void CLoadGameDialog::FillCampaignList() {
     std::int32_t missions = kMissionsBase;
     list.Clear();

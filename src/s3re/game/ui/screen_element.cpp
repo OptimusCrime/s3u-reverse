@@ -1,40 +1,6 @@
-// CScreenElement, the base class of the menu and in-game UI controls
-// (Dirk\dialog.cpp; RTTI name), its message plumbing, the dialog globals
-// next to it, and the first members of a derived group class that reach it
-// through a virtual base.
-//
-// CScreenElement layout (vtable 0x655a68; all thiscall):
-//   +0x00 vtable
-//   +0x04 dword, 0x1111 after construction: the background fill colour
-//         (vf11, FillBackground)
-//   +0x08 RECT: left, top, right, bottom (screen coordinates)
-//   +0x18 parent: a container object; its own vbtable at +4 leads to its
-//         CScreenElement-like virtual base, whose vtable is used
-//   +0x1c byte: has the focus (set by vf03 SetFocus, cleared by vf04)
-//   +0x1d byte: the mouse is inside (TrackMouse)
-//   +0x1e byte: needs redrawing (set by construction and vf07, cleared after
-//         drawing)
-//   +0x1f byte: set by vf06; when set, vf11 does not fill the background
-//         (probably "transparent")
-// Virtual slots used here (byte offsets): 0x04 parent: remove child, 0x0c
-// parent: child got the focus, 0x1c parent: invalidate, 0x20 accepts message
-// (pointer to it), 0x24 handle message, 0x28 / 0x2c draw, 0x30..0x58
-// per-message-type handlers (5-dword message by value; 0x54 without it),
-// 0x5c / 0x60 mouse entered / left, 0x64 focus changed (bool), 0x68 parent
-// changed (bool: attached), 0x6c shown on / removed from a screen (bool),
-// 0x70 moved (rect, delta), 0x74 resized (rect, size delta), 0x78 GetScreen
-// (the CScreen the element is on: the base asks its parent, CScreen 0x417f90
-// returns itself). Message type 0x10 (slot 0x30) is the left button going
-// down (re/ui_classes.md).
-//
-// Messages are 20-byte records passed by value: byte +0 type (1, 2, 3, 0x20,
-// 0x30, 0x40: mouse messages, see WantsMessage), words +8 / +0xa x / y.
-//
-// The group class (our name; constructed by 0x416c70 and others) has a
-// vbtable at this-0x7c (from the subobject these methods get) leading to its
-// CScreenElement virtual base, a focus child at this-0x58 and a byte at
-// this-0x78. The 0x429xxx functions are this-adjusting entry points of
-// derived classes that forward to them.
+// CScreenElement, the base class of the menu and in-game UI controls: rectangle, focus, messages, drawing; the dialogs'
+// drawing resources next to it; and the members of CScreenGroup, CControl and CGroupControl that override its. Layouts
+// in re/ui_classes.md.
 
 #include "game/ui/screen_element.h"
 #include "game/graphics/direct_draw.h"
@@ -87,11 +53,9 @@ std::uint32_t Dialog_Color(std::uint32_t index);
 gfx::CGraphicsData* Dialog_GraphicsData();
 void* Dialog_Pen();
 
-// ---------------------------------------------------------------------------
-// Construction and destruction
-// ---------------------------------------------------------------------------
+// ---- Construction and destruction ----
 
-// Purpose: Constructor of a UI element with an empty rectangle.
+// Constructor of a UI element with an empty rectangle.
 ui::CScreenElement::CScreenElement()
     : background(kDefaultBackground),
       rect{},
@@ -105,7 +69,7 @@ ui::CScreenElement::CScreenElement()
 ui::CScreenElement::CScreenElement(const PixelRect* place)
     : background(kDefaultBackground), rect(*place), parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1) {}
 
-// Purpose: Destructor of a UI element: removes it from its parent.
+// Destructor of a UI element: removes it from its parent.
 ui::CScreenElement::~CScreenElement() noexcept(false) {
     if (parent != nullptr) {
         parent->RemoveChild(this);
@@ -116,20 +80,16 @@ S3RE_METHOD(0x00415610, ui::CScreenElement::CScreenElement);
 
 S3RE_METHOD(0x004156b0, ui::CScreenElement::~CScreenElement);
 
-// ---------------------------------------------------------------------------
-// Rectangle
-// ---------------------------------------------------------------------------
+// ---- Rectangle ----
 
 S3RE_METHOD(0x004156d0, ui::CScreenElement::Rect);
 
-// Purpose: The element's screen rectangle.
+// The element's screen rectangle.
 PixelRect* ui::CScreenElement::Rect() { return &rect; }
 
 S3RE_METHOD(0x004156e0, ui::CScreenElement::SetRect);
 
-// Purpose: Moves and/or resizes an element and tells it (virtual "moved"
-// and "resized" handlers, with the change). EAX: the "resized" handler's
-// result, or 0.
+// Moves and/or resizes an element and tells it (virtual "moved" and "resized" handlers, with the change).
 std::uint32_t ui::CScreenElement::SetRect(const PixelRect* rect) {
     PixelRect& own = this->rect;
     // Everything is read before the copy, as in the original (rect may
@@ -151,7 +111,7 @@ std::uint32_t ui::CScreenElement::SetRect(const PixelRect* rect) {
 
 S3RE_METHOD(0x00415780, ui::CScreenElement::MoveBy);
 
-// Purpose: Moves an element by an offset.
+// Moves an element by an offset.
 std::uint32_t ui::CScreenElement::MoveBy(std::int32_t dx, std::int32_t dy) {
     const PixelRect& own = rect;
     const PixelRect moved{own.left + dx, own.top + dy, own.right + dx, own.bottom + dy};
@@ -160,8 +120,7 @@ std::uint32_t ui::CScreenElement::MoveBy(std::int32_t dx, std::int32_t dy) {
 
 S3RE_METHOD(0x00415800, ui::CScreenElement::ContainsPoint);
 
-// Purpose: Whether a screen point (16-bit coordinates) lies inside the
-// element.
+// Whether a screen point (16-bit coordinates) lies inside the element.
 std::uint32_t ui::CScreenElement::ContainsPoint(std::uint32_t x, std::uint32_t y) {
     const PixelPoint point{static_cast<std::int32_t>(x & 0xffff), static_cast<std::int32_t>(y & 0xffff)};
     return PointInside(rect, point) ? 1 : 0;
@@ -169,8 +128,7 @@ std::uint32_t ui::CScreenElement::ContainsPoint(std::uint32_t x, std::uint32_t y
 
 S3RE_METHOD(0x00415b20, ui::CScreenElement::IntersectRects);
 
-// Purpose: The overlap of two rectangles (a helper that ignores the
-// element it is called on).
+// The overlap of two rectangles (a helper that ignores the element it is called on).
 PixelRect* ui::CScreenElement::IntersectRects(PixelRect* out, const PixelRect* a, const PixelRect* b) {
     PixelRect overlap;
     Intersect(&overlap, *a, *b);
@@ -178,14 +136,11 @@ PixelRect* ui::CScreenElement::IntersectRects(PixelRect* out, const PixelRect* a
     return out;
 }
 
-// ---------------------------------------------------------------------------
-// Parent, focus, redraw
-// ---------------------------------------------------------------------------
+// ---- Parent, focus, redraw ----
 
 S3RE_METHOD(0x004157d0, ui::CScreenElement::SetParent);
 
-// Purpose: Puts the element into a container (or takes it out with null)
-// and tells it.
+// Puts the element into a container (or takes it out with null) and tells it.
 std::uint32_t ui::CScreenElement::SetParent(ui::CScreenGroup* parent) {
     if (this->parent == parent) {
         return parent != nullptr ? 1 : 0;
@@ -196,19 +151,17 @@ std::uint32_t ui::CScreenElement::SetParent(ui::CScreenGroup* parent) {
 
 S3RE_METHOD(0x00415830, ui::CScreenElement::NeedsRedraw);
 
-// Purpose: Whether the element must be drawn again. Only AL is the result.
+// Whether the element must be drawn again.
 std::uint32_t ui::CScreenElement::NeedsRedraw() { return needs_redraw; }
 
 S3RE_METHOD(0x00415840, ui::CScreenElement::IsOffScreen);
 
-// Purpose: Whether the element is not on a screen (GetScreen, slot 0x78,
-// returns 0). Was IsQuery78Zero.
+// Whether the element is not on a screen.
 std::uint32_t ui::CScreenElement::IsOffScreen() { return GetScreen() == nullptr ? 1 : 0; }
 
 S3RE_METHOD(0x00415ba0, ui::CScreenElement::SetFocus);
 
-// Purpose: Gives the element the keyboard focus: tells the parent, then the
-// element itself.
+// Gives the element the keyboard focus: tells the parent, then the element itself.
 std::uint32_t ui::CScreenElement::SetFocus(ui::CScreenElement* /*unused*/) {
     has_focus = 1;
     if (ui::CScreenGroup* const parent = this->parent; parent != nullptr) {
@@ -219,8 +172,7 @@ std::uint32_t ui::CScreenElement::SetFocus(ui::CScreenElement* /*unused*/) {
 
 S3RE_METHOD(0x00415bd0, ui::CScreenElement::KillFocus);
 
-// Purpose: Takes the focus away from the element (and tells it, if it had
-// it). EAX is not used by callers.
+// Takes the focus away from the element (and tells it, if it had it).
 std::uint32_t ui::CScreenElement::KillFocus() {
     std::uint32_t result = 0;
     if (has_focus != 0) {
@@ -232,8 +184,7 @@ std::uint32_t ui::CScreenElement::KillFocus() {
 
 S3RE_METHOD(0x00415bf0, ui::CScreenElement::Invalidate);
 
-// Purpose: Marks the element for redrawing and passes that on to its
-// parent.
+// Marks the element for redrawing and passes that on to its parent.
 std::uint32_t ui::CScreenElement::Invalidate() {
     needs_redraw = 1;
     ui::CScreenGroup* const parent = this->parent;
@@ -245,10 +196,8 @@ std::uint32_t ui::CScreenElement::Invalidate() {
 
 S3RE_METHOD(0x00415ca0, ui::CScreenElement::OnParentChanged);
 
-// Purpose: Called by SetParent when the element gets or loses its parent
-// (vtable slot 26, 0x68): tells the element it is now shown on a screen
-// (slot 27, 0x6c, with 1) if the new parent chain reaches a screen, or that
-// it was removed from it (0 when detached). Was CScreenElement::Enable.
+// Called by SetParent when the element gets or loses its parent: tells the element that it is now shown on a screen, if
+// the new parent chain reaches one, or that it was removed from it.
 std::uint32_t ui::CScreenElement::OnParentChanged(std::uint32_t attached) {
     if (static_cast<std::uint8_t>(attached) == 0) {
         return OnShow(0u);
@@ -262,8 +211,7 @@ std::uint32_t ui::CScreenElement::OnParentChanged(std::uint32_t attached) {
 
 S3RE_METHOD(0x004160d0, ui::CScreenElement::GetScreen);
 
-// Purpose: The screen (CScreen) the element is on: asks the parent (slot
-// 0x78), 0 without a parent. Was ParentQuery78.
+// The screen (CScreen) the element is on: asks the parent, null without one.
 ui::CScreenGroup* ui::CScreenElement::GetScreen() {
     ui::CScreenGroup* const parent = this->parent;
     if (parent == nullptr) {
@@ -274,21 +222,17 @@ ui::CScreenGroup* ui::CScreenElement::GetScreen() {
 
 S3RE_METHOD(0x00416c60, ui::CScreenElement::SetFlag1F);
 
-// Purpose: Sets byte +0x1f of the element (meaning unknown; the argument is
-// ignored).
+// Sets byte +0x1f of the element (meaning unknown; the argument is ignored).
 std::uint32_t ui::CScreenElement::SetFlag1F(std::uint32_t /*unused*/) {
     flag1f = 1;
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// Messages and drawing
-// ---------------------------------------------------------------------------
+// ---- Messages and drawing ----
 
 S3RE_METHOD(0x00415850, ui::CScreenElement::OnMessage);
 
-// Purpose: Entry point for an input message: the element takes it if its
-// "accepts" check agrees, then handles it.
+// Entry point for an input message: the element takes it if its "accepts" check agrees, then handles it.
 std::uint32_t ui::CScreenElement::OnMessage(Message message) {
     has_focus = 1;
     const std::uint32_t accepted = WantsMessage(&message);
@@ -300,9 +244,8 @@ std::uint32_t ui::CScreenElement::OnMessage(Message message) {
 
 S3RE_METHOD(0x00415890, ui::CScreenElement::WantsMessage);
 
-// Purpose: Whether a message concerns this element: always for the types
-// 1, 2, 3, 0x20, 0x30 and 0x40, otherwise if its position lies inside.
-// Only AL is the result.
+// Whether a message concerns this element: always for the types 1, 2, 3, 0x20, 0x30 and 0x40, otherwise if its position
+// lies inside.
 std::uint32_t ui::CScreenElement::WantsMessage(const Message* message) {
     namespace type = ui::message_type;
     switch (message->type) {
@@ -318,8 +261,8 @@ std::uint32_t ui::CScreenElement::WantsMessage(const Message* message) {
 
 S3RE_METHOD(0x004158d0, ui::CScreenElement::RouteMessage);
 
-// Purpose: Passes a message to the element's handler for its type (one
-// virtual function per type); 0 for types it has no handler for.
+// Passes a message to the element's handler for its type (one virtual function per type); 0 for types it has no handler
+// for.
 std::uint32_t ui::CScreenElement::RouteMessage(Message message) {
     namespace type = ui::message_type;
     switch (message.type) {
@@ -340,8 +283,7 @@ std::uint32_t ui::CScreenElement::RouteMessage(Message message) {
 
 S3RE_METHOD(0x00415c10, ui::CScreenElement::TrackMouse);
 
-// Purpose: Notices the mouse entering or leaving the element (from a
-// message's position) and calls the matching handler once.
+// Notices the mouse entering or leaving the element (from a message's position) and calls the matching handler once.
 std::uint32_t ui::CScreenElement::TrackMouse(Message message) {
     const std::uint32_t x = message.x;
     const std::uint32_t y = message.y;
@@ -363,8 +305,7 @@ std::uint32_t ui::CScreenElement::TrackMouse(Message message) {
 
 S3RE_METHOD(0x00415aa0, ui::CScreenElement::DrawClipped);
 
-// Purpose: Draws the part of the element inside a clip rectangle (if any),
-// then marks it as drawn.
+// Draws the part of the element inside a clip rectangle (if any), then marks it as drawn.
 void ui::CScreenElement::DrawClipped(framework::CSurface* surface, const PixelRect* clip) {
     PixelRect visible;
     Intersect(&visible, *clip, *this->Rect());
@@ -377,8 +318,7 @@ void ui::CScreenElement::DrawClipped(framework::CSurface* surface, const PixelRe
 
 S3RE_METHOD(0x00415af0, ui::CScreenElement::Draw);
 
-// Purpose: Draws the element into a rectangle unless it is empty, then
-// marks it as drawn.
+// Draws the element into a rectangle unless it is empty, then marks it as drawn.
 std::uint32_t ui::CScreenElement::Draw(framework::CSurface* surface, const PixelRect* rect,
                                        const PixelRect* /*unused*/) {
     std::uint32_t result = static_cast<std::uint32_t>(IsEmpty(*rect));
@@ -389,32 +329,26 @@ std::uint32_t ui::CScreenElement::Draw(framework::CSurface* surface, const Pixel
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// Dialog globals (0x7a8020..0x7a8240): the drawing resources of the menu
-// screens, filled by Dialog::Init (0x416190) and freed by Dialog::Shutdown
-// (0x416760)
-// ---------------------------------------------------------------------------
+// ---- Dialog globals: the drawing resources of the menu screens, filled by Dialog::Init ----
 
 S3RE_FUNCTION(0x00416870, Dialog_Surface);
 
-// Purpose: The DirectDraw surface the dialogs draw on with GDI (0x7a823c).
+// The DirectDraw surface the dialogs draw on with GDI (0x7a823c).
 framework::CSurface* Dialog_Surface() { return g_dialogSurface; }
 
 S3RE_FUNCTION(0x004168c0, Dialog_GraphicsData);
 
-// Purpose: The graphics data (CGraphicsData*) the dialogs take texts and GUI
-// images from (0x7a8238).
+// The graphics data (CGraphicsData*) the dialogs take texts and GUI images from (0x7a8238).
 gfx::CGraphicsData* Dialog_GraphicsData() { return g_dialogGraphicsData; }
 
 S3RE_FUNCTION(0x00416c50, Dialog_Pen);
 
-// Purpose: The pen the dialogs draw the cursor and frames with (0x7a8240).
+// The pen the dialogs draw the cursor and frames with (0x7a8240).
 void* Dialog_Pen() { return g_dialogPen; }
 
 S3RE_FUNCTION(0x00416880, Dialog_PixelFormat);
 
-// Purpose: Copies out the pixel format (DDPIXELFORMAT, 32 bytes at
-// 0x7a8020) of the dialogs' drawing surface.
+// Copies out the pixel format (DDPIXELFORMAT, 32 bytes at 0x7a8020) of the dialogs' drawing surface.
 void* Dialog_PixelFormat(void* out) {
     auto* to = static_cast<std::uint32_t*>(out);
     for (int i = 0; i < kPixelFormatDwords; ++i) {
@@ -425,22 +359,20 @@ void* Dialog_PixelFormat(void* out) {
 
 S3RE_FUNCTION(0x004168a0, Dialog_Font);
 
-// Purpose: A dialog font by index (font table 0x7a809c).
+// A dialog font by index (font table 0x7a809c).
 void* Dialog_Font(std::uint32_t index) { return g_dialogFonts[index]; }
 
 S3RE_FUNCTION(0x004168b0, Dialog_Color);
 
-// Purpose: A dialog colour by index (colour table 0x7a8064, 14 entries).
+// A dialog colour by index (colour table 0x7a8064, 14 entries).
 std::uint32_t Dialog_Color(std::uint32_t index) { return g_dialogColors[index]; }
 
-// ---------------------------------------------------------------------------
-// Group class (virtual base CScreenElement through the vbtable at this-0x7c)
-// ---------------------------------------------------------------------------
+// ---- CScreenGroup: the container of child elements ----
 
 S3RE_METHOD(0x00417100, ui::CScreenGroup::WantsMessage);
 
-// Purpose: Whether a message concerns a group: if it concerns its element
-// part, or unless its byte -0x78 (probably "only inside") is set. AL only.
+// Whether a message concerns a group: if it concerns its element part, or unless its byte -0x78 (probably "only
+// inside") is set.
 std::uint32_t ui::CScreenGroup::WantsMessage(const Message* message) {
     if (static_cast<std::uint8_t>(Element()->CScreenElement::WantsMessage(message)) != 0) {
         return 1;
@@ -450,8 +382,7 @@ std::uint32_t ui::CScreenGroup::WantsMessage(const Message* message) {
 
 S3RE_METHOD(0x00417650, ui::CScreenGroup::SetFocus);
 
-// Purpose: Gives a group the focus and records which child has it,
-// telling the previous child (virtual 0x10).
+// Gives a group the focus and records which child has it, telling the previous child (virtual 0x10).
 std::uint32_t ui::CScreenGroup::SetFocus(ui::CScreenElement* child) {
     const std::uint32_t result = Element()->CScreenElement::SetFocus(child);
     auto* const old = focus;
@@ -467,8 +398,7 @@ std::uint32_t ui::CScreenGroup::SetFocus(ui::CScreenElement* child) {
 
 S3RE_METHOD(0x00417680, ui::CScreenGroup::KillFocus);
 
-// Purpose: Takes the focus from a group and from its focused child. Only AL
-// of EAX is defined.
+// Takes the focus from a group and from its focused child.
 std::uint32_t ui::CScreenGroup::KillFocus() {
     auto* const old = focus;
     focus = nullptr;
@@ -480,44 +410,25 @@ std::uint32_t ui::CScreenGroup::KillFocus() {
 
 S3RE_METHOD(0x00429d70, ui::CGroupControl::SetFocus);
 
-// Purpose: A derived class's copy of the group's SetFocus (same object
-// pointer).
+// A derived class's copy of the group's SetFocus (same object pointer).
 std::uint32_t ui::CGroupControl::SetFocus(ui::CScreenElement* child) { return CScreenGroup::SetFocus(child); }
 
 S3RE_METHOD(0x00429df0, ui::CGroupControl::WantsMessage);
 
-// Purpose: A derived class's copy of the group's WantsMessage.
+// A derived class's copy of the group's WantsMessage.
 std::uint32_t ui::CGroupControl::WantsMessage(const Message* message) { return CScreenGroup::WantsMessage(message); }
 
 S3RE_METHOD(0x00429fd0, ui::CGroupControl::OnParentChanged);
 
-// Purpose: A derived class's parent-changed handler (slot 26), forwarded to
-// its CScreenElement part (vbtable at this-0xb4: the vbptr of the control
-// part whose "this" is this-0x7c, as in CGroupControl).
+// A derived class's parent-changed handler: the element's.
 std::uint32_t ui::CGroupControl::OnParentChanged(std::uint32_t attached) {
     return Element()->CScreenElement::OnParentChanged(attached);
 }
 
-// CStaticControl (RTTI name; vtable 0x6560d8): a CScreenElement with its
-// own vtable (probably static text or pictures in the menus).
-
-// Purpose: Constructor of a static control (probably a text or picture
-// element of a menu) at a screen rectangle.
+// Constructor of a static control (probably a text or picture element of a menu) at a screen rectangle.
 ui::CStaticControl::CStaticControl(const PixelRect* place) : CScreenElement(place) {}
 
 S3RE_METHOD(0x0041c3c0, ui::CStaticControl::CStaticControl);
-
-// ---------------------------------------------------------------------------
-// CScreenGroup: the container of child elements (the "group class" above;
-// RTTI name CScreenGroup). Its children are a Watcom pointer vector at
-// this-0x74 (length at this-0x60), its CScreenElement
-// base is reached through the vbtable at this-0x7c, a child that has
-// captured the input is at this-0x50 (our reading of 0x417130) and the
-// focused child at this-0x58. Every access to a child goes through the
-// vector's operator[] bounds check, inlined by the compiler; ours use
-// PtrVector::Index, which behaves the same (an index can only be out of range
-// when a child's virtual call changed the vector).
-// ---------------------------------------------------------------------------
 
 namespace {
 
@@ -529,8 +440,7 @@ CScreenElement* Child(CScreenGroup* group, std::uint32_t index) {
 
 S3RE_METHOD(0x00417be0, ui::CScreenGroup::SetFlag1F);
 
-// Purpose: Sets the group's flag +0x1f (vf06, meaning unknown) and passes
-// the call on to every child. EAX: the last child's result, or 0.
+// Sets the flag +0x1f of the group (meaning unknown) and passes the call on to every child.
 std::uint32_t ui::CScreenGroup::SetFlag1F(std::uint32_t argument) {
     Element()->CScreenElement::SetFlag1F(argument);
     std::uint32_t result = 0;
@@ -542,9 +452,7 @@ std::uint32_t ui::CScreenGroup::SetFlag1F(std::uint32_t argument) {
 
 S3RE_METHOD(0x00417ab0, ui::CScreenGroup::OnMoved);
 
-// Purpose: The "moved" handler of a group: moves every child by the same
-// offset. The base's handler (0x45c380) is empty. EAX: the last child's
-// MoveBy result, or 0.
+// The "moved" handler of a group: moves every child by the same offset. The base's handler (0x45c380) is empty.
 std::uint32_t ui::CScreenGroup::OnMoved(const PixelRect* /*rect*/, const std::int32_t* delta) {
     std::uint32_t result = 0;
     for (std::uint32_t i = 0; i < children.size(); ++i) {
@@ -555,9 +463,8 @@ std::uint32_t ui::CScreenGroup::OnMoved(const PixelRect* /*rect*/, const std::in
 
 S3RE_METHOD(0x00417480, ui::CScreenGroup::Draw);
 
-// Purpose: Draws a group: its own background, then every child clipped to
-// the area being drawn (the first or second rectangle, by byte -0x78), then
-// clears the group's "needs redraw" byte. EAX: the child count.
+// Draws a group: its own background, then every child clipped to the area being drawn (the first or second rectangle,
+// by byte -0x78), then clears the group's "needs redraw" byte.
 std::uint32_t ui::CScreenGroup::Draw(framework::CSurface* surface, const PixelRect* rectA, const PixelRect* rectB) {
     Element()->CScreenElement::Draw(surface, rectA, rectB);
     for (std::uint32_t i = 0; i < children.size(); ++i) {
@@ -572,14 +479,9 @@ std::uint32_t ui::CScreenGroup::Draw(framework::CSurface* surface, const PixelRe
 
 S3RE_METHOD(0x00417130, ui::CScreenGroup::RouteMessage);
 
-// Purpose: Message handling of a group: a child that captured the input
-// gets the message first; otherwise the group's own handlers, then the
-// focused child (types 1..3, probably keys), all children (0x30, 0x16) or
-// the first child that accepts it (other types). AL: handled.
-//
-// Known difference: when the capturing child declines the message, the
-// original returns an uninitialized stack byte in AL; ours returns 0 (not
-// handled).
+// Message handling of a group: a child that captured the input gets the message first; otherwise the group's own
+// handlers, then the focused child (types 1..3, probably keys), all children (0x30, 0x16) or the first child that
+// accepts it (other types).
 std::uint32_t ui::CScreenGroup::RouteMessage(Message message) {
     if (ui::CScreenElement* const captured = this->captured; captured != nullptr) {
         const std::uint32_t accepted = captured->WantsMessage(&message);
@@ -621,9 +523,7 @@ std::uint32_t ui::CScreenGroup::RouteMessage(Message message) {
 
 S3RE_METHOD(0x004176b0, ui::CScreenGroup::OnMouseMove);
 
-// Purpose: Mouse movement over a group: tracks entering/leaving for the
-// group and each child. AL is 0 (not handled); the rest of EAX is the last
-// TrackMouse result, or 0.
+// Mouse movement over a group: tracks entering/leaving for the group and each child.
 std::uint32_t ui::CScreenGroup::OnMouseMove(Message message) {
     Element()->TrackMouse(message);
     std::uint32_t result = 0;
@@ -633,55 +533,36 @@ std::uint32_t ui::CScreenGroup::OnMouseMove(Message message) {
     return result & ~0xffu;
 }
 
-// The same members in the vtables of derived classes (CGroupControl,
-// CDialog, the menu dialogs; CScreen for 0x417f60).
-
 S3RE_METHOD(0x00429dd0, ui::CGroupControl::SetFlag1F);
 
-// Purpose: A derived class's copy of the group's SetFlag1F.
+// A derived class's copy of the group's SetFlag1F.
 std::uint32_t ui::CGroupControl::SetFlag1F(std::uint32_t argument) { return CScreenGroup::SetFlag1F(argument); }
 
 S3RE_METHOD(0x0042a030, ui::CGroupControl::OnMoved);
 
-// Purpose: A derived class's copy of the group's "moved" handler.
+// A derived class's copy of the group's "moved" handler.
 std::uint32_t ui::CGroupControl::OnMoved(const PixelRect* rect, const std::int32_t* delta) {
     return CScreenGroup::OnMoved(rect, delta);
 }
 
 S3RE_METHOD(0x0042a180, ui::CGroupControl::Draw);
 
-// Purpose: A derived class's copy of the group's Draw.
+// A derived class's copy of the group's Draw.
 std::uint32_t ui::CGroupControl::Draw(framework::CSurface* surface, const PixelRect* rectA, const PixelRect* rectB) {
     return CScreenGroup::Draw(surface, rectA, rectB);
 }
 
 S3RE_METHOD(0x00429e10, ui::CGroupControl::RouteMessage);
 
-// Purpose: A derived class's copy of the group's message handling.
+// A derived class's copy of the group's message handling.
 std::uint32_t ui::CGroupControl::RouteMessage(Message message) { return CScreenGroup::RouteMessage(message); }
 
 S3RE_METHOD(0x00417f60, ui::CScreen::RouteMessage);
 
-// Purpose: CScreen's message handling: the group's, on its group part at
-// this-0x18.
+// CScreen's message handling: the group's.
 std::uint32_t ui::CScreen::RouteMessage(Message message) { return CScreenGroup::RouteMessage(message); }
 
-// ---------------------------------------------------------------------------
-// CControl: a UI element with a tooltip (RTTI name; buttons, edit fields and
-// the dialogs derive from it). These members get the address of its
-// CScreenElement part ("this" below = control + 0x3c); the base is found
-// through the vbtable at this-0x38. Fields (offsets from the control):
-//   +0x08 a functor called on every timer tick (CControl::OnTimer
-//         0x4183c0, not done)
-//   +0x0c disabled (= !enabled, CControl::SetEnabled 0x418810)
-//   +0x10 std::string: the tooltip text
-//   +0x20 the tooltip object (deleted through its vtable slot 0)
-//   +0x24 timeGetTime() of the last mouse movement
-//   +0x28, +0x2c the mouse position then (16-bit message coordinates)
-//   +0x30, +0x34 where the mouse was when the tooltip was opened
-// The base's handler they end with (0x415c80, CScreenElement::vf12) is `xor
-// al,al; ret 14h`: it does nothing and returns 0.
-// ---------------------------------------------------------------------------
+// ---- CControl: a UI element with a tooltip ----
 
 namespace {
 
@@ -695,14 +576,12 @@ std::int32_t AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
 
 S3RE_METHOD(0x004187b0, ui::CControl::DeleteTooltip);
 
-// Purpose: Closes a control's tooltip, if one is open. ECX is the control
-// itself here.
+// Closes a control's tooltip, if one is open.
 void ui::CControl::DeleteTooltip() { tooltip.reset(); }
 
 S3RE_METHOD(0x00418380, ui::CControl::OnLButtonDown);
 
-// Purpose: A control's handler for message type 0x10, the left mouse button
-// going down: gives it the focus (vf03 with 0). Was OnMessage10.
+// A control's handler for the left mouse button going down: gives it the focus.
 std::uint32_t ui::CControl::OnLButtonDown(Message /*message*/) {
     Element()->SetFocus(nullptr);
     return 0;
@@ -710,10 +589,8 @@ std::uint32_t ui::CControl::OnLButtonDown(Message /*message*/) {
 
 S3RE_METHOD(0x00418430, ui::CControl::OnMouseMove);
 
-// Purpose: A control's mouse-movement handler (message type 0x16): notes the
-// time and position (for the tooltip delay) and closes the tooltip once the
-// mouse has moved more than 50 pixels from where it opened. Only AL (0) is
-// defined in EAX.
+// A control's mouse-movement handler (message type 0x16): notes the time and position (for the tooltip delay) and
+// closes the tooltip once the mouse has moved more than 50 pixels from where it opened.
 std::uint32_t ui::CControl::OnMouseMove(Message message) {
     last_move_time = Milliseconds();
     const std::uint32_t x = message.x;
@@ -731,33 +608,27 @@ std::uint32_t ui::CControl::OnMouseMove(Message message) {
 
 S3RE_METHOD(0x004184b0, ui::CControl::OnMouseEnter);
 
-// Purpose: A control's "mouse entered" handler: nothing beyond the base's
-// (empty) one.
-std::uint32_t ui::CControl::OnMouseEnter(Message /*message*/) {
-    return 0;  // EAX still holds ECX
-}
+// A control's "mouse entered" handler: nothing beyond the base's (empty) one.
+std::uint32_t ui::CControl::OnMouseEnter(Message /*message*/) { return 0; }
 
 S3RE_METHOD(0x004184e0, ui::CControl::OnMouseLeave);
 
-// Purpose: A control's "mouse left" handler: closes its tooltip.
+// A control's "mouse left" handler: closes its tooltip.
 std::uint32_t ui::CControl::OnMouseLeave(Message /*message*/) {
     DeleteTooltip();
     return 0;
 }
 
-// CGroupControl (a control that is also a group; its group part is "this"
-// here, its control part's CScreenElement address this-0x7c).
+// ---- CGroupControl: a control that is also a group ----
 
 S3RE_METHOD(0x00429e80, ui::CGroupControl::OnLButtonDown);
 
-// Purpose: CGroupControl's left-button-down handler (message type 0x10):
-// the control's.
+// CGroupControl's left-button-down handler (message type 0x10): the control's.
 std::uint32_t ui::CGroupControl::OnLButtonDown(Message message) { return CControl::OnLButtonDown(message); }
 
 S3RE_METHOD(0x00429ec0, ui::CGroupControl::OnMouseMove);
 
-// Purpose: CGroupControl's mouse-movement handler: the control's (tooltip),
-// then the group's (children).
+// CGroupControl's mouse-movement handler: the control's (tooltip), then the group's (children).
 std::uint32_t ui::CGroupControl::OnMouseMove(Message message) {
     CControl::OnMouseMove(message);
     return CScreenGroup::OnMouseMove(message);
@@ -765,26 +636,19 @@ std::uint32_t ui::CGroupControl::OnMouseMove(Message message) {
 
 S3RE_METHOD(0x00429f50, ui::CGroupControl::OnMouseEnter);
 
-// Purpose: CGroupControl's "mouse entered" handler: the control's.
+// CGroupControl's "mouse entered" handler: the control's.
 std::uint32_t ui::CGroupControl::OnMouseEnter(Message message) { return CControl::OnMouseEnter(message); }
 
 S3RE_METHOD(0x00429f90, ui::CGroupControl::OnMouseLeave);
 
-// Purpose: CGroupControl's "mouse left" handler: the control's (closes the
-// tooltip).
+// CGroupControl's "mouse left" handler: the control's (closes the tooltip).
 std::uint32_t ui::CGroupControl::OnMouseLeave(Message message) { return CControl::OnMouseLeave(message); }
 
-// ---------------------------------------------------------------------------
-// Batch 25: the "shown on a screen" notification (vtable slot 0x6c, vf27) of
-// groups and controls, and the background fill (slot 0x2c, vf11)
-// ---------------------------------------------------------------------------
+// ---- Shown on a screen, and the background fill ----
 
 S3RE_METHOD(0x004177f0, ui::CScreenGroup::OnShow);
 
-// Purpose: Tells every child of a group that the group is now shown on a
-// screen or removed from it (vf27 of each child). The base's handler
-// (0x582530) is empty. Was OnEnable.
-// EAX: the vbtable pointer at this-0x7c (left over from that base call).
+// Tells every child of a group that the group is now shown on a screen or removed from it.
 std::uint32_t ui::CScreenGroup::OnShow(std::uint32_t shown) {
     for (std::uint32_t i = 0; i < children.size(); ++i) {
         Child(this, i)->OnShow(shown);
@@ -794,8 +658,7 @@ std::uint32_t ui::CScreenGroup::OnShow(std::uint32_t shown) {
 
 S3RE_METHOD(0x00418520, ui::CControl::OnShow);
 
-// Purpose: A control removed from its screen closes its tooltip (only the
-// low byte of the argument counts). EAX: the vbtable pointer at this-0x38.
+// A control removed from its screen closes its tooltip (only the low byte of the argument counts).
 std::uint32_t ui::CControl::OnShow(std::uint32_t shown) {
     if (static_cast<std::uint8_t>(shown) == 0) {
         DeleteTooltip();
@@ -805,8 +668,7 @@ std::uint32_t ui::CControl::OnShow(std::uint32_t shown) {
 
 S3RE_METHOD(0x0042a000, ui::CGroupControl::OnShow);
 
-// Purpose: CGroupControl's "shown on a screen" handler: the control's
-// (tooltip), then the group's (children).
+// CGroupControl's "shown on a screen" handler: the control's (tooltip), then the group's (children).
 std::uint32_t ui::CGroupControl::OnShow(std::uint32_t shown) {
     CControl::OnShow(shown);
     return CScreenGroup::OnShow(shown);
@@ -814,17 +676,15 @@ std::uint32_t ui::CGroupControl::OnShow(std::uint32_t shown) {
 
 S3RE_METHOD(0x00415b60, ui::CScreenElement::FillBackground);
 
-// Purpose: Fills an element's area on a surface with its background colour
-// (+0x04, 0x1111 after construction), unless its byte +0x1f is set
-// (probably "transparent"). EAX: DDBlt's 0, else the byte in AL (the rest
-// of EAX is the caller's; callers only pass it on).
+// Fills an element's area on a surface with its background colour (+0x04, 0x1111 after construction), unless its byte
+// +0x1f is set (probably "transparent").
 std::uint32_t ui::CScreenElement::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
     const std::uint8_t transparent = flag1f;
     if (transparent != 0) {
         return transparent;
     }
     // as the original builds it
-    ddraw::BltFx fx = {};  // the original leaves all but these two fields uninitialized
+    ddraw::BltFx fx = {};
     fx.size = sizeof(fx);
     fx.fill_colour = background;
     return surface->DDBlt(rect, nullptr, nullptr, ddraw::kBltColorFill, &fx);
@@ -832,14 +692,14 @@ std::uint32_t ui::CScreenElement::FillBackground(framework::CSurface* surface, c
 
 S3RE_METHOD(0x00417460, ui::CScreenGroup::FillBackground);
 
-// Purpose: A group's background fill: its CScreenElement part's.
+// A group's background fill: its CScreenElement part's.
 std::uint32_t ui::CScreenGroup::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
     return Element()->CScreenElement::FillBackground(surface, rect);
 }
 
 S3RE_METHOD(0x00429e50, ui::CGroupControl::FillBackground);
 
-// Purpose: A derived class's copy of the group's background fill.
+// A derived class's copy of the group's background fill.
 std::uint32_t ui::CGroupControl::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
     return CScreenGroup::FillBackground(surface, rect);
 }

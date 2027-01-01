@@ -1,22 +1,3 @@
-// Menus::priv::CMapSelectDialog::UpdateMapTypeTabs (0x00482d00;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (), no arguments.
-//
-// The map type +0x2618 (0 random, 1 single, 2 multi, 3 user, 4 saved
-// multiplayer games; CMapSelectDialog::SetCurrentMap 0x481ae0):
-//   the five tab buttons (+0xc8, +0x15c, +0x1f0, +0x284, +0x318) checked
-//     for their type (CButton::SetChecked 0x41aa20);
-//   the random-map settings (+0x93c) shown for type 0 and the saved-game
-//     info (+0x1f20) for type 4 (CDialogGroup::ShowChild 0x417090 on the
-//     group part +0x38, (show, element));
-//   type 0: the map name +0x262c = g_randomMapFolder ("Random"; the
-//     inlined assign(x, 0, npos), whose self-assignment branch can't run);
-//   the background picture +0xb4 = GuiImagePointer 0x5fac70 (on +0xc4)
-//     (0x2000c for types 0 and 4, else 0x2000b).
-// EAX: the picture for type 0, else the address GuiImagePointer returned
-// (no caller reads it). The SetChecked flags are `sete` bytes with the
-// upper bytes left over from the previous call; ours 0 there (SetChecked
-// reads the low byte).
-
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -45,9 +26,8 @@ constexpr std::uint32_t kPictureMaps = 0x2000b;           // raw-ok
 
 S3RE_METHOD(0x00482d00, CMapSelectDialog::UpdateMapTypeTabs);
 
-// Purpose: Shows the map selection dialog's current map type: checks its
-// tab, shows the random-map settings or the saved-game info, names the
-// random map and picks the background picture.
+// Shows the map selection dialog's current map type: checks its tab, shows the random-map settings or the saved-game
+// info, names the random map and picks the background picture.
 void CMapSelectDialog::UpdateMapTypeTabs() {
     CButton* const tabs[] = {&tab_random, &tab_single, &tab_multi, &tab_user, &tab_saved};
     for (std::uint32_t type = 0; type < 5; ++type) {

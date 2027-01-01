@@ -1,27 +1,3 @@
-// Menus::priv::CGameLaunchDialog::CanStartGame (0x004912d0; Dirk\netdialogs.cpp,
-// b3-part7). thiscall, no arguments; AL = the game can start, the rest of
-// EAX from the local vector's destructor. Only caller OnStartGame 0x48c590.
-//
-//   Locals: a WCValSortedVector<int> (0x4376b0 (10, 5), vtable 0x655a0c;
-//   never used otherwise; EH unwinding: ~WCValSortedVector 0x4143b0) and a
-//   Dirk::CPlayer (0x49e8f0; EH state 1: ~CPlayer 0x49ec80).
-//   ok = GameSettings::FirstSetupHasParty 0x431900 (AL). Unless a lobby
-//   game (byte +0xcc) or !ok: for each player i (the count, folded getter
-//   0x49f540 on GameSettings, re-read each pass) while ok: the local
-//   assigned GameSettings::PlayerSetup(i) (0x4351e0, CPlayer::operator=
-//   0x49edf0); then the first failing check shows its text in a message
-//   box and clears ok:
-//     Value58 0x49f4e0 != 0 (EAX)  -> 0x900af (not synchronized),
-//     Flag54 0x49f600 == 0 (AL)    -> 0x900ae (not ready),
-//     +0x5c 0x49f350 == 0 (EAX)    -> 0x900b0 (a slot not filled).
-//   The message (inline_message_kit.h ShowTextMessage: TextAddress (id, -1)
-//   on +0xc8, ShowMessageBox (&message, 1) on +0xc0, erase and _Tidy(true)):
-//   for 0x900af the text's temporary is assigned (_Tidy(false),
-//   assign 0x4021c0), for the other two constructed (0x407a50); the copy
-//   is constructed (0x4078a0) in all three.
-//   End: ~CPlayer, the vector's vtable 0x6559f8 and ~WCBareVectorBase
-//   0x414590 (EAX: its, AL replaced by ok).
-
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
@@ -51,7 +27,7 @@ void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
     msg::ShowTextMessage(self->graphics, self->draw_thread, textId);
 }
 
-// The checks on every player (see the header); false after a message.
+// Whether every player is synchronized and ready and has a slot; false after a message.
 bool CheckPlayers(CGameLaunchDialog* self) {
     bool ok = true;
     std::int32_t i = 0;
@@ -83,9 +59,8 @@ bool PlayersAreReady(CGameLaunchDialog* self) {
 
 S3RE_METHOD(0x004912d0, CGameLaunchDialog::CanStartGame);
 
-// Purpose: Before a multiplayer game starts, checks that every player is
-// synchronized, ready and that all slots are filled; tells the host what is
-// missing in a message box.
+// Before a multiplayer game starts, checks that every player is synchronized, ready and that all slots are filled;
+// tells the host what is missing in a message box.
 std::uint32_t CGameLaunchDialog::CanStartGame() { return PlayersAreReady(this) ? 1u : 0u; }
 
 }  // namespace s3re::game

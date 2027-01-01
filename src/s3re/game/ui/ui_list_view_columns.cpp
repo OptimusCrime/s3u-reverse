@@ -1,33 +1,4 @@
-// CListView::AddColumn and AddColumnWithTextId (Dirk\dialog.cpp,
-// wip/listview-r10). Thiscall on the list view's start; fields and the
-// operator[] variants: game/ui/list_view_access.h. Neither caller uses EAX.
-//
-// Both build the caption as a std::string, then: a CColumn temporary
-// (CColumn::CColumn 0x4274c0(index = the column count, &caption, type,
-// width, a)) inserted at the index (WCValOrderedVector<CColumn>::insertAt
-// 0x429210) and destroyed (~CColumn 0x4275e0); the new column's listener
-// (+0x18; checked index) = listener; its cell created in every line
-// (CreateCell 0x425ca0(line, index), count re-read); with headers shown
-// (+0x4f2) its header (+0x1c; bare index) added to the header group
-// (+0x4f4, slot 0); LayoutColumns 0x425150, LayoutCells 0x4258f0. The
-// caption's destructor (inlined: split, erase(0, npos), _Tidy(true)) runs
-// before the listener is stored in AddColumn, at the very end in
-// AddColumnWithTextId.
-//
-// CListView::AddColumn (0x00423ab0): (type, width, a, listener) ret 0x10:
-//   the caption is empty, made as the compiler wrote string(""): an empty
-//   caption, a temporary assigned "" (0x7a7868; assign 0x4021c0), a copy of
-//   it (string(x, 0, npos, allocator) 0x4078a0) assigned to the caption
-//   (0x401d60), both temporaries freed (_Tidy(true) 0x402170).
-// CListView::AddColumnWithTextId (0x00423d30): (textId, type, width, a,
-//   listener) ret 0x14: the caption is CGraphicsData::TextAddress 0x5faaa0
-//   (textId, -1) (on Dialog::GraphicsData 0x4168c0 of the element) through a
-//   temporary (assign(text, strlen), then the caption assigned from it), or
-//   "" (0x7a7868) for a null text; allocator bytes the low byte of textId.
-// The original's unwind actions for the strings and the temporary column
-// are left out: none of the calls in between throws (the string members
-// only throw "string too long", impossible for these lengths; operator new
-// returns null).
+// Adding columns to a list view.
 
 #include "game/ui/screen_element.h"
 #include "game/strings.h"
@@ -52,7 +23,6 @@ using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
-// From the temporary column to the column's listener.
 std::uint32_t InsertColumn(ui::CListView* self, const std::string* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.size();
@@ -76,8 +46,7 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 
 }  // namespace
 
-// Purpose: Appends a column without a caption to a list view (a cell in
-// every line, its header if headers are shown).
+// Appends a column without a caption to a list view (a cell in every line, its header if headers are shown).
 void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint32_t a,
                               s3re::game::ui::CellCallback* listener) {
     const std::string caption;
@@ -85,7 +54,7 @@ void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width, std::uint
     FinishColumn(this, index, listener);
 }
 
-// Purpose: Appends a column with a caption (a text id) to a list view.
+// Appends a column with a caption (a text id) to a list view.
 void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type, std::uint32_t width, std::uint32_t a,
                                         s3re::game::ui::CellCallback* listener) {
     const std::string caption = OrEmpty(Dialog_GraphicsData()->TextAddress(textId, kAnyLanguage));

@@ -1,6 +1,5 @@
-// CLobbyDialog::OnIdle (0x4465e0, Dirk\LobbyDialogs.cpp): the lobby dialog's
-// work while it is open: takes what the lobby manager collected and shows it
-// on the page of the lobby's state.
+// The lobby dialog's work while it is open: takes what the lobby manager collected and shows it on the page of the
+// lobby's state.
 
 #include "game/ui/ui_static_text.h"
 #include "game/debug_log.h"
@@ -14,8 +13,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacement called here.
 
 using namespace ui;
 using namespace ui::lobby_pages;
@@ -251,10 +248,9 @@ void ShowInfoPage(CLobbyDialog& dialog, News& news) {
 
 S3RE_METHOD(0x004465e0, CLobbyDialog::OnIdle);
 
-// Purpose: Keeps the lobby dialog up to date while it is open: takes what
-// the lobby manager collected (server info, zones and rooms, chat messages
-// and players, games, info texts), reports a lobby error, and refreshes the
-// page of the current lobby state.
+// Keeps the lobby dialog up to date while it is open: takes what the lobby manager collected (server info, zones and
+// rooms, chat messages and players, games, info texts), reports a lobby error, and refreshes the page of the current
+// lobby state.
 std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
     News news;
     {

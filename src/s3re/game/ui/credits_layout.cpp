@@ -49,7 +49,7 @@ S3RE_METHOD(0x005a1b70, Scroller::Scroller);
 S3RE_METHOD(0x005a1bb0, Scroller::Tick);
 S3RE_METHOD(0x0059f250, Scroller::Update);
 
-// Purpose: Cuts the next blank run and token (word, tag, entity or line break) out of the credits text.
+// Cuts the next blank run and token (word, tag, entity or line break) out of the credits text.
 bool Scanner::Next() {
     std::size_t length = 0;
     while (length < rest_.size() && IsBlank(rest_[length])) {
@@ -79,7 +79,7 @@ bool Scanner::Next() {
     return !rest_.empty();
 }
 
-// Purpose: The character of an HTML entity of the credits text (German umlauts, '<'; anything unknown is a space).
+// The character of an HTML entity of the credits text (German umlauts, '<'; anything unknown is a space).
 char DecodeEntity(std::string_view entity) {
     const std::pair<const GameText&, char> entities[] = {
         {texts::kEntityLt, '<'},           {texts::kEntityUumlSmall, '\xfc'}, {texts::kEntityAumlSmall, '\xe4'},
@@ -96,19 +96,19 @@ char DecodeEntity(std::string_view entity) {
 
 TextStyle::TextStyle() : face(texts::kTimesNewRoman.c_str()) {}
 
-// Purpose: Whether two text styles need the same font.
+// Whether two text styles need the same font.
 bool TextStyle::SameFont(const TextStyle& other) const {
     return std::strcmp(face, other.face) == 0 && flags == other.flags && height == other.height;
 }
 
-// Purpose: An empty text, the pen at the bottom of a screen of 480 lines, letters 24 high.
+// An empty text, the pen at the bottom of a screen of 480 lines, letters 24 high.
 TextLayout::TextLayout() : y_(kStartY), frameTime_(kStartFrameTime) {
     current_.height *= 2;
     defaults_ = current_;
 }
 
-// Purpose: Adds a measured piece to the text: joined to the last piece if it continues it in the same font, otherwise
-// after it. (A joined piece's height is added as well, as in the original.)
+// Adds a measured piece to the text: joined to the last piece if it continues it in the same font, otherwise after it.
+// (A joined piece's height is added as well, as in the original.)
 void TextLayout::Append(TextPiece piece) {
     const bool separate = std::exchange(separate_, false);
     if (!separate && !pieces_.empty()) {
@@ -127,8 +127,8 @@ void TextLayout::Append(TextPiece piece) {
     pieces_.push_back(std::move(piece));
 }
 
-// Purpose: Ends the current line of the credits text (unless centering): aligns it on its baseline and moves the pen to
-// the next line.
+// Ends the current line of the credits text (unless centering): aligns it on its baseline and moves the pen to the next
+// line.
 void TextLayout::NewLine() {
     if (centering_) {
         return;
@@ -141,7 +141,7 @@ void TextLayout::NewLine() {
     lineStart_ = pieces_.size();
 }
 
-// Purpose: Puts the pieces of the current line on a common baseline.
+// Puts the pieces of the current line on a common baseline.
 void TextLayout::AlignBaseline() {
     for (std::size_t k = lineStart_; k < pieces_.size(); ++k) {
         pieces_[k].y = lineAscent_ - pieces_[k].ascent + y_;
@@ -265,8 +265,8 @@ void TextLayout::AddText(std::string text, const Measure& measure) {
     Append(std::move(piece));
 }
 
-// Purpose: Interprets one token of the credits text: a word becomes a measured piece at the pen, a tag changes the style
-// or the position. Nothing before <BODY> counts.
+// Interprets one token of the credits text: a word becomes a measured piece at the pen, a tag changes the style or the
+// position. Nothing before <BODY> counts.
 void TextLayout::AddToken(std::string_view token, std::int32_t width, const Measure& measure) {
     const std::string_view left = texts::kTagLeft.c_str();
     if (Is(token, texts::kTagBody)) {
@@ -288,11 +288,11 @@ void TextLayout::AddToken(std::string_view token, std::int32_t width, const Meas
     }
 }
 
-// Purpose: The credits' scrolling, from the start of the text.
+// The credits' scrolling, from the start of the text.
 Scroller::Scroller(std::unique_ptr<const TextLayout> layout, std::int32_t now)
     : layout_(std::move(layout)), next_(now + layout_->FrameTime()) {}
 
-// Purpose: Lets the scroller tick when its time has come: once, missed ticks are skipped.
+// Lets the scroller tick when its time has come: once, missed ticks are skipped.
 void Scroller::Update(std::int32_t now) {
     if (next_ > now) {
         return;
@@ -301,7 +301,7 @@ void Scroller::Update(std::int32_t now) {
     next_ = std::max(next_ + layout_->FrameTime(), now);
 }
 
-// Purpose: One step of the credits' scrolling: up by the speed until the whole text has passed, then back to the start.
+// One step of the credits' scrolling: up by the speed until the whole text has passed, then back to the start.
 void Scroller::Tick() {
     const std::vector<TextPiece>& pieces = layout_->Pieces();
     const std::int32_t bottom = pieces.empty() ? 0 : pieces.back().height + pieces.back().y;

@@ -1,100 +1,6 @@
-// Members of the menu thread Menus::CDrawThread and its drawer
-// Menus::priv::CDrawer (Dirk\netdialogs.cpp; wip/netdialogs-r15). thiscall,
-// `this` the thread (layout in menus_layout.h) unless noted. The result
-// handlers get the dialog's result message by value (5 dwords: the result
-// code at +0xc, a value at +0x10), return AL = handled (the rest of EAX is
-// left over) and pop 0x14.
-//
-// CDrawThread scalar deleting destructor (0x00493110): ECX = the handle part
-//   (+4); (flags) ret 4: ~CDrawThread (0x493140) on the part,
-//   ~CScreenElement on +0x150 (the virtual base), operator delete with bit
-//   0. EAX = the thread.
-// OnExit (0x00493750, Win32::CThread slot 6): the list +0x118 cleared
-//   (clearAndDestroy), the timer stopped, the current screen removed from the
-//   CScreen (its slot 1 with the screen's element, or 0) and deleted (its
-//   element's slot 0 with 1), Dialog::Shutdown on the CScreen's element,
-//   DirectX::CGameDrawThread::OnExit, +0xf8 and +0xf4 deleted (slot 0 with
-//   1) and cleared, g_campaignMission = +0x144 + 1 (EAX = it).
-// CreateDrawer (0x00493800, slot 12): +0x44 = new CDrawer(+0xec, +0xf4,
-//   +0xf8) (0xa4 bytes; 0 when operator new fails; the block is freed when
-//   the constructor throws). EAX = +0x44.
-// OnSkipVideoMessage (0x004941c0, CScreenElement slot 12; ECX = the element, +0x150)
-//   and OnKeyDown (0x00494210, slot 17): while a video plays (menu state 10;
-//   for a key: one other than VK_MENU 0x12, the low byte of the message's
-//   second dword), OnVideoFinished and AL = 1; otherwise
-//   CScreenElement::vf12 (0x415c80, not virtual) on the CScreen's element
-//   with the message, EAX = its. Their else branches are the false starts
-//   OnSkipVideoMessage_tail 0x4941dc / OnKeyDown_tail 0x494235.
-// OnMessageBoxResult (0x00495ce0, slot 19): code 1 or 2: RequestStop(code),
-//   AL = 1. OnModalDialogResult (0x00495d00, slot 26): code 1, 2 or 11 the
-//   same. Otherwise AL = 0.
-// OnCreditsResult (0x00496170) / OnCampaignEndResult (0x00496c30): code 1 /
-//   2: SetActualScreen(0), AL = 1; else AL = 0.
-// OnLoadGameResult (0x004953d0): 1: SetActualScreen(0); 3: +0x144 = the
-//   message's value, SetActualScreen(16); 10: StartGameIfCD(g_installedCd
-//   & g_installedCdCopy4) (below); else AL = 0.
-// OnCampaignSelectResult (0x00495130, state 17): +0x144 = -1 first; 1:
-//   SetActualScreen(0); 14..21: +0x144 = the race's first mission (0, 8,
-//   16, 24, 32, 40, 48, 60) and SetActualScreen(16); else AL = 0.
-// OnCampaignResult (0x00495230) / OnBriefingResult (0x00495300): 1: (the
-//   briefing first resets g_gameSettings) the main menu; 2:
-//   StartGameIfCD(g_installedCd); else AL = 0.
-//   StartGameIfCD: when IsCDPresent: menu state 4 (start the game) and
-//   ExitMenus(1).
-// OnConnectionResult (0x00495450) / OnLobbyResult (0x00495e40): 1: the main
-//   menu; 9: lobby_origin = 2 / 7, new CGameLaunchDialog (state 3); 12:
-//   lobby_origin = 2 / 7, new CGameSetupDialog (state 9); else AL = 0.
-// OnLogonResult (0x00495d30): 1: the main menu; 2: new CLobbyDialog (state
-//   7); 11: menu state 1, ExitMenus(2); else AL = 0.
-// OnGameSetupResult (0x00495fb0): 2: new CGameLaunchDialog (state 3) whose
-//   flag is !GameSettings::IsMultiplayer (asked only when operator new
-//   succeeded); 1: back to where the setup came from (lobby_origin 0: the
-//   main menu; 2: new CConnectionDialog (state 2); else new CLobbyDialog
-//   (state 7)); else AL = 0.
-//   Each "new X" is operator new of X's size and its constructor (the
-//   block freed when it throws), followed by SetActualScreen(state, the
-//   dialog or 0); the main menu is new CMainMenu(+0xf4, this, 1) in state 0.
-// PopEvent (0x00496c50): (dword out[5]) ret 4: five MessageQueue::Pop of
-//   the event queue (+0xe8), copied out. EAX = out.
-// ExitMenus (0x00496c90): (code) ret 4: once (+0x140): message 0x801 with
-//   the code to the application's message thread (PostThreadMessage on
-//   g_app + 0xc). EAX: Post's, or AL = the flag.
-// RunModalDialog (0x00496cd0): (dialog) ret 4: ++depth (+0x13c),
-//   PushModal(current screen + 0x38, the dialog's element or 0), the
-//   thread's slot 5 (the message loop), PopModal (the element again),
-//   --depth. EAX = slot 5's.
-// ShowMessageBox3 (0x00496f20): (a, b, c) ret 0xc: +0x134 = 1, +0x130 =
-//   new CMessageBox(+0xf4, a, b, c, 1) (0x114 bytes), shown as in
-//   RunModalDialog (without the depth), +0x134 = 0 after the loop, deleted
-//   (its element's slot 0 with 1), +0x130 = 0. EAX = slot 5's.
-// ShowMessageBox (0x00496d50): (a, b) ret 8: the same with an empty local
-//   string as the third argument, destroyed at the end.
-// IsCDPresent (0x00497020): (value) ret 4: GameConfig::FindCDByValue(
-//   g_config, value). EAX: its.
-// OnVideoFinished (0x00497c40): StopVideo on the drawer (dynamic_cast to
-//   Menus::priv::CDrawer), CScreen::InitDialogs(drawer +0x90 (GetMember
-//   Dword90), +0xf4), then SetActualScreen(+0x108, a new
-//   CNationSelectDialog(+0xf4, this, 2, 1) when +0x108 is 17, else 0), then
-//   the CScreen element's slot 7. EAX: slot 7's.
-// SetCursor (0x00497d20): (cursor) ret 4: CDrawer::SetCursor on the drawer
-//   (dynamic_cast). EAX: its.
-//
-// Menus::priv::CDrawer:
-// CDrawer(window?, graphics, sound) (0x00497d50): ret 0xc:
-//   DirectX::CGameDrawer(first), width / height / depth from g_config (+0x8c,
-//   +0x90, +0x94 getters), +0x98 / +0x9c the arguments, +0x8c / +0x90 /
-//   +0x94 / +0xa0 = 0, the vtable; 640 x 480 when GameConfig::Byte58. EAX =
-//   this.
-// DrawAndFlip (0x00497e50): (element) ret 4: element->DrawClipped(back,
-//   {0, 0, width, height}), then the primary surface's DDBltFast(0, 0, back,
-//   the same rect, 0). EAX: DDBltFast's.
-// SetDisplayMode (0x00497ed0, slot 10): SendMessageA(window, 0x804, 1, 0).
-// ReleaseSurfaces (0x00498640, slot 5): (flag) ret 4: PostMessageA(window,
-//   0x803, 0, 0), CGraphicsData::Close(+0x98), CGameDrawer::ReleaseSurfaces(
-//   flag), +0x8c / +0x90 / +0x94 = 0. EAX: no result (see
-//   graphics/drawer_surfaces.cpp).
-// RestoreSurfaces (0x00498690, slot 4): CGameDrawer::RestoreSurfaces,
-//   SetCursor(+0xa0). EAX: SetCursor's.
+// The menu thread: what follows when a dialog closes, events, modal dialogs and message boxes, videos; and its drawer.
+// A result handler gets the dialog's result code and value and returns whether it handled them; on the whole they lead
+// to another screen (SetActualScreen), or end the menus (ExitMenus) with the game to start in the game settings.
 
 #include "game/framework/win32_timer.h"
 #include "game/logic/message_queue.h"
@@ -208,12 +114,10 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// Menus::CDrawThread: lifetime
-// ---------------------------------------------------------------------------
+// ---- Menus::CDrawThread: lifetime ----
 
-// Purpose: The menu thread's cleanup when it ends: closes the current screen
-// and the menu resources, and remembers the chosen campaign mission.
+// The menu thread's cleanup when it ends: closes the current screen and the menu resources, and remembers the chosen
+// campaign mission.
 void menus::CDrawThread::OnExit() {
     waits.Clear();
     Win32_CTimer_Stop(&timer);
@@ -226,21 +130,18 @@ void menus::CDrawThread::OnExit() {
     g_campaignMission = unk144 + 1;
 }
 
-// Purpose: Creates the menus' drawer.
+// Creates the menus' drawer.
 framework::CGameDrawer* menus::CDrawThread::CreateDrawer() {
     drawer = std::make_unique<menus::CDrawer>(direct_draw, graphics.get(), sound.get());
     return drawer.get();
 }
 
-// ---------------------------------------------------------------------------
-// Messages and results
-// ---------------------------------------------------------------------------
+// ---- Messages and results ----
 
-// Purpose: Ends a playing video on message 0x10 (probably a mouse click);
-// other messages go to the screen.
+// Ends a playing video on message 0x10 (probably a mouse click); other messages go to the screen.
 std::uint32_t menus::CDrawThread::OnSkipVideoMessage(ui::Message message) {
     if (menuState == kStateVideo) {
-        return (OnVideoFinished() & 0xffffff00u) | 1;  // AL = 1, the rest left over
+        return (OnVideoFinished() & 0xffffff00u) | 1;
     }
     return CScreenElement_OnLButtonDown(Element(), message);
 }
@@ -249,8 +150,7 @@ std::uint32_t menus::CDrawThread::OnSkipVideoMessage(ui::Message message) {
 std::uint32_t menus::CDrawThread::OnLButtonDown(ui::Message message) { return OnSkipVideoMessage(message); }
 std::uint32_t menus::CDrawThread::OnMessage20(ui::Message message) { return OnSkipVideoMessage(message); }
 
-// Purpose: Ends a playing video on a key press (not Alt); other keys go to
-// the screen.
+// Ends a playing video on a key press (not Alt); other keys go to the screen.
 std::uint32_t menus::CDrawThread::OnKeyDown(ui::Message message) {
     if (message.key != kKeyMenu && menuState == kStateVideo) {
         return (OnVideoFinished() & 0xffffff00u) | 1;
@@ -258,8 +158,7 @@ std::uint32_t menus::CDrawThread::OnKeyDown(ui::Message message) {
     return CScreenElement_OnLButtonDown(Element(), message);
 }
 
-// Purpose: A message box closed: its buttons 1 and 2 end the thread with
-// that result.
+// A message box closed: its buttons 1 and 2 end the thread with that result.
 std::uint32_t menus::CDrawThread::OnMessageBoxResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                      std::uint32_t) {
     if (code < 1 || code > 2) {
@@ -269,8 +168,7 @@ std::uint32_t menus::CDrawThread::OnMessageBoxResult(std::uint32_t, std::uint32_
     return 1;
 }
 
-// Purpose: A modal dialog closed: results 1, 2 and 11 end the thread with
-// that result.
+// A modal dialog closed: results 1, 2 and 11 end the thread with that result.
 std::uint32_t menus::CDrawThread::OnModalDialogResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                       std::uint32_t) {
     if (code < 1 || (code > 2 && code != kResultQuit)) {
@@ -280,7 +178,7 @@ std::uint32_t menus::CDrawThread::OnModalDialogResult(std::uint32_t, std::uint32
     return 1;
 }
 
-// Purpose: The credits closed: back to the main screen.
+// The credits closed: back to the main screen.
 std::uint32_t menus::CDrawThread::OnCreditsResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                   std::uint32_t) {
     if (code != kResultBack) {
@@ -290,7 +188,7 @@ std::uint32_t menus::CDrawThread::OnCreditsResult(std::uint32_t, std::uint32_t, 
     return 1;
 }
 
-// Purpose: The end-of-campaign screen closed: back to the main screen.
+// The end-of-campaign screen closed: back to the main screen.
 std::uint32_t menus::CDrawThread::OnCampaignEndResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                       std::uint32_t) {
     if (code != kResultNext) {
@@ -300,8 +198,7 @@ std::uint32_t menus::CDrawThread::OnCampaignEndResult(std::uint32_t, std::uint32
     return 1;
 }
 
-// Purpose: The load-game dialog closed: back, open a campaign, or start the
-// chosen game.
+// The load-game dialog closed: back, open a campaign, or start the chosen game.
 std::uint32_t menus::CDrawThread::OnLoadGameResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                    std::uint32_t value) {
     switch (code) {
@@ -317,7 +214,7 @@ std::uint32_t menus::CDrawThread::OnLoadGameResult(std::uint32_t, std::uint32_t,
     }
 }
 
-// Purpose: The race chosen for a campaign (or back to the main screen).
+// The race chosen for a campaign (or back to the main screen).
 std::uint32_t menus::CDrawThread::OnCampaignSelectResult(std::uint32_t, std::uint32_t, std::uint32_t,
                                                          std::uint32_t code, std::uint32_t) {
     unk144 = -1;
@@ -335,7 +232,7 @@ std::uint32_t menus::CDrawThread::OnCampaignSelectResult(std::uint32_t, std::uin
     return 1;
 }
 
-// Purpose: The campaign screen closed: the main menu, or start the mission.
+// The campaign screen closed: the main menu, or start the mission.
 std::uint32_t menus::CDrawThread::OnCampaignResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                    std::uint32_t) {
     if (code == kResultBack) {
@@ -349,8 +246,7 @@ std::uint32_t menus::CDrawThread::OnCampaignResult(std::uint32_t, std::uint32_t,
     return 0;
 }
 
-// Purpose: The mission briefing closed: the main menu (settings reset), or
-// start the mission.
+// The mission briefing closed: the main menu (settings reset), or start the mission.
 std::uint32_t menus::CDrawThread::OnBriefingResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                    std::uint32_t) {
     if (code == kResultBack) {
@@ -385,20 +281,19 @@ std::uint32_t OnSessionChosen(CDrawThread* self, std::uint32_t code, std::uint32
 
 }  // namespace
 
-// Purpose: The connection dialog closed: the main menu, a new game's setup or
-// the launch screen of a joined game.
+// The connection dialog closed: the main menu, a new game's setup or the launch screen of a joined game.
 std::uint32_t menus::CDrawThread::OnConnectionResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                      std::uint32_t) {
     return OnSessionChosen(this, code, kOriginConnection);
 }
 
-// Purpose: The lobby closed: the same choices as the connection dialog.
+// The lobby closed: the same choices as the connection dialog.
 std::uint32_t menus::CDrawThread::OnLobbyResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                 std::uint32_t) {
     return OnSessionChosen(this, code, kOriginLobby);
 }
 
-// Purpose: The lobby logon closed: the main menu, the lobby, or quit.
+// The lobby logon closed: the main menu, the lobby, or quit.
 std::uint32_t menus::CDrawThread::OnLogonResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                 std::uint32_t) {
     switch (code) {
@@ -412,12 +307,10 @@ std::uint32_t menus::CDrawThread::OnLogonResult(std::uint32_t, std::uint32_t, st
     }
 }
 
-// Purpose: The game setup closed: the launch screen, or back to where the
-// setup was opened from.
+// The game setup closed: the launch screen, or back to where the setup was opened from.
 std::uint32_t menus::CDrawThread::OnGameSetupResult(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code,
                                                     std::uint32_t) {
     if (code == kResultNext) {
-        // operator new first; IsMultiplayer is asked only for the constructor.
         const std::uint32_t single = (g_gameSettings->IsMultiplayer() & 0xff) == 0 ? 1 : 0;
         SetActualScreen(kStateGameLaunch, std::make_unique<CGameLaunchDialog>(graphics.get(), this, shared, single));
         return 1;
@@ -435,11 +328,9 @@ std::uint32_t menus::CDrawThread::OnGameSetupResult(std::uint32_t, std::uint32_t
     return 1;
 }
 
-// ---------------------------------------------------------------------------
-// Events, modal dialogs, message boxes
-// ---------------------------------------------------------------------------
+// ---- Events, modal dialogs, message boxes ----
 
-// Purpose: Takes the next menu event (5 dwords) from the event queue.
+// Takes the next menu event (5 dwords) from the event queue.
 ui::Message* menus::CDrawThread::PopEvent(ui::Message* out) {
     std::uint32_t event[kEventDwords];
     for (std::uint32_t& dword : event) {
@@ -449,8 +340,7 @@ ui::Message* menus::CDrawThread::PopEvent(ui::Message* out) {
     return out;
 }
 
-// Purpose: Tells the application (once) that the menus are done, with the
-// way they ended.
+// Tells the application (once) that the menus are done, with the way they ended.
 void menus::CDrawThread::ExitMenus(std::uint32_t code) {
     if (exiting != 0) {
         return;
@@ -459,8 +349,7 @@ void menus::CDrawThread::ExitMenus(std::uint32_t code) {
     exiting = 1;
 }
 
-// Purpose: Shows a dialog modally: runs the thread's message loop until it
-// closes.
+// Shows a dialog modally: runs the thread's message loop until it closes.
 std::uint32_t menus::CDrawThread::RunModalDialog(s3re::game::ui::CDialog* dialog) {
     ++modal_depth;
     current_screen->PushModal(ui::ElementOrNull(dialog));
@@ -489,20 +378,20 @@ std::uint32_t RunMessageBox(CDrawThread* self, std::unique_ptr<CMessageBox> box)
 
 }  // namespace
 
-// Purpose: Shows a message box with two texts and waits for it.
+// Shows a message box with two texts and waits for it.
 std::uint32_t menus::CDrawThread::ShowMessageBox3(const std::string* a, std::string* b, std::uint32_t c) {
     unk134 = 1;
     return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), a, b, c));
 }
 
-// Purpose: Shows a message box with one text and waits for it.
+// Shows a message box with one text and waits for it.
 std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string* a, std::uint32_t c) {
     std::string empty;
     unk134 = 1;
     return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), a, &empty, c));
 }
 
-// Purpose: Whether the CD with the given value is in a drive.
+// Whether the CD with the given value is in a drive.
 std::uint32_t menus::CDrawThread::IsCDPresent(std::uint32_t value) { return g_config.get().FindCDByValue(value); }
 
 namespace {
@@ -511,8 +400,7 @@ menus::CDrawer* MenuDrawer(CDrawThread* self) { return dynamic_cast<menus::CDraw
 
 }  // namespace
 
-// Purpose: After an intro video: stops it, sets up the dialogs again and
-// shows the screen the video was started from.
+// After an intro video: stops it, sets up the dialogs again and shows the screen the video was started from.
 std::uint32_t menus::CDrawThread::OnVideoFinished() {
     MenuDrawer(this)->StopVideo();
     framework::CSurface* const surface = static_cast<menus::CDrawer*>(drawer.get())->GetBackSurface();
@@ -525,15 +413,12 @@ std::uint32_t menus::CDrawThread::OnVideoFinished() {
     return Element()->Invalidate();
 }
 
-// Purpose: Sets the menus' mouse cursor.
+// Sets the menus' mouse cursor.
 std::uint32_t menus::CDrawThread::SetCursor(std::uint32_t cursor) { return MenuDrawer(this)->SetCursor(cursor); }
 
-// ---------------------------------------------------------------------------
-// Menus::priv::CDrawer
-// ---------------------------------------------------------------------------
+// ---- Menus::priv::CDrawer ----
 
-// Purpose: Constructor of the menus' drawer: the menu resolution from the
-// configuration (640 x 480 when the config asks for it).
+// Constructor of the menus' drawer: the menu resolution from the configuration (640 x 480 when the config asks for it).
 CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGraphics, sound::CSoundData* menuSound)
     : CGameDrawer(other) {
     const GameConfig* const config = &g_config.get();
@@ -552,8 +437,7 @@ CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGr
     }
 }
 
-// Purpose: Draws a screen element into the back surface and copies it to
-// the primary surface.
+// Draws a screen element into the back surface and copies it to the primary surface.
 std::uint32_t menus::CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* element) {
     CDrawer* const drawer = this;
     PixelRect clip{0, 0, drawer->width, drawer->height};

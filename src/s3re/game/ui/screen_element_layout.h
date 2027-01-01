@@ -1,18 +1,7 @@
 #pragma once
 
-// Object layouts of the CScreenElement family of UI classes (Dirk\dialog.cpp;
-// screen_element.cpp, ui_static_text.cpp), named after their RTTI classes.
-// Only the fields our replacements use are named; unkXX = unknown. See
-// screen_element.cpp for what each field does.
-//
-// CScreenGroup and CControl derive virtually from CScreenElement (RTTI): real
-// C++ classes with a virtual base (msvc6/virtual_base.h,
-// docs/history/virtual_bases_plan.md). An object starts with its own vtable and a
-// vbtable pointer; the CScreenElement part sits at the end of the complete
-// object, behind a displacement correction (vtordisp, 4 bytes). The offsets
-// "this-0x.." below count from the CScreenElement part, which the overrides
-// of its virtual functions get as "this". The classes below them are still
-// built and destroyed by hand (dialog_builder.h, group_control_construction.h).
+// The CScreenElement family of UI classes, named after their RTTI classes: CScreenGroup and CControl derive virtually
+// from CScreenElement. Only the fields our code uses are named; unkXX = unknown. More in re/ui_classes.md.
 
 #include "containers/vector.h"
 #include "game/class_types.h"
@@ -33,57 +22,49 @@ struct CStaticText;
 
 namespace s3re::game::ui {
 
-// CScreenElement (vtable 0x655a68, 32 slots), 0x20 bytes: a real C++ virtual
-// class (docs/history/virtual_bases_plan.md, vb8). Handlers return AL = handled, all
-// of them EAX. The virtual functions with a function of ours are defined by the
-// generated methods; a direct call of this class's version is
-// element->CScreenElement::Invalidate().
+// The base of all controls and screens.
 struct CScreenElement {
     CScreenElement();                        // 0x415610: an empty rectangle
     CScreenElement(const PixelRect* place);  // 0x415660: leaves flag1f as it was
     CScreenElement(const CScreenElement&) = delete;
     CScreenElement& operator=(const CScreenElement&) = delete;
-    virtual ~CScreenElement() noexcept(false);                 // 0x4156b0; slot 0: 0x415640
-    virtual std::uint32_t SetParent(CScreenGroup* container);  // slot 1: 0x4157d0
-    virtual std::uint32_t OnMessage(Message message);          // slot 2: 0x415850
-    // slot 3: 0x415ba0 a group remembers the child
+    virtual ~CScreenElement() noexcept(false);                 // 0x4156b0
+    virtual std::uint32_t SetParent(CScreenGroup* container);  // 0x4157d0
+    virtual std::uint32_t OnMessage(Message message);          // 0x415850
+    // 0x415ba0 a group remembers the child
     virtual std::uint32_t SetFocus(CScreenElement* child);
-    virtual std::uint32_t KillFocus();                  // slot 4: 0x415bd0
-    virtual std::uint32_t AcceptsFocus() { return 0; }  // slot 5: 0x416180
-    // slot 6: 0x416c60 probably "transparent"
+    virtual std::uint32_t KillFocus();                  // 0x415bd0
+    virtual std::uint32_t AcceptsFocus() { return 0; }  // 0x416180
+    // 0x416c60 probably "transparent"
     virtual std::uint32_t SetFlag1F(std::uint32_t flag);
-    virtual std::uint32_t Invalidate();                          // slot 7: 0x415bf0
-    virtual std::uint32_t WantsMessage(const Message* message);  // slot 8: 0x415890
-    virtual std::uint32_t RouteMessage(Message message);         // slot 9: 0x4158d0
-    // slot 10: 0x415af0
+    virtual std::uint32_t Invalidate();                          // 0x415bf0
+    virtual std::uint32_t WantsMessage(const Message* message);  // 0x415890
+    virtual std::uint32_t RouteMessage(Message message);         // 0x4158d0
+    // 0x415af0
     virtual std::uint32_t Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b);
-    virtual std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect);  // slot 11: 0x415b60
+    virtual std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect);  // 0x415b60
     // The handlers per message type (DispatchMessage); not handled here.
-    virtual std::uint32_t OnLButtonDown(Message) { return 0; }                     // slot 12: 0x415c80
-    virtual std::uint32_t OnLButtonUp(Message) { return 0; }                       // slot 13: 0x415c80
-    virtual std::uint32_t OnMessage13(Message) { return 0; }                       // slot 14: 0x415c80
-    virtual std::uint32_t OnMessage15(Message) { return 0; }                       // slot 15: 0x415c80
-    virtual std::uint32_t OnMouseMove(Message) { return 0; }                       // slot 16: 0x415c80
-    virtual std::uint32_t OnKeyDown(Message) { return 0; }                         // slot 17: 0x415c80
-    virtual std::uint32_t OnKeyUp(Message) { return 0; }                           // slot 18: 0x415c80
-    virtual std::uint32_t OnChar(Message) { return 0; }                            // slot 19: 0x415c80
-    virtual std::uint32_t OnMessage20(Message) { return 0; }                       // slot 20: 0x415c80
-    virtual std::uint32_t OnTimer() { return 0; }                                  // slot 21: 0x416180
-    virtual std::uint32_t OnCommand(Message) { return 0; }                         // slot 22: 0x415c80
-    virtual std::uint32_t OnMouseEnter(Message) { return 0; }                      // slot 23: 0x415c80
-    virtual std::uint32_t OnMouseLeave(Message) { return 0; }                      // slot 24: 0x415c80
-    virtual std::uint32_t OnFocusChanged(std::uint32_t /*focused*/) { return 0; }  // slot 25: 0x415c90
-    virtual std::uint32_t OnParentChanged(std::uint32_t attached);                 // slot 26: 0x415ca0
+    virtual std::uint32_t OnLButtonDown(Message) { return 0; }                     // 0x415c80
+    virtual std::uint32_t OnLButtonUp(Message) { return 0; }                       // 0x415c80
+    virtual std::uint32_t OnMessage13(Message) { return 0; }                       // 0x415c80
+    virtual std::uint32_t OnMessage15(Message) { return 0; }                       // 0x415c80
+    virtual std::uint32_t OnMouseMove(Message) { return 0; }                       // 0x415c80
+    virtual std::uint32_t OnKeyDown(Message) { return 0; }                         // 0x415c80
+    virtual std::uint32_t OnKeyUp(Message) { return 0; }                           // 0x415c80
+    virtual std::uint32_t OnChar(Message) { return 0; }                            // 0x415c80
+    virtual std::uint32_t OnMessage20(Message) { return 0; }                       // 0x415c80
+    virtual std::uint32_t OnTimer() { return 0; }                                  // 0x416180
+    virtual std::uint32_t OnCommand(Message) { return 0; }                         // 0x415c80
+    virtual std::uint32_t OnMouseEnter(Message) { return 0; }                      // 0x415c80
+    virtual std::uint32_t OnMouseLeave(Message) { return 0; }                      // 0x415c80
+    virtual std::uint32_t OnFocusChanged(std::uint32_t /*focused*/) { return 0; }  // 0x415c90
+    virtual std::uint32_t OnParentChanged(std::uint32_t attached);                 // 0x415ca0
     // The original's three are empty (shared functions); no caller uses a result.
-    virtual std::uint32_t OnShow(std::uint32_t /*shown*/) { return 0; }  // slot 27: 0x582530
-    virtual std::uint32_t OnMoved(const PixelRect* /*rect*/, const std::int32_t* /*delta*/) {
-        return 0;
-    }  // slot 28: 0x45c380
-    virtual std::uint32_t OnResized(const PixelRect* /*rect*/, const std::int32_t* /*delta*/) {
-        return 0;
-    }  // slot 29: 0x45c380
-    virtual CScreenGroup* GetScreen();                    // slot 30: 0x4160d0
-    virtual std::uint32_t QueueMessage(Message message);  // slot 31: 0x4160f0
+    virtual std::uint32_t OnShow(std::uint32_t /*shown*/) { return 0; }                                      // 0x582530
+    virtual std::uint32_t OnMoved(const PixelRect* /*rect*/, const std::int32_t* /*delta*/) { return 0; }    // 0x45c380
+    virtual std::uint32_t OnResized(const PixelRect* /*rect*/, const std::int32_t* /*delta*/) { return 0; }  // 0x45c380
+    virtual CScreenGroup* GetScreen();                                                                       // 0x4160d0
+    virtual std::uint32_t QueueMessage(Message message);                                                     // 0x4160f0
 
     std::uint32_t background;   // 0x04 fill colour (0x1111 after construction)
     PixelRect rect;             // 0x08 screen coordinates
@@ -110,18 +91,17 @@ struct CScreenElement {
     PixelRect* IntersectRects(PixelRect* out, const PixelRect* a, const PixelRect* b);
 };
 
-// CStaticControl (vtable 0x6560d8): the base of the labels and pictures.
-// Its destructor (0x41d9b0) is ~CScreenElement's (a jump).
+// The base of the labels and pictures.
 struct CStaticControl : CScreenElement {
     explicit CStaticControl(const PixelRect* place);  // 0x41c3c0
 };
 
-// CStaticText (vtable 0x65615c): a static control with a text, 0x44 bytes.
+// A static control with a text.
 struct CStaticText : CStaticControl {
     CStaticText(const PixelRect* place, const std::string* label, std::uint32_t font);  // 0x41c3e0
     CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font);      // 0x41c680
     ~CStaticText() noexcept(false) override;                                            // 0x41c580
-    // slot 10: 0x41ca70
+    // 0x41ca70
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
     std::uint8_t unk20;  // 0x20 set to 0; Draw: "has its own text colour" (+0x24)
@@ -130,8 +110,7 @@ struct CStaticText : CStaticControl {
     std::string text;           // 0x28
     std::uint8_t unk38;         // 0x38 set to 0; highlighted (CStaticText::SetHighlight 0x41ca20)
     std::uint8_t unk39[3];
-    // 0x3c the DrawTextA format of Draw (wip/dialog-r10; 0x24 = DT_VCENTER |
-    // DT_SINGLELINE when 0 is passed). Was `font` (renamed in wip/dialog-r11).
+    // 0x3c the DrawTextA format of Draw (0x24 = DT_VCENTER | DT_SINGLELINE when 0 is passed).
     std::uint32_t format;
     // 0x40 the Dialog font and colour index of Draw (the iFontType of the
     // original's VERIFY texts; 5 = static text, 6 its highlighted form, 7 a
@@ -149,34 +128,32 @@ using ChildVector = containers::Vector<CScreenElement*>;
 // The mode some of the UI's searches for a child pass (an ordered vector
 // ignores it and finds the first equal one from the index on).
 
-// CScreenGroup (the container of child elements; RTTI: virtual base
-// CScreenElement at +0x80 in a plain CScreenGroup): vtable 0x655b70 (2
-// slots), the element's 0x655aec, vbptr at +0x04, vtordisp at +0x7c.
+// The container of child elements.
 struct CScreenGroup : virtual CScreenElement {
     explicit CScreenGroup(const PixelRect* place);                // 0x416c70
     ~CScreenGroup() noexcept(false) override;                     // 0x416da0
-    virtual std::uint32_t AddChild(CScreenElement* child);        // own slot 0: 0x416f10
-    virtual std::uint32_t RemoveChild(CScreenElement* child);     // own slot 1: 0x416fe0
-    std::uint32_t SetFocus(CScreenElement* child) override;       // slot 3: 0x417650
-    std::uint32_t KillFocus() override;                           // slot 4: 0x417680
-    std::uint32_t SetFlag1F(std::uint32_t flag) override;         // slot 6: 0x417be0
-    std::uint32_t WantsMessage(const Message* message) override;  // slot 8: 0x417100
-    std::uint32_t RouteMessage(Message message) override;         // slot 9: 0x417130
-    // slot 10: 0x417480
+    virtual std::uint32_t AddChild(CScreenElement* child);        // 0x416f10
+    virtual std::uint32_t RemoveChild(CScreenElement* child);     // 0x416fe0
+    std::uint32_t SetFocus(CScreenElement* child) override;       // 0x417650
+    std::uint32_t KillFocus() override;                           // 0x417680
+    std::uint32_t SetFlag1F(std::uint32_t flag) override;         // 0x417be0
+    std::uint32_t WantsMessage(const Message* message) override;  // 0x417100
+    std::uint32_t RouteMessage(Message message) override;         // 0x417130
+    // 0x417480
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) override;
-    // slot 11: 0x417460
+    // 0x417460
     std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;
-    std::uint32_t OnMouseMove(Message message) override;                               // slot 16: 0x4176b0
-    std::uint32_t OnShow(std::uint32_t shown) override;                                // slot 27: 0x4177f0
-    std::uint32_t OnMoved(const PixelRect* rect, const std::int32_t* delta) override;  // slot 28: 0x417ab0
+    std::uint32_t OnMouseMove(Message message) override;                               // 0x4176b0
+    std::uint32_t OnShow(std::uint32_t shown) override;                                // 0x4177f0
+    std::uint32_t OnMoved(const PixelRect* rect, const std::int32_t* delta) override;  // 0x417ab0
 
-    std::uint8_t only_inside;  // 0x08 (this-0x78) 1 after construction; probably "only messages
+    std::uint8_t only_inside;  // 0x08 1 after construction; probably "only messages
                                //      inside"; also picks Draw's clip
     std::uint8_t unk09[3];
-    ChildVector children;      // 0x0c (this-0x74)
-    CScreenElement* focus;     // 0x28 (this-0x58) focused child
-    std::uint32_t unk2c;       // 0x2c (this-0x54)
-    CScreenElement* captured;  // 0x30 (this-0x50) child that captured the input
+    ChildVector children;      // 0x0c
+    CScreenElement* focus;     // 0x28 focused child
+    std::uint32_t unk2c;       // 0x2c
+    CScreenElement* captured;  // 0x30 child that captured the input
     // What PushModal saved for PopModal (the last pushed is taken first; PopModal without a PushModal finds none).
     std::vector<CScreenElement*> saved_captured;  // 0x34
     std::vector<CScreenElement*> saved_focus;     // 0x4c
@@ -190,17 +167,14 @@ struct CScreenGroup : virtual CScreenElement {
     std::uint32_t ShowChild(std::uint32_t show, CScreenElement* child);
 };
 
-// CScreen (a whole screen or menu page; RTTI: base CScreenGroup at +0,
-// virtual base CScreenElement at +0x98 in a plain CScreen): vtables 0x655c80
-// and the element's 0x655bfc. The place its group part's functions get as
-// "this" (+0x80 of the CScreenGroup) is 0x18 bytes before its own.
+// A whole screen or menu page.
 struct CScreen : CScreenGroup {
     CScreen();                                             // 0x417d10: 800 x 600
     ~CScreen() noexcept(false) override;                   // 0x42a750
-    std::uint32_t OnMessage(Message message) override;     // slot 2: 0x417e70
-    std::uint32_t RouteMessage(Message message) override;  // slot 9: 0x417f60
-    CScreen* GetScreen() override { return this; }         // slot 30: 0x417f90
-    std::uint32_t QueueMessage(Message message) override;  // slot 31: 0x417fa0
+    std::uint32_t OnMessage(Message message) override;     // 0x417e70
+    std::uint32_t RouteMessage(Message message) override;  // 0x417f60
+    CScreen* GetScreen() override { return this; }         // 0x417f90
+    std::uint32_t QueueMessage(Message message) override;  // 0x417fa0
 
     std::deque<Message> messages;  // 0x7c queued console messages
 
@@ -209,34 +183,32 @@ struct CScreen : CScreenGroup {
     void ProcessQueuedMessage();
 };
 
-// CControl (a UI element with a tooltip; RTTI: virtual base CScreenElement
-// at +0x3c): vtable 0x655d28 (1 slot), the element's 0x655ca4, vbptr at
-// +0x04, vtordisp at +0x38. CControl::DeleteTooltip gets the control itself.
+// A UI element with a tooltip.
 struct CControl : virtual CScreenElement {
     explicit CControl(PixelRect place);                       // 0x417fe0
     ~CControl() noexcept(false) override;                     // 0x4180a0
-    virtual std::uint32_t SetEnabled(std::uint32_t enabled);  // own slot 0: 0x418810
-    std::uint32_t AcceptsFocus() override { return 1; }       // slot 5: 0x418800
-    // slot 10: 0x4187d0
+    virtual std::uint32_t SetEnabled(std::uint32_t enabled);  // 0x418810
+    std::uint32_t AcceptsFocus() override { return 1; }       // 0x418800
+    // 0x4187d0
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) override;
-    std::uint32_t OnLButtonDown(Message message) override;  // slot 12: 0x418380
-    std::uint32_t OnMouseMove(Message message) override;    // slot 16: 0x418430
-    std::uint32_t OnTimer() override;                       // slot 21: 0x4183c0
-    std::uint32_t OnMouseEnter(Message message) override;   // slot 23: 0x4184b0
-    std::uint32_t OnMouseLeave(Message message) override;   // slot 24: 0x4184e0
-    std::uint32_t OnShow(std::uint32_t shown) override;     // slot 27: 0x418520
+    std::uint32_t OnLButtonDown(Message message) override;  // 0x418380
+    std::uint32_t OnMouseMove(Message message) override;    // 0x418430
+    std::uint32_t OnTimer() override;                       // 0x4183c0
+    std::uint32_t OnMouseEnter(Message message) override;   // 0x4184b0
+    std::uint32_t OnMouseLeave(Message message) override;   // 0x4184e0
+    std::uint32_t OnShow(std::uint32_t shown) override;     // 0x418520
 
     // 0x08 a functor called on every timer tick (CControl::OnTimer 0x4183c0), 0 = none
     SenderCallback* timer_functor;
     std::uint8_t disabled;  // 0x0c = !enabled (CControl::SetEnabled 0x418810)
     std::uint8_t pad0d[3];
     std::string tooltip_text;              // 0x10
-    std::unique_ptr<CStaticText> tooltip;  // 0x20 (this-0x1c) the tooltip object
-    std::uint32_t last_move_time;          // 0x24 (this-0x18) timeGetTime() of the last mouse movement
-    std::uint32_t mouse_x;                 // 0x28 (this-0x14)
-    std::uint32_t mouse_y;                 // 0x2c (this-0x10)
-    std::uint32_t tooltip_x;               // 0x30 (this-0xc) where the mouse was when the tooltip opened
-    std::uint32_t tooltip_y;               // 0x34 (this-0x8)
+    std::unique_ptr<CStaticText> tooltip;  // 0x20 the tooltip object
+    std::uint32_t last_move_time;          // 0x24 timeGetTime() of the last mouse movement
+    std::uint32_t mouse_x;                 // 0x28
+    std::uint32_t mouse_y;                 // 0x2c
+    std::uint32_t tooltip_x;               // 0x30 where the mouse was when the tooltip opened
+    std::uint32_t tooltip_y;               // 0x34
 
     // The CScreenElement virtual base.
     CScreenElement* Element() const { return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this)); }
@@ -246,33 +218,31 @@ struct CControl : virtual CScreenElement {
     void ShowTooltip();
 };
 
-// CGroupControl: a control with children: vtables 0x655e64, the group
-// part's 0x655e58 (+0x38) and the element's 0x655dd4 (+0xb8). Both parts
-// override some of the element's functions, so it overrides them all, by the
-// part named or by both.
+// A control with children. Both bases override some of the element's functions, so it overrides them all, by the one
+// named or by both.
 struct CGroupControl : CControl, CScreenGroup {
     explicit CGroupControl(PixelRect place);                                    // 0x41a5a0
     ~CGroupControl() noexcept(false) override;                                  // 0x41e210
-    std::uint32_t SetFocus(CScreenElement* child) override;                     // slot 3: 0x429d70 the group's
-    std::uint32_t KillFocus() override { return CScreenGroup::KillFocus(); }    // slot 4: 0x429d90
-    std::uint32_t AcceptsFocus() override { return CControl::AcceptsFocus(); }  // slot 5: 0x429db0
-    std::uint32_t SetFlag1F(std::uint32_t flag) override;                       // slot 6: 0x429dd0 the group's
-    std::uint32_t WantsMessage(const Message* message) override;                // slot 8: 0x429df0 the group's
-    std::uint32_t RouteMessage(Message message) override;                       // slot 9: 0x429e10 the group's
-    // slot 10: 0x42a180 the group's
+    std::uint32_t SetFocus(CScreenElement* child) override;                     // 0x429d70 the group's
+    std::uint32_t KillFocus() override { return CScreenGroup::KillFocus(); }    // 0x429d90
+    std::uint32_t AcceptsFocus() override { return CControl::AcceptsFocus(); }  // 0x429db0
+    std::uint32_t SetFlag1F(std::uint32_t flag) override;                       // 0x429dd0 the group's
+    std::uint32_t WantsMessage(const Message* message) override;                // 0x429df0 the group's
+    std::uint32_t RouteMessage(Message message) override;                       // 0x429e10 the group's
+    // 0x42a180 the group's
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) override;
-    // slot 11: 0x429e50 the group's
+    // 0x429e50 the group's
     std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;
-    std::uint32_t OnLButtonDown(Message message) override;           // slot 12: 0x429e80 the control's
-    std::uint32_t OnMouseMove(Message message) override;             // slot 16: 0x429ec0 both
-    std::uint32_t OnTimer() override;                                // slot 21: 0x429f10 the control's
-    std::uint32_t OnMouseEnter(Message message) override;            // slot 23: 0x429f50 the control's
-    std::uint32_t OnMouseLeave(Message message) override;            // slot 24: 0x429f90 the control's
-    std::uint32_t OnParentChanged(std::uint32_t attached) override;  // slot 26: 0x429fd0 the element's
-    std::uint32_t OnShow(std::uint32_t shown) override;              // slot 27: 0x42a000 both
-    // slot 28: 0x42a030 the group's
+    std::uint32_t OnLButtonDown(Message message) override;           // 0x429e80 the control's
+    std::uint32_t OnMouseMove(Message message) override;             // 0x429ec0 both
+    std::uint32_t OnTimer() override;                                // 0x429f10 the control's
+    std::uint32_t OnMouseEnter(Message message) override;            // 0x429f50 the control's
+    std::uint32_t OnMouseLeave(Message message) override;            // 0x429f90 the control's
+    std::uint32_t OnParentChanged(std::uint32_t attached) override;  // 0x429fd0 the element's
+    std::uint32_t OnShow(std::uint32_t shown) override;              // 0x42a000 both
+    // 0x42a030 the group's
     std::uint32_t OnMoved(const PixelRect* rect, const std::int32_t* delta) override;
-    std::uint32_t SetEnabled(std::uint32_t enabled) override;  // the control's own slot 0: 0x41a680
+    std::uint32_t SetEnabled(std::uint32_t enabled) override;  // 0x41a680
 
     using CControl::Element;  // both parts lead to the same element
 };
@@ -352,8 +322,7 @@ inline constexpr std::uint8_t kCommand = 0x40;
 constexpr std::ptrdiff_t kGroupThis = 0x80;  // the part and its vtordisp
 constexpr std::ptrdiff_t kControlThis = 0x3c;
 
-// The element of an object known to be complete (a member, a new object):
-// found by its place, as the compiler does there, not through the vbtable.
+// The element of a complete object.
 template <typename Object>
 CScreenElement& CompleteElement(Object& object) {
     return object;

@@ -1,89 +1,4 @@
-// Constructors of CStaticSurface, CEditControl, CTextView, CListBox and
-// CDropdown and ~CStaticSurface (Dirk\control.cpp, wip/control-r11). All
-// thiscall, EAX = this. Layouts in re/ui_classes.md. All real C++ classes:
-// the compiler builds and unwinds their bases and members, in the original's
-// order (its states and actions: each frame handler's FuncInfo).
-//
-// CStaticSurface::CStaticSurface (0x0041dd60): (const RECT*) ret 4:
-//   CStaticControl(rect) 0x41c3c0 (unwind: ~CScreenElement 0x4156b0 through
-//   its jmp thunk 0x41d9b0); the surface +0x20 = 0, vtable 0x65636c; a
-//   DirectX::COffscreenSurface (operator new(0x50), constructor 0x5bfab0;
-//   unwind while it runs: operator delete); null -> Win32::ThrowOutOfMemory
-//   ("lpSurface", line 0x844). Its DirectDraw = the control surface's (+0xc,
-//   read by the folded getter 0x601270), Create(width, height of the rect)
-//   0x5bfaf0, added to the game drawer (dynamic_cast<CGameDrawer*> of that
-//   CDirectDraw, AddSurface 0x5b7000), cleared by DDBlt 0x5bf0c0 (no rects,
-//   DDBLT_COLORFILL, a DDBLTFX of which only dwSize = 100 and dwFillColor =
-//   0 are written: the rest is the original's stack).
-// CStaticSurface::~CStaticSurface (0x0041dea0): vtable 0x65636c; the surface
-//   deleted through its slot 0 (scalar deleting destructor, 1) when set; the
-//   (now stale) pointer removed from the game drawer (RemoveSurface
-//   0x5b70c0, the same dynamic_cast); +0x20 = 0; ~CScreenElement (its EAX).
-// CEditControl::CEditControl (0x00418820): (RECT by value, std::string text
-//   by value, most derived) ret 0x24: the text belongs to the callee (unwind
-//   state 0: ~string 0x401b60). Most derived: vbptr +4 = 0x655dc0,
-//   CScreenElement(&rect) 0x415660 on +0x70. CControl(rect, 0) 0x417fe0
-//   (unwind: ~CControl 0x4180a0 on +0x3c). Change and rejected-character
-//   functors (+0x38, +0x3c) = 0, +0x40 = -1, +0x44 = 1, +0x45..+0x48 = 0;
-//   the wide text +0x4c = NarrowToWideString(text) 0x60b840 (after it the
-//   unwind state is 3, whose only action is _Tidy_free 0x401d20 on the
-//   argument: the members are not unwound any more, as compiled); first
-//   visible char +0x5c = 0, cursor +0x60 = the narrow text's length, max
-//   length +0x68 = -1; vtables 0x655dbc / 0x655d38, vtordisp - 0x6c; the
-//   argument's inlined destructor (erase, _Tidy(true)).
-// CTextView::CTextView (0x00420510): (const RECT*, flags, most derived) ret
-//   0xc: virtual base on +0x434 (vbtables 0x6565f4 / 0x6565ec);
-//   CGroupControl(*rect, 0); listeners +0xb4, +0xb8 = 0; the scroll bar
-//   +0xc0 = CVScrollBar(&{right - 12, top, right, bottom}, 0, 1); the scroll
-//   callback +0x3d8 (vtable 0x6565e8, this, OnScrollBarMoved 0x421260);
-//   first line, visible rows, line count, line height (+0x400..+0x40c) = 0;
-//   the text +0x410 (an empty std::string whose allocator byte is the low
-//   byte of "most derived": the compiler reused that stack slot), the line
-//   vector +0x414..+0x41c = 0, max lines +0x420 = -1, word wrap +0x424 =
-//   !(flags & 1); vtables 0x6565e0 / 0x6565d4 / 0x656550, vtordisp - 0x430;
-//   the DrawText format +0x428 = 0x2810 with word wrap, else 0x810; the
-//   scroll bar's functor (+0x174) = the callback; line height =
-//   CScreenElement::GetLineHeight(5); text rect top +0x3f4 = top + 4, bottom +0x3fc
-//   = bottom - 4; visible rows = (bottom - top - 9) / line height (signed);
-//   the scroll bar's SetRange(first, count, visible) 0x41e380, UpdateLayout
-//   0x420d90, the scroll bar's element slot 6 (SetFlag1F) with 1. Unwind:
-//   the text (~string), the scroll bar (0x41eff0), the CGroupControl part,
-//   the virtual base (the compiler skips the state "scroll bar built" and
-//   goes on to "text built" at once; nothing throws in between).
-// CListBox::CListBox (0x0041ea20): (RECT by value, flags, most derived) ret
-//   0x18: virtual base on +0x444 (vbtables 0x656544 / 0x65653c);
-//   CGroupControl(rect, 0); listeners +0xb4..+0xbc = 0; the scroll bar +0xc0
-//   (as CTextView's); the scroll callback +0x3d8 (vtable 0x656538, this,
-//   OnScrollBarMoved 0x41f6b0); line height and text height +0x3f4 / +0x3f8,
-//   range, position, page +0x40c..+0x414 = 0; fixed range +0x3f0 = flags bit
-//   0, scroll bar allowed +0x3f1 = !(flags bit 1); selection +0x418 and max
-//   items +0x41c = -1; the items +0x420 (WCValOrderedVector<String>:
-//   WCBareVectorBase(10) 0x428c10, length 0, step 5, vtable 0x655440;
-//   unwind 0x409d50); vtables 0x656530 / 0x656524 / 0x6564a0, vtordisp -
-//   0x440; CControl's disabled byte +0xc = flags bit 2; the scroll bar's
-//   functor = the callback, its element slot 6 with 1. Then the line height
-//   as CScreenElement::GetLineHeight computes it, inlined (the control surface's DC,
-//   SelectObject of Dialog::Font(2) VERIFY line 0x933, GetTextMetricsA
-//   0x934): +0x3f8 = ascent + descent, +0x3f4 = that + external leading;
-//   ReleaseDC; text rect top +0x400 = top + 4, bottom +0x408 = bottom - 4,
-//   page +0x414 = (bottom - top - 9) / line height (signed); SetRange
-//   (position, range, page); UpdateLayout 0x41f550.
-// CDropdown::CDropdown (0x00421c90): (const RECT*, most derived) ret 8:
-//   virtual base on +0x66c (vbtables 0x6566ac / 0x6566a4);
-//   CGroupControl(*rect, 0); listener +0xb4 = 0; the field +0xb8 =
-//   CEditControl({left, top, right - 14, bottom}, string("", npos) 0x401a10,
-//   1) (unwind 0x421f30); the arrow +0x148 = CImageButton(&{right - 12, top,
-//   right, bottom}, 0, 0x20009, 0, 1, -1, 1) (unwind 0x41e270); the drop
-//   list +0x1c8 = CListBox({left - 4, bottom + 2, right - 10, bottom + 40},
-//   2, 1) (unwind 0x421fa0); the arrow and list callbacks (+0x630: vtable
-//   0x6566a0, this, OnArrowClicked 0x422590; +0x648: vtable 0x656698, this,
-//   OnListSelect 0x422670); list open +0x660 = 0, list height +0x664 = 0;
-//   vtables 0x656690 / 0x656684 / 0x656600, vtordisp - 0x668; the group
-//   part's byte +0x40 = 0, the element's flag +0x1f = 1; the field's slot 0
-//   (SetEnabled) with 0, its element's slot 6 with 1; the list's listener
-//   (+0x27c) = the list callback, its element's slot 6 with 0; the arrow's
-//   listener (+0x180) = the arrow callback; the field's and the arrow's
-//   elements added to the group.
+// Constructors of CStaticSurface, CEditControl, CTextView, CListBox and CDropdown.
 
 #include "game/ui/screen_element.h"
 #include "game/graphics/direct_draw.h"
@@ -109,7 +24,6 @@
 #include <string>
 #include <memory>
 
-// The functions called here.
 namespace s3re::game::framework {
 struct CSurface;
 }  // namespace s3re::game::framework
@@ -126,7 +40,7 @@ using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 constexpr std::int32_t kSideButtonWidth = 12;  // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
-// 32-bit wrapping arithmetic on coordinates (as the original's registers).
+// Wraps around on overflow, as the original.
 std::int32_t Plus(std::int32_t a, std::int32_t b) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
 }
@@ -139,13 +53,12 @@ Place ScrollBarPlace(const PixelRect& rect) {
     return {{Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom}};
 }
 
-// The dialog surface's DirectDraw object (its owner at +0x0c, read through
-// the folded getter 0x601270 the original calls).
+// The drawer that owns the dialog surface.
 framework::CDirectDraw* CSimpleSurface_GetOwner(const framework::CSimpleSurface* self) { return self->owner; }
 
 framework::CDirectDraw* DialogDirectDraw() { return CSimpleSurface_GetOwner(Dialog_Surface()); }
 
-// The control surface's DirectDraw object as the game drawer (dynamic_cast).
+// The same as the game drawer.
 framework::CGameDrawer* GameDrawer() { return dynamic_cast<framework::CGameDrawer*>(DialogDirectDraw()); }
 
 // CStaticSurface's.
@@ -180,9 +93,8 @@ constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 
 }  // namespace
 
-// Purpose: Builds a static control that shows an off-screen surface of its
-// own size (probably a map preview in the menus), cleared to colour 0 and
-// registered with the game drawer (so it is restored with the others).
+// Builds a static control that shows an off-screen surface of its own size (probably a map preview in the menus),
+// cleared to colour 0 and registered with the game drawer (so it is restored with the others).
 ui::CStaticSurface::CStaticSurface(const PixelRect* place)
     : CStaticControl(place), surface(std::make_unique<framework::COffscreenSurface>()) {
     framework::CDirectDraw* const directDraw = DialogDirectDraw();
@@ -190,16 +102,13 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place)
     surface->Create(static_cast<std::uint32_t>(Minus(place->right, place->left)),
                     static_cast<std::uint32_t>(Minus(place->bottom, place->top)));
     GameDrawer()->AddSurface(surface.get());
-    // Only dwSize and dwFillColor of the DDBLTFX are written (the rest
-    // is the original's stack; ours zero).
     std::uint8_t fx[kBltFxBytes] = {};
     const std::uint32_t size = kBltFxBytes;
     std::memcpy(fx, &size, 4);
     surface->DDBlt(nullptr, nullptr, nullptr, ddraw::kBltColorFill, fx);
 }
 
-// Purpose: Destroys a surface control: takes its off-screen surface off the
-// game drawer's list and frees it.
+// Destroys a surface control: takes its off-screen surface off the game drawer's list and frees it.
 ui::CStaticSurface::~CStaticSurface() noexcept(false) { GameDrawer()->RemoveSurface(surface.get()); }
 
 // The cursor stands behind the start text; no length limit.
@@ -219,8 +128,8 @@ ui::CEditControl::CEditControl(PixelRect place, const std::string* startText)
     max_length = kNone;
 }
 
-// Purpose: Builds a multi-line text display with a scroll bar (the lobby
-// chat, mission texts), empty; word wrap unless flags bit 0 is set.
+// Builds a multi-line text display with a scroll bar (the lobby chat, mission texts), empty; word wrap unless flags bit
+// 0 is set.
 ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
     : CGroupControl(*place),
       scroll_listener(nullptr),
@@ -244,8 +153,7 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
     scroll_bar.Element()->SetFlag1F(1);
 }
 
-// Purpose: Builds a list box (selectable lines of text with a scroll bar),
-// empty; its line height is the list box font's.
+// Builds a list box (selectable lines of text with a scroll bar), empty; its line height is the list box font's.
 ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     : CGroupControl(place),
       listener(nullptr),
@@ -267,7 +175,6 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     scroll_bar.scroll_functor = &scroll_callback;
     scroll_bar.Element()->SetFlag1F(1);
 
-    // CScreenElement::GetLineHeight's code, inlined.
     DeviceContext dc = nullptr;
     SurfaceGetDC(Dialog_Surface(), &dc);
     if (UseForDrawing(dc, Font(kListBoxFont)) == nullptr) {
@@ -288,8 +195,7 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     UpdateLayout();
 }
 
-// Purpose: Builds a drop-down list (a read-only field, an arrow button and
-// a list box that opens below the field), empty.
+// Builds a drop-down list (a read-only field, an arrow button and a list box that opens below the field), empty.
 CDropdown::CDropdown(const PixelRect* place)
     : CGroupControl(*place),
       listener(nullptr),

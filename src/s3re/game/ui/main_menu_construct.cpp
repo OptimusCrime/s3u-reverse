@@ -1,62 +1,3 @@
-// Menus::priv::CMainMenu::CMainMenu (0x00474010; Dirk\netdialogs.cpp,
-// r21-part1). thiscall (graphicsData, drawThread, mostDerived) ret 0xc. EAX
-// = this. The game's main menu.
-//
-//   most derived: vbptrs +4 = 0x657b10, +0x3c = 0x657b08, the virtual base
-//     CScreenElement() 0x415610 at +0x96c (EH state 0 with the base flag);
-//   CDialog({0, 0, 800, 600}, background, 0) 0x427850, the background
-//     GuiImagePointer 0x5fac70 (0x20005) on graphicsData; +0xc4 =
-//     graphicsData, +0xc0 = drawThread (state 1);
-//   CTextButton_textId 0x41b640 (ScaleBy4(rect), text id, 0, 0x20000, 1):
-//     +0xc8 (20, 5, 63, 13) 0x900e9, +0x15c (20, 15, ..) 0x9002c, +0x1f0
-//     (20, 25) 0x90122, +0x284 (20, 35) 0x90166 (states 2..5); a local
-//     string "Blah" (string(string(chars)) inlined) for the CTextButton
-//     (string) 0x41b470 +0x318 (ScaleBy4(20, 45, 63, 53), &text, 1,
-//     0x20000, 1), the string destroyed; +0x3ac (20, 55) 0x90000, +0x440
-//     (20, 65) 0x90001, +0x4d4 (20, 75) 0x90002, +0x568 (20, 100) 0x900d3,
-//     +0x5fc (20, 110) 0x90123, +0x690 (20, 120) 0x900d4, +0x724 (20, 135)
-//     0x90003, +0x7b8 (20, 85) 0x900d5 (each 8 high; states 13..20); a
-//     local string "" for the CStaticText 0x41c3e0 +0x84c (ScaleBy4(8, 143,
-//     195, 149), &text, 0x24), destroyed;
-//   nine member functors (vtable 0x657b04: {vtable, this, handler, 0, 0})
-//     at +0x890 OnTutorialButton 0x4753c0, +0x8a8 OnCampaignButton
-//     0x475a20, +0x8c0 OnOptionButton 0x475640, +0x8d8 OnHelpButton
-//     0x4763c0, +0x8f0 OnCredits 0x476770, +0x908 OnSinglePlayerButton
-//     0x475e40, +0x920 0x475e70 (the LAN button), +0x938 0x4760b0, +0x950
-//     NoOp_ret4 0x582530;
-//   the vtables (+0 0x657afc, +0x38 0x657af0, element 0x657a6c), vtordisp
-//     displacement - 0x968;
-//   the +0x318 button: SetChecked 0x41aa20(GameConfig byte +0x189 0x414030,
-//     the whole EAX); its text: CGraphicsData::TextAddress 0x5faaa0(byte
-//     +0x189 ? 0x90170 : 0x90171, -1) into a local string (two different
-//     inlinings of string(string(chars))), SetText 0x41b810, destroyed;
-//   the background (+0xb4): GuiImagePointer 0x20006 when GameConfig::
-//     Dword28 0x4120a0 is 0; with HasAmazons 0x413bd0 0x300002 /
-//     0x300003 (by Dword28) and SetGfxFile 0x41acb0(0x300000) on the 13
-//     buttons; with GfxGroup61 0x413be0 0x3d0001 / 0x3d0002 and
-//     SetGfxFile(0x3d0000); SetStyle 0x41b960(10) on the 13 buttons;
-//   the buttons' functors (+0x38 of each): +0xc8 -> +0x890, +0x690 ->
-//     +0x8f0, +0x318 -> +0x8c0, +0x3ac -> +0x908, +0x440 -> +0x920, +0x4d4
-//     -> +0x938, +0x568 and +0x5fc -> +0x8d8, +0x15c, +0x1f0 and +0x284 ->
-//     +0x8a8, +0x724 -> +0x950; +0x7fc = 22 (the +0x7b8 button's result);
-//     +0x768 = 1 (the +0x724 button's result);
-//   with HasAmazons and not HasMissionCD 0x413bc0: SetImages 0x41acc0
-//     (0x300000, 1, 1, -1) on +0x1f0;
-//   AddChild 0x416f10 on the group part (+0x38): the elements of +0xc8,
-//     +0x15c; ShowChild 0x417090(HasMissionCD || HasAmazons, element of
-//     +0x1f0); with HasAmazons +0x284; with Byte15A 0x414020 +0x5fc;
-//     then +0x3ac, +0x440, +0x4d4, +0x7b8, +0x568, +0x690, +0x724, +0x318
-//     and the static text itself; SetCancelButton 0x427930(+0x724);
-//   the version: sprintf 0x61f27e("Version %i.%2i", g_versionNumber / 100,
-//     g_versionNumber % 100), built into a string by value (in the
-//     original over sprintf's argument area) for CStaticText::SetText
-//     0x41c810 on +0x84c. The original builds
-// the strings from constant texts with a branch for a null text that is
-// never taken; ours leaves it out.
-// Unwinding (funcinfo 0x676aa8): the local strings, the members in reverse
-// order, the CDialog part and (most derived) the element, as the C++ compiler
-// does for ours.
-
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -73,8 +14,8 @@
 
 namespace s3re::game {
 
-// Purpose: The handler of the main menu's quit button: nothing (the button's
-// result ends the menu): NoOp_ret4 (0x582530) under this type.
+// The handler of the main menu's quit button: nothing (the button's result ends the menu): NoOp_ret4 (0x582530) under
+// this type.
 void CMainMenu_OnQuitButton(CMainMenu* /*self*/, ui::CScreenElement* /*sender*/) {}
 
 namespace {
@@ -124,10 +65,9 @@ void SetGraphics(CMainMenu* menu, std::uint32_t file) {
 
 }  // namespace
 
-// Purpose: Builds the game's main menu: the column of menu buttons
-// (tutorial, campaigns, single player, LAN, options, help, credits, quit and
-// others; the Amazon add-on or another graphics set re-skins them), the
-// handlers behind them and the version text.
+// Builds the game's main menu: the column of menu buttons (tutorial, campaigns, single player, LAN, options, help,
+// credits, quit and others; the Amazon add-on or another graphics set re-skins them), the handlers behind them and the
+// version text.
 CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),

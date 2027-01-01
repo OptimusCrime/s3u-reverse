@@ -1,46 +1,4 @@
-// The menu thread's start-up (Menus::CDrawThread, Dirk\netdialogs.cpp;
-// backlog round b3). The siblings are in menu_thread_screens.cpp and
-// menu_thread_members.cpp.
-//
-// Menus::CDrawThread::OnStart (0x004932e0): thread vtable slot 4, ()
-//   thiscall. srand(time(0)). this+0xf4 = new CGraphicsData (0xc44 bytes,
-//   0x5f67c0), this+0xf8 = new CSoundData (0x14c bytes, 0x5fdb60), each
-//   VERIFY'd non-null (Win32::ThrowOutOfMemory 0x610960 "lpGraphicsData"
-//   line 5072, "lpSoundData" line 5075; a throwing constructor frees its
-//   block). DirectX::CGameDrawThread::OnStart 0x5b65d0. CScreen::InitDialogs
-//   0x417f30 of the CScreen part (+0x54) with the drawer's back surface (the
-//   folded getter 0x412360 of drawer +0x44) and the graphics data. The
-//   first screen (+0x100) by the menu state (+0x104):
-//   - 14, 15 (a game ended): new CGameStatsDialog (0x75c bytes, 0x491820)
-//     (graphics, 1);
-//   - 18: new CLoadGameDialog (0x934 bytes, 0x47a320) (graphics, this, 1);
-//   - otherwise new CMainMenu (0x98c bytes, 0x474010) (graphics, this, 1);
-//     before it, in state 13, a configured startup map (GameConfig::StartMap
-//     0x413c20 into a temporary, compared with "" through compare(0, size,
-//     "", 0) 0x40a140, the temporary destroyed: erase inlined, _Tidy(true))
-//     sets state 0x14 (the `-map` start, done by Update 0x493880); after
-//     it, in state 13 still, GameConfig byte +0x60 (the folded getter
-//     0x49f4c0) zero sets state 0.
-//   A missing screen: ThrowOutOfMemory("lpActualScreen", line 5130). The
-//   CScreen's slot 0 with the screen's CScreenElement (its vbptr at +4).
-//   The timer (+0xfc): Win32::CTimer::Create 0x60d040 (0, 0, 0),
-//   StartPeriodic 0x60d3a0 (500 ms). Three links appended to the thread's
-//   waitable list (WCIsvSList at +0x118; each link 8 bytes from the list's
-//   allocator +0x10 (fastcall, the size in ECX) or operator new; then
-//   WCIsvList::insert 0x60b430 and list+8 = the link (an append); a null
-//   link calls the containers' empty error hook 0x59f200): the timer
-//   (link built by 0x473270), the event queue (+0xe8) and the dword at
-//   +4 of the object +0xf0 (both links built inline: next 0, value).
-//   Menus::priv::CDrawer::SetCursor 0x4986b0 (0) on
-//   dynamic_cast<Menus::priv::CDrawer*>(the DirectX::CGameDrawer at +0x44)
-//   (not null-checked). DebugLog("Menus::CDrawThread: Initialisierung
-//   abgeschlossen"). EAX: DebugLog's (a bare `ret` in the release build:
-//   SetCursor's EAX; ours returns that).
-//
-// An exception in the startup map's compare destroys the temporary as the
-// original's unwind action does (EH state 4: ~string 0x401b60).
-// Known differences: the original's EH state around the timer link's
-// constructor (0x473270, which cannot throw) is not reproduced.
+// The menu thread's start-up.
 
 #include "game/framework/win32_errors.h"
 #include "msvc6/dates.h"
@@ -129,9 +87,8 @@ void AddWaitables(CDrawThread* thread) {
 
 }  // namespace
 
-// Purpose: start-up of the menu thread: loads the graphics and sound data,
-// creates the first menu screen (main menu, load game, or the statistics
-// after a game), starts the update timer and shows the mouse cursor.
+// Start-up of the menu thread: loads the graphics and sound data, creates the first menu screen (main menu, load game,
+// or the statistics after a game), starts the update timer and shows the mouse cursor.
 void menus::CDrawThread::OnStart() {
     msvc6::SeedRand(msvc6::SecondsNow());
     graphics = std::make_unique<gfx::CGraphicsData>();

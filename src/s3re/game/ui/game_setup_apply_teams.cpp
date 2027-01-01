@@ -1,37 +1,3 @@
-// Menus::priv::CGameSetupDialog::ApplyTeamSetup (0x0048a150;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (), no arguments; EAX left over
-// (ours 0; the callers ignore it).
-//
-// The team settings of the game setup dialog: the team setup +0x31b8
-// (0 from the map / free, 1 "teams", 2 the fixed setups) and its variant
-// +0x31bc; two Watcom pointer vectors of per-team values, A +0x31e8 (the
-// team sizes or kinds) and B +0x3204 (0 per team), the team count
-// +0x31c8, +0x31d0 / +0x31d4 (A[0] / B[0]), flags +0x31b4..+0x31b7,
-// +0x31c4, +0x31c5, +0x31e2; the map file +0x32c8 and its owner +0x31b0.
-//
-//   setup 0 with a map: +0x31b5/+0x31b6 = 1/1 when +0x31b4 is set, else
-//     0/+0x31b7; +0x31c4/+0x31c5/+0x31e2 = 0; the map's party setup
-//     (CMapFile::ReadPartySetup 0x4a67c0 on +0x31b0: (variant, &A, &B,
-//     &+0x31b6)); the team count = A's length; +0x31d0 = A[0], +0x31d4 =
-//     B[0] (PtrVector::IndexCheck 0x428ee0);
-//   otherwise +0x31b5 = +0x31b6 = 0, +0x31d4 = 0 and, by setup/variant:
-//     0 (no map) or 1/0: +0x31d0 = 1, two teams: A = {1, 1}, B = {0, 0};
-//       +0x31c4 = 1 unless +0x31b7 is set;
-//     1/3: +0x31d0 = 1, one team: A = {1}, B = {0};
-//     1/1..: +0x31d0 = 1, the team count (0 -> 2) times A += 1, B += 0;
-//     2/0: +0x31d0 = 2, A = {2, 2}; 2/1: 3, A = {3, 3}; 2/2: 4, A = {4, 4}
-//       (two teams, B = {0, 0});
-//     2/3: +0x31d0 = 2, three teams: A = {2, 2, 2}; B emptied inline (its
-//       block freed, filled = min(0, length)), then {0, 0, 0} (insertAt
-//       0x428d10, then two inlined appends);
-//     other: nothing more;
-//     (each A / B rebuilt by resize(0) 0x429a00, length 0, insertAt
-//     0x428d10 at 0 and at the length);
-//   +0x31c4 (unless set above), +0x31c5, +0x31e2 = 0;
-//   when +0x31b7 is set: B[0] = A[0] - 1 when A[0] >= 1 (A[0] read through
-//     two index checks), else 0; then B[i] = A[i] for i = 1 .. B's length
-//     - 1 (the index checks inlined; they behave as 0x428ee0).
-
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -169,9 +135,8 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
 
 S3RE_METHOD(0x0048a150, CGameSetupDialog::ApplyTeamSetup);
 
-// Purpose: Turns the chosen team setup of the game setup dialog (from the
-// map, free, or one of the fixed setups) into the per-team lists the
-// dialog shows and the game starts with.
+// Turns the chosen team setup of the game setup dialog (from the map, free, or one of the fixed setups) into the
+// per-team lists the dialog shows and the game starts with.
 void CGameSetupDialog::ApplyTeamSetup() {
     bool fromMap = false;
     const bool clearC4 = SetUpTeams(this, fromMap);

@@ -1,31 +1,4 @@
-// CControl's construction, destruction and timer tick (Dirk\dialog.cpp;
-// layouts in re/ui_classes.md and screen_element_layout.h).
-// All thiscall; a real C++ class with the virtual base CScreenElement
-// (msvc6/virtual_base.h).
-//
-// CControl::CControl (0x00417fe0): (RECT by value, most derived) ret 0x14:
-//   most derived: vbptr (+4) = 0x655d2c and CScreenElement(rect) 0x415660 on
-//   +0x3c. Timer functor (+8) = 0, disabled (+0xc) = 0, the tooltip text
-//   (+0x10) empty, the
-//   tooltip (+0x20) = 0; timeGetTime() called twice, the second result is
-//   the last movement time (+0x24). Then the vtables (own 0x655d28, the
-//   element's 0x655ca4), the vtordisp before the virtual base (vbtable[1] -
-//   0x38) and CScreenElement::SetRect 0x4156e0(rect). EAX = this. The mouse
-//   fields (+0x28..+0x34) stay uninitialized.
-// CControl::~CControl (0x004180a0): vtables and vtordisp as above; the
-//   tooltip deleted through its slot 0 (flags 1); the tooltip text's
-//   ~string inlined (as 0x401b60). EAX: callers don't use it.
-// CControl::OnTimer (0x004183c0, vtable slot 21, the periodic tick): when
-//   the mouse is inside (element +0x1d), the element is on a screen
-//   (IsOffScreen 0x415840 false), no tooltip is open and the mouse hasn't
-//   moved for 600 ms: ShowTooltip 0x418550 (this = the control). Then, with
-//   a timer functor (+8): its slot 0 with the element (0 for a null
-//   control) and AL = 1, else AL = 0 (only AL is defined).
-//
-// Unwinding (b2-part4): when a callee throws, the original's EH frames
-// destroy what was built, newest first, and the virtual base (~CScreenElement
-// 0x4156b0) only when this constructor built it (most derived). Here: the
-// tooltip text (~string) around SetRect (FuncInfo 0x66ca60).
+// CControl, the base of everything the mouse and keyboard act on: construction and its timer tick.
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -57,11 +30,11 @@ ui::CControl::CControl(PixelRect place) : CScreenElement(&place) {
 }
 
 // (Closes the tooltip and frees its text.)
+// 0x4180a0
 ui::CControl::~CControl() noexcept(false) = default;
 
-// Purpose: A control's periodic tick: opens the tooltip once the mouse has
-// rested on it for 600 ms, and runs its timer functor (animations, blinking
-// cursors). Only AL is defined: 1 when a functor ran.
+// A control's periodic tick: opens the tooltip once the mouse has rested on it for 600 ms, and runs its timer functor
+// (animations, blinking cursors).
 std::uint32_t ui::CControl::OnTimer() {
     if (Element()->mouse_inside != 0) {
         const auto offScreen = static_cast<std::uint8_t>(Element()->IsOffScreen());

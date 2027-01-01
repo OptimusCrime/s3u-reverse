@@ -1,46 +1,3 @@
-// Menus::priv::CCampaignDialog::CCampaignDialog (0x00478b90;
-// Dirk\netdialogs.cpp, r20-part4). thiscall (graphicsData, drawThread,
-// mission, mostDerived) ret 0x10. EAX = this.
-//
-//   most derived: vbptrs +4 = 0x657d10, +0x3c = 0x657d08, the virtual base
-//     CScreenElement() 0x415610 at +0xaec (EH state 0 with the base flag);
-//   CDialog({0, 0, 800, 600}, background, 0), the background
-//     GuiImagePointer (0x20008) on graphicsData; +0xc0 = drawThread, +0xc4
-//     = graphicsData, +0xc8 = mission (state 1);
-//   CTextView +0xd0 (ScaleBy4(21, 15, 175, 72), 1, 1) 0x420510 (2),
-//     CTextView +0x528 (ScaleBy4(83, 83, 175, 135), 0, 1) (3), CStaticFrame
-//     +0x97c (ScaleBy4(20, 87, 80, 127), -1, -1) 0x41d960 (4), CTextButtons
-//     +0x9a4 (ScaleBy4(170, 139, 195, 145), 0x900d1, 0, 0x20001, 1; 5) and
-//     +0xa38 (ScaleBy4(140, 139, 165, 145), 0x900d2, ...; 6);
-//   the functor +0xad0 CDefaultFunctor<CCampaignDialog> (OnStartMission
-//     0x479a30); the vtables (+0 0x657cfc, +0x38 0x657cf0, element
-//     0x657c6c), vtordisp displacement - 0xae8;
-//   each text view gets the mission's text (g_missionBriefingTexts /
-//     g_missionSecondTexts; missions 24..47 with the variant
-//     GameConfig::Dword28 0x4120a0, the others -1) through
-//     CGraphicsData::TextAddress 0x5faaa0 into a local string
-// built as string(string(chars)) inlined
-//     (two different inlinings, see below), SetText 0x420890, the string
-//     destroyed, then ScrollTo(0) 0x420d60 and its element's slot 6 (1);
-//   the frame SetFrame 0x41d9c0: missions 24..47 (0x3c0001, n - 24),
-//     48..71 (0x300003, n - 48), others (0x2002d, n);
-//   +0xa7c = 1 (button +0xa38's result), +0x9dc = +0xad0 (button +0x9a4's
-//     functor); AddChild 0x416f10: the elements of the two text views, the
-//     frame itself, the elements of +0xa38 and +0x9a4; SetDefaultButton
-//     (+0x9a4), SetCancelButton(+0xa38);
-//   missions 0..23 and 48..71: PromptForCD 0x497040 (on +0xc0;
-//     GameConfig::CampaignMissionCD 0x413bf0); unless its path is "" (compare
-//     0x40a140 (0, len, "", 0)): PlayBriefingAudio 0x4977c0 with
-//     GameConfig::PathString 0x412b00 (PathIndexForFileKind 0x414050 of the
-//     CD) + g_missionBriefingAudio[n] (ConcatChars2 0x437480);
-//   GameConfig::SetCampaignId 0x413f20 (id, 1) for every mission of the
-//     mission's group up to it: missions below 48 in groups of 8 ((n / 8) * 8
-//     + i for i = 0..n % 8), the others in groups of 12 (12 * ((n - 48) / 12
-//     + 4) + i for i = 0..n % 12), C division and remainder.
-// Unwinding (funcinfo 0x677338): the local strings, the members in reverse
-// order, the CDialog part and (most derived) the element, as the C++ compiler
-// does for ours.
-
 #include "game/ui/briefing_audio.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -135,10 +92,9 @@ void AddCampaignMissions(const CCampaignDialog* dialog) {
 
 }  // namespace
 
-// Purpose: Builds the screen before a campaign mission: its briefing and a
-// second text, a picture of the campaign, start and back buttons; asks
-// for the mission's CD and plays the spoken briefing, and marks the
-// missions of the group up to this one as available (probably).
+// Builds the screen before a campaign mission: its briefing and a second text, a picture of the campaign, start and
+// back buttons; asks for the mission's CD and plays the spoken briefing, and marks the missions of the group up to this
+// one as available (probably).
 CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),

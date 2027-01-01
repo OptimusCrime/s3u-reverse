@@ -1,17 +1,3 @@
-// The OK button of the menu message box (Dirk\netdialogs.cpp;
-// netdialogs-r17).
-//
-// Menus::priv::CMessageBox::OnOk (0x00492d40): (sender) ret 4, thiscall,
-//   the functor of the OK button. With an input field (+0xd0, a
-//   CEditControl): its text (CEditControl::GetText 0x418a10 into a
-//   temporary) is assigned to the caller's string (+0xc0) by the inlined
-//   assign(x, 0, npos) (the same steps as 0x401d60: share the buffer when
-//   its count allows, otherwise copy), then the temporary is destroyed
-//   (its inlined _Split, erase(0, npos) and _Tidy(true)). The original's
-//   path for "the caller's string is the temporary" is dead. Then the
-//   dialog's CScreenElement part (vbptr +4) ends the dialog with result 1
-//   (0x416140(1, 0)). EAX = that call's.
-
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/screen_dialogs_layout.h"
@@ -32,8 +18,8 @@ constexpr std::uint32_t kResultOk = 1;
 
 }  // namespace
 
-// Purpose: Closes the menu message box with "OK", handing the text typed
-// into its input field (if it has one) back to the caller.
+// Closes the menu message box with "OK", handing the text typed into its input field (if it has one) back to the
+// caller.
 void CMessageBox::OnOk(ui::CScreenElement*) {
     if (input_field != nullptr) {
         std::string text = input_field->GetText();

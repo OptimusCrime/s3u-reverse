@@ -47,7 +47,7 @@ struct CGameSetupDialog : ui::CDialog {
     CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                      std::uint32_t singlePlayer);                    // 0x484410
     ~CGameSetupDialog() noexcept(false) override;                    // 0x486950
-    std::uint32_t OnParentChanged(std::uint32_t attached) override;  // slot 26: 0x486e60
+    std::uint32_t OnParentChanged(std::uint32_t attached) override;  // 0x486e60
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::MenuSharedData* shared;           // 0x00c4
@@ -150,7 +150,7 @@ struct CMapSelectDialog : ui::CDialog {
     // 0x47fea0
     CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t showSavedTab);
     ~CMapSelectDialog() noexcept(false) override;  // 0x4816f0
-    // slot 10: 0x484260
+    // 0x484260
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
     s3re::game::menus::CDrawThread* owner;     // 0x00c0

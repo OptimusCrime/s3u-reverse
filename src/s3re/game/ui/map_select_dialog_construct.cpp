@@ -1,72 +1,3 @@
-// Menus::priv::CMapSelectDialog::CMapSelectDialog (0x0047fea0;
-// Dirk\netdialogs.cpp, round c2). thiscall (graphics, owner, showSavedTab,
-// mostDerived) ret 0x10. EAX = this. Created by CGameSetupDialog::OnChooseMap
-// 0x4878b0: the "other maps" dialog with the map type tabs, the map list, the
-// random-map settings and the saved-game info.
-//
-//   most derived: vbptrs +4 = 0x658000, +0x3c = 0x657ff8, the virtual base
-//     CScreenElement() 0x415610 at +0x269c;
-//   CDialog(ScaleBy4(25, 25, 175, 125), background GuiImagePointer(0x2000c)
-//     0x5fac70, not most derived) 0x427850; +0xc0 owner, +0xc4 graphics;
-//   the map type tabs, CTextButtons 0x41b640 (&rect, id, 1, 0x20003, 1) at
-//     +0xc8 (30, 30, 60, 36) 0x90033 (random), +0x15c 0x9001c, +0x1f0
-//     0x9001d, +0x284 0x9001e, +0x318 0x90129 (saved), each 6 lower;
-//   +0x3ac Cancel (115, 114, 140, 120) 0x9007b and +0x440 OK (145, 114, 170,
-//     120) 0x9007a (&rect, id, 0, 0x20001, 1);
-//   +0x4d8 the map list CListBox 0x41ea20 (rect by value, 0, 1) (30, 61, 60,
-//     110);
-//   the random-map page: +0x93c CScreenGroup 0x416c70 (&rect, 1) (65, 30,
-//     170, 110); captions CStaticText_textId 0x41c680 (&rect, id, 0x24)
-//     +0x9dc 0x9008d (70, 35, 100, 41), +0x10ac 0x9008e (70, 55, ...),
-//     +0x177c 0x9008f (70, 45, ...), +0x1e4c 0x90096 (70, 65, ...);
-//     CDropdowns 0x421c90 (&rect, 1) +0xa20 (105, 35, 145, 41) (size),
-//     +0x10f0 (105, 55, ...), +0x17c0 (105, 45, ...); the seed edit +0x1e90
-//     CEditControl 0x418820 (rect by value, string "" by value, 1) (105, 65,
-//     145, 71);
-//   the saved-game page: +0x1f20 CScreenGroup (65, 30, 170, 110); captions
-//     +0x1fc0 0x9012b (70, 35, ...), +0x2048 0x9012c (70, 45, ...), +0x20d0
-//     0x9012d (70, 55, ...); text lines CStaticText(&rect, const string& "",
-//     0x24) 0x41c3e0 +0x2004 (105, 35, 145, 41), +0x208c (105, 45, 145, 51);
-//     the player list CListBox +0x2118 (105, 55, 145, 101);
-//   two WCValOrderedVector<String> members +0x257c, +0x2598 (bare base
-//     0x428c10(10), length 0, grow 5, vtable 0x655440);
-//   member functors {vtable, this, member, 0, 0}: +0x25b8 OnTabButton
-//     0x482fb0, +0x25d0 OnOk 0x482c30, +0x25e8 OnCancel 0x482c10 (vtable
-//     0x657ff4), +0x2600 OnMapSelected 0x4833a0 (vtable 0x657fec);
-//   +0x2618 map type 0, +0x261c directory "" (through two temporaries),
-//     +0x262c name (empty), +0x263c = 0, +0x2640 a string (empty), +0x2650
-//     map file, +0x2654 = 0, +0x2690 = 0;
-//   the vtables (+0 0x657fe4, +0x38 0x657fd8, the element 0x657f54), the
-//     vtordisp (displacement - 0x2698);
-//   +0x2650 = new Dirk::CMapFile(0) (0x134 bytes, 0x4a5a70), ASSERT "lpMap"
-//     (line 2033, Win32::ThrowOutOfMemory 0x610960) when it is null;
-//   actions: the tabs' +0x38 = &functor 0x25b8, Cancel's = 0x25e8, OK's =
-//     0x25d0, the list's +0xb4 = 0x2600; element slot 6 (1) of the list,
-//     the random page and the seed edit; the random page's children (its
-//     vtable slot 0): combo 0x17c0, caption 0x177c, combo 0xa20, caption
-//     0x9dc;
-//   the random-map chunk defaults: seed = rand() 0x61f802 at +0x268c, map
-//     size 0x180 at +0x2680, +0x2684 = +0x2688 = 0; the seed as "%i"
-//     (sprintf 0x61f27e) into the seed edit (SetText 0x418b40);
-//   slot 6 (1) of the saved page and the player list; its children: list
-//     0x2118, 0x20d0, 0x208c, 0x2048, 0x2004, 0x1fc0;
-//   a local WCValOrderedVector<String> (bare 0x428c10(10), grow 5) filled
-//     (insertAt 0x4148a0) and handed to CDropdown::SetItems 0x4221d0 three
-//     times, emptied (resize 0x40a580(0), length 0) before each: texts
-//     g_randomMapSymmetryTexts (0x90090..0x90093) -> +0x17c0; text 0x90094 ->
-//     +0x10f0; the sizes 384..768 step 64 as "%i" -> +0xa20;
-//   AddChild 0x416f10 on the dialog's group: OK, Cancel, the list, the tabs
-//     0xc8, 0x15c, 0x284, 0x1f0 and, with showSavedTab, 0x318;
-//   SetCancelButton(Cancel) 0x427930, FillMapList 0x4821a0,
-//   UpdateMapTypeTabs 0x482d00; the local vector destroyed inline (vtable
-//   0x655454, the no-op 0x59f200, each entry erase 0x407b10 + _Tidy(true),
-//   operator delete).
-//
-// Unwinding (funcinfo of the handler 0x63d6bb, 86 states): the local strings
-// and the vector, the memory of the map file, the members in reverse order,
-// the CDialog part and (most derived) the element, as the C++ compiler does
-// for ours. The map file itself stays.
-
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -108,7 +39,7 @@ constexpr PixelRect TabPlace(std::int32_t tab) { return Scaled(30, 30 + 6 * tab,
 constexpr PixelRect CaptionPlace(std::int32_t top) { return Scaled(70, top, 100, top + 6); }
 constexpr PixelRect ValuePlace(std::int32_t top) { return Scaled(105, top, 145, top + 6); }
 
-// A number as text, on the stack.
+// A number as text.
 struct NumberText {
     explicit NumberText(std::int32_t number) { msvc6::Sprintf(chars, texts::kIntFormat.c_str(), number); }
     char chars[32];
@@ -175,10 +106,9 @@ void FillDropdowns(CMapSelectDialog* dialog, containers::Vector<std::string>& it
 
 }  // namespace
 
-// Purpose: Builds the "other maps" dialog of the game setup: the map type
-// tabs (random, single, multi, user, saved), the map list, the random-map
-// settings (size, two options, seed) and the saved-game info, with OK and
-// Cancel; fills the list for the first tab.
+// Builds the "other maps" dialog of the game setup: the map type tabs (random, single, multi, user, saved), the map
+// list, the random-map settings (size, two options, seed) and the saved-game info, with OK and Cancel; fills the list
+// for the first tab.
 CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    std::uint32_t showSavedTab)
     : CDialog(Scaled(25, 25, 175, 125), build::GuiImage(graphicsData, kBackgroundImage)),

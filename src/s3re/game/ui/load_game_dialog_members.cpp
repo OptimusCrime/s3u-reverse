@@ -1,21 +1,4 @@
-// Members of the load game dialog (Dirk\netdialogs.cpp; wip/netdialogs-r16).
-// thiscall.
-//
-// Menus::priv::CLoadGameDialog::FillList (0x0047a7b0): fills the list for
-//   the active tab: the campaign tab (+0x11c set) jumps to FillCampaignList
-//   0x47ad90, otherwise to FillSaveGameList 0x47b1d0 (both thiscall without
-//   arguments). No result: the constructor (0x47a790) and OnTabButton call it.
-// Menus::priv::CLoadGameDialog::OnTabButton (0x0047a7d0, netdialogs-r17):
-//   (sender) ret 4, the CDefaultFunctor of the two tab buttons. Only for a
-//   sender that is a CButton (dynamic_cast from CScreenElement) and is
-//   checked (CButton::IsChecked 0x41a9a0): +0x11c = (sender is the
-//   Campaigns button +0x848, compared as its CScreenElement virtual base),
-//   the Saved Games button +0x7b4 gets SetChecked(!campaign), the
-//   Campaigns button SetChecked(campaign) (0x41aa20), then FillList.
-//   No result: the buttons' click functor calls it (CButton::Click writes
-//   EAX before it reads it, 0x41a9e5). The original builds the first
-//   SetChecked argument with `sete dl`, the rest of EDX left over from
-//   IsChecked; SetChecked reads only the low byte (a bool).
+// The load game dialog's two tabs.
 
 #include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -35,8 +18,7 @@ using Member1 = void (*)(std::uintptr_t, std::uint32_t argument);
 
 }  // namespace
 
-// Purpose: Fills the load game dialog's list with the campaigns or the
-// savegames, whichever tab is active.
+// Fills the load game dialog's list with the campaigns or the savegames, whichever tab is active.
 void CLoadGameDialog::FillList() {
     if (campaign_tab != 0) {
         FillCampaignList();
@@ -47,8 +29,7 @@ void CLoadGameDialog::FillList() {
 
 S3RE_METHOD(0x0047a7b0, CLoadGameDialog::FillList);
 
-// Purpose: Switches the load game dialog between its "Saved Games" and
-// "Campaigns" tabs when one of the tab buttons is pressed.
+// Switches the load game dialog between its "Saved Games" and "Campaigns" tabs when one of the tab buttons is pressed.
 void CLoadGameDialog::OnTabButton(ui::CScreenElement* sender) {
     auto* dialog = this;
     CButton* const button = dynamic_cast<CButton*>(sender);

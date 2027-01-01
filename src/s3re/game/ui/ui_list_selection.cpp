@@ -1,28 +1,4 @@
-// Selection and cell lookup of the list controls (Dirk\dialog.cpp,
-// wip/dialog-r8). All thiscall; layouts in re/ui_classes.md.
-//
-// CListView::GetCellEdit / GetCellStaticText / GetCellImageButton /
-//   GetCellStaticFrame / GetCellUpDown (0x00424eb0 / 0x00424f10 /
-//   0x00424f70 / 0x00424fd0 / 0x00425030): (line, col) ret 8: the cell
-//   lookup of CListView::GetCell 0x424e60 inlined (key line << 16 + col at
-//   +0x178, base_find 0x60bab0, else base_insert 0x60bbe0; both failing
-//   reads address 0), then dynamic_cast from CScreenElement to the class
-//   (__RTDynamicCast 0x61f9f0(cell, 0, CScreenElement, class, 0), the
-//   CRT's). EAX = the cast's.
-// CListView::SelectLine (0x00425090): (line, bool scrollIntoView) ret 8:
-//   CListView::SetSelection 0x426f60(line); if asked and the selection
-//   (+0x194) is not -1 and not within [top (+0x190), top + visible lines
-//   (+0x188)) (signed; the sum wraps): ScrollTo 0x425110(max(0, selection -
-//   min(visible, 2))) (the sign of the wrapped difference decides). Then
-//   Invalidate through the vbptr +4. EAX = Invalidate's.
-// CListBox::SetSelection (0x0041f3b0): (index, bool ensureVisible) ret 8:
-//   +0x418 = index, then the same as SelectLine with top +0x410, visible
-//   +0x414 and the scroll call 0x420d60 (the folded CTextView::ScrollTo:
-//   the list box's scroll bar is at +0xc0 too).
-// CListBox::SelectString (0x0041f4f0): (const string&, bool) ret 8: with
-//   items (+0x434, the vector +0x420's entry count): the vector's find
-//   (slot 3: (string, 1, &index)); found: SetSelection 0x41f3b0(index,
-//   bool), otherwise (or without items) SetSelection(-1, bool). EAX = its.
+// Selection and cell lookup of the list controls.
 
 #include "game/ui/ui_dialog_setters.h"
 #include "game/ui/controls_layout.h"
@@ -67,32 +43,32 @@ void EnsureVisible(std::int32_t selection, const std::int32_t& firstLine, const 
 
 }  // namespace
 
-// Purpose: The edit field in a list view cell (null if the cell is another control).
+// The edit field in a list view cell (null if the cell is another control).
 ui::CEditControl* ui::CListView::GetCellEdit(std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CEditControl>(this, CellKey(line, column));
 }
 
-// Purpose: The text in a list view cell (null if the cell is another control).
+// The text in a list view cell (null if the cell is another control).
 ui::CStaticText* ui::CListView::GetCellStaticText(std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CStaticText>(this, CellKey(line, column));
 }
 
-// Purpose: The image button in a list view cell (null if the cell is another control).
+// The image button in a list view cell (null if the cell is another control).
 ui::CImageButton* ui::CListView::GetCellImageButton(std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CImageButton>(this, CellKey(line, column));
 }
 
-// Purpose: The sprite frame in a list view cell (null if the cell is another control).
+// The sprite frame in a list view cell (null if the cell is another control).
 ui::CStaticFrame* ui::CListView::GetCellStaticFrame(std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CStaticFrame>(this, CellKey(line, column));
 }
 
-// Purpose: The up-down number field in a list view cell (null if the cell is another control).
+// The up-down number field in a list view cell (null if the cell is another control).
 CUpDown* ui::CListView::GetCellUpDown(std::uint32_t line, std::uint32_t column) {
     return CellAs<CUpDown>(this, CellKey(line, column));
 }
 
-// Purpose: Selects a line of a list view and optionally scrolls it into view.
+// Selects a line of a list view and optionally scrolls it into view.
 void ui::CListView::SelectLine(std::uint32_t line, std::uint32_t scroll) {
     SetSelection(line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
@@ -101,7 +77,7 @@ void ui::CListView::SelectLine(std::uint32_t line, std::uint32_t scroll) {
     Element()->Invalidate();
 }
 
-// Purpose: Selects an item of a list box (-1: none) and optionally scrolls it into view.
+// Selects an item of a list box (-1: none) and optionally scrolls it into view.
 void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible) {
     selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
@@ -110,7 +86,7 @@ void ui::CListBox::SetSelection(std::uint32_t index, std::uint32_t ensureVisible
     Element()->Invalidate();
 }
 
-// Purpose: Selects the list box item with the given text (none if it isn't there).
+// Selects the list box item with the given text (none if it isn't there).
 void ui::CListBox::SelectString(const std::string* text, std::uint32_t ensureVisible) {
     SetSelection(static_cast<std::uint32_t>(items.IndexOf(*text)), ensureVisible);  // (kNoSelection: -1)
 }

@@ -1,52 +1,3 @@
-// Menus::priv::CGameLaunchDialog::UpdatePlayerList (0x0048fb30;
-// Dirk\netdialogs.cpp, b3-part9). thiscall, no arguments; EAX = the last
-// destructor's (~WCBareVectorBase<int> 0x414590; callers ignore it).
-//
-// The dialog: the menu shared data +0xc4 (its lock), the graphics +0xc8
-// (TextAddress 0x5faaa0), flags +0xcc (no local player rows: hides the
-// buttons of columns 6..8, shows "Player" instead of names), +0xcd, +0xce
-// (toggled at the end: which colour value is shown), the player list view
-// +0xd0, two functor objects +0xcc8 / +0xce0 given to the buttons.
-//
-//   locals: an unused WCValSortedVector<int> (0x437730 (10), grow 5,
-//     count 0, vtable 0x655a0c; at the end vtable 0x6559f8 and
-//     ~WCBareVectorBase<int>), a Dirk::CPlayer (0x49e8f0 / ~ 0x49ec80), an
-//     empty string (_Tidy(false)) and a lock on the shared data (CLock
-//     0x60da00 of GetLock 0x4672d0, ~CLock 0x60da20);
-//   only when GameSettings::FirstSetupHasParty 0x431900:
-//   - rows: when the list's line count (0x424580) differs from TeamCount
-//     0x435660 + the setup count 0x49f540 - 1: RemoveAllLines 0x423a70,
-//     then per setup (PlayerSetup 0x4351e0 copied into the CPlayer, 0x49edf0)
-//     a 4-pixel separator line (AddLine (4, 1)) before each new team
-//     (team 0x49f590 not -1 and unlike the counter, which then grows by
-//     one) and a row (AddLine (max(16, line height 0x4168d0 (1)), 0));
-//   - per setup again (the row skips the separators the same way):
-//     column 0 by kind (0x49f350): 1 a player: "Player" 0x900c1 with +0xcc,
-//     else its name (CGroup::GetText 0x5db260), "DPlay sync" when empty;
-//     2 0x90053, 0 0x90054, 4 0x90055, else "Invalid Playertype";
-//     column 2 by race (0x49f510): 0..2 0x9002d..0x9002f, 3 0x90155, else
-//     0x90030 (each text through the inlined string(const char*) idiom,
-//     SetCellText 0x4245c0, the string erased and freed; kind 0's freed
-//     inline); column 3: the colour image (0x2000d, 2c, 2c + 1, -1) of
-//     the colour (with +0xce: 0x49dec0 unless -1, else the team 0x49f590;
-//     none for -1), both functors on its button; column 4: the frame
-//     0x2000e with the ping bars 0x49fb20 when 0x49f4e0 is 0, else 0x2000f
-//     with 2 (odd) or 1; column 5: the chat line (0x49f620 wide, narrowed
-//     0x60b6a0), its edit shown (element slot 6 (1)), byte +0x48 = 1; for
-//     the local player (0x434cb0 == 0x49f4d0): +0x44 = 0, edit slot 0 (1),
-//     without +0xcd the cell's slot 3 (0); others: edit slot 0 (0);
-//     without +0xcc: column 6 image 0x20011 / 0x20012 (0x49f600), for the
-//     host (0x4318a0) column 7 0x20017 (kind 1) / 0x20013, unless a saved
-//     game (0x4373c0) column 8 0x20018 (kind 4) / 0x20019, each with both
-//     functors on its button;
-//   - +0xce = !+0xce. Unwinding (funcinfo 0x679e08, 67 states) mirrored: the vector by
-// the twin destructor 0x4143b0 (state 0), ~CPlayer (1), the empty string by
-// ~string (2), ~CLock (3); per cell text the text _Tidy_free'd while built,
-// its two temporaries while alive, ~string during SetCellText, _Tidy_free
-// during its erase; the GetText temporaries likewise; the chat line's wide
-// string by 0x409a50 (63) around its narrowed copy (64, 65); the empty
-// string _Tidy_free'd during its final erase (66).
-
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -264,9 +215,8 @@ void Fill(CGameLaunchDialog* self) {
 
 S3RE_METHOD(0x0048fb30, CGameLaunchDialog::UpdatePlayerList);
 
-// Purpose: Refreshes the game launch screen's player list: one row per
-// player slot (grouped by team) with name or slot state, race, colour,
-// connection quality, chat line and the host's buttons.
+// Refreshes the game launch screen's player list: one row per player slot (grouped by team) with name or slot state,
+// race, colour, connection quality, chat line and the host's buttons.
 void CGameLaunchDialog::UpdatePlayerList() {
     const GameLock locked(shared->GetLock());
     if ((Settings().FirstSetupHasParty() & 0xff) != 0) {

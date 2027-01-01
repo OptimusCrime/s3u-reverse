@@ -1,12 +1,7 @@
 #pragma once
 
-// The fields of the controls whose members other files call by our name
-// (standalone stage 3): CButton, CVScrollBar,
-// CDropdown (ui_button_scroll.cpp), CUpDown (ui_updown.cpp), CListView's
-// CColumn, CScreen's message queue and the static images
-// (ui_control_members.cpp). Each struct is anchored where the member's
-// `this` points; the offsets in the comments are from there. The members
-// themselves are declared at the end.
+// Controls whose members other files call: CButton, CVScrollBar, CDropdown, CUpDown, CListView's CColumn, CScreen's
+// message queue and the static images.
 
 #include "containers/vector.h"
 #include "game/ui/screen_element_layout.h"
@@ -23,20 +18,19 @@ struct CScreenElement;
 
 namespace s3re::game {
 
-// CButton (vtables 0x655f00, the element's 0x655e7c): a control that can be
-// clicked.
+// A control that can be clicked.
 struct CButton : ui::CControl {
     CButton(PixelRect place, std::uint32_t isToggle);  // 0x41a830
     ~CButton() noexcept(false) override;               // 0x41a900
-    std::uint32_t KillFocus() override;                // slot 4: 0x41aa40
+    std::uint32_t KillFocus() override;                // 0x41aa40
     // A plain button draws nothing (a shared empty function), not even
     // CControl's background.
     std::uint32_t Draw(framework::CSurface* /*surface*/, const PixelRect* /*a*/, const PixelRect* /*b*/) override {
         return 0;
-    }  // slot 10: 0x41abd0
-    std::uint32_t OnLButtonDown(ui::Message message) override;  // slot 12: 0x41aaa0
-    std::uint32_t OnLButtonUp(ui::Message message) override;    // slot 13: 0x41ab10
-    std::uint32_t OnMouseLeave(ui::Message message) override;   // slot 24: 0x41ab70
+    }  // 0x41abd0
+    std::uint32_t OnLButtonDown(ui::Message message) override;  // 0x41aaa0
+    std::uint32_t OnLButtonUp(ui::Message message) override;    // 0x41ab10
+    std::uint32_t OnMouseLeave(ui::Message message) override;   // 0x41ab70
 
     ui::SenderCallback* click_functor;  // 0x38 the listener notified on a click
     ui::SenderCallback* press_functor;  // 0x3c called when the button is pressed

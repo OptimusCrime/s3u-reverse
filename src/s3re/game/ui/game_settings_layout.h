@@ -1,11 +1,8 @@
 #pragma once
 
-// Layout of the game settings object (g_gameSettings, the global object at
-// 0x7a7a18; no RTTI, so the name is ours; Dirk\GameParams.cpp and
-// neighbours). It describes the game being started or loaded: the map, the
-// seed, the players. GameSettings::NewGame 0x431ab0 and
-// GameSettings::LoadSaveGame 0x432b00 fill it; CLogicThread::OnStart and the
-// savegame code read it. Only the fields our code uses are named.
+// The game settings (g_gameSettings; the name is ours): the game being started or loaded, its map, seed and players.
+// GameSettings::NewGame and LoadSaveGame fill them; CLogicThread::OnStart and the savegame code read them. Only the
+// fields our code uses are named.
 
 #include "containers/vector.h"
 #include "game/class_types.h"
@@ -31,11 +28,7 @@ struct Group;
 
 namespace s3re::game {
 
-// One player's setup (0xcc bytes; the vector at GameSettings +0x58;
-// filled by Dirk::CPlayer::Set 0x49f120). Members: constructor 0x49e8f0,
-// copy constructor 0x49eaf0, operator= 0x49edf0, destructor 0x49ec80 (it
-// owns std::strings at +0x18 and +0xbc, a 16-bit string at +0x28 and a
-// Watcom vector at +0x38, which the copy functions don't copy).
+// One player's setup (filled by DirkPlayer::Set). The copy functions don't copy the vector at +0x38.
 struct DirkPlayer {
     static constexpr std::uint32_t kUnset = 0xffffffffu;
     static constexpr std::uint32_t kRandomRace = 0xff;
@@ -84,15 +77,12 @@ struct DirkPlayer {
 
     bool operator==(const DirkPlayer& other) const { return value10 == other.value10; }
 
-    // The getters the linker folded with other classes' (GetMemberDwordNN,
-    // framework/folded_getters.cpp), and the name's, folded with
-    // LobbyClient::CGroup::GetText.
     std::uint32_t NetPlayerId() const;     // id04 (0x618250)
     std::uint32_t PlayerId() const;        // value10 (0x49f4d0)
     std::uint32_t Party() const;           // (0x49f590)
     std::uint32_t Type() const;            // (0x49f350)
     std::uint32_t Race() const;            // (0x49f510)
-    std::uint8_t RaceLocked() const;       // race_byte, in AL (0x49f580)
+    std::uint8_t RaceLocked() const;       // race_byte (0x49f580)
     std::uint32_t RequestedParty() const;  // party70 (0x49dec0)
     const std::string& Name() const;       // text18 (0x5db260)
 
@@ -131,14 +121,10 @@ private:
     void CopyFields(const DirkPlayer& from);
 };
 
-// The player setups of the game settings (their element access is inlined into
-// GameSettings::PlayerSetup 0x4351e0 and SaveSetup 0x433490,
-// game_settings_players.cpp) and a team's waiting players.
+// The player setups of the game settings, and the players waiting for a team.
 using PlayerSetupVector = containers::Vector<DirkPlayer>;
 
-// Dirk::CTeam (RTTI name; 0x40 bytes): one team of the game setup, in a
-// WCValSortedVector<Dirk::CTeam> of the game settings (members in
-// game_teams.cpp and game_settings_vectors.cpp).
+// Dirk::CTeam: one team of the game setup (game_teams.cpp).
 struct CTeam {
     explicit CTeam(std::int32_t teamId = -1) : id(teamId) {}  // 0x4a0200, 0x4a02d0
 
@@ -185,7 +171,7 @@ struct GameSettings {
     //       getter GameSettings::StartGoods 0x412300)
     std::uint32_t local_player_id = 0;  // +0x78 logged by SaveSetup ("CFG: Saving local player id %i"), chunk 0x1a
     std::uint8_t is_host = 0;           // +0x7c GameSettings::IsHost 0x4318a0; LoadSaveGame sets it to 1
-    // +0x80 set by GameSettings::SetValue80 0x435a70 (from CConsoleThread::vf04)
+    // +0x80
     net::NetSession* value80 = nullptr;
     // +0x84 the map or savegame being started (a random map: a memory file
     std::unique_ptr<fileformats::CMapFile> map_file;
@@ -209,8 +195,7 @@ struct GameSettings {
     std::uint32_t ngo_timeout = 0;       // +0xd0 the new game objectives' time in minutes (GameSettings::NgoTimeout
                                          //       0x437470; CGameData::ChooseNewGameObjectives logs it)
 
-    // The number of player setups (+0x6c), by a getter folded with
-    // Dirk::CPlayer::RequestedRace (0x49f540).
+    // The number of player setups (+0x6c).
     std::uint32_t PlayerCount();
 
     std::uint8_t ByClan() const;
@@ -282,9 +267,7 @@ struct GameSettings {
     std::uint8_t AreSlotInfosRequested() const;
 };
 
-// The slot message's data as the caller copies it onto the stack: the
-// by-value argument of GameSettings_ApplySlotInfo 0x437080
-// (ui/game_settings_slot_info.cpp; called from net/net_session_sync_players.cpp).
+// The data of a slot message (GameSettings_ApplySlotInfo).
 struct SlotInfo {
     std::uint32_t netId;  // +0x00 AttachNetPlayer's second argument
     std::uint8_t id;      // +0x04 the player id (AttachNetPlayer's first; the local player id)
@@ -292,7 +275,7 @@ struct SlotInfo {
     std::uint8_t party;   // +0x06 the team
     std::uint8_t type;    // +0x07 Set's type
     std::uint8_t race;    // +0x08
-    std::uint8_t byte09;  // +0x09 Set's fifth argument is the dword at +0x09 (this byte and the next three)
+    std::uint8_t byte09;  // +0x09 the race; Set gets this byte and the next three
     std::uint8_t colour;  // +0x0a
     std::uint8_t unk0b;
     std::uint32_t a;  // +0x0c Set's arguments 6..8
@@ -306,7 +289,6 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 
 namespace s3re::game {
 
-// framework/folded_getters.cpp, net/lobby_group.cpp
 std::uint32_t GetMemberDword10(const DirkPlayer* self);
 std::uint32_t GetMemberDword14(const DirkPlayer* self);
 std::uint32_t GetMemberDword5C(const DirkPlayer* self);

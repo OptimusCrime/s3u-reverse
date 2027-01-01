@@ -1,19 +1,3 @@
-// CImageButton's construction (Dirk\dialog.cpp; layouts in re/ui_classes.md
-// and controls_layout.h). Its drawing: ui_image_draws.cpp.
-// All thiscall; a real C++ class with the virtual base CScreenElement
-// (msvc6/virtual_base.h).
-//
-// CImageButton::CImageButton (0x0041abe0): (const RECT*, toggle, GFX file,
-//   normal, pressed and hover frames, most derived) ret 0x1c: most derived:
-//   vbptr = 0x655f98 and CScreenElement() on +0x60; CButton(*rect, toggle,
-//   0); the four values at +0x4c..+0x58; vtables 0x655f94 / 0x655f10,
-//   vtordisp vbtable[1] - 0x5c. EAX = this.
-//
-// Unwinding (b2-part4): when a callee throws, the original's EH frames
-// destroy what was built, newest first, and the virtual base (~CScreenElement
-// 0x4156b0) only when this constructor built it (most derived). Here: only
-// the base.
-
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
@@ -23,7 +7,7 @@
 
 namespace s3re::game {
 
-// Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
+// Builds a button drawn with GFX frames (normal, pressed, hover).
 ui::CImageButton::CImageButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t gfxFile,
                                std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame)
     : CButton(*place, isToggle) {

@@ -1,27 +1,4 @@
-// Setting an edit field's text from an 8-bit string, and a dropdown's
-// reaction to a pick from its list (Dirk\dialog.cpp, wip/dialog-r8). All
-// thiscall; layouts in re/ui_classes.md.
-//
-// CEditControl::SetText (0x00418b40; this = the edit control's start):
-//   (const std::string&) ret 4: NarrowToWideString 0x60b840 (fastcall:
-//   result = a local 16-bit string, source) and CEditControl::SetTextW
-//   0x418d40 with the pointer it returns; then the local's destructor
-//   inlined (MSVC 6 strings: a buffer whose count byte (just before it) is
-//   0 or 0xff is freed with operator delete (buffer - 2), otherwise the
-//   count is decremented). EAX = SetTextW's without a buffer, delete's
-//   after a free, else SetTextW's with AL = the decremented count. (The
-//   original's exception frame only destroys the local when SetTextW
-//   throws; ours has none.)
-// CDropdown::OnListSelect (0x00422670; the list box's listener, this = the
-//   dropdown's group part): (list, index) ret 8: the drop list closed
-//   (the group (+0x38) slot 1, RemoveChild, with the list box's element:
-//   vbptr +0x1cc; the list box is a member, so its null test is dead), the
-//   "open" byte (+0x660) cleared, the edit field (+0xb8) SetText 0x418b40
-//   with the picked item (the list box's items (CListBox::GetItems
-//   0x41f240), the string vector's operator[] check inlined, resizing an
-//   empty vector with WCValVector<String>::resize 0x40a580; 16-byte
-//   entries); then the dropdown's listener (+0xb4) slot 0 with (the
-//   element (vbptr +4), index). EAX = the listener's, else SetText's.
+// An edit field's text from an 8-bit string, and a dropdown's reaction to a pick from its list.
 
 #include "game/strings.h"
 #include "game/ui/controls_layout.h"
@@ -38,14 +15,14 @@
 
 namespace s3re::game {
 
-// Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
+// Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t ui::CEditControl::SetText(const std::string* text) {
     const std::u16string wide = NarrowToWideString(*text);
     return SetTextW(&wide);
 }
 
-// Purpose: A dropdown's handler for a pick from its list: closes the list,
-// shows the picked text and tells the dropdown's listener.
+// A dropdown's handler for a pick from its list: closes the list, shows the picked text and tells the dropdown's
+// listener.
 std::uint32_t CDropdown::OnListSelect(ui::CScreenElement* /*list*/, std::uint32_t index) {
     RemoveChild(list.Element());
     open = 0;

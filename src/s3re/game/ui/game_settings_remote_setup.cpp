@@ -1,68 +1,4 @@
-// GameSettings::RemoteSetup (0x004322e0; Dirk\GameParams.cpp; r20-part1):
-// a client of a network game takes the host's game setup. Its only caller
-// is Net_sub_470e10 (the host's setup message); thiscall on
-// g_gameSettings, 19 dword arguments (ret 0x4c), AL = the setup could be
-// taken (the map or savegame was found and matches), the rest of EAX the
-// lock destructor's. The arguments:
-//    0 playerCount     player setups to make (default ones)
-//    1 option2a        +0x2a (low byte)
-//    2 byClan          +0x2b (low byte)
-//    3 mapName         const std::string*: +0x2c (assign(x, 0, npos))
-//    4 checksum        the map file's expected checksum (CMapFile::GetChecksum)
-//    5 startGoods      +0x74
-//    6 seed            the dword +0x88 (the seed word and the two bytes after it)
-//    7..10             a random map's size, the dialog's second combo,
-//                      symmetry and seed (chunk 5)
-//   11 savegame        (low byte) a multiplayer savegame is continued
-//   12 guid            const GUID*: +0xb0
-//   13 counter         +0xc0 (the savegame's tick)
-//   14 savedSeed       the word +0xc4
-//   15 valueC8         +0xc8
-//   16 amazons         +0xcc (low byte; logged)
-//   17 goodsObjective  +0xcd (low byte)
-//   18 ngoTimeout      +0xd0
-//
-// Under the settings' lock (Win32::CLock 0x60da00 / 0x60da20):
-//   1. A local WCValVector<int>(10, 5) (0x4376b0, vtable 0x655a0c) that is
-//      never used (freed inline at the end). DebugLog "NET: RemoteSetup
-//      with Map %s" (the name's text, "" 0x6553a0 for a null one) and "...
-//      AmazonsSupport %i". +0x29 = 1 (multiplayer), +0x7c = 0 (not the
-//      host), the fields above, DebugLog "... AmazonsSupport %i %i".
-//   2. +0x84 = a new Dirk::CMapFile (operator new 0x134, constructor
-//      0x4a5a70 with 0; null: Win32::ThrowOutOfMemory "lpMapFile",
-//      GameParams.cpp line 344).
-//   3. A savegame: the GUID +0xb0 as text (UuidToStringA through S3.EXE's
-//      import), the file g_gameFolder + "Save\Multi\" + text + ".mps"
-//      opened for reading (CMapFile::Open 0x4a5c80 with 1; the path built
-//      through local strings: S1 = a copy of "Save\Multi\" through a
-//      second local and string_substr 0x4078a0, then the concatenations
-//      0x4077f0, 0x437480, 0x401c70; each freed by erase(0, npos) 0x407b10
-//      and _Tidy(1)), the text freed (RpcStringFreeA). Chunk 0x1a
-//      (GetChunk 0x4a60f0): missing -> failed; else DebugLog "CFG: Counter
-//      %i %i" (+0xc0, its tick) and "CFG: %i %i %i" (the GUID, the tick and
-//      the seed word differ from the host's), any difference -> failed;
-//      +0xac = its +8 (the local player's network id), released
-//      (0x4a6310); not failed: +0x28 = 1 (a savegame).
-//      A map named "\" + "Random" (the static string 0x7a8680; compare
-//      0x40a140): a memory-only file (0x4a60c0) with chunk 1 (kind 2, the
-//      start positions min(((size - 32)^2 >> 14) + 1, 20)) and chunk 5
-//      (size, the three values) (AddChunk 0x4a63f0).
-//      Any other map: g_gameFolder + "Map\" + the name opened for reading
-//      (concatenations 0x401c70, 0x4077f0; the two strings freed by an
-//      inlined erase(0, npos): _Split 0x4020a0, memmove 0x61e860, _Grow
-//      0x401f80, _Eos 0x401f60, then _Tidy(1)); a checksum other than
-//      argument 4 -> failed. Failed means: CMapFile::Close 0x4a5f40.
-//   4. playerCount times (signed) a default DirkPlayer (0x49e8f0)
-//      appended to the player setups (insertAt 0x4379e0 at the length)
-//      and destroyed (0x49ec80).
-//   5. AL = not failed and CMapFile::GetError (0x4a60d0) is 0.
-//
-// Unwinding (EH map 0x66efb0, handler 0x633805, 22 states; only out of
-// memory or a file error on the way to a fatal error): the lock (0), the
-// unused vector (1; its base part while freed: 21), the map file block (2),
-// the strings of step 3 (~string 0x401b60 while complete, _Tidy_free
-// 0x401d20 while built or erased: 3..19) and step 4's setup (20); ours:
-// framework::UndoOnUnwind per state, nested as the map chains them (c5).
+// A client of a network game takes over the host's game setup.
 
 #include "game/framework/critical_section.h"
 #include "game/call.h"
@@ -102,7 +38,7 @@ using GameChunk = fileformats::SaveSetup1AChunk;
 // Chunk 1 of a random map (0x20 bytes, as the map dialog builds it).
 using fileformats::MapInfoChunk;
 
-// Step 3, a savegame: its file and its chunk 0x1a (0x43249e..0x432787).
+// A savegame: its file and its chunk 0x1a (0x43249e..0x432787).
 // Returns whether the setup failed.
 bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
@@ -134,7 +70,7 @@ bool OpenSavegame(GameSettings* self) {
     return failed;
 }
 
-// Step 3, a random map (0x432819..0x4328dd): a memory-only file with
+// A random map (0x432819..0x4328dd): a memory-only file with
 // chunks 1 and 5.
 void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
                    std::uint32_t seed) {
@@ -144,7 +80,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     info.size = sizeof(MapInfoChunk);
     info.kind = kRandomMapKind;
     const std::uint32_t offset = mapSize - kRandomMapSizeBase;
-    info.slot_count = ((offset * offset) >> 14) + 1;  // 32-bit product, as the original
+    info.slot_count = ((offset * offset) >> 14) + 1;
     if (info.slot_count >= kMaxStartPositions) {
         info.slot_count = kMaxStartPositions;
     }
@@ -159,7 +95,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
     self->map_file->AddChunk(kChunkRandomMap, 0, &chunk);
 }
 
-// Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
+// A map file (0x4328e7..0x432a1b). Returns whether it failed.
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
     const std::string path = g_gameFolder.get() + texts::kMapFolder.c_str() + self->map_name;
     self->map_file->Open(&path, fileformats::kOpenRead);
@@ -179,10 +115,9 @@ bool IsRandomMapName(const GameSettings* self) {
 
 S3RE_METHOD(0x004322e0, GameSettings::RemoteSetup);
 
-// Purpose: On a client of a network game, takes the game setup the host
-// sent (map or savegame, options, the number of players) into the game
-// settings and opens the same map file (or the saved game, or builds the
-// same random map); false when the file is missing or differs.
+// On a client of a network game, takes the game setup the host sent (map or savegame, options, the number of players)
+// into the game settings and opens the same map file (or the saved game, or builds the same random map); false when the
+// file is missing or differs.
 std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
                                        const std::string* mapName, std::uint32_t checksum, std::uint32_t startGoods,
                                        std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c,
@@ -191,7 +126,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
                                        std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective,
                                        std::uint32_t ngoTimeout) {
     const GameLock locked(&this->lock);
-    // Step 1 (0x43232a..0x43243a).
+    // 0x43232a..0x43243a
     DebugLog(texts::kNetRemoteSetupMap, mapName->c_str());
     const std::uint32_t amazonsByte = amazons & 0xff;
     DebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
@@ -202,7 +137,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
     by_clan = static_cast<std::uint8_t>(byClan);
     start_goods = startGoods;
     this->valueC8 = valueC8;
-    // A dword store over the seed word and the two bytes after it.
+    // The seed and the two bytes after it, as the original.
     std::memcpy(&this->seed, &seed, sizeof(seed));
     std::memcpy(game_guid, guid, sizeof(game_guid));
     saved_seed = static_cast<std::uint16_t>(savedSeed);
@@ -212,10 +147,8 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
     ngo_timeout = ngoTimeout;
     DebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
 
-    // Step 2.
     map_file = std::make_unique<fileformats::CMapFile>(0);
 
-    // Step 3.
     bool failed = false;
     if ((savegame & 0xff) != 0) {
         failed = OpenSavegame(this);
@@ -225,12 +158,11 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
         failed = OpenMap(this, checksum);
     }
 
-    // Step 4 (0x432a20..0x432a63).
+    // 0x432a20..0x432a63
     for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
         player_setups.Append(DirkPlayer());
     }
 
-    // Step 5.
     return !failed && map_file->GetError() == 0 ? 1 : 0;
 }
 

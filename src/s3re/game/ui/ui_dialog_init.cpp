@@ -1,35 +1,3 @@
-// The dialog globals' set-up (Dirk\dialog.cpp, wip/dialog-r11; the globals
-// in re/ui_classes.md "Dialog globals", the teardown in
-// ui_dialog_globals.cpp).
-//
-// Dialog::Init (0x00416190): thiscall (`this` unused), (surface, graphics
-//   data) ret 8. g_dialogGraphicsData = graphics data, g_dialogSurface =
-//   surface. IDirectDrawSurface::GetSurfaceDesc (COM slot 0x58, a
-//   DDSURFACEDESC of 0x6c bytes zeroed but dwSize) checked with
-//   "CSurface::DDGetSurfaceDesc" (once more on DDERR_SURFACELOST); its pixel
-//   format (+0x48, 8 dwords) -> g_dialogPixelFormat. The surface's DC (the
-//   GetDC retry loop), GetDeviceCaps(LOGPIXELSY) (result unused), ReleaseDC
-//   (checked, once more on DDERR_SURFACELOST). The default font =
-//   GetStockObject(DEFAULT_GUI_FONT) (VERIFY "hDefaultFont != NULL", line
-//   0x1e0; the message's allocator byte is an uninitialized stack byte, ours
-//   0, see ui_dialog_gdi.h). A LOGFONTA, zeroed: face name = a strcpy of
-//   GameConfig::FontName 0x413070 (the temporary's inlined destructor calls
-//   erase 0x407b10 and _Tidy(true) 0x402170; unwind: _Tidy_free), height =
-//   GameConfig::FontSize 0x4131a0, charset SHIFTJIS_CHARSET when
-//   GameConfig::Dword28 0x4120a0 (the language, probably) is 7, else
-//   DEFAULT_CHARSET. Four fonts by CreateFontIndirectA: normal; bold
-//   (weight 700); bold at FontSize * 18 / 15; bold at FontSize * 24 / 15
-//   (32-bit products, signed division). A font that fails is logged ("DLG:
-//   Font creation failed. Using default font") and replaced by the default
-//   font; one that works is appended to g_dialogFontHandles (the first three
-//   through PtrVector::insertAt 0x428d10(length, &font), the fourth through
-//   the same insert inlined, see AppendInlined). The font table
-//   g_dialogFonts: all 14 the normal font, then [3] and [6] the bold one,
-//   [7] and [11] the larger, [9] the largest. The colour table: all 14
-//   0x00dcff, then [7], [9], [12] 0x1a5cf9, [8], [11], [13] 0, [10]
-//   0x410c01. The pen = CreatePen(kPenSolid, 2, 0x00dcff) -> g_dialogPen and
-//   EAX.
-
 #include "game/ui/ui_dialog_init.h"
 #include "game/call.h"
 #include "system/drawing.h"
@@ -97,9 +65,8 @@ std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
 
 std::vector<void*> g_dialogFontHandles;
 
-// Purpose: Sets up the dialog system's drawing resources when the UI
-// starts: the surface the dialogs draw on (and its pixel format), the four
-// dialog fonts, the colour table and the frame pen.
+// Sets up the dialog system's drawing resources when the UI starts: the surface the dialogs draw on (and its pixel
+// format), the four dialog fonts, the colour table and the frame pen.
 void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     g_dialogGraphicsData = graphicsData;
     g_dialogSurface = surface;
@@ -120,8 +87,7 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
         ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont);
     }
 
-    // The face name is a strcpy of any length, as the original's (which
-    // would run past the LOGFONTA on its stack too); ours has room after it.
+    // The face name is copied with any length, as the original does, so there is room after the record.
     struct {
         FontDescription font;
         char overflow[256];

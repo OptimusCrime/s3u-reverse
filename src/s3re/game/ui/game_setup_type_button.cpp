@@ -1,36 +1,4 @@
-// Menus::priv::CGameSetupDialog::OnGameTypeButton (0x004871f0;
-// Dirk\netdialogs.cpp; a start Ghidra missed, wip/b1-part3:
-// re/extra_functions.tsv). thiscall (sender) ret 4: the functor of four
-// buttons of the game setup dialog (the team setup choices).
-//
-// While updating (+0x3250): AL = the flag (the rest of EAX the caller's).
-// Otherwise ReadControls 0x488ac0, then by sender (control elements with
-// the null check on the control's address):
-// - +0x115c: setup 2 / variant 4 (+0x31b8 / +0x31bc), +0x31e2 = 0,
-//   ApplyTeamSetup 0x48a150; then the other comparisons still run;
-// - +0x13ac (the goods objective's button): value = the minutes +0x31e4 as "%i"
-//   (sprintf 0x61f27e; the string built inline: _Tidy(false),
-//   string(const char*) 0x407a50, string(x, 0, -1) 0x4078a0,
-//   assign_substr(x, 0, npos) 0x401d60, the temporaries _Tidy(true)); the
-//   question 0x90174 (TextAddress 0x5faaa0 on +0xc8, (id, -1); null: an
-//   empty string) built the same way; ShowMessageBox3 0x496f20 on +0xc0
-//   (&question, &value, 5) lets the player edit the value; the question
-//   erased (0x407b10) and _Tidy(true); +0x31e4 = atoi 0x61f39d (value, or
-//   "" without a buffer); outside 15..120 it becomes 60 and the text
-//   0x90175 is shown (ShowMessageBox 0x496d50 (&text, 1)); then setup 2 /
-//   variant 0, or variant 4 with B[0] = B[1] = 0 when there are two teams
-//   (+0x31c8) of equal size (A[0] == A[1]; PtrVector::IndexCheck
-//   0x428ee0); ApplyTeamSetup; +0x31c4 = +0x31c5 = 0, +0x31e2 = 1; value
-//   erased and released inline (as _Tidy(true));
-// - +0x11f0: setup 1 / variant 0, +0x31e2 = 0, ApplyTeamSetup;
-// - +0x1284: setup 2 / variant 0, or variant 4 with B[0] = B[1] = 0 when
-//   there are two teams of equal size of at least 2 players (the inline
-//   index checks growing with resize_437fe0); ApplyTeamSetup; +0x31c4 =
-//   +0x31c5 = 1, +0x31e2 = 0.
-// Then UpdateControls 0x488dc0 (EAX = its).
-// Unwinding (funcinfo 0x678fb8): value, the question / message and their
-// temporaries (_Tidy_free 0x401d20 while being built or destroyed,
-// ~string 0x401b60 when complete).
+// The four buttons of the game setup dialog that choose a kind of game with its team setup.
 
 #include "containers/vector.h"
 #include "game/call.h"
@@ -70,8 +38,6 @@ constexpr std::uint32_t kPairTeams = 2;
 constexpr std::int32_t kMinPairSize = 2;
 constexpr std::size_t kFormatBytes = 0xd0;  // the original's sprintf buffer
 
-// s (empty, freed by the caller's frame) = string(string(text), 0, -1):
-// the temporaries freed by _Tidy_free when this throws.
 void AssignViaCopies(std::string* s, const char* text) { *s = text; }
 
 // A game text in a message box (the question with the value, or a plain
@@ -173,14 +139,12 @@ bool IsSender(const Control& control, const ui::CScreenElement* sender) {
 
 S3RE_METHOD(0x004871f0, CGameSetupDialog::OnGameTypeButton);
 
-// Purpose: One of the team setup buttons of the game setup dialog: sets
-// the chosen setup; the goods objective's button first asks for its
-// minutes (15..120), even teams only become pairs when both teams are
-// equal.
+// One of the team setup buttons of the game setup dialog: sets the chosen setup; the goods objective's button first
+// asks for its minutes (15..120), even teams only become pairs when both teams are equal.
 std::uint32_t CGameSetupDialog::OnGameTypeButton(s3re::game::ui::CScreenElement* sender) {
     const std::uint8_t updating = this->updating;
     if (updating != 0) {
-        return updating;  // AL; the rest of EAX is the caller's in the original
+        return updating;
     }
     ReadControls();
     if (IsSender(fixed_setup_button, sender)) {

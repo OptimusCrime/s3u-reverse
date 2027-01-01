@@ -1,17 +1,3 @@
-// The main menu's "Credits" button (Dirk\netdialogs.cpp; netdialogs-r17).
-//
-// Menus::priv::CMainMenu::OnCredits (0x00476770): (sender) ret 4, thiscall,
-//   the button's functor. Asks the menu thread (+0xc0) for the CD
-//   (Menus::CDrawThread::PromptForCD 0x497040 (result, 6, 1), a String);
-//   the answer counts when it differs from the empty text 0x7a7868 (the
-//   inlined compare(const char*): memcmp of the shorter length, then the
-//   lengths). The answer is destroyed inline (_Split, erase(0, npos),
-//   _Tidy(true) with its EAX). When it counted, the dialog's CScreenElement
-//   part (vbptr +4) ends the dialog with result 0x18 (0x416140(0x18, 0);
-//   the menu thread then opens the credits) and EAX is that call's;
-//   otherwise EAX is what the inlined _Tidy(true) left (0, the decremented
-//   count over the buffer address, or operator delete's).
-
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
@@ -34,8 +20,7 @@ constexpr std::uint32_t kResultCredits = 0x18;   // the menu thread's "open the 
 
 }  // namespace
 
-// Purpose: Opens the credits from the main menu, once the CD the menu
-// thread asks for is there.
+// Opens the credits from the main menu, once the CD the menu thread asks for is there.
 std::uint32_t CMainMenu::OnCredits(ui::CScreenElement*) {
     if (draw_thread->PromptForCD(kCreditsCD, kCreditsPromptFlag).empty()) {
         return 0;

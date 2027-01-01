@@ -1,46 +1,3 @@
-// Menus::priv::CCreateGroupDialog::CCreateGroupDialog (0x0043d9a0;
-// Dirk\LobbyDialogs.cpp, r20-part1). thiscall (graphics, owner,
-// mostDerived) ret 0xc. EAX = this. The lobby's "create group" dialog:
-// three edit lines with captions and three buttons.
-//
-//   most derived: vbptrs +4 = 0x656f5c, +0x3c = 0x656f54, the virtual base
-//     CScreenElement() 0x415610 at +0x534;
-//   CDialog(ScaleBy4(50, 40, 150, 90), background GuiImagePointer(0x2001a)
-//     0x5fac70 (its result written into the mostDerived argument's slot),
-//     not most derived) 0x427850;
-//   +0xc0 owner, +0xc4 graphics;
-//   three CEditControls 0x418820 (rect by value, "" by value through
-//     string(const char*, -1) 0x401a10, most derived 1) at +0xc8
-//     ScaleBy4(87, 45, 145, 51), +0x158 (87, 53, 145, 59), +0x1e8 (87, 61,
-//     145, 67);
-//   three captions CStaticText(&rect, const string& text, 0x24) 0x41c3e0 at
-//     +0x278 ScaleBy4(55, 45, 85, 51), +0x2bc (55, 53, 85, 59), +0x300 (55,
-//     61, 85, 67), their texts 0x90024..0x90026 (TextAddress 0x5faaa0 (id,
-//     -1)) in a local string (empty when there is none; the original
-//     copies through two temporaries sharing one buffer), destroyed after
-//     (the destructor inlined: _Split 0x4020a0, erase, _Tidy(true));
-//   three CTextButtons 0x41b640 (&rect, id, 0, 0x20001, 1): +0x344
-//     ScaleBy4(120, 79, 145, 85) 0x90021, +0x3d8 (90, 79, 115, 85)
-//     0x90022, +0x46c (55, 79, 80, 85) 0x90023;
-//   member functors (vtable 0x656f50): +0x500 {this, 0x43e510}, +0x518
-//     {this, 0x43e770}; the vtables (+0 0x656f48, +0x38 0x656f3c, the
-//     element 0x656eb8), the vtordisp (displacement - 0x530);
-//   the actions: +0x37c (the first button) = &functor 0x500, +0x4a4 (the
-//     third) = &functor 0x518; +0x41c = 1 (the second button); +0x10d = 1
-//     (the first edit);
-//   SetMaxLength 0x418e50 20, 50, 30 and each edit's element slot 6 (1);
-//   AddChild 0x416f10: the first two edits' elements, the first two
-//     captions, the three buttons' elements (the third edit and caption are
-//     not added, as in the original);
-//   SetDefaultButton(+0x344) 0x427920, SetCancelButton(+0x3d8) 0x427930.
-//
-// Difference from the original (docs/known_differences.md): the captions'
-// strings take their allocator byte from the low byte of a stack address
-// (ours 0; never read).
-//
-// Unwinding (funcinfo 0x634a99, states 0..0x1f): the members built so far, the CDialog
-// part and, most derived, the element, as the C++ compiler does for ours.
-
 #include "game/call.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
@@ -77,9 +34,8 @@ void LimitLength(ui::CEditControl& edit, std::uint32_t length) {
 
 }  // namespace
 
-// Purpose: Builds the lobby's "create group" dialog: input lines for the
-// group's name and description (and its password on the larger view) and
-// three buttons: OK, Cancel and the one that switches to the larger view.
+// Builds the lobby's "create group" dialog: input lines for the group's name and description (and its password on the
+// larger view) and three buttons: OK, Cancel and the one that switches to the larger view.
 CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
     : CScreenElement(),
       CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),

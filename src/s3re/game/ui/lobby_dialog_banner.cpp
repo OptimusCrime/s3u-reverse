@@ -1,7 +1,4 @@
 // The lobby's advertising banner, a downloaded picture.
-//
-// CLobbyDialog::LoadBanner (0x004489d0, Dirk\LobbyDialogs.cpp). Callers: the lobby dialog's setup and
-// CloseDownloadDialog 0x448960 (after the download).
 
 #include "game/net/ftp_thread_layout.h"
 #include "game/framework/surface_access.h"
@@ -53,9 +50,8 @@ void CopyPixels(const BannerPicture& picture, const ddraw::SurfaceDesc& desc) {
 S3RE_METHOD(0x004489d0, CLobbyDialog::LoadBanner);
 S3RE_METHOD(0x00448960, CLobbyDialog::CloseDownloadDialog);
 
-// Purpose: When the lobby's download dialog has finished (its FTP transfer
-// closed without error), saves the lobby pair in the game config, deletes
-// the dialog and continues (0x4489d0).
+// When the lobby's download dialog has finished (its FTP transfer closed without error), saves the lobby pair in the
+// game config, deletes the dialog and continues (0x4489d0).
 void CLobbyDialog::CloseDownloadDialog() {
     if (download == nullptr) {
         return;
@@ -74,10 +70,9 @@ void CLobbyDialog::CloseDownloadDialog() {
     LoadBanner();
 }
 
-// Purpose: Loads the lobby's advertising banner (Banner\Banner.png, the
-// downloaded picture) into the lobby dialog's banner surface; when there is no
-// such file the remembered banner pair is reset (probably so the next lobby
-// visit downloads it again). A broken file changes nothing.
+// Loads the lobby's advertising banner (Banner\Banner.png, the downloaded picture) into the lobby dialog's banner
+// surface; when there is no such file the remembered banner pair is reset (probably so the next lobby visit downloads
+// it again). A broken file changes nothing.
 void CLobbyDialog::LoadBanner() {
     const std::string path = g_gameFolder.get() + texts::kBannerFile.c_str();
     BannerPicture picture;

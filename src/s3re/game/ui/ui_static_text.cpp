@@ -1,37 +1,4 @@
-// CStaticText (RTTI name; vtable 0x65615c), the text label of the menus and
-// the tooltip: a CStaticControl (screen_element.cpp) with a text.
-//
-// Layout (beyond the CStaticControl part): +0x1f byte "visible?" (set to 1),
-// +0x20 byte 0, +0x28 the text (std::string), +0x38 byte 0, +0x3c `format`,
-// the DrawTextA format (0x24 when 0 is passed), +0x40 `font_type`, the
-// Dialog font/colour index (5 by default; the tooltip sets 0xc).
-//
-// CStaticText::CStaticText (0x0041c3e0): (const RECT* rect, const string&
-//   text, font) ret 0Ch: CStaticControl(rect); the text member is an inlined
-//   copy of `text` (string(text, 0, npos)) whose allocator byte is the low
-//   byte of `rect`; the fields above. EAX = this.
-// CStaticText::CStaticText (0x0041c680, text-id variant): (const RECT*,
-//   text id, font) ret 0xc: CStaticControl(rect) 0x41c3c0; +0x20 = 0; the
-//   text empty; +0x38 = 0, font
-//   (0x24 for 0), style 5, vtable 0x65615c, flag1f = 1; then the text as
-//   in CTextButton's text-id variant (GraphicsData on the label itself).
-//   EAX = this. When a callee throws, the text (~string, around
-//   GraphicsData / TextAddress), then the CStaticControl part
-//   (~CStaticControl 0x41d9b0) are destroyed (framework::UndoOnUnwind).
-// CStaticText::SetFontType (0x0041ca60, our name; was SetStyle): (font type)
-//   ret 4: +0x40 (font_type) = it; EAX = it.
-// CStaticText::~CStaticText (0x0041c580): the text's ~string inlined (as
-//   0x401b60: split a shared buffer, erase, release), then
-//   CScreenElement::~CScreenElement 0x4156b0. EAX = the latter's.
-// CStaticText::SetText (0x0041c810): (std::string text by value) ret 0x10:
-//   text member = text (assign(text, 0, npos) inlined: a non-empty text with
-//   a count below 0xfe is shared, otherwise copied; its self-assignment
-//   branch is dead, the argument is a copy), then the element's Invalidate
-//   (slot 0x1c), then the argument's ~string inlined (split, erase, _Tidy
-//   (true)). EAX = what that last _Tidy left: 0 without a buffer, otherwise
-//   operator delete's (after the split the buffer is never shared, so the
-//   decrement path is dead). Callers (CUpDown::UpdateText, CProgressBar::
-//   SetProgress, CListView::SetCellText) return it.
+// CStaticText, the text label of the menus and the tooltip.
 
 #include "game/ui/ui_static_text.h"
 #include "game/strings.h"
@@ -61,14 +28,13 @@ constexpr std::uint32_t kDefaultFontType = 5;
 
 S3RE_METHOD(0x0041c580, ui::CStaticText::~CStaticText);
 
-// Purpose: Destructor of a text label: releases its text, then destroys
-// the element part.
+// Destructor of a text label: releases its text, then destroys the element part.
 ui::CStaticText::~CStaticText() noexcept(false) = default;
 
 S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
 
-// Purpose: Builds a text label showing a text from the game's text table.
-// Purpose: Constructor of a text label of the menus (also the tooltip's).
+// Builds a text label showing a text from the game's text table. Constructor of a text label of the menus (also the
+// tooltip's).
 ui::CStaticText::CStaticText(const PixelRect* place, const std::string* label, std::uint32_t font)
     : CStaticControl(place) {
     unk20 = 0;
@@ -92,8 +58,7 @@ S3RE_METHOD(0x0041c680, ui::CStaticText::CStaticText);
 
 S3RE_METHOD(0x0041ca60, ui::CStaticText::SetFontType);
 
-// Purpose: Sets a text label's font type (the Dialog font and colour index;
-// the tooltip uses 0xc).
+// Sets a text label's font type (the Dialog font and colour index; the tooltip uses 0xc).
 void ui::CStaticText::SetFontType(std::uint32_t fontType) { font_type = fontType; }
 
 void CStaticText_SetText(ui::CStaticText* self, std::string text);
@@ -101,9 +66,8 @@ S3RE_FUNCTION(0x0041c810, CStaticText_SetText);
 
 namespace {}  // namespace
 
-// Purpose: Changes a text label's text (and redraws it). Used by the menus
-// for every label whose text changes: numbers of spinners and progress bars,
-// list cells, dialog titles.
+// Changes a text label's text (and redraws it). Used by the menus for every label whose text changes: numbers of
+// spinners and progress bars, list cells, dialog titles.
 void CStaticText_SetText(ui::CStaticText* self, std::string text) {
     self->text = text;
     self->Invalidate();

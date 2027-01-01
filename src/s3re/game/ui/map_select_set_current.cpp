@@ -1,27 +1,3 @@
-// Menus::priv::CMapSelectDialog::SetCurrentMap (0x00481ae0;
-// Dirk\netdialogs.cpp, wip/r19-part5). thiscall (const string* directory,
-// const string* name, CMapFile* map) ret 0xc; EAX not used by the caller
-// (CGameSetupDialog::OnChooseMap 0x4878b0; ours leaves 0).
-//
-//   +0x263c = 1 (busy) for the duration;
-//   the map type +0x2618 from the directory: "" 0, "Single" 1, "Multi" 2,
-//     "User" 3, "Save\Multi" 4 (the static strings 0x7a9688.. through
-//     compare(0, length, chars, count) 0x40a140, a null buffer as the
-//     shared empty buffer 0x6553a0), otherwise ASSERT "Invalid directory"
-//     line 2140 (Win32::ThrowAssertmentFailed 0x6119b0);
-//   +0x261c = directory, +0x262c = name (assign 0x401d60); +0x2654 = map;
-//   the map's chunk 5 (CMapFile::GetChunk 0x4a60f0, 24 bytes) copied to
-//     +0x2678 when present;
-//   the three dropdowns (+0xa20, +0x10f0, +0x17c0) get
-//     (+0x2680 - 0x180) >> 6 (unsigned), +0x2684, +0x2688 (SetSelection
-//     0x422120); the edit control +0x1e90 the text of +0x268c ("%u",
-//     sprintf, then string(string(string(text))) inlined; SetText 0x418b40,
-//     then the temporary's inlined destructor);
-//   FillMapList 0x4821a0, UpdateMapTypeTabs 0x482d00, the list box +0x4d8
-//     SelectString(&name, 1) 0x41f4f0, OpenSelectedMap 0x483760;
-//   +0x263c = 0. Unwinding (funcinfo 0x678640): the temporaries
-// (_Tidy_free 0x401d20; ~string 0x401b60 around SetText).
-
 #include "game/framework/win32_errors.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -68,9 +44,8 @@ std::uint32_t MapType(const std::string& directory) {
 
 S3RE_METHOD(0x00481ae0, CMapSelectDialog::SetCurrentMap);
 
-// Purpose: Opens the map selection screen on a given map: picks the tab of
-// the map's directory, shows the map's stored settings (from its chunk 5)
-// in the controls, fills the map list and selects the map in it.
+// Opens the map selection screen on a given map: picks the tab of the map's directory, shows the map's stored settings
+// (from its chunk 5) in the controls, fills the map list and selects the map in it.
 void CMapSelectDialog::SetCurrentMap(const std::string* directory, const std::string* name,
                                      std::unique_ptr<fileformats::CMapFile> map) {
     unk263c = 1;

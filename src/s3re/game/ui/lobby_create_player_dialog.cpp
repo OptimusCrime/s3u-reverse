@@ -1,41 +1,3 @@
-// Menus::priv::CCreatePlayerDialog::CCreatePlayerDialog (0x0043bf90;
-// Dirk\LobbyDialogs.cpp, r19-part2). thiscall (graphics, owner,
-// mostDerived) ret 0xc. EAX = this. The lobby's "create player" dialog:
-// three edit lines with their captions, OK and Cancel.
-//
-//   most derived: vbptrs +4 = 0x656dfc, +0x3c = 0x656df4, the virtual base
-//     CScreenElement() 0x415610 at +0x48c (EH state 0);
-//   CDialog(rect, background, not most derived) 0x427850 with the rect
-//     ScaleBy4(50, 40, 150, 90) (Lobby_ScaleBy4_44c450 into a local, passed
-//     by value) and the background GuiImagePointer(0x2001b) 0x5fac70 of
-//     `graphics` (its result written into the mostDerived argument's slot);
-//   +0xc0 = owner, +0xc4 = graphics;
-//   three CEditControls 0x418820 (rect by value, a string by value built
-//     from "" by string_from_cstr 0x401a10 (text, -1), most derived 1) at
-//     +0xc8 (87, 45, 145, 51), +0x158 (87, 53, 145, 59), +0x1e8 (87, 61,
-//     145, 67);
-//   three CStaticTexts 0x41c680 (&rect, text id, 0x24) at +0x278 (55, 45,
-//     85, 51; 0x9006d), +0x2bc (55, 53, 85, 59; 0x9006e), +0x300 (55, 61,
-//     85, 67; 0x9006f);
-//   two CTextButtons 0x41b640 (&rect, text id, 0, 0x20001, 1): OK +0x344
-//     (120, 79, 145, 85; 0x9006b), Cancel +0x3d8 (90, 79, 115, 85; 0x9006c);
-//   the member functor +0x470 {vtable 0x656df0, this, OnConfirm 0x43c670,
-//     0, 0}; the vtables (+0 0x656de8, +0x38 0x656ddc, the element
-//     0x656d58) and the vtordisp before the element (displacement - 0x488);
-//   the OK button's action +0x37c = &functor, +0x41c = 1, the edits' flag
-//     bytes (+0x10d; +0x19d, +0x19f; +0x22d, +0x22f) = 1, each edit
-//     SetMaxLength(32) 0x418e50 and its element's virtual slot 6 (1);
-//   the group part +0x38 AddChild 0x416f10: the three edits' elements, the
-//     three texts, the two buttons' elements;
-//   SetDefaultButton(OK) 0x427920, SetCancelButton(Cancel) 0x427930.
-//
-// Difference from the original (docs/known_differences.md): the
-// labels take their allocator byte from the low byte of their rectangle's
-// address (ui_static_text.cpp), a stack address here; never read.
-//
-// Unwinding (funcinfo 0x6346c3, states 0..0xc): the members built so far, the CDialog
-// part and, most derived, the element, as the C++ compiler does for ours.
-
 #include "game/call.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
@@ -63,9 +25,8 @@ constexpr std::uint32_t kCancelResult = 1;
 
 }  // namespace
 
-// Purpose: Builds the lobby's "create player" dialog: three labelled input
-// lines (name, password and its repetition), OK (runs OnConfirm) and
-// Cancel.
+// Builds the lobby's "create player" dialog: three labelled input lines (name, password and its repetition), OK (runs
+// OnConfirm) and Cancel.
 CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
     : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       owner(drawThread),

@@ -1,38 +1,5 @@
-// The two dialogs that draw a map's preview picture (Dirk\netdialogs.cpp,
-// b3-part2): CMapSelectDialog::Draw 0x00484260 and CBriefingDialog::Draw
-// 0x0047a0c0. Both are vtable slot 10 of a CScreenGroup subobject
-// (thunks 0x49ba80 / 0x49b3e0), thiscall (surface, rectA, rectB) ret 0Ch.
-//
-// The preview is chunk 4 of a map file (re/file_formats.md): a 12-byte
-// header whose dword +8 is the width (0x100), then 256 x 256 RGB555
-// pixels, row by row. It is drawn as a diamond: row y of the drawing is
-// shifted right by (height - 1 - y) / 2 pixels, each pixel converted to
-// RGB565 when the surface's red mask is 0xf800.
-//
-// CMapSelectDialog::Draw 0x00484260 (`this` = the subobject at +0x269c):
-//   rect = Lobby_ScaleBy4(70, 35, 166, 99) 0x44c450 (stdcall; the original
-//   sets ECX to this - 0x269c); CScreenGroup::Draw(this - 0x25e4)(surface,
-//   a, b) 0x417480. Unless the dialog's map tab (this - 0x84) is 0 or 4:
-//   chunk = mapFile(this - 0x4c)->GetChunk(4, 0) 0x4a60f0; when it is
-//   there and 0x100 wide: CSurface::Lock(&rect, &desc, 0) 0x5bf050 (its
-//   result ignored), the 256 x 256 picture drawn column by column, then
-//   IDirectDrawSurface::Unlock (slot 0x80) checked with
-//   CSurface::CheckResult(hr, "CSurface::DDUnlock") 0x5bf2e0, once more if
-//   that gave DDERR_SURFACELOST. Then (also without a usable chunk)
-//   mapFile->ReleaseChunk(4, 0) 0x4a6310. EAX: ReleaseChunk's, or the map
-//   tab (0 / 4) when nothing was drawn.
-//
-// CBriefingDialog::Draw 0x0047a0c0 (`this` = the subobject at +0xaa4):
-//   rect = Lobby_ScaleBy4(20, 87, 80, 127); CScreenGroup::Draw(this -
-//   0x9ec)(surface, a, b); chunk = GameSettings(0x7a7a18).mapFile (+0x84,
-//   getter 0x412340)->GetChunk(4, 0). With a 0x100-wide chunk: Lock, the
-//   picture scaled down to 160 x 160 (source row r * 256 / 160, column
-//   c * 256 / 160), row by row; otherwise: Lock, the 160 x 160 diamond
-//   filled with 0, column by column. Then Unlock as above. The chunk is not
-//   released (the original's). EAX: the last CheckResult's.
-//
-// The order of the stores matters only where pixels of the diamond overlap
-// (a pitch smaller than the picture): kept as in the original.
+// The two dialogs that draw a map's preview picture. It has 256 x 256 pixels and is shown as a diamond, like the map
+// itself.
 
 #include "game/framework/framework_small.h"
 #include "game/framework/surface_access.h"
@@ -97,8 +64,7 @@ std::uint16_t* DiamondPixel(const ddraw::SurfaceDesc& desc, std::int32_t x, std:
 S3RE_METHOD(0x00484260, CMapSelectDialog::Draw);
 S3RE_METHOD(0x0047a0c0, CBriefingDialog::Draw);
 
-// Purpose: Draws the map selection dialog and, for a chosen map, its
-// preview picture as a diamond next to the list.
+// Draws the map selection dialog and, for a chosen map, its preview picture as a diamond next to the list.
 std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     PixelRect rect = ScaledRect(kMapSelectRect);
     CScreenGroup::Draw(surface, a, b);
@@ -122,8 +88,7 @@ std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRe
     return map_file->ReleaseChunk(kPreviewChunk, 0);
 }
 
-// Purpose: Draws the mission briefing dialog with a small preview picture
-// of the mission's map (black when the map has none).
+// Draws the mission briefing dialog with a small preview picture of the mission's map (black when the map has none).
 std::uint32_t CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect* a, const PixelRect* b) {
     PixelRect rect = ScaledRect(kBriefingRect);
     CScreenGroup::Draw(surface, a, b);

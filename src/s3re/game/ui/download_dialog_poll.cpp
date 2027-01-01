@@ -1,35 +1,3 @@
-// CDownloadDialog::OnPoll (0x0043d1e0, was Lobby_sub_43d1e0)
-// (Dirk\LobbyDialogs.cpp; r18-part1).
-//
-// (sender) ret 4, thiscall; the dialog's poll while the lobby downloads an
-// update by FTP. Fields: +0x04 vbptr (the element), +0xc0 the menu thread,
-// +0xc4 the shared menu data (CMenuSharedData), +0xc8 CGraphicsData, +0xcc
-// the FTP thread, +0xd0 the progress line (a CStaticText*).
-// - Under the shared data's lock (CMenuSharedData::GetLock 0x4672d0,
-//   Win32::CLock 0x60da00 / ~CLock 0x60da20, a local): the progress line
-//   sprintf(buffer, "%s %i %s %i %s", text 0x90075, the FTP position
-//   (CFTPThread::Position 0x4653a0), text 0x90076, the shared data's +0x2d8,
-//   text 0x90077) (texts through CGraphicsData::TextAddress 0x5faaa0, -1;
-//   asked in the order 0x90077, 0x90076, position, 0x90075) is set
-//   (CStaticText::SetText 0x41c810 with a string by value: emptied, then a
-//   copy of the buffer through string(const char*, alloc) 0x407a50 and
-//   string(x, 0, -1, alloc) 0x4078a0, assign(x, 0, npos) 0x401d60).
-// - When the transfer has ended (CFTPThread::IsDone 0x4653c0, AL): error code
-//   0 (GameConfig::GetDisplayHeight 0x412360 on the FTP thread; called again for every
-//   comparison) -> PostCommand(2, 0) 0x416140 to the element. Otherwise a
-//   message by code: 0x80072efd and 0x80072eef text 0x900bb, 0x80072eff
-//   text 0x900be, 0x80072ee2 text 0x900bf (each copied through a local
-//   emptied by _Tidy(false) and assign(s, n) 0x4021c0); 0x80072eee and
-//   0x80072eed text 0x900bd, 0x80072f4f text 0x900be, 0x8007007e text
-//   0x900f1 (each through string(const char*, alloc)); a missing text: ""
-//   (assign(s, n)). 0x80072ee3: text 0x900bc + the FTP response
-//   (CFTPThread::ResponseText 0x4653f0 into a local; operator+(const char*,
-//   const string&) 0x43d8e0); other codes: the FTP response alone. The
-//   message is shown (ShowMessageBox 0x496d50 (&text, 1) on the menu
-//   thread), then PostCommand(1, 0).
-// - The lock released; the message destroyed (erase(0, npos) 0x407b10,
-//   _Tidy(true) 0x402170, whose EAX is the function's).
-
 #include "game/ui/ui_static_text.h"
 #include "game/strings.h"
 #include "game/globals.h"
@@ -135,9 +103,8 @@ void BuildErrorMessage(CDownloadDialog* dialog, std::string* message) {
 
 }  // namespace
 
-// Purpose: Updates the lobby's update-download dialog: shows the progress
-// and, when the download has ended, closes the dialog (on an error after
-// showing a message for it).
+// Updates the lobby's update-download dialog: shows the progress and, when the download has ended, closes the dialog
+// (on an error after showing a message for it).
 std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
     std::string message;
     framework::CLock lock{};
@@ -153,14 +120,13 @@ std::uint32_t CDownloadDialog::OnPoll(ui::CScreenElement*) {
         }
     }
     lock.Unlock();
-    return 0;  // the original leaves _Tidy's EAX; the only caller, CControl::OnTimer, ignores it
+    return 0;
 }
 
 S3RE_METHOD(0x0043d1e0, CDownloadDialog::OnPoll);
 S3RE_METHOD(0x0043d1a0, CDownloadDialog::Cancel);
 
-// Purpose: Cancels the download dialog: closes the FTP transfer if it is
-// still open and posts the cancel command to the dialog.
+// Cancels the download dialog: closes the FTP transfer if it is still open and posts the cancel command to the dialog.
 std::uint32_t CDownloadDialog::Cancel(ui::CScreenElement*) {
     if (static_cast<std::uint8_t>(thread->IsDone()) == 0) {
         thread->CloseConnection();

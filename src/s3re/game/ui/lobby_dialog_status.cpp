@@ -1,36 +1,3 @@
-// CLobbyDialog::ProcessStatusMessages (0x004482d0, Dirk\LobbyDialogs.cpp;
-// r20-part2; was Lobby_sub_4482d0). thiscall () -> AL: 0 when the lobby
-// connection was lost (kind 6), else 1. Called from the lobby dialog's
-// update.
-// A loop over the lobby manager's status messages: a message {kind, value,
-// id} (LobbyClient::CStatusMessage::CStatusMessage_empty), then under the menu shared data's
-// lock (+0xc8: GetLock 0x4672d0, CLock 0x60da00 / 0x60da20)
-// CLobbyManager::TakeStatusMessage 0x452510 on the manager (+0xc8 ->
-// +0x164); ends when it returns false. By kind (NetPlayer 0x49fbb0) and
-// value (LobbyIdObject::GetId 0x618250), id (Folded_GetMember8 0x451100):
-//   2: value 6: message box "Das Passwort stimmte nicht"; other value != 0:
-//      "Der Wechsel in die Gruppe hat nicht geklappt";
-//   3: value 0: the message appended to the dialog's vector +0x5e80
-//      (WCValOrderedVector_LobbyClient_CStatusMessage::insertAt 0x44e080 (length +0x5e94,
-//      &message));
-//   4: value 3: "Der angewählte Spieler wollte nicht quatschen"; other value
-//      != 0: "Es gab Probleme mit dem Aufbau des PrivateChat"; value 0: the
-//      first private chat slot whose id (+0x5e70 + 4k) is the message's id
-//      gets its flag (+0x5e7c + k) cleared;
-//   6: value != 0: message box with text 0x900a7 (CGraphicsData::
-//      TextAddress 0x5faaa0 on +0xc4, language -1; empty when null), +0x5ea4
-//      = 1, the result 0, PostCommand(1, 0) (0x416140) to the dialog's
-//      element (the virtual base through the vbptr at +4);
-//   5, others: nothing.
-// The message boxes: the menu thread (+0xc0) ShowMessageBox 0x496d50
-// (&text, 1); the text built inline as string(string(text), 0, -1) (the
-// temporaries per message as in the original: constructed from the text,
-// or assigned with strlen for "wollte nicht quatschen" and the 0x900a7
-// text) and destroyed by erase(0, npos) 0x407b10 and _Tidy(true).
-// Not mirrored: the unwinding (funcinfo of 0x636539, 26
-// states) of the strings; only an out-of-memory could throw. The lock's
-// ~CLock is (EH state 0).
-
 #include "game/strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -47,7 +14,6 @@
 
 #include <cstring>
 
-// The functions called here.
 namespace s3re::game {
 // 0x5dc810
 }  // namespace s3re::game
@@ -92,10 +58,8 @@ bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
 
 S3RE_METHOD(0x004482d0, CLobbyDialog::ProcessStatusMessages);
 
-// Purpose: Handles the lobby's pending status messages in the lobby
-// dialog: tells the player about refused passwords, group changes and
-// private chats, collects chat messages and leaves the lobby when the
-// connection is lost.
+// Handles the lobby's pending status messages in the lobby dialog: tells the player about refused passwords, group
+// changes and private chats, collects chat messages and leaves the lobby when the connection is lost.
 std::uint32_t CLobbyDialog::ProcessStatusMessages() {
     StatusMessage message;
     std::uint8_t result = 1;

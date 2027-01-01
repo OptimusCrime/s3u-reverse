@@ -1,9 +1,7 @@
 #pragma once
 
-// The steps the dialog constructors share, on typed dialogs and controls:
-// the most derived constructor's vbtables and element, the dialog base with
-// its background image, rectangles in the menus' units of 4 pixels, edit
-// controls, and the vtables stored once the members are built.
+// What the dialog constructors share: the dialog base with its background image, rectangles in the menus' units of 4
+// pixels, edit controls.
 
 #include "game/graphics/gfx_lookup.h"
 #include "game/call.h"

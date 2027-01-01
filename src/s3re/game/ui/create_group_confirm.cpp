@@ -1,39 +1,3 @@
-// The confirm functors of the lobby's create-group and create-player dialogs
-// (Dirk\LobbyDialogs.cpp; r18-part1).
-//
-// CCreateGroupDialog::OnConfirm (0x0043e510, was Lobby_sub_43e510): (sender)
-//   ret 4, thiscall; registered as a functor by the constructor
-//   (0x43e0be). The group name (the edit control at +0xc8,
-//   CEditControl::GetText 0x418a10 into a local) is compared with ""
-//   (compare(0, length, "", 0) 0x40a140 on the string GetText returned:
-//   equal only when the name is empty); the local is destroyed inline
-//   (_Split 0x4020a0, erase(0, npos) with memmove/_Grow/_Eos, _Tidy(true)
-//   0x402170).
-//   - Empty name: the text 0x90020 (CGraphicsData::TextAddress 0x5faaa0 on
-//     +0xc4, all variants) is copied into a local String through two
-//     temporaries (assign(s, n) 0x4021c0; assign(x, 0, -1) 0x401d60; the
-//     local assign(x, 0, npos); the second and then the first temporary
-//     freed with _Tidy(true)), no text: the local stays empty; the menu
-//     thread (+0xc0) shows it (Menus::CDrawThread::ShowMessageBox 0x496d50
-//     (&text, 1)), then erase(0, npos) 0x407b10 and _Tidy(true).
-//   - Otherwise: PostCommand(2, 0) (0x416140) to the dialog's element (the
-//     virtual base: this + 4 + vbtable[1]).
-//   EAX: what the last call left (_Tidy's, or PostCommand's).
-//
-// CCreatePlayerDialog::OnConfirm (0x0043c670, was Lobby_sub_43c670): (sender)
-//   ret 4, thiscall; the same for the player account dialog. The name edit
-//   (+0xc8) and then the password edit (+0x158) are read (GetText into a
-//   local) and compared with "" (compare(const char*) 0x40a0e0); the local
-//   destroyed with erase(0, npos) 0x407b10 and _Tidy(true). Empty name:
-//   message 0x90070, empty password: message 0x90071 (built as above, but
-//   the temporaries constructed: string(const char*, alloc) 0x407a50 and
-//   string(x, 0, -1, alloc) 0x4078a0; shown, erase, _Tidy(true)).
-//   Otherwise the repetition (+0x1e8) and the password are read again (in
-//   that order) and compared (compare(const string&) 0x441690 on the
-//   password); both locals destroyed (password first). Equal: PostCommand
-//   (2, 0) to the virtual base; different: message 0x90072 into a local
-//   made by string(alloc) 0x407880, shown, destroyed (~string 0x401b60).
-
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
@@ -61,9 +25,8 @@ bool NameIsEmpty(CCreateGroupDialog* dialog) { return dialog->name_edit.GetText(
 
 }  // namespace
 
-// Purpose: The OK button of the dialog that creates a lobby group: with no
-// group name typed it shows a message (probably "enter a name"), otherwise
-// it closes the dialog with the OK result.
+// The OK button of the dialog that creates a lobby group: with no group name typed it shows a message (probably "enter
+// a name"), otherwise it closes the dialog with the OK result.
 void CCreateGroupDialog::OnConfirm(ui::CScreenElement*) {
     CCreateGroupDialog* const dialog = this;
     if (!NameIsEmpty(dialog)) {
@@ -90,8 +53,7 @@ const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
     return (dialog->graphics)->TextAddress(id, static_cast<std::uint32_t>(kAllVariants));
 }
 
-// The empty-name and empty-password messages: the local emptied by
-// _Tidy(false), shown, erase(0, npos), _Tidy(true).
+// Shows the message for an empty name or password.
 void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
     const char* text = PlayerText(dialog, id);
     std::string message;
@@ -109,9 +71,8 @@ bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
 
 }  // namespace
 
-// Purpose: The OK button of the dialog that creates a lobby player account:
-// complains about an empty name, an empty password or a mistyped password
-// repetition, otherwise closes the dialog with the OK result.
+// The OK button of the dialog that creates a lobby player account: complains about an empty name, an empty password or
+// a mistyped password repetition, otherwise closes the dialog with the OK result.
 void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
     CCreatePlayerDialog* const dialog = this;
     if (EditIsEmpty(&dialog->name_edit)) {

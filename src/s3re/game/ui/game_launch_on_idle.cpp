@@ -1,62 +1,3 @@
-// Menus::priv::CGameLaunchDialog::OnIdle (0x0048e180; Dirk\netdialogs.cpp,
-// c1). thiscall with one unused argument (ret 4); EAX = the last
-// _Tidy(true) 0x402170 of the local message string (the caller, the list
-// view's idle functor, ignores it).
-//
-// The dialog: the draw thread +0xc0 (ShowMessageBox 0x496d50), the menu
-// shared data +0xc4 (its lock; CMenuSharedData), the graphics +0xc8
-// (TextAddress 0x5faaa0), the group part +0x38 (ShowChild 0x417090), the
-// flag +0xcc (probably "a local game": no net status, see also
-// UpdatePlayerList), the controls (vbptr at their +4): the Amazons option
-// +0x88c, the start button +0x9a0, the game flag toggle +0xa34; the static
-// texts (embedded, CStaticText::SetText 0x41c810 with a string by value):
-// status +0xac8, map +0xb0c, start goods +0xb50, objective +0xb94.
-// Shared data: +0 an object whose +8 is an event handle, +8 the requested
-// net state, +0xc the net state, +0x6c the error code, +0x70 the error
-// flag, +0x78 the status text id, +0x15c a byte (a lobby game), +0x164 the
-// CLobbyManager.
-//
-//   a local string `message` (allocator: a frame byte; ours 0), _Tidy(false);
-//   CheckLobbyConnection 0x490f30;
-//   the Amazons control shown when GameSettings::RandomRaceAmazons 0x437450;
-//   unless +0xcc (0x48e212), under the lock:
-//     for the host (IsHost 0x4318a0) of a lobby game (shared +0x15c): the
-//       toggle shown when CLobbyManager::CanToggleGameFlag 0x455280, the
-//       start button when CanStartGame 0x4552c0;
-//     the requested state (+8), error flag (+0x70) and code (+0x6c) read;
-//     the status text = text shared +0x78 (the inlined string(const char*)
-//     idiom: 0x407a50, 0x4078a0, assign 0x401d60; the argument's allocator
-//     byte is the error flag);
-//   then (0x48e393) with the error flag set: a message box by the code
-//     (0x88770136 0x9001b, 3 0x900a9, 5 0x90027, 6 0x900ad, 4 0x9009c,
-//     8 0x9012e, 0x887700f0 0x900a8, 0x8877014a 0x900a9, 0x8877003c
-//     0x900a6; 0x88770118 none; any other "DirectPlay error: " +
-//     CDirectPlayException::ErrorCodeToString 0x5c0430 through `message`),
-//     then (0x48ec27) under the lock: the flag cleared, DebugLog "DLG:
-//     Error %i %i" (net state, requested state), the net state = the
-//     requested one, OnCancel 0x48c550 (the element) when it is below 4,
-//     the event pulsed (ThrowWin32Error 0x610de0 on failure) - and done;
-//     without the error flag, a requested state below 4 is done too;
-//   otherwise (0x48ed37) the labels:
-//     map: MapName 0x436a60 compared (0x40a0e0) with "\Random": the
-//       random map's "%s %s_%i_%s" (text 0x90032, the map name, the size
-//       0x436ff0, the symmetry text from the table by 0x437020) through
-//       sprintf 0x61f27e; otherwise text 0x90032 + " " + the map name
-//       (0x401a10, 0x401c70, 0x4077f0, the argument by 0x4078a0);
-//     start goods (0x412300): text 0x90039 + " " + 0x90043..0x90046
-//       (0x437480); any other value asserts "Invalid resourcetype" (line
-//       4508, ThrowAssertmentFailed 0x6119b0);
-//     objective: text 0x90169 + " " + 0x90140 (ByClan 0x435ab0), 0x9013f
-//       (Option2A 0x435aa0), 0x90162 + " (" + NgoTimeout 0x437470 ("%i")
-//       + " min)" (GoodsObjective 0x437460), else 0x9013e; the last three
-//       build the argument by _Tidy(false) + assign, the last one erases
-//       its temporaries inline;
-//     UpdatePlayerList 0x48fb30;
-//   `message` erased inline and freed (0x402170). Unwinding (funcinfo of 0x63f5dc) is
-// mirrored only for the shared data's lock (~CLock, EH states 1 and 54):
-// the other locals leak when a callee throws (the PulseEvent and start
-// goods failures throw on purpose and end the game).
-
 #include "game/framework/win32_errors.h"
 #include "game/ui/ui_static_text.h"
 #include "game/debug_log.h"
@@ -126,8 +67,6 @@ const char* TextOf(CGameLaunchDialog* self, std::uint32_t id) { return self->gra
 
 std::string TextOrNone(const char* text) { return text != nullptr ? std::string(text) : std::string(); }
 
-// CStaticText::SetText on the embedded text control; the callee owns (and
-// destroys) the by-value argument.
 void SetLabel(ui::CStaticText& label, const std::string& argument) { CStaticText_SetText(&label, argument); }
 
 // --- 0x48e212: the net status under the lock ----------------------------
@@ -278,10 +217,9 @@ void ShowObjectiveLabel(CGameLaunchDialog* self) {
 
 S3RE_METHOD(0x0048e180, CGameLaunchDialog::OnIdle);
 
-// Purpose: The game launch screen's idle step: shows the net status and
-// reports net errors (closing the screen when the connection is gone),
-// shows which options the host may change, and refreshes the map, start
-// goods and objective labels and the player list.
+// The game launch screen's idle step: shows the net status and reports net errors (closing the screen when the
+// connection is gone), shows which options the host may change, and refreshes the map, start goods and objective labels
+// and the player list.
 void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
     CheckLobbyConnection();
     ShowChild(Settings()->RandomRaceAmazons(), race_button4.Element());

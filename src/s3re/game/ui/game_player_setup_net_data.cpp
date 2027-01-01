@@ -1,36 +1,3 @@
-// Dirk::CPlayer::ReadNetPlayerData (0x0049fbc0; was Net_sub_49fbc0)
-// (Dirk\nethelp.cpp range, r18-part5): thiscall, no arguments. Reads the
-// setup's network player's data and copies it into the setup:
-//   without a network player (+0x00): nothing; EAX is the caller's
-//     exception-registration head (the original's EAX after reading
-//     fs:[0] for its own frame).
-//   the player's slot 2 (buffer, &size, 0) (GetPlayerData: a 0x400-byte
-//     local buffer, size 0x400 before); size 0 afterwards: nothing, EAX 0.
-//   otherwise a Dirk::priv::CLMPlayerdata over the data (0x49cb70 (buffer,
-//     size)) gives: +0x54 = IsFlagSet (0x49cba0, AL), +0x58 =
-//     ReadMessageDword4 (0x5eb160), +0x70 = ReadMessageDword12 (0x5eb1a0),
-//     +0x74 = Value4 (0x49cbc0), +0x6c = ReadMessageDword8 (0x5eb180),
-//     +0x08 = Value5 (0x49cbe0), +0xb8 = ClanPack (0x49cc00), +0xbc = Text
-//     (0x49cc20, a local string; std::string::assign(x, 0, npos) inlined,
-//     then the local destroyed inline: _Split, erase, _Tidy); the message
-//     destroyed (~CLMGeneric 0x602190). EAX: ~CLMGeneric's.
-//   EH: a throw after the message is built destroys it (0x434680, a jump
-//   to 0x602190); one from the assign also destroys the local string
-//   (0x401b60) first.
-// Callers: Dirk::CPlayer::AttachNetPlayer 0x49f190,
-// GameSettings::UpdatePlayerFromNet 0x435820 and TakePlayer below.
-//
-// Dirk::CPlayer::TakePlayer (0x0049ff00; was Net_sub_49ff00) (other*)
-// ret 4 (r18-part5): the setup takes over the player of `other` (a waiting
-// player moved into a slot, game_team_slots.cpp): +0x00, +0x04, byte
-// +0x0c, +0x10, +0x5c, byte +0x60 copied; +0x64 only when byte +0x68 is 0;
-// +0x78 = +0xa4 = 0; byte +0x54; the 16-bit string +0x28 =
-// other's (assign(x, 0, npos) inlined); +0x6c, +0x58, +0x70, +0x08, +0xb8
-// copied; other's SetType(0) (0x49f360); SendSetup (0x49fdf0). With a
-// network player: +0x18 = its name (GetName 0x5c0f20; assign inlined),
-// then ReadNetPlayerData. EAX: ReadNetPlayerData's, without a network
-// player SendSetup's.
-
 #include "game/net/net_help_types.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/framework/framework_layout.h"
@@ -49,7 +16,7 @@ namespace {
 using Member0 = std::uint32_t (*)(void*);
 using Member1 = std::uint32_t (*)(void*, std::uint32_t a);
 
-// The fields read from the message (EH state 0: a throw destroys it).
+// The fields read from the message.
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
     setup->flag54 = static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
     setup->value58 = message->DwordAt4();
@@ -72,8 +39,7 @@ void ReadInto(DirkPlayer* setup) {
 
 }  // namespace
 
-// Purpose: copies a network player's data (sent by the lobby: flags,
-// party, race, clan, name text) into the player setup.
+// Copies a network player's data (sent by the lobby: flags, party, race, clan, name text) into the player setup.
 void DirkPlayer::ReadNetPlayerData() {
     auto* const setup = this;
     if (setup->net_player == nullptr) {
@@ -90,8 +56,8 @@ constexpr std::uint32_t kTypeHuman = 0;
 
 }  // namespace
 
-// Purpose: moves a player (probably a waiting one) from another setup into
-// this slot: ids, type, race, party, name and the network player's data.
+// Moves a player (probably a waiting one) from another setup into this slot: ids, type, race, party, name and the
+// network player's data.
 void DirkPlayer::TakePlayer(DirkPlayer* other) {
     auto* const setup = this;
     setup->net_player = other->net_player;

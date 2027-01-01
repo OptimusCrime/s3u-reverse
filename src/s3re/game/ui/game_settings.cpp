@@ -1,28 +1,4 @@
-// Small getters of the game settings (g_gameSettings, game_settings_layout.h)
-// that the simulation calls while a game is set up.
-//
-// GameSettings::NgoTimeout (0x00437470): () -> the dword +0xd0, the new
-//   game objectives' time in minutes. fastcall-compatible thiscall getter.
-// GameSettings::StartGoods (0x00412300): () -> the start goods setting
-//   (+0x74; 0 the map's own, 1 low, 2 medium, 3 high). `mov eax,[ecx+74h];
-//   ret`, hooked through its padding. Called by CGameData::PlaceTown and the
-//   menus.
-// Dirk::CPlayer::Colour (0x0049fec0): () -> the player's colour index
-//   (+0xb4 of the 0xcc-byte player setup). `mov eax,[ecx+0B4h]; ret`.
-//   Called by CGameData::LoadMap (g_playerColourIndex) and network code.
-// GameSettings::MapName (0x00436a60): (std::string* result) ret 4 ->
-//   result: a copy of the map name (+0x2c). Called by CLogicThread::SaveGame (the
-//   savegame header), the game launch dialog and the lobby status.
-// GameSettings::RandomMapSize (0x00436ff0) and GameSettings::RandomMapSymmetry
-//   (0x00437020): () -> the map size (+8) / the symmetry (+0x10) of the
-//   random-map chunk 5 of the settings' map file (+0x84; GetChunk(5, 0),
-//   then ReleaseChunk(5, 0)), 0 when the file has no such chunk (a map or a
-//   savegame). Called by the game launch dialog (CGameLaunchDialog::OnIdle).
-// DirkPlayer's scalar deleting destructor (0x00437fc0): (flags) ret 4:
-//   the destructor 0x49ec80, then operator delete when bit 0 of flags is set;
-//   EAX = this. Called by the player-setup vector code (0x433e50, 0x434ec0,
-//   0x4379e0).
-// All thiscall (ECX = the object).
+// Small getters of the game settings (g_gameSettings) that the simulation calls while a game is set up.
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -37,17 +13,17 @@
 
 namespace s3re::game {
 
-// Purpose: Tells the town placement how many goods and settlers the players start with.
+// Tells the town placement how many goods and settlers the players start with.
 std::uint32_t GameSettings::StartGoods() const { return start_goods; }
 
-// Purpose: Tells the game start how many minutes the "new game objectives" run.
+// Tells the game start how many minutes the "new game objectives" run.
 std::uint32_t GameSettings::NgoTimeout() const { return ngo_timeout; }
 
-// Purpose: Tells the map loading which colour a player has.
+// Tells the map loading which colour a player has.
 std::uint32_t DirkPlayer::Colour() const { return colour; }
 
-// Purpose: Gives the name of the map being played (written into savegames
-// and shown in the game launch dialog and the lobby; probably the map name).
+// Gives the name of the map being played (written into savegames and shown in the game launch dialog and the lobby;
+// probably the map name).
 const std::string& GameSettings::MapName() const { return map_name; }
 
 // Random-map chunk 5 of the settings' map file (tooling/random_map_start.cpp
@@ -66,14 +42,12 @@ std::uint32_t RandomMapValue(const GameSettings* self) {
     return value;
 }
 
-// Purpose: The size of the random map being started (0 for a map file), for
-// the game launch dialog.
+// The size of the random map being started (0 for a map file), for the game launch dialog.
 std::uint32_t GameSettings::RandomMapSize() const {
     return RandomMapValue<&fileformats::RandomMapChunk::map_size>(this);
 }
 
-// Purpose: The symmetry of the random map being started (0 for a map file),
-// for the game launch dialog.
+// The symmetry of the random map being started (0 for a map file), for the game launch dialog.
 std::uint32_t GameSettings::RandomMapSymmetry() const {
     return RandomMapValue<&fileformats::RandomMapChunk::symmetry>(this);
 }

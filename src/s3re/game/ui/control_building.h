@@ -1,7 +1,6 @@
 #pragma once
 
-// What the hooked constructors of CScreenGroup and the classes with a
-// CScreenGroup part need.
+// What the constructors of CScreenGroup and the classes with a CScreenGroup part need.
 
 #include "game/call.h"
 #include "game/strings.h"
@@ -15,7 +14,6 @@ namespace s3re::msvc6 {}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacement called here.
 void CStaticText_SetText(ui::CStaticText* self, std::string text);  // ui/ui_static_text.cpp
 
 // The rectangle of a member, passed to its constructor by address.
@@ -24,11 +22,10 @@ struct Place {
     operator const PixelRect*() const { return &rect; }
 };
 
-// The original builds string("") on its stack for a text without a caption.
+// For a text without a caption.
 inline constexpr std::string kNoCaption{};
 
-// The dialogs' layout is in units of 4 pixels (the original calls
-// Lobby_ScaleBy4 0x44c450 or has it inlined).
+// The dialogs' layout is in units of 4 pixels.
 constexpr PixelRect Scaled(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
     return PixelRect{left * 4, top * 4, right * 4, bottom * 4};
 }

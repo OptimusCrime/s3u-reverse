@@ -1,5 +1,4 @@
-// CLobbyManager's polling (Dirk\LobbyManager.cpp): Update (0x4532f0) takes
-// the lobby client's news over, TakeStatusMessage (0x452510) its answers.
+// The lobby manager's polling: Update takes the lobby client's news over, TakeStatusMessage its answers.
 
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
@@ -37,8 +36,7 @@ S3RE_METHOD(0x004524c0, CLobbyManager::RefreshGroupFromVector);
 S3RE_METHOD(0x00452510, CLobbyManager::TakeStatusMessage);
 S3RE_METHOD(0x004532f0, CLobbyManager::Update);
 
-// Purpose: Brings one of the manager's groups up to date from the lobby
-// client's list.
+// Brings one of the manager's groups up to date from the lobby client's list.
 void CLobbyManager::RefreshGroupFromVector(lobby::Groups& groups, lobby::Group& group) {
     if (const std::int32_t index = group.IsValid() ? groups.IndexOf(group) : -1; index >= 0) {
         group = groups[static_cast<std::uint32_t>(index)];
@@ -122,9 +120,8 @@ void CLobbyManager::UpdateMessageThemes(lobby::Groups& groups) {
     selection_changed = 1;
 }
 
-// Purpose: Every poll of the lobby: takes over the lobby client's groups
-// for the current state, the texts asked for and the chat messages for the
-// player's chat room (and the server's).
+// Every poll of the lobby: takes over the lobby client's groups for the current state, the texts asked for and the chat
+// messages for the player's chat room (and the server's).
 void CLobbyManager::Update() {
     lobby::Groups groups = client->GetGroups();
     const lobby::ChatMessages messages = client->TakeChatMessages();
@@ -156,9 +153,8 @@ void CLobbyManager::Update() {
     }
 }
 
-// Purpose: The lobby client's next status message, after the manager has
-// followed it: a group that can't be joined is left, a closed chat room
-// leads back to the zones, a lost connection out of the lobby.
+// The lobby client's next status message, after the manager has followed it: a group that can't be joined is left, a
+// closed chat room leads back to the zones, a lost connection out of the lobby.
 bool CLobbyManager::TakeStatusMessage(lobby::StatusMessage* message) {
     if (!client->TakeStatusMessage(message)) {
         return false;

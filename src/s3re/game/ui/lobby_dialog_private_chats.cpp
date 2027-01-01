@@ -1,5 +1,4 @@
-// The lobby dialog's private chats (CLobbyDialog, Dirk\LobbyDialogs.cpp):
-// up to three beside the chat room, each with a view and an edit line.
+// The lobby dialog's private chats: up to three beside the chat room, each with a view and an edit line.
 
 #include "game/framework/win32_errors.h"
 #include "game/ui/lobby_dialog_kit.h"
@@ -9,8 +8,6 @@
 #include <string>
 
 namespace s3re::game {
-
-// Our replacement called here.
 
 using namespace ui;
 using namespace ui::lobby_pages;
@@ -33,8 +30,7 @@ S3RE_METHOD(0x00445700, CLobbyDialog::OnPrivateChatSend);
 S3RE_METHOD(0x0044a590, CLobbyDialog::UpdatePrivateChatSlots);
 S3RE_METHOD(0x0044aba0, CLobbyDialog::OpenPrivateChat);
 
-// Purpose: The button for a private chat: invites the player selected in
-// the chat room's list.
+// The button for a private chat: invites the player selected in the chat room's list.
 void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
     std::uint32_t own;
     {
@@ -65,8 +61,7 @@ void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
     }
 }
 
-// Purpose: The blinking button of an invitation to a private chat: asks
-// whether to accept it.
+// The blinking button of an invitation to a private chat: asks whether to accept it.
 void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
     if (messages.empty()) {
         return;
@@ -86,8 +81,7 @@ void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
     }
 }
 
-// Purpose: Shows a new private chat in a free place, with "waiting for the
-// answer" when it was accepted (`waiting`).
+// Shows a new private chat in a free place, with "waiting for the answer" when it was accepted (`waiting`).
 void CLobbyDialog::OpenPrivateChat(std::uint32_t partner, std::uint32_t waiting) {
     for (int k = 0; k < kSlots; ++k) {
         if (slot_ids[k] == kNone) {
@@ -101,7 +95,7 @@ void CLobbyDialog::OpenPrivateChat(std::uint32_t partner, std::uint32_t waiting)
     Win32_ThrowAssertmentFailed(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile, kNoFreeSlotLine);
 }
 
-// Purpose: Sends the line typed in one of the private chats.
+// Sends the line typed in one of the private chats.
 std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     int slot = 0;
     while (slot < kSlots && private_send_buttons[slot].Element() != sender) {
@@ -121,8 +115,7 @@ std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     return 0;
 }
 
-// Purpose: Closes up the places of the private chats that ended, and
-// empties the view of one that was answered.
+// Closes up the places of the private chats that ended, and empties the view of one that was answered.
 void CLobbyDialog::UpdatePrivateChatSlots() {
     for (int k = 0; k < kSlots; ++k) {
         const std::int32_t index = private_chats.IndexOf(game::lobby::PrivateChat(slot_ids[k]));

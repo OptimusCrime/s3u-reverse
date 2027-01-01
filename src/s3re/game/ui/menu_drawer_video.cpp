@@ -1,34 +1,4 @@
-// The start of a menu video (Dirk\netdialogs.cpp; re/ui_classes.md,
-// "Menus::priv::CDrawer"). Its end is StopVideo 0x498d60
-// (drawer_stop_video.cpp).
-//
-// Menus::priv::CDrawer::PlayVideo (0x004988d0): (const string* file)
-//   thiscall, ret 4. A local String alias = "test" (string(text, al)
-//   0x407a50, string(that, 0, -1, al) 0x4078a0, alias.assign(copy, 0, npos)
-//   0x401d60, the temporaries freed second first). Then virtual slot 5
-//   (+0x14) (1) (the drawer releases its surfaces, keeping the graphics),
-//   SendMessageA(window +0xc, 0x804, 0, 0), SetCursor(-1) 0x4986b0 (the
-//   cursor hidden). Four MCI commands are formatted (wsprintfA, 0x400-byte
-//   buffers): "open AVIVideo!%s alias %s" (file, alias, and the window as
-//   an extra argument the format ignores), "window %s handle %u" (alias,
-//   window), "status %s window handle" (alias), "play %s window notify"
-//   (alias). mciSendStringA(open, 0, 0, 0); DebugLog("MCI: %i %s", result,
-//   file); a result with a non-zero low word ends it. mciSendStringA(status,
-//   into the open command's buffer, 0x400, 0); when that returns 0 the
-//   answer is the video window (atoi 0x61f39d): GetClientRect(window, local
-//   rectangle; not used), POINT p = (0, 0), VERIFY(::ClientToScreen
-//   (hMainWindow, &p)) (netdialogs.cpp line 6626; a failure throws through
-//   Win32::ThrowWin32Error 0x610de0 with GetLastError and a location string
-//   built from "": _Tidy + assign(text, n) 0x4021c0, string(that, 0, -1, al)
-//   0x4078a0, assign(copy, 0, npos)), and MoveWindow(video window, -p.x,
-//   -p.y, 640, 480, TRUE). Then mciSendStringA(window, a 0x80-byte answer,
-//   0x80, window), DebugLog as above, a non-zero low word ends it;
-//   mciSendStringA(play, the answer, 0x80, window), DebugLog. The alias is
-//   destroyed (erase(0, npos) and _Tidy(true), inlined). EAX = the last
-//   mciSendStringA's result.
-// The original's EH states also
-// free the location's temporaries when their construction throws (out of
-// memory); ours frees only the location and the alias then.
+// The start of a menu video. Its end is StopVideo (drawer_stop_video.cpp).
 
 #include "game/framework/win32_throwers.h"
 #include "game/framework/virtuals.h"
@@ -105,10 +75,9 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 
 }  // namespace
 
-// Purpose: plays a video in the menus (the intro, the campaign videos):
-// releases the drawer's surfaces, hides the cursor, opens the AVI file
-// through MCI in a window placed over the menu window and starts it; the
-// window is notified when it ends (then StopVideo runs).
+// Plays a video in the menus (the intro, the campaign videos): releases the drawer's surfaces, hides the cursor, opens
+// the AVI file through MCI in a window placed over the menu window and starts it; the window is notified when it ends
+// (then StopVideo runs).
 std::uint32_t menus::CDrawer::PlayVideo(const std::string* file) {
     const std::string alias = texts::kVideoAlias.c_str();
     ReleaseSurfaces(kKeepGraphics);

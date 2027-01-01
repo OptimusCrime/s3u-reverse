@@ -1,74 +1,5 @@
-// Menus::CDrawThread::Update (0x00493880; Dirk\netdialogs.cpp, round c4):
-// the menu thread's per-frame update, vtable slot 13. thiscall, one stack
-// argument (redraw: draw even when nothing changed), ret 4. The siblings
-// are in menu_thread_start.cpp, menu_thread_screens.cpp and
-// menu_thread_members.cpp; the layout in menus_layout.h.
-//
-// 1. 0x4938a1: menu state (+0x104) 0x14 (a `-map` startup map, set by
-//    OnStart 0x4932e0) without a message box (+0x134): two WCValVector<int>
-//    (0x4376b0 (10, 5), vtable 0x656b58): players and computers per party.
-//    The map file: operator new 0x134, Dirk::CMapFile(0) 0x4a5a70 (null:
-//    ThrowOutOfMemory("lpMap", netdialogs.cpp, 5197)); Open 0x4a5c80 (the
-//    startup map GameConfig::StartMap 0x413c20 into a temporary, 1);
-//    ReadPartySetup 0x4a67c0 (0, players, computers, &flag). Every player
-//    is a computer but one (computers[0] = players[0] - 1, computers[i] =
-//    players[i] for i >= 1; each element through operator[]'s index check
-//    0x428ee0). GameSettings::NewGame 0x431ab0 (0, 0, 0, players,
-//    computers, the map file, StartMap again, 0, 0, 0, HasAmazons 0x413bd0,
-//    0, 60) on g_gameSettings; the containers' empty hook 0x59f200 on it.
-//    Then:
-//    - a map with chunk 0x40 (GetChunk 0x4a60f0 (0x40, 0) non-null; probably
-//      a special/tutorial map): mission (+0x144) = 0x61, ReleaseChunk
-//      0x4a6310 (0x40, 0), menu state 4, ExitMenus 0x496c90(1), the five
-//      CD globals 0x7a7c10..0x7a7c20 = -1, GameConfig::ClearStartMap
-//      0x413d50;
-//    - else PromptForCD 0x497040 (cd 14, 1) into a temporary, compared with
-//      "" (compare(0, size, "", 0) 0x40a140): a CD chosen: mission -1,
-//      state 4, ExitMenus(1), ClearStartMap; none: state 1, ExitMenus(2);
-//    and in every case ExitMenus(1) and ClearStartMap once more (ExitMenus
-//    posts only once), the vectors destroyed (vtable 0x6559f8, 0x414590:
-//    computers, then players). The map file is not freed (NewGame keeps it).
-// 2. 0x493c32: state 13 (the start) without a message box: CD 0 not present
-//    (IsCDPresent 0x497020) but one of the CDs 1, 2, 3: state 0. Otherwise
-//    PromptForCD(1, 1) as above; none chosen: state 1, ExitMenus(2); a CD:
-//    the intro video: state 10, +0x108 = 0, Dialog::Shutdown 0x416760 on the
-//    CScreen's element, the file = GameConfig::GetCDVideoDirectory 0x412c30
-//    (0) + "01_00_00.dat" (0x401c70), CDrawer::PlayVideo 0x4988d0 on
-//    dynamic_cast<Menus::priv::CDrawer*>(+0x44); a non-zero error code (its
-//    low word): OnVideoFinished 0x497c40, sprintf(text 0x900da, "%s (Error
-//    code %i)", code) as a string (string(const char*) inlined: _Tidy(0),
-//    assign 0x4021c0, a copy 0x4078a0, assign 0x401d60), ShowMessageBox
-//    0x496d50 (text, 1). Temporaries: erase 0x407b10 (inlined in places)
-//    and _Tidy(true).
-// 3. 0x493fae: unless the state is 0x13, 4 or 5: wait for the thread's
-//    waitables (+0x114: WaitFor 0x463100 (App::WaitTime 0x40d0e0 (6), 0)),
-//    the signalled one or 0.
-// 4. 0x493fdf: the events: while the event queue (+0xe8, its count +0x24)
-//    or the CScreen (+0x54, HasQueuedMessages 0x417f50) has something: the
-//    screen's queued messages (ProcessQueuedMessage 0x417df0), then one
-//    event (PopEvent 0x496c50) to the CScreen element's slot 2 (5 dwords by
-//    value), except code 0x10 when GameConfig::Byte58 0x412290 is set.
-// 5. 0x494078: the wait returned the timer (+0xfc) or the shared data's
-//    (+0xf0) object +4: the last message with code 0x30 to slot 2.
-// 6. 0x4940b9: under the shared data's lock (GetLock 0x4672d0, CLock
-//    0x60da00 / 0x60da20): its net state (+8) 6 (a lobby game starts): with
-//    the CD (IsCDPresent(g_installedCdCopy3.get() | g_installedCdCopy0.get())) and state not 5:
-//    ExitMenus(1), the shared data's UnlinkFromLobbyGame 0x4681d0 when
-//    online (+0x15c), state 5; without: ExitMenus(2).
-// 7. 0x494150: the element's NeedsRedraw 0x415830 (AL), the argument or
-//    state 0x13, and state not 10 (a video): CDrawer::DrawAndFlip 0x497e50
-//    (+0x44, the element). EAX: DrawAndFlip's; without drawing:
-//    NeedsRedraw's EAX when AL was set, otherwise the argument.
-//
-// Known differences (docs/reimplementation_notes.md, "Uninitialized stack
-// data in general"): the strings' allocator bytes are unwritten frame
-// bytes in the original (esp+0x13), ours 0. The wait result of step 3 is
-// a stale frame dword when the wait is skipped (the map file pointer after
-// step 1, else whatever was there), ours 0 (WaitFor's "nothing"); the
-// message of step 5 keeps the bytes 1..19 of the frame's message buffer
-// (the last event, or older frame data), ours the last event of this call
-// or zeros. On an exception the original's unwinding frees the temporary
-// strings; ours frees the two vectors and the map file block only.
+// The menu thread's per-frame update, in steps: the `-map` startup map, the start with CD check and intro video,
+// waiting (6 ticks at most), the events, the timer, a lobby game that starts, drawing.
 
 #include "game/framework/wait_times.h"
 #include "game/ui/ui_dialog_globals.h"
@@ -140,9 +71,6 @@ constexpr std::uint8_t kEventCodeIgnored = 0x10;  // dropped when GameConfig::By
 constexpr std::uint8_t kEventCodeTick = 0x30;     // sent on the timer / shared data's event
 constexpr std::uint32_t kNetStateGameStarts = 6;
 
-// The thread's members by offset (the CScreen's vbptr) and the shared data
-// (+0xf0, CMenuSharedData; only partly known).
-
 using Event = ui::Message;  // a menu event / message (its code: `type`)
 
 // CWin32WaitableBag::WaitFor(ms, throw): the signalled object, null on a timeout.
@@ -155,7 +83,7 @@ void ExitMenus(CDrawThread* self, std::uint32_t code) { self->ExitMenus(code); }
 
 void ClearStartMap() { g_config.get().ClearStartMap(); }
 
-// PromptForCD into a temporary: true when a CD path was chosen (not "").
+// Whether a CD path was chosen.
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) { return !self->PromptForCD(cd, 1).empty(); }
 
 using IntVector = containers::Vector<int>;
@@ -208,7 +136,7 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     ClearStartMap();
 }
 
-// Step 1: the `-map` startup map.
+// The `-map` startup map.
 void StartStartupMap(CDrawThread* self) {
     IntVector players;
     IntVector computers;
@@ -233,7 +161,7 @@ void PlayIntroVideo(CDrawThread* self) {
     self->ShowMessageBox(&message, 1);
 }
 
-// Step 2: the start (state 13): the CD check and the intro video.
+// The start (state 13): the CD check and the intro video.
 void StartupVideo(CDrawThread* self) {
     const auto present = [self](std::uint32_t cd) { return static_cast<std::uint8_t>(self->IsCDPresent(cd)) != 0; };
     if (!present(0) && (present(1) || present(2) || present(3))) {
@@ -256,7 +184,7 @@ bool ScreenHasMessages(CDrawThread* self) {
 
 void SendToScreen(CDrawThread* self, const Event& event) { ScreenElement(self)->OnMessage(event); }
 
-// Step 4: the screen's queued messages and the menu events.
+// The screen's queued messages and the menu events.
 void DispatchEvents(CDrawThread* self, Event& event) {
     for (;;) {
         if (QueuedEvents(self) == 0 && !ScreenHasMessages(self)) {
@@ -277,7 +205,7 @@ void DispatchEvents(CDrawThread* self, Event& event) {
     }
 }
 
-// Step 6: a lobby game that starts.
+// A lobby game that starts.
 void FollowLobbyGame(CDrawThread* self) {
     MenuSharedData* const shared = self->shared;
     const GameLock locked(shared->GetLock());

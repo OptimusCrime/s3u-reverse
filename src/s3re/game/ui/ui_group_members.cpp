@@ -1,66 +1,5 @@
-// Small members of the container controls (Dirk\dialog.cpp): CScreenGroup's
-// destructor and ShowChild, CListBox's layout, the CListView column and
-// line records, CImageButton's mouse handlers, CDialog::SetParent.
-//
-// Classes with a virtual CScreenElement base get, as "this", the address of
-// some part of the object; the fields are given relative to it (as in
-// ui_control_members.cpp), with the vbptr that leads to the element.
-//
-// CScreenGroup::~CScreenGroup (0x00416da0, this = the element part, the
-//   group's own part 0x80 before it): stores the group's vtable 0x655b70,
-//   the element's 0x655aec (through the vbptr this-0x7c) and the vtordisp
-//   (displacement - 0x7c, just before the element); then, while the children
-//   vector (this-0x74, length this-0x60) is not empty, RemoveChild (slot 1 of
-//   the vtable just stored, 0x416fe0) of entry [IndexCheck(0)]; then the
-//   destructors of the three Watcom lists (this-0x1c: WCValListBase<bool>
-//   0x655bec -> WCIsvSListBase<bool> 0x655be0; this-0x34 and this-0x4c:
-//   WCValListBase<CScreenElement*> 0x655bd0 -> 0x655bc4): when the list has
-//   entries (+8), the exception hook NoOp 0x59f200 and clearAndDestroy
-//   0x60b560; then ~WCIsvListBase 0x60b5a0; and the children vector's
-//   (WCBareVectorBase<CScreenElement*> 0x655bb8: with a block, NoOp and
-//   operator delete(data); then WCExcept 0x655438). EAX = operator delete's,
-//   or 0 without a block.
-// CScreenGroup::ShowChild (0x00417090, this = the group's own part): (show,
-//   child) ret 8: show: unless the child is in the children vector (this+0xc;
-//   its find, slot 0xc (&child, 0, &index), when the vector isn't empty),
-//   AddChild (slot 0) it; hide: when it is in there, RemoveChild (slot 1).
-//   EAX = the find's (found while showing), AddChild's / RemoveChild's, or
-//   0 (hidden, not found).
-// CListBox::UpdateLayout (0x0041f550, this = the list box's start): takes the
-//   scroll bar (+0xc0, its element through the vbptr +0xc4) out of the group
-//   (+0x38; when the children vector +0x44 finds it), then sets the text
-//   rectangle +0x3fc..+0x408 from the element's rectangle (vbptr +4) inset by
-//   4 (16 on the right when the scroll bar is allowed, +0x3f1, and the items
-//   +0x434 don't fit the visible lines +0x414, unsigned); in that case the
-//   scroll bar is added again (AddChild). EAX = AddChild's, or the element's
-//   displacement (vbtable[1]).
-// CListBox::Clear (0x0041f1e0): selection +0x418 = -1, the items (+0x420,
-//   WCValVector<String>::resize(0) 0x40a580, length +0x434 = 0); unless the
-//   range is fixed (+0x3f0) the range +0x40c = the item count (0); the scroll
-//   bar's SetRange 0x41e380(0, range, page +0x414); UpdateLayout. EAX = its.
-// CListBox::OnResized (0x004204d0, this = the element, the list box 0x444
-//   before it): (rect, delta) ret 8: text top = rect top + 2, bottom = rect
-//   bottom - 2, visible lines +0x414 = (bottom - top - 1) / line height
-//   +0x3f4 (signed); UpdateLayout. EAX = its.
-// CListView::CColumn::CColumn (0x004274a0): index -1, the other seven dwords
-//   0. EAX = this.
-// CListView::CLine::CLine (0x004276b0): +0 = -1, +4, +8, +0x10 = 0 (+0xc is
-//   left alone). EAX = this.
-// CListView::CColumn::~CColumn (0x004275e0): the header label +0x1c (when
-//   set) deleted through its slot 0 (scalar deleting destructor, flag 1);
-//   +0x1c = 0. EAX = the destructor's, or the caller's (unused).
-// CListView::CLine::~CLine (0x004277d0): the same for the line's group
-//   +0x10, reached through its vbptr (+4) at its element. EAX unused.
-// CImageButton::OnMouseEnter (0x0041acf0) / OnMouseLeave (0x0041ad30)
-//   (this = the element, the image button 0x60 before it): (message) ret
-//   0x14: unless the hover image this-8 is -1, the element's Invalidate
-//   (slot 0x1c; through the vbptr this-0x5c); then CControl::OnMouseEnter
-//   0x4184b0 (this-0x24) / CButton::OnMouseLeave 0x41ab70 (this-0x10) with
-//   the message. EAX = theirs.
-// CDialog::SetParent (0x00427d20, this = the element, vbptr this-0xc0):
-//   (parent) ret 4: CScreenElement::SetParent 0x4157d0 on the element, then
-//   (the vbptr re-read) the element's SetFocus (slot 0xc) with this-0x64
-//   (probably the dialog's default control). EAX = SetFocus's.
+// Members of the container controls: showing and hiding a child, the list box's layout, the image button's mouse
+// handlers, a dialog's parent.
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -82,7 +21,6 @@ using namespace ui;
 
 namespace {
 
-// The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
 constexpr std::int32_t kNoHoverImage = -1;
@@ -101,14 +39,14 @@ S3RE_METHOD(0x0041ad30, ui::CImageButton::OnMouseLeave);
 S3RE_METHOD(0x00427d20, ui::CDialog::SetParent);
 
 // Takes every child out.
+// 0x416da0
 ui::CScreenGroup::~CScreenGroup() noexcept(false) {
     while (!children.empty()) {
         RemoveChild(children[0]);
     }
 }
 
-// Purpose: Shows or hides an element in a container: adds it as a child
-// unless it is one already, or removes it.
+// Shows or hides an element in a container: adds it as a child unless it is one already, or removes it.
 std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show, ui::CScreenElement* child) {
     if (show != 0) {
         if (children.Contains(child)) {
@@ -122,8 +60,7 @@ std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show, ui::CScreenElement
     return RemoveChild(child);
 }
 
-// Purpose: Lays out a list box: the text area inside its frame, with the
-// scroll bar shown only when the items don't fit.
+// Lays out a list box: the text area inside its frame, with the scroll bar shown only when the items don't fit.
 std::uint32_t ui::CListBox::UpdateLayout() {
     CScreenElement* const scrollBar = scroll_bar.Element();
     if (children.Contains(scrollBar)) {
@@ -141,7 +78,7 @@ std::uint32_t ui::CListBox::UpdateLayout() {
     return 0;
 }
 
-// Purpose: Removes all items of a list box.
+// Removes all items of a list box.
 std::uint32_t ui::CListBox::Clear() {
     selection = -1;  // no selection
     items.Clear();
@@ -152,8 +89,7 @@ std::uint32_t ui::CListBox::Clear() {
     return UpdateLayout();
 }
 
-// Purpose: Reacts to a list box's new size: how many lines fit, then the
-// layout.
+// Reacts to a list box's new size: how many lines fit, then the layout.
 std::uint32_t ui::CListBox::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
     text_rect.top = rect->top + kResizedMargin;
     text_rect.bottom = rect->bottom - kResizedMargin;
@@ -174,22 +110,19 @@ void InvalidateIfHoverImage(CImageButton* button) {
 
 }  // namespace
 
-// Purpose: The mouse moves onto an image button: redraw it (for the hover
-// image), then the control's handling (tooltip timer).
+// The mouse moves onto an image button: redraw it (for the hover image), then the control's handling (tooltip timer).
 std::uint32_t ui::CImageButton::OnMouseEnter(Message message) {
     InvalidateIfHoverImage(this);
     return CControl::OnMouseEnter(message);
 }
 
-// Purpose: The mouse leaves an image button: redraw it, then the button's
-// handling.
+// The mouse leaves an image button: redraw it, then the button's handling.
 std::uint32_t ui::CImageButton::OnMouseLeave(Message message) {
     InvalidateIfHoverImage(this);
     return CButton::OnMouseLeave(message);
 }
 
-// Purpose: Attaches a dialog to its parent, then gives the focus to its
-// default control (probably).
+// Attaches a dialog to its parent, then gives the focus to its default control (probably).
 std::uint32_t ui::CDialog::SetParent(ui::CScreenGroup* parent) {
     Element()->CScreenElement::SetParent(parent);
     return Element()->SetFocus(focus);

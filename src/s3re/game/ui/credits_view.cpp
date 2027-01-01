@@ -68,7 +68,7 @@ void ThrowCreditsError(const char* message, const char* file, std::uint32_t line
     throw CreditsError{};
 }
 
-// Purpose: Reads a whole file into memory (the credits text).
+// Reads a whole file into memory (the credits text).
 std::string ReadText(const char* name) {
     GameFile file;
     if (!file.Open(name, GameFile::Mode::kRead, true)) {
@@ -84,7 +84,7 @@ std::string ReadText(const char* name) {
     return text;
 }
 
-// Purpose: Reads the credits text file and lays it out into pieces for a screen of this width.
+// Reads the credits text file and lays it out into pieces for a screen of this width.
 std::unique_ptr<TextLayout> LayOut(const char* file, void* dc, std::int32_t width) {
     try {
         const std::string text = ReadText(file);
@@ -107,7 +107,7 @@ std::unique_ptr<TextLayout> LayOut(const char* file, void* dc, std::int32_t widt
     }
 }
 
-// Purpose: Prepares the credits view on the dialog's surface: its size, the credits text laid out (the game's folder +
+// Prepares the credits view on the dialog's surface: its size, the credits text laid out (the game's folder +
 // "data.dat"), the scrolling started.
 void CreditsView::Init(framework::CSurface* surface) {
     surface_ = surface;
@@ -124,8 +124,8 @@ void CreditsView::Init(framework::CSurface* surface) {
     ddraw::ReleaseDCChecked(surface, dc);
 }
 
-// Purpose: Draws one frame of the credits: advances the scrolling by the time and draws the visible text onto the
-// dialog's surface.
+// Draws one frame of the credits: advances the scrolling by the time and draws the visible text onto the dialog's
+// surface.
 void CreditsView::Draw() {
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(surface_, &dc);

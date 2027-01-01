@@ -1,23 +1,4 @@
-// The text view's line count (Dirk\dialog.cpp, wip/dialog-r10). VERIFY
-// checks and DC helpers: ui_dialog_gdi.h; the text view's fields:
-// ui_text_view_layout.cpp and re/ui_classes.md.
-//
-// CTextView::Reflow (0x00420eb0; this = the text view's start, its element
-//   through the vbptr at +4): the measuring box {client left (+0x3f0), 0,
-//   client right (+0x3f8), 10000} is kept over all rounds (DT_CALCRECT
-//   changes it). Each round: the dialog surface's DC (Dialog::Surface, the
-//   GetDC retry loop), SelectObject Dialog::Font(5) (VERIFY line 0xacc; the
-//   message's allocator byte is uninitialized), DrawTextA of the whole text
-//   (+0x410; length -1) with the view's format (+0x428) | DT_CALCRECT,
-//   DirectX::CSurface::ReleaseDC 0x421210 on a second Dialog::Surface();
-//   lines (+0x408) = (line height (+0x40c) + height - 1) / line height
-//   (signed). While there is a line limit (+0x420, -1 = none) and more lines
-//   (signed), the first line is dropped (the text from just after its first
-//   "\n": find, substr, assign; the temporaries' destructors inlined as in
-//   the original) and the text measured again. EAX = the limit.
-// DirectX::CSurface::ReleaseDC (0x00421210): thiscall (dc) ret 4: the
-//   interface's ReleaseDC, checked by CheckResult "CSurface::DDReleaseDC",
-//   once more on DDERR_SURFACELOST. EAX = CheckResult's.
+// The text view's line count.
 
 #include "game/ui/screen_element.h"
 #include "game/call.h"
@@ -51,12 +32,11 @@ framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 }  // namespace
 
-// Purpose: Releases a surface's GDI device context (repeated once when the
-// surface was lost).
+// Releases a surface's GDI device context (repeated once when the surface was lost).
 void framework::CSurface::ReleaseDC(DeviceContext dc) { SurfaceReleaseDC(this, dc); }
 
-// Purpose: Counts the lines of a text view's text at its width; with a line
-// limit, drops the oldest lines until the text fits it (a log window).
+// Counts the lines of a text view's text at its width; with a line limit, drops the oldest lines until the text fits it
+// (a log window).
 std::int32_t ui::CTextView::Reflow() {
     PixelRect box{client.left, 0, client.right, kMeasureHeight};
     auto* text = &this->text;

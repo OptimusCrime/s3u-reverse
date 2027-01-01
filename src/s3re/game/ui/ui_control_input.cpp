@@ -1,30 +1,4 @@
-// Mouse and timer handlers of two controls (Dirk\dialog.cpp, wip/dialog-r8).
-// Both thiscall on the element part (their own fields before it); layouts
-// in re/ui_classes.md.
-//
-// CVScrollBar::OnLButtonDown (0x0041e470; slot 12): (message by value) ret
-//   0x14: CControl::OnLButtonDown 0x418380 (this - 0x2b8) with the message;
-//   then, if the click (x, y: the words at message + 8 / + 10) is in the
-//   track (this - 0x24; PtInRect) and the range (this - 0x14) is not 0: the
-//   new position = _ftol((y - track top) / (track bottom - track top) *
-//   range) (x87: the int difference divided by the int height, times the
-//   int range, each step rounded to double), minus half the page (this -
-//   0xc, halved toward zero), at most range - page, at least 0. If that
-//   differs from the position (this - 0x10): store it, call the listener
-//   (this - 0x240) slot 0 with (the element (vbptr this - 0x2f0), position)
-//   and Invalidate. EAX: outside the track 0; else AL = 1 over the last
-//   value in EAX (PtInRect's 1, the position, or Invalidate's).
-// CAnimatedButton::OnTimer (0x0041b1b0; slot 21): steps the frame countdown
-//   (this - 0x18); when it runs out the state (this - 0x1c: 0 idle, 1 hot,
-//   2/3 their "returning" variants) drops by 2 (if >= 2) and the frames
-//   restart. States 0/2 become 3 when the button (its CButton part, this -
-//   0x68) is pressed or checked (CButton::IsPressed 0x41a990, IsChecked
-//   0x41a9a0; restart); 1/3 become 2 when it is neither (no restart). A
-//   state whose sequence id (this - 0x14 + 4 * state) is -1 falls back by 2
-//   (if >= 2; restart). On a restart: a sequence of -1 sets the countdown to
-//   -1, otherwise countdown = (CGraphicsData::SequenceFrameCount 0x5fad20(
-//   sequence) & 0xffff) - 1 (Dialog::GraphicsData 0x4168c0). Always
-//   Invalidate (vbptr this - 0x64); AL = 1 over its EAX.
+// The scroll bar's track and the animated button's frames.
 
 #include "game/ui/screen_element.h"
 #include "game/ui/controls_layout.h"
@@ -49,7 +23,6 @@ constexpr std::int32_t kNoSequence = -1;
 using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
 using Thiscall2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
 
-// The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
 std::uint32_t WithAlOne(std::uint32_t eax) {
@@ -58,7 +31,7 @@ std::uint32_t WithAlOne(std::uint32_t eax) {
 
 }  // namespace
 
-// Purpose: Jumps a scroll bar to where its track was clicked and tells the listener.
+// Jumps a scroll bar to where its track was clicked and tells the listener.
 std::uint32_t CVScrollBar::OnLButtonDown(Message message) {
     const auto x = static_cast<std::int32_t>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);
@@ -93,8 +66,7 @@ std::uint32_t CVScrollBar::OnLButtonDown(Message message) {
     return WithAlOne(Element()->Invalidate());
 }
 
-// Purpose: Animates a button: steps its frames and switches between the
-// idle and the pressed/hot animation.
+// Animates a button: steps its frames and switches between the idle and the pressed/hot animation.
 std::uint32_t ui::CAnimatedButton::OnTimer() {
     std::int32_t& state = this->state;
     std::int32_t& countdown = frame;
