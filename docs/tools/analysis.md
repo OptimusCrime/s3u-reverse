@@ -16,8 +16,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   continuations, epilogues with jump tables, obfuscated junk, e.g.
   `CLogicThread::ExecuteCommands_tail` 0x53b839). They stay in `re/*_functions.tsv`.
 - **Trivial functions count as done, proven by their bytes** (user
-  decision 2026-11-09). Some bodies are too short for a Detours hook and
-  have nothing to reimplement. `python tools/trivial.py list|apply|check`
+  decision 2026-11-09). Some bodies have nothing to reimplement. `python tools/trivial.py list|apply|check`
   finds them mechanically by decoding S3.EXE's bytes with capstone from
   each start (not the dumpbin listing, which jump tables desync: it once
   read 0x53ba50 `mov eax,[g_app]; ret` as `ret`; `check` also requires
@@ -30,12 +29,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   start. Nothing else (getters, setters, initializer stubs). `apply` sets
   such rows to `identified` (never `verified`; verified/hooked rows are
   left alone) with a note starting "Trivial, proven by its bytes (...)",
-  which quotes the instructions (the initializer-table `jmp init` entries
-  and the import thunks were hooked and verified later, stubs-s1:
-  short bodies can be hooked too).
-  `frontier.py` counts them as done, a
-  forwarder only once its target is done (`--no-trivial` turns this off).
-  Run `trivial.py check` after regenerating the function list.
+  which quotes the instructions.
   The compiler's thunks went with the 32-bit build (`re/dropped_functions.txt`).
 - **Global variables** are recorded in `re/globals.csv`, e.g. the tick
   counter `g_gameTick` at `0x7dfd48`.
@@ -94,8 +88,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   verified_by, `parent_end` (the next real start after the parent), every
   reference to the address in S3.EXE (`source@function` or `source@funclet
   START`) and the verdict `dead` (inside the parent's range, every
-  reference from the parent or a catch funclet, so the bytes never run
-  while our hooks are installed). `python tools/not_functions.py --asm
+  reference from the parent or a catch funclet, so the bytes never run). `python tools/not_functions.py --asm
   build/s3.asm --exe Settlers3Ultimate/S3.EXE` re-derives the evidence;
   `--move` moves new dead candidates (status `identified`, hook `none`,
   not trivial, not in its `REAL_FUNCTIONS`) out of `functions.csv` and
@@ -105,7 +98,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   verified/replaced parent, the recorded columns to match `functions.csv`
   and the start lists, every known start to be in exactly one of the two
   files, and, when `build/s3.asm` and `S3.EXE` exist, the refs to match a
-  fresh derivation. `asm_tools.load_false_starts` (so `frontier.py`)
+  fresh derivation. `asm_tools.load_false_starts`
   treats them like `re/false_starts.tsv`.
 - Ghidra names made through REA are lost when the session closes. At the
   start of a session, re-apply them from `python tools/inventory.py names`
@@ -182,8 +175,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `PlanSiteLevelling`; `CGameData::GenerateRandomMap` is the random map generator).
   **Whenever a name turns out to be misleading or wrong, rename it** (also
   for verified functions, and for structs, fields and globals): update
-  `re/functions.csv` (keep the old name in the notes: "Was X"), the hook and
-  code names in `src/` (test names too), `python tools/whole_game.py
+  `re/functions.csv` (keep the old name in the notes: "Was X"), the names in `src/`, `python tools/whole_game.py
   fix-names`, `re/structs.md` / `re/world_layout.md` / `re/globals.csv`
   where relevant, then `python tools/inventory.py check`. If a rename is
   large or collides with work in progress, add it to `TODO.md` instead of

@@ -1,7 +1,7 @@
 # Lobby test fixtures
 
 Captured traffic of the real client, for the lobby server's tests
-(`tools/lobby_server/`, docs/lobby_server_plan.md). No fixture may contain
+(`tools/lobby_server/`, docs/history/lobby_server_plan.md). No fixture may contain
 a serial number: the logon message (id 14) is the only one that carries
 it, and `tools/udp_log.py` masks its payload.
 

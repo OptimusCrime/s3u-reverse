@@ -1,4 +1,4 @@
-// LAN game tooling (step 5 of docs/lobby_server_plan.md): drives the menus of
+// LAN game tooling (step 5 of docs/history/lobby_server_plan.md): drives the menus of
 // two game instances on one machine into a LAN game, for
 // the multiplayer determinism check (tools/check_multiplayer.py).
 //

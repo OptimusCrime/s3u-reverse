@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Two game instances on this machine in a LAN game: host
-and guest traces must be identical (docs/lobby_server_plan.md, step 5).
+and guest traces must be identical (docs/history/lobby_server_plan.md, step 5).
 
 One command runs the whole check:
 

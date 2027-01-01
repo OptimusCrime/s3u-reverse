@@ -150,8 +150,7 @@ alone is proven by comparing the built programs.
 x87 floating point is written with `double`, in exactly the original's
 order of operations, with `float` stores rounded where the original
 stores a `float`, and float-to-int conversion as truncation toward zero
-like the CRT's `_ftol` 0x61fe98. Its emulator spec (the emulator runs the
-real x87 code) includes values near rounding edges. This is exact as long
+like the CRT's `_ftol` 0x61fe98. Each was compared with the real x87 code, near rounding edges too. This is exact as long
 as the game's threads run at Windows' default x87 precision (53 bits,
 round to nearest; confirmed at runtime for the logic thread, 0x027f,
 2026-12-06). If a difference ever
@@ -185,8 +184,7 @@ C++ code.
   - `src/s3re/`: the game. `S3RE_FUNCTION(address, function)` says which function of ours stands for an address of S3.EXE
     (`registration.h`), `S3RE_METHOD` the same for a member function; calls name the function itself.
     Game code goes under `src/s3re/game/` (decided 2026-11-23, plan and
-    history in `docs/history/source_layout_plan.md`; the move was made by
-    `tools/move_sources.py`). The shared headers stay in `game/` itself
+    history in `docs/history/source_layout_plan.md`). The shared headers stay in `game/` itself
     (`world.h`, `layout.h`, `globals.h`, `global_access.h`, `tables.h`,
     `texts.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `call.h`,
     `debug_log.h`, and `enums.h`, an umbrella over the category headers
@@ -348,8 +346,7 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   check` must pass before committing. Details, Ghidra's function lists,
   RTTI, the original source files and the naming conventions
   (`Class::vfNN`, `_thunk`, `NoOp_retN`): `docs/tools/analysis.md`.
-- **Starts that are not functions** (code inside a verified function,
-  dead with our hooks; user decision 2026-12-09) have no `functions.csv`
+- **Starts that are not functions** (code inside a verified function; user decision 2026-12-09) have no `functions.csv`
   row and are not counted: `re/not_functions.csv` (`tools/not_functions.py`).
 - **Trivial functions count as done, proven by their bytes** (user
   decision 2026-11-09; `tools/trivial.py`, rules in
@@ -361,8 +358,7 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   `PlanSiteLevelling`; `CGameData::GenerateRandomMap` is the random map generator).
   **Whenever a name turns out to be misleading or wrong, rename it** (also
   for verified functions, and for structs, fields and globals): update
-  `re/functions.csv` (keep the old name in the notes: "Was X"), the hook and
-  code names in `src/` (test names too), `re/structs.md` / `re/world_layout.md` / `re/globals.csv`
+  `re/functions.csv` (keep the old name in the notes: "Was X"), the names in `src/`, `re/structs.md` / `re/world_layout.md` / `re/globals.csv`
   where relevant, then `python tools/inventory.py check`. If a rename is
   large or collides with work in progress, add it to the backlog instead of
   skipping it. Prefer the original's real names where the binary gives

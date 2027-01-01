@@ -373,7 +373,7 @@ still runs S3.EXE (`tools/build_dirs.py`). For everyday checks: `simulate.py`, `
 - **`python tools/check_multiplayer.py --against-original`** (2026-12-10:
   PASS, all three comparisons identical over 1,500 ticks; about 12
   minutes):
-  the two-instance LAN check (docs/lobby_server_plan.md step 5). Per pair
+  the two-instance LAN check (docs/history/lobby_server_plan.md step 5). Per pair
   (ours, then the original) the host `s3re_launcher [--original]
   --lan-host Host` and, once the host's waiting room is open (at the
   latest after `--join-delay`, 120 s), the guest `--lan-join Guest` (from

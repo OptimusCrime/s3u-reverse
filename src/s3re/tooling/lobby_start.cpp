@@ -1,6 +1,6 @@
 // Lobby tooling: pointing the game at our own lobby server and logging on
 // without a person, for the lobby / multiplayer checks
-// (docs/lobby_server_plan.md, protocol: re/lobby_protocol.md).
+// (docs/history/lobby_server_plan.md, protocol: re/lobby_protocol.md).
 //
 // Tooling, not a reimplementation. It only calls the game's own code.
 //

@@ -1,5 +1,7 @@
 # Function survey (2026-11-09)
 
+History: every function has its row in `re/functions.csv` now, and the scripts named here are gone from `tools/` (git has them).
+
 A mechanical classification of every known function in `S3.EXE` that had no
 row in `re/functions.csv` yet. Nothing here is reimplemented or verified;
 it says *what kind of code* each function is (compiler stub, library, which

@@ -3,7 +3,7 @@
 A replacement for the Blue Byte lobby servers, written in Go (standard
 library only), so the original `S3.EXE` and our hooked build can log on to
 something we control and their lobby traffic can be compared. Plan:
-`docs/lobby_server_plan.md`; everything the client expects:
+`docs/history/lobby_server_plan.md`; everything the client expects:
 `re/lobby_protocol.md` (framing, protocol messages, message catalogue,
 result codes, with addresses).
 
@@ -349,8 +349,8 @@ checked by `protocol/capture_test.go`:
 ## Unknowns / next
 
 - Tried against the real game (2026-12-09, `tools/check_lobby.py`): see
-  docs/lobby_server_plan.md step 3. Not answered yet: GetTextMessage (22),
+  docs/history/lobby_server_plan.md step 3. Not answered yet: GetTextMessage (22),
   IdList/ImageList/server numbers for the server page and the message
   board, game updates (25), chat commands (34); a game group is never
   removed (its members stay until they log out).
-- Two clients at once: docs/lobby_server_plan.md, step 3.
+- Two clients at once: docs/history/lobby_server_plan.md, step 3.

@@ -643,37 +643,6 @@ the layout.h field each offset falls in. Every one is a named field
 | settlerHwm, settlers | +0 owner, +1 art, +2 race, +3 health, +4/+6 x/y, +0xe job, +0x10 next |
 | buildingHwm, buildings | +0 owner, +2/+4 x/y, +6 art, +8 worker/garrison, +0xa/+0xc door, +0x18 request_flags, +0x19..+0x1b and +0x1f the kind bytes, +0x21 buildup, +0x30/+0x32 work_x/work_y |
 
-## Plan for the next rounds (bottom-up)
-
-Frontier after batch 1 (`python tools/frontier.py --range 54cbd0 59fcd0`):
-215 READY, 72 NEAR. Suggested packages:
-
-1. **A2: remaining small helpers** (READY, mostly < 70 instructions):
-   the `0x5693c0..0x569c90` family (T_ECONOMY_AGENT conditions calling
-   RecordBestCandidate), `0x5995c0..0x5999e0` / `0x599510..0x599870`
-   (map/tile queries of CompMapWorkerAgent), `0x58ed30`, `0x58ed70`,
-   `0x58ecb0`, `0x59dbb0`, `0x59dc70`, `0x5930f0`, `0x593140`, `0x593f50`,
-   `0x5720c0`, `0x571d00..0x572420`, `0x597110..0x597260`.
-2. **A3: CComputerPlayer core**: done (session 48): the note tree, the
-   agents, the destructor, StartBestBuilding and the note callbacks (18
-   functions, see the note life cycle).
-3. **A4: command senders** `0x58e220..0x58ec33`, `0x590990..0x590d86`
-   (need `MessageQueue::Push` and `0x4318a0`; Push is a pass-through hook
-   of the recorder, so the emulator must probe it as a callee).
-   `0x590990` alone unblocks 10 functions.
-4. **A5: Cevaland** (land evaluation): `0x5540f0`, `0x5547a0`,
-   `0x5548b0`, `0x5540a0` done (session 54, see "The land evaluation
-   grid" below); open: `0x553e10`/`0x553ea0`, the lists `0x5593a0`..`0x55a440`
-   (SEH, Watcom-style containers), then `0x554980`, `0x555260`,
-   `0x556080`, `0x556630`/`0x5579d0` (1,361 instructions each).
-5. **A6: agents' run functions**, smallest first: T_SAFETY (0.7k),
-   GLOBAL_EXPAND_EMPIRE (1.4k), T_ECONOMY and CCentrumCheck (4.2k each),
-   T_MAP_WORKER (7.3k), T_ATTACK (10.2k), the census/military 0x58f990
-   (10.1k), then 0x550f80 itself and the constructor 0x550900 / 0x550a30.
-6. Whole-game evidence comes with every recording (computer players run
-   in all of them); `--skip-hooks` can isolate an AI replacement when a
-   replay diverges.
-
 ## The land evaluation grid (session 54, V)
 
 One `AiGridCell` (0xc4 bytes) per 8 x 8 tiles; fields named in

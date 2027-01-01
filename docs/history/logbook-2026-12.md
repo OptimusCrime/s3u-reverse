@@ -120,7 +120,7 @@ current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
   active" to a game whose window was not in front; it then failed to acquire the mouse and showed its error box. Now
   sent before the mouse exists (tooling version 43).
 - `work/lobby-server`: `s3lobby`, one Go program for real players (index, lobby, relay; `tools/lobby_server/OPERATING.md`,
-  `docs/lobby_server_plan.md`). Nothing is hosted; the user decides on address, registration, chat and relay key first.
+  `docs/history/lobby_server_plan.md`). Nothing is hosted; the user decides on address, registration, chat and relay key first.
 - `work/evidence`: whole-game coverage 92.45 -> 92.68% (915 functions left with tests only, `docs/todo/evidence.md`);
   `check_maps.py`, `--workshop-test`, `--desync-test`. No difference in game code.
 - `work/pictures`: seven new picture scripts identical (Romans, Amazons, landscapes, mission 1). **A bug of ours:** the
@@ -1472,7 +1472,7 @@ re/not_functions.csv. The regression found by the final full `--test`
 (round s3's tiny C++ replacements changed registers the original leaves:
 callers saw them) is fixed with exact naked copies and full-register
 tiny tests (wip/l3); full suite 2236/2236 before the l6 merge.
-**Lobby / multiplayer milestone** (`docs/lobby_server_plan.md`, protocol
+**Lobby / multiplayer milestone** (`docs/history/lobby_server_plan.md`, protocol
 `re/lobby_protocol.md`; user decisions: Go, DirectPlay OK, simple test
 equipment first, an online server we host later). Done: Go 1.27.5
 (no admin, `%LOCALAPPDATA%\Programs\go`); the Go server
@@ -1656,7 +1656,7 @@ testing".
   re/not_functions.csv. Whole-game checks on 939ef2b5 (before u1/u2): saves
   1-3, random maps, both replays identical. trivial.py check: crt rows
   may be platform.
-- Lobby research: re/lobby_protocol.md; plan docs/lobby_server_plan.md.
+- Lobby research: re/lobby_protocol.md; plan docs/history/lobby_server_plan.md.
 - User (2026-12-09): 100% verified before the lobby/multiplayer server.
   Round s started (worktrees wt-c1..c5, wip/s1..s5): s1 StaticInitEntry
   jmp stubs (1,368), s2 vf/vtordisp/adjustor/jmp thunks (675), s3 trivial

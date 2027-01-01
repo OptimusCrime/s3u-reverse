@@ -31,7 +31,7 @@ replaying, see `src/s3re/tooling/replay/command_log.h`):
 
 ## Two instances on one machine (2026-12-09, wip/l5)
 
-For a real multiplayer check (docs/lobby_server_plan.md step 5) two
+For a real multiplayer check (docs/history/lobby_server_plan.md step 5) two
 `S3.EXE` run at once. Starting them works (no single-instance check), but
 only the instance in front is active: the other gets WM_ACTIVATEAPP 0 and
 its game threads that wait while inactive (DirectX::CGameThread +0x29)
