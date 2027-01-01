@@ -1175,7 +1175,6 @@ const GameTextRow* GameTexts(std::size_t* count) {
         {texts::kAnimationNotFound.original(), texts::kAnimationNotFound.c_str(), 31, nullptr},
         {texts::kColorIndexedAnimationNotFound.original(), texts::kColorIndexedAnimationNotFound.c_str(), 43, nullptr},
         {texts::kShadowAnimationNotFound.original(), texts::kShadowAnimationNotFound.c_str(), 37, nullptr},
-        {texts::kInvalidShadowMethod.original(), texts::kInvalidShadowMethod.c_str(), 27, nullptr},
         {texts::kSoundDataFile.original(), texts::kSoundDataFile.c_str(), 31, nullptr},
         {texts::kDSCannotRestore.original(), texts::kDSCannotRestore.c_str(), 37, nullptr},
         {texts::kSndPreparingDetach.original(), texts::kSndPreparingDetach.c_str(), 36, nullptr},

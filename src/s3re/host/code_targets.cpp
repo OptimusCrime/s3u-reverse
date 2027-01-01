@@ -9,46 +9,6 @@
 #include <cstdint>
 
 extern "C" {
-extern const std::uintptr_t s3re_code_0x005f48e0;
-extern const std::uintptr_t s3re_code_0x005f4920;
-extern const std::uintptr_t s3re_code_0x005f4980;
-extern const std::uintptr_t s3re_code_0x005f4a00;
-extern const std::uintptr_t s3re_code_0x005f4a60;
-extern const std::uintptr_t s3re_code_0x005f4ae0;
-extern const std::uintptr_t s3re_code_0x005f4b60;
-extern const std::uintptr_t s3re_code_0x005f4c00;
-extern const std::uintptr_t s3re_code_0x005f4c60;
-extern const std::uintptr_t s3re_code_0x005f4ce0;
-extern const std::uintptr_t s3re_code_0x005f4d60;
-extern const std::uintptr_t s3re_code_0x005f4e00;
-extern const std::uintptr_t s3re_code_0x005f4e80;
-extern const std::uintptr_t s3re_code_0x005f4f20;
-extern const std::uintptr_t s3re_code_0x005f4fc0;
-extern const std::uintptr_t s3re_code_0x005f5070;
-extern const std::uintptr_t s3re_code_0x005f50d0;
-extern const std::uintptr_t s3re_code_0x005f5140;
-extern const std::uintptr_t s3re_code_0x005f51b0;
-extern const std::uintptr_t s3re_code_0x005f5250;
-extern const std::uintptr_t s3re_code_0x005f52c0;
-extern const std::uintptr_t s3re_code_0x005f5360;
-extern const std::uintptr_t s3re_code_0x005f5400;
-extern const std::uintptr_t s3re_code_0x005f54b0;
-extern const std::uintptr_t s3re_code_0x005f5520;
-extern const std::uintptr_t s3re_code_0x005f55c0;
-extern const std::uintptr_t s3re_code_0x005f5660;
-extern const std::uintptr_t s3re_code_0x005f5710;
-extern const std::uintptr_t s3re_code_0x005f57b0;
-extern const std::uintptr_t s3re_code_0x005f5860;
-extern const std::uintptr_t s3re_code_0x005f5910;
-extern const std::uintptr_t s3re_code_0x005f59e0;
-extern const std::uintptr_t s3re_code_0x005fb180;
-extern const std::uintptr_t s3re_code_0x005fb1d0;
-extern const std::uintptr_t s3re_code_0x005fb260;
-extern const std::uintptr_t s3re_code_0x005fb2d0;
-extern const std::uintptr_t s3re_code_0x005fb340;
-extern const std::uintptr_t s3re_code_0x005fb3a0;
-extern const std::uintptr_t s3re_code_0x005fb410;
-extern const std::uintptr_t s3re_code_0x005fb470;
 }  // extern "C"
 
 namespace s3re::host {
@@ -56,46 +16,6 @@ namespace s3re::host {
 namespace {
 
 const CodeAddress kCodeTargets[] = {
-    {0x005f48e0, &s3re_code_0x005f48e0},  // raw-ok
-    {0x005f4920, &s3re_code_0x005f4920},  // raw-ok
-    {0x005f4980, &s3re_code_0x005f4980},  // raw-ok
-    {0x005f4a00, &s3re_code_0x005f4a00},  // raw-ok
-    {0x005f4a60, &s3re_code_0x005f4a60},  // raw-ok
-    {0x005f4ae0, &s3re_code_0x005f4ae0},  // raw-ok
-    {0x005f4b60, &s3re_code_0x005f4b60},  // raw-ok
-    {0x005f4c00, &s3re_code_0x005f4c00},  // raw-ok
-    {0x005f4c60, &s3re_code_0x005f4c60},  // raw-ok
-    {0x005f4ce0, &s3re_code_0x005f4ce0},  // raw-ok
-    {0x005f4d60, &s3re_code_0x005f4d60},  // raw-ok
-    {0x005f4e00, &s3re_code_0x005f4e00},  // raw-ok
-    {0x005f4e80, &s3re_code_0x005f4e80},  // raw-ok
-    {0x005f4f20, &s3re_code_0x005f4f20},  // raw-ok
-    {0x005f4fc0, &s3re_code_0x005f4fc0},  // raw-ok
-    {0x005f5070, &s3re_code_0x005f5070},  // raw-ok
-    {0x005f50d0, &s3re_code_0x005f50d0},  // raw-ok
-    {0x005f5140, &s3re_code_0x005f5140},  // raw-ok
-    {0x005f51b0, &s3re_code_0x005f51b0},  // raw-ok
-    {0x005f5250, &s3re_code_0x005f5250},  // raw-ok
-    {0x005f52c0, &s3re_code_0x005f52c0},  // raw-ok
-    {0x005f5360, &s3re_code_0x005f5360},  // raw-ok
-    {0x005f5400, &s3re_code_0x005f5400},  // raw-ok
-    {0x005f54b0, &s3re_code_0x005f54b0},  // raw-ok
-    {0x005f5520, &s3re_code_0x005f5520},  // raw-ok
-    {0x005f55c0, &s3re_code_0x005f55c0},  // raw-ok
-    {0x005f5660, &s3re_code_0x005f5660},  // raw-ok
-    {0x005f5710, &s3re_code_0x005f5710},  // raw-ok
-    {0x005f57b0, &s3re_code_0x005f57b0},  // raw-ok
-    {0x005f5860, &s3re_code_0x005f5860},  // raw-ok
-    {0x005f5910, &s3re_code_0x005f5910},  // raw-ok
-    {0x005f59e0, &s3re_code_0x005f59e0},  // raw-ok
-    {0x005fb180, &s3re_code_0x005fb180},  // raw-ok
-    {0x005fb1d0, &s3re_code_0x005fb1d0},  // raw-ok
-    {0x005fb260, &s3re_code_0x005fb260},  // raw-ok
-    {0x005fb2d0, &s3re_code_0x005fb2d0},  // raw-ok
-    {0x005fb340, &s3re_code_0x005fb340},  // raw-ok
-    {0x005fb3a0, &s3re_code_0x005fb3a0},  // raw-ok
-    {0x005fb410, &s3re_code_0x005fb410},  // raw-ok
-    {0x005fb470, &s3re_code_0x005fb470},  // raw-ok
 };
 
 }  // namespace

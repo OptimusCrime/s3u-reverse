@@ -25,8 +25,7 @@ inside data that holds no pointers: a global whose type in
 re/globals.csv is a char, integer, float or byte array (the embedded
 ProtectCD image, the CRT's tables...), or a text (texts.h, wide texts
 included); but such an array whose every word points at a function or a
-string is a pointer table (the sprite blitters' span tables g_shadeSpans
-and g_maskedSpans, the CRT's day and month names g_crtLcTimeC).
+string is a pointer table (the CRT's day and month names g_crtLcTimeC).
 
 Words whose value points into the middle of a function (the exception
 tables' funclets and catch blocks: dead now, no original function runs)

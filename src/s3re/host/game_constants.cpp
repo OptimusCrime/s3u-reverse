@@ -245,12 +245,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_dpErrorNames_storage[kConstantMargin + sizeo
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dpErrorNames.get())) <= 1324, "g_dpErrorNames overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_dsErrorNames_storage[kConstantMargin + sizeof(decltype(g_dsErrorNames.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dsErrorNames.get())) <= 128, "g_dsErrorNames overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_ditherMasks_storage[kConstantMargin + sizeof(decltype(g_ditherMasks.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ditherMasks.get())) <= 128, "g_ditherMasks overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_shadeSpans_storage[kConstantMargin + sizeof(decltype(g_shadeSpans.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_shadeSpans.get())) <= 128, "g_shadeSpans overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_maskedSpans_storage[kConstantMargin + sizeof(decltype(g_maskedSpans.get())) + 256];
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_maskedSpans.get())) <= 76, "g_maskedSpans overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_ditherMasks_storage[kConstantMargin + sizeof(decltype(g_ditherMasks.get())) + 332];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ditherMasks.get())) <= 332, "g_ditherMasks overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_gfxGroupNames_storage[kConstantMargin + sizeof(decltype(g_gfxGroupNames.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gfxGroupNames.get())) <= 180, "g_gfxGroupNames overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_primaryFormats_storage[kConstantMargin + sizeof(decltype(g_primaryFormats.get())) + 360];
@@ -273,8 +269,6 @@ static_assert(sizeof(void*) != 4 || sizeof(decltype(g_diErrorNames.get())) == 33
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ddErrorNames.get())) == 768);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dpErrorNames.get())) == 368);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dsErrorNames.get())) == 128);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_shadeSpans.get())) == 128);
-static_assert(sizeof(void*) != 4 || sizeof(decltype(g_maskedSpans.get())) == 32);
 
 const GameConstantRow* GameConstants(std::size_t* count) {
     static const GameConstantRow rows[] = {
@@ -409,8 +403,6 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_dpErrorNames.original(), g_dpErrorNames_storage, sizeof(decltype(g_dpErrorNames.get())), sizeof(g_dpErrorNames_storage), 368, WidenOf<decltype(g_dpErrorNames.get())>()},
         {g_dsErrorNames.original(), g_dsErrorNames_storage, sizeof(decltype(g_dsErrorNames.get())), sizeof(g_dsErrorNames_storage), 128, WidenOf<decltype(g_dsErrorNames.get())>()},
         {g_ditherMasks.original(), g_ditherMasks_storage, sizeof(decltype(g_ditherMasks.get())), sizeof(g_ditherMasks_storage), sizeof(decltype(g_ditherMasks.get())), nullptr},
-        {g_shadeSpans.original(), g_shadeSpans_storage, sizeof(decltype(g_shadeSpans.get())), sizeof(g_shadeSpans_storage), 128, WidenOf<decltype(g_shadeSpans.get())>()},
-        {g_maskedSpans.original(), g_maskedSpans_storage, sizeof(decltype(g_maskedSpans.get())), sizeof(g_maskedSpans_storage), 32, WidenOf<decltype(g_maskedSpans.get())>()},
         {g_gfxGroupNames.original(), g_gfxGroupNames_storage, sizeof(decltype(g_gfxGroupNames.get())), sizeof(g_gfxGroupNames_storage), sizeof(decltype(g_gfxGroupNames.get())), nullptr},
         {g_primaryFormats.original(), g_primaryFormats_storage, sizeof(decltype(g_primaryFormats.get())), sizeof(g_primaryFormats_storage), sizeof(decltype(g_primaryFormats.get())), nullptr},
         {g_win32Timeouts.original(), g_win32Timeouts_storage, sizeof(decltype(g_win32Timeouts.get())), sizeof(g_win32Timeouts_storage), sizeof(decltype(g_win32Timeouts.get())), nullptr},

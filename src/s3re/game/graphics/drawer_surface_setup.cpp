@@ -22,6 +22,7 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/graphics/gfx_spans.h"
 #include "game/graphics/text_surface.h"
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
@@ -356,7 +357,7 @@ void BuildSurfaces(Setup& s) {
         ShowLoadingScreen(s);
     }
     OpenSound(s);
-    self->graphics->SetShadowMethod(ConfigByte(&GameConfig::Byte5D) != 0 ? 0 : 1);
+    SetDitheredShadows(ConfigByte(&GameConfig::Byte5D) == 0);
     CreateMouseSurface(s);
     PostToWindow(self->window, kMessageSurfacesChanged, 0,
                  self->software_cursor != 0 ? framework::MessageParameterOf(self->mouse_surface) : 0);

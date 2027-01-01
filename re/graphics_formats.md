@@ -137,6 +137,9 @@ PalettePointer (CStaticColorIndexedFrame, drawers).
 
 ## Drawing, verified (session 55)
 
+(The functions are the original's. Ours do the same with one loop over the runs, `DrawRuns` in
+`graphics/gfx_draw.cpp`, and one `Shading` for all levels in `graphics/gfx_spans.cpp`.)
+
 * **Shade spans** (32, `g_shadeSpans` 0x7a2bd8, picked by `brightness >> 3`): level i scales each
   channel by (i + 1) / 32 as a sum of `(x >> k) & mask[k]` terms, one per set bit of i + 1 (bit 4:
   `>> 1` ... bit 0: `>> 5`); two pixels per dword with the doubled masks, then an odd pixel.

@@ -123,7 +123,6 @@ struct CGraphicsData : framework::CObject {
     std::string Text(std::uint32_t id) { return OrEmpty(TextAddress(id)); }
 
     std::string FindDirectoryContainingFile(containers::Vector<std::string>& folders, const std::string* file);
-    void SetShadowMethod(std::uint32_t method);
 };
 
 // The image or list `offset` bytes into a mapped file, as GfxDword::image

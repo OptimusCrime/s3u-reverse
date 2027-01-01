@@ -192,7 +192,6 @@ S3RE_TEXT(kWrongGfxFile, 0x7a2d44, "Falsche Gfx-Datei %i");  // wrong graphics f
 S3RE_TEXT(kGfxHeaderAssert, 0x7a2cf0,
           "Wenn man Ctrl-C beim Assemblerlauf dr\374ckt, bekommt man halt ung\374ltige DAT-Dateien");
 S3RE_TEXT(kGfxPixelFormatAssert, 0x7a2cd8, "Unsupported Pixelformat");
-S3RE_TEXT(kInvalidShadowMethod, 0x7a2f10, "GFX: Invalid shadow method");
 S3RE_TEXT(kDDBltName, 0x7a01e0, "CSurface::DDBlt");
 S3RE_TEXT(kDDBltFastName, 0x7a01f0, "CSurface::DDBltFast");
 

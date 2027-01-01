@@ -492,7 +492,6 @@ set(S3RE_SOURCES
     game/graphics/gfx_files.cpp
     game/graphics/gfx_images.cpp
     game/graphics/gfx_loader.cpp
-    game/graphics/gfx_rle.cpp
     game/graphics/gfx_spans.cpp
     game/graphics/graphics_helpers.cpp
     game/graphics/panel_build_menu.cpp

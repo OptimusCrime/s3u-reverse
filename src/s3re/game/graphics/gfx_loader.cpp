@@ -321,38 +321,14 @@ void gfx::CGraphicsData::Open(const void* format, const std::string& basePath, s
     // The shading masks of the pixel format.
     if (gfx->pixelFormat.red_mask == kRed565 && gfx->pixelFormat.green_mask == kGreen565 &&
         gfx->pixelFormat.blue_mask == kBlueMask) {
-        g_shadeMasks->pixel[0] = 0x7bef;
-        g_shadeMasks->pixel[1] = 0x39e7;
-        g_shadeMasks->pixel[2] = 0x18e3;
-        g_shadeMasks->pixel[3] = 0x861;
-        g_shadeMasks->pixel[4] = 0x20;
-        g_shadeMasks->pair[0] = 0x7bef7bef;
-        g_shadeMasks->pair[1] = 0x39e739e7;
-        g_shadeMasks->pair[2] = 0x18e318e3;
-        g_shadeMasks->pair[3] = 0x8610861;
-        g_shadeMasks->pair[4] = 0x200020;
-        g_shadeMasks->shadow[0] = 0x7bef7bef;
-        g_shadeMasks->shadow[1] = 0x7bef7bef;
+        SetShadeMasks(kShadeMasks565);
     } else if (gfx->pixelFormat.red_mask == kRed555 && gfx->pixelFormat.green_mask == kGreen555 &&
                gfx->pixelFormat.blue_mask == kBlueMask) {
-        g_shadeMasks->pixel[0] = 0x3def;
-        g_shadeMasks->pixel[1] = 0x1ce7;
-        g_shadeMasks->pixel[2] = 0xc63;
-        g_shadeMasks->pixel[3] = 0x421;
-        g_shadeMasks->pixel[4] = 0;
-        g_shadeMasks->pair[0] = 0x3def3def;
-        g_shadeMasks->pair[1] = 0x1ce71ce7;
-        g_shadeMasks->pair[2] = 0xc630c63;
-        g_shadeMasks->pair[3] = 0x4210421;
-        g_shadeMasks->pair[4] = 0;
-        g_shadeMasks->shadow[0] = 0x3def3def;
-        g_shadeMasks->shadow[1] = 0x3def3def;
+        SetShadeMasks(kShadeMasks555);
     } else {
         Win32_ThrowAssertmentFailed(texts::kGfxPixelFormatAssert, texts::kGraphicsDataFile, kLinePixelFormat);
     }
-    SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0], g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], 0);
-
-    // The locals' destructors, in the original's order.
+    SetDitheredShadows(false);
 }
 
 }  // namespace s3re::game
