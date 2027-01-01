@@ -24,6 +24,7 @@ constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
 
 // Makes a lobby socket address from "host:port" text (the host either a dotted IPv4 address or a name resolved later).
 lobby::SocketAddress::SocketAddress(const std::string* text) {
+    LoadWinsock();
     // Without a colon the whole text is the host, and also read as the port (as the original does).
     const std::size_t colon = text->find(':');
     std::string hostText = text->substr(0, colon);
