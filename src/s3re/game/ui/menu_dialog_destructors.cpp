@@ -100,12 +100,12 @@ CMessageBox::~CMessageBox() noexcept(false) {
 
 CCreditsDialog::~CCreditsDialog() noexcept(false) { g_cdAudio.Stop(); }
 
-CGameStatsDialog::~CGameStatsDialog() noexcept(false) {}
+CGameStatsDialog::~CGameStatsDialog() noexcept(false) = default;
 
-CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {}
+CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) = default;
 
-CBriefingDialog::~CBriefingDialog() noexcept(false) {}
+CBriefingDialog::~CBriefingDialog() noexcept(false) = default;
 
-CLoadGameDialog::~CLoadGameDialog() noexcept(false) {}
+CLoadGameDialog::~CLoadGameDialog() noexcept(false) = default;
 
 }  // namespace s3re::game

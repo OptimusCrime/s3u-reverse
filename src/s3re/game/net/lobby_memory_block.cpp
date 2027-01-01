@@ -229,6 +229,6 @@ S3RE_METHOD(0x00602190, framework::CLMGeneric::Destroy);
 // Purpose: Destructor of a protocol message.
 void framework::CLMGeneric::Destroy() { this->CLMGeneric::~CLMGeneric(); }
 
-framework::CLMGeneric::~CLMGeneric() noexcept(false) {}
+framework::CLMGeneric::~CLMGeneric() noexcept(false) = default;
 
 }  // namespace s3re::game

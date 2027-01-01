@@ -143,9 +143,9 @@ void SetUpTeamControls(CGameSetupDialog* dialog) {
     dialog->computers_updown.Element()->SetFlag1F(1);
     dialog->computers_updown.SetTooltipTextId(0x9011b);
     ui::CListView& list = dialog->team_list;
-    list.AddColumn(5, 32, 0, 0);
-    list.AddColumnWithTextId(0x900cd, 6, 76, 38, 0);
-    list.AddColumnWithTextId(0x900ce, 6, 76, 38, 0);
+    list.AddColumn(5, 32, 0, nullptr);
+    list.AddColumnWithTextId(0x900cd, 6, 76, 38, nullptr);
+    list.AddColumnWithTextId(0x900ce, 6, 76, 38, nullptr);
     list.cell_listener = &dialog->team_list_functor;
     list.Element()->SetFlag1F(1);
     list.SetColumnTooltip(1, 0x9011c);

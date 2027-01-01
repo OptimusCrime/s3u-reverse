@@ -26,7 +26,7 @@ namespace s3re::game {
 // clicked.
 struct CButton : ui::CControl {
     CButton(PixelRect place, std::uint32_t isToggle);  // 0x41a830
-    virtual ~CButton() noexcept(false);                // 0x41a900
+    ~CButton() noexcept(false) override;               // 0x41a900
     std::uint32_t KillFocus() override;                // slot 4: 0x41aa40
     // A plain button draws nothing (a shared empty function), not even
     // CControl's background.

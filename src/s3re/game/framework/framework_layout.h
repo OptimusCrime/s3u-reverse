@@ -231,7 +231,7 @@ struct CSimpleSurface : CObject {
 struct CSurface : CSimpleSurface {
     // 0x5bf200
     CSurface();
-    virtual ~CSurface() noexcept(false);    // 0x5bf240; slot 0: 0x5bf220
+    ~CSurface() noexcept(false) override;   // 0x5bf240; slot 0: 0x5bf220
     virtual std::uint32_t Release();        // slot 1: 0x5bf2c0
     virtual std::uint32_t RestoreIfLost();  // slot 2: 0x5bf390
 
@@ -282,7 +282,7 @@ struct CPrimarySurface : virtual CSurface {
 // DirectX::CFlipSurface: a flip chain (CSurface at +0x10).
 struct CFlipSurface : virtual CSurface {
     explicit CFlipSurface(std::uint32_t backBuffers);  // 0x5bf5c0
-    virtual ~CFlipSurface() noexcept(false);           // 0x5bf640; slot 0: 0x5bf610
+    ~CFlipSurface() noexcept(false) override;          // 0x5bf640; slot 0: 0x5bf610
 
     std::uint32_t backBufferCount;  // +0x04 1 or 2 (CPrimaryFlipSurface::Create)
     void* unk08;                    // +0x08 an object deleted (slot 0) by the destructor; never set here
@@ -307,7 +307,7 @@ using EnumModesFn = std::uint32_t (*)(const void* desc, void* drawer);
 
 struct CDirectDraw : CObject {
     explicit CDirectDraw(const CDirectDraw* other);     // 0x5bead0; shares other's DirectDraw object if given
-    virtual ~CDirectDraw() noexcept(false);             // 0x5beb30; slot 0: 0x5beb10
+    ~CDirectDraw() noexcept(false) override;            // 0x5beb30; slot 0: 0x5beb10
     virtual std::uint32_t Connect(const void* device);  // slot 1: 0x5bec00
     virtual std::uint32_t Disconnect();                 // slot 2: 0x5bec50
     virtual std::uint32_t RestoreLostSurfaces();        // slot 3: 0x5bee30
@@ -336,7 +336,7 @@ using ModeVector = containers::Vector<ddraw::SurfaceDesc>;
 // with (CDrawer derives from it); registered in g_drawer.
 struct CGameDrawer : CDirectDraw {
     explicit CGameDrawer(const CDirectDraw* other);                        // 0x5b6c80; registers itself as g_drawer
-    virtual ~CGameDrawer() noexcept(false);                                // 0x5b6d70; slot 0: 0x5b6d50
+    ~CGameDrawer() noexcept(false) override;                               // 0x5b6d70; slot 0: 0x5b6d50
     std::uint32_t Connect(const void* device) override;                    // slot 1: 0x5b6f90
     std::uint32_t Disconnect() override;                                   // slot 2: 0x5b6fc0
     std::uint32_t RestoreSurfaces() override;                              // slot 4: 0x5b72e0
@@ -374,7 +374,7 @@ struct CPalette {
 // CGraphicsData), the four tables allocated (sizes below).
 struct CLandscapeSurface : COffscreenSurface {
     explicit CLandscapeSurface(gfx::CGraphicsData* graphicsData);  // 0x54bd30
-    virtual ~CLandscapeSurface() noexcept(false);                  // 0x54be70; slot 0: 0x54be40
+    ~CLandscapeSurface() noexcept(false) override;                 // 0x54be70; slot 0: 0x54be40
     std::uint32_t RestoreIfLost() override;                        // slot 2: 0x54cbc0 (a jump to the base class's)
 
     std::int32_t width;            // +0x50 the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
@@ -611,10 +611,7 @@ struct CLMGeneric {
     explicit CLMGeneric(std::uint32_t id);                                   // 0x601e80
     CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize);  // 0x601ef0
     CLMGeneric(const CLMGeneric& other);                                     // 0x6045a0
-    CLMGeneric& operator=(const CLMGeneric& other) {
-        block = other.block;
-        return *this;
-    }
+    CLMGeneric& operator=(const CLMGeneric& other) = default;
     virtual ~CLMGeneric() noexcept(false);  // slot 0 (0x601e60, the messages' 0x49cb50); 0x602190
     // (the vptr)                             // +0x00
     CMemoryBlock block;  // +0x04

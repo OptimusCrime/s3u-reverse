@@ -88,7 +88,7 @@ using ddraw::SurfaceDesc;
 struct CGraphicsData : framework::CObject {
     CGraphicsData();  // 0x5f67c0
     CGraphicsData(const CGraphicsData&) = delete;
-    virtual ~CGraphicsData() noexcept(false);  // 0x5f68b0; slot 0: 0x5f6890
+    ~CGraphicsData() noexcept(false) override;  // 0x5f68b0; slot 0: 0x5f6890
 
     // vptr +0x000 (CObject's; vtable 0x65d3e4)
     // +0x004 the DDPIXELFORMAT the files were opened for (GetPixelFormat 0x5fa730)

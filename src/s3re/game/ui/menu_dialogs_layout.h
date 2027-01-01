@@ -47,7 +47,7 @@ namespace s3re::game {
 struct CGameSetupDialog : ui::CDialog {
     CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                      std::uint32_t singlePlayer);                    // 0x484410
-    virtual ~CGameSetupDialog() noexcept(false);                     // 0x486950
+    ~CGameSetupDialog() noexcept(false) override;                    // 0x486950
     std::uint32_t OnParentChanged(std::uint32_t attached) override;  // slot 26: 0x486e60
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
@@ -150,7 +150,7 @@ struct CGameSetupDialog : ui::CDialog {
 struct CMapSelectDialog : ui::CDialog {
     // 0x47fea0
     CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t showSavedTab);
-    virtual ~CMapSelectDialog() noexcept(false);  // 0x4816f0
+    ~CMapSelectDialog() noexcept(false) override;  // 0x4816f0
     // slot 10: 0x484260
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
@@ -221,8 +221,8 @@ struct CMapSelectDialog : ui::CDialog {
 // CGameLaunchDialog: the waiting room before a multiplayer game.
 struct CGameLaunchDialog : ui::CDialog {
     CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                      std::uint32_t inLobby);      // 0x48b8d0
-    virtual ~CGameLaunchDialog() noexcept(false);  // 0x49bcf0
+                      std::uint32_t inLobby);       // 0x48b8d0
+    ~CGameLaunchDialog() noexcept(false) override;  // 0x49bcf0
 
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::MenuSharedData* shared;           // 0x00c4
@@ -280,7 +280,7 @@ struct CGameLaunchDialog : ui::CDialog {
 struct CConnectionDialog : ui::CDialog {
     // 0x47bf20
     CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData);
-    virtual ~CConnectionDialog() noexcept(false);  // 0x47d7a0
+    ~CConnectionDialog() noexcept(false) override;  // 0x47d7a0
 
     s3re::game::MenuSharedData* shared;           // 0x00c0
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c4 constructor argument 2
@@ -328,7 +328,7 @@ struct CConnectionDialog : ui::CDialog {
 // CLoadGameDialog: saved games and campaigns.
 struct CLoadGameDialog : ui::CDialog {
     CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x47a320
-    virtual ~CLoadGameDialog() noexcept(false);                                         // 0x49b650
+    ~CLoadGameDialog() noexcept(false) override;                                        // 0x49b650
 
     s3re::game::menus::CDrawThread* draw_thread;              // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;                 // 0x00c4

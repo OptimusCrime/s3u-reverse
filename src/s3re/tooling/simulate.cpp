@@ -123,7 +123,7 @@ void OpenGraphicsData() {
 
 framework::CEvent* NewEvent(std::uint32_t signalled) {
     auto* const event = new framework::CEvent();
-    event->Create(0, 0, signalled, 0);
+    event->Create(nullptr, 0, signalled, nullptr);
     return event;
 }
 
@@ -132,7 +132,7 @@ framework::CEvent* NewEvent(std::uint32_t signalled) {
 bool ChooseGame(const char* commandLine) {
     const std::string save = ProgramSetting("S3RE_LOAD_SAVE");
     if (!save.empty()) {
-        const std::string name = save;
+        const std::string& name = save;
         const std::uint32_t failed = g_gameSettings->LoadSaveGame(&name, 0);
         S3RE_LOG("simulate: savegame %s: %s", save.c_str(), failed == 0 ? "loaded" : "can't be loaded");
         return failed == 0;

@@ -60,7 +60,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
-#include "game/graphics/gfx_lookup.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -76,7 +75,6 @@ namespace {
 
 using gfx::Point16;
 
-using ddraw::kSurfaceLost;
 constexpr std::uint32_t kOpaque = 0xff;          // the draws' alpha (or palette) argument
 constexpr std::uint32_t kSpriteScale = 0x10000;  // DrawSprite's last argument (1.0 in 16.16, probably)
 constexpr std::int32_t kNone = -1;
@@ -214,7 +212,7 @@ void AnimatedButtonBody(ControlDrawState<CAnimatedButton>& state) {
 }
 
 bool PressedOrChecked(CButton& button) {
-    return static_cast<std::uint8_t>(button.IsPressed()) != 0 || static_cast<std::uint8_t>(button.IsChecked()) != 0;
+    return static_cast<std::uint8_t>(button.IsPressed()) != 0 || button.IsChecked() != 0;
 }
 
 void ImageButtonBody(ControlDrawState<CImageButton>& state) {
@@ -263,8 +261,8 @@ std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface, c
     BeginDraw(state, this);
     state.nothingDrawn = false;
     gfx::GfxDword unused[2];  // two locals of the original, never drawn
-    unused[0].Construct(0);
-    unused[1].Construct(0);
+    unused[0].Construct(nullptr);
+    unused[1].Construct(nullptr);
     LockSurface(state);
     GuardedBody(state, &ColorIndexedFrameBody);
     return EndStatic(state, this, b);

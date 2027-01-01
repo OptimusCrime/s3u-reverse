@@ -54,8 +54,6 @@ namespace s3re::game {
 
 namespace {
 
-using menus::CDrawThread;
-
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 

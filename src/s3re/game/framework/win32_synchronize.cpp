@@ -75,8 +75,6 @@ void Win32_ThrowTimeout(const char* text, const char* file,
 
 namespace {
 
-using framework::CWin32Handle;
-
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
 constexpr std::uint32_t kOwned = 1;            // CWin32Handle::Set's second argument
 
@@ -252,7 +250,7 @@ S3RE_METHOD(0x0060fbf0, framework::CWindowBase::Destroy);
 void framework::CWindowBase::Destroy() {
     const auto result = static_cast<std::uint32_t>(DropWindow(WindowOf(this)));
     Verify(result, texts::kVerifyDestroyWindow.c_str(), texts::kClassesFile.c_str(), kLineDestroyWindow);
-    window = 0;
+    window = nullptr;
 }
 
 // ---------------------------------------------------------------------------

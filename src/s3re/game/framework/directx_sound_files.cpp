@@ -129,7 +129,7 @@ void ApplyConversion(CMemorySoundFile* file) {
 
 framework::CSoundFile::CSoundFile(const std::string& fileName) : name(fileName) {}
 
-framework::CSoundFile::~CSoundFile() noexcept(false) {}
+framework::CSoundFile::~CSoundFile() noexcept(false) = default;
 
 S3RE_METHOD(0x005c24e0, framework::CMemorySoundFile::CMemorySoundFile);
 
@@ -204,8 +204,8 @@ S3RE_METHOD(0x005c1930, framework::CDirectSoundException::Describe);
 // "DirectSound Error <name of the code> ocurred at <call>".
 
 std::string framework::CDirectSoundException::Describe() {
-    return std::string(texts::kDirectSoundError.c_str()) +
-           OrEmpty(DirectX_DSErrorText(static_cast<std::int32_t>(result))) + texts::kOcurredAt.c_str() + OrEmpty(where);
+    return std::string(texts::kDirectSoundError.c_str()) + OrEmpty(DirectX_DSErrorText(result)) +
+           texts::kOcurredAt.c_str() + OrEmpty(where);
 }
 
 S3RE_METHOD(0x005b8890, framework::CAppNotActiveException::CAppNotActiveException);

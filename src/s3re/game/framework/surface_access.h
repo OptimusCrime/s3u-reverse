@@ -45,7 +45,7 @@ __forceinline void GetDCChecked(framework::CSurface* surface, DeviceContext* dc)
     for (;;) {
         std::int32_t hr = surface->surface->GetDC(dc);
         if (hr != kOk && hr != kWasStillDrawing) {
-            hr = static_cast<std::int32_t>(surface->CheckResult(hr, texts::kDDGetDC.c_str()));
+            hr = surface->CheckResult(hr, texts::kDDGetDC.c_str());
         }
         if (hr == kOk) {
             return;

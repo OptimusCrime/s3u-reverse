@@ -46,7 +46,7 @@ constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
 // 0x42cdd2..0x42cdde: the wait; a CDirectDrawException turns the option off.
 void WaitForVerticalBlank(CDrawer* self) {
     try {
-        self->DDWaitForVerticalBlank(kWaitBlankBegin, 0);
+        self->DDWaitForVerticalBlank(kWaitBlankBegin, nullptr);
     } catch (framework::CDirectDrawException* caught) {
         delete caught;
         g_config->bytes58[kVsyncEnabled] = 0;
@@ -55,7 +55,7 @@ void WaitForVerticalBlank(CDrawer* self) {
 
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return DirectX_CFlipSurface_Flip(self->primary_surface, 0);
+        return DirectX_CFlipSurface_Flip(self->primary_surface, nullptr);
     }
     const PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {

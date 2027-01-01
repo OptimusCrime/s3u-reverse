@@ -252,9 +252,8 @@ gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
     }
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         framework::CFileMapping* const mapping = mappings[group];
-        if (mapping != nullptr) {
-            delete mapping;
-        }
+
+        delete mapping;
     }
 }
 

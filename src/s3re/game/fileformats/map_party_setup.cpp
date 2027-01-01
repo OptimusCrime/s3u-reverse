@@ -43,8 +43,6 @@
 
 namespace s3re::game {
 
-using fileformats::CMapFile;
-
 namespace {
 
 constexpr std::uint32_t kHeaderChunk = 1;      // the map header: +0xc the number of player slots

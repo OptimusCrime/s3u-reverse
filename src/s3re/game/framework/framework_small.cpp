@@ -71,14 +71,10 @@ void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 namespace {
 
 using framework::CLMMessageBlock;
-using framework::CRegistryKey;
-using framework::CWin32Handle;
 using framework::CWin32Waitable;
 
 }  // namespace
 
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
-std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
 PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 

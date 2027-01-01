@@ -718,7 +718,7 @@ void RightUp(Run& run) {
     // 0x534369: only a short click counts.
     CGameData* world = run.world();
     const std::int32_t held = world->command_attempts - g_rightDownTime;
-    if (held >= kRightClickSteps && !(g_scrollMode == kScrollAtEdges && held < kRightClickStepsEdgeScroll)) {
+    if (held >= kRightClickSteps && (g_scrollMode != kScrollAtEdges || held >= kRightClickStepsEdgeScroll)) {
         return;
     }
     if (world->ui_selection_mode == kMenuBuild && world->ui_selection_param1 != 0 && world->ui_selection_param2 != 0) {

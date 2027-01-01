@@ -178,7 +178,6 @@ struct AreaCondition {
 
 }  // namespace
 
-void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
 void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
 void COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
 std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);

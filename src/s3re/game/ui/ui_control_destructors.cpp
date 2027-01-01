@@ -50,20 +50,20 @@ namespace s3re::game {
 using namespace ui;
 
 // The group part, then the control part, by their destructors.
-ui::CGroupControl::~CGroupControl() noexcept(false) {}
+ui::CGroupControl::~CGroupControl() noexcept(false) = default;
 
 // The control, by its destructor.
-ui::CDialog::~CDialog() noexcept(false) {}
+ui::CDialog::~CDialog() noexcept(false) = default;
 
 // The queued messages; then the container, by its destructor.
-ui::CScreen::~CScreen() noexcept(false) {}
+ui::CScreen::~CScreen() noexcept(false) = default;
 
 // The members (the buttons from the last to the first), then the control, by
 // their destructors.
-CVScrollBar::~CVScrollBar() noexcept(false) {}
-ui::CProgressBar::~CProgressBar() noexcept(false) {}
-CUpDown::~CUpDown() noexcept(false) {}
+CVScrollBar::~CVScrollBar() noexcept(false) = default;
+ui::CProgressBar::~CProgressBar() noexcept(false) = default;
+CUpDown::~CUpDown() noexcept(false) = default;
 
-ui::CTextView::~CTextView() noexcept(false) {}
+ui::CTextView::~CTextView() noexcept(false) = default;
 
 }  // namespace s3re::game

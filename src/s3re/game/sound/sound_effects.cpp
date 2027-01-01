@@ -68,7 +68,6 @@ using framework::CSoundEffect;
 using sound::CSoundData;
 using sound::SndSample;
 using sound::SndSound;
-using sound::SndTable;
 
 constexpr std::uint32_t kEffectSize = sizeof(CSoundEffect);  // 0xc0
 constexpr std::uint32_t kAnyVariant = 0xffffffff;

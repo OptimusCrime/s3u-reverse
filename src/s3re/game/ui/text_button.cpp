@@ -62,7 +62,7 @@ ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::
     text = OrEmpty(TextById(textId));
 }
 
-ui::CTextButton::~CTextButton() noexcept(false) {}
+ui::CTextButton::~CTextButton() noexcept(false) = default;
 
 S3RE_METHOD(0x0041b470, ui::CTextButton::CTextButton);
 S3RE_METHOD(0x0041b640, ui::CTextButton::CTextButton);

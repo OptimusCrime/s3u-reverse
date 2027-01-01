@@ -145,9 +145,9 @@ std::string GameLine(CConnectionDialog* self, framework::CRunningSession& sessio
         return line;
     }
     line += texts::kOpenParenthesis.c_str();
-    line += std::to_string(session.desc.version / 100).c_str();
+    line += std::to_string(session.desc.version / 100);
     line += texts::kFullStop.c_str();
-    line += std::to_string(session.desc.version % 100).c_str();
+    line += std::to_string(session.desc.version % 100);
     line += texts::kCloseParenthesis.c_str();
     return line;
 }

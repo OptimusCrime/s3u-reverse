@@ -101,7 +101,6 @@ namespace {
 
 using framework::CDirectSound;
 using framework::CDirectSoundBuffer;
-using framework::CPrimaryBuffer;
 using framework::CSecondaryBuffer;
 using framework::CSoundEffectBuffer;
 
@@ -330,7 +329,7 @@ S3RE_METHOD(0x005c2180, framework::CPrimaryBuffer::CPrimaryBuffer);
 
 // Purpose: constructor of the primary buffer wrapper (the sound card's
 // mixing buffer: its format and the master volume).
-framework::CPrimaryBuffer::CPrimaryBuffer() {}
+framework::CPrimaryBuffer::CPrimaryBuffer() = default;
 
 S3RE_METHOD(0x005c21c0, framework::CPrimaryBuffer::Create);
 
@@ -343,9 +342,9 @@ framework::DirectSoundBuffer* framework::CPrimaryBuffer::Create() {
 S3RE_METHOD(0x005c2200, framework::CSecondaryBuffer::CSecondaryBuffer);
 
 // Purpose: constructor of a secondary buffer wrapper (one sound's samples).
-framework::CSecondaryBuffer::CSecondaryBuffer() {}
+framework::CSecondaryBuffer::CSecondaryBuffer() = default;
 
-framework::CSecondaryBuffer::CSecondaryBuffer(const CSecondaryBuffer& other) : CDirectSoundBuffer(other) {}
+framework::CSecondaryBuffer::CSecondaryBuffer(const CSecondaryBuffer& other) = default;
 
 S3RE_METHOD(0x005c2220, framework::CSecondaryBuffer::Create);
 
@@ -364,7 +363,6 @@ S3RE_METHOD(0x005c28b0, framework::CSoundEffectBuffer::CSoundEffectBuffer);
 framework::CSoundEffectBuffer::CSoundEffectBuffer(CSoundEffect* owner) : effect(owner) {}
 
 // (The compiler's in the original, inlined where a duplicate is copied.)
-framework::CSoundEffectBuffer::CSoundEffectBuffer(const CSoundEffectBuffer& other)
-    : CSecondaryBuffer(other), effect(other.effect) {}
+framework::CSoundEffectBuffer::CSoundEffectBuffer(const CSoundEffectBuffer& other) = default;
 
 }  // namespace s3re::game

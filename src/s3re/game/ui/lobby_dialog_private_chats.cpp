@@ -68,7 +68,7 @@ void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
 // Purpose: The blinking button of an invitation to a private chat: asks
 // whether to accept it.
 void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
-    if (messages.size() == 0) {
+    if (messages.empty()) {
         return;
     }
     const std::uint32_t partner = messages[0].id;

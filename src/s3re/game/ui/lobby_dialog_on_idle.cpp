@@ -68,7 +68,7 @@ void TakeNews(CLobbyDialog& dialog, News& news) {
         TakeText(manager, news);
         game::lobby::Group group = manager.GetStateGroup(kGroupMain);
         group.GetServerNumbers(news.serverNumbers);
-        if (group.images.size() != 0) {
+        if (!group.images.empty()) {
             news.banner = group.images[group.images.size() - 1];
         }
         break;
@@ -151,7 +151,7 @@ void ShowWelcomePage(CLobbyDialog& dialog, News& news) {
         view.AppendLine(&loading, 1);
     } else if (news.textChanged) {
         view.Clear();
-        if (news.title.empty() && news.lines.size() == 0) {
+        if (news.title.empty() && news.lines.empty()) {
             news.lines.Append(texts::kNoMessageOfTheDay.c_str());
         } else {
             news.lines.InsertAt(0, news.title);
@@ -233,7 +233,7 @@ void ShowInfoPage(CLobbyDialog& dialog, News& news) {
         return;
     }
     view.Clear();
-    if (news.title.empty() && news.lines.size() == 0) {
+    if (news.title.empty() && news.lines.empty()) {
         setCaption(TextOf(dialog, kTextEmpty));
     } else {
         char caption[1024];

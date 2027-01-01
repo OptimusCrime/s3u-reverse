@@ -63,13 +63,13 @@ S3RE_METHOD(0x0042ca00, CDrawer::~CDrawer);
 CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag)
     : CGameDrawer(directDraw) {
     for (ShadowRecord& record : shadows.records) {
-        record.sprite.Construct(0);
+        record.sprite.Construct(nullptr);
     }
     for (SpriteRecord& record : sprites.records) {
-        record.sprite.image = 0;  // (GfxDword's constructor inlined)
+        record.sprite.image = nullptr;  // (GfxDword's constructor inlined)
     }
     for (ColourRecord& record : colour_layers.records) {
-        record.sprite.Construct(0);
+        record.sprite.Construct(nullptr);
     }
     unk05f6b4 = -1;
     // The original leaves it unset (DrawLabel in frame_drawer.cpp says what
@@ -92,6 +92,6 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
 }
 
 // Purpose: destructor of the in-game drawer: its sound and graphics data go, then the framework part.
-CDrawer::~CDrawer() noexcept(false) {}
+CDrawer::~CDrawer() noexcept(false) = default;
 
 }  // namespace s3re::game

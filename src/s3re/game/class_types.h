@@ -132,7 +132,6 @@ struct CSimpleSurface;
 struct CSoundEffect;
 struct CSoundEffectBuffer;
 struct CSoundFile;
-struct CStructuredException;
 struct CSurface;
 struct CThread;
 struct CTimer;

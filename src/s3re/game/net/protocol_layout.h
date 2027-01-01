@@ -144,7 +144,7 @@ constexpr std::size_t kMessageIds = 256;
 struct LobbyProtocol : framework::CObject {
     LobbyProtocol(lobby::CLMMessageHandler* handler, lobby::SocketAddress* local, std::uint32_t c);  // 0x606e00
     LobbyProtocol(const LobbyProtocol&) = delete;
-    virtual ~LobbyProtocol() noexcept(false);  // 0x606ef0; slot 0: 0x606ed0
+    ~LobbyProtocol() noexcept(false) override;  // 0x606ef0; slot 0: 0x606ed0
 
     // vptr                                   +0x000 (CObject's; vtable 0x65d5f4)
     ProtocolRecord record;                 // +0x004

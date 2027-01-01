@@ -115,9 +115,9 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = sizeof(fx);
     fx.fill_colour = 0;
-    primary->DDBlt(0, 0, 0, kColorFill, &fx);
+    primary->DDBlt(nullptr, nullptr, nullptr, kColorFill, &fx);
     framework::CSurface* const primaryBase = primary;
-    primaryBase->Lock(0, desc, 0);
+    primaryBase->Lock(nullptr, desc, 0);
     ddraw::UnlockChecked(primary, desc->surface);
 
     auto* const back = new framework::COffscreenSurface();

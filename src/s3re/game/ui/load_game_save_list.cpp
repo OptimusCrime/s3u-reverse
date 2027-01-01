@@ -190,8 +190,8 @@ void CLoadGameDialog::FillSaveGameList() {
     }
     auto* list = &this->list;
     list->Clear();
-    list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
-    list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
+    list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, nullptr);
+    list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, nullptr);
     for (std::uint32_t row = 0; row < chunks.size(); ++row) {
         FillRow(this, row, buffer);
     }

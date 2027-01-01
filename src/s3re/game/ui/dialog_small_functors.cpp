@@ -157,7 +157,7 @@ const void* CLobbyDialog::OnEditActivated(ui::CScreenElement* sender) {
 // Purpose: One of the lobby's private chat windows is closed (its button):
 // the lobby client ends the chat with that partner.
 void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
-    ui::CScreenElement* element = 0;
+    ui::CScreenElement* element = nullptr;
     std::uint32_t partner = kNoPartner;
     bool found = false;
     for (std::size_t k = 0; k < std::size(private_send_buttons) && !found; ++k) {

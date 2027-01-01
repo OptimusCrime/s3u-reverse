@@ -4,8 +4,7 @@
 // wrappers): Win32::CException and the classes below it, real C++ classes
 // with a virtual base (docs/history/virtual_bases_plan.md). Slot 0 is the
 // destructor, slot 1 Describe, the text of the error report. They are thrown
-// as pointers, built with `new`; only CStructuredException
-// (structured_exception.h) is thrown by value.
+// as pointers, built with `new`.
 
 #include "game/framework/object.h"
 #include "msvc6/virtual_class.h"
@@ -16,11 +15,18 @@
 
 namespace s3re::game::framework {
 
+// What a thread let through, for HandleUnhandledException (the original's 1 was a crash caught as a C++ exception).
+enum UnhandledKind : std::uint32_t {
+    kUnhandledException = 0,    // a CException*
+    kUnhandledOutOfMemory = 2,  // a thrown unsigned int
+    kUnhandledUnknown = 3,      // anything else
+};
+
 // CTrace (RTTI; probably the framework's debug tracing): the empty virtual
 // base of the exceptions, without a vtable. It lies at the object's end and
 // takes no room. Not copied with an object: a copy builds its own.
 struct CTrace {
-    CTrace() {}
+    CTrace() = default;
     CTrace(const CTrace&) = delete;
     CTrace& operator=(const CTrace&) = delete;
 };
@@ -29,7 +35,7 @@ struct CTrace {
 struct CException : CObject, virtual CTrace {
     explicit CException(const std::string& message);  // 0x611a20
     CException(const CException& other);              // 0x610690
-    virtual ~CException() noexcept(false);            // 0x610830; slot 0: 0x610810
+    ~CException() noexcept(false) override;           // 0x610830; slot 0: 0x610810
     virtual std::string Describe();                   // slot 1: 0x611b90
 
     std::string message;  // +0x08 (the virtual-base pointer is at +0x04)

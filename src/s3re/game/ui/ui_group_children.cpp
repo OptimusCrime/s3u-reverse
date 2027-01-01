@@ -96,7 +96,7 @@ std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
     if (const std::int32_t index = children.IndexOf(child); index >= 0) {
         children.RemoveAt(index);
     }
-    child->SetParent(0);
+    child->SetParent(nullptr);
     return Element()->Invalidate();
 }
 

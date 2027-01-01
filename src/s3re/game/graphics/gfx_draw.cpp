@@ -400,13 +400,6 @@ void BlitColorIndexed(const std::uint8_t* rle, const std::uint16_t* palette, con
 
 }  // namespace
 
-void BlitColorIndexed_Unclipped(const std::uint8_t* rle, const std::uint16_t* palette, SurfaceDesc desc,
-                                std::uint32_t pos, std::uint32_t size, ClipRect clip);
-void BlitColorIndexed_ClipRight(const std::uint8_t* rle, const std::uint16_t* palette, SurfaceDesc desc,
-                                std::uint32_t pos, std::uint32_t size, ClipRect clip);
-void BlitColorIndexed_ClipLeft(const std::uint8_t* rle, const std::uint16_t* palette, SurfaceDesc desc,
-                               std::uint32_t pos, std::uint32_t size, ClipRect clip);
-
 S3RE_FUNCTION(0x005fc860, BlitColorIndexed_Unclipped);
 
 // Purpose: draws a player-colour layer that lies inside the clip's columns.
@@ -508,13 +501,6 @@ void BlitShadow(std::int32_t hidden, const std::uint8_t* rle, const SurfaceDesc&
 }
 
 }  // namespace
-
-void BlitShadow_Unclipped(std::int32_t hidden, const std::uint8_t* rle, SurfaceDesc desc, std::uint32_t pos,
-                          std::uint32_t size, ClipRect clip, std::uint32_t origin);
-void BlitShadow_ClipRight(std::int32_t hidden, const std::uint8_t* rle, SurfaceDesc desc, std::uint32_t pos,
-                          std::uint32_t size, ClipRect clip, std::uint32_t origin);
-void BlitShadow_ClipLeft(std::int32_t hidden, const std::uint8_t* rle, SurfaceDesc desc, std::uint32_t pos,
-                         std::uint32_t size, ClipRect clip, std::uint32_t origin);
 
 S3RE_FUNCTION(0x005fd120, BlitShadow_Unclipped);
 

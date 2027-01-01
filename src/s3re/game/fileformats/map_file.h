@@ -163,7 +163,7 @@ inline constexpr std::uint32_t kOpenNoChecksum = 4;
 inline constexpr std::uint32_t kFileTypeMap = 10;
 inline constexpr std::uint32_t kFileTypeSaveGame = 11;
 
-inline constexpr std::uint32_t ChunkKey(std::uint32_t type, std::uint32_t subIndex) {
+constexpr std::uint32_t ChunkKey(std::uint32_t type, std::uint32_t subIndex) {
     return (subIndex & 0xffff) << 16 | (type & 0xffff);
 }
 
@@ -180,7 +180,7 @@ void EncodeChunkData(std::uint8_t* data, std::uint32_t begin, std::uint32_t end,
 
 // The file checksum step (Open 0x4a5e96..0x4a5ead): rotate left by one,
 // with the XOR applied before the carried-in bit is ORed in.
-inline constexpr std::uint32_t ChecksumStep(std::uint32_t checksum, std::uint32_t word) {
+constexpr std::uint32_t ChecksumStep(std::uint32_t checksum, std::uint32_t word) {
     return ((checksum << 1) ^ word) | (checksum >> 31);
 }
 

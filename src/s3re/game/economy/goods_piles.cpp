@@ -39,7 +39,6 @@
 
 namespace s3re::game {
 
-using layout::Building;
 using layout::kTileHasBuilding;
 using layout::Pile;
 using layout::Tile;

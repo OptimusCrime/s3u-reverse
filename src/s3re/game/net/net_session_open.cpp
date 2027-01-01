@@ -85,7 +85,7 @@ std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* 
         (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
     }
-    if (session == 0) {
+    if (session == nullptr) {
         return Open(&desc, kOpenCreate);
     }
     std::memcpy(&desc.instance, session->GetInstance(), sizeof(desc.instance));

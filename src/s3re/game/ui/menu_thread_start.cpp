@@ -172,12 +172,12 @@ void menus::CDrawThread::OnStart() {
     AddChild(ui::ElementOrNull(current_screen));
 
     framework::CTimer* const timer = this->timer;
-    Win32_CTimer_Create(timer, 0, 0, 0);
+    Win32_CTimer_Create(timer, nullptr, 0, nullptr);
     Win32_CTimer_StartPeriodic(timer, kTimerPeriod);
     AddWaitables(this);
 
     auto* drawer = dynamic_cast<menus::CDrawer*>(this->drawer);
-    static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
+    drawer->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
     DebugLog(texts::kMenuDrawInitDone);
 }
 

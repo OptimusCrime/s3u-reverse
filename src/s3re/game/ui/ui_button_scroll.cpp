@@ -98,7 +98,7 @@ using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 // pressed button is released: pressed = 0, the state functor, Invalidate.
 std::uint32_t Release(CButton& button) {
     button.pressed = 0;
-    if (button.state_functor != 0) {
+    if (button.state_functor != nullptr) {
         button.state_functor->Invoke(button.Element());
     }
     return button.Element()->Invalidate();
@@ -123,7 +123,7 @@ void CButton::Click() {
     if (toggle != 0) {
         checked = checked == 0 ? 1 : 0;
     }
-    if (click_functor != 0) {
+    if (click_functor != nullptr) {
         click_functor->Invoke(Element());
     }
     if (command_id == 0) {
@@ -163,7 +163,7 @@ std::uint32_t CButton::OnLButtonDown(Message message) {
         return 0;
     }
     pressed = 1;
-    if (press_functor != 0) {
+    if (press_functor != nullptr) {
         press_functor->Invoke(Element());
     }
     Element()->Invalidate();
@@ -197,7 +197,7 @@ namespace {
 
 // The scroll functor with the new position, then Invalidate.
 std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
-    if (bar->scroll_functor != 0) {
+    if (bar->scroll_functor != nullptr) {
         bar->scroll_functor->Invoke(bar->Element(), static_cast<std::uint32_t>(position));
     }
     return bar->Element()->Invalidate();

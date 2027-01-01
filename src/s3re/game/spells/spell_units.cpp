@@ -81,7 +81,6 @@ layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t,
 namespace {
 
 using layout::MapEffect;
-using layout::MapEffectTable;
 using layout::MapOffset;
 using layout::Settler;
 using layout::Tile;

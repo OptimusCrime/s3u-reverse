@@ -82,7 +82,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void SetStringMember10_4181f0(ui::CControl* self, const std::string* x);  // framework/string_members.cpp
-// framework/framework_helpers.cpp
 
 namespace {
 
@@ -98,11 +97,11 @@ constexpr std::uint32_t kFont = 0x24;
 
 // The game list's five columns (0x440eac..0x440f58, 0x4413bf..0x441465).
 void AddGameColumns(ui::CListView& list) {
-    list.AddColumnWithTextId(0x900dcu, 0u, 0xc8u, 0x20u, 0u);
-    list.AddColumnWithTextId(0x900ddu, 0u, 0xc8u, 0x20u, 0u);
-    list.AddColumnWithTextId(0x900deu, 0u, 0x28u, 0x21u, 0u);
-    list.AddColumnWithTextId(0x900dfu, 0u, 0x50u, 0x21u, 0u);
-    list.AddColumn(0u, 0x30u, 0u, 0u);
+    list.AddColumnWithTextId(0x900dcu, 0u, 0xc8u, 0x20u, nullptr);
+    list.AddColumnWithTextId(0x900ddu, 0u, 0xc8u, 0x20u, nullptr);
+    list.AddColumnWithTextId(0x900deu, 0u, 0x28u, 0x21u, nullptr);
+    list.AddColumnWithTextId(0x900dfu, 0u, 0x50u, 0x21u, nullptr);
+    list.AddColumn(0u, 0x30u, 0u, nullptr);
     for (std::uint32_t column = 0; column < 5; ++column) {
         list.SetColumnTooltip(column, 0x90110u);
     }
@@ -246,9 +245,9 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     // Step 6: the status page (0x440443..0x4409cd).
     message_view.Element()->SetFlag1F(1);
     server_list.Element()->SetFlag1F(1);
-    server_list.AddColumn(0u, 0x78u, 0x20u, 0u);
-    server_list.AddColumn(0u, 0x50u, 0x20u, 0u);
-    server_list.AddColumn(0u, 0x50u, 0x20u, 0u);
+    server_list.AddColumn(0u, 0x78u, 0x20u, nullptr);
+    server_list.AddColumn(0u, 0x50u, 0x20u, nullptr);
+    server_list.AddColumn(0u, 0x50u, 0x20u, nullptr);
     for (int k = 0; k < 2; ++k) {
         server_list.AddLine(0x10u, 0u);
         server_list.AddLine(8u, 1u);
@@ -281,12 +280,12 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     room_page.AddChild(&zones_caption);
     room_page.AddChild(&channels_caption);
     room_page.AddChild(&channel_caption2);
-    zone_list.AddColumn(0u, 0xc8u, 0x20u, 0u);
-    zone_list.AddColumn(0u, 0x1ccu, 0x20u, 0u);
+    zone_list.AddColumn(0u, 0xc8u, 0x20u, nullptr);
+    zone_list.AddColumn(0u, 0x1ccu, 0x20u, nullptr);
     zone_list.SetTooltipTextId(0x90113u);
-    channel_list.AddColumn(0u, 0xc8u, 0x20u, 0u);
-    channel_list.AddColumn(0u, 0x18u, 0x20u, 0u);
-    channel_list.AddColumn(0u, 0x1b4u, 0x20u, 0u);
+    channel_list.AddColumn(0u, 0xc8u, 0x20u, nullptr);
+    channel_list.AddColumn(0u, 0x18u, 0x20u, nullptr);
+    channel_list.AddColumn(0u, 0x1b4u, 0x20u, nullptr);
     channel_list.SetTooltipTextId(0x90114u);
     zone_list.Element()->SetFlag1F(1);
     channel_list.Element()->SetFlag1F(1);
@@ -319,8 +318,8 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
     SetTooltipText(ignore_button, texts::kLobbyIgnoreTip);
     room_game_list.Element()->SetFlag1F(1);
     AddGameColumns(room_game_list);
-    player_list.AddColumn(0u, 0x8cu, 0x20u, 0u);
-    player_list.AddColumn(0u, 0x3cu, 0x20u, 0u);
+    player_list.AddColumn(0u, 0x8cu, 0x20u, nullptr);
+    player_list.AddColumn(0u, 0x3cu, 0x20u, nullptr);
     player_list.SetColumnTooltip(0u, 0x90111u);
     room_message_button.click_functor = &show_message_functor;
     room_game_list.selection_listener = &join_game_functor;

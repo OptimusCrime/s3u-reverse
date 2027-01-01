@@ -293,7 +293,7 @@ struct PrivateChat {
 struct LobbyClient : framework::CObject {
     LobbyClient(containers::Vector<std::string>& serverTexts, const framework::Guid* game);  // 0x5dc870
     LobbyClient(const LobbyClient&) = delete;
-    virtual ~LobbyClient() noexcept(false);  // 0x5dca40; slot 0: 0x5dca20
+    ~LobbyClient() noexcept(false) override;  // 0x5dca40; slot 0: 0x5dca20
 
     // vptr +0x00 (CObject's; vtable 0x65d284)
     LobbySession* session;                     // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
@@ -475,7 +475,7 @@ inline constexpr std::uint32_t kSessionHandlerAt = 0x48;
 struct CHelperThread : framework::CMessagedThread {
     CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
                   framework::CCriticalSection* sessionLock);  // 0x5c43c0
-    virtual ~CHelperThread() noexcept(false);                 // 0x5c44a0; slot 0: 0x5e1690
+    ~CHelperThread() noexcept(false) override;                // 0x5c44a0; slot 0: 0x5e1690
     void OnStart() override;                                  // slot 4: 0x5c44f0
     std::uint32_t Main() override;                            // slot 5: 0x5c4510
     void OnExit() override {}                                 // slot 6: 0x59f200 (folded: empty)

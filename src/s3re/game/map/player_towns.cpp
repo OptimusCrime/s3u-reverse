@@ -77,10 +77,8 @@ namespace s3re::game {
 
 namespace {
 
-using layout::Building;
 using layout::Player;
 using layout::Settler;
-using layout::Tile;
 
 using B = BuildingType;
 using G = Good;

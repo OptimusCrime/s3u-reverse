@@ -270,7 +270,7 @@ std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*de
 }
 
 // Releases the text; ~CControl follows.
-ui::CEditControl::~CEditControl() noexcept(false) {}
+ui::CEditControl::~CEditControl() noexcept(false) = default;
 
 // Purpose: Draws a list view: its frame, header, border and the visible
 // rows (clipped to the client area).

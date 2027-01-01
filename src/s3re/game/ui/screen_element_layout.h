@@ -118,7 +118,7 @@ struct CStaticControl : CScreenElement {
 struct CStaticText : CStaticControl {
     CStaticText(const PixelRect* place, const std::string* label, std::uint32_t font);  // 0x41c3e0
     CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font);      // 0x41c680
-    virtual ~CStaticText() noexcept(false);                                             // 0x41c580
+    ~CStaticText() noexcept(false) override;                                            // 0x41c580
     // slot 10: 0x41ca70
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
@@ -152,7 +152,7 @@ using ChildVector = containers::Vector<CScreenElement*>;
 // slots), the element's 0x655aec, vbptr at +0x04, vtordisp at +0x7c.
 struct CScreenGroup : virtual CScreenElement {
     explicit CScreenGroup(const PixelRect* place);                // 0x416c70
-    virtual ~CScreenGroup() noexcept(false);                      // 0x416da0
+    ~CScreenGroup() noexcept(false) override;                     // 0x416da0
     virtual std::uint32_t AddChild(CScreenElement* child);        // own slot 0: 0x416f10
     virtual std::uint32_t RemoveChild(CScreenElement* child);     // own slot 1: 0x416fe0
     std::uint32_t SetFocus(CScreenElement* child) override;       // slot 3: 0x417650
@@ -194,7 +194,7 @@ struct CScreenGroup : virtual CScreenElement {
 // "this" (+0x80 of the CScreenGroup) is 0x18 bytes before its own.
 struct CScreen : CScreenGroup {
     CScreen();                                             // 0x417d10: 800 x 600
-    virtual ~CScreen() noexcept(false);                    // 0x42a750
+    ~CScreen() noexcept(false) override;                   // 0x42a750
     std::uint32_t OnMessage(Message message) override;     // slot 2: 0x417e70
     std::uint32_t RouteMessage(Message message) override;  // slot 9: 0x417f60
     CScreen* GetScreen() override { return this; }         // slot 30: 0x417f90
@@ -212,7 +212,7 @@ struct CScreen : CScreenGroup {
 // +0x04, vtordisp at +0x38. CControl::DeleteTooltip gets the control itself.
 struct CControl : virtual CScreenElement {
     explicit CControl(PixelRect place);                       // 0x417fe0
-    virtual ~CControl() noexcept(false);                      // 0x4180a0
+    ~CControl() noexcept(false) override;                     // 0x4180a0
     virtual std::uint32_t SetEnabled(std::uint32_t enabled);  // own slot 0: 0x418810
     std::uint32_t AcceptsFocus() override { return 1; }       // slot 5: 0x418800
     // slot 10: 0x4187d0
@@ -250,7 +250,7 @@ struct CControl : virtual CScreenElement {
 // part named or by both.
 struct CGroupControl : CControl, CScreenGroup {
     explicit CGroupControl(PixelRect place);                                    // 0x41a5a0
-    virtual ~CGroupControl() noexcept(false);                                   // 0x41e210
+    ~CGroupControl() noexcept(false) override;                                  // 0x41e210
     std::uint32_t SetFocus(CScreenElement* child) override;                     // slot 3: 0x429d70 the group's
     std::uint32_t KillFocus() override { return CScreenGroup::KillFocus(); }    // slot 4: 0x429d90
     std::uint32_t AcceptsFocus() override { return CControl::AcceptsFocus(); }  // slot 5: 0x429db0

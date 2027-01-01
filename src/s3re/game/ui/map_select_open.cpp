@@ -137,7 +137,7 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self) {
         result = kResultNeedsAmazons;
     } else {
         CStaticText_SetText(&self->saved_text1, header->map_name);
-        CStaticText_SetText(&self->saved_text2, msvc6::DateAndTime(header->save_time).c_str());
+        CStaticText_SetText(&self->saved_text2, msvc6::DateAndTime(header->save_time));
         self->player_list.Clear();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(players->count); ++i) {
             if (players->players[i].type != kPlayerKindNone) {

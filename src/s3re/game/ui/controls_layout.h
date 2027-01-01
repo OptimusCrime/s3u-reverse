@@ -29,7 +29,7 @@ struct CEditControl;
 // CDialog: the base of the menu dialogs.
 struct CDialog : CGroupControl {
     CDialog(PixelRect place, gfx::GfxDword image);                                               // 0x427850
-    virtual ~CDialog() noexcept(false);                                                          // 0x42a0a0
+    ~CDialog() noexcept(false) override;                                                         // 0x42a0a0
     std::uint32_t SetParent(CScreenGroup* newParent) override;                                   // slot 1: 0x427d20
     std::uint32_t FillBackground(framework::CSurface* surface, const PixelRect* rect) override;  // slot 11: 0x427b80
     std::uint32_t OnKeyDown(Message message) override;                                           // slot 17: 0x427940
@@ -87,7 +87,7 @@ struct CStaticImage : CStaticControl {
 };
 struct CStaticSurface : CStaticControl {
     explicit CStaticSurface(const PixelRect* place);  // 0x41dd60
-    virtual ~CStaticSurface() noexcept(false);        // 0x41dea0
+    ~CStaticSurface() noexcept(false) override;       // 0x41dea0
     // slot 10: 0x41df40
     std::uint32_t Draw(framework::CSurface* target, const PixelRect* clip, const PixelRect* b) override;
 
@@ -125,7 +125,7 @@ namespace s3re::game {
 // CVScrollBar: a vertical scroll bar.
 struct CVScrollBar : ui::CGroupControl {
     CVScrollBar(const PixelRect* place, std::uint32_t unused);  // 0x41df70
-    virtual ~CVScrollBar() noexcept(false);                     // 0x41f010
+    ~CVScrollBar() noexcept(false) override;                    // 0x41f010
     // slot 10: 0x41e580
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
     std::uint32_t OnLButtonDown(ui::Message message) override;                           // slot 12: 0x41e470
@@ -162,7 +162,7 @@ namespace s3re::game::ui {
 // CProgressBar: a bar with a text.
 struct CProgressBar : CGroupControl {
     explicit CProgressBar(const PixelRect* place);  // 0x422ef0
-    virtual ~CProgressBar() noexcept(false);        // 0x429c70
+    ~CProgressBar() noexcept(false) override;       // 0x429c70
     // slot 10: 0x4232f0
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
@@ -178,7 +178,7 @@ struct CProgressBar : CGroupControl {
 // CListBox: a list of texts with a scroll bar.
 struct CListBox : CGroupControl {
     CListBox(PixelRect place, std::uint32_t flags);  // 0x41ea20
-    virtual ~CListBox() noexcept(false);             // 0x421fc0
+    ~CListBox() noexcept(false) override;            // 0x421fc0
     // slot 10: 0x41f700
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
     // slot 11: 0x420340
@@ -223,7 +223,7 @@ struct CListBox : CGroupControl {
 // CTextView: several lines of text with a scroll bar.
 struct CTextView : CGroupControl {
     CTextView(const PixelRect* place, std::uint32_t flags);  // 0x420510
-    virtual ~CTextView() noexcept(false);                    // 0x42a380
+    ~CTextView() noexcept(false) override;                   // 0x42a380
     // slot 10: 0x4212b0
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
     // slot 11: 0x421a20
@@ -264,7 +264,7 @@ struct CTextView : CGroupControl {
 using CellDict = watcom::WCValSkipListDict<int, CScreenElement*>;
 struct CListView : CGroupControl {
     CListView(const PixelRect* place, std::uint32_t flags, std::uint32_t lineHeight);  // 0x423540
-    virtual ~CListView() noexcept(false);                                              // 0x423870
+    ~CListView() noexcept(false) override;                                             // 0x423870
     // slot 10: 0x4267c0
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
     // slot 11: 0x4273f0
@@ -342,7 +342,7 @@ struct CListView : CGroupControl {
 // player can edit.
 struct CEditControl : CControl {
     CEditControl(PixelRect place, const std::string* startText);  // 0x418820
-    virtual ~CEditControl() noexcept(false);                      // 0x421f50
+    ~CEditControl() noexcept(false) override;                     // 0x421f50
     // slot 10: 0x419b80
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
     std::uint32_t OnLButtonDown(Message message) override;         // slot 12: 0x419b30
@@ -381,7 +381,7 @@ struct CTextButton : CImageButton {
                 std::uint32_t gfxFile);  // 0x41b470
     // 0x41b640
     CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile);
-    virtual ~CTextButton() noexcept(false);  // 0x42ab70
+    ~CTextButton() noexcept(false) override;  // 0x42ab70
     // slot 10: 0x41b980
     std::uint32_t Draw(framework::CSurface* surface, const PixelRect* clip, const PixelRect* b) override;
 
@@ -399,7 +399,7 @@ namespace s3re::game {
 // CUpDown: a number with two buttons.
 struct CUpDown : ui::CGroupControl {
     CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t maximum);       // 0x422830
-    virtual ~CUpDown() noexcept(false);                                                  // 0x42b100
+    ~CUpDown() noexcept(false) override;                                                 // 0x42b100
     std::uint32_t OnResized(const PixelRect* rect, const std::int32_t* delta) override;  // slot 29: 0x422d90
 
     ui::SenderCallback* listener;                  // 0x0b4 told about a new value
@@ -423,7 +423,7 @@ struct CUpDown : ui::CGroupControl {
 // controls of ui_control_fields.h.)
 struct CDropdown : ui::CGroupControl {
     explicit CDropdown(const PixelRect* place);                // 0x421c90
-    virtual ~CDropdown() noexcept(false);                      // 0x42b380
+    ~CDropdown() noexcept(false) override;                     // 0x42b380
     std::uint32_t SetEnabled(std::uint32_t enabled) override;  // own slot 0: 0x422460
     std::uint32_t SetFlag1F(std::uint32_t flag) override;      // slot 6: 0x422490
     // slot 10: 0x4227d0

@@ -114,11 +114,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game::gfx {
-// Types of the declarations below.
-using ddraw::SurfaceDesc;
-}  // namespace s3re::game::gfx
-
 namespace s3re::game {
 
 namespace {

@@ -50,7 +50,7 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
       peak(0) {
     buffer = new std::uint32_t[capacity_];
     event = new framework::CEvent();
-    event->Create(0, 0, 0, 0);
+    event->Create(nullptr, 0, 0, nullptr);
     Set(event->GetHandle(), 0);
     lock = new framework::CCriticalSection();
 }

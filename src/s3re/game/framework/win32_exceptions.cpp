@@ -53,7 +53,6 @@
 #include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "system/exceptions.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "msvc6/virtual_class.h"

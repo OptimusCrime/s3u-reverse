@@ -976,7 +976,7 @@ bool TryConnectAt(CGameNetSession* session, std::uint32_t i) {
 // for the game; built on the first call, without the ones that cannot be
 // used.
 containers::Vector<CConnectionShortcut>& framework::CGameNetSession::GetConnections() {
-    if (shortcuts.size() != 0) {
+    if (!shortcuts.empty()) {
         return shortcuts;
     }
     const bool created = play == nullptr;
