@@ -231,8 +231,8 @@ std::uint32_t AI_CountAreaSettlersOfType(std::uint8_t type, std::uint16_t area) 
 bool AI_TeamHasActivePlayer(std::uint32_t player) {
     const CGameData* world = g_aiMapWorld;
     const std::int32_t team = world->players[player].team;
-    for (std::size_t p = 0; p < kPlayers; ++p) {
-        if (world->players[p].active == 1 && world->players[p].team == team) {
+    for (const layout::Player& player : world->players) {
+        if (player.active == 1 && player.team == team) {
             return true;
         }
     }

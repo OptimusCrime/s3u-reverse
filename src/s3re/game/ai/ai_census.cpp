@@ -103,9 +103,8 @@ S3RE_METHOD(0x005546c0, ai::AiLandEvaluation::SumAllCells);
 
 // 0x5546c0: Fills in the neighbourhood sums of every cell of the land evaluation grid.
 void ai::AiLandEvaluation::SumAllCells() {
-    const auto* evaluation = this;
-    for (std::uint32_t y = 0; y < evaluation->height; ++y) {
-        for (std::uint32_t x = 0; x < evaluation->width; ++x) {
+    for (std::uint32_t y = 0; y < height; ++y) {
+        for (std::uint32_t x = 0; x < width; ++x) {
             GridSumAround(x, y);
         }
     }

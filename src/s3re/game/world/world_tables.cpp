@@ -169,8 +169,7 @@ void CGameData::QueueMarkedTileNoOwner(std::uint32_t x, std::uint32_t y) {
 // 0x4fee00: Counts down the world's timers by one; timers that run out are removed. Called once per simulation update;
 // probably drives delayed actions.
 void CGameData::CountDownTimers() {
-    for (std::uint32_t list = 0; list < kTimerLists; ++list) {
-        NotificationTimer* const timers = notification_timers[list];
+    for (auto& timers : notification_timers) {
         for (std::uint32_t i = 0; i < kTimersPerList; ++i) {
             std::int32_t& timer = timers[i].countdown;
             if (timer == 0) {
@@ -197,8 +196,8 @@ void CGameData::CountDownTimers() {
 void CGameData::AddPileClaim(std::uint32_t settler, std::uint32_t pile) {
     const auto settler16 = static_cast<std::uint16_t>(settler);
     const auto pile16 = static_cast<std::uint16_t>(pile);
-    for (std::uint32_t slot = 0; slot < kPileClaimCount; ++slot) {
-        if (pile_claims[slot].pile == pile16 && pile_claims[slot].settler == settler16) {
+    for (layout::PileClaim& claim : pile_claims) {
+        if (claim.pile == pile16 && claim.settler == settler16) {
             return;
         }
     }

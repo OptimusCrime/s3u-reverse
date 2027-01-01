@@ -429,8 +429,7 @@ JobResult CarrierDeliver(SettlerContext& ctx) {
         }
     } else {
         // 0x4ec381: the input pile whose good it carries.
-        for (std::uint32_t input = 0; input < 3; ++input) {
-            const std::uint32_t pile = building.piles[input];
+        for (const std::uint32_t pile : building.piles) {
             if (settler.slot == Value(PileAt(world, pile).good)) {
                 world->AddGoodsToPile(pile);
                 break;

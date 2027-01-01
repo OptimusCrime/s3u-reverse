@@ -33,8 +33,6 @@ using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 // Player::race of a player of g_aiWorld (the number is not range-checked).
 Race PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[number].race; }
 
-bool HasBasicEconomy() { return AI_HasBasicEconomy() != 0; }
-
 // The stage-1 entry of a per-race stock table (not range-checked: the
 // original's address arithmetic, wrapping).
 std::uint8_t StockEntry(const std::uint8_t (&table)[4][5], Race race) {
@@ -46,7 +44,7 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
                     EmergencyFn emergency) {
     const auto shortFlag = [isShort] { return g_aiPlayerData->*isShort; };
     bool on = false;
-    if (stock < static_cast<std::uint8_t>(entry / kShortBelow) && shortFlag() == 0 && !HasBasicEconomy()) {
+    if (stock < static_cast<std::uint8_t>(entry / kShortBelow) && shortFlag() == 0 && !AI_HasBasicEconomy()) {
         on = true;
     } else if (static_cast<std::int32_t>(stock) <= entry / kEnoughAbove || shortFlag() == 0) {
         return;

@@ -1133,9 +1133,9 @@ void SendCarrier(CGameData* world, Area& area, std::uint32_t carrierNumber, std:
         }
         return;
     }
-    for (std::uint32_t slot = 0; slot < 3; ++slot) {
-        if (good == Value(PileAt(world, building.piles[slot]).good)) {
-            world->PileIncAmountComing(building.piles[slot]);
+    for (const std::uint16_t pile : building.piles) {
+        if (good == Value(PileAt(world, pile).good)) {
+            world->PileIncAmountComing(pile);
             return;
         }
     }

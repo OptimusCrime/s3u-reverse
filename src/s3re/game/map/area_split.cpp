@@ -273,8 +273,8 @@ void CGameData::InitArea(std::uint32_t area, std::uint32_t player) {
             AreaBytes(r, array)[i] = 0;
         }
     }
-    for (std::uint32_t i = 0; i < kAreaSettlerListCount; ++i) {
-        r.settlers_by_type[i] = 0;
+    for (std::uint16_t& count : r.settlers_by_type) {
+        count = 0;
     }
     for (std::uint32_t i = 0; i < kAreaCount51; ++i) {
         r.condition_enabled[i] = 0;
@@ -387,8 +387,8 @@ void CGameData::MergeAreaContents(std::uint32_t into, std::uint32_t from) {
         }
         a.setting_241 = b.setting_241;
     }
-    for (std::uint32_t i = 0; i < kAreaCount51; ++i) {
-        a.counters_278[i] = 0;
+    for (std::uint16_t& count : a.counters_278) {
+        count = 0;
     }
 }
 
@@ -584,8 +584,8 @@ void CGameData::SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32
 
 // 0x4ff3c0: The area's workshops start to count anew how many of each kind of tool and weapon they made.
 void CGameData::ClearAreaGoodsMade(std::uint32_t area) {
-    for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
-        areas[area].goods_made[i] = 0;
+    for (std::uint8_t& made : areas[area].goods_made) {
+        made = 0;
     }
 }
 

@@ -125,7 +125,6 @@ S3RE_METHOD(0x005548b0, ai::AiLandEvaluation::ReevaluateAroundTile);
 // above 250 (original quirk, kept: 250 gives 125, 251 gives 250), trees and stream tiles as the count (at most 250),
 // the lands in percent.
 void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX, std::uint32_t cellY) {
-    const auto* evaluation = this;
     auto* cell = GridCell(cellX, cellY);
     CellTally tally;
     std::uint16_t flags = kCellFlagsStart;
@@ -156,7 +155,7 @@ void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX, std::uint32_t cellY
     cell->stones = StoredAmount(tally.stones);
     cell->trees = StoredCount(tally.trees);
     cell->stream_tiles = StoredCount(tally.stream_tiles);
-    const std::uint32_t divisor = evaluation->tiles_per_cell;
+    const std::uint32_t divisor = tiles_per_cell;
     cell->grain_land_percent = static_cast<std::uint8_t>(tally.grain_land * 100 / divisor);
     cell->wine_land_percent = static_cast<std::uint8_t>(tally.wine_land * 100 / divisor);
     cell->rice_land_percent = static_cast<std::uint8_t>(tally.rice_land * 100 / divisor);
@@ -166,9 +165,8 @@ void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX, std::uint32_t cellY
 
 // 0x5540a0: Evaluates every cell of the land evaluation grid (when the grid is made at the start of a game).
 void ai::AiLandEvaluation::EvaluateAllCells() {
-    const auto* evaluation = this;
-    for (std::uint32_t x = 0; x < evaluation->width; ++x) {
-        for (std::uint32_t y = 0; y < evaluation->height; ++y) {
+    for (std::uint32_t x = 0; x < width; ++x) {
+        for (std::uint32_t y = 0; y < height; ++y) {
             GridCell(x, y);
             EvaluateCell(x, y);
         }
@@ -178,26 +176,25 @@ void ai::AiLandEvaluation::EvaluateAllCells() {
 // 0x5547a0: Keeps the land evaluation up to date a little at a time: each computer player step goes on by at most 64
 // cells of the grid, until 4 whose centre tile has an owner were re-evaluated.
 void ai::AiLandEvaluation::UpdateNextCells() {
-    auto* evaluation = this;
     std::uint32_t visited = 0, updated = 0;
     do {
         if (visited >= kMaxCellsVisited) {
             break;
         }
         ++visited;
-        if (++evaluation->cursor_x == evaluation->width) {
-            evaluation->cursor_x = 0;
-            if (++evaluation->cursor_y == evaluation->height) {
-                evaluation->cursor_y = 0;
+        if (++cursor_x == width) {
+            cursor_x = 0;
+            if (++cursor_y == height) {
+                cursor_y = 0;
             }
         }
-        const auto owner = AI_CellCentreOwner(evaluation->cursor_x, evaluation->cursor_y);
+        const auto owner = AI_CellCentreOwner(cursor_x, cursor_y);
         if (owner == kNoOwner16 || owner == kNoOwner8) {
             continue;
         }
         ++updated;
-        EvaluateCell(evaluation->cursor_x, evaluation->cursor_y);
-        GridSumAround(evaluation->cursor_x & 0xffff, evaluation->cursor_y & 0xffff);
+        EvaluateCell(cursor_x, cursor_y);
+        GridSumAround(cursor_x & 0xffff, cursor_y & 0xffff);
     } while (updated < kMaxCellsUpdated);
 }
 
@@ -227,11 +224,8 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 // 0x5548b0: Re-evaluates the land around a tile (after a building there was finished or removed, or its work area
 // changed), so the computer players see the changed resources.
 void ai::AiLandEvaluation::ReevaluateAroundTile(std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = this;
-    ForCellsAroundTile(evaluation, x, y,
-                       [this](std::uint32_t cellX, std::uint32_t cellY) { EvaluateCell(cellX, cellY); });
-    ForCellsAroundTile(evaluation, x, y,
-                       [this](std::uint32_t cellX, std::uint32_t cellY) { GridSumAround(cellX, cellY); });
+    ForCellsAroundTile(this, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) { EvaluateCell(cellX, cellY); });
+    ForCellsAroundTile(this, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) { GridSumAround(cellX, cellY); });
 }
 
 namespace {
@@ -415,7 +409,7 @@ bool AI_FewUnownedTilesNear(std::uint16_t x, std::uint16_t y) {
 
 // 0x5723a0: Records in the land evaluation grid which building types each player has in each cell (at the start of a
 // game; later the land events keep it up to date).
-std::uint32_t AI_MarkBuildingTypesInLandGrid() {
+void AI_MarkBuildingTypesInLandGrid() {
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
         const layout::Building* building = ai::BuildingOf(id, &end);
@@ -431,7 +425,6 @@ std::uint32_t AI_MarkBuildingTypesInLandGrid() {
         }
         bits[type >> 5] |= 1u << (type & 31);
     }
-    return end;
 }
 
 }  // namespace s3re::game

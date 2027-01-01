@@ -9,7 +9,7 @@
 namespace s3re::game {
 
 void AI_CountNodeBuildingsByType(std::uint16_t player, std::uint16_t area);
-std::uint32_t AI_CheckBasicEconomy(std::uint16_t player, ai::AiArea* data);
+bool AI_CheckBasicEconomy(std::uint16_t player, ai::AiArea* data);
 void AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
 bool AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
                         std::uint32_t player);

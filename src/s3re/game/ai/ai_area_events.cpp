@@ -271,7 +271,7 @@ void ai::AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t player) {
 
     AiArea& added = areas[player & 0xffff].emplace_back(std::move(record));
     AI_CountNodeBuildingsByType(player, area);
-    if (AI_CheckBasicEconomy(player, &added) == 0) {
+    if (!AI_CheckBasicEconomy(player, &added)) {
         added.candidate_values[Value(B::IronSmelter)] = kIronCountdown;
         added.candidate_values[Value(B::CoalMine)] = kCoalMineCountdown;
         added.candidate_values[Value(B::IronMine)] = kIronCountdown;

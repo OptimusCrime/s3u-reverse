@@ -32,8 +32,8 @@ bool AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, st
     WrappedPos position(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const auto buildingType = static_cast<std::uint16_t>(type);
     const auto limit = static_cast<std::uint16_t>(distance);
-    for (std::size_t id = 0; id < kMaxNotes; ++id) {
-        const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id].get());
+    for (const auto& slot : g_aiPlayer.get()->notes) {
+        const auto* note = static_cast<const RequestNote*>(slot.get());
         if (note == nullptr) {
             continue;
         }

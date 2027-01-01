@@ -94,8 +94,8 @@ void ai::AiLandEvaluation::Init() {
 
 // 0x572fa0: Whether the computer player has ordered forced production in an economy area (probably to get goods it
 // urgently needs). An area without a record would fault, as in the original.
-std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area) {
-    return g_aiLandEvaluation->FindArea(player, area)->force_production;
+bool AI_IsForceProduction(std::uint32_t player, std::uint32_t area) {
+    return g_aiLandEvaluation->FindArea(player, area)->force_production != 0;
 }
 
 }  // namespace s3re::game

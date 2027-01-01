@@ -56,8 +56,8 @@ S3RE_METHOD(0x00593f40, ai::AiArmyState::Reset);  // the constructor, which does
 // 0x571d00: Whether the computer player already has a building order for this type (or a ground request for another
 // type) in an economy area, probably so that it doesn't plan the same site twice.
 bool AI_HasSiteNoteInArea(std::uint16_t type, std::uint16_t area) {
-    for (std::size_t id = 0; id < kMaxNotes; ++id) {
-        const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id].get());
+    for (const auto& slot : g_aiPlayer.get()->notes) {
+        const auto* note = static_cast<const RequestNote*>(slot.get());
         if (note == nullptr) {
             continue;
         }
@@ -144,7 +144,7 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
 
 // 0x5720c0: Whether a computer player's node has its basic economy (a sawmill, woodcutters, a small tower and the
 // race's stone and forestry buildings), stored in the node.
-std::uint32_t AI_CheckBasicEconomy(std::uint16_t player, AiArea* data) {
+bool AI_CheckBasicEconomy(std::uint16_t player, AiArea* data) {
     const auto& counts = data->building_counts;
     // The race is compared as a word.
     const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[player].race);
@@ -164,7 +164,7 @@ std::uint32_t AI_CheckBasicEconomy(std::uint16_t player, AiArea* data) {
         }
     }
     data->basic_economy = ready ? 1 : 0;
-    return data->basic_economy;
+    return ready;
 }
 
 // 0x572420: Recounts the player's buildings per type in one of its economy areas (the economy agent's build decisions

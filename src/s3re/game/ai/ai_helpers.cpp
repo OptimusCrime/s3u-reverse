@@ -27,13 +27,7 @@ namespace {
 constexpr std::uint16_t kFreeSlot = 0xffff;
 // AI_AreaAlongRow looks at most this many tiles further in +x.
 constexpr int kAreaSearchSteps = 16;
-// x * 100 / 576 (the 3x3 cells of 64 tiles) as the compiler's multiply:
-// (x * 0x38e38e39) >> 39.
-constexpr std::uint32_t kDivide576Multiplier = 0x38e38e39u;
-constexpr std::uint32_t kDivide576Shift = 7;
 }  // namespace
-
-s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
 
 S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
 
@@ -161,7 +155,7 @@ void AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint3
 S3RE_METHOD(0x00554700, ai::AiLandEvaluation::GridCell);
 
 // 0x554700: The cell at (x, y) of a computer player's map evaluation grid (Cevaland, "evaluate land").
-s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCell(std::uint32_t x, std::uint32_t y) {
+ai::AiGridCell* ai::AiLandEvaluation::GridCell(std::uint32_t x, std::uint32_t y) {
     // The index wraps for any x, y (callers pass sign-extended coordinates left of or above the grid).
     const auto index = static_cast<std::int32_t>(y * width + x);
     return cells.data() + index;
@@ -249,10 +243,9 @@ S3RE_METHOD(0x00551910, ai::ComputerPlayer::DoomNote);
 // 0x551910: Marks a blackboard note of a computer player for deletion: adds its id to the player's doomed notes (up to
 // 50), which DeleteDoomedNotes deletes after the next active note's turn.
 std::uint32_t ai::ComputerPlayer::DoomNote(std::uint32_t id) {
-    auto* player = this;
-    const std::uint32_t added = AI_WordListInsert(id, player->doomed_notes, kDoomedNoteSlots);
-    if (added != 0) {
-        ++player->doomed_note_count;
+    const bool added = AI_WordListInsert(id, doomed_notes, kDoomedNoteSlots);
+    if (added) {
+        ++doomed_note_count;
     }
     return added;
 }
@@ -260,7 +253,7 @@ std::uint32_t ai::ComputerPlayer::DoomNote(std::uint32_t id) {
 S3RE_METHOD(0x00554730, ai::AiLandEvaluation::GridCellWrapped);
 
 // 0x554730: A cell of a computer player's map evaluation grid, with the coordinates wrapped around the grid size.
-s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellWrapped(std::uint32_t x, std::uint32_t y) {
+ai::AiGridCell* ai::AiLandEvaluation::GridCellWrapped(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t row = y % height;
     const std::uint32_t column = x % width;
     return cells.data() + (row * width + column);
@@ -271,8 +264,7 @@ S3RE_METHOD(0x00554530, ai::AiLandEvaluation::GridSumAround);
 // 0x554530: Sums the evaluation values of the 3x3 grid cells around a cell into it (probably how good the surroundings
 // of a place are for a building), three of them scaled to percentages.
 void ai::AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = this;
-    auto* cell = static_cast<AiGridCell*>(GridCell(x & 0xffff, y & 0xffff));
+    auto* cell = GridCell(x & 0xffff, y & 0xffff);
     cell->trees_around = 0;
     cell->stones_around = 0;
     for (std::uint16_t& sum : cell->resources_around) {
@@ -281,36 +273,31 @@ void ai::AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
     cell->grain_land_around = 0;
     cell->wine_land_around = 0;
     cell->rice_land_around = 0;
-    std::uint32_t sumB = 0, sumC = 0, sumD = 0;
+    std::uint32_t grain = 0, wine = 0, rice = 0;
     for (std::uint32_t i = 0; i < 3; ++i) {
         for (std::uint32_t j = 0; j < 3; ++j) {
             const auto cx = static_cast<std::int16_t>(i + x - 1);
             const auto cy = static_cast<std::int16_t>(j + y - 1);
-            if (cx < 0 || static_cast<std::uint32_t>(static_cast<std::int32_t>(cx)) >= evaluation->width || cy < 0 ||
-                static_cast<std::uint32_t>(static_cast<std::int32_t>(cy)) >= evaluation->height) {
+            if (cx < 0 || static_cast<std::uint32_t>(static_cast<std::int32_t>(cx)) >= width || cy < 0 ||
+                static_cast<std::uint32_t>(static_cast<std::int32_t>(cy)) >= height) {
                 continue;
             }
-            const auto* other = static_cast<const AiGridCell*>(
-                GridCell(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
+            const auto* other = GridCell(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy));
             cell->trees_around = static_cast<std::uint8_t>(cell->trees_around + other->trees);
             cell->stones_around = static_cast<std::uint16_t>(cell->stones_around + other->stones);
             for (std::size_t k = 0; k < 6; ++k) {
                 cell->resources_around[k] = static_cast<std::uint16_t>(cell->resources_around[k] + other->resources[k]);
             }
-            sumB += other->grain_land_percent;
-            sumC += other->wine_land_percent;
-            sumD += other->rice_land_percent;
+            grain += other->grain_land_percent;
+            wine += other->wine_land_percent;
+            rice += other->rice_land_percent;
         }
     }
-    std::uint32_t low = 0;
-    const auto percent = [&low](std::uint32_t sum) {
-        const std::uint64_t product = static_cast<std::uint64_t>(sum * 100u) * kDivide576Multiplier;
-        low = static_cast<std::uint32_t>(product);
-        return static_cast<std::uint8_t>((product >> 32) >> kDivide576Shift);
-    };
-    cell->grain_land_around = percent(sumB);
-    cell->wine_land_around = percent(sumC);
-    cell->rice_land_around = percent(sumD);
+    // (Divided as if the values were numbers of tiles in nine cells of 64, not percentages.)
+    const auto percent = [](std::uint32_t sum) { return static_cast<std::uint8_t>(sum * 100 / (9 * 64)); };
+    cell->grain_land_around = percent(grain);
+    cell->wine_land_around = percent(wine);
+    cell->rice_land_around = percent(rice);
 }
 
 S3RE_METHOD(0x0055b770, ai::AiAgentData::Reset);

@@ -55,8 +55,8 @@ void SendWorkArea(std::uint32_t id, const SitePlace& at) {
 
 void Destroy(std::uint32_t id) { AI_SendDestroyBuilding(id, g_aiPlayerNumber); }
 
-// Resources next to the player's own fields: moves `at` there (0: none).
-std::uint32_t FindNearOwnFields(bool woodcutter, SitePlace& at) {
+// Resources next to the player's own fields: moves `at` there (false: none).
+bool FindNearOwnFields(bool woodcutter, SitePlace& at) {
     return woodcutter ? AI_FindTreesNearOwnFields(&at.x, &at.y) : AI_FindStonesNearOwnFields(&at.x, &at.y);
 }
 

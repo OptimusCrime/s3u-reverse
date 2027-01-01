@@ -8,7 +8,7 @@
 
 namespace s3re::game {
 
-bool AI_LoadGlobals(fileformats::CMapFile* file);
-std::uint32_t AI_SaveGlobals(fileformats::CMapFile* file);
+bool AI_LoadState(fileformats::CMapFile* file);
+void AI_SaveState(fileformats::CMapFile* file);
 
 }  // namespace s3re::game

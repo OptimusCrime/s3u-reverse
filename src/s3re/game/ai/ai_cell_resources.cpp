@@ -286,10 +286,10 @@ bool IsFieldBuilding(BuildingType art) {
 }
 
 // The shared search of AI::FindTreesNearOwnFields / AI::FindStonesNearOwnFields.
-std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones, std::uint32_t maxDistance) {
+bool FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones, std::uint32_t maxDistance) {
     const auto area = AI_AreaAlongRow(*x, *y);
     if (area == kNoArea) {
-        return 0;
+        return false;
     }
     std::uint32_t error = 0;
     std::uint32_t id = 0;
@@ -316,10 +316,10 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
         *y = building->work_y;
         const std::uint8_t player = stones ? building->owner : g_aiPlayerNumber.get();
         if (AI_FindResourceCellAround(x, y, player, stones ? kGoodsStone : kGoodsLog)) {
-            return 1;
+            return true;
         }
     } while (error == 0);
-    return 0;
+    return false;
 }
 
 }  // namespace
@@ -327,12 +327,12 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
 // 0x59a260: Finds trees next to the computer player's farms, vineyards or rice farms near a tile (x, y: changed to the
 // work area found), as a work area for a woodcutter (probably to clear the trees off the field land). The search goes
 // on from the work point just tried.
-std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
+bool AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
     return FindNearOwnFields(x, y, /*stones=*/false, kTreeSearchDistance);
 }
 
 // 0x59a7a0: The same for stones, as a work area for a stonecutter.
-std::uint32_t AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
+bool AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y) {
     return FindNearOwnFields(x, y, /*stones=*/true, kStoneSearchDistance);
 }
 

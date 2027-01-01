@@ -69,8 +69,8 @@ S3RE_FUNCTION(0x00572370, AI_CountPlayersTakingPart);
 std::uint32_t AI_CountPlayersTakingPart() {
     const CGameData* world = g_aiWorld;
     std::uint32_t count = 0;
-    for (std::size_t p = 0; p < kPlayers; ++p) {
-        if (world->players[p].active != 0) {
+    for (const layout::Player& player : world->players) {
+        if (player.active != 0) {
             ++count;
         }
     }

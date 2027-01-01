@@ -54,57 +54,48 @@ std::uint32_t RemoveFromList(std::uint32_t id, std::uint16_t* list, std::size_t 
 S3RE_METHOD(0x005517f0, ai::ComputerPlayer::AddRootNote);
 
 // 0x5517f0: Records a note without a parent as one of the computer player's root notes (its top-level goals, probably).
-void ai::ComputerPlayer::AddRootNote(std::uint32_t id) {
-    ComputerPlayer* player = this;
-    AddToList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
-}
+void ai::ComputerPlayer::AddRootNote(std::uint32_t id) { AddToList(id, root_notes, kRootNoteSlots, root_note_count); }
 
 S3RE_METHOD(0x00551820, ai::ComputerPlayer::RemoveRootNote);
 
 // 0x551820: Forgets a root note (when it is deleted).
 void ai::ComputerPlayer::RemoveRootNote(std::uint32_t id) {
-    ComputerPlayer* player = this;
-    RemoveFromList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
+    RemoveFromList(id, root_notes, kRootNoteSlots, root_note_count);
 }
 
 S3RE_METHOD(0x00551850, ai::ComputerPlayer::AddPendingNote);
 
 // 0x551850: Queues a new note for its handler, which DispatchPendingNotes calls on the next step.
 std::uint32_t ai::ComputerPlayer::AddPendingNote(std::uint32_t id) {
-    ComputerPlayer* player = this;
-    return AddToList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
+    return AddToList(id, pending_notes, kPendingNoteSlots, pending_note_count);
 }
 
 S3RE_METHOD(0x00551880, ai::ComputerPlayer::RemovePendingNote);
 
 // 0x551880: Takes a note off the queue of new notes (handled or deleted).
 void ai::ComputerPlayer::RemovePendingNote(std::uint32_t id) {
-    ComputerPlayer* player = this;
-    RemoveFromList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
+    RemoveFromList(id, pending_notes, kPendingNoteSlots, pending_note_count);
 }
 
 S3RE_METHOD(0x005518b0, ai::ComputerPlayer::AddActiveNote);
 
 // 0x5518b0: Adds a note to the computer player's active notes.
 void ai::ComputerPlayer::AddActiveNote(std::uint32_t id) {
-    ComputerPlayer* player = this;
-    AddToList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
+    AddToList(id, active_notes, kActiveNoteSlots, active_note_count);
 }
 
 S3RE_METHOD(0x005518e0, ai::ComputerPlayer::RemoveActiveNote);
 
 // 0x5518e0: Removes a note from the active notes.
 void ai::ComputerPlayer::RemoveActiveNote(std::uint32_t id) {
-    ComputerPlayer* player = this;
-    RemoveFromList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
+    RemoveFromList(id, active_notes, kActiveNoteSlots, active_note_count);
 }
 
 S3RE_METHOD(0x00551940, ai::ComputerPlayer::RemoveDoomedNote);
 
 // 0x551940: Removes an id from the notes to delete (which DoomNote fills).
 void ai::ComputerPlayer::RemoveDoomedNote(std::uint32_t id) {
-    ComputerPlayer* player = this;
-    RemoveFromList(id, player->doomed_notes, kDoomedNoteSlots, player->doomed_note_count);
+    RemoveFromList(id, doomed_notes, kDoomedNoteSlots, doomed_note_count);
 }
 
 // ---------------------------------------------------------------- activation
@@ -172,17 +163,16 @@ S3RE_METHOD(0x00582400, ai::BlackBoardNote::ResetLinks);
 // 0x582400: Clears a note's flags and type and unlinks it (no id, parent, sibling or children yet); part of setting up
 // a new note.
 void ai::BlackBoardNote::ResetLinks() {
-    BlackBoardNote* note = this;
-    note->flags = 0;
-    note->type = 0;
-    note->unk0a = 0;
-    note->unk0c = 0;
-    note->first_child = kNoNote;
-    note->next_sibling = kNoNote;
-    note->parent = kNoNote;
-    note->id = kNoNote;
-    note->handler = kNoAgent;
-    note->requester = kNoAgent;
+    flags = 0;
+    type = 0;
+    unk0a = 0;
+    unk0c = 0;
+    first_child = kNoNote;
+    next_sibling = kNoNote;
+    parent = kNoNote;
+    id = kNoNote;
+    handler = kNoAgent;
+    requester = kNoAgent;
 }
 
 S3RE_METHOD(0x005823e0, ai::BlackBoardNote::Init);
@@ -226,7 +216,7 @@ bool ai::BlackBoardNote::HasFlags(std::uint32_t bits) {
 S3RE_METHOD(0x005824d0, ai::BlackBoardNote::FindChildOfType);
 
 // 0x5824d0: Finds a child note of a given type (e.g. whether a house request already has a building order).
-s3re::game::ai::BlackBoardNote* ai::BlackBoardNote::FindChildOfType(std::uint32_t type) {
+ai::BlackBoardNote* ai::BlackBoardNote::FindChildOfType(std::uint32_t type) {
     std::uint16_t child = first_child;
     if (child == kNoNote) {
         return nullptr;
@@ -294,23 +284,22 @@ S3RE_METHOD(0x00551270, ai::ComputerPlayer::AddNote);
 // its handler (DispatchPendingNotes, next step).
 std::uint32_t ai::ComputerPlayer::AddNote(std::unique_ptr<BlackBoardNote> newNote, std::uint32_t parent,
                                           const BlackBoardAgent* requester) {
-    ComputerPlayer* player = this;
     AI_SetCurrentPlayer(this);
     std::uint16_t id = 0;
-    while (player->notes[id] != nullptr) {
+    while (notes[id] != nullptr) {
         if (++id == kMaxNotes) {
             return kMaxNotes - 1;  // all 300 ids taken: the note is lost
         }
     }
-    player->notes[id] = std::move(newNote);
-    BlackBoardNote* const note = player->notes[id].get();
+    notes[id] = std::move(newNote);
+    BlackBoardNote* const note = notes[id].get();
     note->id = id;
     const auto parentId = static_cast<std::uint16_t>(parent);
     if (parentId == kNoNote) {
         AddRootNote(id);
     } else {
         // In front of the parent's other children; the first child keeps whatever next_sibling it had.
-        BlackBoardNote* parentNote = player->notes[parentId].get();
+        BlackBoardNote* parentNote = notes[parentId].get();
         if (parentNote->first_child != kNoNote) {
             note->next_sibling = parentNote->first_child;
         }
@@ -337,14 +326,13 @@ S3RE_METHOD(0x00551330, ai::ComputerPlayer::DeleteNote);
 // its sub-requests): unlinks it, deletes its children first, drops it from the pending and active notes and destroys
 // the object.
 std::uint32_t ai::ComputerPlayer::DeleteNote(std::uint32_t id) {
-    ComputerPlayer* player = this;
     AI_SetCurrentPlayer(this);
-    std::unique_ptr<BlackBoardNote>& slot = player->notes[id & 0xffff];
+    std::unique_ptr<BlackBoardNote>& slot = notes[id & 0xffff];
     const BlackBoardNote* const note = slot.get();
     if (note == nullptr) {
         return id & 0xffff;
     }
-    UnlinkNote(player, note, id);
+    UnlinkNote(this, note, id);
     // Each child unlinks itself, so first_child moves on.
     while (note->first_child != kNoNote) {
         DeleteNote(note->first_child);
@@ -360,15 +348,14 @@ S3RE_METHOD(0x00551400, ai::ComputerPlayer::AddAgent);
 // 0x551400: Gives the computer player one of its agents (one per kind): stores it by kind and makes it the handler of
 // each note type it asks for that has none yet.
 void ai::ComputerPlayer::AddAgent(std::unique_ptr<BlackBoardAgent> newAgent) {
-    ComputerPlayer* player = this;
     AI_SetCurrentPlayer(this);
     BlackBoardAgent* const agent = newAgent.get();
-    player->agents[agent->kind] = std::move(newAgent);
+    agents[agent->kind] = std::move(newAgent);
     // Only the first `count` entries are written by the agent.
     std::uint16_t types[kMaxAgentNoteTypes];
     const std::uint16_t count = agent->GetNoteTypes(types);
     for (std::uint16_t k = 0; k < count; ++k) {
-        std::uint16_t& handler = player->handlers[types[k]];
+        std::uint16_t& handler = handlers[types[k]];
         if (handler == kNoAgent) {
             handler = agent->kind;
         }
@@ -386,16 +373,14 @@ void ai::ComputerPlayer::DeleteAgent(std::uint32_t kind) {
 S3RE_METHOD(0x00551510, ai::ComputerPlayer::DispatchNote);
 
 // 0x551510: Hands a new note to the agent that handles its type; a note that no agent handles is deleted.
-void ai::ComputerPlayer::DispatchNote(s3re::game::ai::BlackBoardNote* noteAddress) {
-    ComputerPlayer* player = this;
-    auto* note = noteAddress;
-    const std::uint16_t handler = player->handlers[note->type];
+void ai::ComputerPlayer::DispatchNote(BlackBoardNote* note) {
+    const std::uint16_t handler = handlers[note->type];
     if (handler == kNoAgent) {
         DeleteNote(note->id);
         return;
     }
     note->MarkDispatched();
-    player->agents[handler]->TakeNote(note);
+    agents[handler]->TakeNote(note);
 }
 
 S3RE_METHOD(0x005514c0, ai::ComputerPlayer::DispatchPendingNotes);
@@ -403,11 +388,10 @@ S3RE_METHOD(0x005514c0, ai::ComputerPlayer::DispatchPendingNotes);
 // 0x5514c0: Hands every note queued since the last step to its handler (UpdateBlackboard, once per computer-player
 // step).
 void ai::ComputerPlayer::DispatchPendingNotes() {
-    ComputerPlayer* player = this;
     AI_SetCurrentPlayer(this);
-    while (player->pending_notes[0] != kNoNote) {
-        const std::uint16_t id = player->pending_notes[0];
-        DispatchNote(player->notes[id].get());
+    while (pending_notes[0] != kNoNote) {
+        const std::uint16_t id = pending_notes[0];
+        DispatchNote(notes[id].get());
         RemovePendingNote(id);
     }
 }
@@ -427,15 +411,13 @@ S3RE_METHOD(0x005516e0, ai::ComputerPlayer::WorkOnNote);
 
 // 0x5516e0: Gives the handler of an active note a turn on it (unless the agent says it is busy), then deletes the notes
 // marked for deletion. A note whose type has no handler is left alone, and the deletions wait.
-void ai::ComputerPlayer::WorkOnNote(const s3re::game::ai::BlackBoardNote* noteAddress) {
-    ComputerPlayer* player = this;
-    const auto* note = noteAddress;
+void ai::ComputerPlayer::WorkOnNote(const BlackBoardNote* note) {
     if (note != nullptr) {
-        const std::uint16_t handler = player->handlers[note->type];
+        const std::uint16_t handler = handlers[note->type];
         if (handler == kNoAgent) {
             return;
         }
-        BlackBoardAgent* agent = player->agents[handler].get();
+        BlackBoardAgent* agent = agents[handler].get();
         if (agent->IsBusy() == 0) {
             agent->WorkOnNote(const_cast<BlackBoardNote*>(note));
         }
@@ -447,30 +429,28 @@ S3RE_METHOD(0x00551670, ai::ComputerPlayer::WorkOnNextActiveNote);
 
 // 0x551670: Works on the active notes round robin, one per computer-player step (UpdateBlackboard).
 void ai::ComputerPlayer::WorkOnNextActiveNote() {
-    ComputerPlayer* player = this;
     AI_SetCurrentPlayer(this);
     // The cursor is not range-checked: past the 100 entries the original reads on into the fields after them (only with a
     // full list).
-    const std::uint16_t* active = player->active_notes;
-    if (active[player->active_cursor] == kNoNote) {
-        player->active_cursor = 0;  // past the last active note: start again
+    const std::uint16_t* active = active_notes;
+    if (active[active_cursor] == kNoNote) {
+        active_cursor = 0;  // past the last active note: start again
     }
-    const std::uint16_t cursor = player->active_cursor;
+    const std::uint16_t cursor = active_cursor;
     const std::uint16_t id = active[cursor];
     if (id == kNoNote) {
         return;  // no active notes
     }
-    player->active_cursor = static_cast<std::uint16_t>(cursor + 1);
-    WorkOnNote(player->notes[id].get());
+    active_cursor = static_cast<std::uint16_t>(cursor + 1);
+    WorkOnNote(this->notes[id].get());
 }
 
 S3RE_METHOD(0x00551790, ai::ComputerPlayer::DeleteDoomedNotes);
 
 // 0x551790: Deletes the notes that were marked for deletion (DoomNote) since the last time.
 void ai::ComputerPlayer::DeleteDoomedNotes() {
-    ComputerPlayer* player = this;
-    while (player->doomed_notes[0] != kNoNote) {
-        const std::uint16_t id = player->doomed_notes[0];
+    while (doomed_notes[0] != kNoNote) {
+        const std::uint16_t id = doomed_notes[0];
         RemoveDoomedNote(id);
         DeleteNote(id);
     }
@@ -493,13 +473,12 @@ S3RE_METHOD(0x00550f30, ai::ComputerPlayer::Shutdown);
 // 0x550f30: Clears a computer player away (from its destructor): deletes every note tree and every agent and lets go of
 // the shared land evaluation.
 void ai::ComputerPlayer::Shutdown() {
-    ComputerPlayer* player = this;
     AI_SetCurrentPlayer(this);
-    while (player->root_notes[0] != kNoNote) {
-        DeleteNote(player->root_notes[0]);
+    while (root_notes[0] != kNoNote) {
+        DeleteNote(root_notes[0]);
     }
     for (std::uint32_t kind = 0; kind < kAgentKinds; ++kind) {
-        if (player->agents[kind] != nullptr) {
+        if (agents[kind] != nullptr) {
             DeleteAgent(kind);
         }
     }
@@ -523,14 +502,13 @@ S3RE_METHOD(0x00551a70, ai::ComputerPlayer::StartBestBuilding);
 // with the highest build priority to be built; when the economy lacks wood or stone, only a type that helps against it
 // (or a small tower).
 void ai::ComputerPlayer::StartBestBuilding() {
-    const ComputerPlayer* player = this;
-    const auto playerNumber = static_cast<std::uint8_t>(player->player);
-    const std::uint32_t area = player->area & 0xffff;
+    const auto playerNumber = static_cast<std::uint8_t>(this->player);
+    const std::uint32_t area = this->area & 0xffff;
     const auto sites = AI_CountSitesInArea(playerNumber, area);
     if (static_cast<std::uint16_t>(sites) >= kMaxConstructionSites) {
         return;
     }
-    const auto* data = player->data;
+    const auto* data = this->data;
     std::uint32_t bestType = kBuildingTypeCount;
     std::uint16_t bestPriority = 0;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
@@ -562,15 +540,14 @@ S3RE_METHOD(0x00582480, ai::BlackBoardNote::ReportToRequester);
 // 0x582480: A note reports back to the agent that asked for it, with the parent note, the note, a result (0 or 100 at
 // the callers) and a value, e.g. when a house request's sub-request is done.
 void ai::BlackBoardNote::ReportToRequester(std::uint32_t result, std::uint32_t value) {
-    BlackBoardNote* note = this;
-    if (note->requester == kNoAgent) {
+    if (this->requester == kNoAgent) {
         return;
     }
     ComputerPlayer* player = g_aiPlayer;
-    BlackBoardAgent* requester = player->agents[note->requester].get();
-    // (A root note has no requester: the original would read past the notes array.)
-    BlackBoardNote* parent = note->parent != kNoNote ? player->notes[note->parent].get() : nullptr;
-    requester->NoteReported(parent, note, result, value);
+    BlackBoardAgent* requester = player->agents[this->requester].get();
+    // (A note without a parent has none; the original would read past the notes array.)
+    BlackBoardNote* parent = this->parent != kNoNote ? player->notes[this->parent].get() : nullptr;
+    requester->NoteReported(parent, this, result, value);
 }
 
 S3RE_METHOD(0x00582510, ai::BlackBoardNote::ExecuteAtHandler);

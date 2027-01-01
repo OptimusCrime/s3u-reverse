@@ -59,7 +59,7 @@ std::uint16_t AI_CellCentreOwner(std::uint32_t cellX, std::uint32_t cellY) {
 S3RE_METHOD(0x00554770, ai::AiLandEvaluation::GridCellOfTile);
 
 // 0x554770: The land evaluation grid cell (8x8 tiles) that contains a tile.
-s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellOfTile(std::uint32_t x, std::uint32_t y) {
+ai::AiGridCell* ai::AiLandEvaluation::GridCellOfTile(std::uint32_t x, std::uint32_t y) {
     return GridCellWrapped((x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 

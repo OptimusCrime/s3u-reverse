@@ -47,8 +47,6 @@ bool HasToolsmith(std::uint8_t player, std::uint16_t area) {
     return AI_CountBuildings(player, Value(B::Toolsmith), area) != 0;
 }
 
-bool IsForceProduction(std::uint16_t player, std::uint16_t area) { return AI_IsForceProduction(player, area) != 0; }
-
 void LogDebugString(const char* text) { TellDebugger(text); }
 
 // (kind, value) of one SetAreaCondition command.
@@ -285,13 +283,13 @@ void AI_OrderMissingTools(std::uint16_t player, std::uint16_t area) {
             const auto goods = static_cast<std::uint8_t>(tool);
             const auto playerByte = static_cast<std::uint8_t>(player);
             AI_SendRaiseGoodsPriority(goods, playerByte, area);
-            if (!IsForceProduction(player, area)) {
+            if (!AI_IsForceProduction(player, area)) {
                 COMP_ForceProduction(player, area, true);
             }
         }
         needed = true;
     } while (error == 0);
-    if (!needed && IsForceProduction(player, area)) {
+    if (!needed && AI_IsForceProduction(player, area)) {
         COMP_ForceProduction(player, area, false);
     }
 }

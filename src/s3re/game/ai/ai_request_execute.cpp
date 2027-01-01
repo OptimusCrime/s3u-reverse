@@ -45,8 +45,8 @@ bool AI_IsAllowedBeforeBasicEconomy(std::uint32_t type) {
     if (data->basic_economy != 0) {
         return true;
     }
-    const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
-    if (AI_CheckBasicEconomy(player, data) != 0) {
+    const std::uint32_t player = g_aiPlayerNumber;
+    if (AI_CheckBasicEconomy(player, data)) {
         return true;
     }
     const CGameData* world = g_aiWorld;

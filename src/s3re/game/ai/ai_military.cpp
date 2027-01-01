@@ -470,15 +470,15 @@ void AttackPart(std::uint32_t player) {
 
 }  // namespace
 
-void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue, std::uint32_t reset);
+void AI_RunMilitary(CGameData* world, std::uint32_t player, MessageQueue* queue, bool reset);
 
 S3RE_FUNCTION(0x0058f990, AI_RunMilitary);
 S3RE_METHOD(0x0055ec10, AttackAgent::Run);
 
 // 0x58f990: The computer players' military turn: reacts to the world's events, then does one military task (hunts,
 // attacks, garrisons, patrols, or upkeep such as counting the settlers), chosen by step counters.
-void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQueue* queue, std::uint32_t reset) {
-    if ((reset & 0xff) != 0) {
+void AI_RunMilitary(CGameData* world, std::uint32_t player, MessageQueue* queue, bool reset) {
+    if (reset) {
         ResetMilitary();
         return;
     }
@@ -510,7 +510,7 @@ void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQ
 namespace {
 
 // T_ATTACK_AGENT::Run's catch (...): log, then the exception goes on.
-void RunMilitaryGuarded(MessageQueue* queue, std::uint32_t reset) {
+void RunMilitaryGuarded(MessageQueue* queue, bool reset) {
     try {
         AI_RunMilitary(g_aiWorld, g_aiPlayerNumber, queue, reset);
     } catch (...) {

@@ -188,7 +188,7 @@ JobResult FarmTakeInputs(SettlerContext& ctx, bool pileOutput, std::uint8_t anim
     if (!WantsWork(ctx)) {
         return WaitTen(ctx);
     }
-    if (HasInput(ctx, 1) && HasInput(ctx, 2) && !(pileOutput && !OutputHasRoom(ctx)) &&
+    if (HasInput(ctx, 1) && HasInput(ctx, 2) && (!pileOutput || OutputHasRoom(ctx)) &&
         ctx.Workplace().kind_bytes[4] < animals) {
         ReserveInput(ctx, 0);
         ReserveInput(ctx, 1);
