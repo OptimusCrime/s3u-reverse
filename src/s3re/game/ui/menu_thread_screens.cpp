@@ -12,6 +12,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/menu_states.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -32,24 +33,10 @@ namespace s3re::game {
 namespace {
 
 using menus::CDrawThread;
+using namespace menus;  // NOLINT: the menu states
 
 constexpr std::uint32_t kNoDefaultLine = 5473;  // 0x1561
 constexpr std::uint32_t kNoScreenLine = 5478;   // 0x1566
-
-// Menu states (+0x104), as in menu_thread_members.cpp.
-enum MenuState : std::uint32_t {
-    kStateMainMenu = 0,
-    kStateQuit = 1,
-    kStateConnection = 2,
-    kStateGameLaunch = 3,
-    kStateStartGame = 4,
-    kStateLobby = 7,
-    kStateCampaign = 16,
-    kStateLoadGame = 18,
-    kStateCredits = 19,
-    kStateBriefing = 21,
-    kStateCampaignEnd = 22,
-};
 
 // OnResultMessage's table (0x4944f4): the handler that gets the result in each
 // menu state 0..22.
@@ -58,14 +45,14 @@ bool ResultOfState(CDrawThread* self, std::uint32_t state, std::uint32_t code, s
     case kStateMainMenu: return self->OnMainMenuResult(code, argument);
     case kStateConnection: return self->OnConnectionResult(code, argument);
     case kStateGameLaunch: return self->OnGameLaunchResult(code, argument);
-    case 6: return self->OnLogonResult(code, argument);
+    case kStateLogon: return self->OnLogonResult(code, argument);
     case kStateLobby: return self->OnLobbyResult(code, argument);
     case 8: return self->OnScreen8Result(code, argument);
-    case 9: return self->OnGameSetupResult(code, argument);
-    case 14:
-    case 15: return self->OnGameEnded(code, argument);
+    case kStateGameSetup: return self->OnGameSetupResult(code, argument);
+    case kStateGameEnded:
+    case kStateCampaignGameEnded: return self->OnGameEnded(code, argument);
     case kStateCampaign: return self->OnCampaignResult(code, argument);
-    case 17: return self->OnCampaignSelectResult(code, argument);
+    case kStateNationSelect: return self->OnCampaignSelectResult(code, argument);
     case kStateLoadGame: return self->OnLoadGameResult(code, argument);
     case kStateCredits: return self->OnCreditsResult(code, argument);
     case kStateBriefing: return self->OnBriefingResult(code, argument);
@@ -207,13 +194,7 @@ bool menus::CDrawThread::OnGameLaunchResult(std::uint32_t code, std::uint32_t) {
 
 namespace {
 
-constexpr std::uint32_t kStateLogon = 6;
-constexpr std::uint32_t kStateGameSetup = 9;
-constexpr std::uint32_t kStateVideo = 10;
-constexpr std::uint32_t kStateNationSelect = 17;
-constexpr std::uint32_t kAmazonsVideos = 3;         // GetCDVideoDirectory's argument
-constexpr std::uint32_t kVideoErrorText = 0x900da;  // raw-ok: a text id
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
+constexpr std::uint32_t kAmazonsVideos = 3;  // GetCDVideoDirectory's argument
 constexpr std::int32_t kNoMission = -1;
 constexpr std::int32_t kAmazonsCampaignMission = 98;
 
@@ -231,24 +212,6 @@ enum MainMenuResult : std::uint32_t {
     kMainAmazonsCampaign = 23,
     kMainCredits = 24,
 };
-
-// Code 5 (0x494a76): the Amazons' intro video.
-void PlayAmazonsIntro(CDrawThread* self) {
-    self->after_video_state = kStateNationSelect;
-    self->menuState = kStateVideo;
-    Dialog_Shutdown();
-    const std::string file = g_config.get().GetCDVideoDirectory(kAmazonsVideos) + g_amazonsCampaignVideos.get()[0];
-    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(file);
-    if (static_cast<std::uint16_t>(code) == 0) {
-        return;
-    }
-    self->OnVideoFinished();
-    char text[0x800];
-    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
-                   code);
-    const std::string message(text);
-    self->ShowMessageBox(message, 1);
-}
 
 // Code 8 (0x494e5d): the lobby logon.
 void ShowLogon(CDrawThread* self) {
@@ -285,7 +248,9 @@ bool menus::CDrawThread::OnMainMenuResult(std::uint32_t code, std::uint32_t) {
         SetActualScreen(kStateNationSelect, NewScreen<CNationSelectDialog>(graphics.get(), this, variant));
         return true;
     }
-    case kMainAmazonsIntro: PlayAmazonsIntro(this); return true;
+    case kMainAmazonsIntro:
+        PlayCDVideo(kAmazonsVideos, g_amazonsCampaignVideos.get()[0], kStateNationSelect);
+        return true;
     case kMainGameSetup: {
         campaign_mission = kNoMission;
         lobby_origin = kOriginMainMenu;

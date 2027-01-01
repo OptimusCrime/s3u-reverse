@@ -10,8 +10,6 @@
 #include <cstdint>
 #include <string>
 
-namespace s3re::msvc6 {}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 // For a text without a caption.

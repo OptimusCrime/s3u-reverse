@@ -16,9 +16,12 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
+#include "game/ui/menu_states.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/framework/app_thread.h"
+#include "game/texts.h"
+#include "msvc6/format.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
@@ -37,6 +40,7 @@ namespace {
 
 using menus::CDrawer;
 using menus::CDrawThread;
+using namespace menus;  // NOLINT: the menu states
 
 constexpr std::uint32_t kEventDwords = 5;
 constexpr std::uint32_t kMessageExitMenus = 0x801;  // to the application's message thread
@@ -46,20 +50,8 @@ constexpr std::uint32_t kKeyMenu = 0x12;  // VK_MENU (Alt) does not end a video
 constexpr std::int32_t kMenuWidthFixed = 640;
 constexpr std::int32_t kMenuHeightFixed = 480;
 constexpr std::uint32_t kNoMission = 0xffffffffu;
-
-// Menu states (+0x104) and screens (SetActualScreen's first argument).
-enum MenuState : std::uint32_t {
-    kStateMainMenu = 0,
-    kStateQuit = 1,
-    kStateConnection = 2,
-    kStateGameLaunch = 3,
-    kStateStartGame = 4,
-    kStateLobby = 7,
-    kStateGameSetup = 9,
-    kStateVideo = 10,
-    kStateCampaign = 16,
-    kStateNationSelect = 17,
-};
+constexpr std::uint32_t kVideoErrorText = 0x900da;  // raw-ok: a text id
+constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 
 // Result codes of the dialogs (message +0xc).
 constexpr std::uint32_t kResultBack = 1;
@@ -313,13 +305,14 @@ bool menus::CDrawThread::OnGameSetupResult(std::uint32_t code, std::uint32_t) {
 // ---- Events, modal dialogs, message boxes ----
 
 // Takes the next menu event (5 dwords) from the event queue.
-ui::Message* menus::CDrawThread::PopEvent(ui::Message* out) {
+ui::Message menus::CDrawThread::PopEvent() {
     std::uint32_t event[kEventDwords];
     for (std::uint32_t& dword : event) {
         dword = *MessageQueue_Pop(event_queue);
     }
-    std::memcpy(out, event, sizeof(event));
-    return out;
+    ui::Message message;
+    std::memcpy(&message, event, sizeof(event));
+    return message;
 }
 
 // Tells the application (once) that the menus are done, with the way they ended.
@@ -394,6 +387,22 @@ void menus::CDrawThread::OnVideoFinished() {
     }
     SetActualScreen(after_video_state, std::move(dialog));
     Element()->Invalidate();
+}
+
+// Plays a video of one of the CD's video directories (GetCDVideoDirectory's argument), then goes to `stateAfter`; an
+// error code is shown in a message box.
+void menus::CDrawThread::PlayCDVideo(std::uint32_t directory, const std::string& name, std::uint32_t stateAfter) {
+    after_video_state = stateAfter;
+    menuState = kStateVideo;
+    Dialog_Shutdown();
+    const std::uint32_t code = MenuDrawer(this)->PlayVideo(g_config.get().GetCDVideoDirectory(directory) + name);
+    if (static_cast<std::uint16_t>(code) == 0) {
+        return;
+    }
+    OnVideoFinished();
+    char text[0x800];
+    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), graphics->TextAddress(kVideoErrorText, kAnyVariant), code);
+    ShowMessageBox(text, 1);
 }
 
 // Sets the menus' mouse cursor.

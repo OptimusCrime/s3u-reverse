@@ -16,6 +16,7 @@
 #include "game/framework/win32_timer.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "game/ui/menu_states.h"
 #include "game/ui/menus_layout.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
@@ -34,20 +35,11 @@ namespace s3re::game {
 namespace {
 
 using menus::CDrawThread;
+using namespace menus;  // NOLINT: the menu states
 
 constexpr std::uint32_t kLineActualScreen = 5130;
 constexpr std::uint32_t kTimerPeriod = 500;  // ms
 constexpr std::int32_t kDefaultCursor = 0;
-
-// Menu states (+0x104), as in menu_thread_screens.cpp.
-enum MenuState : std::uint32_t {
-    kStateMainMenu = 0,
-    kStateStartupCheck = 13,  // the constructor's default: the startup map is checked here
-    kStateGameEnded = 14,
-    kStateGameEndedAlt = 15,
-    kStateLoadGame = 18,
-    kStateStartupMap = 0x14,  // Update 0x493880 starts the `-map` map
-};
 
 void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
     if (!there) {
@@ -63,15 +55,15 @@ std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
     gfx::CGraphicsData* const graphics = thread->graphics.get();
     switch (thread->menuState) {
     case kStateGameEnded:
-    case kStateGameEndedAlt: return NewScreen<CGameStatsDialog>(graphics);
+    case kStateCampaignGameEnded: return NewScreen<CGameStatsDialog>(graphics);
     case kStateLoadGame: return NewScreen<CLoadGameDialog>(graphics, thread);
     default: break;
     }
-    if (thread->menuState == kStateStartupCheck && HasStartupMap()) {
+    if (thread->menuState == kStateStartup && HasStartupMap()) {
         thread->menuState = kStateStartupMap;
     }
     std::unique_ptr<ui::CDialog> screen = NewScreen<CMainMenu>(graphics, thread);
-    if (thread->menuState == kStateStartupCheck && static_cast<std::uint8_t>(g_config.get().GetByte60()) == 0) {
+    if (thread->menuState == kStateStartup && static_cast<std::uint8_t>(g_config.get().GetByte60()) == 0) {
         thread->menuState = kStateMainMenu;
     }
     return screen;

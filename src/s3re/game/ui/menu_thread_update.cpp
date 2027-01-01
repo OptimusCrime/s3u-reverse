@@ -18,6 +18,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
+#include "game/ui/menu_states.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
@@ -40,19 +41,8 @@ namespace {
 bool g_inStartupMapNewGame = false;
 
 using menus::CDrawThread;
+using namespace menus;  // NOLINT: the menu states
 using namespace ui::dialog;
-
-// Menu states (+0x104), as in menu_thread_screens.cpp.
-enum MenuState : std::uint32_t {
-    kStateMainMenu = 0,
-    kStateAfterNoCD = 1,  // no CD chosen: the menus end (ExitMenus(2))
-    kStateStartGame = 4,
-    kStateLobbyGame = 5,  // a lobby game is starting
-    kStateVideo = 10,
-    kStateStartup = 13,      // the constructor's default: the intro video
-    kStateMenusDone = 0x13,  // not waited in, always drawn
-    kStateStartupMap = 0x14,
-};
 
 constexpr std::uint32_t kExitStart = 1;  // ExitMenus codes
 constexpr std::uint32_t kExitCancel = 2;
@@ -64,32 +54,24 @@ constexpr std::uint32_t kStartMapCD = 14;             // PromptForCD's CD for th
 constexpr std::uint32_t kIntroCD = 1;                 // and for the intro video
 constexpr std::uint32_t kGoodsObjectiveMinutes = 60;  // NewGame's last argument
 constexpr std::uint32_t kIntroVideoDirectory = 0;     // GetCDVideoDirectory's argument
-constexpr std::uint32_t kVideoErrorText = 0x900da;    // raw-ok: a text id
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kWaitKindMenu = 6;        // App::WaitTime's kind
-constexpr std::uint8_t kEventCodeIgnored = 0x10;  // dropped when GameConfig::Byte58
-constexpr std::uint8_t kEventCodeTick = 0x30;     // sent on the timer / shared data's event
+constexpr std::uint32_t kWaitKindMenu = 6;            // App::WaitTime's kind
+constexpr std::uint8_t kEventCodeIgnored = 0x10;      // dropped when GameConfig::Byte58
+constexpr std::uint8_t kEventCodeTick = 0x30;         // sent on the timer / shared data's event
 constexpr std::uint32_t kNetStateGameStarts = 6;
 
 using Event = ui::Message;  // a menu event / message (its code: `type`)
 
 // CWin32WaitableBag::WaitFor(ms, throw): the signalled object, null on a timeout.
 
-ui::CScreen* ScreenPart(CDrawThread* self) { return self; }
-
-ui::CScreenElement* ScreenElement(CDrawThread* self) { return self->Element(); }
-
-void ExitMenus(CDrawThread* self, std::uint32_t code) { self->ExitMenus(code); }
-
-void ClearStartMap() { g_config.get().ClearStartMap(); }
-
 // Whether a CD path was chosen.
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) { return !self->PromptForCD(cd, 1).empty(); }
 
 using IntVector = containers::Vector<int>;
 
-// 0x4938ee..0x493bfb with the vectors built.
-void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& computers) {
+// Starts the `-map` map (0x4938ee).
+void StartStartupMap(CDrawThread* self) {
+    IntVector players;
+    IntVector computers;
     auto mapFile = std::make_unique<fileformats::CMapFile>(0);
     mapFile->Open(&g_config->StartMap(), 1);
     std::uint8_t hasComputer = 0;
@@ -116,49 +98,24 @@ void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& compu
     if (special) {
         self->campaign_mission = kSpecialMission;
         self->menuState = kStateStartGame;
-        ExitMenus(self, kExitStart);
+        self->ExitMenus(kExitStart);
         g_installedCdCopy0 = -1;
         g_installedCdCopy1 = -1;
         g_installedCd = -1;
         g_installedCdCopy3 = -1;
         g_installedCdCopy4 = -1;
-        ClearStartMap();
+        g_config->ClearStartMap();
     } else if (PromptForCD(self, kStartMapCD)) {
         self->campaign_mission = kNoMission;
         self->menuState = kStateStartGame;
-        ExitMenus(self, kExitStart);
-        ClearStartMap();
+        self->ExitMenus(kExitStart);
+        g_config->ClearStartMap();
     } else {
-        self->menuState = kStateAfterNoCD;
-        ExitMenus(self, kExitCancel);
+        self->menuState = kStateQuit;
+        self->ExitMenus(kExitCancel);
     }
-    ExitMenus(self, kExitStart);
-    ClearStartMap();
-}
-
-// The `-map` startup map.
-void StartStartupMap(CDrawThread* self) {
-    IntVector players;
-    IntVector computers;
-    StartStartupMapWith(self, players, computers);
-}
-
-// 0x493d46..0x493f99: the intro video; an error code in a message box.
-void PlayIntroVideo(CDrawThread* self) {
-    self->menuState = kStateVideo;
-    self->after_video_state = 0;
-    Dialog_Shutdown();
-    const std::string file = g_config.get().GetCDVideoDirectory(kIntroVideoDirectory) + texts::kIntroVideoFile.c_str();
-    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer.get())->PlayVideo(file);
-    if (static_cast<std::uint16_t>(code) == 0) {
-        return;
-    }
-    self->OnVideoFinished();
-    char text[0x800];
-    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
-                   code);
-    const std::string message(text);
-    self->ShowMessageBox(message, 1);
+    self->ExitMenus(kExitStart);
+    g_config->ClearStartMap();
 }
 
 // The start (state 13): the CD check and the intro video.
@@ -169,37 +126,30 @@ void StartupVideo(CDrawThread* self) {
         return;
     }
     if (PromptForCD(self, kIntroCD)) {
-        PlayIntroVideo(self);
+        self->PlayCDVideo(kIntroVideoDirectory, texts::kIntroVideoFile.c_str(), kStateMainMenu);
     } else {
-        self->menuState = kStateAfterNoCD;
-        ExitMenus(self, kExitCancel);
+        self->menuState = kStateQuit;
+        self->ExitMenus(kExitCancel);
     }
 }
-
-std::int32_t QueuedEvents(CDrawThread* self) { return self->event_queue->count; }
-
-bool ScreenHasMessages(CDrawThread* self) { return ScreenPart(self)->HasQueuedMessages(); }
-
-void SendToScreen(CDrawThread* self, const Event& event) { ScreenElement(self)->OnMessage(event); }
 
 // The screen's queued messages and the menu events.
 void DispatchEvents(CDrawThread* self, Event& event) {
     for (;;) {
-        if (QueuedEvents(self) == 0 && !ScreenHasMessages(self)) {
+        if (self->event_queue->count == 0 && !self->HasQueuedMessages()) {
             return;
         }
-        while (ScreenHasMessages(self)) {
-            ScreenPart(self)->ProcessQueuedMessage();
+        while (self->HasQueuedMessages()) {
+            self->ProcessQueuedMessage();
         }
-        if (QueuedEvents(self) == 0) {
+        if (self->event_queue->count == 0) {
             continue;
         }
-        Event popped;
-        event = *self->PopEvent(&popped);
+        event = self->PopEvent();
         if (static_cast<std::uint8_t>(g_config.get().Byte58()) != 0 && event.type == kEventCodeIgnored) {
             continue;
         }
-        SendToScreen(self, event);
+        self->Element()->OnMessage(event);
     }
 }
 
@@ -211,14 +161,14 @@ void FollowLobbyGame(CDrawThread* self) {
         const std::uint32_t cd = static_cast<std::uint32_t>(g_installedCdCopy3.get() | g_installedCdCopy0.get());
         if (self->IsCDPresent(cd)) {
             if (self->menuState != kStateLobbyGame) {
-                ExitMenus(self, kExitStart);
+                self->ExitMenus(kExitStart);
                 if (shared->online != 0) {
                     shared->UnlinkFromLobbyGame();
                 }
                 self->menuState = kStateLobbyGame;
             }
         } else {
-            ExitMenus(self, kExitCancel);
+            self->ExitMenus(kExitCancel);
         }
     }
 }
@@ -249,8 +199,7 @@ void MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
     }
 
     const void* signalled = nullptr;
-    if (self->menuState != kStateMenusDone && self->menuState != kStateStartGame &&
-        self->menuState != kStateLobbyGame) {
+    if (self->menuState != kStateCredits && self->menuState != kStateStartGame && self->menuState != kStateLobbyGame) {
         const std::uint32_t timeout = App_WaitTime(kWaitKindMenu);
         signalled = Win32_CWin32WaitableBag_WaitFor(&self->waits, timeout, 0);
     }
@@ -260,16 +209,16 @@ void MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
 
     if (signalled == &self->timer || signalled == self->shared->net_from_event) {
         event.type = kEventCodeTick;
-        SendToScreen(self, event);
+        self->Element()->OnMessage(event);
     }
 
     FollowLobbyGame(self);
 
-    if (!ScreenElement(self)->NeedsRedraw() && redraw == 0 && self->menuState != kStateMenusDone) {
+    if (!self->Element()->NeedsRedraw() && redraw == 0 && self->menuState != kStateCredits) {
         return;
     }
     if (self->menuState != kStateVideo) {
-        static_cast<menus::CDrawer*>(self->drawer.get())->DrawAndFlip(ScreenElement(self));
+        static_cast<menus::CDrawer*>(self->drawer.get())->DrawAndFlip(self->Element());
     }
 }
 

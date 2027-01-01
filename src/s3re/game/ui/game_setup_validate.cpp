@@ -20,8 +20,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::game::ui {}  // namespace s3re::game::ui
-
 namespace s3re::game {
 
 namespace {

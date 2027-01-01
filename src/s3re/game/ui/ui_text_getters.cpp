@@ -13,8 +13,6 @@
 
 namespace s3re::game {
 
-namespace {}  // namespace
-
 S3RE_METHOD(0x00420760, ui::CTextView::GetText);
 S3RE_METHOD(0x00418bc0, ui::CEditControl::GetTextW);
 S3RE_METHOD(0x00418a10, ui::CEditControl::GetText);

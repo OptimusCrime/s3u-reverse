@@ -15,8 +15,6 @@
 #include <cstdint>
 #include <initializer_list>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game::panel {
 
 namespace {

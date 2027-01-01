@@ -15,8 +15,6 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -29,8 +27,6 @@ constexpr std::uint32_t kDDBltFastWait = 0x10;
 using framework::CLandscapeSurface;
 
 }  // namespace
-
-namespace {}  // namespace
 
 S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
 

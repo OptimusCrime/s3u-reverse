@@ -100,7 +100,8 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
 
     bool IsCDPresent(std::uint32_t value);
     void OnVideoFinished();
-    ui::Message* PopEvent(ui::Message* out);
+    void PlayCDVideo(std::uint32_t directory, const std::string& name, std::uint32_t stateAfter);
+    ui::Message PopEvent();
     // the CD's path; empty: cancelled
     std::string PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck);
     std::uint32_t RunModalDialog(ui::CDialog* dialog);
@@ -111,7 +112,6 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
 
     void ExitMenus(std::uint32_t code);
 
-    bool OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
     bool OnSkipVideoMessage(ui::Message message);
 };
 
