@@ -283,7 +283,7 @@ struct LobbyClient : framework::CObject {
                          const framework::Guid* guid, std::uint32_t league, std::uint32_t build0, std::uint32_t build1,
                          std::uint32_t version, std::uint32_t entryFlags, const void* data, std::uint32_t size);
     void CreateGroup(const Group* group, const Group* parent);
-    void Forward_5cba60(std::uint32_t a0);
+    void AdjustConnectionTimeout(std::uint32_t timeout);
     Groups GetGroups();
     Player GetOwnPlayer();
     bool GetPatchInfos(const GameVersion& version, PatchInfos* infos);

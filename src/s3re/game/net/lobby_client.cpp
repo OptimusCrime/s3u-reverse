@@ -177,9 +177,11 @@ void lobby::LobbyClient::SendGameStatus(const lobby::Group* game, const std::str
     (Session(this))->SendGameStatus(game, a1, a2, a3, a4, a5);
 }
 
-S3RE_METHOD(0x005dd730, lobby::LobbyClient::Forward_5cba60);
+S3RE_METHOD(0x005dd730, lobby::LobbyClient::AdjustConnectionTimeout);
 
 // Changes the connection timeout of the lobby server, in milliseconds (the lobby manager sets one or ten minutes).
-void lobby::LobbyClient::Forward_5cba60(std::uint32_t a0) { (Session(this))->AdjustConnectionTimeout(a0); }
+void lobby::LobbyClient::AdjustConnectionTimeout(std::uint32_t timeout) {
+    Session(this)->AdjustConnectionTimeout(timeout);
+}
 
 }  // namespace s3re::game
