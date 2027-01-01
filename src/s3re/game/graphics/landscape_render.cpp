@@ -82,7 +82,7 @@ constexpr std::size_t kOddSetOffset = 0x301;  // the second set of a transition 
 
 struct TerrainTexture {
     std::uint8_t terrain;
-    std::uint8_t index;  // into table94
+    std::uint8_t index;  // into texture_starts
 };
 
 // One terrain: its texture (others: 17).
@@ -98,7 +98,7 @@ constexpr std::uint8_t kDefaultTerrainTexture = 0x11;
 struct PairTexture {
     std::uint8_t single;   // the terrain at one vertex
     std::uint8_t doubled;  // the terrain at the other two
-    std::uint8_t index;    // into table94
+    std::uint8_t index;    // into texture_starts
     bool after_merge;      // also looked up after merging three terrains
 };
 
@@ -134,8 +134,8 @@ constexpr std::uint8_t kMergedPairs[][2] = {
     {0x62, 0x63}, {0x10, 0x30}, {0x19, 0x1a}, {0x19, 0x1b}, {0x1a, 0x1b},
 };
 
-std::uint8_t* TextureStart(const CLandscapeSurface* self, std::uint32_t index) {
-    return static_cast<std::uint8_t* const*>(self->table94)[index];
+const std::uint8_t* TextureStart(const CLandscapeSurface* self, std::uint32_t index) {
+    return self->texels.data() + self->texture_starts[index];
 }
 
 // The three vertices' terrains: a and c are the two of one cell row's
@@ -194,7 +194,7 @@ void ChoosePair(const Terrains& t, PairChoice& pair) {
     }
 }
 
-std::uint8_t* PairTextureStart(const CLandscapeSurface* self, const PairChoice& pair, bool merged) {
+const std::uint8_t* PairTextureStart(const CLandscapeSurface* self, const PairChoice& pair, bool merged) {
     for (const PairTexture& entry : kPairTextures) {
         if (entry.single == pair.single && entry.doubled == pair.doubled && (entry.after_merge || !merged)) {
             return TextureStart(self, entry.index);
@@ -241,7 +241,7 @@ Texture ChooseTexture(const CLandscapeSurface* self, const DrawDataView* data, T
         merged = true;
     }
     ChoosePair(t, pair);
-    std::uint8_t* start = PairTextureStart(self, pair, merged);
+    const std::uint8_t* start = PairTextureStart(self, pair, merged);
     if ((((mapRow >> 1) + mapColumn) & 1) != 0) {
         start += kOddSetOffset;
     }
@@ -420,7 +420,7 @@ void FillTriangle(const Frame& f, Raster& r, const Texture& texture, std::int32_
     r.rightShade = r.leftShade;
     r.rightX = r.leftX;
     WrapRow(f, r, surfaceRow, line);
-    const auto* const shades = static_cast<const std::uint16_t*>(f.self->tableA4);
+    const auto* const shades = f.self->shades.data();
     while (lines > 0) {
         r.rightX += r.rightXStep;
         r.leftX += r.leftXStep;

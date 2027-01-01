@@ -57,7 +57,6 @@
 
 namespace s3re::game {
 // Our replacements called here.
-void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -198,12 +197,7 @@ framework::CSurface::~CSurface() noexcept(false) {
     }
 }
 
-framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) {
-    msvc6::GameOperatorDelete(table94);
-    msvc6::GameOperatorDelete(table9c);
-    msvc6::GameOperatorDelete(colours);
-    msvc6::GameOperatorDelete(tableA4);
-}
+framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) = default;
 
 // (The original's slot 2 is a jump to the base class's function, 0x54cbc0,
 // hooked in framework/forwarding_thunks.cpp.)
@@ -224,43 +218,26 @@ std::uint32_t framework::CLandscapeSurface::RestoreIfLost() { return COffscreenS
 
 namespace {
 
-struct LandscapeTable {
-    std::size_t field;  // offset in CLandscapeSurface
-    std::uint32_t bytes;
-    std::uintptr_t name;  // GameText address
-    std::uint32_t line;
-};
-
-void* GameNew(std::uint32_t bytes) { return msvc6::GameOperatorNew(bytes); }
+constexpr std::size_t kLandscapeTextures = 217;
+constexpr std::size_t kTexelBytes = 1000000;
+constexpr std::size_t kColours = 257;
+constexpr std::size_t kShades = 256 * 128;
 
 }  // namespace
 
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
-framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData) {
-    width = 0;
-    height = 0;
-    blit = nullptr;
-    unk88 = 0;
-    unk8c = 0;
-    graphics = graphicsData;
-    table9c = nullptr;
-    constexpr std::uint32_t kTextureStartsBytes = 217 * sizeof(void*);
-    static constexpr LandscapeTable kTables[] = {
-        {offsetof(CLandscapeSurface, table94), kTextureStartsBytes, texts::kPatternPointer.original(), 31},
-        {offsetof(CLandscapeSurface, table9c), 1000000, texts::kPatternData.original(), 33},
-        {offsetof(CLandscapeSurface, colours), 0x202, texts::kPalette.original(), 35},
-        {offsetof(CLandscapeSurface, tableA4), 0x10000, texts::kPalettenArray.original(), 37},
-    };
-    for (const LandscapeTable& table : kTables) {
-        void* const block = GameNew(table.bytes);
-        RawAt<void*>(this, table.field) = block;
-        if (block == nullptr) {
-            Win32_ThrowOutOfMemory(GameText(table.name).c_str(), texts::kLandscapeFile.c_str(),
-                                   static_cast<std::int32_t>(table.line));
-        }
-    }
-}
+framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData)
+    : width(0),
+      height(0),
+      blit(nullptr),
+      unk88(0),
+      unk8c(0),
+      graphics(graphicsData),
+      texture_starts(kLandscapeTextures),
+      texels(kTexelBytes),
+      colours(kColours),
+      shades(kShades) {}
 
 S3RE_METHOD(0x0054bd30, framework::CLandscapeSurface::CLandscapeSurface);
 

@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <string>
 #include <memory>
+#include <vector>
 
 namespace s3re::game::framework {
 
@@ -372,7 +373,7 @@ struct CPalette {
 // CLandscapeSurface (the map's terrain surface, Volker\landscape.cpp), derived
 // from DirectX::COffscreenSurface -> CSurface; 0xa8 bytes (operator new at
 // 0x42efb0). Constructor 0x54bd30: +0x90 = its argument (CDrawer's
-// CGraphicsData), the four tables allocated (sizes below).
+// CGraphicsData), the four tables allocated.
 struct CLandscapeSurface : COffscreenSurface {
     explicit CLandscapeSurface(gfx::CGraphicsData* graphicsData);  // 0x54bd30
     ~CLandscapeSurface() noexcept(false) override;                 // 0x54be70; slot 0: 0x54be40
@@ -392,11 +393,10 @@ struct CLandscapeSurface : COffscreenSurface {
     std::uint32_t unk88;           // +0x88 0 after the constructor
     std::uint32_t unk8c;           // +0x8c 0 after the constructor
     gfx::CGraphicsData* graphics;  // +0x90 (game/graphics/gfx_layout.h)
-    void* table94;                 // +0x94 new(0x364): per landscape texture 0..216 where its texels start in +0x9c
-    void* unk98;                   // +0x98 (not freed by the destructor)
-    void* table9c;                 // +0x9c new(1,000,000): the textures as colour slots, each after a type byte
-    void* colours;                 // +0xa0 new(0x202): uint16 colour slots 0..256 (Landscape_FindOrAddColour)
-    void* tableA4;                 // +0xa4 new(0x10000): per colour slot 128 shades of it (uint16 pixels)
+    std::vector<std::uint32_t> texture_starts;  // +0x94 per landscape texture 0..216 where it starts in `texels`
+    std::vector<std::uint8_t> texels;           // +0x9c the textures as colour slots, each after a type byte
+    std::vector<std::uint16_t> colours;         // +0xa0 colour slots 0..256 (Landscape_FindOrAddColour)
+    std::vector<std::uint16_t> shades;          // +0xa4 per colour slot 128 shades of it (pixels)
 };
 
 // DirectX::CDirectSound (vtable 0x65ceb8): the

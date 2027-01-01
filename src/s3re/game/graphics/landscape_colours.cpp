@@ -31,8 +31,6 @@ namespace {
 constexpr std::uint32_t kSlots = 256;  // colours in the landscape colour table
 constexpr std::uint32_t kLastSlot = kSlots - 1;
 
-std::uint16_t* ColourTable(CLandscapeSurface* self) { return static_cast<std::uint16_t*>(self->colours); }
-
 }  // namespace
 
 // Purpose: Builds a palette for drawing the landscape: returns the palette slot of a colour, adding the
@@ -42,7 +40,7 @@ std::uint32_t Landscape_FindOrAddColour(CLandscapeSurface* self, std::uint32_t c
     if (wanted == 0) {
         return 0;
     }
-    std::uint16_t* table = ColourTable(self);
+    std::vector<std::uint16_t>& table = self->colours;
     for (std::uint32_t slot = 1; slot < kSlots; ++slot) {
         if (table[slot] == wanted) {
             return slot;
@@ -56,7 +54,7 @@ std::uint32_t Landscape_FindOrAddColour(CLandscapeSurface* self, std::uint32_t c
         DebugLog(texts::kTooManyColours);
         slot = kLastSlot;  // the table is full: the last slot is overwritten
     }
-    ColourTable(self)[slot] = wanted;
+    table[slot] = wanted;
     return slot;
 }
 

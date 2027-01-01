@@ -51,6 +51,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <algorithm>
 
 namespace s3re::game {
 
@@ -212,12 +213,11 @@ void ConvertBorder(TextureWriter& w, Leftovers& left) {
 }
 
 // The 217 landscape textures into the texel buffer (+0x9c), with their
-// starts in table94.
+// starts.
 void ConvertTextures(CLandscapeSurface* self, Leftovers& left) {
-    auto* const starts = static_cast<std::uint8_t**>(self->table94);
-    TextureWriter w{self, nullptr, static_cast<std::uint8_t*>(self->table9c)};
+    TextureWriter w{self, nullptr, self->texels.data()};
     for (std::uint32_t id = 0; id < kTextures; ++id) {
-        starts[id] = w.out;
+        self->texture_starts[id] = static_cast<std::uint32_t>(w.out - self->texels.data());
         gfx::GfxDword slot{};
         // (the original constructs its GfxDword local with 0 first, 0x5fc540)
         gfx::GfxDword texture = *self->graphics->LandscapeTexturePointer(&slot, id);
@@ -256,8 +256,8 @@ void StorePixelFormat(const ddraw::SurfaceDesc& desc) {
 
 // Per colour slot 128 shades (the table +0xa4).
 void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const Leftovers& left) {
-    const auto* const colours = static_cast<const std::uint16_t*>(self->colours);
-    auto* const shades = static_cast<std::uint16_t*>(self->tableA4);
+    const std::vector<std::uint16_t>& colours = self->colours;
+    std::vector<std::uint16_t>& shades = self->shades;
     const std::uint32_t redMask = desc.pixel_format.red_mask;
     const std::uint32_t greenMask = desc.pixel_format.green_mask;
     // Channels: kept from the previous slot when the mask doesn't match.
@@ -375,7 +375,7 @@ std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, std::int32_t wid
         g_playerColours[i] = kDefaultPlayerColours[i];
     }
 
-    std::memset(self->colours, 0, kColourSlots * sizeof(std::uint16_t));
+    std::fill_n(self->colours.begin(), kColourSlots, static_cast<std::uint16_t>(0));
     Leftovers leftovers;
     ConvertTextures(self, leftovers);
     BuildShades(self, desc, leftovers);
