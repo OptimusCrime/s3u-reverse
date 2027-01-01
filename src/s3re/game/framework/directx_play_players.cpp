@@ -1,257 +1,97 @@
-// The network player classes of DirectX\Dplay.cpp (RTTI names; round 14):
-// DirectX::CLocalPlayer, the player this computer creates in a DirectPlay
-// session, with an event that DirectPlay signals when a message for it
-// arrives, and DirectX::CRemotePlayer, the record of another computer's
-// player. Both derive from DirectX::CPlayer (directx_play.cpp; layouts in
-// framework_layout.h). COM slots are byte offsets into IDirectPlay4A's
-// vtable; every failed call goes to ThrowIfDPFailed (0x5bb890, stdcall
-// (hr, where), which throws a CDirectPlayException); the original passes
-// &directPlay->play in ECX, which it ignores.
-//
-// CLocalPlayer (0x44 bytes; vtables 0x65ce70 (slots: 0 scalar deleting
-// destructor, 1 Clear, 3 Receive, 4 Send, 5 GetMessageCount, 6 Create),
-// 0x65ce60 at +0x2c (the Win32::CWaitable base: slot 0 Wait), 0x65ce54 at
-// +0x30 (its CWin32Handle)):
-//   CLocalPlayer() 0x5c1140: CPlayer() (0x5c0b50), CWin32Waitable(0, 0) on +0x2c
-//     (0x60bf50), messageEvent = 0, the three vtables; messageEvent = new
-//     (0x14) Win32::CEvent (0x60c510; null when operator new returns null:
-//     ThrowOutOfMemory("lpMessageEvent", Dplay.cpp, 495)); CEvent::Create(0,
-//     0, 0, 0) (0x60c530: an auto-reset event). EAX = this.
-//   scalar deleting destructor 0x5c1200 (flags) ret 4: ~CLocalPlayer, then
-//     operator delete on bit 0. EAX = this.
-//   ~CLocalPlayer 0x5c1220: the vtables; Clear (0x5c1350) when the player
-//     exists (id); the event deleted through slot 0 of its CWin32Handle part
-//     (+4) with 1; ~CWin32Waitable (0x60bfe0) on +0x30; ~CPlayer (0x5c0d20).
-//     EAX: ~CPlayer's.
-//   CreateWithDefaultFlags 0x5c12b0 (name, data, size) ret 0xc: slot 6
-//     (Create) with flags 0. EAX: its.
-//   Create (slot 6) 0x5c12d0 (const DPNAME* name, data, size, flags) ret
-//     0x10: IDirectPlay4::CreatePlayer(&id, name, the event's handle, data,
-//     size, flags) (slot 0x18), checked "CDirectPlay::DPCreatePlayer"; the
-//     names (short name +8 into name0c, long name +0xc into name1c;
-//     assign_cstr_or_empty 0x413d70); the waitable's handle = the event's
-//     handle, not owned (CWin32Handle::Set 0x60bf00). EAX: Set's.
-//   Clear (slot 1) 0x5c1350: DPDestroyPlayer(id) (0x5c0960) when the player
-//     exists; CPlayer::Clear (0x5c0ef0); CWin32Handle::Close on +0x30
-//     (0x60bf20). EAX: Close's.
-//   Receive (slot 3) 0x5c1380 (data, size*, from*) ret 0xc:
-//     IDirectPlay4::Receive(from, &to = id, DPRECEIVE_TOPLAYER, data, size)
-//     (slot 0x64); DPERR_NOMESSAGES: false; another result is checked
-//     ("CDirectPlay::DPReceive"), then true. EAX: 0 / 1.
-//   Send (slot 4) 0x5c13f0 (const CPlayer* to, flags, data, size) ret 0x10:
-//     IDirectPlay4::Send(id, to ? to->id : 0 (all players), flags, data,
-//     size) (slot 0x68), checked "CDirectPlay::DPSend". EAX: the check's.
-//   HasMessages 0x5c1440: slot 5 (GetMessageCount) != 0. EAX: 0 / 1.
-//   GetMessageCount (slot 5) 0x5c1450: IDirectPlay4::GetMessageCount(id,
-//     &count) (slot 0x44), checked "CDirectPlay::DPGetMessageCount". EAX:
-//     the count (its local starts as `this`, the slot of the saved ECX).
-//   Wait (CWin32Waitable slot 0; this = +0x2c) 0x5c1480 (timeout, throw) ret 8:
-//     true (EAX = 1) when messages are waiting (HasMessages on this - 0x2c);
-//     otherwise CWin32Waitable::Wait (0x60c060). EAX: its.
-//
-// CRemotePlayer (0x2c bytes, vtable 0x65ce90: 0 scalar deleting destructor,
-// 1 Clear (CPlayer's), 3 DestroyPlayer):
-//   scalar deleting destructor 0x5c14b0: ~CPlayer (through the thunk
-//     0x5bd9e0), operator delete on bit 0. EAX = this.
-//   CRemotePlayer(id, const DPNAME* name) 0x5c14d0 ret 8: CPlayer(), vtable,
-//     Set (0x5c1530). EAX = this.
-//   Set 0x5c1530 (id, name) ret 8: id; name0c = the short name, name1c =
-//     the long name. EAX: the second assign's.
-//   DestroyPlayer (slot 3) 0x5c1560: DPDestroyPlayer(id) when the player exists,
-//     then slot 1 (Clear). EAX: Clear's.
+// The network players of DirectX\Dplay.cpp: DirectX::CLocalPlayer, the player this computer creates in a session, with
+// an event that is signalled when a message for it arrives, and DirectX::CRemotePlayer, the record of another
+// computer's player. Layouts: local_player.h.
 
-#include "game/strings.h"
-#include "game/framework/running_session.h"
 #include "game/debug_log.h"
-#include "game/framework/direct_play.h"
 #include "game/framework/framework_layout.h"
-#include "game/globals.h"
+#include "game/framework/local_player.h"
+#include "game/framework/netsession_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
-#include "game/call.h"
-#include "game/framework/local_player.h"
-#include "game/framework/thread_layout.h"
-#include "msvc6/virtual_class.h"
 
-#include <array>
-#include <cstddef>
 #include <cstdint>
-#include <cstdio>
-#include <cstring>
-#include <initializer_list>
-#include <new>
+#include <optional>
+#include <span>
 #include <string>
-#include <vector>
 
 namespace s3re::game {
 
-// Our replacements called here.
-std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-
-namespace framework {}  // namespace framework
-
 namespace {
 
-using framework::CLocalPlayer;
-using framework::CPlayer;
-using framework::DirectPlayName;
-
-constexpr std::int32_t kNoMessages = static_cast<std::int32_t>(0x887700BEu);  // DPERR_NOMESSAGES
-constexpr std::uint32_t kReceiveToPlayer = 1;                                 // DPRECEIVE_TOPLAYER
-
-framework::DirectPlay4* Play(const CPlayer* player) { return player->directPlay->play; }
-
-std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
-    return DirectX_ThrowIfDPFailed(hr, where.c_str());
-}
-
-// The message event's handle (LobbyIdObject::GetId on its CWin32Handle part).
-// (LobbyIdObject::GetId 0x618250, shared by many classes, returns a number.)
-void* EventHandle(const CLocalPlayer* local) { return local->messageEvent->GetHandle(); }
-
-// The player's two names from a DPNAME (assign_cstr_or_empty: null -> "").
-void AssignNames(CPlayer* player, const DirectPlayName* name) {
-    player->name0c = OrEmpty(name->shortName);
-    player->name1c = OrEmpty(name->longName);
-}
-
-void DestroyIfExists(CPlayer* player) {
+void DestroyIfExists(const framework::CPlayer* player) {
     if (player->id != 0) {
-        player->directPlay->DPDestroyPlayer(player->id);
+        DebugLog(texts::kDPDestroyPlayerLog, player->id);  // (CDirectPlay::DPDestroyPlayer 0x5c0960)
+        player->session->Network().DestroyPlayer(player->id);
     }
-}
-
-// The constructor's event: new Win32::CEvent (null from operator new:
-// ThrowOutOfMemory), then CEvent::Create (an auto-reset event).
-void CreateMessageEvent(CLocalPlayer* local) {
-    local->messageEvent = new framework::CEvent();
-    local->messageEvent->Create(nullptr, 0, 0, nullptr);
-}
-
-// The destructor's first part: Clear when the player exists, then the
-// event deleted through slot 0 of its CWin32Handle part (+4) with 1.
-void ClearAndDeleteEvent(CLocalPlayer* local) {
-    if (local->id != 0) {
-        local->framework::CLocalPlayer::Clear();
-    }
-    delete local->messageEvent;
 }
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// DirectX::CLocalPlayer
-// ---------------------------------------------------------------------------
-
-framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEvent(nullptr) {
-    CreateMessageEvent(this);
+// 0x5c1140.
+framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEvent(new CEvent()) {
+    messageEvent->Create(nullptr, 0, 0, nullptr);
 }
 
-// Purpose: removes the local player from the session and frees its event.
-framework::CLocalPlayer::~CLocalPlayer() noexcept(false) { ClearAndDeleteEvent(this); }
-
-// Purpose: creates the local player in the session with no flags.
-void DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPlayer* self,
-                                                 const s3re::game::framework::DirectPlayName* name, const void* data,
-                                                 std::uint32_t size) {
-    self->Create(name, data, size, 0);
+framework::CLocalPlayer::~CLocalPlayer() noexcept(false) {
+    if (id != 0) {
+        framework::CLocalPlayer::Clear();
+    }
+    delete messageEvent;
 }
 
-// Purpose: creates the local player in the DirectPlay session; DirectPlay
-// then signals the message event when a message for it arrives.
-void framework::CLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size,
-                                     std::uint32_t flags) {
-    const std::int32_t hr = Play(this)->CreatePlayer(&id, name, EventHandle(this), data, size, flags);
-    ThrowIfFailed(hr, texts::kDPCreatePlayer);
-    AssignNames(this, name);
-    Set(EventHandle(this), 0);
+// Purpose: creates the player in the session; the object a thread waits for is its message event from now on.
+void framework::CLocalPlayer::Create(const std::string& shortName, const std::string& longName,
+                                     std::span<const std::uint8_t> data) {
+    id = session->Network().CreatePlayer(shortName, longName, data, messageEvent->GetHandle());
+    name0c = shortName;
+    name1c = longName;
+    Set(messageEvent->GetHandle(), 0);
 }
 
-// Purpose: removes the local player from the session and clears the record.
-std::uint32_t framework::CLocalPlayer::Clear() {
+// Purpose: takes the player out of the session and forgets it.
+void framework::CLocalPlayer::Clear() {
     DestroyIfExists(this);
     framework::CPlayer::Clear();
-    return framework::CWin32Handle::Close();
+    framework::CWin32Handle::Close();
 }
 
-// Purpose: takes the next message for the local player out of DirectPlay's
-// queue; false when there is none.
-std::uint32_t framework::CLocalPlayer::Receive(void* data, std::uint32_t* size, std::uint32_t* from) {
-    std::uint32_t to = id;
-    const std::int32_t hr = Play(this)->Receive(from, &to, kReceiveToPlayer, data, size);
-    if (hr == kNoMessages) {
-        return 0;
-    }
-    ThrowIfFailed(hr, texts::kDPReceive);
-    return 1;
+// Purpose: the next message for the player, if there is one.
+std::optional<host::Message> framework::CLocalPlayer::Receive(std::size_t room) {
+    return session->Network().Receive(id, room);
 }
 
-// Purpose: sends a message from the local player to one player or (null)
-// to all.
-std::uint32_t framework::CLocalPlayer::Send(const CPlayer* to, std::uint32_t flags, const void* data,
-                                            std::uint32_t size) {
-    const std::uint32_t toId = to != nullptr ? to->id : 0;
-    const std::int32_t hr = Play(this)->Send(id, toId, flags, data, size);
-    return ThrowIfFailed(hr, texts::kDPSend);
+// Purpose: sends a message to one player, or to all others (null).
+void framework::CLocalPlayer::Send(const CPlayer* to, std::span<const std::uint8_t> data) {
+    session->Network().Send(id, to != nullptr ? to->id : host::NetworkSession::kAllPlayers, data);
 }
 
-// Purpose: tells whether messages for the local player are waiting.
-std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self) {
-    return self->GetMessageCount() != 0 ? 1 : 0;
-}
+// Purpose: how many messages wait for the player.
+std::uint32_t framework::CLocalPlayer::GetMessageCount() { return session->Network().MessageCount(id); }
 
-// Purpose: the number of messages waiting for the local player.
-std::uint32_t framework::CLocalPlayer::GetMessageCount() {
-    std::uint32_t count = 0;
-    const std::int32_t hr = Play(this)->GetMessageCount(id, &count);
-    ThrowIfFailed(hr, texts::kDPGetMessageCount);
-    return count;
-}
-
-// Purpose: waits for a message for the local player (the waitable's
-// handle is the message event); returns at once when one is waiting.
+// Purpose: waits until a message for the player has come.
 std::uint32_t framework::CLocalPlayer::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
-    if ((DirectX_CLocalPlayer_HasMessages(this) & 0xFF) != 0) {
+    if (HasMessages()) {
         return 1;
     }
     return framework::CWin32Waitable::Wait(timeout, throwOnTimeout);
 }
 
 S3RE_METHOD(0x005c1220, framework::CLocalPlayer::~CLocalPlayer);
-S3RE_FUNCTION(0x005c12b0, DirectX_CLocalPlayer_CreateWithDefaultFlags);
 S3RE_METHOD(0x005c12d0, framework::CLocalPlayer::Create);
 S3RE_METHOD(0x005c1350, framework::CLocalPlayer::Clear);
 S3RE_METHOD(0x005c1380, framework::CLocalPlayer::Receive);
 S3RE_METHOD(0x005c13f0, framework::CLocalPlayer::Send);
-S3RE_FUNCTION(0x005c1440, DirectX_CLocalPlayer_HasMessages);
+S3RE_METHOD(0x005c1440, framework::CLocalPlayer::HasMessages);
 S3RE_METHOD(0x005c1450, framework::CLocalPlayer::GetMessageCount);
 S3RE_METHOD(0x005c1480, framework::CLocalPlayer::Wait);
 
-// ---------------------------------------------------------------------------
-// DirectX::CRemotePlayer
-// ---------------------------------------------------------------------------
-
-// Purpose: sets a remote player's id and names (from DirectPlay's DPNAME).
-void DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, std::uint32_t id, const DirectPlayName* name) {
-    CPlayer* const player = self;
-    player->id = id;
-    AssignNames(player, name);
-}
-
-// (A throw in Set destroys the CPlayer part, as the original's frame 0x646ef8.)
-framework::CRemotePlayer::CRemotePlayer(std::uint32_t playerId, const DirectPlayName* name) {
-    DirectX_CRemotePlayer_Set(this, playerId, name);
-}
-
-std::uint32_t framework::CRemotePlayer::DestroyPlayer() {
+// Purpose: throws another computer's player out of the session (the host only), then forgets it.
+void framework::CRemotePlayer::DestroyPlayer() {
     DestroyIfExists(this);
-    return Clear();
+    Clear();
 }
 
-// Purpose: removes a remote player from the session and clears the record.
-S3RE_METHOD(0x005c14d0, framework::CRemotePlayer::CRemotePlayer);
-S3RE_FUNCTION(0x005c1530, DirectX_CRemotePlayer_Set);
 S3RE_METHOD(0x005c1560, framework::CRemotePlayer::DestroyPlayer);
 
 }  // namespace s3re::game

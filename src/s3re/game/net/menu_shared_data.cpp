@@ -131,10 +131,8 @@ void MenuSharedData::RequestLeaveSession() {
     if (online != 0) {
         requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
     } else {
-        const void* const guid = session.GetInstance();
-        const bool noSession = std::memcmp(guid, &g_guidNull, sizeof(std::uint32_t[4])) == 0;
-        requested_state =
-            static_cast<std::int32_t>(noSession ? MenuNetState::kConnectionOpen : MenuNetState::kSessionSelected);
+        requested_state = static_cast<std::int32_t>(session.IsNone() ? MenuNetState::kConnectionOpen
+                                                                     : MenuNetState::kSessionSelected);
     }
     DebugLog(texts::kNetBufferedNew, processing_request, requested_state);
 }

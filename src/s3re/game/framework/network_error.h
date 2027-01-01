@@ -34,6 +34,7 @@ enum class NetworkError : std::uint32_t {
     kUnavailable = 0x887700fa,
     kCancelled = 0x88770118,
     kSessionLost = 0x88770136,
+    kNotConnected = 0x88770140,
     kClosedToNewPlayers = 0x8877014a,
     kInvalidPassword = 0x88770154,
 };

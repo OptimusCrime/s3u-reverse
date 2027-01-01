@@ -94,7 +94,6 @@ constexpr std::uint32_t kTypeLeft = 3;  // (the type 3 of re/structs.md: probabl
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 constexpr std::uint32_t kNoNetId = 0xffffffff;
-constexpr std::uint32_t kPlayerDataBytes = 0x400;
 constexpr std::uint32_t kTypeOpen = 0;  // an open (human) slot
 
 }  // namespace
@@ -106,10 +105,8 @@ S3RE_METHOD(0x004342a0, GameSettings::AddNetPlayer);
 // or the first open one) and tell the others; true when it got a slot.
 std::uint8_t GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_t netId) {
     const GameLock locked(&this->lock);
-    std::uint32_t size = kPlayerDataBytes;
-    alignas(4) std::uint8_t data[kPlayerDataBytes];
-    player->GetPlayerData(data, &size, 0);
-    lobby::CLMPlayerdata message(data, size);
+    const std::vector<std::uint8_t> data = player->GetPlayerData();
+    lobby::CLMPlayerdata message(data.data(), static_cast<std::uint32_t>(data.size()));
     const std::uint32_t team = is_savegame == 0 && by_clan != 0 ? FindTeamForClan(CLMPlayerdata_ClanPack(&message)) : 0;
 
     // The open slot for the player: a savegame's with the same id, by clan

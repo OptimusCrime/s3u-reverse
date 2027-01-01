@@ -19,6 +19,7 @@
 //   +0x98's slot 4 (+0xa0, 0, &packet, count * 4). With +0x88:
 //   DebugLog(0x69cb2c, +0x1d4[+0x9c], count * 4). EAX: unused.
 
+#include "game/net/message_bytes.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
@@ -96,7 +97,7 @@ void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessa
     const std::uint32_t size = count * 4;
     bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
-        local_player->Send(host_player, 0, packet.dwords, size);
+        local_player->Send(host_player, AsBytes(packet.dwords, size));
     }
     if (debug_log != 0) {
         DebugLog(texts::kNetBundleClientLog, player_steps[local_index], size);

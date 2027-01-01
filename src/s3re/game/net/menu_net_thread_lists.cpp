@@ -3,7 +3,7 @@
 // the thread's fields in menu_net_thread.cpp (+0x44 the CMenuSharedData,
 // layout in net/menu_shared_layout.h; +0x48 the CNetSession).
 //
-// Menus::CNetThread::RefreshConnectionShortcuts (0x00460120) () ret 0:
+// Menus::CNetThread::RefreshConnections (0x00460120) () ret 0:
 //   under the shared data's lock (GetLock 0x4672d0, CLock 0x60da00 /
 //   0x60da20): net state = kIdle; the session's connection list fetched
 //   into a local WCValOrderedVector<CConnectionShortcut> (0x46fca0, hidden
@@ -84,7 +84,6 @@ namespace s3re::game {
 
 namespace {
 
-using ShortcutVector = containers::Vector<framework::CConnectionShortcut>;
 using KeyVector = containers::Vector<unsigned short>;
 constexpr std::int32_t kNoPlayer = -1;
 constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text id
@@ -95,18 +94,20 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 }  // namespace
 
-S3RE_METHOD(0x00460120, menus::CNetThread::RefreshConnectionShortcuts);
+S3RE_METHOD(0x00460120, menus::CNetThread::RefreshConnections);
 S3RE_METHOD(0x00462650, menus::CNetThread::SendTypedKeys);
 S3RE_METHOD(0x00461a20, menus::CNetThread::ResetSessions);
 S3RE_METHOD(0x004653f0, menus::CFTPThread::ResponseText);
 
-// Purpose: Fetches the list of available connections (DirectPlay service
-// providers) for the multiplayer menu and stores it in the shared menu data.
-void menus::CNetThread::RefreshConnectionShortcuts() {
+// Purpose: Stores the list of available connections for the multiplayer menu in the shared menu data: TCP/IP, if this
+// computer has a network.
+void menus::CNetThread::RefreshConnections() {
     const menus::CNetThread* const thread = this;
     const GameLock locked(thread->shared->GetLock());
     thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-    thread->shared->shortcuts = thread->session->GetUsableConnections();
+    if (thread->shared->connections.empty() && host::HasNetwork()) {
+        thread->shared->connections.Append("Internet TCP/IP Connection For DirectPlay");  // (the name it always had)
+    }
     thread->shared->last_error = framework::NetworkError::kNone;
     thread->shared->status_text = kStatusConnectionsRefreshed;
 }

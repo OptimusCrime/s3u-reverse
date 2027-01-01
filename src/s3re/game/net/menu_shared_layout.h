@@ -15,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace s3re::game {
@@ -34,7 +35,7 @@ namespace s3re::game {
 enum class MenuNetState : std::int32_t {
     kNone = 0,             // offline (leave the lobby game)
     kIdle = 1,             // idle or error
-    kConnectionOpen = 2,   // a service provider opened, sessions enumerated
+    kConnectionOpen = 2,   // a connection opened, sessions looked for
     kSessionSelected = 3,  // a session chosen in the list
     kJoin = 4,             // join the chosen / lobby session
     kCreate = 5,           // host a new session
@@ -57,22 +58,23 @@ struct MenuSharedData {
     std::int32_t net_state = 0;                               // +0x008 written by the net thread (MenuNetState)
     std::int32_t requested_state = 0;                         // +0x00c the dialogs' request (MenuNetState)
     std::int32_t processing_request = -1;                     // +0x010 the request the net thread works on (-1: none)
-    std::uint8_t busy = 0;                                    // +0x014 inside a blocking DirectPlay call
-    containers::Vector<framework::CConnectionShortcut> shortcuts;         // +0x018
+    std::uint8_t busy = 0;                                    // +0x014 inside a blocking network call
+    containers::Vector<std::string> connections;              // +0x018 the names of the connections there are
     containers::SortedVector<framework::CRunningSession> sessions;        // +0x034
     containers::SortedPointerVector<framework::CPlayer> players;          // +0x050
     framework::NetworkError last_error = framework::NetworkError::kNone;  // +0x06c
     std::uint8_t error_flag = 0;                                          // +0x070
     framework::CLocalPlayer* unk074 = nullptr;                            // +0x074
-    std::uint32_t status_text = 0x90010;      // +0x078 text id (0x90010: error)  raw-ok: a text id
-    framework::CConnectionShortcut shortcut;  // +0x07c the connection in use
-    std::string text_bc;                      // +0x0bc
-    framework::CRunningSession session;       // +0x0cc the chosen session
-    std::string game_name;                    // +0x12c
-    std::string player_name;                  // +0x13c the player name (logon / session; OpenSession, CreateSession)
-    std::string password;                     // +0x14c the session password (was player_name, renamed wip/b1-part3)
-    std::uint8_t online = 0;                  // +0x15c logged in to the lobby
-    std::uint8_t unlinked = 0;                // +0x15d the lobby game already unlinked
+    std::uint32_t status_text = 0x90010;  // +0x078 text id (0x90010: error)  raw-ok: a text id
+    // +0x07c the connection in use: the computer whose sessions are looked for (empty: the local network); nullopt: none
+    std::optional<std::string> address;
+    std::string text_bc;                 // +0x0bc the address as last typed
+    framework::CRunningSession session;  // +0x0cc the chosen session
+    std::string game_name;               // +0x12c
+    std::string player_name;             // +0x13c the player name (logon / session; OpenSession, CreateSession)
+    std::string password;                // +0x14c the session password (was player_name, renamed wip/b1-part3)
+    std::uint8_t online = 0;             // +0x15c logged in to the lobby
+    std::uint8_t unlinked = 0;           // +0x15d the lobby game already unlinked
     s3re::game::lobby::LobbyClient* lobby_client;      // +0x160 (constructor argument)
     s3re::game::CLobbyManager* lobby_manager;          // +0x164 (constructor argument)
     lobby::Group lobby_group;                          // +0x168 LobbyClient::CGroup
@@ -91,7 +93,7 @@ struct MenuSharedData {
     std::uint32_t RequestCreateSessionTCP(const std::string* gameName, const std::string* playerName);
     void RequestJoinLobbyGame(lobby::Group* game, const std::string* password);
     void RequestLeaveSession();
-    std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const std::string* address);
+    std::uint32_t RequestOpenConnection(const std::string* typed);
     void SetNetError(framework::NetworkError error);
     void UnlinkFromLobbyGame();
     std::uint32_t Unlock();

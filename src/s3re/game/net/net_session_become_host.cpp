@@ -12,7 +12,7 @@
 // (0x434cb0, asked each time): GameSettings::DestroyPlayer(id, 1)
 // (0x434a00; marks the setup as type 3). Always: +0x101 = 1. The local
 // destroyed the same way. EAX: its destructor's (0x414590).
-// Probably DirectPlay's host migration while a game runs: the local player
+// Probably the host's migration while a game runs: the local player
 // becomes the host and the other players are marked as gone.
 //
 // The inlined operator[] paths for an index outside 0 .. length - 1 are
@@ -45,7 +45,7 @@ S3RE_METHOD(0x00470b40, net::NetSession::OnSessionLost);
 // Purpose: Probably called when the local player becomes the session's
 // host while the game runs: marks the game settings as host and every
 // other player as gone (once per session).
-void net::NetSession::OnSessionLost(const std::uint32_t* /*message*/) {
+void net::NetSession::OnSessionLost() {
     containers::SortedVector<int> ids;
     if (closed != 0 && became_host == 0) {
         remote_player = nullptr;

@@ -22,7 +22,7 @@
 //   the status text (+0x78) = 0x900aa.
 //   No error flag and not connected, request above the state (one step up,
 //   by the request):
-//     1 RefreshConnectionShortcuts 0x460120; 2 OpenConnection 0x4602d0(S by
+//     1 RefreshConnections 0x460120; 2 OpenConnection 0x4602d0(S by
 //     value, copy 0x5ba5f0); 3 SelectSession 0x460420(R by value, its copy
 //     inlined: allocator byte = the error flag, _Tidy(false), assign(R.name,
 //     0, -1)); 4 offline: OpenSession 0x4605f0(R by value (0x45ffd0),
@@ -82,20 +82,19 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <string>
 
 // Our replacements called here.
 namespace s3re::game {
 void MenuCNetThread_OpenConnection(
     // game/net/menu_net_thread_requests.cpp
-    menus::CNetThread* self, const framework::CConnectionShortcut& shortcut);
+    menus::CNetThread* self, const std::optional<std::string>& address);
 void MenuCNetThread_SelectSession(menus::CNetThread* self,
                                   const framework::CRunningSession& session);  // menu_net_thread_requests.cpp
 void MenuCNetThread_OpenSession(menus::CNetThread* self, framework::CRunningSession& session,
                                 const std::string* playerName, const std::string* password,
-                                std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
-// game/framework/directx_play_players.cpp
-std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);
+                                std::uint32_t lobby);              // game/net/menu_net_thread_open.cpp
 void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self);  // game/net/net_small.cpp
 }  // namespace s3re::game
 
@@ -133,7 +132,7 @@ struct Snapshot {
 
 // The step's locals.
 struct Locals {
-    framework::CConnectionShortcut shortcut;
+    std::optional<std::string> address;  // shared->address
     framework::CRunningSession session;
     std::string game_name;    // shared +0x12c
     std::string player_name;  // shared +0x13c
@@ -142,8 +141,7 @@ struct Locals {
 
 // 0x45f56a..0x45f618: the setup messages that arrived for the local player.
 void ReceiveSetupMessages(menus::CNetThread& thread) {
-    while (thread.local_player != nullptr &&
-           static_cast<std::uint8_t>(DirectX_CLocalPlayer_HasMessages(thread.local_player)) != 0) {
+    while (thread.local_player != nullptr && thread.local_player->HasMessages()) {
         const std::uint32_t message = thread.session->ReceiveSetupMessage();
         NetworkError error = NetworkError::kNone;
         switch (message) {
@@ -177,7 +175,7 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
     MenuSharedData& shared = (*thread.shared);
     s.state = shared.net_state;
     s.requested = shared.requested_state;
-    l.shortcut = shared.shortcut;
+    l.address = shared.address;
     l.session = shared.session;
     s.error_flag = shared.error_flag;
     s.online = shared.online;
@@ -197,9 +195,9 @@ void OpenSession(menus::CNetThread& thread, Locals& l, std::uint32_t lobby) {
 // 0x45f729..0x45f8e8: one step up toward the request.
 void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
     switch (s.requested) {
-    case static_cast<std::int32_t>(MenuNetState::kIdle): thread.RefreshConnectionShortcuts(); break;
+    case static_cast<std::int32_t>(MenuNetState::kIdle): thread.RefreshConnections(); break;
     case static_cast<std::int32_t>(MenuNetState::kConnectionOpen):
-        MenuCNetThread_OpenConnection(&thread, l.shortcut);
+        MenuCNetThread_OpenConnection(&thread, l.address);
         break;
     case static_cast<std::int32_t>(MenuNetState::kSessionSelected):
         MenuCNetThread_SelectSession(&thread, l.session);
@@ -208,18 +206,17 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         if (s.online == 0) {
             OpenSession(thread, l, 0);
         } else {
-            MenuCNetThread_OpenConnection(&thread, l.shortcut);
+            MenuCNetThread_OpenConnection(&thread, l.address);
             OpenSession(thread, l, 1);
         }
         break;
     case static_cast<std::int32_t>(MenuNetState::kCreate):
         if (s.online == 0) {
             if (s.state < static_cast<std::int32_t>(MenuNetState::kConnectionOpen)) {
-                MenuCNetThread_OpenConnection(&thread, l.shortcut);
+                MenuCNetThread_OpenConnection(&thread, l.address);
             }
         } else {
-            // A TCP/IP connection with an empty address.
-            MenuCNetThread_OpenConnection(&thread, framework::CTCPConnectionShortcut(texts::kEmpty.c_str()));
+            MenuCNetThread_OpenConnection(&thread, std::string());
         }
         thread.CreateSession(&l.player_name, &l.game_name, &l.password);
         break;

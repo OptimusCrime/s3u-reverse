@@ -28,6 +28,7 @@
 // receiver (CNetSession::ReceiveSetupMessage 0x470e10) reads the entries' defined fields only
 // (probably; the protocol carries them only as padding).
 
+#include "game/net/message_bytes.h"
 #include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -50,7 +51,6 @@ constexpr std::uint8_t kMessageClosed = 0x14;  // sent by CloseJoining
 constexpr std::uint8_t kMessageSetups = 0x1a;
 constexpr std::uint8_t kHeaderByte2 = 0xff;
 constexpr framework::CPlayer* kSendToAll = nullptr;
-constexpr std::uint32_t kSendGuaranteed = 1;
 constexpr std::uint32_t kHeaderBytes = 4;
 constexpr std::uint32_t kEntryBytes = 24;
 constexpr std::uint32_t kSizeExtra = 5;          // the size sent: 5 + 24 * count
@@ -114,7 +114,7 @@ void net::NetSession::SendPlayerSetups(std::uint32_t closed) {
         g_gameSettings->ClearSlotInfosRequested();
     }
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
-    local_player->Send(kSendToAll, kSendGuaranteed, &packet, size);
+    local_player->Send(kSendToAll, AsBytes(&packet, size));
 }
 
 }  // namespace s3re::game

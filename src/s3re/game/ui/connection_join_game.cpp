@@ -91,7 +91,7 @@ std::string Name(CConnectionDialog* self) {
     return text;
 }
 
-bool AmazonsGame(const CRunningSession& session) { return (session.desc.options & kFlagAmazons) != 0; }
+bool AmazonsGame(const CRunningSession& session) { return (session.options & kFlagAmazons) != 0; }
 
 // The local session = the shared data's (0x47f5f7..0x47f630), the player name stored.
 void TakeSession(CConnectionDialog* self, CRunningSession& session) {
@@ -107,13 +107,7 @@ bool CdPresent(CConnectionDialog* self, const CRunningSession& session) {
 void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
     MenuSharedData& shared = *self->shared;
     shared.requested_state = kRequestJoin;
-    const char* const name = session.desc.name;
-    if (name != nullptr) {
-        shared.game_name = name;
-    } else {
-        const char* empty = texts::kEmpty.c_str();
-        shared.game_name = empty;
-    }
+    shared.game_name = session.name;
     shared.net_to_event->Pulse();
     self->Element()->PostCommand(kCommandJoin, 0u);
 }
@@ -135,7 +129,7 @@ void JoinGame(CConnectionDialog* self, CRunningSession& session) {
         ShowText(self, kTextNoGame);
         return;
     }
-    if (g_debugSwitch.get() == 0 && !net::SameNetworkBuild(session.desc.build)) {
+    if (g_debugSwitch.get() == 0 && !net::SameNetworkBuild(session.build)) {
         ShowText(self, kTextOtherBuild);
         return;
     }

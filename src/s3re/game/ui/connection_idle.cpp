@@ -97,10 +97,6 @@ void ReportError(CConnectionDialog* self, NetworkError error) {
     self->shared->net_to_event->Pulse();
 }
 
-bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
-    return std::memcmp(shortcut.GetServiceProvider(), &g_dpspGuidTcpip.get()[0], sizeof(framework::Guid)) == 0;
-}
-
 // The place of `value` in a list, or kNone (-1).
 template <typename Vector, typename Value>
 std::uint32_t Find(const Vector& list, const Value& value) {
@@ -110,22 +106,19 @@ std::uint32_t Find(const Vector& list, const Value& value) {
 // 0x47e4b3: an empty connection list filled.
 void FillConnections(CConnectionDialog* self) {
     MenuSharedData* const shared = self->shared;
-    for (framework::CConnectionShortcut& connection : shared->shortcuts) {
-        self->provider_list->AddItem(connection.GetShortName(), kScrollTo);
+    for (const std::string& connection : shared->connections) {
+        self->provider_list->AddItem(&connection, kScrollTo);
     }
-    if (!IsTcpIp(shared->shortcut)) {
-        self->provider_list->SetSelection(Find(shared->shortcuts, shared->shortcut), kSelect);
-        return;
-    }
-    // 0x47e524: the address controls, then the first TCP/IP connection.
-    self->AddChild(ElementOf(self->address_edit.get()));
-    self->AddChild(self->address_label.get());
-    self->provider_list->SetSelection(kNone, kSelect);
-    for (std::uint32_t i = 0; i < shared->shortcuts.size(); ++i) {
-        if (IsTcpIp(shared->shortcuts[i])) {
-            self->provider_list->SetSelection(i, kSelect);
-            return;
+    if (shared->address) {
+        // 0x47e524: the address controls, then the first connection.
+        self->AddChild(ElementOf(self->address_edit.get()));
+        self->AddChild(self->address_label.get());
+        self->provider_list->SetSelection(kNone, kSelect);
+        if (!shared->connections.empty()) {
+            self->provider_list->SetSelection(0, kSelect);
         }
+    } else {
+        self->provider_list->SetSelection(kNone, kSelect);
     }
 }
 
@@ -133,17 +126,17 @@ void FillConnections(CConnectionDialog* self) {
 // the same build a note, for another build its version " (1.60)".
 std::string GameLine(CConnectionDialog* self, framework::CRunningSession& session) {
     std::string line = session.name;
-    if (net::SameNetworkBuild(session.desc.build)) {
-        if ((session.desc.options & 1) != 0) {
+    if (net::SameNetworkBuild(session.build)) {
+        if ((session.options & 1) != 0) {
             line += texts::kSpace.c_str();
             line += self->graphics->TextAddress(kTextOtherBuild, kAnyVariant);
         }
         return line;
     }
     line += texts::kOpenParenthesis.c_str();
-    line += std::to_string(session.desc.version / 100);
+    line += std::to_string(session.version / 100);
     line += texts::kFullStop.c_str();
-    line += std::to_string(session.desc.version % 100);
+    line += std::to_string(session.version % 100);
     line += texts::kCloseParenthesis.c_str();
     return line;
 }
@@ -174,7 +167,7 @@ void FillPlayers(CConnectionDialog* self) {
 S3RE_METHOD(0x0047e270, CConnectionDialog::OnIdle);
 
 // Purpose: Keeps the network connection dialog up to date while it is
-// open: reports a DirectPlay error, fills the list of connection types
+// open: reports a network error, fills the list of connection types
 // once, and refreshes the lists of running games and players and the
 // status line from what the network thread found.
 std::uint32_t CConnectionDialog::OnIdle(ui::CScreenElement*) {

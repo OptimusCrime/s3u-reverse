@@ -75,7 +75,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kEnumFlags = 0x11;                // DPENUMSESSIONS_AVAILABLE | DPENUMSESSIONS_ASYNC
 constexpr std::uint32_t kStatusSessionsListed = 0x90013;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionLost = 0x90012;     // raw-ok: text id
 
@@ -84,18 +83,13 @@ using PlayerVector = containers::SortedPointerVector<framework::CPlayer>;
 
 using framework::CRunningSession;
 using framework::NetworkError;
-using framework::SessionDescription;
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 // 0x461fe4..0x46209d: the enumeration (the try block); the error from the catch.
-NetworkError EnumerateSessions(const menus::CNetThread* thread, SessionDescription* desc, SessionVector* list) {
-    std::memset(desc, 0, sizeof(*desc));
-    desc->size = sizeof(*desc);
-    desc->application = g_applicationGuid.get();
-    desc->password = thread->password.c_str();
+NetworkError FindSessions(const menus::CNetThread* thread, SessionVector* list) {
     try {
-        *list = thread->session->EnumSessions(*desc, kEnumFlags);
+        *list = thread->session->FindSessions(thread->password);
         return NetworkError::kNone;
     } catch (framework::NetworkException* caught) {
         return framework::TakeError(caught);
@@ -112,10 +106,10 @@ void ResetSelectedSession(MenuSharedData* shared) {
 
 // 0x46239a..0x4623fb: the selected session's players (the second try);
 // the error from the catch.
-void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players, CRunningSession* copy,
+void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players, const CRunningSession* copy,
                           NetworkError* error) {
     try {
-        *players = thread->session->GetPlayers(copy);
+        *players = thread->session->PlayersOf(*copy);
     } catch (framework::NetworkException* caught) {
         *error = framework::TakeError(caught);
     }
@@ -148,8 +142,6 @@ S3RE_METHOD(0x00461f60, menus::CNetThread::RefreshSessionLists);
 // back to "no session" when the selected game disappeared.
 void menus::CNetThread::RefreshSessionLists() {
     const menus::CNetThread* const thread = this;
-    SessionDescription enumerated{};
-
     SessionVector list;
     NetworkError error = NetworkError::kNone;
     bool enumerate = false;
@@ -161,7 +153,7 @@ void menus::CNetThread::RefreshSessionLists() {
                     state == static_cast<std::int32_t>(MenuNetState::kSessionSelected);
     }
     if (enumerate) {
-        error = EnumerateSessions(thread, &enumerated, &list);
+        error = FindSessions(thread, &list);
         const GameLock locked(thread->shared->GetLock());
         MenuSharedData* const shared = thread->shared;
         shared->last_error = error;
@@ -189,7 +181,7 @@ void menus::CNetThread::RefreshSessionLists() {
                     ResetSelectedSession(shared);
                 }
             } else {
-                shared->players = thread->session->GetPlayers(nullptr);
+                shared->players = thread->session->Players();
             }
         } else {
             shared->ForgetPlayers();

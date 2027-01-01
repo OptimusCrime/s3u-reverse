@@ -22,6 +22,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
+#include <span>
 #include <string>
 
 namespace s3re::game::framework {
@@ -476,72 +478,30 @@ struct CSoundEffectBuffer : CSecondaryBuffer {
 
 }  // namespace s3re::game::framework
 
-namespace s3re::game {
-std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self);  // framework/directx_sound.cpp
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-// DirectX::CDirectPlay (0x10 bytes, vtable 0x65ce3c): the DirectPlay and
-// DirectPlayLobby interfaces. A real C++ virtual class
-// (docs/history/virtual_classes_plan.md).
-struct CDirectPlay {
-    CDirectPlay();  // 0x5c0700
-    CDirectPlay(const CDirectPlay&) = delete;
-    CDirectPlay& operator=(const CDirectPlay&) = delete;
-    virtual ~CDirectPlay() noexcept(false);  // slot 0 (0x5c0720); 0x5c0740
+struct CGameNetSession;
 
-    // (the vptr)          // +0x00
-    DirectPlay4* play;        // +0x04 IDirectPlay4A (CoCreateInstance or the lobby's connection)
-    DirectPlayLobby3* lobby;  // +0x08 IDirectPlayLobby3A
-    std::uint32_t version;    // +0x0c 4 once DPConnect has created the IDirectPlay4A
-
-    // Releases the IDirectPlay4A. (The linker folded it into
-    // CDirectSoundBuffer::Release, the same code: an interface at +4.)
-    std::uint32_t DPDisconnect() { return DirectX_CDirectPlay_DPDisconnect(this); }
-
-    std::uint32_t Connect();
-    std::uint32_t DPConnect();
-    std::uint32_t DPDestroyPlayer(std::uint32_t id);
-    std::uint32_t DPEnumConnections(const Guid* application, std::uintptr_t callback, CGameNetSession* context,
-                                    std::uint32_t flags);
-    std::uint32_t DPGetCaps(void* caps, std::uint32_t flags);
-    std::uint32_t DPGetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags);
-    std::uint32_t DPGetSessionDesc(SessionDescription* description, std::uint32_t* size);
-    std::uint32_t DPInitializeConnection(const void* connection, std::uint32_t flags);
-    std::uint32_t DPLConnect();
-    std::uint32_t DPLCreateCompoundAddress(const void* elements, std::uint32_t count, void* address,
-                                           std::uint32_t* size);
-    std::uint32_t DPLDisconnect();
-    std::uint32_t DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags);
-    std::uint32_t DPSetSessionDesc(const SessionDescription* description, std::uint32_t flags);
-    void Disconnect();
-};
-
-// DirectX::CPlayer (a network player record, 0x2c bytes; vtable 0x65ce44).
-// A real C++ virtual class (docs/history/virtual_classes_plan.md).
+// DirectX::CPlayer: the record of a network player (directx_play.cpp).
 struct CPlayer {
-    CPlayer();  // 0x5c0b50
-    // Takes over the two strings (by value in the original, which destroys them).
-    CPlayer(std::uint32_t playerId, std::string& playerName, std::string& computerName);  // 0x5c0bb0
+    CPlayer();                                                                                        // 0x5c0b50
+    CPlayer(std::uint32_t playerId, const std::string& playerName, const std::string& computerName);  // 0x5c0bb0
     CPlayer(const CPlayer&) = delete;
     CPlayer& operator=(const CPlayer&) = delete;
-    virtual ~CPlayer() noexcept(false);  // slot 0 (0x5c0b90); 0x5c0d20
-    virtual std::uint32_t Clear();       // slot 1: 0x5c0ef0
-    virtual std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags);  // slot 2: 0x5c0f30
+    virtual ~CPlayer() noexcept(false);                 // 0x5c0d20
+    virtual void Clear();                               // slot 1: 0x5c0ef0
+    virtual std::vector<std::uint8_t> GetPlayerData();  // slot 2: 0x5c0f30
 
-    // (the vptr)             // +0x00
-    CDirectPlay* directPlay;  // +0x04 the session's DirectPlay object
-    std::uint32_t id;         // +0x08 the DirectPlay player id (DPID; 0: none)
-    std::string name0c;       // +0x0c probably the player name
-    std::string name1c;       // +0x1c probably the computer name
+    CGameNetSession* session = nullptr;
+    std::uint32_t id = 0;  // in the session (host::Player::id); 0: none
+    std::string name0c;    // probably the player name
+    std::string name1c;    // probably the computer name
 
     bool operator==(const CPlayer& other) const;
     bool operator<(const CPlayer& other) const;
-    std::uint32_t GetDirectPlayVersion();
     const std::string* GetName();
-    void SetDirectPlay(CDirectPlay* directPlay);
-    void SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);
+    void SetSession(CGameNetSession* newSession);
+    void SetPlayerData(std::span<const std::uint8_t> data);
 };
 
 }  // namespace s3re::game::framework

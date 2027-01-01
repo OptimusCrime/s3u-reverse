@@ -100,18 +100,6 @@ void Lobby_FreeBlock_601250(CMemoryBlock* block) {
     block->reserved = 0;
 }
 
-S3RE_METHOD(0x005c0ef0, framework::CPlayer::Clear);
-
-std::uint32_t framework::CPlayer::Clear() {
-    directPlay = nullptr;
-    id = 0;
-    name1c.clear();
-    name0c.clear();
-    return 0;
-}
-
-// Purpose: Resets a network player record: two ids to 0 and both names
-// (probably player and computer name) to the empty string.
 S3RE_METHOD(0x0060bf20, framework::CWin32Handle::Close);
 
 // Purpose: Closes the Windows handle a framework object owns (events,

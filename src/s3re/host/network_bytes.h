@@ -1,7 +1,7 @@
 #pragma once
 
 // Numbers, texts and blocks one after the other, as our own network messages hold them
-// (own_transport.cpp) and as the parts of a DirectPlay address lie in memory (direct_play.cpp).
+// (own_transport.cpp).
 
 #include <algorithm>
 #include <cstddef>
@@ -104,7 +104,5 @@ private:
     std::size_t left_;
     bool ok_ = true;
 };
-
-inline bool operator==(const Guid& a, const Guid& b) { return std::memcmp(&a, &b, sizeof(Guid)) == 0; }
 
 }  // namespace s3re::host

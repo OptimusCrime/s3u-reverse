@@ -67,6 +67,7 @@
 //   `flag`, else 0x49fbc0's result with the low byte 0.
 // Dirk::CPlayer::Clan (0x004a01b0): () -> EAX = +0xb8.
 
+#include "game/net/net_session_layout.h"
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -255,7 +256,7 @@ void DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::
     if (is_local == 0) {
         return;
     }
-    version = net_player->GetDirectPlayVersion();
+    version = net::kPlayerDataVersion;
 }
 
 }  // namespace s3re::game

@@ -74,7 +74,7 @@ bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
 std::uint32_t Selection(CConnectionDialog* self) { return self->provider_list->GetSelection(); }
 
 void OpenConnection(CConnectionDialog* self, const std::string* address) {
-    self->shared->RequestOpenConnection(Selection(self), address);
+    self->shared->RequestOpenConnection(address);
 }
 
 // OnNewGame's part under the lock (0x47f33e..0x47f453).

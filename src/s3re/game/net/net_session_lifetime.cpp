@@ -74,7 +74,7 @@ constexpr std::uint32_t kSkipListLevels = 8;
 void ResetPlayerFields(net::NetSession* session) {
     session->local_player = nullptr;
     session->remote_player = nullptr;
-    std::memset(&session->closed, 0, offsetof(net::NetSession, short_text) - offsetof(net::NetSession, closed));
+    std::memset(&session->closed, 0, offsetof(net::NetSession, sync_list) - offsetof(net::NetSession, closed));
 }
 
 }  // namespace
@@ -86,7 +86,7 @@ S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
 net::NetSession::NetSession()
-    : CGameNetSession(&g_applicationGuid.get()), sync_list(kSkipListProbability, kSkipListLevels) {
+    : CGameNetSession(g_applicationGuid.get()), sync_list(kSkipListProbability, kSkipListLevels) {
     ResetPlayerFields(this);
     *sync_list.last.Value() = SyncInfo{};
 }

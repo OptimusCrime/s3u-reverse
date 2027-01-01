@@ -57,6 +57,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <string>
 
 // The functions called here.
@@ -72,14 +73,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kFindFlags = 2;
-constexpr std::uint32_t kJoinDisabledFlag = 0x20;  // DPSESSION_JOINDISABLED
-constexpr std::uint32_t kStatusJoined = 0x90012;   // raw-ok: text id
+constexpr std::uint32_t kStatusJoined = 0x90012;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kLobbyStateJoined = 5;
 
 using framework::NetworkError;
-using framework::SessionDescription;
 using RunningSession = framework::CRunningSession;
 
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
@@ -87,31 +85,27 @@ using Member2 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t 
 bool Superseded(const menus::CNetThread* thread) { return (thread->shared->IsRequestSuperseded() & 0xff) != 0; }
 
 // 0x460730..0x460805: the session looked up in the lobby.
-NetworkError CheckLobbySession(const menus::CNetThread* thread, RunningSession* session) {
-    SessionDescription desc{};
-    desc.size = sizeof(desc);
-    desc.application = g_applicationGuid.get();
-    desc.password = thread->password.c_str();
-    desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
-    if (thread->session->FindSession(&desc, kFindFlags) == 0) {
+NetworkError CheckLobbySession(const menus::CNetThread* thread, const RunningSession* session) {
+    const std::optional<RunningSession> found = thread->session->FindSession(session->instance, thread->password);
+    if (!found) {
         return NetworkError::kTimeout;
     }
     NetworkError error = NetworkError::kNone;
     if (!Superseded(thread)) {
-        if ((desc.flags & kJoinDisabledFlag) != 0) {
+        if ((found->flags & framework::session_flags::kSessionJoinDisabled) != 0) {
             error = NetworkError::kClosedToNewPlayers;
         }
-        if (desc.current_players == desc.max_players) {
+        if (found->current_players == found->max_players) {
             error = NetworkError::kSessionFull;
         }
     }
     return error;
 }
 
-// 0x460945..0x460985: OpenGame (the first try block).
-NetworkError OpenGame(menus::CNetThread* thread, const std::string* name) {
+// 0x460945..0x460985: JoinGame (the first try block).
+NetworkError JoinGame(menus::CNetThread* thread) {
     try {
-        thread->session->OpenGame(&thread->chosen, name, &thread->password);
+        thread->session->JoinGame(thread->chosen, thread->password);
         return NetworkError::kNone;
     } catch (framework::NetworkException* caught) {
         return framework::TakeError(caught);
@@ -122,8 +116,7 @@ NetworkError OpenGame(menus::CNetThread* thread, const std::string* name) {
 NetworkError OpenTheSession(menus::CNetThread* thread, const RunningSession* session) {
     thread->chosen = *session;
     thread->game_name = texts::kEmpty.c_str();
-    const std::string name(texts::kEmpty.c_str());
-    return OpenGame(thread, &name);
+    return JoinGame(thread);
 }
 
 // 0x4609d8..0x460b06: the local player (the second try block).

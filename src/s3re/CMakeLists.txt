@@ -7,7 +7,7 @@ set(S3RE_SOURCES
     host/game_start.cpp
     host/our_data.cpp
     host/game_constants.cpp
-    host/direct_play.cpp
+    host/network_session.cpp
     host/network_bytes.h
     host/play_session.cpp
     host/play_session.h
@@ -574,7 +574,6 @@ set(S3RE_SOURCES
     game/net/net_bounce_thread.cpp
     game/net/net_thread_timing.cpp
     game/net/net_session_open.cpp
-    game/net/net_session_connections.cpp
     game/net/net_thread_timeouts.cpp
     game/net/net_thread_correct_execute.cpp
     game/net/net_thread_left_players.cpp
@@ -668,7 +667,6 @@ set(S3RE_SOURCES
     game/framework/directx_input.cpp
     game/framework/directx_play.cpp
     game/framework/directx_play_players.cpp
-    game/framework/directx_netsession.cpp
     game/framework/directx_netsession_game.cpp
     game/framework/directx_sound.cpp
     game/framework/directx_sound_effect.cpp

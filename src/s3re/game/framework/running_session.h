@@ -1,104 +1,40 @@
 #pragma once
 
-// The DirectPlay records of DirectX\netsession.cpp that the network menus
-// work with: DirectX::CConnectionShortcut (a service provider) and
-// DirectX::CRunningSession (a session and its name). CMenuSharedData and
-// Menus::CNetThread hold them, and functions take them by value (no member
-// points into the object, so a bitwise move is a move).
+// DirectX::CRunningSession (DirectX\netsession.cpp): a network session as its host describes it and a search finds it.
 
-#include "game/class_types.h"
 #include "game/framework/guid.h"
-#include "msvc6/virtual_class.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <string>
 
 namespace s3re::game::framework {
 
-struct DirectPlayName;
+// A session's `flags`. They travel over the network; the numbers are DirectPlay's (DPSESSION_*).
+namespace session_flags {
+inline constexpr std::uint32_t kSessionNewPlayersDisabled = 0x1;
+inline constexpr std::uint32_t kSessionMigrateHost = 0x4;  // another computer takes over when the host leaves
+inline constexpr std::uint32_t kSessionJoinDisabled = 0x20;
+inline constexpr std::uint32_t kSessionKeepAlive = 0x40;  // (always so; nobody asks)
+inline constexpr std::uint32_t kSessionPasswordRequired = 0x400;
+}  // namespace session_flags
 
-// DirectX::CConnectionShortcut (0x40 bytes, vtable 0x65ccb0): one DirectPlay
-// connection (service provider) as EnumConnections reports it, with a copy
-// of its connection data (the DirectPlay address to InitializeConnection
-// with). A real C++ virtual class (docs/history/virtual_classes_plan.md).
-struct CConnectionShortcut {
-    CConnectionShortcut();  // 0x5ba300
-    CConnectionShortcut(const Guid* provider, const void* data, std::uint32_t size, const DirectPlayName* name,
-                        std::uint32_t connectionFlags);                // 0x5ba380
-    CConnectionShortcut(const CConnectionShortcut& other);             // 0x5ba5f0
-    CConnectionShortcut& operator=(const CConnectionShortcut& other);  // 0x5ba9c0
-    virtual ~CConnectionShortcut() noexcept(false);                    // slot 0 (0x5ba360); 0x5ba7b0
-
-    // (the vptr)                    // +0x00
-    Guid serviceProvider = {};         // +0x04 the service provider's GUID
-    void* connection = nullptr;        // +0x14 lpConnection, operator new'd copy of the address (0: none)
-    std::uint32_t connectionSize = 0;  // +0x18
-    std::string shortName;             // +0x1c the DPNAME's short name
-    std::string longName;              // +0x2c the DPNAME's long name
-    std::uint32_t flags = 0;           // +0x3c EnumConnections' flags
-
-    Guid* GetServiceProvider();
-    std::string* GetShortName();
-    bool operator==(const CConnectionShortcut& other) const;  // the same address data
-};
-
-// DirectX::CTCPConnectionShortcut (vtable 0x65ccb8): a TCP/IP connection to
-// a host. Its destructor is CConnectionShortcut's (a jump, 0x460110).
-struct CTCPConnectionShortcut : CConnectionShortcut {
-    explicit CTCPConnectionShortcut(const std::string& host);      // 0x5bacb0
-    ~CTCPConnectionShortcut() noexcept(false) override = default;  // slot 0: 0x5bac90
-};
-static_assert(sizeof(CTCPConnectionShortcut) == sizeof(CConnectionShortcut));
-
-// DirectPlay's DPNAME.
-struct DirectPlayName {
-    std::uint32_t size;     // +0x00
-    std::uint32_t flags;    // +0x04
-    const char* shortName;  // +0x08 lpszShortNameA
-    const char* longName;   // +0x0c lpszLongNameA
-};
-
-// The system message DPMSG_CREATEPLAYERORGROUP (the start of it).
-struct CreatePlayerMessage {
-    std::uint32_t type;             // +0x00 DPSYS_CREATEPLAYERORGROUP
-    std::uint32_t player_type;      // +0x04 DPPLAYERTYPE_*
-    std::uint32_t id;               // +0x08
-    std::uint32_t current_players;  // +0x0c
-    const void* data;               // +0x10
-    std::uint32_t data_size;        // +0x14
-    DirectPlayName name;            // +0x18
-};
-
-// DirectPlay's DPSESSIONDESC2; the four dwUser fields as the game uses them.
-struct SessionDescription {
-    std::uint32_t size;             // +0x00 dwSize; 0: an empty record
-    std::uint32_t flags;            // +0x04 DPSESSION_*
-    Guid instance;                  // +0x08 guidInstance
-    Guid application;               // +0x18 guidApplication
-    std::uint32_t max_players;      // +0x28
-    std::uint32_t current_players;  // +0x2c
-    const char* name;               // +0x30 lpszSessionNameA
-    const char* password;           // +0x34 lpszPasswordA
-    std::uint32_t reserved[2];      // +0x38
-    std::uint32_t build[2];         // +0x40 dwUser1 and 2: the host's net::OwnNetworkBuild
-    std::uint32_t version;          // +0x48 dwUser3: the host's version (major * 100 + minor)
-    std::uint32_t options;          // +0x4c dwUser4: bit 0 an Amazons game
-};
-
-// DirectX::CRunningSession (no vtable): a session as EnumSessions reports
-// it, with a copy of its name.
 struct CRunningSession {
-    CRunningSession() = default;                                // 0x5bb040: no session
-    explicit CRunningSession(const Guid& instance);             // 0x5bb060
-    explicit CRunningSession(const SessionDescription* found);  // 0x5bb0b0 (null: no session)
+    std::string name;
+    Guid instance{};  // the session's own number; all 0: no session
+    Guid application{};
+    std::uint32_t flags = 0;
+    std::uint32_t max_players = 0;
+    std::uint32_t current_players = 0;
+    std::uint32_t build[2] = {};  // the host's net::OwnNetworkBuild
+    std::uint32_t version = 0;    // the host's version (major * 100 + minor)
+    std::uint32_t options = 0;    // bit 0 an Amazons game
 
-    SessionDescription desc = {};  // +0x00
-    std::string name;              // +0x50
-
-    bool operator==(const CRunningSession& other) const;
-    bool operator<(const CRunningSession& other) const;
-    const void* GetInstance();
+    bool IsNone() const { return instance == Guid{}; }
+    // The same session, whatever its host says of it now.
+    bool operator==(const CRunningSession& other) const {
+        return application == other.application && instance == other.instance;
+    }
+    bool operator<(const CRunningSession& other) const { return name < other.name; }
 };
 
 }  // namespace s3re::game::framework

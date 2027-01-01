@@ -212,16 +212,6 @@ std::string EnvironmentText(const char* name) {
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
-// Index of the DirectPlay TCP/IP provider in the shared data's list, or -1.
-int FindTcpIpProvider(game::MenuSharedData* shared) {
-    for (std::uint32_t i = 0; i < shared->shortcuts.size(); ++i) {
-        if (std::memcmp(shared->shortcuts[i].GetServiceProvider(), game::g_dpspGuidTcpip.get(), 16) == 0) {
-            return static_cast<int>(i);
-        }
-    }
-    return -1;
-}
-
 game::GameSettings& Settings() { return game::g_gameSettings.get(); }
 
 std::uint32_t PlayerCount() { return Settings().player_setups.size(); }
@@ -686,7 +676,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
     game::MenuSharedData* const shared = dialog->shared;
     s.shared = shared;
-    const std::uint32_t providers = shared->shortcuts.size();
+    const std::uint32_t providers = shared->connections.size();
     const std::uint32_t sessions = SessionCount(shared);
     const bool busy = Busy(shared);
     switch (s.step) {
@@ -694,12 +684,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
         if (providers == 0 || busy) {
             return;
         }
-        const int index = FindTcpIpProvider(shared);
-        if (index < 0) {
-            S3RE_LOG("lan: %u provider(s), none is DirectPlay TCP/IP; stopped", providers);
-            s.step = Step::Done;
-            return;
-        }
+        constexpr int index = 0;  // (TCP/IP is all there is)
         S3RE_LOG("lan: %u provider(s); choosing TCP/IP (index %d); name '%s', address '%s'", providers, index,
                  s.name.c_str(), s.role == Role::Join ? s.address.c_str() : "");
         dialog->provider_list->SetSelection(static_cast<std::uint32_t>(index), 1);

@@ -21,6 +21,7 @@
 // empty vector's resize(1) 0x437fe0, the clamp) are left out: the loop
 // index is always inside.
 
+#include "game/net/message_bytes.h"
 #include "containers/vector.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -44,7 +45,6 @@ constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kMessageDwords = 2;
 constexpr std::uint32_t kPacketBytes = 12;  // CRC + the message
 constexpr framework::CPlayer* kSendToAll = nullptr;
-constexpr std::uint32_t kSendGuaranteed = 1;
 
 }  // namespace
 
@@ -74,7 +74,7 @@ void net::NetThread::BroadcastCorrectExecuteTo() {
         std::uint32_t packet[1 + kMessageDwords];
         std::memcpy(&packet[1], &message, sizeof(message));
         packet[0] = Crc32(&packet[1], kMessageDwords);
-        local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
+        local_player->Send(kSendToAll, AsBytes(packet, kPacketBytes));
     }
 }
 

@@ -84,7 +84,6 @@ namespace framework {
 struct CAssertmentFailed;
 struct CFileNotFound;
 struct CCDAudio;
-struct CConnectionShortcut;
 struct CCriticalSection;
 struct CDIMouse;
 struct CDirectDraw;
@@ -93,7 +92,6 @@ struct CDirectDrawException;
 struct CDirectInputException;
 struct CMCIException;
 struct CMMException;
-struct CDirectPlay;
 struct CDirectSound;
 struct CDirectSoundBuffer;
 struct CDirectSoundException;
@@ -143,14 +141,10 @@ struct CWindow;
 struct CMainWindow;
 struct CDirectXMainWindow;
 struct CGameMainWindow;
-struct CreatePlayerMessage;
 struct DirectDrawDevice;
-struct DirectPlay4;
 struct DirectSound;
 struct DirectSoundBuffer;
 struct SoundBufferDescription;
-struct DirectPlayLobby3;
-struct DirectPlayName;
 struct CApplication;
 struct CWindowedApp;
 struct CDirectXApplication;
@@ -159,7 +153,6 @@ struct CGameAppDraw;
 struct Guid;
 struct LobbyIdObject;
 struct PtrSList;
-struct SessionDescription;
 struct SessionPlayerIndex;
 }  // namespace framework
 namespace gfx {

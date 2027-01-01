@@ -54,7 +54,7 @@ struct CNetThread : framework::CGameThread {
     void CreateSession(const std::string* playerName, const std::string* sessionName, const std::string* password);
     void LeaveSession(std::uint32_t state, std::uint32_t setRequest);
     void PollSession();
-    void RefreshConnectionShortcuts();
+    void RefreshConnections();
     void RefreshSessionLists();
     void ResetSessions(std::uint32_t state);
     void SendTypedKeys();

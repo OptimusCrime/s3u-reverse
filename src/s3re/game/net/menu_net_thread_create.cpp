@@ -95,7 +95,7 @@ bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 // 0x46136a..0x461387: OpenGame (the try block); the error from the catch.
 NetworkError OpenGame(const menus::CNetThread* thread) {
     try {
-        thread->session->OpenGame(nullptr, &thread->game_name, &thread->password);
+        thread->session->CreateGame(thread->game_name, thread->password);
         return NetworkError::kNone;
     } catch (framework::NetworkException* caught) {
         return framework::TakeError(caught);
@@ -118,8 +118,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const std::string* playerName, st
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
     framework::AppendLink(&thread->waits, watcom::WCPtrListBase_NewLink(&thread->waits, &value));
     thread->poll_countdown = kCountdown;
-    framework::CRunningSession session = thread->session->GetSessionDesc();
-    std::memcpy(guid, session.GetInstance(), sizeof(*guid));
+    *guid = thread->session->GetSessionDesc().instance;
 }
 
 // 0x46167a..0x4617fd: the lobby game's map name.

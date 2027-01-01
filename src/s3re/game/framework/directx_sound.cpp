@@ -214,14 +214,6 @@ std::uint32_t framework::CDirectSoundBuffer::Release() {
     return references;
 }
 
-// Purpose: releases the DirectPlay object and forgets it (the same code: an
-// interface at +4).
-std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self) {
-    const std::uint32_t references = self->play->Release();
-    self->play = nullptr;
-    return references;
-}
-
 S3RE_METHOD(0x005c1fe0, framework::CDirectSoundBuffer::Destroy);
 
 // Purpose: destructor of a sound buffer wrapper: releases the buffer.

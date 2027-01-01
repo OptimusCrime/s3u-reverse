@@ -44,6 +44,7 @@
 //   that value with its low byte replaced by the flag byte (0).
 
 #include "containers/vector.h"
+#include "game/net/net_session_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -112,7 +113,7 @@ containers::Vector<unsigned short> DirkPlayer::TakeTypedKeys() {
 }
 
 // Purpose: Sends the player's setup (race, party, team request, clan and
-// name) to the others as the network player's DirectPlay data.
+// name) to the others as the network player's data.
 void DirkPlayer::SendSetup() {
     DirkPlayer* const setup = this;
     if (setup->net_player == nullptr) {
@@ -121,14 +122,10 @@ void DirkPlayer::SendSetup() {
     if (setup->is_local == 0) {
         return;
     }
-    const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    lobby::CLMPlayerdata message(flag, setup->value58, setup->race6c, setup->party70, setup->request74, version,
-                                 setup->clan, &setup->textBC);
-    const std::uint32_t size = message.GetSize();
-    framework::CMemoryBlock* const block = message.GetData();
-    const std::uint8_t* const data = block->GetData();
-    setup->net_player->SetPlayerData(data, size, 0);
+    lobby::CLMPlayerdata message(flag, setup->value58, setup->race6c, setup->party70, setup->request74,
+                                 net::kPlayerDataVersion, setup->clan, &setup->textBC);
+    setup->net_player->SetPlayerData({message.GetData()->GetData(), message.GetSize()});
 }
 
 }  // namespace s3re::game

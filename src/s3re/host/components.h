@@ -1,8 +1,7 @@
 #pragma once
 
-// The parts of DirectX the game asks the system for by a class's number (NewComponent,
-// system/program.h) and that are our own: the display (host/display.cpp) and the network
-// (host/direct_play.cpp).
+// The part of DirectX the game asks the system for by a class's number (NewComponent,
+// system/program.h) and that is our own: the display (host/display.cpp).
 
 namespace s3re::host {
 

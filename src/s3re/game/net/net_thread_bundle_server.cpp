@@ -21,6 +21,7 @@
 //   +0x1d4[+0x9c], count * 4, byte +0x30c). (Inlined bounds checks with
 //   unreachable fallbacks, as in CheckPlayersOverdue.) EAX: unused.
 
+#include "game/net/message_bytes.h"
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -95,7 +96,7 @@ void net::NetThread::BundleNetDataServer(std::uint32_t id, const net::ExecuteToM
     bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
         framework::CPlayer* const player = session->PlayerOfId(id);
-        local_player->Send(player, 0, packet.dwords, size);
+        local_player->Send(player, AsBytes(packet.dwords, size));
     }
     if (debug_log != 0) {
         DebugLog(texts::kNetBundleServerLog, player_steps[local_index], size, static_cast<std::uint32_t>(ttp_refused));

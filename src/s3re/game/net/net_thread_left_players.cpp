@@ -56,6 +56,7 @@
 // paths can't run (the index is below the length; nothing in the dump
 // changes the vector); ours reads the element directly for those.
 
+#include "game/net/message_bytes.h"
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
@@ -96,9 +97,8 @@ namespace s3re::game {
 namespace {
 
 constexpr int kPlayers = 20;
-constexpr std::uint32_t kAckDumpPlayers = 11;  // the NoAck log shows players 0..10
-constexpr std::uint32_t kAssertLine = 1875;    // Net.cpp line of "Es dürfen keine Spieler hinzustossen"
-constexpr std::uint32_t kSendGuaranteed = 1;
+constexpr std::uint32_t kAckDumpPlayers = 11;     // the NoAck log shows players 0..10
+constexpr std::uint32_t kAssertLine = 1875;       // Net.cpp line of "Es dürfen keine Spieler hinzustossen"
 constexpr std::uint8_t kMessagePlayerLeft = 5;    // net -> logic {5, player, 8, 0, 0}
 constexpr std::uint8_t kMessageStopPlayback = 4;  // net -> logic {4, 1, 4, 1}
 constexpr std::uint8_t kMessageNewHost = 0x16;    // net message {0x16, player, 8, 0, step}
@@ -216,7 +216,7 @@ void TakeOverAsHost(net::NetThread* thread) {
     std::memcpy(&packet[1], &newHost, sizeof(newHost));
     thread->is_host = 1;
     packet[0] = thread->Crc32(&packet[1], 2);
-    thread->local_player->Send(nullptr, kSendGuaranteed, packet, sizeof(packet));
+    thread->local_player->Send(nullptr, AsBytes(packet, sizeof(packet)));
     DebugLog(texts::kNetNewHostSent);
     std::memset(thread->max_execute_to, 0, sizeof(thread->max_execute_to));
     std::memset(thread->max_execute_received, 0, sizeof(thread->max_execute_received));
