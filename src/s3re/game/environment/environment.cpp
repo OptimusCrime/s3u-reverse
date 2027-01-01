@@ -128,10 +128,6 @@ void UnlinkSettler(CGameData* world, Settler& s, U type) {
     }
 }
 
-U ScreenX(CGameData* world, U x, U y) { return world->TileScreenX(x, y); }
-
-U ScreenY(CGameData* world, U x, U y) { return world->TileScreenY(x, y); }
-
 // Event type 5: a building hit (by a catapult stone, probably).
 void BuildingHit(CGameData* world, const Timer& e) {
     const U number = e.params[0];
@@ -168,8 +164,8 @@ void CatapultHit(CGameData* world, const Timer& e) {
             }
             const U x = s.x;
             const U y = s.y;
-            const U sy = ScreenY(world, x, y);
-            const U sx = ScreenX(world, x, y);
+            const U sy = world->TileScreenY(x, y);
+            const U sx = world->TileScreenX(x, y);
             world->map_effects.Spawn_544f80(Tick(), sx, sy, x, y);
         }
     }
@@ -225,8 +221,8 @@ void ShipHit(CGameData* world, const Timer& e) {
             world->NotifyLocalPlayer(s.owner, kNoticeShipSunk, s.x, s.y);
             const U x = s.x;
             const U y = s.y;
-            const U sy = ScreenY(world, x, y);
-            const U sx = ScreenX(world, x, y);
+            const U sy = world->TileScreenY(x, y);
+            const U sx = world->TileScreenX(x, y);
             world->map_effects.Spawn_545070(Tick(), sx, sy, x, y);
             TileAt(world, s.x, s.y).settler = 0;
             s.owner = kNobody;

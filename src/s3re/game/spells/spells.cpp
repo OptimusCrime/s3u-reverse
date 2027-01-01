@@ -39,8 +39,6 @@ constexpr U kFishVariants = 4;  // AddFish adds 1..4
 
 bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
 
-void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
-
 // Calls visit(tile) for the map tiles among the first g_spellRingCounts[spell]
 // offsets around (x, y).
 template <typename Visit>
@@ -68,7 +66,7 @@ void CGameData::SpellRevealSpot(U player, std::int32_t x, std::int32_t y) {
         std::int32_t i = 0;
         while (reveal_points[i].active != 0) {
             if (++i >= kRevealPoints) {
-                Pay(this, player, kSpell);  // all taken: paid all the same
+                this->PayForSpell(player, kSpell);  // all taken: paid all the same
                 return;
             }
         }
@@ -81,7 +79,7 @@ void CGameData::SpellRevealSpot(U player, std::int32_t x, std::int32_t y) {
             reveal_point_high_water = i;
         }
     }
-    Pay(this, player, kSpell);
+    this->PayForSpell(player, kSpell);
 }
 
 // 0x5495d0: Spell 31: shows the local player the whole map.
@@ -98,12 +96,12 @@ void CGameData::SpellRevealMap(U player) {
             p.map_revealed = 1;
             p.map_revealed_tick = static_cast<std::int32_t>(g_gameTick.get());
             DebugLog(texts::kRevealMapDone);
-            Pay(this, player, kSpell);
+            this->PayForSpell(player, kSpell);
             return;
         }
         PushUiFeedback(kFeedbackMapAlreadyRevealed);
     }
-    Pay(this, player, kSpell);
+    this->PayForSpell(player, kSpell);
 }
 
 // 0x549650: Spell 6: sets the trees around a spot on fire.
@@ -120,7 +118,7 @@ void CGameData::SpellBurnTrees(U player, std::int32_t x, std::int32_t y) {
         }
     });
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 
@@ -145,7 +143,7 @@ void CGameData::SpellAddFish(U player, std::int32_t x, std::int32_t y) {
         }
     });
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 
@@ -163,7 +161,7 @@ void CGameData::SpellHalveResources(U player, std::int32_t x, std::int32_t y) {
         t.resources = static_cast<std::uint8_t>(((r >> 1) & 7) | (r & 0xf0));
     });
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 
@@ -190,7 +188,7 @@ void CGameData::SpellGrowCrops(U player, std::int32_t x, std::int32_t y) {
         }
     });
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 

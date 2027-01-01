@@ -28,7 +28,7 @@ S3RE_FUNCTION(0x00571c40, AI_HasSiteNoteNear);
 
 // 0x571c40: Whether the computer player already has a building order for this type (or a ground request for another
 // type) near a position, so that it doesn't plan two sites close together.
-std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance) {
+bool AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance) {
     WrappedPos position(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const auto buildingType = static_cast<std::uint16_t>(type);
     const auto limit = static_cast<std::uint16_t>(distance);
@@ -41,10 +41,10 @@ std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint3
         const bool candidate =
             (note->type == kBuildHouseNote && sameType) || (note->type == kGroundRequestNote && !sameType);
         if (candidate && position.Distance(note->x, note->y) <= limit) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 }  // namespace s3re::game

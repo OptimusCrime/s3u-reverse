@@ -39,16 +39,16 @@ S3RE_FUNCTION(0x0058e930, AI_ClearToolGoodsSettings);
 S3RE_FUNCTION(0x0059c0f0, AI_SetForestersWorking);
 
 // 0x58e200: Sends the command that places a computer player's building site (the last step of a ground request).
-std::uint32_t AI_OrderPlaceBuilding(std::uint16_t x, std::uint16_t y, std::uint8_t type, std::uint8_t player) {
+bool AI_OrderPlaceBuilding(std::uint16_t x, std::uint16_t y, std::uint8_t type, std::uint8_t player) {
     AI_SendPlaceBuilding(x, y, type, player);
-    return 1;
+    return true;
 }
 
 // 0x58ede0: Whether a place is at least 16 away from all of the computer player's small towers (probably so that new
 // towers spread out).
-std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
+bool AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player) {
     const std::uint32_t found = AI_HasBuildingNear(Value(BuildingType::SmallTower), x, y, kSmallTowerDistance, player);
-    return found == 0 ? 1 : 0;
+    return found == 0;
 }
 
 // 0x58e930: Clears the computer player's goods settings for the tools in a building's area (probably so the toolsmith
@@ -89,7 +89,7 @@ void AI_SetForestersWorking(std::uint16_t area, std::uint16_t player) {
         }
         const auto owner = static_cast<std::uint8_t>(player);
         if (race == Value(Race::Amazon) &&
-            AI_HasBuildingNear(Value(BuildingType::Apiary), building->x, building->y, kApiaryDistance, owner) != 0) {
+            AI_HasBuildingNear(Value(BuildingType::Apiary), building->x, building->y, kApiaryDistance, owner)) {
             continue;
         }
         AI_SendSetBuildingWorking(owner, buildingId, working);

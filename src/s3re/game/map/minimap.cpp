@@ -22,8 +22,6 @@ using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
 
-Tile& TileAt(CGameData* world, U offset) { return TileAtOffset(world, offset); }
-
 std::int32_t Team(CGameData* world, U player) { return (world->players + player)->team; }
 
 struct Rgb {
@@ -52,7 +50,7 @@ U CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std
     U edi = 0;
     U ebx = 0;
     const U origin = TileOffset(static_cast<U>(x0), static_cast<U>(y0));
-    const Tile& t = TileAt(this, origin);
+    const Tile& t = TileAtOffset(this, origin);
     const U level = t.draw_flags & 7u;
     const std::int32_t mode = g_minimapMode;
     const U local = static_cast<U>(local_player);
@@ -66,7 +64,7 @@ U CGameData::MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std
             if (x0 <= x1) {
                 U tile = row;
                 for (std::int32_t i = x1 - x0 + 1; i != 0; --i) {
-                    visit(TileAt(this, tile));
+                    visit(TileAtOffset(this, tile));
                     tile += kTileRowBytes;
                 }
             }

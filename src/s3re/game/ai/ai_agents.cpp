@@ -48,8 +48,8 @@ ai::EconomyAgent::EconomyAgent() : BlackBoardAgent(AgentKind::Economy), run_coun
 // 0x586830: The safety (defence) agent.
 ai::SafetyAgent::SafetyAgent() : BlackBoardAgent(AgentKind::Safety), run_count(0), cell_x(0), cell_y(0), unk0e{} {}
 
-// 0x560dd0: The agent that checks the computer player's centre ("Centrum", probably its castle). Its first run comes
-// early: the counter starts at 140.
+// 0x560dd0: The agent that checks the computer player's centre ("Centrum", probably its castle). Its first run does
+// the check at once: the counter starts above the 42 runs between checks.
 ai::CentrumCheckAgent::CentrumCheckAgent()
     : BlackBoardAgent(AgentKind::CentrumCheck),
       run_count(140),

@@ -63,10 +63,6 @@ std::uint8_t MineResource(std::uint16_t type) {
     }
 }
 
-std::uint32_t Distance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return TileDistance(x0, y0, x1, y1);
-}
-
 // 0x5760f9: the type's own conditions before CheckBuildingSite.
 bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, std::uint16_t y) {
     using B = BuildingType;
@@ -82,7 +78,7 @@ bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, st
     case Value(B::RiceFarm): radius = OffsetDistance(kRiceFarmRadiusOffset) + kRiceFarmCentreMargin; break;
     default: return true;
     }
-    return Distance(note.x, note.y, x, y) >= radius;
+    return TileDistance(note.x, note.y, x, y) >= radius;
 }
 
 // 0x5762ab: whether one of the player's finished fields works
@@ -103,7 +99,7 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
         case B::RiceFarm: radius = OffsetDistance(kRiceFarmRadiusOffset) + kFieldMargin; break;
         default: break;  // not reached: these three are the field buildings
         }
-        if (Distance(building->work_x, building->work_y, x, y) < radius) {
+        if (TileDistance(building->work_x, building->work_y, x, y) < radius) {
             return true;
         }
     }
@@ -134,7 +130,7 @@ std::uint8_t ai::HouseGroundRequestNote::CheckSite(std::uint16_t x, std::uint16_
         return 0;
     }
     const std::uint16_t distance = g_aiSameTypeDistance[note.building_type];
-    if (distance != 0 && AI_HasBuildingNear(type, x, y, distance, g_aiPlayerNumber) != 0) {
+    if (distance != 0 && AI_HasBuildingNear(type, x, y, distance, g_aiPlayerNumber)) {
         return 0;
     }
     if (AI_SiteKindOf(type) == GroundKind::Mine) {
@@ -217,13 +213,13 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
 // 0x575df0: Checks the computer player's current candidate place for a requested building and looks around it for a
 // better one (the richest spot for a mine, a flatter one for other buildings); stores the place and returns 1 if the
 // building can go there.
-std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
+bool ai::HouseGroundRequestNote::CheckAndImproveSite() {
     auto& note = *this;
     const auto spiralX = static_cast<std::uint16_t>(note.spiral.x);
     const auto spiralY = static_cast<std::uint16_t>(note.spiral.y);
     const std::uint8_t value = CheckSite(spiralX, spiralY);
     if (value == 0) {
-        return 0;
+        return false;
     }
     std::uint32_t bestX = spiralX, bestY = spiralY;
     const std::uint16_t type = note.building_type;
@@ -233,19 +229,19 @@ std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
         const std::uint8_t resource = MineResource(note.building_type);
         const std::uint8_t wanted = resource != 0 ? resource : value;
         if (!FindBestMinePlace(note, spiralX, spiralY, wanted, bestX, bestY)) {
-            return 0;
+            return false;
         }
     } else if (note.building_type != Value(BuildingType::SmallTower) && value >= kGoodEnoughSite) {
         FindBetterPlace(this, spiralX, spiralY, value, bestX, bestY);
     }
     note.spiral.x = static_cast<std::uint16_t>(bestX);
     note.spiral.y = static_cast<std::uint16_t>(bestY);
-    return 1;
+    return true;
 }
 
 // 0x5763a0: Moves a ground request's search one tile further along its spiral around the requested place (six sides per
 // ring); 0 when the spiral has reached its maximum radius.
-std::uint32_t ai::HouseGroundRequestNote::NextSpiralPosition() {
+bool ai::HouseGroundRequestNote::NextSpiralPosition() {
     auto& note = *this;
     const auto step = [&note](std::uint16_t direction) { note.spiral.Step(direction); };
     if (note.spiral_ring == 0) {
@@ -253,26 +249,26 @@ std::uint32_t ai::HouseGroundRequestNote::NextSpiralPosition() {
         step(kRingDirection);
         note.spiral_side = 0;
         note.spiral_step = 0;
-        return 1;
+        return true;
     }
     step(note.spiral_side);
     ++note.spiral_step;
     if (note.spiral_step != note.spiral_ring) {
-        return 1;
+        return true;
     }
     ++note.spiral_side;
     note.spiral_step = 0;
     if (note.spiral_side != kSpiralSides) {
-        return 1;
+        return true;
     }
     const auto ring = static_cast<std::uint16_t>(note.spiral_ring + 1);
     note.spiral_ring = ring;
     if (ring == note.max_radius) {
-        return 0;
+        return false;
     }
     step(kRingDirection);
     note.spiral_side = 0;
-    return 1;
+    return true;
 }
 
 }  // namespace s3re::game

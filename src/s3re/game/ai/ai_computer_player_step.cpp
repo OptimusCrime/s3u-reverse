@@ -81,7 +81,7 @@ void ai::ComputerPlayer::Step() {
         CountDownCandidates(this);
     }
     LandOf(this)->UpdateNextCells();
-    if (LandOf(this)->ProcessPendingEvents() != 0) {
+    if (LandOf(this)->ProcessPendingEvents()) {
         return;
     }
     if (LandOf(this)->areas[this->player].empty()) {

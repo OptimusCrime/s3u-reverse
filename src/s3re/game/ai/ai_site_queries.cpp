@@ -41,10 +41,6 @@ constexpr std::uint32_t kFar = 2000000;
 constexpr std::uint32_t kUnk504 = 300;
 constexpr std::uint32_t kUnk50c = 500;
 
-std::uint32_t Distance(std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
-    return TileDistance(x1, y1, x2, y2);
-}
-
 bool IsMilitary(BuildingType type) {
     return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
 }
@@ -63,7 +59,7 @@ S3RE_METHOD(0x00593f40, ai::AiArmyState::Reset);  // the constructor, which does
 
 // 0x571d00: Whether the computer player already has a building order for this type (or a ground request for another
 // type) in an economy area, probably so that it doesn't plan the same site twice.
-std::uint32_t AI_HasSiteNoteInArea(std::uint16_t type, std::uint16_t area) {
+bool AI_HasSiteNoteInArea(std::uint16_t type, std::uint16_t area) {
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
         const auto* note = static_cast<const RequestNote*>(g_aiPlayer.get()->notes[id].get());
         if (note == nullptr) {
@@ -73,16 +69,16 @@ std::uint32_t AI_HasSiteNoteInArea(std::uint16_t type, std::uint16_t area) {
         const bool candidate =
             (note->type == kBuildHouseNote && sameType) || (note->type == kGroundRequestNote && !sameType);
         if (candidate && AI_AreaAlongRow(note->x, note->y) == area) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // 0x571d90: Whether the player has a building of a type within a distance of a position (e.g. a tower near a planned
 // site).
-std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
-                                 std::uint32_t player) {
+bool AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance,
+                        std::uint32_t player) {
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     for (;;) {
@@ -90,11 +86,11 @@ std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint3
         const auto* building = ai::BuildingOf(id, &error);
         if (building != nullptr && building->owner == static_cast<std::uint8_t>(player) &&
             static_cast<std::uint16_t>(type) == Value(building->art) &&
-            Distance(x & 0xffff, y & 0xffff, building->x, building->y) <= (distance & 0xffff)) {
-            return 1;
+            TileDistance(x & 0xffff, y & 0xffff, building->x, building->y) <= (distance & 0xffff)) {
+            return true;
         }
         if (error != 0) {
-            return 0;
+            return false;
         }
     }
 }
@@ -111,7 +107,7 @@ std::uint16_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::ui
         if (building != nullptr && building->owner == static_cast<std::uint8_t>(player)) {
             const auto wanted = static_cast<std::uint16_t>(type);
             if ((wanted == Value(building->art) || wanted == kAnyType) &&
-                Distance(x & 0xffff, y & 0xffff, building->x, building->y) <= (distance & 0xffff)) {
+                TileDistance(x & 0xffff, y & 0xffff, building->x, building->y) <= (distance & 0xffff)) {
                 ++count;
             }
         }
@@ -136,7 +132,7 @@ std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uin
     }
     std::uint16_t id = start;
     for (;;) {
-        const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
+        const layout::Building* building = AI_UsedBuilding(id);
         if (building != nullptr && building->owner == player && building->garrison != 0 && IsMilitary(building->art)) {
             return id;
         }

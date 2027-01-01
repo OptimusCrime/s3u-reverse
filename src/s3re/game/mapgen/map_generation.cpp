@@ -32,8 +32,6 @@ std::uint32_t TileOffsetXY(std::int32_t x, std::int32_t y) {
     return TileOffset(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
 }
 
-Tile& TileAt(CGameData* world, std::uint32_t tile) { return TileAtOffset(world, tile); }
-
 std::int32_t MapSize(CGameData* world) { return static_cast<std::int32_t>(world->map_size); }
 
 // blocks * blocks * density (wrapping).
@@ -63,16 +61,16 @@ bool CanPlaceObject(CGameData* world, std::int32_t x, std::int32_t y, std::uint3
                     std::uint32_t extra) {
     const auto ux = static_cast<std::uint32_t>(x);
     const auto uy = static_cast<std::uint32_t>(y);
-    return world->IsNeighbourhoodTerrain(ux, uy, required) != 0 &&
-           world->AreOffsetTilesClear(ux, uy, blockMode + extra == 3 ? 19 : 7) != 0;
+    return world->IsNeighbourhoodTerrain(ux, uy, required) &&
+           world->AreOffsetTilesClear(ux, uy, blockMode + extra == 3 ? 19 : 7);
 }
 
 void BlockTiles(CGameData* world, std::uint32_t tile, std::uint32_t blockMode) {
     if (blockMode == 1) {
-        TileAt(world, tile).flags |= kTileBlocked;
+        TileAtOffset(world, tile).flags |= kTileBlocked;
     } else if (blockMode == 2) {
         for (const std::int32_t step : {0, kRow, -kRow, kColumn, -kColumn, kRow + kColumn, -kRow - kColumn}) {
-            TileAt(world, tile + step).flags |= kTileBlocked;
+            TileAtOffset(world, tile + step).flags |= kTileBlocked;
         }
     }
 }
@@ -94,13 +92,13 @@ void CGameData::ScatterTileByte11(std::uint32_t base, std::uint32_t density) {
                 continue;
             }
             const std::uint32_t tile = TileOffsetXY(tx, ty);
-            const std::uint8_t terrainClass = TileAt(this, tile).terrain & kTerrainClassMask;
+            const std::uint8_t terrainClass = TileAtOffset(this, tile).terrain & kTerrainClassMask;
             if ((terrainClass != kTerrainClassMountain && terrainClass != kTerrainClassSnow) ||
-                TileAt(this, tile).resources != 0) {
+                TileAtOffset(this, tile).resources != 0) {
                 continue;
             }
             if (Random16(this) < threshold) {
-                TileAt(this, tile).resources =
+                TileAtOffset(this, tile).resources =
                     static_cast<std::uint8_t>(Random16(this) % kResourceMaxAmount + base + 1);
             }
         }
@@ -124,9 +122,9 @@ void CGameData::ScatterTerrainNear(std::uint32_t required, std::uint32_t terrain
                 continue;
             }
             const std::uint32_t tile = TileOffsetXY(tx, ty);
-            if (TileAt(this, tile).object == 0 &&
-                IsNeighbourhoodTerrain(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty), required) != 0) {
-                TileAt(this, tile).terrain = static_cast<std::uint8_t>(terrain);
+            if (TileAtOffset(this, tile).object == 0 &&
+                IsNeighbourhoodTerrain(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty), required)) {
+                TileAtOffset(this, tile).terrain = static_cast<std::uint8_t>(terrain);
             }
         }
         ++round;
@@ -144,7 +142,7 @@ std::uint32_t CGameData::ScatterObjects(std::uint32_t required, std::uint32_t ob
             continue;
         }
         const std::uint32_t tile = TileOffsetXY(x, y);
-        TileAt(this, tile).object = static_cast<std::uint8_t>(object);
+        TileAtOffset(this, tile).object = static_cast<std::uint8_t>(object);
         BlockTiles(this, tile, blockMode);
     }
     return 0;
@@ -171,7 +169,7 @@ void CGameData::ScatterObjectGroups(std::uint32_t required, std::uint32_t low, s
             }
             const std::uint32_t tile = TileOffsetXY(tx, ty);
             const std::uint32_t spread = (Random16(this) * (high - low + 1u)) >> 16;
-            TileAt(this, tile).object = static_cast<std::uint8_t>(spread + low);
+            TileAtOffset(this, tile).object = static_cast<std::uint8_t>(spread + low);
             BlockTiles(this, tile, blockMode);
         }
     }
@@ -192,14 +190,14 @@ void CGameData::ReplaceTerrainNextTo(std::uint32_t terrain, std::uint32_t neighb
     for (std::int32_t x = 1; x < MapSize(this) - 1; ++x) {
         for (std::int32_t y = 1; y < MapSize(this) - 1; ++y) {
             const std::uint32_t tile = TileOffsetXY(x, y);
-            if (TileAt(this, tile).terrain != terrain) {
+            if (TileAtOffset(this, tile).terrain != terrain) {
                 continue;
             }
             static constexpr std::int32_t kNeighbours[] = {kRow,    -kRow,          -kColumn,
                                                            kColumn, kRow + kColumn, -kRow - kColumn};
             for (const std::int32_t step : kNeighbours) {
-                if (TileAt(this, tile + static_cast<std::uint32_t>(step)).terrain == neighbour) {
-                    TileAt(this, tile).terrain = static_cast<std::uint8_t>(replacement);
+                if (TileAtOffset(this, tile + static_cast<std::uint32_t>(step)).terrain == neighbour) {
+                    TileAtOffset(this, tile).terrain = static_cast<std::uint8_t>(replacement);
                     break;
                 }
             }
@@ -235,13 +233,13 @@ void CGameData::MarkTerrainEdge(std::uint32_t terrain) {
     for (std::int32_t x = 1; x < MapSize(this) - 1; ++x) {
         for (std::int32_t y = 1; y < MapSize(this) - 1; ++y) {
             const std::uint32_t tile = TileOffsetXY(x, y);
-            if (TileAt(this, tile).terrain != terrain) {
+            if (TileAtOffset(this, tile).terrain != terrain) {
                 continue;
             }
             for (const std::int32_t step : kSixNeighbours) {
-                const std::uint32_t neighbour = TileAt(this, tile + static_cast<std::uint32_t>(step)).terrain;
+                const std::uint32_t neighbour = TileAtOffset(this, tile + static_cast<std::uint32_t>(step)).terrain;
                 if (neighbour != terrain && neighbour != kEdgeMark) {
-                    TileAt(this, tile).terrain = static_cast<std::uint8_t>(kEdgeMark);
+                    TileAtOffset(this, tile).terrain = static_cast<std::uint8_t>(kEdgeMark);
                     break;
                 }
             }

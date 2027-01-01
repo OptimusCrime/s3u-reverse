@@ -14,8 +14,8 @@ bool AI_IsOnMap(std::int32_t v);
 void AI_ClampToMap(std::int32_t* x, std::int32_t* y);
 std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y);
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player);
-std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
-std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
+bool AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
+bool AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 void AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);
 std::uint16_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 

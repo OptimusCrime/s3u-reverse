@@ -63,12 +63,6 @@ enum EventType : std::int32_t {
 
 std::uint32_t Random() { return g_aiMapWorld->Random(); }
 
-std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return TileDistance(x0, y0, x1, y1);
-}
-
-void ResetUnitGroup(std::uint32_t player, std::uint32_t group) { AI_ResetUnitGroup(player, group); }
-
 void QueueChangeGarrison(std::uint32_t player, std::uint32_t building) {
     g_aiCommandSender->QueueChangeGarrison(player, building, 1);
 }
@@ -176,7 +170,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
                 }
                 for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
                     if (orders.group_targets[p][group].prey == settler) {
-                        ResetUnitGroup(p, group);
+                        AI_ResetUnitGroup(p, group);
                     }
                 }
             }
@@ -192,7 +186,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
             continue;
         }
         LogDebugString(texts::kAiArmyKilled, player, group);
-        ResetUnitGroup(player, group);
+        AI_ResetUnitGroup(player, group);
         orders.MoveLastGroupInto(player, group);
     }
 }
@@ -211,7 +205,7 @@ void BuildingGone(std::uint32_t building) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             const std::uint32_t index = p * kUnitGroups + group;
             if (CensusTarget(index) == building) {
-                ResetUnitGroup(p, group);
+                AI_ResetUnitGroup(p, group);
             }
             if (orders.home_buildings[p][group] == building) {
                 orders.home_buildings[p][group] = 0;
@@ -352,7 +346,7 @@ void DefendBuilding(std::uint32_t player, std::uint32_t building, std::int32_t e
             }
             const layout::Building& record = BuildingAt(building);
             const layout::Settler& first = FirstMember(index);
-            const std::int32_t distance = DistanceBetween(record.x, record.y, first.x, first.y);
+            const std::int32_t distance = TileDistance(record.x, record.y, first.x, first.y);
             if (distance < nearest) {
                 nearest = distance;
                 best = static_cast<std::uint32_t>(group);
@@ -488,7 +482,7 @@ std::int32_t AI_MilitaryBuildingNearestStart(std::uint32_t player) {
             if (building.owner != player || building.buildup != 0 || building.art != type) {
                 continue;
             }
-            const std::int32_t distance = DistanceBetween(startX, startY, building.x, building.y);
+            const std::int32_t distance = TileDistance(startX, startY, building.x, building.y);
             if (distance < nearest) {
                 nearest = distance;
                 result = static_cast<std::int32_t>(id);

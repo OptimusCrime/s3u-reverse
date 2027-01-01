@@ -49,21 +49,21 @@ std::uint32_t CGameData::ReplaceTerrainType(std::uint32_t oldType, std::uint32_t
 
 // 0x519860: Whether a tile and its six neighbours all have a certain field clear (meaning unknown). Probably a building
 // placement check.
-std::uint32_t CGameData::IsNeighbourhoodByte9Clear(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsNeighbourhoodByte9Clear(std::uint32_t x, std::uint32_t y) {
     if (TileAt(this, x, y).shade != 0) {
-        return 0;
+        return false;
     }
     for (const auto& d : kNeighbours) {
         if (TileAt(this, x + d[0], y + d[1]).shade != 0) {
-            return 0;
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 // 0x5198d0: Whether at most two of a tile's neighbours have a certain terrain (0x70/0xf0, probably mountain or rock).
 // Probably a placement check.
-std::uint32_t CGameData::HasAtMostTwoType70Neighbours(std::uint32_t x, std::uint32_t y) {
+bool CGameData::HasAtMostTwoType70Neighbours(std::uint32_t x, std::uint32_t y) {
     int count = 0;
     for (const auto& d : kNeighbours) {
         const std::uint8_t terrain = TileAt(this, x + d[0], y + d[1]).terrain;
@@ -71,19 +71,19 @@ std::uint32_t CGameData::HasAtMostTwoType70Neighbours(std::uint32_t x, std::uint
             ++count;
         }
     }
-    return count <= 2 ? 1 : 0;
+    return count <= 2;
 }
 
 // 0x519960: Whether no tile around a position has terrain 0x70 (probably mountain or rock). Probably a placement check.
-std::uint32_t CGameData::IsClearOfType70Nearby(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsClearOfType70Nearby(std::uint32_t x, std::uint32_t y) {
     static constexpr int kTiles[10][2] = {{0, 0}, {1, 0},   {-1, 0}, {0, 1},  {0, -1},
                                           {1, 1}, {-1, -1}, {0, 2},  {-1, 1}, {1, 2}};
     for (const auto& d : kTiles) {
         if (TileAt(this, x + d[0], y + d[1]).terrain == kTerrain70) {
-            return 0;
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 // 0x5199e0: Whether a tile is free and no catapult stands on the tiles around it (a catapult covers seven tiles). Used
@@ -111,29 +111,29 @@ std::uint32_t CGameData::IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t 
 
 // 0x51b450: Whether a tile and its six neighbours all have the same given terrain. Used by map generation to place
 // things only in the middle of suitable terrain.
-std::uint32_t CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::uint32_t terrain) {
+bool CGameData::IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::uint32_t terrain) {
     static constexpr int kTiles[7][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}};
     for (const auto& d : kTiles) {
         if (TileAt(this, x + d[0], y + d[1]).terrain != terrain) {
-            return 0;
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 // 0x51b3c0: Whether all tiles in a given radius around a position are free of objects and not blocked. Used by map
 // generation before placing trees, stones and the like.
-std::uint32_t CGameData::AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count) {
+bool CGameData::AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         // (not range-checked)
         const layout::MapOffset& entry = offsets[i];
         const std::uint32_t nx = x + static_cast<std::uint32_t>(entry.dx);
         const std::uint32_t ny = y + static_cast<std::uint32_t>(entry.dy);
         if (TileAt(this, nx, ny).object != 0 || (TileAt(this, nx, ny).flags & layout::kTileBlocked) != 0) {
-            return 0;
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 S3RE_METHOD(0x0051b450, CGameData::IsNeighbourhoodTerrain);

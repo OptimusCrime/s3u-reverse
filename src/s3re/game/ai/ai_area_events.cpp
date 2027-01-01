@@ -65,10 +65,6 @@ void LogDebugString(const GameText& format, Args... args) {
 
 void LogDebugString(const GameText& text) { TellDebugger(text.c_str()); }
 
-void SetAreaCondition(std::uint8_t player, std::uint16_t area, std::uint8_t kind, std::uint8_t value) {
-    AI_SendSetAreaCondition(player, area, kind, value);
-}
-
 std::uint32_t GoodsInArea(Good goods, std::uint16_t area) {
     const auto kind = static_cast<std::uint8_t>(Value(goods));
     return AI_AreaGoodsAmount(kind, area);
@@ -106,7 +102,7 @@ void COMP_FoodForMinesOptimum(std::uint16_t player, std::uint16_t area) {
     const std::uint32_t rice = GoodsInArea(Good::Rice, area);
     const std::uint16_t* counts = record->building_counts;
     const auto owner = static_cast<std::uint8_t>(player);
-    const auto set = [&](std::uint8_t kind, std::uint8_t value) { SetAreaCondition(owner, area, kind, value); };
+    const auto set = [&](std::uint8_t kind, std::uint8_t value) { AI_SendSetAreaCondition(owner, area, kind, value); };
 
     // 0x572b1f: coal mines eat bread.
     if (counts[Value(B::CoalMine)] != 0) {
@@ -197,7 +193,7 @@ void COMP_FoodForMines(std::uint16_t player, std::uint16_t area) {
     const auto owner = static_cast<std::uint8_t>(player);
     const auto setAll = [&](const FoodKinds& kinds, std::uint8_t value) {
         for (std::uint8_t kind : kinds) {
-            SetAreaCondition(owner, area, kind, value);
+            AI_SendSetAreaCondition(owner, area, kind, value);
         }
     };
 
@@ -306,15 +302,9 @@ enum class AiEvent : std::int32_t {
     Reevaluate = 8,        // UpdateEnvironment: a = x, b = y
 };
 
-const layout::Building* BuildingIfUsed(std::uint32_t id) { return AI_BuildingIfUsed_58e1c0(id); }
-
 bool IsComputerPlayer(std::uint32_t player) { return g_aiWorld.get()->players[player].active == kComputerControlled; }
 
 AiLandEvaluation* CurrentLand() { return g_aiLandEvaluation.get(); }
-
-AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_t y) {
-    return land->GridCellOfTile(x, y);
-}
 
 // The cell's std::bitset<57> of the player's building types; a type above
 // 56 throws std::out_of_range (_Xran, called with the bitset).
@@ -337,12 +327,6 @@ void SetWorkAreaWith(WorkAreaFinder finder, const layout::Building* building, st
     AI_SendSetWorkArea(id, owner, place.x, place.y);
 }
 
-void DestroyBuilding(std::uint32_t id, std::uint8_t owner) { AI_SendDestroyBuilding(id, owner); }
-
-void RemoveArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) { land->RemoveArea(area, player); }
-
-void AddArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) { land->AddArea(area, player); }
-
 void Refill(AiLandEvaluation* land, std::uint32_t player, std::uint32_t area, B type) {
     land->RefillAreaSiteList(player, area, Value(type));
 }
@@ -356,7 +340,7 @@ void OnSitePlaced(AiLandEvaluation* self, std::uint32_t id, const layout::Buildi
     const std::uint32_t owner = site.owner;
     const std::uint32_t player = (id & 0xffff0000u) | owner;
     const std::uint32_t type = Value(site.art);
-    AiGridCell* cell = GridCellOfTile(CurrentLand(), site.x, site.y);
+    AiGridCell* cell = CurrentLand()->GridCellOfTile(site.x, site.y);
     BuildingTypeWord(cell, owner, type) |= 1u << (type % 32);
     const std::uint32_t area = AI_BuildingArea(id);
     AiArea* record = CurrentLand()->FindArea(owner, area);
@@ -411,13 +395,13 @@ void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
     const std::uint32_t owner = g_aiWorld.get()->areas[area & 0xffff].player;
     if (owner == kNoPlayer) {
         if (found != kNoPlayer && IsComputerPlayer(found)) {
-            RemoveArea(self, area, found);
+            self->RemoveArea(area, found);
         }
         return;
     }
     if (found == kNoPlayer) {
         if (IsComputerPlayer(owner) && AI_AreaPopulation(area) != 0) {
-            AddArea(self, area, owner);
+            self->AddArea(area, owner);
         }
         return;
     }
@@ -429,29 +413,29 @@ void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
             self->FillAreaSiteLists(record, owner);
             AI_CountNodeBuildingsByType(owner, area);
         } else {
-            RemoveArea(self, area, owner);
+            self->RemoveArea(area, owner);
         }
         return;
     }
     if (IsComputerPlayer(found)) {
-        RemoveArea(self, area, found);
+        self->RemoveArea(area, found);
     }
     if (IsComputerPlayer(owner) && AI_AreaPopulation(area) != 0) {
-        AddArea(self, area, owner);
+        self->AddArea(area, owner);
     }
 }
 
 // 0x554c39 (event 5): a conquered building moves from its old
 // owner's bitset to its new owner's.
 void OnOwnerChanged(std::uint32_t id, std::uint32_t oldOwner) {
-    if (BuildingIfUsed(id) == nullptr) {
+    if (AI_UsedBuilding(id) == nullptr) {
         DebugLog(texts::kAiOwnerChangeBuildingGone);
         return;
     }
     const layout::Building& building = g_aiWorld.get()->buildings[id & 0xffff];
     const std::uint32_t type = Value(building.art);
     const std::uint32_t owner = building.owner;
-    AiGridCell* cell = GridCellOfTile(CurrentLand(), building.x, building.y);
+    AiGridCell* cell = CurrentLand()->GridCellOfTile(building.x, building.y);
     if (IsComputerPlayer(oldOwner)) {
         BuildingTypeWord(cell, oldOwner, type) &= ~(1u << (type % 32));
     }
@@ -465,7 +449,7 @@ void OnOwnerChanged(std::uint32_t id, std::uint32_t oldOwner) {
 // the 8 x 8 block of the place; its area record's count goes down.
 void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t player, std::uint32_t x,
                     std::uint32_t y) {
-    AiGridCell* cell = GridCellOfTile(self, x, y);
+    AiGridCell* cell = self->GridCellOfTile(x, y);
     CGameData* world = g_aiWorld;
     const std::uint32_t left = (x & 0xffff) & ~static_cast<std::uint32_t>(kCellTiles - 1);
     const std::uint32_t top = (y & 0xffff) & ~static_cast<std::uint32_t>(kCellTiles - 1);
@@ -503,7 +487,7 @@ void OnBuildingGone(AiLandEvaluation* self, std::uint32_t type, std::uint32_t pl
 // 0x554eca (event 7): a woodcutter or stonecutter gets a new work
 // area, a mine is torn down (G: nothing left to cut or mine).
 void OnWorkerIdle(std::uint32_t id) {
-    const layout::Building* building = BuildingIfUsed(id);
+    const layout::Building* building = AI_UsedBuilding(id);
     if (building == nullptr || !IsComputerPlayer(building->owner)) {
         return;
     }
@@ -519,7 +503,7 @@ void OnWorkerIdle(std::uint32_t id) {
     case B::GoldMine:
     case B::IronMine:
     case B::SulfurMine:
-    case B::GemMine: DestroyBuilding(id & 0xffff, owner); break;
+    case B::GemMine: AI_SendDestroyBuilding(id & 0xffff, owner); break;
     default: break;
     }
 }
@@ -531,7 +515,7 @@ S3RE_METHOD(0x00554980, ai::AiLandEvaluation::ProcessPendingEvents);
 // 0x554980: Brings the computer players' land evaluation up to date with what happened in the world since the last step
 // (buildings finished, placed, conquered or gone, areas changing owner; AiEvent); stops after a new site of a computer
 // player (returns true) so that only one is handled per step.
-std::uint32_t ai::AiLandEvaluation::ProcessPendingEvents() {
+bool ai::AiLandEvaluation::ProcessPendingEvents() {
     layout::Ring1000Indices& ring = g_aiWorld.get()->pending_event_index;
     // Event 3's place, for the event 6 that follows it (CrushBuilding always queues 3, then 6).
     std::uint32_t goneX = 0;
@@ -548,12 +532,12 @@ std::uint32_t ai::AiLandEvaluation::ProcessPendingEvents() {
         switch (static_cast<AiEvent>(type)) {
         case AiEvent::BuildingFinished: AI_OnBuildingFinished(a); break;
         case AiEvent::SitePlaced: {
-            const auto* site = BuildingIfUsed(a);
+            const auto* site = AI_UsedBuilding(a);
             if (site == nullptr) {
                 DebugLog(texts::kAiSiteBuildingGone);
             } else if (IsComputerPlayer(site->owner)) {
                 OnSitePlaced(this, a, *site);
-                return 1;
+                return true;
             }
             break;
         }
@@ -569,7 +553,7 @@ std::uint32_t ai::AiLandEvaluation::ProcessPendingEvents() {
         default: break;
         }
     }
-    return 0;
+    return false;
 }
 
 }  // namespace s3re::game

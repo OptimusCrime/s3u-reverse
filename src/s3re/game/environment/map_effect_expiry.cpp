@@ -17,14 +17,14 @@ using layout::MapEffect;
 }  // namespace
 
 // 0x5440c0: Whether a map effect (e.g. an arrow or smoke) has run its time and should be removed.
-std::uint32_t layout::MapEffect::IsExpired(std::uint32_t tick) {
+bool layout::MapEffect::IsExpired(std::uint32_t tick) {
     // 32-bit wrapping sums, compared signed.
     const auto now = static_cast<std::int32_t>(tick);
     if (duration != -1) {
         const auto end = static_cast<std::int32_t>(start_tick + static_cast<std::uint32_t>(std::int32_t{duration}));
-        return now >= end ? 1 : 0;
+        return now >= end;
     }
-    return now >= static_cast<std::int32_t>(start_tick + 15) ? 1 : 0;
+    return now >= static_cast<std::int32_t>(start_tick + 15);
 }
 
 // 0x545d40: Removes finished map effects, checking a sixteenth of the map's blocks per step.
@@ -38,7 +38,7 @@ void layout::MapEffectTable::ExpireSome(std::uint32_t tick) {
         std::uint32_t slot = cell_heads[expire_cursor];
         while (slot != 0) {
             MapEffect& record = records[slot];
-            if ((record.IsExpired(tick) & 0xff) != 0) {
+            if (record.IsExpired(tick)) {
                 const std::uint32_t next = record.next;
                 this->Unlink(slot);
                 record.Reset();

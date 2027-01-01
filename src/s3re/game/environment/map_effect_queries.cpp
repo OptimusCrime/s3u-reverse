@@ -135,8 +135,6 @@ constexpr std::uint32_t kOffMapBrightness = 0xff;
 constexpr std::uint32_t kBrightnessPerFogLevel = 36;
 constexpr std::uint8_t kFogLevelMask = 0x07;
 
-std::int32_t CellOf(MapEffectTable* table, std::int32_t x, std::int32_t y) { return table->CellOfPosition(x, y); }
-
 }  // namespace
 
 std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick, std::int32_t left,
@@ -158,9 +156,9 @@ std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, s
     if (bottom >= self->height) {
         bottom = self->height;
     }
-    std::int32_t rowFirst = CellOf(self, left, top) - self->blocks_x - 1;
-    std::int32_t rowLast = CellOf(self, right - 1, top) + 1 - self->blocks_x;
-    const std::int32_t last = CellOf(self, left, bottom - 1) + self->blocks_x;
+    std::int32_t rowFirst = self->CellOfPosition(left, top) - self->blocks_x - 1;
+    std::int32_t rowLast = self->CellOfPosition(right - 1, top) + 1 - self->blocks_x;
+    const std::int32_t last = self->CellOfPosition(left, bottom - 1) + self->blocks_x;
     for (; rowFirst <= last; rowFirst += self->blocks_x, rowLast += self->blocks_x) {
         for (std::int32_t cell = rowFirst; cell <= rowLast; ++cell) {
             if (cell < 0 || cell >= self->blocks_y * self->blocks_x + 1) {

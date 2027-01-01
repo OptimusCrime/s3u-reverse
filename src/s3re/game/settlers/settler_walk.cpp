@@ -137,9 +137,6 @@ namespace {
 
 using layout::Settler;
 
-std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) { return NeighbourX(x, direction); }
-std::uint32_t NeighbourYOf(std::uint32_t y, std::uint32_t direction) { return NeighbourY(y, direction); }
-
 // Settler::path_cache: up to three waypoints (x, y); [4] can instead mark
 // how the walk ends.
 constexpr std::uint16_t kNoWaypoint = 0xffff;
@@ -273,8 +270,8 @@ Settler& SwapPlaces(Walk& w, std::uint32_t d, std::uint32_t nx, std::uint32_t ny
 // The step onto the neighbour in direction d.
 Tile& StepTo(Walk& w, std::uint32_t d, std::uint32_t* nxOut, std::uint32_t* nyOut) {
     Settler& s = w.s;
-    const std::uint32_t nx = NeighbourXOf(s.x, d);
-    const std::uint32_t ny = NeighbourYOf(s.y, d);
+    const std::uint32_t nx = NeighbourX(s.x, d);
+    const std::uint32_t ny = NeighbourY(s.y, d);
     s.direction = d;
     TileAt(w.world, s.x, s.y).settler = 0;
     Tile& next = TileAt(w.world, nx, ny);
@@ -353,8 +350,8 @@ bool CrowdedAhead(CGameData* world, const Settler& s, std::uint32_t d) {
     for (std::uint32_t ring = 1; ring <= 7; ++ring) {
         std::uint32_t sx = s.x, sy = s.y;
         for (std::uint32_t i = ring; i != 0; --i) {
-            sx = NeighbourXOf(sx, d);
-            sy = NeighbourYOf(sy, d);
+            sx = NeighbourX(sx, d);
+            sy = NeighbourY(sy, d);
         }
         std::uint32_t px = sx, py = sy;
         const std::uint32_t side1 = (d + 4 - 2) % kDirectionCount;
@@ -363,8 +360,8 @@ bool CrowdedAhead(CGameData* world, const Settler& s, std::uint32_t d) {
             if (px < size && py < size && TileAt(world, px, py).settler != 0) {
                 crowded = true;
             }
-            px = NeighbourXOf(px, side1);
-            py = NeighbourYOf(py, side1);
+            px = NeighbourX(px, side1);
+            py = NeighbourY(py, side1);
         }
         const std::uint32_t side2 = (d + 4) % kDirectionCount;
         px = sx;
@@ -377,8 +374,8 @@ bool CrowdedAhead(CGameData* world, const Settler& s, std::uint32_t d) {
                     crowded = true;
                 }
             }
-            px = NeighbourXOf(px, side2);
-            py = NeighbourYOf(py, side2);
+            px = NeighbourX(px, side2);
+            py = NeighbourY(py, side2);
         }
     }
     return crowded;
@@ -443,8 +440,8 @@ std::uint32_t WalkShip(Walk& w) {
     const std::uint32_t first = Pathing_FindPath(world, w.n);
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         if (CrowdedAhead(world, s, d)) {
-            const std::uint32_t nx = NeighbourXOf(s.x, d);
-            const std::uint32_t ny = NeighbourYOf(s.y, d);
+            const std::uint32_t nx = NeighbourX(s.x, d);
+            const std::uint32_t ny = NeighbourY(s.y, d);
             TileAt(world, nx, ny).area = 0;
         }
     }
@@ -486,8 +483,8 @@ std::uint32_t WalkShip(Walk& w) {
         wait = true;
     } else if ((path & kPathSwap) != 0) {
         const std::uint32_t d = PathDirection(path);
-        const std::uint32_t nx = NeighbourXOf(s.x, d);
-        const std::uint32_t ny = NeighbourYOf(s.y, d);
+        const std::uint32_t nx = NeighbourX(s.x, d);
+        const std::uint32_t ny = NeighbourY(s.y, d);
         s.direction = d;
         Tile& next = TileAt(world, nx, ny);
         SwapPlaces(w, d, nx, ny, next, next.settler);
@@ -548,8 +545,8 @@ std::uint32_t WalkOne(Walk& w) {
     // Swap places with the settler in the way, unless that is a civilian of
     // another player at work there.
     const std::uint32_t d = PathDirection(path);
-    const std::uint32_t nx = NeighbourXOf(s.x, d);
-    const std::uint32_t ny = NeighbourYOf(s.y, d);
+    const std::uint32_t nx = NeighbourX(s.x, d);
+    const std::uint32_t ny = NeighbourY(s.y, d);
     s.direction = d;
     Tile& next = TileAt(world, nx, ny);
     const std::uint32_t other = next.settler;
@@ -769,8 +766,8 @@ bool BoardShip(Walk& w) {
         }
         for (std::uint32_t ring = 0; ring < 8 && !found; ++ring) {
             for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
-                xs[d] = NeighbourXOf(xs[d], d);
-                ys[d] = NeighbourYOf(ys[d], d);
+                xs[d] = NeighbourX(xs[d], d);
+                ys[d] = NeighbourY(ys[d], d);
                 if (xs[d] < world->map_size && ys[d] < world->map_size) {
                     const Tile& shore = TileAt(world, xs[d], ys[d]);
                     if (shore.terrain == kTerrainShore && shore.walk_region == TileAt(world, s.x, s.y).walk_region) {

@@ -63,11 +63,11 @@ s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellOfTile(std::uint32_t x
     return GridCellWrapped((x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 
-S3RE_FUNCTION(0x0058e1c0, AI_BuildingIfUsed_58e1c0);
+S3RE_FUNCTION(0x0058e1c0, AI_UsedBuilding);
 
 // 0x58e1c0: The record of a building for the computer players, or null for an id past the building count or an unused
 // slot.
-s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id) {
+s3re::game::layout::Building* AI_UsedBuilding(std::uint32_t id) {
     CGameData* world = g_aiWorld.get();
     id &= 0xffff;
     if (id > world->building_high_water) {

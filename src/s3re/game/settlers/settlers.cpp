@@ -36,16 +36,15 @@ Tile& TileRecord(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // 0x503760: Whether a settler may step onto a tile: it must not be blocked or occupied, and ordinary settlers must stay
 // on their own player's land (soldiers and some others may leave it).
-std::uint32_t CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player,
-                                             std::uint32_t settlerType) {
+bool CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType) {
     const Tile& tile = TileRecord(this, x, y);
     if ((tile.flags & layout::kTileBlocked) != 0 || tile.settler != 0) {
-        return 0;
+        return false;
     }
     if (static_cast<SettlerClass>(g_settlerTypeClass[settlerType]) != SettlerClass::Civilian) {
-        return 1;
+        return true;
     }
-    return tile.owner == player ? 1 : 0;
+    return tile.owner == player;
 }
 
 // 0x5038e0: Sorts a settler into a broad group (for example civilians, soldiers, special units). Probably used to

@@ -62,7 +62,7 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
 
 }  // namespace
 
-std::uint32_t AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player, std::uint32_t goods);
+bool AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player, std::uint32_t goods);
 
 S3RE_FUNCTION(0x00599df0, AI_OwnersLandHasResource);
 S3RE_FUNCTION(0x0059a380, AI_WorkCellHasTrees);
@@ -74,8 +74,7 @@ S3RE_FUNCTION(0x0059a120, AI_FindResourceCellAround);
 
 // 0x599df0: Whether a computer player's land in a grid cell holds stone, trees or water, so that a stonecutter,
 // woodcutter or well placed there would have work.
-std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                       std::uint32_t goods) {
+bool AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods) {
     const std::int32_t left = static_cast<std::int32_t>(cellX & 0xffff) * kCellTiles;
     const std::int32_t top = static_cast<std::int32_t>(cellY & 0xffff) * kCellTiles;
     const auto owner = static_cast<std::uint16_t>(player);
@@ -83,16 +82,16 @@ std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY,
     for (std::int32_t y = top; y < top + kCellTiles; ++y) {
         for (std::int32_t x = left; x < left + kCellTiles; ++x) {
             if (OwnedBy(x, y, owner) && TileHasResource(x, y, owner, kind)) {
-                return 1;
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
 namespace {
 
-std::uint32_t WorkCellHas(const layout::Building* building, std::uint32_t goods) {
+bool WorkCellHas(const layout::Building* building, std::uint32_t goods) {
     const std::uint32_t cellX = static_cast<std::uint16_t>(building->work_x >> kCellShift);
     const std::uint32_t cellY = static_cast<std::uint16_t>(building->work_y >> kCellShift);
     return AI_OwnersLandHasResource(cellX, cellY, building->owner, goods);
@@ -102,14 +101,14 @@ std::uint32_t WorkCellHas(const layout::Building* building, std::uint32_t goods)
 
 // 0x59a380: Whether a computer player's woodcutter still has trees on its own land in its work area's cell (before the
 // AI looks for a new area).
-std::uint32_t AI_WorkCellHasTrees(const layout::Building* building) { return WorkCellHas(building, kGoodsLog); }
+bool AI_WorkCellHasTrees(const layout::Building* building) { return WorkCellHas(building, kGoodsLog); }
 
 // 0x59a8b0: Whether a computer player's stonecutter still has stone on its own land in its work area's cell.
-std::uint32_t AI_WorkCellHasStones(const layout::Building* building) { return WorkCellHas(building, kGoodsStone); }
+bool AI_WorkCellHasStones(const layout::Building* building) { return WorkCellHas(building, kGoodsStone); }
 
 // 0x59a120: Finds a grid cell next to a tile where the computer player's land has stone or trees, and moves the tile to
 // that cell's centre (probably a new work area for a stonecutter or woodcutter).
-std::uint32_t AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player, std::uint32_t goods) {
+bool AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player, std::uint32_t goods) {
     ai::AiLandEvaluation* const land = g_aiLandEvaluation;
     const auto* evaluation = land;
     const std::uint32_t width = evaluation->width, height = evaluation->height;
@@ -134,15 +133,15 @@ std::uint32_t AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std:
                 continue;
             }
             if (AI_OwnersLandHasResource(static_cast<std::uint16_t>(cellX), static_cast<std::uint16_t>(cellY), player,
-                                         goods) != 0) {
+                                         goods)) {
                 const SitePlace centre = AI_CellCentre(cellX, cellY);
                 *x = centre.x;
                 *y = centre.y;
-                return 1;
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
 namespace {
@@ -316,7 +315,7 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
         *x = building->work_x;
         *y = building->work_y;
         const std::uint8_t player = stones ? building->owner : g_aiPlayerNumber.get();
-        if (AI_FindResourceCellAround(x, y, player, stones ? kGoodsStone : kGoodsLog) != 0) {
+        if (AI_FindResourceCellAround(x, y, player, stones ? kGoodsStone : kGoodsLog)) {
             return 1;
         }
     } while (error == 0);

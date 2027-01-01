@@ -643,14 +643,14 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
 // a garrisoned military building with an enemy soldier within 14 steps. Logs the stages, queues the events for the UI and
 // statistics, shows the destruction effect, and removes footprint, workers, goods and the building record. 1 if it was
 // destroyed, 0 if protected.
-std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
+bool CGameData::CrushBuilding(std::uint32_t number) {
     Building& b = buildings[number];
     DebugLog(texts::kStartCrushing, number, static_cast<std::uint32_t>(b.art));
     std::uint32_t protectedBuilding = 0;
     if (b.owner == kFree) {
         // (known difference: the original's result is uninitialized here)
         DebugLog(texts::kEndOfCrushing);
-        return 1;
+        return true;
     }
     if (g_campaignMission == kProtectedMission) {
         for (const auto& position : kCampaign70Protected) {
@@ -663,12 +663,12 @@ std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
     if (b.buildup == 0 && IsMilitary(b.art) && b.garrison != 0 && offsets[0].distance < kEnemyProtectionDistance) {
         if (EnemySoldierNear(this, b, protectedBuilding)) {
             DebugLog(texts::kEndOfCrushing);
-            return 0;
+            return false;
         }
     }
     if (protectedBuilding != 0) {
         DebugLog(texts::kEndOfCrushing);
-        return 0;
+        return false;
     }
     if (b.buildup != 0) {
         this->ClearBuildingFlag02(number);
@@ -721,7 +721,7 @@ std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
     RemoveBuildingFromTiles(number);
     DebugLog(texts::kCrush5);
     DebugLog(texts::kEndOfCrushing);
-    return 1;
+    return true;
 }
 
 // 0x4d97b0: Destroys the building standing on tile (x, y): searches outwards over the offset table for a building whose

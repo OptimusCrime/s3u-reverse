@@ -99,8 +99,8 @@ void EmptyMilitaryVectors() {
 
 }  // namespace
 
-std::uint32_t AI_LoadState(CMapFile* file);
-std::uint32_t AI_LoadGlobals(CMapFile* file);
+bool AI_LoadState(CMapFile* file);
+bool AI_LoadGlobals(CMapFile* file);
 std::uint32_t AI_SaveGlobals(CMapFile* file);
 
 S3RE_FUNCTION(0x00596380, AI_LoadState);
@@ -109,7 +109,7 @@ S3RE_FUNCTION(0x00551220, AI_SaveGlobals);
 
 // 0x596380: Restores the computer players' military orders, census and army state from a savegame, or resets them for a
 // new game.
-std::uint32_t AI_LoadState(CMapFile* file) {
+bool AI_LoadState(CMapFile* file) {
     const fileformats::ChunkHeader* const chunk = file->GetChunk(kChunkGroupOrders, 0);
     if (chunk == nullptr) {
         g_aiSkipMilitaryReset = 0;
@@ -130,11 +130,11 @@ std::uint32_t AI_LoadState(CMapFile* file) {
     }
     g_aiRebuildSettlersPending = 1;
     g_aiSkipMilitaryReset = 1;
-    return 1;
+    return true;
 }
 
 // 0x551210: Loads the computer players' global state at a game's start (wrapper).
-std::uint32_t AI_LoadGlobals(CMapFile* file) { return AI_LoadState(file); }
+bool AI_LoadGlobals(CMapFile* file) { return AI_LoadState(file); }
 
 // 0x551220: Saves the computer players' global state into a savegame (wrapper).
 std::uint32_t AI_SaveGlobals(CMapFile* file) { return AI_SaveState(file); }

@@ -118,10 +118,6 @@ std::int32_t EnemyBowmenNear(const layout::Settler& settler, std::uint32_t playe
     return AI_CountEnemyBowmenOnTerritoryNear(settler.x, settler.y, kBowmenDistance, player);
 }
 
-std::uint32_t NearestFreeInteriorBuilding(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return AI_NearestFreeInteriorMilitaryBuilding(player, x, y);
-}
-
 // Counts a step counter up; true (and the counter restarted) when its old
 // value was above the limit.
 bool Fires(std::uint32_t& counter, std::int32_t limit) {
@@ -360,7 +356,7 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
         } else if (group > 1 && (Random() & 0xffff) < kPatrolSkipDraw) {
             target.patrol0 = static_cast<std::uint16_t>(AI_FreeInteriorMilitaryBuildingNear_AlwaysNone(player, x, y));
         } else {
-            target.patrol0 = static_cast<std::uint16_t>(NearestFreeInteriorBuilding(player, x, y));
+            target.patrol0 = static_cast<std::uint16_t>(AI_NearestFreeInteriorMilitaryBuilding(player, x, y));
         }
         if (target.patrol0 != 0) {
             // 0x59052d: the new patrol point, then the call ends
@@ -384,7 +380,7 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
     if (target.patrol1 != 0) {
         return false;
     }
-    target.patrol1 = static_cast<std::uint16_t>(NearestFreeInteriorBuilding(player, x, y));
+    target.patrol1 = static_cast<std::uint16_t>(AI_NearestFreeInteriorMilitaryBuilding(player, x, y));
     if (target.patrol1 != 0) {
         steps = static_cast<std::uint8_t>((Random() & 0xffff & 3) + kPatrolSteps);
     }
@@ -405,7 +401,7 @@ void Patrol(std::uint32_t player, bool unmanned) {
             const auto tower = static_cast<std::int32_t>(AI_FirstUnassignedMilitaryBuilding(player));
             if (tower > 0) {
                 const layout::Building& record = BuildingAt(static_cast<std::uint32_t>(tower));
-                towerTarget = NearestFreeInteriorBuilding(player, record.x, record.y);
+                towerTarget = AI_NearestFreeInteriorMilitaryBuilding(player, record.x, record.y);
                 TellDebugger(texts::kAiUnoccupiedTowerFound.c_str());
             }
         }

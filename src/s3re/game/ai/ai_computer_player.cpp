@@ -131,7 +131,7 @@ S3RE_METHOD(0x00551630, ai::ComputerPlayer::DeactivateNote);
 // 0x551630: Makes an active note inactive again (nothing happens to an inactive one).
 void ai::ComputerPlayer::DeactivateNote(std::uint32_t id) {
     BlackBoardNote* note = notes[id & 0xffff].get();
-    if (note->HasFlags(kNoteActive) == 0) {
+    if (!note->HasFlags(kNoteActive)) {
         return;
     }
     RemoveActiveNote(id);
@@ -218,9 +218,9 @@ std::uint32_t ai::BlackBoardNote::ClearFlags(std::uint32_t bits) {
 S3RE_METHOD(0x00582460, ai::BlackBoardNote::HasFlags);
 
 // 0x582460: Whether all the given flag bits of a note are set.
-std::uint32_t ai::BlackBoardNote::HasFlags(std::uint32_t bits) {
+bool ai::BlackBoardNote::HasFlags(std::uint32_t bits) {
     const auto low = static_cast<std::uint16_t>(bits);
-    return (flags & low) == low ? 1 : 0;
+    return (flags & low) == low;
 }
 
 S3RE_METHOD(0x005824d0, ai::BlackBoardNote::FindChildOfType);

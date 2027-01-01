@@ -40,14 +40,14 @@ S3RE_METHOD(0x00576430, ai::HouseGroundRequestNote::PlaceBuilding);
 
 // 0x5721a0: Whether a computer player may already place a building of this type: anything once its basic economy
 // stands; before that only its first woodcutter, stonecutter, sawmill and forester and up to four small towers.
-std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type) {
+bool AI_IsAllowedBeforeBasicEconomy(std::uint32_t type) {
     AiArea* data = g_aiPlayerData;
     if (data->basic_economy != 0) {
-        return 1;
+        return true;
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
     if (AI_CheckBasicEconomy(player, data) != 0) {
-        return 1;
+        return true;
     }
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[g_aiPlayerNumber].race);
@@ -57,13 +57,13 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type) {
     case Value(B::Stonecutter):
         // (all four races take the same test)
         if (race > Value(Race::Amazon)) {
-            return 0;
+            return false;
         }
-        return counts[static_cast<std::uint16_t>(type)] < 1 ? 1 : 0;
+        return counts[static_cast<std::uint16_t>(type)] < 1;
     case Value(B::Sawmill):
-    case Value(B::Forester): return counts[static_cast<std::uint16_t>(type)] < 1 ? 1 : 0;
-    case Value(B::SmallTower): return counts[Value(B::SmallTower)] < kMaxEarlySmallTowers ? 1 : 0;
-    default: return 0;
+    case Value(B::Forester): return counts[static_cast<std::uint16_t>(type)] < 1;
+    case Value(B::SmallTower): return counts[Value(B::SmallTower)] < kMaxEarlySmallTowers;
+    default: return false;
     }
 }
 
@@ -77,12 +77,12 @@ std::uint32_t ai::HouseGroundRequestNote::PlaceBuilding() {
     }
     const std::uint16_t type = building_type;
     if (AI_SiteKindOf(type) == GroundKind::Military) {
-        if (AI_NoSmallTowerNear(x, y, g_aiPlayerNumber) == 0) {
+        if (!AI_NoSmallTowerNear(x, y, g_aiPlayerNumber)) {
             return 0;
         }
     }
     const std::uint32_t area = AI_AreaAlongRow(x, y);
-    if (AI_IsAllowedBeforeBasicEconomy(type) == 0) {
+    if (!AI_IsAllowedBeforeBasicEconomy(type)) {
         return 0;
     }
     const auto typeByte = static_cast<std::uint8_t>(type);
@@ -95,30 +95,26 @@ std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {
 
 namespace {
 
-BlackBoardNote* ChildOfType(BlackBoardNote* note, std::uint32_t type) { return note->FindChildOfType(type); }
-
-std::uint32_t ExecuteAtHandler(BlackBoardNote* note) { return note->ExecuteAtHandler(); }
-
 constexpr std::uint32_t kGroundRequestNote = 1;  // the child types the agents pass the request on to
 constexpr std::uint32_t kHouseRequestType = 2;
 
 }  // namespace
 
 std::uint32_t HouseRequestAgent::Execute(BlackBoardNote* note) {
-    BlackBoardNote* child = ChildOfType(note, kGroundRequestNote);
+    BlackBoardNote* child = note->FindChildOfType(kGroundRequestNote);
     if (child == nullptr) {
         return 0;
     }
-    return static_cast<std::uint16_t>(ExecuteAtHandler(child)) != 0 ? kPlaced : 0;
+    return static_cast<std::uint16_t>(child->ExecuteAtHandler()) != 0 ? kPlaced : 0;
 }
 
 std::uint32_t DoBuildHouseAgent::Execute(BlackBoardNote* note) {
-    BlackBoardNote* child = ChildOfType(note, kHouseRequestType);
+    BlackBoardNote* child = note->FindChildOfType(kHouseRequestType);
     if (child == nullptr) {
         TellDebugger(texts::kAiNoChildNote.c_str());
         return 0;
     }
-    return ExecuteAtHandler(child);
+    return child->ExecuteAtHandler();
 }
 
 }  // namespace s3re::game

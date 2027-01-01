@@ -109,12 +109,6 @@ bool IsOneOf(U value, std::initializer_list<U> values) {
 
 bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
 
-void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
-
-U NeighbourXOf(U x, U direction) { return NeighbourX(x, direction); }
-
-U NeighbourYOf(U y, U direction) { return NeighbourY(y, direction); }
-
 bool OnMap(const CGameData* world, std::int32_t x, std::int32_t y) {
     const auto size = static_cast<std::int32_t>(world->map_size);
     return x >= 0 && x < size && y >= 0 && y < size;
@@ -308,8 +302,8 @@ void CGameData::SpreadTerrainTransform(TerrainGrid* grid, U gx, U gy) {
         const U cy = ring[index.read].y;
         const U current = cx * kGridStride + cy;
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
-            const U nx = NeighbourXOf(cx, static_cast<U>(direction));
-            const U ny = NeighbourYOf(cy, static_cast<U>(direction));
+            const U nx = NeighbourX(cx, static_cast<U>(direction));
+            const U ny = NeighbourY(cy, static_cast<U>(direction));
             const U next = nx * kGridStride + ny;
             std::uint8_t& mark = marks[next];
             // A done neighbour that can't border this cell spoils the fill.
@@ -347,7 +341,7 @@ void CGameData::SpreadTerrainTransform(TerrainGrid* grid, U gx, U gy) {
 
 // 0x548380: Changes the terrain around a spot (a land spell, or the ground around a burning tree): returns whether any tile
 // changed.
-U CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
+bool CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
     TerrainGrid grid;
     grid.kind = kind;
     const std::int32_t side = g_spellGridSides[kind];
@@ -427,7 +421,7 @@ U CGameData::TransformTerrainAround(U kind, std::int32_t x, std::int32_t y) {
             }
         }
     }
-    return changed ? 1 : 0;
+    return changed;
 }
 
 // 0x548340: Spells 0..3: change the land around a spot (dry a swamp, melt snow, turn land into desert, green a desert).
@@ -437,7 +431,7 @@ void CGameData::SpellTransformLand(U player, std::int32_t x, std::int32_t y, U s
     }
     const U changed = TransformTerrainAround(spell, static_cast<U>(x), static_cast<U>(y));
     if ((changed & 0xff) != 0) {
-        Pay(this, player, spell);
+        this->PayForSpell(player, spell);
     }
 }
 
@@ -462,8 +456,8 @@ void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
         // 0x549047: the tile and its neighbours on the map must be land for stones.
         bool blocked = !IsTransformable(this, kKindStones, tile.terrain);
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
-            const auto nx = static_cast<std::int32_t>(NeighbourXOf(static_cast<U>(tx), static_cast<U>(direction)));
-            const auto ny = static_cast<std::int32_t>(NeighbourYOf(static_cast<U>(ty), static_cast<U>(direction)));
+            const auto nx = static_cast<std::int32_t>(NeighbourX(static_cast<U>(tx), static_cast<U>(direction)));
+            const auto ny = static_cast<std::int32_t>(NeighbourY(static_cast<U>(ty), static_cast<U>(direction)));
             if (OnMap(this, nx, ny) && !IsTransformable(this, kKindStones, tiles[nx][ny].terrain)) {
                 blocked = true;
             }
@@ -493,8 +487,8 @@ void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
         tile.object = static_cast<std::uint8_t>(kObjectFirstStone + ((r * kStoneVariants) >> 16));
         BlockTile(static_cast<U>(tx), static_cast<U>(ty));
         for (std::int32_t direction = 0; direction < kDirections; ++direction) {
-            const U nx = NeighbourXOf(static_cast<U>(tx), static_cast<U>(direction));
-            const U ny = NeighbourYOf(static_cast<U>(ty), static_cast<U>(direction));
+            const U nx = NeighbourX(static_cast<U>(tx), static_cast<U>(direction));
+            const U ny = NeighbourY(static_cast<U>(ty), static_cast<U>(direction));
             BlockTile(nx, ny);
         }
         const U delay = EffectDelay();
@@ -502,7 +496,7 @@ void CGameData::SpellCreateStones(U player, std::int32_t x, std::int32_t y) {
         AddStationaryEffect(this, static_cast<U>(tx), static_cast<U>(ty), delay, kSpellFlashKind);
     }
     if (placed) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 
@@ -555,7 +549,7 @@ void CGameData::SpellTreeCurse(U player, std::int32_t x, std::int32_t y) {
     }
     DebugLog(texts::kTreeCurseTreesSet, planted);
     if (planted != 0) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 

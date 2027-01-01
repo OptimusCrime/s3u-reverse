@@ -31,13 +31,13 @@ constexpr std::uint8_t kLastCountedPileKind = 8;
 
 // 0x4df9b0: Whether one of a building's goods piles (its input or output stock) has anything on it. Checked constantly
 // by settlers deciding what to do next.
-std::uint32_t CGameData::BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot) {
+bool CGameData::BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot) {
     slot &= 0xff;
     if (slot < 1 || slot > kPileSlots) {
-        return 0;
+        return false;
     }
     const std::uint16_t pile = buildings[building].piles[slot - 1];
-    return pile != 0 && piles[pile].amount > 0 ? 1 : 0;
+    return pile != 0 && piles[pile].amount > 0;
 }
 
 namespace {

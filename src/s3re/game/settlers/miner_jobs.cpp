@@ -142,7 +142,7 @@ void CGameData::MinerJobFood(std::uint32_t settler) {
                 break;  // these mines have only two kinds of food
             }
             auto current = [&] { return k == 0 ? building : std::uint32_t{miner.building}; };
-            if ((BuildingPileHasGoods(current(), slots[k]) & 0xff) == 0) {
+            if (!BuildingPileHasGoods(current(), slots[k])) {
                 continue;
             }
             ++Tally(miner.owner).meals;

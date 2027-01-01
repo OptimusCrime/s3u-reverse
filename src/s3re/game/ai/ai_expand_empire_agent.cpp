@@ -257,7 +257,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
 void OrderSmallTower(const WrappedPos& pos) {
     const auto x = static_cast<std::uint16_t>(pos.x);
     const auto y = static_cast<std::uint16_t>(pos.y);
-    if (AI_HasSiteNoteNear(Value(BuildingType::SmallTower), x, y, kTowerNoteDistance) != 0) {
+    if (AI_HasSiteNoteNear(Value(BuildingType::SmallTower), x, y, kTowerNoteDistance)) {
         return;
     }
     g_aiPlayer.get()->AddNote(
@@ -286,7 +286,7 @@ void ExpandEmpireAgent::Run() {
     if (id == kNone) {
         return;
     }
-    const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
+    const layout::Building* building = AI_UsedBuilding(id);
     const std::uint16_t type = Value(building->art);
     const std::uint32_t radius = AI_TerritoryRadius(type);
     GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(building->x, building->y, radius);

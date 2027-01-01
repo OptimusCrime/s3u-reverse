@@ -58,8 +58,6 @@ constexpr std::int32_t kSoldierClassLast = 9;
 
 bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
 
-void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
-
 Tile& TileAt(CGameData* world, U x, U y) { return world->tiles[x][y]; }
 
 std::int32_t TeamOf(CGameData* world, U player) { return world->players[player].team; }
@@ -109,10 +107,10 @@ bool IsIdleUnitJob(SettlerJob job) {
 
 // 0x54af60: Tells whether a spell can change a settler: soldiers and special units that are standing, walking or at
 // their own work outside buildings.
-U CGameData::IsSpellTarget(U settler) {
+bool CGameData::IsSpellTarget(U settler) {
     const Settler& s = settlers[settler];
     if (!IsSpellTargetType(s.art)) {
-        return 0;
+        return false;
     }
     const SettlerJob job = s.job;
     return job == SettlerJob::GeologistWork || job == SettlerJob::GeologistDone || job == SettlerJob::PioneerWork ||
@@ -219,7 +217,7 @@ void CGameData::SpellMarkSoldiers(U player, std::int32_t x, std::int32_t y, U sp
         ++count;
     }
     if (done) {
-        Pay(this, player, spell);
+        this->PayForSpell(player, spell);
     }
 }
 
@@ -243,7 +241,7 @@ void CGameData::SpellConvertSettlers(U player, U x, U y) {
             continue;
         }
         const U number = tiles[tx][ty].settler;
-        if (number == 0 || IsSpellTarget(number) == 0) {
+        if (number == 0 || !IsSpellTarget(number)) {
             continue;
         }
         Settler& s = settlers[number];
@@ -265,7 +263,7 @@ void CGameData::SpellConvertSettlers(U player, U x, U y) {
         ++count;
     }
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 
@@ -311,7 +309,7 @@ void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
             continue;
         }
         const U number = tiles[tx][ty].settler;
-        if (number == 0 || IsSpellTarget(number) == 0) {
+        if (number == 0 || !IsSpellTarget(number)) {
             continue;
         }
         if (TeamOf(this, centre.owner) == TeamOf(this, settlers[number].owner)) {
@@ -325,7 +323,7 @@ void CGameData::SpellTeleportEnemies(U player, U x, U y, U centreSettler) {
         ++count;
     }
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 
@@ -348,7 +346,7 @@ void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
             continue;
         }
         const U number = tiles[tx][ty].settler;
-        if (number == 0 || IsSpellTarget(number) == 0) {
+        if (number == 0 || !IsSpellTarget(number)) {
             continue;
         }
         const Settler& centre = settlers[centreSettler];
@@ -364,7 +362,7 @@ void CGameData::SpellGatherUnits(U player, U x, U y, U centreSettler) {
         ++count;
     }
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 
@@ -387,7 +385,7 @@ void CGameData::SpellDisarmBowmen(U player, U x, U y) {
             continue;
         }
         const U number = tiles[tx][ty].settler;
-        if (number == 0 || IsSpellTarget(number) == 0) {
+        if (number == 0 || !IsSpellTarget(number)) {
             continue;
         }
         Settler& s = settlers[number];
@@ -406,7 +404,7 @@ void CGameData::SpellDisarmBowmen(U player, U x, U y) {
         SpawnEffect(this, kEffectKindChange, tx, ty, kEffectChangeGraphics, g_gameTick);
     }
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 

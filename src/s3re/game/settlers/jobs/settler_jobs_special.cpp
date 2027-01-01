@@ -54,7 +54,7 @@ std::int32_t TeamOf(CGameData* world, std::uint32_t player) { return PlayerAt(wo
 
 void Animate(SettlerContext& ctx, std::uint32_t animation) { ctx.world->SetSettlerAnimation(ctx.number, animation); }
 bool HasGoods(SettlerContext& ctx, std::uint32_t building, std::uint32_t slot) {
-    return (ctx.world->BuildingPileHasGoods(building, slot) & 0xff) != 0;
+    return ctx.world->BuildingPileHasGoods(building, slot);
 }
 void SetTargetToDoor(SettlerContext& ctx) {
     const Building& b = BuildingOf(ctx);
@@ -806,7 +806,7 @@ JobResult BeekeeperSearch(SettlerContext& ctx) {
     s.next = 0;
     const std::uint32_t x = ctx.frame.slot20;
     const std::uint32_t y = ctx.frame.slot14 + 2;
-    if (world->CanSettlerEnterTile(x, y, s.owner, Value(s.art)) == 0) {
+    if (!world->CanSettlerEnterTile(x, y, s.owner, Value(s.art))) {
         return JobResult::Next;
     }
     SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);

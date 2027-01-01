@@ -663,17 +663,16 @@ S3RE_METHOD(0x005081a0, CGameData::IsGoodStartPosition);
 
 // 0x508420: Whether a player's castle could stand at (x, y) on land nobody owns yet; used when the start positions are
 // chosen. It checks the small tower's footprint (type 0xf), not the castle's.
-std::uint32_t CGameData::IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0 ? 1 : 0;
+bool CGameData::IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+    return this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0;
 }
 
 // 0x5081a0: Whether (x, y) is a good random start position for a player (CGameData::AddPlayerTowns, "AddPlayerTowns"):
 // a castle must fit on unowned land and the surroundings must offer enough free land, grass, trees, stone and
 // resources; the demands drop as the number of attempts grows.
-std::uint32_t CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y,
-                                             std::uint32_t attempts) {
+bool CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t attempts) {
     if (this->CheckBuildingSite(x, y, kStartSiteType, player, kModeUnowned + kModeCheck) == 0) {
-        return 0;
+        return false;
     }
     // Land within the first 3000 offsets (about 31 tiles), resources within 9995.
     constexpr std::uint32_t kLandOffsets = 3000;
@@ -734,9 +733,9 @@ std::uint32_t CGameData::IsGoodStartPosition(std::uint32_t player, std::uint32_t
                    : 0;
     }
     if (attempts < 100000) {
-        return unowned >= 1500 && grass >= 1000 && trees >= 5 && stone >= 15 && coal >= 20 && iron >= 10 ? 1 : 0;
+        return unowned >= 1500 && grass >= 1000 && trees >= 5 && stone >= 15 && coal >= 20 && iron >= 10;
     }
-    return 1;
+    return true;
 }
 
 }  // namespace s3re::game

@@ -476,7 +476,7 @@ JobResult SearchField(SettlerContext& ctx, const FieldSearch& s) {
     }
     ctx.settler.counter = s.counter;
     ctx.settler.next = 0;
-    if (world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art)) == 0) {
+    if (!world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art))) {
         return JobResult::Next;
     }
     SettlerTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
@@ -655,10 +655,10 @@ constexpr TwoInputWorkshop kPowderMaker{
     Job::PowderMakerEndRound, 0x103};
 
 bool InputsReady(SettlerContext& ctx) {
-    if (static_cast<std::uint8_t>(ctx.world->BuildingPileHasGoods(ctx.settler.building, 1)) == 0) {
+    if (!ctx.world->BuildingPileHasGoods(ctx.settler.building, 1)) {
         return false;
     }
-    if (static_cast<std::uint8_t>(ctx.world->BuildingPileHasGoods(ctx.settler.building, 2)) == 0) {
+    if (!ctx.world->BuildingPileHasGoods(ctx.settler.building, 2)) {
         return false;
     }
     return PileAt(ctx.world, WorkBuilding(ctx).pile_ring).amount <= kPileFull;

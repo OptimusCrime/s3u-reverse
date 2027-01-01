@@ -123,7 +123,7 @@ S3RE_METHOD(0x0050cdb0, CGameData::FindNearbyOwnCatapult);
 
 // 0x50ce80: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers are created,
 // e.g. by player commands.
-std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
+bool CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t entry = 0; entry < kPlaceEntries; ++entry) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
@@ -141,9 +141,9 @@ std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x
         record.direction = RandomBelow6();
         record.x = static_cast<std::uint16_t>(tx);
         record.y = static_cast<std::uint16_t>(ty);
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 S3RE_METHOD(0x0050ce80, CGameData::PlaceSettlerNear);

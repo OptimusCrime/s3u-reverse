@@ -98,8 +98,7 @@ std::optional<SitePlace> AI_FindWaterworksWorkArea(const layout::Building& build
                 const auto cy = static_cast<std::int32_t>(static_cast<std::int16_t>(cellY));
                 if (AI_CellCentreOwner(cx, cy) == owner) {
                     const AiGridCell* cell = g_aiLandEvaluation->GridCell(cx, cy);
-                    if (cell->stream_tiles != 0 &&
-                        AI_OwnersLandHasResource(cellX, cellY, owner, Value(Good::Water)) != 0) {
+                    if (cell->stream_tiles != 0 && AI_OwnersLandHasResource(cellX, cellY, owner, Value(Good::Water))) {
                         return AI_CellCentre(cx, cy);
                     }
                 }

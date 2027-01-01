@@ -109,7 +109,7 @@ struct BlackBoardNote {
     std::uint32_t ClearFlags(std::uint32_t bits);
     std::uint32_t ExecuteAtHandler();
     BlackBoardNote* FindChildOfType(std::uint32_t type);
-    std::uint32_t HasFlags(std::uint32_t bits);
+    bool HasFlags(std::uint32_t bits);
     void Init(std::uint32_t type);
     void MarkDispatched();
     void ReportToRequester(std::uint32_t result, std::uint32_t value);
@@ -777,9 +777,9 @@ struct AiLandEvaluation {
     AiGridCell* GridCellOfTile(std::uint32_t x, std::uint32_t y);
     AiGridCell* GridCellWrapped(std::uint32_t x, std::uint32_t y);
     void GridSumAround(std::uint32_t x, std::uint32_t y);
-    std::uint32_t HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
+    bool HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
     void Init();
-    std::uint32_t ProcessPendingEvents();
+    bool ProcessPendingEvents();
     void ReevaluateAroundTile(std::uint32_t x, std::uint32_t y);
     void RefillAreaSiteList(std::uint32_t player, std::uint32_t area, std::uint32_t type);
     void RemoveArea(std::uint32_t area, std::uint32_t player);
@@ -847,10 +847,10 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     std::uint32_t skip_check;
     std::uint32_t military;  // 0x48 1 if the building needs a military site (AI_SiteKindOf)
 
-    std::uint32_t CheckAndImproveSite();
+    bool CheckAndImproveSite();
     std::uint8_t CheckSite(std::uint16_t x, std::uint16_t y);
     void Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
-    std::uint32_t NextSpiralPosition();
+    bool NextSpiralPosition();
     std::uint32_t PlaceBuilding();
 };
 #pragma pack(pop)

@@ -51,21 +51,21 @@ S3RE_FUNCTION(0x00551970, AI_WordListInsert);
 
 // 0x551970: Adds an id (a note, building or settler id) to one of a computer player's fixed-size lists, in the first
 // free (kFreeSlot) slot.
-std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count) {
+bool AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count) {
     const auto n = static_cast<std::uint16_t>(count);
     for (std::uint16_t i = 0; i < n; ++i) {
         if (list[i] == kFreeSlot) {
             list[i] = static_cast<std::uint16_t>(value);
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 S3RE_FUNCTION(0x005519b0, AI_WordListRemove);
 
 // 0x5519b0: Removes a number from such a list, keeping the remaining entries packed at the front.
-std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count) {
+bool AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count) {
     const auto n = static_cast<std::uint16_t>(count);
     for (std::uint16_t i = 0; i < n; ++i) {
         const std::uint16_t entry = list[i];
@@ -74,13 +74,13 @@ std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::u
                 list[j] = list[j + 1];
             }
             list[n - 1] = kFreeSlot;
-            return 1;
+            return true;
         }
         if (entry == kFreeSlot) {
-            return 0;
+            return false;
         }
     }
-    return 0;
+    return false;
 }
 
 S3RE_FUNCTION(0x00572090, AI_IsOnMap);

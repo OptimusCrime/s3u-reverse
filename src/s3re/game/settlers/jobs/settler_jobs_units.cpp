@@ -123,7 +123,7 @@ bool StepAside(SettlerContext& ctx, std::uint32_t side, Job walkJob) {
         ctx.frame.slot20 = x;
         const std::uint32_t y = NeighbourY(settler.y, direction);
         ctx.frame.slot14 = y;
-        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art)) != 0) {
+        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art))) {
             SetTarget(ctx, x, y);
             settler.job = walkJob;
             if (walkJob == Job::UnitWalk) {
@@ -187,7 +187,7 @@ JobResult NewSettler(SettlerContext& ctx) {
 
 // 0x4e9884: after a fight.
 JobResult AfterFight(SettlerContext& ctx) {
-    if (ctx.world->UpdateSoldier(ctx.number) != 0) {
+    if (ctx.world->UpdateSoldier(ctx.number)) {
         return JobResult::Next;
     }
     ctx.settler.job = Job::UnitIdle;
@@ -400,7 +400,7 @@ JobResult LeaveBlockedTile(SettlerContext& ctx) {
         ctx.frame.slot20 = x;
         const std::uint32_t y = settler.y + static_cast<std::uint32_t>(o.dy);
         ctx.frame.slot14 = y;
-        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art)) != 0 &&
+        if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art)) &&
             (TileAt(world, x, y).flags & kTileOccupiedMask) == 0) {
             SetTarget(ctx, x, y);
             StartUnitWalk(settler);
@@ -436,7 +436,7 @@ JobResult UnitIdle(SettlerContext& ctx) {
     // Soldiers look for a fight now and then.
     if (RandomWord(world) > 50000) {
         const std::int32_t typeClass = (&g_settlerTypeClass[0])[Value(settler.art)];
-        if (typeClass >= 1 && typeClass <= 9 && world->UpdateSoldier(ctx.number) != 0) {
+        if (typeClass >= 1 && typeClass <= 9 && world->UpdateSoldier(ctx.number)) {
             return JobResult::Next;
         }
     }
@@ -488,7 +488,7 @@ JobResult GuardBuilding(SettlerContext& ctx) {
         }
     }
     if (enemyNear) {
-        if (world->UpdateSoldier(ctx.number) == 0) {
+        if (!world->UpdateSoldier(ctx.number)) {
             settler.counter = 5;
             settler.direction = 2;
         }
@@ -688,7 +688,7 @@ JobResult WalkCountingDown(SettlerContext& ctx) {
 
 // 0x4eacfc: a walking unit; soldiers may fight on the way.
 JobResult UnitWalk(SettlerContext& ctx) {
-    if (ctx.typeClass >= 1 && ctx.typeClass <= 9 && ctx.world->UpdateSoldier(ctx.number) != 0) {
+    if (ctx.typeClass >= 1 && ctx.typeClass <= 9 && ctx.world->UpdateSoldier(ctx.number)) {
         return JobResult::Next;
     }
     ctx.world->WalkSettler(ctx.number);

@@ -34,48 +34,36 @@ namespace {
 constexpr std::uint16_t kEndOfKinds = 0xffff;
 constexpr std::uint32_t kNoArea = 0xffffffff;
 
-void SendToolSetting(std::uint8_t player, std::uint32_t area, std::uint8_t value) {
-    AI_SendToolSetting10(player, area, value);
-}
-
-void SendTransportOrder(std::uint8_t player, std::uint32_t area, std::uint8_t first, std::uint8_t second) {
-    AI_SendChangeTransportOrder(player, area, first, second);
-}
-
-void SendAreaCondition(std::uint8_t player, std::uint32_t area, std::uint8_t kind, std::uint8_t value) {
-    AI_SendSetAreaCondition(player, area, kind, value);
-}
-
 // 0x550b77: the records and starting settings of an area the
 // player owns.
 void StartArea(ComputerPlayer& self, std::uint32_t area) {
     self.land_evaluation->AddArea(area, self.player & 0xffff);
     const auto player = static_cast<std::uint8_t>(self.player);
-    SendToolSetting(player, area, 1);
+    AI_SendToolSetting10(player, area, 1);
     const std::int32_t race = Value(g_aiWorld.get()->players[self.player].race);
     switch (race) {
     case Value(Race::Roman):
     case Value(Race::Amazon):
-        SendTransportOrder(player, area, 3, 3);
-        SendTransportOrder(player, area, 2, 3);
-        SendTransportOrder(player, area, 1, 3);
+        AI_SendChangeTransportOrder(player, area, 3, 3);
+        AI_SendChangeTransportOrder(player, area, 2, 3);
+        AI_SendChangeTransportOrder(player, area, 1, 3);
         break;
     case Value(Race::Egyptian):
-        SendTransportOrder(player, area, 3, 3);
-        SendTransportOrder(player, area, 1, 3);
-        SendTransportOrder(player, area, 2, 3);
-        SendAreaCondition(player, area, 25, 8);
+        AI_SendChangeTransportOrder(player, area, 3, 3);
+        AI_SendChangeTransportOrder(player, area, 1, 3);
+        AI_SendChangeTransportOrder(player, area, 2, 3);
+        AI_SendSetAreaCondition(player, area, 25, 8);
         break;
     case Value(Race::Asian):
-        SendTransportOrder(player, area, 3, 3);
-        SendTransportOrder(player, area, 2, 3);
-        SendTransportOrder(player, area, 1, 3);
-        SendAreaCondition(player, area, 5, 8);
-        SendAreaCondition(player, area, 6, 8);
+        AI_SendChangeTransportOrder(player, area, 3, 3);
+        AI_SendChangeTransportOrder(player, area, 2, 3);
+        AI_SendChangeTransportOrder(player, area, 1, 3);
+        AI_SendSetAreaCondition(player, area, 5, 8);
+        AI_SendSetAreaCondition(player, area, 6, 8);
         break;
     default: break;
     }
-    SendAreaCondition(player, area, 2, 8);
+    AI_SendSetAreaCondition(player, area, 2, 8);
 }
 
 }  // namespace

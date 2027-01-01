@@ -21,9 +21,9 @@ std::uint32_t CGameData::IsOnMap(std::uint32_t x, std::uint32_t y) {
 
 // 0x519510: Checks that a tile is inside the map and not on its outermost ring, so that all six of its neighbours exist
 // too.
-std::uint32_t CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
+bool CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t last = MapSize(this) - 1;
-    return (x >= 1 && x < last && y >= 1 && y < last) ? 1 : 0;
+    return (x >= 1 && x < last && y >= 1 && y < last);
 }
 
 // 0x519610: Where a tile is drawn on screen horizontally (the map is drawn as a slanted grid). Used by drawing and

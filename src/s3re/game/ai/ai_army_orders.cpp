@@ -71,18 +71,6 @@ constexpr std::size_t kTextBytes = 256;
 
 std::uint32_t Random() { return g_aiMapWorld->Random(); }
 
-std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return TileDistance(x0, y0, x1, y1);
-}
-
-bool IsOnMap(std::int32_t v) { return AI_IsOnMap(v); }
-
-std::int32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
-    return AI_CountEnemySoldiersNear(x, y, distance, player);
-}
-
-void ResetUnitGroup(std::uint32_t player, std::uint32_t group) { AI_ResetUnitGroup(player, group); }
-
 template <typename... Args>
 void Format(char* text, const GameText& format, Args... args) {
     msvc6::Sprintf(text, format.c_str(), args...);
@@ -182,7 +170,7 @@ std::uint32_t FindInteriorMilitaryBuilding(std::uint32_t player, std::uint32_t x
         if (OtherAreaAt(x + kBorderHalfStep, by + kBorderStep, area) || border) {
             continue;
         }
-        const std::int32_t distance = DistanceBetween(x, y, building.x, building.y);
+        const std::int32_t distance = TileDistance(x, y, building.x, building.y);
         if (distance >= nearest) {
             continue;
         }
@@ -250,14 +238,14 @@ using PointFn = void (*)(std::uint32_t settler, std::int32_t* x, std::int32_t* y
 void SendToSafePoint(PointFn point, std::uint32_t player, std::uint32_t settler, std::int32_t& x, std::int32_t& y) {
     point(settler, &x, &y);
     int tries = kPointTries;
-    if (CountEnemySoldiersNear(x, y, kSafeDistance, player) != 0) {
+    if (AI_CountEnemySoldiersNear(x, y, kSafeDistance, player) != 0) {
         for (;;) {
             const int left = tries--;
             if (left <= 0) {
                 return;
             }
             point(settler, &x, &y);
-            if (CountEnemySoldiersNear(x, y, kSafeDistance, player) == 0) {
+            if (AI_CountEnemySoldiersNear(x, y, kSafeDistance, player) == 0) {
                 break;
             }
         }
@@ -351,16 +339,16 @@ std::uint32_t AI_WeakestFrontierMilitaryBuilding(std::uint32_t player, std::int3
         const std::uint16_t area = TileAt(world, building.door_x, building.door_y).area;
         // 0x58a8f6: probes left, right, upper left, lower right.
         bool frontier = false;
-        if (IsOnMap(bx - reach) && OtherAreaOnMap(bx - reach, by, area)) {
+        if (AI_IsOnMap(bx - reach) && OtherAreaOnMap(bx - reach, by, area)) {
             frontier = true;
         }
-        if (IsOnMap(bx + reach) && OtherAreaOnMap(bx + reach, by, area)) {
+        if (AI_IsOnMap(bx + reach) && OtherAreaOnMap(bx + reach, by, area)) {
             frontier = true;
         }
-        if (IsOnMap(by - reach) && IsOnMap(bx - reach / 2) && OtherAreaOnMap(bx - reach / 2, by - reach, area)) {
+        if (AI_IsOnMap(by - reach) && AI_IsOnMap(bx - reach / 2) && OtherAreaOnMap(bx - reach / 2, by - reach, area)) {
             frontier = true;
         }
-        if (IsOnMap(by + reach) && IsOnMap(bx + reach / 2) && OtherAreaOnMap(bx + reach / 2, by + reach, area)) {
+        if (AI_IsOnMap(by + reach) && AI_IsOnMap(bx + reach / 2) && OtherAreaOnMap(bx + reach / 2, by + reach, area)) {
             frontier = true;
         }
         if (!frontier) {
@@ -418,35 +406,35 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
         }
         if ((&g_aiCensus.get().group_defending[0][0])[index] != 0) {
             const layout::Building& building = BuildingAt(g_aiMapWorld, target);
-            const std::int32_t enemies = CountEnemySoldiersNear(building.x, building.y, kDefenceDistance, player);
+            const std::int32_t enemies = AI_CountEnemySoldiersNear(building.x, building.y, kDefenceDistance, player);
             LogDebugString(texts::kAiDefence, target, group, enemies);
             if (enemies != 0) {
                 continue;
             }
             LogDebugString(texts::kAiDefenceOver, target, player, group);
-            ResetUnitGroup(player, group);
+            AI_ResetUnitGroup(player, group);
             continue;
         }
         if (BuildingAt(g_aiMapWorld, target).owner == player) {
             LogDebugString(texts::kAiAttackOwnBuilding, target, player, group);
-            ResetUnitGroup(player, group);
+            AI_ResetUnitGroup(player, group);
             continue;
         }
         g_aiGroupOrders->CountSpareSoldiers(player);  // (unused)
         const layout::Building& building = BuildingAt(g_aiMapWorld, target);
-        const std::int32_t enemies = CountEnemySoldiersNear(building.x, building.y, kAttackDistance, player);
+        const std::int32_t enemies = AI_CountEnemySoldiersNear(building.x, building.y, kAttackDistance, player);
         if ((&g_aiGroupOrders.get().group_flags[0][0])[index] != 0) {
             // 0x594ba8: a steal attack.
             CGameData* world = g_aiMapWorld;
             const layout::Settler& first = SettlerAt(world, (&world->active_settlers[0][0][0])[index * kGroupSlots]);
-            const std::int32_t defenders = CountEnemySoldiersNear(first.x, first.y, kAttackDistance, player);
+            const std::int32_t defenders = AI_CountEnemySoldiersNear(first.x, first.y, kAttackDistance, player);
             const std::uint32_t tenth =
                 static_cast<std::uint32_t>((&g_aiMapWorld.get()->active_settler_counts[0][0])[index]) / 10;
             if (tenth < static_cast<std::uint32_t>(enemies) || tenth < static_cast<std::uint32_t>(defenders)) {
                 LogDebugString(texts::kAiStealTargetDeleted, target);
                 for (std::uint32_t other = kFirstGroup; other <= kLastGroup; ++other) {
                     if (TargetBuilding(base + other) == target) {
-                        ResetUnitGroup(player, other);
+                        AI_ResetUnitGroup(player, other);
                     }
                 }
             }
@@ -467,7 +455,7 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
             const std::uint32_t otherTarget = TargetBuilding(base + other);
             if (otherTarget == target) {
                 LogDebugString(texts::kAiGlobalAttackReset, player, other, otherTarget);
-                ResetUnitGroup(player, other);
+                AI_ResetUnitGroup(player, other);
             }
         }
     }

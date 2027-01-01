@@ -133,18 +133,10 @@ std::uint8_t& SiteBuilders(Building& b) { return b.site.builders; }
 std::uint32_t RequestSettler(CGameData* world, std::uint32_t building, SettlerType type) {
     return world->RequestSettlerForBuilding(building, Value(type));
 }
-std::uint32_t Priority(CGameData* world, std::uint32_t amount, std::uint32_t coming) {
-    return world->GoodsRequestPriority(amount, coming);
-}
 void AddRequest(CGameData* world, std::uint32_t building, Good good, std::uint32_t priority,
                 std::uint32_t consumerSlot) {
     world->AddBuildingGoodsRequest(building, Value(good), priority, consumerSlot);
 }
-void Dispatch(CGameData* world, std::uint32_t pile) { world->DispatchPileCarrier(pile); }
-std::uint32_t Distance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return TileDistance(x0, y0, x1, y1);
-}
-
 // --- shared building parts -------------------------------------------------
 
 // No worker yet: ask for one of `type`; he becomes the building's worker.
@@ -172,7 +164,7 @@ void RequestInput(CGameData* world, std::uint32_t n, std::uint32_t slot, const I
     const std::uint32_t amount = pile.amount;
     const std::uint32_t coming = pile.coming;
     if (amount + coming != input.full && (building.request_flags & kRequestInputs) != 0) {
-        AddRequest(world, n, input.good, Priority(world, amount + input.add, coming), input.consumerSlot);
+        AddRequest(world, n, input.good, world->GoodsRequestPriority(amount + input.add, coming), input.consumerSlot);
     }
 }
 
@@ -185,7 +177,7 @@ void RequestInputBelow(CGameData* world, std::uint32_t n, std::uint32_t slot, Go
     const std::uint32_t coming = pile.coming;
     const std::uint32_t total = amount + coming;
     if (total != kPileCapacity && total < limit) {
-        AddRequest(world, n, good, Priority(world, amount, coming), consumerSlot);
+        AddRequest(world, n, good, world->GoodsRequestPriority(amount, coming), consumerSlot);
     }
 }
 
@@ -193,7 +185,7 @@ void RequestInputBelow(CGameData* world, std::uint32_t n, std::uint32_t slot, Go
 void CollectOutput(CGameData* world, std::uint32_t n) {
     const std::uint32_t pile = BuildingAt(world, n).pile_ring;
     if (static_cast<std::int32_t>(Waiting(PileAt(world, pile))) >= static_cast<std::int32_t>(kUnitsWorthACarrier)) {
-        Dispatch(world, pile);
+        world->DispatchPileCarrier(pile);
     }
 }
 
@@ -224,7 +216,7 @@ void CollectFromPiles(CGameData* world, const std::uint32_t* piles, std::uint32_
     for (std::uint32_t k = 0; k < count; ++k) {
         const Pile& pile = PileAt(world, piles[k]);
         if (pile.amount != pile.leaving) {
-            Dispatch(world, piles[k]);
+            world->DispatchPileCarrier(piles[k]);
         }
     }
 }
@@ -541,7 +533,7 @@ void UpdateBarracks(CGameData* world, std::uint32_t n) {
         const std::uint32_t coming = pile.coming;
         if (amount + coming != g_ruleNumbers.get().smith_input_full &&
             (slot == 0 || (barracks.request_flags & kRequestInputs) != 0)) {
-            AddRequest(world, n, kWeapons[slot], Priority(world, amount, coming), 0);
+            AddRequest(world, n, kWeapons[slot], world->GoodsRequestPriority(amount, coming), 0);
         }
     }
 }
@@ -794,10 +786,10 @@ void UpdateLaboratory(CGameData* world, std::uint32_t n) {
         return;
     }
     if (PileAt(world, right).amount != PileAt(world, right).leaving) {
-        Dispatch(world, right);
+        world->DispatchPileCarrier(right);
     }
     if (PileAt(world, left).amount != PileAt(world, left).leaving) {
-        Dispatch(world, left);
+        world->DispatchPileCarrier(left);
     }
 }
 
@@ -1089,7 +1081,7 @@ std::uint32_t BestSource(CGameData* world, const Area& area, std::uint32_t good,
         if (pile.amount == pile.leaving) {
             continue;
         }
-        std::uint32_t d = Distance(b.x, b.y, pile.x, pile.y);
+        std::uint32_t d = TileDistance(b.x, b.y, pile.x, pile.y);
         if (pile.art != PileKind::Output) {  // output piles: by distance only
             d = 2 * (d + 5 * std::uint32_t{pile.amount}) - 10 * (std::uint32_t{pile.leaving} + 1);
         }
@@ -1111,7 +1103,7 @@ std::uint32_t NearestCarrier(CGameData* world, const Area& area, const Pile& sou
         if ((settler.flags & kSettlerFlagSurplus) != 0) {
             continue;
         }
-        const std::uint32_t d = Distance(source.x, source.y, settler.x, settler.y);
+        const std::uint32_t d = TileDistance(source.x, source.y, settler.x, settler.y);
         if (d < nearest) {
             nearest = d;
             carrier = s;

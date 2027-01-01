@@ -40,12 +40,6 @@ constexpr std::int32_t kRunsPerInterval = 14;
 constexpr std::uint32_t kSmallTowerPriority = 20000;
 constexpr std::uint32_t kAnyPlace = 0xffffffff;
 
-void ActivateNote(BlackBoardNote* note) { g_aiPlayer->ActivateNoteOf(note); }
-
-void SetFlags(BlackBoardNote* note, std::uint32_t bits) { note->SetFlags(bits); }
-
-void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) { note->ReportToRequester(result, value); }
-
 }  // namespace
 
 S3RE_METHOD(0x00576530, HouseGroundRequestAgent::WorkOnNote);
@@ -54,7 +48,7 @@ S3RE_METHOD(0x005846a0, ComputerPlayerAgent::Run);
 void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* /*child*/, std::uint32_t result,
                                      std::uint32_t value) {
     auto* const parent = static_cast<DoBuildHouseNote*>(parentNote);
-    ActivateNote(parent);
+    g_aiPlayer->ActivateNoteOf(parent);
     if (static_cast<std::uint16_t>(result) == kSucceeded) {
         parent->state = kBuildPlaced;
         return;
@@ -84,11 +78,11 @@ void HouseRequestAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote*
     if (parent->reports != kExpectedReports) {
         return;
     }
-    SetFlags(parent, kNoteFlagReported);
+    parent->SetFlags(kNoteFlagReported);
     if (parent->state == kBothOk) {
-        Report(parent, kSucceeded, parent->site);
+        parent->ReportToRequester(kSucceeded, parent->site);
     } else {
-        Report(parent, 0, parent->state);
+        parent->ReportToRequester(0, parent->state);
     }
 }
 
@@ -100,22 +94,22 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
         if (note->skip_check == 0) {
             const std::uint32_t x = static_cast<std::uint16_t>(note->spiral.x);
             const std::uint32_t y = static_cast<std::uint16_t>(note->spiral.y);
-            if (AI_TileOwner(x, y) == g_aiPlayerNumber && note->CheckAndImproveSite() != 0) {
+            if (AI_TileOwner(x, y) == g_aiPlayerNumber && note->CheckAndImproveSite()) {
                 note->found = 1;
                 g_aiPlayer->DeactivateNoteOf(note);
-                SetFlags(note, kNoteFlagReported);
+                note->SetFlags(kNoteFlagReported);
                 const std::uint32_t site =
                     (static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.y)) << 16) +
                     static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.x));
-                Report(note, kSucceeded, site);
+                note->ReportToRequester(kSucceeded, site);
                 return kSucceeded;
             }
         } else {
             note->skip_check = 0;
         }
-        if (note->NextSpiralPosition() == 0) {
-            SetFlags(note, kNoteFlagReported);
-            Report(note, 0, 0);
+        if (!note->NextSpiralPosition()) {
+            note->SetFlags(kNoteFlagReported);
+            note->ReportToRequester(0, 0);
             return kSucceeded;
         }
     }
@@ -149,7 +143,7 @@ std::uint32_t AddNoteUnder(std::unique_ptr<BlackBoardNote> child, RequestNote* p
 }
 
 void MarkTaken(const BlackBoardAgent* self, RequestNote* note) {
-    SetFlags(note, kNoteFlagTaken);
+    note->SetFlags(kNoteFlagTaken);
     note->handler = self->kind;
 }
 
@@ -214,7 +208,7 @@ std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
     }
     g_aiPlayer->DoomNoteOf(note);
     const std::uint32_t result = success ? kSucceeded : 0;
-    Report(note, result, 0);
+    note->ReportToRequester(result, 0);
     return result;
 }
 

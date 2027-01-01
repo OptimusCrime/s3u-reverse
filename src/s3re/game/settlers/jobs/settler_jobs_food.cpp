@@ -69,7 +69,7 @@ bool OutputFull(CGameData* world, const Building& building) {
 }
 
 bool HasInput(const SettlerContext& ctx, std::uint32_t slot) {
-    return static_cast<std::uint8_t>(ctx.world->BuildingPileHasGoods(ctx.settler.building, slot)) != 0;
+    return ctx.world->BuildingPileHasGoods(ctx.settler.building, slot);
 }
 
 void ReserveInput(const SettlerContext& ctx, std::uint32_t slot) {
@@ -540,7 +540,7 @@ JobResult FarmerSearch(SettlerContext& ctx) {
     }
     ctx.settler.counter = 1;
     ctx.settler.next = 0;
-    if (world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art)) == 0) {
+    if (!world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art))) {
         return JobResult::Next;
     }
     OccupyTile(ctx);

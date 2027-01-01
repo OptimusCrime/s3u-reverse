@@ -60,7 +60,7 @@ struct AreaCondition {
 
 }  // namespace
 
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note);
+bool LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note);
 
 S3RE_FUNCTION(0x00572fc0, COMP_ForceProduction);
 S3RE_FUNCTION(0x00573670, COMP_EmergencyPowersActWood);
@@ -242,20 +242,20 @@ void COMP_EmergencyPowersActStone(std::uint16_t player, std::uint16_t area, bool
 
 // 0x573760: Makes sure an economy area of a computer player gets a goods type (a tool): fine if it is in stock;
 // impossible without a toolsmith; otherwise forces production and raises the goods' priority.
-std::uint32_t AI_EnsureGoodsSupply(std::uint8_t goods, std::uint8_t player, std::uint16_t area) {
+bool AI_EnsureGoodsSupply(std::uint8_t goods, std::uint8_t player, std::uint16_t area) {
     if ((AI_AreaGoodsAmount(goods, area)) != 0) {
-        return 1;
+        return true;
     }
     if (!HasToolsmith(player, area)) {
-        return 0;
+        return false;
     }
     const CGameData* world = g_aiWorld;
     if (world->areas[area].settings1[goods] != 0) {  // (neither index range-checked)
-        return 1;
+        return true;
     }
     COMP_ForceProduction(player, area, true);
     AI_SendRaiseGoodsPriority(goods, player, area);
-    return 1;
+    return true;
 }
 
 // 0x59bf70: Gets tools made for a computer player's buildings that stand without a worker for lack of a tool (raising
@@ -299,22 +299,22 @@ void AI_OrderMissingTools(std::uint16_t player, std::uint16_t area) {
 
 // 0x57abc0: Checks whether the worker of a building a computer player wants can start: no tool needed, a worker already
 // waiting in the area, or the tool can be had (EnsureGoodsSupply); logs "no suitable tool" otherwise.
-std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note) {
+bool LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(RequestNote* note) {
     const AiToolAndWorker& entry = g_aiBuildingToolAndWorker[note->building_type];  // (not range-checked)
     const std::uint16_t tool = entry.tool;
     if (tool == 0) {
-        return 1;
+        return true;
     }
     const std::uint32_t area = AI_AreaAlongRow(note->x, note->y);
     if (AI_CountAreaSettlersOfType(entry.worker, area) != 0) {
-        return 1;
+        return true;
     }
     const auto goods = static_cast<std::uint8_t>(tool);
-    if (AI_EnsureGoodsSupply(goods, g_aiPlayerNumber, area) != 0) {
-        return 1;
+    if (AI_EnsureGoodsSupply(goods, g_aiPlayerNumber, area)) {
+        return true;
     }
     LogDebugString(texts::kAiNoSuitableTool.c_str());
-    return 0;
+    return false;
 }
 
 std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {

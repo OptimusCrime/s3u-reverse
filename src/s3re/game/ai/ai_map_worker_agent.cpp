@@ -181,16 +181,16 @@ bool Passes(const SiteCheck& check, SitePlace site) {
     case Check::NoOrderInArea: {
         const std::uint16_t type = check.type;
         const auto area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
-        return AI_HasSiteNoteInArea(type, area) == 0;
+        return !AI_HasSiteNoteInArea(type, area);
     }
     case Check::NoOrderNear: {
-        return AI_HasSiteNoteNear(check.type, site.x, site.y, check.distance) == 0;
+        return !AI_HasSiteNoteNear(check.type, site.x, site.y, check.distance);
     }
     case Check::NoBuildingNear: {
-        return AI_HasBuildingNear(check.type, site.x, site.y, check.distance, g_aiPlayerNumber) == 0;
+        return !AI_HasBuildingNear(check.type, site.x, site.y, check.distance, g_aiPlayerNumber);
     }
     case Check::NoTypeInCells: {
-        return g_aiLandEvaluation->HasBuildingTypeNear(site.x, site.y, check.type, check.distance) == 0;
+        return !g_aiLandEvaluation->HasBuildingTypeNear(site.x, site.y, check.type, check.distance);
     }
     }
     return true;
@@ -228,7 +228,7 @@ void OrderFromTree(const BuildOrderRule& rule, std::uint32_t type) {
     OrderAt(rule, site);
 }
 
-bool IsAllowed(const BuildOrderRule& rule) { return AI_IsAllowedBeforeBasicEconomy(rule.allowed_type) != 0; }
+bool IsAllowed(const BuildOrderRule& rule) { return AI_IsAllowedBeforeBasicEconomy(rule.allowed_type); }
 
 // 0x57da85 / 0x57db41: the large tower and the castle, at the taken
 // candidate's place.
@@ -257,7 +257,7 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
     }
     const std::uint16_t id = AI_NextGarrisonedMilitaryBuilding(self->residence_cursor, g_aiPlayerNumber);
     self->residence_cursor = id;
-    const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
+    const layout::Building* building = AI_UsedBuilding(id);
     if (building == nullptr) {
         return;
     }
@@ -308,11 +308,11 @@ S3RE_METHOD(0x00558f00, ai::AiLandEvaluation::HasBuildingTypeNear);
 // the map worker asks it before ordering a forester). Quirks kept: every ring starts at (x + 1, y - 1), so the rings
 // beyond the first are squares shifted towards -x / +y rather than rings around (x, y); and its caller passes a tile
 // position, not a cell position.
-std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type,
-                                                        std::uint32_t radius) {
+bool ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type,
+                                               std::uint32_t radius) {
     const std::int32_t rings = static_cast<std::int32_t>(radius & 0xffff);
     if (rings < 1) {
-        return 0;
+        return false;
     }
     const std::uint32_t buildingType = type & 0xffff;
     // The ring counter is compared as a signed word.
@@ -324,14 +324,14 @@ std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x, std::ui
             for (std::int32_t step = 0; step < sideLength; step = static_cast<std::int16_t>(step + 1)) {
                 if (CellHasType(this, static_cast<std::int16_t>(cellX), static_cast<std::int16_t>(cellY),
                                 buildingType)) {
-                    return 1;
+                    return true;
                 }
                 cellX += static_cast<std::uint32_t>(kSideStepX[side]);
                 cellY += static_cast<std::uint32_t>(kSideStepY[side]);
             }
         }
         if (static_cast<std::int16_t>(ring + 1) > rings) {
-            return 0;
+            return false;
         }
     }
 }

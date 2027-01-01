@@ -18,10 +18,9 @@ static_assert(sizeof(CGameData::warmap_a[0]) == 960);
 
 // 0x510650: Whether any other player is present near a tile, using a coarse map of who is where. Probably used for
 // military or territory decisions.
-std::uint32_t CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius,
-                                           std::uint32_t player) {
+bool CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t player) {
     if (!this->IsOnMap(x, y)) {
-        return 0;
+        return false;
     }
     const std::uint32_t size = map_size;
     const std::uint32_t x0 = x >= radius ? x - radius : 0;
@@ -38,12 +37,12 @@ std::uint32_t CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std
             const std::uint8_t* block = warmap_a[bx][by].player;
             for (std::uint32_t index = 0; index <= warmap_max_player; ++index) {
                 if (index != own && block[index] != 0) {
-                    return 1;
+                    return true;
                 }
             }
         }
     }
-    return 0;
+    return false;
 }
 
 S3RE_METHOD(0x00510650, CGameData::IsOtherPlayerNear);

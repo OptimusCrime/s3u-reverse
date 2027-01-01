@@ -160,10 +160,6 @@ constexpr std::uint32_t kPercent = 100;             // settings_extra are percen
 // NotifyLocalPlayer's kinds (the table at S3.EXE 0x659dd0).
 constexpr std::uint32_t kNoticeNoCarriers = 12;  // 0xc: no carrier can be spared for a worker
 
-void Notify(CGameData* world, std::uint32_t player, std::uint32_t kind, std::uint32_t x, std::uint32_t y) {
-    world->NotifyLocalPlayer(player, kind, x, y);
-}
-
 layout::Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
 }
@@ -323,7 +319,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
     const std::uint32_t carriers = CountAreaSettlersOfType(areaNumber, Value(SettlerType::Carrier));
     if (area.settings_extra[0] * civilians / kPercent >= carriers) {
         if (!IsDiggerOrBuilder(type)) {
-            Notify(this, b.owner, kNoticeNoCarriers, b.x, b.y);
+            this->NotifyLocalPlayer(b.owner, kNoticeNoCarriers, b.x, b.y);
         }
         return 0;
     }
@@ -368,7 +364,7 @@ std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number, std::ui
         }
         const std::uint32_t kind = MissingToolNotification(tool);
         if (kind != 0) {
-            Notify(this, b.owner, kind, b.x, b.y);
+            this->NotifyLocalPlayer(b.owner, kind, b.x, b.y);
         }
         return 0;
     }

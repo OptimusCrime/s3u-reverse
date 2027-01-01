@@ -67,12 +67,10 @@ std::uint8_t& Scratch(CGameData* world, std::int32_t x, std::int32_t y) { return
 std::uint8_t& Terrain(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).terrain; }
 std::uint8_t& Object(CGameData* world, std::int32_t x, std::int32_t y) { return TileAt(world, x, y).object; }
 
-std::uint32_t Random16(CGameData* world) { return world->Random(); }
-
 // lo + ((Random & 0xffff) * span) / 65536, signed 32-bit, truncated toward
 // zero; the caller stores the low byte.
 std::int32_t RandomBetween(CGameData* world, std::int32_t lo, std::int32_t span) {
-    const auto product = static_cast<std::int32_t>(Random16(world) * static_cast<std::uint32_t>(span));
+    const auto product = static_cast<std::int32_t>(world->Random() * static_cast<std::uint32_t>(span));
     return lo + product / 65536;
 }
 
@@ -252,7 +250,7 @@ struct RidgeWalker {
     std::uint8_t& T(std::int32_t dx, std::int32_t dy) const { return Terrain(world, x + dx, y + dy); }
     bool Room(std::int32_t dx, std::int32_t dy) const {
         return world->HasAtMostTwoType70Neighbours(static_cast<std::uint32_t>(x + dx),
-                                                   static_cast<std::uint32_t>(y + dy)) != 0;
+                                                   static_cast<std::uint32_t>(y + dy));
     }
 
     enum class Next { kEnd, kChain };
@@ -386,12 +384,12 @@ std::int32_t RidgeStarts(CGameData* world) { return MapSize(world) * MapSize(wor
 void RaiseRidges(CGameData* world) {
     for (std::int32_t start = 0; start < RidgeStarts(world); ++start) {
         const std::int32_t x =
-            static_cast<std::int32_t>(Random16(world) * static_cast<std::uint32_t>(MapSize(world)) - 2) / 65536 + 1;
+            static_cast<std::int32_t>(world->Random() * static_cast<std::uint32_t>(MapSize(world)) - 2) / 65536 + 1;
         const std::int32_t y =
-            static_cast<std::int32_t>(Random16(world) * static_cast<std::uint32_t>(MapSize(world) - 3)) / 65536 + 1;
+            static_cast<std::int32_t>(world->Random() * static_cast<std::uint32_t>(MapSize(world) - 3)) / 65536 + 1;
         const std::uint8_t height = Height(world, x, y);
         if (height - 10 <= Height(world, x, y + 1) || height <= 30 || height >= 100 ||
-            world->IsClearOfType70Nearby(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)) == 0) {
+            !world->IsClearOfType70Nearby(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y))) {
             continue;
         }
         Terrain(world, x, y) = kRidge;
@@ -513,7 +511,7 @@ void ClearObjectsAndScratch(CGameData* world) {
 
 bool StreamCanEnter(CGameData* world, std::int32_t x, std::int32_t y) {
     return Terrain(world, x, y) == 0x10 &&  // noqa-style: terrain values
-           world->IsNeighbourhoodByte9Clear(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)) != 0;
+           world->IsNeighbourhoodByte9Clear(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
 }
 
 std::int32_t NextHexDirection(std::int32_t direction) { return direction + 1 > 6 ? direction - 5 : direction + 1; }
@@ -727,7 +725,7 @@ void CarveStreams(CGameData* world) {
         if (position >= area) {
             position -= area;
         }
-        if (x < 8 || x > size - 8 || y < 8 || y > size - 8 || Random16(world) >= 2000) {
+        if (x < 8 || x > size - 8 || y < 8 || y > size - 8 || world->Random() >= 2000) {
             continue;
         }
         CarveStream(world, x, y);
@@ -767,17 +765,10 @@ void RemoveStrayStreamTiles(CGameData* world) {
 
 // --- 11, 12: fixed terrain passes and objects --------------------------------
 
-void ReplaceNextTo(CGameData* world, std::uint32_t terrain, std::uint32_t neighbour, std::uint32_t replacement) {
-    world->ReplaceTerrainNextTo(terrain, neighbour, replacement);
-}
-void Replace(CGameData* world, std::uint32_t from, std::uint32_t to) { world->ReplaceTerrainType(from, to); }
 void Expand(CGameData* world, std::uint32_t terrain, std::uint32_t into, int times) {
     for (int i = 0; i < times; ++i) {
         world->ExpandTerrain(terrain, into);
     }
-}
-void Sprinkle(CGameData* world, std::uint32_t into, std::uint32_t terrain, std::uint32_t density) {
-    world->ScatterTerrainNear(into, terrain, density);
 }
 void Grow(CGameData* world, std::uint32_t terrain, std::uint32_t into) {
     for (const std::uint32_t percent : {0x50u, 0x3cu, 0x28u, 0x14u}) {
@@ -789,60 +780,60 @@ void Grow(CGameData* world, std::uint32_t terrain, std::uint32_t into) {
 // 0x90, 0x18), each: edge marks, sprinkled seeds, growth steps, the edge
 // marks turned into grass, random growth, transition rings.
 void ShapeTerrain(CGameData* world) {
-    ReplaceNextTo(world, 0x00, 0x10, 0xff);
-    ReplaceNextTo(world, 0x10, 0xff, 0xfe);
-    Replace(world, 0xff, 0x30);
-    Replace(world, 0xfe, 0x30);
-    ReplaceNextTo(world, 0x20, 0x10, 0x11);
-    ReplaceNextTo(world, 0x20, 0x11, 0x21);
-    ReplaceNextTo(world, 0x80, 0x20, 0x23);
-    ReplaceNextTo(world, 0x80, 0x23, 0x81);
-    ReplaceNextTo(world, 0x00, 0x30, 0xff);
-    ReplaceNextTo(world, 0x00, 0xff, 0x01);
+    world->ReplaceTerrainNextTo(0x00, 0x10, 0xff);
+    world->ReplaceTerrainNextTo(0x10, 0xff, 0xfe);
+    world->ReplaceTerrainType(0xff, 0x30);
+    world->ReplaceTerrainType(0xfe, 0x30);
+    world->ReplaceTerrainNextTo(0x20, 0x10, 0x11);
+    world->ReplaceTerrainNextTo(0x20, 0x11, 0x21);
+    world->ReplaceTerrainNextTo(0x80, 0x20, 0x23);
+    world->ReplaceTerrainNextTo(0x80, 0x23, 0x81);
+    world->ReplaceTerrainNextTo(0x00, 0x30, 0xff);
+    world->ReplaceTerrainNextTo(0x00, 0xff, 0x01);
     for (std::uint32_t depth = 1; depth <= 5; ++depth) {
-        ReplaceNextTo(world, 0x00, depth, depth + 1);
+        world->ReplaceTerrainNextTo(0x00, depth, depth + 1);
     }
-    Replace(world, 0x00, 0x07);
-    Replace(world, 0xff, 0x00);
+    world->ReplaceTerrainType(0x00, 0x07);
+    world->ReplaceTerrainType(0xff, 0x00);
 
     world->MarkTerrainEdge(0x10);
-    Sprinkle(world, 0x10, 0x40, 2);
+    world->ScatterTerrainNear(0x10, 0x40, 2);
     Expand(world, 0x40, 0x10, 5);
-    Sprinkle(world, 0x10, 0x40, 1);
+    world->ScatterTerrainNear(0x10, 0x40, 1);
     Expand(world, 0x40, 0x10, 6);
     world->ReplaceTerrainF3(0x10);
     Grow(world, 0x40, 0x10);
-    ReplaceNextTo(world, 0x40, 0x10, 0x14);
-    ReplaceNextTo(world, 0x40, 0x14, 0x41);
+    world->ReplaceTerrainNextTo(0x40, 0x10, 0x14);
+    world->ReplaceTerrainNextTo(0x40, 0x14, 0x41);
 
     world->MarkTerrainEdge(0x10);
-    Sprinkle(world, 0x10, 0x50, 1);
+    world->ScatterTerrainNear(0x10, 0x50, 1);
     Expand(world, 0x50, 0x10, 2);
-    Sprinkle(world, 0x10, 0x50, 1);
+    world->ScatterTerrainNear(0x10, 0x50, 1);
     Expand(world, 0x50, 0x10, 2);
-    Sprinkle(world, 0x10, 0x50, 1);
+    world->ScatterTerrainNear(0x10, 0x50, 1);
     Expand(world, 0x50, 0x10, 1);
     world->ReplaceTerrainF3(0x10);
     Grow(world, 0x50, 0x10);
-    ReplaceNextTo(world, 0x50, 0x10, 0x15);
-    ReplaceNextTo(world, 0x50, 0x15, 0x51);
+    world->ReplaceTerrainNextTo(0x50, 0x10, 0x15);
+    world->ReplaceTerrainNextTo(0x50, 0x15, 0x51);
 
     world->MarkTerrainEdge(0x10);
-    Sprinkle(world, 0x10, 0x90, 1);
+    world->ScatterTerrainNear(0x10, 0x90, 1);
     Expand(world, 0x90, 0x10, 3);
-    Sprinkle(world, 0x10, 0x90, 1);
+    world->ScatterTerrainNear(0x10, 0x90, 1);
     Expand(world, 0x90, 0x10, 3);
     world->ReplaceTerrainF3(0x10);
     Grow(world, 0x90, 0x10);
-    ReplaceNextTo(world, 0x90, 0x10, 0x17);
-    ReplaceNextTo(world, 0x90, 0x17, 0x91);
+    world->ReplaceTerrainNextTo(0x90, 0x10, 0x17);
+    world->ReplaceTerrainNextTo(0x90, 0x17, 0x91);
 
     world->MarkTerrainEdge(0x10);
-    Sprinkle(world, 0x10, 0x18, 3);
+    world->ScatterTerrainNear(0x10, 0x18, 3);
     Expand(world, 0x18, 0x10, 2);
-    Sprinkle(world, 0x10, 0x18, 2);
+    world->ScatterTerrainNear(0x10, 0x18, 2);
     Expand(world, 0x18, 0x10, 2);
-    Sprinkle(world, 0x10, 0x18, 1);
+    world->ScatterTerrainNear(0x10, 0x18, 1);
     Expand(world, 0x18, 0x10, 3);
     world->ReplaceTerrainF3(0x10);
     Grow(world, 0x18, 0x10);
@@ -851,9 +842,9 @@ void ShapeTerrain(CGameData* world) {
     if (symmetry != 0) {
         world->SetDiagonalTileByteB(symmetry);
     }
-    Sprinkle(world, 0x10, 0x12, 2);
-    Sprinkle(world, 0x10, 0x13, 2);
-    Sprinkle(world, 0x20, 0x22, 2);
+    world->ScatterTerrainNear(0x10, 0x12, 2);
+    world->ScatterTerrainNear(0x10, 0x13, 2);
+    world->ScatterTerrainNear(0x20, 0x22, 2);
 }
 
 struct ObjectRule {
@@ -988,10 +979,10 @@ void ScatterFish(CGameData* world) {
     ForEachTile(
         0, [&] { return MapSize(world) - 1; },
         [&](std::int32_t x, std::int32_t y) {
-            if ((Terrain(world, x, y) & 0xf0) != 0 || Random16(world) <= 40000) {
+            if ((Terrain(world, x, y) & 0xf0) != 0 || world->Random() <= 40000) {
                 return;
             }
-            TileAt(world, x, y).resources = static_cast<std::uint8_t>(Random16(world) & 0xf);
+            TileAt(world, x, y).resources = static_cast<std::uint8_t>(world->Random() & 0xf);
         });
 }
 
@@ -1038,15 +1029,13 @@ void FinishTiles(CGameData* world) {
         });
 }
 
-void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) { CGameData_SeedRandom(world, seed); }
-
 }  // namespace
 
 // 0x5166d0: Generates a random map ("random world" in the game setup): heights, mountains, water, rivers, landscapes,
 // trees, stones and resources, optionally mirrored for fair multiplayer starts, then the regions and areas.
 void CGameData::GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry) {
     DebugLog(texts::kCreatingWorld);
-    SeedRandomThroughGame(this, seed);
+    CGameData_SeedRandom(this, seed);
     random_map_symmetry = static_cast<std::int32_t>(symmetry);
     map_size = static_cast<std::uint32_t>(mapSize);
     camera_drawn_x = 0;

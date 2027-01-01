@@ -56,8 +56,6 @@ constexpr std::int32_t kGodlyAssertLine = 0x411;    // 1041
 
 bool HasMana(CGameData* world, U player, U spell) { return (world->HasManaForSpell(player, spell) & 0xff) != 0; }
 
-void Pay(CGameData* world, U player, U spell) { world->PayForSpell(player, spell); }
-
 int CrtRand() { return static_cast<int>(msvc6::Rand()); }
 
 void AddEffect(CGameData* world, const MapEffect& effect) { world->map_effects.Add(&effect); }
@@ -172,7 +170,7 @@ void CGameData::SpellConvertGoods(U player, U x, U y) {
         ++i;
     }
     if (done) {
-        Pay(this, player, spell);
+        this->PayForSpell(player, spell);
     }
 }
 
@@ -211,7 +209,7 @@ void CGameData::SpellGodlyGoods(U player, U x, U y) {
         SpawnMovingEffect(this, kEffectKindChange, ex, ey, kEffectChangeGraphics, tick);
         SpawnStationaryEffect(this, ex, ey, kGodlySparkle, tick);
     }
-    Pay(this, player, spell);
+    this->PayForSpell(player, spell);
 }
 
 namespace {
@@ -278,7 +276,7 @@ void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
     }
     DebugLog(texts::kGoodsPorted, count);
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 
@@ -313,7 +311,7 @@ void CGameData::SpellGoodsSummon(U player, U x, U y, U settler) {
     }
     DebugLog(texts::kGoodsPorted, count);
     if (done) {
-        Pay(this, player, kSpell);
+        this->PayForSpell(player, kSpell);
     }
 }
 

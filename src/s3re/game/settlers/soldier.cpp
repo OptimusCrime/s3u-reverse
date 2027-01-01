@@ -519,7 +519,7 @@ bool AttackInReach(CGameData* world, std::uint32_t settler, std::int32_t range, 
     const std::int32_t cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
     const auto mapSize = static_cast<std::int32_t>(world->map_size);
-    if ((s.flags & kFlagNoFight) != 0 || world->IsOtherPlayerNear(x, y, range, s.owner) == 0 ||
+    if ((s.flags & kFlagNoFight) != 0 || !world->IsOtherPlayerNear(x, y, range, s.owner) ||
         world->offsets[1].distance > range) {
         return false;
     }
@@ -584,7 +584,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
     const std::int32_t cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
     const auto mapSize = static_cast<std::int32_t>(world->map_size);
-    if (world->IsOtherPlayerNear(x, y, kApproachRadius, s.owner) == 0 || world->offsets[1].distance > kApproachRadius) {
+    if (!world->IsOtherPlayerNear(x, y, kApproachRadius, s.owner) || world->offsets[1].distance > kApproachRadius) {
         return;
     }
     for (std::uint32_t k = 1; world->offsets[k].distance <= kApproachRadius; ++k) {
@@ -646,7 +646,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
 
 // 0x50e9f0: One step of a soldier: attack an enemy within reach (melee or arrows; killing it, or taking an enemy tower
 // when its last defender falls), otherwise walk towards an enemy nearby. Returns 1 if it attacked.
-std::uint32_t CGameData::UpdateSoldier(std::uint32_t settler) {
+bool CGameData::UpdateSoldier(std::uint32_t settler) {
     Settler& s = settlers[settler];
     std::int32_t range = 0, minimum = 0;
     switch (ClassOf(s)) {
@@ -669,13 +669,13 @@ std::uint32_t CGameData::UpdateSoldier(std::uint32_t settler) {
     default: break;
     }
     if (AttackInReach(this, settler, range, minimum)) {
-        return 1;
+        return true;
     }
     if (s.job == Job::GuardBuilding || s.job == Job::BowmanInTower || (s.flags & kFlagNoFight) != 0) {
-        return 0;
+        return false;
     }
     ApproachEnemy(this, settler);
-    return 0;
+    return false;
 }
 
 S3RE_METHOD(0x0050e9f0, CGameData::UpdateSoldier);

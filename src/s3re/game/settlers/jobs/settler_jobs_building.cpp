@@ -43,7 +43,6 @@ constexpr std::uint8_t kTileTargeted = layout::kTileFlag02;  // a digger / build
 
 // ------------------------------------------------------------------- helpers
 
-std::uint32_t TileOff(std::uint32_t x, std::uint32_t y) { return TileOffset(x, y); }
 // The tile dx, dy steps from a tile offset.
 Tile& TileNear(CGameData* world, std::uint32_t offset, std::int32_t dx, std::int32_t dy) {
     return TileAtOffset(world, offset + static_cast<std::uint32_t>(dx * static_cast<std::int32_t>(kTileRowBytes) +
@@ -149,7 +148,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
             ty = building.y + column - kSiteGridCentre;
             ctx.frame.slot20 = tx;
             ctx.frame.slot14 = ty;
-            const std::uint32_t offset = TileOff(tx, ty);
+            const std::uint32_t offset = TileOffset(tx, ty);
             const Tile& tile = TileAtOffset(world, offset);
             if (wanted != tile.height && (tile.flags & kTileTargeted) == 0 &&
                 LevelStepAllowed(world, offset, tile.height, wanted)) {
@@ -211,7 +210,7 @@ JobResult DiggerLevel(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint32_t x = settler.x;
     const std::uint32_t y = settler.y;
-    const std::uint32_t offset = TileOff(x, y);
+    const std::uint32_t offset = TileOffset(x, y);
     Tile& tile = TileAtOffset(world, offset);
     const std::int32_t wanted = settler.food;
     const std::int32_t height = tile.height;
@@ -524,7 +523,7 @@ bool FreeForBuilder(SettlerContext& ctx, std::uint32_t x, std::uint32_t y) {
     if (x >= world->map_size || y >= world->map_size) {
         return false;
     }
-    return world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art)) != 0 &&
+    return world->CanSettlerEnterTile(x, y, ctx.settler.owner, Value(ctx.settler.art)) &&
            (TileAt(world, x, y).flags & 0x0f) == 0;
 }
 
@@ -761,12 +760,12 @@ JobResult CutterSearchJob(SettlerContext& ctx, const CutterSearch& kind) {
         const bool onMap = kind.onMapByIsOnMap ? world->IsOnMap(tx, ty) != 0 : tx < limit && ty < limit;
         if (onMap) {
             const Building& now = BuildingAt(world, settler.building);
-            const std::uint32_t offsetHere = TileOff(tx, ty);
+            const std::uint32_t offsetHere = TileOffset(tx, ty);
             const Tile& spot = TileNear(world, offsetHere, kind.step, kind.step);
             const std::uint8_t object = TileAtOffset(world, offsetHere).object;
             if (spot.area == TileAt(world, now.door_x, now.door_y).area && object >= kind.firstObject &&
                 object <= kind.lastObject &&
-                world->CanSettlerEnterTile(tx + kind.step, ty + kind.step, settler.owner, Value(settler.art)) != 0) {
+                world->CanSettlerEnterTile(tx + kind.step, ty + kind.step, settler.owner, Value(settler.art))) {
                 found = true;
             }
         }
@@ -821,7 +820,7 @@ JobResult LeaveBuilding(SettlerContext& ctx, J walk) {
 // 0x4ed4e2 (job 0x20)
 JobResult WoodcutterAtTree(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
-    const std::uint8_t object = TileNear(ctx.world, TileOff(settler.x, settler.y), -1, -1).object;
+    const std::uint8_t object = TileNear(ctx.world, TileOffset(settler.x, settler.y), -1, -1).object;
     if (object >= kObjectFirstTree && object <= kObjectLastCuttableTree) {
         settler.job = J::WoodcutterCut;
         ctx.world->SetSettlerAnimation(ctx.number, 6);
@@ -836,7 +835,7 @@ JobResult WoodcutterAtTree(SettlerContext& ctx) {
 // 0x4ed53b (job 0x22)
 JobResult StonecutterAtStone(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
-    const std::uint8_t object = TileNear(ctx.world, TileOff(settler.x, settler.y), -2, -2).object;
+    const std::uint8_t object = TileNear(ctx.world, TileOffset(settler.x, settler.y), -2, -2).object;
     if (object >= kObjectFirstStone && object <= kObjectLastStone) {
         settler.job = J::StonecutterCut;
         ctx.world->SetSettlerAnimation(ctx.number, 0x11);
@@ -858,7 +857,7 @@ JobResult WoodcutterCut(SettlerContext& ctx) {
     if (state < 1 || state > 9) {
         return JobResult::Next;
     }
-    Tile& tree = TileNear(world, TileOff(settler.x, settler.y), -1, -1);
+    Tile& tree = TileNear(world, TileOffset(settler.x, settler.y), -1, -1);
     if (state == 9) {
         world->UnblockTile(settler.x - 1u, settler.y - 1u);  // 0x4ed774
         settler.slot = 3;                                    // carries a log
@@ -892,9 +891,9 @@ JobResult StonecutterCut(SettlerContext& ctx) {
     if (state != 1) {
         return JobResult::Next;
     }
-    Tile& stone = TileNear(world, TileOff(settler.x, settler.y), -2, -2);
+    Tile& stone = TileNear(world, TileOffset(settler.x, settler.y), -2, -2);
     ++stone.object;
-    if (TileNear(world, TileOff(settler.x, settler.y), -2, -2).object == kObjectStoneUsedUp) {
+    if (TileNear(world, TileOffset(settler.x, settler.y), -2, -2).object == kObjectStoneUsedUp) {
         const std::uint32_t x = settler.x;
         const std::uint32_t y = settler.y;
         world->UnblockTile(x - 3, y - 3);
@@ -964,7 +963,7 @@ JobResult ForesterSearch(SettlerContext& ctx) {
         ctx.frame.slot14 = ty;
         const std::uint32_t limit = world->map_size - 2;
         if (tx >= 2 && tx < limit && ty >= 2 && ty < limit) {
-            const std::uint32_t here = TileOff(tx, ty);
+            const std::uint32_t here = TileOffset(tx, ty);
             const Tile& spot = TileAtOffset(world, here);
             bool ok = spot.area == TileAt(world, building.door_x, building.door_y).area && spot.object == 0 &&
                       spot.object_number == 0 && spot.settler == 0 && (spot.flags & 0x0d) == 0;
@@ -992,7 +991,7 @@ JobResult ForesterSearch(SettlerContext& ctx) {
     if (!found) {
         return WaitTen(settler);
     }
-    if (world->CanSettlerEnterTile(tx, ty - 1, settler.owner, Value(settler.art)) == 0) {
+    if (!world->CanSettlerEnterTile(tx, ty - 1, settler.owner, Value(settler.art))) {
         return JobResult::Next;
     }
     OwnTile(ctx).settler = static_cast<std::uint16_t>(ctx.number);
@@ -1019,7 +1018,7 @@ JobResult ForesterAtSpot(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint32_t x = settler.x;
     const std::uint32_t y = settler.y;
-    const std::uint32_t here = TileOff(x, y);
+    const std::uint32_t here = TileOffset(x, y);
     const Tile& plant = TileNear(world, here, 0, 1);
     static constexpr std::int8_t kRing[][2] = {{1, 1},  {-1, 1}, {0, 2},   {0, 0},   {1, 2},  {-1, 0},
                                                {2, 1},  {2, 2},  {2, 3},   {1, 3},   {0, 3},  {-1, 2},
@@ -1030,7 +1029,7 @@ JobResult ForesterAtSpot(SettlerContext& ctx) {
         ok = ok && (TileNear(world, here, d[0], d[1]).flags & 0x09) == 0;
     }
     if (ok && world->IsFreeOfCatapultsNearby(x, y + 1) != 0) {
-        const std::uint8_t terrain = TileNear(world, TileOff(settler.x, settler.y), 0, 1).terrain;
+        const std::uint8_t terrain = TileNear(world, TileOffset(settler.x, settler.y), 0, 1).terrain;
         if ((terrain & kTerrainClassMask) == kTerrainClassGrass && terrain != kTerrainWornPath) {
             world->BlockTile(settler.x, settler.y + 1u);
             settler.job = J::ForesterPlant;
@@ -1057,7 +1056,7 @@ JobResult ForesterPlant(SettlerContext& ctx) {
     if (state != 2) {
         return JobResult::Next;
     }
-    TileNear(ctx.world, TileOff(settler.x, settler.y), 0, 1).object = kObjectSapling;
+    TileNear(ctx.world, TileOffset(settler.x, settler.y), 0, 1).object = kObjectSapling;
     settler.job = J::ForesterWalkHome;
     return WalkToDoor(ctx);
 }
@@ -1071,7 +1070,7 @@ JobResult SawmillStart(SettlerContext& ctx) {
         settler.counter = kWaitTicks;
         return JobResult::Next;
     }
-    if ((world->BuildingPileHasGoods(settler.building, 1) & 0xff) == 0) {
+    if (!world->BuildingPileHasGoods(settler.building, 1)) {
         return WaitTen(settler);
     }
     const Building& building = BuildingAt(world, settler.building);
@@ -1126,7 +1125,7 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
         return SoldierEnter(ctx, J::PikemanInTower, BuildingAt(world, settler.building).military.class3_coming);
     case J::BowmanInTower:
         // 0x4ece16: a bowman in its building; it waits while it doesn't shoot.
-        if (world->UpdateSoldier(ctx.number) == 0) {
+        if (!world->UpdateSoldier(ctx.number)) {
             settler.counter = 0;
         }
         return JobResult::Next;

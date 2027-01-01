@@ -195,7 +195,7 @@ void ai::SafetyAgent::CheckNextGridCell() {
     if (nearby >= kEnoughProtection) {
         return;
     }
-    if (AI_HasSiteNoteNear(type, centreX, centreY, distance) != 0) {
+    if (AI_HasSiteNoteNear(type, centreX, centreY, distance)) {
         return;
     }
     AI_RecordBestCandidate(type, kSafetyPriority, centreX, centreY);

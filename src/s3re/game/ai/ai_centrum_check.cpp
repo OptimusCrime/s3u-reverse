@@ -94,7 +94,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
         if (!AI_IsFarmLand(g_aiPlayerNumber, at.x, at.y)) {
             return;
         }
-        if (AI_HasBuildingNear(Value(BuildingType::Forester), at.x, at.y, kForesterDistance, g_aiPlayerNumber) != 0) {
+        if (AI_HasBuildingNear(Value(BuildingType::Forester), at.x, at.y, kForesterDistance, g_aiPlayerNumber)) {
             return;
         }
     }

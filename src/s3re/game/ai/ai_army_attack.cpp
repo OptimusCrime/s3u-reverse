@@ -82,12 +82,6 @@ constexpr std::uint32_t kStealShare = 10;  // a tenth of the group must reach th
 
 std::uint32_t Random() { return g_aiMapWorld->Random(); }
 
-std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return TileDistance(x0, y0, x1, y1);
-}
-
-void ResetUnitGroup(std::uint32_t player, std::uint32_t group) { AI_ResetUnitGroup(player, group); }
-
 template <typename... Args>
 void Format(char* text, const GameText& format, Args... args) {
     msvc6::Sprintf(text, format.c_str(), args...);
@@ -136,7 +130,7 @@ void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
     if (AreaOfSettler(world, catapult).player != player) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             if ((&orders.group_targets[0][0])[base + group].prey == catapult) {
-                ResetUnitGroup(player, group);
+                AI_ResetUnitGroup(player, group);
             }
         }
         return;
@@ -151,7 +145,7 @@ void HandleEnemyCatapult(std::uint32_t player, std::uint32_t catapult) {
         }
         const layout::Settler& first = FirstMember(world, index);
         const layout::Settler& target = SettlerAt(world, catapult);
-        const std::int32_t distance = DistanceBetween(target.x, target.y, first.x, first.y);
+        const std::int32_t distance = TileDistance(target.x, target.y, first.x, first.y);
         if (distance < nearest) {
             nearest = distance;
             chosen = static_cast<std::int32_t>(group);
@@ -190,10 +184,6 @@ void Recruit(std::uint32_t player, std::int32_t& count, std::uint32_t kind) {
         g_aiCommandSender->SendConvertCarriers(player, kind, static_cast<std::uint32_t>(wanted), carrier.x, carrier.y);
         count += wanted;
     }
-}
-
-void SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    g_aiCommandSender->SendMoveSettler(player, settler, x, y);
 }
 
 // The soldier types SendHunter takes from a group.
@@ -255,16 +245,8 @@ std::uint32_t CensusTowers(std::uint32_t player) {
            CensusBuildings(player, BuildingType::SmallTower);
 }
 
-std::uint32_t StartRegion(std::uint32_t player) { return AI_StartPositionWalkRegion(player); }
-
-bool TeamHasActivePlayer(std::uint32_t player) { return AI_TeamHasActivePlayer(player); }
-
 std::int32_t FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint32_t anyDelay) {
     return g_aiGroupOrders.get().FindSpareGroup(player, building, static_cast<std::uint8_t>(anyDelay));
-}
-
-std::uint32_t CountEnemySoldiersNear(std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player) {
-    return AI_CountEnemySoldiersNear(x, y, distance, player);
 }
 
 const layout::Building& BuildingAt(const CGameData* world, std::uint32_t id) { return (&world->buildings[0])[id]; }
@@ -288,13 +270,13 @@ std::int32_t ChooseEnemy(std::uint32_t player) {
             static_cast<std::int32_t>(CensusBuildings(other, BuildingType::Barracks)) <= 0) {
             continue;
         }
-        const std::uint32_t region = StartRegion(other);
-        if (region != StartRegion(player)) {
+        const std::uint32_t region = AI_StartPositionWalkRegion(other);
+        if (region != AI_StartPositionWalkRegion(player)) {
             continue;
         }
         const bool scripted = (mission == kMission70 && player == kMission70Player) ||
                               (mission == kMission72 && player == kMission72Player);
-        if (!scripted && g_aiMapWorld.get()->players[other].active != kHumanPlayer && !TeamHasActivePlayer(other) &&
+        if (!scripted && g_aiMapWorld.get()->players[other].active != kHumanPlayer && !AI_TeamHasActivePlayer(other) &&
             (Random() & 0xffff) >= kLonelyComputerDraw) {
             continue;
         }
@@ -310,11 +292,11 @@ std::int32_t ChooseEnemy(std::uint32_t player) {
 // 0x594428: an attack on the enemy's weakest frontier building
 // (or its barracks), or a gathering first.
 void LaunchAttack(std::uint32_t player, std::uint32_t enemy, float strength, bool enemyWithoutTowers) {
-    const std::uint32_t region = StartRegion(player);
+    const std::uint32_t region = AI_StartPositionWalkRegion(player);
     std::uint32_t target = AI_WeakestFrontierMilitaryBuilding(enemy, region);
     const layout::Building& weakest = BuildingAt(g_aiMapWorld, target);
     const auto defenders =
-        static_cast<std::int32_t>(CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player));
+        static_cast<std::int32_t>(AI_CountEnemySoldiersNear(weakest.x, weakest.y, kAttackDistance, player));
     // (written so that an unordered comparison would count as below)
     if (!(static_cast<double>(strength) * static_cast<double>(kDefenderShare) >= static_cast<double>(defenders))) {
         target = 0;
@@ -411,10 +393,10 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
             tiles[first.x * layout::kMapRowTiles + first.y].walk_region) {
             continue;
         }
-        if (DistanceBetween(first.x, first.y, target.x, target.y) > kStealReach) {
+        if (TileDistance(first.x, first.y, target.x, target.y) > kStealReach) {
             continue;
         }
-        const std::uint32_t defenders = CountEnemySoldiersNear(target.x, target.y, kAttackDistance, player);
+        const std::uint32_t defenders = AI_CountEnemySoldiersNear(target.x, target.y, kAttackDistance, player);
         if (static_cast<std::uint32_t>(ListLength(g_aiMapWorld, index)) / kStealShare < defenders) {
             continue;
         }
@@ -453,7 +435,7 @@ void ai::AiArmyState::TickAttackDelays() {
             }
             if (--delay == 0) {
                 LogDebugString(texts::kAiAttackDelayReset, player, group);
-                ResetUnitGroup(player, group);
+                AI_ResetUnitGroup(player, group);
             }
         }
     }
@@ -507,18 +489,18 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     for (HunterEntry& entry : hunters) {
         const layout::Settler& target = SettlerAt(g_aiMapWorld, prey);
         if (entry.target == prey) {
-            SendMoveSettler(player, entry.hunter, target.x, target.y);
+            g_aiCommandSender->SendMoveSettler(player, entry.hunter, target.x, target.y);
             return;
         }
         if (entry.target != 0) {
             const layout::Settler& other = SettlerAt(g_aiMapWorld, entry.target);
-            if (DistanceBetween(target.x, target.y, other.x, other.y) < kHuntersNear) {
+            if (TileDistance(target.x, target.y, other.x, other.y) < kHuntersNear) {
                 return;
             }
             continue;
         }
         const layout::Settler& hunter = SettlerAt(g_aiMapWorld, entry.hunter);
-        const std::int32_t distance = DistanceBetween(target.x, target.y, hunter.x, hunter.y);
+        const std::int32_t distance = TileDistance(target.x, target.y, hunter.x, hunter.y);
         if (distance < nearest) {
             freeEntry = &entry;
             freeHunter = entry.hunter;
@@ -534,7 +516,7 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
         }
         const layout::Settler& first = FirstMember(world, index);
         const layout::Settler& target = SettlerAt(world, prey);
-        const std::int32_t distance = DistanceBetween(target.x, target.y, first.x, first.y);
+        const std::int32_t distance = TileDistance(target.x, target.y, first.x, first.y);
         if (distance < nearest) {
             nearest = distance;
             nearestGroup = static_cast<std::int32_t>(group);
@@ -544,7 +526,7 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     if (static_cast<std::int32_t>(freeHunter) > 0) {
         freeEntry->target = prey;
         const layout::Settler& target = SettlerAt(g_aiMapWorld, prey);
-        SendMoveSettler(player, freeHunter, target.x, target.y);
+        g_aiCommandSender->SendMoveSettler(player, freeHunter, target.x, target.y);
         return;
     }
     if (nearestGroup <= 0) {
@@ -562,7 +544,7 @@ void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     const std::uint32_t hunter = members[last];
     --length;
     const layout::Settler& target = SettlerAt(g_aiMapWorld, prey);
-    SendMoveSettler(player, hunter, target.x, target.y);
+    g_aiCommandSender->SendMoveSettler(player, hunter, target.x, target.y);
     hunters.push_back(HunterEntry{hunter, prey});
 }
 
