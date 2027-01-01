@@ -2,6 +2,7 @@
 // one task, chosen by step counters (AiArmyState, g_aiCatapultHuntSteps): each counter counts every call it is reached,
 // and restarts at 0 when it fires.
 
+#include "game/ai/ai_soldier_access.h"
 #include "game/ai/ai_army.h"
 #include "game/ai/ai_army_attack.h"
 #include "game/ai/ai_army_orders.h"
@@ -40,11 +41,9 @@ using layout::kPlayers;
 
 namespace {
 
-constexpr std::uint32_t kGroupSlots = 100;
 constexpr std::uint32_t kFirstGroup = 1;
 constexpr std::uint32_t kLastGroup = 9;
 constexpr std::uint32_t kGarrisonBits = 4000;
-constexpr std::size_t kTextBytes = 256;
 
 // The counters' limits (the task runs when the old value is above them).
 constexpr std::int32_t kCatapultHuntSteps = 50;
@@ -75,38 +74,6 @@ constexpr std::uint8_t kPatrolSteps = 5;   // + r % 4
 ai::AiGroupOrders* Army() { return &g_aiGroupOrders.get(); }
 ai::AiAgentData* Census() { return &g_aiCensus.get(); }
 ai::AiCommandSender* Sender() { return &g_aiCommandSender.get(); }
-
-std::uint32_t Random() { return g_aiMapWorld->Random(); }
-
-template <typename... Args>
-void Format(char* text, const GameText& format, Args... args) {
-    msvc6::Sprintf(text, format.c_str(), args...);
-}
-
-template <typename... Args>
-void LogDebugString(const GameText& format, Args... args) {
-    char text[kTextBytes];
-    Format(text, format, args...);
-    TellDebugger(text);
-}
-
-std::uint32_t LoggedRandom() {
-    const std::uint32_t draw = Random() & 0xffff;
-    char text[kTextBytes];
-    Format(text, texts::kRandom55, draw);
-    DebugLog(text);
-    return draw;
-}
-
-const layout::Building& BuildingAt(std::uint32_t id) { return (&g_aiMapWorld.get()->buildings[0])[id]; }
-const layout::Settler& SettlerAt(std::uint32_t id) { return (&g_aiMapWorld.get()->settlers[0])[id]; }
-std::int32_t ListLength(std::uint32_t index) { return (&g_aiMapWorld.get()->active_settler_counts[0][0])[index]; }
-std::uint16_t Member(std::uint32_t index, std::uint32_t k) {
-    return (&g_aiMapWorld.get()->active_settlers[0][0][0])[index * kGroupSlots + k];
-}
-std::uint16_t& CensusTarget(std::uint32_t index) { return (&g_aiCensus.get().group_target_buildings[0][0])[index]; }
-std::uint32_t& AttackDelay(std::uint32_t index) { return (&g_aiArmyState.get().attack_delays[0][0])[index]; }
-AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get().group_targets[0][0])[index]; }
 
 void SendToBuilding(std::uint32_t player, std::uint32_t group, std::uint32_t building) {
     const layout::Building& record = BuildingAt(building);
@@ -286,7 +253,7 @@ bool CheckGarrisons(std::uint32_t player) {
 void RenewPatrols(std::uint32_t player) {
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
-        if (ListLength(index) == 0 || CensusTarget(index) != 0) {
+        if (ListLength(index) == 0 || GroupTargetBuilding(index) != 0) {
             continue;
         }
         const AiGroupTarget& target = GroupTarget(index);
@@ -307,18 +274,19 @@ void PatrolStep(std::uint32_t player, std::uint32_t group, std::uint8_t& steps) 
     const std::uint32_t index = player * kUnitGroups + group;
     const AiGroupTarget& target = GroupTarget(index);
     const auto flags = static_cast<std::int32_t>(static_cast<std::int8_t>(steps));
-    char text[kTextBytes];
+    char text[ai::kLogLineBytes];
     std::uint32_t destination = 0;
     if ((flags & 1) != 0 && (flags & 2) != 0) {
         destination = target.patrol0;
-        Format(text, texts::kAiNextPatrolPoint0Both, player, group, destination);
+        msvc6::Sprintf(text, texts::kAiNextPatrolPoint0Both.c_str(), player, group, destination);
     } else if ((flags & 1) == 0 && (flags & 2) != 0) {
         destination = target.patrol0;
-        Format(text, texts::kAiNextPatrolPoint0, player, group, destination);
+        msvc6::Sprintf(text, texts::kAiNextPatrolPoint0.c_str(), player, group, destination);
     } else {
         destination = target.patrol1;
         // (quirk)
-        Format(text, texts::kAiNextPatrolPoint1, player, group, static_cast<std::uint32_t>(target.patrol0));
+        msvc6::Sprintf(text, texts::kAiNextPatrolPoint1.c_str(), player, group,
+                       static_cast<std::uint32_t>(target.patrol0));
     }
     if (static_cast<std::int32_t>(destination) > 0 && EnemyBowmenNear(SettlerAt(Member(index, 0)), player) == 0) {
         TellDebugger(text);
@@ -392,7 +360,7 @@ void Patrol(std::uint32_t player, bool unmanned) {
     for (std::int32_t g = 1; g <= orders.highest_group[player]; ++g) {
         const auto group = static_cast<std::uint32_t>(g);
         const std::uint32_t index = player * kUnitGroups + group;
-        if (ListLength(index) == 0 || CensusTarget(index) != 0 || AttackDelay(index) != 0) {
+        if (ListLength(index) == 0 || GroupTargetBuilding(index) != 0 || AttackDelay(index) != 0) {
             continue;
         }
         std::uint32_t towerTarget = 0;
@@ -431,7 +399,7 @@ void AttackPart(std::uint32_t player) {
     } else if (static_cast<std::int32_t>(orders.gather_buildings[player]) > 0) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             const std::uint32_t index = player * kUnitGroups + group;
-            if (ListLength(index) == 0 || CensusTarget(index) == 0) {
+            if (ListLength(index) == 0 || GroupTargetBuilding(index) == 0) {
                 continue;
             }
             LogDebugString(texts::kAiGathering, player, group, orders.gather_buildings[player]);
@@ -445,7 +413,7 @@ void AttackPart(std::uint32_t player) {
     if (orders.gather_buildings[player] == 0) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             const std::uint32_t index = player * kUnitGroups + group;
-            const std::uint32_t target = CensusTarget(index);
+            const std::uint32_t target = GroupTargetBuilding(index);
             if (target == 0) {
                 continue;
             }

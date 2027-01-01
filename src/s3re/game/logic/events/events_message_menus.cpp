@@ -24,6 +24,7 @@
 //     pages 3, 4, 5: no buttons.
 // None of these buttons sets a tooltip on the hover event.
 
+#include "game/enums/menus.h"
 #include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
@@ -42,11 +43,6 @@
 namespace s3re::game::events {
 
 namespace {
-
-constexpr std::int32_t kMenuClosed = 0;
-constexpr std::int32_t kMenuSaveLoad = 7;
-constexpr std::int32_t kMenuNotification = 8;
-constexpr std::int32_t kMenuObjectives = 11;
 
 // Menu 7's pages (world ui_special_menu).
 constexpr std::int32_t kPageMain = 0;
@@ -77,7 +73,6 @@ constexpr std::uint32_t kAnyTextVariant = 0xffffffff;              // TextAddres
 // The command SaveAllowed: {0x21, 0xfa, 8, ?, local player}.
 constexpr std::uint8_t kSaveAllowedSize = 8;
 constexpr std::uint32_t kSaveAllowedDwords = 2;
-constexpr std::uint32_t kSignal = 1;
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
 
@@ -137,7 +132,7 @@ void RequestMultiplayerSave(Run& run) {
     command[1] = static_cast<std::uint8_t>(CommandId::SaveAllowed);
     command[2] = kSaveAllowedSize;
     command[4] = static_cast<std::uint8_t>(run.world()->local_player);
-    PushCommand(run, kSaveAllowedDwords, kSignal);
+    PushCommand(run, kSaveAllowedDwords);
     thread->ClearSelection();
     run.world()->ui_special_menu = kPageSaveRequested;
     RefreshUi(run);
@@ -220,7 +215,7 @@ void QuitConfirmPage(Run& run) {
 
 void MessageMenusClick(Run& run) {
     // 0x52e1b0: menu 8, the "back" button.
-    if (run.world()->ui_selection_mode == kMenuNotification && In(run.column, 17, 22) && In(run.row, 84, 89) &&
+    if (run.world()->ui_selection_mode == kMenuMessages && In(run.column, 17, 22) && In(run.row, 84, 89) &&
         run.Acting()) {
         Feedback(run);
         CGameData* world = run.world();
@@ -230,7 +225,7 @@ void MessageMenusClick(Run& run) {
     }
     // 0x52e21a: menu 7.
     CGameData* world = run.world();
-    if (world->ui_selection_mode != kMenuSaveLoad) {
+    if (world->ui_selection_mode != kMenuOptions) {
         return;
     }
     switch (world->ui_special_menu) {

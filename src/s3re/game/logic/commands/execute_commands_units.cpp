@@ -115,10 +115,6 @@ bool IsMovableJob(Job job) {
     }
 }
 
-bool IsMilitaryBuilding(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
-}
-
 struct MoveOrder {
     MoveMode mode;
     std::uint32_t player;
@@ -130,13 +126,6 @@ struct MoveOrder {
     std::uint8_t walkState;
     bool gongs;  // the group is Amazon catapults (gongs)
 };
-
-std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    return &world->active_settlers[0][0][0] + (player * 10 + group) * 100;
-}
-std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    return *(&world->active_settler_counts[0][0] + (player * 10 + group));
-}
 
 // Whether every unit of the group is a catapult; the gong flag says whether the last one checked belongs to an Amazon
 // (0x536127).
@@ -172,7 +161,7 @@ void FindAttackTarget(Run& run, MoveOrder& order) {
         const std::uint32_t tile = TileOffset(x, y);
         if ((TileAtOffset(world, tile).flags & layout::kTileHasBuilding) != 0) {
             const Building& building = world->buildings[TileAtOffset(world, tile).object_number];
-            if (!OnSameTeam(world, building.owner, order.player) && (IsMilitaryBuilding(building.art) || order.gongs)) {
+            if (!OnSameTeam(world, building.owner, order.player) && (IsMilitary(building.art) || order.gongs)) {
                 found = true;
                 order.walkState = kWalkAttack;
                 order.targetX = building.x;

@@ -87,7 +87,7 @@ void RightDrag(Run& run, bool restricted) {
         command[2] = kScrollCommandSize;
         StoreBigEndian(command + 4, dx);
         StoreBigEndian(command + 8, dy);
-        PushCommand(run, 3, 1);
+        PushCommand(run, 3);
         return;
     }
     if (g_optionPlay != 0) {

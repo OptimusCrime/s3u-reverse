@@ -9,6 +9,7 @@
 // 4. the statistics chart while it is requested;
 // 5. the cells: (visible rows + 1) x (visible columns + 1), every second row shifted by one column.
 
+#include "game/enums/menus.h"
 #include "game/settlers/ship_cargo.h"
 #include "game/logic/message_line.h"
 #include "game/world/player_queries.h"
@@ -58,14 +59,6 @@ constexpr std::uint8_t kNoPlayer = 0xff;
 constexpr std::uint32_t kSelectionBuildSite = 1;  // world ui_selection_mode 1: a building is being placed
 
 // The side panel's menus (draw +0x60 = world ui_selection_mode).
-constexpr std::int32_t kMenuBuild = 1;
-constexpr std::int32_t kMenuGoods = 2;
-constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::int32_t kMenuBuilding = 4;
-constexpr std::int32_t kMenuGroup = 5;
-constexpr std::int32_t kMenuPlayers = 6;
-constexpr std::int32_t kMenuOptions = 7;
-constexpr std::int32_t kMenuObjectives = 11;
 constexpr std::int32_t kSaveMenuPage = 2;  // menu 7, special 2: the save slots
 
 constexpr std::uint32_t kHalfRedrawTicks = 0x1f;  // the panel is redrawn when the tick passes a multiple of 32
@@ -279,7 +272,7 @@ void CopyTeamsAndPanelRedraw(const Frame& f) {
     const std::uint32_t last = g_lastDrawnTick;
     if (((last ^ g_gameTick.get()) & ~kHalfRedrawTicks) != 0) {
         const std::int32_t menu = draw->panel_menu;
-        if (menu == kMenuGoods || menu == kMenuSettlers || menu == kMenuBuilding || menu == kMenuGroup ||
+        if (menu == kMenuStatistics || menu == kMenuSettlers || menu == kMenuBuilding || menu == kMenuSoldiers ||
             menu == kMenuObjectives) {
             draw->redraw_panel = 1;
         } else if (menu == kMenuBuild && g_showBuildCosts != 0) {
@@ -1121,7 +1114,7 @@ void ComputePanelValues(const Frame& f) {
     if (menu == kMenuPlayers) {
         PlayersMenuValues(f);
     }
-    if (menu == kMenuGroup) {
+    if (menu == kMenuSoldiers) {
         GroupMenuValues(f);
     }
     if (menu == kMenuBuild && g_showBuildCosts != 0 && draw->redraw_panel != 0) {
@@ -1130,9 +1123,9 @@ void ComputePanelValues(const Frame& f) {
     if (menu == kMenuBuilding) {
         BuildingMenuValues(f);
     }
-    if ((menu == kMenuGoods || menu == kMenuSettlers) && draw->redraw_panel != 0) {
+    if ((menu == kMenuStatistics || menu == kMenuSettlers) && draw->redraw_panel != 0) {
         const std::uint32_t area = AreaInView(f);
-        if (menu == kMenuGoods) {
+        if (menu == kMenuStatistics) {
             GoodsMenuValues(f, area);
         } else {
             SettlersMenuValues(f, area);

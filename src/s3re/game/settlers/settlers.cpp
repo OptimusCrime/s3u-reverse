@@ -1,5 +1,6 @@
 // Settler helpers.
 
+#include "game/records.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/job_ids.h"
 #include "game/tables.h"
@@ -27,17 +28,12 @@ constexpr std::uint32_t kGroup1 = 1;
 constexpr std::uint32_t kGroup2 = 2;
 constexpr std::uint32_t kGroup3 = 3;
 
-Tile& TileRecord(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    // The original's arithmetic: ((x * 0x300 + y) * 24), 32-bit (wraps).
-    return TileAtOffset(world, TileOffset(x, y));
-}
-
 }  // namespace
 
 // 0x503760: Whether a settler may step onto a tile: it must not be blocked or occupied, and ordinary settlers must stay
 // on their own player's land (soldiers and some others may leave it).
 bool CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType) {
-    const Tile& tile = TileRecord(this, x, y);
+    const Tile& tile = TileAt(this, x, y);
     if ((tile.flags & layout::kTileBlocked) != 0 || tile.settler != 0) {
         return false;
     }

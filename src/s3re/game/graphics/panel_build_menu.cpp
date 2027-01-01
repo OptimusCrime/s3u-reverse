@@ -2,6 +2,7 @@
 // per race (data->build_race), a marker on the chosen item (data->build_item) and, when g_showBuildCosts is set, the costs of
 // the page's twelve buildings (+0xa4 + 4 i, with "+%u" of +0xd4 + 4 i next to them).
 
+#include "game/enums/menus.h"
 #include "game/graphics/panel_drawer.h"
 
 #include "game/globals.h"
@@ -13,7 +14,6 @@ namespace s3re::game::panel {
 
 namespace {
 
-constexpr std::int32_t kMenuBuild = 1;
 constexpr std::int32_t kPages = 4;
 constexpr std::int32_t kRaces = 4;
 constexpr std::uint32_t kRowCells = 12;       // the rows of pictures are 12 cells apart, from row 22

@@ -1,5 +1,6 @@
 // World functions that only the commands use (CLogicThread::ExecuteCommands, re/execute_commands.md).
 
+#include "game/records.h"
 #include "game/enums/job_ids.h"
 #include "game/enums/objects.h"
 #include "game/enums/terrain.h"
@@ -34,8 +35,6 @@ constexpr std::uint8_t kTerrainWater = kTerrainWater5;
 // Request bits of Building::request_flags (building_flags.cpp).
 constexpr std::uint8_t kRequestsEnabled = 0x01;
 constexpr std::uint8_t kRequestBits = 0x1e;
-
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 // Carrier jobs that bring goods to or fetch them from a building.
 bool IsCarrierJob(Job job) {

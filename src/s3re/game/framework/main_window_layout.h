@@ -79,6 +79,8 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     virtual void OnMciNotify(SystemWindow* hwnd, std::uint32_t flags, std::uint32_t device);
     virtual void SetGameCursor(SystemWindow* hwnd, std::uint32_t id);                 // 0x45c3a0
     virtual void SetSoftwareCursor(SystemWindow* hwnd, gfx::CMouseSurface* surface);  // 0x45c700
+    // If that fails, the cursor falls back to the system's.
+    void MoveSoftwareCursor(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y);
     // 0x45c860
     virtual std::uintptr_t OnMessage(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                      std::uintptr_t lParam);

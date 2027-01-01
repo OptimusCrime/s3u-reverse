@@ -21,6 +21,8 @@
 // 50) starts kind 0x10 or 0x20, a finished shipyard (32, of any owner) with a slipway kind 0x30 or 0x40 (the ship
 // type).
 
+#include "game/records.h"
+#include "game/enums/menus.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/logic/commands/execute_commands.h"
@@ -58,7 +60,6 @@ constexpr std::uint32_t kOrderMore = 10;
 constexpr std::uint32_t kOrderLess = 11;
 
 // UI pages of the building menu.
-constexpr std::int32_t kMenuBuilding = 4;
 constexpr std::uint32_t kFirstTradePage = 4;
 constexpr std::uint32_t kLastTradePage = 13;
 constexpr std::uint32_t kFirstWorkshopPage = 14;
@@ -66,14 +67,7 @@ constexpr std::uint32_t kLastWorkshopPage = 16;
 
 constexpr std::uint8_t kExtraTilesNotTaken = 0xff;
 
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
 Trade& TradeAt(CGameData* world, std::uint32_t n) { return *(world->trades + n); }
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
-
-bool IsWarMachineWorkshop(BuildingType type) {
-    return type == BuildingType::CatapultWorkshop || type == BuildingType::BallistaWorkshop ||
-           type == BuildingType::CannonWorkshop || type == BuildingType::LargeGong;
-}
 
 // 0x537859..0x5378ed (and kind 7): the route points.
 void SetPoint(CGameData* world, std::uint32_t trade, std::uint32_t point, std::uint32_t x, std::uint32_t y) {

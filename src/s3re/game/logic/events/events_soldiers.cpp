@@ -22,6 +22,7 @@
 //           changed) gets MoveUnitsMode2 (0x0e) to its own average position.
 // Commands are sent only while g_gameOutcome != 0, as in the original.
 
+#include "game/enums/menus.h"
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 
@@ -37,9 +38,6 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kMenuClosed = 0;
-constexpr std::int32_t kMenuGroup = 5;
-
 // The pages (world ui_special_menu, UpdateGroupMenu 0x542990).
 constexpr std::int32_t kPageGroup = 0;
 constexpr std::int32_t kPageMage = 1;
@@ -52,7 +50,6 @@ constexpr std::int32_t kPageType23 = 7;
 
 constexpr std::uint32_t kFeedbackGroup = 0x39;  // PushUiFeedback for the group buttons (probably a sound)
 constexpr std::uint32_t kFeedbackSpell = 0x31;
-constexpr std::uint32_t kSignal = 1;
 
 // Campaign mission 67 enables the mage page only with this bit of player
 // 0's mission_state (CheckGameEnd sets it).
@@ -113,7 +110,7 @@ void SendGroupIfChanged(Run& run) {
         Command(run, 9 + 2 * i) = static_cast<std::uint8_t>(settler);
     }
     if (g_gameOutcome != 0) {
-        PushCommand(run, static_cast<std::uint32_t>(Command(run, 2)) >> 2, kSignal);
+        PushCommand(run, static_cast<std::uint32_t>(Command(run, 2)) >> 2);
     }
     g_settlerGroupChanged[g_currentSettlerGroup.get()] = 0;
 }
@@ -129,7 +126,7 @@ void HoldPositionPage(Run& run) {
     Command(run, 4) = static_cast<std::uint8_t>(run.world()->local_player);
     Command(run, 5) = static_cast<std::uint8_t>(g_currentSettlerGroup);
     if (g_gameOutcome != 0) {
-        PushCommand(run, 2, kSignal);
+        PushCommand(run, 2);
     }
 }
 
@@ -217,7 +214,7 @@ void ShipPage(Run& run, SettlerType type, std::uint8_t command) {
         Command(run, 5) = static_cast<std::uint8_t>(number >> 8);
         Command(run, 6) = static_cast<std::uint8_t>(number);
         if (g_gameOutcome != 0) {
-            PushCommand(run, 2, kSignal);
+            PushCommand(run, 2);
         }
     }
 }
@@ -238,7 +235,7 @@ void LoadAmmunitionPage(Run& run) {
         Command(run, 5) = static_cast<std::uint8_t>(number >> 8);
         Command(run, 6) = static_cast<std::uint8_t>(number);
         if (g_gameOutcome != 0) {
-            PushCommand(run, 2, kSignal);
+            PushCommand(run, 2);
         }
     }
 }
@@ -270,7 +267,7 @@ void MoveToAveragePage(Run& run) {
     Command(run, 8) = static_cast<std::uint8_t>(y >> 8);
     Command(run, 9) = static_cast<std::uint8_t>(y);
     if (g_gameOutcome != 0) {
-        PushCommand(run, 3, kSignal);
+        PushCommand(run, 3);
     }
 }
 
@@ -278,7 +275,7 @@ void MoveToAveragePage(Run& run) {
 
 void SoldiersClick(Run& run) {
     CGameData* world = run.world();
-    if (world->ui_selection_mode != kMenuGroup) {
+    if (world->ui_selection_mode != kMenuSoldiers) {
         return;
     }
     switch (world->ui_special_menu) {

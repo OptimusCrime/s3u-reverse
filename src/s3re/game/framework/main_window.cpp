@@ -44,16 +44,15 @@ void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, 
     self->PostInput(message);
 }
 
-// Moves the software cursor; if that fails, the cursor falls back to Windows'.
-void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
+}  // namespace
+
+void CSiedlerMainWindow::MoveSoftwareCursor(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
     try {
-        self->mouse_surface->SetPosition(x, y);
+        mouse_surface->SetPosition(x, y);
     } catch (const framework::CDirectDrawException&) {
-        self->SetSoftwareCursor(hwnd, nullptr);
+        SetSoftwareCursor(hwnd, nullptr);
     }
 }
-
-}  // namespace
 
 // The main window's window procedure: notes the message and the nesting depth for the time the message switch handles
 // it.
@@ -167,7 +166,7 @@ std::uint32_t CSiedlerMainWindow::OnClose(SystemWindow* hwnd) {
 // The mouse moved over the window's frame: moves the software cursor and posts a mouse-move input message.
 void CSiedlerMainWindow::OnNcMouseMove(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (mouse_surface != nullptr) {
-        MoveSoftwareCursor(this, hwnd, x, y);
+        MoveSoftwareCursor(hwnd, x, y);
     }
     if (active != 0) {
         PostAt(this, input::kMouseMove, x, y);

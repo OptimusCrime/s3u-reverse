@@ -2,6 +2,7 @@
 // gather at or attack, checking running attacks, and sending thieves and geologists. None of these range-check the
 // player or group.
 
+#include "game/ai/ai_soldier_access.h"
 #include "game/ai/ai_army_orders.h"
 #include "game/ai/ai_census.h"
 #include "game/ai/ai_enemy_search.h"
@@ -38,7 +39,6 @@ using layout::kMapRowTiles;
 
 namespace {
 
-constexpr std::uint32_t kGroupSlots = 100;
 constexpr std::uint32_t kOrderBits = 32000;
 constexpr std::uint32_t kGarrisonBits = 4000;  // g_aiGarrisonedBuildings is a std::bitset<4000>
 constexpr std::uint32_t kFirstGroup = 1;
@@ -67,24 +67,6 @@ constexpr std::int32_t kLongSearch = 5000;  // the first map offset searched
 constexpr std::int32_t kShortSearch = 500;
 constexpr std::uint32_t kNearMask = 63;  // RandomPointNearSettler: offsets 0..63
 constexpr std::uint32_t kFarMask = 127;
-constexpr std::size_t kTextBytes = 256;
-
-std::uint32_t Random() { return g_aiMapWorld->Random(); }
-
-template <typename... Args>
-void Format(char* text, const GameText& format, Args... args) {
-    msvc6::Sprintf(text, format.c_str(), args...);
-}
-
-// Writes a line to the debug output.
-template <typename... Args>
-void LogDebugString(const GameText& format, Args... args) {
-    char text[kTextBytes];
-    Format(text, format, args...);
-    TellDebugger(text);
-}
-
-std::uint16_t& TargetBuilding(std::uint32_t index) { return (&g_aiCensus.get().group_target_buildings[0][0])[index]; }
 
 // The bitset dword of a settler, checked like std::bitset (>= 32000: _Xran).
 std::uint32_t& OrderWord(std::uint32_t settler) {
@@ -371,8 +353,8 @@ void AI_Mission56FinalAssault() {
         g_aiCensus.get().group_target_buildings[kAttacker][group] = static_cast<std::uint16_t>(target);
         orders.group_flags[kAttacker][group] = 0;
         const std::uint32_t draw = Random() & 0xffff;
-        char text[kTextBytes];
-        Format(text, texts::kRandom55, draw);
+        char text[ai::kLogLineBytes];
+        msvc6::Sprintf(text, texts::kRandom55.c_str(), draw);
         DebugLog(text);
         std::uint32_t& delay = g_aiArmyState.get().attack_delays[kAttacker][group];
         delay += kAssaultDelay - draw % kAssaultDelaySpread;
@@ -389,7 +371,7 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
     const std::uint32_t base = player * kUnitGroups;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = base + group;
-        const std::uint32_t target = TargetBuilding(index);
+        const std::uint32_t target = GroupTargetBuilding(index);
         if (target == 0) {
             continue;
         }
@@ -422,7 +404,7 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
             if (tenth < static_cast<std::uint32_t>(enemies) || tenth < static_cast<std::uint32_t>(defenders)) {
                 LogDebugString(texts::kAiStealTargetDeleted, target);
                 for (std::uint32_t other = kFirstGroup; other <= kLastGroup; ++other) {
-                    if (TargetBuilding(base + other) == target) {
+                    if (GroupTargetBuilding(base + other) == target) {
                         AI_ResetUnitGroup(player, other);
                     }
                 }
@@ -431,7 +413,7 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
         }
         std::int32_t attackers = 0;
         for (std::uint32_t other = kFirstGroup; other <= kLastGroup; ++other) {
-            if (TargetBuilding(base + other) != 0) {
+            if (GroupTargetBuilding(base + other) != 0) {
                 attackers += (&g_aiMapWorld.get()->active_settler_counts[0][0])[base + other];
             }
         }
@@ -441,7 +423,7 @@ void AI_Army_CheckGroupTargets(std::uint32_t player, float ratio) {
             continue;
         }
         for (std::uint32_t other = kFirstGroup; other <= kLastGroup; ++other) {
-            const std::uint32_t otherTarget = TargetBuilding(base + other);
+            const std::uint32_t otherTarget = GroupTargetBuilding(base + other);
             if (otherTarget == target) {
                 LogDebugString(texts::kAiGlobalAttackReset, player, other, otherTarget);
                 AI_ResetUnitGroup(player, other);

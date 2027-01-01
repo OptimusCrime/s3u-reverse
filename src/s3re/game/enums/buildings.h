@@ -88,4 +88,10 @@ constexpr bool IsMilitary(BuildingType type) {
     return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
 }
 
+// The workshops of the war machines, and the gong the Amazons have instead.
+constexpr bool IsWarMachineWorkshop(BuildingType type) {
+    return type == BuildingType::CatapultWorkshop || type == BuildingType::BallistaWorkshop ||
+           type == BuildingType::CannonWorkshop || type == BuildingType::LargeGong;
+}
+
 }  // namespace s3re::game

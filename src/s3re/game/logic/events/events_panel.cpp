@@ -12,6 +12,7 @@
 // real click (hover_state 0) and sets its tooltip on the hover event.
 // At the end, a hover event that found a tooltip asks for a UI refresh.
 
+#include "game/enums/menus.h"
 #include "game/logic/events/events_panel.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
@@ -34,26 +35,9 @@ constexpr std::int32_t kTutorialAreaWidth = 50;
 constexpr std::int32_t kTutorialAreaHeight = 210;
 
 // The menus (world ui_selection_mode), as the tabs and buttons open them.
-constexpr std::int32_t kMenuBuild = 1;
-constexpr std::int32_t kMenuStatistics = 2;
-constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::int32_t kMenuPlayers = 6;
-constexpr std::int32_t kMenuSaveLoad = 7;
-constexpr std::int32_t kMenuMessages = 8;
 constexpr std::int32_t kMinimapModes = 3;  // g_minimapMode, g_minimapShowSettlers cycle 0..2
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) { return value >= low && value <= high; }
-
-// The button acts (feedback first) on a real click; on the hover event its
-// tooltip is set instead. Returns true when the caller should act.
-bool Press(Run& run, std::uint32_t tooltip) {
-    if (!run.Acting()) {
-        run.thread->tooltip = tooltip;
-        return false;
-    }
-    Feedback(run);
-    return true;
-}
 
 }  // namespace
 
@@ -148,7 +132,7 @@ void TabsAndButtons(Run& run) {
     }
     if (column <= 7 && In(row, 97, 103) && Press(run, Tooltip(0x8f))) {  // save / load
         CGameData* world = run.world();
-        world->ui_selection_mode = kMenuSaveLoad;
+        world->ui_selection_mode = kMenuOptions;
         world->ui_special_menu = 0;
         world->refresh_ui = 1;
         thread->ClearSelection();

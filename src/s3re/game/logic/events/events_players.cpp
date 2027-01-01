@@ -11,6 +11,7 @@
 //   12..38): toggles that player as a recipient (not the local player).
 //   Tooltip 0x80092.
 
+#include "game/enums/menus.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/globals.h"
@@ -19,7 +20,6 @@ namespace s3re::game::events {
 
 namespace {
 
-constexpr std::int32_t kMenuPlayers = 6;
 constexpr std::int32_t kPlayers = 20;
 constexpr std::int32_t kFirstRowBottom = 36;
 constexpr std::int32_t kRowHeight = 2;  // a player's rows: bottom - 2 .. bottom

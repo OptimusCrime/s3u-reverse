@@ -28,6 +28,7 @@
 // tooltip on the hover event; the conditions of the hover differ in places
 // (kept as in the original).
 
+#include "game/enums/menus.h"
 #include "game/strings.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/debug_log.h"
@@ -54,9 +55,6 @@ using layout::Building;
 using layout::MapOffset;
 
 // The menus (world ui_selection_mode).
-constexpr std::int32_t kMenuStatistics = 2;
-constexpr std::int32_t kMenuSettlers = 3;
-constexpr std::int32_t kMenuBuildingInfo = 4;
 
 // The pages of menu 4 (world ui_special_menu).
 constexpr std::int32_t kPageBuilding = 0;
@@ -105,7 +103,6 @@ constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 
 constexpr std::uint8_t kSizeTwoDwords = 8;  // command byte 2: the message size
 constexpr std::uint8_t kSizeThreeDwords = 12;
-constexpr std::uint32_t kSignal = 1;
 
 // SetTradeRoute kinds (re/execute_commands.md).
 constexpr std::uint8_t kTradeKindMode = 2;
@@ -163,37 +160,9 @@ std::uint8_t High(std::int32_t value) { return static_cast<std::uint8_t>(static_
 
 std::uint8_t Low(std::int32_t value) { return static_cast<std::uint8_t>(value); }
 
-// The command message's header ({0x21, id, size}); the payload from byte 4
-// is written by the caller. Byte 3 is never written.
-std::uint8_t* Command(Run& run, CommandId id, std::uint8_t size) {
-    std::uint8_t* command = run.frame->command;
-    command[0] = static_cast<std::uint8_t>(NetMessage::CommandRequest);
-    command[1] = static_cast<std::uint8_t>(id);
-    command[2] = size;
-    return command;
-}
-
-// The command is pushed only while the game runs (g_gameOutcome != 0).
-void Send(Run& run, std::uint32_t dwords) {
-    if (g_gameOutcome != 0) {
-        PushCommand(run, dwords, kSignal);
-    }
-}
-
 void SetPage(Run& run, std::int32_t page) {
     run.world()->ui_special_menu = page;
     RefreshUi(run);
-}
-
-// A button of the usual pattern: acts after the feedback on a real click,
-// sets its tooltip on the hover event.
-bool Press(Run& run, std::uint32_t tooltip, std::uint32_t feedback = kFeedbackClick) {
-    if (!run.Acting()) {
-        run.thread->tooltip = tooltip;
-        return false;
-    }
-    Feedback(run, feedback);
-    return true;
 }
 
 // The destroy button (top right of most pages): columns 34.., rows 23..28,
@@ -213,11 +182,11 @@ void DestroyConfirmPage(Run& run) {
         Feedback(run, kFeedbackDestroy);
         const std::int32_t building = Selected();
         if (building != 0) {
-            std::uint8_t* command = Command(run, CommandId::DestroyBuilding, kSizeTwoDwords);
+            std::uint8_t* command = BeginCommand(run, CommandId::DestroyBuilding, kSizeTwoDwords);
             command[4] = High(building);
             command[5] = Low(building);
             command[6] = LocalByte(world);
-            Send(run, 2);
+            SendCommand(run, 2);
         }
         SetPage(run, kPageBuilding);
     }
@@ -238,13 +207,13 @@ void DestroyConfirmPage(Run& run) {
 
 // SetWorkshopProduction(player, value, building) of the selected building.
 void SendProduction(Run& run, std::uint8_t value) {
-    std::uint8_t* command = Command(run, CommandId::SetWorkshopProduction, kSizeTwoDwords);
+    std::uint8_t* command = BeginCommand(run, CommandId::SetWorkshopProduction, kSizeTwoDwords);
     command[4] = LocalByte(run.world());
     command[5] = value;
     const std::int32_t building = Selected();
     command[6] = High(building);
     command[7] = Low(building);
-    Send(run, 2);
+    SendCommand(run, 2);
     RefreshUi(run);
 }
 
@@ -411,13 +380,13 @@ void GoodsChoicePage(Run& run) {
     // 0x5307c8: no good.
     if (In(column, 1, 6) && In(row, 23, 28) && Press(run, Tooltip(0x173), kFeedbackStorehouseGood)) {
         const std::int32_t building = Selected();
-        std::uint8_t* command = Command(run, CommandId::SetStorehouseGoods, kSizeTwoDwords);
+        std::uint8_t* command = BeginCommand(run, CommandId::SetStorehouseGoods, kSizeTwoDwords);
         command[4] = High(building);
         command[5] = Low(building);
         command[6] = LocalByte(world);
         command[7] = kNoStorehouseGood;
-        Send(run, 2);
-        world->ui_selection_mode = kMenuBuildingInfo;
+        SendCommand(run, 2);
+        world->ui_selection_mode = kMenuBuilding;
         SetPage(run, kPageGoodsChoice);
     }
     // 0x530888: a good of the grid (no tooltips).
@@ -433,23 +402,23 @@ void GoodsChoicePage(Run& run) {
     }
     Feedback(run, kFeedbackStorehouseGood);
     const std::int32_t building = Selected();
-    std::uint8_t* command = Command(run, CommandId::SetStorehouseGoods, kSizeTwoDwords);
+    std::uint8_t* command = BeginCommand(run, CommandId::SetStorehouseGoods, kSizeTwoDwords);
     command[4] = High(building);
     command[5] = Low(building);
     command[6] = LocalByte(world);
     command[7] = static_cast<std::uint8_t>(good);
-    Send(run, 2);
+    SendCommand(run, 2);
     const std::uint16_t area = NearestArea(run, world, Selected());
     game::DebugLog(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high, thread->area_low);
     // 0x530a50: the good goes up in the area's transport order.
-    command = Command(run, CommandId::ChangeTransportOrder, kSizeThreeDwords);
+    command = BeginCommand(run, CommandId::ChangeTransportOrder, kSizeThreeDwords);
     command[4] = static_cast<std::uint8_t>(good);
     command[5] = kTransportOrderRaise;
     command[6] = LocalByte(world);
     command[7] = static_cast<std::uint8_t>(area >> 8);
     command[8] = static_cast<std::uint8_t>(area);
-    Send(run, 3);
-    world->ui_selection_mode = kMenuBuildingInfo;
+    SendCommand(run, 3);
+    world->ui_selection_mode = kMenuBuilding;
     SetPage(run, kPageGoodsChoice);
 }
 
@@ -459,7 +428,7 @@ void GoodsChoicePage(Run& run) {
 // building; the amount is written only when given.
 void SendTradeOrder(Run& run, std::uint8_t kind, std::int32_t amount) {
     CGameData* world = run.world();
-    std::uint8_t* command = Command(run, CommandId::SetTradeRoute, kSizeThreeDwords);
+    std::uint8_t* command = BeginCommand(run, CommandId::SetTradeRoute, kSizeThreeDwords);
     command[4] = LocalByte(world);
     command[5] = kind;
     const std::int32_t building = Selected();
@@ -469,7 +438,7 @@ void SendTradeOrder(Run& run, std::uint8_t kind, std::int32_t amount) {
     if (amount != kNoAmount) {
         command[9] = static_cast<std::uint8_t>(amount);
     }
-    Send(run, 3);
+    SendCommand(run, 3);
     RefreshUi(run);
 }
 
@@ -490,7 +459,7 @@ void TradePage(Run& run) {
     const std::int32_t row = run.row;
     if (column <= 5 && In(row, 22, 27)) {  // 0x530b14: the trade mode
         if (Press(run, Tooltip(0x94))) {
-            std::uint8_t* command = Command(run, CommandId::SetTradeRoute, kSizeThreeDwords);
+            std::uint8_t* command = BeginCommand(run, CommandId::SetTradeRoute, kSizeThreeDwords);
             command[4] = LocalByte(world);
             const std::int32_t building = Selected();
             command[5] = kTradeKindMode;
@@ -501,7 +470,7 @@ void TradePage(Run& run) {
                 mode = 0;
             }
             command[8] = mode;
-            Send(run, 3);
+            SendCommand(run, 3);
             RefreshUi(run);
         }
         number = Selected();
@@ -618,12 +587,12 @@ void GarrisonButtons(Run& run) {
         }
         Feedback(run, button.feedback);
         const std::int32_t building = Selected();
-        std::uint8_t* command = Command(run, CommandId::ChangeGarrison, kSizeTwoDwords);
+        std::uint8_t* command = BeginCommand(run, CommandId::ChangeGarrison, kSizeTwoDwords);
         command[4] = High(building);
         command[5] = Low(building);
         command[6] = LocalByte(world);
         command[7] = button.op;
-        Send(run, 2);
+        SendCommand(run, 2);
         RefreshUi(run);
     }
     if (!OnDestroyButton(run, Selected())) {  // 0x531ac3
@@ -694,12 +663,12 @@ void WorkingButtons(Run& run) {
         if (run.Acting()) {
             Feedback(run, (selected.request_flags & kRequestWorking) != 0 ? kFeedbackWorkingOff : kFeedbackWorkingOn);
             const std::int32_t building = Selected();
-            std::uint8_t* command = Command(run, CommandId::SetBuildingWorking, kSizeTwoDwords);
+            std::uint8_t* command = BeginCommand(run, CommandId::SetBuildingWorking, kSizeTwoDwords);
             command[4] = High(building);
             command[5] = Low(building);
             command[6] = static_cast<std::uint8_t>(~BuildingAt(world, building).request_flags & kRequestWorking);
             command[7] = LocalByte(world);
-            Send(run, 2);
+            SendCommand(run, 2);
             RefreshUi(run);
         } else {
             const bool working = (selected.request_flags & kRequestWorking) != 0;
@@ -735,11 +704,11 @@ void WorkingButtons(Run& run) {
             id = CommandId::UnprioritizeSite;
         }
         const std::int32_t site = Selected();
-        std::uint8_t* command = Command(run, id, kSizeTwoDwords);
+        std::uint8_t* command = BeginCommand(run, id, kSizeTwoDwords);
         command[4] = High(site);
         command[5] = Low(site);
         command[6] = BuildingAt(world, site).owner;
-        Send(run, 2);
+        SendCommand(run, 2);
         RefreshUi(run);
     }
 }
@@ -761,7 +730,7 @@ void SpecialButtons(Run& run) {
     using T = BuildingType;
     if (building.buildup != 0) {
         if (art == T::Storehouse && Press(run, Tooltip(0x175))) {  // 0x53223c
-            world->ui_selection_mode = kMenuBuildingInfo;
+            world->ui_selection_mode = kMenuBuilding;
             SetPage(run, kPageGoodsChoice);
         }
         return;
@@ -897,7 +866,7 @@ void BuildingPage(Run& run) {
 
 void BuildingInfoClick(Run& run) {
     CGameData* world = run.world();
-    if (world->ui_selection_mode != kMenuBuildingInfo) {
+    if (world->ui_selection_mode != kMenuBuilding) {
         return;
     }
     switch (world->ui_special_menu) {

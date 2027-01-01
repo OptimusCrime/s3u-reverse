@@ -6,6 +6,7 @@
 // - 4: the history chart of the chosen good (+0x2ec, its history +0x2f0, scale +0x4f0 and four marks +0x4f6) above the
 //   goods grid (dimmed where +0xa4 + 4 slot is 0)
 
+#include "game/enums/menus.h"
 #include "game/graphics/graphics_helpers.h"
 #include "game/graphics/panel_drawer.h"
 
@@ -18,7 +19,6 @@ namespace s3re::game::panel {
 
 namespace {
 
-constexpr std::int32_t kMenuSettlers = 3;
 constexpr std::uint32_t kWhite = 0xffff;
 constexpr std::int32_t kGridSize = 6;
 

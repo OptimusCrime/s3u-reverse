@@ -2,6 +2,7 @@
 // (execute_commands.h). Most of them only show texts or drive the multiplayer save; single player sends 0xfb at the
 // start and 0xfc / 0xfd at the end of a game.
 
+#include "game/records.h"
 #include "game/logic/message_line.h"
 #include "game/strings.h"
 #include "game/ai/ai_layout.h"
@@ -58,8 +59,6 @@ constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (bui
 // 0xfe / 0xff assertion lines (Volker\LogicHandleNet.cpp).
 
 std::uint32_t ColourOf(std::uint32_t player) { return g_playerColourIndex[player]; }
-Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
-Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
 
 // ------------------------------------------------------------ text helpers
 
@@ -124,9 +123,6 @@ std::uint32_t PlayerOfNetId(CGameData* world, std::uint32_t id) {
     return player;
 }
 
-bool IsMilitaryBuilding(BuildingType type) {
-    return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
-}
 bool IsBigTemple(BuildingType type) {
     return type == BuildingType::LargePagoda || type == BuildingType::LargeTemple || type == BuildingType::Pyramid ||
            type == BuildingType::AmazonLargeTemple;
@@ -381,7 +377,7 @@ void PlayerLost(Run& run) {
     for (std::uint32_t n = 1; n <= run.world()->building_high_water; ++n) {
         world = run.world();
         const Building& building = BuildingAt(world, n);
-        if (building.owner != run.Byte(0) || !IsMilitaryBuilding(building.art)) {
+        if (building.owner != run.Byte(0) || !IsMilitary(building.art)) {
             continue;
         }
         world->CrushBuilding(n);

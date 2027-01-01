@@ -75,15 +75,6 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
     self->PostInput(message);
 }
 
-// Moves the software cursor; if that fails, the cursor falls back to Windows'.
-void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
-    try {
-        self->mouse_surface->SetPosition(x, y);
-    } catch (const framework::CDirectDrawException&) {
-        self->SetSoftwareCursor(hwnd, nullptr);
-    }
-}
-
 // A failed VERIFY: throws the system's last error.
 void ThrowVerify(const GameText& expression, std::uint32_t line, const std::string* location) {
     const std::uint32_t error = LastSystemError();
@@ -255,7 +246,7 @@ void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x, std::u
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);
     }
     if (mouse_surface != nullptr) {
-        MoveSoftwareCursor(this, hwnd, static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y));
+        MoveSoftwareCursor(hwnd, static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y));
     }
     if (active != 0) {
         InputMessage message{};

@@ -4,6 +4,7 @@
 // army object holds per group its home area, target, gather position and mage count, and a bit for every settler with
 // orders. None of these range-check the player or group.
 
+#include "game/ai/ai_soldier_access.h"
 #include "game/ai/ai_army.h"
 #include "game/ai/ai_army_groups.h"
 #include "game/ai/ai_building_queries.h"
@@ -34,7 +35,6 @@ using layout::kPlayers;
 
 namespace {
 
-constexpr std::uint32_t kGroupSlots = 100;   // settlers per unit group list
 constexpr std::uint32_t kOrderBits = 32000;  // the settler bitset's size
 constexpr std::uint32_t kFirstGroup = 1;     // group 0 is the senders' scratch group
 constexpr std::uint32_t kLastGroup = 9;
@@ -51,8 +51,6 @@ constexpr std::size_t kCenterTextBytes = 256;
 
 // A unit group's list length and members in the world (flat index player *
 // 10 + group, not range-checked).
-std::int32_t& ListLength(CGameData* world, std::uint32_t index) { return (&world->active_settler_counts[0][0])[index]; }
-
 std::uint16_t* ListMembers(CGameData* world, std::uint32_t index) {
     return &world->active_settlers[0][0][0] + index * kGroupSlots;
 }
@@ -72,15 +70,14 @@ std::uint32_t OrderMask(std::uint32_t settler) { return 1u << (settler & 31); }
 // The player's spare groups, by pairing groups with the same home area. `unpicked` starts as "has members"; a pass picks
 // the first unpicked group that isn't spare (its home area becomes the pass's area) and marks every second later unpicked
 // group of that area spare; passes repeat while one picks or matches anything.
-// picks or matches anything.
-void FindSpareGroups(const AiGroupOrders* self, CGameData* world, std::uint32_t player, bool (&spare)[kUnitGroups]) {
+void FindSpareGroups(const AiGroupOrders* self, std::uint32_t player, bool (&spare)[kUnitGroups]) {
     bool unpicked[kUnitGroups] = {};
     for (bool& flag : spare) {
         flag = false;
     }
     const std::uint32_t base = player * kUnitGroups;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-        if (static_cast<std::uint32_t>(ListLength(world, base + group)) > 0) {
+        if (static_cast<std::uint32_t>(ListLength(base + group)) > 0) {
             unpicked[group] = true;
         }
     }
@@ -109,19 +106,17 @@ void FindSpareGroups(const AiGroupOrders* self, CGameData* world, std::uint32_t 
     } while (changed);
 }
 
-std::uint16_t& TargetBuilding(std::uint32_t index) { return (&g_aiCensus.get().group_target_buildings[0][0])[index]; }
-
 // Clears the members' order bits, empties the list and moves the highest group into the slot.
 void DisbandGroup(std::uint32_t player, std::uint32_t group) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     const std::uint32_t index = player * kUnitGroups + group;
     CGameData* world = g_aiMapWorld;
-    for (std::uint32_t k = 0; k < static_cast<std::uint32_t>(ListLength(world, index)); ++k) {
+    for (std::uint32_t k = 0; k < static_cast<std::uint32_t>(ListLength(index)); ++k) {
         const std::uint32_t member = ListMembers(world, index)[k];
         OrderWord(orders.settlers_with_orders, member) &= ~OrderMask(member);
         world = g_aiMapWorld;
     }
-    ListLength(world, index) = 0;
+    ListLength(index) = 0;
     orders.MoveLastGroupInto(player, group);
 }
 
@@ -156,12 +151,12 @@ S3RE_METHOD(0x00592620, ai::AiGroupOrders::ReturnGroupHome);
 std::uint32_t ai::AiGroupOrders::CountSpareGroups(std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
-    FindSpareGroups(this, world, player, spare);
+    FindSpareGroups(this, player, spare);
     const std::int32_t half = group_size[player] / 2;
     std::uint32_t count = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
-        if (spare[group] && TargetBuilding(index) == 0 && ListLength(world, index) >= half) {
+        if (spare[group] && GroupTargetBuilding(index) == 0 && ListLength(index) >= half) {
             ++count;
         }
     }
@@ -173,12 +168,12 @@ std::uint32_t ai::AiGroupOrders::CountSpareGroups(std::uint32_t player) {
 std::uint32_t ai::AiGroupOrders::CountSpareSoldiers(std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
-    FindSpareGroups(this, world, player, spare);
+    FindSpareGroups(this, player, spare);
     std::uint32_t soldiers = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
-        if (spare[group] && TargetBuilding(index) == 0) {
-            soldiers += static_cast<std::uint32_t>(ListLength(world, index));
+        if (spare[group] && GroupTargetBuilding(index) == 0) {
+            soldiers += static_cast<std::uint32_t>(ListLength(index));
         }
     }
     return soldiers;
@@ -222,8 +217,8 @@ void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player, std::uint32_t gr
     for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
         ListMembers(g_aiMapWorld, to)[k] = ListMembers(g_aiMapWorld, from)[k];
     }
-    ListLength(g_aiMapWorld, to) = ListLength(g_aiMapWorld, from);
-    ListLength(g_aiMapWorld, from) = 0;
+    ListLength(to) = ListLength(from);
+    ListLength(from) = 0;
     highest_group[player] -= 1;
 }
 
@@ -241,7 +236,7 @@ bool ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t mage) {
     std::int32_t fewest = kMageLimit;
     std::uint32_t chosen = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-        const auto length = static_cast<std::uint32_t>(ListLength(world, base + group));
+        const auto length = static_cast<std::uint32_t>(ListLength(base + group));
         if (length != 0 && length < kMageGroupLength && mages[group] < fewest) {
             fewest = mages[group];
             chosen = group;
@@ -251,8 +246,8 @@ bool ai::AiGroupOrders::AssignMage(std::uint32_t player, std::uint32_t mage) {
         return false;
     }
     const std::uint32_t index = base + chosen;
-    ListMembers(g_aiMapWorld, index)[ListLength(g_aiMapWorld, index)] = static_cast<std::uint16_t>(mage);
-    ListLength(g_aiMapWorld, index) += 1;
+    ListMembers(g_aiMapWorld, index)[ListLength(index)] = static_cast<std::uint16_t>(mage);
+    ListLength(index) += 1;
     (&group_mages[0][0])[index] += 1;
     OrderWord(bits, mage) |= mask;
     return true;
@@ -271,7 +266,7 @@ bool ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldie
     const std::uint32_t base = player * kUnitGroups;
     // The first group below the size; when all are full the size grows and the search starts again at group 1.
     std::uint32_t group = kFirstGroup;
-    while (static_cast<std::uint32_t>(ListLength(world, base + group)) >= static_cast<std::uint32_t>(size)) {
+    while (static_cast<std::uint32_t>(ListLength(base + group)) >= static_cast<std::uint32_t>(size)) {
         if (group < kLastGroup) {
             ++group;
             continue;
@@ -285,9 +280,9 @@ bool ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldie
         }
     }
     const std::uint32_t index = base + group;
-    ListMembers(world, index)[ListLength(world, index)] = static_cast<std::uint16_t>(soldier);
+    ListMembers(world, index)[ListLength(index)] = static_cast<std::uint16_t>(soldier);
     world = g_aiMapWorld;
-    if (ListLength(world, index) == 0) {
+    if (ListLength(index) == 0) {
         // The group's first member: gather near the nearest building of the player.
         std::int32_t nearestArea = kNoArea;
         std::int32_t nearest = kFarthest;
@@ -329,7 +324,7 @@ bool ai::AiGroupOrders::AssignSoldier(std::uint32_t player, std::uint32_t soldie
         }
     }
     world = g_aiMapWorld;
-    ListLength(world, index) += 1;
+    ListLength(index) += 1;
     if (static_cast<std::int32_t>(group) > highest_group[player]) {
         highest_group[player] = static_cast<std::int32_t>(group);
     }
@@ -346,13 +341,13 @@ void ai::AiGroupOrders::DisbandWeakGroups() {
         }
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             const std::uint32_t index = player * kUnitGroups + group;
-            const auto length = static_cast<std::uint32_t>(ListLength(g_aiMapWorld, index));
+            const auto length = static_cast<std::uint32_t>(ListLength(index));
             const std::int32_t quarter = group_size[player] / 4;
-            if (length <= static_cast<std::uint32_t>(quarter) && length != 0 && TargetBuilding(index) == 0) {
+            if (length <= static_cast<std::uint32_t>(quarter) && length != 0 && GroupTargetBuilding(index) == 0) {
                 DisbandGroup(player, group);
             }
             CGameData* world = g_aiMapWorld;
-            const auto members = static_cast<std::uint32_t>(ListLength(world, index));
+            const auto members = static_cast<std::uint32_t>(ListLength(index));
             if (members == 0) {
                 continue;
             }
@@ -371,7 +366,7 @@ void ai::AiGroupOrders::DisbandWeakGroups() {
 void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t group) {
     CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
-    if (static_cast<std::uint32_t>(ListLength(world, index)) <= 1) {
+    if (static_cast<std::uint32_t>(ListLength(index)) <= 1) {
         return;  // a leftover of the index arithmetic
     }
     const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
@@ -391,7 +386,7 @@ void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player, std::uint32_t grou
 // to the point (building x, building x).
 std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay) {
     bool spare[kUnitGroups];
-    FindSpareGroups(this, g_aiMapWorld, player, spare);
+    FindSpareGroups(this, player, spare);
     const std::uint32_t* delays = &g_aiArmyState.get().attack_delays[0][0];
     const std::int32_t base = static_cast<std::int32_t>(player * kUnitGroups);
     std::int32_t nearest = kFarthest;
@@ -399,7 +394,7 @@ std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player, std::uint32
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
         CGameData* world = g_aiMapWorld;
-        if (!spare[group] || TargetBuilding(index) != 0 || ListLength(world, index) < group_size[player] / 2) {
+        if (!spare[group] || GroupTargetBuilding(index) != 0 || ListLength(index) < group_size[player] / 2) {
             continue;
         }
         if (building == 0 && delays[index] == 0) {
@@ -434,7 +429,7 @@ void ai::AiGroupOrders::RebuildAssignedSettlers() {
             const std::uint32_t index = player * kUnitGroups + group;
             std::int32_t& mages = (&group_mages[0][0])[index];
             mages = 0;
-            for (std::uint32_t k = 0; k < static_cast<std::uint32_t>(ListLength(g_aiMapWorld, index)); ++k) {
+            for (std::uint32_t k = 0; k < static_cast<std::uint32_t>(ListLength(index)); ++k) {
                 const std::uint32_t member = ListMembers(g_aiMapWorld, index)[k];
                 OrderWord(settlers_with_orders, member) |= OrderMask(member);
                 if (Value(g_aiMapWorld.get()->settlers[ListMembers(g_aiMapWorld, index)[k]].art) ==

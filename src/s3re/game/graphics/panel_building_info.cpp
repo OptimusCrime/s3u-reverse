@@ -10,6 +10,7 @@
 // - 14, 15: a building with race pictures by the low byte of +0xc0 and its input goods
 // - 18: the goods grid with ticks (+0x140..), the chosen good +0xac
 
+#include "game/enums/menus.h"
 #include "game/enums/buildings.h"
 #include "game/graphics/panel_drawer.h"
 
@@ -26,7 +27,6 @@ namespace s3re::game::panel {
 
 namespace {
 
-constexpr std::int32_t kMenuBuilding = 4;
 constexpr std::uint32_t kTicks = 0x40006;    // raw-ok: animation (group 4), image 0 on, 7 off
 constexpr std::uint32_t kEmptySlot = 0xff;   // an input slot's value: an empty place
 constexpr std::uint32_t kLockedSlot = 0xfe;  // probably a locked place

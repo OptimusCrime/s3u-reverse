@@ -25,6 +25,7 @@
 // The original is one function. Analysis and the
 // list of events: re/process_events.md.
 
+#include "game/enums/commands.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/replacements.h"
@@ -170,8 +171,14 @@ void ShowWideMessage(Run& run, const std::u16string& text);
 // Helpers of the frame (process_events.cpp).
 // CLogicThread::PushUiFeedback(value).
 void Feedback(Run& run, std::uint32_t value = kFeedbackClick);
+// Starts a command message ({0x21, id, size}); the caller writes the payload from byte 4. Byte 3 is never written.
+std::uint8_t* BeginCommand(Run& run, CommandId id, std::uint8_t size);
 // The command being built, to the network; `dwords` of it.
-void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal);
+void PushCommand(Run& run, std::uint32_t dwords);
+// The same while the game runs (g_gameOutcome != 0).
+void SendCommand(Run& run, std::uint32_t dwords);
+// A button of the usual kind: true with its sound on a real click; on the hover event its tooltip is set.
+bool Press(Run& run, std::uint32_t tooltip, std::uint32_t feedback = kFeedbackClick);
 // The world's refresh_ui = 1 (the panel is redrawn).
 void RefreshUi(Run& run);
 // g_gameSettings.IsMultiplayer().
