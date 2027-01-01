@@ -69,6 +69,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 
 namespace s3re::game {
 
@@ -81,8 +82,6 @@ namespace {
 
 using menus::CDrawThread;
 
-constexpr std::uint32_t kLineGraphicsData = 5072;  // netdialogs.cpp
-constexpr std::uint32_t kLineSoundData = 5075;
 constexpr std::uint32_t kLineActualScreen = 5130;
 constexpr std::uint32_t kTimerPeriod = 500;  // ms
 constexpr std::int32_t kDefaultCursor = 0;
@@ -107,8 +106,8 @@ void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
 bool HasStartupMap() { return !g_config->StartMap().empty(); }
 
 // 0x4933c3..0x4935bf: the first screen by the menu state.
-ui::CDialog* FirstScreen(CDrawThread* thread) {
-    gfx::CGraphicsData* const graphics = thread->graphics;
+std::unique_ptr<ui::CDialog> FirstScreen(CDrawThread* thread) {
+    gfx::CGraphicsData* const graphics = thread->graphics.get();
     switch (thread->menuState) {
     case kStateGameEnded:
     case kStateGameEndedAlt: return NewScreen<CGameStatsDialog>(graphics);
@@ -118,8 +117,7 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
     if (thread->menuState == kStateStartupCheck && HasStartupMap()) {
         thread->menuState = kStateStartupMap;
     }
-    CMainMenu* const screen = NewScreen<CMainMenu>(graphics, thread);
-    thread->current_screen = screen;  // (stored before the check below, as the original)
+    std::unique_ptr<ui::CDialog> screen = NewScreen<CMainMenu>(graphics, thread);
     if (thread->menuState == kStateStartupCheck && static_cast<std::uint8_t>(g_config.get().GetByte60()) == 0) {
         thread->menuState = kStateMainMenu;
     }
@@ -130,7 +128,7 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
     watcom::IsvSList* const list = &thread->waits;
-    void* const timer = thread->timer;
+    void* const timer = &thread->timer;
     watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {
         Net_LinkInit(link, &timer);
@@ -159,21 +157,17 @@ void AddWaitables(CDrawThread* thread) {
 // after a game), starts the update timer and shows the mouse cursor.
 void menus::CDrawThread::OnStart() {
     msvc6::SeedRand(msvc6::SecondsNow());
-    this->graphics = new gfx::CGraphicsData();
-    VerifyThere(this->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
-    this->sound = new sound::CSoundData();
-    VerifyThere(this->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
+    graphics = std::make_unique<gfx::CGraphicsData>();
+    sound = std::make_unique<sound::CSoundData>();
     framework::CGameDrawThread::OnStart();
-    gfx::CGraphicsData* const graphics = this->graphics;
-    InitDialogs(static_cast<menus::CDrawer*>(this->drawer.get())->GetBackSurface(), graphics);
+    InitDialogs(static_cast<menus::CDrawer*>(this->drawer.get())->GetBackSurface(), graphics.get());
 
     current_screen = FirstScreen(this);
     VerifyThere(current_screen != nullptr, texts::kActualScreenPtr, kLineActualScreen);
-    AddChild(ui::ElementOrNull(current_screen));
+    AddChild(ui::ElementOrNull(current_screen.get()));
 
-    framework::CTimer* const timer = this->timer;
-    Win32_CTimer_Create(timer, nullptr, 0, nullptr);
-    Win32_CTimer_StartPeriodic(timer, kTimerPeriod);
+    Win32_CTimer_Create(&timer, nullptr, 0, nullptr);
+    Win32_CTimer_StartPeriodic(&timer, kTimerPeriod);
     AddWaitables(this);
 
     auto* drawer = dynamic_cast<menus::CDrawer*>(this->drawer.get());

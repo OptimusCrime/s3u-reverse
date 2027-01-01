@@ -654,12 +654,12 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     s.frames = 0;
     // The dialog: the current screen, or with a message box the screen
     // under it (the lobby dialog stays the current screen).
-    if (const std::string screen = ClassNameOf(thread->current_screen); screen != "CLobbyDialog") {
+    if (const std::string screen = ClassNameOf(thread->current_screen.get()); screen != "CLobbyDialog") {
         S3RE_LOG("lobby-script: the screen is not the lobby dialog (%s); stopped", screen.c_str());
         s.done = true;
         return false;
     }
-    auto* const dialog = static_cast<game::CLobbyDialog*>(thread->current_screen);
+    auto* const dialog = static_cast<game::CLobbyDialog*>(thread->current_screen.get());
     if (lastDone) {
         Dump(dialog, "at the end");
         S3RE_LOG("lobby-script: done");

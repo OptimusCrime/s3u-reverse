@@ -45,6 +45,8 @@
 #include "game/ui/menus_layout.h"
 #include "msvc6/virtual_class.h"
 #include "registration.h"
+#include "game/graphics/gfx_layout.h"
+#include "game/sound/sound_layout.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -67,9 +69,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
     : event_queue(eventQueue),
       direct_draw(directDraw),
       shared(sharedData),
-      graphics(nullptr),
-      timer(nullptr),
-      current_screen(nullptr),
+      timer(0),
       menuState(firstState),
       unk110(static_cast<std::uint8_t>(startInSetup)),
       message_box(nullptr),
@@ -79,7 +79,6 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
       unk144(g_campaignMission.get() - 1),
       unk148(0) {
     wait_inactive = 1;
-    timer = new framework::CTimer(0);
     if (unk110 != 0) {
         menuState = kStateSetup;
     }
@@ -87,7 +86,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
 
 // Then the list of objects it waits for, its screen's parts and the game
 // draw thread; the virtual base only with the complete object.
-menus::CDrawThread::~CDrawThread() noexcept(false) { delete timer; }
+menus::CDrawThread::~CDrawThread() noexcept(false) = default;
 
 S3RE_METHOD(0x00492f50, menus::CDrawThread::CDrawThread);
 

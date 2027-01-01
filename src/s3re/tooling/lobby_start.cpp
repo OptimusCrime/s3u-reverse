@@ -264,13 +264,13 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         s.frames = 0;
         return;
     }
-    if (const std::string screen = ClassNameOf(thread->current_screen); screen != "CLobbyDialog") {
+    if (const std::string screen = ClassNameOf(thread->current_screen.get()); screen != "CLobbyDialog") {
         S3RE_LOG("lobby-chat: the screen in menu state %u is not the lobby dialog (%s); stopped", thread->menuState,
                  screen.c_str());
         s.step = Step::Done;
         return;
     }
-    auto* const dialog = static_cast<game::CLobbyDialog*>(thread->current_screen);
+    auto* const dialog = static_cast<game::CLobbyDialog*>(thread->current_screen.get());
     const std::uint32_t rooms = dialog->zones.size();
     const std::uint32_t channels = dialog->channels.size();
     const std::uint32_t games = dialog->games.size();
@@ -439,7 +439,7 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
         return;
     }
     if (s.action == "status-cancel" && !s.statusCancelled) {
-        auto* const status = ModalDialog<game::CLogonStatusDialog>(thread->current_screen, "CLogonStatusDialog");
+        auto* const status = ModalDialog<game::CLogonStatusDialog>(thread->current_screen.get(), "CLogonStatusDialog");
         if (status != nullptr && TickClock() - s.actionStart >= kStatusCancelMillis) {
             s.statusCancelled = true;
             S3RE_LOG("lobby-plan: status-cancel: clicking the logon status dialog's Cancel");
@@ -449,7 +449,8 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
         return;
     }
     if (s.action == "create" && s.createStage < 4) {
-        auto* const created = ModalDialog<game::CCreatePlayerDialog>(thread->current_screen, "CCreatePlayerDialog");
+        auto* const created =
+            ModalDialog<game::CCreatePlayerDialog>(thread->current_screen.get(), "CCreatePlayerDialog");
         if (created == nullptr || thread->modal_depth == 0) {
             s.planFrames = 0;
             return;
@@ -468,7 +469,7 @@ bool StartPlanStep(LogonState& s, game::menus::CDrawThread* thread) {
     if (s.planNext >= s.plan.size()) {
         return false;
     }
-    auto* const dialog = static_cast<game::CLogonDialog*>(thread->current_screen);
+    auto* const dialog = static_cast<game::CLogonDialog*>(thread->current_screen.get());
     const std::string step = s.plan[s.planNext++];
     s.action = step;
     s.actionStart = TickClock();
@@ -586,7 +587,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         S3RE_LOG("lobby-logon: main menu: clicking Internet");
         s.step = Step::LogonDialog;
         s.frames = 0;
-        Click(&static_cast<game::CMainMenu*>(thread->current_screen)->internet_button);
+        Click(&static_cast<game::CMainMenu*>(thread->current_screen.get())->internet_button);
         return;
     }
 
@@ -641,7 +642,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
              : s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done
                                                                            : Step::LobbyZones;
     s.frames = 0;
-    auto* const dialog = static_cast<game::CLogonDialog*>(thread->current_screen);
+    auto* const dialog = static_cast<game::CLogonDialog*>(thread->current_screen.get());
     SetEditText(&dialog->name_edit, s.name);
     SetEditText(&dialog->password_edit, s.password);
     Click(&dialog->button370);  // runs the logon status dialog modally

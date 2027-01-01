@@ -57,6 +57,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 
@@ -80,19 +81,22 @@ void LogOnBody(CLogonDialog* d, std::string* serial, const ui::CScreenElement* s
     // stack slot.
     const bool newPlayer = sender == d->log_on_button.Element();
     if (newPlayer) {
-        auto* const dialog = new CCreatePlayerDialog(d->graphics, d->draw_thread);
+        // (The original never frees this dialog.)
+        const auto dialog = std::make_unique<CCreatePlayerDialog>(d->graphics, d->draw_thread);
         dialog->SetNameText(&d->name);
-        if (d->draw_thread->RunModalDialog(dialog) != kModalOk) {
+        if (d->draw_thread->RunModalDialog(dialog.get()) != kModalOk) {
             return;
         }
         dialog->GetTexts(&d->name, &d->password);
     }
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
-    auto* const dialog = new CLogonStatusDialog(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
-                                                newPlayer ? 1u : 0u, remember);
-    const std::uint32_t result = d->draw_thread->RunModalDialog(dialog);
-    delete dialog->Element();
+    std::uint32_t result = 0;
+    {
+        const auto dialog = std::make_unique<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, &d->name,
+                                                                 &d->password, newPlayer ? 1u : 0u, remember);
+        result = d->draw_thread->RunModalDialog(dialog.get());
+    }
     if (result == kModalOk) {
         g_config.get().SetLobbyLogin(1, &d->name, &d->password, remember);
     } else if (result == kModalCancel) {

@@ -61,6 +61,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 // ui/ui_static_text.cpp
@@ -103,12 +104,9 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
 // Purpose: Shows the download dialog (probably an update offered by the
 // lobby) modally, then ends the status dialog with its outcome.
 void CLogonStatusDialog::RunDownloadDialog() {
-    auto* const dialog = new CDownloadDialog(graphics, draw_thread, shared);
-    const std::uint32_t result = draw_thread->RunModalDialog(dialog);
+    const auto dialog = std::make_unique<CDownloadDialog>(graphics, draw_thread, shared);
+    const std::uint32_t result = draw_thread->RunModalDialog(dialog.get());
     Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2 : logon_status::kCommandOtherwise);
-    if (dialog != nullptr) {
-        delete dialog->Element();
-    }
 }
 
 // Purpose: Reads the player name and password typed into the dialog that

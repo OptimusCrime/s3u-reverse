@@ -29,13 +29,13 @@
 //   AL = 1. OnModalDialogResult (0x00495d00, slot 26): code 1, 2 or 11 the
 //   same. Otherwise AL = 0.
 // OnCreditsResult (0x00496170) / OnCampaignEndResult (0x00496c30): code 1 /
-//   2: SetActualScreen(0, 0), AL = 1; else AL = 0.
-// OnLoadGameResult (0x004953d0): 1: SetActualScreen(0, 0); 3: +0x144 = the
-//   message's value, SetActualScreen(16, 0); 10: StartGameIfCD(g_installedCd
+//   2: SetActualScreen(0), AL = 1; else AL = 0.
+// OnLoadGameResult (0x004953d0): 1: SetActualScreen(0); 3: +0x144 = the
+//   message's value, SetActualScreen(16); 10: StartGameIfCD(g_installedCd
 //   & g_installedCdCopy4) (below); else AL = 0.
 // OnCampaignSelectResult (0x00495130, state 17): +0x144 = -1 first; 1:
-//   SetActualScreen(0, 0); 14..21: +0x144 = the race's first mission (0, 8,
-//   16, 24, 32, 40, 48, 60) and SetActualScreen(16, 0); else AL = 0.
+//   SetActualScreen(0); 14..21: +0x144 = the race's first mission (0, 8,
+//   16, 24, 32, 40, 48, 60) and SetActualScreen(16); else AL = 0.
 // OnCampaignResult (0x00495230) / OnBriefingResult (0x00495300): 1: (the
 //   briefing first resets g_gameSettings) the main menu; 2:
 //   StartGameIfCD(g_installedCd); else AL = 0.
@@ -120,6 +120,8 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
+#include <utility>
 
 namespace s3re::game {
 
@@ -185,25 +187,21 @@ using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t
 using Member5 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
                                   std::uint32_t e);
 
-// Deletes a dialog through its element's scalar deleting destructor.
-void DeleteDialog(ui::CDialog* dialog) { delete dialog->Element(); }
-
 // The main menu (state 0).
 void ShowMainMenu(CDrawThread* self) {
-    CMainMenu* const menu = NewScreen<CMainMenu>(self->graphics, self);
-    self->SetActualScreen(kStateMainMenu, menu);
+    self->SetActualScreen(kStateMainMenu, NewScreen<CMainMenu>(self->graphics.get(), self));
 }
 
 // A dialog over the shared data with a flag (the game setup and launch).
 template <typename Dialog>
 void ShowSetupDialog(CDrawThread* self, std::uint32_t state, std::uint32_t flag) {
-    self->SetActualScreen(state, NewScreen<Dialog>(self->graphics, self, self->shared, flag));
+    self->SetActualScreen(state, NewScreen<Dialog>(self->graphics.get(), self, self->shared, flag));
 }
 
 // A dialog over the shared data (the connection and lobby dialogs).
 template <typename Dialog>
 void ShowSessionDialog(CDrawThread* self, std::uint32_t state) {
-    self->SetActualScreen(state, NewScreen<Dialog>(self->graphics, self, self->shared));
+    self->SetActualScreen(state, NewScreen<Dialog>(self->graphics.get(), self, self->shared));
 }
 
 // Starts the chosen game when its CD is in the drive.
@@ -224,25 +222,19 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 // and the menu resources, and remembers the chosen campaign mission.
 void menus::CDrawThread::OnExit() {
     waits.ClearAndDestroy();
-    Win32_CTimer_Stop(timer);
-    RemoveChild(ui::ElementOrNull(current_screen));
-    if (current_screen != nullptr) {
-        DeleteDialog(current_screen);
-    }
+    Win32_CTimer_Stop(&timer);
+    RemoveChild(ui::ElementOrNull(current_screen.get()));
+    current_screen.reset();
     Dialog_Shutdown(Element());
     framework::CGameDrawThread::OnExit();
-    delete sound;
-    gfx::CGraphicsData* const graphics = this->graphics;
-    sound = nullptr;
-    delete graphics;
-    const std::int32_t mission = unk144 + 1;
-    this->graphics = nullptr;
-    g_campaignMission = mission;
+    sound.reset();
+    graphics.reset();
+    g_campaignMission = unk144 + 1;
 }
 
 // Purpose: Creates the menus' drawer.
 framework::CGameDrawer* menus::CDrawThread::CreateDrawer() {
-    drawer = std::make_unique<menus::CDrawer>(direct_draw, graphics, sound);
+    drawer = std::make_unique<menus::CDrawer>(direct_draw, graphics.get(), sound.get());
     return drawer.get();
 }
 
@@ -433,7 +425,7 @@ std::uint32_t menus::CDrawThread::OnGameSetupResult(std::uint32_t, std::uint32_t
     if (code == kResultNext) {
         // operator new first; IsMultiplayer is asked only for the constructor.
         const std::uint32_t single = (g_gameSettings->IsMultiplayer() & 0xff) == 0 ? 1 : 0;
-        SetActualScreen(kStateGameLaunch, new CGameLaunchDialog(graphics, this, shared, single));
+        SetActualScreen(kStateGameLaunch, std::make_unique<CGameLaunchDialog>(graphics.get(), this, shared, single));
         return 1;
     }
     if (code != kResultBack) {
@@ -487,14 +479,15 @@ std::uint32_t menus::CDrawThread::RunModalDialog(s3re::game::ui::CDialog* dialog
 namespace {
 
 // ShowMessageBox / ShowMessageBox3 after the box was made.
-std::uint32_t RunMessageBox(CDrawThread* self, CMessageBox* box) {
-    self->message_box = box;
-    self->current_screen->PushModal(ui::ElementOrNull(box));
+std::uint32_t RunMessageBox(CDrawThread* self, std::unique_ptr<CMessageBox> box) {
+    self->message_box = box.get();
+    self->current_screen->PushModal(ui::ElementOrNull(box.get()));
     const std::uint32_t result = self->Main();
     self->unk134 = 0;
     self->current_screen->PopModal(ui::ElementOrNull(self->message_box));
-    if (self->message_box != nullptr) {
-        DeleteDialog(self->message_box);
+    if (self->message_box == nullptr) {
+        // Another box was shown and closed meanwhile: this one stays on the screen, as in the original.
+        static_cast<void>(box.release());
     }
     self->message_box = nullptr;
     return result;
@@ -505,18 +498,14 @@ std::uint32_t RunMessageBox(CDrawThread* self, CMessageBox* box) {
 // Purpose: Shows a message box with two texts and waits for it.
 std::uint32_t menus::CDrawThread::ShowMessageBox3(const std::string* a, std::string* b, std::uint32_t c) {
     unk134 = 1;
-    CMessageBox* const box = NewScreen<CMessageBox>(graphics, a, b, c);
-    return RunMessageBox(this, box);
+    return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), a, b, c));
 }
 
 // Purpose: Shows a message box with one text and waits for it.
 std::uint32_t menus::CDrawThread::ShowMessageBox(const std::string* a, std::uint32_t c) {
     std::string empty;
     unk134 = 1;
-    CMessageBox* const box = NewScreen<CMessageBox>(graphics, a, &empty, c);
-    const std::uint32_t result = RunMessageBox(this, box);
-    // The string's destructor, inlined: erase(0, npos), then drop its buffer.
-    return result;
+    return RunMessageBox(this, NewScreen<CMessageBox>(graphics.get(), a, &empty, c));
 }
 
 // Purpose: Whether the CD with the given value is in a drive.
@@ -532,14 +521,13 @@ menus::CDrawer* MenuDrawer(CDrawThread* self) { return dynamic_cast<menus::CDraw
 // shows the screen the video was started from.
 std::uint32_t menus::CDrawThread::OnVideoFinished() {
     MenuDrawer(this)->StopVideo();
-    gfx::CGraphicsData* const graphics = this->graphics;
     framework::CSurface* const surface = static_cast<menus::CDrawer*>(drawer.get())->GetBackSurface();
-    InitDialogs(surface, graphics);
-    CNationSelectDialog* dialog = nullptr;
+    InitDialogs(surface, graphics.get());
+    std::unique_ptr<ui::CDialog> dialog;
     if (unk108 == kStateNationSelect) {
-        dialog = NewScreen<CNationSelectDialog>(this->graphics, this, 2u);
+        dialog = NewScreen<CNationSelectDialog>(graphics.get(), this, 2u);
     }
-    SetActualScreen(unk108, dialog);
+    SetActualScreen(unk108, std::move(dialog));
     return Element()->Invalidate();
 }
 

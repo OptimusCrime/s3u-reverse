@@ -9,23 +9,23 @@
 //     (0x5b4 bytes; resources +0xf4, this, +0xf0, 0, the flag as a dword,
 //     &login, &password, extra, 1), null when operator new fails; state 3);
 //   - otherwise unless the menu state (+0x104) is 15 (a campaign game):
-//     SetActualScreen(0x12, 0);
+//     SetActualScreen(0x12);
 //   - the mission (+0x144) -1, 0x61 or 0x62: it becomes -1,
 //     SetActualScreen(0, new CMainMenu 0x474010 (0x98c bytes; resources,
 //     this, 1); state 4);
 //   - else PromptForCD 0x497040 (GameConfig::CampaignMissionCD 0x413bf0
 //     (mission), 1) into a temporary (states 5, 6); an empty path:
-//     SetActualScreen(0, 0); a game not won (g_gameOutcome != 1):
-//     SetActualScreen(0x10, 0); then by the mission m:
-//     m < 24: m + 1; odd: SetActualScreen(0x10, 0); even: the video
+//     SetActualScreen(0); a game not won (g_gameOutcome != 1):
+//     SetActualScreen(0x10); then by the mission m:
+//     m < 24: m + 1; odd: SetActualScreen(0x10); even: the video
 //       g_campaignVideos[m / 2 - 1] (or "") into `video` (state 7), +0x108
 //       = 0 when m % 8 == 0 else 16, then PlayCampaignVideo (below; GetCD-
 //       VideoDirectory 1, states 8..16);
-//     24 <= m < 48: m + 1; SetActualScreen(m % 8 ? 0x10 : 0x16, 0) (0x16:
+//     24 <= m < 48: m + 1; SetActualScreen(m % 8 ? 0x10 : 0x16) (0x16:
 //       the campaign end);
 //     48 <= m < 72: m + 1; at m 51, 56, 60 and then 63, 68, 72 the video
 //       g_amazonsCampaignVideos[1..6] (or "") into `video` (states 17..22);
-//       `video` empty: SetActualScreen(0x10, 0); else +0x108 = 0 at m 60 and
+//       `video` empty: SetActualScreen(0x10); else +0x108 = 0 at m 60 and
 //       72, otherwise 16, and PlayCampaignVideo (directory 3, states
 //       23..31);
 //     m >= 72: nothing.
@@ -57,6 +57,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 
@@ -159,14 +160,14 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t, std:
     std::uint8_t extra = 0;
     const auto online = static_cast<std::uint8_t>(g_config.get().GetLobbyLogin(&login, &password, &extra));
     if (online != 0) {
-        auto* const dialog = new CLogonDialog(graphics, this, shared, static_cast<std::uint8_t>(0), online, &login,
-                                              &password, static_cast<std::uint32_t>(extra));
-        SetActualScreen(kStateLogon, dialog);
+        SetActualScreen(kStateLogon,
+                        std::make_unique<CLogonDialog>(graphics.get(), this, shared, static_cast<std::uint8_t>(0),
+                                                       online, &login, &password, static_cast<std::uint32_t>(extra)));
     } else if (menuState != kStateCampaignGame) {
         SetActualScreen(kStateNotCampaign, nullptr);
     } else if (unk144 == kNoMission || unk144 == kMissionSpecialB || unk144 == kMissionSpecialA) {
         unk144 = kNoMission;
-        SetActualScreen(kStateMainMenu, new CMainMenu(graphics, this));
+        SetActualScreen(kStateMainMenu, std::make_unique<CMainMenu>(graphics.get(), this));
     } else {
         ContinueCampaign(this);
     }

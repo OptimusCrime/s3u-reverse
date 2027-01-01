@@ -659,10 +659,10 @@ bool Busy(const game::MenuSharedData* shared) { return shared->busy != 0; }
 std::uint32_t SessionCount(const game::MenuSharedData* shared) { return shared->sessions.size(); }
 
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
-    const std::string screenClass = ClassNameOf(thread->current_screen);
+    const std::string screenClass = ClassNameOf(thread->current_screen.get());
     if (screenClass == "CConnectionDialog") {
         const game::MenuSharedData* const shared =
-            static_cast<const game::CConnectionDialog*>(thread->current_screen)->shared;
+            static_cast<const game::CConnectionDialog*>(thread->current_screen.get())->shared;
         S3RE_LOG(
             "lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u; connection dialog: "
             "net state %u, busy %u, sessions %u",
@@ -855,9 +855,9 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (s.role == Role::Off) {
         return;
     }
-    game::ui::CDialog* const screen = thread->current_screen;
+    game::ui::CDialog* const screen = thread->current_screen.get();
     if (thread->menuState != s.lastState || screen != s.lastScreen) {
-        S3RE_LOG("lan: menu state %u, screen %s", thread->menuState, ClassNameOf(thread->current_screen).c_str());
+        S3RE_LOG("lan: menu state %u, screen %s", thread->menuState, ClassNameOf(thread->current_screen.get()).c_str());
         s.lastState = thread->menuState;
         s.lastScreen = screen;
         s.frames = 0;
@@ -896,7 +896,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     }
     if (messageBox) {
         if (!s.loggedBox) {
-            const bool connection = ClassNameOf(thread->current_screen) == "CConnectionDialog";
+            const bool connection = ClassNameOf(thread->current_screen.get()) == "CConnectionDialog";
             S3RE_LOG("lan: a message box is shown (menu state %u, step %d%s%u): \"%s\"; left alone", thread->menuState,
                      static_cast<int>(s.step), connection ? ", connection dialog busy " : ", ",
                      connection
@@ -937,7 +937,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         return;
     }
     s.frames = 0;
-    const std::string screenClass = ClassNameOf(thread->current_screen);
+    const std::string screenClass = ClassNameOf(thread->current_screen.get());
     if (s.step == Step::MainMenu) {
         if (thread->menuState == kStateMainMenu && screenClass == "CMainMenu") {
             S3RE_LOG("lan: main menu: clicking LAN");

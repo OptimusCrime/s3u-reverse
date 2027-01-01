@@ -607,7 +607,7 @@ game::CMapSelectDialog* ModalMapSelect(const game::menus::CDrawThread* thread) {
     if (thread->modal_depth == 0) {
         return nullptr;
     }
-    return ModalDialog<game::CMapSelectDialog>(thread->current_screen, "CMapSelectDialog");
+    return ModalDialog<game::CMapSelectDialog>(thread->current_screen.get(), "CMapSelectDialog");
 }
 
 // The map S3RE_MENU_MAP (default "Beginner I"; compared without case, and
@@ -758,7 +758,7 @@ void ChooseMission(game::menus::CDrawThread* thread) {
         return;
     }
     thread->unk144 = static_cast<std::int32_t>(mission - 1);
-    thread->SetActualScreen(kStateCampaign, nullptr);
+    thread->SetActualScreen(kStateCampaign);
     S3RE_LOG("menu-script: mission %lu: campaign dialog of index %lu (menu state %u)", mission, mission - 1,
              thread->menuState);
 }
@@ -768,7 +768,7 @@ void ChooseMission(game::menus::CDrawThread* thread) {
 void ShowCampaignEnd(game::menus::CDrawThread* thread, std::uint32_t campaign) {
     constexpr std::int32_t kMissionsPerCampaign = 8;
     thread->unk144 = static_cast<std::int32_t>(campaign + 1) * kMissionsPerCampaign;
-    thread->SetActualScreen(kStateCampaignEnd, nullptr);
+    thread->SetActualScreen(kStateCampaignEnd);
     S3RE_LOG("menu-script: the end of campaign %u (menu state %u)", campaign, thread->menuState);
 }
 
@@ -784,7 +784,7 @@ void EndMusic() {
 void Act(game::menus::CDrawThread* thread, const Step& step) {
     // The dialog the step is for: the map selection run over the current screen, or that.
     void* const screen = step.wait == Wait::Modal ? static_cast<void*>(ModalMapSelect(thread))
-                                                  : static_cast<void*>(thread->current_screen);
+                                                  : static_cast<void*>(thread->current_screen.get());
     const auto control = reinterpret_cast<std::uintptr_t>(screen) + step.arg;
     switch (step.op) {
     case Op::Screen: LogMenuScreen(thread, step.label); break;
@@ -854,7 +854,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         return;
     }
     const bool box = thread->unk134 != 0 && thread->message_box != nullptr;
-    const std::string screen = ClassNameOf(thread->current_screen);
+    const std::string screen = ClassNameOf(thread->current_screen.get());
     if (thread->menuState != s.lastState || screen != s.lastScreen || box != s.lastBox) {
         S3RE_LOG("menu-script: menu state %u, screen %s%s", thread->menuState, screen.c_str(),
                  box ? ", a message box" : "");

@@ -106,7 +106,7 @@ bool FindCD(std::int32_t index) { return static_cast<std::uint8_t>(g_config.get(
 
 // A message with OK and Cancel; true: cancelled.
 bool Cancelled(menus::CDrawThread* self, std::uint32_t textId) {
-    return ui::message::ShowTextMessage(self->graphics, self, textId, kMessageButtons) != kMessageOk;
+    return ui::message::ShowTextMessage(self->graphics.get(), self, textId, kMessageButtons) != kMessageOk;
 }
 
 // The first of these CDs that is there.

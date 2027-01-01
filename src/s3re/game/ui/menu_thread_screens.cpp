@@ -52,6 +52,7 @@
 #include <cstring>
 #include <string>
 #include <utility>
+#include <memory>
 
 namespace s3re::game {
 
@@ -127,14 +128,14 @@ using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t
 using Member5 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
                                   std::uint32_t e);
 
-ui::CDialog* NewMainMenu(CDrawThread* self) { return NewScreen<CMainMenu>(self->graphics, self); }
+std::unique_ptr<ui::CDialog> NewMainMenu(CDrawThread* self) { return NewScreen<CMainMenu>(self->graphics.get(), self); }
 
 // The campaign screen (state 16): the campaign dialog when the mission's CD
 // prompt gives a text (0x4945e1), else the main menu in state 0.
-ui::CDialog* NewCampaignScreen(CDrawThread* self) {
+std::unique_ptr<ui::CDialog> NewCampaignScreen(CDrawThread* self) {
     const auto mission = static_cast<std::uint32_t>(self->unk144);
     if (!self->PromptForCD(g_config.get().CampaignMissionCD(mission), 1).empty()) {
-        return NewScreen<CCampaignDialog>(self->graphics, self, mission);
+        return NewScreen<CCampaignDialog>(self->graphics.get(), self, mission);
     }
     self->menuState = kStateMainMenu;
     return NewMainMenu(self);
@@ -142,14 +143,14 @@ ui::CDialog* NewCampaignScreen(CDrawThread* self) {
 
 // SetActualScreen's default screens (jump table 0x494954, index table
 // 0x49496c).
-ui::CDialog* DefaultScreen(CDrawThread* self) {
+std::unique_ptr<ui::CDialog> DefaultScreen(CDrawThread* self) {
     switch (self->menuState) {
     case kStateMainMenu: return NewMainMenu(self);
     case kStateCampaign: return NewCampaignScreen(self);
-    case kStateLoadGame: return NewScreen<CLoadGameDialog>(self->graphics, self);
-    case kStateCredits: return NewScreen<CCreditsDialog>(self->graphics);
+    case kStateLoadGame: return NewScreen<CLoadGameDialog>(self->graphics.get(), self);
+    case kStateCredits: return NewScreen<CCreditsDialog>(self->graphics.get());
     case kStateCampaignEnd:
-        return NewScreen<CCampaignEndDialog>(self->graphics, self, static_cast<std::uint32_t>(self->unk144));
+        return NewScreen<CCampaignEndDialog>(self->graphics.get(), self, static_cast<std::uint32_t>(self->unk144));
     default:
         Win32_ThrowAssertmentFailed(texts::kNoDefaultForState.c_str(), texts::kNetdialogsFile.c_str(), kNoDefaultLine);
         return nullptr;
@@ -162,7 +163,8 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
     const auto* const extraChunk = static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefingExtra, 0));
     const std::string briefing = briefingChunk->text;
     const std::string extra = extraChunk != nullptr ? extraChunk->text : texts::kEmpty.c_str();
-    self->SetActualScreen(kStateBriefing, new CBriefingDialog(self->graphics, self, &briefing, &extra));
+    self->SetActualScreen(kStateBriefing,
+                          std::make_unique<CBriefingDialog>(self->graphics.get(), self, &briefing, &extra));
     if (extraChunk != nullptr) {
         map->ReleaseChunk(kChunkBriefingExtra, 0);
     }
@@ -195,20 +197,18 @@ std::uint32_t menus::CDrawThread::OnCommand(ui::Message message) {
 
 // Purpose: Switches the menus to another screen: closes the current one and
 // shows the given one (or the default screen of the new menu state).
-void menus::CDrawThread::SetActualScreen(std::uint32_t state, ui::CDialog* screen) {
+void menus::CDrawThread::SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen) {
     menuState = state;
-    RemoveChild(ui::ElementOrNull(current_screen));
-    if (current_screen != nullptr) {
-        delete current_screen->Element();
-    }
+    RemoveChild(ui::ElementOrNull(current_screen.get()));
+    current_screen.reset();
     if (screen == nullptr) {
         screen = DefaultScreen(this);
     }
-    current_screen = screen;
-    if (screen == nullptr) {
+    current_screen = std::move(screen);
+    if (current_screen == nullptr) {
         Win32_ThrowOutOfMemory(texts::kActualScreenPtr.c_str(), texts::kNetdialogsFile.c_str(), kNoScreenLine);
     }
-    AddChild(ui::ElementOrNull(current_screen));
+    AddChild(ui::ElementOrNull(current_screen.get()));
 }
 
 // Purpose: The game launch dialog closed: back to where it came from, to the
@@ -220,11 +220,9 @@ std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t, std::uint32_
         if (lobby_origin == kOriginMainMenu) {
             SetActualScreen(kStateMainMenu, NewMainMenu(this));
         } else if (lobby_origin == kOriginConnection) {
-            auto* const dialog = NewScreen<CConnectionDialog>(graphics, this, shared);
-            SetActualScreen(kStateConnection, dialog);
+            SetActualScreen(kStateConnection, NewScreen<CConnectionDialog>(graphics.get(), this, shared));
         } else {
-            auto* const dialog = NewScreen<CLobbyDialog>(graphics, this, shared);
-            SetActualScreen(kStateLobby, dialog);
+            SetActualScreen(kStateLobby, NewScreen<CLobbyDialog>(graphics.get(), this, shared));
         }
         return 1;
     case kResultMainMenu:
@@ -270,10 +268,10 @@ std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t, std::uint32_
 //     GameConfig::Byte6C, 0, "", "", 0, 1) in state 6.
 //   10 (a savegame loaded): when the CD (g_installedCdCopy1 & g_installedCdCopy3) |
 //     g_installedCdCopy4 is present: +0x144 = -1, state 4, ExitMenus(1).
-//   22 +0x144 = -1, SetActualScreen(18, 0) (load game).
+//   22 +0x144 = -1, SetActualScreen(18) (load game).
 //   23 when the CD g_installedCd & g_installedCdCopy4 is present: +0x144 = 98, state
 //     4, ExitMenus(1).
-//   24 SetActualScreen(19, 0) (credits).
+//   24 SetActualScreen(19) (credits).
 //   AL = 1; other codes AL = 0 (the rest of EAX: code - 1).
 // Known differences: code 8 passes Byte6C as a dword whose upper bytes are
 // frame leftovers in the original (0 in ours); the original's
@@ -332,7 +330,8 @@ void ShowLogon(CDrawThread* self) {
     self->unk144 = kNoMission;
     const std::uint32_t flag = g_config.get().Byte6C() & 0xff;
     const std::string none;
-    self->SetActualScreen(kStateLogon, new CLogonDialog(self->graphics, self, self->shared, flag, 0, &none, &none, 0));
+    self->SetActualScreen(kStateLogon, std::make_unique<CLogonDialog>(self->graphics.get(), self, self->shared, flag, 0,
+                                                                      &none, &none, 0));
 }
 
 // Codes 10 / 23: start the game when its CD is present.
@@ -359,22 +358,19 @@ std::uint32_t menus::CDrawThread::OnMainMenuResult(std::uint32_t, std::uint32_t,
     case kMainNewCampaign:
     case kMainNewCampaignAlt: {
         const std::uint32_t variant = code == kMainNewCampaignAlt ? 1 : 0;
-        auto* const dialog = NewScreen<CNationSelectDialog>(graphics, this, variant);
-        SetActualScreen(kStateNationSelect, dialog);
+        SetActualScreen(kStateNationSelect, NewScreen<CNationSelectDialog>(graphics.get(), this, variant));
         return 1;
     }
     case kMainAmazonsIntro: PlayAmazonsIntro(this); return 1;
     case kMainGameSetup: {
         unk144 = kNoMission;
         lobby_origin = kOriginMainMenu;
-        auto* const dialog = NewScreen<CGameSetupDialog>(graphics, this, shared, 1);
-        SetActualScreen(kStateGameSetup, dialog);
+        SetActualScreen(kStateGameSetup, NewScreen<CGameSetupDialog>(graphics.get(), this, shared, 1));
         return 1;
     }
     case kMainConnection: {
         unk144 = kNoMission;
-        auto* const dialog = NewScreen<CConnectionDialog>(graphics, this, shared);
-        SetActualScreen(kStateConnection, dialog);
+        SetActualScreen(kStateConnection, NewScreen<CConnectionDialog>(graphics.get(), this, shared));
         return 1;
     }
     case kMainLogon: ShowLogon(this); return 1;

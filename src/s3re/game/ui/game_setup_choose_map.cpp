@@ -57,6 +57,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 
@@ -126,9 +127,9 @@ void ApplyChosenMap(CGameSetupDialog* self) {
     self->ApplyTeamSetup();
 }
 
-CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
+std::unique_ptr<CMapSelectDialog> NewMapSelectDialog(CGameSetupDialog* self) {
     const std::uint32_t singlePlayer = self->single_player == 0 ? 1u : 0u;
-    return new CMapSelectDialog(self->graphics, self->draw_thread, singlePlayer);
+    return std::make_unique<CMapSelectDialog>(self->graphics, self->draw_thread, singlePlayer);
 }
 
 }  // namespace
@@ -139,9 +140,9 @@ S3RE_METHOD(0x004878b0, CGameSetupDialog::OnChooseMap);
 // when the player picks a map, takes over its players and team setups.
 std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
     ReadControls();
-    CMapSelectDialog* const dialog = NewMapSelectDialog(this);
+    const std::unique_ptr<CMapSelectDialog> dialog = NewMapSelectDialog(this);
     dialog->SetCurrentMap(&map_folder, &map_name, std::move(map_file));
-    const std::uint32_t result = draw_thread->RunModalDialog(dialog);
+    const std::uint32_t result = draw_thread->RunModalDialog(dialog.get());
     map_file = dialog->GetSelectedMap(&map_folder, &map_name, &teams_locked);
     if (result == kResultOk) {
         if (IsSavedMultiFolder(this)) {
@@ -153,7 +154,6 @@ std::uint32_t CGameSetupDialog::OnChooseMap(const ui::CScreenElement* sender) {
         Element()->PostCommand(kCommandCancel, 0u);
     }
     CStaticText_SetText(&map_folder_text, map_name);
-    delete dialog;
     return UpdateControls();
 }
 

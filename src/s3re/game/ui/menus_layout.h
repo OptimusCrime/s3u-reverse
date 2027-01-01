@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
 
 namespace s3re::game {
 struct MenuSharedData;
@@ -95,16 +96,17 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     // +0x0ec constructor argument 2, the console thread's (passed to the CDrawer)
     framework::CDirectDraw* direct_draw;
     s3re::game::MenuSharedData* shared;  // +0x0f0 constructor argument 3 (passed to most dialogs)
-    // +0x0f4 0 at first; passed to every dialog and the CDrawer (deleted by OnExit)
-    s3re::game::gfx::CGraphicsData* graphics;
-    // +0x0f8 the menus' CSoundData (OnStart; passed to the CDrawer; deleted by OnExit and the destructor)
-    sound::CSoundData* sound;
-    framework::CTimer* timer;     // +0x0fc a Win32::CTimer (made by the constructor)
-    ui::CDialog* current_screen;  // +0x100 the screen being shown (modal dialogs become its children)
-    std::uint32_t menuState;      // +0x104 0x14: start the startup map, 4: start the game
-    std::uint32_t unk108;         // +0x108 the state the video started from (0x11: the nation selection)
-    std::uint32_t lobby_origin;   // +0x10c 2: the dialogs were opened from the connection dialog, 7: the lobby
-    std::uint8_t unk110;          // +0x110 constructor argument 4 (set: start in state 3)
+    // +0x0f4 null at first; passed to every dialog and the CDrawer (from OnStart to OnExit)
+    std::unique_ptr<gfx::CGraphicsData> graphics;
+    // +0x0f8 the menus' CSoundData (from OnStart to OnExit; passed to the CDrawer)
+    std::unique_ptr<sound::CSoundData> sound;
+    framework::CTimer timer;  // +0x0fc
+    // +0x100 the screen being shown (modal dialogs become its children)
+    std::unique_ptr<ui::CDialog> current_screen;
+    std::uint32_t menuState;     // +0x104 0x14: start the startup map, 4: start the game
+    std::uint32_t unk108;        // +0x108 the state the video started from (0x11: the nation selection)
+    std::uint32_t lobby_origin;  // +0x10c 2: the dialogs were opened from the connection dialog, 7: the lobby
+    std::uint8_t unk110;         // +0x110 constructor argument 4 (set: start in state 3)
     std::uint8_t unk111[3];
     // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
     framework::CWaitableBag waits;
@@ -125,7 +127,7 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     // the CD's path; empty: cancelled
     std::string PromptForCD(std::uint32_t fileKind, std::uint32_t embeddedCheck);
     std::uint32_t RunModalDialog(ui::CDialog* dialog);
-    void SetActualScreen(std::uint32_t state, ui::CDialog* screen);
+    void SetActualScreen(std::uint32_t state, std::unique_ptr<ui::CDialog> screen = nullptr);
     std::uint32_t SetCursor(std::uint32_t cursor);
     std::uint32_t ShowMessageBox(const std::string* a, std::uint32_t c);
     std::uint32_t ShowMessageBox3(const std::string* a, std::string* b, std::uint32_t c);
