@@ -1,19 +1,16 @@
 #pragma once
 
-// One DirectDraw driver of the machine.
-
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
 namespace s3re::game::framework {
 
-// DirectX::CDirectDrawDevice (0x30 bytes): one DirectDraw device found by
-// CGameDrawer::EnumDevicesCallback (constructor 0x5b6790).
+// One DirectDraw driver of the machine, as CGameDrawer::EnumDevicesCallback found it (0x5b6790).
 struct DirectDrawDevice {
-    std::uint32_t guid[4] = {};  // +0x00 the driver GUID (GUID_NULL: the primary display driver)
-    std::string description;     // +0x10
-    std::string name;            // +0x20
+    std::uint32_t guid[4] = {};  // the driver's GUID (all 0: the primary display driver)
+    std::string description;
+    std::string name;
 
     DirectDrawDevice() = default;
     DirectDrawDevice(const void* guid, const char* description, const char* name);  // null: GUID_NULL, empty texts

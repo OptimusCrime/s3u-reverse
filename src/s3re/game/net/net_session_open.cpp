@@ -1,4 +1,4 @@
-// CNetSession: creating or joining a network game (Dirk\Net.cpp; one function in the original, 0x46ff80).
+// Creating or joining a network game (Dirk\Net.cpp).
 
 #include "game/framework/netsession_layout.h"
 #include "game/framework/running_session.h"
@@ -15,8 +15,8 @@ namespace s3re::game {
 
 S3RE_METHOD(0x0046ff80, net::NetSession::CreateGame);
 
-// Purpose: Creates the game's session, as its host: for the map's human players, with what the others need to know of
-// our program.
+// Creates the game's session, as its host: for the map's human players, with what the others need to know of our
+// program.
 void net::NetSession::CreateGame(const std::string& name, const std::string& password) {
     framework::CRunningSession game;
     game.flags = framework::session_flags::kSessionMigrateHost | framework::session_flags::kSessionKeepAlive;
@@ -29,7 +29,7 @@ void net::NetSession::CreateGame(const std::string& name, const std::string& pas
     Host(game, password);
 }
 
-// Purpose: Joins a listed game.
+// Joins a listed game.
 void net::NetSession::JoinGame(const framework::CRunningSession& session, const std::string& password) {
     Join(session.instance, password);
 }

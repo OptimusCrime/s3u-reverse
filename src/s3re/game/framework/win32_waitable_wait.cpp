@@ -1,20 +1,4 @@
-// The waits of Win32::CWin32Waitable that let window messages through
-// (Win32\Synchronize.cpp; vtable slots 1 and 2 of every waitable).
-//
-// Both first make sure the waitable has its bag (+0x10, "lpBag"): when
-// there is none, a Win32::CWin32WaitableBag<CWin32Waitable> (null:
-// ThrowOutOfMemory("lpBag", Synchronize.cpp, line 129 resp. 146)) is built
-// with the waitable itself in it. An existing bag is used as it is.
-//
-// Win32::CWin32Waitable::WaitForDispatchingMessages (0x0060c2c0):
-//   (CMessageQueue* queue, timeout, wakeMask) ret 0Ch -> the bag's
-//   WaitForDispatchingMessages 0x60da30 (its EAX).
-// Win32::CWin32Waitable::MsgWaitFor (0x0060c3e0): (timeout, wakeMask) ret 8
-//   -> 1 when the bag's MsgWaitFor 0x60dcd0 returns 0 (a message arrived),
-//   else 0.
-//
-// The original's unwind map deletes the new bag if a constructor throws
-// (none can).
+// The waits of a waitable that let window messages through. The first of them gives it a bag with itself in it.
 
 #include "game/framework/win32_errors.h"
 #include "game/framework/win32_waitable_bag.h"
@@ -23,7 +7,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "game/call.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -44,7 +27,7 @@ namespace {
 
 using framework::CWin32Waitable;
 
-// 0x60c2db..0x60c3a9 (0x60c3fb..0x60c4c9 in MsgWaitFor).
+// The waitable's bag, made the first time.
 void EnsureBag(CWin32Waitable* self) {
     if (self->bag != nullptr) {
         return;
@@ -55,8 +38,7 @@ void EnsureBag(CWin32Waitable* self) {
 
 }  // namespace
 
-// Purpose: Waits for the waitable (an event, a timer, a thread) while still
-// handing window messages to the given message queue.
+// Waits for the waitable (an event, a timer, a thread) while still handing window messages to the given message queue.
 framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages(CMessageQueue* queue,
                                                                                  std::uint32_t timeout,
                                                                                  std::uint32_t wakeMask) {
@@ -64,11 +46,10 @@ framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages
     return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag.get(), queue, timeout, wakeMask);
 }
 
-// Purpose: Waits until either the waitable is signalled or a window message
-// arrives; tells which (1: a message).
-std::uint32_t framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
+// Waits until either the waitable is signalled or a window message arrives; tells which (1: a message).
+void framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
     EnsureBag(this);
-    return Win32_CWin32WaitableBag_MsgWaitFor(bag.get(), timeout, wakeMask) == nullptr ? 1u : 0u;
+    Win32_CWin32WaitableBag_MsgWaitFor(bag.get(), timeout, wakeMask);
 }
 
 S3RE_METHOD(0x0060c2c0, framework::CWin32Waitable::WaitForDispatchingMessages);

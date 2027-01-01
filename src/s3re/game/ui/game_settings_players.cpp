@@ -247,9 +247,9 @@ DirkPlayer* GameSettings::PlayerSetupById(std::uint32_t id) {
 }
 
 // Purpose: Whether a player with this network id is in the game setup.
-std::uint32_t GameSettings::HasPlayerId(std::uint32_t id) {
+bool GameSettings::HasPlayerId(std::uint32_t id) {
     const GameLock locked(&this->lock);
-    return SetupIndexOf(id) >= 0 ? 1 : 0;
+    return SetupIndexOf(id) >= 0;
 }
 
 // Purpose: Writes the game setup (the players, the local player, the game's

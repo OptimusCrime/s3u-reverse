@@ -1,48 +1,4 @@
-// CNetSession::ReceiveSetupMessage (0x00470e10; was Net_sub_470e10;
-// Dirk\Net.cpp, r20-part3): thiscall () ret 0 -> a status for the menu
-// thread (Menus::CNetThread::Step 0x45f4c0 reads EAX).
-//
-// Receives one message of the game-setup phase (the DirectPlay wrapper
-// +0xf8, slot 7 (buffer of 0x400 bytes, &size, &from): AL) and handles it
-// by type (byte 0):
-//   5     KillPlayer: DebugLog "NET: KillPlayer received"; +0x102 = 1, +0x103
-//         = (reason byte 1 == 0), +0x104 = (reason == 2).
-//   0x10  ping (for an assigned sender, GameSettings::NetIdOfPlayer
-//         0x434ec0(from->id) != -1): addressed to the local player (byte 4
-//         == LocalPlayerId 0x434cb0): the sender's setup (PlayerSetupById
-//         0x435390) AddPing 0x49fae0(dword +8); otherwise unless player
-//         byte 4's setup says so (0x5ff4d0, AL) the message is sent back
-//         (Send(from, 0, message, size byte 2)).
-//   0x14  the final player list: RememberRemotePlayer 0x4714d0(from),
-//         SyncPlayerList 0x471a60(message), result 1; then with the sync
-//         flags' bit 0 (CombinedSyncFlags 0x471df0) +0x105 = 1, else joining
-//         closed (+0x100 = 1, the empty hook 0x59f200 on the settings and on
-//         this).
-//   0x19  GameSetup (CNetSession::OnCreatePlayer's packet): DebugLog "NET:
-//         Received GameSetup", RememberRemotePlayer, the map name as a
-//         string (through two temporaries, as the original), and
-//         GameSettings::RemoteSetup 0x4322e0 with the packet's values (19
-//         arguments). Refused (AL 0): +0x107 = 1 for a savegame, else +0x106
-//         = 1. Accepted for a savegame: DebugLog "NET: Requesting NetId %i"
-//         and the message {0x1c, -, 8, -, LocalNetId 0x4373f0} sent to the
-//         host (+0xfc, guaranteed).
-//   0x1a  a player list update: RememberRemotePlayer; unless joining closed,
-//         SyncPlayerList.
-//   0x1b  chat keys (assigned senders): every word from +4 on (size - 4) / 2
-//         of them) typed into the sender's setup (TypeChatKey 0x49f750).
-//   0x1c  LoadGameInfo: DebugLog "NET: LoadGameInfo received", AddNetPlayer
-//         0x4342a0(from, dword +4); refused (AL 0): SendKillPlayer(from, -1,
-//         2).
-// Then, while joining is open: as the host with the FTP flag (0x4653c0,
-// AL) DebugLog "NET: Send Slotinfos" and SendPlayerSetups 0x4718b0(0); with
-// a local player its setup's value +0x58 = CombinedSyncFlags (0x49f4f0).
-// Status: +0x105 -> 6, +0x104 -> 7, +0x103 -> 5, +0x102 -> 3, +0x101 -> 2,
-// +0x106 -> 4, +0x107 -> 8, else the result (1 after message 0x14, else 0).
-//
-// Unwinding (EH map 0x676478, handler 0x63b2c7): the map name and its two
-// temporaries (_Tidy_free 0x401d20 while built or erased: states 0, 1, 2,
-// 4; ~string 0x401b60 during RemoteSetup: 3); ours: framework::UndoOnUnwind
-// per state (c5).
+// The messages of the game setup phase (Dirk\Net.cpp).
 
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
@@ -79,30 +35,30 @@ enum : std::uint8_t {
 };
 
 enum Status : std::uint32_t {
-    kStatusOpponentKilled = 2,  // +0x101
-    kStatusKilled = 3,          // +0x102
-    kStatusSetupRefused = 4,    // +0x106
-    kStatusKilledReason0 = 5,   // +0x103
-    kStatusComplete = 6,        // +0x105
-    kStatusKilledReason2 = 7,   // +0x104
-    kStatusSaveRefused = 8,     // +0x107
+    kStatusOpponentKilled = 2,
+    kStatusKilled = 3,
+    kStatusSetupRefused = 4,
+    kStatusKilledReason0 = 5,
+    kStatusComplete = 6,
+    kStatusKilledReason2 = 7,
+    kStatusSaveRefused = 8,
 };
 
-// Message 0x19 (CNetSession::OnCreatePlayer's GameSetupPacket).
+// Message 0x19 (NetSession::OnCreatePlayer's GameSetupPacket).
 #pragma pack(push, 1)
 struct GameSetupView {
     std::uint8_t type;
     std::uint8_t unk01[3];
-    std::uint8_t alliances;       // +0x04
-    std::uint8_t team_count;      // +0x05
-    char map_name[256];           // +0x06
-    std::int8_t start_goods;      // +0x106
-    std::uint32_t random_map[5];  // +0x107
-    std::uint32_t player_count;   // +0x11b (RemoteSetup's first argument)
-    std::uint32_t map_checksum;   // +0x11f
-    std::uint32_t game_guid[4];   // +0x123
-    std::uint32_t saved_tick;     // +0x133
-    std::uint32_t saved_seed;     // +0x137 (a word; read as a dword with the next two bytes)
+    std::uint8_t alliances;
+    std::uint8_t team_count;
+    char map_name[256];
+    std::int8_t start_goods;
+    std::uint32_t random_map[5];
+    std::uint32_t player_count;  // (RemoteSetup's first argument)
+    std::uint32_t map_checksum;
+    std::uint32_t game_guid[4];
+    std::uint32_t saved_tick;
+    std::uint32_t saved_seed;  // (a word; read as a dword with the next two bytes)
 };
 #pragma pack(pop)
 struct NetIdMessage {
@@ -116,38 +72,23 @@ static_assert(sizeof(GameSetupView) == 0x13b && sizeof(NetIdMessage) == 8);
 constexpr std::size_t kSetupFlags = 0x139;  // bit 0 savegame, 1 amazons, 2 goods objective, 3.. ValueC8
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
-// Purpose: An empty member function of the session, folded into NoOp
-// (0x59f200;. Does nothing.
-void NetSession_EmptyHook(const net::NetSession* /*self*/) {}
-
-bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 std::uint32_t PlayerIdOf(const framework::CPlayer* from) { return from->id; }
 
-// 0x470f04..0x47120f: message 0x19.
+// Message 0x19.
 void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std::uint8_t* message) {
     DebugLog(texts::kNetReceivedGameSetup);
     self->RememberRemotePlayer(from);
     const auto* const setup = MessageAs<GameSetupView>(message);
-    // The map name: built in a temporary, copied through a second one.
     const std::string name = setup->map_name;
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
-    // Arguments 2, 3 and 12: a bool in the low byte of a register that
-    // still holds the neighbouring value (the checksum, the sign-extended
-    // start goods, the flags' dword with the bytes after it).
-    std::uint32_t flagsDword = 0;
-    std::memcpy(&flagsDword, message + kSetupFlags, 4);
     const std::uint32_t startGoods = static_cast<std::uint32_t>(static_cast<std::int32_t>(setup->start_goods));
-    std::uint32_t accepted = 0;
-    accepted = g_gameSettings->RemoteSetup(
-        setup->player_count, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
-        (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), &name, setup->map_checksum, startGoods,
+    const bool accepted = g_gameSettings->RemoteSetup(
+        setup->player_count, alliances != 0 ? 1 : 0, alliances == 2 ? 1 : 0, &name, setup->map_checksum, startGoods,
         setup->random_map[4], setup->random_map[0], setup->random_map[1], setup->random_map[2], setup->random_map[3],
-        flagsDword & 0xffffff01u, setup->game_guid, setup->saved_tick, setup->saved_seed,
-        static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
-        static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
-    // State 4: the inline destructor's erase, _Tidy_free if it throws.
-    if (!Flag(accepted)) {
+        flags & 1, setup->game_guid, setup->saved_tick, setup->saved_seed, static_cast<std::uint32_t>(flags >> 3),
+        (flags >> 1) & 1u, (flags >> 2) & 1u, static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
+    if (!accepted) {
         if ((flags & 1) != 0) {
             self->save_refused = 1;
         } else {
@@ -155,7 +96,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
         }
         return;
     }
-    if (!Flag(static_cast<std::uint32_t>(g_gameSettings->IsSavegame()))) {
+    if (!g_gameSettings->IsSavegame()) {
         return;
     }
     DebugLog(texts::kNetRequestingNetId, g_gameSettings->LocalNetId());
@@ -164,7 +105,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from, const std:
     self->local_player->Send(self->remote_player, AsBytes(&request, sizeof(request)));
 }
 
-// 0x471214..0x4712af: message 0x10.
+// Message 0x10.
 void HandlePing(const net::NetSession* session, framework::CPlayer* from, const std::uint8_t* message) {
     if (g_gameSettings->NetIdOfPlayer(PlayerIdOf(from)) == kNone) {
         return;
@@ -182,7 +123,7 @@ void HandlePing(const net::NetSession* session, framework::CPlayer* from, const 
     }
 }
 
-// 0x4712b4..0x471323: message 0x1b.
+// Message 0x1b.
 void HandleChatKeys(framework::CPlayer* from, const std::uint8_t* message, std::uint32_t size) {
     if (g_gameSettings->NetIdOfPlayer(PlayerIdOf(from)) == kNone) {
         return;
@@ -198,14 +139,14 @@ void HandleChatKeys(framework::CPlayer* from, const std::uint8_t* message, std::
     }
 }
 
-// 0x47138b..0x4713ff: while joining is open.
+// While joining is open.
 void UpdateWhileOpen(net::NetSession* self) {
     if (self->closed != 0) {
         return;
     }
-    if (Flag(g_gameSettings->IsHost()) && Flag(g_gameSettings->AreSlotInfosRequested())) {
+    if (g_gameSettings->IsHost() && g_gameSettings->AreSlotInfosRequested()) {
         DebugLog(texts::kNetSendSlotinfos);
-        self->SendPlayerSetups(0);
+        self->SendPlayerSetups(false);
     }
     if (self->closed != 0 || g_gameSettings->LocalPlayerId() == kNone) {
         return;
@@ -218,9 +159,8 @@ void UpdateWhileOpen(net::NetSession* self) {
 
 S3RE_METHOD(0x00470e10, net::NetSession::ReceiveSetupMessage);
 
-// Purpose: In the network game lobby, takes one message of the game setup
-// phase (setup, player lists, kicks, pings, chat keys) and reports to the
-// menu whether the setup is complete, refused or the player was thrown out.
+// In the network game lobby, takes one message of the game setup phase (setup, player lists, kicks, pings, chat keys)
+// and reports to the menu whether the setup is complete, refused or the player was thrown out.
 std::uint32_t net::NetSession::ReceiveSetupMessage() {
     std::uint32_t size = 0;
     std::uint32_t result = 0;
@@ -245,7 +185,6 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
                 complete = 1;
             } else {
                 closed = 1;
-                NetSession_EmptyHook(this);
             }
             break;
         case kMessageGameSetup: HandleGameSetup(this, from, message); break;
@@ -262,7 +201,7 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
             DebugLog(texts::kNetLoadGameInfoReceived);
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
-            if (!Flag(g_gameSettings->AddNetPlayer(from, slot))) {
+            if (!g_gameSettings->AddNetPlayer(from, slot)) {
                 SendKillPlayer(from, kNone, kKillReasonGameFull);
             }
             break;
@@ -273,7 +212,7 @@ std::uint32_t net::NetSession::ReceiveSetupMessage() {
     if (openUpdate) {
         UpdateWhileOpen(this);
     }
-    // 0x471404: the status.
+    // the status
     if (complete != 0) {
         return kStatusComplete;
     }

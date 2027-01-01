@@ -1,5 +1,4 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: a left click or the
-// hover event (0x525866..0x5339a1).
+// Part of CLogicThread::ProcessEvents (process_events.h): a left click or the hover event.
 //
 // The click position is the thread's mouse position (+0x44/+0x48, set by
 // the MouseMove events). Above the minimap's bottom (g_minimapBottom) and
@@ -87,7 +86,7 @@ void CenterCameraOnMinimapPoint(Run& run) {
 
 namespace {
 
-// 0x5258e5..0x5269f8: the buttons left of the minimap.
+// The buttons left of the minimap (0x5258e5).
 void MinimapButtons(Run& run) {
     CLogicThread* thread = run.thread;
     const std::int32_t cell = g_uiCellSize;
@@ -127,7 +126,7 @@ void MinimapButtons(Run& run) {
     }
 }
 
-// 0x526b05..0x526e0e: the menu tabs and the buttons below the menus.
+// The menu tabs and the buttons below the menus (0x526b05).
 void TabsAndButtons(Run& run) {
     CLogicThread* thread = run.thread;
     const std::int32_t column = run.column;
@@ -154,8 +153,7 @@ void TabsAndButtons(Run& run) {
         world->refresh_ui = 1;
         thread->ClearSelection();
     }
-    // 0x526c60..0x526e07: the four notification lists (a button acts only
-    // when its list has an entry).
+    // The four notification lists (a button acts only when its list has an entry) (0x526c60).
     for (std::int32_t list = 0; list < 4; ++list) {
         const std::int32_t left = 8 + 8 * list;
         const bool inColumns = list < 3 ? In(column, left, left + 7) : column >= left;
@@ -177,7 +175,7 @@ void TabsAndButtons(Run& run) {
     }
 }
 
-// 0x526aaa..0x532f9d: a click in the panel.
+// A click in the panel (0x526aaa).
 void PanelClick(Run& run) {
     CLogicThread* thread = run.thread;
     const std::int32_t cell = g_uiCellSize;
@@ -202,7 +200,7 @@ void PanelClick(Run& run) {
     }
 }
 
-// 0x5258aa..0x532fdf: the click by where it is.
+// The click by where it is (0x5258aa).
 void ClickByPosition(Run& run) {
     CLogicThread* thread = run.thread;
     const std::int32_t x = thread->mouse_x;

@@ -1,34 +1,6 @@
-// Small game-class functions that only copy, set or destroy embedded MSVC 6.0
-// std::string members: compiler-generated destructors,
-// assignment operators and setters with the string code inlined. The
-// function survey filed them under std::string because they call nothing but
-// string internals (the address in each name keeps them apart). Their classes
-// come from their callers: Lobby::CSocketAddress (0x411980, 0x5ed590),
-// CImageDescription (0x441740, 0x4499e0), Lobby::CGroupEntry and CGroupInfo
-// (0x450ae0, 0x455170), the Watcom dictionaries' key and value pairs
-// (0x4581a0, 0x459440, 0x499470, 0x49a070), CServerData (0x5e1b10),
-// GameConfig (0x412130), CControl (0x4181f0) and CRunningSession (0x45f060).
-//
-// Destructors (void, thiscall): the inlined ~string of the member at the
-// given offset (erase(), then _Tidy(true)), which is String::Destroy.
-// Setters (void, thiscall, one argument): member = x, i.e. assign(x, 0, npos).
-// Assignment operators (thiscall, return this): plain fields copied as
-// dwords, then the string member assigned.
-// Constructors:
-//   0x005bb0b0  probably a wrapper of DirectPlay's DPSESSIONDESC2 (80 bytes,
-//               copied as dwords; the session name at +0x30 is a char*), with
-//               the name as a string at +0x50 (DirectX/netsession.cpp)
-//   0x005b6790  DirectX::CDirectDrawDevice(GUID*, description, name): a GUID
-//               (16 bytes, default GUID_NULL from 0x65c0b8) followed by the
-//               description and name strings at +0x10 and +0x20
-//   0x006161e0  Win32::CRegistryValueInfo(std::string name, value): vtable
-//               0x65d984, name at +4, value at +0x14; the name is passed by
-//               value and destroyed by the callee
-// Allocator bytes (the first byte of each string, an empty allocator object)
-// get whatever byte the original copies there, sometimes the low byte of an
-// unrelated stack slot; we copy the same byte.
+// Small members that copy or set texts.
 
-#include "game/framework/string_members.h"
+#include "game/class_types.h"
 #include "game/strings.h"
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"
@@ -64,51 +36,32 @@ void AssignMember(std::string* member, const std::string* x) { *member = *x; }
 
 }  // namespace
 
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string* x);
-
-// ---------------------------------------------------------------------------
-// Setters
-// ---------------------------------------------------------------------------
+// --- Setters
 
 S3RE_METHOD(0x00412130, GameConfig::SetPlayerName);
 
-// Purpose: Sets the configuration's player name (GameConfig, string member
-// at +0x14).
+// Sets the configuration's player name.
 void GameConfig::SetPlayerName(const std::string* x) { player_name = *x; }
 
-S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);
-
-// Purpose: Sets a control's tooltip text (CControl, string member at
-// +0x10).
-void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const std::string* x) { self->tooltip_text = *x; }
-
-// ---------------------------------------------------------------------------
-// Assignment operators
-// ---------------------------------------------------------------------------
+// --- Assignment operators
 
 S3RE_METHOD(0x005ed590, lobby::SocketAddress::Assign);
 
-// Purpose: Copies a lobby socket address (Lobby::CSocketAddress::operator=;
-// Dirk/Lobby.cpp): the sockaddr_in at +4 and the host name at +0x14, nothing
-// when assigned to itself; the vtable stays.
+// Copies a lobby socket address (Dirk/Lobby.cpp).
 s3re::game::lobby::SocketAddress* lobby::SocketAddress::Assign(const s3re::game::lobby::SocketAddress* x) {
     if (this != x) {
-        CopyDwords(&family, &x->family, 4);  // the sockaddr_in
+        CopyDwords(&family, &x->family, 4);
         AssignMember(&host, &x->host);
     }
     return this;
 }
 
-// ---------------------------------------------------------------------------
-// Constructors
-// ---------------------------------------------------------------------------
+// --- Constructors
 
 S3RE_METHOD(0x005b6790, framework::DirectDrawDevice::DirectDrawDevice);
 
-// Purpose: Constructor of a DirectDraw device record (DirectX::CDirectDrawDevice,
-// GUID, description and name), used when the game lists the display devices
-// (CGameDrawer::EnumDevicesCallback): the GUID defaults to GUID_NULL, null
-// names stay empty.
+// A DirectDraw device of the list the game makes of the display devices; no GUID means the default device, null names
+// stay empty.
 framework::DirectDrawDevice::DirectDrawDevice(const void* guid, const char* description, const char* name)
     : description(OrEmpty(description)), name(OrEmpty(name)) {
     if (guid != nullptr) {

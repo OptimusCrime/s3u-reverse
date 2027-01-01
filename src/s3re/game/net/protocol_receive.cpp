@@ -1,115 +1,5 @@
-// The receive side of the lobby protocol (Dirk\protocol.cpp, r21-part4; our
-// names): members of Lobby::CLobbyProtocol that take a block of messages a
-// player sent, check it with the protocol's message handler (the listener
-// at +0x3c, a Lobby::CLMMessageHandler) and hand its messages out.
-//
-// Lobby::CLobbyProtocol::FilterReceivedBlock (0x006081b0; was
-// Lobby_sub_6081b0): (key lpFrom, const CLMMessageBlock* msg,
-// WCValOrderedVector<CLMGeneric>* vMsgs) ret 0Ch.
-// - If the player is known (HasPlayer 0x608ee0) its protocol must not be
-//   closed: CheckFailed("! GetPlayerProtocol (lpFrom).ConnectionClosed ()",
-//   1979) when GetPlayer 0x609010 -> IsClosedOrIdle 0x604980 says so.
-// - CheckFailed("MsgHandler.FilterMessageBegin (msg)", 1983) unless the
-//   listener's slot 1 (msg) returns AL != 0.
-// - vMsgs = msg->GetMessages() (0x601810 into a temporary vector,
-//   operator= 0x60a2f0, the temporary destroyed: vtable 0x65d518,
-//   ~WCBareVectorBase 0x60a630).
-// - For i = 0 while i < vMsgs length (unsigned, re-read): unless the player
-//   is known (HasPlayer per message), a message of id 0 (acknowledgements)
-//   or 3 (close connection) is refused: for id 0 its id list is read first
-//   (a local WCValSortedVector<unsigned int>(10, 5) 0x609f50, vtable
-//   0x6571b8, assigned (0x5de1a0) from ReadDwordList 0x603580's result,
-//   both destroyed: vtable 0x6571b8 + 0x5de2d0, vtable 0x65d1b0 + 0x5de270;
-//   only a malformed list throws there), then
-//   CheckFailedFormatted("false", 2010, "Message type requires existing
-//   protocol %i", id). Then CheckFailed("MsgHandler.FilterMessage (msg,
-//   vMsgs [i])", 2013) unless the listener's slot 2 (msg, &vMsgs[i])
-//   returns AL != 0. Each element access goes through the index check
-//   0x60a390 and each id through GetId 0x6021a0, as often as the original
-//   calls them.
-// - CheckFailed("MsgHandler.FilterMessageEnd (msg)", 2017) unless the
-//   listener's slot 3 (msg) returns AL != 0. EAX = slot 3's result (the
-//   one caller ignores it).
-// The original's unwinding (FuncInfo 0x68d648) destroys the temporary
-// vector (0x609940) while operator= runs, and the id lists (0x457a10)
-// while they are read and assigned; ours does the same in __finally
-// blocks. The failed checks' strings are freed by protocol::CheckFailed.
-//
-// Lobby::CLobbyProtocol::HandleBlockMessages (0x006079d0; was
-// Lobby_sub_6079d0): (key lpFrom, const CLMMessageBlock* msg,
-// WCValOrderedVector<CLMGeneric>* vMsgs, bool haveMessages, bool
-// updatePlayer, unsigned int* i, bool deliver) ret 1Ch.
-// - Unless haveMessages: vMsgs = msg->GetMessages() (into a temporary;
-//   unless it is vMsgs itself: resize(0) 0x60b1c0, copy 0x60a350; the
-//   temporary destroyed: vtable 0x65d504, ~WCBareVectorBase 0x60a590).
-// - iMsgId = msg->FirstMessageId() 0x601d70 (0: the block is unguaranteed).
-// - For *i = 0 while *i < vMsgs length (unsigned, re-read), by the id
-//   (GetId 0x6021a0) of vMsgs[*i] (index check 0x60a390 per access):
-//   1 (CLMMinMissingAcknowledge): OnMinMissingAcknowledge(key, msg) and the
-//     message's dword (GetDwordPayload 0x6038f0) is kept for the end;
-//   0 (CLMAcknowledgeMessages): AcknowledgeMessageIds(key, msg) 0x609420;
-//   3 (CLMCloseConnection), only when delivering: OnCloseConnection(key, msg);
-//   254 (CLMAdjustConnectionTimeout), only when delivering: the listener's
-//     slot 6 (key, ReadMessageDword(msg) 0x5e9b60);
-//   255 (CLMOpenConnection): CheckFailed("iMsgId != iMsgIdUnguaranteed",
-//     1910) for iMsgId 0, CheckFailedFormatted("iMsgId == 1", 1911, "PROT:
-//     OpenConnection can only be delivered in message with id 1, got id
-//     %i", iMsgId) for others than 1; then OnOpenConnection(key, msg,
-//     deliver) 0x609600 (deliver passed as the whole dword);
-//   any other id, only when delivering: the listener's slot 4 (Dispatch:
-//     the block, the message; the handler takes the sender's key from the
-//     block's +0x14); this access is the inlined checked index
-//     (containers::Vector::At with bare_resize 0x60a1d0; never out of range
-//     inside the loop).
-// - Then, if updatePlayer and the player is known (HasPlayer): with
-//   iMsgId != 0 its protocol's TakeInSequence(iMsgId) 0x605a40, and after
-//   an id 1 message its AcknowledgeUpTo(the kept dword) 0x605d90 (each
-//   through GetPlayer).
-// EAX: whatever the last call left; the one caller ignores it (ours 0).
-// The original's unwinding (FuncInfo 0x68d580) destroys the temporary
-// vector (0x609940) while it is copied; ours does the same.
-//
-// Lobby::CLobbyProtocol::ReceiveData (0x006075b0; was Lobby_sub_6075b0):
-// (Lobby::CAddress* lpFrom, const void* data, size) ret 0Ch; called by the
-// lobby client's helper thread for each datagram (0x5c4633).
-// - Locals: a WCValOrderedVector<CLMGeneric> vMsgs (the inlined (10, 5)
-//   constructor: operator new(200), vtables 0x65d5e0 / 0x65d518), the
-//   received block CLMMessageBlock(lpFrom, data, size) 0x601400, a block
-//   for the held-back ones CLMMessageBlock(0, 0) 0x601370, the message index
-//   i = 0 and a flag "the protocol took the block" = 0.
-// - A loop, run again while its catch(CReparseError*) asks for it; its try
-//   block: FilterReceivedBlock(lpFrom, &block, &vMsgs); onlyAcks =
-//   MessagesHaveOnlyIds0And1(&vMsgs) 0x608080; takeSequence = the player is
-//   unknown and not onlyAcks. A known player: deliver =
-//   GetPlayer->ReceiveBlock(&block, onlyAcks) 0x605970, the flag set; while
-//   GetPlayer->TakeNextBlock(&held) 0x605840: HandleBlockMessages(lpFrom,
-//   &held, &vMsgs, false, false, &i, true); then i = 0 and the flag
-//   cleared. An unknown one: deliver = 1. Then HandleBlockMessages(lpFrom,
-//   &block, &vMsgs, true, takeSequence, &i, deliver).
-// - catch (CDataError*): DebugLog("Got an data error from %s. Message
-//   parsed to %u", dynamic_cast<CSocketAddress*>(lpFrom)->GetText(true)
-//   0x5ecee0 (the empty text 0x6553a0 for a null buffer), i), the string
-//   destroyed (the inlined ~string: erase, _Tidy); for a known player
-//   DebugLog("%i", its GetState() 0x606570), and unless its state is 1 its
-//   SetClosed() 0x604780. The exception deleted (slot 0 with 1).
-// - catch (CSyncError*): a known player: unless the flag is set or it is
-//   idle (0x606550), HoldBackMessagesFrom(&block, i) 0x605600; otherwise,
-//   unless its state is 1, SetClosed(). The exception deleted.
-// - catch (CReparseError*): the exception deleted, the loop runs again.
-// - At the end the two blocks (~CLMMessageBlock 0x6014b0) and vMsgs (the
-//   inlined ~WCBareVectorBase: vtable 0x65d5e0, each `filled` element's
-//   slot 0 with 0, operator delete) are destroyed. EAX: operator delete's
-//   or the block pointer; the caller ignores it (ours 0).
-// Every player access calls HasPlayer 0x608ee0 / GetPlayer 0x609010 again,
-// as the original does. Uninitialized stack data (the 2026-12-04 rule):
-// the original stores onlyAcks, takeSequence and deliver as bytes and
-// passes them as dwords whose upper three bytes are leftovers of its frame;
-// ours passes them zero-extended. Every receiver reads the low byte only
-// (ReceiveBlock's flag, HandleBlockMessages' updatePlayer and deliver, and
-// deliver on through OnOpenConnection, ReceivedOpenConnection and Answer).
-// Exceptions of other types pass; the original's unwinding (FuncInfo
-// 0x68d4d0) then destroys the blocks (0x6014b0) and vMsgs (0x609940), as
-// ours does in __finally blocks. A null exception pointer is not deleted.
+// The receiving side of the lobby protocol: takes a block of messages a player sent, checks it with the message handler
+// and hands its messages out (Dirk\protocol.cpp).
 
 #include "game/net/protocol_player_state.h"
 #include "game/net/lobby_errors_layout.h"
@@ -122,7 +12,6 @@
 #include "game/net/socket_address.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -131,16 +20,12 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
 namespace s3re::game {
 
 namespace {
 
 using lobby_protocol::IdVector;
 using lobby_protocol::MessageVector;
-
-// The listener's (Lobby::CLMMessageHandler) slots.
 
 // Message ids (the first header byte).
 constexpr std::uint8_t kIdAcknowledge = 0;       // CLMAcknowledgeMessages
@@ -158,11 +43,9 @@ constexpr std::int32_t kLineFilterEnd = 2017;
 constexpr std::int32_t kLineGuaranteed = 1910;
 constexpr std::int32_t kLineFirstIdIs1 = 1911;
 
-bool Low(std::uint32_t al) { return static_cast<std::uint8_t>(al) != 0; }
+bool KnowsPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) { return self->HasPlayer(key); }
 
-bool KnowsPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) { return Low(self->HasPlayer(key)); }
-
-// &vMsgs[i]: the index check, then the element (the block re-read).
+// vMsgs[i], checked.
 framework::CLMGeneric* MessageAt(MessageVector* messages, std::uint32_t i) {
     return &messages->At(static_cast<std::int32_t>(i));
 }
@@ -171,34 +54,31 @@ std::uint8_t IdAt(MessageVector* messages, std::uint32_t i) {
     return static_cast<std::uint8_t>((MessageAt(messages, i))->GetId());
 }
 
-// vMsgs = msg->GetMessages(), through a temporary vector.
+// The block's messages.
 void TakeMessages(framework::CLMMessageBlock* msg, MessageVector* messages) { *messages = msg->GetMessages(); }
 
-// 0x608627..0x6086b3: an acknowledgement's id list, read and dropped.
+// An acknowledgement's id list, read and dropped.
 void ReadIdList(framework::CLMGeneric* message) { message->ReadDwordList(); }
 
 }  // namespace
 
-// Purpose: Checks a block of messages a lobby player sent before it is
-// processed: the player's connection must be open, the message handler must
-// accept the block and each message, and a player without a protocol may
-// not send acknowledgements or a close; the block's messages are stored in
-// `messages`.
+// Checks a block of messages a lobby player sent before it is processed: the player's connection must be open, the
+// message handler must accept the block and each message, and a player without a protocol may not send acknowledgements
+// or a close; the block's messages are stored in `messages`.
 void lobby_protocol::LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::SocketAddress* key,
                                                         framework::CLMMessageBlock* msg,
                                                         s3re::game::lobby_protocol::MessageVector* messages) {
     const auto* const p = this;
-    if (KnowsPlayer(this, key) && Low(GetPlayer(key)->IsClosedOrIdle())) {
+    if (KnowsPlayer(this, key) && GetPlayer(key)->IsClosedOrIdle()) {
         protocol::CheckFailed(texts::kProtocolNotClosed, kLineNotClosed);
     }
-    if (!Low(p->listener->FilterMessageBegin(msg))) {
+    if (!p->listener->FilterMessageBegin(msg)) {
         protocol::CheckFailed(texts::kFilterMessageBegin, kLineFilterBegin);
     }
     TakeMessages(msg, messages);
     for (std::uint32_t i = 0; i < messages->size(); ++i) {
         if (!KnowsPlayer(this, key)) {
-            // 0x6085c9..0x608882: ids 0 and 3 need the player's protocol
-            // (the id is fetched again for every test, as the original does).
+            // Ids 0 and 3 need the player's protocol.
             const bool refused = IdAt(messages, i) == kIdAcknowledge || IdAt(messages, i) == kIdCloseConnection;
             if (refused) {
                 if (IdAt(messages, i) == kIdAcknowledge) {
@@ -208,12 +88,11 @@ void lobby_protocol::LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::Socke
                                                IdAt(messages, i));
             }
         }
-        if (!Low(p->listener->FilterMessage(msg, MessageAt(messages, i)))) {
+        if (!p->listener->FilterMessage(msg, MessageAt(messages, i))) {
             protocol::CheckFailed(texts::kFilterMessage, kLineFilter);
         }
     }
-    const std::uint32_t ended = p->listener->FilterMessageEnd(msg);
-    if (!Low(ended)) {
+    if (!p->listener->FilterMessageEnd(msg)) {
         protocol::CheckFailed(texts::kFilterMessageEnd, kLineFilterEnd);
     }
 }
@@ -222,25 +101,23 @@ S3RE_METHOD(0x006081b0, lobby_protocol::LobbyProtocol::FilterReceivedBlock);
 
 namespace {
 
-// 0x607a07..0x607a51: vMsgs = msg->GetMessages().
+// The block's messages.
 void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) { *messages = msg->GetMessages(); }
 
 }  // namespace
 
-// Purpose: Hands the messages of a block received from a lobby player to
-// the protocol (acknowledgements, close and open requests) or, when
-// delivering, to the message handler; afterwards the player's protocol
-// learns the block's sequence number and acknowledgement.
+// Hands the messages of a block received from a lobby player to the protocol (acknowledgements, close and open
+// requests) or, when delivering, to the message handler; afterwards the player's protocol learns the block's sequence
+// number and acknowledgement.
 void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::SocketAddress* key,
                                                         s3re::game::framework::CLMMessageBlock* msg,
                                                         s3re::game::lobby_protocol::MessageVector* messages,
-                                                        std::uint32_t haveMessages, std::uint32_t updatePlayer,
-                                                        std::uint32_t* index, std::uint32_t deliver) {
+                                                        bool haveMessages, bool updatePlayer, std::uint32_t* index,
+                                                        bool deliver) {
     const auto* const p = this;
-    const bool delivering = Low(deliver);
     bool minMissingSeen = false;
     std::uint32_t minMissing = 0;  // (read only after an id 1 message set it)
-    if (!Low(haveMessages)) {
+    if (!haveMessages) {
         CopyMessages(msg, messages);
     }
     const std::uint32_t firstId = msg->FirstMessageId();
@@ -253,12 +130,12 @@ void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::Socke
             break;
         case kIdAcknowledge: AcknowledgeMessageIds(key, MessageAt(messages, *index)); break;
         case kIdCloseConnection:
-            if (delivering) {
+            if (deliver) {
                 OnCloseConnection(key, MessageAt(messages, *index));
             }
             break;
         case kIdAdjustTimeout:
-            if (delivering) {
+            if (deliver) {
                 framework::CLMGeneric* const message = MessageAt(messages, *index);
                 const std::uint32_t value = message->FirstDword();
                 p->listener->AdjustTimeout(key, value);
@@ -275,13 +152,13 @@ void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::Socke
             OnOpenConnection(key, MessageAt(messages, *index), deliver);
             break;
         default:
-            if (delivering) {
+            if (deliver) {
                 p->listener->Dispatch(msg, MessageAt(messages, *index));
             }
             break;
         }
     }
-    if (Low(updatePlayer) && KnowsPlayer(this, key)) {
+    if (updatePlayer && KnowsPlayer(this, key)) {
         if (firstId != 0) {
             GetPlayer(key)->TakeInSequence(firstId);
         }
@@ -295,7 +172,7 @@ S3RE_METHOD(0x006079d0, lobby_protocol::LobbyProtocol::HandleBlockMessages);
 
 namespace {
 
-// CPlayerProtocol::GetState(): still opening, not closed on errors
+// PlayerProtocol::GetState: still opening, not closed on errors
 constexpr std::int32_t kStateOpening = 1;
 constexpr std::uint32_t kWithPort = 1;
 
@@ -314,33 +191,29 @@ std::uint32_t PlayerState(lobby_protocol::LobbyProtocol* self, lobby::SocketAddr
     return self->GetPlayer(key)->GetState();
 }
 
-// 0x607862..0x60788c / 0x6078e9..0x607907: unless the player is still opening (state 1),
-// its protocol is closed.
+// Closes the player's protocol unless it is still opening.
 void CloseUnlessOpening(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpening) {
         self->GetPlayer(key)->SetClosed();
     }
 }
 
-// HandleBlockMessages through its address (the flags zero-extended, see
-// the header).
 void HandleMessages(ReceiveFrame* f, framework::CLMMessageBlock* block, bool haveMessages, bool updatePlayer,
-                    std::uint8_t deliver) {
-    f->self->HandleBlockMessages(f->key, block, f->messages, haveMessages ? 1u : 0u, updatePlayer ? 1u : 0u, &f->index,
-                                 deliver);
+                    bool deliver) {
+    f->self->HandleBlockMessages(f->key, block, f->messages, haveMessages, updatePlayer, &f->index, deliver);
 }
 
-// 0x607657..0x607729: the try block.
+// One try.
 void ReceiveOnce(ReceiveFrame* f) {
     f->self->FilterReceivedBlock(f->key, f->block, f->messages);
-    const auto onlyAcks = static_cast<std::uint8_t>(Lobby_MessagesHaveOnlyIds0And1(f->self, f->messages));
-    const bool takeSequence = !KnowsPlayer(f->self, f->key) && onlyAcks == 0;
-    std::uint8_t deliver = 1;
+    const bool onlyAcks = Lobby_MessagesHaveOnlyIds0And1(*f->messages);
+    const bool takeSequence = !KnowsPlayer(f->self, f->key) && !onlyAcks;
+    bool deliver = true;
     if (KnowsPlayer(f->self, f->key)) {
-        deliver = static_cast<std::uint8_t>(f->self->GetPlayer(f->key)->ReceiveBlock(f->block, onlyAcks));
+        deliver = f->self->GetPlayer(f->key)->ReceiveBlock(f->block, onlyAcks);
         f->tookBlock = true;
-        while (Low(f->self->GetPlayer(f->key)->TakeNextBlock(f->held))) {
-            HandleMessages(f, f->held, false, false, 1);
+        while (f->self->GetPlayer(f->key)->TakeNextBlock(f->held)) {
+            HandleMessages(f, f->held, false, false, true);
         }
         f->index = 0;
         f->tookBlock = false;
@@ -348,7 +221,7 @@ void ReceiveOnce(ReceiveFrame* f) {
     HandleMessages(f, f->block, true, takeSequence, deliver);
 }
 
-// 0x60773a..0x60789e: catch (CDataError*).
+// Malformed data.
 void OnDataError(ReceiveFrame* f) {
     lobby::SocketAddress* const address = f->key;
     const std::string text = address->GetText(kWithPort);
@@ -361,20 +234,19 @@ void OnDataError(ReceiveFrame* f) {
     }
 }
 
-// 0x6078a4..0x607919: catch (CSyncError*).
+// Data out of sync.
 void OnSyncError(ReceiveFrame* f) {
     if (!KnowsPlayer(f->self, f->key)) {
         return;
     }
-    if (!f->tookBlock && !Low(f->self->GetPlayer(f->key)->IsIdle_606550())) {
+    if (!f->tookBlock && !f->self->GetPlayer(f->key)->NeedNotHoldBack()) {
         f->self->GetPlayer(f->key)->HoldBackMessagesFrom(f->block, f->index);
         return;
     }
     CloseUnlessOpening(f->self, f->key);
 }
 
-// One pass of the loop: the try block and its catches (in the original's order, FuncInfo 0x68d4d0); true when a
-// CReparseError asks for another pass.
+// One pass of the loop; true when a CReparseError asks for another one.
 bool ReceivePass(ReceiveFrame* f) {
     try {
         ReceiveOnce(f);
@@ -393,10 +265,9 @@ bool ReceivePass(ReceiveFrame* f) {
 
 }  // namespace
 
-// Purpose: Takes a datagram a lobby player sent: the block of messages is
-// checked and handed out (held-back blocks first when the player's protocol
-// has them); a data error closes the player's protocol, a sync error holds
-// the block back or closes it, and a reparse request runs it again.
+// Takes a datagram a lobby player sent: the block of messages is checked and handed out (held-back blocks first when
+// the player's protocol has them); a data error closes the player's protocol, a sync error holds the block back or
+// closes it, and a reparse request runs it again.
 void lobby_protocol::LobbyProtocol::ReceiveData(s3re::game::lobby::SocketAddress* key, const void* data,
                                                 std::uint32_t size) {
     MessageVector messages;

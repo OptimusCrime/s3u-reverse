@@ -1,48 +1,4 @@
-// The waits of Win32::CWin32WaitableBag<CWin32Waitable> (Win32\
-// synchronize.ipp; wip/console-r13), the bag a CWin32Waitable builds for
-// its message-dispatching waits (win32_waitable_wait.cpp). The bag
-// holds the objects in the order they came.
-//
-// Both first collect the waitables' handles (+8).
-//
-// CWin32WaitableBag::WaitForDispatchingMessages (0x0060da30):
-//   (CMessageQueue* queue, timeout, wakeMask) ret 0Ch -> the signalled
-//   waitable. Until one is found: MsgWaitForMultipleObjects(count, handles,
-//   FALSE, timeout, wakeMask) = r. r == count (a message): DebugLog
-//   "MsgWaitFor: Message detected" and queue->ProcessMessage(&code)
-//   (0x60d740); when it returns 1 (WM_QUIT) the code is kept and
-//   PostQuitMessage(code) is called after the loop (the wait goes on).
-//   r == WAIT_TIMEOUT: throws a CTimeout. r > count: if GetLastError() is
-//   not 0, ThrowWin32Error("error check", synchronize.ipp, 260,
-//   GetLastError(), "") (GetLastError called twice). Then the result is the
-//   bag's element r (the last one when r is beyond it; null in an empty
-//   bag, which waits again). The array is deleted at the end; the original's
-//   catch(...) deletes it and rethrows when anything throws in the loop.
-// CWin32WaitableBag::MsgWaitFor (0x0060dcd0): (timeout, wakeMask) ret 8 ->
-//   0 when a message arrived (r == count), else the same checks and the
-//   element r (one wait only).
-// The CTimeout: new 0x18 bytes; when that works, a message string
-//   assigned from two temporaries
-//   (string("CWin32Waitable::WaitForXYZ") 0x407a50 and string(that, 0,
-//   npos) 0x4078a0; allocators: timeout's and queue's high bytes, in
-//   MsgWaitFor timeout's and an uninitialized byte of the frame, ours 0),
-//   CTimeout(message, 1) 0x615120; thrown (ThrowInfo 0x674f38) and the
-//   message destroyed by the unwind. The original's unwind map also
-//   deletes the new block if a string constructor throws (only out of
-//   memory); ours doesn't.
-//
-// CWin32WaitableBag::WaitFor (0x00463100, Win32\synchronize.ipp; was the
-//   passthrough of --fast until s5): (timeout, throwOnTimeout) ret 8 ->
-//   the signalled waitable. WaitForMultipleObjects(count, handles, FALSE,
-//   timeout) = r (no message case). r == WAIT_TIMEOUT: when the low byte of
-//   throwOnTimeout is set, throws the CTimeout,
-// else returns null. Otherwise the same checks as MsgWaitFor: r >=
-//   count checks the last error, then the element r (this copy names the
-//   file "Win32\synchronize.ipp", 0x698fa0, not the full path). The array is deleted
-//   at the end (catch(...): deleted, rethrown). CLogicThread::Step waits
-//   for its tick with it; the --fast tooling (tooling/fast.cpp) owns the
-//   hook and calls this.
-//
+// The waits for several objects at once.
 
 #include "game/framework/win32_throwers.h"
 #include "game/framework/win32_waitable_bag.h"
@@ -52,7 +8,6 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/strings.h"
 #include "system/program.h"
@@ -77,8 +32,7 @@ constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
 constexpr std::uint32_t kLineErrorCheck = 260;
 constexpr std::uint32_t kProcessMessageQuit = 1;  // ProcessMessage: WM_QUIT came
 
-// 0x60da61..0x60daf8: the array of the waitables' handles.
-// `file`: the source file name the inlined copy names (two copies).
+// The waitables' handles.
 std::vector<Win32Handle> CollectHandles(CWaitableBag* bag) {
     std::vector<Win32Handle> handles;
     for (const CWin32Waitable* const waitable : *bag) {
@@ -87,11 +41,9 @@ std::vector<Win32Handle> CollectHandles(CWaitableBag* bag) {
     return handles;
 }
 
-// 0x60db66..0x60dc0e
 [[noreturn]] void ThrowWaitTimeout() { throw new framework::CTimeout(texts::kWaitForXYZ.c_str()); }
 
-// 0x60dc13..0x60dc79: a failed wait (r beyond the handles) throws the last
-// error, if there is one.
+// A failed wait (a result beyond the handles) throws the last error, if there is one.
 void CheckLastError(const char* file) {
     if (LastSystemError() == 0) {
         return;
@@ -118,9 +70,8 @@ std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uin
 
 }  // namespace
 
-// Purpose: Waits until one of the waitables in the bag is signalled while
-// handing the window messages that arrive meanwhile to the message queue;
-// returns that waitable.
+// Waits until one of the waitables in the bag is signalled while handing the window messages that arrive meanwhile to
+// the message queue; returns that waitable.
 CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag* self, framework::CMessageQueue* queue,
                                                                    std::uint32_t timeout, std::uint32_t wakeMask) {
     const std::vector<Win32Handle> handles = CollectHandles(self);
@@ -146,8 +97,8 @@ CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag*
     return result;
 }
 
-// Purpose: Waits once until one of the waitables in the bag is signalled
-// (returns it) or a window message arrives (returns 0).
+// Waits once until one of the waitables in the bag is signalled (returns it) or a window message arrives (returns
+// null).
 CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint32_t timeout, std::uint32_t wakeMask) {
     const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
@@ -158,16 +109,14 @@ CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint
     return result;
 }
 
-// Purpose: Waits until one of the waitables in the bag is signalled and
-// returns it; on a timeout throws a CTimeout or returns null. The logic
-// thread waits for its next tick with it.
-CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, std::uint32_t timeout,
-                                                std::uint32_t throwOnTimeout) {
+// Waits until one of the waitables in the bag is signalled and returns it; on a timeout throws a CTimeout or returns
+// null. The logic thread waits for its next tick with it.
+CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, std::uint32_t timeout, bool throwOnTimeout) {
     const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
     const std::uint32_t r = WaitForSeveral(self->size(), handles.data(), 0, timeout);
     if (r == kWaitTimeout) {
-        if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
+        if (throwOnTimeout) {
             ThrowWaitTimeout();
         }
     } else {

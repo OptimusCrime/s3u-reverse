@@ -114,9 +114,7 @@ void LogOnce(const char* what, std::uint32_t value) {
     S3RE_LOG("display: %s (0x%x) is not provided", what, value);
 }
 
-// ---------------------------------------------------------------------------
-// Pixels
-// ---------------------------------------------------------------------------
+// --- Pixels
 
 // What NewDrawingPicture is told (a BITMAPINFO).
 struct BitmapInfo {
@@ -188,9 +186,7 @@ void ClearDesc(ddraw::SurfaceDesc* desc) {
     std::memset(&desc->flags, 0, sizeof(*desc) - offsetof(ddraw::SurfaceDesc, flags));
 }
 
-// ---------------------------------------------------------------------------
-// Surfaces
-// ---------------------------------------------------------------------------
+// --- Surfaces
 
 class Surface final : public ddraw::Surface {
 public:
@@ -543,9 +539,7 @@ private:
     std::map<Guid, Data, GuidLess> data_;
 };
 
-// ---------------------------------------------------------------------------
-// IDirectDraw2
-// ---------------------------------------------------------------------------
+// --- IDirectDraw2
 
 class DirectDraw final : public ddraw::DirectDraw {
 public:

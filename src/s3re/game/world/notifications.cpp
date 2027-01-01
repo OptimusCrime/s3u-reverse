@@ -6,7 +6,7 @@
 // starts (even when the list was full).
 
 #include "game/environment/map_effects.h"
-#include "game/framework/folded_getters.h"
+#include "game/class_types.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/replacements.h"
@@ -37,7 +37,7 @@ void CGameData::NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std:
         return;
     }
     const NotificationKind& kind = g_notificationKinds[type];
-    const auto setting = static_cast<std::int32_t>(GameConfig_NotificationLevel(&g_config));
+    const auto setting = static_cast<std::int32_t>(g_config->NotificationLevel());
     if (kind.level < 9 - setting) {
         return;
     }

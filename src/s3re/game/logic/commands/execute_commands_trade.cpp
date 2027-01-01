@@ -1,41 +1,25 @@
-// Part of CLogicThread::ExecuteCommands (0x535990), see execute_commands.h:
-// the trade route of harbours and marketplaces (command 0x12) and the
-// production of the war machine workshops and the shipyard (0x13).
+// The trade route of harbours and marketplaces (command 0x12) and the production of the war machine workshops and the
+// shipyard (0x13); part of CLogicThread::ExecuteCommands (execute_commands.h).
 //
-// SetTradeRoute (0x12, 0x5377cf..0x538589). Payload: player, kind,
-// building (word), then per kind. A finished harbour (33) or marketplace
-// (34), of any owner (the player only decides the UI refresh), changes its
-// Trade record (Building +0x34):
-//   2      mode (+0x01) = payload byte 4
+// SetTradeRoute. Payload: player, kind, building (word), then per kind. A finished harbour (33) or marketplace (34), of
+// any owner (the player only decides the UI refresh), changes its Trade record:
+//   2      mode = payload byte 4
 //   3      the route is cleared (all four points 0xffff)
 //   4..6   route point kind - 4 = (x, y) (words at payload 4, 6), unless
 //          another point already is that tile. A marketplace needs the tile
-//          in the walk region (Tile +0x10) of its door; a harbour (with a
-//          landing direction, +0x22) needs it in the area (Tile +0x14) of
-//          the water tile two steps from its work tile against the landing
-//          direction.
+//          in the walk region of its door; a harbour (with a landing
+//          direction) needs it in the area of the water tile two steps from
+//          its work tile against the landing direction.
 //   7      the end point: marketplace as above (the three points cleared);
-//          a harbour takes the first tile around (x, y) (MapOffset table,
-//          distance up to 20) on the map in that water area, if (x, y) has
-//          a walk region at all.
-//   8..11  orders of the trade menu line payload byte 4 (goods type from
-//          table 0x659414; Trade +0x12): 8 = 100, 9 = 0, 10 += byte 5 (up to
-//          100), 11 -= byte 5 (down to 0).
-// Then, if the player is the local player with the building menu (4) on a
-// trade page (special menu 4..13), the UI is refreshed, and for kinds 3..7
-// on the selected building its route overlay is drawn again
-// (DrawBuildingRouteOverlay 0x5236b0).
+//          a harbour takes the first tile around (x, y) (distance up to 20)
+//          on the map in that water area, if (x, y) has a walk region at all.
+//   8..11  orders of the trade menu line payload byte 4: 8 = 100, 9 = 0,
+//          10 += byte 5 (up to 100), 11 -= byte 5 (down to 0).
 //
-// SetWorkshopProduction (0x13, 0x53858a..0x53888d). Payload: player, value,
-// building (word). Value 0 stops: the state (+0x1f), the extra-tiles byte
-// (+0x20) and the wanted inputs (+0x1a..+0x1c) are cleared, after
-// ReleaseBuildingExtraTiles (0x4dda10) if the production was running with
-// its tiles taken. Otherwise value = kind (high nibble) + race (low
-// nibble, must be the player's race): a finished workshop of the player
-// (31, 47, 48, 50) starts kind 0x10 or 0x20, a finished shipyard (32, of
-// any owner) with a slipway (+0x22) kind 0x30 or 0x40 (the ship type), if
-// idle: state = kind + race, extra tiles 0xff. Then a UI refresh for the
-// local player in the building menu on special menus 14..16.
+// SetWorkshopProduction. Payload: player, value, building (word). Value 0 stops the production. Otherwise value = kind
+// (high nibble) + race (low nibble, must be the player's race): a finished, idle workshop of the player (31, 47, 48,
+// 50) starts kind 0x10 or 0x20, a finished shipyard (32, of any owner) with a slipway kind 0x30 or 0x40 (the ship
+// type).
 
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
@@ -127,8 +111,8 @@ bool InDoorRegion(CGameData* world, const Building& building, std::uint32_t x, s
     return TileAt(world, building.door_x, building.door_y).walk_region == TileAt(world, x, y).walk_region;
 }
 
-// 0x537a65..0x537ad3: the water tile two steps from a harbour's work tile,
-// against its landing direction (whose area a route tile must share).
+// The water tile two steps from a harbour's work tile, against its landing direction (whose area a route tile must
+// share) (0x537a65).
 void HarbourWater(Run& run, std::uint32_t number, std::uint32_t& waterX, std::uint32_t& waterY) {
     const Building& building = BuildingAt(run.world(), number);
     const std::uint32_t direction = (static_cast<std::uint32_t>(building.dock_direction) + 3) % kDirectionCount;

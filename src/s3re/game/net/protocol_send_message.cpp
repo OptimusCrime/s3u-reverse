@@ -1,32 +1,5 @@
-// Lobby::CLobbyProtocol::SendProtocolMessage (0x00606ff0, Dirk\protocol.cpp; was
-// Lobby_sub_606ff0; r19-part7; our name): (key, const CLMGeneric* message,
-// bool direct) ret 0Ch, on a Lobby::CLobbyProtocol (its player index, a
-// WCValOrderedVector<CPlayerIndex> of 12-byte entries {vtable, key,
-// CPlayerProtocol*}, at +0x20, length +0x34; the listener at +0x3c; the
-// statistics below). 19 callers; EAX: callers ignore it.
-//
-// A local CLMMessageBlock(key, 0) 0x601370. Then:
-// - key not 0: the statistics: bytes[GetId] (+0x4c + 4 * id) += GetSize,
-//   count[GetId] (+0x450 + 4 * id) += 1 (GetId 0x6021a0, GetSize 0x6021b0).
-//   - direct: the message is appended to the block (0x6017f0); +0x48 +=
-//     block size (0x601550), +0x44c += block size (again), +0x850 += 1; the
-//     listener's slot 0 (&block).
-//   - otherwise: +0x48 += GetSize; the player is looked up: a
-//     CPlayerIndex(key) 0x6065f0, index = 0, the vector's slot 3 (+0xc;
-//     (&probe, 1, &index)) unless the vector is empty; not found (or empty):
-//     -1; the probe destroyed (0x606950). The entry at the inlined checked
-//     index (containers::Vector::At with bare_resize(1) 0x60a820): its
-//     protocol's Send(message) 0x6051a0.
-// - key 0 (to every player): for i = 0 while i < length (unsigned): the
-//   same statistics, +0x48 += GetSize, entry i's protocol's Send(message)
-//   (the inlined checked index cannot leave the range inside the loop; its
-//   out-of-range code, with an inlined resize of its own, is left out).
-// The block destroyed (0x6014b0). The original's unwinding (FuncInfo
-// 0x68ccd8) destroys the probe (0x606950) and the block (0x6014b0); ours
-// does the same in __finally blocks. The library's empty error-hook calls
-// (0x59f200) are left out.
+// Sending a message of the lobby protocol (Dirk\protocol.cpp).
 
-#include "game/framework/virtuals.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -39,7 +12,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here.
 namespace s3re::game {
 
 namespace {
@@ -47,9 +19,7 @@ namespace {
 using lobby_protocol::LobbyProtocol;
 using lobby_protocol::PlayerIndex;
 
-// The per-id statistics of one message sent. The original calls GetId
-// before GetSize (0x607031, 0x607041); the order is spelled out, as the
-// compiler may evaluate `bytes[GetId()] += GetSize()` either way.
+// The per-id statistics of one message sent.
 void CountMessage(LobbyProtocol* self, framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xff;
     self->bytesById[id] += message->GetSize();
@@ -60,7 +30,7 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, const framework::CLMG
     self->players[index].protocol->Send(message);
 }
 
-// The index of the player `key` in the index (-1: none).
+// The position of the player `key` in the index (-1: none).
 std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     const PlayerIndex probe(key);
     return self->players.IndexOf(probe);
@@ -91,15 +61,13 @@ void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, fra
 
 }  // namespace
 
-// Purpose: Sends a lobby protocol message to one player (queued in its
-// protocol, or directly as a block through the listener) or to every
-// player (key 0), counting the bytes and messages sent per message id.
-std::uint32_t lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key,
-                                                                 s3re::game::framework::CLMGeneric* message,
-                                                                 std::uint32_t direct) {
+// Sends a lobby protocol message to one player (queued in its protocol, or directly as a block through the listener) or
+// to every player (key 0), counting the bytes and messages sent per message id.
+void lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key,
+                                                        s3re::game::framework::CLMGeneric* message,
+                                                        std::uint32_t direct) {
     framework::CLMMessageBlock block(key, 0);
     SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0, &block);
-    return 0;
 }
 
 S3RE_METHOD(0x00606ff0, lobby_protocol::LobbyProtocol::SendProtocolMessage);

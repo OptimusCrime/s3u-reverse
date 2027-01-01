@@ -261,7 +261,7 @@ std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t, std::uint32_
 //   7 +0x144 = -1, a new CConnectionDialog(resources, this, +0xf0, 1) in
 //     state 2.
 //   8 +0x144 = -1, a new CLogonDialog(resources, this, +0xf0,
-//     GameConfig::Byte6C, 0, "", "", 0, 1) in state 6.
+//     GameConfig::FirstLogon, 0, "", "", 0, 1) in state 6.
 //   10 (a savegame loaded): when the CD (g_installedCdCopy1 & g_installedCdCopy3) |
 //     g_installedCdCopy4 is present: +0x144 = -1, state 4, ExitMenus(1).
 //   22 +0x144 = -1, SetActualScreen(18) (load game).
@@ -269,7 +269,7 @@ std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t, std::uint32_
 //     4, ExitMenus(1).
 //   24 SetActualScreen(19) (credits).
 //   AL = 1; other codes AL = 0 (the rest of EAX: code - 1).
-// Known differences: code 8 passes Byte6C as a dword whose upper bytes are
+// Known differences: code 8 passes FirstLogon as a dword whose upper bytes are
 // frame leftovers in the original (0 in ours); the original's
 // exception-handling frame destroys its
 // local strings when a callee throws; ours leaks them then (a path where
@@ -324,7 +324,7 @@ void PlayAmazonsIntro(CDrawThread* self) {
 // Code 8 (0x494e5d): the lobby logon.
 void ShowLogon(CDrawThread* self) {
     self->unk144 = kNoMission;
-    const std::uint32_t flag = g_config.get().Byte6C() & 0xff;
+    const std::uint32_t flag = g_config.get().FirstLogon() & 0xff;
     const std::string none;
     self->SetActualScreen(kStateLogon, std::make_unique<CLogonDialog>(self->graphics.get(), self, self->shared, flag, 0,
                                                                       &none, &none, 0));

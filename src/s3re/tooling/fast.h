@@ -24,6 +24,6 @@ void EndFastLogicTicks();
 // (0x463100, thiscall (timeout ms, throw on timeout)), which returns the
 // signalled object; with --fast a poll that reports the timer object
 // (CLogicThread+0x3bc) when nothing is signalled.
-void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, int throwOnTimeout);
+void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, bool throwOnTimeout);
 
 }  // namespace s3re::tooling

@@ -1,32 +1,18 @@
-// CLogicThread::ExecuteCommands (0x00535990): the lockstep executor.
+// CLogicThread::ExecuteCommands: the lockstep executor.
 //
-// Purpose: before each simulation step, executes the commands the network
-// thread sent back for this step (player and computer commands, in the
-// same order on every machine) and asks for the next step. Single player
-// runs it too (CNetBounceThread answers at once). Plan, message types and
-// the command list: re/execute_commands.md; "Commands and lockstep" in
-// CLAUDE.md.
+// Before each simulation step, executes the commands the network thread sent back for this step (player and computer
+// commands, in the same order on every machine) and asks for the next step. Single player runs it too (CNetBounceThread
+// answers at once). Message types and the command list: re/execute_commands.md; "Commands and lockstep" in CLAUDE.md.
 //
-// Shape (thiscall on the CLogicThread, no arguments, EAX used by
-// CLogicThread::Step):
-//   unless step (+0x3b0) is 0, repeat: wait for a message on the
-//   network -> logic queue (+0x3c8, vtable slot 3, timeout from 0x40d0e0(5)),
-//   pop it (byte 2 = its size in bytes) and execute it by type (byte 0):
-//   1 Command (byte 1 = CommandId, payload from byte 4), 2 StepGrant (dword 1
-//   = the last step allowed; ends the loop), 3/4/5/6/8/0x22 network
-//   messages, other types are logged as invalid. After a grant above the
-//   current step, or at step 0, the step counts up and EAX = 1. Then the
-//   0x20 step message {0x20, 0, 8, 0, step} goes to the network (+0x3c4).
-//   A Win32::CTimeout* thrown while waiting ends the function (catch at
-//   0x53b823 deletes it; EAX = 0, no step message).
+// Unless this is step 0: wait for a message, execute it by its type (byte 0), and again until a StepGrant (dword 1 =
+// the last step allowed) ends the loop. After a grant above the current step, or at step 0, the step counts up and the
+// result is 1. Then the step message {0x20, 0, 8, 0, step} asks the network for the next one. When no message comes in
+// time the result is 0 and nothing is sent.
 //
-// The original is one 24 KB function; ours is split into one handler per
-// command (execute_commands.h lists them and their files). This file has
-// the frame and the simple world commands, the spell, and the ship
-// commands.
+// This file has that loop and the simple world commands, the spell, and the ship commands; execute_commands.h lists the
+// others.
 
 #include "game/framework/wait_times.h"
-#include "game/framework/virtuals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "game/call.h"
@@ -49,10 +35,6 @@
 
 #include <cstring>
 #include <memory>
-
-namespace s3re::replay {
-// MessageQueue::Push, recorder and replay)
-}  // namespace s3re::replay
 
 namespace s3re::game {
 
@@ -95,7 +77,7 @@ constexpr std::uint32_t kPromoteFree = 0x80;
 // ------------------------------------------------------------ helpers
 
 std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    // active_settlers[player][group]: the original indexes with player * 10 + group (any bytes).
+    // active_settlers[player][group]: player * 10 + group, any bytes.
     return &world->active_settlers[0][0][0] + (player * 10 + group) * 100;
 }
 std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
@@ -105,7 +87,6 @@ Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildi
 Settler& SettlerAt(CGameData* world, std::uint32_t n) { return *(world->settlers + n); }
 Area& AreaAt(CGameData* world, std::uint32_t n) { return *(world->areas + n); }
 Player& PlayerAt(CGameData* world, std::uint32_t n) { return *(world->players + n); }
-// The tile at (x, y) with the original's 32-bit offset arithmetic.
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) { return TileAtOffset(world, TileOffset(x, y)); }
 
 bool IsMilitaryBuilding(BuildingType type) {
@@ -184,10 +165,7 @@ void SetSettlerGroup(Run& run) {
     const std::uint32_t count = run.Word(2);
     std::uint16_t* settlers = GroupSettlers(world, player, group);
     for (std::uint32_t i = 0; i < count; ++i) {
-        // Settler i is message bytes 8 + 2i, 9 + 2i. A count beyond the
-        // message (more than 124 settlers, which the game's UI never sends)
-        // makes the original read its own stack past the message buffer; we
-        // read zeros there (FrameLocals has no such bytes).
+        // A count beyond the message (more than 124 settlers, which the game's UI never sends) reads zeros.
         const std::size_t at = 4 + 2 * static_cast<std::size_t>(i);
         settlers[i] = static_cast<std::uint16_t>(at + 1 < 4 * kMessageDwords - 4 ? run.Word(at) : 0);
     }
@@ -205,7 +183,7 @@ void SetBuildingWorking(Run& run) {
     const std::uint32_t player = run.Byte(3);
     Building& building = BuildingAt(world, number);
     if (building.owner == player) {
-        // The original adds the byte to the cleared bit 0 (a value above 1 carries into bit 1).
+        // (A value above 1 carries into bit 1.)
         building.request_flags = static_cast<std::uint8_t>((building.request_flags & 0xfe) + working);
         if (working == 0) {
             if (BuildingAt(world, number).buildup != 0) {
@@ -373,7 +351,7 @@ void CastSpell(Run& run) {
     if (static_cast<std::uint32_t>(*(owner.spell_mana + slot)) > static_cast<std::uint32_t>(owner.mana)) {
         return;
     }
-    // g_raceSpells[race][slot], indexed as the original (race * 8 + slot, any values).
+    // g_raceSpells[race][slot], unchecked (race * 8 + slot, any values).
     const std::uint32_t spell = *(&g_raceSpells[0][0] + (static_cast<std::uint32_t>(owner.race) * 8 + slot));
     DebugLog(texts::kGodlyEventRange, spell, g_spellCastRange[spell]);
     world = run.world();
@@ -407,8 +385,8 @@ void UnloadShip(Run& run) {
     if ((water != kTerrainWater5 && water != kTerrainWater6) || ship.passengers == 0) {
         return;
     }
-    // 0x538c67..0x538d37: walk outwards in all six directions at once; in
-    // the first step that reaches a shore tile the last direction that does wins.
+    // Walk outwards in all six directions at once; in the first step that reaches a shore tile the last direction that
+    // does wins (0x538c67).
     std::uint32_t walkX[kDirectionCount];
     std::uint32_t walkY[kDirectionCount];
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
@@ -634,23 +612,22 @@ void UnprioritizeSite(Run& run) {
 
 namespace {
 
-// 0x535a00..0x535a57: waits for the next message and pops it into the frame.
+// Waits for the next message and pops it into the frame (0x535a00).
 void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     constexpr std::uint32_t kWaitKind = 5;
     const std::uint32_t timeout = App_WaitTime(kWaitKind);
     MessageQueue* queue = thread->fromNet;
     queue->WaitForMessage(timeout, 1);
 
-    const auto pop = [&] { return *MessageQueue_Pop(thread->fromNet); };
+    const auto pop = [&] { return *thread->fromNet->Pop(); };
     frame.message.dwords[0] = pop();
-    // Byte 2 of the first dword is the size in bytes (re-read per dword, it doesn't change).
+    // Byte 2 of the first dword is the size in bytes.
     for (std::int32_t i = 1; i < static_cast<std::int32_t>(frame.message.bytes[2] >> 2); ++i) {
         frame.message.dwords[i] = pop();
     }
 }
 
-// 0x535a78: a Command message, by its id (byte 1; jump table 0x53b898,
-// index 0x53b934). Ids without a handler (0, 0x1a, 0x1d..0xf0, 0xf3) do nothing.
+// A Command message, by its id (byte 1). Ids without a handler (0, 0x1a, 0x1d..0xf0, 0xf3) do nothing.
 void ExecuteCommand(Run& run) {
     switch (static_cast<CommandId>(run.Id())) {
     case CommandId::PlaceBuilding: PlaceBuilding(run); return;
@@ -697,9 +674,7 @@ void ExecuteCommand(Run& run) {
     }
 }
 
-// The body of ExecuteCommands up to the step message (inside the
-// original's try block). `stepped` is the original's return value local
-// ([ebp-0x90]).
+// Messages until the step message. `stepped`: whether the step counted up; it keeps its value when waiting throws.
 void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& stepped) {
     Run run{thread, &frame};
     bool advance = thread->step == 0;  // 0x5359fa: the first call only asks for step 1
@@ -739,12 +714,11 @@ void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& st
 
 }  // namespace commands
 
-// Purpose: runs the commands of the next lockstep step (all players' input
-// and the computer players' decisions) and asks the network thread for the
-// step after it; returns 1 when the logic may run a step.
+// Runs the commands of the next lockstep step (all players' input and the computer players' decisions) and asks the
+// network thread for the step after it; returns 1 when the logic may run a step.
 std::uint32_t CLogicThread::ExecuteCommands() {
     commands::FrameLocals frame;
-    // 0x5359b3..0x5359e1: the outgoing messages the frame keeps.
+    // The outgoing messages the frame keeps.
     constexpr std::uint8_t kStepMessage[8] = {Value(NetMessage::StepRequest), 0, 8, 0, 0, 0, 0, 0};
     constexpr std::uint8_t kKillMessage[8] = {Value(NetMessage::KillPlayer), 0, 8, 0, 0, 0, 0, 0};
     std::memcpy(frame.step_message, kStepMessage, sizeof(kStepMessage));

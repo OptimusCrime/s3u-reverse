@@ -21,7 +21,7 @@ void DrawEntryLevel() {
         step = g_skipListRandomBits & kStepMask;
         g_skipListRandomBits = g_skipListRandomBits >> kStepBits;
         g_skipListRandomBitsLeft = g_skipListRandomBitsLeft - 1;
-        if (g_skipListRandomBitsLeft == 0) {
+        if (g_skipListRandomBitsLeft <= 0) {  // (below 0 only without the game's start, in a unit test)
             g_skipListRandomBits = msvc6::Rand();
             g_skipListRandomBitsLeft = kStepsPerNumber;
         }

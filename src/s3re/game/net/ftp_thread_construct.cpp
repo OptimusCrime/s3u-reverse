@@ -1,31 +1,4 @@
-// The constructors of Menus::priv::CFTPThread (Dirk\MenuNetThread.cpp,
-// r20-part3), the thread that downloads files from an FTP server for the
-// lobby (the download dialog, the lobby banner).
-//
-// Layout (re/structs.md has no entry; the destructor 0x466280 is in
-// menu_net_thread.cpp): +0 vbptr (vbtable 0x6574ac: the virtual bases
-// Win32::CThread at +0xa8 and Win32::CMessageQueue at +0xd0), the
-// Win32::CMessagedThread part at +0, a Win32::CInternetConnection at +8, a
-// Win32::CFTPSession at +0x18, +0x2c the owner (the window to notify,
-// probably), strings +0x30 the host and +0x40 the path, +0x50 the file
-// names (WCValOrderedVector<String>), +0x6c the file sizes or indices
-// (WCValOrderedVector<unsigned>), +0x88 / +0x8c (byte) / +0x90 the progress
-// (0), +0x94 the status text ("No problems so far").
-//
-// CFTPThread::CFTPThread (0x00464a10; caller CDownloadDialog's constructor):
-//   thiscall (const String* url, const WCValOrderedVector<String>* files,
-//   const vector<unsigned>* sizes, owner, most derived) ret 0x14.
-// CFTPThread::CFTPThread (0x00464df0; was CFTPThread::CFTPThread_464df0;
-//   caller the lobby banner download 0x448d20): thiscall (const String*
-//   url, unsigned value, owner, most derived) ret 0x10: one file, the
-//   path's last component; DebugLog "FTP: Start downloading file %s" and
-//   "FTP: %s %s %s" (host, directory, file).
-// Both: the virtual bases only as the most derived object; the bases and
-// members; the vtables through the vbtable (with the vtordisp before the
-// CThread part); host = url.substr(6, find("/", 6) - 6) (after "ftp://"),
-// path = url.substr(find("/", 6)). EAX = this.
-// The strings and vectors
-// aren't destroyed when a callee throws (no unwinding; known difference).
+// The constructors of the FTP download thread (Dirk\MenuNetThread.cpp).
 
 #include "containers/vector.h"
 #include "game/framework/thread_layout.h"
@@ -37,7 +10,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -56,7 +28,7 @@ using menus::CFTPThread;
 
 std::size_t FindSlash(const std::string* s, std::size_t from) { return s->find(texts::kSlash.c_str(), from); }
 
-// host = url.substr(6, slash - 6), path = url.substr(slash).
+// "ftp://host/path": the host and, from the slash on, the path.
 void SplitUrl(CFTPThread* ftp, const std::string* url) {
     const std::size_t slash = FindSlash(url, kSchemeLength);
     ftp->host = url->substr(kSchemeLength, slash - kSchemeLength);
@@ -70,12 +42,7 @@ S3RE_METHOD(0x00464df0, menus::CFTPThread::CFTPThread);
 
 namespace menus {
 
-// Purpose: Sets up the lobby's FTP download thread for a list of files on
-// one server (the download dialog): splits the ftp:// address into host
-// and directory and remembers the file names and their sizes.
-// Purpose: Sets up the lobby's FTP download thread for one file given by
-// its full ftp:// address (the lobby banner): host, directory and file
-// name are split off the address.
+// For a list of files on one server (the download dialog): the ftp:// address gives host and directory.
 CFTPThread::CFTPThread(const std::string* url, const containers::Vector<std::string>& filesToLoad,
                        const containers::Vector<std::uint32_t>& sizes, std::uint32_t threadOwner)
     : CThread(0, 0),
@@ -118,7 +85,6 @@ CFTPThread::CFTPThread(const std::string* url, std::uint32_t value, std::uint32_
     DebugLog(texts::kFtpStartDownloading, url->c_str());
     files.Append(file);
     DebugLog(texts::kFtpThreeStrings, host.c_str(), path.c_str(), files.At(0).c_str());
-    // `file` destroyed: erase, then _Tidy(true) inlined.
 }
 
 }  // namespace menus

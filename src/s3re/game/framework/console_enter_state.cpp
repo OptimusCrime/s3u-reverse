@@ -1,60 +1,7 @@
-// CConsoleThread::EnterState (0x00404b60, Dirk\Console.cpp; vtable slot 4,
-// the counterpart of LeaveState slot 5; was CConsoleThread::vf04):
-// thiscall, no arguments, EAX = EnterMenus' or EnterGame's. SetGameState
-// 0x405de0 calls it after the state change (OnStart too). Makes the objects
-// the console thread keeps for its whole life when they are missing, then
-// enters the current state:
-//
-//   g_config.DetectDirectX() (0x411540); without DirectDraw (0x4120d0) or
-//   DirectInput (0x4120f0): DebugLog "DirectX 3.0 nicht installiert",
-//   MessageBoxA(0, "The Settlers III needs at least DirectX 3.0 to run.",
-//   "The Settlers III", MB_ICONHAND), exit(-1);
-//   +0xb2 = HasDirectPlay (0x4120e0), 0: DebugLog "DirectPlay 6.0 nicht
-//   installiert"; g_config.CheckWinsock() (0x4116c0); +0xb3 = Byte39
-//   (0x412100, WinSock works);
-//   +0x48 missing: new(0x34) CEventQueue(0x2000) (0x430780) ("lpConsoleQueue", line 0x132);
-//   +0x54 missing: new(0xc8) CSiedlerMainWindow(this, +0x48) (0x45aca0)
-//     ("lpMainWindow", 0x138); the window's slot 1 (probably Create) with a
-//     std::string "S3" (built through two temporaries, 0x4021c0 / 0x401d60,
-//     then erased and freed inline); g_cdAudio.Init(+8, the window's HWND
-//     (LobbyIdObject::GetId 0x618250)) (0x615520);
-//   +0x58 missing: new(0xc) CDirectDraw(0) (0x5bead0) ("lpDirectDraw",
-//     0x143); its slot 1 (0); IDirectDraw::SetCooperativeLevel(HWND,
-//     DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT = 0x13) (COM
-//     slot 20) and SetDisplayMode(Dword8C, Dword90, Dword94, 0, 0) (slot
-//     21; 0x412350/0x412360/0x412370 on g_config), each failure thrown as
-//     a new CDirectDrawException(hr, name, 1) (inlined like
-//     DirectX::ThrowIfDDFailed 0x405d10, which we call);
-//   +0x5c missing: new(0x24) CDIMouse (0x5ba0d0) ("lpMouse", 0x153);
-//     Initialize (0x5ba230); DISetCooperativeLevel(HWND, DISCL_NONEXCLUSIVE |
-//     DISCL_FOREGROUND = 6) (0x5ba010); DISetProperty(DIPROP_BUFFERSIZE,
-//     {0x14, 0x10, 0, DIPH_DEVICE, 0x80}) (0x5ba0a0); try { DIAcquire
-//     (0x5b9f90) } catch (CDirectInputException* e) { e deleted };
-//     window->SetMouse(+0x5c) (0x4276a0, folded as
-//     CSiedlerMainWindow::SetMouse, folded with CColumn::SetTooltipTextId);
-//   with +0xb2 (DirectPlay):
-//     with +0xb3: a local WCValOrderedVector<String>(10, 5) (vtables
-//       0x655454, 0x655440) = g_config's server list (Object3C 0x412110;
-//       the assignment inlined: resize(0) 0x40a580, base_copy 0x40a380,
-//       grow and length); +0xa8 missing: new(0xb4) CLobbyClient(a copy of
-//       the list by value (0x409c40), &g_applicationGuid) (0x5dc870)
-//       ("lpLobby", 0x16f); +0xac missing: new(0xf30) CLobbyManager(+0xa8)
-//       (0x4506c0) ("lpLobbyManager", 0x175); the list destroyed inline;
-//     +0x9c missing: new(0x9ac) CNetSession (0x46f9c0) ("lpNetSession",
-//       0x17c); Startup (0x5bb630); lobby = IsLobbyConnected (0x5bb800);
-//       g_gameSettings->SetValue80(+0x9c) (0x435a70);
-//   state +0x44: 0 EnterMenus(lobby) (0x405450), 1 EnterGame (0x405630),
-//   else ThrowAssertmentFailed("Invalid GameState", Console.cpp, 0x190).
-//
-// "missing" = the field is 0; a null from operator new skips the
-// constructor and leaves 0, which Win32::ThrowOutOfMemory(name, Console.cpp,
-// line) (0x610960) reports. A constructor that throws frees its block
-// (the original's unwind actions; ours __finally).
-//
-// Left out: the start by a DirectPlay lobby program (IsLobbyConnected, EnterMenus' argument): there are none for ours; and
-// the check for DirectPlay (+0xb2): our network layer is always there.
+// The console thread enters its state, the menus or a game, and makes the objects it keeps for the whole run (the
+// original's Dirk\Console.cpp).
 
-#include "game/framework/main_window_members.h"
+#include "game/class_types.h"
 #include "game/graphics/directx_surface.h"
 #include "host/game_start.h"
 #include "containers/vector.h"
@@ -65,11 +12,9 @@
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/strings.h"
-#include "game/framework/game_new.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/windowing.h"
 #include "game/call.h"
 #include "game/replacements.h"
@@ -90,8 +35,6 @@
 #include <cstring>
 #include <string>
 
-namespace s3re::host {}  // namespace s3re::host
-
 namespace s3re::game {
 
 namespace {
@@ -104,10 +47,6 @@ constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 
-GameConfig* ConfigAddress() { return &g_config.get(); }
-bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-
-// 0x404b8f..0x404bed and 0x405330..0x405358: the DirectX check.
 [[noreturn]] void FailWithoutDirectX() {
     DebugLog(texts::kNoDirectX3);
     AskUser(nullptr, texts::kNeedsDirectX3, texts::kTheSettlers3, kBoxError);
@@ -116,15 +55,14 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 }
 
 void CheckDevices(CConsoleThread* self) {
-    ConfigAddress()->DetectDirectX();
-    if (!AlOf(ConfigAddress()->HasDirectDraw()) || !AlOf(ConfigAddress()->HasDirectInput())) {
+    g_config.get().DetectDirectX();
+    if (!g_config.get().HasDirectDraw() || !g_config.get().HasDirectInput()) {
         FailWithoutDirectX();
     }
-    ConfigAddress()->CheckWinsock();
-    self->winsock_b3 = static_cast<std::uint8_t>(ConfigAddress()->Byte39());
+    g_config.get().CheckWinsock();
+    self->network_works = static_cast<std::uint8_t>(g_config.get().NetworkWorks());
 }
 
-// 0x404bf3..0x404c43.
 void CreateConsoleQueue(CConsoleThread* self) {
     if (self->console_queue != nullptr) {
         return;
@@ -132,13 +70,11 @@ void CreateConsoleQueue(CConsoleThread* self) {
     self->console_queue = std::make_unique<MessageQueue>(kConsoleQueueSize);
 }
 
-// 0x404c9c..0x404db8: the window's slot 1 with the title "S3".
 void CreateWindowWithTitle(CConsoleThread* self) {
     const std::string title = texts::kMainWindowTitle.c_str();
     self->main_window->Create(&title);
 }
 
-// 0x404c48..0x404dd4.
 void CreateMainWindowBody(CConsoleThread* self) {
     if (self->main_window != nullptr) {
         return;
@@ -150,12 +86,6 @@ void CreateMainWindowBody(CConsoleThread* self) {
     g_cdAudio.Init(cdArgument, window);
 }
 
-void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t (*)(std::int32_t, const char*);
-    DirectX_ThrowIfDDFailed(hr, where.c_str());
-}
-
-// 0x404dd7..0x404f04.
 void CreateDirectDraw(CConsoleThread* self) {
     if (self->direct_draw != nullptr) {
         return;
@@ -164,12 +94,12 @@ void CreateDirectDraw(CConsoleThread* self) {
     self->direct_draw->Connect(nullptr);
     const WindowHandle window = self->main_window->GetHandle();
     const auto directDraw = [self] { return self->direct_draw->directDraw; };
-    ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
-                    texts::kDDSetCooperativeLevel);
-    const std::uint32_t bits = ConfigAddress()->ColorBits();  // called in this order
+    DirectX_ThrowIfDDFailed(directDraw()->SetCooperativeLevel(window, kDDSCLFullscreenExclusive),
+                            texts::kDDSetCooperativeLevel.c_str());
+    const std::uint32_t bits = g_config.get().ColorBits();
     const std::uint32_t height = g_config.get().GetDisplayHeight();
     const std::uint32_t width = g_config.get().GetDisplayWidth();
-    ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
+    DirectX_ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode.c_str());
 }
 
 void TryAcquire(CConsoleThread* self) {
@@ -180,7 +110,6 @@ void TryAcquire(CConsoleThread* self) {
     }
 }
 
-// 0x404f09..0x404fc4.
 void CreateMouse(CConsoleThread* self) {
     if (self->mouse != nullptr) {
         return;
@@ -195,14 +124,14 @@ void CreateMouse(CConsoleThread* self) {
     self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
     self->mouse->DISetProperty(framework::BufferSizeProperty(), &bufferSize.header);
     TryAcquire(self);
-    CSiedlerMainWindow_SetMouse(self->main_window.get(), self->mouse.get());
+    self->main_window.get()->SetMouse(self->mouse.get());
 }
 
 }  // namespace
 
 namespace {
 
-// 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
+// The lobby and its manager, which know the index servers of the settings.
 void CreateLobby(CConsoleThread* self) {
     containers::Vector<std::string> servers(g_config->IndexServers());
     if (self->lobby == nullptr) {
@@ -213,7 +142,6 @@ void CreateLobby(CConsoleThread* self) {
     }
 }
 
-// 0x405250..0x4052c8: the network session.
 void CreateNetSession(CConsoleThread* self) {
     self->net_session = std::make_unique<net::NetSession>();
     self->net_session->Startup();
@@ -222,18 +150,16 @@ void CreateNetSession(CConsoleThread* self) {
 
 }  // namespace
 
-// Purpose: Enters the console thread's current state (menus or game):
-// first makes, once, the objects the thread keeps for the whole run (event
-// queue, main window, DirectDraw in full screen, the DirectInput mouse,
-// the lobby client and manager, the network session), ending the game when
-// DirectX 3 is missing.
+// Enters the current state (menus or game). The first time it makes the objects the thread keeps for the whole run: the
+// queue of events, the main window, DirectDraw in full screen, the mouse, the lobby and the network session. Ends the
+// game when DirectX is missing.
 void CConsoleThread::EnterState() {
     CheckDevices(this);
     CreateConsoleQueue(this);
     CreateMainWindowBody(this);
     CreateDirectDraw(this);
     CreateMouse(this);
-    if (winsock_b3 != 0) {
+    if (network_works != 0) {
         CreateLobby(this);
     }
     if (net_session == nullptr) {
@@ -254,7 +180,7 @@ S3RE_METHOD(0x00404b60, CConsoleThread::EnterState);
 
 std::uint32_t CConsoleThread::Initialize() {
     EnterState();
-    return 0;  // (nobody uses the original's EAX)
+    return 0;
 }
 
 }  // namespace s3re::game

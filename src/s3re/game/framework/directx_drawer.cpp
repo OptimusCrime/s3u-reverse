@@ -1,59 +1,13 @@
-// DirectX::CGameDrawer members (DirectX\Gamebase.cpp): the CDirectDraw the
-// game draws with keeps every surface it made in a list (+0x10, so a
-// lost display restores them all), its palettes in another (+0x28), the
-// device and display-mode lists, and the primary surface (+0x78). Also
-// DirectX::CDisplayMode and CGameDrawThread::RequestFullRedraw.
-// Layout: framework::CGameDrawer (framework_layout.h); its own virtual
-// slots used here: 2 (0x08) Destroy, 10 (0x28) set up the display, 11
-// (0x2c) create the surfaces (bool).
-//
-// DirectX::CDisplayMode::CDisplayMode (0x005b6c30): (desc) ret 4: a copy of
-//   the DDSURFACEDESC (0x6c bytes), or zeroes without one. EAX = this.
-// DirectX::CDisplayMode::IsEqual (0x005b6c60): (other) ret 4: the 0x6c
-//   bytes are equal (EAX 1 / 0).
-// ReturnThis (0x005b6c20): EAX = ECX (CreateOnDevice converts its device
-//   argument with it).
-// CGameDrawer::Initialize (0x005b6ed0): (window) ret 4: +0xc = window;
-//   DDDirectDrawEnumerate(EnumDevicesCallback 0x5b7430, this); slot 10;
-//   slot 11 (0). EAX = slot 11's result.
-// CGameDrawer::CreateOnDevice (0x005b6f60) (device) / Connect (0x005b6f90)
-//   (GUID): Connect, then DDEnumDisplayModes(0, 0, this, the display-mode
-//   callback 0x5b7810). EAX = 0.
-// CGameDrawer::Disconnect (0x005b6fc0) (slot 2): CDirectDraw's; frees the
-//   display-mode array (data, capacity, entries = 0; +0x10 kept only when
-//   negative). EAX: what operator delete left (unused).
-// CGameDrawer::AddSurface (0x005b7000): (surface) ret 4: appends it to the
-//   surface list.
-// CGameDrawer::SetPrimarySurface (0x005b7040): (primary) ret 4: appends its
-//   CSurface part (via the vbptr; null stays null) like AddSurface, +0x78 =
-//   primary, g_primarySurfaceRect = the CSurface's RECT (read through the
-//   vbptr again: a null primary would crash). EAX = rect.left.
-// CGameDrawer::RemoveSurface (0x005b70c0): (surface) ret 4: finds the
-//   surface and takes it out (one that isn't listed takes the first one with
-//   it, as in the original: index -1); if it is the primary
-//   surface's CSurface part, +0x78 and g_primarySurfaceRect are cleared.
-//   EAX: 0 then, otherwise that CSurface part (or 0).
-// SetMemberByte7CToOne (0x005b7160): (unused) ret 4: +0x7c = 1; EAX as the
-//   caller had it.
-// CGameDrawer::ReleaseSurfaces (0x005b7170) (slot 5; argument unused):
-//   Release (slot 1) of every listed surface except the primary's CSurface
-//   part, then of the primary's; +0x78 and the rect cleared; every surface
-//   taken off the list and deleted; +0x7c = 0. EAX (0): not a result,
-//   see CDrawer::ReleaseSurfaces (graphics/drawer_surfaces.cpp).
-// CGameDrawer::RestoreSurfaces (0x005b72e0) (slot 4): slot 2 (RestoreIfLost)
-//   of every listed surface. EAX = 0.
-// CGameDrawer::ReleasePalettes (0x005b7390) (slot 6; argument unused):
-//   CPalette::Release of every listed palette. EAX = 0.
-// CGameDrawThread::RequestFullRedraw (0x005b6730): +0x50 = 1 (the next
-//   frame is drawn completely).
+// DirectX::CGameDrawer (the original's DirectX\Gamebase.cpp): the CDirectDraw the game draws with. It keeps every
+// surface it made in a list (so that a lost display restores them all), its palettes in another, the devices and
+// display modes, and the primary surface.
 
 #include "game/framework/directx_devices.h"
-#include "game/framework/directx_drawer.h"
+#include "game/class_types.h"
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/thread_layout.h"
@@ -69,13 +23,6 @@ namespace {
 using framework::CGameDrawer;
 using framework::CSurface;
 
-// Callbacks the drawer hands to DirectDraw.
-
-constexpr std::uint32_t kDisplayModeBytes = sizeof(ddraw::SurfaceDesc);  // 0x6c
-
-// DirectX::CGameDrawThread's flag (re/directx_framework.md): Step passes it
-// to slot 13 (draw a frame) as "full redraw".
-
 CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) { return drawer->primary; }
 
 void ClearPrimaryRect() {
@@ -86,96 +33,63 @@ void ClearPrimaryRect() {
 
 }  // namespace
 
-// ---------------------------------------------------------------------------
-// DirectX::CDisplayMode, ReturnThis
-// ---------------------------------------------------------------------------
-
-S3RE_FUNCTION(0x005b6c30, DirectX_CDisplayMode_Construct);
-
-// Purpose: A display mode record (a DirectDraw surface description), as the
-// drawer collects them from DDEnumDisplayModes.
-ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc) {
-    if (desc != nullptr) {
-        std::memcpy(self, desc, kDisplayModeBytes);
-    } else {
-        std::memset(self, 0, kDisplayModeBytes);
-    }
-    return self;
-}
+// --- DirectX::CDisplayMode
 
 S3RE_METHOD(0x005b6c60, ddraw::SurfaceDesc::operator==);
 
-// Purpose: Compares two display modes (their whole descriptions).
+// Compares two display modes (their whole descriptions).
 bool ddraw::SurfaceDesc::operator==(const SurfaceDesc& other) const {
     return std::memcmp(this, &other, sizeof(other)) == 0;
 }
 
-S3RE_FUNCTION(0x005b6c20, ReturnThis);
-
-// Purpose: Returns its object (a conversion operator the compiler kept as a
-// function; CreateOnDevice turns a device into its GUID with it).
-void* ReturnThis(void* self) { return self; }
-
-// ---------------------------------------------------------------------------
-// DirectX::CGameDrawer
-// ---------------------------------------------------------------------------
+// --- DirectX::CGameDrawer
 
 S3RE_METHOD(0x005b6ed0, framework::CGameDrawer::Initialize);
 
-// Purpose: Starts the drawer for the game window: lists the DirectDraw
-// devices, sets up the display mode (slot 10) and creates the surfaces
-// (slot 11).
+// Starts the drawer for the game window: lists the DirectDraw devices, sets up the display mode and creates the
+// surfaces.
 std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
     window = gameWindow;
-    DirectX_CDirectDraw_DDDirectDrawEnumerate(this, &DirectX_CGameDrawer_EnumDevicesCallback, this);
+    framework::CDirectDraw::DDDirectDrawEnumerate(&DirectX_CGameDrawer_EnumDevicesCallback, this);
     SetConfiguredDisplayMode();
     return CreateSurfaces(0);
 }
 
 namespace {
 
-// Connect's and CreateOnDevice's common part.
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
     self->CDirectDraw::Connect(device);
-    return DirectX_CDirectDraw_DDEnumDisplayModes(self, 0, nullptr, self, &DirectX_CGameDrawer_EnumModesCallback);
+    return self->DDEnumDisplayModes(0, nullptr, self, &DirectX_CGameDrawer_EnumModesCallback);
 }
 
 }  // namespace
 
 S3RE_METHOD(0x005b6f60, framework::CGameDrawer::CreateOnDevice);
 
-// Purpose: Connects to DirectDraw on a chosen device and collects its
-// display modes.
-std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) {
-    void* const guid = ReturnThis(device);
-    return ConnectAndListModes(this, guid);
-}
+// Connects to DirectDraw on a chosen device and collects its display modes.
+std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) { return ConnectAndListModes(this, device); }
 
 S3RE_METHOD(0x005b6f90, framework::CGameDrawer::Connect);
 
-// Purpose: Connects to DirectDraw (a device GUID or the default) and
-// collects the display modes.
-std::uint32_t framework::CGameDrawer::Connect(const void* device) { return ConnectAndListModes(this, device); }
+// Connects to DirectDraw (a device GUID or the default) and collects the display modes.
+void framework::CGameDrawer::Connect(const void* device) { ConnectAndListModes(this, device); }
 
 S3RE_METHOD(0x005b6fc0, framework::CGameDrawer::Disconnect);
 
-// Purpose: Disconnects from DirectDraw and forgets the display modes.
-std::uint32_t framework::CGameDrawer::Disconnect() {
+// Disconnects from DirectDraw and forgets the display modes.
+void framework::CGameDrawer::Disconnect() {
     CDirectDraw::Disconnect();
     modes.Clear();
-    return 0;  // (no caller reads the original's leftover EAX)
 }
 
 S3RE_METHOD(0x005b7000, framework::CGameDrawer::AddSurface);
 
-// Purpose: Registers a surface with the drawer, so it is restored and
-// released with the others.
+// Registers a surface with the drawer, so it is restored and released with the others.
 void framework::CGameDrawer::AddSurface(CSurface* surface) { surfaces.Append(surface); }
 
 S3RE_METHOD(0x005b7040, framework::CGameDrawer::SetPrimarySurface);
 
-// Purpose: Registers the primary (screen) surface and keeps its size as the
-// screen rectangle.
+// Registers the primary (screen) surface and keeps its size as the screen rectangle.
 void framework::CGameDrawer::SetPrimarySurface(framework::CPrimarySurface* primary) {
     CGameDrawer* const drawer = this;
     drawer->surfaces.Append(primary);
@@ -190,34 +104,28 @@ void framework::CGameDrawer::SetPrimarySurface(framework::CPrimarySurface* prima
 
 S3RE_METHOD(0x005b70c0, framework::CGameDrawer::RemoveSurface);
 
-// Purpose: Unregisters a surface (when it is deleted); forgets the primary
-// surface if it was that one. One that isn't in the list takes the first one
-// out, as in the original (the index -1 means the nearest element).
-framework::CSurface* framework::CGameDrawer::RemoveSurface(CSurface* surface) {
+// Unregisters a surface (when it is deleted); forgets the primary surface if it was that one. One that isn't in the
+// list takes the first one out, as in the original (the index -1 means the nearest element).
+void framework::CGameDrawer::RemoveSurface(CSurface* surface) {
     CGameDrawer* const drawer = this;
     drawer->surfaces.RemoveAt(drawer->surfaces.IndexOf(surface));
     CSurface* const primary = PrimaryPartOrNull(drawer);
     if (surface != primary) {
-        return primary;
+        return;
     }
     drawer->primary = nullptr;
     ClearPrimaryRect();
-    return nullptr;
 }
 
-S3RE_FUNCTION(0x005b7160, SetMemberByte7CToOne);
+S3RE_METHOD(0x005b7160, framework::CGameDrawer::MarkSurfacesMade);
 
-// Purpose: Marks the drawer's surfaces as made (the base version of the
-// "create surfaces" slot).
-std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t /*unused*/) {
-    self->surfacesMade = 1;
-    return 0;  // the original leaves EAX as the caller had it
-}
+// Marks the drawer's surfaces as made.
+void framework::CGameDrawer::MarkSurfacesMade() { surfacesMade = 1; }
 
 S3RE_METHOD(0x005b7170, framework::CGameDrawer::ReleaseSurfaces);
 
-// Purpose: Releases and deletes every surface of the drawer (before a
-// display mode change or at the end), the primary surface last.
+// Releases and deletes every surface of the drawer (before a display mode change or at the end), the primary surface
+// last.
 void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
     for (CSurface* const surface : surfaces) {
         if (surface != PrimaryPartOrNull(this)) {
@@ -235,8 +143,7 @@ void framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
 
 S3RE_METHOD(0x005b72e0, framework::CGameDrawer::RestoreSurfaces);
 
-// Purpose: Restores every surface DirectDraw lost (after Alt+Tab or a mode
-// change).
+// Restores every surface DirectDraw lost (after Alt+Tab or a mode change).
 std::uint32_t framework::CGameDrawer::RestoreSurfaces() {
     for (CSurface* const surface : surfaces) {
         surface->RestoreIfLost();
@@ -246,26 +153,22 @@ std::uint32_t framework::CGameDrawer::RestoreSurfaces() {
 
 S3RE_METHOD(0x005b7390, framework::CGameDrawer::ReleasePalettes);
 
-// Purpose: Releases the DirectDraw palette of every palette the drawer
-// keeps.
+// Releases the DirectDraw palette of every palette the drawer keeps.
 std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) {
     for (framework::CPalette* const palette : palettes) {
-        DirectX_CPalette_Release(palette);
+        palette->Release();
     }
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// DirectX::CGameDrawThread
-// ---------------------------------------------------------------------------
+// --- DirectX::CGameDrawThread
 
 S3RE_METHOD(0x005b6730, framework::CGameDrawThread::RequestFullRedraw);
 
-// Purpose: Asks the draw thread to draw the next frame completely (after a
-// display mode change).
+// Asks the draw thread to draw the next frame completely (after a display mode change).
 std::uint32_t framework::CGameDrawThread::RequestFullRedraw() {
     full_redraw = 1;
-    return 0;  // the original leaves EAX as the caller had it
+    return 0;
 }
 
 }  // namespace s3re::game

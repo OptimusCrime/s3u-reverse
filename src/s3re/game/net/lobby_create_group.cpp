@@ -1,4 +1,4 @@
-// CLobbySession::CreateGroup (0x005cab50, Dirk\lobbyclient.cpp).
+// Adding a group to the lobby (Dirk\lobbyclient.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
@@ -13,10 +13,9 @@ namespace s3re::game {
 
 S3RE_METHOD(0x005cab50, lobby::LobbySession::CreateGroup);
 
-// Purpose: asks the lobby server to add a group (probably a new game or
-// chat room) to a parent group.
+// Asks the lobby server to add a group (probably a new game or chat room) to a parent group.
 void lobby::LobbySession::CreateGroup(const lobby::Group* group, const lobby::Group* parent) {
-    const GameLock locked(lock);
+    const GameLock locked(lock.get());
     if (connectionLost != 0) {
         return;
     }

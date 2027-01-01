@@ -1,9 +1,6 @@
 #pragma once
 
-// The WinINet wrappers: an internet handle, the opened internet and the FTP
-// session, real C++ virtual classes (docs/history/virtual_classes_plan.md). RTTI
-// base: Win32::priv::CWininetLoader (empty, no vtable, at +4; its
-// constructor is called by CInternetHandle's).
+// The WinINet wrappers: an internet handle, the opened internet and the FTP session.
 
 #include "msvc6/virtual_class.h"
 
@@ -12,48 +9,52 @@
 
 namespace s3re::game::framework {
 
-// Win32::priv::CWininetLoader: loads wininet.dll the first time one is made
-// (its members are the calls through the loaded functions).
+// Loads wininet.dll the first time one is made.
 struct CWininetLoader {};
 
 struct CInternetHandle : CWininetLoader {
     CInternetHandle(void* internet, std::uint32_t ownsIt);  // 0x618510
     CInternetHandle(const CInternetHandle&) = delete;
     CInternetHandle& operator=(const CInternetHandle&) = delete;  // (Assign)
-    virtual ~CInternetHandle() noexcept(false);                   // slot 0 (0x618540); 0x618560
-    // slot 1 (0x618a20)
+    virtual ~CInternetHandle() noexcept(false);                   // 0x618560
+    // 0x618a20
     virtual std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length);
 
-    // (the vptr)              // +0x00
-    void* handle;              // +0x04 HINTERNET (the empty CWininetLoader base shares the address)
-    std::uint8_t owns;         // +0x08 closed by Close
-    std::uint8_t pad09[3];     // +0x09
-    std::uint32_t lastStatus;  // +0x0c the last status the status callback reported
+    void* handle;       // HINTERNET (the empty CWininetLoader base shares the address)
+    std::uint8_t owns;  // closed by Close
+    std::uint8_t pad09[3];
+    std::uint32_t lastStatus;  // the last status the status callback reported
 
-    CInternetHandle* Assign(CInternetHandle* other);
-    std::uint32_t Attach(void* handle, std::uint32_t owns);
-    std::uint32_t Close();
+    void Assign(CInternetHandle* other);
+    void Attach(void* handle, std::uint32_t owns);
+    void Close();
 
     void* GetHandle() const;
 };
 
-// Win32::CInternetConnection: the opened internet. It and CFTPSession have
-// no destructor of their own (slot 0 is 0x618a70 for both).
+struct CFTPSession;
+
+// The opened internet.
 struct CInternetConnection : CInternetHandle {
     CInternetConnection();  // 0x618a50
+    void Open(const char* agent, std::uint32_t accessType, const char* proxy, const char* proxyBypass,
+              std::uint32_t flags);
+    framework::CFTPSession FTPConnect(const char* server, std::uint32_t port, const char* user, const char* password,
+                                      std::uint32_t flags);
 };
 
-// Win32::CFTPSession (0x14 bytes).
+// An FTP session.
 struct CFTPSession : CInternetHandle {
     explicit CFTPSession(void* internet);  // 0x619110
-    // slot 1 (0x619560)
+    // 0x619560
     std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length) override;
 
-    // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
+    // download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
     std::uint32_t bytesReceived;
 
-    std::uint32_t GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes,
-                          std::uint32_t flags);
+    void GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes,
+                 std::uint32_t flags);
+    std::uint32_t BytesReceived() const;
 };
 
 }  // namespace s3re::game::framework

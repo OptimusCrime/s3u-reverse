@@ -1,31 +1,7 @@
-// The game-end check: CLogicThread::CheckGameEnd (0x00511c50), called by
-// CLogicThread::Step (0x53db30) every step unless g_gameOutcome is already
-// decided or g_worldUpdateDisabled is set.
-//
-// Every 50 game ticks (tick - this+0x24c >= 50, unsigned) and only while
-// g_gameOutcome is -1, it stores the tick in this+0x24c and decides the game:
-// - New game objectives on (world+0x1195dcc) and the game tick >= the
-//   objectives' time (minutes at world+0x2d248, * 60000 >> 6 unsigned):
-//   sets world+0x2d250 (counters_disabled) and g_gameOutcome =
-//   CGameData::DecideNgoOutcome (0x4ffc80; 1 won, 0 lost, 2 drawn).
-// - Otherwise per campaign mission (g_campaignMission, a jump table of 100
-//   entries at 0x514424): no campaign (0) and several missions use the map's
-//   victory conditions (CheckVictoryConditions 0x5145c0); the others have
-//   hard-coded goals (defeat players, hold places, build temples, collect
-//   goods, keep soldiers near a place, ...), written per mission below.
-//   Missions 73..98 and above 99 decide nothing.
-// The result is g_gameOutcome: 1 won, 0 lost, -1 not decided (Step then
-// sends command 0xfd "won" or 0xfc "lost" for the local player); AL returns
-// its low byte (0xff when the check didn't run; Step uses only AL).
-// Some missions also act: missions 34 and 58 open a trade route for an
-// allied marketplace, mission 51 creates a mage and two effect records and
-// gives player 1 mana, missions 67 and 68 keep state in the player records,
-// missions 68 and 69 set g_worldUpdateDisabled when won.
-//
-// The original keeps all point tables on its stack (filled at entry); here
-// they are constant tables. The counts of CountMilitaryBuildings and
-// SumGoldPerPlayer are written for every owner byte (the original has room
-// for 20, real games have owners < 20).
+// The game-end check: the new game objectives, the map's victory conditions, or the campaign mission's own goals,
+// written per mission below (g_campaignMission).
+// The counts of CountMilitaryBuildings and SumGoldPerPlayer are written for every owner byte, hence the arrays of 256
+// entries.
 
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
@@ -53,13 +29,13 @@ using layout::Tile;
 constexpr std::int32_t kWon = 1;
 constexpr std::int32_t kLost = 0;
 constexpr std::int32_t kUndecided = -1;
-constexpr std::uint8_t kNotChecked = 0xff;  // AL when the check didn't run
+constexpr std::uint8_t kNotChecked = 0xff;  // when the check didn't run
 
 constexpr std::uint32_t kCheckInterval = 50;  // game ticks
 constexpr std::uint32_t kMsPerMinute = 60000;
 constexpr std::uint32_t kTickShift = 6;  // 64 ms per tick
 
-// Missions without hard-coded goals decide nothing (jump table entries 73..98, and above 99).
+// Missions without goals of their own decide nothing (73..98, and above 99).
 constexpr std::uint32_t kLastMission = 99;
 
 using Counts = std::int32_t[256];
@@ -181,10 +157,8 @@ std::uint32_t SumLocalAreaGoods(CGameData* world, Good good) {
     return sum;
 }
 
-// Missions 34 and 58: an allied player's marketplace at a place starts
-// trading with the local player: route ends at (endX, endY), 100 of `good`
-// ordered. The original re-reads the building's trade number before every
-// store.
+// Missions 34 and 58: an allied player's marketplace at a place starts trading with the local player: route ends at
+// (endX, endY), 100 of `good` ordered.
 void OpenAlliedMarketplace(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint16_t endX, std::uint16_t endY,
                            Good good) {
     const Tile& tile = world->tiles[x][y];
@@ -239,7 +213,7 @@ void HoldTowers(Check& m, const Point* points, std::uint32_t count) {
     Win();
 }
 
-// --- the places of the missions (x, y), from the original's stack tables
+// --- the places of the missions (x, y)
 constexpr Point kMission2Places[] = {{115, 175}, {65, 150}, {95, 120}, {65, 100}, {130, 80},  {40, 60},
                                      {70, 35},   {190, 95}, {210, 40}, {260, 40}, {300, 40},  {330, 90},
                                      {270, 90},  {210, 90}, {80, 210}, {80, 260}, {115, 310}, {60, 295}};
@@ -466,7 +440,7 @@ void Mission27(Check& m) {
         return;
     }
     CGameData* world = m.World();
-    // The original skips the loop for a count of 0 or 0xffffffff (it tests count + 1 > 1).
+    // A count of 0xffffffff counts nothing either, as in the original.
     if (world->settler_high_water + 1 <= 1) {
         return;
     }
@@ -1233,9 +1207,10 @@ void CheckMission(Check& m, std::uint32_t mission) {
 
 }  // namespace
 
-// Purpose: Decides whether the game is won or lost, every 50 ticks: by the "new game objectives" when their
-// time is up, else by the map's victory conditions or the campaign mission's own goals. The result goes to
-// g_gameOutcome, from which the logic thread announces the end of the game.
+// Decides whether the game is won or lost, every 50 ticks while g_gameOutcome is -1 (undecided): by the "new game
+// objectives" when their time is up, else by the map's victory conditions or the campaign mission's own goals. The
+// result goes to g_gameOutcome (1 won, 0 lost, 2 drawn), from which the logic thread announces the end of the game.
+// Returns the outcome's low byte, 0xff when it wasn't the time.
 std::uint8_t CLogicThread::CheckGameEnd() {
     const std::uint32_t tick = g_gameTick;
     if (tick - last_game_end_check < kCheckInterval || g_gameOutcome != kUndecided) {

@@ -1,8 +1,6 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: menu 4, the selected
-// building's panel (0x52fe70..0x532f4f); BuildingInfoClick in
-// process_events.h.
+// Part of CLogicThread::ProcessEvents (process_events.h): menu 4, the selected building's panel.
 //
-// Purpose: the buttons of the building info menu, for the building
+// The buttons of the building info menu, for the building
 // g_selectedBuilding, by its page (world ui_special_menu; drawn by
 // CDrawer::DrawPanel, graphics/panel_building_info.cpp):
 //   0, 3  the building: a tower or castle's garrison buttons (ChangeGarrison
@@ -48,10 +46,6 @@
 
 #include <initializer_list>
 #include <string>
-
-namespace s3re::game {
-// Our replacements called here.
-}  // namespace s3re::game
 
 namespace s3re::game::events {
 
@@ -211,7 +205,7 @@ bool OnDestroyButton(Run& run, std::int32_t building) {
 
 // ---------------------------------------------------------------- page 1
 
-// 0x52fe9c..0x530003: the destroy confirmation.
+// The destroy confirmation (0x52fe9c).
 void DestroyConfirmPage(Run& run) {
     CGameData* world = run.world();
     const std::int32_t column = run.column;
@@ -270,7 +264,7 @@ void StopAndDestroyButtons(Run& run) {
     }
 }
 
-// 0x530034..0x530379: a war machine workshop.
+// A war machine workshop (0x530034).
 void WorkshopPage(Run& run) {
     CGameData* world = run.world();
     const std::int32_t number = Selected();
@@ -309,7 +303,7 @@ void WorkshopPage(Run& run) {
     }
 }
 
-// 0x530382..0x53072d: the shipyard.
+// The shipyard (0x530382).
 void ShipyardPage(Run& run) {
     CGameData* world = run.world();
     const std::int32_t number = Selected();
@@ -365,18 +359,15 @@ std::int32_t GoodsChoiceAt(std::int32_t column, std::int32_t row) {
     return g_goodsChoiceGrid[index];
 }
 
-// The tile of the last area search: the original keeps it in its frame
-// ([F+0x15c] / [F+0x160], FrameLocals::area_search_x/y) and reads it back
-// when the search doesn't run.
+// The tile of the last area search, kept in the frame (FrameLocals::area_search_x/y) for when the search doesn't run.
 struct SearchTile {
     std::uint32_t x;
     std::uint32_t y;
 };
 
-// 0x530984..0x530a3a: the area of the nearest tile around the building
-// (world offsets up to distance 5) that belongs to one; without one, the
-// last tile searched. With offsets[0].distance > 5 (never in a real game:
-// offsets[0] is the centre) the tile of the previous search.
+// The area of the nearest tile around the building (world offsets up to distance 5) that belongs to one; without one,
+// the last tile searched. With offsets[0].distance > 5 (never in a real game: offsets[0] is the centre) the tile of the
+// previous search (0x530984).
 std::uint16_t NearestArea(Run& run, CGameData* world, std::int32_t number) {
     SearchTile tile{run.frame->area_search_x, run.frame->area_search_y};
     const MapOffset* offset = world->offsets;
@@ -398,12 +389,12 @@ std::uint16_t NearestArea(Run& run, CGameData* world, std::int32_t number) {
             }
         }
     }
-    // The tile number as the original computes it (it wraps for a tile off the map).
+    // (wraps for a tile off the map)
     const auto index = static_cast<std::int32_t>(tile.x * static_cast<std::uint32_t>(layout::kMapRowTiles) + tile.y);
     return (&world->tiles[0][0] + index)->area;
 }
 
-// 0x530748..0x530ace: the storehouse's goods choice.
+// The storehouse's goods choice (0x530748).
 void GoodsChoicePage(Run& run) {
     CGameData* world = run.world();
     CLogicThread* thread = run.thread;
@@ -483,7 +474,7 @@ void SendTradeOrder(Run& run, std::uint8_t kind, std::int32_t amount) {
     RefreshUi(run);
 }
 
-// 0x530ace..0x531427: the trade page of a harbour or marketplace.
+// The trade page of a harbour or marketplace (0x530ace).
 void TradePage(Run& run) {
     CGameData* world = run.world();
     std::int32_t number = Selected();
@@ -598,8 +589,7 @@ void ShowLastMilitaryBuildingText(Run& run) {
     ShowWideMessage(run, wide);
 }
 
-// 0x531466..0x531bff: a finished tower or castle: the garrison buttons
-// (ChangeGarrison ops 1..8) and the destroy button.
+// A finished tower or castle: the garrison buttons (ChangeGarrison ops 1..8) and the destroy button (0x531466).
 void GarrisonButtons(Run& run) {
     CGameData* world = run.world();
     const std::int32_t column = run.column;
@@ -644,9 +634,7 @@ void GarrisonButtons(Run& run) {
         run.thread->tooltip = Tooltip(0x58);
         return;
     }
-    // Per player; an owner >= 20 of a building with a (past the records)
-    // active player is counted past the 20 entries (in the original into
-    // the frame's chat line buffer [F+0x320]), so there is room for all.
+    // Per player, room for every owner byte.
     std::int32_t counts[kOwnerValues];
     run.thread->CountMilitaryBuildings(counts);
     if (counts[world->local_player] == 1) {
@@ -686,8 +674,8 @@ bool HasWorkArea(BuildingType art) {
                          T::Stonecutter, T::Apiary});
 }
 
-// 0x531c04..0x531fca: the working toggle and a site's priority (columns
-// 1..6 / 8..13, rows 23..28), for a site or a building with a toggle.
+// The working toggle and a site's priority (columns 1..6 / 8..13, rows 23..28), for a site or a building with a toggle
+// (0x531c04).
 void WorkingButtons(Run& run) {
     CGameData* world = run.world();
     const std::int32_t column = run.column;
@@ -757,8 +745,7 @@ void WorkingButtons(Run& run) {
     }
 }
 
-// 0x532059..0x532294: the work area button and the buttons of special
-// buildings (columns 17..22, rows 23..28).
+// The work area button and the buttons of special buildings (columns 17..22, rows 23..28) (0x532059).
 void SpecialButtons(Run& run) {
     CGameData* world = run.world();
     if (!In(run.column, 17, 22) || !In(run.row, 23, 28)) {
@@ -823,7 +810,7 @@ constexpr GoodsStatistics kFishStatistics = {9, {{39, 40, 41, 0, 0, 0}, {39, 40,
 // The building material of each race's statistics number 4 (0x532806).
 constexpr Good kRaceMaterial[kRaces] = {Good::Stone, Good::Log, Good::Rice, Good::Honey};
 
-// 0x5323a3..0x532f44: opens the goods statistics.
+// Opens the goods statistics (0x5323a3).
 void OpenGoodsStatistics(Run& run, const GoodsStatistics& statistics) {
     CGameData* world = run.world();
     world->ui_selection_mode = kMenuStatistics;
@@ -840,8 +827,8 @@ void OpenGoodsStatistics(Run& run, const GoodsStatistics& statistics) {
     run.thread->ClearSelection();
 }
 
-// 0x532294..0x532f49: a click on one of the four input goods (rows
-// 82..87, the cells -3..+2 of its column); the last one hit counts.
+// A click on one of the four input goods (rows 82..87, the cells -3..+2 of its column); the last one hit counts
+// (0x532294).
 void InputGoods(Run& run) {
     CGameData* world = run.world();
     const auto column = static_cast<std::uint32_t>(run.column);
@@ -852,7 +839,7 @@ void InputGoods(Run& run) {
             continue;
         }
         const std::int32_t center = g_panelInputColumns[i];
-        // Compared unsigned, as the original does.
+        // (compared unsigned)
         if (column >= static_cast<std::uint32_t>(center - 3) && column <= static_cast<std::uint32_t>(center + 2) &&
             In(run.row, 82, 87) && Selected() != 0 && run.Acting()) {
             clicked = good;
@@ -883,7 +870,7 @@ void InputGoods(Run& run) {
     }
 }
 
-// 0x53142c..0x532f49: pages 0 and 3, the building itself.
+// Pages 0 and 3, the building itself (0x53142c).
 void BuildingPage(Run& run) {
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, Selected());

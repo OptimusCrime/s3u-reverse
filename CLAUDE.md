@@ -374,7 +374,7 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
 
 1. One kind of change at a time, in the style of `docs/coding_style.md`.
 2. Build the portable program; `python tools/format.py` (clang-format); `python tools/inventory.py check`;
-   `build/portable/bin/s3re_tests.exe` (the unit tests, a second).
+   `build/portable/bin/s3re_tests.exe` (the unit tests, seconds; GitHub runs each in a process of its own: a test must not need an earlier one).
 3. `python tools/simulate.py --program build/portable/bin/s3re.exe` (46 games, two minutes); for what is drawn or clicked also
    `check_all_screens.py --portable [names]` and `check_menus.py --portable`; everything before a milestone.
 4. Commit and push; `.github/workflows/checks.yml` then checks the formatting and builds on Linux and macOS (look at its result).

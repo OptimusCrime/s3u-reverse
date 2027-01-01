@@ -203,7 +203,7 @@ void ReplaceIndexServers(containers::Vector<std::string>& servers, const char* s
 namespace {}  // namespace
 
 void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
-    game::config_registry::GameConfig_ReadSettings(self);
+    self->ReadSettings();
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
     if (!server.empty()) {
         auto& servers = self->index_servers;

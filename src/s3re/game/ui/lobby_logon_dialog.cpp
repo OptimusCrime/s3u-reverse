@@ -20,7 +20,7 @@
 //     258) 0x900a4;
 //   CEditControls 0x418820 (rect, string by value, most derived 1): +0x1bc
 //     (348, 200, 472, 224) with a copy of the config's login name
-//     (GameConfig::String14 0x412120; string(x, 0, npos) 0x408cc0), +0x24c
+//     (GameConfig::PlayerName 0x412120; string(x, 0, npos) 0x408cc0), +0x24c
 //     (348, 234, 580, 258) with "" (string(const char*, -1) 0x401a10);
 //   CTextButtons 0x41b640 (&rect, id, a, 0x20001, 1): +0x2dc (220, 270,
 //     320, 294) 0x900a0, +0x370 (480, 270, 580, 294) 0x900a1, +0x404 (372,
@@ -33,7 +33,7 @@
 //   the edits: +0x201 = 1, SetMaxLength(32) 0x418e50, element slot 6 (1);
 //     +0x291 = 1, SetMaxLength(32), +0x293 = 1, element slot 6 (1);
 //   the check box: SetTooltipTextId(0x9013d) 0x418330, SetChecked(the
-//     config's Byte24 0x412270) 0x41aa20;
+//     config's ClanFlag 0x412270) 0x41aa20;
 //   prefill: the edits' SetText(name), SetText(password) 0x418b40, the check
 //     box SetChecked(remember);
 //   +0xf0 SetFormat(0x25) 0x41ca50, SetFontType(7) 0x41ca60;
@@ -85,7 +85,7 @@ constexpr std::uint32_t kTitleFormat = 0x25;
 constexpr std::uint32_t kTitleFont = 7;
 
 // The user name of the last log-on.
-const std::string* StoredLoginName() { return g_config.get().String14(); }
+const std::string* StoredLoginName() { return g_config.get().PlayerName(); }
 
 }  // namespace
 
@@ -125,7 +125,7 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
     // 0x4391e9: the check box; the caller's texts.
     remember_box.SetTooltipTextId(kRememberTooltip);
-    remember_box.SetChecked(g_config.get().Byte24());
+    remember_box.SetChecked(g_config.get().ClanFlag());
     if (prefill != 0) {
         name_edit.SetText(nameText);
         password_edit.SetText(passwordText);

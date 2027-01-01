@@ -32,7 +32,7 @@
 //   slots 4 and 7 (0x470980, 0x470b40).
 // GameSettings::NetIdOfPlayer (0x00434ec0; was GameSetup_sub_434ec0) (id)
 //   ret 4, under the lock: for each player setup (the length re-read) while
-//   nothing is found: its type (GetMemberDword5C 0x49f350, through the
+//   nothing is found: its type (DirkPlayer::Type 0x49f350, through the
 //   index check 0x437950; read a second time when not 1) must be 1 (the
 //   local player) or 2 (computer); then its net player (NetPlayer
 //   0x49fbb0; the setup through the inlined operator[] growing through
@@ -98,7 +98,7 @@ S3RE_METHOD(0x004342a0, GameSettings::AddNetPlayer);
 // Purpose: A network player joined the game setup: give it a free slot
 // (the one saved for it when a savegame is loaded, one in its clan's team,
 // or the first open one) and tell the others; true when it got a slot.
-std::uint8_t GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_t netId) {
+bool GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_t netId) {
     const GameLock locked(&this->lock);
     const std::vector<std::uint8_t> data = player->GetPlayerData();
     lobby::CLMPlayerdata message(data.data(), static_cast<std::uint32_t>(data.size()));
@@ -131,7 +131,7 @@ std::uint8_t GameSettings::AddNetPlayer(framework::CPlayer* player, std::uint32_
     for (const DirkPlayer& setup : player_setups) {
         setup.LogSlot();
     }
-    return added ? 1 : 0;
+    return added;
 }
 
 S3RE_METHOD(0x00434ec0, GameSettings::NetIdOfPlayer);

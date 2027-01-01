@@ -1,25 +1,4 @@
-// The message queue's constructor and destructor (Dirk\eventqueue.cpp,
-// wip/dialog-r11; RTTI class CEventQueue, our MessageQueue in
-// logic_thread_layout.h, Pop / Push in message_queue.cpp). A
-// Win32::CWin32Waitable (vtable +0, its CWin32Handle part at +4) whose handle is
-// the queue's event.
-//
-// CEventQueue::CEventQueue (0x00430780): (capacity) ret 4. CWin32Waitable(0, 0)
-//   0x60bf50 (unwind: ~CWin32Waitable 0x60bfe0 on +4); capacity +0x18;
-//   buffer, read, write, count, event, lock, peak = 0; vtables 0x656b44 /
-//   0x656b38; the buffer = operator new(capacity * 4) (null ->
-//   Win32::ThrowOutOfMemory("lpaQueue", line 14)); the event = new
-//   Win32::CEvent (0x14 bytes, 0x60c510; unwind while it runs: operator
-//   delete; null -> "lpEvent", line 17), Create(0, 0, 0, 0) 0x60c530, its
-//   handle (the folded getter 0x618250 on the event's +4 part) set as the
-//   waitable's (CWin32Handle::Set 0x60bf00(handle, 0) on +4); the lock =
-//   new Win32::CCriticalSection (0x18 bytes, 0x60d650; null ->
-//   "lpCriticalSection", line 23). EAX = this.
-// CEventQueue::~CEventQueue (0x004308e0): `this` is the +4 part (the
-//   scalar deleting destructor 0x4308b0 passes it). Vtables; DebugLog
-//   ("QUEUE: iMaxQueued: %u", peak); the lock destroyed (0x60d660) and
-//   deleted; the event deleted through its +4 part's slot 0 (1); the buffer
-//   deleted; ~CWin32Waitable (unwind too). EAX = its.
+// The message queue's constructor and destructor.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -35,8 +14,7 @@
 
 namespace s3re::game {
 
-// Purpose: Builds a message queue (the ring of command dwords between the
-// logic and network threads) with its event and lock.
+// Builds a message queue (the ring of command dwords between the logic and network threads) with its event and lock.
 MessageQueue::MessageQueue(std::uint32_t capacity_)
     : CWin32Waitable(nullptr, 0), buffer(capacity_), capacity(capacity_), read(0), write(0), count(0), peak(0) {
     event.Create(nullptr, 0, 0, nullptr);

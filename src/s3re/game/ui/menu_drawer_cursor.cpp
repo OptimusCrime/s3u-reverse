@@ -116,7 +116,7 @@ std::uint32_t menus::CDrawer::SetCursor(std::int32_t cursor) {
     if (mouse_surface == nullptr) {
         result = PostWindowsCursor(this, cursor);
     } else if (cursor == kNoCursor) {
-        result = mouse_surface->Hide();
+        mouse_surface->Hide();
     } else {
         result = DrawSoftwareCursor(this, cursor);
     }

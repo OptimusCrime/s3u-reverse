@@ -1,21 +1,17 @@
 #pragma once
 
-// Internal header of CLogicThread::ExecuteCommands (0x535990), our version:
-// the frame (wait, pop, dispatch, step grant) is in execute_commands.cpp,
-// the command handlers are split over
-//   execute_commands.cpp        simple world commands, spells, ships
+// The handlers of CLogicThread::ExecuteCommands (0x535990), which the original has in one function. Analysis and the
+// list of commands: re/execute_commands.md.
+//   execute_commands.cpp        the loop (wait, dispatch, step grant), simple world commands, spells, ships
 //   execute_commands_units.cpp  MoveUnits (0x09, 0x0d..0x0f)
 //   execute_commands_trade.cpp  SetTradeRoute (0x12), SetWorkshopProduction (0x13)
 //   execute_commands_areas.cpp  0x0a, 0x0b, 0x0c, 0x10 (area settings, garrison, carriers)
-//   execute_commands_net.cpp    DestroyBuilding (0x06, with its message), the
-//                               multiplayer/UI commands 0xf2, 0xf4, 0xf7..0xff and
-//                               the network messages 3, 4, 5, 6, 8, 0x22
-// The original is one function. Analysis and the list of commands:
-// re/execute_commands.md.
+//   execute_commands_net.cpp    DestroyBuilding (0x06, with its message), the multiplayer/UI commands
+//                               0xf2, 0xf4, 0xf7..0xff and the network messages 3, 4, 5, 6, 8, 0x22
 
 #include "game/call.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
 #include "game/replacements.h"
 #include "game/world.h"
 
@@ -27,37 +23,27 @@ namespace s3re::game::commands {
 // Largest message: byte 2 (the size in bytes) is at most 255, so 63 dwords.
 constexpr std::size_t kMessageDwords = 64;
 
-// Locals of the original's frame that keep their value from one message to
-// the next (the loop never leaves the frame). A handler that reads a local
-// it didn't write in the same message reads it from here; each such field
-// says which handler sets it.
+// What keeps its value from one message to the next of a call. A handler that reads a field it didn't write for the
+// same message reads what an earlier one left; each such field says which handler sets it.
 struct FrameLocals {
-    // The message being executed ([ebp-0x19c]): a message shorter than the
-    // previous one leaves that message's later bytes in place.
+    // The message being executed: a message shorter than the previous one leaves that message's later bytes in place.
     union {
         std::uint32_t dwords[kMessageDwords];
         std::uint8_t bytes[kMessageDwords * 4];
         struct {
             std::uint8_t header[12];
-            char16_t text[(kMessageDwords * 4 - 12) / 2];  // +0x0c the wide text
+            char16_t text[(kMessageDwords * 4 - 12) / 2];  // the wide text
         } chat;                                            // the chat line message (network message 6)
     } message;
-    // The 0x20 step message pushed at the end ([ebp-0x98]): {0x20, 0, 8, 0, step}.
+    // The step message pushed at the end: {0x20, 0, 8, 0, step}.
     std::uint8_t step_message[8];
-    // The type 5 message the PlayerLost network message (3) pushes ([ebp-0x60]):
-    // {5, player, 8, 0, 0}, byte 1 set per use.
+    // The type 5 message the PlayerLost network message (3) pushes: {5, player, 8, 0, 0}, byte 1 set per use.
     std::uint8_t kill_message[8];
-    // The 0x21 replies to the network ([ebp-0x424]): {0x21, id, 8, ?, player,
-    // ?, ?, ?} (commands 0xf7, 0xfa; network messages 3 and 5). Bytes 3 and
-    // 5..7 are never written: in the original they are uninitialized stack
-    // (not reproducible; ours are 0). Not read by the logic of any machine as
-    // far as known (the commands read byte 4).
+    // The 0x21 replies to the network: {0x21, id, 8, ?, player, ?, ?, ?} (commands 0xf7, 0xfa; network messages 3 and
+    // 5). The bytes marked ? are 0; nobody reads them as far as known.
     std::uint8_t reply_message[8];
-    // ChangeGarrison (0x0c, execute_commands_areas.cpp): the garrison sizes
-    // of the last tower or castle it saw ([ebp-0x54] soldiers, [ebp-0x84]
-    // bowmen). For another building of the player the original reuses them
-    // (from an earlier 0x0c message of the same call, else whatever its stack
-    // held: not reproducible; ours start at 0).
+    // ChangeGarrison (0x0c, execute_commands_areas.cpp): the garrison sizes of the last tower or castle it saw
+    // (soldiers, bowmen), which it uses again for another building of the player (quirk kept).
     std::uint32_t garrison_soldiers;
     std::uint32_t garrison_bowmen;
 };
@@ -77,14 +63,11 @@ struct Run {
     std::uint8_t Id() const { return frame->message.bytes[1]; }
 };
 
-// ---------------------------------------------------------------- callees
-// The S3.EXE addresses of the callees the tests stub.
 namespace callee {
-inline constexpr std::uintptr_t kWaitTime = 0x0040d0e0;  // the wait time of a kind (ECX = 5 here), ms
+inline constexpr std::uintptr_t kWaitTime = 0x0040d0e0;
 }  // namespace callee
 
-// Pushes `dwordCount` dwords of `message` on the logic -> network queue
-// (MessageQueue::Push 0x4309c0 with signal 1).
+// Pushes `dwordCount` dwords of `message` on the logic -> network queue, signalled.
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount);
 
 // ---------------------------------------------------------------- UI refresh

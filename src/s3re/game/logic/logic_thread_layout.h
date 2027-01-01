@@ -1,10 +1,8 @@
 #pragma once
 
-// Fields of the logic thread object (CLogicThread; see "Runtime structure"
-// and "Commands and lockstep" in CLAUDE.md) that our code uses. Only these
-// fields are named; the object is much larger (its size is not known here).
+// The logic thread object (CLogicThread; "Runtime structure" and "Commands and lockstep" in CLAUDE.md; the fields:
+// re/logic_thread.md).
 
-#include "game/framework/virtuals.h"
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/logic/message_line.h"
@@ -19,146 +17,142 @@ namespace s3re::game {
 
 struct CGameData;  // layout.h
 
-// The ring buffer of dwords between the logic thread and the network thread
-// (Push 0x4309c0, Pop 0x430980). Only the fields those two functions and
-// ExecuteCommands use; the object is a Win32 waitable (vtable slot 3 waits
-// for a message).
-// A Win32::CWin32Waitable (RTTI CEventQueue; vtable +0x00, its
-// CWin32Handle part at +0x04 holding the event's handle, the bag at +0x10;
-// the constructor 0x430780 runs CWin32Waitable::CWin32Waitable 0x60bf50 on it).
+// The ring buffer of dwords between two threads (the original's class CEventQueue), with an event for the thread that
+// waits.
 struct MessageQueue : framework::CWin32Waitable {
     explicit MessageQueue(std::uint32_t capacity);  // 0x430780
-    ~MessageQueue() noexcept(false) override;       // 0x4308e0; the handle part's slot 0: 0x4308b0
-    // Until something is in the queue: the number of dwords in it. (Slot 0,
-    // Wait, waits for the event and throws Win32::CTimeout* when nothing came.)
-    virtual std::int32_t WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout);  // slot 3: 0x430ca0
+    ~MessageQueue() noexcept(false) override;       // 0x4308e0
+    // Until something is in the queue: the number of dwords in it. (Wait waits for the event and throws
+    // Win32::CTimeout* when nothing came.)
+    virtual void WaitForMessage(std::uint32_t timeout, bool throwOnTimeout);  // 0x430ca0
+    std::uint32_t* Pop();
+    void Push(const void* data, std::int32_t count, bool signal);
 
-    std::vector<std::uint32_t> buffer;  // +0x14 the ring of dwords
-    std::uint32_t capacity;             // +0x18 a power of two (indexes wrap with capacity - 1)
-    std::uint32_t read;                 // +0x1c index of the next dword Pop returns
-    std::uint32_t write;                // +0x20 index of the next dword Push writes
-    std::int32_t count;                 // +0x24 dwords in the ring
-    framework::CEvent event;            // +0x28 the event Push signals (SetEvent on its handle, +8)
-    framework::CCriticalSection lock;   // +0x2c the CRITICAL_SECTION of both ends
-    std::int32_t peak;                  // +0x30 largest count so far (Push)
+    std::vector<std::uint32_t> buffer;  // the ring of dwords
+    std::uint32_t capacity;             // a power of two (indexes wrap with capacity - 1)
+    std::uint32_t read;                 // index of the next dword Pop returns
+    std::uint32_t write;                // index of the next dword Push writes
+    std::int32_t count;                 // dwords in the ring
+    framework::CEvent event;            // the event Push signals (SetEvent on its handle, +8)
+    framework::CCriticalSection lock;   // the CRITICAL_SECTION of both ends
+    std::int32_t peak;                  // largest count so far (Push)
 };
 
 struct CLogicThread : framework::CGameThread {
     CLogicThread();                            // 0x53c5e0
-    ~CLogicThread() noexcept(false) override;  // 0x53c7d0; the handle part's slot 0: 0x53c7a0
-    void OnStart() override;                   // slot 4: 0x53c9e0
-    void OnExit() override;                    // slot 6: 0x53dab0
-    void Step() override;                      // slot 9: 0x53db30
+    ~CLogicThread() noexcept(false) override;  // 0x53c7d0
+    void OnStart() override;                   // 0x53c9e0
+    void OnExit() override;                    // 0x53dab0
+    void Step() override;                      // 0x53db30
 
-    // +0x044 the mouse position (screen pixels), set by ProcessEvents' MouseMove events;
+    // the mouse position (screen pixels), set by ProcessEvents' MouseMove events;
     //        Step sets both to 1 once FinishInitialising ran (start_state 1)
     std::int32_t mouse_x;
-    std::int32_t mouse_y;  // +0x048
-    // +0x04c set to 1 by ExecuteCommands 0x10 when the local player's carriers became units (new group 0);
+    std::int32_t mouse_y;
+    // set to 1 by ExecuteCommands 0x10 when the local player's carriers became units (new group 0);
     //        ProcessEvents: 1 = a settler group is selected, 2 = scrolling by right drag, 0 otherwise
     std::uint32_t group_selection_changed;
-    // +0x050 the side panel caption's text id: PrepareDrawData 0x51f7f2 hands it to the draw data
+    // the side panel caption's text id: PrepareDrawData 0x51f7f2 hands it to the draw data
     //        (+0x274, -1 = none) and sets -1; OnStart sets -1
     std::int32_t caption_text;
-    // +0x054 the tooltip text (game text id, group 8) of the hovered panel button, set by ProcessEvents' hover event;
+    // the tooltip text (game text id, group 8) of the hovered panel button, set by ProcessEvents' hover event;
     //        PrepareDrawData hands it to the draw data's label (+0x270) and sets -1
     std::uint32_t tooltip;
-    // +0x058 the caption's format (draw data +0x284, with the three values); OnStart sets 0
+    // the caption's format (draw data +0x284, with the three values); OnStart sets 0
     std::int32_t caption_format;
-    std::int32_t caption_args[3];  // +0x05c the caption's values (draw data +0x288)
-    std::int32_t unk068;           // +0x068 OnStart sets 0
-    std::int32_t unk06c;           // +0x06c OnStart sets -1
-    // +0x070 the game tick (copied to g_gameTick at the end of each Step); SaveGame passes it to GameSettings::SaveSetup
+    std::int32_t caption_args[3];  // the caption's values (draw data +0x288)
+    std::int32_t unk068;           // OnStart sets 0
+    std::int32_t unk06c;           // OnStart sets -1
+    // the game tick (copied to g_gameTick at the end of each Step); SaveGame passes it to GameSettings::SaveSetup
     std::uint32_t tick;
-    // +0x074 ProcessEvents calls since the last mouse move; cleared by ClearPendingUiRefresh (ui_state.cpp)
+    // ProcessEvents calls since the last mouse move; cleared by ClearPendingUiRefresh (ui_state.cpp)
     std::uint32_t idle_steps;
-    // +0x078 ProcessEvents: 0 a real event, 1 idle, 2 the hover event, 3 hover pending (events::kHover*)
+    // ProcessEvents: 0 a real event, 1 idle, 2 the hover event, 3 hover pending (events::kHover*)
     std::int32_t hover_state;
-    std::int32_t hover_x;              // +0x07c the mouse position when the hover started
-    std::int32_t hover_y;              // +0x080
-    std::uint32_t pending_ui_refresh;  // +0x084 turned into the world's refresh_ui (ui_state.cpp)
+    std::int32_t hover_x;  // the mouse position when the hover started
+    std::int32_t hover_y;
+    std::uint32_t pending_ui_refresh;  // turned into the world's refresh_ui (ui_state.cpp)
     union {
-        // +0x088: the side panel's values for the menu shown (PrepareDrawData 0x51fb8a..0x521fe1 computes them
+        // the side panel's values for the menu shown (PrepareDrawData 0x51fb8a..0x521fe1 computes them
         // per menu and copies the first panel_value_count to the draw data +0xa4); what each holds depends on
         // the menu and its page (prepare_draw_data.cpp).
         std::int32_t panel_values[(0x218 - 0x88) / 4];
         struct {
-            // +0x088 menus 2 and 3: 1 when an area of the local player is in view (PrepareDrawData 0x521252
+            // menus 2 and 3: 1 when an area of the local player is in view (PrepareDrawData 0x521252
             //        sets +0x88..+0x90; the area menus need it)
             std::int32_t area_in_view;
-            std::int32_t area_high;  // +0x08c that area's number >> 8 (sent as the area word of the area commands)
-            std::int32_t area_low;   // +0x090 that area's number & 0xff
+            std::int32_t area_high;  // that area's number >> 8 (sent as the area word of the area commands)
+            std::int32_t area_low;   // that area's number & 0xff
         };
     };
-    // +0x218 the values PrepareDrawData computed this time (0: none, the last ones are copied again); OnStart sets 0
+    // the values PrepareDrawData computed this time (0: none, the last ones are copied again); OnStart sets 0
     std::uint32_t panel_value_count;
-    std::uint32_t published_panel_values;  // +0x21c the count of the last time (PrepareDrawData); OnStart sets 0
-    // +0x220 Step: 0 runs ticks, 1 paused (no tick; set while g_worldUpdateDisabled), 2 one tick then 1;
+    std::uint32_t published_panel_values;  // the count of the last time (PrepareDrawData); OnStart sets 0
+    // Step: 0 runs ticks, 1 paused (no tick; set while g_worldUpdateDisabled), 2 one tick then 1;
     //        key P (0x50) in single player toggles it (and opens menu 9); most events are ignored while set
     std::uint32_t pause_state;
-    // +0x224 ExecuteCommands 0xf7/0xfa: game tick of the last multiplayer save request (0 = none)
+    // ExecuteCommands 0xf7/0xfa: game tick of the last multiplayer save request (0 = none)
     std::uint32_t save_request_tick;
-    std::uint32_t save_failures;  // +0x228 ExecuteCommands 0xf7/0xf9 (multiplayer save)
-    std::uint32_t save_acks;      // +0x22c ExecuteCommands 0xf7/0xf8: players that saved
-    // +0x230 PrepareDrawData: the draw data's chart request (+0x44) of the last time; while set, the
+    std::uint32_t save_failures;  // ExecuteCommands 0xf7/0xf9 (multiplayer save)
+    std::uint32_t save_acks;      // ExecuteCommands 0xf7/0xf8: players that saved
+    // PrepareDrawData: the draw data's chart request (+0x44) of the last time; while set, the
     //        statistics chart is built again each time
     std::uint32_t chart_shown;
-    std::uint8_t game_finished;     // +0x234 set by FinishGame (it runs once)
-    std::uint8_t player_flags[20];  // +0x235 per player, cleared by ExecuteCommands 0xf2/0xfe/0xff
+    std::uint8_t game_finished;     // set by FinishGame (it runs once)
+    std::uint8_t player_flags[20];  // per player, cleared by ExecuteCommands 0xf2/0xfe/0xff
     std::uint8_t unk249[3];
-    std::uint32_t last_game_end_check;  // +0x24c game tick of the last CheckGameEnd evaluation (every 50 ticks)
-    // +0x250: the save menu's eight slots (menu 7 page 2, ProcessEvents): two MSVC 6
-    // std::strings each, the caption lines DrawPanel shows (ReadSaveSlotInfo's texts).
+    std::uint32_t last_game_end_check;  // game tick of the last CheckGameEnd evaluation (every 50 ticks)
+    // the save menu's eight slots (menu 7 page 2): two caption lines each (ReadSaveSlotInfo's texts).
     std::string save_slot_captions[8][2];
-    // +0x350 per player (null = none); ExecuteCommands 0xfe/0xff create one
+    // per player (null = none); ExecuteCommands 0xfe/0xff create one
     std::unique_ptr<ai::ComputerPlayer> computer_players[20];
-    std::unique_ptr<CGameData> world;  // +0x3a0 the world (CGameData)
+    std::unique_ptr<CGameData> world;  // the world (CGameData)
     std::uint8_t unk3a4[4];
-    std::uint32_t setup_3a8;  // +0x3a8 Setup argument 8 (meaning unknown)
-    // +0x3ac Step: 1 = FinishInitialising due (then 0), 2 = one step without a tick, then 3; no tick while non-zero
+    std::uint32_t setup_3a8;  // Setup argument 8 (meaning unknown)
+    // Step: 1 = FinishInitialising due (then 0), 2 = one step without a tick, then 3; no tick while non-zero
     std::uint32_t start_state;
-    std::uint32_t step;          // +0x3b0 the lockstep step the logic runs next (0 before the first)
-    std::uint32_t granted_step;  // +0x3b4 the last step the network allowed (StepGrant message)
-    std::uint8_t setup_3b8;      // +0x3b8 Setup argument 4 (a byte; meaning unknown)
+    std::uint32_t step;          // the lockstep step the logic runs next (0 before the first)
+    std::uint32_t granted_step;  // the last step the network allowed (StepGrant message)
+    std::uint8_t setup_3b8;      // Setup argument 4 (a byte; meaning unknown)
     std::uint8_t unk3b9[3];
-    framework::CTimer timer;  // +0x3bc the Win32::CTimer of the 64 ms ticks (vtable slot 0: Wait(timeout, throw))
-    // +0x3c0 Setup argument 1: the input events from the draw thread (ProcessEvents pops them, 5 dwords each)
+    framework::CTimer timer;  // for the 64 ms ticks
+    // Setup argument 1: the input events from the draw thread (ProcessEvents pops them, 5 dwords each)
     MessageQueue* ui_events;
-    MessageQueue* toNet;                      // +0x3c4 logic -> network (0x20 step and 0x21 command messages)
-    MessageQueue* fromNet;                    // +0x3c8 network -> logic (the replies)
-    DrawDataSlot* draw_slot;                  // +0x3cc the shared draw-data slot (PublishDrawData exchanges into it)
-    std::unique_ptr<DrawDataView> draw_data;  // +0x3d0 the draw-data buffer being filled (DrawData, 0xc7720 bytes)
-    framework::CEvent* draw_event;            // +0x3d4 event set when new draw data was published
-    framework::CEvent* draw_request_event;    // +0x3d8 event the draw thread sets to ask for new draw data
-    framework::CWaitableBag wait_set;         // +0x3dc Step waits on it (timer, draw request)
-    std::u16string chat_text;                 // +0x3f8 the chat input line (message_lines.cpp)
-    std::uint8_t chat_open;                   // +0x408 1 while the chat input is open (Enter opens and sends it)
+    MessageQueue* toNet;                      // logic -> network (0x20 step and 0x21 command messages)
+    MessageQueue* fromNet;                    // network -> logic (the replies)
+    DrawDataSlot* draw_slot;                  // the shared draw-data slot (PublishDrawData exchanges into it)
+    std::unique_ptr<DrawDataView> draw_data;  // the draw-data buffer being filled (DrawData, 0xc7720 bytes)
+    framework::CEvent* draw_event;            // event set when new draw data was published
+    framework::CEvent* draw_request_event;    // event the draw thread sets to ask for new draw data
+    framework::CWaitableBag wait_set;         // Step waits on it (timer, draw request)
+    std::u16string chat_text;                 // the chat input line (message_lines.cpp)
+    std::uint8_t chat_open;                   // 1 while the chat input is open (Enter opens and sends it)
     std::uint8_t unk409[3];
-    std::uint32_t chat_prompt_length;  // +0x40c characters of the prompt in front of the input
-    std::uint8_t chat_dirty;           // +0x410 1 = redraw the input line
+    std::uint32_t chat_prompt_length;  // characters of the prompt in front of the input
+    std::uint8_t chat_dirty;           // 1 = redraw the input line
     std::uint8_t unk411[3];
-    MessageLine messages[20];          // +0x414 the message lines shown on the screen (a ring)
-    std::int32_t message_count;        // +0x644 (ShowMessage 0x51e440)
-    std::int32_t message_index;        // +0x648 the current line; ClearMessages sets it to message_count - 1
-    std::uint32_t previous_step_time;  // +0x64c timeGetTime of the step before (Step 0x53dc2b)
-    std::uint32_t step_time;           // +0x650 timeGetTime() at the start of the last step
-    std::uint8_t music_stopped;        // +0x654 1 after StopMusic (PlayNextMusicTrack then does nothing)
+    MessageLine messages[20];          // the message lines shown on the screen (a ring)
+    std::int32_t message_count;        // (ShowMessage 0x51e440)
+    std::int32_t message_index;        // the current line; ClearMessages sets it to message_count - 1
+    std::uint32_t previous_step_time;  // timeGetTime of the step before (Step 0x53dc2b)
+    std::uint32_t step_time;           // timeGetTime() at the start of the last step
+    std::uint8_t music_stopped;        // 1 after StopMusic (PlayNextMusicTrack then does nothing)
     std::uint8_t unk655[3];
-    std::int32_t music_track;           // +0x658 index in the playlist of the track playing (-1 before the first)
-    std::int32_t music_fixed_playlist;  // +0x65c StartMusic's playlist; -1 = cycle through the four
-    std::int32_t music_playlist;        // +0x660 the playlist playing (one per race)
-    // +0x664 -10000..0 (hundredths of dB, probably the sound volume): keys 0x6b/0x6d, PrepareDrawData copies it
+    std::int32_t music_track;           // index in the playlist of the track playing (-1 before the first)
+    std::int32_t music_fixed_playlist;  // StartMusic's playlist; -1 = cycle through the four
+    std::int32_t music_playlist;        // the playlist playing (one per race)
+    // -10000..0 (hundredths of dB, probably the sound volume): keys 0x6b/0x6d, PrepareDrawData copies it
     std::int32_t volume;
-    std::uint32_t unk668;         // +0x668 OnStart sets 0
-    lobby::LobbyClient* lobby;    // +0x66c the lobby object (Setup argument 9)
-    CLobbyManager* lobby_client;  // +0x670 the lobby client (Setup argument 10)
-    // +0x674 SendGameStatusToLobby: a winner was reported (sent once unless forced); was unk674
+    std::uint32_t unk668;         // OnStart sets 0
+    lobby::LobbyClient* lobby;    // the lobby object (Setup argument 9)
+    CLobbyManager* lobby_client;  // the lobby client (Setup argument 10)
+    // SendGameStatusToLobby: a winner was reported (sent once unless forced)
     std::uint8_t game_status_sent;
-    // +0x675 set by ExecuteCommands 0xfb when another player's RNG history word (0x7dfb58) differs ("Desync!")
+    // set by ExecuteCommands 0xfb when another player's RNG history word differs ("Desync!")
     std::uint8_t desync_detected;
     std::uint8_t unk676[2];
 
-    std::uint32_t AgeMessages();
+    void AgeMessages();
     std::uint8_t CheckGameEnd();
     void CheckLobbyConnections();
     std::int32_t CheckVictoryConditions();
@@ -176,7 +170,7 @@ struct CLogicThread : framework::CGameThread {
     void ProcessEvents();
     std::uint32_t PublishDrawData();
     bool SaveGame(const std::string* name);
-    void SendGameStatusToLobby(std::uint32_t force);
+    void SendGameStatusToLobby(bool force);
     void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, std::uint32_t a4, DrawDataSlot* a5,
                framework::CEvent* a6, framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
                CLobbyManager* a10);
@@ -186,34 +180,34 @@ struct CLogicThread : framework::CGameThread {
     void SumGoldPerPlayer(std::int32_t* out);
     std::uint32_t SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good,
                                std::int32_t player);
-    std::uint32_t TakeDrawRequest();
+    bool TakeDrawRequest();
     void UpdateLobby();
     void UpdateTutorial();
 
     void AdvanceTutorialStep();
-    std::uint32_t ChatInputChar(std::uint32_t character);
-    std::uint32_t ChatInputKey(std::uint32_t key);
-    CGameData* ClearPendingUiRefresh();
-    CGameData* ClearSelection();
-    std::uint32_t CommitMultiplayerSave();
+    void ChatInputChar(std::uint32_t character);
+    bool ChatInputKey(std::uint32_t key);
+    void ClearPendingUiRefresh();
+    void ClearSelection();
+    bool CommitMultiplayerSave();
     void CountMilitaryBuildings(std::int32_t* out);
-    std::uint32_t DiscardMultiplayerTempSave();
+    bool DiscardMultiplayerTempSave();
     void DrawBuildingRouteOverlay(std::uint32_t building);
     void DrawWorkAreaOverlay(std::uint32_t building);
     void FinishGame();
     std::uint32_t GoodsPriorityPosition(std::uint32_t area, std::uint32_t good);
     void PlayNextMusicTrack();
-    void PrepareDrawData(std::uint32_t force);
-    std::uint32_t PushUiFeedback(std::uint32_t value);
-    std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, std::string* label, std::string* race,
-                                   std::string* date);
-    std::uint32_t SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
+    void PrepareDrawData(bool force);
+    void PushUiFeedback(std::uint32_t value);
+    bool ReadSaveSlotInfo(std::int32_t slot, std::string* label, std::string* race, std::string* date);
+    bool SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
     void SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
-    CGameData* StoreSettlerGroup(std::uint32_t slot);
-    CGameData* UpdateGroupMenu(std::uint32_t group);
+    void StoreSettlerGroup(std::uint32_t slot);
+    void UpdateGroupMenu(std::uint32_t group);
 
     void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
+    void ShowMessage(std::u16string text, std::int32_t kind);
 };
 
 }  // namespace s3re::game

@@ -1,47 +1,7 @@
-// Small members of the framework, Watcom container, UI and graphics classes
-// (batch 27). thiscall (ECX = the object) unless noted; names are ours
-// where the RTTI has none.
-//
-// WCIntVector_Construct (0x004376b0): (capacity, b) ret 8: +4 = 0, vtable
-//   0x655a5c, +0xc = capacity, +0x10 = 0, +8 = new(capacity * 4) (none for
-//   0; capacity = 0 when new fails), +0x14 = 0, +0x18 = b, vtable 0x6559f8.
-//   EAX = this. 20 callers.
-// WCIntVector_Destroy (0x00414590): vtable 0x655a5c; if +8: error hook,
-//   operator delete(+8); vtable 0x655438. EAX = delete's result, or 0.
-// WCUIntVector_Destroy (0x00458590): the same destructor for another
-//   element type (vtable 0x657158 first). 8 callers.
-// WCIntVector_ConstructBare (0x00437730): (capacity) ret 4: the first part
-//   of WCIntVector_Construct only (+4, vtable 0x655a5c, +0xc, +0x10, +8);
-//   EAX = this. 7 callers.
-// Lobby::CLMMessageBlock copy constructor (0x00601470): (other) ret 4: the
-//   block at +4 copy-constructed (0x600e40) from other's, +0x14..+0x20
-//   copied, vtable 0x65d4fc; EAX = this. 9 callers.
-// Lobby_ScaleBy4_44c450 (0x0044c450): stdcall (out, a, b, c, d) ret 14h
-//   (ECX unused): out = {a * 4, b * 4, c * 4, d * 4}; EAX = out. 21
-//   callers (probably a rectangle in map units to pixels).
-// CWin32Handle::Set (0x0060bf00): (handle, owned) ret 8: +4 = handle,
-//   +8 = owned; EAX = handle. 11 callers.
-// Lobby::CMemoryBlock::operator= (0x00600e80): (other) ret 4: unless the
-//   same object: FreeBlock (0x601250), Append(other) (0x601170). EAX = this.
-// Win32::CRegistryKey::CRegistryKey (0x00616430): +4 = 0, vtable 0x65d98c;
-//   EAX = this.
-// Win32::CEvent::CEvent (0x0060c510): CWin32Waitable(0, 0) (0x60bf50), vtables
-//   +0 = 0x65d690, +4 = 0x65d684; EAX = this.
-// Lobby_HasField4_5da3a0 (0x005da3a0): EAX = (+4 != 0).
-// UI_CopyWords_418fb0 (0x00418fb0): fastcall (ECX = to, EDX = from, stack:
-//   count) ret 4: copies `count` 16-bit characters; EAX = to.
-// std_wstring_Eos (0x00428880; MSVC6 std::wstring::_Eos, was UI_WideEos_428880):
-//   (n) ret 4: +8 = n, word [+4][n] = 0; EAX = n.
-// CGraphicsData::GuiImagePointer (0x005fac70; was CGraphicsData::FramePointer
-//   until session 50): (out, id = group << 16 | frame) ret 8: *out =
-//   table(+0x5ac)[group][frame + 2] + base(+0x264)[group]; EAX = out. The
-//   table is filled only for the GUI groups (re/graphics_formats.md); the
-//   callers are menu dialogs and CStaticImage.
-// CGraphicsData::AnimationPointer (0x005faaf0): the same with the table at
-//   +0x494, and DebugLog "GFX: Animation not found %u:%u" (group, frame)
-//   when frame >= the word +6 of the group's table (it reads on anyway).
+// Small members of the framework, UI and graphics classes: handles, protocol blocks, and where a picture is in the
+// loaded graphics.
 
-#include "game/framework/framework_helpers.h"
+#include "game/class_types.h"
 #include "game/framework/framework_small.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"
@@ -49,7 +9,6 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
 
@@ -67,13 +26,8 @@ using framework::CWin32Waitable;
 
 }  // namespace
 
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-
 S3RE_METHOD(0x00601470, framework::CLMMessageBlock::CLMMessageBlock);
 
-// Purpose: Copy constructor of a protocol message block (its bytes and
-// four fields).
 framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) : block(other.block) {
     key = other.key;
     firstSent = other.firstSent;
@@ -81,63 +35,33 @@ framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) : bloc
     resends = other.resends;
 }
 
-S3RE_FUNCTION(0x0044c450, Lobby_ScaleBy4_44c450);
+S3RE_FUNCTION(0x0044c450, ScaledBy4);
 
-// Purpose: Builds four values times 4 (probably a rectangle converted to
-// finer units for the menus).
-PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d) {
-    out->left = static_cast<std::int32_t>(a * 4);
-    out->top = static_cast<std::int32_t>(b * 4);
-    out->right = static_cast<std::int32_t>(c * 4);
-    out->bottom = static_cast<std::int32_t>(d * 4);
-    return out;
+// A rectangle of four values times 4 (finer units for the menus).
+PixelRect ScaledBy4(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+    return {left * 4, top * 4, right * 4, bottom * 4};
 }
 
 S3RE_METHOD(0x0060bf00, framework::CWin32Handle::Set);
 
-// Purpose: Sets a Windows handle wrapper's handle and whether it owns it.
+// Sets a Windows handle wrapper's handle and whether it owns it.
 void* framework::CWin32Handle::Set(void* handle, std::uint32_t owned) {
     this->handle = handle;
     this->owned = owned;
     return handle;
 }
 
-S3RE_METHOD(0x00600e80, framework::CMemoryBlock::Assign);
-
-// Purpose: Assignment of a protocol buffer (copies the other's bytes).
-s3re::game::framework::CMemoryBlock* framework::CMemoryBlock::Assign(const s3re::game::framework::CMemoryBlock* other) {
-    if (this != other) {
-        Lobby_FreeBlock_601250(this);
-        Append(other);
-    }
-    return this;
-}
-
 S3RE_METHOD(0x00616430, framework::CRegistryKey::CRegistryKey);
 
-// Purpose: Constructor of the registry key wrapper (no key open yet).
 framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
 
 S3RE_METHOD(0x0060c510, framework::CEvent::CEvent);
 
 framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {}
 
-S3RE_FUNCTION(0x00418fb0, UI_CopyWords_418fb0);
-
-// Purpose: Copies 16-bit characters (part of the UI's wide string code).
-char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count) {
-    for (std::uint32_t i = 0; i < count; ++i) {
-        to[i] = from[i];
-    }
-    return to;
-}
-
-// Purpose: Sets a wide string's length and writes its terminating zero.
-
 S3RE_METHOD(0x005fac70, gfx::CGraphicsData::GuiImagePointer);
 
-// Purpose: The address of a GUI image (menus, buttons) in the loaded
-// graphics (group << 16 | index).
+// The address of a GUI image (menus, buttons) in the loaded graphics (id: group << 16 | index).
 s3re::game::gfx::GfxDword* gfx::CGraphicsData::GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
@@ -149,8 +73,7 @@ s3re::game::gfx::GfxDword* gfx::CGraphicsData::GuiImagePointer(s3re::game::gfx::
 
 S3RE_METHOD(0x005faaf0, gfx::CGraphicsData::AnimationPointer);
 
-// Purpose: The address of an animation's data in the loaded graphics, with
-// the original's (only logged) range check.
+// The address of an animation's data in the loaded graphics; one out of range is only logged, as in the original.
 s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
@@ -158,7 +81,6 @@ s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx:
     if (frame >= gfx->animationTables[group]->count) {
         DebugLog(texts::kAnimationNotFound, group, frame);
     }
-    // Read again after the call, as the original does.
     const std::uint32_t offset = gfx->animationTables[group]->offsets[frame];
     out->image = gfx::ImageAddress(gfx->views[group], offset);
     return out;

@@ -1,22 +1,4 @@
-// CLobbySession members that send one lobby message under the session's
-// lock (Dirk\lobbyclient.cpp; layout lobby::LobbySession in
-// lobby_client_layout.h). All thiscall; names are ours. Each one:
-// Win32::CLock (0x60da00) on the critical section +0x4c (a local); unless
-// IsConnectionLost (0x5cb7d0, AL), a message built in a 0x14-byte local
-// (its constructor's EAX, the message, is what is sent) is handed to the
-// connection (+0x54: 0x606ff0 (+0x58, message, 0)) and destroyed (Lobby::
-// CLMGeneric::~CLMGeneric 0x602190 on the local); then ~CLock (0x60da20).
-// EAX: ~CLock's. Unwinding: a throw while sending destroys the message, any
-// throw the lock (as the original's two unwind states do). Ids are read
-// with LobbyIdObject::GetId (0x618250: the object's +4).
-//
-// UpdateGroup (0x005caa90) (group, a2..a10) ret 0x28: Lobby::CLMUpdateGroup
-//   (0x5ea320) (id of group, a2..a10).
-// RemoveGroup (0x005caf60) (group, parent) ret 8: Lobby::
-//   CLMRemoveGroupFromGroup (0x5e4900) (id of group, id of parent); the
-//   parent's id is read first.
-// SendGameStatus (0x005cb000) (group, a2..a6) ret 0x18: Lobby::CLMGameStatus
-//   (0x5ec280) (id of group, a2..a6).
+// Members of the lobby session that send one message (Dirk\lobbyclient.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/net/lobby_message_classes.h"
@@ -42,8 +24,8 @@ namespace {
 // connection is lost, with the session locked.
 template <typename Build>
 void SendLocked(LobbySession* session, Build build) {
-    const GameLock locked(session->lock);
-    if (static_cast<std::uint8_t>(session->IsConnectionLost()) == 0) {
+    const GameLock locked(session->lock.get());
+    if (!session->IsConnectionLost()) {
         auto message = build();
         session->connection->SendProtocolMessage(session->server, &message, 0);
     }
@@ -53,7 +35,7 @@ void SendLocked(LobbySession* session, Build build) {
 
 S3RE_METHOD(0x005caa90, lobby::LobbySession::UpdateGroup);
 
-// Purpose: sends the lobby server a group's changed settings.
+// Sends the lobby server a group's changed settings.
 void lobby::LobbySession::UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t a2, const std::string* a3,
                                       const std::string* a4, const std::string* a5, std::uint32_t a6, std::uint32_t a7,
                                       const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
@@ -62,7 +44,7 @@ void lobby::LobbySession::UpdateGroup(const s3re::game::lobby::Group* group, std
 
 S3RE_METHOD(0x005caf60, lobby::LobbySession::RemoveGroup);
 
-// Purpose: asks the lobby server to remove a group from its parent group.
+// Asks the lobby server to remove a group from its parent group.
 void lobby::LobbySession::RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent) {
     SendLocked(this, [&] {
         const std::uint32_t parentId = parent->GetId();
@@ -72,7 +54,7 @@ void lobby::LobbySession::RemoveGroup(const s3re::game::lobby::Group* group, con
 
 S3RE_METHOD(0x005cb000, lobby::LobbySession::SendGameStatus);
 
-// Purpose: sends the lobby server the status of a game group.
+// Sends the lobby server the status of a game group.
 void lobby::LobbySession::SendGameStatus(const s3re::game::lobby::Group* group, const std::string* a2,
                                          const lobby::GameStatuses& a3, std::uint32_t a4, std::uint32_t a5,
                                          std::uint32_t a6) {

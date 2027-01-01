@@ -30,6 +30,5 @@ bool Provided(std::uintptr_t address);
 
 }  // namespace s3re::host
 
-// The C runtime's startup (WinMainCRTStartup 0x621bc6) for the host:
-// initializers, WinMain, exit. Called by s3re_host.exe; does not return.
+// The program's start; does not return.
 extern "C" int HostRun();

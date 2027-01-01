@@ -1,7 +1,5 @@
 #pragma once
 
-// What net_thread_request.cpp offers the other files.
-
 #include "game/class_types.h"
 
 #include <cstdint>

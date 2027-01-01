@@ -1,43 +1,4 @@
-// CNetSession::OnCreatePlayer (0x00470490; was CNetSession::vf03; Dirk\Net.cpp
-// or MenuShared.cpp, r20-part3): thiscall (CPlayer*) ret 4, the
-// override of DirectX::CGameNetSession::OnCreatePlayer (vtable slot 3; its
-// log calls it "OnAddPlayer"). EAX: callers ignore it (the vtable call in
-// the session's message handling); left over from the last DebugLog here.
-//
-//   Joining closed (+0x100): as the host (GameSettings::IsHost 0x4318a0, AL)
-//   the base OnCreatePlayer 0x5bc950, DebugLog "NET: Sende KillPlayer during
-//   GameStart" and SendKillPlayer 0x471800(GetPlayer 0x5bd080(id), -1, 1)
-//   (catch (...): DebugLog "NET: GetPlayerFromId in OnAddPlayer.1",
-//   rethrow); nothing as a client.
-//   Otherwise: DebugLog "NET: OnAddPlayer mit Id %x", the base
-//   OnCreatePlayer, the id's entry in the add-sync dictionary (+0x928, key
-//   slot +0x9a0; base_find 0x60bab0, base_remove 0x60be20) removed with
-//   DebugLog "NET: Deleting Add-Sync entry for dpid %x".
-//   - A client: GameSettings::AttachNetPlayerToSlot 0x434690(GetPlayer(id))
-//     (catch (...): "LOB: GetPlayerFromId.1.5").
-//   - The host: ok = IsSavegame 0x4373c0 (AL) or else AddNetPlayer 0x4342a0(
-//     GetPlayer(id), -1) (AL) (catch (...): "LOB: GetPlayerFromId.2"). Not ok
-//     (the game is full): DebugLog "NET: Sende KillPlayer wegen GameFull",
-//     SendKillPlayer(GetPlayer(id), -1, 2) (catch (...): "LOB:
-//     GetPlayerFromId.4"). Ok: the game setup packet (type 0x19, 0x13b bytes,
-//     GameSetupPacket below) built from the game settings and sent to the
-//     player (+0xf8, slot 4 (GetPlayer(id), 1 = guaranteed, packet, size);
-//     catch (...): "LOB: GetPlayerFromId.3") after DebugLog "NET: Sending
-//     GameSetup".
-//   DebugLog "NET: Leaving OnAddPlayer".
-//
-// The catch (...) blocks only log and rethrow: a __finally that logs while
-// the exception unwinds. The packet: bytes 1 and 3, the map name's bytes
-// after its terminating zero, and the random-map values RandomMapParams
-// leaves unwritten (no random-map chunk: the first four) are uninitialized
-// stack bytes in the original; ours sends zeros there (known difference).
-// The map name is copied without a length check (strcpy), as in the
-// original; a name over 255 characters would overrun the packet in both
-// (different neighbours on the stack). The original destroys the map-name
-// string with the destructor inlined (erase, then _Tidy(true)); ours calls
-// the string destructor 0x401b60, which does the same. A map-name string
-// isn't destroyed when a later call throws (no unwinding; known
-// difference, can't happen: the calls after it don't throw).
+// A player joined the network session (Dirk\Net.cpp).
 
 #include "game/net/message_bytes.h"
 #include "game/framework/local_player.h"
@@ -55,7 +16,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
 namespace s3re::game {
 
 namespace {
@@ -70,22 +30,22 @@ constexpr std::size_t kMapNameBytes = 256;
 // The game setup the host sends a joining player (type 0x19).
 #pragma pack(push, 1)
 struct GameSetupPacket {
-    std::uint8_t type;             // +0x00 0x19
-    std::uint8_t unk01;            // uninitialized in the original
-    std::uint8_t to;               // +0x02 0xff
-    std::uint8_t unk03;            // uninitialized in the original
-    std::uint8_t alliances;        // +0x04 0: Option2A off, 1: on, 2: on and by clan
-    std::uint8_t team_count;       // +0x05
-    char map_name[kMapNameBytes];  // +0x06
-    std::uint8_t start_goods;      // +0x106
-    std::uint32_t random_map[5];   // +0x107 RandomMapParams' five values
-    std::uint32_t player_count;    // +0x11b (GameSettings::PlayerCount)
-    std::uint32_t map_checksum;    // +0x11f
-    std::uint8_t game_guid[16];    // +0x123
-    std::uint32_t saved_tick;      // +0x133
-    std::uint16_t saved_seed;      // +0x137
-    std::uint8_t flags;            // +0x139 bit 0 savegame, 1 random race amazons, 2 goods objective, 3.. ValueC8
-    std::uint8_t ngo_timeout;      // +0x13a
+    std::uint8_t type;  // 0x19
+    std::uint8_t unk01;
+    std::uint8_t to;  // 0xff
+    std::uint8_t unk03;
+    std::uint8_t alliances;  // 0: Option2A off, 1: on, 2: on and by clan
+    std::uint8_t team_count;
+    char map_name[kMapNameBytes];
+    std::uint8_t start_goods;
+    std::uint32_t random_map[5];  // RandomMapParams' five values
+    std::uint32_t player_count;   // (GameSettings::PlayerCount)
+    std::uint32_t map_checksum;
+    std::uint8_t game_guid[16];
+    std::uint32_t saved_tick;
+    std::uint16_t saved_seed;
+    std::uint8_t flags;  // bit 0 savegame, 1 random race amazons, 2 goods objective, 3.. ValueC8
+    std::uint8_t ngo_timeout;
 };
 #pragma pack(pop)
 static_assert(offsetof(GameSetupPacket, start_goods) == 0x106);
@@ -94,10 +54,10 @@ static_assert(offsetof(GameSetupPacket, game_guid) == 0x123);
 static_assert(offsetof(GameSetupPacket, flags) == 0x139);
 static_assert(sizeof(GameSetupPacket) == 0x13b);
 
-// The catch (...) blocks: log, then let the exception go on.
+// Logs; the caller lets the exception go on.
 void LogAndPass(const GameText& text) { DebugLog(text); }
 
-// 0x4704f2..0x470506: as the host while the game starts.
+// As the host while the game starts (0x4704f2).
 void KillJoiningPlayer(net::NetSession* self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
     try {
         (self)->SendKillPlayer(self->GetPlayer(id), kAllPlayers, reason);
@@ -116,11 +76,11 @@ void AttachPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     }
 }
 
-// 0x4705d1..0x4705fe: AL 1 for a savegame, else AddNetPlayer's AL.
+// True for a savegame, or when the settings took the player.
 std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     std::uint8_t added = 1;
     try {
-        if (g_gameSettings->IsSavegame() == 0) {
+        if (!g_gameSettings->IsSavegame()) {
             added = g_gameSettings->AddNetPlayer((self)->GetPlayer(id), kAllPlayers);
         }
     } catch (...) {
@@ -140,10 +100,9 @@ void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPa
     }
 }
 
-// 0x470610..0x4708a8: the game setup from the settings.
+// The game setup from the settings (0x470610).
 void BuildGameSetup(GameSetupPacket* packet) {
-    std::memset(packet, 0, sizeof(*packet));  // the original's uninitialized bytes: 0 here
-    g_gameSettings->IsSavegame();             // called once more, the result unused
+    std::memset(packet, 0, sizeof(*packet));
     std::uint32_t values[5] = {};
     g_gameSettings->RandomMapParams(&values[0], &values[1], &values[2], &values[3], &values[4]);
     packet->type = kPacketGameSetup;
@@ -159,9 +118,8 @@ void BuildGameSetup(GameSetupPacket* packet) {
     packet->player_count = g_gameSettings->PlayerCount();
     std::strcpy(packet->map_name, g_gameSettings->MapName().c_str());
     packet->map_checksum = g_gameSettings->GetMapFile()->GetChecksum();
-    const std::uint8_t savegame = g_gameSettings->IsSavegame() & 1;
-    std::uint32_t guid[4];
-    std::memcpy(packet->game_guid, g_gameSettings->GameGuid(guid), sizeof(packet->game_guid));
+    const std::uint8_t savegame = g_gameSettings->IsSavegame() ? 1 : 0;
+    std::memcpy(packet->game_guid, g_gameSettings->GameGuid(), sizeof(packet->game_guid));
     g_gameSettings->SavedTickAndSeed(&packet->saved_tick, &packet->saved_seed);
     std::uint8_t flags =
         static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->ValueC8()) << 3) | savegame;
@@ -175,15 +133,13 @@ void BuildGameSetup(GameSetupPacket* packet) {
 
 S3RE_METHOD(0x00470490, net::NetSession::OnCreatePlayer);
 
-// Purpose: A player has joined the network session. While the game is
-// starting the host throws the newcomer out again; otherwise the client
-// gives the player its slot, and the host adds the player to the game
-// settings and sends it the game setup (map, options), or throws it out
-// when the game is full.
+// A player has joined the network session. While the game is starting the host throws the newcomer out again; otherwise
+// the client gives the player its slot, and the host adds the player to the game settings and sends it the game setup
+// (map, options), or throws it out when the game is full.
 void net::NetSession::OnCreatePlayer(const host::Player& player) {
     const std::uint32_t id = player.id;
     if (closed != 0) {
-        if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) != 0) {
+        if (g_gameSettings->IsHost()) {
             framework::CGameNetSession::OnCreatePlayer(player);
             DebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(this, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
@@ -194,7 +150,7 @@ void net::NetSession::OnCreatePlayer(const host::Player& player) {
         if (sync_list.Remove(id)) {
             DebugLog(texts::kNetDeletingAddSync, id);
         }
-        if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) == 0) {
+        if (!g_gameSettings->IsHost()) {
             AttachPlayerGuarded(this, id);
         } else if (AddPlayerGuarded(this, id) == 0) {
             DebugLog(texts::kNetKillPlayerGameFull);

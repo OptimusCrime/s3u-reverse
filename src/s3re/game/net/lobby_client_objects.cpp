@@ -1,41 +1,7 @@
-// Constructors and small members of the lobby client's objects (Dirk\
-// lobbyclient.cpp and the code around it; layouts in lobby_client_layout.h).
-// All thiscall; names are ours.
-//
-// Lobby::CLMGetLobbyServerList::CLMGetLobbyServerList (0x005e16f0): the
-//   generic message constructor CLMGeneric(5) (0x601e80), then the vtable
-//   0x65d300. EAX = this.
-// CHelperThread's scalar deleting destructor, entered through its
-//   Win32::CThread base (0x005e1690) (flags) ret 4: the object starts 0x1c
-//   bytes before ECX; ~CHelperThread (0x5c44a0) on the base, the member at
-//   object + 0x44 destroyed (0x5befd0), ~CThread (0x60dff0) on the base,
-//   operator delete on the object when flags & 1. EAX = the object.
-// CLobbySession::AdjustConnectionTimeout (0x005cba60) (timeout) ret 4: under the
-//   session's lock (Win32::CLock on +0x4c, a local; unlocked on unwind too),
-//   unless IsConnectionLost (0x5cb7d0), the timeout handed to the protocol
-//   (+0x54: AdjustPlayerTimeout 0x6091c0 (+0x58, timeout)). EAX: ~CLock's.
-// CPlayer::CPlayer() (0x005d9e20) and CPlayer(id) (0x005d9ec0) ret 4: id
-//   (+4; 0 for the first), +8 = 0, two empty strings (+0xc, +0x1c), the
-//   address record (+0x2c: 0x5ec9f0 (0, 0); the strings are destroyed on
-//   unwind), +0x50 = 0, the vtable 0x65d230. EAX = this.
-// CGroup::InsertVector9c (0x005db790) (value) ret 4: the index from the
-//   vector at +0x9c's base_find_with_index (vtable slot 3: value, 3, &index)
-//   when it has entries (+0xb0), else 0; then insert-at (0x5e04e0: index,
-//   value) on the vector. EAX: the insert's.
-// CChatMessage::operator== (0x005dc460) (other) ret 4: dwords +4 and +8
-//   equal and the strings at +0xc equal (compare of min(length) bytes of
-//   both buffers, the other's null buffer read as "", then the lengths).
-//   EAX 1 or 0.
-// CLobbyClient::NewSession (0x005dcbd0): the old session (+4) deleted
-//   (its vtable slot 1 with 1), +4 = 0, bytes +0xb1 and +0xb0 = 0; a new
-//   CLobbySession (operator new 0x24c, constructor 0x5c4930, the block freed
-//   when the constructor throws); none: Win32::ThrowOutOfMemory ("lpSession",
-//   lobbyclient.cpp, 2730). Then its SetVector60 (0x5c5040) with +8. EAX:
-//   SetVector60's (no caller reads it).
+// Constructors and small members of the lobby client's objects (Dirk\lobbyclient.cpp).
 
 #include "game/framework/win32_errors.h"
 #include "game/framework/critical_section.h"
-#include "game/framework/virtuals.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -45,15 +11,11 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -63,43 +25,36 @@ using lobby::LobbySession;
 namespace {
 
 constexpr std::uint32_t kGetLobbyServerListId = 5;
-constexpr std::uint32_t kNewSessionLine = 2730;
-
-// new CLobbySession, freed when its constructor throws.
-lobby::LobbySession* AllocateSession() { return new lobby::LobbySession(); }
 
 }  // namespace
 
 S3RE_METHOD(0x005e16f0, lobby::CLMGetLobbyServerList::CLMGetLobbyServerList);
 
-// Purpose: constructor of the lobby message that asks for the list of
-// lobby servers.
+// Constructor of the lobby message that asks for the list of lobby servers.
 lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServerListId) {}
 
 S3RE_METHOD(0x005cba60, lobby::LobbySession::AdjustConnectionTimeout);
 
-// Purpose: changes the connection timeout of the lobby server (the lobby
-// manager sets 60 seconds or 10 minutes), unless the connection is lost (CLobbyClient::Forward_5cba60 0x5dd730).
+// Changes the connection timeout of the lobby server (the lobby manager sets 60 seconds or 10 minutes), unless the
+// connection is lost.
 void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     LobbySession* const session = this;
-    const GameLock locked(session->lock);
-    if (static_cast<std::uint8_t>(IsConnectionLost()) == 0) {
+    const GameLock locked(session->lock.get());
+    if (!IsConnectionLost()) {
         session->connection->AdjustPlayerTimeout(session->server, timeout);
     }
 }
 
 S3RE_METHOD(0x005dc460, lobby::ChatMessage::operator==);
 
-// Purpose: whether two lobby chat messages are the same (sender, kind and
-// text).
+// Whether two lobby chat messages are the same (sender, kind and text).
 bool lobby::ChatMessage::operator==(const ChatMessage& other) const {
     return unk04 == other.unk04 && unk08 == other.unk08 && text == other.text;
 }
 
 S3RE_METHOD(0x005dcbd0, lobby::LobbyClient::NewSession);
 
-// Purpose: replaces the lobby client's session by a fresh one (before a
-// login), handing it the client's saved vector.
+// Replaces the lobby client's session by a fresh one (before a login), handing it the client's saved vector.
 void lobby::LobbyClient::NewSession() {
     LobbyClient* const client = this;
 
@@ -108,18 +63,15 @@ void lobby::LobbyClient::NewSession() {
     client->session = nullptr;
     client->unkB1 = 0;
     client->loggedIn = 0;
-    client->session = AllocateSession();
-    if (client->session == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
-    }
+    client->session = new lobby::LobbySession();
     client->session->SetIndexServers(client->indexServerAddresses);
 }
 
 S3RE_METHOD(0x005c5040, lobby::LobbySession::SetIndexServers);
 
-// Purpose: The index servers of a session, unless its connection is lost.
+// The index servers of a session, unless its connection is lost.
 void lobby::LobbySession::SetIndexServers(const SocketAddressVector& addresses) {
-    if (static_cast<std::uint8_t>(IsConnectionLost()) == 0) {
+    if (!IsConnectionLost()) {
         indexServerAddresses = addresses;
     }
 }

@@ -1,35 +1,5 @@
-// Win32::DetachMemory (Win32\Detach.cpp): makes every page of a memory
-// range a private copy, so that a file mapped copy-on-write (the graphics
-// and sound files when the game is started from CD, "detach") no longer
-// needs the medium.
-//
-// Win32::DetachMemory (0x0061ab60): fastcall (ECX = start, EDX = size).
-//   The page size comes from g_detachPageSize (GetSystemInfo on the first
-//   call). Walks the range region by region with VirtualQuery (28 bytes;
-//   any other result: ThrowHResult("error check", E_UNEXPECTED, line 159)).
-//   A region ends at min(base + RegionSize, start + size). Committed
-//   regions that are neither guard pages nor PAGE_NOACCESS: unless they
-//   are already PAGE_WRITECOPY / PAGE_EXECUTE_WRITECOPY, VirtualProtect to
-//   PAGE_EXECUTE_READWRITE (failure: ThrowWin32Error("false", line 123));
-//   if the old protection it reports differs from VirtualQuery's, the old
-//   one is put back and ThrowHResult(line 119). Then one dword per page,
-//   from the region's base, is read and written back (that write makes a
-//   copy-on-write page private), and the protection is restored
-//   (failure: ThrowWin32Error, line 149). EAX = 0.
-//   Quirk kept: a region that isn't committed doesn't advance the walk, so
-//   it would loop forever (mapped views are always committed).
-// Win32::priv::GetSectionDetachFlag (0x0061b130): fastcall (ECX = an
-//   IMAGE_SECTION_HEADER, EDX = the module's IMAGE_NT_HEADERS) -> how
-//   DetachModule 0x61b190 treats the section, by its Characteristics
-//   (+0x24) in this order: executable (0x20000000) 0x100; the section that
-//   holds the resource directory (NT headers +0x88 == its VirtualAddress
-//   +0xc) 0x800; discardable (0x02000000) 0x1000; writable (0x80000000)
-//   0x400; readable (0x40000000) 0x200; else 0x1000.
-//
-// The throwers (0x610de0, 0x611050; Win32\Classes.cpp) never return; the
-// original's code after them leaves the function, ours returns as well.
-// Both get an empty std::string as their message; the original's has an
-// allocator byte from an uninitialized local, ours 0.
+// Makes every page of a memory range a private copy, so that a file mapped copy-on-write (the graphics and sound files
+// when the game is started from CD) no longer needs the medium (Win32\Detach.cpp).
 
 #include "game/framework/win32_detach.h"
 #include "game/framework/win32_throwers.h"
@@ -88,9 +58,8 @@ std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);
 
 S3RE_FUNCTION(0x0061ab60, Win32_DetachMemory);
 
-// Purpose: copies a mapped file's pages into private memory, so the game
-// keeps running when its CD is taken out ("detach" option of the graphics
-// and sound loaders).
+// Copies a mapped file's pages into private memory, so the game keeps running when its CD is taken out ("detach" option
+// of the graphics and sound loaders). Pages that are not writable get another protection for the time of the copy.
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size) {
     if (g_detachPageSize.get() == 0) {
         SystemProperties info;
@@ -163,8 +132,8 @@ std::uint32_t ReadDword(const std::uint8_t* p, std::uint32_t offset) {
 
 }  // namespace
 
-// Purpose: Decides how a section of a module is detached from its medium
-// (code, resources, writable or read-only data, or left alone).
+// Decides how a section of a module is detached from its medium (code, resources, writable or read-only data, or left
+// alone).
 std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
     const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
     if ((flags & kSectionCode) != 0) {

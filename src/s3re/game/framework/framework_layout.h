@@ -1,13 +1,7 @@
 #pragma once
 
-// Layouts of the small framework, DirectX, lobby and graphics objects whose
-// fields our replacements touch (Win32\*, DirectX\*, Dirk\protocol.cpp,
-// Dirk\graphicsdata.cpp...). Only the fields used so far are named;
-// "unkXX" means unknown (XX = offset). Every struct is packed and checked
-// with static_asserts, like the world layout in layout.h. Total sizes are
-// asserted only where they are known (from operator new sizes or RTTI
-// evidence); the other structs end after the last known field.
-//
+// The framework's classes, most of them named by the original's RTTI: windows, files, the registry, DirectDraw and
+// DirectSound wrappers, network players, and the lobby protocol's messages.
 
 #include "containers/vector.h"
 #include "game/graphics/direct_draw.h"
@@ -30,47 +24,41 @@
 
 namespace s3re::game::framework {
 
+struct WaveFormat;
+
 struct CPalette;
 struct CSurface;
 
-// ---------------------------------------------------------------------------
-// Win32 framework (Win32\Classes.cpp and neighbours)
-// ---------------------------------------------------------------------------
+// --- Win32 framework (the original's Win32\Classes.cpp and neighbours)
 
-// Win32::CFile (vtable 0x65d9b8, 0xc bytes, Win32\Mapping.cpp): a
-// CWin32Handle whose handle is a file (CreateFileA). Members:
-// win32_mapping.cpp.
+// Win32::CFile: a CWin32Handle whose handle is a file (win32_mapping.cpp).
 
-// The views of a Win32::CFileMapping (vtable 0x65d9d0, slot 3 =
-// WCOrderedVectorBase::base_find_from 0x499da0). The mapping's constructor
-// turns all of the container's exceptions on (0x7f; never read by the
-// mapping code).
+// The views of a file mapping.
 using ViewVector = containers::Vector<void*>;
 
-// Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
-// operator new): a CWin32Handle holding the mapping object, the CFile it
-// maps (owned: Close deletes it) and the list of views mapped from it.
+// Win32::CFileMapping: a CWin32Handle holding the mapping object, the CFile it maps (owned: Close deletes it) and the
+// list of views mapped from it.
 struct CFileMapping : CWin32Handle {
     CFileMapping();                            // 0x61a3a0
-    ~CFileMapping() noexcept(false) override;  // 0x61a460; slot 0: 0x61a440
-    std::uint32_t Close() override;            // slot 1: 0x61a7a0 (deletes the file too; EAX: not used)
+    ~CFileMapping() noexcept(false) override;  // 0x61a460
+    void Close() override;                     // 0x61a7a0; deletes the file too
 
-    std::unique_ptr<CFile> file;  // +0x0c the file or null (a mapping of the paging file)
-    ViewVector views;             // +0x10 addresses returned by MapView
+    std::unique_ptr<CFile> file;  // the file or null (a mapping of the paging file)
+    ViewVector views;             // addresses returned by MapView
 
-    void* Create(std::unique_ptr<CFile> mapped, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
-                 std::uint32_t sizeLow, const char* name);
+    void Create(std::unique_ptr<CFile> mapped, void* security, std::uint32_t protect, std::uint32_t sizeHigh,
+                std::uint32_t sizeLow, const char* name);
     std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
-    std::uint32_t UnmapView(std::uint8_t* view);
+    void UnmapView(std::uint8_t* view);
 };
 
-// Win32::CWindowBase and the main windows derived from it (win32_windows.cpp,
-// win32_app_members.cpp, directx_gamebase.cpp; vtables: re/classes.json).
+// Win32::CWindowBase and the main windows derived from it (win32_windows.cpp, win32_app_members.cpp,
+// directx_gamebase.cpp).
 struct CWindowBase : CObject {
     CWindowBase();                            // 0x60f960
-    ~CWindowBase() noexcept(false) override;  // 0x60f9a0; slot 0: 0x60f980
+    ~CWindowBase() noexcept(false) override;  // 0x60f9a0
 
-    WindowHandle window;  // +0x04 the window handle
+    WindowHandle window;  // the window handle
 
     void Destroy();
     std::uint32_t QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
@@ -82,142 +70,123 @@ struct CWindowBase : CObject {
 // Win32::CWindow: an ordinary window.
 struct CWindow : CWindowBase {
     CWindow();                                                 // 0x60fe50
-    ~CWindow() noexcept(false) override;                       // 0x60fe90; slot 0: 0x60fe70
-    virtual void Create(const std::string* title);             // slot 1: 0x60fea0 (EAX, the window, is not used)
-    virtual WindowClass* GetWindowClass(WindowClass* result);  // slot 2: 0x60ffa0
-    // slot 3: 0x610020
+    ~CWindow() noexcept(false) override;                       // 0x60fe90
+    virtual void Create(const std::string* title);             // 0x60fea0
+    virtual WindowClass* GetWindowClass(WindowClass* result);  // 0x60ffa0
+    // 0x610020
     virtual std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                                       std::uintptr_t lParam);
 
-    SystemWindow* CreateEx(const void* createStruct);
+    void CreateEx(const void* createStruct);
 };
 
 // Win32::CMainWindow: closing it ends the program.
 struct CMainWindow : CWindow {
     CMainWindow();                                      // 0x6100a0
-    ~CMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (calls ~CWindow through the jump 0x6100c0)
-    // slot 3: 0x6100e0
+    ~CMainWindow() noexcept(false) override = default;  // 0x5b8fe0 (calls ~CWindow through the jump 0x6100c0)
+    // 0x6100e0
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                               std::uintptr_t lParam) override;
-    virtual std::uint32_t OnDestroy(SystemWindow* hwnd);  // slot 4: 0x6100d0
+    virtual std::uint32_t OnDestroy(SystemWindow* hwnd);  // 0x6100d0
 };
 
 // DirectX::CDirectXMainWindow: tells the application when it is activated.
 struct CDirectXMainWindow : CMainWindow {
     CDirectXMainWindow();                                      // 0x5b8fc0
-    ~CDirectXMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (CMainWindow's)
-    // slot 3: 0x5b9020
+    ~CDirectXMainWindow() noexcept(false) override = default;  // 0x5b8fe0 (CMainWindow's)
+    // 0x5b9020
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                               std::uintptr_t lParam) override;
-    // slot 5: 0x5b9000
-    virtual std::uint32_t OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);
+    // 0x5b9000
+    virtual void OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);
 };
 
 // DirectX::CGameMainWindow: a topmost window over the whole screen.
 struct CGameMainWindow : CDirectXMainWindow {
     CGameMainWindow();                               // 0x5b5cf0
-    ~CGameMainWindow() noexcept(false) override;     // 0x5b5d30; slot 0: 0x5b5d10
-    void Create(const std::string* title) override;  // slot 1: 0x5b5d50
-    // slot 3: 0x5b5ea0
+    ~CGameMainWindow() noexcept(false) override;     // 0x5b5d30
+    void Create(const std::string* title) override;  // 0x5b5d50
+    // 0x5b5ea0
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
                               std::uintptr_t lParam) override;
-    virtual std::uint32_t OnClose(SystemWindow* hwnd);  // slot 6: 0x5b5dc0
+    virtual std::uint32_t OnClose(SystemWindow* hwnd);  // 0x5b5dc0
     // WM_ERASEBKGND: 1, the background is never erased.
-    virtual std::uint32_t OnEraseBackground(SystemWindow* /*hwnd*/, std::uint32_t /*dc*/) {
-        return 1;
-    }  // slot 7: 0x5b5de0
-    virtual std::uint32_t OnPaint(SystemWindow* hwnd);  // slot 8: 0x5b5df0
-    // slot 9: 0x5b5e20
+    virtual std::uint32_t OnEraseBackground(SystemWindow* /*hwnd*/, std::uint32_t /*dc*/) { return 1; }  // 0x5b5de0
+    virtual void OnPaint(SystemWindow* hwnd);                                                            // 0x5b5df0
+    // 0x5b5e20
     virtual std::uint32_t OnSetCursor(SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest,
                                       std::uint32_t message);
-    // slot 10: 0x5b5e50
-    virtual std::uint32_t OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
+    // 0x5b5e50
+    virtual void OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
 };
 static_assert(sizeof(CGameMainWindow) == sizeof(CWindowBase));
 
-// Win32::CRegistryKey (vtable 0x65d98c: slot 0 only).
+// Win32::CRegistryKey: an open key of the registry.
 struct CRegistryKey {
     CRegistryKey();                                      // 0x616430: no key open
     CRegistryKey(const CRegistryKey& other);             // 0x616460: its own handle to the same key
-    virtual ~CRegistryKey() noexcept(false);             // slot 0 (0x616440); 0x616490: closes the key
+    virtual ~CRegistryKey() noexcept(false);             // 0x616490
     CRegistryKey& operator=(const CRegistryKey& other);  // 0x618260: closes this key, opens the other one
 
-    // (the vptr)          // +0x00
-    RegistryKeyHandle key;  // +0x04 the HKEY (null: none open)
+    RegistryKeyHandle key;  // the HKEY (null: none open)
 
-    std::uint32_t Close();
-    std::uint32_t* Create(RegistryKeyHandle parent, const char* subKey, const char* keyClass, std::uint32_t options,
-                          std::uint32_t sam, const void* security, std::uint32_t* disposition);
-    std::uint32_t DeleteSubKey(const char* subKey);
-    std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass,
-                          std::uint32_t* classLength, void* lastWrite);
-    std::uint32_t EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type, void* data,
-                            std::uint32_t* dataSize);
+    void Close();
+    void Create(RegistryKeyHandle parent, const char* subKey, const char* keyClass, std::uint32_t options,
+                std::uint32_t sam, const void* security, std::uint32_t* disposition);
+    void DeleteSubKey(const char* subKey);
+    bool EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength,
+                 void* lastWrite);
+    void EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type, void* data,
+                   std::uint32_t* dataSize);
     CRegistryKey GetSubKey(std::uint32_t index);
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
     CRegistryValueInfo GetValueInfo(std::uint32_t index);
-    std::uint32_t Open(RegistryKeyHandle parent, const char* subKey, std::uint32_t sam);
+    void Open(RegistryKeyHandle parent, const char* subKey, std::uint32_t sam);
     std::uint32_t QueryDword(const std::string* name);
-    std::uint32_t QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys,
-                            std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength, std::uint32_t* values,
-                            std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength,
-                            std::uint32_t* securityDescriptorSize, void* lastWrite);
+    void QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys, std::uint32_t* maxSubKeyLength,
+                   std::uint32_t* maxClassLength, std::uint32_t* values, std::uint32_t* maxValueNameLength,
+                   std::uint32_t* maxValueLength, std::uint32_t* securityDescriptorSize, void* lastWrite);
     std::string QueryString(const std::string* name);
-    std::uint32_t QueryValue(const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);
-    std::uint32_t SetDword(const std::string* name, std::uint32_t value);
+    void QueryValue(const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);
+    void SetDword(const std::string* name, std::uint32_t value);
     void SetString(const std::string* name, const std::string& value, bool expand = false);
-    std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
-    std::uint32_t ValueExists(const char* name);
+    void SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
+    bool ValueExists(const char* name);
 
     s3re::RegistryKeyHandle GetHandle() const;
 };
 
-// Win32::CRegistryValueInfo (vtable 0x65d984: slot 0 only): a registry
-// value's name and a number.
+// Win32::CRegistryValueInfo: a registry value's name and a number.
 struct CRegistryValueInfo {
     CRegistryValueInfo(const std::string& valueName, std::uint32_t valueType);
     CRegistryValueInfo(const CRegistryValueInfo&) = delete;
     CRegistryValueInfo& operator=(const CRegistryValueInfo&) = delete;
-    virtual ~CRegistryValueInfo() noexcept(false);  // slot 0 (0x616300); 0x616320
+    virtual ~CRegistryValueInfo() noexcept(false);  // 0x616320
 
-    // (the vptr)          // +0x00
-    std::string name;     // +0x04
-    std::uint32_t value;  // +0x14 probably the value's type or size
+    std::string name;
+    std::uint32_t value;  // probably the value's type or size
 };
 
-// ---------------------------------------------------------------------------
-// DirectX wrappers (DirectX\*.cpp)
-// ---------------------------------------------------------------------------
+// --- DirectX wrappers (DirectX\*.cpp)
 
-// Any COM object (e.g. an IDirectDrawSurface) as raw memory: its first
-// dword points at its method table. Used to build fake interfaces in tests.
+// Any COM object (e.g. an IDirectDrawSurface) as raw memory: its first field points at its method table.
 struct ComObject {
-    void* const* vtable;  // +0x00
+    void* const* vtable;
 };
 
-// DirectX::CSimpleSurface (vtable 0x65cda0, one slot: the deleting
-// destructor). RTTI bases: DirectX::CDirectDrawErrorHandler (empty, no
-// vtable: left out) and Win32::CObject (re/classes.json). The wrapper of
-// one IDirectDrawSurface: DDLock / Lock / DDBlt / DDBltFast / CheckResult /
-// DDGetBltStatus / GetInterface / SetDirectDraw are its methods (they touch
-// only +4..+0x10, and the game calls them on the flip chain's back buffer,
-// a bare 0x14-byte CSimpleSurface from CFlipSurface::GetBackBuffer
-// 0x5bf670; re/structs.md "DirectX surfaces").
+// The wrapper of one IDirectDrawSurface (re/structs.md "DirectX surfaces"). The back buffer of a flip chain is a bare
+// one.
 struct CSimpleSurface : CObject {
     CSimpleSurface();  // 0x5befb0 (leaves `version` alone)
     CSimpleSurface(CDirectDraw* directDraw, ddraw::Surface* created, ddraw::Surface* drawing,
                    std::uint32_t interfaceVersion);  // 0x5befe0
-    // No destructor of its own: slot 0 is a deleting destructor that calls
-    // ~CObject (0x5b9e20, folded with other classes').
-    // vtable +0x00 (CObject's)
-    ddraw::Surface* createdInterface;  // +0x04 the IDirectDrawSurface (QueryInterface'd to IDirectDrawSurface3 when
-                                       //       available) the surface was created with (released by Release)
-    ddraw::Surface* surface;           // +0x08 the interface Blt/BltFast/Lock/GetSurfaceDesc use: = +0x04
-                                       //       (UseOwnInterfaceForDrawing 0x5bf2a0), or a flip chain's back buffer
-    CDirectDraw* owner;                // +0x0c the DirectX::CDirectDraw (SetDirectDraw 0x5bf2b0); its slot 3
-                                       //       restores lost surfaces, its DDCreateSurface creates this one
-    std::uint32_t version;             // +0x10 interface version (1 or 3, DDCreateSurface); masks the DDLOCK flags
+    ddraw::Surface* createdInterface;  // the IDirectDrawSurface (QueryInterface'd to IDirectDrawSurface3 when
+                                       // available) the surface was created with (released by Release)
+    ddraw::Surface* surface;           // the interface that is drawn with: createdInterface
+                                       // (UseOwnInterfaceForDrawing), or a flip chain's back buffer
+    CDirectDraw* owner;                // restores lost surfaces and creates this one (DDCreateSurface)
+    std::uint32_t version;             // interface version (1 or 3, DDCreateSurface); masks the DDLOCK flags
 
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     std::uint32_t DDBlt(const PixelRect* dst, CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags,
@@ -227,41 +196,39 @@ struct CSimpleSurface : CObject {
     std::int32_t DDGetBltStatus(std::uint32_t flags);
     std::int32_t DDLock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     ddraw::Surface* GetInterface();
-    std::uint32_t Lock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
+    void Lock(void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags);
     void SetDirectDraw(CDirectDraw* owner);
 };
 
-// DirectX::CSurface, derived from CSimpleSurface (vtable 0x65cda8).
+// DirectX::CSurface.
 struct CSurface : CSimpleSurface {
     // 0x5bf200
     CSurface();
-    ~CSurface() noexcept(false) override;   // 0x5bf240; slot 0: 0x5bf220
-    virtual std::uint32_t Release();        // slot 1: 0x5bf2c0
-    virtual std::uint32_t RestoreIfLost();  // slot 2: 0x5bf390
+    ~CSurface() noexcept(false) override;  // 0x5bf240
+    virtual std::uint32_t Release();       // 0x5bf2c0
+    virtual bool RestoreIfLost();          // 0x5bf390
 
-    std::uint32_t caps;            // +0x14 extra DDSCAPS bits (SetCaps 0x5bf3d0), or-ed in by every Create
-    std::uint32_t pixelFormat[8];  // +0x18 DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
-    std::int32_t rect[4];          // +0x38 RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
-    std::uint32_t unk48;           // +0x48 zeroed by the constructor (unknown)
+    std::uint32_t caps;            // extra DDSCAPS bits (SetCaps 0x5bf3d0), or-ed in by every Create
+    std::uint32_t pixelFormat[8];  // DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
+    std::int32_t rect[4];          // RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
+    std::uint32_t unk48;           // zeroed by the constructor (unknown)
 
     std::int32_t DDGetDC(ddraw::DeviceContext* dcOut);
     std::uint32_t DDGetSurfaceDesc();
-    std::int32_t DDRestore();
+    void DDRestore();
     void ReleaseDC(ddraw::DeviceContext dc);
     void SetCaps(std::uint32_t caps);
     void SetPixelFormat(const void* format);
     void UseOwnInterfaceForDrawing();
 };
 
-// DirectX::COffscreenSurface (vtable 0x65ce08) and COverlaySurface
-// (0x65ce18): a CSurface; the offscreen one adds a flag. Neither has a
-// destructor of its own: slot 0 (0x5bfad0, one folded function) calls
-// ~CSurface without storing a vtable first.
+// DirectX::COffscreenSurface and COverlaySurface: a CSurface; the offscreen one knows whether its contents are still
+// there.
 struct COffscreenSurface : CSurface {
-    COffscreenSurface();                     // 0x5bfab0
-    std::uint32_t RestoreIfLost() override;  // slot 2: 0x5bfb80
+    COffscreenSurface();            // 0x5bfab0
+    bool RestoreIfLost() override;  // 0x5bfb80
 
-    std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
+    std::uint32_t contentsValid;  // 1 after Create, 0 after a restore (the owner must redraw it)
 
     void Create(std::uint32_t width, std::uint32_t height);
 };
@@ -270,39 +237,33 @@ struct COverlaySurface : CSurface {
     COverlaySurface();  // 0x5bfba0
 
     void Create(std::uint32_t width, std::uint32_t height);
-    std::uint32_t DDUpdateOverlay(void* sourceRect, CSurface* destination, void* destinationRect, std::uint32_t flags,
-                                  void* fx);
-    std::uint32_t Hide(CSurface* destination);
+    void DDUpdateOverlay(void* sourceRect, CSurface* destination, void* destinationRect, std::uint32_t flags, void* fx);
+    void Hide(CSurface* destination);
 };
 
-// The surface classes with a virtual CSurface base (Ddraw.cpp): each part
-// starts with its vbptr; the CSurface follows the parts. Their functions in
-// S3.EXE take the hidden "most derived" argument (msvc6/virtual_base.h).
-// DirectX::CPrimarySurface: the screen (vbptr, CSurface at +4).
+// DirectX::CPrimarySurface: the screen. It and the flip chain share one CSurface when both are parts of a
+// CPrimaryFlipSurface.
 struct CPrimarySurface : virtual CSurface {
     CPrimarySurface();  // 0x5bf790
-    // No destructor of its own (slot 0: 0x5bf7d0).
+    void Create();
 };
-// DirectX::CFlipSurface: a flip chain (CSurface at +0x10).
+// DirectX::CFlipSurface: a flip chain.
 struct CFlipSurface : virtual CSurface {
     explicit CFlipSurface(std::uint32_t backBuffers);  // 0x5bf5c0
-    ~CFlipSurface() noexcept(false) override;          // 0x5bf640; slot 0: 0x5bf610
+    ~CFlipSurface() noexcept(false) override;          // 0x5bf640
+    CSimpleSurface* GetBackBuffer();
+    std::int32_t DDFlip(s3re::game::ddraw::Surface* target, std::uint32_t flags);
+    std::int32_t Flip(s3re::game::ddraw::Surface* target);
 
-    std::uint32_t backBufferCount;  // +0x04 1 or 2 (CPrimaryFlipSurface::Create)
-    // (+0x08 an object the original's destructor deletes; nothing set it)
-    std::unique_ptr<CSimpleSurface> backBuffer;  // +0x0c made by GetBackBuffer 0x5bf670
+    std::uint32_t backBufferCount;               // 1 or 2 (CPrimaryFlipSurface::Create)
+    std::unique_ptr<CSimpleSurface> backBuffer;  // made by GetBackBuffer 0x5bf670
 };
-// DirectX::CPrimaryFlipSurface: the screen as a flip chain (the flip part at
-// +4, CSurface at +0x14).
+// DirectX::CPrimaryFlipSurface: the screen as a flip chain.
 struct CPrimaryFlipSurface : CPrimarySurface, CFlipSurface {
     explicit CPrimaryFlipSurface(std::uint32_t backBuffers);  // 0x5bf890
-    // The destructor (0x5bf960, slot 0: 0x5bf930) only runs CFlipSurface's.
+    void Create();
 };
 
-// DirectX::CDirectDraw (vtable 0x65cd80): the IDirectDraw2 wrapper; the
-// base of DirectX::CGameDrawer and so of CDrawer.
-// RTTI bases: DirectX::CDirectDrawErrorHandler (empty, no vtable: left
-// out) and Win32::CObject (re/classes.json).
 // DirectDrawEnumerate's callback: one DirectDraw driver (0: stop).
 using DriverCallback = std::uint32_t(const void* guid, const char* description, const char* name, void* context);
 
@@ -310,149 +271,140 @@ using DriverCallback = std::uint32_t(const void* guid, const char* description, 
 using EnumModesFn = std::uint32_t (*)(const void* desc, void* drawer);
 
 struct CDirectDraw : CObject {
-    explicit CDirectDraw(const CDirectDraw* other);     // 0x5bead0; shares other's DirectDraw object if given
-    ~CDirectDraw() noexcept(false) override;            // 0x5beb30; slot 0: 0x5beb10
-    virtual std::uint32_t Connect(const void* device);  // slot 1: 0x5bec00
-    virtual std::uint32_t Disconnect();                 // slot 2: 0x5bec50
-    virtual std::uint32_t RestoreLostSurfaces();        // slot 3: 0x5bee30
-    virtual std::uint32_t RestoreSurfaces();            // slot 4: 0x59f200 (does nothing)
-    // slot 5: 0x582530 (does nothing; no caller reads the overrides' EAX)
+    explicit CDirectDraw(const CDirectDraw* other);  // 0x5bead0; shares other's DirectDraw object if given
+    ~CDirectDraw() noexcept(false) override;         // 0x5beb30
+    virtual void Connect(const void* device);        // 0x5bec00
+    virtual void Disconnect();                       // 0x5bec50
+    virtual void RestoreLostSurfaces();              // 0x5bee30
+    virtual std::uint32_t RestoreSurfaces();         // 0x59f200 (does nothing)
     virtual void ReleaseSurfaces(std::uint32_t keepGraphics);
-    virtual std::uint32_t ReleasePalettes(std::uint32_t unused);  // slot 6: 0x582530 (does nothing)
+    virtual std::uint32_t ReleasePalettes(std::uint32_t unused);  // 0x582530 (does nothing)
 
-    // vtable +0x00 (CObject's)
-    ddraw::DirectDraw* directDraw;  // +0x04 IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
-    std::uint8_t owns;              // +0x08 1 when it was not constructed from another one (Disconnect releases)
+    ddraw::DirectDraw* directDraw;  // IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
+    std::uint8_t owns;              // 1 when it was not constructed from another one (Disconnect releases)
     std::uint8_t pad09[3];
 
     std::uint32_t DDCreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** out);
-    std::uint32_t DDGetCaps(void* driverCaps, void* helCaps);
-    std::uint32_t DDGetDisplayMode(ddraw::SurfaceDesc* desc);
-    std::uint32_t DDRestoreDisplayMode();
-    std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
+    void DDGetCaps(void* driverCaps, void* helCaps);
+    void DDGetDisplayMode(ddraw::SurfaceDesc* desc);
+    void DDRestoreDisplayMode();
+    void DDWaitForVerticalBlank(std::uint32_t flags, void* event);
+    static void DDDirectDrawEnumerate(framework::DriverCallback* callback, void* context);
+    std::uint32_t DDEnumDisplayModes(std::uint32_t flags, ddraw::SurfaceDesc* desc, framework::CGameDrawer* context,
+                                     s3re::game::framework::EnumModesFn callback);
 };
 
 // CGameDrawer's devices and display modes.
 using DeviceVector = containers::Vector<DirectDrawDevice>;
 using ModeVector = containers::Vector<ddraw::SurfaceDesc>;
 
-// DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
-// with (CDrawer derives from it); registered in g_drawer.
+// DirectX::CGameDrawer: the CDirectDraw the game draws with (CDrawer derives from it); registered in g_drawer.
 struct CGameDrawer : CDirectDraw {
-    explicit CGameDrawer(const CDirectDraw* other);                        // 0x5b6c80; registers itself as g_drawer
-    ~CGameDrawer() noexcept(false) override;                               // 0x5b6d70; slot 0: 0x5b6d50
-    std::uint32_t Connect(const void* device) override;                    // slot 1: 0x5b6f90
-    std::uint32_t Disconnect() override;                                   // slot 2: 0x5b6fc0
-    std::uint32_t RestoreSurfaces() override;                              // slot 4: 0x5b72e0
-    void ReleaseSurfaces(std::uint32_t keepGraphics) override;             // slot 5: 0x5b7170
-    std::uint32_t ReleasePalettes(std::uint32_t unused) override;          // slot 6: 0x5b7390
-    virtual std::uint32_t Initialize(void* gameWindow);                    // slot 7: 0x5b6ed0
-    virtual std::uint32_t Shutdown();                                      // slot 8: 0x5b6f00
-    virtual std::uint32_t CreateOnDevice(void* device);                    // slot 9: 0x5b6f60
-    virtual std::uint32_t SetConfiguredDisplayMode() = 0;                  // slot 10
-    virtual std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) = 0;  // slot 11
+    explicit CGameDrawer(const CDirectDraw* other);                // 0x5b6c80; registers itself as g_drawer
+    ~CGameDrawer() noexcept(false) override;                       // 0x5b6d70
+    void Connect(const void* device) override;                     // 0x5b6f90
+    void Disconnect() override;                                    // 0x5b6fc0
+    std::uint32_t RestoreSurfaces() override;                      // 0x5b72e0
+    void ReleaseSurfaces(std::uint32_t keepGraphics) override;     // 0x5b7170
+    std::uint32_t ReleasePalettes(std::uint32_t unused) override;  // 0x5b7390
+    virtual std::uint32_t Initialize(void* gameWindow);            // 0x5b6ed0
+    virtual void Shutdown();                                       // 0x5b6f00
+    virtual std::uint32_t CreateOnDevice(void* device);            // 0x5b6f60
+    virtual std::uint32_t SetConfiguredDisplayMode() = 0;
+    virtual std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) = 0;
 
-    void* window;                            // +0x0c HWND (Initialize)
-    containers::Vector<CSurface*> surfaces;  // +0x10 every surface (restored / released together)
-    containers::Vector<CPalette*> palettes;  // +0x28
-    DeviceVector devices;                    // +0x40 (0x30-byte records)
-    ModeVector modes;                        // +0x5c CDisplayMode (DDSURFACEDESC records)
-    CPrimarySurface* primary;                // +0x78 the primary surface (or a CPrimaryFlipSurface)
-    std::uint8_t surfacesMade;               // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
+    void* window;                            // HWND (Initialize)
+    containers::Vector<CSurface*> surfaces;  // every surface (restored / released together)
+    containers::Vector<CPalette*> palettes;
+    DeviceVector devices;       // (0x30-byte records)
+    ModeVector modes;           // CDisplayMode (DDSURFACEDESC records)
+    CPrimarySurface* primary;   // the primary surface (or a CPrimaryFlipSurface)
+    std::uint8_t surfacesMade;  // 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
     void AddSurface(CSurface* surface);
-    CSurface* RemoveSurface(CSurface* surface);
+    void MarkSurfacesMade();
+    void RemoveSurface(CSurface* surface);
     void SetPrimarySurface(CPrimarySurface* primary);
 };
 
-// DirectX::CPalette (no RTTI vtable): +4 the IDirectDrawPalette. Its vtable
-// is a field, so `delete` would not call its destructor (DestructorOf does).
+// The wrapper of an IDirectDrawPalette.
 struct CPalette {
-    std::uint32_t vtable;     // +0x00
-    ddraw::Palette* palette;  // +0x04
+    std::uint32_t vtable;
+    ddraw::Palette* palette;
+
+    void Release();
 };
 
-// CLandscapeSurface (the map's terrain surface, Volker\landscape.cpp), derived
-// from DirectX::COffscreenSurface -> CSurface; 0xa8 bytes (operator new at
-// 0x42efb0). Constructor 0x54bd30: +0x90 = its argument (CDrawer's
-// CGraphicsData), the four tables allocated.
+// CLandscapeSurface (the map's terrain surface, the original's Volker\landscape.cpp).
 struct CLandscapeSurface : COffscreenSurface {
     explicit CLandscapeSurface(gfx::CGraphicsData* graphicsData);  // 0x54bd30
-    ~CLandscapeSurface() noexcept(false) override;                 // 0x54be70; slot 0: 0x54be40
-    std::uint32_t RestoreIfLost() override;                        // slot 2: 0x54cbc0 (a jump to the base class's)
+    ~CLandscapeSurface() noexcept(false) override;                 // 0x54be70
+    bool RestoreIfLost() override;                                 // 0x54cbc0
 
-    std::int32_t width;            // +0x50 the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
-    std::int32_t height;           // +0x54 (rows wrap at height - 40, the band below is never shown)
-    std::int32_t view_width;       // +0x58 right - left of Create's rect (+0x74)
-    std::int32_t view_height;      // +0x5c bottom - top
-    std::int32_t origin_x;         // +0x60 8: the terrain is drawn this many pixels right of the cell grid
-    std::int32_t origin_y;         // +0x64 31: and this many down (the highest lift)
-    std::int32_t scroll_x;         // +0x68 the view's pixel position in the wrapped surface (set by the
-    std::int32_t scroll_y;         // +0x6c  renderer 0x54cbd0, read by BlitVisibleArea 0x54c9d0)
-    CSimpleSurface* target;        // +0x70 Create's third argument: the surface the visible area is copied to
-    std::int32_t rect[4];          // +0x74 Create's rect (left, top, right, bottom)
-    SurfaceCopyFn blit;            // +0x84 the copy routine (SetBlitFunction 0x54c930; 0 after the constructor)
-    std::uint32_t unk88;           // +0x88 0 after the constructor
-    std::uint32_t unk8c;           // +0x8c 0 after the constructor
-    gfx::CGraphicsData* graphics;  // +0x90 (game/graphics/gfx_layout.h)
-    std::vector<std::uint32_t> texture_starts;  // +0x94 per landscape texture 0..216 where it starts in `texels`
-    std::vector<std::uint8_t> texels;           // +0x9c the textures as colour slots, each after a type byte
-    std::vector<std::uint16_t> colours;         // +0xa0 colour slots 0..256 (Landscape_FindOrAddColour)
-    std::vector<std::uint16_t> shades;          // +0xa4 per colour slot 128 shades of it (pixels)
+    std::int32_t width;            // the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
+    std::int32_t height;           // (rows wrap at height - 40, the band below is never shown)
+    std::int32_t view_width;       // right - left of Create's rect
+    std::int32_t view_height;      // bottom - top
+    std::int32_t origin_x;         // 8: the terrain is drawn this many pixels right of the cell grid
+    std::int32_t origin_y;         // 31: and this many down (the highest lift)
+    std::int32_t scroll_x;         // the view's pixel position in the wrapped surface (the renderer sets
+    std::int32_t scroll_y;         // it, BlitVisibleArea reads it)
+    CSimpleSurface* target;        // Create's third argument: the surface the visible area is copied to
+    std::int32_t rect[4];          // Create's rect (left, top, right, bottom)
+    SurfaceCopyFn blit;            // the copy routine (SetBlitFunction 0x54c930; 0 after the constructor)
+    std::uint32_t unk88;           // 0 after the constructor
+    std::uint32_t unk8c;           // 0 after the constructor
+    gfx::CGraphicsData* graphics;  // (game/graphics/gfx_layout.h)
+    std::vector<std::uint32_t> texture_starts;  // per landscape texture 0..216 where it starts in `texels`
+    std::vector<std::uint8_t> texels;           // the textures as colour slots, each after a type byte
+    std::vector<std::uint16_t> colours;         // colour slots 0..256 (Landscape_FindOrAddColour)
+    std::vector<std::uint16_t> shades;          // per colour slot 128 shades of it (pixels)
 };
 
-// DirectX::CDirectSound (vtable 0x65ceb8): the
-// DirectSound object. Its constructor registers it in g_directSound
-// (0x7e8c0c), which the buffers use to create themselves. A real C++
-// virtual class (docs/history/virtual_classes_plan.md), as the buffers below. RTTI
-// base: DirectX::CDirectSoundErrorHandler (empty, no vtable: left out).
+// The DirectSound object. Its constructor registers it in g_directSound, which the buffers use
+// to create themselves.
 struct CDirectSound {
     CDirectSound();  // 0x5c1cc0
     CDirectSound(const CDirectSound&) = delete;
     CDirectSound& operator=(const CDirectSound&) = delete;
-    virtual ~CDirectSound() noexcept(false);  // slot 0 (0x5c1ce0); 0x5c1d00
-    virtual std::uint32_t RestoreIfActive();  // slot 1 (0x5c1dc0)
-    virtual void ReleaseBuffers();            // slot 2 (0x59f200: empty)
-    virtual std::uint32_t Restore();          // slot 3 (0x59f200: empty)
+    virtual ~CDirectSound() noexcept(false);  // 0x5c1d00
+    virtual void RestoreIfActive();           // 0x5c1dc0
+    virtual void ReleaseBuffers();            // (empty)
+    virtual std::uint32_t Restore();          // (empty)
 
-    // (the vptr)          // +0x00
-    DirectSound* sound;  // +0x04 (null until Connect)
+    DirectSound* sound;  // (null until Connect)
 
-    std::uint32_t Connect(const void* device);
-    std::uint32_t DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
+    void Connect(const void* device);
+    void DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
     void Disconnect();
 };
 
-// DirectX::CDirectSoundBuffer (vtable 0x65cecc) and its subclasses
-// CPrimaryBuffer (0x65cee0), CSecondaryBuffer (0x65cef4) and
-// CSoundEffectBuffer (0x65cf38, + the owning effect at +0x0c).
+// DirectX::CDirectSoundBuffer: one IDirectSoundBuffer.
 struct CDirectSoundBuffer {
     CDirectSoundBuffer();  // 0x5c1f70
     // Both share the DirectSound buffer, which gets one more reference.
     CDirectSoundBuffer(const CDirectSoundBuffer& other);             // 0x5c1fb0
     CDirectSoundBuffer& operator=(const CDirectSoundBuffer& other);  // 0x5c2120
-    virtual ~CDirectSoundBuffer() noexcept(false);                   // slot 0 (0x5c1f90); 0x5c1fe0
-    virtual std::uint32_t Release();                                 // slot 1 (0x5c2030)
-    virtual std::uint32_t DSRestore();                               // slot 2 (0x5c2100)
-    virtual std::uint32_t RestoreAll();                              // slot 3 (0x5c20f0)
+    virtual ~CDirectSoundBuffer() noexcept(false);                   // 0x5c1fe0
+    virtual std::uint32_t Release();                                 // 0x5c2030
+    virtual void DSRestore();                                        // 0x5c2100
+    virtual void RestoreAll();                                       // 0x5c20f0
 
-    // (the vptr)               // +0x00
-    DirectSoundBuffer* buffer;  // +0x04 (null until created)
-    std::uint32_t createFlags;  // +0x08 DSBCAPS flags or'ed into the buffer description
+    DirectSoundBuffer* buffer;  // (null until created)
+    std::uint32_t createFlags;  // DSBCAPS flags or'ed into the buffer description
 
-    std::int32_t CheckResult(std::int32_t hr, const char* where);
+    void CheckResult(std::int32_t hr, const char* where);
     std::uint32_t DSGetStatus();
-    std::int32_t DSGetVolume(std::int32_t* volume);
+    void DSGetVolume(std::int32_t* volume);
     void SetCreateFlags(std::uint32_t flags);
+    void DSCreateSoundBuffer(framework::SoundBufferDescription* description);
 };
 
-// The sound card's mixing buffer (its format and the master volume). It and
-// CSecondaryBuffer have no destructor of their own (slot 0 is 0x5c21a0 for
-// both and for CSoundEffectBuffer: ~CDirectSoundBuffer through a jump).
+// The sound card's mixing buffer (its format and the master volume).
 struct CPrimaryBuffer : CDirectSoundBuffer {
     CPrimaryBuffer();  // 0x5c2180
 
-    DirectSoundBuffer* Create();
+    void Create();
 };
 
 // One sound's samples.
@@ -461,18 +413,18 @@ struct CSecondaryBuffer : CDirectSoundBuffer {
     CSecondaryBuffer(const CSecondaryBuffer& other);
     CSecondaryBuffer& operator=(const CSecondaryBuffer& other) = default;
 
-    DirectSoundBuffer* Create(WaveFormat* format, std::uint32_t bytes);
+    void Create(WaveFormat* format, std::uint32_t bytes);
 };
 
 struct CSoundEffectBuffer : CSecondaryBuffer {
     explicit CSoundEffectBuffer(CSoundEffect* effect);  // 0x5c28b0
     CSoundEffectBuffer(const CSoundEffectBuffer& other);
     CSoundEffectBuffer& operator=(const CSoundEffectBuffer& other) = default;
-    std::uint32_t RestoreAll() override;  // slot 3 (0x5c28e0)
+    void RestoreAll() override;  // 0x5c28e0
 
-    CSoundEffect* effect;  // +0x0c the DirectX::CSoundEffect this buffer plays
+    CSoundEffect* effect;  // the DirectX::CSoundEffect this buffer plays
 
-    CSoundEffect* DuplicateInto(CSoundEffectBuffer* dest);
+    void DuplicateInto(CSoundEffectBuffer* dest);
     std::uint32_t Restore();
 };
 
@@ -489,13 +441,13 @@ struct CPlayer {
     CPlayer(const CPlayer&) = delete;
     CPlayer& operator=(const CPlayer&) = delete;
     virtual ~CPlayer() noexcept(false);                 // 0x5c0d20
-    virtual void Clear();                               // slot 1: 0x5c0ef0
-    virtual std::vector<std::uint8_t> GetPlayerData();  // slot 2: 0x5c0f30
+    virtual void Clear();                               // 0x5c0ef0
+    virtual std::vector<std::uint8_t> GetPlayerData();  // 0x5c0f30
 
     CGameNetSession* session = nullptr;
-    std::uint32_t id = 0;  // in the session (host::Player::id); 0: none
-    std::string name0c;    // probably the player name
-    std::string name1c;    // probably the computer name
+    std::uint32_t id = 0;       // in the session (host::Player::id); 0: none
+    std::string player_name;    // probably the player name
+    std::string computer_name;  // probably the computer name
 
     bool operator==(const CPlayer& other) const;
     bool operator<(const CPlayer& other) const;
@@ -508,15 +460,11 @@ struct CPlayer {
 
 namespace s3re::game::lobby {
 
-// CLMLobbyServerList::CServerData: a lobby server the list offers
-// (GetServers 0x5e1710 fills a vector of them). LobbyClient::CLobbyServer,
-// the element of a second vector (0x5e0cc0, 0x5e1460, 0x5e0ea0; made from
-// two strings by 0x5c46e0 in GetLobbyServer), has the same layout and the
-// vectors' code is byte-identical, so our shared code uses this struct for
-// both.
+// A lobby server: its address and its name. The original had two such classes, one for the list the lobby offers
+// (CLMLobbyServerList::CServerData) and one of the lobby client's.
 struct ServerData {
-    std::string address;  // +0x00 "host:port" (LogonToServer connects to it)
-    std::string name;     // +0x10 the name the player chooses it by
+    std::string address;  // "host:port" (LogonToServer connects to it)
+    std::string name;     // the name the player chooses it by
 
     bool operator==(const ServerData& other) const;  // 0x5e1cb0
 };
@@ -525,53 +473,36 @@ struct ServerData {
 
 namespace s3re::game::framework {
 
-// LobbyClient::priv::CLobbyServer (0x20 bytes, no vtable; RTTI name from
-// the Watcom container it sits in): two strings, ordered by +0x10 first
-// (operator< 0x5c4830).
+// LobbyClient::priv::CLobbyServer: the same, ordered by name first.
 struct CLobbyServer : lobby::ServerData {
     bool operator<(const CLobbyServer& other) const;
 };
 
-// ---------------------------------------------------------------------------
-// Lobby protocol (Dirk\protocol.cpp)
-// ---------------------------------------------------------------------------
+// --- Lobby protocol (Dirk\protocol.cpp)
 
-// Lobby::CMemoryBlock (0x10 bytes): a growable byte buffer. A real C++
-// virtual class (docs/history/virtual_classes_plan.md).
+// Lobby::CMemoryBlock: a growable byte buffer.
 struct CMemoryBlock {
-    CMemoryBlock();                                                                 // 0x600e00
-    CMemoryBlock(const CMemoryBlock& other);                                        // 0x600e40
-    CMemoryBlock& operator=(const CMemoryBlock& other) { return *Assign(&other); }  // Assign 0x600e80
-    virtual ~CMemoryBlock() noexcept(false);                                        // slot 0 (0x600e20); 0x600e70
-    // (the vptr)            // +0x00
-    std::uint8_t* data;      // +0x04 (operator new)
-    std::uint32_t reserved;  // +0x08 the size last reserved (not rounded)
-    std::uint32_t used;      // +0x0c
+    std::vector<std::uint8_t> bytes;
 
-    void Append(const CMemoryBlock* other);
-    std::uint32_t AppendBytes(const void* p, std::uint32_t n);
-    CMemoryBlock* Assign(const CMemoryBlock* other);
+    void Append(const CMemoryBlock& other) { AppendBytes(other.bytes.data(), other.Size()); }
+    void AppendBytes(const void* p, std::uint32_t n);
     std::uint8_t* At(std::uint32_t index);
-    bool operator==(const CMemoryBlock& other) const;
-    std::uint32_t Reserve(std::uint32_t n);
-
     std::uint8_t* CheckedAt(std::uint32_t index);
-    std::uint32_t Size();
-
-    std::uint8_t* GetData() const;
+    std::uint32_t Size() const { return static_cast<std::uint32_t>(bytes.size()); }
+    std::uint8_t* GetData() { return bytes.data(); }
+    bool operator==(const CMemoryBlock&) const = default;
 };
 
-// Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the
-// header). The message classes derive from it (game/net/lobby_message_classes.h).
+// Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the header). The message classes derive from it
+// (game/net/lobby_message_classes.h).
 struct CLMGeneric {
     CLMGeneric();                                                            // 0x601e40
     explicit CLMGeneric(std::uint32_t id);                                   // 0x601e80
     CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize);  // 0x601ef0
     CLMGeneric(const CLMGeneric& other);                                     // 0x6045a0
     CLMGeneric& operator=(const CLMGeneric& other) = default;
-    virtual ~CLMGeneric() noexcept(false);  // slot 0 (0x601e60, the messages' 0x49cb50); 0x602190
-    // (the vptr)                             // +0x00
-    CMemoryBlock block;  // +0x04
+    virtual ~CLMGeneric() noexcept(false);  // 0x602190
+    CMemoryBlock block;
 
     bool operator==(const CLMGeneric& other) const;
     std::uint32_t GetDwordPayload();
@@ -580,16 +511,16 @@ struct CLMGeneric {
     std::string ReadString(std::int32_t* offset);
     containers::Vector<std::string> ReadTextList(std::int32_t* cursor);
     void SetHeader(std::uint32_t header);
-    std::uint32_t WriteDword(std::uint32_t value);
-    std::uint32_t WriteString(const std::string* s);
+    void WriteDword(std::uint32_t value);
+    void WriteString(const std::string* s);
     std::uint32_t DwordAt12();
 
     CMemoryBlock* GetData();
     std::uint32_t* GetHeader(std::uint32_t* out);
     std::uint32_t GetId();
     std::uint32_t GetSize();
-    std::uint32_t Read(void* out, std::uint32_t n, std::int32_t* offset);
-    std::uint32_t Write(const void* p, std::uint32_t n);
+    void Read(void* out, std::uint32_t n, std::int32_t* offset);
+    void Write(const void* p, std::uint32_t n);
     std::uint32_t FirstDword();
     std::uint32_t DwordAt4();
     std::uint32_t DwordAt8();
@@ -603,67 +534,63 @@ struct CLMMessageBlock {
     CLMMessageBlock(lobby::SocketAddress* key, const void* data, std::uint32_t size);  // 0x601400
     CLMMessageBlock(const CLMMessageBlock& other);                                     // 0x601470
     CLMMessageBlock& operator=(const CLMMessageBlock& other) { return *Assign(&other); }
-    virtual ~CLMMessageBlock() noexcept(false);  // slot 0 (0x6013e0); 0x6014b0
-    // (the vptr)              // +0x00
-    CMemoryBlock block;         // +0x04
-    lobby::SocketAddress* key;  // +0x14 the address it goes to or came from (CUDPSession::SendTo's `to`)
-    std::uint32_t firstSent;    // +0x18 a time (ms): set with +0x1c by 0x6017b0
-    std::uint32_t resendAt;     // +0x1c the time of the next resend
-    std::int32_t resends;       // +0x20 resends so far (stops counting at 4)
+    virtual ~CLMMessageBlock() noexcept(false);  // 0x6014b0
+    CMemoryBlock block;
+    lobby::SocketAddress* key;  // the address it goes to or came from (CUDPSession::SendTo's `to`)
+    std::uint32_t firstSent;    // a time (ms), set by SetSent
+    std::uint32_t resendAt;     // the time of the next resend
+    std::int32_t resends;       // resends so far (stops counting at 4)
 
     // The same block, not one with the same bytes (0x609ce0).
-    bool operator==(const CLMMessageBlock& other) const { return block.data == other.block.data; }
+    bool operator==(const CLMMessageBlock& other) const { return block.bytes.data() == other.block.bytes.data(); }
 
-    // Shared member (game/net/lobby_group_access.h).
+    // (game/net/lobby_group_access.h)
     lobby::SocketAddress* GetAddress();
 
     void AppendMessage(const void* message);
     void AppendMessageId(std::uint32_t id);
     CLMMessageBlock* Assign(const CLMMessageBlock* other);
-    std::uint32_t Clear();
+    void Clear();
     std::uint32_t FirstMessageId();
     containers::Vector<CLMGeneric> GetMessages();
     std::uint32_t GetSize();
     void SetSent(std::uint32_t time);
+    const std::uint8_t* GetBytes() const;
 };
 
-// An unidentified lobby class (Dirk\lobbyclient.cpp, Dirk\protocol.cpp)
-// with an id at +4: Lobby_EqualField4 (0x606ac0) compares two ids,
-// Lobby_HasField4 (0x5da3a0) tests for one, and its assignment 0x5db590
-// copies the id, two strings, a byte +0x28, a dword +0x2c and a container
-// at +0x9c (0x451120 calls all three on the same object).
+// A lobby object known by its number.
 struct LobbyIdObject {
-    std::uintptr_t unk00;  // +0x00 the vtable pointer
-    std::uint32_t id;      // +0x04 after it
-    std::string unk08;     // +0x08
-    std::string unk18;     // +0x18
+    std::uintptr_t unk00;  // the vtable pointer
+    std::uint32_t id;      // after it
+    std::string unk08;
+    std::string unk18;
 };
 static_assert(offsetof(LobbyIdObject, id) == sizeof(void*));
 
-// Win32::CTimer (0x30 bytes, Win32\Synchronize.cpp; console-r10,
-// win32_timer.cpp): a CWin32Waitable whose handle is a waitable timer, or, where
-// Windows has none, a multimedia timer that sets an event. The function
-// pointers are Kernel32's, looked up by the constructor.
-// CWin32Waitable: +0x00 vtable 0x65d6e4, +0x04 the handle part (vtable 0x65d6d8,
-// the timer handle at +8), +0x10 a list ~CWin32Waitable deletes (0: none).
+// A timer a thread can wait for (win32_timer.cpp): the system's waitable timer or, where there is none, a multimedia
+// timer that sets an event.
 struct CTimer : CWin32Waitable {
     explicit CTimer(std::uint32_t resolution);  // 0x60cc70
-    ~CTimer() noexcept(false) override;         // 0x60cfa0; the handle part's slot 0: 0x60cf70
+    ~CTimer() noexcept(false) override;         // 0x60cfa0
 
-    // Kernel32's waitable timer functions (GetProcAddress by name).
+    // The system's waitable timer functions, looked up by name.
     using CreateWaitableTimerFn = void* (*)(SecurityAttributes * security, std::uint32_t manualReset, const char* name);
     using OpenWaitableTimerFn = void* (*)(std::uint32_t access, std::uint32_t inherit, const char* name);
     using SetWaitableTimerFn = std::uint32_t (*)(void* timer, const std::int64_t* due, std::uint32_t period,
                                                  void* routine, void* argument, std::uint32_t resume);
     using CancelWaitableTimerFn = std::uint32_t (*)(void* timer);
+    void Create(SecurityAttributes* security, std::uint32_t manualReset, char* name);
+    void Start(const std::int64_t* due, std::uint32_t period, std::uint32_t resume);
+    void Stop();
+    void StartPeriodic(std::uint32_t ms);
 
-    std::uint32_t resolution;  // +0x14 the constructor's argument: timeBeginPeriod's (multimedia timers)
-    std::uint32_t timer_id;    // +0x18 timeSetEvent's id, 0 when stopped
-    CEvent event;              // +0x1c the Win32::CEvent the multimedia timer sets
-    CreateWaitableTimerFn create_waitable_timer;  // +0x20 CreateWaitableTimerA, or null (then multimedia timers)
-    OpenWaitableTimerFn open_waitable_timer;      // +0x24 OpenWaitableTimerA
-    SetWaitableTimerFn set_waitable_timer;        // +0x28 SetWaitableTimer
-    CancelWaitableTimerFn cancel_waitable_timer;  // +0x2c CancelWaitableTimer
+    std::uint32_t resolution;                     // the constructor's argument: timeBeginPeriod's (multimedia timers)
+    std::uint32_t timer_id;                       // timeSetEvent's id, 0 when stopped
+    CEvent event;                                 // the event the multimedia timer sets
+    CreateWaitableTimerFn create_waitable_timer;  // CreateWaitableTimerA, or null (then multimedia timers)
+    OpenWaitableTimerFn open_waitable_timer;      // OpenWaitableTimerA
+    SetWaitableTimerFn set_waitable_timer;        // SetWaitableTimer
+    CancelWaitableTimerFn cancel_waitable_timer;  // CancelWaitableTimer
 };
 
 }  // namespace s3re::game::framework

@@ -42,12 +42,12 @@
 //      player's row is clicked in the Ready column as a click does:
 //      OnReadyCell 0x48d930 (column, row, 0) for the row whose player
 //      (PlayerIdForRow 0x4916d0, GameSettings::PlayerSetup 0x4351e0, owner
-//      +0x10 GetMemberDword10 0x49f4d0) is GameSettings::LocalPlayerId
+//      +0x10 DirkPlayer::PlayerId 0x49f4d0) is GameSettings::LocalPlayerId
 //      0x434cb0, until the own ready flag (Dirk::CPlayer::Flag54 0x49f600)
 //      is set (OnReadyCell only toggles in shared net state 4 or 5);
 //   5. host: once every player passes CanStartGame's checks (0x4912d0, in
 //      its order: Value58 0x49f4e0 == 0 synchronized, Flag54 ready (1 for
-//      every player but the local one), GetMemberDword5C 0x49f350 != 0 slot
+//      every player but the local one), DirkPlayer::Type 0x49f350 != 0 slot
 //      filled) and there are at least two players, Click on the start
 //      button (+0xa34, its functor OnStartGame 0x48c590). CanStartGame
 //      itself is not called: it shows a message box when a check fails.
@@ -96,7 +96,7 @@
 // this touches the logic thread or the world, so it cannot change the
 // simulation's results; activation changes are logged ("stay-active:").
 
-#include "game/framework/directx_com_start.h"
+#include "game/class_types.h"
 #include "system/environment_variables.h"
 #include "tooling/lan_start.h"
 
@@ -118,8 +118,6 @@
 #include <cstdlib>
 #include <string>
 #include <vector>
-
-namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::tooling {
 
@@ -1009,9 +1007,10 @@ void KeepMenusStepping(game::menus::CDrawThread* thread) {
         thread->wait_inactive = 0;
     }
     const auto* const app = game::g_app.get();
-    const int active = app != nullptr ? static_cast<std::uint8_t>(game::DirectX_CApplication_IsActive(
-                                            static_cast<const game::framework::CDirectXApplication*>(app)))
-                                      : -1;
+    const int active =
+        app != nullptr
+            ? static_cast<std::uint8_t>(static_cast<const game::framework::CDirectXApplication*>(app)->IsActive())
+            : -1;
     if (active != lastActive) {
         S3RE_LOG("stay-active: the game is %s (menu state %u)", active == 1 ? "active" : "inactive", thread->menuState);
         lastActive = active;

@@ -1,34 +1,6 @@
-// Dirk::CMapFile, the chunk container of maps and savegames
-// (Dirk\SaveGames.cpp; format in re/file_formats.md, layouts in map_file.h).
-// All functions are thiscall (ECX = the CMapFile, or its stream at +8).
-//
-// CMapFileStream::HasError (0x004a5a60): () -> bool: error (+0x10) != 0.
-// Dirk::CMapFile::SetMemoryOnly (0x004a60c0): () memory_only (+4) = 1.
-// Dirk::CMapFile::GetError (0x004a60d0): () -> 0 for a memory-only file,
-//   else the stream's error code (a tail jump to the folded getter
-//   0x49f4d0 with ECX = the stream).
-// Dirk::CMapFile::GetChecksum (0x004a6a30): () -> checksum (+0x130).
-// Dirk::CMapFile::GetChunk (0x004a60f0): (type, subIndex) ret 8 -> the
-//   decoded chunk (header included) or 0. A cached chunk gets its
-//   reference count raised. Otherwise (unless memory-only) the chunks are
-//   scanned from offset 8: read the 8-byte header, seek back over it, and
-//   either read the whole chunk (operator new; "lpChunk" out of memory) or
-//   seek past it; until an error, a short header read or the key. A short
-//   chunk read frees the buffer and returns 0. A read chunk is decoded
-//   (DecodeChunkData) and cached with reference count 1.
-// Dirk::CMapFile::ReleaseChunk (0x004a6310): (type, subIndex) ret 8: lowers
-//   the reference count; at 0 frees the buffer and removes the key from
-//   both dictionaries. EAX: 0 if the key isn't cached, the address of the
-//   count while it is above 0, else the last remove's result.
-// Dirk::CMapFile::AddChunk (0x004a63f0): (type, subIndex, data) ret 12:
-//   copies the chunk (size = data's header size, header included) into a
-//   new buffer ("newchunk" out of memory). A cached key gets the new
-//   buffer (the old one is freed) and its count raised; a new key is
-//   inserted with count 1 (first into the counts, then into the buffers).
-//   EAX: the address of the buffer slot, or the second insert's result.
-//
-// The chunk cache is two dictionaries (map_file.h); every entry that is
-// put in draws from rand() (containers/dictionary.h).
+// The chunk container of maps and savegames (Dirk::CMapFile, map_file.h; format in re/file_formats.md): looking chunks
+// up. The chunks read so far are kept in two dictionaries; every entry that is put in draws from rand()
+// (containers/dictionary.h).
 
 #include "game/framework/win32_errors.h"
 #include "game/call.h"
@@ -51,8 +23,7 @@ using fileformats::CMapFileStream;
 namespace fileformats {
 
 void DecodeChunkData(std::uint8_t* data, std::uint32_t size, std::uint8_t key) {
-    // 0x4a6263..0x4a629b. The counter's sign bit (reached after about 10.9
-    // million bytes) is ORed into the key as 0xff.
+    // The counter's sign bit (reached after about 10.9 million bytes) is ORed into the key as 0xff (0x4a6263).
     std::uint32_t counter = 0x628;
     for (std::uint32_t i = sizeof(ChunkHeader); i < size; ++i) {
         const std::uint8_t plain = static_cast<std::uint8_t>(data[i] ^ key);
@@ -67,8 +38,6 @@ void DecodeChunkData(std::uint8_t* data, std::uint32_t size, std::uint8_t key) {
 
 namespace {
 
-// The CMapFileStream members GetChunk calls.
-
 std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) { return stream->Read(buffer, size); }
 
 void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) { stream->Seek(offset, origin); }
@@ -77,9 +46,8 @@ bool StreamHasError(CMapFileStream* stream) { return stream->HasError(); }
 
 ChunkHeader* HeaderOf(std::vector<std::uint8_t>& chunk) { return reinterpret_cast<ChunkHeader*>(chunk.data()); }
 
-// 0x4a619d..0x4a6251: scans the file's chunks for `key` and reads the
-// matching chunk (header included); empty if it isn't there or the read
-// came up short.
+// Scans the file's chunks for `key` and reads the matching chunk (header included); empty if it isn't there or the read
+// came up short (0x4a619d).
 std::vector<std::uint8_t> ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
     constexpr std::int32_t kFirstChunk = 8;  // after the checksum and the file type
     StreamSeek(stream, kFirstChunk, kSeekFromStart);
@@ -110,17 +78,15 @@ std::vector<std::uint8_t> ReadChunkFromFile(CMapFileStream* stream, std::uint32_
 
 }  // namespace
 
-// Purpose: tells whether a read, write or seek of a map or savegame file
-// failed (the chunk scan stops then).
+// Tells whether a read, write or seek of a map or savegame file failed (the chunk scan stops then).
 bool fileformats::CMapFileStream::HasError() { return error != 0; }
 
-// Purpose: marks a map file as living in memory only (the random map
-// dialog builds its chunks with AddChunk), so chunk lookups never read a
-// file.
+// Marks a map file as living in memory only (the random map dialog builds its chunks with AddChunk), so chunk lookups
+// never read a file.
 void fileformats::CMapFile::SetMemoryOnly() { memory_only = 1; }
 
-// Purpose: the error code of the last file operation (0 when it worked);
-// the menus and the loaders check it after opening a map or savegame.
+// The error code of the last file operation (0 when it worked); the menus and the loaders check it after opening a map
+// or savegame.
 std::uint32_t fileformats::CMapFile::GetError() {
     if (memory_only != 0) {
         return 0;
@@ -128,12 +94,12 @@ std::uint32_t fileformats::CMapFile::GetError() {
     return stream.error;
 }
 
-// Purpose: the checksum stored in the file, probably compared between the
-// players of a network game to make sure everyone has the same map.
+// The checksum stored in the file, probably compared between the players of a network game to make sure everyone has
+// the same map.
 std::uint32_t fileformats::CMapFile::GetChecksum() { return checksum; }
 
-// Purpose: gives the loaders one chunk of a map or savegame (terrain,
-// settlers, buildings, ...), decoded, from the cache or from the file.
+// Gives the loaders one chunk of a map or savegame (terrain, settlers, buildings, ...), header included and decoded,
+// from the cache (its reference count goes up) or from the file; null if it isn't there or can't be read.
 ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     if (std::int32_t* const count = references.Find(key); count != nullptr) {
@@ -144,7 +110,7 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t s
     if (memory_only != 0) {
         return nullptr;
     }
-    // The decoding key is the low byte of the type argument (0x4a625f).
+    // The decoding key is the low byte of the type.
     std::vector<std::uint8_t> read = ReadChunkFromFile(&stream, key);
     if (read.empty()) {
         return nullptr;
@@ -155,24 +121,24 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t s
     return HeaderOf(chunk);
 }
 
-// Purpose: the loaders hand a chunk back when they are done with it; the
-// last release frees it.
-std::uint32_t fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
+// The loaders hand a chunk back when they are done with it; the last release frees it. The result is 0 when the chunk
+// isn't cached; nobody uses it.
+bool fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     std::int32_t* const count = references.Find(key);
     if (count == nullptr) {
-        return 0;
+        return false;
     }
     --*count;
     if (*count != 0) {
-        return 1;
+        return true;
     }
     chunks.Remove(key);
-    return references.Remove(key) ? 1 : 0;
+    return references.Remove(key);
 }
 
-// Purpose: puts a chunk that exists only in memory into the cache (the
-// random map dialog adds its parameters this way).
+// Puts a copy of a chunk that exists only in memory into the cache (the random map dialog adds its parameters this
+// way); one that is cached already is replaced and its reference count goes up.
 void fileformats::CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data) {
     const std::uint32_t size = data->size;
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);

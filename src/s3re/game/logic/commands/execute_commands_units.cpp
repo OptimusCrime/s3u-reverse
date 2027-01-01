@@ -1,26 +1,21 @@
-// MoveUnits, part of CLogicThread::ExecuteCommands (0x535990; see
-// execute_commands.h): command ids 0x09 (mode 0), 0x0d (1), 0x0e (2) and
-// 0x0f (3), handler 0x536045..0x536fbf.
+// MoveUnits: commands 0x09 (mode 0), 0x0d (1), 0x0e (2) and 0x0f (3); part of CLogicThread::ExecuteCommands
+// (execute_commands.h).
 //
-// Payload: player, group, x, y (words). The settler group
-// (active_settlers[player][group]) is sent to the tile (x, y):
-//   mode 0  a plain move; with a group it first looks for an attack:
-//           a group of catapults (type 41) looks within distance 5 for an
-//           enemy building (towers/castle; any building for the Amazons'
-//           gongs, race 3: "GongAttack") or enemy catapult/ship, and attacks
-//           it (mode 5, walk_state 2); otherwise any enemy unit within
-//           distance 6 keeps mode 0, else the move becomes an attack-move
-//           (mode 4: job 176).
+// Payload: player, group, x, y (words). The settler group (active_settlers[player][group]) is sent to the tile (x, y):
+//   mode 0  a plain move; with a group it first looks for an attack: a group
+//           of catapults (type 41) looks within distance 5 for an enemy
+//           building (towers/castle; any building for the Amazons' gongs) or
+//           enemy catapult/ship, and attacks it (mode 5, walk_state 2);
+//           otherwise any enemy unit within distance 6 keeps mode 0, else the
+//           move becomes an attack-move (mode 4: job 176).
 //   mode 1  adds a waypoint (path_cache, three slots), for units already walking
 //   mode 2  patrol (path_cache: from the unit's position to the tile and back)
 //   mode 3  attack-move (job 176)
-// Each unit of the player (soldiers, geologist, thief, mage, pioneer,
-// catapult, ships) in a movable job gets the next free tile of the
-// MapOffset table around the target (twice the offset, ferries once) that
-// it can reach: the same walk region, wide region (catapults) or sea area
-// (ships; a ferry also keeps 9 tiles from the other ships and, for a target
-// on land, lies in water terrain 5). The offset index runs on over the whole
-// group. A target tile in water (terrain class 0) makes walk_state 1.
+// Each unit of the player (soldiers, geologist, thief, mage, pioneer, catapult, ships) in a movable job gets the next
+// free tile around the target (twice the offset, ferries once) that it can reach: the same walk region, wide region
+// (catapults) or sea area (ships; a ferry also keeps 9 tiles from the other ships and, for a target on land, lies in
+// water terrain 5). The offset index runs on over the whole group. A target tile in water (terrain class 0) makes
+// walk_state 1.
 
 #include "game/world.h"
 #include "game/call.h"
@@ -68,10 +63,10 @@ constexpr std::uint8_t kWalkThiefPatrol = 3;  // a thief's patrol
 
 constexpr std::int32_t kAttackSearchDistance = 5;
 constexpr std::int32_t kEnemySearchDistance = 6;
-constexpr std::uint32_t kMaxOffsets = 5000;    // offsets tried for the whole group
-constexpr std::uint32_t kOffsetClamp = 9900;   // 0x536faa, never reached (the loop stops at 5000)
-constexpr std::uint32_t kShipSpacing = 9;      // ferries keep this distance from the other ships' tiles
-constexpr std::uint32_t kMaxShipTiles = 1024;  // our array; the original's grows on its stack
+constexpr std::uint32_t kMaxOffsets = 5000;   // offsets tried for the whole group
+constexpr std::uint32_t kOffsetClamp = 9900;  // 0x536faa, never reached (the loop stops at 5000)
+constexpr std::uint32_t kShipSpacing = 9;     // ferries keep this distance from the other ships' tiles
+constexpr std::uint32_t kMaxShipTiles = 1024;
 constexpr std::uint16_t kNoWaypoint = 0xffff;
 constexpr std::uint16_t kPatrolMarker = 0xfffe;
 constexpr std::uint16_t kAttackMarker = 0xfffd;
@@ -137,12 +132,12 @@ struct MoveOrder {
     MoveMode mode;
     std::uint32_t player;
     std::uint32_t group;
-    std::int32_t count;      // group length when the command came ([ebp-0x58])
-    std::uint32_t targetX;   // [ebp-0x48]
-    std::uint32_t targetY;   // [ebp-0x40]
-    bool targetOnLand;       // [ebp-0x50]: terrain class of the commanded tile != water
-    std::uint8_t walkState;  // [ebp-0x38]
-    bool gongs;              // [ebp-0x15]: the group is Amazon catapults (gongs)
+    std::int32_t count;  // group length when the command came
+    std::uint32_t targetX;
+    std::uint32_t targetY;
+    bool targetOnLand;  // terrain class of the commanded tile != water
+    std::uint8_t walkState;
+    bool gongs;  // the group is Amazon catapults (gongs)
 };
 
 std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
@@ -152,8 +147,8 @@ std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t 
     return *(&world->active_settler_counts[0][0] + (player * 10 + group));
 }
 
-// 0x536127..0x5361b8: whether every unit of the group is a catapult; the
-// gong flag says whether the last one checked belongs to an Amazon.
+// Whether every unit of the group is a catapult; the gong flag says whether the last one checked belongs to an Amazon
+// (0x536127).
 bool GroupIsCatapults(Run& run, MoveOrder& order) {
     order.gongs = false;
     for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(GroupLength(run.world(), order.player, order.group));
@@ -172,8 +167,8 @@ bool GroupIsCatapults(Run& run, MoveOrder& order) {
     return true;
 }
 
-// 0x5361c5..0x5363a8: catapults look for an enemy building or catapult/ship
-// within distance 5 of the target; found: they attack it.
+// Catapults look for an enemy building or catapult/ship within distance 5 of the target; found: they attack it
+// (0x5361c5).
 void FindAttackTarget(Run& run, MoveOrder& order) {
     bool found = false;
     for (std::uint32_t k = 0; OffsetAt(run.world(), k).distance < kAttackSearchDistance && !found; ++k) {
@@ -215,7 +210,7 @@ void FindAttackTarget(Run& run, MoveOrder& order) {
     }
 }
 
-// 0x5363af..0x5364a7: an enemy unit within distance 6 of the target makes it a plain move.
+// An enemy unit within distance 6 of the target makes it a plain move (0x5363af).
 void CheckEnemiesNear(Run& run, MoveOrder& order) {
     for (std::uint32_t k = 0;
          OffsetAt(run.world(), k).distance < kEnemySearchDistance && order.mode == MoveMode::AttackMoveFound; ++k) {
@@ -236,7 +231,7 @@ void CheckEnemiesNear(Run& run, MoveOrder& order) {
     }
 }
 
-// 0x5364b3..0x5364e4: a target inside the map in water (terrain class 0) is boarded.
+// A target inside the map in water (terrain class 0) is boarded (0x5364b3).
 void CheckWaterTarget(Run& run, MoveOrder& order) {
     CGameData* world = run.world();
     const auto size = static_cast<std::int32_t>(world->map_size);  // signed compares here
@@ -248,15 +243,15 @@ void CheckWaterTarget(Run& run, MoveOrder& order) {
     }
 }
 
-// The ships' tiles given so far ([ebp-0xb44], count [ebp-0x30]).
+// The ships' tiles given so far.
 struct ShipTiles {
     std::uint32_t count = 0;
     std::uint32_t x[kMaxShipTiles];
     std::uint32_t y[kMaxShipTiles];
 };
 
-// 0x536972..0x5369dc: a ferry's tile must be water (terrain 5) when the
-// command's tile is on land, and 9 tiles away from the other ships' tiles.
+// A ferry's tile must be water (terrain 5) when the command's tile is on land, and 9 tiles away from the other ships'
+// tiles (0x536972).
 bool FerryTileFree(Run& run, const MoveOrder& order, const ShipTiles& ships, std::uint32_t x, std::uint32_t y) {
     bool free = true;
     if (order.targetOnLand && TileAt(run.world(), x, y).terrain != kTerrainWater5) {
@@ -270,7 +265,7 @@ bool FerryTileFree(Run& run, const MoveOrder& order, const ShipTiles& ships, std
     return free;
 }
 
-// 0x53667e..0x5367a0: whether the unit can reach the tile.
+// Whether the unit can reach the tile (0x53667e).
 bool CanReach(CGameData* world, std::uint32_t number, std::uint32_t x, std::uint32_t y, bool shipTileFree) {
     const Settler& unit = SettlerAt(world, number);
     const Tile& to = TileAt(world, x, y);
@@ -317,7 +312,7 @@ void StartWalking(Settler& unit, std::uint8_t walkState) {
     unit.flags &= static_cast<std::uint8_t>(~layout::kSettlerNoFight);
 }
 
-// 0x5367fe..0x536a93: mode 1, a waypoint.
+// Mode 1, a waypoint (0x5367fe).
 void GiveWaypoint(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
     ReleaseWorkTile(run, number);
     Settler& unit = SettlerAt(run.world(), number);
@@ -350,7 +345,7 @@ void GiveWaypoint(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t
     StartWalking(after, kWalkNormal);
 }
 
-// 0x536aa1..0x536cc2: mode 2, patrol between the unit's position and the tile.
+// Mode 2, patrol between the unit's position and the tile (0x536aa1).
 void GivePatrol(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
     ReleaseWorkTile(run, number);
     SetTarget(run, number, x, y);
@@ -370,7 +365,7 @@ void GivePatrol(Run& run, std::uint32_t number, std::uint32_t x, std::uint32_t y
     StartWalking(unit, unit.art == Type::Thief ? kWalkThiefPatrol : kWalkNormal);
 }
 
-// 0x536cc7..0x536f89: modes 0, 3, 4, 5.
+// Modes 0, 3, 4, 5 (0x536cc7).
 void GiveMove(Run& run, const MoveOrder& order, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
     ReleaseWorkTile(run, number);
     SetTarget(run, number, x, y);
@@ -403,8 +398,8 @@ void GiveMove(Run& run, const MoveOrder& order, std::uint32_t number, std::uint3
     }
 }
 
-// 0x5365da..0x536fb1: tries the next offsets around the target until the unit
-// can reach one; `next` is the offset index, shared by the whole group.
+// Tries the next offsets around the target until the unit can reach one; `next` is the offset index, shared by the
+// whole group (0x5365da).
 void PlaceUnit(Run& run, const MoveOrder& order, ShipTiles& ships, std::uint32_t number, std::uint32_t& next) {
     bool placed = false;
     while (!placed && next < kMaxOffsets) {
@@ -480,7 +475,7 @@ void MoveUnits(Run& run) {
         CheckWaterTarget(run, order);
     }
 
-    // 0x5364eb..0x536fb6: each unit of the group.
+    // Each unit of the group (0x5364eb).
     ShipTiles ships;
     std::uint32_t next = 0;
     for (std::int32_t i = 0; i < order.count; ++i) {

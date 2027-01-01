@@ -1,18 +1,8 @@
-// Part of CLogicThread::ExecuteCommands (0x535990), see execute_commands.h:
-// DestroyBuilding (0x06) and the multiplayer / UI commands and network
-// messages. Most of them only show texts (through the original UI helpers,
-// called by address) or drive the multiplayer save; single player sends
-// 0xfb at the start and 0xfc / 0xfd at the end of a game.
-//
-// Texts: CGraphicsData::TextAddress (0x5faaa0) gives a text of the
-// graphics data (ids 0x8xxxx), sprintf (0x61f27e) formats it into a 2 KB
-// buffer, std::string (0x401a10) holds it, 0x60b840 turns it into a wide
-// string and 0x51e440 (thiscall on the thread: wide string by value, colour)
-// shows it in the message list of the UI. The wide string's allocator byte
-// is a leftover of 0x60b840's own frame (or of our frame for the texts
-// built by 0x53ba60); 0x51e440 doesn't keep it, so it doesn't matter.
+// DestroyBuilding (0x06), the multiplayer / UI commands and the network messages; part of CLogicThread::ExecuteCommands
+// (execute_commands.h). Most of them only show texts or drive the multiplayer save; single player sends 0xfb at the
+// start and 0xfc / 0xfd at the end of a game.
 
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/strings.h"
 #include "game/ai/ai_layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -25,29 +15,16 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "msvc6/format.h"
-#include "msvc6/game_heap.h"
 #include "game/enums/buildings.h"
 #include "game/enums/commands.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/framework/app_thread.h"
 
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <memory>
-
-namespace s3re::game::ai {
-// Types of the declarations below.
-struct ComputerPlayer;
-}  // namespace s3re::game::ai
-
-namespace s3re::msvc6 {
-// Types of the declarations below.
-}  // namespace s3re::msvc6
-
-namespace s3re::game {
-// Our replacements called here.
-}  // namespace s3re::game
 
 namespace s3re::game::commands {
 
@@ -95,11 +72,9 @@ void Format(char* buffer, const char* format, Args... args) {
     msvc6::Sprintf(buffer, format, args...);
 }
 
-void ShowWide(Run& run, const std::u16string& text, std::uint32_t colour) {
-    game::CLogicThread_ShowMessage(run.thread, text, colour);
-}
+void ShowWide(Run& run, const std::u16string& text, std::uint32_t colour) { run.thread->ShowMessage(text, colour); }
 
-// Shows the narrow text in `buffer` (std::string, widened) in `colour`.
+// Shows the narrow text in `buffer` in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     std::string text(buffer);
     const std::uint32_t colour = ColourOf(colourPlayer);
@@ -122,7 +97,7 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
     ShowBuffer(run, buffer, colourPlayer);
 }
 
-// Shows a wide text of S3.EXE (0x53ba60 builds the string).
+// Shows a wide text.
 void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     const std::uint32_t colour = ColourOf(colourPlayer);
     std::u16string wide(text);
@@ -159,10 +134,6 @@ bool IsBigTemple(BuildingType type) {
 }
 
 // 0xfe, 0xff: a computer takes over a player that dropped out or left.
-// The original pushes the constructor's bool flag as a whole register whose
-// upper bytes hold what was there before (the constructor reads only the low
-// byte): EDX = player * 41 for a dropped player, ECX = the world pointer for
-// one that left; reproduced for the emulator's call comparison.
 enum class Departure { Dropped, Left };
 
 void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
@@ -251,7 +222,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     const void* start = nullptr;
     const void* end = nullptr;
     switch (kind) {
-    // the tile rows of the map (0x4830 bytes per row as the original computes it: two tiles more than a row has)
+    // the tile rows of the map (0x4830 bytes per row: two tiles more than a row has, as in the original)
     case 0:
         start = &world->tiles[0][0];
         end = &world->tiles[0][0] + world->map_size * kDumpedRowTiles;
@@ -315,7 +286,7 @@ void SaveRequest(Run& run) {
     run.thread->save_acks = 0;
     run.thread->save_failures = 0;
     DebugLog(texts::kStartingMultiplayerSave);
-    if (static_cast<std::uint8_t>(run.thread->SaveGameToSlot(1, 0)) != 0) {
+    if (run.thread->SaveGameToSlot(1, 0)) {
         run.thread->save_request_tick = g_gameTick;
         PushReply(run, CommandId::SaveDone, static_cast<std::uint8_t>(run.world()->local_player));
         return;
@@ -339,7 +310,7 @@ void SaveDone(Run& run) {
     char buffer[2048];
     Format(buffer, GfxText(kTextSaveAllPlayersDone));
     DebugLog(texts::kMultiplayerSaveOk);
-    if (static_cast<std::uint8_t>(run.thread->CommitMultiplayerSave()) == 0) {
+    if (!run.thread->CommitMultiplayerSave()) {
         ShowWideText(run, texts::kWideSaveError.c_str(), LocalPlayer(run));
         return;
     }
@@ -361,7 +332,7 @@ void SaveFailed(Run& run) {
     }
     run.thread->save_request_tick = 0;
     DebugLog(texts::kMultiplayerSaveFailed);
-    if (static_cast<std::uint8_t>(run.thread->DiscardMultiplayerTempSave()) == 0) {
+    if (!run.thread->DiscardMultiplayerTempSave()) {
         ShowWideText(run, texts::kWideCannotDeleteTemp.c_str(), LocalPlayer(run));
     }
 }
@@ -403,7 +374,7 @@ void PlayerLost(Run& run) {
     if (player != LocalPlayer(run)) {
         ShowPlayerText(run, kTextPlayerLost, player, player);
     }
-    run.thread->SendGameStatusToLobby(0);
+    run.thread->SendGameStatusToLobby(false);
     CGameData* world = run.world();
     if (world->objectives_enabled != 0 && world->counters_disabled != 0) {
         return;
@@ -421,7 +392,7 @@ void PlayerLost(Run& run) {
     }
 }
 
-void PlayerWon(Run& run) { run.thread->SendGameStatusToLobby(0); }
+void PlayerWon(Run& run) { run.thread->SendGameStatusToLobby(false); }
 
 // ------------------------------------------------------------ 0xfe DropPlayer (0x53aefe), 0xff PlayerLeft (0x53b145)
 // Payload: player. An active player becomes 2 and a computer takes over

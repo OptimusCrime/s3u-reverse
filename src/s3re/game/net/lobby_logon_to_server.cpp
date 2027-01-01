@@ -1,4 +1,4 @@
-// CLobbyClient::LogonToServer (0x005dd090, Dirk\lobbyclient.cpp).
+// The logon to a lobby server (Dirk\lobbyclient.cpp).
 
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -12,8 +12,7 @@ namespace s3re::game {
 
 namespace {
 
-// CLobbySession::Logon's flags: LogonToServer's two arguments, and whether
-// the client's loginArg is 1.
+// LobbySession::Logon's flags: LogonToServer's two arguments, and whether the client's loginArg is 1.
 constexpr std::uint32_t kFlagA = 1;
 constexpr std::uint32_t kFlagLoginArg = 2;
 constexpr std::uint32_t kFlagB = 4;
@@ -27,9 +26,8 @@ constexpr std::uint32_t kLogonPending = 3;
 
 S3RE_METHOD(0x005dd090, lobby::LobbyClient::LogonToServer);
 
-// Purpose: logs on to the lobby server the player chose in the lobby menu:
-// collects the addresses of the servers with that name and lets the
-// session log on to them. Called again until the logon isn't pending any more.
+// Logs on to the lobby server the player chose in the lobby menu: collects the addresses of the servers with that name
+// and lets the session log on to them. Called again until the logon isn't pending any more.
 std::uint32_t lobby::LobbyClient::LogonToServer(const std::string* server, bool a, bool b) {
     const std::uint32_t flags =
         (a ? kFlagA : 0) | (b ? kFlagB : 0) | (loginArg == kLoginArgFlagged ? kFlagLoginArg : 0);

@@ -98,7 +98,6 @@
 //   fatal error: missing SND files, no memory).
 
 #include "game/framework/win32_detach.h"
-#include "game/framework/win32_mapping.h"
 #include "game/framework/win32_throwers.h"
 #include "game/graphics/gfx_files.h"
 #include "containers/vector.h"
@@ -206,7 +205,7 @@ bool TryConnect(CSoundData* sound) {
 
 void SetCooperativeLevel(CSoundData* sound, WindowHandle window, std::uint32_t level) {
     const std::int32_t hr = sound->sound->SetCooperativeLevel(window, level);
-    DirectX_CheckDSResult(&sound->sound, hr, texts::kDSSetCooperativeLevel);
+    DirectX_CheckDSResult(hr, texts::kDSSetCooperativeLevel);
 }
 
 // try { priority level } catch DSERR_ALLOCATED: the normal level; returns
@@ -508,10 +507,10 @@ void sound::CSoundData::Open(WindowHandle window, const std::string* basePath, s
     for (std::size_t index = 0; index < sound::kFiles; ++index) {
         auto fileObject = std::make_unique<framework::CFile>();
         const std::string path = sound->folder + SndFileName(groups[index]);
-        Win32_CFile_Open(fileObject.get(), path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
-                         static_cast<std::uint32_t>(kFileShareRead), nullptr,
-                         static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        sound->fileSizes[index] = Win32_CFile_GetSize(fileObject.get(), nullptr);
+        fileObject.get()->Open(path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
+                               static_cast<std::uint32_t>(kFileShareRead), nullptr,
+                               static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
+        sound->fileSizes[index] = fileObject.get()->GetSize(nullptr);
         framework::CFileMapping* const mapping = &sound->mappings[index];
         mapping->Create(std::move(fileObject), nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
         std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);

@@ -1,83 +1,5 @@
-// More members of CSiedlerMainWindow (Dirk\mainwindow.cpp; console-r10):
-// the client-area mouse buttons, the keys, activation, destruction and the
-// cursor. Layout: main_window_layout.h; the other members: main_window.cpp.
-// All thiscall. The input messages go to the console queue as in
-// main_window.cpp (MessageQueue::Push 0x4309c0, 5 dwords, signal +0x25),
-// only while the window is active (+0x1c); byte 1 is the modifier keys.
-//
-// CSiedlerMainWindow::OnDestroy (0x0045c300; slot 4, WM_DESTROY): (hwnd)
-//   ret 4: the software cursor is dropped (+0x40 = 0), a hidden Windows
-//   cursor shown again (ShowCursor(1), +0x44 = 0), then
-//   Win32::CMainWindow::OnDestroy 0x6100d0 (EAX: its). Was vf04.
-// CSiedlerMainWindow::OnActivateApp (0x0045c780; slot 5): (hwnd, active,
-//   threadId) ret 0xc: DebugLog "WM_ACTIVATEAPP %i"; the modifiers are
-//   cleared; while active with the right button held (+0x30, set by the
-//   clipping code 0x45cf20) a right-button-up message (0x15) at
-//   GetMessagePos() is posted and, in mouse mode 1, 0x45d2a0 releases the
-//   clip; the DirectInput mouse (+0x10) is acquired / unacquired by
-//   `active`; then DirectX::CDirectXMainWindow::OnActivateApp 0x5b9000
-//   (EAX: its). Was vf05.
-// CSiedlerMainWindow::OnSetCursor (0x0045c330; slot 9): (hwnd, hit,
-//   message, ...) ret 0x10 -> 1: SetCursor(+0x2c). Was vf09.
-// CSiedlerMainWindow::OnKey (0x0045b370; slot 11, WM_KEYDOWN / WM_KEYUP):
-//   (hwnd, vk, down, repeat, flags) ret 0x14: Shift / Ctrl / Alt (vk 0x10,
-//   0x11, 0x12) set or clear the modifier bits 1, 4, 2; then message 1
-//   (down) or 2 (up) with byte 4 = vk at GetMessagePos(). EAX not used.
-//   Was vf11.
-// CSiedlerMainWindow::OnSysKey (0x0045b530; slot 13, WM_SYSKEYDOWN / UP):
-//   the same, then DirectX::CGameMainWindow::WindowProc 0x5b5ea0 (hwnd,
-//   0x104 / 0x105, vk, flags << 16 | repeat (16 bits each)) (EAX: its).
-//   Was vf13.
-// CSiedlerMainWindow::OnChar (0x0045b420; slot 12, WM_CHAR): (hwnd, ch,
-//   flags) ret 0xc, while active: without a pending lead byte (+0x3c): when
-//   the code page is multibyte (__mb_cur_max 0x7a5808 not 1) and mblen
-//   0x62079d(&ch, 1) is not 1, ch is kept as the lead byte (+0x3c = 1,
-//   +0x3d = ch) and nothing is posted; otherwise +0x3d = ch, +0x3e = 0,
-//   mbtowc 0x620677(&wide, +0x3d, 1) and message 3 with byte 4 = ch.
-//   With a pending lead byte: +0x3e = ch, mbtowc(&wide, +0x3d, 2), message
-//   3 with byte 4 = 0, then +0x3c = 0. Both messages carry the wide
-//   character in bytes 6..7 (as mbtowc left it: unwritten when it fails)
-//   and GetMessagePos(). EAX not used. Was vf12.
-// CSiedlerMainWindow::OnLButtonDown (0x0045b630; slot 14): (hwnd, double,
-//   x, y, keys) ret 0x14; OnLButtonUp (0x0045b850; slot 15): (hwnd, x, y,
-//   keys) ret 0x10; OnRButtonDown (0x0045ba50; slot 16) and OnRButtonUp
-//   (0x0045bc70; slot 17) likewise: while active, the point is converted
-//   with VERIFY(::ClientToScreen (hWnd, &p)) (mainwindow.cpp lines 373,
-//   398, 431, 459) and posted as message 0x10 (0x11: a double click, but
-//   only in mouse mode 1), 0x12, 0x13 (+1 for a double click), 0x15; in
-//   mouse mode 1 the right button also runs the clipping code 0x45cf20 /
-//   0x45d2a0. EAX not used. Were vf14..vf17.
-// CSiedlerMainWindow::OnMouseMove (0x0045be80; slot 18, WM_MOUSEMOVE):
-//   (hwnd, x, y, keys) ret 0x10: the point goes through VERIFY(
-//   ::ClientToScreen (hWnd, &p)) (line 486, also while inactive); with a
-//   software cursor (+0x40), in a try block Dirk::CMouseSurface::
-//   SetPosition 0x4691e0 (p), whose catch (DirectX::CDirectDrawException*)
-//   deletes the exception and calls slot 29 (hwnd, 0); then, while active,
-//   message 0x16 at p. Its code after the try block is the row 0x45c050
-//   (OnMouseMove_tail). EAX not used. Was vf18.
-// CSiedlerMainWindow::SetSoftwareCursor (0x0045c700; slot 29): (hwnd,
-//   surface) ret 8: a surface: +0x40 = it, the Windows cursor hidden once
-//   (ShowCursor(0), +0x44 = 1), +0x2c = 0 and SetCursor(0); null: +0x40
-//   = 0, a hidden cursor shown again, then slot 28 (hwnd, +0x28). Both
-//   signal Dirk::Globals::lpMouseTypeChanged (CEvent::Set; EAX: its). Was
-//   vf29.
-//
-// CSiedlerMainWindow::ClipCursorToPoint (0x0045cf20): () (EAX not used):
-//   with a DirectInput mouse (+0x10) in mouse mode 1: +0x30 = 1 (the right
-//   button holds the clip), VERIFY(GetCursorPos (&p)) (line 974), the
-//   cursor clipped to the 1x1 rectangle at p (VERIFY "ClipCursor (&r)",
-//   line 980; its location built through _Tidy + assign and the copy
-//   constructor), and the collected mouse movement (+0x34 / +0x38) reset:
-//   while the right button is held the cursor stays put and the
-//   DirectInput movement is collected. Was Window_sub_45cf20.
-// CSiedlerMainWindow::ReleaseCursorClip (0x0045d2a0): () (EAX not used):
-//   with a mouse, mouse mode 1 and +0x30 set: VERIFY(ClipCursor (NULL))
-//   (line 994) and +0x30 = 0. Was Window_sub_45d2a0.
-//
-// Known differences: as in main_window.cpp, the message bytes the original
-// never writes are its stack leftovers (ours 0); the ClientToScreen
-// location's allocator byte is the low byte of an argument in the original,
-// 0 in ours (never read). The code after ThrowWin32Error is not reached.
+// The main window's handlers for the mouse in the window, the keys, activation, destruction and the cursor; the other
+// members are in main_window.cpp. Input messages are posted only while the window is active.
 
 #include "game/framework/win32_throwers.h"
 #include "game/graphics/mouse_surface_layout.h"
@@ -88,7 +10,6 @@
 #include "game/texts.h"
 #include "msvc6/characters.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -127,7 +48,7 @@ constexpr std::uint8_t kRightUp = 0x15;
 constexpr std::uint8_t kMouseMove = 0x16;
 }  // namespace input
 
-// Virtual keys of the modifiers and their bits in +0x14.
+// Virtual keys of the modifiers and their bits in CSiedlerMainWindow::modifiers.
 constexpr std::uint32_t kVkShift = 0x10;
 constexpr std::uint32_t kVkControl = 0x11;
 constexpr std::uint32_t kVkMenu = 0x12;  // Alt
@@ -147,8 +68,7 @@ constexpr std::uint32_t kLineUnclipCursor = 994;
 
 void Push(const CSiedlerMainWindow* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords,
-                                     static_cast<std::int32_t>(self->signal_queue));
+    replay::Hooked_MessageQueue_Push(self->console_queue, &message, kMessageDwords, self->signal_queue != 0);
 }
 
 // A message at the position of the message being handled (GetMessagePos).
@@ -176,7 +96,7 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
     Push(self, message);
 }
 
-// try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
+// Moves the software cursor; if that fails, the cursor falls back to Windows'.
 void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
     try {
         self->mouse_surface->SetPosition(x, y);
@@ -186,16 +106,11 @@ void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint3
     }
 }
 
-// A failed VERIFY: ThrowWin32Error with GetLastError() and the location.
+// A failed VERIFY: throws the system's last error.
 void ThrowVerify(const GameText& expression, std::uint32_t line, const std::string* location) {
     const std::uint32_t error = LastSystemError();
-    // The location is destroyed while the exception unwinds (its EH state in
-    // the original, b2-part4).
     Win32_ThrowWin32Error(expression.c_str(), texts::kMainWindowFile.c_str(), line, error, location);
 }
-
-// The ClipCursor VERIFY's location: string(text) through _Tidy + assign(text,
-// n) and the copy constructor (0x4078a0).
 
 // OnKey / OnSysKey's common part: the modifier bits, then the key message.
 void HandleKey(CSiedlerMainWindow* self, std::uint32_t vk, std::uint32_t down) {
@@ -228,23 +143,19 @@ void ShowWindowsCursor(CSiedlerMainWindow* self) {
 
 }  // namespace
 
-using Self = CSiedlerMainWindow;
-
-// Purpose: The main window is destroyed: the Windows cursor comes back and
-// the application is told to quit.
+// The main window is destroyed: the Windows cursor comes back and the application is told to quit.
 std::uint32_t CSiedlerMainWindow::OnDestroy(SystemWindow* hwnd) {
     mouse_surface = nullptr;
     ShowWindowsCursor(this);
     return CMainWindow::OnDestroy(hwnd);
 }
 
-// Purpose: The game was switched to or away from: drops the modifier keys
-// and a held right button, (un)acquires the DirectInput mouse and lets the
-// game threads know.
-std::uint32_t CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) {
+// The game was switched to or away from: drops the modifier keys and a held right button, (un)acquires the DirectInput
+// mouse and lets the game threads know.
+void CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) {
     DebugLog(texts::kActivateAppLog, activate);
     modifiers = 0;
-    if (active != 0 && unk30 != 0) {
+    if (active != 0 && clip_button_held != 0) {
         InputMessage message{};
         message.type = input::kRightUp;
         PushAtMessagePos(this, message);
@@ -259,21 +170,21 @@ std::uint32_t CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd, std::uint32_
             mouse->DIUnacquire();
         }
     }
-    return CDirectXMainWindow::OnActivateApp(hwnd, activate, threadId);
+    CDirectXMainWindow::OnActivateApp(hwnd, activate, threadId);
 }
 
-// Purpose: Windows asks for the cursor: sets the game's.
+// Windows asks for the cursor: sets the game's.
 std::uint32_t CSiedlerMainWindow::OnSetCursor(SystemWindow*, std::uint32_t, std::uint32_t, std::uint32_t) {
     SetPointerPicture(cursor);
     return 1;
 }
 
-// Purpose: A key went down or up: keeps the modifier keys and posts the key.
+// A key went down or up: keeps the modifier keys and posts the key.
 void CSiedlerMainWindow::OnKey(SystemWindow*, std::uint32_t vk, std::uint32_t down, std::uint32_t, std::uint32_t) {
     HandleKey(this, vk, down);
 }
 
-// Purpose: A typed character (WM_CHAR): posts it.
+// A typed character (WM_CHAR): posts it.
 void CSiedlerMainWindow::OnChar(SystemWindow*, std::uint32_t ch, std::uint32_t) {
     if (active == 0) {
         return;
@@ -286,18 +197,15 @@ void CSiedlerMainWindow::OnChar(SystemWindow*, std::uint32_t ch, std::uint32_t) 
     PushAtMessagePos(this, message);
 }
 
-// Purpose: A system key (with Alt, or F10) went down or up: as OnKey, then
-// the default handling (Alt+F4 and the like).
-std::uint32_t CSiedlerMainWindow::OnSysKey(SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down,
-                                           std::uint32_t repeat, std::uint32_t flags) {
+// A system key (with Alt, or F10) went down or up: as OnKey, then the default handling (Alt+F4 and the like).
+void CSiedlerMainWindow::OnSysKey(SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down, std::uint32_t repeat,
+                                  std::uint32_t flags) {
     HandleKey(this, vk, down);
     const std::uintptr_t lParam = (flags & 0xffff) << 16 | (repeat & 0xffff);
-    return static_cast<std::uint32_t>(  // x64-ok: a number, no address
-        CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam));
+    CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam);
 }
 
-// Purpose: The left mouse button went down in the window: posts it (in
-// screen coordinates).
+// The left mouse button went down in the window: posts it (in screen coordinates).
 void CSiedlerMainWindow::OnLButtonDown(SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
                                        std::uint32_t) {
     if (active == 0) {
@@ -307,15 +215,14 @@ void CSiedlerMainWindow::OnLButtonDown(SystemWindow* hwnd, std::uint32_t doubleC
     PushScreenPoint(this, asDouble ? input::kLeftDown + 1 : input::kLeftDown, hwnd, x, y, kLineLButtonDown);
 }
 
-// Purpose: The left mouse button went up in the window.
+// The left mouse button went up in the window.
 void CSiedlerMainWindow::OnLButtonUp(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (active != 0) {
         PushScreenPoint(this, input::kLeftUp, hwnd, x, y, kLineLButtonUp);
     }
 }
 
-// Purpose: The right mouse button went down in the window; with the clipped
-// mouse also the clipping code.
+// The right mouse button went down in the window; with the clipped mouse also the clipping code.
 void CSiedlerMainWindow::OnRButtonDown(SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
                                        std::uint32_t) {
     if (active == 0) {
@@ -328,8 +235,7 @@ void CSiedlerMainWindow::OnRButtonDown(SystemWindow* hwnd, std::uint32_t doubleC
     }
 }
 
-// Purpose: The right mouse button went up in the window; with the clipped
-// mouse also the clipping code.
+// The right mouse button went up in the window; with the clipped mouse also the clipping code.
 void CSiedlerMainWindow::OnRButtonUp(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (active == 0) {
         return;
@@ -340,9 +246,8 @@ void CSiedlerMainWindow::OnRButtonUp(SystemWindow* hwnd, std::uint32_t x, std::u
     }
 }
 
-// Purpose: Switches between the game's software cursor (a surface) and the
-// Windows cursor (null), and signals the change.
-std::uint32_t CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface) {
+// Switches between the game's software cursor (a surface) and the Windows cursor (null), and signals the change.
+void CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::game::gfx::CMouseSurface* surface) {
     if (surface != nullptr) {
         mouse_surface = surface;
         if (cursor_hidden == 0) {
@@ -354,13 +259,12 @@ std::uint32_t CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd, s3re::ga
     } else {
         mouse_surface = nullptr;
         ShowWindowsCursor(this);
-        SetGameCursor(hwnd, unk28);
+        SetGameCursor(hwnd, game_cursor);
     }
-    return g_mouseTypeChanged.get()->Set();
+    g_mouseTypeChanged.get()->Set();
 }
 
-// Purpose: The mouse moved in the window: moves the software cursor and
-// posts a mouse-move message (in screen coordinates).
+// The mouse moved in the window: moves the software cursor and posts a mouse-move message (in screen coordinates).
 void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t) {
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
@@ -379,13 +283,13 @@ void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x, std::u
     }
 }
 
-// Purpose: The right button went down with the clipped mouse: the cursor is
-// held where it is (clipped to one pixel), the movement collected anew.
+// The right button went down with the clipped mouse: the cursor is held where it is (clipped to one pixel), the
+// movement collected anew.
 void CSiedlerMainWindow::ClipCursorToPoint() {
     if (mouse == nullptr || mouse_mode != kMouseModeClip) {
         return;
     }
-    unk30 = 1;
+    clip_button_held = 1;
     PixelPoint point;
     if (PointerPlace(&point) == 0) {
         std::string location = texts::kEmpty.c_str();
@@ -400,17 +304,16 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
     mouse_dy = 0;
 }
 
-// Purpose: The right button went up (or the game was left): the cursor is
-// free again.
+// The right button went up (or the game was left): the cursor is free again.
 void CSiedlerMainWindow::ReleaseCursorClip() {
-    if (mouse == nullptr || mouse_mode != kMouseModeClip || unk30 == 0) {
+    if (mouse == nullptr || mouse_mode != kMouseModeClip || clip_button_held == 0) {
         return;
     }
     if (KeepPointerInside(nullptr) == 0) {
         std::string location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyUnclipCursor, kLineUnclipCursor, &location);
     }
-    unk30 = 0;
+    clip_button_held = 0;
 }
 
 S3RE_METHOD(0x0045c300, CSiedlerMainWindow::OnDestroy);
@@ -429,24 +332,17 @@ S3RE_METHOD(0x0045d2a0, CSiedlerMainWindow::ReleaseCursorClip);
 S3RE_METHOD(0x0045c700, CSiedlerMainWindow::SetSoftwareCursor);
 S3RE_METHOD(0x0045ae60, CSiedlerMainWindow::SetActiveMode);
 
-// Purpose: The main window's activation: releases the cursor clip, stores
-// the mode and the active flag, closes the window when asked to on
-// activation, and marks it inactive unless the mode is 1.
-std::uint32_t CSiedlerMainWindow::SetActiveMode(std::uint32_t mode, std::uint32_t active) {
+// The main window's activation: releases the cursor clip, stores the mode and the active flag, closes the window when
+// asked to on activation, and marks it inactive unless the mode is 1.
+void CSiedlerMainWindow::SetActiveMode(std::uint32_t mode, bool active) {
     ReleaseCursorClip();
-    const auto activeByte = static_cast<std::uint8_t>(active);
-    this->active = activeByte;
+    this->active = active ? 1 : 0;
     mouse_mode = mode;
-    std::uint32_t eax = mode;
-    if (mode == 1 && activeByte != 0) {
-        eax = (eax & 0xffffff00u) | close_pending;
-        if (close_pending != 0) {
-            close_pending = 0;
-            eax = CGameMainWindow::OnClose(window);
-        }
+    if (mode == 1 && active && close_pending != 0) {
+        close_pending = 0;
+        CGameMainWindow::OnClose(window);
     }
     signal_queue = mouse_mode == 1 ? 0 : 1;
-    return eax;
 }
 
 }  // namespace s3re::game

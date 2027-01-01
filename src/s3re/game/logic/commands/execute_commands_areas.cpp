@@ -1,28 +1,24 @@
-// Part of CLogicThread::ExecuteCommands (0x535990), see execute_commands.h:
-// the commands that change area settings, a tower's garrison and carriers.
-//
-// 0x0a ChangeTransportOrder (0x53919d): payload good, operation, player,
-//   area (word). Area +0x21a (goods_stored) is a per-good flag (operations 1 on,
-//   2 off), Area +0x1f6 (transport_rank) the good's place in the transport order
-//   (1 = first): 3 to the top, 4 one up, 5 one down, 6 to the race's last
-//   place (26 Roman, 27 Egyptian, 29 Asian and Amazon). Good 0 is ignored.
-// 0x0b ChangeToolSettings (0x5395b5): payload kind, value, player, area
-//   (word). Kinds 1..3: three shares in steps of 5 (Area +0x23e..+0x240,
-//   value 0 = less, else more; together at most 100; the first stays >= 5);
-//   4..6 / 7..9: Area +0x242..+0x244 up / down by the value within 0..100;
-//   10: Area +0x241 = value.
-// 0x0c ChangeGarrison (0x539a7f): payload building (word), player,
-//   operation. A small tower, large tower or castle (1 / 3 / 6 soldiers;
-//   bowmen up to 2 / 3 / 4) changes the soldiers it wants per class
-//   (Building +0x1a swordsmen, +0x1c bowmen, +0x20 pikemen): 1 bowmen to the
-//   maximum and the rest split, 2..4 one more of a class, 5 one of the class
-//   present (swords, pikes, bows) and none of the others, 6..8 one less of a
-//   class (not the last soldier unless another class is in the garrison).
-// 0x10 ConvertCarriers (0x539f30): payload kind, player, x, y (words),
-//   count. Up to `count` idle carriers (or, kind 4, pioneers) of the player
-//   on the player's tiles around (x, y) become geologists (1), thieves (2),
-//   pioneers (3) or carriers again (4); the local player gets the new units
-//   as settler group 0 (or loses the pioneers from the groups).
+// The commands that change area settings, a tower's garrison and carriers; part of CLogicThread::ExecuteCommands
+// (execute_commands.h).
+// 0x0a ChangeTransportOrder: payload good, operation, player, area (word).
+//   Area::goods_stored is a per-good flag (operations 1 on, 2 off), transport_rank the
+//   good's place in the transport order (1 = first): 3 to the top, 4 one up,
+//   5 one down, 6 to the race's last place. Good 0 is ignored.
+// 0x0b ChangeToolSettings: payload kind, value, player, area (word).
+//   Kinds 1..3: three shares in steps of 5 (value 0 = less, else more;
+//   together at most 100; the first stays >= 5); 4..6 / 7..9: three
+//   percentages up / down by the value within 0..100; 10: setting_241 = value.
+// 0x0c ChangeGarrison: payload building (word), player, operation. A small
+//   tower, large tower or castle (1 / 3 / 6 soldiers; bowmen up to 2 / 3 / 4)
+//   changes the soldiers it wants per class: 1 bowmen to the maximum and the
+//   rest split, 2..4 one more of a class, 5 one of the class present (swords,
+//   pikes, bows) and none of the others, 6..8 one less of a class (not the last
+//   soldier unless another class is in the garrison).
+// 0x10 ConvertCarriers: payload kind, player, x, y (words), count. Up to
+//   `count` idle carriers (or, kind 4, pioneers) of the player on the player's
+//   tiles around (x, y) become geologists (1), thieves (2), pioneers (3) or
+//   carriers again (4); the local player gets the new units as settler group 0
+//   (or loses the pioneers from the groups).
 
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
@@ -158,9 +154,7 @@ void ChangeTransportOrder(Run& run) {
         return;
     }
     case kLast: {
-        // 0x539476: the goods after it move one up, it (and any good at its
-        // place) goes to the race's last place. The original checks the
-        // refresh after every good (same result).
+        // The goods after it move one up, it (and any good at its place) goes to the race's last place (0x539476).
         const std::uint32_t place = OrderOf(run, area, good);
         for (std::uint32_t i = 0; i < kGoodsTypes; ++i) {
             std::uint8_t& other = OrderOf(run, area, i);
@@ -191,7 +185,7 @@ void ChangeToolSettings(Run& run) {
         return;
     }
     if (kind >= 1 && kind <= 3) {
-        // 0x53961b..0x539847: a share one step down (the first not below 5) or up.
+        // A share one step down (the first not below 5) or up (0x53961b).
         std::uint8_t& share = area.settings_extra[kind - 1];
         const std::uint8_t lowest = kind == 1 ? 2 * kShareStep : kShareStep;  // the first share keeps 5
         if (value == 0) {
@@ -210,7 +204,7 @@ void ChangeToolSettings(Run& run) {
         return;
     }
     if (kind >= 4 && kind <= 9) {
-        // 0x53984a..0x539a40: a percentage up (4..6) or down (7..9) by the value, within 0..100.
+        // A percentage up (4..6) or down (7..9) by the value, within 0..100 (0x53984a).
         const bool up = kind <= 6;
         std::uint8_t& percent = area.counters_242[up ? kind - 4 : kind - 7];
         if (up) {
@@ -253,7 +247,7 @@ GarrisonCount CountGarrison(CGameData* world, std::uint32_t first) {
         case SettlerType::Pikeman2:
         case SettlerType::Pikeman3: ++count.pikemen; break;
         default:
-            // 0x539c4b: another type continues with settler 0's next (deliberate quirk).
+            // Another type continues with settler 0's next (quirk kept).
             n = 0;
             break;
         }

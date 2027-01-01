@@ -1,28 +1,4 @@
-// CNetSession::SendAliveToPlayers (0x004715b0; was Net_sub_4715b0;
-// Dirk\Net.cpp, wip/r18-part4). thiscall () ret 0; the only caller is
-// Menus::CNetThread::PollSession 0x4625e0 (in the join/create states, every
-// 2.5 s), so probably a keep-alive of the game setup.
-//
-// A 12-byte message on the stack: +0 type 0x10, +2 size 12, +4 the local
-// player id's low byte (GameSettings::LocalPlayerId 0x434cb0), +8 the time;
-// bytes +1, +3 and +5..+7 are never written. With a local player (the
-// id's low byte not 0xff): a local WCValVector<int> (0x4376b0(10, 5),
-// vtable 0x655a0c) assigned the settings' player ids of type 1 (0x434cd0
-// into a temporary; unless it is the local itself: resize 0x429a00(0), on
-// success a non-zero length set to 0; assign 0x463ab0), the temporary
-// destroyed (vtable 0x6559f8, 0x414590). For each id (the length re-read)
-// other than LocalPlayerId() (asked again each time, all 32 bits): +8 =
-// timeGetTime(), and the message sent through the local player (+0xf8;
-// its vtable read before the lookup, the object after) slot 4 (to the
-// player's record NetPlayerOfId(id) 0x471590, flags 0, message, 12). The
-// local destroyed the same way. EAX: its destructor's (0x414590).
-//
-// The inlined operator[] paths for an index outside 0 .. length - 1 are
-// left out (unreachable, as in net_thread_min_step.cpp).
-//
-// Known difference (uninitialized stack data, docs/reimplementation_notes.md):
-// the original sends five bytes of its own frame (+1, +3, +5..+7); ours
-// sends 0 there. The receiver reads the type, the player byte and the time.
+// The keep-alive of the game setup (Dirk\Net.cpp).
 
 #include "game/net/message_bytes.h"
 #include "containers/vector.h"
@@ -36,7 +12,6 @@
 #include <cstddef>
 #include <cstdint>
 
-// Our replacements called here.
 namespace s3re::game {
 
 namespace {
@@ -60,8 +35,7 @@ static_assert(sizeof(AliveMessage) == kMessageBytes);
 
 S3RE_METHOD(0x004715b0, net::NetSession::SendAliveToPlayers);
 
-// Purpose: Sends every other player of the network game setup a small
-// timestamped message from the local player (probably a keep-alive).
+// Sends every other player of the network game setup a ping with the time.
 void net::NetSession::SendAliveToPlayers() {
     containers::SortedVector<int> ids;
     AliveMessage message{};

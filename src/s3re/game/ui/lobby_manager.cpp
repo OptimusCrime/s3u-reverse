@@ -256,7 +256,7 @@ void CLobbyManager::LeaveState(std::uint32_t oldState) {
     case LobbyState::kGame:
         ReleaseGroup(&game_group);
         game_groups.Clear();
-        client->Forward_5cba60(kLobbyTimeout);
+        client->AdjustConnectionTimeout(kLobbyTimeout);
         break;
     case LobbyState::kInfo:
         ResetSelection();
@@ -399,7 +399,7 @@ void CLobbyManager::UnlinkGameGroups() {
         DebugLog(texts::kLobUnlink, list.GetId(), game_group.GetId());
         client->RemoveGroup(&list, &game_group);
     }
-    client->Forward_5cba60(kGameTimeout);
+    client->AdjustConnectionTimeout(kGameTimeout);
 }
 
 // Purpose: Sends the game's status (players, map...) to the lobby server

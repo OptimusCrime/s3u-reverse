@@ -1,4 +1,4 @@
-// CLobbySession::IgnorePlayer (0x005c8630, Dirk\lobbyclient.cpp).
+// The lobby chat's ignore list (Dirk\lobbyclient.cpp).
 
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
@@ -24,9 +24,8 @@ void AddLine(LobbySession* session, const lobby::Group* group, const std::string
 
 S3RE_METHOD(0x005c8630, lobby::LobbySession::IgnorePlayer);
 
-// Purpose: the lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts
-// the players of that name on the session's ignore list (or takes them off)
-// and tells the user in the chat.
+// The lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts the players of that name on the session's ignore
+// list (or takes them off) and tells the user in the chat.
 void lobby::LobbySession::IgnorePlayer(const std::string* name, const lobby::Group* group, bool ignore) {
     DebugLog(texts::kLogIgnoringPlayer, name->c_str());
     std::string trimmed = *name;

@@ -1,36 +1,4 @@
-// Small members of the framework's application, window and waitable
-// classes (Win32\Classes.cpp, Win32\Synchronize.cpp, DirectX\Gamebase.cpp;
-// RTTI names). All thiscall unless said otherwise.
-//
-// Window constructors, each the base's constructor and then its own vtable;
-// EAX = this:
-//   Win32::CWindow::CWindow (0x0060fe50): CWindowBase 0x60f960, 0x65d85c.
-//   Win32::CMainWindow::CMainWindow (0x006100a0): CWindow, 0x65d870.
-//   DirectX::CDirectXMainWindow (0x005b8fc0): CMainWindow, 0x65cc30.
-//   DirectX::CGameMainWindow (0x005b5cf0): CDirectXMainWindow, 0x65c9c8,
-//     and the game's main window pointer 0x7e8be8 = this.
-// Win32::CSemaphore::CSemaphore (0x0060c770) / CMutex::CMutex (0x0060c9e0):
-//   CWin32Waitable(0, 0) 0x60bf50, then the vtables (0x65d6ac / +4 0x65d6a0;
-//   0x65d6c8 / +4 0x65d6bc). EAX = this.
-// Win32::CWin32Waitable::IsSame (0x0060c500): (other) ret 4: EAX = this ==
-//   other.
-// Win32::GetTimeout (0x0060df50) / DirectX::GetTimeout (0x005b8c10):
-//   __fastcall (ECX = kind): the framework's / the DirectX layer's wait
-//   time of a kind from a table of {normal, -debug} pairs (0x7a42b4: 5000 /
-//   INFINITE, 30000 / INFINITE; 0x79e6f0: 25000 / INFINITE, 1000 / 1000),
-//   the second column with the -debug switch (0x7e916c). Kinds past the two
-//   entries read the data behind the tables (callers pass 0 and 1).
-// Win32::CApplication::~CApplication (0x0060ed50, this = the object + 0x14):
-//   the object's vtable 0x65d78c (this-0x14), the virtual base's two vtables
-//   0x65d764 / 0x65d758 (through the vbptr this-0x10, displacement re-read
-//   for each store) and its vtordisp (displacement - 0xc, just before it);
-//   then the application pointer 0x7e9168 = 0. EAX = the displacement.
-// Win32::CMessageQueue::OnIdle (0x0060d720), Win32::CApplication::Start
-//   (0x0060ed90), Win32::CWindowedApp::Start (0x0060f860): only an assert
-//   (Win32::ThrowAssertmentFailed 0x6119b0): "A nearly pure virtual
-//   function" (synchronize.ipp line 550) / "Applications are created by
-//   running them. This one is running. So what?" (Classes.cpp lines 274,
-//   432).
+// Small members of the framework's application, window and waitable classes, and its wait times.
 
 #include "game/framework/win32_app_members.h"
 #include "game/framework/framework_layout.h"
@@ -56,10 +24,10 @@ constexpr std::uint32_t kLineMessageQueueOnIdle = 550;  // Win32\synchronize.ipp
 constexpr std::uint32_t kLineApplicationStart = 274;    // Win32\Classes.cpp
 constexpr std::uint32_t kLineWindowedAppStart = 432;
 
-// The timeout tables: kind k's {normal, debug} pair at table + 8k.
+// The wait time of a kind (0 or 1) from a table of {normal, with -debug} pairs.
 std::uint32_t Timeout(const std::uint32_t (&table)[2][2], std::uint32_t kind) {
     const std::uint32_t column = g_debugSwitch != 0 ? 1 : 0;
-    return table[kind][column];  // (the original reads past the table for kinds > 1)
+    return table[kind][column];
 }
 
 void Assert(const GameText& expression, const GameText& file, std::uint32_t line) {
@@ -80,35 +48,33 @@ S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
 S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
 S3RE_METHOD(0x0060d720, framework::CMessageQueue::OnIdle);
 
-// Purpose: Constructor of a framework window (no window handle yet).
+// Constructor of a framework window (no window handle yet).
 framework::CWindow::CWindow() = default;
 
-// Purpose: Constructor of the framework's main window class.
+// Constructor of the framework's main window class.
 framework::CMainWindow::CMainWindow() = default;
 
-// Purpose: Constructor of the DirectX layer's main window class.
+// Constructor of the DirectX layer's main window class.
 framework::CDirectXMainWindow::CDirectXMainWindow() = default;
 
-// Purpose: Constructor of the game's main window; remembers it globally.
+// Constructor of the game's main window; remembers it globally.
 framework::CGameMainWindow::CGameMainWindow() { g_gameMainWindow = this; }
 
-// Purpose: Constructor of a semaphore wrapper (no Windows object yet).
+// Constructor of a semaphore wrapper (no Windows object yet).
 framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {}
 
 framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {}
 
-// Purpose: The framework's wait times (ms) for its thread waits.
+// The framework's wait times (ms) for its thread waits.
 std::uint32_t Win32_GetTimeout(std::uint32_t kind) { return Timeout(g_win32Timeouts.get(), kind); }
 
-// Purpose: The DirectX layer's wait times (ms) for its thread waits.
+// The DirectX layer's wait times (ms) for its thread waits.
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind) { return Timeout(g_directXTimeouts.get(), kind); }
 
-// ~CApplication under its second name: it gets the
-// CThread, the hooked function its CWin32Handle part.
+// The application's end: nobody finds it any more.
 framework::CApplication::~CApplication() noexcept(false) { g_app = nullptr; }
 
-// Purpose: A message queue's idle handler that derived classes must
-// replace (asserts).
+// A message queue's idle handler that derived classes must replace (asserts).
 void framework::CMessageQueue::OnIdle() {
     Assert(texts::kNearlyPureVirtual, texts::kSynchronizeFile, kLineMessageQueueOnIdle);
 }

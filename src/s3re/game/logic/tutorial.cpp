@@ -1,35 +1,6 @@
-// The tutorial's texts (Volker\LogicInit.cpp; re/logic_thread.md
-// "Tutorial"; wip/logic-r8).
-//
-// CLogicThread::AdvanceTutorialStep (0x0053f950): () thiscall, EAX not used
-//   (UpdateTutorial returns it to Step, which ignores it). Finds the
-//   current step (world tutorial_step) in g_tutorialSteps (0x72faf0; no end
-//   marker), sets the next step, StartTutorialWait 0x515af0, takes the
-//   step's text from the graphics data (TextAddress(id, -1)), makes a
-//   std::string of it (empty when the text is null; otherwise through two
-//   temporaries as usual), widens it (0x60b840) and shows it with
-//   ShowTutorialText(wide, kind); then the wide string is destroyed and the
-//   string erased and freed (all inlined in the original).
-// CLogicThread::ShowTutorialText (0x00540400): (const wstring& text, kind)
-//   thiscall, ret 8, EAX not used. ClearMessages, then cuts the text into
-//   lines of at most 75 characters: a line that doesn't reach the end of
-//   the text ends after the last space before character 75 (the search
-//   goes back without a limit, as in the original). Only the first four
-//   lines are shown (ShowMessage with a wstring(text, pos, n) 0x541410):
-//   the first with `kind`, the others with 255; with kind 253 the line that
-//   reaches the end of the text gets 252 instead. The text's length is
-//   re-read after each line.
-// CLogicThread::UpdateTutorial (0x0053fbb0): () thiscall, every tick of the
-//   tutorial (g_campaignMission 99, from Step); EAX not used. Advances the
-//   tutorial (AdvanceTutorialStep) at step 0, or when the goal of the
-//   current step is reached: a wait that is over (TutorialWaitDone), a
-//   number of buildings or settlers of player 0, a UI mode or selection,
-//   the camera moved away from the start, the soldiers' strength, the game
-//   won (TutorialGoalReached; each goal calls the world's helpers in the
-//   original's order, short-circuited like the original). Other steps do
-//   nothing.
+// The tutorial: its steps, their goals and texts (re/logic_thread.md "Tutorial").
 
-#include "game/logic/message_lines.h"
+#include "game/logic/message_line.h"
 #include "game/world.h"
 #include "game/call.h"
 #include "game/enums/buildings.h"
@@ -43,7 +14,6 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -71,8 +41,6 @@ S3RE_METHOD(0x0053fbb0, CLogicThread::UpdateTutorial);
 
 namespace {
 
-// The world's helpers the goals use (thiscall on the world).
-
 constexpr std::uint32_t kTutorialPlayer = 0;
 constexpr std::uint32_t kCameraMovedTiles = 30;
 constexpr std::uint32_t kStrengthGoal = 170;
@@ -83,17 +51,16 @@ std::uint32_t Buildings(CGameData* world, BuildingType type) {
 std::uint32_t BuildingsFlag21Clear(CGameData* world, BuildingType type) {
     return world->CountFinishedBuildings(kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
-// Medium, small and large residences (in that order, as the original).
+// Medium, small and large residences, in this order.
 std::uint32_t Residences(CGameData* world) {
     std::uint32_t count = Buildings(world, BuildingType::MediumResidence);
     count += Buildings(world, BuildingType::SmallResidence);
     count += Buildings(world, BuildingType::LargeResidence);
     return count;
 }
-bool WaitDone(CGameData* world) { return world->TutorialWaitDone() != 0; }
+bool WaitDone(CGameData* world) { return world->TutorialWaitDone(); }
 
-// Whether the goal of tutorial step `step` is reached (the checks of
-// 0x53fbb0, one per step).
+// Whether the goal of tutorial step `step` is reached (0x53fbb0).
 bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     CGameData* world = self->world.get();
     switch (step) {
@@ -131,9 +98,9 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         return TileDistance(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x,
                             y) >= kCameraMovedTiles;
     }
-    case 40: return world->IsUiSelectionMode(1) != 0;
-    case 50: return world->IsUiSelectionParam1(1) != 0;
-    case 55: return world->IsUiSelectionParam1(1) != 0 && self->world->IsUiSelectionParam2(1) != 0;
+    case 40: return world->IsUiSelectionMode(1);
+    case 50: return world->IsUiSelectionParam1(1);
+    case 55: return world->IsUiSelectionParam1(1) && self->world->IsUiSelectionParam2(1);
     case 60: return Buildings(world, BuildingType::Woodcutter) != 0;
     case 70: return BuildingsFlag21Clear(world, BuildingType::Woodcutter) != 0;
     case 95: return Buildings(world, BuildingType::Sawmill) != 0;
@@ -164,8 +131,8 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     case 330: return Buildings(world, BuildingType::PigFarm) != 0;
     case 340: return Buildings(world, BuildingType::Slaughterhouse) != 0;
     case 350: return BuildingsFlag21Clear(world, BuildingType::Waterworks) != 0;
-    case 355: return world->IsUiSelectionMode4Field298Is2() != 0;
-    case 390: return world->IsUiSelectionMode(4) != 0 && self->world->IsUiField298(1) != 0;
+    case 355: return world->IsSpecialMenu2Shown();
+    case 390: return world->IsUiSelectionMode(4) && self->world->IsSpecialMenu(1);
     case 400:
         return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world.get(), BuildingType::Mill) != 0 &&
                Buildings(self->world.get(), BuildingType::Bakery) != 0;
@@ -173,15 +140,14 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
     case 505: return Residences(world) >= 3;
     case 520: return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
     case 570: return world->players[kTutorialPlayer].soldier_strength >= kStrengthGoal;
-    case 590: return world->IsGameOutcome1(0) != 0;
+    case 590: return world->IsGameOutcome1();
     default: return false;
     }
 }
 
 }  // namespace
 
-// Purpose: The tutorial's progress: goes on to the next step (and its
-// text) once the player did what the current step asks.
+// The tutorial's progress: goes on to the next step (and its text) once the player did what the current step asks.
 void CLogicThread::UpdateTutorial() {
     const std::int32_t step = world->tutorial_step;
     if (step == 0 || TutorialGoalReached(this, step)) {
@@ -189,8 +155,9 @@ void CLogicThread::UpdateTutorial() {
     }
 }
 
-// Purpose: Shows a tutorial text in the message area: cut into lines of at
-// most 75 characters at spaces, the first four lines shown.
+// Shows a tutorial text in the message area: cut into lines of at most 75 characters at spaces, the first four lines
+// shown: the first with `kind`, the others with 255; with kind 253 the last line of the text gets 252 instead. (The
+// search for a space goes back without a limit, as in the original.)
 void CLogicThread::ShowTutorialText(const std::u16string* text, std::int32_t kind) {
     ClearMessages();
     auto length = static_cast<std::uint32_t>(text->size());
@@ -210,14 +177,14 @@ void CLogicThread::ShowTutorialText(const std::u16string* text, std::int32_t kin
                 lineKind = kKindLastLine;
             }
             const std::u16string part = text->substr(pos, end - pos);
-            CLogicThread_ShowMessage(this, part, lineKind);
+            ShowMessage(part, lineKind);
         }
         length = static_cast<std::uint32_t>(text->size());
         pos = end;
     }
 }
 
-// Purpose: Goes on to the next tutorial step and shows its text.
+// Goes on to the next tutorial step and shows its text.
 void CLogicThread::AdvanceTutorialStep() {
     CGameData* world = this->world.get();
     std::uint32_t index = 0;

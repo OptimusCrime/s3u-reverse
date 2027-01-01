@@ -1,7 +1,6 @@
-// CLogicThread::ProcessEvents (0x00524fa0), part: menu 3, the settler
-// menus (0x52c237..0x52e1b0).
+// Part of CLogicThread::ProcessEvents (process_events.h): menu 3, the settler menus.
 //
-// Purpose: the settler pages of the side panel (drawn by
+// The settler pages of the side panel (drawn by
 // panel_settlers.cpp). Four tabs (rows 11..18) choose the page (world
 // ui_2d2a0; the fourth also sets draw_flag_2d280). Pages 2 and 3 work on
 // the area the thread holds (thread area_in_view != 0; area number
@@ -136,7 +135,7 @@ void Tabs(Run& run) {
 
 // ---------------------------------------------------------------- page 2
 
-// 0x52c3bb..0x52c826: the three shares, one step more (value 1) or less (0).
+// The three shares, one step more (value 1) or less (0) (0x52c3bb).
 struct ShareButton {
     std::int32_t firstRow;  // three rows
     std::uint8_t kind;
@@ -162,9 +161,8 @@ void Shares(Run& run) {
     }
 }
 
-// 0x52c826..0x52cb2d: the local player's specialists of a type around the
-// screen centre as settler group 0 (SelectSettlersOfType modes 3, 2, 1:
-// the larger area, up to 100 nearby, the nearest one).
+// The local player's specialists of a type around the screen centre as settler group 0 (SelectSettlersOfType modes 3,
+// 2, 1: the larger area, up to 100 nearby, the nearest one) (0x52c826).
 struct SelectButton {
     Rect rect;
     SettlerType type;
@@ -193,9 +191,7 @@ void SelectSpecialists(Run& run) {
     }
 }
 
-// The tile at the screen centre (0x52cb62..0x52cbf0; the original repeats
-// the computation inline in each button, like CGameData::ScreenCenterTileX/Y
-// 0x5158f0/0x515980): unsigned 32-bit arithmetic with signed divisions.
+// The tile at the screen centre, like CGameData::ScreenCenterTileX/Y (0x52cb62).
 struct TilePoint {
     std::uint32_t x, y;
 };
@@ -212,9 +208,8 @@ TilePoint ScreenCentreTile(const CGameData* world) {
     return {(rows >> 2) + column + (columns >> 1), top + (rows >> 1)};
 }
 
-// 0x52cb2d..0x52d60f: carriers made into specialists (kind 1 geologists,
-// 2 thieves, 3 pioneers, 4 pioneers back into carriers), at the screen
-// centre, 5 or 1 at a time.
+// Carriers made into specialists (kind 1 geologists, 2 thieves, 3 pioneers, 4 pioneers back into carriers), at the
+// screen centre, 5 or 1 at a time (0x52cb2d).
 struct ConvertButton {
     Rect rect;
     std::uint8_t kind;
@@ -254,8 +249,7 @@ void ConvertCarriers(Run& run) {
 
 // ---------------------------------------------------------------- page 3
 
-// 0x52d62e..0x52d889: a promotion of the soldiers of a kind (1 swordsmen,
-// 2 bowmen, 3 pikemen), paid from the player's mana.
+// A promotion of the soldiers of a kind (1 swordsmen, 2 bowmen, 3 pikemen), paid from the player's mana (0x52d62e).
 constexpr Rect kPromotionRects[] = {{2, 13, 43, 50}, {14, 25, 43, 50}, {26, 37, 43, 50}};
 
 void Promotions(Run& run) {
@@ -283,8 +277,7 @@ void Promotions(Run& run) {
     }
 }
 
-// 0x52d889..0x52dfd9: the three percentages of the area up (kinds 4..6)
-// or down (7..9) by 5 or 1.
+// The three percentages of the area up (kinds 4..6) or down (7..9) by 5 or 1 (0x52d889).
 struct PercentButton {
     Rect rect;
     std::uint32_t feedback;
@@ -316,8 +309,7 @@ void Percentages(Run& run) {
     }
 }
 
-// 0x52dfd9..0x52e0d8: the area's switch (Area +0x241, ChangeToolSettings
-// kind 10 with the new value).
+// The area's switch (Area +0x241, ChangeToolSettings kind 10 with the new value) (0x52dfd9).
 constexpr Rect kSwitchRect = {16, 37, 86, 91};
 constexpr std::uint8_t kSwitchKind = 10;
 
@@ -342,10 +334,8 @@ void AreaSwitch(Run& run) {
 
 // ---------------------------------------------------------------- page 4
 
-// 0x52e0d8..0x52e1aa: the goods grid, 6 x 6 cells per good from (2, 58);
-// a real click only. The grid's last column and row (column 38, row 94)
-// give a seventh index (deliberately as the original: it reads on into
-// the next row, or past the table).
+// The goods grid, 6 x 6 cells per good from (2, 58); a real click only. The grid's last column and row (column 38, row
+// 94) give a seventh index (deliberately as the original: it reads on into the next row, or past the table) (0x52e0d8).
 constexpr Rect kGoodsGrid = {2, 38, 58, 94};
 constexpr std::int32_t kGoodsCell = 6;
 constexpr std::int32_t kGoodsPerRow = 6;
@@ -359,8 +349,6 @@ void GoodsChart(Run& run) {
                              kGoodsPerRow * ((run.row - kGoodsGrid.firstRow) / kGoodsCell) + 1;
     world = run.world();
     const std::int32_t good = g_chartGoods[world->chart_selection];
-    // The race argument: the race's low byte; the original leaves 5 *
-    // local_player in the upper bytes (only the low byte is read).
     const auto player = static_cast<std::uint32_t>(world->local_player);
     const std::uint32_t race =
         ((5 * player) & 0xffffff00u) | (static_cast<std::uint32_t>(world->players[world->local_player].race) & 0xffu);

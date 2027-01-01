@@ -1,13 +1,9 @@
 #pragma once
 
-// The DirectInput interfaces the game uses for the mouse (dinput.h of the
-// DirectX SDK), in the version S3.EXE uses: DirectX 3
-// (CDirectInputDevice::Create 0x5b9ec0 calls DirectInputCreateA with 0x300 at
-// 0x5b9f19). The version decides the structs' sizes: an event has 20 bytes
-// in DirectX 8 instead of the 16 that CDIMouse::HasBufferedData /
-// ReadBufferedData pass (push 10h, 0x5ba26a). The methods are in the order
-// of the interfaces' vtables; the return values are HRESULTs. Methods the
-// game doesn't call have no parameters here.
+// The DirectInput interfaces the game uses for the mouse (dinput.h of the DirectX SDK), version 3: an event has 16
+// bytes, not 20 as since DirectX 8. Our own system layer answers them (host/, src/portable/). The methods are in the
+// order of the original's interfaces; the return values are HRESULTs. Methods the game doesn't call have no parameters
+// here.
 
 #include "game/class_types.h"
 #include "game/framework/component.h"
@@ -28,7 +24,7 @@ struct DirectInputEvent {
     std::uint32_t time;
     std::uint32_t sequence;
 };
-static_assert(sizeof(DirectInputEvent) == 16, "CDIMouse passes 16 (0x5ba26a)");
+static_assert(sizeof(DirectInputEvent) == 16);
 
 // DIPROPHEADER: what every property starts with.
 struct DirectInputPropertyHeader {
@@ -37,14 +33,14 @@ struct DirectInputPropertyHeader {
     std::uint32_t object;
     std::uint32_t object_kind;
 };
-static_assert(sizeof(DirectInputPropertyHeader) == 0x10, "the header size in CreateMouse's property (0x404f18)");
+static_assert(sizeof(DirectInputPropertyHeader) == 0x10);
 
 // DIPROPDWORD: a property that is a number.
 struct DirectInputNumber {
     DirectInputPropertyHeader header;
     std::uint32_t value;
 };
-static_assert(sizeof(DirectInputNumber) == 0x14, "CreateMouse's property (0x404f18)");
+static_assert(sizeof(DirectInputNumber) == 0x14);
 
 // DIOBJECTDATAFORMAT and DIDATAFORMAT: which axes and buttons the device
 // reports, and where.
@@ -76,23 +72,23 @@ __forceinline PropertyId BufferSizeProperty() { return *NumberInPlaceOf<const Gu
 
 // IDirectInputDeviceA.
 struct DirectInputDevice : IUnknownVirtuals {
-    virtual std::int32_t GetCapabilities() = 0;                                                         // +0x0c
-    virtual std::int32_t EnumObjects() = 0;                                                             // +0x10
-    virtual std::int32_t GetProperty() = 0;                                                             // +0x14
-    virtual std::int32_t SetProperty(PropertyId property, const DirectInputPropertyHeader* value) = 0;  // +0x18
-    virtual std::int32_t Acquire() = 0;                                                                 // +0x1c
-    virtual std::int32_t Unacquire() = 0;                                                               // +0x20
-    virtual std::int32_t GetDeviceState() = 0;                                                          // +0x24
+    virtual std::int32_t GetCapabilities() = 0;
+    virtual std::int32_t EnumObjects() = 0;
+    virtual std::int32_t GetProperty() = 0;
+    virtual std::int32_t SetProperty(PropertyId property, const DirectInputPropertyHeader* value) = 0;
+    virtual std::int32_t Acquire() = 0;
+    virtual std::int32_t Unacquire() = 0;
+    virtual std::int32_t GetDeviceState() = 0;
     virtual std::int32_t GetDeviceData(std::uint32_t eventBytes, DirectInputEvent* events, std::uint32_t* count,
-                                       std::uint32_t flags) = 0;                              // +0x28
-    virtual std::int32_t SetDataFormat(const DirectInputDataFormat* format) = 0;              // +0x2c
-    virtual std::int32_t SetEventNotification(void* event) = 0;                               // +0x30
-    virtual std::int32_t SetCooperativeLevel(SystemWindow* window, std::uint32_t flags) = 0;  // +0x34
+                                       std::uint32_t flags) = 0;
+    virtual std::int32_t SetDataFormat(const DirectInputDataFormat* format) = 0;
+    virtual std::int32_t SetEventNotification(void* event) = 0;
+    virtual std::int32_t SetCooperativeLevel(SystemWindow* window, std::uint32_t flags) = 0;
 };
 
 // IDirectInputA.
 struct DirectInput : IUnknownVirtuals {
-    virtual std::int32_t CreateDevice(const Guid& device, DirectInputDevice** result, void* outer) = 0;  // +0x0c
+    virtual std::int32_t CreateDevice(const Guid& device, DirectInputDevice** result, void* outer) = 0;
 };
 
 // DirectInputCreateA, found in dinput.dll at run time.

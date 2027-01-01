@@ -1,24 +1,5 @@
-// Lobby::CWinsockLoader (Dirk\Lobby.cpp; RTTI base at +4 of
-// Lobby::CSocketAddress, Lobby::CUDPSession and CLobbySession): loads
-// wsock32.dll at run time, and the lobby's wrappers of its functions.
-//
-// CWinsockLoader::CWinsockLoader (0x005ec550): thiscall () -> this. Unless
-//   g_winsockLoadTried (0x7e8c28) is set, it sets it and calls LoadLibraryA
-//   ("wsock32.dll"); then, each only while g_winsockLoadFailed (0x7e8c29) is
-//   clear, GetProcAddress of socket, bind, getsockname, htonl, htons,
-//   inet_addr, ntohs, inet_ntoa, WSAGetLastError, gethostbyname, WSAStartup,
-//   WSACleanup, closesocket, shutdown, sendto, recvfrom and select into
-//   g_winsockEntryPoints (0x7e8c2c..0x7e8c6c, in this order). A null module
-//   or a null address sets the failed flag (1), which ends the loading. No
-//   log messages (unlike CWininetLoader).
-//
-// The wrappers (0x005ec7b0..0x005ec9c0, one per entry point): if the
-// pointer is set, call it (stdcall) with the wrapper's arguments and return
-// its EAX; otherwise return WSAEFAULT (10014; gethostbyname and inet_ntoa:
-// 0). They are __fastcall (the first two arguments in ECX/EDX, the rest on
-// the stack), except inet_ntoa (one stack argument) and the argument-less
-// WSAGetLastError / WSACleanup, which jump to the entry point. htons and
-// ntohs set only AX to 10014 (EAX is 0 there, so EAX is 10014 too).
+// The lobby's socket functions, loaded from wsock32.dll at run time (Dirk\Lobby.cpp). A missing function ends the
+// loading.
 
 #include "game/net/lobby_winsock.h"
 #include "game/framework/win32_api_idioms.h"
@@ -75,54 +56,35 @@ void MarkFailed() { g_winsockLoadFailed.get() = 1; }
 
 }  // namespace
 
-// Purpose: Loads wsock32.dll and its functions the first time a lobby
-// socket object is made (the lobby talks UDP through them).
-lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self) {
+// Loads wsock32.dll and its functions the first time a lobby socket object is made (the lobby talks UDP through them).
+void LoadWinsock() {
     if (g_winsockLoadTried.get() != 0) {
-        return self;
+        return;
     }
     g_winsockLoadTried.get() = 1;
     void* module = OpenLibrary(texts::kWsock32Dll.c_str());
     if (module == nullptr) {
         MarkFailed();
-        return self;
+        return;
     }
     for (int entry = 0; entry < kWinsockEntryCount; ++entry) {
         if (g_winsockLoadFailed.get() != 0) {
-            return self;
+            return;
         }
         void* address = FunctionInLibrary(module, kEntryNames[entry]->c_str());
         g_winsockEntryPoints.get()[entry] = address;
         if (address == nullptr) {
             MarkFailed();
-            return self;
+            return;
         }
     }
-    return self;
 }
 
-S3RE_FUNCTION(0x005ec550, Lobby_CWinsockLoader_Construct);
+S3RE_FUNCTION(0x005ec550, LoadWinsock);
 
-// ---------------------------------------------------------------------------
-// The wrappers. Entry-point types: stdcall with N dword arguments.
-// ---------------------------------------------------------------------------
+// --- The wrappers
 
 using Api0 = std::uint32_t (*)();
-using Api1 = std::uint32_t (*)(std::uint32_t);
-using Api2 = std::uint32_t (*)(std::uint32_t, std::uint32_t);
-using Api3 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t);
-using Api5 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Api6 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                               std::uint32_t);
-
-// Wrapper types (the wrappers' own conventions).
-using Wrap0 = std::uint32_t (*)();
-using Wrap1 = std::uint32_t (*)(std::uint32_t);
-using Wrap2 = std::uint32_t (*)(std::uint32_t, std::uint32_t);
-using Wrap3 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t);
-using Wrap5 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-using Wrap6 = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                std::uint32_t);
 
 namespace {
 
@@ -170,10 +132,7 @@ std::uint32_t Call6(A a, B b, C c, D d, F e, G f) {
 
 }  // namespace
 
-// Purpose (each): Calls one wsock32.dll function through the pointer the
-// loader found (the lobby's UDP sockets, address conversion, start-up and
-// clean-up of WinSock); WSAEFAULT when the function is missing. A socket is
-// a SOCKET, pointer-sized.
+// Each calls one function through the pointer the loader found; WSAEFAULT when it is missing.
 std::uintptr_t Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type, std::uint32_t protocol) {
     const auto api =
         framework::ProcedureAs<std::uintptr_t (*)(std::uint32_t, std::uint32_t, std::uint32_t)>(Entry(kSocket));
@@ -218,7 +177,6 @@ S3RE_FUNCTION(0x005ec810, Lobby_Winsock_htonl);
 S3RE_FUNCTION(0x005ec830, Lobby_Winsock_htons);
 S3RE_FUNCTION(0x005ec850, Lobby_Winsock_inet_addr);
 S3RE_FUNCTION(0x005ec870, Lobby_Winsock_ntohs);
-using WrapStack1 = decltype(&Lobby_Winsock_inet_ntoa);
 S3RE_FUNCTION(0x005ec890, Lobby_Winsock_inet_ntoa);
 S3RE_FUNCTION(0x005ec8b0, Lobby_Winsock_gethostbyname);
 S3RE_FUNCTION(0x005ec8c0, Lobby_Winsock_WSAGetLastError);

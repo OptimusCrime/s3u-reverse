@@ -47,7 +47,7 @@
 //    or the CScreen (+0x54, HasQueuedMessages 0x417f50) has something: the
 //    screen's queued messages (ProcessQueuedMessage 0x417df0), then one
 //    event (PopEvent 0x496c50) to the CScreen element's slot 2 (5 dwords by
-//    value), except code 0x10 when GameConfig::Byte58 0x412290 is set.
+//    value), except code 0x10 when GameConfig::IsFairVersion 0x412290 is set.
 // 5. 0x494078: the wait returned the timer (+0xfc) or the shared data's
 //    (+0xf0) object +4: the last message with code 0x30 to slot 2.
 // 6. 0x4940b9: under the shared data's lock (GetLock 0x4672d0, CLock
@@ -136,7 +136,7 @@ constexpr std::uint32_t kIntroVideoDirectory = 0;     // GetCDVideoDirectory's a
 constexpr std::uint32_t kVideoErrorText = 0x900da;    // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
 constexpr std::uint32_t kWaitKindMenu = 6;        // App::WaitTime's kind
-constexpr std::uint8_t kEventCodeIgnored = 0x10;  // dropped when GameConfig::Byte58
+constexpr std::uint8_t kEventCodeIgnored = 0x10;  // dropped when GameConfig::IsFairVersion
 constexpr std::uint8_t kEventCodeTick = 0x30;     // sent on the timer / shared data's event
 constexpr std::uint32_t kNetStateGameStarts = 6;
 
@@ -270,7 +270,7 @@ void DispatchEvents(CDrawThread* self, Event& event) {
         }
         Event popped;
         event = *self->PopEvent(&popped);
-        if (static_cast<std::uint8_t>(g_config.get().Byte58()) != 0 && event.type == kEventCodeIgnored) {
+        if (static_cast<std::uint8_t>(g_config.get().IsFairVersion()) != 0 && event.type == kEventCodeIgnored) {
             continue;
         }
         SendToScreen(self, event);
@@ -331,7 +331,7 @@ std::uint32_t MenuDrawThread_Update(CDrawThread* self, std::uint32_t redraw) {
     Event event{};
     DispatchEvents(self, event);
 
-    if (signalled == &self->timer || signalled == self->shared->net_from_event) {
+    if (signalled == &self->timer || signalled == self->shared->net_from_event.get()) {
         event.type = kEventCodeTick;
         SendToScreen(self, event);
     }

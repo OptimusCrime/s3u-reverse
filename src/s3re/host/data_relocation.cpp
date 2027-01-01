@@ -60,7 +60,7 @@ RelocationCounts g_counts;
 }  // namespace
 
 std::uintptr_t RelocatedPointer(std::uint32_t value) {
-    // (Our data first: dinput.lib's mouse format is data in .text.)
+    // (Our data first: DirectInput's mouse format is data in .text.)
     if (const std::uintptr_t ours = game::VariableAddress(value); ours != value) {
         ++g_counts.toData;
         return ours;

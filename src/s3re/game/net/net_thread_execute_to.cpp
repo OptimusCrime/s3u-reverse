@@ -1,78 +1,39 @@
-// CNetThread::OnNetExecuteTo (0x0046d370; was Net_sub_46d370; Dirk\Net.cpp,
-// wip/r18-part4). thiscall (message) ret 4: the handler of net message 0x11
-// (CNetThread::Step 0x46b9b0 ignores EAX).
-//
-//   ttp_refused (+0x30c) set: with debug logging DebugLog "NET: ExecuteTo
-//     due to TTP not accepted"; nothing else.
-//   Otherwise: last_step (+0x224) = max(it, message +4) (unsigned); with
-//     debug logging DebugLog "NET: ExecuteTo: %u" (message +4). Then the
-//     acknowledge list (+0x1b4, CAcknowledgeType pointers {packet, step};
-//     the length +0x1c8 re-read; inlined operator[]) is walked: an entry whose step is
-//     above last_step is kept (next index); otherwise, when its data's
-//     byte +4 is the local index (+0x9c), the matching request is dropped:
-//     a CRequestType key (new 0x14, 0x49d7b0(data +4, data +5); none:
-//     Win32::ThrowOutOfMemory("req", Net.cpp, 1420)) is looked up in the
-//     request list (+0x17c; find, slot 3 with mode 1, on a non-empty list);
-//     found: the request removed (the later pointers moved down, signed
-//     compare with length - 1; length and filled - 1) and, if not null,
-//     deleted (slot 0 with 1); not found or null: DebugLog "NET: req2 ==
-//     NULL"; the key deleted (slot 0 with 1). Either way the entry is
-//     removed (0x4730c0 at the index; nothing on an empty list) and, if
-//     not null, its data freed (0x49d980) and the entry deleted (operator
-//     delete); the index stays.
-// Known difference (as elsewhere in net/): an exception from a callee is
-// not unwound the same way (the key's constructor runs in an EH state that
-// frees the block; ours leaks it). Out of memory only.
+// The handler of net message 0x11: the step the simulation may run to (Dirk\Net.cpp).
 
 #include "game/net/net_help_types.h"
 #include "game/net/net_help_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "game/framework/virtuals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
 
-// 0x46d482..0x46d56c: the local player's request for this entry dropped.
-void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
-    auto* const key = new net::CRequestType(entry->block[4], entry->block[5]);
-    bool dropped = false;
-    net::RequestVector& requests = view->requests_sorted;
-    if (const std::int32_t pos = requests.IndexOf(key); pos >= 0) {
-        net::CRequestType* const request = requests[static_cast<std::uint32_t>(pos)];
-        requests.RemoveAt(pos);
-        if (request != nullptr) {
-            delete request;  // slot 0, the deleting destructor, with flags 1
-            dropped = true;
-        }
-    }
-    if (!dropped) {
+// Drops the local player's request for this entry.
+void DropRequest(net::NetThread* thread, const net::CAcknowledgeType& entry) {
+    net::RequestVector& requests = thread->requests_sorted;
+    const std::int32_t at = requests.IndexOf(net::CRequestType(entry.packet[4], entry.packet[5]));
+    if (at < 0) {
         DebugLog(texts::kNetReq2Null);
+        return;
     }
-    delete key;  // slot 0, the deleting destructor, with flags 1
+    requests.RemoveAt(at);
 }
 
 }  // namespace
 
 S3RE_METHOD(0x0046d370, net::NetThread::OnNetExecuteTo);
 
-// Purpose: Another player announced how far the game may execute: raises
-// the step the simulation may run to and drops the queued execute entries
-// (and the local player's matching requests) that step covers.
+// Another player announced how far the game may execute: raises the step the simulation may run to and drops the queued
+// execute entries (and the local player's matching requests) that step covers.
 void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
-    net::NetThread* const view = this;
     if (ttp_refused != 0) {
         if (debug_log != 0) {
             DebugLog(texts::kNetExecuteToRefused);
@@ -86,22 +47,17 @@ void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
     if (debug_log != 0) {
         DebugLog(texts::kNetExecuteTo, message->step);
     }
-    net::AcknowledgeVector* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
-    while (i < executes->size()) {
-        net::CAcknowledgeType* const entry = (*executes)[i];
-        if (entry->step > last_step) {
+    while (i < acknowledge_vector.size()) {
+        const net::CAcknowledgeType& entry = acknowledge_vector[i];
+        if (entry.step > last_step) {
             ++i;
             continue;
         }
-        if (entry->block[4] == local_index) {
-            DropRequest(view, entry);
+        if (entry.packet[4] == local_index) {
+            DropRequest(this, entry);
         }
-        executes->RemoveAt(static_cast<std::int32_t>(i));
-        if (entry != nullptr) {
-            CExecuteType_Destroy(entry);
-            msvc6::GameOperatorDelete(entry);
-        }
+        acknowledge_vector.RemoveAt(static_cast<std::int32_t>(i));
     }
 }
 

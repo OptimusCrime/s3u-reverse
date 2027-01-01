@@ -1,7 +1,5 @@
 #pragma once
 
-// What win32_waitable_bag.cpp offers the other files.
-
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 

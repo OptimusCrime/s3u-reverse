@@ -1,18 +1,4 @@
-// Lobby::CLMMessageHandler::OnInvalidMessage (0x00603c20, Dirk\protocol.cpp;
-// was Lobby::CLMGeneric::CLMGeneric_603c20; r18-part7; our name):
-// (const CLMMessageBlock* block, const CLMGeneric* message) ret 8, the
-// default case of CLMMessageHandler::Dispatch 0x5eec50.
-//
-// DebugLog("Invalid message %u", message's id (GetId 0x6021a0, AL)), then a
-// failed check "false" (line 821): the file and expression strings built
-// through temporaries (file: _Tidy, assign(text), a copy by assign 0x401d60
-// (0, -1), assign 0x401d60 (0, npos); expression: _Tidy, assign(text), a
-// substring copy 0x4078a0 (0, -1), assign (0, npos); each temporary
-// _Tidy(true); all allocator bytes are the low byte of the message
-// argument, whose slot the original reuses) and Lobby::ThrowDataError
-// 0x5ffcc0 throws; the original's unwinding destroys the expression and the
-// file (~string 0x401b60). The code after the throw (copies of the two
-// arguments handed to 0x60abf0 / 0x60ac70) is never reached.
+// The answer to a message of an unknown kind (Dirk\protocol.cpp).
 
 #include "game/framework/win32_exceptions.h"
 #include "game/net/lobby_invalid_message.h"
@@ -28,9 +14,6 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
-
 namespace s3re::game {
 
 namespace {
@@ -39,9 +22,8 @@ constexpr std::int32_t kLineInvalid = 821;
 
 }  // namespace
 
-// Purpose: The lobby message handler's answer to a message of an unknown
-// kind: logs its id and throws the lobby's data error.
-void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*block*/, framework::CLMGeneric* message) {
+// Logs the message's id and throws the lobby's data error.
+void Lobby_CLMMessageHandler_OnInvalidMessage(framework::CLMGeneric* message) {
     const std::uint32_t id = message->GetId() & 0xFF;
     DebugLog(texts::kInvalidMessage, id);
     const std::string file = texts::kProtocolFile.c_str();

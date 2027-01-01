@@ -1,4 +1,4 @@
-// CLobbyClient::GetLobbyServerNames (0x005dccb0, Dirk\lobbyclient.cpp).
+// The names of the lobby servers (Dirk\lobbyclient.cpp).
 
 #include "containers/vector.h"
 #include "game/framework/framework_layout.h"
@@ -11,8 +11,7 @@ namespace s3re::game {
 
 S3RE_METHOD(0x005dccb0, lobby::LobbyClient::GetLobbyServerNames);
 
-// Purpose: the names of the lobby servers the player can choose from
-// (none while the answer is awaited).
+// The lobby servers the player can choose from (none while the answer is awaited).
 containers::SortedVector<std::string> lobby::LobbyClient::GetLobbyServerNames() {
     servers = session->GetLobbyServer();
     containers::SortedVector<std::string> names;

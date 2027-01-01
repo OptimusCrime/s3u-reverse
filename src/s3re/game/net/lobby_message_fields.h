@@ -1,12 +1,6 @@
 #pragma once
 
-// The field getters of the lobby server's messages that the session's
-// handlers keep in their tables (lobby_add_group.cpp, lobby_chat_received.cpp,
-// lobby_group_players.cpp); defined in lobby_message_fields.cpp, members of
-// the message. The reader types
-// name the four shapes: a dword, a text into a result string, an address
-// into a result CSocketAddress, a group record into a result CGroupEntry,
-// and the data pointer behind a group record.
+// The fields of the lobby server's messages (lobby_message_fields.cpp).
 
 #include "containers/vector.h"
 #include "game/net/lobby_client_layout.h"
@@ -30,13 +24,13 @@ using ReadMessageAddressFn = lobby::SocketAddress* (*)(framework::CLMGeneric * m
 using ReadMessageGroupFn = lobby::GroupRecord* (*)(framework::CLMGeneric * message, lobby::GroupRecord* result);
 using ReadMessageDataFn = const std::uint8_t* (*)(framework::CLMGeneric * message);
 
-// Lobby::CLMAddGroupToGroup (0x5e2e90 ... 0x5e3880).
+// CLMAddGroupToGroup
 std::string Lobby_CLMAddGroupToGroup_GetText1(framework::CLMGeneric* self);
 std::string Lobby_CLMAddGroupToGroup_GetText2(framework::CLMGeneric* self);
 lobby::GroupRecord* Lobby_CLMAddGroupToGroup_GetGroup(framework::CLMGeneric* self, lobby::GroupRecord* result);
 std::uint32_t Lobby_CLMAddGroupToGroup_GetValue(framework::CLMGeneric* self);
 const std::uint8_t* Lobby_CLMAddGroupToGroup_GetData(framework::CLMGeneric* self);
-// Lobby::CLMAddGroupToGroup2 (0x5e3cb0 ... 0x5e46e0).
+// CLMAddGroupToGroup2
 std::string Lobby_CLMAddGroupToGroup2_GetText1(framework::CLMGeneric* self);
 std::string Lobby_CLMAddGroupToGroup2_GetText2(framework::CLMGeneric* self);
 lobby::GroupRecord* Lobby_CLMAddGroupToGroup2_GetGroup(framework::CLMGeneric* self, lobby::GroupRecord* result);
@@ -47,7 +41,7 @@ std::uint32_t Lobby_CLMMessage11_GetDword4(framework::CLMGeneric* self);
 std::uint32_t Lobby_CLMMessage11_GetDword8(framework::CLMGeneric* self);
 std::string Lobby_CLMMessage11_GetTextC(framework::CLMGeneric* self);
 std::string Lobby_CLMChatMessage2_GetText(framework::CLMGeneric* self);
-// Lobby::CLMAddPlayerToGroup and the messages 37 and 38 (players in groups).
+// CLMAddPlayerToGroup and the messages 37 and 38 (players in groups).
 std::uint32_t Lobby_CLMAddPlayerToGroup_GetDword4(framework::CLMGeneric* self);
 std::uint32_t Lobby_CLMAddPlayerToGroup_GetDword8(framework::CLMGeneric* self);
 lobby::SocketAddress* Lobby_CLMAddPlayerToGroup_GetAddress(framework::CLMGeneric* self, lobby::SocketAddress* result);
@@ -81,7 +75,7 @@ std::string Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self);
 std::string Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self);
 std::uint32_t Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self);
 const void* Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMGeneric* message);
-void* Lobby_ReadGamePlayerStatus(framework::CLMGeneric* self, void* result);  // lobby_socket_address.cpp
+void Lobby_ReadGamePlayerStatus(framework::CLMGeneric* self, void* result);  // lobby_socket_address.cpp
 // Texts, images, ids and servers (the lists: lobby_message_readers.cpp).
 std::string Lobby_CLMMessage21_GetText(framework::CLMGeneric* self);
 lobby::TextVector Lobby_CLMTextList_GetTextList(framework::CLMGeneric* message);

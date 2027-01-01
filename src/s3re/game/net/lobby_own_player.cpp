@@ -1,5 +1,4 @@
-// CLobbySession::OnMessage14 (0x005d7300) and OnClanLogon (0x005d7830)
-// (Dirk\lobbyclient.cpp): the logon's answers that say who we are.
+// The logon's answers that say who we are (Dirk\lobbyclient.cpp).
 
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -9,6 +8,7 @@
 #include "registration.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace s3re::game {
@@ -37,21 +37,20 @@ void CheckNoPlayerYet(const LobbySession* session, const lobby::SocketAddress* s
 void SetOwnPlayer(LobbySession* session, std::uint32_t id, std::uint32_t clan, const std::string& text,
                   const Lines& lines) {
     const std::string noName;
-    session->ownPlayer = new lobby::Player(id, clan, &noName, &text, session->local, 0);
+    session->ownPlayer = std::make_unique<lobby::Player>(id, clan, &noName, &text, session->local, 0);
 }
 
 }  // namespace
 
-// Purpose: probably the lobby server's logon answer with the own player's
-// id: the session creates its own player record.
+// Probably the lobby server's logon answer with the own player's id: the session creates its own player record.
 void lobby::LobbySession::OnMessage14(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     CheckNoPlayerYet(session, sender, kMessage14);
     SetOwnPlayer(session, Lobby_CLMMessage14_GetDword4(message), 0, std::string(), kMessage14);
 }
 
-// Purpose: the clan server's logon answer: logged, and the session creates
-// its own player record with the id and name from the message.
+// The clan server's logon answer: logged, and the session creates its own player record with the id and name from the
+// message.
 void lobby::LobbySession::OnMessage36(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     LobbySession* const session = SessionOf(this);
     CheckNoPlayerYet(session, sender, kClanLogon);

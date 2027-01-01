@@ -223,6 +223,12 @@ def files_only(lines):
     return [line for line in lines if re.search(r"(<-|--) RETR ", line)]
 
 
+def without_build(line):
+    """A game's random number, and its program's: the original says its checksum there, ours the simulation's version
+    (src/s3re/game/net/simulation_version.h)."""
+    return re.sub(r"\bguid=[0-9a-f]{32}\b|\bbuild=[0-9a-f]{8},[0-9a-f]{8}\b", "", line)
+
+
 def last_answer(line):
     """A dump line with only the server's last answer of a failed download: Windows' client also
     keeps the good ones before it."""
@@ -600,6 +606,8 @@ def main():
             if args.portable and role == "dumps":
                 a = [line for line in a if not line.startswith(("ftp-redirect", "registry-guard"))]
                 a, b = [last_answer(line) for line in a], [last_answer(line) for line in b]
+            if role == "lobby":
+                a, b = [without_build(line) for line in a], [without_build(line) for line in b]
             if a == b:
                 print(f"check_lobby: {role}: identical ({len(a)} lines)")
             else:

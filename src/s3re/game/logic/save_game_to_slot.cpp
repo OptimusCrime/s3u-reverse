@@ -1,20 +1,4 @@
-// CLogicThread::SaveGameToSlot (0x0050ac40), Volker\GameDataSave.cpp:
-// (bool multiplayer, int slot) ret 8, thiscall on the logic thread; returns
-// SaveGame's bool in AL. Callers: CLogicThread::ProcessEvents (the eight
-// save keys / menu entries of single player) and ExecuteCommands (command
-// 0xf8, the multiplayer save).
-//
-// Single player: the name is sprintf("slot%2i.sav", slot) (the game's
-// sprintf 0x61f27e). Multiplayer: the game's GUID (GameSettings::GameGuid
-// 0x437400 on g_gameSettings) is formatted with UuidToStringA, the name is
-// "Multi\temp.mps" (the GUID text is not used; RpcStringFreeA frees it at
-// the end). Then CLogicThread::SaveGame (0x509980) with the name, and the
-// name is destroyed (inlined erase() and _Tidy(true)).
-//
-// The original builds the name through two temporaries that share one
-// buffer (assign, then two whole-string assigns); ours assigns the text
-// once, which makes the same single allocation.
-// The imports are called through S3.EXE's import table (globals.h).
+// Names the file of a savegame slot and saves into it.
 
 #include "game/call.h"
 #include "game/globals.h"
@@ -33,32 +17,27 @@ namespace s3re::game {
 
 namespace {
 
-// SaveGame's result is a bool in AL; it is passed on as the byte it is.
-
-// Saves under `text` (a C string) and destroys the name again; SaveGame's
-// result byte.
-std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
-    std::string name = text;
-    const auto saved = static_cast<std::uint8_t>(thread->SaveGame(&name));
-    return saved;
+// Saves under `text`; whether that worked.
+bool SaveUnder(CLogicThread* thread, const char* text) {
+    const std::string name = text;
+    return thread->SaveGame(&name);
 }
 
 }  // namespace
 
 S3RE_METHOD(0x0050ac40, CLogicThread::SaveGameToSlot);
 
-// Purpose: Saves the running game into a numbered savegame slot ("slot 3")
-// or, in a multiplayer game, into the shared multiplayer save file.
-std::uint32_t CLogicThread::SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot) {
+// Saves the running game into a numbered savegame slot ("slot 3") or, in a multiplayer game, into the shared
+// multiplayer save file.
+bool CLogicThread::SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot) {
     if (static_cast<std::uint8_t>(multiplayer) == 0) {
         char fileName[32];
         msvc6::Sprintf(fileName, texts::kSlotSaveName.c_str(), slot);
         return SaveUnder(this, fileName);
     }
-    std::uint32_t guid[4];
     char* guidText = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
-    TextOfUniqueNumber(g_gameSettings->GameGuid(guid), &guidText);
-    const std::uint8_t saved = SaveUnder(this, texts::kMultiplayerSaveName.c_str());
+    TextOfUniqueNumber(g_gameSettings->GameGuid(), &guidText);
+    const bool saved = SaveUnder(this, texts::kMultiplayerSaveName.c_str());
     FreeUniqueNumberText(&guidText);
     return saved;
 }

@@ -1,9 +1,6 @@
 #pragma once
 
-// The configuration's registry code (g_config 0x7a7af0, struct GameConfig
-// in game/globals.h; Dirk\ConsoleInit.cpp): the hooked functions of
-// game_config_registry.cpp and what its tests (game_config_registry_tests.cpp)
-// share with them.
+// The coding of the campaign progress in the registry (game_config_registry.cpp).
 
 #include "game/call.h"
 #include "game/globals.h"
@@ -17,8 +14,5 @@ namespace s3re::game::config_registry {
 constexpr std::uint32_t kCampaignBufferBytes = 54;
 constexpr std::uint32_t kCampaignCodedBytes = 53;
 constexpr std::uint32_t kMissionsPerValue = 48;
-
-// r20-part1 (console_config_read_settings.cpp).
-void GameConfig_ReadSettings(GameConfig* self);
 
 }  // namespace s3re::game::config_registry

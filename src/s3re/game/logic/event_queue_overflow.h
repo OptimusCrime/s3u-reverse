@@ -1,7 +1,6 @@
 #pragma once
 
-// CEventQueueOverflow (RTTI): the exception thrown when the message queue
-// between the logic and the network thread is full.
+// The exception thrown when the message queue between the logic and the network thread is full.
 
 #include "game/framework/exceptions.h"
 

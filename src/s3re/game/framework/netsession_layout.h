@@ -32,12 +32,12 @@ struct CGameNetSession {
     CGameNetSession& operator=(const CGameNetSession&) = delete;
 
     // What the session tells its local player (OnSystemMessage).
-    virtual CPlayer* CreateRemotePlayer(const host::Player& player);  // slot 2: 0x5bc8e0
-    virtual void OnCreatePlayer(const host::Player& player);          // slot 3: 0x5bc950
-    virtual void OnDestroyPlayer(std::uint32_t id);                   // slot 4: 0x5bcad0
-    virtual void OnSessionLost();                                     // slot 7: 0x5bcd80
-    virtual void OnSetPlayerData(std::uint32_t id);                   // slot 9: 0x582530 (empty)
-    virtual void OnHost();                                            // slot 11: 0x5bcda0
+    virtual CPlayer* CreateRemotePlayer(const host::Player& player);  // 0x5bc8e0
+    virtual void OnCreatePlayer(const host::Player& player);          // 0x5bc950
+    virtual void OnDestroyPlayer(std::uint32_t id);                   // 0x5bcad0
+    virtual void OnSessionLost();                                     // 0x5bcd80
+    virtual void OnSetPlayerData(std::uint32_t id);                   // 0x582530 (empty)
+    virtual void OnHost();                                            // 0x5bcda0
     void OnSystemMessage(const host::Message& message);               // 0x5bcdc0
 
     void Startup();                                // 0x5bb630: ready for a new game

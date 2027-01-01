@@ -255,8 +255,8 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
              // without a record (flag 0x400) its dwords are what the heap held
              (g.flags & kGroupHasRecord) != 0 ? Dwords(record, 5).c_str() : "-", Dwords(&g.player_count, 3).c_str(),
              Dwords(g.server_numbers, 6).c_str());
-    if (g.user_data.data != nullptr && g.user_data.used != 0 && g.user_data.used < kMaxDataDump) {
-        S3RE_LOG("lobby-dump: %s  data=%s", indent, Hex(g.user_data.data, g.user_data.used).c_str());
+    if (const auto& data = g.user_data.bytes; !data.empty() && data.size() < kMaxDataDump) {
+        S3RE_LOG("lobby-dump: %s  data=%s", indent, Hex(data.data(), data.size()).c_str());
     }
     if (!deep) {
         return;
@@ -354,7 +354,7 @@ void Dump(const game::CLobbyDialog* dialog, const char* when) {
         S3RE_LOG("lobby-dump: no session");
         return;
     }
-    const game::GameLock locked(session->lock);
+    const game::GameLock locked(session->lock.get());
     DumpSession(session);
 }
 

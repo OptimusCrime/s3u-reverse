@@ -1,25 +1,4 @@
-// Menus::CNetThread::LeaveSession (0x00461c00, Dirk\MenuNetThread.cpp; was
-// Menu_sub_461c00; r18-part3). thiscall (state, bool setRequest) ret 8;
-// called by Menus::CNetThread::Step (with (1, 1) three times and (1, 0)).
-// Name provisional.
-//
-//   BeginNetOperation(setRequest) 0x468270. The local player's link (+0x4c
-//   ? +0x4c + 0x2c : 0) searched in the list +0x54 (base_next 0x60b400
-//   from (0, 1), then (link, 0); the list's slot 2 (link + 4, &value)
-//   compares); when found, the search repeated for its index and the link
-//   taken out (get 0x60b500(index)) and deleted through the list's slot 1.
-//   Under the shared data's lock (GetLock 0x4672d0, CLock 0x60da00 /
-//   0x60da20): net state = state, with setRequest the request too; +0x74 =
-//   0; +0x4c = 0; the pointer vector +0x50 resize(0) 0x429a00 and its length
-//   0; last error 0; status text 0x90013. Under the lock again: when online
-//   (+0x15c) and the lobby manager's (+0x164) state (0x601270, +0xc) is 5:
-//   CLobbyManager::ChangeState 0x4520e0(-1, a local CGroup (0x5da750 /
-//   ~CGroup 0x5dac50), &string("")) (string("") inlined as in
-//   RequestCreateSessionTCP; the string's inlined destructor: _Split
-//   0x4020a0, erase via memmove 0x61e860 and _Grow(n, 0) 0x401f80 with the
-//   terminator written inline, _Tidy(true) 0x402170).
-//   CNetSession::CloseSession 0x470170 on +0x48; EndNetOperation(setRequest)
-//   0x4682a0. EAX: its.
+// The menus' network thread leaves a session (Dirk\MenuNetThread.cpp).
 
 #include "game/framework/critical_section.h"
 #include "game/net/menu_net_thread_layout.h"
@@ -51,32 +30,31 @@ constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
 
 S3RE_METHOD(0x00461c00, menus::CNetThread::LeaveSession);
 
-// Purpose: Probably leaves the multiplayer session from the menus: takes
-// the local player out of the list, resets the shared state to `state`,
-// tells the lobby when a lobby game was running and closes the session.
-void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setRequest) {
+// Takes the local player out of the list, resets the shared state to `state`, tells the lobby when a lobby game was
+// running and closes the session.
+void menus::CNetThread::LeaveSession(std::uint32_t state, bool setRequest) {
     this->shared->BeginNetOperation(setRequest);
     if (const std::int32_t index = waits.IndexOf(framework::CLocalPlayer::WaitableOf(local_player));
         index != containers::kNotFound) {
         waits.RemoveAt(index);
     }
 
-    // 0x461ce3: the shared state.
+    // the shared state
     {
         const GameLock locked(this->shared->GetLock());
         auto* const shared = this->shared;
         shared->net_state = static_cast<std::int32_t>(state);
-        if ((setRequest & 0xff) != 0) {
+        if (setRequest) {
             shared->requested_state = static_cast<std::int32_t>(state);
         }
-        shared->unk074 = nullptr;
+        shared->local_player = nullptr;
         local_player = nullptr;
         shared->players.Clear();
         shared->last_error = framework::NetworkError::kNone;
         shared->status_text = kStatusLeft;
     }
 
-    // 0x461d5a: tell the lobby.
+    // tell the lobby
     {
         const GameLock locked(this->shared->GetLock());
         auto* const shared = this->shared;
@@ -87,7 +65,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setReque
         }
     }
     session->CloseSession();
-    (this->shared)->EndNetOperation(setRequest);
+    this->shared->EndNetOperation(setRequest);
 }
 
 }  // namespace s3re::game

@@ -1,67 +1,4 @@
-// Dirk::CMapFile: constructing, opening and closing a map or savegame
-// file, and writing chunks (Dirk\SaveGames.cpp; format in
-// re/file_formats.md, layouts in map_file.h). All thiscall (ECX = the
-// CMapFile); the stream members (map_file_stream.cpp), the std::string
-// assign and the Watcom skip-list code are called at their S3.EXE
-// addresses.
-//
-// Dirk::CMapFile::CMapFile (0x004a5a70): (rethrow) ret 4 -> this. Clears
-//   memory_only and open, constructs the stream (0x4a55e0) with `rethrow`,
-//   an empty path whose allocator byte is the low byte of `rethrow` (the
-//   argument's stack slot, docs/reimplementation_notes.md), the two
-//   dictionaries (WCSkipNonTempBase 0x60b9f0 with 3, 8, 0, then their
-//   vtables), checksum 0, the vtable.
-// Dirk::CMapFile::~CMapFile (0x004a5b50): () ret 0. Sets the vtable,
-//   closes the file if it is open (Close), destroys the reference and the
-//   chunk dictionary (each: its WCSkipListBase vtable, the inlined call
-//   0x59f200 when it still has entries, which is a bare `ret`, clear
-//   0x60bd80, the WCExcept vtable), the path (the string destructor
-//   inlined: erase(), then _Tidy(true)) and the stream's file
-//   (Win32::CWin32Handle::~CWin32Handle 0x60beb0, the original).
-// Dirk::CMapFile::Open (0x004a5c80): (const std::string* path, mode) ret 8.
-//   path = *path (assign 0x401d60 with 0, npos; the original inlines it),
-//   open = 1, mode = mode. Read mode (bit 0): opens the stream with the
-//   mode, reads the stored checksum into +0x130 and the file type; a type
-//   other than 10 or 11 logs "LOAD: Invalid filetype %i %i" (type, 11),
-//   closes the stream (which clears the error) and sets the stream error
-//   to E_INVALIDARG (the folded setter 0x4276a0), but Open goes on. Unless
-//   bit 2 is set, it then checksums the file from offset 8 in reads of
-//   0x40000 bytes (each read asks for 0x40000; the bytes it expected from
-//   GetSize are checksummed), seeks back to 0, and on a mismatch closes
-//   the stream and sets E_INVALIDARG. Write mode (bit 1, without bit 0):
-//   opens the stream with mode 3 and writes the checksum field and the
-//   type 11 (savegame) as placeholders.
-// Dirk::CMapFile::Close (0x004a5f40): () ret 0. Frees every cached chunk
-//   buffer (a walk of the chunk dictionary's level 0, the original through
-//   an inlined WCValSkipListDictIter), clears both dictionaries (0x60bd80),
-//   in mode 2 (exactly) recomputes the checksum over the file from offset
-//   8 (as Open does) and writes it at offset 0, closes the stream and
-//   clears memory_only, open and the checksum field.
-// Dirk::CMapFile::WriteChunk (0x004a6540): (type, sub, chunk) ret 12.
-//   Copies the chunk (size from its header, header included as the caller
-//   filled it in), encodes bytes 8.. (EncodeChunkData, key = the type's
-//   low byte), appends it at the end of the file, frees the copy.
-// Dirk::CMapFile::WriteChunkWithTail (0x004a6600): (type, sub, chunk,
-//   tailSize, tail) ret 20. Seeks to the end first, then builds the chunk
-//   from the first size - tailSize bytes of `chunk` and `tailSize` bytes of
-//   `tail` (size from the chunk's header), encodes and writes it.
-// Dirk::CMapFile::WriteChunkData (0x004a66d0): (type, sub, size, data)
-//   ret 16. Seeks to the end, writes the key and size + 8 (the header),
-//   then a copy of the `size` data bytes encoded from the first byte with
-//   the counter at 0x18a.
-// None of the callers uses EAX (asm_tools eax-use), except the
-// constructor's.
-//
-// Known, behaviour-irrelevant differences (docs/reimplementation_notes.md):
-// when a read fails in Open (a file that could not be opened, or an I/O
-// error during the checksum pass), the original uses whatever its 256 KB
-// stack frame held: the file type then comes from an uninitialized local
-// (ours: 0, so the invalid-type branch runs; the original runs it unless
-// the leftover happens to be 10 or 11, and logs the leftover) and the
-// checksum takes in stale buffer bytes (ours: zeros). Either way the file
-// is reported as not opened (an error code is set); only which code can
-// differ. The in-process tests zero the stack below their frame first, so
-// that the original reads zeros too, and then compare everything.
+// Opening and closing a map or savegame file, and writing chunks (format in re/file_formats.md, layouts in map_file.h).
 
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
@@ -79,8 +16,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here.
-
 using fileformats::ChunkHeader;
 using fileformats::CMapFileStream;
 
@@ -88,7 +23,7 @@ namespace fileformats {
 
 void EncodeChunkData(std::uint8_t* data, std::uint32_t begin, std::uint32_t end, std::uint8_t key,
                      std::uint32_t counter) {
-    // 0x4a659b..0x4a65c4: the inverse of DecodeChunkData.
+    // The inverse of DecodeChunkData (0x4a659b).
     for (std::uint32_t i = begin; i < end; ++i) {
         const std::uint8_t plain = data[i];
         data[i] = static_cast<std::uint8_t>(plain ^ key);
@@ -119,7 +54,6 @@ void StreamClose(CMapFileStream* stream) { stream->Close(); }
 
 std::int32_t StreamGetSize(CMapFileStream* stream) { return static_cast<std::int32_t>(stream->GetSize()); }
 
-// The folded setter 0x4276a0 (`mov [ecx+10h], arg`) on the stream.
 void SetStreamError(CMapFileStream* stream, std::uint32_t error) { stream->error = error; }
 
 // 0x4a5e4c..0x4a5ebe (Open) and 0x4a6003..0x4a6073 (Close): the checksum
@@ -160,8 +94,9 @@ CMapFile::~CMapFile() noexcept(false) {
 
 }  // namespace fileformats
 
-// Purpose: opens a map or savegame for reading (checking its file type and
-// checksum) or creates a savegame for writing.
+// Opens a map or savegame for reading (checking its file type and, without kOpenNoChecksum, its checksum) or creates a
+// savegame for writing (checksum and type first, the checksum filled in by Close). What is wrong with the file shows in
+// GetError. A wrong file type closes the stream, but the checksum is still tried, as in the original.
 void fileformats::CMapFile::Open(const std::string* path, std::uint32_t mode) {
     this->path = *path;
     open = 1;
@@ -170,7 +105,7 @@ void fileformats::CMapFile::Open(const std::string* path, std::uint32_t mode) {
     if ((mode & fileformats::kOpenRead) != 0) {
         stream->Open(path, mode);
         StreamRead(stream, &checksum, 4);
-        std::uint32_t fileType = 0;  // the original's is uninitialized (see the file header)
+        std::uint32_t fileType = 0;
         StreamRead(stream, &fileType, 4);
         if (fileType != fileformats::kFileTypeMap && fileType != fileformats::kFileTypeSaveGame) {
             DebugLog(texts::kInvalidFileType, fileType, fileformats::kFileTypeSaveGame);
@@ -181,7 +116,7 @@ void fileformats::CMapFile::Open(const std::string* path, std::uint32_t mode) {
             return;
         }
         static_assert(kChecksumBlock % 4 == 0);
-        std::uint32_t buffer[kChecksumBlock / 4] = {};  // the original's holds stack leftovers
+        std::uint32_t buffer[kChecksumBlock / 4] = {};
         if (ChecksumFile(stream, buffer) != checksum) {
             StreamClose(stream);
             SetStreamError(stream, kInvalidArgument);
@@ -196,10 +131,9 @@ void fileformats::CMapFile::Open(const std::string* path, std::uint32_t mode) {
     }
 }
 
-// Purpose: closes a map or savegame file: drops the cached chunks and, for
-// a savegame being written, stores its checksum.
+// Closes a map or savegame file: drops the cached chunks and, for a savegame being written, stores its checksum.
 void fileformats::CMapFile::Close() {
-    // 0x4a5f94..0x4a5fc9: free every cached chunk buffer.
+    // Free every cached chunk buffer (0x4a5f94).
     chunks.Clear();
     references.Clear();
     if (mode == fileformats::kOpenWrite) {
@@ -213,8 +147,7 @@ void fileformats::CMapFile::Close() {
     open = 0;
 }
 
-// Purpose: appends a chunk the caller built (header included) to a
-// savegame being written.
+// Appends a chunk the caller built (header included) to a savegame being written.
 void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIndex*/, const ChunkHeader* chunk) {
     const std::uint32_t size = chunk->size;
     std::vector<std::uint8_t> buffer(size);
@@ -225,8 +158,8 @@ void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIn
     StreamWrite(&stream, buffer.data(), size);
 }
 
-// Purpose: appends a chunk made of a header part and a separate tail
-// (probably for chunks whose last part lives elsewhere) to a savegame.
+// Appends a chunk made of a header part and a separate tail (probably for chunks whose last part lives elsewhere) to a
+// savegame.
 void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type, std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
                                                std::uint32_t tailSize, const std::uint8_t* tail) {
     const std::uint32_t size = chunk->size;
@@ -240,8 +173,7 @@ void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type, std::uint32_t
     StreamWrite(&stream, buffer.data(), size);
 }
 
-// Purpose: appends raw data as a chunk to a savegame (the tile rows and
-// the computer players' state are saved this way).
+// Appends raw data as a chunk to a savegame (the tile rows and the computer players' state are saved this way).
 void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size,
                                            const std::uint8_t* data) {
     const ChunkHeader header{fileformats::ChunkKey(type, subIndex),

@@ -181,7 +181,7 @@ framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) = default;
 
 // (The original's slot 2 is a jump to the base class's function, 0x54cbc0,
 // hooked in framework/forwarding_thunks.cpp.)
-std::uint32_t framework::CLandscapeSurface::RestoreIfLost() { return COffscreenSurface::RestoreIfLost(); }
+bool framework::CLandscapeSurface::RestoreIfLost() { return COffscreenSurface::RestoreIfLost(); }
 
 // ---------------------------------------------------------------------------
 // wip/logic-r4: CLandscapeSurface::CLandscapeSurface (0x0054bd30)

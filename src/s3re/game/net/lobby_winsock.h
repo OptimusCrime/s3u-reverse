@@ -1,7 +1,5 @@
 #pragma once
 
-// What lobby_winsock.cpp offers the other files.
-
 #include "game/net/socket_address.h"
 
 #include <cstdint>
@@ -17,7 +15,7 @@ std::uint32_t Lobby_Winsock_htons(std::uint32_t value);
 std::uint32_t Lobby_Winsock_inet_addr(const char* text);
 std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value);
 char* Lobby_Winsock_inet_ntoa(std::uint32_t address);
-lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self);
+void LoadWinsock();
 std::uint32_t Lobby_Winsock_htonl(std::uint32_t value);
 const lobby::HostEnt* Lobby_Winsock_gethostbyname(const char* name);
 std::uint32_t Lobby_Winsock_WSAGetLastError();

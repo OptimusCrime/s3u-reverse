@@ -1,6 +1,4 @@
-// CLobbySession::OnChatMessage (0x005d0800) and OnChatMessage2 (0x005d1610)
-// (Dirk\lobbyclient.cpp): a chat line arrived. The two do the same with
-// messages of different layouts.
+// A chat line arrived (Dirk\lobbyclient.cpp). The two messages do the same with different layouts.
 
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
@@ -82,16 +80,14 @@ void HandleChat(LobbySession* session, const lobby::SocketAddress* sender, frame
 
 }  // namespace
 
-// Purpose: a chat message arrived from the lobby server, either to a group
-// we joined or in a private chat: after checking it is consistent with the
-// session's groups and private chats, it is added to the session's chat
-// (unless the sender is on the ignore list).
+// A chat message arrived from the lobby server, either to a group we joined or in a private chat: after checking it is
+// consistent with the session's groups and private chats, it is added to the session's chat (unless the sender is on
+// the ignore list).
 void lobby::LobbySession::OnMessage11(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandleChat(SessionOf(this), sender, message, kChatMessage);
 }
 
-// Purpose: as OnChatMessage for the second chat message class (its group
-// messages carry one more field).
+// As OnChatMessage for the second chat message class (its group messages carry one more field).
 void lobby::LobbySession::OnMessage30(lobby::SocketAddress* sender, framework::CLMGeneric* message) {
     HandleChat(SessionOf(this), sender, message, kChatMessage2);
 }

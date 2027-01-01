@@ -1,51 +1,6 @@
-// CNetBounceThread (Dirk\Net.cpp, wip/net-r16): the single-player network
-// thread. It echoes the logic thread's commands back in order (the lockstep
-// of a game without other players, re/commands_lockstep.md) and records them
-// to / replays them from the event file of the -record / -play options
-// (CEventFile, net_player_setup.cpp). thiscall; derives from CNetThreadBase
-// (net_thread_base.cpp: +0x48 the logic -> net queue, +0x4c the net ->
-// logic queue).
-//
-// CNetBounceThread::CNetBounceThread (0x0046f4e0): CNetThreadBase()
-//   0x46a000; +0x54 = 0, +0x58 = g_optionNetMon, +0x59 / +0x5a = 0, +0x5c =
-//   +0x60 = 0, the byte +0x64 = 0, +0x6c = +0x70 = 0; the two vtables; +0x59
-//   = g_optionRecord, +0x5a = g_optionPlay. With either: +0x54 = new
-//   CEventFile (operator new(0x80), CEventFile() 0x49da20; null when new
-//   fails), Win32::ThrowOutOfMemory("lpEventFile", Net.cpp, 2047) when null.
-//   Recording: Open(GameSettings::String18(), 1) 0x49db10 (write); else
-//   playing: Open(String18(), 0) (read), +0x60 = the file's header value
-//   (GetMemberDword70 0x49dec0: the last step), +0x5c = ReadEvent()
-//   0x49de10 (the first event). EAX = this. An exception thrown by the
-//   callees unwinds the original's base part (EH funcinfo); ours doesn't
-//   (CEventFile::Open and ThrowOutOfMemory end the game then).
-// CNetBounceThread::Step (0x0046f6f0, slot 9): the logic -> net queue's
-//   slot 0 (App::WaitTime(1) 0x40d0e0, 0) waits for messages; then while
-//   the queue has messages (+0x24): the next dword (MessageQueue::Pop
-//   0x430980) goes to the message buffer +0x74 at +0x70 (+0x70 += 1); by
-//   its type (byte 0):
-//   - 0x21 (a command): the type becomes 1 (the command as the logic thread
-//     executes it). Recording: +0x68 = +0x70, +0x5c = operator new(size +
-//     8) (ThrowOutOfMemory("lpEvent", Net.cpp, 2179) on failure) with the
-//     12-byte event header {0x12, byte 1, size + 8, byte 3, 0, the serial
-//     +0x64, dword at 6 = +0x6c + 2} (bytes 10, 11 left as they are), the
-//     log "NET: Event recorded at ExecuteStep: %u" (+0x6c + 2) with -netmon
-//     (+0x58), +0x64 += 1. Then the rest of the command (size >> 2 - 1
-//     dwords when (size & ~3) > 4) popped into the buffer; recording: the
-//     size - 4 bytes from the buffer at +0x68 copied behind the header,
-//     WriteEvent(event) 0x49ddf0, operator delete, +0x5c = 0.
-//   - 0x20 (the logic thread's step): the next dword is the new execute
-//     step (+0x6c); in place of the message the acknowledgement {2, 0, 8,
-//     1} and the step + 5 go into the buffer, and the whole buffer
-//     (+0x70 dwords) to the net -> logic queue (MessageQueue::Push 0x4309c0
-//     with flag 1); +0x70 = 0. Playing: while there is an event (+0x5c)
-//     whose step (dword at 6) is at most +0x6c + 2 (unsigned): the log "NET:
-//     Event queued for ExecuteStep: %u" with -netmon, the event's type = 1,
-//     its size byte -= 8, its first dword and its size - 4 bytes from offset
-//     12 into the buffer (+0x70 += size >> 2), operator delete, +0x5c =
-//     ReadEvent(). When the file's last step (+0x60) is +0x6c + 2, the
-//     message {4, 0, 4, 1} (the end of the replay) follows.
-//   - 6 and others: left in the buffer as they are.
-//   EAX: left over; CGameThread::Main ignores it.
+// The single-player network thread (Dirk\Net.cpp): echoes the logic thread's commands back in order (the lockstep of a
+// game without other players, re/commands_lockstep.md) and records them to or replays them from the event file of the
+// -record / -play options.
 
 #include "game/framework/wait_times.h"
 #include "game/framework/win32_errors.h"
@@ -56,26 +11,22 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
-#include "game/logic/message_queue.h"
+#include "game/class_types.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
+#include <memory>
 
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kEventLine = 2179;  // Net.cpp
 constexpr std::uint32_t kOpenRead = 0;
 constexpr std::uint32_t kOpenWrite = 1;
 constexpr std::uint32_t kWaitKindNet = 1;
@@ -96,17 +47,11 @@ constexpr std::uint32_t kReplayEnd = 0x01040004;  // {4, 0, 4, 1}: the replay ha
 
 using net::BounceThread;
 
-// The next dword of the logic -> net queue (its address; the queue is
-// re-read each time, as in the original).
-std::uint32_t PopDword(const BounceThread* thread) { return *MessageQueue_Pop(thread->to_net_queue); }
+// The next dword of the logic -> net queue.
+std::uint32_t PopDword(const BounceThread* thread) { return *thread->to_net_queue->Pop(); }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
     thread->count += 1;
-}
-void CopyBytes(std::uint8_t* to, const std::uint8_t* from, std::uint32_t count) {
-    for (std::uint32_t i = 0; i < count; ++i) {  // the original's forward rep movs
-        to[i] = from[i];
-    }
 }
 // The bytes of the message that starts at dword `at` of the buffer.
 std::uint8_t* MessageBytes(BounceThread* thread, std::uint32_t at) {
@@ -114,50 +59,50 @@ std::uint8_t* MessageBytes(BounceThread* thread, std::uint32_t at) {
 }
 std::uint32_t QueueCount(const BounceThread* thread) { return static_cast<std::uint32_t>(thread->to_net_queue->count); }
 
-// 0x46f771..0x46f892: a command from the logic thread, at `at` in the buffer.
+// The start of the recorded event of a command: its header, without the command itself.
+std::unique_ptr<std::uint8_t[]> NewEvent(BounceThread* thread, const std::uint8_t* message) {
+    auto event = std::make_unique<std::uint8_t[]>(message[2] + kEventSizeExtra);
+    event[0] = kEventType;
+    event[1] = message[1];
+    event[2] = static_cast<std::uint8_t>(message[2] + kEventSizeExtra);
+    event[3] = message[3];
+    event[4] = 0;
+    event[5] = thread->event_serial;
+    const std::uint32_t step = thread->execute_step + kStepAhead;
+    std::memcpy(event.get() + 6, &step, 4);
+    if (thread->netmon != 0) {
+        DebugLog(texts::kNetEventRecorded, step);
+    }
+    thread->event_serial += 1;
+    return event;
+}
+
+// A command from the logic thread, at `at` in the buffer.
 void BounceCommand(BounceThread* thread, std::uint32_t at) {
     std::uint8_t* const message = MessageBytes(thread, at);
     message[0] = kMessageExecuted;
+    std::unique_ptr<std::uint8_t[]> event;
     if (thread->recording != 0) {
         thread->command_at = thread->count;
-        thread->event = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + kEventSizeExtra));
-        if (thread->event == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpEvent.c_str(), texts::kNetCppFile.c_str(), kEventLine);
-        }
-        std::uint8_t* const event = thread->event;
-        event[0] = kEventType;
-        event[1] = message[1];
-        event[2] = static_cast<std::uint8_t>(message[2] + kEventSizeExtra);
-        event[3] = message[3];
-        event[4] = 0;
-        event[5] = thread->event_serial;
-        const std::uint32_t step = thread->execute_step + kStepAhead;
-        std::memcpy(event + 6, &step, 4);
-        if (thread->netmon != 0) {
-            DebugLog(texts::kNetEventRecorded, thread->execute_step + kStepAhead);
-        }
-        thread->event_serial += 1;
+        event = NewEvent(thread, message);
     }
-    // The rest of the command (its size byte is read again each time).
+    // The rest of the command.
     if ((message[2] & ~3u) > 4) {
         for (std::uint32_t k = 1; k < static_cast<std::uint32_t>(message[2] >> 2); ++k) {
             Append(thread, PopDword(thread));
         }
     }
-    if (thread->recording != 0) {
-        CopyBytes(thread->event + kEventHeaderBytes, MessageBytes(thread, thread->command_at),
-                  static_cast<std::uint32_t>(message[2]) - 4);
-        thread->event_file->WriteEvent(thread->event);
-        msvc6::GameOperatorDelete(thread->event);
-        thread->event = nullptr;
+    if (event != nullptr) {
+        std::memcpy(event.get() + kEventHeaderBytes, MessageBytes(thread, thread->command_at),
+                    static_cast<std::uint32_t>(message[2]) - 4);
+        thread->event_file->WriteEvent(event.get());
     }
 }
 
-// 0x46f8ee..0x46f9b1: the recorded events for the coming step go into the
-// buffer, and the end of the replay after its last step.
+// The recorded events for the coming step go into the buffer, and the end of the replay after its last step.
 void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
     while (thread->event != nullptr) {
-        std::uint8_t* const event = thread->event;
+        std::uint8_t* const event = thread->event.get();
         std::uint32_t step;
         std::memcpy(&step, event + 6, 4);
         if (step > thread->execute_step + kStepAhead) {
@@ -171,10 +116,9 @@ void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
         std::uint32_t first;
         std::memcpy(&first, event, 4);
         thread->messages[thread->count] = first;
-        CopyBytes(MessageBytes(thread, thread->count + 1), event + kEventHeaderBytes,
-                  static_cast<std::uint32_t>(event[2]) - 4);
+        std::memcpy(MessageBytes(thread, thread->count + 1), event + kEventHeaderBytes,
+                    static_cast<std::uint32_t>(event[2]) - 4);
         thread->count += static_cast<std::uint32_t>(event[2] >> 2);
-        msvc6::GameOperatorDelete(event);
         thread->event = thread->event_file->ReadEvent();
     }
     if (thread->last_step == thread->execute_step + kStepAhead) {
@@ -182,8 +126,7 @@ void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
     }
 }
 
-// 0x46f897..0x46f8e8: the logic thread's step: acknowledged, and the buffer
-// sent back.
+// The logic thread's step: acknowledged, and the buffer sent back.
 void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t replayEnd) {
     thread->execute_step = PopDword(thread);
     thread->count -= 1;  // the step message itself is replaced
@@ -201,14 +144,11 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 S3RE_METHOD(0x0046f4e0, net::BounceThread::BounceThread);
 S3RE_METHOD(0x0046f6f0, net::BounceThread::Step);
 
-// Purpose: Builds the single-player network thread and opens the event file
-// of the -record / -play options.
+// Builds the single-player network thread and opens the event file of the -record / -play options.
 net::BounceThread::BounceThread() {
-    event_file = nullptr;
     netmon = g_optionNetMon.get();
     recording = 0;
     playing = 0;
-    event = nullptr;
     last_step = 0;
     event_serial = 0;
     execute_step = 0;
@@ -216,7 +156,7 @@ net::BounceThread::BounceThread() {
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {
-        event_file = new net::CEventFile();
+        event_file = std::make_unique<net::CEventFile>();
     }
     if (recording != 0) {
         event_file->Open(g_gameSettings->String18(), kOpenWrite);
@@ -227,14 +167,12 @@ net::BounceThread::BounceThread() {
     }
 }
 
-// Purpose: One step of the single-player network thread: echoes the logic
-// thread's commands back with the acknowledgement of each step, recording
-// them or adding the replayed ones for -record / -play.
+// One step of the single-player network thread: echoes the logic thread's commands back with the acknowledgement of
+// each step, recording them or adding the replayed ones for -record / -play.
 void net::BounceThread::Step() {
-    // The two messages are built in the original's frame first.
     const std::uint32_t acknowledge = kAcknowledge;
     const std::uint32_t replayEnd = kReplayEnd;
-    to_net_queue->Wait(App_WaitTime(kWaitKindNet), 0);
+    to_net_queue->Wait(App_WaitTime(kWaitKindNet), false);
     while (QueueCount(this) != 0) {
         const std::uint32_t at = count;
         Append(this, PopDword(this));

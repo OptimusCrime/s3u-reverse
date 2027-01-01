@@ -1,23 +1,5 @@
-// Members of the game's configuration object (g_config 0x7a7af0, struct
-// GameConfig in game/globals.h; Dirk\ConsoleInit.cpp, wip/console-r13) that
-// store the serial number and the lobby login. All thiscall; each
-// "assign" is std::string::assign(x, 0, npos) inlined (as 0x401d60 does
-// it: shares x's buffer when it can, else copies).
-//
-// GameConfig::SetSerial (0x00411bc0): (const std::string& serial) ret 4:
-//   serial (+4) = serial, serial_unencoded (+0) = 1, then WriteSettings
-//   0x40f4a0 (which stores it encoded). Callers: the main menu's serial
-//   check (CMainMenu::CheckSerialNumber) and two lobby functions. Was
-//   App_sub_411bc0.
-// GameConfig::SetLobbyLogin (0x00412380): (bool flag, const std::string& a,
-//   const std::string& b, bool c) ret 0x10: +0x98 = flag, +0x9c = a, +0xac
-//   = b, +0xbc = c; with the flag, first_logon (+0x6c) = 0. Callers: lobby
-//   and menu code (the logon and game-launch dialogs, Menus::CDrawThread::
-//   OnGameEnded). Was App_sub_412380.
-// GameConfig::GetLobbyLogin (0x004125c0): (std::string* a, std::string* b,
-//   bool* c) ret 0xc -> AL = +0x98: *a = +0x9c, *b = +0xac, *c = +0xbc. The
-//   rest of EAX is the caller's in the original (ours: zero-extended).
-//   Caller: CConsoleThread::vf04. Was App_sub_4125c0.
+// The members of the game's configuration that take the serial number and the lobby login (the original's
+// Dirk\ConsoleInit.cpp).
 
 #include "game/globals.h"
 #include "registration.h"
@@ -37,32 +19,30 @@ void AssignWhole(std::string* target, const std::string* source) { *target = *so
 
 }  // namespace
 
-// Purpose: Takes a newly entered serial number and stores the settings
-// (with the serial, encoded) in the registry.
+// Takes a newly entered serial number and stores the settings (with the serial, encoded) in the registry.
 void GameConfig::SetSerial(const std::string* serial) {
     AssignWhole(&this->serial, serial);
     serial_unencoded = 1;
     WriteSettings();
 }
 
-// Purpose: Remembers the online lobby's login (probably the account name and
-// password and two flags) for the next time.
+// Remembers the online lobby's login (probably the account name and password and two flags) for the next time.
 void GameConfig::SetLobbyLogin(std::uint32_t flag, const std::string* a, const std::string* b, std::uint32_t c) {
-    byte98 = static_cast<std::uint8_t>(flag);
-    AssignWhole(&string9c, a);
-    AssignWhole(&stringAC, b);
-    byteBC = static_cast<std::uint8_t>(c);
+    logged_on = static_cast<std::uint8_t>(flag);
+    AssignWhole(&lobby_name, a);
+    AssignWhole(&lobby_password, b);
+    remember_password = static_cast<std::uint8_t>(c);
     if (static_cast<std::uint8_t>(flag) != 0) {
         first_logon = 0;
     }
 }
 
-// Purpose: Gives the online lobby's stored login to the startup code.
+// Gives the online lobby's stored login to the startup code.
 std::uint32_t GameConfig::GetLobbyLogin(std::string* a, std::string* b, std::uint8_t* c) const {
-    AssignWhole(a, &string9c);
-    AssignWhole(b, &stringAC);
-    *c = byteBC;
-    return byte98;
+    AssignWhole(a, &lobby_name);
+    AssignWhole(b, &lobby_password);
+    *c = remember_password;
+    return logged_on;
 }
 
 S3RE_METHOD(0x00411bc0, GameConfig::SetSerial);

@@ -23,10 +23,10 @@ std::basic_string_view<Char> UpToZero(const std::basic_string<Char>& text) {
 
 }  // namespace
 
-// Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
+// Converts a 16-bit text (an edit field's) to an 8-bit string.
 std::string WideToNarrowString(const std::u16string& source) { return msvc6::NarrowText(UpToZero(source)); }
 
-// Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
+// Converts an 8-bit string to a 16-bit text (for an edit field).
 std::u16string NarrowToWideString(const std::string& source) { return msvc6::WideText(UpToZero(source)); }
 
 }  // namespace s3re::game

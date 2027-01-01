@@ -1,31 +1,7 @@
-// CNetThread::~CNetThread (0x0046a3c0; Dirk\Net.cpp, netb-r17): thiscall with
-// ECX = the handle part (the object + 4; offsets below are the object's).
-// Called by the scalar deleting destructor 0x46a390.
-//
-//   The vtables (0x657568 at +0, 0x65755c at +4). The execute-type
-//   dictionary (+0xc8): for each entry (a local iterator 0x4726e0, ++
-//   0x499df0) a copy of its WCPtrSortedVector<CExecuteType> (value 0x472ef0
-//   into a local): each non-null element destroyed (~CExecuteType
-//   0x49d980) and freed (operator delete), the copy resized to 0 (0x429a00),
-//   its length 0, the
-//   copy destroyed (vtable 0x65763c, 0x472bb0); then the dictionary cleared
-//   (0x60bd80). The request vector +0x160: each non-null element's slot 0
-//   (1, the deleting destructor); resize(0), length 0. The announce vector
-//   +0x198: each non-null element's data freed (0x49d870) and the element
-//   freed; resize(0), length 0. The acknowledge vector +0x1b4: each
-//   non-null element's scalar deleting destructor 0x46db20(1); resize(0),
-//   length 0. The waitable bag's list cleared and destroyed (0x60b560 on
-//   +0xb0). The event file (+0x94) deleted (slot 0 with 1), +0x94 = 0.
-//   DebugLog "NET: Statistics" and the 13 counters +0x54..+0x84. Then the
-//   members' destructors: +0x1b4 (vtable 0x657628, 0x472660), +0x198
-//   (0x657610, 0x472bb0), +0x17c and +0x160 (0x6575c4, 0x472e00), the
-//   dictionary (0x6575d8; its vector +0x144 0x4721c0, then 0x472120), the
-//   bag (0x463020 on +0xac), ~CNetThreadBase 0x46a050 (the handle part).
-//   EAX: ~CNetThreadBase's.
+// The in-game network thread's destructor (Dirk\Net.cpp).
 
 #include "game/net/net_help_types.h"
 #include "game/net/event_file_layout.h"
-#include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
@@ -34,16 +10,12 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
-
-// Our replacements called here.
-namespace s3re::game {}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -61,43 +33,9 @@ const GameText* const kStatTexts[kStatCounters] = {
     &texts::kNetStatLogicCurrentSteps,
 };
 
-using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
-
-// The execute types of every step.
-void DeleteExecuteTypes(NetThread* thread) {
-    for (const auto& [step, types] : thread->execute_types) {
-        for (const net::CExecuteType* const type : types) {
-            delete type;
-        }
-    }
-}
-
 }  // namespace
 
 net::NetThread::~NetThread() noexcept(false) {
-    DeleteExecuteTypes(this);
-    execute_types.Clear();
-    for (const net::CRequestType* const request : outgoing) {
-        delete request;  // slot 0, the deleting destructor, with flags 1
-    }
-    outgoing.Clear();
-    for (net::CAnnounceType* const announce : pending) {
-        if (announce != nullptr) {
-            announce->FreeData();
-            msvc6::GameOperatorDelete(announce);
-        }
-    }
-    pending.Clear();
-    for (net::CAcknowledgeType* const acknowledge : acknowledge_vector) {
-        if (acknowledge != nullptr) {
-            CExecuteType_Destroy(acknowledge);
-            msvc6::GameOperatorDelete(acknowledge);
-        }
-    }
-    acknowledge_vector.Clear();
-    waits.Clear();
-    delete event_file;
-    event_file = nullptr;
     // (the counters follow each other in the order of the texts)
     DebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {

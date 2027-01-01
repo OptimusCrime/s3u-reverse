@@ -1,36 +1,6 @@
-// The victory conditions of a map (world+0x15394b1, layout::VictoryConditions),
-// checked by the game-end check CLogicThread::CheckGameEnd (0x511c50) for
-// games outside campaigns (g_campaignMission 0) and a few campaign missions.
-//
-// CLogicThread::CheckVictoryConditions (0x005145c0): thiscall on the logic
-//   thread, no arguments. EAX = 1 (won), 0 (lost) or -1 (not decided yet);
-//   the caller stores it in g_gameOutcome. The result starts as won; in this
-//   order:
-//   1. destroy_players: CountMilitaryBuildings; a marked slot whose player
-//      still has military buildings -> -1, go to 5.
-//   2. destroy_buildings: for each entry (player byte 0xff = unused; the
-//      player and building type bytes are signed): if the player is active,
-//      the first building 1..count (count read once) of that type and owner
-//      -> -1 and the search stops. Not won -> go to 5.
-//   3. hold_places: an active place whose tile owner is not the local
-//      player -> -1, go to 5.
-//   4. protect_players: CountMilitaryBuildings; for each slot with a time:
-//      the player has no military building -> 0 (lost), go to 5; the game
-//      tick is below minutes * 60000 / 64 (signed product and division,
-//      unsigned compare) -> -1, and the loop goes on.
-//   5. collect_goods (only if still won): over the areas 1..count (count read
-//      once) of the local player, per goods entry with an amount: walks the
-//      area's pile list of that good (signed good byte) and adds the pile
-//      amounts until the sum (kept over all areas) reaches the amount. A sum
-//      below its amount -> -1.
-//   Then: lost (0) after a condition was on -> return 0. Otherwise (won,
-//   undecided, or no condition on at all, which counts as -1):
-//   CountMilitaryBuildings; the local player has none -> 0. If every player
-//   with military buildings is in the local player's team and no condition
-//   was on -> 1; else the result.
-//   Player numbers in the conditions are colour slots outside campaigns
-//   (CGameData::PlayerOfColour 0x4ffe00), player numbers in campaigns.
-//   Calls CountMilitaryBuildings 0x514a00 up to three times.
+// The victory conditions of a map (layout::VictoryConditions), checked by CLogicThread::CheckGameEnd for games outside
+// campaigns (g_campaignMission 0) and a few campaign missions. The conditions name players by colour outside campaigns,
+// by number in campaigns.
 
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
@@ -61,9 +31,7 @@ constexpr std::int8_t kNoBuildingEntry = -1;
 constexpr std::uint32_t kMsPerMinute = 60000;
 constexpr std::int32_t kMsPerTick = 64;
 
-// CountMilitaryBuildings writes out[owner] for any owner byte, so the
-// buffer has room for all 255 (the original's 20 entries would spill into
-// its other locals; real games have owners < 20).
+// CountMilitaryBuildings writes out[owner] for any owner byte, so the buffer has room for all of them.
 using MilitaryCounts = std::int32_t[256];
 
 // A player named by the victory conditions: a colour outside campaigns.
@@ -159,7 +127,7 @@ bool GoodsCollected(CGameData* world) {
             if (needed == 0) {
                 continue;
             }
-            // Signed good byte, no bound check (as the original).
+            // (a signed good byte, not checked)
             std::uint32_t pile = record.piles_by_goods[goals.goods[k].good];
             while (pile != 0) {
                 sums[k] += world->piles[pile].amount;
@@ -205,9 +173,11 @@ std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::in
 
 }  // namespace
 
-// Purpose: Decides a game on a map with victory conditions (destroy players or buildings, hold places,
-// protect players for a time, collect goods): won, lost or not yet; without conditions the game is won when
-// only the local player's team has military buildings left, and lost when the local player has none.
+// Decides a game on a map with victory conditions: won (1), lost (0) or not yet (-1). The steps, each of which can end
+// the checks: marked players must be without military buildings; listed buildings destroyed; places held by the local
+// player; protected players must survive until their time is over (else lost); goods collected in the local player's
+// areas. Without any condition the game is won when only the local player's team has military buildings left. It is
+// lost when the local player has none.
 std::int32_t CLogicThread::CheckVictoryConditions() {
     MilitaryCounts military;
     std::int32_t result = kWon;

@@ -18,7 +18,7 @@
 //   ShowMessageBox 0x496d50 on +0xc0 (&message, 1), erase(0, npos)
 //   0x407b10, _Tidy(true). EAX: _Tidy's.
 // - otherwise: id = PlayerIdForRow(row) 0x4916d0 (-1: EAX = -1); local =
-//   GameSettings::LocalPlayerId 0x434cb0; team = GetMemberDword14 0x49f590
+//   GameSettings::LocalPlayerId 0x434cb0; team = DirkPlayer::Party 0x49f590
 //   of GameSettings::PlayerSetup(id) 0x4351e0; when the local player's
 //   (PlayerSetupById(local) 0x435390) team differs, its SetFlag54(0)
 //   0x49f610 (not ready any more); then its RequestParty(team) 0x49f5a0.

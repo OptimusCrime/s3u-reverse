@@ -51,7 +51,7 @@
 //   0x73; the message's allocator byte is uninitialized), a zeroed LOGFONTA
 //   with the face copied in (strcpy, unbounded as in the original), height,
 //   weight 700 when the low byte of `bold` is set, italic = the low byte of
-//   `italic`, charset SHIFTJIS (0x80) when GameConfig::Dword28 (0x4120a0,
+//   `italic`, charset SHIFTJIS (0x80) when GameConfig::Language (0x4120a0,
 //   probably the language) is 7, else DEFAULT_CHARSET; CreateFontIndirectA,
 //   the default font if that fails; stored in the font dictionary under the
 //   id (find, else insert; the HFONT is the dword before the returned
@@ -143,7 +143,7 @@ constexpr std::int32_t kDefaultGuiFont = 17;     // GetStockObject's DEFAULT_GUI
 constexpr std::int32_t kBoldWeight = 700;        // FW_BOLD
 constexpr std::uint8_t kShiftJisCharset = 0x80;  // SHIFTJIS_CHARSET
 constexpr std::uint8_t kDefaultCharset = 1;      // DEFAULT_CHARSET
-constexpr std::uint32_t kJapanese = 7;           // GameConfig::Dword28 for the Japanese version (probably)
+constexpr std::uint32_t kJapanese = 7;           // GameConfig::Language for the Japanese version (probably)
 
 struct LogFont {          // LOGFONTA
     std::int32_t height;  // +0x00
@@ -310,7 +310,7 @@ void CTextSurface::AddFont(std::int32_t font, const std::string* face, std::int3
     std::memset(&logFont, 0, sizeof(logFont));
     // unbounded, as the original
     std::strcpy(logFont.face, face->c_str());
-    const std::uint32_t language = g_config->Dword28();
+    const std::uint32_t language = g_config->Language();
     logFont.height = height;
     logFont.charset = language == kJapanese ? kShiftJisCharset : kDefaultCharset;
     if (static_cast<std::uint8_t>(bold) != 0) {

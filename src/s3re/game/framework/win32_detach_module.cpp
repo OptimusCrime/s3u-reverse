@@ -1,27 +1,4 @@
-// Win32::DetachModule (Win32\Detach.cpp; console-r10): makes the pages of a
-// loaded module private copies (Win32::DetachMemory 0x61ab60 per part), so
-// that the executable no longer needs its medium (the game started from
-// CD); called by Win32::CApplication::DetachFromMedium 0x60edb0.
-//
-// DetachModule (0x0061b190): stdcall (module, flags) ret 8 -> HRESULT:
-//   a module <= 0 (signed): E_INVALIDARG. GetModuleFileNameA(module, root,
-//   4) into a 4-byte buffer (0: VERIFY "retval", line 356, ThrowWin32Error);
-//   the drive bit: 4 (remote) when every drive bit of flags (0x1f) is set
-//   or the path starts with '\' (UNC), else root[3] = 0 and 1 <<
-//   (GetDriveTypeA(root) - 2) masked to 0x1f (removable 1, fixed 2, remote
-//   4, CD-ROM 8, RAM disk 16; the shift count is taken mod 32 as by `shl`).
-//   No flag for the drive: 1 (S_FALSE). Then, with flag 0x1000, the module
-//   header (SizeOfHeaders, NT headers +0x54) is detached, else DebugLog
-//   "Not detaching the module header"; every section whose
-//   GetSectionDetachFlag 0x61b130 is in flags is detached (its
-//   VirtualAddress and VirtualSize), the others DebugLog "Not detaching a
-//   section". A negative DetachMemory result goes to ThrowHResult("error
-//   check", line 380 / 399, result). EAX: the last DetachMemory result (0
-//   when none ran).
-//
-// Quirk kept: GetModuleFileNameA writes at most 4 bytes and the buffer is
-//   not initialized, so a path shorter than 3 characters would pass stack
-//   leftovers to GetDriveTypeA (module paths are never that short).
+// Makes the pages of the loaded program private copies, so that it no longer needs its medium (Win32\Detach.cpp).
 
 #include "game/framework/win32_detach.h"
 #include "game/framework/win32_detach_module.h"
@@ -87,7 +64,7 @@ std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line)
     return result;
 }
 
-// The drive kind bit of the module's file (see the header comment).
+// The drive kind bit of the module's file.
 std::uint32_t DriveBit(char* root, std::uint32_t flags) {
     if ((flags & kDriveFlags) == kDriveFlags || root[0] == '\\') {
         return kRemoteBit;
@@ -103,8 +80,8 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);
 
 S3RE_FUNCTION(0x0061b190, Win32_DetachModule);
 
-// Purpose: copies a loaded module's pages into memory, so that the game
-// keeps running when its CD is taken out ("detach from medium").
+// Copies a loaded module's pages into memory, so that the game keeps running when its CD is taken out ("detach from
+// medium"). `flags` choose the kinds of drive and the sections (kDetach... of win32_detach.cpp).
 std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
     if (module == nullptr) {
         return kInvalidArg;

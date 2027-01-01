@@ -1,40 +1,5 @@
-// Members of the game's configuration object (g_config 0x7a7af0, struct
-// GameConfig in game/globals.h; Dirk\DGlobals.cpp). Not a polymorphic
-// class, so the name is ours. All thiscall unless noted; the getters are
-// followed by nop padding, which Detours uses (CLAUDE.md, "Detours and
-// tiny functions").
-//
-// GameConfig::LobbyValue68 (0x00413b60): () -> the dword at +0x68.
-// GameConfig::SetLobbyValue68 (0x00413b70): (value) ret 4: +0x68 = value;
-//   EAX = value. Callers: the lobby dialogs.
-// GameConfig::GetLobbyPair148 (0x00413b80): (a*, b*) ret 8: *a = +0x148,
-//   *b = +0x14c. EAX = the +0x14c value. Caller: CLobbyDialog's constructor.
-// GameConfig::SetLobbyPair148 (0x00413ba0): (a, b) ret 8: +0x148 = a,
-//   +0x14c = b. EAX = a. Caller: Lobby_sub_448960.
-// GameConfig::HasMissionCD (0x00413bc0), HasAmazons (0x00413bd0),
-//   GfxGroup61 (0x00413be0): () -> the byte at +0x150 / +0x158 / +0x159 in
-//   AL (the rest of EAX is the caller's; ours zero-extends: every caller
-//   tests AL or passes it on as a byte, checked for 0x413be0's callers in
-//   CGraphicsData::Open and PathIndexForFileKind).
-// GameConfig::CampaignMissionCD (0x00413bf0): (mission) ret 4, ECX unused:
-//   3 for missions below 24, 4 below 48, else 5. The callers (CCampaignDialog,
-//   CDrawThread::SetActualScreen / OnGameEnded) pass the result to
-//   CDrawThread::PromptForCD 0x497040 as the CD to ask for, so probably the
-//   CD a campaign mission is on (the base game, the Mission CD, the Quest of
-//   the Amazons).
-// GameConfig::StartMap (0x00413c20): (std::string* out) ret 4: out = a copy
-//   of the string at +0x15c (the copy constructor inlined: the allocator
-//   byte is the low byte of `out`, as in the original's stack slot, then
-//   assign(x, 0, npos)). EAX = out. Callers: CDrawThread::OnStart / Update,
-//   which pass it to GameSettings 0x431ab0, so probably the map to start.
-// GameConfig::ClearStartMap (0x00413d50): () the string at +0x15c =
-//   "" (assign_cstr_or_empty 0x413d70 with 0x7a7868); EAX = its.
-// GameConfig::PathIndexForFileKind (0x00414050): (kind) ret 4 on g_config
-//   itself (ECX unused, the original loads 0x7a7af0 for GfxGroup61): maps a
-//   file kind 1..16 to a path slot through one of two tables, picked by
-//   GfxGroup61 0x413be0 (called through its address); other kinds: the
-//   DGlobals.cpp assert (Win32::ThrowAssertmentFailed 0x6119b0, "Unknown
-//   function", line 0x652 or 0x67a), which throws.
+// Members of the game's configuration, GameConfig (g_config; game/globals.h; the original's Dirk\DGlobals.cpp): what
+// the lobby remembers, the add-ons installed, the start map and the folders of the files.
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -57,8 +22,7 @@ namespace {
 constexpr std::int32_t kFirstMissionCDMission = 24;   // missions 0..23: CD 3
 constexpr std::int32_t kSecondMissionCDMission = 48;  // 24..47: CD 4, then 5
 
-// PathIndexForFileKind's two tables (0x4140f4 and 0x414134 dispatch to
-// these results), for kinds 1..16.
+// The path slots for the file kinds 1..16, without and with the Gold edition's graphics.
 constexpr std::int32_t kPathSlotDefault[16] = {0, -1, 1, 2, 3, -1, -1, -1, 3, -1, -2, 3, 3, -1, -2, 3};
 constexpr std::int32_t kPathSlotGroup61[16] = {4, 4, 5, 5, 4, 4, -3, -3, 4, -3, -3, 4, 4, -3, 4, 4};
 constexpr std::int32_t kAssertLineDefault = 0x652;
@@ -66,40 +30,34 @@ constexpr std::int32_t kAssertLineGroup61 = 0x67a;
 
 }  // namespace
 
-// Purpose: Reads a configuration value the lobby dialogs use.
-std::uint32_t GameConfig::LobbyValue68() const { return game_zone_selection; }
+// Reads a configuration value the lobby dialogs use.
+std::uint32_t GameConfig::GameZoneSelection() const { return game_zone_selection; }
 
-// Purpose: Stores a configuration value the lobby dialogs use.
-void GameConfig::SetLobbyValue68(std::uint32_t value) { game_zone_selection = value; }
+// Stores a configuration value the lobby dialogs use.
+void GameConfig::SetGameZoneSelection(std::uint32_t value) { game_zone_selection = value; }
 
-// Purpose: Gives two configuration values the lobby dialog shows (probably
-// remembered between sessions).
-std::uint32_t GameConfig::GetLobbyPair148(std::uint32_t* a, std::uint32_t* b) const {
+// Gives two configuration values the lobby dialog shows (probably remembered between sessions).
+void GameConfig::GetBannerIds(std::uint32_t* a, std::uint32_t* b) const {
     *a = banner_ids[0];
-    const std::uint32_t second = banner_ids[1];
-    *b = second;
-    return second;
+    *b = banner_ids[1];
 }
 
-// Purpose: Stores the two configuration values the lobby dialog keeps.
-void GameConfig::SetLobbyPair148(std::uint32_t a, std::uint32_t b) {
+// Stores the two configuration values the lobby dialog keeps.
+void GameConfig::SetBannerIds(std::uint32_t a, std::uint32_t b) {
     banner_ids[0] = a;
     banner_ids[1] = b;
 }
 
-// Purpose: Reads a configuration flag the main menu and the load dialog
-// check. The original only loads AL (see the header).
-std::uint32_t GameConfig::HasMissionCD() const { return has_mission_cd; }
+// Whether the Mission CD is installed.
+bool GameConfig::HasMissionCD() const { return has_mission_cd != 0; }
 
-// Purpose: Reads a configuration flag (the game settings copy it as their
-// "random race may be Amazons" flag; the menus check it too).
+// Whether the Quest of the Amazons is installed.
 std::uint32_t GameConfig::HasAmazons() const { return has_amazons; }
 
-// Purpose: Reads the configuration flag that makes the graphics loader load
-// GFX group 61 and picks the second path table.
+// Whether the Gold edition's graphics are installed (GFX group 61).
 std::uint32_t GameConfig::GfxGroup61() const { return gfx_group61; }
 
-// Purpose: The CD the game asks for before a campaign mission (probably).
+// The CD the game asks for before a campaign mission.
 std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
     if (mission < kFirstMissionCDMission) {
         return 3;
@@ -107,15 +65,14 @@ std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
     return mission >= kSecondMissionCDMission ? 5 : 4;
 }
 
-// Purpose: Gives a copy of the configuration's start map name (probably the
-// map given on the command line).
+// The map given on the command line, which the menu starts.
 const std::string& GameConfig::StartMap() const { return start_map; }
 
-// Purpose: Forgets the start map name once the menu has used it.
+// Forgets the start map name once the menu has used it.
 void GameConfig::ClearStartMap() { start_map.clear(); }
 
-// Purpose: Which of the configured data paths holds the files of a kind
-// (maps, savegames, ...); negative values are special slots.
+// Which of the configured data paths holds the files of a kind (maps, savegames, ...); negative values are special
+// slots.
 std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
     const bool group61 = static_cast<std::uint8_t>(g_config->GfxGroup61()) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
@@ -124,15 +81,12 @@ std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
     }
     Win32_ThrowAssertmentFailed(texts::kUnknownFunction, texts::kDGlobalsFile,
                                 group61 ? kAssertLineGroup61 : kAssertLineDefault);
-    return 0;  // (not reached: the assert throws)
+    return 0;
 }
 
-// Purpose: Gives a copy of the configuration's serial number (CMainMenu::
-// CheckSerialNumber and the lobby read it).
 const std::string& GameConfig::SerialNumber() const { return serial; }
 
-// Purpose: Gives a copy of one of the configured data paths (the slot
-// PathIndexForFileKind picks; 5 and anything else give the last one).
+// One of the folders of the game's files (the slot PathIndexForFileKind picks; 5 and anything else give the last one).
 const std::string& GameConfig::PathString(std::uint32_t index) const {
     constexpr std::uint32_t kLastPath = 5;
     return paths[index < kLastPath ? index : kLastPath];
@@ -149,8 +103,7 @@ constexpr std::int32_t kSerialRow = 10;
 
 }  // namespace
 
-// Purpose: Computes the check digit of a serial number (or of one part of
-// it): a Verhoeff-like checksum over the digits; a non-digit starts a second
+// The check digit of a part of a serial number: a Verhoeff-like checksum over the digits; a non-digit starts a second
 // sum, the second non-digit ends the text. Returns the digit as a character.
 std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
     std::int32_t first = 0;    // the sum before the separator
@@ -182,10 +135,10 @@ std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
         SerialTable(g_serialFinal.get(), (separator % kSerialPositions) * kSerialRow + value) + '0');
 }
 
-S3RE_METHOD(0x00413b60, GameConfig::LobbyValue68);
-S3RE_METHOD(0x00413b70, GameConfig::SetLobbyValue68);
-S3RE_METHOD(0x00413b80, GameConfig::GetLobbyPair148);
-S3RE_METHOD(0x00413ba0, GameConfig::SetLobbyPair148);
+S3RE_METHOD(0x00413b60, GameConfig::GameZoneSelection);
+S3RE_METHOD(0x00413b70, GameConfig::SetGameZoneSelection);
+S3RE_METHOD(0x00413b80, GameConfig::GetBannerIds);
+S3RE_METHOD(0x00413ba0, GameConfig::SetBannerIds);
 S3RE_METHOD(0x00413bc0, GameConfig::HasMissionCD);
 S3RE_METHOD(0x00413bd0, GameConfig::HasAmazons);
 S3RE_METHOD(0x00413be0, GameConfig::GfxGroup61);

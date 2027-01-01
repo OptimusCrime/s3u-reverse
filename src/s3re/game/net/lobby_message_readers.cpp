@@ -65,7 +65,7 @@ constexpr std::int32_t kIdsSizeLine = 1340;
 
 }  // namespace
 
-// Purpose: the FTP servers of the patch the index server offers.
+// The FTP servers of the patch the index server offers.
 containers::SortedVector<std::string> Lobby_CLMMessage18_GetSortedTexts(framework::CLMGeneric* message) {
     AssertPatchInfosSize(message, kServersSizeLine);
     containers::SortedVector<std::string> servers;
@@ -76,7 +76,7 @@ containers::SortedVector<std::string> Lobby_CLMMessage18_GetSortedTexts(framewor
     return servers;
 }
 
-// Purpose: the patch's files.
+// The patch's files.
 lobby::TextVector Lobby_CLMMessage18_GetEntryTexts(framework::CLMGeneric* message) {
     AssertPatchInfosSize(message, kFilesSizeLine);
     lobby::TextVector files;
@@ -89,7 +89,7 @@ lobby::TextVector Lobby_CLMMessage18_GetEntryTexts(framework::CLMGeneric* messag
     return files;
 }
 
-// Purpose: the number of each of the patch's files (probably its version).
+// The number of each of the patch's files (probably its version).
 containers::Vector<std::uint32_t> Lobby_CLMMessage18_GetEntryIds(framework::CLMGeneric* message) {
     AssertPatchInfosSize(message, kVersionsSizeLine);
     containers::Vector<std::uint32_t> versions;
@@ -103,8 +103,7 @@ containers::Vector<std::uint32_t> Lobby_CLMMessage18_GetEntryIds(framework::CLMG
     return versions;
 }
 
-// Purpose: the lobby servers a server list message names (each an address
-// and a name).
+// The lobby servers a server list message names (each an address and a name).
 lobby::ServerDataVector Lobby_CLMLobbyServerList_GetServers(framework::CLMGeneric* message) {
     lobby::ServerDataVector servers;
     Reader reader(message, kFirstField);
@@ -120,7 +119,7 @@ lobby::ServerDataVector Lobby_CLMLobbyServerList_GetServers(framework::CLMGeneri
     return servers;
 }
 
-// Purpose: the ids of a group's texts.
+// The ids of a group's texts.
 containers::SortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGeneric* message) {
     if (message->GetSize() < kFirstId) {
         lobby_message::Fail(texts::kIdListHasCount, kIdsHasCountLine);
@@ -137,8 +136,7 @@ containers::SortedVector<std::uint32_t> Lobby_CLMIdList_GetIds(framework::CLMGen
     return ids;
 }
 
-// Purpose: a counted list of texts in a lobby message at the cursor (a
-// dword count, then the texts).
+// A counted list of texts in a lobby message at the cursor (a dword count, then the texts).
 lobby::TextVector framework::CLMGeneric::ReadTextList(std::int32_t* cursor) {
     lobby::TextVector texts;
     for (auto left = static_cast<std::int32_t>(ReadDword(cursor)); left > 0; --left) {
@@ -148,21 +146,21 @@ lobby::TextVector framework::CLMGeneric::ReadTextList(std::int32_t* cursor) {
     return texts;
 }
 
-// Purpose: the texts of a chat response.
+// The texts of a chat response.
 lobby::TextVector Lobby_CLMMessage35_GetTexts(framework::CLMGeneric* message) {
     std::int32_t cursor = 2 * kFirstField;
     return message->ReadTextList(&cursor);
 }
 
-// Purpose: a text's arguments (the list behind the message's first text).
+// A text's arguments (the list behind the message's first text).
 lobby::TextVector Lobby_CLMTextList_GetTextList(framework::CLMGeneric* message) {
     std::string first = Lobby_CLMMessage21_GetText(message);
     std::int32_t cursor = kFirstField + static_cast<std::int32_t>(first.size()) + 1;
     return message->ReadTextList(&cursor);
 }
 
-// Purpose: Reads the lobby server's image list (per image two values and
-// a name, probably the images the lobby can show) out of its reply message.
+// Reads the lobby server's image list (per image two values and a name, probably the images the lobby can show) out of
+// its reply message.
 lobby::ImageVector Lobby_CLMImageList_GetImageList(framework::CLMGeneric* message) {
     lobby::ImageVector images;
     std::int32_t cursor = kFirstField;

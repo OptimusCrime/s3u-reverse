@@ -73,7 +73,7 @@
 //   local strings, ours leak them (only on the way to a fatal error).
 
 #include "game/framework/win32_detach.h"
-#include "game/framework/win32_mapping.h"
+#include "game/framework/thread_layout.h"
 #include "game/framework/win32_throwers.h"
 #include "game/graphics/gfx_files.h"
 #include "game/graphics/gfx_spans.h"
@@ -370,10 +370,10 @@ void gfx::CGraphicsData::Open(const void* format, const std::string* basePath, s
         auto fileObject = std::make_unique<framework::CFile>();
         file = GroupFileName(names[group], formatName);
         std::string path = gfx->name + file;
-        Win32_CFile_Open(fileObject.get(), path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
-                         static_cast<std::uint32_t>(kFileShareRead), nullptr,
-                         static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
-        gfx->fileSizes[group] = Win32_CFile_GetSize(fileObject.get(), nullptr);
+        fileObject.get()->Open(path.c_str(), static_cast<std::uint32_t>(kFileReadAccess),
+                               static_cast<std::uint32_t>(kFileShareRead), nullptr,
+                               static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
+        gfx->fileSizes[group] = fileObject.get()->GetSize(nullptr);
         gfx->mappings[group].Create(std::move(fileObject), nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0,
                                     nullptr);
         std::uint8_t* const view =
