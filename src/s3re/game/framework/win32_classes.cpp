@@ -77,8 +77,7 @@ framework::CWaitable::CWaitable() = default;
 
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).
-framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_)
-    : CWin32Handle(handle_, owned_), bag(nullptr) {}
+framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_) {}
 
 S3RE_METHOD(0x0060be60, framework::CWin32Handle::CWin32Handle);
 

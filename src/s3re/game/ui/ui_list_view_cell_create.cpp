@@ -157,7 +157,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     default: break;  // (no such type)
     }
 
-    CellSlot(this, CellKey(line, column)) = cell;
+    CellSlot(this, CellKey(line, column)).reset(cell);
     LineAt(this, line).cells->AddChild(cell);
 }
 

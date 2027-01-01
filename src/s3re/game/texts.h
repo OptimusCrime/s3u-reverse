@@ -46,8 +46,6 @@ S3RE_TEXT(kLeftWallNoDirection, 0x69fa60, "PATH: Leftwall, no direction %i %i %i
 S3RE_TEXT(kLeftWallNoWay, 0x69fa3c, "PATH: Leftwall, no way  %i %i %i %i");
 S3RE_TEXT(kLeftWallNoAngle, 0x69fa14, "PATH: Leftwall, no angle %i %i %i %i");
 S3RE_TEXT(kSaveGamesFile, 0x69fcd4, "E:\\Siedler3\\Dirk\\SaveGames.cpp");
-S3RE_TEXT(kChunkName, 0x69fccc, "lpChunk");      // CMapFile::GetChunk's allocation
-S3RE_TEXT(kNewChunkName, 0x69fcf4, "newchunk");  // CMapFile::AddChunk's allocation
 S3RE_TEXT(kInvalidFileType, 0x69fc38, "LOAD: Invalid filetype %i %i");
 // CGameData::LoadMap (0x4fd540)
 S3RE_TEXT(kLoadingMap, 0x6a5dbc, "Loading map...");
@@ -1118,7 +1116,6 @@ S3RE_TEXT(kOnlyOneApplication, 0x7a4474, "Only one instance of CApplication allo
 // console-r12: the 54-byte buffer the campaign progress is read into starts
 // as this text ("1234567890" repeated, 53 digits; GameConfig::ReadCampaigns).
 S3RE_TEXT(kCampaignBufferTemplate, 0x69743c, "12345678901234567890123456789012345678901234567890123");
-S3RE_TEXT(kLpBag, 0x7a4078, "lpBag");  // CWin32Waitable's out-of-memory checks
 // framework-r12: the unhandled-exception handlers (framework/win32_unhandled.cpp)
 S3RE_TEXT(kThreadUnknownException, 0x7a4408, "CThread::HandleUnhandledException: Unknown exception");
 S3RE_TEXT(kErrorTitle, 0x7a43dc, "Error!");  // MessageBoxA's caption

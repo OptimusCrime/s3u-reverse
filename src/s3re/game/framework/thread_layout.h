@@ -87,7 +87,7 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
 
     // +0x10 the objects waited for together with it, or null (owned;
     // ~CWin32Waitable 0x60bfe0 clears and deletes it)
-    CWin32WaitableBag<CWin32Waitable>* bag;
+    std::unique_ptr<CWin32WaitableBag<CWin32Waitable>> bag;
 };
 
 // The waitable object (a CWin32Waitable or a class derived from it) whose

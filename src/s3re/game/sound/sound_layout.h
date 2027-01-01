@@ -77,7 +77,7 @@ struct CSoundData : framework::CDirectSound {
     std::uint8_t* views[kFiles];               // +0x030 the mapped files (null: not open)
     const SndTable* tables[kFiles];            // +0x038 at the view + header.table
     // +0x040 by key: id << 24 | variant
-    containers::Dictionary<std::uint32_t, framework::CSoundEffect*> effects;
+    containers::Dictionary<std::uint32_t, std::unique_ptr<framework::CSoundEffect>> effects;
     containers::Dictionary<std::uint32_t, std::uint32_t> lastUse;  // +0x0c0 key -> timeGetTime of its last GetEffect
     std::unique_ptr<framework::CPrimaryBuffer> primary;            // +0x140
     std::uint32_t createdTime;                                     // +0x144 timeGetTime at construction

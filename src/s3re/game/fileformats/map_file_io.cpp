@@ -71,7 +71,6 @@
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstring>
 #include <new>
@@ -201,9 +200,6 @@ void fileformats::CMapFile::Open(const std::string* path, std::uint32_t mode) {
 // a savegame being written, stores its checksum.
 void fileformats::CMapFile::Close() {
     // 0x4a5f94..0x4a5fc9: free every cached chunk buffer.
-    for (const auto& [key, buffer] : chunks) {
-        msvc6::GameOperatorDelete(buffer);
-    }
     chunks.Clear();
     references.Clear();
     if (mode == fileformats::kOpenWrite) {

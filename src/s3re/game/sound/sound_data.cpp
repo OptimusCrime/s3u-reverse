@@ -341,9 +341,6 @@ S3RE_METHOD(0x005fde20, sound::CSoundData::ReleaseBuffers);
 // (before the DirectSound object goes away).
 void sound::CSoundData::ReleaseBuffers() {
     CSoundData* const sound = this;
-    for (const auto& [key, effect] : sound->effects) {
-        delete effect;
-    }
     sound->effects.Clear();
     if (sound->primary != nullptr) {
         sound->primary->Release();

@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <map>
+#include <utility>
 
 namespace s3re::containers {
 
@@ -52,6 +53,14 @@ public:
         }
         DrawEntryLevel();
         entries_.emplace(key, value);
+        return true;
+    }
+    bool Insert(K key, V&& value) {
+        if (Contains(key)) {
+            return false;
+        }
+        DrawEntryLevel();
+        entries_.emplace(key, std::move(value));
         return true;
     }
     // The key's value; a new one (0, empty) if it isn't there.

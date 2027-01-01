@@ -68,8 +68,6 @@ framework::CWin32Handle::~CWin32Handle() noexcept(false) { framework::CWin32Hand
 framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
     if (bag != nullptr) {
         bag->Clear();  // (the waitable itself is in it)
-        delete bag;
-        bag = nullptr;
     }
 }
 

@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <initializer_list>
+#include <memory>
 #include <string>
 
 namespace s3re {
@@ -208,6 +209,19 @@ TEST_F(Dictionaries, TheValuesGoInTheOrderOfTheirKeys) {
         told.clear();
     }
     EXPECT_EQ(std::string("1 2 4 7 8 9 "), told);
+}
+
+TEST_F(Dictionaries, AnOwnedValueGoesWithItsEntry) {
+    std::string told;
+    containers::Dictionary<int, std::unique_ptr<Teller>> tellers;
+    EXPECT_TRUE(tellers.Insert(1, std::make_unique<Teller>(&told, 1)));
+    EXPECT_TRUE(tellers.Insert(2, std::make_unique<Teller>(&told, 2)));
+    EXPECT_EQ("", told);
+    EXPECT_TRUE(tellers.Remove(2));
+    EXPECT_EQ("2 ", told);
+    EXPECT_EQ(nullptr, tellers.ValueOf(3));
+    tellers.Clear();
+    EXPECT_EQ("2 1 ", told);
 }
 
 }  // namespace

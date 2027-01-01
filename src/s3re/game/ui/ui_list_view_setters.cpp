@@ -102,12 +102,8 @@ void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) 
     CellAs<ui::CStaticText>(self, CellKey(static_cast<std::uint32_t>(self->selection), column))->SetHighlight(on);
 }
 
-// The cell's dictionary entry deleted: the cell (if any) and the entry.
-void DeleteCell(ui::CListView* self, std::uint32_t key) {
-    ui::CScreenElement* const cell = LookUpCell(self, key);
-    delete cell;
-    self->cells.Remove(static_cast<std::int32_t>(key));
-}
+// The cell (if any) and its dictionary entry.
+void DeleteCell(ui::CListView* self, std::uint32_t key) { self->cells.Remove(static_cast<std::int32_t>(key)); }
 
 // The first line under y (the line count if none).
 std::uint32_t LineUnder(ui::CListView* self, std::int32_t y) {
@@ -210,7 +206,7 @@ void ui::CListView::OnCellClicked(ui::CScreenElement* cell) {
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
     for (const auto& [key, element] : cells) {
-        if (element == cell) {
+        if (element.get() == cell) {
             line = static_cast<std::uint32_t>(key >> 16);
             column = static_cast<std::uint32_t>(key) & kKeyColumnMask;
             break;

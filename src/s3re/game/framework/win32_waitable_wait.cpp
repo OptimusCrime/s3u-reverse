@@ -28,6 +28,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <memory>
 
 namespace s3re::game {
 
@@ -43,9 +44,6 @@ framework::CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(
 
 namespace {
 
-constexpr std::uint32_t kLineDispatchingBag = 129;  // Win32\Synchronize.cpp
-constexpr std::uint32_t kLineMsgWaitBag = 146;
-
 using framework::CWaitableBag;
 
 }  // namespace
@@ -55,15 +53,11 @@ namespace {
 using framework::CWin32Waitable;
 
 // 0x60c2db..0x60c3a9 (0x60c3fb..0x60c4c9 in MsgWaitFor).
-void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
+void EnsureBag(CWin32Waitable* self) {
     if (self->bag != nullptr) {
         return;
     }
-    CWaitableBag* const bag = new CWaitableBag;
-    self->bag = bag;
-    if (bag == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpBag.c_str(), texts::kSynchronizeFile.c_str(), line);
-    }
+    self->bag = std::make_unique<CWaitableBag>();
     self->bag->Append(self);
 }
 
@@ -74,15 +68,15 @@ void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
 framework::CWin32Waitable* framework::CWin32Waitable::WaitForDispatchingMessages(CMessageQueue* queue,
                                                                                  std::uint32_t timeout,
                                                                                  std::uint32_t wakeMask) {
-    EnsureBag(this, kLineDispatchingBag);
-    return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag, queue, timeout, wakeMask);
+    EnsureBag(this);
+    return Win32_CWin32WaitableBag_WaitForDispatchingMessages(bag.get(), queue, timeout, wakeMask);
 }
 
 // Purpose: Waits until either the waitable is signalled or a window message
 // arrives; tells which (1: a message).
 std::uint32_t framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
-    EnsureBag(this, kLineMsgWaitBag);
-    return Win32_CWin32WaitableBag_MsgWaitFor(bag, timeout, wakeMask) == nullptr ? 1u : 0u;
+    EnsureBag(this);
+    return Win32_CWin32WaitableBag_MsgWaitFor(bag.get(), timeout, wakeMask) == nullptr ? 1u : 0u;
 }
 
 S3RE_METHOD(0x0060c2c0, framework::CWin32Waitable::WaitForDispatchingMessages);

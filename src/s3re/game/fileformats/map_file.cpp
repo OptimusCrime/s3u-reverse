@@ -37,9 +37,10 @@
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/game_heap.h"
 
 #include <cstring>
+#include <vector>
+#include <utility>
 
 namespace s3re::game {
 
@@ -77,16 +78,15 @@ void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origi
 
 bool StreamHasError(CMapFileStream* stream) { return stream->HasError(); }
 
-constexpr std::int32_t kGetChunkLine = 395;  // 0x18b
-constexpr std::int32_t kAddChunkLine = 465;  // 0x1d1
+ChunkHeader* HeaderOf(std::vector<std::uint8_t>& chunk) { return reinterpret_cast<ChunkHeader*>(chunk.data()); }
 
 // 0x4a619d..0x4a6251: scans the file's chunks for `key` and reads the
-// matching chunk (header included); null if it isn't there or the read
+// matching chunk (header included); empty if it isn't there or the read
 // came up short.
-ChunkHeader* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
+std::vector<std::uint8_t> ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
     constexpr std::int32_t kFirstChunk = 8;  // after the checksum and the file type
     StreamSeek(stream, kFirstChunk, kSeekFromStart);
-    void* buffer = nullptr;
+    std::vector<std::uint8_t> buffer;
     ChunkHeader header;
     std::int32_t headerBytes = 0;
     do {
@@ -100,19 +100,15 @@ ChunkHeader* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
             StreamSeek(stream, static_cast<std::int32_t>(header.size), kSeekFromHere);
             continue;
         }
-        buffer = msvc6::GameOperatorNew(header.size);
-        if (buffer == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kChunkName.c_str(), texts::kSaveGamesFile.c_str(), kGetChunkLine);
-        }
-        if (static_cast<std::uint32_t>(StreamRead(stream, buffer, header.size)) != header.size) {
-            msvc6::GameOperatorDelete(buffer);
-            buffer = nullptr;
+        buffer.resize(header.size);
+        if (static_cast<std::uint32_t>(StreamRead(stream, buffer.data(), header.size)) != header.size) {
+            buffer.clear();
         }
     } while (!StreamHasError(stream) && headerBytes == sizeof(ChunkHeader) && header.key != key);
-    if (buffer != nullptr) {
-        fileformats::DecodeChunkData(static_cast<std::uint8_t*>(buffer), header.size, static_cast<std::uint8_t>(key));
+    if (!buffer.empty()) {
+        fileformats::DecodeChunkData(buffer.data(), header.size, static_cast<std::uint8_t>(key));
     }
-    return static_cast<ChunkHeader*>(buffer);
+    return buffer;
 }
 
 }  // namespace
@@ -146,19 +142,20 @@ ChunkHeader* fileformats::CMapFile::GetChunk(std::uint32_t type, std::uint32_t s
     if (std::int32_t* const count = references.Find(key); count != nullptr) {
         // 0x4a6132: cached: one more reference.
         ++*count;
-        return static_cast<ChunkHeader*>(chunks.ValueOf(key));
+        return HeaderOf(chunks.ValueOf(key));
     }
     if (memory_only != 0) {
         return nullptr;
     }
     // The decoding key is the low byte of the type argument (0x4a625f).
-    ChunkHeader* buffer = ReadChunkFromFile(&stream, key);
-    if (buffer == nullptr) {
+    std::vector<std::uint8_t> read = ReadChunkFromFile(&stream, key);
+    if (read.empty()) {
         return nullptr;
     }
-    chunks.ValueOf(key) = buffer;
+    std::vector<std::uint8_t>& chunk = chunks.ValueOf(key);
+    chunk = std::move(read);
     references.ValueOf(key) = 1;
-    return buffer;
+    return HeaderOf(chunk);
 }
 
 // Purpose: the loaders hand a chunk back when they are done with it; the
@@ -173,7 +170,6 @@ std::uint32_t fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint3
     if (*count != 0) {
         return 1;
     }
-    msvc6::GameOperatorDelete(chunks.ValueOf(key));
     chunks.Remove(key);
     return references.Remove(key) ? 1 : 0;
 }
@@ -183,21 +179,17 @@ std::uint32_t fileformats::CMapFile::ReleaseChunk(std::uint32_t type, std::uint3
 void fileformats::CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data) {
     const std::uint32_t size = data->size;
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    void* const buffer = msvc6::GameOperatorNew(size);
-    if (buffer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kNewChunkName.c_str(), texts::kSaveGamesFile.c_str(), kAddChunkLine);
-    }
-    std::memcpy(buffer, data, size);
+    const auto* const bytes = reinterpret_cast<const std::uint8_t*>(data);
+    std::vector<std::uint8_t> chunk(bytes, bytes + size);
     if (!references.Contains(key)) {
         // 0x4a6509: a new key, with one reference.
         references.Insert(key, 1);
-        chunks.Insert(key, buffer);
+        chunks.Insert(key, std::move(chunk));
         return;
     }
     // 0x4a6472: replace the cached buffer and add a reference.
-    msvc6::GameOperatorDelete(chunks.ValueOf(key));
     ++references.ValueOf(key);
-    chunks.ValueOf(key) = buffer;
+    chunks.ValueOf(key) = std::move(chunk);
 }
 
 S3RE_METHOD(0x004a5a60, fileformats::CMapFileStream::HasError);

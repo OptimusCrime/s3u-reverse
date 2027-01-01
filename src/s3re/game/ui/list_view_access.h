@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <type_traits>
 #include <functional>
+#include <memory>
 
 namespace s3re::game::ui::list_view {
 
@@ -57,11 +58,11 @@ inline ListLine& LineAt(CListView* view, std::uint32_t index) {
 inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }
 
 // The cell's place in the dictionary (CListView::GetCell 0x424e60 inlined); a missing one is made, without a cell.
-inline CScreenElement*& CellSlot(CListView* view, std::uint32_t key) {
+inline std::unique_ptr<CScreenElement>& CellSlot(CListView* view, std::uint32_t key) {
     return view->cells.ValueOf(static_cast<std::int32_t>(key));
 }
 
-inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) { return CellSlot(view, key); }
+inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) { return CellSlot(view, key).get(); }
 
 // The cell as a Control (null: it is something else).
 template <typename Control>

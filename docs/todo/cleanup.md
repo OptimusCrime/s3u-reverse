@@ -8,7 +8,6 @@ What is left of steps 6 to 8 of `docs/cleanup_plan.md`, by place (2026-12-29).
   seed `Rand`, hundreds of uses), `g_gameFolder`, and the seven texts that `net/ftp_thread_main.cpp` and `net/menu_net_thread_create.cpp` use.
 - **Freed by hand** (`python tools/cleanup.py --list ownership`), besides the network code:
   - what the lists hold: surfaces and palettes of the drawer, the application's threads, the bags of waited-for objects;
-  - what the dictionaries hold: a map file's chunks, the sound effects, a list view's cells;
   - `CMemoryBlock` (used by `net/lobby_memory_block.cpp`) and the connection of `CConnectionShortcut`;
   - exceptions are thrown by pointer and owned where they are caught: throwing them by value is one change over all areas;
   - `delete this` in `host/display.cpp`, `sound_mixer.cpp`, `direct_play.cpp`: counted references behind DirectX' interfaces, meant so.

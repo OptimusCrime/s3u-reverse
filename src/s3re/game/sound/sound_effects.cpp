@@ -57,6 +57,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <utility>
 
 namespace s3re::game {
 
@@ -67,7 +68,6 @@ using sound::CSoundData;
 using sound::SndSample;
 using sound::SndSound;
 
-constexpr std::uint32_t kEffectSize = sizeof(CSoundEffect);  // 0xc0
 constexpr std::uint32_t kAnyVariant = 0xffffffff;
 constexpr std::uint32_t kPurgeInterval = 60000;   // ms between full purges
 constexpr std::uint32_t kKeepPlayedAgo = 300000;  // the "exactly 300 s ago" exception (quirk)
@@ -83,7 +83,7 @@ bool PurgeStoppedDuplicates(CSoundEffect* effect) {
 // The collection pass over every effect (id -1).
 void CollectStoppedEffects(CSoundData* sound, containers::Vector<unsigned>* keys, std::uint32_t now) {
     for (const auto& [key, effect] : sound->effects) {
-        if (!PurgeStoppedDuplicates(effect)) {
+        if (!PurgeStoppedDuplicates(effect.get())) {
             continue;
         }
         if (now - sound->lastUse.ValueOf(key) != kKeepPlayedAgo) {
@@ -102,7 +102,7 @@ void CollectStoppedVariants(CSoundData* sound, containers::Vector<unsigned>* key
             continue;
         }
         const std::uint32_t key = (id << 24) | v;
-        CSoundEffect* const effect = sound->effects.ValueOf(key);
+        CSoundEffect* const effect = sound->effects.ValueOf(key).get();
         if (PurgeStoppedDuplicates(effect)) {
             keys->Append(key);
         }
@@ -133,7 +133,6 @@ void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant, st
         if (key == keep) {
             continue;
         }
-        delete sound->effects.ValueOf(key);
         sound->effects.Remove(key);
         sound->lastUse.Remove(key);
     }
@@ -157,13 +156,13 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     *logged = key;
     if (!sound->effects.Contains(key)) {
         const auto* const sample = AtFileOffset<SndSample>(sound->views[file], entry->variants[variant]);
-        auto* const effect = new framework::CSoundEffect();
+        auto effect = std::make_unique<framework::CSoundEffect>();
         effect->Load(std::make_unique<framework::CMemorySoundFile>(sample->format, sample->data, sample->size - 0x16,
                                                                    sound->format),
                      1);
-        sound->effects.Insert(key, effect);
+        sound->effects.Insert(key, std::move(effect));
     }
-    CSoundEffect* const effect = sound->effects.ValueOf(key);
+    CSoundEffect* const effect = sound->effects.ValueOf(key).get();
     std::uint32_t& lastUse = sound->lastUse.ValueOf(key);
     lastUse = Milliseconds();
     sound->PurgeEffects(kAnyVariant, kAnyVariant, key);

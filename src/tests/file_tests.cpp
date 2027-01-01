@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <initializer_list>
 #include <string_view>
 #include <vector>
@@ -94,6 +95,31 @@ TEST(Wave, OtherFilesAreRefused) {
     file[8] = 'X';
     EXPECT_FALSE(films::ReadWave(file));
     EXPECT_FALSE(films::ReadFilm(WaveFile(2, {1, 2})));
+}
+
+TEST(MapFile, AChunkStaysUntilItsLastReference) {
+    struct {
+        fileformats::ChunkHeader header;
+        std::uint32_t value;
+    } chunk{};
+    chunk.header.key = fileformats::ChunkKey(5, 0);
+    chunk.header.size = sizeof(chunk);
+    chunk.value = 77;
+
+    fileformats::CMapFile file(0);
+    file.SetMemoryOnly();
+    EXPECT_EQ(nullptr, file.GetChunk(5, 0));
+    file.AddChunk(5, 0, &chunk.header);  // one reference
+    const fileformats::ChunkHeader* const kept = file.GetChunk(5, 0);
+    ASSERT_NE(nullptr, kept);
+    EXPECT_NE(&chunk.header, kept);
+    EXPECT_EQ(0, std::memcmp(&chunk, kept, sizeof(chunk)));
+    EXPECT_EQ(1u, file.ReleaseChunk(5, 0));
+    EXPECT_EQ(kept, file.GetChunk(5, 0));
+    file.ReleaseChunk(5, 0);
+    file.ReleaseChunk(5, 0);
+    EXPECT_EQ(nullptr, file.GetChunk(5, 0));
+    EXPECT_EQ(0u, file.ReleaseChunk(5, 0));
 }
 
 }  // namespace
